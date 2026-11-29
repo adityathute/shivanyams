@@ -1115,8 +1115,8 @@
   }
 }
 
-/* Override the shell package's touch-action:none and overflow:hidden rules.
-   The drawer header stays fixed while the navigation area scrolls independently. */
+/* Mobile drawer: keep its header and sidebar footer fixed in place.
+   Only the navigation list scrolls, matching the desktop sidebar layout. */
 @media (max-width: 767px) {
   .shivanya-shell-mobile-layer {
     touch-action: pan-y !important;
@@ -1134,12 +1134,24 @@
   .shivanya-shell-mobile-layer
     .shivanya-shell-mobile-panel
     .shivanya-shell-mobile-sidebar {
-    display: block !important;
+    display: flex !important;
     flex: 1 1 0% !important;
+    flex-direction: column !important;
     width: 100% !important;
     min-height: 0 !important;
     height: auto !important;
     max-height: none !important;
+    overflow: hidden !important;
+    touch-action: pan-y !important;
+  }
+
+  .shivanya-shell-mobile-layer
+    .shivanya-shell-mobile-sidebar
+    .shivanya-shell-nav {
+    display: block !important;
+    flex: 1 1 0% !important;
+    min-height: 0 !important;
+    height: auto !important;
     overflow-x: hidden !important;
     overflow-y: auto !important;
     overscroll-behavior-y: contain !important;
@@ -1150,18 +1162,9 @@
 
   .shivanya-shell-mobile-layer
     .shivanya-shell-mobile-sidebar
-    .shivanya-shell-nav {
-    display: block !important;
-    min-height: max-content !important;
-    height: auto !important;
-    overflow: visible !important;
-    touch-action: pan-y !important;
-  }
-
-  .shivanya-shell-mobile-layer
-    .shivanya-shell-mobile-sidebar
     .shivanya-shell-sidebar-footer {
     flex: 0 0 auto !important;
+    margin-top: auto !important;
   }
 }
 

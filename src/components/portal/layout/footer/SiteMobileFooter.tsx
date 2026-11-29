@@ -26,11 +26,8 @@ import "./../../../../styles/legacy/components/portal/layout/footer/SiteMobileFo
 export default function SiteMobileFooter() {
   return (
     <div className="site-mobile-copyright site-mobile-footer">
-      <span className="site-mobile-footer-brand">
-        <span>SHIVANYA</span><span className="site-mobile-footer-brand-ms">MS</span>
-      </span>
       <span className="site-mobile-footer-version">v1.0.0</span>
-      <span>© {new Date().getFullYear()}</span>
+      <span>© {new Date().getFullYear()} ShivanyaMS</span>
     </div>
   );
 }

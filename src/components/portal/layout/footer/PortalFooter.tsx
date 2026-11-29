@@ -53,7 +53,7 @@ export function PortalFooter() {
           <div className="footer-brand">
             <Link className="brand" href="/">
               <Image
-                src="/logo.png"
+                src="/shiv-logo.png"
                 alt="ShivanyaMS Logo"
                 width={48}
                 height={48}

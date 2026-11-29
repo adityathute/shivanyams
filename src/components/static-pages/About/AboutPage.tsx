@@ -56,7 +56,7 @@ export function AboutPage() {
           <div className="about-hero-visual">
             <div className="about-visual-card">
               <Image
-                src="/logo.png"
+                src="/shiv-logo.png"
                 alt="ShivanyaMS Logo"
                 width={80}
                 height={80}
@@ -108,7 +108,7 @@ export function AboutPage() {
 
           <div className="about-founder-badge">
             <Image
-              src="/logo.png"
+              src="/shiv-logo.png"
               alt="ShivanyaMS"
               width={80}
               height={80}

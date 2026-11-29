@@ -154,7 +154,7 @@ function PortalShell({ children }: { children: ReactNode }) {
       branding={{
         name: "ShivanyaMS",
         subtitle: "Public Updates",
-        src: "/logo.png",
+        src: "/shiv-logo.png",
         alt: "ShivanyaMS",
         href: "/",
       }}

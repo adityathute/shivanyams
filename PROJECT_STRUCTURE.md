@@ -47,7 +47,7 @@ Reference headers are standardized across all 231 eligible files. The four batch
 ## Batch 46 review notes
 
 - Hind font family files were inspected and verified against their CSS `@font-face` declarations and included OFL license. All four weights are Clean / Organized.
-- `public/logo.png` is referenced by three UI components; `public/shivanya-logo-light.png` is currently unreferenced. Both remain Cleanup Pending / Legacy pending asset optimization and branding review.
+- `public/shiv-logo.png` is referenced by three UI components; `public/shivanya-logo-light.png` is currently unreferenced. Both remain Cleanup Pending / Legacy pending asset optimization and branding review.
 - Four category images remain Not Reviewed because binary image inspection was unavailable through the GitHub connector.
 
 ## Batch 47 review notes

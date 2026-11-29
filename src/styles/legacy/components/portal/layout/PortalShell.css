@@ -1361,10 +1361,28 @@ html body .shivanya-dashboard-shell .shivanya-shell-brand-content .shivanya-shel
   }
 }
 
-/* Desktop portal brand typography; mobile typography will be tuned separately. */
+/* Desktop portal brand typography; render MS as a separately colored, adjacent word. */
 @media (min-width: 768px) {
   html body .shivanya-dashboard-shell .shivanya-shell-brand-text strong {
+    font-size: 0 !important;
     letter-spacing: 0.3px !important;
     font-weight: 750 !important;
+  }
+
+  html body .shivanya-dashboard-shell .shivanya-shell-brand-text strong::before,
+  html body .shivanya-dashboard-shell .shivanya-shell-brand-text strong::after {
+    font-size: 16px;
+    font-weight: 750;
+    letter-spacing: 0.3px;
+  }
+
+  html body .shivanya-dashboard-shell .shivanya-shell-brand-text strong::before {
+    content: "Shivanya";
+    color: var(--shivanya-color-text-primary, #172943);
+  }
+
+  html body .shivanya-dashboard-shell .shivanya-shell-brand-text strong::after {
+    content: "MS";
+    color: #8b5cf6;
   }
 }

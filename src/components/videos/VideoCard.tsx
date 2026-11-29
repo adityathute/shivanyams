@@ -13,7 +13,7 @@
 
 import Link from "next/link";
 import type { Language } from "shivanya-i18n";
-import { Card, Image, PlayIcon } from "shivanya-ui";
+import { Card, Image, VideoIcon, YoutubeIcon } from "shivanya-ui";
 import { CategoryBadge, getLocalizedCategoryLabel } from "../portal/category/CategoryGrid";
 import {
   getLocalizedPostTitle,
@@ -76,6 +76,24 @@ export function getYouTubeThumbnail(url?: string | null): string | null {
   }
 }
 
+export function getVideoProvider(url?: string | null): "youtube" | "other" {
+  if (!url) return "other";
+
+  try {
+    const hostname = new URL(url).hostname.replace(/^www\\./, "").toLowerCase();
+    return [
+      "youtube.com",
+      "m.youtube.com",
+      "youtu.be",
+      "youtube-nocookie.com",
+    ].includes(hostname)
+      ? "youtube"
+      : "other";
+  } catch {
+    return "other";
+  }
+}
+
 export function createVideoPostSlug(value: string) {
   return value
     .normalize("NFKD")
@@ -87,7 +105,7 @@ export function createVideoPostSlug(value: string) {
 
 export function VideoCard({ video, item, language }: VideoCardProps) {
   const title = getLocalizedPostTitle(video, language);
-  const thumbnail = video.thumbnail || getYouTubeThumbnail(video.url || video.embed_url);
+  const thumbnail = video.thumbnail || getYouTubeThumbnail(video.url || video.embed_url);\n  const provider = getVideoProvider(video.url || video.embed_url);
   const slug = video.slug || createVideoPostSlug(video.title_en || video.title);
   const categoryLabel = item
     ? getLocalizedCategoryLabel(item, language)
@@ -125,8 +143,12 @@ export function VideoCard({ video, item, language }: VideoCardProps) {
             ) : (
               <span className="video-library-card-thumbnail-fallback" aria-hidden="true" />
             )}
-            <span className="video-library-card-play" aria-hidden="true">
-              <PlayIcon size={22} />
+            <span
+              className={`video-library-card-play video-library-card-provider-icon video-library-card-provider-icon--${provider}`}
+              aria-label={provider === "youtube" ? "YouTube video" : "Video"}
+              title={provider === "youtube" ? "YouTube" : "Video"}
+            >
+              {provider === "youtube" ? <YoutubeIcon size={25} /> : <VideoIcon size={25} />}
             </span>
             <span className="video-library-card-watch">
               {getBaseText("watchVideo", language)}

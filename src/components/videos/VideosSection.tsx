@@ -13,9 +13,12 @@
 
 import "./../../styles/legacy/components/videos/VideosSection.css";
 import { usePortalData } from "../portal/data/portal-data";
+import { usePortalLanguage } from "../portal/context/PortalLanguageContext";
+import { getBaseText } from "../../i18n/dictionaries/base";
 
 export function VideosSection() {
   const { data } = usePortalData();
+  const { language } = usePortalLanguage();
 
   if (!data.videos || data.videos.length === 0) {
     return null;
@@ -26,7 +29,8 @@ export function VideosSection() {
       <div className="section-heading">
         <h2>
           <span className="youtube-icon">▶</span>
-          YouTube व्हिडिओ – नवीन मार्गदर्शिका आणि अपडेट्स
+          {getBaseText("videosHeroTitleLine1", language)}{" "}
+          {getBaseText("videosHeroTitleLine2", language)}
         </h2>
         <a href="#videos">सर्व व्हिडिओ पहा →</a>
       </div>

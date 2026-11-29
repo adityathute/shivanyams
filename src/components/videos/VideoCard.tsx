@@ -76,22 +76,25 @@ export function getYouTubeThumbnail(url?: string | null): string | null {
   }
 }
 
-export function getVideoProvider(url?: string | null): "youtube" | "other" {
-  if (!url) return "other";
+export function getVideoProvider(...urls: (string | null | undefined)[]): "youtube" | "other" {
+  const youtubeHosts = [
+    "youtube.com",
+    "m.youtube.com",
+    "youtu.be",
+    "youtube-nocookie.com",
+  ];
 
-  try {
-    const hostname = new URL(url).hostname.replace(/^www\\./, "").toLowerCase();
-    return [
-      "youtube.com",
-      "m.youtube.com",
-      "youtu.be",
-      "youtube-nocookie.com",
-    ].includes(hostname)
-      ? "youtube"
-      : "other";
-  } catch {
-    return "other";
-  }
+  return urls.some((url) => {
+    if (!url) return false;
+    try {
+      const hostname = new URL(url).hostname.replace(/^www\\./, "").toLowerCase();
+      return youtubeHosts.includes(hostname);
+    } catch {
+      return false;
+    }
+  })
+    ? "youtube"
+    : "other";
 }
 
 export function createVideoPostSlug(value: string) {
@@ -105,7 +108,7 @@ export function createVideoPostSlug(value: string) {
 
 export function VideoCard({ video, item, language }: VideoCardProps) {
   const title = getLocalizedPostTitle(video, language);
-  const thumbnail = video.thumbnail || getYouTubeThumbnail(video.url || video.embed_url);\n  const provider = getVideoProvider(video.url || video.embed_url);
+  const thumbnail = video.thumbnail || getYouTubeThumbnail(video.url || video.embed_url);\n  const provider = getVideoProvider(video.url, video.embed_url);
   const slug = video.slug || createVideoPostSlug(video.title_en || video.title);
   const categoryLabel = item
     ? getLocalizedCategoryLabel(item, language)

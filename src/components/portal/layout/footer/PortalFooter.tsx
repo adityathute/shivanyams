@@ -55,15 +55,17 @@ export function PortalFooter() {
               <Image
                 src="/shiv-logo.png"
                 alt="ShivanyaMS Logo"
-                width={48}
-                height={48}
-                className="brand-logo-img"
+                width={36}
+                height={36}
+                className="brand-logo-img footer-brand-logo"
                 priority
               />
 
-              <span>
-                <strong>ShivanyaMS</strong>
-                <small>Public Updates</small>
+              <span className="footer-brand-text">
+                <strong aria-label="ShivanyaMS">
+                  <span className="footer-brand-shivanya">Shivanya</span><span className="footer-brand-ms">MS</span>
+                </strong>
+                <small>Your Digital Partner</small>
               </span>
             </Link>
             <p className="footer-brand-desc">

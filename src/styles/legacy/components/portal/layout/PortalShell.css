@@ -1489,7 +1489,7 @@ html
     .shivanya-dashboard-shell
     .shivanya-shell-brand-text
     strong::before {
-    content: "Shivanya";
+    content: "SHIVANYA";
     color: var(--shivanya-color-text-primary, #172943);
   }
 
@@ -1525,7 +1525,7 @@ html
     .shivanya-dashboard-shell
     .shivanya-shell-brand-text
     strong::before {
-    content: "Shivanya" !important;
+    content: "SHIVANYA" !important;
     color: var(--shivanya-color-text-primary, #172943) !important;
   }
 

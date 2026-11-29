@@ -1672,3 +1672,27 @@ html body .shivanya-dashboard-shell .shivanya-shell-nav
   color: var(--shivanya-color-primary) !important;
   font-weight: var(--shivanya-font-weight-semibold) !important;
 }
+
+
+/* Keep the sidebar footer anchored at the bottom at every viewport size.
+   The navigation area takes the available space and scrolls independently. */
+html body .shivanya-dashboard-shell .shivanya-shell-sidebar {
+  display: flex !important;
+  flex-direction: column !important;
+  min-height: 0 !important;
+  overflow: hidden !important;
+}
+
+html body .shivanya-dashboard-shell .shivanya-shell-sidebar > .shivanya-shell-nav {
+  flex: 1 1 0% !important;
+  min-height: 0 !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+html body .shivanya-dashboard-shell .shivanya-shell-sidebar > .shivanya-shell-sidebar-footer {
+  flex: 0 0 auto !important;
+  margin-top: auto !important;
+}

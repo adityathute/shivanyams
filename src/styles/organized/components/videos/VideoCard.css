@@ -105,6 +105,16 @@ html[data-css-mode="organized"] .video-library-card-link:hover .video-library-ca
   background: #c92e48;
 }
 
+html[data-css-mode="organized"] .video-library-card-provider-icon--youtube {
+  background: #e62117;
+  color: #fff;
+}
+
+html[data-css-mode="organized"] .video-library-card-provider-icon--other {
+  background: rgb(15 23 42 / 82%);
+  color: #fff;
+}
+
 html[data-css-mode="organized"] .video-library-card-watch {
   position: absolute;
   right: 10px;

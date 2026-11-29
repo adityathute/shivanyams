@@ -1007,32 +1007,6 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
   const jobAgeDetails = post?.jobDetails;
   const jobDetails = post?.jobDetails;
 
-  useEffect(() => {
-    if (category !== "jobs" || !jobDetails) return;
-
-    const hasQualification = Boolean(
-      jobDetails.education_mode === "common"
-        ? jobDetails.educational_qualification
-        : jobDetails.posts?.some((entry) =>
-            (entry.educations?.length ?? 0) ||
-            entry.educational_qualification_en ||
-            entry.educational_qualification_mr ||
-            entry.educational_qualification_hi,
-          ),
-    );
-    if (!hasQualification) return;
-
-    const firstFrame = window.requestAnimationFrame(() => {
-      window.requestAnimationFrame(() => {
-        document.getElementById("portal-education-details")?.scrollIntoView({
-          behavior: "smooth",
-          block: "start",
-        });
-      });
-    });
-    return () => window.cancelAnimationFrame(firstFrame);
-  }, [category, jobDetails]);
-
   const isTextOnlyAgeCriteria =
     jobAgeDetails?.age_criteria_type === "text_only";
 
@@ -1590,7 +1564,24 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                                   <tbody>
                                     {rows.map((row, index) => (
                                       <tr key={row.entry.id || `${row.entry.post_number}-${index}`}>
-                                        <td className="portal-post-wise-number">{row.entry.post_number ?? index + 1}</td>
+                                        <td className="portal-post-wise-number">
+                                          <button
+                                            type="button"
+                                            className="portal-post-wise-education-jump"
+                                            onClick={() => {
+                                              const targetId = jobDetails.education_mode === "common"
+                                                ? "portal-education-details"
+                                                : `portal-education-post-${index}`;
+                                              document.getElementById(targetId)?.scrollIntoView({
+                                                behavior: "smooth",
+                                                block: "start",
+                                              });
+                                            }}
+                                            aria-label={`View educational qualification for post ${row.entry.post_number ?? index + 1}`}
+                                          >
+                                            {row.entry.post_number ?? index + 1}
+                                          </button>
+                                        </td>
                                         <td className="portal-post-wise-name">{row.postName}</td>
                                         {showDepartment ? <td className="portal-post-wise-department">{row.department || "—"}</td> : null}
                                         <td className="portal-post-wise-vacancies">{row.entry.vacancies != null ? Number(row.entry.vacancies).toLocaleString("en-IN") : "—"}</td>
@@ -1628,8 +1619,12 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                               {jobDetails.education_mode === "per_post" && rows.some((row) => row.educationItems.length) ? (
                                 <div id="portal-education-details" className="portal-job-detail-group portal-education-details">
                                   <h3>{getDetailLabel("qualification", language)}</h3>
-                                  {rows.filter((row) => row.educationItems.length).map((row, index) => (
-                                    <div className="portal-education-post-card" key={row.entry.id || row.entry.post_number || index}>
+                                  {rows.map((row, rowIndex) => row.educationItems.length ? (
+                                    <div
+                                      id={`portal-education-post-${rowIndex}`}
+                                      className="portal-education-post-card"
+                                      key={row.entry.id || row.entry.post_number || rowIndex}
+                                    >
                                       <div className="portal-education-post-heading">
                                         <strong>
                                           <span className="portal-education-post-number-label">{getDetailLabel("postNumber", language)}</span>{" "}
@@ -1652,7 +1647,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                                         ))}
                                       </ul>
                                     </div>
-                                  ))}
+                                  ) : null)}
                                 </div>
                               ) : null}
                               </>

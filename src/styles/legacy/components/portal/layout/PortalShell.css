@@ -1400,3 +1400,119 @@ html body .shivanya-dashboard-shell .shivanya-shell-brand-content .shivanya-shel
     color: var(--shivanya-color-royal3);
   }
 }
+
+
+/* Responsive portal brand lockup: keep SHIVANYAMS as one continuous word. */
+@media (min-width: 768px) and (max-width: 1100px) {
+  html body .shivanya-dashboard-shell .shivanya-shell-brand-text strong {
+    font-size: 0 !important;
+    letter-spacing: 0 !important;
+    font-weight: 750 !important;
+    margin-top: 0 !important;
+  }
+
+  html body .shivanya-dashboard-shell .shivanya-shell-brand-text strong::before,
+  html body .shivanya-dashboard-shell .shivanya-shell-brand-text strong::after {
+    font-size: 16px !important;
+    font-weight: 750 !important;
+    letter-spacing: 0.2px !important;
+  }
+
+  html body .shivanya-dashboard-shell .shivanya-shell-brand-text strong::before {
+    content: "SHIVANYA" !important;
+    color: var(--shivanya-color-text-primary, #172943) !important;
+  }
+
+  html body .shivanya-dashboard-shell .shivanya-shell-brand-text strong::after {
+    content: "MS" !important;
+    color: var(--shivanya-color-royal3, #8b5cf6) !important;
+  }
+
+  html body .shivanya-dashboard-shell .shivanya-shell-brand-text small {
+    font-size: 10px !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.35px !important;
+    line-height: 1.15 !important;
+    text-transform: uppercase !important;
+  }
+}
+
+/* Mobile: compact 30px mark, 5px gap and a single seamless wordmark. */
+@media (max-width: 767px) {
+  html body .shivanya-dashboard-shell .shivanya-shell-brand-content {
+    gap: 5px !important;
+    min-width: 0 !important;
+  }
+
+  html body .shivanya-dashboard-shell .shivanya-shell-brand-content .shivanya-shell-brand-image {
+    width: 30px !important;
+    height: 30px !important;
+    min-width: 30px !important;
+    min-height: 30px !important;
+    max-width: 30px !important;
+    max-height: 30px !important;
+    flex: 0 0 30px !important;
+  }
+
+  html body .shivanya-dashboard-shell .shivanya-shell-brand-text {
+    min-width: 0 !important;
+    line-height: 1.12 !important;
+  }
+
+  html body .shivanya-dashboard-shell .shivanya-shell-brand-text strong {
+    display: block !important;
+    width: max-content !important;
+    max-width: 100% !important;
+    overflow: visible !important;
+    font-size: 0 !important;
+    font-weight: 750 !important;
+    letter-spacing: 0 !important;
+    line-height: 1.05 !important;
+    margin: 0 !important;
+    white-space: nowrap !important;
+  }
+
+  html body .shivanya-dashboard-shell .shivanya-shell-brand-text strong::before,
+  html body .shivanya-dashboard-shell .shivanya-shell-brand-text strong::after {
+    display: inline !important;
+    font-size: clamp(13px, 3.9vw, 15px) !important;
+    font-weight: 750 !important;
+    letter-spacing: 0.2px !important;
+    line-height: inherit !important;
+  }
+
+  html body .shivanya-dashboard-shell .shivanya-shell-brand-text strong::before {
+    content: "SHIVANYA" !important;
+    color: var(--shivanya-color-text-primary, #172943) !important;
+  }
+
+  html body .shivanya-dashboard-shell .shivanya-shell-brand-text strong::after {
+    content: "MS" !important;
+    color: var(--shivanya-color-royal3, #8b5cf6) !important;
+  }
+
+  html body .shivanya-dashboard-shell .shivanya-shell-brand-text small {
+    display: block !important;
+    margin-top: 2px !important;
+    font-size: 9px !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.45px !important;
+    line-height: 1.1 !important;
+    text-transform: uppercase !important;
+    white-space: nowrap !important;
+  }
+}
+
+/* Very narrow phones: keep the complete brand visible without wrapping. */
+@media (max-width: 359px) {
+  html body .shivanya-dashboard-shell .shivanya-shell-brand-text strong::before,
+  html body .shivanya-dashboard-shell .shivanya-shell-brand-text strong::after {
+    font-size: 13px !important;
+    letter-spacing: 0.1px !important;
+  }
+
+  html body .shivanya-dashboard-shell .shivanya-shell-brand-text small {
+    font-size: 8px !important;
+    letter-spacing: 0.35px !important;
+  }
+}

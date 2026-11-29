@@ -87,7 +87,8 @@ export function getVideoProvider(...urls: (string | null | undefined)[]): "youtu
   return urls.some((url) => {
     if (!url) return false;
     try {
-      const hostname = new URL(url).hostname.replace(/^www\\./, "").toLowerCase();
+      const rawHostname = new URL(url).hostname.toLowerCase();
+      const hostname = rawHostname.startsWith("www.") ? rawHostname.slice(4) : rawHostname;
       return youtubeHosts.includes(hostname);
     } catch {
       return false;

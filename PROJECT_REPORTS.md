@@ -23,7 +23,7 @@ Cleanup Info: Concise project identity, exact live inventory metrics, review-pha
 | package.json version | `0.1.0` |
 | Framework | Next.js `16.3.8` |
 | React | `19.2.8` |
-| Last audited branch snapshot | `f2c95e225ed4b04023b127d07982733bf34d9f7f` |
+| Last audited branch snapshot | `dbd491e9b5b86bf4fc2e54f1fc92a1b11c86ee41` |
 
 Product/repository identity is ShivanyaMS V2. The npm package metadata remains `0.1.0`; it is not the product major version.
 
@@ -74,7 +74,7 @@ All 231 eligible source, stylesheet, configuration and project-document files no
 
 ## Recent implementation update
 
-**Video listing consistency:** Added `src/components/videos/VideoCard.tsx` and `src/styles/organized/components/videos/VideoCard.css`, then reused the card on the homepage and `/videos`. Both pages now omit recognizable YouTube Shorts, show thumbnail images with a play overlay instead of embedded iframes, and link the complete card to the internal video detail route. The homepage still shows at most four videos. Existing localized titles, category labels, language labels, page hero, popular tags, loading/empty states, footer and View All link were retained. Thumbnail fallback supports standard YouTube watch, short-link, embed and live URL forms. The two new files are registered as Cleanup Pending / Legacy until full project cleanup and runtime verification.
+**Video listing consistency:** Added `src/components/videos/VideoCard.tsx` and `src/styles/organized/components/videos/VideoCard.css`, then reused the card on the homepage and `/videos`. Both pages now omit recognizable YouTube Shorts, show thumbnail images with a provider-specific icon instead of embedded iframes, and link the complete card to the internal video detail route. YouTube URLs (including embed URLs) show the SDK YouTube icon; all other or unrecognized providers show the Shivanya VideoIcon. The homepage still shows at most four videos. Existing localized titles, category labels, language labels, page hero, popular tags, loading/empty states, footer and View All link were retained. Thumbnail fallback supports standard YouTube watch, short-link, embed and live URL forms. The two new files are registered as Cleanup Pending / Legacy until full project cleanup and runtime verification.
 
 The GitHub connector was used to update source files directly. No local checkout or browser runtime was available in this session, so TypeScript compilation, linting, unit tests and visual responsive checks have not been run. Do not treat static inspection as a successful build.
 
@@ -91,7 +91,7 @@ Local SDK package versions in `package.json`: `shivanya-core 1.1.0`, `shivanya-a
 
 | Commit | Message | Changes |
 |---|---|---|
-| `f2c95e225ed4b04023b127d07982733bf34d9f7f` | `feat(videos): reuse video cards on homepage` | Replaced the homepage's separate card markup with the shared video card; retained the four-card limit and internal detail navigation. |
+| `dbd491e9b5b86bf4fc2e54f1fc92a1b11c86ee41` | `feat(videos): reuse video cards on homepage` | Replaced the homepage's separate card markup with the shared video card; retained the four-card limit and internal detail navigation. |
 | `b612d5108d32d685d753a30f82978d6295a319c9` | `feat(videos): share cards and exclude shorts on library page` | Unified the video library cards, removed iframe players from listing cards, and filtered recognizable YouTube Shorts. |
 | `bba48f8c5aa7a6a9cc242bc4c3ef63df3644b61b` | `style(videos): register shared video card stylesheet` | Registered the shared responsive, dark-theme-aware video card stylesheet in the organized CSS entry point. |
 

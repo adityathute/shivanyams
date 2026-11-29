@@ -33,7 +33,7 @@ export function VideosSection() {
           {getBaseText("videosHeroTitleLine1", language)}{" "}
           {getBaseText("videosHeroTitleLine2", language)}
         </h2>
-        <a className="video-view-all" href="#videos">
+        <a className="video-view-all" href="/videos">
           {getBaseText("videosViewAll", language)}
           <ArrowRightIcon size={15} />
         </a>

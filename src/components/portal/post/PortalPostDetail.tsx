@@ -1022,13 +1022,15 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
     );
     if (!hasQualification) return;
 
-    const frame = window.requestAnimationFrame(() => {
-      document.getElementById("portal-education-details")?.scrollIntoView({
-        behavior: "smooth",
-        block: "start",
+    const firstFrame = window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(() => {
+        document.getElementById("portal-education-details")?.scrollIntoView({
+          behavior: "smooth",
+          block: "start",
+        });
       });
     });
-    return () => window.cancelAnimationFrame(frame);
+    return () => window.cancelAnimationFrame(firstFrame);
   }, [category, jobDetails]);
 
   const isTextOnlyAgeCriteria =
@@ -1612,7 +1614,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                                 </table>
                               </div>
                               {jobDetails.education_mode === "common" && commonEducationItems.length ? (
-                                <div className="portal-job-detail-group portal-education-details">
+                                <div id="portal-education-details" className="portal-job-detail-group portal-education-details">
                                   <h2>{getDetailLabel("qualification", language)}</h2>
                                   <div className="portal-job-detail-row">
                                     <ul>
@@ -1624,7 +1626,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                                 </div>
                               ) : null}
                               {jobDetails.education_mode === "per_post" && rows.some((row) => row.educationItems.length) ? (
-                                <div className="portal-job-detail-group portal-education-details">
+                                <div id="portal-education-details" className="portal-job-detail-group portal-education-details">
                                   <h3>{getDetailLabel("qualification", language)}</h3>
                                   {rows.filter((row) => row.educationItems.length).map((row, index) => (
                                     <div className="portal-education-post-card" key={row.entry.id || row.entry.post_number || index}>

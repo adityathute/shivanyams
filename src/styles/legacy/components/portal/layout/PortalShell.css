@@ -1360,3 +1360,11 @@ html body .shivanya-dashboard-shell .shivanya-shell-brand-content .shivanya-shel
     flex: 0 0 30px !important;
   }
 }
+
+/* Desktop portal brand typography; mobile typography will be tuned separately. */
+@media (min-width: 768px) {
+  html body .shivanya-dashboard-shell .shivanya-shell-brand-text strong {
+    letter-spacing: 0.3px !important;
+    font-weight: 750 !important;
+  }
+}

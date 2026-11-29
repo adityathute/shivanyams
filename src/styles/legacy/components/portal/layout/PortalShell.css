@@ -1567,3 +1567,94 @@ html
     letter-spacing: 0.2px !important;
   }
 }
+
+/* Portal footer brand: mirror the topbar logo dimensions and wordmark. */
+.portal-footer .footer-brand .brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.portal-footer .footer-brand .footer-brand-logo {
+  display: block;
+  width: 36px !important;
+  height: 36px !important;
+  min-width: 36px;
+  flex: 0 0 36px;
+  object-fit: contain;
+  border-radius: 0;
+}
+
+.portal-footer .footer-brand-text {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: flex-start;
+  line-height: 1.12;
+}
+
+.portal-footer .footer-brand-text strong {
+  display: flex;
+  align-items: baseline;
+  margin: 0;
+  font-size: 18px;
+  font-weight: 750;
+  letter-spacing: 0.3px;
+  white-space: nowrap;
+}
+
+.portal-footer .footer-brand-shivanya {
+  color: var(--shivanya-color-text-primary, #172943);
+}
+
+.portal-footer .footer-brand-ms {
+  color: var(--shivanya-color-royal3, #8b5cf6);
+  font-size: 15px;
+  font-weight: 750;
+}
+
+.portal-footer .footer-brand-text small {
+  display: block;
+  margin-top: 2px;
+  color: #52647b;
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.1px;
+  line-height: 1.15;
+  white-space: nowrap;
+}
+
+@media (max-width: 767px) {
+  .portal-footer .footer-brand .brand {
+    gap: 5px;
+  }
+
+  .portal-footer .footer-brand .footer-brand-logo {
+    width: 30px !important;
+    height: 30px !important;
+    min-width: 30px;
+    flex-basis: 30px;
+  }
+
+  .portal-footer .footer-brand-text strong {
+    font-size: 16px;
+    letter-spacing: 0.2px;
+  }
+
+  .portal-footer .footer-brand-ms {
+    font-size: 14px;
+  }
+
+  .portal-footer .footer-brand-text small {
+    font-size: 10px;
+    letter-spacing: 0;
+  }
+}
+
+[data-theme="dark"] .portal-footer .footer-brand-shivanya {
+  color: #e6edf3;
+}
+
+[data-theme="dark"] .portal-footer .footer-brand-text small {
+  color: #a9b7c8;
+}

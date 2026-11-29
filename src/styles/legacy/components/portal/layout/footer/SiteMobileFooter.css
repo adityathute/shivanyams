@@ -41,6 +41,3 @@ html[data-theme="dark"] .site-mobile-copyright,
   white-space: nowrap;
 }
 
-.site-mobile-footer-brand-ms {
-  color: var(--shivanya-color-royal0, #963BFF);
-}

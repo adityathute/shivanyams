@@ -1659,3 +1659,10 @@ html
 [data-theme="dark"] .portal-footer .footer-brand-text small {
   color: #a9b7c8;
 }
+
+/* Portal sidebar hover: use the primary soft interaction state. */
+.portal .shivanya-shell-nav .shivanya-shell-nav-item:not(.is-disabled):hover {
+  background: var(--shivanya-color-primary-soft);
+  color: var(--shivanya-color-primary);
+  font-weight: var(--shivanya-font-weight-semibold);
+}

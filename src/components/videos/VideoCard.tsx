@@ -109,7 +109,8 @@ export function createVideoPostSlug(value: string) {
 
 export function VideoCard({ video, item, language }: VideoCardProps) {
   const title = getLocalizedPostTitle(video, language);
-  const thumbnail = video.thumbnail || getYouTubeThumbnail(video.url || video.embed_url);\n  const provider = getVideoProvider(video.url, video.embed_url);
+  const thumbnail = video.thumbnail || getYouTubeThumbnail(video.url || video.embed_url);
+  const provider = getVideoProvider(video.url, video.embed_url);
   const slug = video.slug || createVideoPostSlug(video.title_en || video.title);
   const categoryLabel = item
     ? getLocalizedCategoryLabel(item, language)

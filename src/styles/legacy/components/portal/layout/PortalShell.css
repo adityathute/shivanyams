@@ -1346,6 +1346,10 @@ html body .shivanya-dashboard-shell .shivanya-shell-brand-content .shivanya-shel
 }
 
 @media (max-width: 767px) {
+  html body .shivanya-dashboard-shell .shivanya-shell-brand-content {
+    gap: 5px !important;
+  }
+
   html body .shivanya-dashboard-shell .shivanya-shell-brand-content .shivanya-shell-brand-image {
     width: 30px !important;
     height: 30px !important;

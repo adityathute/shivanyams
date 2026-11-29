@@ -13,6 +13,7 @@
 
 /* Organized global stylesheet entry point. */
 /* Keep this list explicit; add foundations only after mode-scope and import-order audits. */
+@import "./components/videos/VideoCard.css";
 @import "./components/portal/category/CategoryGrid.css";
 @import "./components/portal/category/CategoryBadge.css";
 @import "./components/portal/category/CategoryPageUpdates.css";

@@ -1419,7 +1419,7 @@ html body .shivanya-dashboard-shell .shivanya-shell-brand-content .shivanya-shel
   }
 
   html body .shivanya-dashboard-shell .shivanya-shell-brand-text strong::before {
-    content: "SHIVANYA" !important;
+    content: "Shivanya" !important;
     color: var(--shivanya-color-text-primary, #172943) !important;
   }
 
@@ -1433,7 +1433,7 @@ html body .shivanya-dashboard-shell .shivanya-shell-brand-content .shivanya-shel
     font-weight: 700 !important;
     letter-spacing: 0.35px !important;
     line-height: 1.15 !important;
-    text-transform: uppercase !important;
+    text-transform: none !important;
   }
 }
 
@@ -1482,7 +1482,7 @@ html body .shivanya-dashboard-shell .shivanya-shell-brand-content .shivanya-shel
   }
 
   html body .shivanya-dashboard-shell .shivanya-shell-brand-text strong::before {
-    content: "SHIVANYA" !important;
+    content: "Shivanya" !important;
     color: var(--shivanya-color-text-primary, #172943) !important;
   }
 
@@ -1498,7 +1498,7 @@ html body .shivanya-dashboard-shell .shivanya-shell-brand-content .shivanya-shel
     font-weight: 700 !important;
     letter-spacing: 0.45px !important;
     line-height: 1.1 !important;
-    text-transform: uppercase !important;
+    text-transform: none !important;
     white-space: nowrap !important;
   }
 }

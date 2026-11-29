@@ -16,6 +16,36 @@ import { usePortalData } from "../portal/data/portal-data";
 import { usePortalLanguage } from "../portal/context/PortalLanguageContext";
 import { getBaseText } from "../../i18n/dictionaries/base";
 import { ArrowRightIcon } from "shivanya-ui";
+import { createPostSlug } from "../portal/post/PortalPostDetail";
+
+function getYouTubeThumbnail(url?: string | null): string | null {
+  if (!url) return null;
+
+  try {
+    const parsed = new URL(url);
+    const host = parsed.hostname.replace(/^www\\./, "");
+    let videoId: string | null = null;
+
+    if (host === "youtu.be") {
+      videoId = parsed.pathname.split("/").filter(Boolean)[0] || null;
+    } else if (["youtube.com", "m.youtube.com", "youtube-nocookie.com"].includes(host)) {
+      if (parsed.pathname === "/watch") {
+        videoId = parsed.searchParams.get("v");
+      } else {
+        const parts = parsed.pathname.split("/").filter(Boolean);
+        if (["embed", "shorts", "live"].includes(parts[0]) && parts[1]) {
+          videoId = parts[1];
+        }
+      }
+    }
+
+    return videoId && /^[A-Za-z0-9_-]{11}$/.test(videoId)
+      ? `https://img.youtube.com/vi/${videoId}/hqdefault.jpg`
+      : null;
+  } catch {
+    return null;
+  }
+}
 
 export function VideosSection() {
   const { data } = usePortalData();
@@ -40,38 +70,37 @@ export function VideosSection() {
       </div>
 
       <div className="video-grid">
-        {data.videos.slice(0, 4).map((video) => (
-          <a
-            className="video-card"
-            key={video.id}
-            href={video.url || "#videos"}
-            target={video.url ? "_blank" : undefined}
-            rel={video.url ? "noreferrer" : undefined}
-            onClick={(event) => {
-              if (!video.url) {
-                event.preventDefault();
-                window.alert("या व्हिडिओची YouTube लिंक Admin पॅनेलमधून जोडा.");
-              }
-            }}
-          >
-            <div
-              className="video-thumb"
-              style={{
-                backgroundImage: `linear-gradient(0deg, rgba(4,20,45,.62), transparent 65%), url("${video.thumbnail}")`,
-              }}
+        {data.videos.slice(0, 4).map((video) => {
+          const postSlug = video.slug || createPostSlug(video.title);
+          const thumbnail = video.thumbnail || getYouTubeThumbnail(video.url);
+
+          return (
+            <a
+              className="video-card"
+              key={video.id}
+              href={`/videos/${postSlug}`}
             >
-              <span className="play-button">▶</span>
-              <span className="video-time">Watch video</span>
-            </div>
+              <div
+                className="video-thumb"
+                style={{
+                  backgroundImage: thumbnail
+                    ? `linear-gradient(0deg, rgba(4,20,45,.62), transparent 65%), url("${thumbnail}")`
+                    : "linear-gradient(135deg, #172b4d, #344f73)",
+                }}
+              >
+                <span className="play-button">▶</span>
+                <span className="video-time">Watch video</span>
+              </div>
 
-            <strong>{video.title}</strong>
+              <strong>{video.title}</strong>
 
-            <div className="video-tags">
-              <span>{video.language}</span>
-              <span>Guide</span>
-            </div>
-          </a>
-        ))}
+              <div className="video-tags">
+                <span>{video.language}</span>
+                <span>Guide</span>
+              </div>
+            </a>
+          );
+        })}
       </div>
     </section>
   );

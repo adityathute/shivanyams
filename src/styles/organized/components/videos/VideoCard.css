@@ -106,8 +106,18 @@ html[data-css-mode="organized"] .video-library-card-link:hover .video-library-ca
 }
 
 html[data-css-mode="organized"] .video-library-card-provider-icon--youtube {
-  background: #e62117;
-  color: #fff;
+  background: transparent;
+  box-shadow: none;
+}
+
+html[data-css-mode="organized"] .video-library-card-youtube-logo {
+  display: block;
+  flex: 0 0 auto;
+  filter: drop-shadow(0 3px 7px rgb(0 0 0 / 35%));
+}
+
+html[data-css-mode="organized"] .video-library-card-link:hover .video-library-card-provider-icon--youtube {
+  background: transparent;
 }
 
 html[data-css-mode="organized"] .video-library-card-provider-icon--other {

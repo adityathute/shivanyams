@@ -1361,6 +1361,14 @@ html body .shivanya-dashboard-shell .shivanya-shell-brand-content .shivanya-shel
   }
 }
 
+/* Keep the desktop brand subtitle visually secondary. */
+@media (min-width: 768px) {
+  html body .shivanya-dashboard-shell .shivanya-shell-brand-text small {
+    font-size: 11px !important;
+    line-height: 1.15 !important;
+  }
+}
+
 /* Desktop portal brand typography; render MS as a separately colored, adjacent word. */
 @media (min-width: 768px) {
   html body .shivanya-dashboard-shell .shivanya-shell-brand-text strong {

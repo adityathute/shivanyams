@@ -13,6 +13,7 @@
 
 import "./../../../styles/legacy/components/portal/home/UpdatesSection.css";
 import Link from "next/link";
+import { ArrowRightIcon } from "shivanya-ui";
 
 import { useEffect, useMemo, useState } from "react";
 
@@ -336,8 +337,9 @@ export function UpdatesSection({
         ) : null}
 
         {showViewAll ? (
-          <Link href={viewAllHref}>
-            {getPortalText("viewAll", language)} →
+          <Link className="updates-view-all" href={viewAllHref}>
+            {getPortalText("viewAll", language)}
+            <ArrowRightIcon size={15} />
           </Link>
         ) : null}
       </div>

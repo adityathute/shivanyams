@@ -1696,4 +1696,5 @@ html body .shivanya-dashboard-shell .shivanya-shell-sidebar > .shivanya-shell-na
 html body .shivanya-dashboard-shell .shivanya-shell-sidebar > .shivanya-shell-sidebar-footer {
   flex: 0 0 auto !important;
   margin-top: auto !important;
+  margin-bottom: 5px !important;
 }

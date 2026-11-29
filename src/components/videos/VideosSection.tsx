@@ -21,7 +21,7 @@ function createVideoPostSlug(value: string) {
     .normalize("NFKD")
     .toLowerCase()
     .trim()
-    .replace(/[^\\p{L}\\p{N}]+/gu, "-")
+    .replace(/[^\p{L}\p{N}]+/gu, "-")
     .replace(/^-|-$/g, "");
 }
 
@@ -30,7 +30,7 @@ function getYouTubeThumbnail(url?: string | null): string | null {
 
   try {
     const parsed = new URL(url);
-    const host = parsed.hostname.replace(/^www\\./, "");
+    const host = parsed.hostname.replace(/^www\./, "");
     let videoId: string | null = null;
 
     if (host === "youtu.be") {

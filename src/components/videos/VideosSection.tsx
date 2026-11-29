@@ -16,7 +16,14 @@ import { usePortalData } from "../portal/data/portal-data";
 import { usePortalLanguage } from "../portal/context/PortalLanguageContext";
 import { getBaseText } from "../../i18n/dictionaries/base";
 import { ArrowRightIcon } from "shivanya-ui";
-import { createPostSlug } from "../portal/post/PortalPostDetail";
+function createVideoPostSlug(value: string) {
+  return value
+    .normalize("NFKD")
+    .toLowerCase()
+    .trim()
+    .replace(/[^\\p{L}\\p{N}]+/gu, "-")
+    .replace(/^-|-$/g, "");
+}
 
 function getYouTubeThumbnail(url?: string | null): string | null {
   if (!url) return null;
@@ -71,7 +78,7 @@ export function VideosSection() {
 
       <div className="video-grid">
         {data.videos.slice(0, 4).map((video) => {
-          const postSlug = video.slug || createPostSlug(video.title);
+          const postSlug = video.slug || createVideoPostSlug(video.title);
           const thumbnail = video.thumbnail || getYouTubeThumbnail(video.url);
 
           return (

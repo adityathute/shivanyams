@@ -1660,9 +1660,12 @@ html
   color: #a9b7c8;
 }
 
-/* Portal sidebar hover: use the primary soft interaction state. */
-.portal .shivanya-shell-nav .shivanya-shell-nav-item:not(.is-disabled):hover {
-  background: var(--shivanya-color-primary-soft);
-  color: var(--shivanya-color-primary);
-  font-weight: var(--shivanya-font-weight-semibold);
+/* IMPORTANT: Application-level override for the SDK portal sidebar hover state.
+   Keep this selector and !important declarations so SDK hover styles cannot replace
+   the ShivanyaMS primary-soft background, primary text, or semibold weight. */
+html body .shivanya-dashboard-shell .shivanya-shell-nav
+  .shivanya-shell-nav-item:not(.is-disabled):hover {
+  background: var(--shivanya-color-primary-soft) !important;
+  color: var(--shivanya-color-primary) !important;
+  font-weight: var(--shivanya-font-weight-semibold) !important;
 }

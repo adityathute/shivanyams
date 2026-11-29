@@ -2041,6 +2041,37 @@
 
 /* Important Links: enforce two independent columns for every row.
    Higher specificity prevents legacy/shared styles from flattening rows. */
+.portal-post-wise-education-jump {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  min-height: 28px;
+  padding: 2px 6px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  transition: color 150ms ease, background-color 150ms ease;
+}
+
+.portal-post-wise-education-jump:hover {
+  color: var(--primary, #007bff);
+  background: color-mix(in srgb, var(--primary, #007bff) 10%, transparent);
+}
+
+.portal-post-wise-education-jump:focus-visible {
+  outline: 2px solid var(--primary, #007bff);
+  outline-offset: 2px;
+}
+
+.portal-education-post-card[id] {
+  scroll-margin-top: 24px;
+}
+
 .portal-post-detail .portal-important-links .portal-important-links-list {
   display: flex !important;
   flex-direction: column !important;

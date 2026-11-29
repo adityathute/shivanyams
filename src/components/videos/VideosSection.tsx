@@ -15,7 +15,7 @@ import "./../../styles/legacy/components/videos/VideosSection.css";
 import { usePortalData } from "../portal/data/portal-data";
 import { usePortalLanguage } from "../portal/context/PortalLanguageContext";
 import { getBaseText } from "../../i18n/dictionaries/base";
-import { ArrowRightIcon, VideoIcon } from "shivanya-ui";
+import { ArrowRightIcon } from "shivanya-ui";
 
 export function VideosSection() {
   const { data } = usePortalData();
@@ -29,7 +29,7 @@ export function VideosSection() {
     <section className="video-section panel" id="videos">
       <div className="section-heading">
         <h2>
-          <span className="video-section-icon"><VideoIcon size={16} /></span>
+          
           {getBaseText("videosHeroTitleLine1", language)}{" "}
           {getBaseText("videosHeroTitleLine2", language)}
         </h2>

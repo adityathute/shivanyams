@@ -14,7 +14,8 @@
 .site-mobile-copyright {
   display: flex;
   flex-direction: row;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+  white-space: nowrap;
   gap: 4px;
   width: 100%;
   align-items: center;

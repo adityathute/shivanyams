@@ -4,7 +4,7 @@ Reference Repositories:
   shivanya-sdk v1.0.0 (branch sdk-v2)
   shivanya-auth v1.0.0 (branch auth-v2)
 
-Repository Commit: 715cd49b4ddf242db2bb1cc39a985ea980cc54f2
+Repository Commit: 7570d97a2478feb460239d5c07458cf9ca2db361
 Both repositories are read-only references.
 Cleanup Status: Clean
 Cleanup Info: Concise project identity, exact live inventory metrics, review-phase progress, reference versions, pending priorities and latest three implementation commits. Full file register is maintained in PROJECT_STRUCTURE.md.
@@ -23,7 +23,7 @@ Cleanup Info: Concise project identity, exact live inventory metrics, review-pha
 | package.json version | `0.1.0` |
 | Framework | Next.js `16.3.8` |
 | React | `19.2.8` |
-| Last audited branch snapshot | `715cd49b4ddf242db2bb1cc39a985ea980cc54f2` |
+| Last audited branch snapshot | `77122f1625e4e4012e31ac80822d105971b46825` |
 
 Product/repository identity is ShivanyaMS V2. The npm package metadata remains `0.1.0`; it is not the product major version.
 
@@ -31,14 +31,14 @@ Product/repository identity is ShivanyaMS V2. The npm package metadata remains `
 
 | Metric | Count |
 |---|---:|
-| Total tracked files | 311 |
+| Total tracked files | 313 |
 | Clean | 86 |
-| Cleanup Pending | 225 |
+| Cleanup Pending | 227 |
 | Not Reviewed | 0 |
-| Reviewed files | 311 |
+| Reviewed files | 313 |
 | Review completion | 100% |
 | Organized | 86 |
-| Legacy | 225 |
+| Legacy | 227 |
 
 ## Reference metadata standardization
 
@@ -72,6 +72,12 @@ All 231 eligible source, stylesheet, configuration and project-document files no
 
 **Batch 43:** Audited Portal migrations `0024`–`0032`, including duplicate-number branches, merge points and guarded legacy-column cleanup. No further safe source edit was justified from static inspection alone. All ten files remain Cleanup Pending / Legacy.
 
+## Recent implementation update
+
+**Video listing consistency:** Added `src/components/videos/VideoCard.tsx` and `src/styles/organized/components/videos/VideoCard.css`, then reused the card on the homepage and `/videos`. Both pages now omit recognizable YouTube Shorts, show thumbnail images with a play overlay instead of embedded iframes, and link the complete card to the internal video detail route. The homepage still shows at most four videos. Existing localized titles, category labels, language labels, page hero, popular tags, loading/empty states, footer and View All link were retained. Thumbnail fallback supports standard YouTube watch, short-link, embed and live URL forms. The two new files are registered as Cleanup Pending / Legacy until full project cleanup and runtime verification.
+
+The GitHub connector was used to update source files directly. No local checkout or browser runtime was available in this session, so TypeScript compilation, linting, unit tests and visual responsive checks have not been run. Do not treat static inspection as a successful build.
+
 ## Reference repositories
 
 | Repository | Version / branch checked | Status |
@@ -85,13 +91,13 @@ Local SDK package versions in `package.json`: `shivanya-core 1.1.0`, `shivanya-a
 
 | Commit | Message | Changes |
 |---|---|---|
-| `976c53332fc063529af28a33ef1cccffe044025b` | `fix(migrations): order post version field migration after model creation batch 42` | Corrected the dependency of `0020_postversion_updated_at.py` to `0035_postversion`, ensuring the model exists before its field migration. |
-| `a48c7224adb6f3aef9f13fd91b5b2024c7a2cce0` | `fix(admin): apply immutable activity admin permissions batch 40` | Added read-only Django admin behavior for PostReaction, CommentReaction, PostShare, PostVisitor and PostView. |
-| `f8271d54886b9bd972af555d7fb9638c809a3d33` | `perf(portal): batch admin tag updates in chunks batch 39` | Changed AdminTags rename/delete operations to stream locked Post records and bulk-update in bounded batches of 500. |
+| `77122f1625e4e4012e31ac80822d105971b46825` | `feat(videos): reuse video cards on homepage` | Replaced the homepage's separate card markup with the shared video card; retained the four-card limit and internal detail navigation. |
+| `b612d5108d32d685d753a30f82978d6295a319c9` | `feat(videos): share cards and exclude shorts on library page` | Unified the video library cards, removed iframe players from listing cards, and filtered recognizable YouTube Shorts. |
+| `bba48f8c5aa7a6a9cc242bc4c3ef63df3644b61b` | `style(videos): register shared video card stylesheet` | Registered the shared responsive, dark-theme-aware video card stylesheet in the organized CSS entry point. |
 
 ## Pending priorities
 
-1. Finish reviewing the remaining 0 Not Reviewed files; do not begin implementation-phase batch estimates before review completion.
+1. Run the portal build, lint/type checks and browser regression checks for the shared video cards, including mobile, dark theme, thumbnail fallback and Shorts filtering.
 2. Verify the complete Django migration chain against fresh and representative existing databases, including irreversible data operations and rollback expectations.
 3. Run `npm ci` against the committed lockfile and verify dependency installation in the supported environment.
 4. Complete CSS-to-component selector mapping, responsive checks and theme compatibility for pending Portal/admin/public stylesheets.
@@ -103,7 +109,7 @@ Local SDK package versions in `package.json`: `shivanya-core 1.1.0`, `shivanya-a
 
 ## Reporting rules
 
-- Keep the full 311-file inventory in `PROJECT_STRUCTURE.md`; recalculate all counts from the live Git tree after each update.
+- Keep the full 313-file inventory in `PROJECT_STRUCTURE.md`; recalculate all counts from the live Git tree after each update.
 - Keep review-phase batches separate from later implementation/cleanup batches.
 - Never claim tests, builds, browser checks, dependency installation or migrations unless actually performed.
 - Modify only `adityathute/shivanyams` on `shiv-v2`; reference repositories remain read-only.

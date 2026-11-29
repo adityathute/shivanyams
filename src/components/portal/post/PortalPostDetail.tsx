@@ -31,7 +31,7 @@ import {
 } from "../category/CategoryGrid";
 import { useImportantLinks } from "../utils/useImportantLinks";
 import { getBaseText } from "../../../i18n/dictionaries/base";
-import { LinkIcon, MailIcon } from "shivanya-ui";
+import { ArrowRightIcon, LinkIcon, MailIcon } from "shivanya-ui";
 import { formatCompactNumber } from "../../../lib/format-number";
 import { POST_PAGE_USEFUL_LINKS_DISPLAY_LIMIT } from "../utils/important-links-config";
 import {
@@ -1772,19 +1772,38 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                         <h2>{getDetailLabel("importantLinks", language)}</h2>
                       </div>
                       <div className="portal-important-links-list">
-                        {post.importantLinks.map((group) => (
-                          <div className="portal-important-link-item" key={group.group_key}>
-                            <strong>{getLocalizedText(language, group.label_en, group.label_mr, group.label_hi)}</strong>
-                            <div className="portal-important-link-actions">
-                              {group.actions.map((action, actionIndex) => (
-                                <a className="portal-important-link-action" href={action.url} key={actionIndex} target="_blank" rel="noopener noreferrer">
-                                  {getLocalizedText(language, action.action_text_en || "Click Here", action.action_text_mr, action.action_text_hi) || "Click Here"}
-                                  <span aria-hidden="true">↗</span>
+                        {post.importantLinks.map((group) => {
+                          const label = getLocalizedText(language, group.label_en, group.label_mr, group.label_hi);
+                          const hasSingleAction = group.actions.length === 1;
+                          const singleAction = hasSingleAction ? group.actions[0] : null;
+
+                          return (
+                            <div className="portal-important-link-item" key={group.group_key}>
+                              {singleAction ? (
+                                <a
+                                  className="portal-important-link-label"
+                                  href={singleAction.url}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                >
+                                  {label}
                                 </a>
-                              ))}
+                              ) : (
+                                <strong>{label}</strong>
+                              )}
+                              <div className="portal-important-link-actions">
+                                {group.actions.map((action, actionIndex) => (
+                                  <a className="portal-important-link-action" href={action.url} key={actionIndex} target="_blank" rel="noopener noreferrer">
+                                    {getLocalizedText(language, action.action_text_en || "Click Here", action.action_text_mr, action.action_text_hi) || "Click Here"}
+                                    <span className="portal-important-link-arrow" aria-hidden="true">
+                                      <ArrowRightIcon size={14} />
+                                    </span>
+                                  </a>
+                                ))}
+                              </div>
                             </div>
-                          </div>
-                        ))}
+                          );
+                        })}
                       </div>
                     </section>
                   ) : null}

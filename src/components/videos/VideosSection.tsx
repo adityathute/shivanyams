@@ -12,7 +12,7 @@
 "use client";
 
 import "./../../styles/legacy/components/videos/VideosSection.css";
-import { usePortalData } from "../portal/data/portal-data";
+import { getLocalizedPostTitle, usePortalData } from "../portal/data/portal-data";
 import { usePortalLanguage } from "../portal/context/PortalLanguageContext";
 import { getBaseText } from "../../i18n/dictionaries/base";
 import { ArrowRightIcon } from "shivanya-ui";
@@ -99,7 +99,7 @@ export function VideosSection() {
                 <span className="video-time">Watch video</span>
               </div>
 
-              <strong>{video.title}</strong>
+              <strong>{getLocalizedPostTitle(video, language)}</strong>
 
               <div className="video-tags">
                 <span>{video.language}</span>

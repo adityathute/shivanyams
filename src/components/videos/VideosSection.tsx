@@ -15,6 +15,7 @@ import "./../../styles/legacy/components/videos/VideosSection.css";
 import { usePortalData } from "../portal/data/portal-data";
 import { usePortalLanguage } from "../portal/context/PortalLanguageContext";
 import { getBaseText } from "../../i18n/dictionaries/base";
+import { ArrowRightIcon } from "shivanya-ui";
 
 export function VideosSection() {
   const { data } = usePortalData();
@@ -32,7 +33,10 @@ export function VideosSection() {
           {getBaseText("videosHeroTitleLine1", language)}{" "}
           {getBaseText("videosHeroTitleLine2", language)}
         </h2>
-        <a href="#videos">सर्व व्हिडिओ पहा →</a>
+        <a className="video-view-all" href="#videos">
+          {getBaseText("videosViewAll", language)}
+          <ArrowRightIcon size={15} />
+        </a>
       </div>
 
       <div className="video-grid">

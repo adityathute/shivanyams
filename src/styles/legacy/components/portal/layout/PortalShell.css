@@ -1696,3 +1696,63 @@ html body .shivanya-dashboard-shell .shivanya-shell-sidebar > .shivanya-shell-si
   flex: 0 0 auto !important;
   margin-top: auto !important;
 }
+
+/* Sidebar brand lockup: keep the full uppercase wordmark and version on one line. */
+html body .shivanya-dashboard-shell .shivanya-shell-brand-text {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: baseline !important;
+  gap: 6px !important;
+  min-width: 0 !important;
+  white-space: nowrap !important;
+}
+
+html body .shivanya-dashboard-shell .shivanya-shell-brand-text strong {
+  display: inline !important;
+  flex: 0 0 auto !important;
+  font-size: 0 !important;
+  white-space: nowrap !important;
+}
+
+html body .shivanya-dashboard-shell .shivanya-shell-brand-text strong::before {
+  content: "SHIVANYA" !important;
+  color: var(--shivanya-color-text-primary, #172943) !important;
+  font-size: 18px !important;
+  font-weight: 750 !important;
+  letter-spacing: 0.3px !important;
+}
+
+html body .shivanya-dashboard-shell .shivanya-shell-brand-text strong::after {
+  content: "MS" !important;
+  color: var(--shivanya-color-royal3, #8b5cf6) !important;
+  font-size: 15px !important;
+  font-weight: 750 !important;
+  letter-spacing: 0.3px !important;
+}
+
+html body .shivanya-dashboard-shell .shivanya-shell-brand-text small {
+  display: inline-block !important;
+  flex: 0 0 auto !important;
+  margin: 0 !important;
+  color: var(--shivanya-color-text-secondary, #64748b) !important;
+  font-size: 10px !important;
+  font-weight: 650 !important;
+  letter-spacing: 0.1px !important;
+  line-height: 1 !important;
+  white-space: nowrap !important;
+}
+
+@media (max-width: 1100px) {
+  html body .shivanya-dashboard-shell .shivanya-shell-brand-text strong::before {
+    font-size: 16px !important;
+  }
+
+  html body .shivanya-dashboard-shell .shivanya-shell-brand-text strong::after {
+    font-size: 14px !important;
+  }
+
+  html body .shivanya-dashboard-shell .shivanya-shell-brand-text small {
+    font-size: 10px !important;
+  }
+}
+

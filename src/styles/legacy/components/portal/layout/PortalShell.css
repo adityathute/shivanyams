@@ -1329,7 +1329,7 @@
 }
 
 
-/* Final SDK brand override: enforce the requested logo dimensions and text spacing at every breakpoint. */
+/* Final SDK brand override: 36px on desktop, 30px on mobile, with a 7px gap. */
 html body .shivanya-dashboard-shell .shivanya-shell-brand-content {
   gap: 7px !important;
 }
@@ -1343,4 +1343,16 @@ html body .shivanya-dashboard-shell .shivanya-shell-brand-content .shivanya-shel
   max-height: 36px !important;
   flex: 0 0 36px !important;
   object-fit: contain !important;
+}
+
+@media (max-width: 767px) {
+  html body .shivanya-dashboard-shell .shivanya-shell-brand-content .shivanya-shell-brand-image {
+    width: 30px !important;
+    height: 30px !important;
+    min-width: 30px !important;
+    min-height: 30px !important;
+    max-width: 30px !important;
+    max-height: 30px !important;
+    flex: 0 0 30px !important;
+  }
 }

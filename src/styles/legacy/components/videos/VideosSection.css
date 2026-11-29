@@ -137,3 +137,26 @@
 [data-theme="dark"] .video-card:focus-visible {
   background-color: #252b36;
 }
+
+
+.video-view-all {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.video-view-all svg {
+  flex: 0 0 auto;
+  transition: transform 180ms ease;
+}
+
+.video-view-all:hover svg,
+.video-view-all:focus-visible svg {
+  transform: translateX(4px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .video-view-all svg {
+    transition: none;
+  }
+}

@@ -361,11 +361,12 @@ Reference headers are standardized across all 231 eligible files. The four batch
 | 302 | `shivanyams/src/styles/organized/components/portal/home/LatestUpdatesTicker.css` | Cleanup Pending | Legacy |
 | 303 | `shivanyams/src/styles/organized/components/portal/layout/PortalFooter.css` | Cleanup Pending | Legacy |
 | 304 | `shivanyams/src/styles/organized/components/portal/layout/PortalTabletNavigation.css` | Cleanup Pending | Legacy |
-| 305 | `shivanyams/src/styles/organized/foundations/reset.css` | Cleanup Pending | Legacy |
-| 306 | `shivanyams/src/styles/organized/foundations/tokens.css` | Cleanup Pending | Legacy |
-| 307 | `shivanyams/src/styles/organized/foundations/typography.css` | Cleanup Pending | Legacy |
-| 308 | `shivanyams/src/styles/organized/globals/.gitkeep` | Clean | Organized |
-| 309 | `shivanyams/src/styles/organized/index.css` | Cleanup Pending | Legacy |
-| 310 | `shivanyams/src/styles/organized/pages/.gitkeep` | Clean | Organized |
-| 311 | `shivanyams/src/styles/organized/portal/.gitkeep` | Clean | Organized |
-| 312 | `shivanyams/tsconfig.json` | Cleanup Pending | Legacy |
+| 305 | `shivanyams/src/styles/organized/components/videos/VideoCard.css` | Cleanup Pending | Legacy |
+| 306 | `shivanyams/src/styles/organized/foundations/reset.css` | Cleanup Pending | Legacy |
+| 307 | `shivanyams/src/styles/organized/foundations/tokens.css` | Cleanup Pending | Legacy |
+| 308 | `shivanyams/src/styles/organized/foundations/typography.css` | Cleanup Pending | Legacy |
+| 309 | `shivanyams/src/styles/organized/globals/.gitkeep` | Clean | Organized |
+| 310 | `shivanyams/src/styles/organized/index.css` | Cleanup Pending | Legacy |
+| 311 | `shivanyams/src/styles/organized/pages/.gitkeep` | Clean | Organized |
+| 312 | `shivanyams/src/styles/organized/portal/.gitkeep` | Clean | Organized |
+| 313 | `shivanyams/tsconfig.json` | Cleanup Pending | Legacy |

@@ -1325,7 +1325,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                     </div>
                   ) : null}
 
-                  {post.body ? (
+                  {post.body && category !== "jobs" ? (
                     <div className="portal-post-summary">{post.body}</div>
                   ) : null}
 

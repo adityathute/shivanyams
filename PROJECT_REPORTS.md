@@ -23,7 +23,7 @@ Cleanup Info: Concise project identity, exact live inventory metrics, review-pha
 | package.json version | `0.1.0` |
 | Framework | Next.js `16.3.8` |
 | React | `19.2.8` |
-| Last audited branch snapshot | `77122f1625e4e4012e31ac80822d105971b46825` |
+| Last audited branch snapshot | `f2c95e225ed4b04023b127d07982733bf34d9f7f` |
 
 Product/repository identity is ShivanyaMS V2. The npm package metadata remains `0.1.0`; it is not the product major version.
 
@@ -91,7 +91,7 @@ Local SDK package versions in `package.json`: `shivanya-core 1.1.0`, `shivanya-a
 
 | Commit | Message | Changes |
 |---|---|---|
-| `77122f1625e4e4012e31ac80822d105971b46825` | `feat(videos): reuse video cards on homepage` | Replaced the homepage's separate card markup with the shared video card; retained the four-card limit and internal detail navigation. |
+| `f2c95e225ed4b04023b127d07982733bf34d9f7f` | `feat(videos): reuse video cards on homepage` | Replaced the homepage's separate card markup with the shared video card; retained the four-card limit and internal detail navigation. |
 | `b612d5108d32d685d753a30f82978d6295a319c9` | `feat(videos): share cards and exclude shorts on library page` | Unified the video library cards, removed iframe players from listing cards, and filtered recognizable YouTube Shorts. |
 | `bba48f8c5aa7a6a9cc242bc4c3ef63df3644b61b` | `style(videos): register shared video card stylesheet` | Registered the shared responsive, dark-theme-aware video card stylesheet in the organized CSS entry point. |
 

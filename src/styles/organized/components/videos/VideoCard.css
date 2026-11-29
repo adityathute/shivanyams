@@ -1,0 +1,214 @@
+/*
+ * File Location: shivanyams/src/styles/organized/components/videos/VideoCard.css
+ * Reference Repositories:
+ *   shivanya-sdk v1.0.0 (branch sdk-v2)
+ *   shivanya-auth v1.0.0 (branch auth-v2)
+ *
+ * Repository Commit: 779e637e79428812e8e96ae25aa172b46f413b52
+ * Both repositories are read-only references.
+ * Cleanup Status: Cleanup Pending
+ * Cleanup Info: Shared video-card presentation for homepage and video library. Static selector review completed; browser, responsive and theme verification pending.
+ */
+
+html[data-css-mode="organized"] .video-library-card-link {
+  display: block;
+  min-width: 0;
+  height: 100%;
+  color: inherit;
+  text-decoration: none;
+  border-radius: 14px;
+}
+
+html[data-css-mode="organized"] .video-library-card {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border: 1px solid var(--border, #e2e8f0);
+  background: var(--surface, #fff);
+  color: var(--text-primary, #202938);
+  transition:
+    transform 180ms ease,
+    border-color 180ms ease,
+    box-shadow 180ms ease;
+}
+
+html[data-css-mode="organized"] .video-library-card-link:hover .video-library-card {
+  transform: translateY(-3px);
+  border-color: var(--primary, #d93652);
+  box-shadow: 0 10px 26px rgb(15 23 42 / 9%);
+}
+
+html[data-css-mode="organized"] .video-library-card-link:focus-visible {
+  outline: 3px solid var(--primary, #d93652);
+  outline-offset: 3px;
+}
+
+html[data-css-mode="organized"] .video-library-card .shivanya-card-media {
+  position: relative;
+  flex: 0 0 auto;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background: #172b4d;
+}
+
+html[data-css-mode="organized"] .video-library-card-thumbnail {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background: linear-gradient(135deg, #172b4d, #344f73);
+}
+
+html[data-css-mode="organized"] .video-library-card-image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  object-fit: cover;
+  transition: transform 240ms ease;
+}
+
+html[data-css-mode="organized"] .video-library-card-link:hover .video-library-card-image {
+  transform: scale(1.045);
+}
+
+html[data-css-mode="organized"] .video-library-card-thumbnail-fallback {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle at 75% 25%, rgb(255 255 255 / 15%), transparent 38%),
+    linear-gradient(135deg, #172b4d, #344f73);
+}
+
+html[data-css-mode="organized"] .video-library-card-play {
+  position: absolute;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 40px;
+  border-radius: 12px;
+  background: #e53955;
+  color: #fff;
+  box-shadow: 0 5px 18px rgb(0 0 0 / 22%);
+  transition: transform 180ms ease, background-color 180ms ease;
+}
+
+html[data-css-mode="organized"] .video-library-card-link:hover .video-library-card-play {
+  transform: scale(1.09);
+  background: #c92e48;
+}
+
+html[data-css-mode="organized"] .video-library-card-watch {
+  position: absolute;
+  right: 10px;
+  bottom: 9px;
+  z-index: 1;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 650;
+  text-shadow: 0 1px 4px rgb(0 0 0 / 75%);
+}
+
+html[data-css-mode="organized"] .video-library-card .shivanya-card-body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  width: 100%;
+  padding: 13px;
+}
+
+html[data-css-mode="organized"] .video-library-card-tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+}
+
+html[data-css-mode="organized"] .video-library-card-tags .portal-post-category-badge {
+  min-height: 27px;
+  padding: 4px 8px;
+  font-size: 11px;
+}
+
+html[data-css-mode="organized"] .video-library-card-language {
+  display: inline-flex;
+  align-items: center;
+  min-height: 27px;
+  max-width: 100%;
+  padding: 4px 8px;
+  overflow: hidden;
+  border: 1px solid var(--border, #e2e8f0);
+  border-radius: 999px;
+  background: var(--surface-muted, #f1f5f9);
+  color: var(--text-secondary, #64748b);
+  font-size: 10px;
+  font-weight: 650;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+html[data-css-mode="organized"] .video-library-card-title {
+  display: -webkit-box;
+  width: 100%;
+  margin: 0;
+  overflow: hidden;
+  color: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+html[data-css-mode="organized"][data-theme="dark"] .video-library-card {
+  border-color: var(--border, #334155);
+  background: var(--surface, #151b23);
+  color: var(--text-primary, #e6edf3);
+}
+
+html[data-css-mode="organized"][data-theme="dark"] .video-library-card-language {
+  border-color: var(--border, #374151);
+  background: var(--surface-muted, #252c38);
+  color: var(--text-secondary, #c0c8d4);
+}
+
+@media (max-width: 600px) {
+  html[data-css-mode="organized"] .video-library-card .shivanya-card-body {
+    gap: 8px;
+    padding: 10px;
+  }
+
+  html[data-css-mode="organized"] .video-library-card-title {
+    font-size: 12px;
+  }
+
+  html[data-css-mode="organized"] .video-library-card-play {
+    width: 44px;
+    height: 34px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-css-mode="organized"] .video-library-card,
+  html[data-css-mode="organized"] .video-library-card-image,
+  html[data-css-mode="organized"] .video-library-card-play {
+    transition: none;
+  }
+
+  html[data-css-mode="organized"] .video-library-card-link:hover .video-library-card,
+  html[data-css-mode="organized"] .video-library-card-link:hover .video-library-card-image {
+    transform: none;
+  }
+}

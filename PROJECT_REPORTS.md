@@ -23,7 +23,7 @@ Cleanup Info: Concise project identity, exact live inventory metrics, review-pha
 | package.json version | `0.1.0` |
 | Framework | Next.js `16.3.8` |
 | React | `19.2.8` |
-| Last audited branch snapshot | `dbd491e9b5b86bf4fc2e54f1fc92a1b11c86ee41` |
+| Last audited branch snapshot | `fb0f195ba132f306e20a25e242909c0a008d6bd1` |
 
 Product/repository identity is ShivanyaMS V2. The npm package metadata remains `0.1.0`; it is not the product major version.
 
@@ -92,7 +92,7 @@ Local SDK package versions in `package.json`: `shivanya-core 1.1.0`, `shivanya-a
 | Commit | Message | Changes |
 |---|---|---|
 | `fb0f195ba132f306e20a25e242909c0a008d6bd1` | `fix(videos): normalize provider hostnames correctly` | Correctly strips the optional www prefix when detecting YouTube provider hosts. |
-| `dbd491e9b5b86bf4fc2e54f1fc92a1b11c86ee41` | `fix(videos): detect provider from either video URL` | Detects YouTube from either the primary URL or embed URL, ensuring provider branding remains correct when only the embed URL identifies YouTube. |
+| `fb0f195ba132f306e20a25e242909c0a008d6bd1` | `fix(videos): detect provider from either video URL` | Detects YouTube from either the primary URL or embed URL, ensuring provider branding remains correct when only the embed URL identifies YouTube. |
 | `ee07bf4a05aed5612af0b1a829c0587c5f85e349` | `style(videos): distinguish YouTube and native video icons` | Gives YouTube and the fallback Shivanya video icon distinct thumbnail treatments. |
 
 ## Pending priorities

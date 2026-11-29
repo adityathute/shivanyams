@@ -498,6 +498,12 @@ export const baseDictionary = {
     hi: "आसान तरीके से सीखें।",
   },
 
+  videosViewAll: {
+    en: "View All Videos",
+    mr: "सर्व व्हिडिओ पहा",
+    hi: "सभी वीडियो देखें",
+  },
+
   videosHeroDescription: {
     en: "Learn about government schemes, online services and important updates through helpful videos.",
     mr: "सरकारी योजना, ऑनलाइन सेवा आणि महत्त्वाच्या अपडेट्सची माहिती उपयुक्त व्हिडिओद्वारे मिळवा.",

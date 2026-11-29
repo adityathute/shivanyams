@@ -62,6 +62,28 @@
   margin: 0;
 }
 
+.section-heading > a.updates-view-all {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.section-heading > a.updates-view-all svg {
+  flex: 0 0 auto;
+  transition: transform 180ms ease;
+}
+
+.section-heading > a.updates-view-all:hover svg,
+.section-heading > a.updates-view-all:focus-visible svg {
+  transform: translateX(4px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .section-heading > a.updates-view-all svg {
+    transition: none;
+  }
+}
+
 .section-heading > a,
 .section-heading > button {
   border: 0;

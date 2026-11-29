@@ -1331,7 +1331,7 @@
 
 /* Final SDK brand override: 36px on desktop, 30px on mobile, with a 7px gap. */
 html body .shivanya-dashboard-shell .shivanya-shell-brand-content {
-  gap: 7px !important;
+  gap: 4px !important;
 }
 
 html body .shivanya-dashboard-shell .shivanya-shell-brand-content .shivanya-shell-brand-image {
@@ -1365,23 +1365,26 @@ html body .shivanya-dashboard-shell .shivanya-shell-brand-content .shivanya-shel
 @media (min-width: 768px) {
   html body .shivanya-dashboard-shell .shivanya-shell-brand-text small {
     font-size: 11px !important;
-    font-weight: 700 !important;
+    font-weight: 650 !important;
+    letter-spacing: 0.1px !important;
     line-height: 1.15 !important;
-    text-transform: uppercase !important;
+    /* text-transform: uppercase !important; */
   }
 }
 
 /* Desktop portal brand typography; render MS as a separately colored, adjacent word. */
 @media (min-width: 768px) {
   html body .shivanya-dashboard-shell .shivanya-shell-brand-text strong {
+    /* text-transform: uppercase !important; */
     font-size: 0 !important;
-    letter-spacing: 0.3px !important;
+    letter-spacing: 0.2px !important;
     font-weight: 750 !important;
+    margin-top: -3px;
   }
 
   html body .shivanya-dashboard-shell .shivanya-shell-brand-text strong::before,
   html body .shivanya-dashboard-shell .shivanya-shell-brand-text strong::after {
-    font-size: 16px;
+    font-size: 18px;
     font-weight: 750;
     letter-spacing: 0.3px;
   }
@@ -1392,7 +1395,8 @@ html body .shivanya-dashboard-shell .shivanya-shell-brand-content .shivanya-shel
   }
 
   html body .shivanya-dashboard-shell .shivanya-shell-brand-text strong::after {
+    font-size: 15px;
     content: "MS";
-    color: #8b5cf6;
+    color: var(--shivanya-color-royal3);
   }
 }

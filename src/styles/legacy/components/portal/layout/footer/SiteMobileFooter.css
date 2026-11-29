@@ -13,10 +13,8 @@
 
 .site-mobile-copyright {
   display: flex;
-  flex-direction: row;
-  flex-wrap: nowrap;
-  white-space: nowrap;
-  gap: 4px;
+  flex-direction: column;
+  gap: 2px;
   width: 100%;
   align-items: center;
   justify-content: center;
@@ -28,17 +26,6 @@
 
 .site-mobile-copyright span {
   margin: 0;
-}
-
-.site-mobile-copyright .site-mobile-footer-brand {
-  display: inline-flex;
-  gap: 0;
-  color: inherit;
-  font-weight: 700;
-}
-
-.site-mobile-copyright .site-mobile-footer-brand-ms {
-  color: var(--shivanya-color-royal0, #963BFF);
 }
 
 .site-mobile-copyright .site-mobile-footer-version {

@@ -91,8 +91,8 @@ Local SDK package versions in `package.json`: `shivanya-core 1.1.0`, `shivanya-a
 
 | Commit | Message | Changes |
 |---|---|---|
-| `fb0f195ba132f306e20a25e242909c0a008d6bd1` | `fix(videos): normalize provider hostnames correctly` | Correctly strips the optional www prefix when detecting YouTube provider hosts. |
-| `fb0f195ba132f306e20a25e242909c0a008d6bd1` | `fix(videos): detect provider from either video URL` | Detects YouTube from either the primary URL or embed URL, ensuring provider branding remains correct when only the embed URL identifies YouTube. |
+| `9c4a3ee182f9c640ab6ee2dc121824ebf5fc7a38` | `fix(videos): normalize YouTube hostnames safely` | Detects YouTube hosts after safely removing the www prefix, without fragile regular-expression escaping. |
+| `dbd491e9b5b86bf4fc2e54f1fc92a1b11c86ee41` | `fix(videos): detect provider from either video URL` | Detects YouTube from either the primary URL or embed URL, ensuring provider branding remains correct when only the embed URL identifies YouTube. |
 | `ee07bf4a05aed5612af0b1a829c0587c5f85e349` | `style(videos): distinguish YouTube and native video icons` | Gives YouTube and the fallback Shivanya video icon distinct thumbnail treatments. |
 
 ## Pending priorities

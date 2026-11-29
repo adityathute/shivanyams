@@ -36,3 +36,11 @@ html[data-theme="dark"] .site-mobile-copyright,
 .dark .site-mobile-copyright {
   --site-mobile-footer-text: #a1a1b2;
 }
+
+.site-mobile-copyright span {
+  white-space: nowrap;
+}
+
+.site-mobile-footer-brand-ms {
+  color: var(--shivanya-color-royal0, #963BFF);
+}

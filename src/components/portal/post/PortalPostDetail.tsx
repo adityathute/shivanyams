@@ -1784,7 +1784,12 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                                   {label}
                                 </a>
                               ) : (
-                                <strong>{label}</strong>
+                                <strong>
+                                  {label}
+                                  <span className="portal-important-link-label-arrow" aria-hidden="true">
+                                    <ArrowRightIcon size={14} />
+                                  </span>
+                                </strong>
                               )}
                               <div className="portal-important-link-actions">
                                 {group.actions.map((action, actionIndex) => (

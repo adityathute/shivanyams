@@ -1614,6 +1614,7 @@ html
   color: var(--shivanya-color-royal3, #8b5cf6);
   font-size: 15px;
   font-weight: 750;
+  margin-left: 2px;
 }
 
 .portal-footer .footer-brand-text small {

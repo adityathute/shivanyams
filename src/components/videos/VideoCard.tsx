@@ -13,7 +13,7 @@
 
 import Link from "next/link";
 import type { Language } from "shivanya-i18n";
-import { Card, Image, VideoIcon, YoutubeIcon } from "shivanya-ui";
+import { Card, Image, VideoIcon } from "shivanya-ui";
 import { CategoryBadge, getLocalizedCategoryLabel } from "../portal/category/CategoryGrid";
 import {
   getLocalizedPostTitle,
@@ -153,7 +153,21 @@ export function VideoCard({ video, item, language }: VideoCardProps) {
               aria-label={provider === "youtube" ? "YouTube video" : "Video"}
               title={provider === "youtube" ? "YouTube" : "Video"}
             >
-              {provider === "youtube" ? <YoutubeIcon size={25} /> : <VideoIcon size={25} />}
+              {provider === "youtube" ? (
+                <svg
+                  className="video-library-card-youtube-logo"
+                  viewBox="0 0 30 22"
+                  width="30"
+                  height="22"
+                  role="img"
+                  aria-label="YouTube"
+                >
+                  <rect x="1" y="2" width="28" height="18" rx="5" fill="#FF0033" />
+                  <path d="M13 7.25 20 11l-7 3.75z" fill="#fff" />
+                </svg>
+              ) : (
+                <VideoIcon size={25} />
+              )}
             </span>
             <span className="video-library-card-watch">
               {getBaseText("watchVideo", language)}

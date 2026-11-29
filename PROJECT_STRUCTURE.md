@@ -4,7 +4,7 @@ Reference Repositories:
   shivanya-sdk v1.0.0 (branch sdk-v2)
   shivanya-auth v1.0.0 (branch auth-v2)
 
-Repository Commit: dbd491e9b5b86bf4fc2e54f1fc92a1b11c86ee41
+Repository Commit: fb0f195ba132f306e20a25e242909c0a008d6bd1
 Both repositories are read-only references.
 Cleanup Status: Clean
 Cleanup Info: Complete Git-tree inventory with per-file cleanup status; Organized/Legacy is classified from actual file quality, never directory location.
@@ -13,7 +13,7 @@ Cleanup Info: Complete Git-tree inventory with per-file cleanup status; Organize
 
 **Repository:** `adityathute/shivanyams`  
 **Branch:** `shiv-v2`  
-**Source snapshot:** `dbd491e9b5b86bf4fc2e54f1fc92a1b11c86ee41`  
+**Source snapshot:** `fb0f195ba132f306e20a25e242909c0a008d6bd1`  
 **Inventory rule:** Every tracked file in the source snapshot plus this inventory file itself is listed below. New or moved files must be added/updated in the next report refresh.
 
 ## Summary

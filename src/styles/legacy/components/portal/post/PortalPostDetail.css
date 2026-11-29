@@ -2104,6 +2104,30 @@
   overflow-wrap: anywhere;
 }
 
+/* Indicate that a non-clickable label has multiple link actions beside it. */
+.portal-post-detail .portal-important-links .portal-important-links-list .portal-important-link-item > strong {
+  gap: 6px;
+}
+
+.portal-important-link-label-arrow {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  color: inherit;
+  animation: portal-important-label-arrow-nudge 1.2s ease-in-out infinite;
+}
+
+@keyframes portal-important-label-arrow-nudge {
+  0%, 100% { transform: translateX(0); }
+  50% { transform: translateX(4px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .portal-important-link-label-arrow {
+    animation: none;
+  }
+}
+
 .portal-post-detail .portal-important-links .portal-important-links-list .portal-important-link-item > .portal-important-link-actions {
   display: flex !important;
   align-items: center;

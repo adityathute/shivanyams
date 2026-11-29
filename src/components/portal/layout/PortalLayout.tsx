@@ -152,8 +152,8 @@ function PortalShell({ children }: { children: ReactNode }) {
   return (
     <DashboardShell
       branding={{
-        name: "ShivanyaMS",
-        subtitle: "Your Digital Partner",
+        name: "SHIVANYAMS",
+        subtitle: "v1.0.0",
         src: "/shiv-logo.png",
         alt: "ShivanyaMS",
         href: "/",

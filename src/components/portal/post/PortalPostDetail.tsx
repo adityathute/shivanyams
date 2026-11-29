@@ -1007,6 +1007,30 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
   const jobAgeDetails = post?.jobDetails;
   const jobDetails = post?.jobDetails;
 
+  useEffect(() => {
+    if (category !== "jobs" || !jobDetails) return;
+
+    const hasQualification = Boolean(
+      jobDetails.education_mode === "common"
+        ? jobDetails.educational_qualification
+        : jobDetails.posts?.some((entry) =>
+            (entry.educations?.length ?? 0) ||
+            entry.educational_qualification_en ||
+            entry.educational_qualification_mr ||
+            entry.educational_qualification_hi,
+          ),
+    );
+    if (!hasQualification) return;
+
+    const frame = window.requestAnimationFrame(() => {
+      document.getElementById("portal-education-details")?.scrollIntoView({
+        behavior: "smooth",
+        block: "start",
+      });
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [category, jobDetails]);
+
   const isTextOnlyAgeCriteria =
     jobAgeDetails?.age_criteria_type === "text_only";
 

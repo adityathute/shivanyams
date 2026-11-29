@@ -15,18 +15,13 @@
   margin-top: 15px;
 }
 
-.youtube-icon {
+.video-section-icon {
   display: inline-flex;
-  background: #f0222b;
-  color: #fff;
-  border-radius: 5px;
-  font-size: 13px;
-  width: 24px;
-  height: 18px;
   align-items: center;
   justify-content: center;
-  vertical-align: 2px;
-  margin-right: 5px;
+  color: var(--blue);
+  vertical-align: -2px;
+  margin-right: 6px;
 }
 
 .video-grid {

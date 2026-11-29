@@ -15,15 +15,6 @@
   margin-top: 15px;
 }
 
-.video-section-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--blue);
-  vertical-align: -2px;
-  margin-right: 6px;
-}
-
 .video-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));

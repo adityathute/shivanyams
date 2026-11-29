@@ -437,6 +437,13 @@ function detailLabelFallback(value: string) {
     .replace(/\b\w/g, (letter) => letter.toUpperCase());
 }
 
+function formatApplicationFee(value: string | number | null | undefined) {
+  const fee = String(value ?? "").trim();
+  if (!fee) return "";
+  if (/^\d+(?:\.\d+)?$/.test(fee)) return `₹${fee}/-`;
+  return fee;
+}
+
 function capitalizeFirst(value: string) {
   return String(value || "")
     .replaceAll("_", " ")
@@ -1375,7 +1382,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
     {jobDetails?.application_fee ? (
       <div className={`portal-job-info-item ${applicationFeeNote ? "portal-job-info-item-fee" : "portal-job-info-item-fee-full"}`}>
         <span className="portal-job-info-label">{getDetailLabel("fee", language)}</span>
-        <strong className="portal-job-info-value">{jobDetails.application_fee}</strong>
+        <strong className="portal-job-info-value">{formatApplicationFee(jobDetails.application_fee)}</strong>
       </div>
     ) : null}
     {applicationFeeNote ? (

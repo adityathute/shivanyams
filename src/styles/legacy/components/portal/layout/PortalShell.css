@@ -736,7 +736,7 @@
 /* Mobile topbar: larger menu target with tighter logo spacing */
 @media (max-width: 767px) {
   .shivanya-shell-header-inner {
-        gap: 15px !important;
+    gap: 15px !important;
     padding-inline: 10px;
   }
 
@@ -763,7 +763,6 @@
     gap: 7px;
   }
 }
-
 
 /* Tablet: size the actual logo image in the shell header to mobile dimensions. */
 @media (min-width: 700px) and (max-width: 1100px) {
@@ -808,15 +807,20 @@
   border-radius: 12px;
   background: var(--shivanya-color-surface, #fff);
   color: var(--shivanya-color-text-secondary, #64748b);
-  transition: border-color 160ms ease, box-shadow 160ms ease;
+  transition:
+    border-color 160ms ease,
+    box-shadow 160ms ease;
 }
 
 .portal-topbar-search:focus-within {
   border-color: var(--shivanya-color-primary, #2563eb);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--shivanya-color-primary, #2563eb) 12%, transparent);
+  box-shadow: 0 0 0 3px
+    color-mix(in srgb, var(--shivanya-color-primary, #2563eb) 12%, transparent);
 }
 
-.portal-topbar-search svg { flex-shrink: 0; }
+.portal-topbar-search svg {
+  flex-shrink: 0;
+}
 
 .portal-topbar-search input {
   width: 100%;
@@ -843,15 +847,22 @@
   flex-shrink: 0;
 }
 
-.portal-topbar-search button:hover { filter: brightness(.92); }
+.portal-topbar-search button:hover {
+  filter: brightness(0.92);
+}
 
-.portal-topbar-search input::placeholder { color: var(--shivanya-color-text-secondary, #94a3b8); }
+.portal-topbar-search input::placeholder {
+  color: var(--shivanya-color-text-secondary, #94a3b8);
+}
 .portal-topbar-search-toggle,
-.portal-topbar-search-mobile-panel { display: none; }
-
+.portal-topbar-search-mobile-panel {
+  display: none;
+}
 
 @media (max-width: 767px) {
-  .portal-topbar-search-desktop { display: none; }
+  .portal-topbar-search-desktop {
+    display: none;
+  }
 
   .portal-header-search-actions {
     position: static;
@@ -862,7 +873,9 @@
     position: relative;
   }
 
-  .portal-header-search-actions > .portal-topbar-search-desktop { display: none; }
+  .portal-header-search-actions > .portal-topbar-search-desktop {
+    display: none;
+  }
 
   .portal-topbar-search-toggle {
     display: inline-flex;
@@ -877,16 +890,26 @@
     background: var(--shivanya-color-surface, #fff);
     color: var(--shivanya-color-text-primary, #172943);
     cursor: pointer;
-    transition: border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
+    transition:
+      border-color 160ms ease,
+      box-shadow 160ms ease,
+      transform 160ms ease;
   }
 
   .portal-topbar-search-toggle:hover,
   .portal-topbar-search-toggle[aria-expanded="true"] {
     border-color: var(--shivanya-color-primary, #2563eb);
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--shivanya-color-primary, #2563eb) 12%, transparent);
+    box-shadow: 0 0 0 3px
+      color-mix(
+        in srgb,
+        var(--shivanya-color-primary, #2563eb) 12%,
+        transparent
+      );
   }
 
-  .portal-topbar-search-toggle:active { transform: scale(0.97); }
+  .portal-topbar-search-toggle:active {
+    transform: scale(0.97);
+  }
 
   .portal-topbar-search-mobile-panel {
     position: absolute;
@@ -908,9 +931,12 @@
     opacity: 0;
     visibility: hidden;
     pointer-events: none;
-    transform: translateY(-8px) scale(.98);
+    transform: translateY(-8px) scale(0.98);
     transform-origin: top center;
-    transition: opacity 180ms ease, transform 220ms ease, visibility 180ms ease;
+    transition:
+      opacity 180ms ease,
+      transform 220ms ease,
+      visibility 180ms ease;
   }
 
   .portal-topbar-search-mobile-panel.is-open {
@@ -924,10 +950,19 @@
   .portal-topbar-search-mobile-panel:focus-within {
     outline: 1px solid var(--shivanya-color-primary, #2563eb);
     outline-offset: -1px;
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--shivanya-color-primary, #2563eb) 12%, transparent), 0 12px 30px rgba(15, 23, 42, 0.16);
+    box-shadow:
+      0 0 0 3px
+        color-mix(
+          in srgb,
+          var(--shivanya-color-primary, #2563eb) 12%,
+          transparent
+        ),
+      0 12px 30px rgba(15, 23, 42, 0.16);
   }
 
-  .portal-topbar-search-mobile-panel svg { flex-shrink: 0; }
+  .portal-topbar-search-mobile-panel svg {
+    flex-shrink: 0;
+  }
 
   .portal-topbar-search-mobile-panel input {
     width: 100%;
@@ -959,9 +994,10 @@
 
 @media (prefers-reduced-motion: reduce) {
   .portal-topbar-search-toggle,
-  .portal-topbar-search { transition: none; }
+  .portal-topbar-search {
+    transition: none;
+  }
 }
-
 
 /* Keep the account action visually stable while authentication resolves. */
 .portal-user-loading {
@@ -996,7 +1032,6 @@
   color: var(--shivanya-color-text-primary, #e6edf3);
 }
 
-
 /* Mobile search: preserve the search field and add a full-width glass strip behind it. */
 @media (max-width: 767px) {
   .portal-search-backdrop {
@@ -1028,9 +1063,12 @@
     opacity: 0;
     visibility: hidden;
     pointer-events: none;
-    transform: translateY(-8px) scale(.98);
+    transform: translateY(-8px) scale(0.98);
     transform-origin: top center;
-    transition: opacity 180ms ease, transform 220ms ease, visibility 180ms ease;
+    transition:
+      opacity 180ms ease,
+      transform 220ms ease,
+      visibility 180ms ease;
   }
 
   .portal-topbar-search-mobile-panel.is-open {
@@ -1042,10 +1080,19 @@
 
   .portal-topbar-search-mobile-panel:focus-within {
     border-color: var(--shivanya-color-primary, #2563eb);
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--shivanya-color-primary, #2563eb) 12%, transparent), 0 12px 30px rgba(15, 23, 42, 0.16);
+    box-shadow:
+      0 0 0 3px
+        color-mix(
+          in srgb,
+          var(--shivanya-color-primary, #2563eb) 12%,
+          transparent
+        ),
+      0 12px 30px rgba(15, 23, 42, 0.16);
   }
 
-  .portal-topbar-search-mobile-panel svg { flex-shrink: 0; }
+  .portal-topbar-search-mobile-panel svg {
+    flex-shrink: 0;
+  }
 
   .portal-topbar-search-mobile-panel input {
     width: 100%;
@@ -1061,14 +1108,12 @@
   .portal-topbar-search-mobile-panel input::placeholder {
     color: var(--shivanya-color-text-secondary, #94a3b8);
   }
-
 }
 @media (prefers-reduced-motion: reduce) {
   .portal-topbar-search-mobile-panel {
     transition: none;
   }
 }
-
 
 /* Override the shell package's touch-action:none and overflow:hidden rules.
    The drawer header stays fixed while the navigation area scrolls independently. */
@@ -1086,7 +1131,9 @@
     overscroll-behavior: contain !important;
   }
 
-  .shivanya-shell-mobile-layer .shivanya-shell-mobile-panel .shivanya-shell-mobile-sidebar {
+  .shivanya-shell-mobile-layer
+    .shivanya-shell-mobile-panel
+    .shivanya-shell-mobile-sidebar {
     display: block !important;
     flex: 1 1 0% !important;
     width: 100% !important;
@@ -1101,7 +1148,9 @@
     scrollbar-width: thin;
   }
 
-  .shivanya-shell-mobile-layer .shivanya-shell-mobile-sidebar .shivanya-shell-nav {
+  .shivanya-shell-mobile-layer
+    .shivanya-shell-mobile-sidebar
+    .shivanya-shell-nav {
     display: block !important;
     min-height: max-content !important;
     height: auto !important;
@@ -1109,35 +1158,36 @@
     touch-action: pan-y !important;
   }
 
-  .shivanya-shell-mobile-layer .shivanya-shell-mobile-sidebar .shivanya-shell-sidebar-footer {
+  .shivanya-shell-mobile-layer
+    .shivanya-shell-mobile-sidebar
+    .shivanya-shell-sidebar-footer {
     flex: 0 0 auto !important;
   }
 }
 
 @media (max-width: 1100px) {
-    .shivanya-shell-mobile-menu .shivanya-button {
-        width: 22px;
-        min-width: 22px;
-        height: 42px;
-        padding: 0;
-        font-size: 20px;
-        line-height: 1;
-    }
+  .shivanya-shell-mobile-menu .shivanya-button {
+    width: 22px;
+    min-width: 22px;
+    height: 42px;
+    padding: 0;
+    font-size: 20px;
+    line-height: 1;
+  }
 }
 
 @media (max-width: 1100px) {
-    .shivanya-shell-brand-image {
-        width: 24px;
-        height: 24px;
-    }
+  .shivanya-shell-brand-image {
+    width: 24px;
+    height: 24px;
+  }
 }
 
 @media (max-width: 768px) {
-    .shivanya-shell-brand-image {
-        width: 46%;
-    }
+  .shivanya-shell-brand-image {
+    width: 46%;
+  }
 }
-
 
 @media (min-width: 768px) and (max-width: 1400px) {
   .portal-topbar-search {
@@ -1164,9 +1214,10 @@
   outline-offset: 3px;
 }
 
-
 /* Database-backed search suggestions and the signed-in user's recent searches. */
-.portal-topbar-search { overflow: visible; }
+.portal-topbar-search {
+  overflow: visible;
+}
 .portal-search-suggestions {
   position: absolute;
   top: calc(100% + 8px);
@@ -1182,7 +1233,7 @@
   border-radius: 12px;
   background: var(--shivanya-color-surface, #fff);
   color: var(--shivanya-color-text-primary, #172943);
-  box-shadow: 0 16px 38px rgba(15, 23, 42, .16);
+  box-shadow: 0 16px 38px rgba(15, 23, 42, 0.16);
 }
 .portal-search-suggestions > button,
 .portal-search-history-query,
@@ -1206,17 +1257,30 @@
   font-size: 13px;
 }
 .portal-search-suggestions > button:hover,
-.portal-search-history-row:hover { background: color-mix(in srgb, var(--shivanya-color-primary, #2563eb) 7%, transparent); }
+.portal-search-history-row:hover {
+  background: color-mix(
+    in srgb,
+    var(--shivanya-color-primary, #2563eb) 7%,
+    transparent
+  );
+}
 .portal-search-suggestions > button svg,
-.portal-search-history-row svg { flex: 0 0 auto; color: var(--shivanya-color-text-secondary, #64748b); }
+.portal-search-history-row svg {
+  flex: 0 0 auto;
+  color: var(--shivanya-color-text-secondary, #64748b);
+}
 .portal-search-suggestions > button span,
-.portal-search-history-query span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.portal-search-history-query span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .portal-search-dropdown-heading {
   padding: 7px 10px 8px;
   color: var(--shivanya-color-text-secondary, #64748b);
   font-size: 10px;
   font-weight: 800;
-  letter-spacing: .06em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 .portal-search-history-row {
@@ -1242,18 +1306,29 @@
   border-radius: 7px;
   color: #ef4444;
 }
-.portal-search-history-delete:hover { background: rgba(239, 68, 68, .1); color: #dc2626; }
-.portal-search-dropdown-empty { padding: 12px 10px; color: var(--shivanya-color-text-secondary, #64748b); font-size: 12px; }
+.portal-search-history-delete:hover {
+  background: rgba(239, 68, 68, 0.1);
+  color: #dc2626;
+}
+.portal-search-dropdown-empty {
+  padding: 12px 10px;
+  color: var(--shivanya-color-text-secondary, #64748b);
+  font-size: 12px;
+}
 [data-theme="dark"] .portal-search-suggestions {
   border-color: #354254;
   background: #151f2b;
   color: #e6edf3;
-  box-shadow: 0 16px 38px rgba(0, 0, 0, .38);
+  box-shadow: 0 16px 38px rgba(0, 0, 0, 0.38);
 }
 [data-theme="dark"] .portal-search-suggestions > button:hover,
-[data-theme="dark"] .portal-search-history-row:hover { background: rgba(96, 165, 250, .1); }
+[data-theme="dark"] .portal-search-history-row:hover {
+  background: rgba(96, 165, 250, 0.1);
+}
 @media (max-width: 767px) {
-  .portal-topbar-search-mobile-panel { overflow: visible; }
+  .portal-topbar-search-mobile-panel {
+    overflow: visible;
+  }
   .portal-topbar-search-mobile-panel .portal-search-suggestions {
     top: calc(100% + 8px);
     max-height: min(330px, 55vh);
@@ -1281,7 +1356,10 @@
   font-size: 13px;
   font-weight: 400;
 }
-.portal-topbar-search .portal-search-history-delete:hover { background: rgba(239, 68, 68, .1); color: #dc2626; }
+.portal-topbar-search .portal-search-history-delete:hover {
+  background: rgba(239, 68, 68, 0.1);
+  color: #dc2626;
+}
 
 /* Clear search control: icon only, aligned at the far right of the input. */
 .portal-topbar-search .portal-search-clear {
@@ -1308,7 +1386,6 @@
   outline-offset: 1px;
 }
 
-
 /* Mobile header brand: 36px logo with a 7px text gap. Keep desktop sizing unchanged. */
 @media (max-width: 767px) {
   .shivanya-shell-header-start .shivanya-shell-brand-image,
@@ -1328,13 +1405,16 @@
   }
 }
 
-
 /* Final SDK brand override: 36px on desktop, 30px on mobile, with a 7px gap. */
 html body .shivanya-dashboard-shell .shivanya-shell-brand-content {
   gap: 4px !important;
 }
 
-html body .shivanya-dashboard-shell .shivanya-shell-brand-content .shivanya-shell-brand-image {
+html
+  body
+  .shivanya-dashboard-shell
+  .shivanya-shell-brand-content
+  .shivanya-shell-brand-image {
   width: 36px !important;
   height: 36px !important;
   min-width: 36px !important;
@@ -1350,7 +1430,11 @@ html body .shivanya-dashboard-shell .shivanya-shell-brand-content .shivanya-shel
     gap: 5px !important;
   }
 
-  html body .shivanya-dashboard-shell .shivanya-shell-brand-content .shivanya-shell-brand-image {
+  html
+    body
+    .shivanya-dashboard-shell
+    .shivanya-shell-brand-content
+    .shivanya-shell-brand-image {
     width: 30px !important;
     height: 30px !important;
     min-width: 30px !important;
@@ -1358,6 +1442,14 @@ html body .shivanya-dashboard-shell .shivanya-shell-brand-content .shivanya-shel
     max-width: 30px !important;
     max-height: 30px !important;
     flex: 0 0 30px !important;
+  }
+
+    html body .shivanya-dashboard-shell .shivanya-shell-brand-text small {
+    font-size: 11px !important;
+    font-weight: 650 !important;
+    letter-spacing: 0.1px !important;
+    line-height: 1.15 !important;
+    /* text-transform: uppercase !important; */
   }
 }
 
@@ -1389,7 +1481,11 @@ html body .shivanya-dashboard-shell .shivanya-shell-brand-content .shivanya-shel
     letter-spacing: 0.3px;
   }
 
-  html body .shivanya-dashboard-shell .shivanya-shell-brand-text strong::before {
+  html
+    body
+    .shivanya-dashboard-shell
+    .shivanya-shell-brand-text
+    strong::before {
     content: "Shivanya";
     color: var(--shivanya-color-text-primary, #172943);
   }
@@ -1401,75 +1497,15 @@ html body .shivanya-dashboard-shell .shivanya-shell-brand-content .shivanya-shel
   }
 }
 
-
 /* Responsive portal brand lockup: keep SHIVANYAMS as one continuous word. */
-@media (min-width: 768px) and (max-width: 1100px) {
-  html body .shivanya-dashboard-shell .shivanya-shell-brand-text strong {
-    font-size: 0 !important;
-    letter-spacing: 0 !important;
-    font-weight: 750 !important;
-    margin-top: 0 !important;
-  }
-
-  html body .shivanya-dashboard-shell .shivanya-shell-brand-text strong::before,
-  html body .shivanya-dashboard-shell .shivanya-shell-brand-text strong::after {
-    font-size: 16px !important;
-    font-weight: 750 !important;
-    letter-spacing: 0.2px !important;
-  }
-
-  html body .shivanya-dashboard-shell .shivanya-shell-brand-text strong::before {
-    content: "Shivanya" !important;
-    color: var(--shivanya-color-text-primary, #172943) !important;
-  }
-
-  html body .shivanya-dashboard-shell .shivanya-shell-brand-text strong::after {
-    content: "MS" !important;
-    color: var(--shivanya-color-royal3, #8b5cf6) !important;
-  }
-
-  html body .shivanya-dashboard-shell .shivanya-shell-brand-text small {
-    font-size: 10px !important;
-    font-weight: 700 !important;
-    letter-spacing: 0.35px !important;
-    line-height: 1.15 !important;
-    text-transform: none !important;
-  }
-}
-
-/* Mobile: compact 30px mark, 5px gap and a single seamless wordmark. */
-@media (max-width: 767px) {
-  html body .shivanya-dashboard-shell .shivanya-shell-brand-content {
-    gap: 5px !important;
-    min-width: 0 !important;
-  }
-
-  html body .shivanya-dashboard-shell .shivanya-shell-brand-content .shivanya-shell-brand-image {
-    width: 30px !important;
-    height: 30px !important;
-    min-width: 30px !important;
-    min-height: 30px !important;
-    max-width: 30px !important;
-    max-height: 30px !important;
-    flex: 0 0 30px !important;
-  }
-
+@media (max-width: 1100px) {
   html body .shivanya-dashboard-shell .shivanya-shell-brand-text {
     min-width: 0 !important;
     line-height: 1.12 !important;
   }
 
   html body .shivanya-dashboard-shell .shivanya-shell-brand-text strong {
-    display: block !important;
-    width: max-content !important;
-    max-width: 100% !important;
-    overflow: visible !important;
     font-size: 0 !important;
-    font-weight: 750 !important;
-    letter-spacing: 0 !important;
-    line-height: 1.05 !important;
-    margin: 0 !important;
-    white-space: nowrap !important;
   }
 
   html body .shivanya-dashboard-shell .shivanya-shell-brand-text strong::before,
@@ -1481,7 +1517,11 @@ html body .shivanya-dashboard-shell .shivanya-shell-brand-content .shivanya-shel
     line-height: inherit !important;
   }
 
-  html body .shivanya-dashboard-shell .shivanya-shell-brand-text strong::before {
+  html
+    body
+    .shivanya-dashboard-shell
+    .shivanya-shell-brand-text
+    strong::before {
     content: "Shivanya" !important;
     color: var(--shivanya-color-text-primary, #172943) !important;
   }
@@ -1489,30 +1529,41 @@ html body .shivanya-dashboard-shell .shivanya-shell-brand-content .shivanya-shel
   html body .shivanya-dashboard-shell .shivanya-shell-brand-text strong::after {
     content: "MS" !important;
     color: var(--shivanya-color-royal3, #8b5cf6) !important;
+    font-size: 14px !important;
   }
 
   html body .shivanya-dashboard-shell .shivanya-shell-brand-text small {
     display: block !important;
     margin-top: 2px !important;
-    font-size: 9px !important;
-    font-weight: 700 !important;
-    letter-spacing: 0.45px !important;
-    line-height: 1.1 !important;
-    text-transform: none !important;
+    font-size: 10px !important;
+    font-weight: 650 !important;
+    letter-spacing: 0px !important;
     white-space: nowrap !important;
   }
-}
+  html
+    body
+    .shivanya-dashboard-shell
+    .shivanya-shell-brand-text
+    strong::before {
+    font-size: 16px !important;
+    letter-spacing: 0.2px !important;
+  }
 
-/* Very narrow phones: keep the complete brand visible without wrapping. */
-@media (max-width: 359px) {
-  html body .shivanya-dashboard-shell .shivanya-shell-brand-text strong::before,
-  html body .shivanya-dashboard-shell .shivanya-shell-brand-text strong::after {
-    font-size: 14px !important;
+  html
+    body
+    .shivanya-dashboard-shell
+    .shivanya-shell-brand-text
+    strong::before {
+    font-size: 16px !important;
     letter-spacing: 0.2px !important;
   }
 
   html body .shivanya-dashboard-shell .shivanya-shell-brand-text small {
-    font-size: 8px !important;
+    font-size: 10px !important;
     letter-spacing: 0px !important;
+  }
+
+  html body .shivanya-dashboard-shell .shivanya-shell-brand-text strong {
+    letter-spacing: 0.2px !important;
   }
 }

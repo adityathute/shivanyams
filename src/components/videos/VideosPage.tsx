@@ -157,23 +157,15 @@ export function VideosPage() {
           )}
 
           {totalPages > 1 && (
-            <nav aria-label={paginationLabels.page} style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", alignItems: "center", gap: 8, marginTop: 24 }}>
-              <button type="button" disabled={page === 1} onClick={() => changePage(page - 1)} style={{ padding: "8px 12px", border: "1px solid currentColor", borderRadius: 6, color: "inherit", background: "transparent", opacity: page === 1 ? 0.45 : 1, cursor: page === 1 ? "default" : "pointer" }}>
-                {paginationLabels.previous}
-              </button>
-              {Array.from({ length: totalPages }, (_, index) => index + 1)
-                .filter((number) => number === 1 || number === totalPages || Math.abs(number - page) <= 1)
-                .map((number, index, visiblePages) => (
-                  <span key={number} style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
-                    {index > 0 && number - visiblePages[index - 1] > 1 && <span aria-hidden="true">…</span>}
-                    <button type="button" aria-current={number === page ? "page" : undefined} aria-label={paginationLabels.page + " " + number} onClick={() => changePage(number)} style={{ minWidth: 36, padding: "8px 10px", border: "1px solid currentColor", borderRadius: 6, color: number === page ? "#fff" : "inherit", background: number === page ? "var(--shivanya-color-royal0, #963BFF)" : "transparent", cursor: "pointer" }}>
-                      {number}
-                    </button>
-                  </span>
-                ))}
-              <button type="button" disabled={page === totalPages} onClick={() => changePage(page + 1)} style={{ padding: "8px 12px", border: "1px solid currentColor", borderRadius: 6, color: "inherit", background: "transparent", opacity: page === totalPages ? 0.45 : 1, cursor: page === totalPages ? "default" : "pointer" }}>
-                {paginationLabels.next}
-              </button>
+            <nav aria-label={paginationLabels.page} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 12, padding: "12px 18px", marginTop: 24, borderTop: "1px solid #edf1f6", color: "#8492a4", fontSize: 10 }}>
+              <span>
+                {language === "mr" ? "दाखवत आहे" : language === "hi" ? "दिखा रहे हैं" : "Showing"} {(page - 1) * pageSize + 1}–{Math.min(page * pageSize, videos.length)} {language === "mr" ? "एकूण" : language === "hi" ? "कुल" : "of"} {videos.length}
+              </span>
+              <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
+                <button type="button" disabled={page <= 1} onClick={() => changePage(page - 1)} style={{ border: "1px solid #dbe4f0", borderRadius: 6, background: "#fff", color: "#405571", padding: "7px 9px", fontSize: 10, fontWeight: 700, opacity: page <= 1 ? 0.4 : 1, cursor: page <= 1 ? "not-allowed" : "pointer" }}>{paginationLabels.previous}</button>
+                <span aria-live="polite">{paginationLabels.page} {page} {language === "mr" ? "/" : language === "hi" ? "/" : "of"} {totalPages}</span>
+                <button type="button" disabled={page >= totalPages} onClick={() => changePage(page + 1)} style={{ border: "1px solid #dbe4f0", borderRadius: 6, background: "#fff", color: "#405571", padding: "7px 9px", fontSize: 10, fontWeight: 700, opacity: page >= totalPages ? 0.4 : 1, cursor: page >= totalPages ? "not-allowed" : "pointer" }}>{paginationLabels.next}</button>
+              </div>
             </nav>
           )}
 

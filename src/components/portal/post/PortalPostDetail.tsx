@@ -1095,7 +1095,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
       for (const row of rows) {
         if (row.getBoundingClientRect().bottom > bottom - 1) row.hidden = true;
       }
-      list.style.alignContent = "stretch";
+      list.style.alignContent = rows.filter(row => !row.hidden).length >= 5 ? "stretch" : "start";
     };
     const observer = new ResizeObserver(fit);
     observer.observe(hero);

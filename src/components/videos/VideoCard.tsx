@@ -92,6 +92,11 @@ export function VideoCard({ video, item, language }: VideoCardProps) {
       return languageNames[normalized] || languageNames[normalized.split(/[-_]/)[0]] || value;
     }).filter(Boolean)
   )];
+  const localizedLanguageNames: Record<string, string> = language === "mr"
+    ? { English: "इंग्रजी", Marathi: "मराठी", Hindi: "हिंदी" }
+    : language === "hi"
+      ? { English: "अंग्रेज़ी", Marathi: "मराठी", Hindi: "हिंदी" }
+      : { English: "English", Marathi: "Marathi", Hindi: "Hindi" };
   const title = getLocalizedPostTitle(video, language);
   const thumbnail = validVideoUrl(video.thumbnail) || getYouTubeThumbnail(video.url) || getYouTubeThumbnail(video.embed_url);
   const provider = getVideoProvider(video.url, video.embed_url);
@@ -164,7 +169,7 @@ export function VideoCard({ video, item, language }: VideoCardProps) {
         <div className="video-library-card-tags">
           <CategoryBadge category="videos" label={categoryLabel || "Videos"} />
           {availableLanguages.map((name) => (
-            <span className="video-library-card-language" key={name}>{name}</span>
+            <span className="video-library-card-language" key={name}>{localizedLanguageNames[name] || name}</span>
           ))}
         </div>
         <h3 className="video-library-card-title">{title}</h3>

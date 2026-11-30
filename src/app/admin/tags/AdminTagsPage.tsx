@@ -103,7 +103,12 @@ export default function AdminTagsPage() {
     }
   }
   useEffect(() => {
-    if (isAdmin) void loadTagsData();
+    if (!isAdmin) return;
+    let active = true;
+    queueMicrotask(() => {
+      if (active) void loadTagsData();
+    });
+    return () => { active = false; };
   }, [isAdmin, loadTagsData]);
 
   const filteredTags = useMemo(() => {

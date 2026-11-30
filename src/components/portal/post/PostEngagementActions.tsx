@@ -181,11 +181,11 @@ export function PostEngagementActions({ postId, title, placement = "footer" }: P
     void sendSavedToggle();
   }
 
-  function closeReport() {
+  const closeReport = useCallback(() => {
     if (reporting) return;
     setReportOpen(false);
     setReportDetails("");
-  }
+  }, [reporting]);
 
   async function submitPostReport() {
     if (!reportReason.trim() || reporting) return;
@@ -237,9 +237,9 @@ export function PostEngagementActions({ postId, title, placement = "footer" }: P
     };
     document.addEventListener("keydown", handleEscape);
     return () => document.removeEventListener("keydown", handleEscape);
-  }, [reportOpen, reporting]);
+  }, [reportOpen, closeReport]);
 
-  async function recordShare(channel: string) {
+  const recordShare = useCallback(async (channel: string) => {
     let visitorId = "";
     try {
       visitorId = window.localStorage.getItem("shivanyams-visitor-id") || "";
@@ -251,7 +251,7 @@ export function PostEngagementActions({ postId, title, placement = "footer" }: P
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ channel, visitor_id: visitorId }),
     }).catch(() => undefined);
-  }
+  }, [postId]);
 
   async function shareTo(channel: string) {
     const url = window.location.href;
@@ -338,7 +338,7 @@ export function PostEngagementActions({ postId, title, placement = "footer" }: P
       document.removeEventListener("pointerdown", closeOnOutsideClick);
       document.removeEventListener("keydown", closeOnEscape);
     };
-  }, [shareMenuOpen, postId]);
+  }, [shareMenuOpen, recordShare]);
 
   return (
     <section className={`portal-post-engagement-actions ${placement === "header" ? "is-header" : "is-footer"}`} aria-label="Post actions">

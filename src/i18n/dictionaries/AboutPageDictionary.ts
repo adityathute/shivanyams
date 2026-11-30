@@ -23,14 +23,14 @@ export const aboutDictionary = {
     hi: "आगे बढ़ने में आपकी मदद करने वाली जानकारी।",
   },
   heroDescription: {
-    en: "ShivanyaMS is an independent information platform helping people discover government Jobs, Schemes, Exams, Results, Admit Cards, Guides and important updates in one place.",
-    mr: "ShivanyaMS हे एक स्वतंत्र माहिती व्यासपीठ आहे, जे सरकारी नोकऱ्या, योजना, परीक्षा, निकाल, प्रवेशपत्रे आणि महत्त्वाच्या अपडेट्स एकाच ठिकाणी उपलब्ध करून देते.",
-    hi: "ShivanyaMS एक स्वतंत्र सूचना मंच है, जो सरकारी नौकरियों, योजनाओं, परीक्षाओं, परिणामों, प्रवेश पत्रों और महत्वपूर्ण अपडेट्स को एक ही जगह उपलब्ध कराता है।",
+    en: "SHIVANYAMS is an independent information platform helping people discover government Jobs, Schemes, Exams, Results, Admit Cards, Guides and important updates in one place.",
+    mr: "SHIVANYAMS हे एक स्वतंत्र माहिती व्यासपीठ आहे, जे सरकारी नोकऱ्या, योजना, परीक्षा, निकाल, प्रवेशपत्रे आणि महत्त्वाच्या अपडेट्स एकाच ठिकाणी उपलब्ध करून देते.",
+    hi: "SHIVANYAMS एक स्वतंत्र सूचना मंच है, जो सरकारी नौकरियों, योजनाओं, परीक्षाओं, परिणामों, प्रवेश पत्रों और महत्वपूर्ण अपडेट्स को एक ही जगह उपलब्ध कराता है।",
   },
   explore: {
-    en: "Explore ShivanyaMS",
-    mr: "ShivanyaMS एक्सप्लोर करा",
-    hi: "ShivanyaMS देखें",
+    en: "Explore SHIVANYAMS",
+    mr: "SHIVANYAMS एक्सप्लोर करा",
+    hi: "SHIVANYAMS देखें",
   },
   contactUs: {
     en: "Contact us",
@@ -68,14 +68,14 @@ export const aboutDictionary = {
     hi: "हम कौन हैं",
   },
   aboutTitle: {
-    en: "About ShivanyaMS",
-    mr: "ShivanyaMS बद्दल",
-    hi: "ShivanyaMS के बारे में",
+    en: "About SHIVANYAMS",
+    mr: "SHIVANYAMS बद्दल",
+    hi: "SHIVANYAMS के बारे में",
   },
   intro1: {
-    en: "ShivanyaMS is designed to make important information easier to find and understand. We bring together updates related to government Jobs, Schemes, Exams, Results, Admit Cards, Guides and other useful opportunities.",
-    mr: "महत्त्वाची माहिती शोधणे आणि समजून घेणे सोपे व्हावे यासाठी ShivanyaMS तयार केले आहे. सरकारी रोजगार, सार्वजनिक योजना, परीक्षा आणि इतर उपयुक्त संधींबद्दलची माहिती आम्ही एकत्र आणतो.",
-    hi: "ShivanyaMS महत्वपूर्ण जानकारी को आसानी से खोजने और समझने के लिए बनाया गया है। हम सरकारी रोजगार, सार्वजनिक योजनाओं, परीक्षाओं और अन्य उपयोगी अवसरों से संबंधित जानकारी एकत्र करते हैं।",
+    en: "SHIVANYAMS is designed to make important information easier to find and understand. We bring together updates related to government Jobs, Schemes, Exams, Results, Admit Cards, Guides and other useful opportunities.",
+    mr: "महत्त्वाची माहिती शोधणे आणि समजून घेणे सोपे व्हावे यासाठी SHIVANYAMS तयार केले आहे. सरकारी रोजगार, सार्वजनिक योजना, परीक्षा आणि इतर उपयुक्त संधींबद्दलची माहिती आम्ही एकत्र आणतो.",
+    hi: "SHIVANYAMS महत्वपूर्ण जानकारी को आसानी से खोजने और समझने के लिए बनाया गया है। हम सरकारी रोजगार, सार्वजनिक योजनाओं, परीक्षाओं और अन्य उपयोगी अवसरों से संबंधित जानकारी एकत्र करते हैं।",
   },
   intro2: {
     en: "Our goal is to help users save time by presenting information in a simple, organized, and accessible format. We believe useful information should be easy for everyone to explore.",
@@ -103,9 +103,9 @@ export const aboutDictionary = {
     hi: "फुल स्टैक डेवलपर",
   },
   founderDescription1: {
-    en: "ShivanyaMS was founded by Aditya Thute, a Full Stack Developer, in 2026. The platform was created with the goal of making government Jobs, Schemes, Exams, Results, Admit Cards, Guides and important updates easily accessible to everyone.",
-    mr: "ShivanyaMS ची स्थापना २०२६ मध्ये फुल स्टॅक डेव्हलपर आदित्य थुटे यांनी केली. सरकारी नोकऱ्या, योजना, परीक्षा, निकाल, प्रवेशपत्रे आणि महत्त्वाचे अपडेट्स सर्वांना सहज उपलब्ध करून देणे हे या व्यासपीठाचे उद्दिष्ट आहे.",
-    hi: "ShivanyaMS की स्थापना 2026 में फुल स्टैक डेवलपर आदित्य थुटे ने की। इस मंच का उद्देश्य सरकारी नौकरियों, योजनाओं, परीक्षाओं, परिणामों, प्रवेश पत्रों और महत्वपूर्ण अपडेट्स को सभी के लिए आसानी से उपलब्ध कराना है।",
+    en: "SHIVANYAMS was founded by Aditya Thute, a Full Stack Developer, in 2026. The platform was created with the goal of making government Jobs, Schemes, Exams, Results, Admit Cards, Guides and important updates easily accessible to everyone.",
+    mr: "SHIVANYAMS ची स्थापना २०२६ मध्ये फुल स्टॅक डेव्हलपर आदित्य थुटे यांनी केली. सरकारी नोकऱ्या, योजना, परीक्षा, निकाल, प्रवेशपत्रे आणि महत्त्वाचे अपडेट्स सर्वांना सहज उपलब्ध करून देणे हे या व्यासपीठाचे उद्दिष्ट आहे.",
+    hi: "SHIVANYAMS की स्थापना 2026 में फुल स्टैक डेवलपर आदित्य थुटे ने की। इस मंच का उद्देश्य सरकारी नौकरियों, योजनाओं, परीक्षाओं, परिणामों, प्रवेश पत्रों और महत्वपूर्ण अपडेट्स को सभी के लिए आसानी से उपलब्ध कराना है।",
   },
   founderDescription2: {
     en: "Our mission is to simplify information and help users stay informed about opportunities that matter.",
@@ -133,9 +133,9 @@ export const aboutDictionary = {
     hi: "सभी महत्वपूर्ण जानकारी एक ही जगह।",
   },
   featureDescription: {
-    en: "Explore different sections of ShivanyaMS to stay informed.",
-    mr: "अपडेट्स जाणून घेण्यासाठी ShivanyaMS चे विविध विभाग एक्सप्लोर करा.",
-    hi: "अपडेट्स के लिए ShivanyaMS के विभिन्न अनुभाग देखें।",
+    en: "Explore different sections of SHIVANYAMS to stay informed.",
+    mr: "अपडेट्स जाणून घेण्यासाठी SHIVANYAMS चे विविध विभाग एक्सप्लोर करा.",
+    hi: "अपडेट्स के लिए SHIVANYAMS के विभिन्न अनुभाग देखें।",
   },
   jobsTitle: {
     en: "Government Jobs",
@@ -238,9 +238,9 @@ export const aboutDictionary = {
     hi: "महत्वपूर्ण जानकारी",
   },
   disclaimerDescription: {
-    en: "ShivanyaMS is an independent information platform. It is not an official government website and is not affiliated with any government department or authority. Always check the original official notification before applying for a job or scheme.",
-    mr: "ShivanyaMS हे स्वतंत्र माहिती व्यासपीठ आहे. हे अधिकृत सरकारी वेबसाइट नाही आणि कोणत्याही सरकारी विभागाशी किंवा प्राधिकरणाशी संलग्न नाही. नोकरी किंवा योजनेसाठी अर्ज करण्यापूर्वी नेहमी मूळ अधिकृत अधिसूचना तपासा.",
-    hi: "ShivanyaMS एक स्वतंत्र सूचना मंच है। यह आधिकारिक सरकारी वेबसाइट नहीं है और किसी सरकारी विभाग या प्राधिकरण से संबद्ध नहीं है। नौकरी या योजना के लिए आवेदन करने से पहले हमेशा मूल आधिकारिक अधिसूचना देखें।",
+    en: "SHIVANYAMS is an independent information platform. It is not an official government website and is not affiliated with any government department or authority. Always check the original official notification before applying for a job or scheme.",
+    mr: "SHIVANYAMS हे स्वतंत्र माहिती व्यासपीठ आहे. हे अधिकृत सरकारी वेबसाइट नाही आणि कोणत्याही सरकारी विभागाशी किंवा प्राधिकरणाशी संलग्न नाही. नोकरी किंवा योजनेसाठी अर्ज करण्यापूर्वी नेहमी मूळ अधिकृत अधिसूचना तपासा.",
+    hi: "SHIVANYAMS एक स्वतंत्र सूचना मंच है। यह आधिकारिक सरकारी वेबसाइट नहीं है और किसी सरकारी विभाग या प्राधिकरण से संबद्ध नहीं है। नौकरी या योजना के लिए आवेदन करने से पहले हमेशा मूल आधिकारिक अधिसूचना देखें।",
   },
   readDisclaimer: {
     en: "Read our Disclaimer",
@@ -253,9 +253,9 @@ export const aboutDictionary = {
     hi: "हम आपकी प्रतिक्रिया को महत्व देते हैं",
   },
   feedbackTitle: {
-    en: "Help us make ShivanyaMS better.",
-    mr: "ShivanyaMS अधिक चांगले बनवण्यासाठी मदत करा.",
-    hi: "ShivanyaMS को बेहतर बनाने में हमारी मदद करें।",
+    en: "Help us make SHIVANYAMS better.",
+    mr: "SHIVANYAMS अधिक चांगले बनवण्यासाठी मदत करा.",
+    hi: "SHIVANYAMS को बेहतर बनाने में हमारी मदद करें।",
   },
   feedbackDescription: {
     en: "Have a suggestion, question, or idea? We would love to hear from you.",

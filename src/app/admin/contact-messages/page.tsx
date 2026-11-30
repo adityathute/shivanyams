@@ -55,9 +55,7 @@ export default function AdminContactMessagesPage() {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(15);
 
-  const loadMessages = useCallback(async () => {
-    setLoadingRows(true);
-    setError("");
+  const loadMessagesData = useCallback(async () => {
     try {
       const response = await adminFetch(`${API_URL}/admin/contact-messages/`, { cache: "no-store" });
       const payload = await response.json().catch(() => []);
@@ -74,9 +72,23 @@ export default function AdminContactMessagesPage() {
     if (!loading && !isAdmin) router.replace("/");
   }, [loading, isAdmin, router]);
 
+  const loadMessages = async () => {
+    setLoadingRows(true);
+    setError("");
+    await loadMessagesData();
+  };
+
+  const [previousLoad, setPreviousLoad] = useState(() => [isAdmin] as const);
+  if (previousLoad[0] !== isAdmin) {
+    setPreviousLoad([isAdmin]);
+    if (isAdmin) {
+      setLoadingRows(true);
+      setError("");
+    }
+  }
   useEffect(() => {
-    if (isAdmin) void loadMessages();
-  }, [isAdmin, loadMessages]);
+    if (isAdmin) void loadMessagesData();
+  }, [isAdmin, loadMessagesData]);
 
   const filteredRows = useMemo(() => {
     const query = search.trim().toLowerCase();

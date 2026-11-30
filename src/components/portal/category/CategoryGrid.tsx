@@ -98,7 +98,7 @@ export function getLocalizedCategoryLabel(
   return labels[language] || labels.en || labels.mr || labels.hi || item.category || "";
 }
 
-export function CategoryBadge({ category, label }: { category: string; label: string }) {
+export function CategoryBadge({ category, label, icon }: { category: string; label: string; icon?: ReactNode }) {
   const slug = normalizeCategorySlug(category);
   const badgeSlug =
     slug === "exams" ? "examination" :
@@ -109,8 +109,8 @@ export function CategoryBadge({ category, label }: { category: string; label: st
 
   return (
     <span className={`portal-post-category-badge portal-post-category-badge-${badgeSlug}`}>
-      {config?.icon ? (
-        <span className="portal-post-category-icon" aria-hidden="true">{config.icon}</span>
+      {(icon ?? config?.icon) ? (
+        <span className="portal-post-category-icon" aria-hidden="true">{icon ?? config?.icon}</span>
       ) : null}
       <span>{label}</span>
     </span>

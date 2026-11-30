@@ -2548,3 +2548,11 @@
 .portal-post-detail .right-column .portal-post-related-video-content strong {
   font-size: 14px;
 }
+
+/* Shared loading placeholders use the existing post shimmer and theme colors. */
+.portal-sidebar-skeleton { display: grid; gap: 12px; min-width: 0; }
+.portal-sidebar-skeleton-panel { display: grid; gap: 12px; padding: 16px; border: 1px solid var(--border-color, var(--border, #e5e7eb)); border-radius: 12px; background: var(--surface, #fff); }
+.portal-sidebar-skeleton-heading { width: 58%; height: 20px; margin-bottom: 4px; }
+.portal-sidebar-skeleton.compact .portal-sidebar-skeleton-panel { padding: 12px; gap: 9px; }
+.portal-post-skeleton { box-sizing: border-box; align-content: start; min-width: 0; }
+@media (max-width: 760px) { .portal-post-skeleton { padding: 14px; } }

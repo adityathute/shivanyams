@@ -310,3 +310,22 @@
   border-color: rgba(107, 114, 128, 0.12);
   box-shadow: none;
 }
+
+
+/* Keep the tools listing footer at the viewport bottom on short pages. */
+.shivanya-dashboard-shell:has(.tools-page + .portal-footer-area) {
+  min-height: 100dvh;
+}
+.shivanya-dashboard-shell:has(.tools-page + .portal-footer-area) .shivanya-shell-main,
+.shivanya-dashboard-shell:has(.tools-page + .portal-footer-area) .shivanya-shell-content {
+  display: flex !important;
+  flex-direction: column;
+  flex: 1 0 auto;
+}
+.shivanya-shell-content:has(.tools-page + .portal-footer-area) {
+  min-height: 0;
+}
+.tools-page + .portal-footer-area {
+  margin-top: auto;
+  flex-shrink: 0;
+}

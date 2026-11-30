@@ -15,7 +15,7 @@ import "./../../../styles/legacy/components/portal/home/UpdatesSection.css";
 import Link from "next/link";
 import { ArrowRightIcon } from "shivanya-ui";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import {
   getPortalApiUrl,
@@ -324,11 +324,37 @@ export function UpdatesSection({
     if (page > pageCount) setPage(pageCount);
   }, [page, pageCount]);
 
+  const panelRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const panel = panelRef.current;
+    const outer = panel?.parentElement;
+    if (!panel || !outer || !homePagination || filtered.length <= 15 || visibleItems.length >= pageSize) return;
+    const media = window.matchMedia('(min-width: 1101px)');
+    const update = () => {
+      if (!media.matches) { panel.style.removeProperty('--home-updates-min-height'); return; }
+      const rect = outer.getBoundingClientRect();
+      const available = Math.max(0, rect.bottom - Math.max(rect.top, 16));
+      panel.style.setProperty('--home-updates-min-height', `${available}px`);
+    };
+    const observer = new ResizeObserver(update);
+    const sidebar = outer.parentElement?.querySelector('.right-column');
+    if (sidebar) observer.observe(sidebar);
+    window.addEventListener('scroll', update, { passive: true });
+    window.addEventListener('resize', update);
+    update();
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('scroll', update);
+      window.removeEventListener('resize', update);
+      panel.style.removeProperty('--home-updates-min-height');
+    };
+  }, [homePagination, filtered.length, visibleItems.length, pageSize]);
+
   const dateLocale =
     language === "en" ? "en-IN" : language === "hi" ? "hi-IN" : "mr-IN";
 
   return (
-    <section className={`updates-panel updates-panel-language-${language}${showDateAndNewBadge || paginate ? "" : " updates-panel-home"}${homePagination && visibleItems.length >= pageSize ? " updates-panel-home-full" : ""}${paginate ? " jobs-updates" : ""}${searchAllFields ? " updates-panel-search-results" : ""}${paginationFlowsAfterPosts ? " updates-panel-pagination-flow" : ""} panelin`} id="updates">
+    <section ref={panelRef} className={`updates-panel updates-panel-language-${language}${showDateAndNewBadge || paginate ? "" : " updates-panel-home"}${homePagination && visibleItems.length >= pageSize ? " updates-panel-home-full" : ""}${paginate ? " jobs-updates" : ""}${searchAllFields ? " updates-panel-search-results" : ""}${paginationFlowsAfterPosts ? " updates-panel-pagination-flow" : ""} panelin`} id="updates">
       <div className="section-heading">
         <h2>{sectionTitle}</h2>
 

@@ -73,7 +73,6 @@ export default async function RootLayout({
   const initialPortalData = await getPublicPortalData();
 
   const savedLanguage = cookieStore.get("shivanya-language")?.value;
-  const savedTheme = cookieStore.get("shivanya-theme")?.value;
 
   const initialLanguage: Language = supportedLanguages.includes(
     savedLanguage as Language,
@@ -81,7 +80,7 @@ export default async function RootLayout({
     ? (savedLanguage as Language)
     : "en";
 
-  const initialTheme = savedTheme === "dark" ? "dark" : "light";
+  const initialTheme = "light";
 
   return (
     <html

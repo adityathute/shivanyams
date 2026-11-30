@@ -17,12 +17,8 @@
 // Cleanup: Theme bootstrap only; guarded storage access and fallback retained.
 
 (() => {
-  try {
-    const savedTheme = localStorage.getItem("shivanya-theme");
-
-    document.documentElement.dataset.theme =
-      savedTheme === "dark" ? "dark" : "light";
-  } catch {
-    document.documentElement.dataset.theme = "light";
-  }
+  // Version 1.0.0: temporarily enforce light mode.
+  // Preserve saved theme preferences for future releases.
+  document.documentElement.dataset.theme = "light";
+  document.documentElement.style.colorScheme = "light";
 })();

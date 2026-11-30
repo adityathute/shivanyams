@@ -28,7 +28,7 @@ import {
   GlobeIcon,
   MessagesIcon,
   MailIcon,
-  ReportsIcon as ReportIcon,
+  ReportIcon,
   QuestionMarkCircleIcon,
   TagIcon,
   AnalyticsIcon,

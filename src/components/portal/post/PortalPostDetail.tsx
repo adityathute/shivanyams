@@ -1081,7 +1081,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
     if (!hero || !panel || !list) return;
     const media = window.matchMedia("(min-width: 761px)");
     const sidebar = panel.parentElement;
-    const subscribe = layout?.querySelector<HTMLElement>(".not-found-subscribe-panel");
+    let subscribe: HTMLElement | null = null;
     const rows = Array.from(list.querySelectorAll<HTMLElement>(".not-found-post-link"));
     let active = true;
     const fit = () => {
@@ -1090,6 +1090,12 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
       panel.style.removeProperty("height");
       list.style.removeProperty("align-content");
       if (!media.matches) return;
+      const currentSubscribe = sidebar?.querySelector<HTMLElement>(".not-found-subscribe-panel") ?? null;
+      if (currentSubscribe !== subscribe) {
+        if (subscribe) observer.unobserve(subscribe);
+        subscribe = currentSubscribe;
+        if (subscribe) observer.observe(subscribe);
+      }
       const gap = sidebar && subscribe ? (parseFloat(getComputedStyle(sidebar).rowGap) || 0) : 0;
       const height = hero.getBoundingClientRect().height - (subscribe?.getBoundingClientRect().height || 0) - gap;
       panel.style.height = `${Math.max(0, height)}px`;
@@ -1102,15 +1108,15 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
     };
     const observer = new ResizeObserver(fit);
     observer.observe(hero);
-    if (subscribe) observer.observe(subscribe);
-    // Observe width changes without observing the panel height that fit sets.
-    if (layout) observer.observe(layout);
+    const mutationObserver = new MutationObserver(fit);
+    if (sidebar) mutationObserver.observe(sidebar, { childList: true });
     media.addEventListener("change", fit);
     fit();
     void document.fonts.ready.then(fit);
     return () => {
       active = false;
       observer.disconnect();
+      mutationObserver.disconnect();
       media.removeEventListener("change", fit);
       rows.forEach(row => { row.hidden = false; });
       panel.style.removeProperty("height");

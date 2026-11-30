@@ -227,14 +227,16 @@ export function HomePage() {
         ) : null}
 
         <div className="content-layout">
-          <UpdatesSection
-            type={active}
-            language={selectedLanguage}
-            query={search}
-            onQueryChange={setSearch}
-            onTypeChange={setActive}
-            showDateAndNewBadge={false}
-          />
+          <div className="home-updates-stretch panelin">
+            <UpdatesSection
+              type={active}
+              language={selectedLanguage}
+              query={search}
+              onQueryChange={setSearch}
+              onTypeChange={setActive}
+              showDateAndNewBadge={false}
+            />
+          </div>
 
           <aside className="right-column">
             {sidebarCategories && (

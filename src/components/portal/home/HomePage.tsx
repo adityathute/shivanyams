@@ -114,7 +114,7 @@ export function HomePage() {
           offsets[index] = 0;
           column.style.removeProperty("--home-column-offset");
           column.setAttribute("data-home-native-sticky", "true");
-          column.style.setProperty("--home-native-sticky-top", `${Math.min(16, viewport - 16 - height)}px`);
+          column.style.setProperty("--home-native-sticky-top", `${Math.min(16, viewport - 16 - Math.max(height, column.querySelector('.updates-admin-pagination') ? column.querySelector('.updates-admin-pagination').getBoundingClientRect().bottom - column.getBoundingClientRect().top : height))}px`);
           return;
         }
         column.removeAttribute("data-home-native-sticky");

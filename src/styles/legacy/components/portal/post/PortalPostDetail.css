@@ -2669,3 +2669,26 @@
 .portal-post-detail .not-found-recommendations .not-found-post-link:only-child {
   border-bottom: 1px solid var(--border-color, #e5e7eb);
 }
+
+/* Missing-post pages use natural content height and a viewport-aware shell. */
+.shivanya-dashboard-shell:has(.portal-post-detail .portal-not-found) {
+  min-height: 100dvh;
+}
+.shivanya-dashboard-shell:has(.portal-post-detail .portal-not-found) .shivanya-shell-content {
+  min-height: 0;
+}
+.portal-post-detail:has(.portal-not-found) {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.portal-post-detail:has(.portal-not-found) + .portal-footer-area {
+  margin-top: auto;
+  flex-shrink: 0;
+}
+@media (min-width: 761px) {
+  .portal-post-detail .portal-not-found {
+    box-sizing: border-box;
+    min-height: clamp(280px, 42dvh, 365px);
+    padding-block: 20px;
+  }
+}

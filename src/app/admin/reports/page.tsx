@@ -198,7 +198,7 @@ export default function AdminReportsPage() {
           if (succeeded) setPendingAction(null);
         }}
       />
-      <footer className="admin-footer">ShivanyaMS · Community Reports</footer>
+      <footer className="admin-footer">SHIVANYAMS · Community Reports</footer>
     </main>
   );
 }

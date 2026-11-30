@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useRef } from "react";
+import { useLayoutEffect, useMemo, useRef } from "react";
 import { usePortalData, getLocalizedPostTitle } from "../data/portal-data";
 import { usePortalLanguage } from "../context/PortalLanguageContext";
 import { CategoryGrid } from "../category/CategoryGrid";
@@ -30,8 +30,7 @@ export function GlobalNotFoundPage() {
       .slice(0, NOT_FOUND_RECOMMENDATIONS_LIMIT);
   }, [data.items, data.videos]);
 
-  useEffect(() => {
-    if (!recommendedPosts.length) return;
+  useLayoutEffect(() => {
     const layout = postLayoutRef.current;
     const hero = layout?.querySelector<HTMLElement>(".portal-not-found");
     const panel = layout?.querySelector<HTMLElement>(".not-found-recommendations");
@@ -48,11 +47,13 @@ export function GlobalNotFoundPage() {
     let active = true;
     const fit = () => {
       if (!active) return;
+      list.style.visibility = "hidden";
       rows.forEach(row => { row.hidden = false; });
       list.style.removeProperty("align-content");
       if (!media.matches) {
         panel.style.removeProperty("height");
         rows.forEach((row, index) => { row.hidden = index >= NOT_FOUND_RECOMMENDATIONS_LIMIT; });
+        list.style.visibility = "visible";
         return;
       }
       const currentSubscribe = sidebar?.querySelector<HTMLElement>(".not-found-subscribe-panel") ?? null;
@@ -70,7 +71,11 @@ export function GlobalNotFoundPage() {
         : 0;
       const padding = (parseFloat(pageStyle?.paddingTop || "0") || 0) + (parseFloat(pageStyle?.paddingBottom || "0") || 0);
       const available = shell ? shell.clientHeight - (footer?.getBoundingClientRect().height || 0) - categoryHeight - padding : hero.getBoundingClientRect().height;
-      const height = Math.max(0, available - (subscribe?.getBoundingClientRect().height || 0) - gap);
+      const panelStyle = getComputedStyle(panel);
+      const chrome = (parseFloat(panelStyle.paddingTop) || 0) + (parseFloat(panelStyle.paddingBottom) || 0) + (parseFloat(panelStyle.borderTopWidth) || 0) + (parseFloat(panelStyle.borderBottomWidth) || 0);
+      const heading = panel.querySelector<HTMLElement>(".section-heading");
+      const minimum = chrome + (heading?.getBoundingClientRect().height || 0) + (rows[0]?.getBoundingClientRect().height || 0) + 8;
+      const height = Math.max(minimum, available - (subscribe?.getBoundingClientRect().height || 0) - gap);
       panel.style.height = `${Math.max(0, height)}px`;
       list.style.alignContent = "start";
       const bottom = panel.getBoundingClientRect().bottom - (parseFloat(getComputedStyle(panel).paddingBottom) || 0) - (parseFloat(getComputedStyle(panel).borderBottomWidth) || 0);
@@ -82,6 +87,7 @@ export function GlobalNotFoundPage() {
         }
       }
       list.style.alignContent = rows.filter(row => !row.hidden).length >= 3 ? "stretch" : "start";
+      list.style.visibility = "visible";
     };
     const observer = new ResizeObserver(fit);
     if (shell) observer.observe(shell);
@@ -96,6 +102,7 @@ export function GlobalNotFoundPage() {
     return () => {
       active = false;
       observer.disconnect();
+      list.style.visibility = "hidden";
       mutationObserver.disconnect();
       media.removeEventListener("change", fit);
       rows.forEach(row => { row.hidden = false; });
@@ -109,7 +116,7 @@ export function GlobalNotFoundPage() {
     <>
       <main className="portal-post-detail">
         <div className="portal-post-detail-inner">
-          <div ref={postLayoutRef} className={`content-layout ${recommendedPosts.length ? "has-sidebar not-found-fit-layout" : "has-sidebar"}`}>
+          <div ref={postLayoutRef} className={`content-layout ${"has-sidebar not-found-fit-layout"}`}>
             <div className="post-detail-main">
               <PortalContentNotFound categoryLabel="Home" categoryHref="/" />
             </div>
@@ -120,7 +127,7 @@ export function GlobalNotFoundPage() {
                   <h2>{titles[lang] || titles.en}</h2>
                   <span>{getNotFoundRecommendationText("popularPosts", language)}</span>
                 </div>
-                <div className="not-found-post-list">
+                <div className="not-found-post-list" style={{ visibility: "hidden" }}>
                   {recommendedPosts.map((item, index) => (
                     <Link className="not-found-post-link" href={`/${item.categorySlug}/${item.slug}`} key={`${item.categorySlug}-${item.id}`}>
                       <span className="not-found-post-rank">{index + 1}</span>

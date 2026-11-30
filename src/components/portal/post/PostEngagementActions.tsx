@@ -92,8 +92,16 @@ export function PostEngagementActions({ postId, title, placement = "footer" }: P
     setSaved(rows.some((item: { id?: number; post?: { id?: number } }) => Number(item.id ?? item.post?.id) === postId));
   }, [user, postId]);
 
-  useEffect(() => { void loadPostReaction(); }, [loadPostReaction]);
-  useEffect(() => { void loadSavedState(); }, [loadSavedState]);
+  useEffect(() => {
+    let active = true;
+    queueMicrotask(() => { if (active) void loadPostReaction(); });
+    return () => { active = false; };
+  }, [loadPostReaction]);
+  useEffect(() => {
+    let active = true;
+    queueMicrotask(() => { if (active) void loadSavedState(); });
+    return () => { active = false; };
+  }, [loadSavedState]);
 
   useEffect(() => {
     const syncSavedState = (event: Event) => {
@@ -115,7 +123,11 @@ export function PostEngagementActions({ postId, title, placement = "footer" }: P
     setUserReportCount(Number(payload.user_report_count) || 0);
   }, [user, postId]);
 
-  useEffect(() => { void loadPostReportState(); }, [loadPostReportState]);
+  useEffect(() => {
+    let active = true;
+    queueMicrotask(() => { if (active) void loadPostReportState(); });
+    return () => { active = false; };
+  }, [loadPostReportState]);
 
   async function sendPostReaction(next: "like" | "dislike") {
     const method = reaction === next ? "DELETE" : "POST";

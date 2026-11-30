@@ -338,7 +338,6 @@
   }
 }
 
-
 .related-saved-page {
   display: grid;
   gap: 14px;
@@ -372,7 +371,10 @@
   font-size: 11px;
   font-weight: 600;
   text-decoration: none;
-  transition: border-color 150ms ease, background 150ms ease, color 150ms ease;
+  transition:
+    border-color 150ms ease,
+    background 150ms ease,
+    color 150ms ease;
 }
 
 .related-tag-chip:hover {
@@ -423,19 +425,65 @@
   color: #7eabff;
 }
 
-
 /* Admin-only tag management controls on the tags directory. */
-.admin-managed-tags-list { display: grid; gap: 9px; }
-.admin-managed-tag-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 9px 11px; border: 1px solid #e1e8f2; border-radius: 9px; background: #fff; }
-.admin-managed-tag-row > .related-tag-chip { flex: 1; min-width: 0; }
-.admin-managed-tag-actions { display: flex; flex: 0 0 auto; gap: 7px; }
-.admin-managed-tag-actions button { min-height: 32px; padding: 6px 11px; border: 1px solid #dbe4f0; border-radius: 7px; background: #fff; color: #53657d; font-size: 11px; font-weight: 700; cursor: pointer; }
-.admin-managed-tag-actions button:hover { border-color: #8b5cf6; color: #6d28d9; }
-.admin-managed-tag-actions button.danger { color: #dc2626; }
-.admin-managed-tag-actions button.danger:hover { border-color: #fca5a5; background: #fff7f7; }
-.admin-managed-tag-actions button:disabled { opacity: .55; cursor: wait; }
-@media (max-width: 520px) { .admin-managed-tag-row { align-items: flex-start; flex-direction: column; } .admin-managed-tag-actions { width: 100%; } }
-
+.admin-managed-tags-list {
+  display: grid;
+  gap: 9px;
+}
+.admin-managed-tag-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 11px;
+  border: 1px solid #e1e8f2;
+  border-radius: 9px;
+  background: #fff;
+}
+.admin-managed-tag-row > .related-tag-chip {
+  flex: 1;
+  min-width: 0;
+}
+.admin-managed-tag-actions {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 7px;
+}
+.admin-managed-tag-actions button {
+  min-height: 32px;
+  padding: 6px 11px;
+  border: 1px solid #dbe4f0;
+  border-radius: 7px;
+  background: #fff;
+  color: #53657d;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.admin-managed-tag-actions button:hover {
+  border-color: #8b5cf6;
+  color: #6d28d9;
+}
+.admin-managed-tag-actions button.danger {
+  color: #dc2626;
+}
+.admin-managed-tag-actions button.danger:hover {
+  border-color: #fca5a5;
+  background: #fff7f7;
+}
+.admin-managed-tag-actions button:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+@media (max-width: 520px) {
+  .admin-managed-tag-row {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .admin-managed-tag-actions {
+    width: 100%;
+  }
+}
 
 /* Let each tag chip take only the width its label needs. */
 .related-tag-list {
@@ -520,7 +568,6 @@
   }
 }
 
-
 /* Responsive pagination for tag-related content results. */
 .related-content-pagination {
   display: flex;
@@ -554,7 +601,7 @@
   cursor: pointer;
 }
 .related-content-pagination-controls button:disabled {
-  opacity: .4;
+  opacity: 0.4;
   cursor: not-allowed;
 }
 [data-theme="dark"] .related-content-pagination {
@@ -581,7 +628,6 @@
   }
 }
 
-
 /* Keyboard focus for category filters, saved links and remove actions. */
 .saved-category-tabs button:focus-visible,
 .saved-post-link:focus-visible,
@@ -599,7 +645,6 @@
     transition-duration: 0.01ms !important;
   }
 }
-
 
 /* Tag-related posts use the same shared portal update-row layout and hover treatment. */
 .related-saved-page .update-list > .related-job-row {
@@ -626,23 +671,95 @@
   }
 }
 
-
 /* Related pages: match the main Jobs category badge and keep dates visible on mobile. */
-.related-saved-page .update-list > .related-job-row { grid-template-columns: max-content minmax(0, 1fr) max-content; }
-.related-saved-page .related-job-row .portal-post-category-badge { justify-self: start; max-width: 100%; }
-.related-saved-page .related-job-row time { display: block !important; visibility: visible !important; color: #718098; font-size: 10px; text-align: right; white-space: nowrap; }
-[data-theme="dark"] .related-saved-page .related-job-row time { color: #a9b7c8; }
-@media (max-width: 760px) { .related-saved-page .update-list > .related-job-row { grid-template-columns: max-content minmax(0, 1fr) max-content; gap: 7px; } .related-saved-page .related-job-row time { display: block !important; grid-column: 3; align-self: center; font-size: 10px; } .related-saved-page .related-job-row .portal-post-category-badge { min-width: 0; } }
-@media (max-width: 390px) { .related-saved-page .update-list > .related-job-row { grid-template-columns: max-content minmax(0, 1fr) max-content; gap: 5px; } }
-
+.related-saved-page .update-list > .related-job-row {
+  grid-template-columns: max-content minmax(0, 1fr) max-content;
+}
+.related-saved-page .related-job-row .portal-post-category-badge {
+  justify-self: start;
+  max-width: 100%;
+}
+.related-saved-page .related-job-row time {
+  display: block !important;
+  visibility: visible !important;
+  color: #718098;
+  font-size: 10px;
+  text-align: right;
+  white-space: nowrap;
+}
+[data-theme="dark"] .related-saved-page .related-job-row time {
+  color: #a9b7c8;
+}
+@media (max-width: 760px) {
+  .related-saved-page .update-list > .related-job-row {
+    grid-template-columns: max-content minmax(0, 1fr) max-content;
+    gap: 7px;
+  }
+  .related-saved-page .related-job-row time {
+    display: block !important;
+    grid-column: 3;
+    align-self: center;
+    font-size: 10px;
+  }
+  .related-saved-page .related-job-row .portal-post-category-badge {
+    min-width: 0;
+  }
+}
+@media (max-width: 390px) {
+  .related-saved-page .update-list > .related-job-row {
+    grid-template-columns: max-content minmax(0, 1fr) max-content;
+    gap: 5px;
+  }
+}
 
 /* Revised application deadlines on tag and organization related lists. */
-.related-saved-page .related-job-row .update-deadline-group { display:flex; flex-direction:column; align-items:flex-end; justify-content:center; gap:4px; justify-self:end; white-space:nowrap; }
-.related-saved-page .related-job-row .update-deadline-extended { display:inline-flex; align-items:center; border-radius:5px; padding:3px 7px; background:#fff0d9; color:#a45b00; font-size:10px; font-weight:700; line-height:1.3; }
-.related-saved-page .related-job-row .update-application-deadline { display:block; font-size:12px; font-weight:700; }
-[data-theme="dark"] .related-saved-page .related-job-row .update-deadline-extended { background:#49351d; color:#ffd18a; }
-@media (max-width:760px) { .related-saved-page .related-job-row .update-deadline-group { grid-column:3; grid-row:1; align-self:center; gap:3px; } .related-saved-page .related-job-row .update-application-deadline { font-size:11px; } .related-saved-page .related-job-row .update-deadline-extended { font-size:9px; padding:2px 5px; } }
-
+.related-saved-page .related-job-row .update-deadline-group {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 4px;
+  justify-self: end;
+  white-space: nowrap;
+}
+.related-saved-page .related-job-row .update-deadline-extended {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 5px;
+  padding: 3px 7px;
+  background: #fff0d9;
+  color: #a45b00;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+.related-saved-page .related-job-row .update-application-deadline {
+  display: block;
+  font-size: 12px;
+  font-weight: 700;
+}
+[data-theme="dark"]
+  .related-saved-page
+  .related-job-row
+  .update-deadline-extended {
+  background: #49351d;
+  color: #ffd18a;
+}
+@media (max-width: 760px) {
+  .related-saved-page .related-job-row .update-deadline-group {
+    grid-column: 3;
+    grid-row: 1;
+    align-self: center;
+    gap: 3px;
+  }
+  .related-saved-page .related-job-row .update-application-deadline {
+    font-size: 11px;
+  }
+  .related-saved-page .related-job-row .update-deadline-extended {
+    font-size: 9px;
+    padding: 2px 5px;
+  }
+}
 
 /* Related tag and organization results: use the exact Jobs list row system. */
 .related-saved-page {
@@ -673,11 +790,24 @@
   line-height: 1.45;
   color: inherit;
 }
-.related-saved-page .jobs-updates .update-list > .update-row:hover .update-title,
-.related-saved-page .jobs-updates .update-list > .update-row:focus-visible .update-title {
+.related-saved-page
+  .jobs-updates
+  .update-list
+  > .update-row:hover
+  .update-title,
+.related-saved-page
+  .jobs-updates
+  .update-list
+  > .update-row:focus-visible
+  .update-title {
   color: var(--blue);
 }
-.related-saved-page .jobs-updates .update-list > .update-row .update-title small {
+.related-saved-page
+  .jobs-updates
+  .update-list
+  > .update-row
+  .update-title
+  small {
   display: block;
   margin-top: 3px;
   overflow: hidden;
@@ -688,11 +818,19 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.related-saved-page .jobs-updates .update-list > .update-row .portal-post-category-badge {
+.related-saved-page
+  .jobs-updates
+  .update-list
+  > .update-row
+  .portal-post-category-badge {
   justify-self: start;
   max-width: 100%;
 }
-.related-saved-page .jobs-updates .update-list > .update-row .update-deadline-group {
+.related-saved-page
+  .jobs-updates
+  .update-list
+  > .update-row
+  .update-deadline-group {
   display: flex;
   align-items: center;
   justify-self: end;
@@ -702,7 +840,11 @@
   max-width: 100%;
   min-width: 0;
 }
-.related-saved-page .jobs-updates .update-list > .update-row .update-deadline-extended {
+.related-saved-page
+  .jobs-updates
+  .update-list
+  > .update-row
+  .update-deadline-extended {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -716,7 +858,11 @@
   line-height: 1.2;
   white-space: nowrap;
 }
-.related-saved-page .jobs-updates .update-list > .update-row .update-application-deadline {
+.related-saved-page
+  .jobs-updates
+  .update-list
+  > .update-row
+  .update-application-deadline {
   display: block;
   justify-self: end;
   font-size: 15px;
@@ -725,18 +871,41 @@
   font-variant-numeric: tabular-nums;
   text-align: right;
 }
-[data-theme="dark"] .related-saved-page .jobs-updates .update-list > .update-row {
+[data-theme="dark"]
+  .related-saved-page
+  .jobs-updates
+  .update-list
+  > .update-row {
   color: #e6edf3;
   border-color: #293544;
 }
-[data-theme="dark"] .related-saved-page .jobs-updates .update-list > .update-row:hover,
-[data-theme="dark"] .related-saved-page .jobs-updates .update-list > .update-row:focus-visible {
+[data-theme="dark"]
+  .related-saved-page
+  .jobs-updates
+  .update-list
+  > .update-row:hover,
+[data-theme="dark"]
+  .related-saved-page
+  .jobs-updates
+  .update-list
+  > .update-row:focus-visible {
   background: #1c2633 !important;
 }
-[data-theme="dark"] .related-saved-page .jobs-updates .update-list > .update-row .update-title small {
+[data-theme="dark"]
+  .related-saved-page
+  .jobs-updates
+  .update-list
+  > .update-row
+  .update-title
+  small {
   color: #a9b7c8;
 }
-[data-theme="dark"] .related-saved-page .jobs-updates .update-list > .update-row .update-deadline-extended {
+[data-theme="dark"]
+  .related-saved-page
+  .jobs-updates
+  .update-list
+  > .update-row
+  .update-deadline-extended {
   border-color: #7c2d12;
   background: #431407;
   color: #fdba74;
@@ -749,22 +918,40 @@
     min-height: 57px;
     padding: 8px 10px;
   }
-  .related-saved-page .jobs-updates .update-list > .update-row .portal-post-category-badge {
+  .related-saved-page
+    .jobs-updates
+    .update-list
+    > .update-row
+    .portal-post-category-badge {
     justify-content: center;
     min-width: 30px;
     padding-right: 7px;
     padding-left: 7px;
   }
-  .related-saved-page .jobs-updates .update-list > .update-row .portal-post-category-badge > span:not(.portal-post-category-icon) {
+  .related-saved-page
+    .jobs-updates
+    .update-list
+    > .update-row
+    .portal-post-category-badge
+    > span:not(.portal-post-category-icon) {
     display: none;
   }
   .related-saved-page .jobs-updates .update-list > .update-row .update-title {
     font-size: 13px;
   }
-  .related-saved-page .jobs-updates .update-list > .update-row .update-title small {
+  .related-saved-page
+    .jobs-updates
+    .update-list
+    > .update-row
+    .update-title
+    small {
     display: none;
   }
-  .related-saved-page .jobs-updates .update-list > .update-row .update-deadline-group {
+  .related-saved-page
+    .jobs-updates
+    .update-list
+    > .update-row
+    .update-deadline-group {
     flex-direction: column-reverse;
     align-items: flex-end;
     justify-content: center;
@@ -772,11 +959,19 @@
     grid-column: 3;
     justify-self: end;
   }
-  .related-saved-page .jobs-updates .update-list > .update-row .update-application-deadline {
+  .related-saved-page
+    .jobs-updates
+    .update-list
+    > .update-row
+    .update-application-deadline {
     display: block;
     font-size: 13px;
   }
-  .related-saved-page .jobs-updates .update-list > .update-row .update-deadline-extended {
+  .related-saved-page
+    .jobs-updates
+    .update-list
+    > .update-row
+    .update-deadline-extended {
     padding: 3px 7px;
     font-size: 10px;
   }
@@ -802,13 +997,17 @@
     padding-inline: clamp(20px, 1.4vw, 30px);
   }
   .related-saved-page .jobs-updates .update-list > .update-row .update-title {
-    font-size: clamp(14px, .85vw, 17px);
+    font-size: clamp(14px, 0.85vw, 17px);
   }
-  .related-saved-page .jobs-updates .update-list > .update-row .update-title small {
-    font-size: clamp(10px, .62vw, 12px);
+  .related-saved-page
+    .jobs-updates
+    .update-list
+    > .update-row
+    .update-title
+    small {
+    font-size: clamp(10px, 0.62vw, 12px);
   }
 }
-
 
 /* Related posts: use the exact update-row presentation rules used by /jobs. */
 .related-saved-page .jobs-updates .update-list > .related-job-row {
@@ -867,7 +1066,10 @@
   line-height: 1.2;
   white-space: nowrap;
 }
-.related-saved-page .jobs-updates .related-job-row .update-application-deadline {
+.related-saved-page
+  .jobs-updates
+  .related-job-row
+  .update-application-deadline {
   display: block;
   justify-self: end;
   font-size: 15px;
@@ -876,31 +1078,91 @@
   font-variant-numeric: tabular-nums;
   text-align: right;
 }
-.related-saved-page .jobs-updates .related-job-row .update-application-deadline.deadline-urgent { color: #dc2626; }
-.related-saved-page .jobs-updates .related-job-row .update-application-deadline.deadline-soon { color: #ea580c; }
-.related-saved-page .jobs-updates .related-job-row .update-application-deadline.deadline-open { color: #16a34a; }
-.related-saved-page .jobs-updates .related-job-row .update-application-deadline.deadline-expired {
+.related-saved-page
+  .jobs-updates
+  .related-job-row
+  .update-application-deadline.deadline-urgent {
+  color: #dc2626;
+}
+.related-saved-page
+  .jobs-updates
+  .related-job-row
+  .update-application-deadline.deadline-soon {
+  color: #ea580c;
+}
+.related-saved-page
+  .jobs-updates
+  .related-job-row
+  .update-application-deadline.deadline-open {
+  color: #16a34a;
+}
+.related-saved-page
+  .jobs-updates
+  .related-job-row
+  .update-application-deadline.deadline-expired {
   color: #718096;
   text-decoration: line-through;
   text-decoration-thickness: 1.5px;
   text-decoration-color: currentColor;
 }
 .related-saved-page .jobs-updates .related-job-row:hover .update-title,
-.related-saved-page .jobs-updates .related-job-row:focus-visible .update-title { color: var(--blue); }
-[data-theme="dark"] .related-saved-page .jobs-updates .related-job-row { color: #e6edf3; border-color: #293544; }
-[data-theme="dark"] .related-saved-page .jobs-updates .related-job-row .update-title small { color: #a9b7c8; }
-[data-theme="dark"] .related-saved-page .jobs-updates .related-job-row .update-deadline-extended {
+.related-saved-page .jobs-updates .related-job-row:focus-visible .update-title {
+  color: var(--blue);
+}
+[data-theme="dark"] .related-saved-page .jobs-updates .related-job-row {
+  color: #e6edf3;
+  border-color: #293544;
+}
+[data-theme="dark"]
+  .related-saved-page
+  .jobs-updates
+  .related-job-row
+  .update-title
+  small {
+  color: #a9b7c8;
+}
+[data-theme="dark"]
+  .related-saved-page
+  .jobs-updates
+  .related-job-row
+  .update-deadline-extended {
   border-color: #7c2d12;
   background: #431407;
   color: #fdba74;
 }
-[data-theme="dark"] .related-saved-page .jobs-updates .related-job-row .update-application-deadline.deadline-urgent { color: #f87171; }
-[data-theme="dark"] .related-saved-page .jobs-updates .related-job-row .update-application-deadline.deadline-soon { color: #fb923c; }
-[data-theme="dark"] .related-saved-page .jobs-updates .related-job-row .update-application-deadline.deadline-open { color: #4ade80; }
-[data-theme="dark"] .related-saved-page .jobs-updates .related-job-row .update-application-deadline.deadline-expired { color: #a9b7c8; }
+[data-theme="dark"]
+  .related-saved-page
+  .jobs-updates
+  .related-job-row
+  .update-application-deadline.deadline-urgent {
+  color: #f87171;
+}
+[data-theme="dark"]
+  .related-saved-page
+  .jobs-updates
+  .related-job-row
+  .update-application-deadline.deadline-soon {
+  color: #fb923c;
+}
+[data-theme="dark"]
+  .related-saved-page
+  .jobs-updates
+  .related-job-row
+  .update-application-deadline.deadline-open {
+  color: #4ade80;
+}
+[data-theme="dark"]
+  .related-saved-page
+  .jobs-updates
+  .related-job-row
+  .update-application-deadline.deadline-expired {
+  color: #a9b7c8;
+}
 
 @media (max-width: 1100px) {
-  .related-saved-page .jobs-updates .update-list > .related-job-row { gap: 8px; }
+  .related-saved-page .jobs-updates .update-list > .related-job-row {
+    gap: 8px;
+  }
 }
 @media (max-width: 760px) {
   .related-saved-page .jobs-updates .update-list > .related-job-row {
@@ -909,16 +1171,29 @@
     gap: 7px;
     padding: 8px 10px;
   }
-  .related-saved-page .jobs-updates .related-job-row .portal-post-category-badge {
+  .related-saved-page
+    .jobs-updates
+    .related-job-row
+    .portal-post-category-badge {
     justify-content: center;
     min-width: 30px;
     padding-right: 7px;
     padding-left: 7px;
   }
-  .related-saved-page .jobs-updates .related-job-row .portal-post-category-badge > span:not(.portal-post-category-icon) { display: none; }
-  .related-saved-page .jobs-updates .related-job-row .update-title { font-size: 13px; }
+  .related-saved-page
+    .jobs-updates
+    .related-job-row
+    .portal-post-category-badge
+    > span:not(.portal-post-category-icon) {
+    display: none;
+  }
+  .related-saved-page .jobs-updates .related-job-row .update-title {
+    font-size: 13px;
+  }
   .related-saved-page .jobs-updates .related-job-row .update-title small,
-  .related-saved-page .jobs-updates .related-job-row > time { display: none !important; }
+  .related-saved-page .jobs-updates .related-job-row > time {
+    display: none !important;
+  }
   .related-saved-page .jobs-updates .related-job-row .update-deadline-group {
     flex-direction: column-reverse;
     align-items: flex-end;
@@ -927,19 +1202,38 @@
     grid-column: 3;
     justify-self: end;
   }
-  .related-saved-page .jobs-updates .related-job-row .update-application-deadline { display: block !important; font-size: 13px; }
-  .related-saved-page .jobs-updates .related-job-row .update-deadline-extended { padding: 3px 7px; font-size: 10px; }
+  .related-saved-page
+    .jobs-updates
+    .related-job-row
+    .update-application-deadline {
+    display: block !important;
+    font-size: 13px;
+  }
+  .related-saved-page .jobs-updates .related-job-row .update-deadline-extended {
+    padding: 3px 7px;
+    font-size: 10px;
+  }
   .updates-panel-language-mr .related-job-row .update-deadline-extended,
-  .updates-panel-language-hi .related-job-row .update-deadline-extended { font-size: 10px; }
+  .updates-panel-language-hi .related-job-row .update-deadline-extended {
+    font-size: 10px;
+  }
 }
 @media (max-width: 390px) {
-  .related-saved-page .jobs-updates .update-list > .related-job-row { grid-template-columns: max-content minmax(0, 1fr) 31px; gap: 5px; }
-  .related-saved-page .jobs-updates .related-job-row .update-title { font-size: 12px; }
+  .related-saved-page .jobs-updates .update-list > .related-job-row {
+    grid-template-columns: max-content minmax(0, 1fr) 31px;
+    gap: 5px;
+  }
+  .related-saved-page .jobs-updates .related-job-row .update-title {
+    font-size: 12px;
+  }
 }
 
-
 /* Final title override: exact typography and text colors from the /jobs list. */
-.related-saved-page .jobs-updates .update-list > .related-job-row .update-title {
+.related-saved-page
+  .jobs-updates
+  .update-list
+  > .related-job-row
+  .update-title {
   color: var(--text, #172b45) !important;
   font-family: "Outfit", "Hind", sans-serif !important;
   font-size: 14px !important;
@@ -947,34 +1241,76 @@
   line-height: 1.45 !important;
   transition: color 160ms ease;
 }
-.related-saved-page .jobs-updates .update-list > .related-job-row .update-title small {
+.related-saved-page
+  .jobs-updates
+  .update-list
+  > .related-job-row
+  .update-title
+  small {
   color: #748299 !important;
   font-family: "Outfit", "Hind", sans-serif !important;
   font-size: 10px !important;
   font-weight: 400 !important;
   line-height: inherit;
 }
-.related-saved-page .jobs-updates .update-list > .related-job-row:hover .update-title,
-.related-saved-page .jobs-updates .update-list > .related-job-row:focus-visible .update-title {
+.related-saved-page
+  .jobs-updates
+  .update-list
+  > .related-job-row:hover
+  .update-title,
+.related-saved-page
+  .jobs-updates
+  .update-list
+  > .related-job-row:focus-visible
+  .update-title {
   color: var(--blue, #2563eb) !important;
 }
-[data-theme="dark"] .related-saved-page .jobs-updates .update-list > .related-job-row .update-title {
+[data-theme="dark"]
+  .related-saved-page
+  .jobs-updates
+  .update-list
+  > .related-job-row
+  .update-title {
   color: #e6edf3 !important;
 }
-[data-theme="dark"] .related-saved-page .jobs-updates .update-list > .related-job-row .update-title small {
+[data-theme="dark"]
+  .related-saved-page
+  .jobs-updates
+  .update-list
+  > .related-job-row
+  .update-title
+  small {
   color: #a9b7c8 !important;
 }
-[data-theme="dark"] .related-saved-page .jobs-updates .update-list > .related-job-row:hover .update-title,
-[data-theme="dark"] .related-saved-page .jobs-updates .update-list > .related-job-row:focus-visible .update-title {
+[data-theme="dark"]
+  .related-saved-page
+  .jobs-updates
+  .update-list
+  > .related-job-row:hover
+  .update-title,
+[data-theme="dark"]
+  .related-saved-page
+  .jobs-updates
+  .update-list
+  > .related-job-row:focus-visible
+  .update-title {
   color: var(--blue, #7eabff) !important;
 }
 @media (max-width: 760px) {
-  .related-saved-page .jobs-updates .update-list > .related-job-row .update-title {
+  .related-saved-page
+    .jobs-updates
+    .update-list
+    > .related-job-row
+    .update-title {
     font-size: 13px !important;
   }
 }
 @media (max-width: 390px) {
-  .related-saved-page .jobs-updates .update-list > .related-job-row .update-title {
+  .related-saved-page
+    .jobs-updates
+    .update-list
+    > .related-job-row
+    .update-title {
     font-size: 12px !important;
   }
 }
@@ -990,7 +1326,10 @@
     padding: 8px 10px !important;
   }
 
-  .related-saved-page .jobs-updates .related-job-row .portal-post-category-badge {
+  .related-saved-page
+    .jobs-updates
+    .related-job-row
+    .portal-post-category-badge {
     display: inline-flex !important;
     justify-content: center !important;
     align-items: center !important;
@@ -1000,7 +1339,11 @@
     padding-left: 7px !important;
   }
 
-  .related-saved-page .jobs-updates .related-job-row .portal-post-category-badge > span:not(.portal-post-category-icon) {
+  .related-saved-page
+    .jobs-updates
+    .related-job-row
+    .portal-post-category-badge
+    > span:not(.portal-post-category-icon) {
     display: none !important;
   }
 
@@ -1026,7 +1369,10 @@
     width: max-content !important;
   }
 
-  .related-saved-page .jobs-updates .related-job-row .update-application-deadline {
+  .related-saved-page
+    .jobs-updates
+    .related-job-row
+    .update-application-deadline {
     display: block !important;
     font-size: 13px !important;
   }
@@ -1053,7 +1399,6 @@
   }
 }
 
-
 /*
  * Mobile cascade repair:
  * Keep related tag/organization rows in lockstep with the /jobs page.
@@ -1073,7 +1418,11 @@
     box-sizing: border-box !important;
   }
 
-  .related-saved-page .jobs-updates .update-list > a.related-job-row > .portal-post-category-badge {
+  .related-saved-page
+    .jobs-updates
+    .update-list
+    > a.related-job-row
+    > .portal-post-category-badge {
     display: inline-flex !important;
     align-items: center !important;
     justify-content: center !important;
@@ -1085,11 +1434,20 @@
     box-sizing: border-box !important;
   }
 
-  .related-saved-page .jobs-updates .update-list > a.related-job-row > .portal-post-category-badge > span:not(.portal-post-category-icon) {
+  .related-saved-page
+    .jobs-updates
+    .update-list
+    > a.related-job-row
+    > .portal-post-category-badge
+    > span:not(.portal-post-category-icon) {
     display: none !important;
   }
 
-  .related-saved-page .jobs-updates .update-list > a.related-job-row > .update-title {
+  .related-saved-page
+    .jobs-updates
+    .update-list
+    > a.related-job-row
+    > .update-title {
     display: block !important;
     min-width: 0 !important;
     margin: 0 !important;
@@ -1100,11 +1458,20 @@
     overflow-wrap: anywhere !important;
   }
 
-  .related-saved-page .jobs-updates .update-list > a.related-job-row > .update-title small {
+  .related-saved-page
+    .jobs-updates
+    .update-list
+    > a.related-job-row
+    > .update-title
+    small {
     display: none !important;
   }
 
-  .related-saved-page .jobs-updates .update-list > a.related-job-row > .update-deadline-group {
+  .related-saved-page
+    .jobs-updates
+    .update-list
+    > a.related-job-row
+    > .update-deadline-group {
     display: flex !important;
     grid-column: 3 !important;
     grid-row: 1 !important;
@@ -1119,7 +1486,11 @@
     white-space: nowrap !important;
   }
 
-  .related-saved-page .jobs-updates .update-list > a.related-job-row .update-application-deadline {
+  .related-saved-page
+    .jobs-updates
+    .update-list
+    > a.related-job-row
+    .update-application-deadline {
     display: block !important;
     font-size: 13px !important;
     font-weight: 800 !important;
@@ -1127,7 +1498,11 @@
     text-align: right !important;
   }
 
-  .related-saved-page .jobs-updates .update-list > a.related-job-row .update-deadline-extended {
+  .related-saved-page
+    .jobs-updates
+    .update-list
+    > a.related-job-row
+    .update-deadline-extended {
     display: inline-flex !important;
     padding: 3px 7px !important;
     font-size: 10px !important;
@@ -1145,20 +1520,35 @@
     gap: 12px !important;
   }
 
-  .related-saved-page .jobs-updates .update-list > a.related-job-row > .update-title {
+  .related-saved-page
+    .jobs-updates
+    .update-list
+    > a.related-job-row
+    > .update-title {
     font-size: 12px !important;
   }
 }
 
-[data-theme="dark"] .related-saved-page .jobs-updates .update-list > a.related-job-row {
+[data-theme="dark"]
+  .related-saved-page
+  .jobs-updates
+  .update-list
+  > a.related-job-row {
   border-color: #293544 !important;
   color: #e6edf3 !important;
 }
-[data-theme="dark"] .related-saved-page .jobs-updates .update-list > a.related-job-row:hover,
-[data-theme="dark"] .related-saved-page .jobs-updates .update-list > a.related-job-row:focus-visible {
+[data-theme="dark"]
+  .related-saved-page
+  .jobs-updates
+  .update-list
+  > a.related-job-row:hover,
+[data-theme="dark"]
+  .related-saved-page
+  .jobs-updates
+  .update-list
+  > a.related-job-row:focus-visible {
   background: #1c2633 !important;
 }
-
 
 /*
  * Page container parity:
@@ -1174,6 +1564,8 @@
   margin: 0 16px 16px !important;
   padding: 0 0 24px !important;
   box-sizing: border-box !important;
+  margin-bottom: 0 !important;
+  padding-bottom: 0 !important;
 }
 
 @media (max-width: 760px) {
@@ -1182,6 +1574,8 @@
     max-width: none !important;
     margin: 0 10px 12px !important;
     padding: 0 0 24px !important;
+    margin-bottom: 0 !important;
+    padding-bottom: 0 !important;
   }
 }
 
@@ -1200,7 +1594,6 @@
 .related-saved-page > .updates-panel.jobs-updates {
   margin-top: 0 !important;
 }
-
 
 /* Saved posts: use the current portal update-row, category badge and tag design. */
 .saved-panel .saved-post-list.update-list {
@@ -1328,9 +1721,15 @@
   text-align: right;
 }
 
-.saved-update-row .update-application-deadline.deadline-urgent { color: #dc2626; }
-.saved-update-row .update-application-deadline.deadline-soon { color: #ea580c; }
-.saved-update-row .update-application-deadline.deadline-open { color: #16a34a; }
+.saved-update-row .update-application-deadline.deadline-urgent {
+  color: #dc2626;
+}
+.saved-update-row .update-application-deadline.deadline-soon {
+  color: #ea580c;
+}
+.saved-update-row .update-application-deadline.deadline-open {
+  color: #16a34a;
+}
 .saved-update-row .update-application-deadline.deadline-expired {
   color: #718096;
   text-decoration: line-through;
@@ -1422,10 +1821,26 @@
   color: #fdba74;
 }
 
-[data-theme="dark"] .saved-update-row .update-application-deadline.deadline-urgent { color: #f87171; }
-[data-theme="dark"] .saved-update-row .update-application-deadline.deadline-soon { color: #fb923c; }
-[data-theme="dark"] .saved-update-row .update-application-deadline.deadline-open { color: #4ade80; }
-[data-theme="dark"] .saved-update-row .update-application-deadline.deadline-expired { color: #a9b7c8; }
+[data-theme="dark"]
+  .saved-update-row
+  .update-application-deadline.deadline-urgent {
+  color: #f87171;
+}
+[data-theme="dark"]
+  .saved-update-row
+  .update-application-deadline.deadline-soon {
+  color: #fb923c;
+}
+[data-theme="dark"]
+  .saved-update-row
+  .update-application-deadline.deadline-open {
+  color: #4ade80;
+}
+[data-theme="dark"]
+  .saved-update-row
+  .update-application-deadline.deadline-expired {
+  color: #a9b7c8;
+}
 
 [data-theme="dark"] .saved-pagination {
   border-color: #293544;
@@ -1459,7 +1874,10 @@
     padding-left: 7px;
   }
 
-  .saved-panel .saved-update-row .portal-post-category-badge > span:not(.portal-post-category-icon) {
+  .saved-panel
+    .saved-update-row
+    .portal-post-category-badge
+    > span:not(.portal-post-category-icon) {
     display: none;
   }
 
@@ -1524,7 +1942,6 @@
   }
 }
 
-
 /* Five-row loading skeleton shared by tag and organization related pages. */
 .related-post-skeleton-list {
   display: grid;
@@ -1566,7 +1983,7 @@
 .related-post-skeleton-summary {
   width: min(48%, 230px);
   height: 8px;
-  opacity: .75;
+  opacity: 0.75;
 }
 .related-post-skeleton-date {
   width: 76px;
@@ -1574,8 +1991,12 @@
   justify-self: end;
 }
 @keyframes related-post-skeleton-shimmer {
-  0% { background-position: 100% 0; }
-  100% { background-position: -100% 0; }
+  0% {
+    background-position: 100% 0;
+  }
+  100% {
+    background-position: -100% 0;
+  }
 }
 [data-theme="dark"] .related-post-skeleton-row {
   border-color: #293544;
@@ -1593,8 +2014,12 @@
     gap: 8px;
     padding: 8px 10px;
   }
-  .related-post-skeleton-badge { width: 64px; }
-  .related-post-skeleton-date { width: 64px; }
+  .related-post-skeleton-badge {
+    width: 64px;
+  }
+  .related-post-skeleton-date {
+    width: 64px;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .related-post-skeleton-badge,
@@ -1610,34 +2035,69 @@
   .related-saved-page .jobs-updates .update-list > a.related-job-row {
     grid-template-columns: minmax(0, 1fr) max-content !important;
   }
-  .related-saved-page .jobs-updates .update-list > a.related-job-row > .portal-post-category-badge {
+  .related-saved-page
+    .jobs-updates
+    .update-list
+    > a.related-job-row
+    > .portal-post-category-badge {
     display: none !important;
   }
-  .related-saved-page .jobs-updates .update-list > a.related-job-row > .update-title {
+  .related-saved-page
+    .jobs-updates
+    .update-list
+    > a.related-job-row
+    > .update-title {
     grid-column: 1 !important;
     min-width: 0;
     color: var(--blue, #075be8) !important;
   }
-  .related-saved-page .jobs-updates .update-list > a.related-job-row > .update-deadline-group {
+  .related-saved-page
+    .jobs-updates
+    .update-list
+    > a.related-job-row
+    > .update-deadline-group {
     grid-column: 2 !important;
     flex-direction: column-reverse;
     align-items: flex-end;
   }
-  [data-theme="dark"] .related-saved-page .jobs-updates .update-list > a.related-job-row > .update-title {
+  [data-theme="dark"]
+    .related-saved-page
+    .jobs-updates
+    .update-list
+    > a.related-job-row
+    > .update-title {
     color: #93c5fd !important;
   }
-  .related-saved-page .jobs-updates .update-list > a.related-job-row:focus-visible > .update-title {
+  .related-saved-page
+    .jobs-updates
+    .update-list
+    > a.related-job-row:focus-visible
+    > .update-title {
     color: var(--blue, #2563eb) !important;
   }
-  [data-theme="dark"] .related-saved-page .jobs-updates .update-list > a.related-job-row:focus-visible > .update-title {
+  [data-theme="dark"]
+    .related-saved-page
+    .jobs-updates
+    .update-list
+    > a.related-job-row:focus-visible
+    > .update-title {
     color: var(--blue, #7eabff) !important;
   }
 }
 @media (max-width: 760px) and (hover: hover) {
-  .related-saved-page .jobs-updates .update-list > a.related-job-row:hover > .update-title {
+  .related-saved-page
+    .jobs-updates
+    .update-list
+    > a.related-job-row:hover
+    > .update-title {
     color: var(--blue, #2563eb) !important;
   }
-  [data-theme="dark"] .related-saved-page .jobs-updates .update-list > a.related-job-row:hover > .update-title {
+  [data-theme="dark"]
+    .related-saved-page
+    .jobs-updates
+    .update-list
+    > a.related-job-row:hover
+    > .update-title {
     color: var(--blue, #7eabff) !important;
   }
 }
@@ -1659,10 +2119,15 @@
     flex-direction: column-reverse;
     align-items: flex-end;
   }
-  .saved-panel .saved-update-row:not(:hover):not(:focus-visible):not(:active) .saved-update-title {
+  .saved-panel
+    .saved-update-row:not(:hover):not(:focus-visible):not(:active)
+    .saved-update-title {
     color: var(--blue, #075be8);
   }
-  [data-theme="dark"] .saved-panel .saved-update-row:not(:hover):not(:focus-visible):not(:active) .saved-update-title {
+  [data-theme="dark"]
+    .saved-panel
+    .saved-update-row:not(:hover):not(:focus-visible):not(:active)
+    .saved-update-title {
     color: #93c5fd;
   }
 }

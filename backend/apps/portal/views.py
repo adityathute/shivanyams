@@ -625,8 +625,8 @@ class AdminContent(viewsets.ModelViewSet):
         if subscriber_emails:
             subject = f"Update: {post.title_en}"
             message = (
-                f'The post "{post.title_en}" has been updated on ShivanyaMS. '
-                "Open ShivanyaMS to view the latest information."
+                f'The post "{post.title_en}" has been updated on SHIVANYAMS. '
+                "Open SHIVANYAMS to view the latest information."
             )
             email_messages = tuple(
                 (subject, message, None, [email])
@@ -743,9 +743,9 @@ class AdminPostVersionPublish(APIView):
                 is_first_publication = previous_status != Post.Status.PUBLISHED
                 subject = f"New post: {post.title_en}" if is_first_publication else f"Update: {post.title_en}"
                 message = (
-                    f'A new post, "{post.title_en}", is now available on ShivanyaMS. Visit ShivanyaMS to read it.'
+                    f'A new post, "{post.title_en}", is now available on SHIVANYAMS. Visit SHIVANYAMS to read it.'
                     if is_first_publication else
-                    f'The post "{post.title_en}" has been updated on ShivanyaMS. Open ShivanyaMS to view the latest information.'
+                    f'The post "{post.title_en}" has been updated on SHIVANYAMS. Open SHIVANYAMS to view the latest information.'
                 )
                 messages = tuple((subject, message, None, [email]) for email in sorted(emails))
                 transaction.on_commit(lambda: send_mass_mail(messages, fail_silently=True))
@@ -837,7 +837,7 @@ class AdminPostReview(APIView):
                 )
                 if newsletter_emails:
                     subject = f"New update: {post.title_en}"
-                    message = f'A new post, "{post.title_en}", is now available on ShivanyaMS. Visit ShivanyaMS to read the latest information.'
+                    message = f'A new post, "{post.title_en}", is now available on SHIVANYAMS. Visit SHIVANYAMS to read the latest information.'
                     email_messages = tuple((subject, message, None, [email]) for email in newsletter_emails)
                     transaction.on_commit(lambda: send_mass_mail(email_messages, fail_silently=True))
 
@@ -3094,7 +3094,7 @@ class AdminContactMessages(APIView):
         body = (
             f"Hello {item.name or 'there'},\n\n"
             f"{reply}\n\n"
-            "Regards,\nShivanyaMS Support\nhello@shivanyams.com"
+            "Regards,\nSHIVANYAMS Support\nhello@shivanyams.com"
         )
         try:
             sent = send_mail(

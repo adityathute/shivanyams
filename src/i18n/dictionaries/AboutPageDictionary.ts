@@ -18,14 +18,14 @@ export const aboutDictionary = {
     hi: "SHIVANYAMS के बारे में",
   },
   heroTitle: {
-    en: "Information that helps you move forward.",
-    mr: "तुम्हाला पुढे जाण्यास मदत करणारी माहिती.",
-    hi: "आगे बढ़ने में आपकी मदद करने वाली जानकारी।",
+    en: "Your digital partner for information and everyday services.",
+    mr: "माहिती आणि दैनंदिन डिजिटल सेवांसाठी तुमचा साथीदार.",
+    hi: "जानकारी और रोज़मर्रा की डिजिटल सेवाओं के लिए आपका साथी।",
   },
   heroDescription: {
-    en: "SHIVANYAMS is an independent information platform helping people discover government Jobs, Schemes, Exams, Results, Admit Cards, Guides and important updates in one place.",
-    mr: "SHIVANYAMS हे एक स्वतंत्र माहिती व्यासपीठ आहे, जे सरकारी नोकऱ्या, योजना, परीक्षा, निकाल, प्रवेशपत्रे आणि महत्त्वाच्या अपडेट्स एकाच ठिकाणी उपलब्ध करून देते.",
-    hi: "SHIVANYAMS एक स्वतंत्र सूचना मंच है, जो सरकारी नौकरियों, योजनाओं, परीक्षाओं, परिणामों, प्रवेश पत्रों और महत्वपूर्ण अपडेट्स को एक ही जगह उपलब्ध कराता है।",
+    en: "SHIVANYAMS is an independent multilingual information platform bringing together jobs, schemes, exams, admit cards, results, guides, videos and free online tools.",
+    mr: "SHIVANYAMS हे स्वतंत्र बहुभाषिक माहिती व्यासपीठ आहे. येथे नोकरी, योजना, परीक्षा, हॉल तिकीट, निकाल, मार्गदर्शन, व्हिडिओ आणि मोफत ऑनलाइन टूल्स एकाच ठिकाणी मिळतात.",
+    hi: "SHIVANYAMS एक स्वतंत्र बहुभाषी सूचना मंच है, जहाँ नौकरी, योजनाएँ, परीक्षाएँ, एडमिट कार्ड, रिजल्ट, मार्गदर्शन, वीडियो और मुफ्त ऑनलाइन टूल्स एक ही जगह उपलब्ध हैं।",
   },
   explore: {
     en: "Explore SHIVANYAMS",
@@ -48,9 +48,9 @@ export const aboutDictionary = {
     hi: "आपका सूचना साथी",
   },
   visualDescription: {
-    en: "Jobs, schemes, and updates made easier to understand.",
-    mr: "नोकऱ्या, योजना आणि अपडेट्स समजून घेणे आता सोपे.",
-    hi: "नौकरियों, योजनाओं और अपडेट्स को समझना आसान।",
+    en: "Discover opportunities, learn new skills and simplify digital tasks.",
+    mr: "संधी शोधा, नवीन कौशल्ये शिका आणि डिजिटल कामे सोपी करा.",
+    hi: "अवसर खोजें, नए कौशल सीखें और डिजिटल काम आसान बनाएँ।",
   },
   visualFooter: {
     en: "Information made accessible",
@@ -73,14 +73,14 @@ export const aboutDictionary = {
     hi: "SHIVANYAMS के बारे में",
   },
   intro1: {
-    en: "SHIVANYAMS is designed to make important information easier to find and understand. We bring together updates related to government Jobs, Schemes, Exams, Results, Admit Cards, Guides and other useful opportunities.",
-    mr: "महत्त्वाची माहिती शोधणे आणि समजून घेणे सोपे व्हावे यासाठी SHIVANYAMS तयार केले आहे. सरकारी रोजगार, सार्वजनिक योजना, परीक्षा आणि इतर उपयुक्त संधींबद्दलची माहिती आम्ही एकत्र आणतो.",
-    hi: "SHIVANYAMS महत्वपूर्ण जानकारी को आसानी से खोजने और समझने के लिए बनाया गया है। हम सरकारी रोजगार, सार्वजनिक योजनाओं, परीक्षाओं और अन्य उपयोगी अवसरों से संबंधित जानकारी एकत्र करते हैं।",
+    en: "We help users discover government and private job opportunities, public benefits, examination updates and practical guidance for digital tasks through eight dedicated categories.",
+    mr: "आठ स्वतंत्र विभागांद्वारे सरकारी व खासगी नोकरीच्या संधी, सरकारी योजनांचे लाभ, परीक्षांची माहिती आणि डिजिटल कामांसाठी उपयुक्त मार्गदर्शन मिळवण्यास आम्ही मदत करतो.",
+    hi: "आठ अलग-अलग अनुभागों के माध्यम से हम सरकारी और निजी नौकरियों, सरकारी योजनाओं के लाभ, परीक्षा अपडेट और डिजिटल कार्यों के लिए उपयोगी मार्गदर्शन उपलब्ध कराते हैं।",
   },
   intro2: {
-    en: "Our goal is to help users save time by presenting information in a simple, organized, and accessible format. We believe useful information should be easy for everyone to explore.",
-    mr: "माहिती सोप्या, व्यवस्थित आणि सुलभ स्वरूपात सादर करून वापरकर्त्यांचा वेळ वाचवणे हे आमचे उद्दिष्ट आहे. उपयुक्त माहिती प्रत्येकाला सहज उपलब्ध असावी, असा आमचा विश्वास आहे.",
-    hi: "हमारा उद्देश्य जानकारी को सरल, व्यवस्थित और सुलभ रूप में प्रस्तुत करके उपयोगकर्ताओं का समय बचाना है। हमारा मानना है कि उपयोगी जानकारी हर किसी के लिए आसानी से उपलब्ध होनी चाहिए।",
+    en: "Explore information in English, Marathi and Hindi, watch helpful videos and use online tools to simplify everyday digital tasks.",
+    mr: "इंग्रजी, मराठी आणि हिंदीमध्ये माहिती वाचा, उपयुक्त व्हिडिओ पाहा आणि दैनंदिन डिजिटल कामे सोपी करण्यासाठी ऑनलाइन टूल्स वापरा.",
+    hi: "अंग्रेज़ी, मराठी और हिंदी में जानकारी पढ़ें, उपयोगी वीडियो देखें और रोज़मर्रा के डिजिटल काम आसान बनाने के लिए ऑनलाइन टूल्स इस्तेमाल करें।",
   },
   founderEyebrow: {
     en: "OUR FOUNDER",
@@ -103,9 +103,9 @@ export const aboutDictionary = {
     hi: "फुल स्टैक डेवलपर",
   },
   founderDescription1: {
-    en: "SHIVANYAMS was founded by Aditya Thute, a Full Stack Developer, in 2026. The platform was created with the goal of making government Jobs, Schemes, Exams, Results, Admit Cards, Guides and important updates easily accessible to everyone.",
-    mr: "SHIVANYAMS ची स्थापना २०२६ मध्ये फुल स्टॅक डेव्हलपर आदित्य थुटे यांनी केली. सरकारी नोकऱ्या, योजना, परीक्षा, निकाल, प्रवेशपत्रे आणि महत्त्वाचे अपडेट्स सर्वांना सहज उपलब्ध करून देणे हे या व्यासपीठाचे उद्दिष्ट आहे.",
-    hi: "SHIVANYAMS की स्थापना 2026 में फुल स्टैक डेवलपर आदित्य थुटे ने की। इस मंच का उद्देश्य सरकारी नौकरियों, योजनाओं, परीक्षाओं, परिणामों, प्रवेश पत्रों और महत्वपूर्ण अपडेट्स को सभी के लिए आसानी से उपलब्ध कराना है।",
+    en: "SHIVANYAMS was founded by Aditya Thute, a Full Stack Developer, in 2026 to make useful information, practical guidance and digital tools accessible to everyone.",
+    mr: "SHIVANYAMS ची स्थापना २०२६ मध्ये फुल स्टॅक डेव्हलपर आदित्य थुटे यांनी उपयुक्त माहिती, व्यावहारिक मार्गदर्शन आणि डिजिटल टूल्स सर्वांना सुलभ करण्यासाठी केली.",
+    hi: "SHIVANYAMS की स्थापना 2026 में फुल स्टैक डेवलपर आदित्य थुटे ने उपयोगी जानकारी, व्यावहारिक मार्गदर्शन और डिजिटल टूल्स सभी के लिए सुलभ बनाने के उद्देश्य से की।",
   },
   founderDescription2: {
     en: "Our mission is to simplify information and help users stay informed about opportunities that matter.",
@@ -188,9 +188,9 @@ export const aboutDictionary = {
     hi: "उपयोगी जानकारी को सरल और सुलभ बनाना।",
   },
   missionDescription: {
-    en: "We aim to help people discover opportunities and understand important updates without unnecessary confusion. Our focus is on clarity, accessibility, and continuous improvement.",
-    mr: "अनावश्यक गोंधळाशिवाय लोकांना संधी शोधण्यात आणि महत्त्वाचे अपडेट्स समजून घेण्यात मदत करणे हे आमचे उद्दिष्ट आहे. स्पष्टता, सुलभता आणि सतत सुधारणा यावर आमचा भर आहे.",
-    hi: "हम लोगों को बिना किसी अनावश्यक उलझन के अवसर खोजने और महत्वपूर्ण अपडेट्स समझने में मदद करना चाहते हैं। हमारा ध्यान स्पष्टता, सुलभता और निरंतर सुधार पर है।",
+    en: "Our mission is to make opportunities, reliable source links, practical learning resources and everyday digital tools easier to access in English, Marathi and Hindi.",
+    mr: "संधी, अधिकृत स्रोतांच्या लिंक, उपयुक्त शिक्षणसाहित्य आणि दैनंदिन डिजिटल टूल्स इंग्रजी, मराठी व हिंदीमध्ये सहज उपलब्ध करणे हे आमचे ध्येय आहे.",
+    hi: "अवसरों, आधिकारिक स्रोतों के लिंक, उपयोगी शिक्षण सामग्री और रोज़मर्रा के डिजिटल टूल्स को अंग्रेज़ी, मराठी और हिंदी में सुलभ बनाना हमारा उद्देश्य है।",
   },
   commitment: {
     en: "OUR COMMITMENT",

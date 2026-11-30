@@ -16,9 +16,9 @@ export const privacyPageDictionary = {
     hi: "गोपनीयता नीति",
   },
   pageDescription: {
-    en: "Learn how ShivanyaMS handles your information and privacy.",
-    mr: "ShivanyaMS तुमची माहिती आणि गोपनीयता कशी हाताळते ते जाणून घ्या.",
-    hi: "जानें कि ShivanyaMS आपकी जानकारी और गोपनीयता को कैसे संभालता है।",
+    en: "Learn how SHIVANYAMS handles your information and privacy.",
+    mr: "SHIVANYAMS तुमची माहिती आणि गोपनीयता कशी हाताळते ते जाणून घ्या.",
+    hi: "जानें कि SHIVANYAMS आपकी जानकारी और गोपनीयता को कैसे संभालता है।",
   },
   privacyDataLabel: {
     en: "PRIVACY & DATA",
@@ -37,20 +37,20 @@ export const privacyPageDictionary = {
   },
 
   welcomeParagraph: {
-    en: "Welcome to ShivanyaMS. Your privacy is important to us. This Privacy Policy explains how information may be collected, used, and protected when you visit or use our website.",
-    mr: "ShivanyaMS मध्ये आपले स्वागत आहे. तुमची गोपनीयता आमच्यासाठी महत्त्वाची आहे. तुम्ही आमच्या वेबसाइटला भेट देता किंवा वापरता तेव्हा माहिती कशी गोळा केली जाऊ शकते, वापरली जाऊ शकते आणि सुरक्षित ठेवली जाऊ शकते हे या गोपनीयता धोरणात स्पष्ट केले आहे.",
-    hi: "ShivanyaMS में आपका स्वागत है। आपकी गोपनीयता हमारे लिए महत्वपूर्ण है। यह गोपनीयता नीति बताती है कि हमारी वेबसाइट पर आने या उसका उपयोग करने पर जानकारी कैसे एकत्र की जा सकती है, उपयोग की जा सकती है और सुरक्षित रखी जा सकती है।",
+    en: "Welcome to SHIVANYAMS. Your privacy is important to us. This Privacy Policy explains how information may be collected, used, and protected when you visit or use our website.",
+    mr: "SHIVANYAMS मध्ये आपले स्वागत आहे. तुमची गोपनीयता आमच्यासाठी महत्त्वाची आहे. तुम्ही आमच्या वेबसाइटला भेट देता किंवा वापरता तेव्हा माहिती कशी गोळा केली जाऊ शकते, वापरली जाऊ शकते आणि सुरक्षित ठेवली जाऊ शकते हे या गोपनीयता धोरणात स्पष्ट केले आहे.",
+    hi: "SHIVANYAMS में आपका स्वागत है। आपकी गोपनीयता हमारे लिए महत्वपूर्ण है। यह गोपनीयता नीति बताती है कि हमारी वेबसाइट पर आने या उसका उपयोग करने पर जानकारी कैसे एकत्र की जा सकती है, उपयोग की जा सकती है और सुरक्षित रखी जा सकती है।",
   },
 
   section1Title: {
-    en: "1. About ShivanyaMS",
-    mr: "1. ShivanyaMS बद्दल",
-    hi: "1. ShivanyaMS के बारे में",
+    en: "1. About SHIVANYAMS",
+    mr: "1. SHIVANYAMS बद्दल",
+    hi: "1. SHIVANYAMS के बारे में",
   },
   section1Paragraph: {
-    en: "ShivanyaMS is an independent information platform providing updates related to government jobs, recruitment notifications, government schemes, admit cards, results, and other useful information.",
-    mr: "ShivanyaMS हे एक स्वतंत्र माहिती व्यासपीठ आहे जे सरकारी नोकऱ्या, भरती अधिसूचना, सरकारी योजना, प्रवेशपत्रे, निकाल आणि इतर उपयुक्त माहितीशी संबंधित अपडेट्स प्रदान करते.",
-    hi: "ShivanyaMS एक स्वतंत्र सूचना प्लेटफॉर्म है जो सरकारी नौकरियों, भर्ती अधिसूचनाओं, सरकारी योजनाओं, प्रवेश पत्रों, परिणामों और अन्य उपयोगी जानकारी से संबंधित अपडेट प्रदान करता है।",
+    en: "SHIVANYAMS is an independent information platform providing updates related to government jobs, recruitment notifications, government schemes, admit cards, results, and other useful information.",
+    mr: "SHIVANYAMS हे एक स्वतंत्र माहिती व्यासपीठ आहे जे सरकारी नोकऱ्या, भरती अधिसूचना, सरकारी योजना, प्रवेशपत्रे, निकाल आणि इतर उपयुक्त माहितीशी संबंधित अपडेट्स प्रदान करते.",
+    hi: "SHIVANYAMS एक स्वतंत्र सूचना प्लेटफॉर्म है जो सरकारी नौकरियों, भर्ती अधिसूचनाओं, सरकारी योजनाओं, प्रवेश पत्रों, परिणामों और अन्य उपयोगी जानकारी से संबंधित अपडेट प्रदान करता है।",
   },
 
   section2Title: {
@@ -121,9 +121,9 @@ export const privacyPageDictionary = {
     hi: "4. कुकीज़ और समान तकनीकें",
   },
   section4Paragraph1: {
-    en: "ShivanyaMS may use cookies or similar technologies to support website functionality, remember preferences, or understand website usage.",
-    mr: "वेबसाइटची कार्यक्षमता सुधारण्यासाठी, तुमच्या पसंती लक्षात ठेवण्यासाठी किंवा वेबसाइटचा वापर समजून घेण्यासाठी ShivanyaMS कुकीज किंवा तत्सम तंत्रज्ञान वापरू शकते.",
-    hi: "ShivanyaMS वेबसाइट की कार्यक्षमता बनाए रखने, आपकी प्राथमिकताओं को याद रखने या वेबसाइट के उपयोग को समझने के लिए कुकीज़ या समान तकनीकों का उपयोग कर सकता है।",
+    en: "SHIVANYAMS may use cookies or similar technologies to support website functionality, remember preferences, or understand website usage.",
+    mr: "वेबसाइटची कार्यक्षमता सुधारण्यासाठी, तुमच्या पसंती लक्षात ठेवण्यासाठी किंवा वेबसाइटचा वापर समजून घेण्यासाठी SHIVANYAMS कुकीज किंवा तत्सम तंत्रज्ञान वापरू शकते.",
+    hi: "SHIVANYAMS वेबसाइट की कार्यक्षमता बनाए रखने, आपकी प्राथमिकताओं को याद रखने या वेबसाइट के उपयोग को समझने के लिए कुकीज़ या समान तकनीकों का उपयोग कर सकता है।",
   },
   section4Paragraph2: {
     en: "You can manage or disable cookies through your browser settings. Some website features may not work properly if cookies are disabled.",
@@ -142,9 +142,9 @@ export const privacyPageDictionary = {
     hi: "हमारी वेबसाइट विश्लेषण, विज्ञापन या अन्य सुविधाओं के लिए तृतीय-पक्ष सेवाओं का उपयोग कर सकती है। ये सेवाएं अपनी गोपनीयता नीतियों के अनुसार जानकारी एकत्र कर सकती हैं।",
   },
   section5Paragraph2: {
-    en: "ShivanyaMS does not control the privacy practices of third-party websites or services. Please review their privacy policies before using them.",
-    mr: "तृतीय-पक्ष वेबसाइट किंवा सेवांच्या गोपनीयता पद्धतींवर ShivanyaMS चे नियंत्रण नाही. त्यांचा वापर करण्यापूर्वी कृपया त्यांच्या गोपनीयता धोरणांचा आढावा घ्या.",
-    hi: "ShivanyaMS का तृतीय-पक्ष वेबसाइटों या सेवाओं की गोपनीयता प्रक्रियाओं पर नियंत्रण नहीं है। उनका उपयोग करने से पहले कृपया उनकी गोपनीयता नीतियां पढ़ें।",
+    en: "SHIVANYAMS does not control the privacy practices of third-party websites or services. Please review their privacy policies before using them.",
+    mr: "तृतीय-पक्ष वेबसाइट किंवा सेवांच्या गोपनीयता पद्धतींवर SHIVANYAMS चे नियंत्रण नाही. त्यांचा वापर करण्यापूर्वी कृपया त्यांच्या गोपनीयता धोरणांचा आढावा घ्या.",
+    hi: "SHIVANYAMS का तृतीय-पक्ष वेबसाइटों या सेवाओं की गोपनीयता प्रक्रियाओं पर नियंत्रण नहीं है। उनका उपयोग करने से पहले कृपया उनकी गोपनीयता नीतियां पढ़ें।",
   },
 
   section6Title: {
@@ -164,9 +164,9 @@ export const privacyPageDictionary = {
     hi: "7. जानकारी साझा करना",
   },
   section7Paragraph: {
-    en: "We do not sell personal information submitted through our website. Information may be shared when necessary to operate the website, comply with applicable laws, or protect the security and rights of ShivanyaMS and its users.",
-    mr: "आमच्या वेबसाइटद्वारे दिलेली वैयक्तिक माहिती आम्ही विकत नाही. वेबसाइट चालवण्यासाठी, लागू कायद्यांचे पालन करण्यासाठी किंवा ShivanyaMS आणि वापरकर्त्यांची सुरक्षा व अधिकार सुरक्षित ठेवण्यासाठी आवश्यक असल्यास माहिती शेअर केली जाऊ शकते.",
-    hi: "हम अपनी वेबसाइट के माध्यम से दी गई व्यक्तिगत जानकारी नहीं बेचते हैं। वेबसाइट चलाने, लागू कानूनों का पालन करने या ShivanyaMS और उसके उपयोगकर्ताओं की सुरक्षा और अधिकारों की रक्षा के लिए आवश्यक होने पर जानकारी साझा की जा सकती है।",
+    en: "We do not sell personal information submitted through our website. Information may be shared when necessary to operate the website, comply with applicable laws, or protect the security and rights of SHIVANYAMS and its users.",
+    mr: "आमच्या वेबसाइटद्वारे दिलेली वैयक्तिक माहिती आम्ही विकत नाही. वेबसाइट चालवण्यासाठी, लागू कायद्यांचे पालन करण्यासाठी किंवा SHIVANYAMS आणि वापरकर्त्यांची सुरक्षा व अधिकार सुरक्षित ठेवण्यासाठी आवश्यक असल्यास माहिती शेअर केली जाऊ शकते.",
+    hi: "हम अपनी वेबसाइट के माध्यम से दी गई व्यक्तिगत जानकारी नहीं बेचते हैं। वेबसाइट चलाने, लागू कानूनों का पालन करने या SHIVANYAMS और उसके उपयोगकर्ताओं की सुरक्षा और अधिकारों की रक्षा के लिए आवश्यक होने पर जानकारी साझा की जा सकती है।",
   },
 
   section8Title: {
@@ -186,9 +186,9 @@ export const privacyPageDictionary = {
     hi: "9. बच्चों की गोपनीयता",
   },
   section9Paragraph: {
-    en: "ShivanyaMS is an informational website. We do not knowingly collect personal information from children unless permitted by applicable law and with appropriate consent where required.",
-    mr: "ShivanyaMS ही माहिती देणारी वेबसाइट आहे. लागू कायद्याने परवानगी दिलेली असल्यास आणि आवश्यक तेथे योग्य संमती मिळालेली असल्यासच आम्ही मुलांची वैयक्तिक माहिती गोळा करतो.",
-    hi: "ShivanyaMS एक सूचना वेबसाइट है। हम जानबूझकर बच्चों की व्यक्तिगत जानकारी एकत्र नहीं करते, जब तक कि लागू कानून इसकी अनुमति न दे और जहां आवश्यक हो वहां उचित सहमति प्राप्त न हो।",
+    en: "SHIVANYAMS is an informational website. We do not knowingly collect personal information from children unless permitted by applicable law and with appropriate consent where required.",
+    mr: "SHIVANYAMS ही माहिती देणारी वेबसाइट आहे. लागू कायद्याने परवानगी दिलेली असल्यास आणि आवश्यक तेथे योग्य संमती मिळालेली असल्यासच आम्ही मुलांची वैयक्तिक माहिती गोळा करतो.",
+    hi: "SHIVANYAMS एक सूचना वेबसाइट है। हम जानबूझकर बच्चों की व्यक्तिगत जानकारी एकत्र नहीं करते, जब तक कि लागू कानून इसकी अनुमति न दे और जहां आवश्यक हो वहां उचित सहमति प्राप्त न हो।",
   },
 
   section10Title: {
@@ -214,9 +214,9 @@ export const privacyPageDictionary = {
   },
 
   privacyContactName: {
-    en: "ShivanyaMS",
-    mr: "ShivanyaMS",
-    hi: "ShivanyaMS",
+    en: "SHIVANYAMS",
+    mr: "SHIVANYAMS",
+    hi: "SHIVANYAMS",
   },
   privacyNoticeTitle: {
     en: "Your privacy matters.",
@@ -224,9 +224,9 @@ export const privacyPageDictionary = {
     hi: "आपकी गोपनीयता महत्वपूर्ण है।",
   },
   privacyNoticeDescription: {
-    en: "Please contact us if you have concerns about information submitted through ShivanyaMS.",
-    mr: "ShivanyaMS द्वारे दिलेल्या माहितीबद्दल काही चिंता असल्यास कृपया आमच्याशी संपर्क साधा.",
-    hi: "ShivanyaMS के माध्यम से दी गई जानकारी के बारे में कोई चिंता होने पर कृपया हमसे संपर्क करें।",
+    en: "Please contact us if you have concerns about information submitted through SHIVANYAMS.",
+    mr: "SHIVANYAMS द्वारे दिलेल्या माहितीबद्दल काही चिंता असल्यास कृपया आमच्याशी संपर्क साधा.",
+    hi: "SHIVANYAMS के माध्यम से दी गई जानकारी के बारे में कोई चिंता होने पर कृपया हमसे संपर्क करें।",
   },
 } satisfies Record<string, Record<Language, string>>;
 

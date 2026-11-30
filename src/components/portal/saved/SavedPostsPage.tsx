@@ -300,6 +300,7 @@ export function SavedPostsPage() {
             className={selectedType === "all" ? "selected" : ""}
             onClick={() => setSelectedType("all")}
           >
+            <span className="update-filter-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><rect x="3" y="3" width="7" height="7" rx="1" /><rect x="14" y="3" width="7" height="7" rx="1" /><rect x="3" y="14" width="7" height="7" rx="1" /><rect x="14" y="14" width="7" height="7" rx="1" /></svg></span>
             {text.all}
             <span>{items.length}</span>
           </button>
@@ -316,6 +317,7 @@ export function SavedPostsPage() {
                 className={selectedType === config.type ? "selected" : ""}
                 onClick={() => setSelectedType(config.type)}
               >
+                <span className="update-filter-icon" aria-hidden="true">{config.icon}</span>
                 {getCategoryTitle(category, language)}
                 <span>{count}</span>
               </button>

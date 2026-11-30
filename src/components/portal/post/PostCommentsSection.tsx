@@ -406,7 +406,9 @@ export function PostCommentsSection({ postId, language }: Props) {
   }, [postId]);
 
   useEffect(() => {
-    void loadComments();
+    let active = true;
+    queueMicrotask(() => { if (active) void loadComments(); });
+    return () => { active = false; };
   }, [loadComments]);
 
   const sortedComments = useMemo(() => {

@@ -221,7 +221,11 @@ export function SavedPostsPage() {
   const firstItem = filteredItems.length ? (currentPage - 1) * effectivePageSize + 1 : 0;
   const lastItem = Math.min(currentPage * effectivePageSize, filteredItems.length);
 
-  useEffect(() => { setPage(1); }, [selectedType, pageSize]);
+  const [previousSelectedTypePageSize, setPreviousSelectedTypePageSize] = useState(() => [selectedType, pageSize] as const);
+  if (previousSelectedTypePageSize[0] !== selectedType || previousSelectedTypePageSize[1] !== pageSize) {
+    setPreviousSelectedTypePageSize([selectedType, pageSize]);
+    setPage(1);
+  }
   if (page > pageCount) {
     setPage(pageCount);
   }

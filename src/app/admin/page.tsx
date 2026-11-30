@@ -1957,7 +1957,7 @@ export default function AdminPage() {
                     : selectedVisitor
                     ? postVisitorsMode ? "Post visits recorded by this browser or device." : "Pages visited by this browser or device."
                     : postVisitorsMode
-                      ? "Unique visitors who have viewed posts on ShivanyaMS."
+                      ? "Unique visitors who have viewed posts on SHIVANYAMS."
                     : selectedPost
                       ? "Individual visits recorded for this post."
                       : selectedAnalyticsPath
@@ -1975,7 +1975,7 @@ export default function AdminPage() {
                           : analyticsType === "saved"
                             ? "Saved post totals, total saves, and unique users who saved posts."
                           : analyticsType === "subscribers"
-                            ? "Users who subscribed to ShivanyaMS updates, with their email and subscription date."
+                            ? "Users who subscribed to SHIVANYAMS updates, with their email and subscription date."
                           : analyticsType === "questions"
                             ? "Questions submitted by visitors, including the post, author, language, answer status and date."
                           : analyticsType === "tags"
@@ -3031,7 +3031,7 @@ export default function AdminPage() {
         onConfirm={() => void confirmDeletePost()}
       />
       <footer className="admin-footer">
-        ShivanyaMS · Content Administration
+        SHIVANYAMS · Content Administration
       </footer>
     </main>
   );

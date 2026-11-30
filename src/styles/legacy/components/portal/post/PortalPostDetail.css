@@ -2730,3 +2730,38 @@
     transform: none !important;
   }
 }
+
+/* Preserve natural 404 document height at every viewport width. */
+.portal-post-detail:has(.portal-not-found) {
+  flex: 1 0 auto;
+  height: auto !important;
+  min-height: 0;
+  max-height: none;
+}
+.portal-post-detail:has(.portal-not-found) .portal-post-detail-inner,
+.portal-post-detail .content-layout:has(.portal-not-found) {
+  height: auto !important;
+  min-height: 0;
+  max-height: none;
+  overflow: visible;
+}
+.portal-post-detail .content-layout:has(.portal-not-found) > .post-detail-main,
+.portal-post-detail .content-layout:has(.portal-not-found) > .right-column {
+  position: static !important;
+  inset: auto !important;
+  transform: none !important;
+  height: auto !important;
+  max-height: none;
+}
+.portal-post-detail:has(.portal-not-found) + .portal-footer-area {
+  position: static !important;
+  flex-shrink: 0;
+  transform: none !important;
+}
+@media (min-width: 761px) {
+  .portal-post-detail .content-layout:has(.portal-not-found) {
+    display: grid !important;
+    grid-template-rows: auto;
+    align-items: start;
+  }
+}

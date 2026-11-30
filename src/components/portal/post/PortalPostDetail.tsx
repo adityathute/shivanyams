@@ -2135,12 +2135,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                     categoryHref={`/${category}`}
                   />
                   {!data.loading && recommendedPosts.length === 0 ? (
-                    <section className="subscribe-panel not-found-subscribe-panel">
-                      <div className="subscribe-icon">
-                        <MailIcon />
-                      </div>
-                      <NewsletterSubscribeButton language={language as "en" | "mr" | "hi"} />
-                    </section>
+                    <NewsletterSubscribeButton className="not-found-subscribe-panel" language={language as "en" | "mr" | "hi"} />
                   ) : null}
                 </>
               )}
@@ -2151,10 +2146,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
               <aside className="right-column">
                 {data.loading || post ? (
                 <>
-                <section className="subscribe-panel">
-                  <div className="subscribe-icon"><MailIcon /></div>
-                  <NewsletterSubscribeButton language={language as "en" | "mr" | "hi"} />
-                </section>
+                <NewsletterSubscribeButton language={language as "en" | "mr" | "hi"} />
                 {!previewItem && post?.relatedVideos?.length ? (
                       <section className="portal-post-related-videos">
                         <h2>{getDetailLabel("relatedVideos", language)}</h2>

@@ -2639,3 +2639,18 @@
   .portal-post-detail .not-found-fit-layout .not-found-post-list { flex: 1 1 auto; min-height: 0; grid-auto-rows: auto; }
   .portal-post-detail .not-found-fit-layout > .right-column > .not-found-subscribe-panel { display: none; }
 }
+
+/* Compact recommendations leave room for all five ranked posts. */
+.portal-post-detail .not-found-recommendations .not-found-post-link {
+  padding: 7px 2px;
+}
+.portal-post-detail .not-found-recommendations .not-found-post-copy { gap: 0; }
+@media (min-width: 761px) {
+  .portal-post-detail .not-found-fit-layout .not-found-post-copy strong {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+  }
+  .portal-post-detail .not-found-fit-layout .not-found-post-link { padding: 6px 2px; }
+}

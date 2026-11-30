@@ -472,7 +472,7 @@ export default function AdminPostEngagementPage() {
           </>
         ) : <div className="admin-empty">No engagement data available.</div>}
       </div>
-      <footer className="admin-footer">ShivanyaMS · Post Engagement</footer>
+      <footer className="admin-footer">SHIVANYAMS · Post Engagement</footer>
     </main>
   );
 }

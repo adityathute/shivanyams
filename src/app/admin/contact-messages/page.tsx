@@ -94,7 +94,9 @@ export default function AdminContactMessagesPage() {
   const pageCount = Math.max(1, Math.ceil(filteredRows.length / pageSize));
   const visibleRows = filteredRows.slice((page - 1) * pageSize, page * pageSize);
 
-  useEffect(() => { if (page > pageCount) setPage(pageCount); }, [page, pageCount]);
+  if (page > pageCount) {
+    setPage(pageCount);
+  }
 
   const newCount = rows.filter((row) => row.status === "new").length;
   const repliedCount = rows.filter((row) => row.status === "replied").length;

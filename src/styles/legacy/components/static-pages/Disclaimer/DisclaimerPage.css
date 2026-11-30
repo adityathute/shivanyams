@@ -67,7 +67,7 @@
 
 .disclaimer-notice {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: 16px;
   padding: 22px 24px;
   border: 1px solid #fde68a;
@@ -80,10 +80,10 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 42px;
-  height: 42px;
+  width: 52px;
+  height: 52px;
   flex-shrink: 0;
-  border-radius: 12px;
+  border-radius: 14px;
   background: #fef3c7;
   color: #d97706;
   font-size: 21px;
@@ -169,10 +169,6 @@
     padding: 18px;
   }
 
-  .disclaimer-notice-icon {
-    width: 36px;
-    height: 36px;
-  }
 }
 
 /* Batch 29: visible keyboard focus and reduced-motion support. */

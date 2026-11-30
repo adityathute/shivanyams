@@ -249,9 +249,9 @@ export function NewsletterSubscribeButton({ language = "en", className = "" }: {
 
   if (authLoading || checking) return null;
   if (resolvedKey !== accountKey) return null;
-  if (subscribed && !justSubscribed) return null;
+  if (isAccountSubscribed && !justSubscribed) return null;
   return (<>
-  {subscribed && justSubscribed ? (
+  {isAccountSubscribed && justSubscribed ? (
     <section className={`subscribe-panel newsletter-account-success ${className}`}>
       <span className="newsletter-account-success-icon" aria-hidden="true">✓</span>
       <div className="subscribe-content newsletter-subscribe-content" role="status">
@@ -277,7 +277,7 @@ export function NewsletterSubscribeButton({ language = "en", className = "" }: {
       >
         {isAccountSubscribed ? t.unsubscribe : t.button}
       </button>
-      {message && !open && !subscribed && !success ? (
+      {user && message && !open && !subscribed && !success ? (
         <p className={success ? "newsletter-subscribe-inline success" : "newsletter-subscribe-inline"} role="status">
           {message}
         </p>

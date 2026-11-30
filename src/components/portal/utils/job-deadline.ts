@@ -11,6 +11,20 @@ import type { Item } from "../data/portal-data";
 
 export type JobDeadlineStatus = "urgent" | "soon" | "open" | "expired";
 
+export function isJobDeadlineRevised(item: Item): boolean {
+  const applicationEnd = item.important_dates?.find(
+    (entry) => entry.date_type === "application_end",
+  );
+  return applicationEnd?.date_format === "revised" ||
+    applicationEnd?.date_format === "revised_with_time";
+}
+
+export function getExtendedDeadlineLabel(language: string): string {
+  if (language === "mr") return "मुदतवाढ";
+  if (language === "hi") return "तिथि बढ़ाई गई";
+  return "Date Extended";
+}
+
 export function getJobApplicationDeadline(item: Item): string {
   const applicationEnd = item.important_dates?.find(
     (entry) => entry.date_type === "application_end",
@@ -21,10 +35,10 @@ export function getJobApplicationDeadline(item: Item): string {
       applicationEnd.date_format === "revised" ||
       applicationEnd.date_format === "revised_with_time"
     ) {
-      return applicationEnd.new_date || applicationEnd.date || applicationEnd.end_date || "";
+      return applicationEnd.new_date || applicationEnd.date || applicationEnd.end_date || item.end_date || "";
     }
     if (applicationEnd.date_format === "range") {
-      return applicationEnd.end_date || applicationEnd.date || "";
+      return applicationEnd.end_date || applicationEnd.date || item.end_date || "";
     }
     return applicationEnd.date || applicationEnd.end_date || "";
   }

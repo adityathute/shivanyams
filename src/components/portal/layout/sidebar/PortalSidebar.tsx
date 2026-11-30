@@ -23,7 +23,7 @@ import {
   MailIcon,
   ShieldCheckIcon,
   ToolsIcon,
-  FavoriteIcon as BookmarkIcon,
+  BookmarkIcon,
   TagIcon,
   ReportsIcon as ReportIcon,
 } from "shivanya-ui";

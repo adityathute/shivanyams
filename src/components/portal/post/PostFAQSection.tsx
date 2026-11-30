@@ -113,8 +113,9 @@ export function PostFAQSection({ postId, faqs, language }: Props) {
 
   useEffect(() => {
     if (!user) {
-      setSubmittedQuestions([]);
-      return;
+      let active = true;
+      queueMicrotask(() => { if (active) setSubmittedQuestions([]); });
+      return () => { active = false; };
     }
 
     let cancelled = false;

@@ -2637,7 +2637,7 @@
   }
   .portal-post-detail .not-found-fit-layout .not-found-recommendations > .section-heading { flex-shrink: 0; }
   .portal-post-detail .not-found-fit-layout .not-found-post-list { flex: 1 1 auto; min-height: 0; grid-auto-rows: auto; }
-  .portal-post-detail .not-found-fit-layout > .right-column > .not-found-subscribe-panel { display: none; }
+  .portal-post-detail .not-found-fit-layout > .right-column > .not-found-subscribe-panel { margin: 0; }
 }
 
 /* Compact recommendations leave room for all five ranked posts. */

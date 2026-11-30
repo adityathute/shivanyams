@@ -31,6 +31,9 @@ const labels = {
     unsubscribe: "Unsubscribe",
     subscribedInfo: "You are subscribed to email updates. You can unsubscribe at any time.",
     unsubscribeError: "Unable to unsubscribe right now. Please try again.",
+    alreadyUnsubscribed: "This email is already unsubscribed.",
+    notSubscribed: "This email is not subscribed to updates.",
+    confirmationRequired: "A valid unsubscribe confirmation is required for this email.",
     unsubscribeSuccess: "You have successfully unsubscribed from ShivanyaMS updates.",
     title: "Stay Connected",
     subscribedTitle: "You’re Connected",
@@ -50,6 +53,9 @@ const labels = {
     unsubscribe: "सबस्क्रिप्शन बंद करा",
     subscribedInfo: "तुम्ही ईमेल अपडेट्ससाठी सबस्क्राइब केले आहे. तुम्ही कधीही सबस्क्रिप्शन बंद करू शकता.",
     unsubscribeError: "सध्या सबस्क्रिप्शन बंद करता आले नाही. पुन्हा प्रयत्न करा.",
+    alreadyUnsubscribed: "या ईमेलचे सबस्क्रिप्शन आधीच बंद केले आहे.",
+    notSubscribed: "हा ईमेल अपडेट्ससाठी सबस्क्राइब केलेला नाही.",
+    confirmationRequired: "या ईमेलसाठी वैध अनसबस्क्राइब पुष्टी आवश्यक आहे.",
     unsubscribeSuccess: "तुम्ही ShivanyaMS अपडेट्समधून यशस्वीरीत्या अनसबस्क्राइब केले आहे.",
     title: "आमच्याशी जोडलेले राहा",
     subscribedTitle: "तुम्ही जोडले गेले आहात",
@@ -69,6 +75,9 @@ const labels = {
     unsubscribe: "अनसब्सक्राइब करें",
     subscribedInfo: "आप ईमेल अपडेट्स के लिए सब्सक्राइब हैं। आप कभी भी अनसब्सक्राइब कर सकते हैं।",
     unsubscribeError: "अभी अनसब्सक्राइब नहीं हो सका। कृपया फिर से प्रयास करें.",
+    alreadyUnsubscribed: "यह ईमेल पहले से ही अनसब्सक्राइब है।",
+    notSubscribed: "यह ईमेल अपडेट्स के लिए सब्सक्राइब नहीं है।",
+    confirmationRequired: "इस ईमेल के लिए वैध अनसब्सक्राइब पुष्टि आवश्यक है।",
     unsubscribeSuccess: "आपने ShivanyaMS अपडेट्स से सफलतापूर्वक अनसब्सक्राइब कर लिया है।",
     title: "हमसे जुड़े रहें",
     subscribedTitle: "आप हमसे जुड़ गए हैं",
@@ -144,7 +153,7 @@ export function NewsletterSubscribeButton({ language = "en", className = "" }: {
     setJustSubscribed(false);
     if (!user) {
       let remembered = false;
-      try { remembered = sessionStorage.getItem(GUEST_SUBSCRIPTION_KEY) === "subscribed"; } catch { /* Storage is optional. */ }
+      try { remembered = sessionStorage.getItem(GUEST_SUBSCRIPTION_KEY) === "subscribed"; const saved = JSON.parse(sessionStorage.getItem(GUEST_SUBSCRIPTION_KEY + ":confirmation") || "null"); if (saved?.email && saved?.unsubscribe_token) { setEmail(saved.email); setTokenEmail(saved.email); setUnsubscribeToken(saved.unsubscribe_token); } } catch { /* Storage is optional. */ }
       setSubscribed(remembered);
       setMessage("");
       setSuccess(false);
@@ -184,7 +193,7 @@ export function NewsletterSubscribeButton({ language = "en", className = "" }: {
   const unsubscribe = useCallback(async () => {
     if (!user && (!validEmail || !unsubscribeToken || tokenEmail !== email.trim().toLowerCase())) {
       setSuccess(false);
-      setMessage(!validEmail ? t.invalid : t.unsubscribeError);
+      setMessage(!validEmail ? t.invalid : t.confirmationRequired);
       return;
     }
     setBusy(true);
@@ -199,12 +208,11 @@ export function NewsletterSubscribeButton({ language = "en", className = "" }: {
       if (!response.ok) throw new Error(payload.detail || t.unsubscribeError);
       setSubscribed(false);
       setJustSubscribed(false);
-      setUnsubscribeToken("");
       setSuccess(false);
       if (!user) {
-        try { sessionStorage.removeItem(GUEST_SUBSCRIPTION_KEY); sessionStorage.removeItem(GUEST_SUBSCRIPTION_KEY + ":confirmation"); } catch { /* Storage is optional. */ }
+        try { sessionStorage.removeItem(GUEST_SUBSCRIPTION_KEY); } catch { /* Storage is optional. */ }
         setSuccess(true);
-        setMessage(t.unsubscribeSuccess);
+        setMessage(payload.already_unsubscribed ? t.alreadyUnsubscribed : payload.not_subscribed ? t.notSubscribed : t.unsubscribeSuccess);
       }
     } catch (error) {
       setSuccess(false);
@@ -212,7 +220,7 @@ export function NewsletterSubscribeButton({ language = "en", className = "" }: {
     } finally {
       setBusy(false);
     }
-  }, [email, unsubscribeToken, tokenEmail, validEmail, user, t.invalid, t.unsubscribeError, t.unsubscribeSuccess]);
+  }, [email, unsubscribeToken, tokenEmail, validEmail, user, t.invalid, t.confirmationRequired, t.unsubscribeError, t.unsubscribeSuccess, t.alreadyUnsubscribed, t.notSubscribed]);
 
   function handleSubscribeClick() {
     setMessage("");

@@ -88,9 +88,9 @@ export const contactDictionary = {
     hi: "सोशल मीडिया पर हमसे जुड़ें",
   },
   socialChannels: {
-    en: "06 channels",
-    mr: "०६ चॅनेल",
-    hi: "06 चैनल",
+    en: "{count} channels",
+    mr: "{count} चॅनेल",
+    hi: "{count} चैनल",
   },
   whatsappDescription: {
     en: "Follow our WhatsApp channel",
@@ -116,6 +116,11 @@ export const contactDictionary = {
     en: "Watch our latest videos",
     mr: "आमचे नवीन व्हिडिओ पाहा",
     hi: "हमारे नवीनतम वीडियो देखें",
+  },
+  threadsDescription: {
+    en: "Follow us on Threads",
+    mr: "Threads वर आम्हाला फॉलो करा",
+    hi: "Threads पर हमें फ़ॉलो करें",
   },
   twitterDescription: {
     en: "Follow our latest updates",

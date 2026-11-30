@@ -2670,79 +2670,30 @@
   border-bottom: 1px solid var(--border-color, #e5e7eb);
 }
 
-/* Missing-post pages use natural content height and a viewport-aware shell. */
+/* Both 404 routes share one sizing policy. The SDK main owns scrolling. */
 .shivanya-dashboard-shell:has(.portal-post-detail .portal-not-found) {
-  min-height: 100dvh;
+  height: 100dvh !important;
+  min-height: 0 !important;
 }
-.shivanya-dashboard-shell:has(.portal-post-detail .portal-not-found) .shivanya-shell-content {
-  min-height: 0;
+.shivanya-dashboard-shell:has(.portal-post-detail .portal-not-found) .shivanya-shell-main {
+  display: flex !important;
+  flex-direction: column;
+  min-height: 0 !important;
+  overflow-y: auto !important;
 }
 .portal-post-detail:has(.portal-not-found) {
-  flex: 1 1 auto;
-  min-height: 0;
-}
-.portal-post-detail:has(.portal-not-found) + .portal-footer-area {
-  margin-top: auto;
-  flex-shrink: 0;
-}
-@media (min-width: 761px) {
-  .portal-post-detail .portal-not-found {
-    box-sizing: border-box;
-    min-height: clamp(280px, 42dvh, 365px);
-    padding-block: 20px;
-  }
-}
-
-/* Missing posts must remain in normal document flow on narrow screens. */
-@media (max-width: 760px) {
-  .portal-post-detail:has(.portal-not-found) {
-    flex: 1 0 auto;
-    height: auto !important;
-    min-height: 0;
-    max-height: none;
-  }
-  .portal-post-detail:has(.portal-not-found) .portal-post-detail-inner,
-  .portal-post-detail .content-layout:has(.portal-not-found) {
-    display: flex !important;
-    flex-direction: column;
-    height: auto !important;
-    min-height: 0;
-    max-height: none;
-    overflow: visible;
-  }
-  .portal-post-detail .content-layout:has(.portal-not-found) > .post-detail-main,
-  .portal-post-detail .content-layout:has(.portal-not-found) > .right-column {
-    position: static !important;
-    inset: auto !important;
-    transform: none !important;
-    flex: 0 0 auto;
-    width: 100%;
-    height: auto !important;
-    max-height: none;
-  }
-  .portal-post-detail .not-found-recommendations {
-    height: auto !important;
-    max-height: none;
-  }
-  .portal-post-detail:has(.portal-not-found) + .portal-footer-area {
-    position: static !important;
-    flex-shrink: 0;
-    transform: none !important;
-  }
-}
-
-/* Preserve natural 404 document height at every viewport width. */
-.portal-post-detail:has(.portal-not-found) {
-  flex: 1 0 auto;
+  display: block !important;
+  flex: 1 0 auto !important;
   height: auto !important;
-  min-height: 0;
-  max-height: none;
+  min-height: 0 !important;
+  max-height: none !important;
+  overflow: visible !important;
 }
 .portal-post-detail:has(.portal-not-found) .portal-post-detail-inner,
 .portal-post-detail .content-layout:has(.portal-not-found) {
   height: auto !important;
-  min-height: 0;
-  max-height: none;
+  min-height: 0 !important;
+  max-height: none !important;
   overflow: visible;
 }
 .portal-post-detail .content-layout:has(.portal-not-found) > .post-detail-main,
@@ -2751,11 +2702,14 @@
   inset: auto !important;
   transform: none !important;
   height: auto !important;
+  min-height: 0;
   max-height: none;
 }
 .portal-post-detail:has(.portal-not-found) + .portal-footer-area {
   position: static !important;
-  flex-shrink: 0;
+  flex: 0 0 auto !important;
+  height: auto !important;
+  margin-top: auto;
   transform: none !important;
 }
 @media (min-width: 761px) {
@@ -2764,39 +2718,31 @@
     grid-template-rows: auto;
     align-items: start;
   }
+  .portal-post-detail .portal-not-found {
+    box-sizing: border-box;
+    min-height: 0 !important;
+    padding-block: 16px;
+  }
+  .portal-post-detail .portal-not-found-visual {
+    max-width: 48%;
+  }
+  .portal-post-detail .portal-not-found-image {
+    max-height: 240px;
+    object-fit: contain;
+  }
 }
-
-/* The SDK main is the viewport scroll container, not the nested page main.
-   Use intrinsic page sizing and keep the footer in the same flex flow. */
-.shivanya-dashboard-shell .shivanya-shell-main:has(> .portal-post-detail .portal-not-found) {
-  display: flex !important;
-  flex-direction: column;
-  min-height: 0 !important;
-  overflow-y: auto;
-}
-.shivanya-dashboard-shell .shivanya-shell-main:has(> .portal-post-detail .portal-not-found) > .portal-post-detail {
-  display: block !important;
-  flex: 1 0 auto !important;
-  min-height: max-content !important;
-  height: auto !important;
-  max-height: none !important;
-  overflow: visible !important;
-}
-.portal-post-detail:has(.portal-not-found) .portal-post-detail-inner,
-.portal-post-detail .content-layout:has(.portal-not-found) {
-  min-height: max-content !important;
-  height: auto !important;
-  max-height: none !important;
-}
-.portal-post-detail:has(.portal-not-found) .portal-post-category-grid {
-  position: static;
-  height: auto;
-  flex-shrink: 0;
-}
-.shivanya-dashboard-shell .shivanya-shell-main:has(> .portal-post-detail .portal-not-found) > .portal-footer-area {
-  flex: 0 0 auto !important;
-  margin-top: auto;
-  height: auto !important;
-  min-height: max-content;
-  max-height: none;
+@media (max-width: 760px) {
+  .portal-post-detail .content-layout:has(.portal-not-found) {
+    display: flex !important;
+    flex-direction: column;
+  }
+  .portal-post-detail .content-layout:has(.portal-not-found) > .post-detail-main,
+  .portal-post-detail .content-layout:has(.portal-not-found) > .right-column {
+    flex: 0 0 auto;
+    width: 100%;
+  }
+  .portal-post-detail .not-found-recommendations {
+    height: auto !important;
+    max-height: none;
+  }
 }

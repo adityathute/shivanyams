@@ -242,7 +242,7 @@ export default function AdminContactMessagesPage() {
                 />
                 <div className="admin-contact-user-profile-info">
                   <strong>{selected.user_full_name || "Registered member"}</strong>
-                  <span>Registered ShivanyaMS account</span>
+                  <span>Registered SHIVANYAMS account</span>
                   {selected.email ? <small>{selected.email}</small> : null}
                 </div>
                 <span className="admin-contact-user-profile-badge">Member</span>
@@ -268,7 +268,7 @@ export default function AdminContactMessagesPage() {
           </section>
         </div>
       ) : null}
-      <footer className="admin-footer">ShivanyaMS · Contact & Feedback</footer>
+      <footer className="admin-footer">SHIVANYAMS · Contact & Feedback</footer>
     </main>
   );
 }

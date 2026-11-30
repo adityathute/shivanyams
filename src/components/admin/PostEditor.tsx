@@ -1702,7 +1702,7 @@ export default function PostEditor({
       setAutosaveState("saving");
       try {
         await persistPost();
-      } catch (error) {
+      } catch {
         // Autosave failures are reflected in the editor status; avoid noisy
         // console errors for expected validation responses.
         setAutosaveState("error");

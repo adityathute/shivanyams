@@ -2,8 +2,8 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "ShivanyaMS",
-    short_name: "ShivanyaMS",
+    name: "SHIVANYAMS",
+    short_name: "SHIVANYAMS",
     description:
       "Government jobs, schemes, exam notifications, results and useful public-service updates.",
     start_url: "/",

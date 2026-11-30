@@ -70,9 +70,7 @@ export default function AdminTagsPage() {
   const [animationKey, setAnimationKey] = useState(0);
   const pageSize = 15;
 
-  const loadTags = useCallback(async () => {
-    setLoadingTags(true);
-    setError("");
+  const loadTagsData = useCallback(async () => {
     try {
       const response = await adminFetch(`${API_URL}/admin/tags/`, { cache: "no-store" });
       const payload = await response.json().catch(() => []);
@@ -90,9 +88,23 @@ export default function AdminTagsPage() {
     if (!loading && !isAdmin) router.replace("/");
   }, [loading, isAdmin, router]);
 
+  const loadTags = async () => {
+    setLoadingTags(true);
+    setError("");
+    await loadTagsData();
+  };
+
+  const [previousLoad, setPreviousLoad] = useState(() => [isAdmin] as const);
+  if (previousLoad[0] !== isAdmin) {
+    setPreviousLoad([isAdmin]);
+    if (isAdmin) {
+      setLoadingTags(true);
+      setError("");
+    }
+  }
   useEffect(() => {
-    if (isAdmin) void loadTags();
-  }, [isAdmin, loadTags]);
+    if (isAdmin) void loadTagsData();
+  }, [isAdmin, loadTagsData]);
 
   const filteredTags = useMemo(() => {
     const query = search.trim().toLocaleLowerCase();

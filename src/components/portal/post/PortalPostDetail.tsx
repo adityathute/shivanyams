@@ -24,17 +24,14 @@ import {
   CategoryBadge,
   getPortalApiUrl,
   getCategoryTitle,
-  categoryConfig,
   STATIC_PORTAL_CATEGORIES,
-  type Category,
   type Language as CategoryLanguage,
 } from "../category/CategoryGrid";
 import { useImportantLinks } from "../utils/useImportantLinks";
 import { getBaseText } from "../../../i18n/dictionaries/base";
-import { ArrowRightIcon, LinkIcon, MailIcon, VideoIcon } from "shivanya-ui";
+import { ArrowRightIcon, LinkIcon, VideoIcon } from "shivanya-ui";
 import { getVideoProvider } from "../../videos/VideoCard";
 import { getYouTubeThumbnail, validVideoUrl } from "../../../lib/video-availability";
-import { formatCompactNumber } from "../../../lib/format-number";
 import { POST_PAGE_USEFUL_LINKS_DISPLAY_LIMIT } from "../utils/important-links-config";
 import {
   NOT_FOUND_RECOMMENDATIONS_LIMIT,
@@ -1740,10 +1737,6 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                             const showAgeNote =
                               jobDetails.age_mode === "per_post" &&
                               !rows.some((row) => row.ageNote);
-                            const hasCommonFee = Boolean(
-                              jobDetails.application_fee != null &&
-                              String(jobDetails.application_fee).trim(),
-                            );
                             const showPostFees = rows.some(
                               (row) => row.fees.length > 0,
                             );

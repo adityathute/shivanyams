@@ -80,6 +80,18 @@ export function createVideoPostSlug(value: string) {
 }
 
 export function VideoCard({ video, item, language }: VideoCardProps) {
+  const languageNames: Record<string, string> = {
+    en: "English", eng: "English", english: "English",
+    mr: "Marathi", mar: "Marathi", marathi: "Marathi", "मराठी": "Marathi",
+    hi: "Hindi", hin: "Hindi", hindi: "Hindi", "हिंदी": "Hindi", "हिन्दी": "Hindi",
+  };
+  const availableLanguages = [...new Set(
+    (video.language || "").split(/[,;|]+/).map((entry) => {
+      const value = entry.trim();
+      const normalized = value.toLowerCase();
+      return languageNames[normalized] || languageNames[normalized.split(/[-_]/)[0]] || value;
+    }).filter(Boolean)
+  )];
   const title = getLocalizedPostTitle(video, language);
   const thumbnail = validVideoUrl(video.thumbnail) || getYouTubeThumbnail(video.url) || getYouTubeThumbnail(video.embed_url);
   const provider = getVideoProvider(video.url, video.embed_url);
@@ -151,9 +163,9 @@ export function VideoCard({ video, item, language }: VideoCardProps) {
       >
         <div className="video-library-card-tags">
           <CategoryBadge category="videos" label={categoryLabel || "Videos"} />
-          {video.language ? (
-            <span className="video-library-card-language">{video.language}</span>
-          ) : null}
+          {availableLanguages.map((name) => (
+            <span className="video-library-card-language" key={name}>{name}</span>
+          ))}
         </div>
         <h3 className="video-library-card-title">{title}</h3>
       </Card>

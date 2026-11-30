@@ -138,7 +138,12 @@ export default function AdminCommentsPage() {
     }
   }
   useEffect(() => {
-    if (isAdmin) void loadCommentsData();
+    if (!isAdmin) return;
+    let active = true;
+    queueMicrotask(() => {
+      if (active) void loadCommentsData();
+    });
+    return () => { active = false; };
   }, [isAdmin, loadCommentsData]);
   if (page > pageCount) {
     setPage(pageCount);

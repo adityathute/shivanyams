@@ -91,3 +91,25 @@
   margin-top: auto;
   flex-shrink: 0;
 }
+
+/* Expand the All tags card into unused viewport space without stretching chips. */
+.tags-directory-page {
+  display: flex;
+  flex-direction: column;
+  flex: 1 0 auto;
+}
+.tags-directory-page > .saved-page-heading {
+  flex-shrink: 0;
+}
+.tags-directory-page > .related-tag-suggestions {
+  display: flex;
+  flex-direction: column;
+  flex: 1 0 auto;
+}
+.tags-directory-page > .related-tag-suggestions > .related-tag-list {
+  align-content: flex-start;
+  align-items: flex-start;
+}
+.tags-directory-page > .related-tag-suggestions > .tags-auto-pagination {
+  margin-top: auto;
+}

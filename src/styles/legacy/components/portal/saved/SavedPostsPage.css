@@ -1625,3 +1625,28 @@
     color: #93c5fd;
   }
 }
+
+/* Saved posts: match mobile category listing link affordance. */
+@media (max-width: 760px) {
+  .saved-panel .saved-update-row {
+    grid-template-columns: minmax(0, 1fr) max-content;
+  }
+  .saved-panel .saved-update-row > .portal-post-category-badge {
+    display: none;
+  }
+  .saved-panel .saved-update-row > .saved-update-content {
+    grid-column: 1;
+    min-width: 0;
+  }
+  .saved-panel .saved-update-row > .update-deadline-group {
+    grid-column: 2;
+    flex-direction: column-reverse;
+    align-items: flex-end;
+  }
+  .saved-panel .saved-update-row:not(:hover):not(:focus-visible):not(:active) .saved-update-title {
+    color: var(--blue, #075be8);
+  }
+  [data-theme="dark"] .saved-panel .saved-update-row:not(:hover):not(:focus-visible):not(:active) .saved-update-title {
+    color: #93c5fd;
+  }
+}

@@ -11,7 +11,7 @@
  */
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { useAuth } from "shivanya-auth";
 import { useContactStickyLayout } from "../useContactStickyLayout";
 import { authenticatedFetch } from "../../../lib/authenticated-fetch";

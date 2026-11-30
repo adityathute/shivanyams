@@ -14,6 +14,7 @@ import "./../../../styles/legacy/components/portal/saved/SavedPostsPage.css";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useAuth } from "shivanya-auth";
+import { FavoriteIcon, LoginIcon } from "shivanya-ui";
 
 import {
   categoryConfig,
@@ -66,7 +67,7 @@ const copy: Record<
     loading: "Loading your saved posts...",
     loginTitle: "Sign in to view your saved posts",
     loginDescription: "Your saved posts are available whenever you sign in to your account.",
-    login: "Sign in",
+    login: "Login",
     posts: "saved posts",
   },
   mr: {
@@ -269,11 +270,12 @@ export function SavedPostsPage() {
           <p>{text.description}</p>
         </header>
         <section className="saved-empty-state">
-          <div className="saved-empty-icon" aria-hidden="true">▱</div>
+          <div className="saved-empty-icon" aria-hidden="true"><FavoriteIcon size={30} /></div>
           <h2>{text.loginTitle}</h2>
           <p>{text.loginDescription}</p>
-          <button type="button" className="saved-login-button" onClick={() => openLogin()}>
-            {text.login}
+          <button type="button" className="shivanya-user-dropdown-item saved-login-action" onClick={() => openLogin()}>
+            <span className="shivanya-user-dropdown-item-icon profile"><LoginIcon size="sm" /></span>
+            <span>{text.login}</span>
           </button>
         </section>
       </div>

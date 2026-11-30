@@ -190,7 +190,6 @@ export function UpdatesSection({
   title,
   query = "",
   language = "mr",
-  onQueryChange,
   onTypeChange,
   showFilters = true,
   showDateAndNewBadge = true,

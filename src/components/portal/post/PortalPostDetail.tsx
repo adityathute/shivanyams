@@ -655,7 +655,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
     if (!layout) return;
     const media = window.matchMedia("(min-width: 761px)");
     let root = layout.parentElement;
-    while (root && root !== document.body && !/(auto|scroll|overlay)/.test(getComputedStyle(root).overflowY)) root = root.parentElement;
+    while (root && root !== document.body && !(/(auto|scroll|overlay)/.test(getComputedStyle(root).overflowY) && root.scrollHeight > root.clientHeight)) root = root.parentElement;
     const scrollRoot = root && root !== document.body && root !== document.documentElement ? root : null;
     const target = scrollRoot ?? window;
     const readY = () => scrollRoot ? scrollRoot.scrollTop : window.scrollY;
@@ -695,6 +695,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
     observer.observe(layout);
     if (scrollRoot) observer.observe(scrollRoot);
     target.addEventListener("scroll", schedule, { passive: true });
+    document.addEventListener("scroll", schedule, { capture: true, passive: true });
     window.addEventListener("resize", schedule);
     media.addEventListener("change", schedule);
     update();
@@ -702,6 +703,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
       observer.disconnect();
       mutation.disconnect();
       target.removeEventListener("scroll", schedule);
+      document.removeEventListener("scroll", schedule, true);
       window.removeEventListener("resize", schedule);
       media.removeEventListener("change", schedule);
       if (frame) window.cancelAnimationFrame(frame);

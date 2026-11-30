@@ -2261,3 +2261,27 @@
   align-content: flex-start;
   align-items: flex-start;
 }
+
+/* Fill the available content area on saved posts without stretching rows. */
+.saved-posts-page:has(> .saved-panel) {
+  display: flex;
+  flex-direction: column;
+  flex: 1 0 auto;
+  min-height: 0;
+}
+.saved-posts-page > .saved-page-heading {
+  flex-shrink: 0;
+}
+.saved-posts-page > .saved-panel {
+  display: flex;
+  flex-direction: column;
+  flex: 1 0 auto;
+  min-height: 0;
+}
+.saved-posts-page > .saved-panel > .saved-post-list {
+  flex: 1 0 auto;
+  align-content: start;
+}
+.saved-posts-page > .saved-panel > .saved-pagination {
+  flex-shrink: 0;
+}

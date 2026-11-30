@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next";
+import { isPublicVideoAvailable } from "../lib/video-availability";
 import { getPortalFeatureConfig } from "../features/category-access";
 import { SITE_URL, getServerPortalApiBase } from "../lib/seo";
 
@@ -18,7 +19,7 @@ const categories = [
   { feature: "tools", kind: "tools", path: "/tools" },
 ] as const;
 
-type ApiPost = { slug?: string; updated_at?: string; published_at?: string; meta_keywords?: string[] };
+type ApiPost = { featured_image_url?: string; video_details?: { video_url?: string; embed_url?: string; thumbnail_url?: string } | null; slug?: string; updated_at?: string; published_at?: string; meta_keywords?: string[] };
 type ApiPage = { results?: ApiPost[]; next?: string | null };
 
 async function getPublishedPosts(kind: string): Promise<ApiPost[]> {
@@ -104,6 +105,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     });
 
     for (const post of posts) {
+      if (category.kind === "videos" && !isPublicVideoAvailable(post)) continue;
       if (typeof post.slug !== "string" || !post.slug.trim()) continue;
       const url = `${SITE_URL}${category.path}/${encodeURIComponent(post.slug)}`;
       if (seen.has(url)) continue;

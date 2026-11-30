@@ -659,6 +659,8 @@ export default function PostEditor({
   const versionHistoryRef = useRef<HTMLDetailsElement | null>(null);
   const lastSavedSnapshotRef = useRef("");
   const actionSnapshotRef = useRef<string | null>(null);
+  const [lastSavedSnapshot, setLastSavedSnapshot] = useState("");
+  const [actionSnapshot, setActionSnapshot] = useState<string | null>(null);
   const [actionBaselineReady, setActionBaselineReady] = useState(false);
   const autosaveInitializedRef = useRef(false);
   const saveInFlightRef = useRef(false);
@@ -788,9 +790,9 @@ export default function PostEditor({
   useEffect(() => {
     if (!editSlug) {
       const template = detailTemplate(kind.api);
-      setDetails(template);
-
-      return;
+      let active = true;
+      queueMicrotask(() => { if (active) setDetails(template); });
+      return () => { active = false; };
     }
     const controller = new AbortController();
     async function loadPost() {
@@ -995,8 +997,9 @@ export default function PostEditor({
   useEffect(() => {
     const slug = form.slug.trim();
     if (!slug) {
-      setSlugAvailable(null);
-      return;
+      let active = true;
+      queueMicrotask(() => { if (active) setSlugAvailable(null); });
+      return () => { active = false; };
     }
 
     const controller = new AbortController();
@@ -1520,12 +1523,12 @@ export default function PostEditor({
 
   const currentTitle = String(form.title_en || "").trim();
   const currentSnapshot = JSON.stringify(payload);
-  const hasUnsavedChanges = !loading && (editing || Boolean(currentTitle)) && currentSnapshot !== lastSavedSnapshotRef.current;
+  const hasUnsavedChanges = !loading && (editing || Boolean(currentTitle)) && currentSnapshot !== lastSavedSnapshot;
   const hasPendingActionChanges =
     !loading &&
     actionBaselineReady &&
-    actionSnapshotRef.current !== null &&
-    currentSnapshot !== actionSnapshotRef.current;
+    actionSnapshot !== null &&
+    currentSnapshot !== actionSnapshot;
 
   // New posts use their initial empty form as the action baseline. Autosave
   // must not clear this baseline: the status buttons stay available until the
@@ -1533,6 +1536,7 @@ export default function PostEditor({
   useEffect(() => {
     if (editing || loading || actionSnapshotRef.current !== null) return;
     actionSnapshotRef.current = currentSnapshot;
+    setActionSnapshot(actionSnapshotRef.current);
     setActionBaselineReady(true);
   }, [editing, loading, currentSnapshot]);
 
@@ -1575,6 +1579,7 @@ export default function PostEditor({
       if (!response.ok) throw new Error(result.detail || "Unable to save post version.");
       if (Array.isArray(result.versions)) setPostVersions(result.versions);
       lastSavedSnapshotRef.current = JSON.stringify(payload);
+      setLastSavedSnapshot(lastSavedSnapshotRef.current);
       setAutosaveState("saved");
       return result as Record<string, unknown>;
     }
@@ -1641,7 +1646,9 @@ export default function PostEditor({
       if (Array.isArray(versionResult.versions)) setPostVersions(versionResult.versions);
       const savedSnapshot = JSON.stringify(payload);
       lastSavedSnapshotRef.current = savedSnapshot;
+      setLastSavedSnapshot(lastSavedSnapshotRef.current);
       actionSnapshotRef.current = savedSnapshot;
+      setActionSnapshot(actionSnapshotRef.current);
       setActionBaselineReady(true);
       setAutosaveState("saved");
       return versionResult as Record<string, unknown>;
@@ -1650,11 +1657,13 @@ export default function PostEditor({
     if (typeof result.status === "string") setPostStatus(result.status);
     const savedSnapshot = JSON.stringify(payload);
     lastSavedSnapshotRef.current = savedSnapshot;
+    setLastSavedSnapshot(lastSavedSnapshotRef.current);
     // For a new post, successful autosave becomes the action baseline too.
     // This keeps Draft / Save & Exit / Publish disabled until the next edit,
     // matching the edit-post workflow.
     if (!editing) {
       actionSnapshotRef.current = savedSnapshot;
+      setActionSnapshot(actionSnapshotRef.current);
       setActionBaselineReady(true);
     }
     setAutosaveState("saved");
@@ -1666,7 +1675,9 @@ export default function PostEditor({
     if (editing && !autosaveInitializedRef.current) {
       autosaveInitializedRef.current = true;
       lastSavedSnapshotRef.current = currentSnapshot;
+      setLastSavedSnapshot(lastSavedSnapshotRef.current);
       actionSnapshotRef.current = currentSnapshot;
+      setActionSnapshot(actionSnapshotRef.current);
       setActionBaselineReady(true);
       currentSlugRef.current = editSlug || currentSlugRef.current;
       return;

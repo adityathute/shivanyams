@@ -111,9 +111,9 @@ export default function AdminTagsPage() {
     setPage(1);
   }, [search, sort]);
 
-  useEffect(() => {
-    if (page > pageCount) setPage(pageCount);
-  }, [page, pageCount]);
+  if (page > pageCount) {
+    setPage(pageCount);
+  }
 
   function openEdit(tag: TagRow) {
     setEditingTag(tag);

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { isPublicVideoAvailable, getVideoThumbnail, validVideoUrl } from "./video-availability";
 import { cache } from "react";
 import { isPortalCategoryEnabled } from "../features/category-access";
 import { mapPost } from "./portal-content";
@@ -155,7 +156,7 @@ const fetchPublicPost = cache(async (kind: ContentKind, slug: string): Promise<A
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     const post = await response.json() as ApiPost;
     if (!post?.slug) throw new Error("Invalid post response");
-    return post;
+    return kind === "videos" && !isPublicVideoAvailable(post) ? null : post;
   } catch (error) {
     console.warn("[seo] Public post API unavailable:", kind, error);
     return undefined;
@@ -231,7 +232,7 @@ export async function getPublicCategoryItems(
   kind: ContentKind,
 ): Promise<Item[] | null> {
   const posts = await fetchPublicPosts(kind, 100);
-  return posts ? posts.map((post) => mapPost(post, itemTypes[kind])) : null;
+  return posts ? posts.filter(post => kind !== "videos" || isPublicVideoAvailable(post)).map((post) => mapPost(post, itemTypes[kind])) : null;
 }
 
 const portalContentKinds: {
@@ -272,6 +273,7 @@ export async function getPublicPortalData(): Promise<PortalData | null> {
     }
 
     posts.forEach((post) => {
+      if (type === "video" && !isPublicVideoAvailable(post)) return;
       const item = mapPost(post, type);
       items.push(item);
 
@@ -283,9 +285,9 @@ export async function getPublicPortalData(): Promise<PortalData | null> {
           title_en: item.title_en || "",
           title_mr: item.title_mr || "",
           title_hi: item.title_hi || "",
-          url: post.video_details?.video_url || item.link,
-          embed_url: post.video_details?.embed_url || "",
-          thumbnail: post.video_details?.thumbnail_url || item.image || "",
+          url: validVideoUrl(post.video_details?.video_url) || validVideoUrl(post.video_details?.embed_url),
+          embed_url: validVideoUrl(post.video_details?.embed_url),
+          thumbnail: getVideoThumbnail(post),
           language: post.video_details?.available_languages?.join(", ") || "",
           views_count: item.views_count,
           date: item.date,

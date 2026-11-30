@@ -652,8 +652,9 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
   const { links, getLinkTitle } = useImportantLinks();
   const postLayoutRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    const layout = postLayoutRef.current;
-    if (!layout) return;
+    const currentLayout = postLayoutRef.current;
+    if (!currentLayout) return;
+    const layout: HTMLDivElement = currentLayout;
     const media = window.matchMedia("(min-width: 761px)");
     let root = layout.parentElement;
     while (root && root !== document.body && !/(auto|scroll|hidden|overlay)/.test(getComputedStyle(root).overflowY)) root = root.parentElement;
@@ -1696,7 +1697,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                                       <div className="portal-education-post-heading">
                                         <strong>
                                           <span className="portal-education-post-number-label">{getDetailLabel("postNumber", language)}</span>{" "}
-                                          <span className="portal-education-post-number">{row.entry.post_number ?? index + 1}.</span>{" "}
+                                          <span className="portal-education-post-number">{row.entry.post_number ?? rowIndex + 1}.</span>{" "}
                                           <span className="portal-education-post-name">{row.postName || "—"}</span>
                                         </strong>
                                         {row.entry.vacancies != null ? (

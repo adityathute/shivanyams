@@ -15,7 +15,7 @@ import "./../../../styles/legacy/components/portal/home/UpdatesSection.css";
 import Link from "next/link";
 import { ArrowRightIcon } from "shivanya-ui";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import {
   getPortalApiUrl,
@@ -324,49 +324,13 @@ export function UpdatesSection({
     if (page > pageCount) setPage(pageCount);
   }, [page, pageCount]);
 
-  const panelRef = useRef<HTMLElement>(null);
-  useEffect(() => {
-    const panel = panelRef.current;
-    const outer = panel?.parentElement;
-    if (!panel || !outer || !homePagination || filtered.length <= 15 || visibleItems.length >= pageSize) return;
-    const media = window.matchMedia('(min-width: 1101px)');
-    const update = () => {
-      if (!media.matches) { panel.style.removeProperty('--home-updates-min-height'); return; }
-      const rect = outer.getBoundingClientRect();
-      const sidebar = outer.parentElement?.querySelector<HTMLElement>('.right-column');
-      const offset = parseFloat(getComputedStyle(panel).top) || 0;
-      const viewport = document.documentElement.clientHeight;
-      const list = panel.querySelector<HTMLElement>('.update-list');
-      const postsHeight = list ? Array.from(list.children).reduce((sum, row) => sum + row.getBoundingClientRect().height, 0) : 0;
-      const chromeHeight = Array.from(panel.children).reduce((sum, child) => child === list ? sum : sum + child.getBoundingClientRect().height, 0);
-      const naturalHeight = postsHeight + chromeHeight;
-      const gapLimit = Math.min(viewport * 0.15, Math.max(48, postsHeight * 0.5));
-      const remaining = Math.max(0, Math.min((sidebar?.offsetHeight ?? rect.height) - offset - 2, viewport - Math.max(16, rect.top) - 16, rect.bottom - Math.max(16, rect.top)));
-      const available = Math.min(remaining, naturalHeight + gapLimit);
-      panel.style.setProperty('--home-updates-min-height', `${available}px`);
-    };
-    const observer = new ResizeObserver(update);
-    const sidebar = outer.parentElement?.querySelector('.right-column');
-    if (sidebar) observer.observe(sidebar);
-    const positionObserver = new MutationObserver(update);
-    if (outer.parentElement) positionObserver.observe(outer.parentElement, { attributes: true, attributeFilter: ['style'] });
-    window.addEventListener('scroll', update, { passive: true });
-    window.addEventListener('resize', update);
-    update();
-    return () => {
-      observer.disconnect();
-      positionObserver.disconnect();
-      window.removeEventListener('scroll', update);
-      window.removeEventListener('resize', update);
-      panel.style.removeProperty('--home-updates-min-height');
-    };
-  }, [homePagination, filtered.length, visibleItems.length, pageSize]);
+
 
   const dateLocale =
     language === "en" ? "en-IN" : language === "hi" ? "hi-IN" : "mr-IN";
 
   return (
-    <section ref={panelRef} className={`updates-panel updates-panel-language-${language}${showDateAndNewBadge || paginate ? "" : " updates-panel-home"}${homePagination && visibleItems.length >= pageSize ? " updates-panel-home-full" : ""}${paginate ? " jobs-updates" : ""}${searchAllFields ? " updates-panel-search-results" : ""}${paginationFlowsAfterPosts ? " updates-panel-pagination-flow" : ""} panelin`} id="updates">
+    <section className={`updates-panel updates-panel-language-${language}${showDateAndNewBadge || paginate ? "" : " updates-panel-home"}${homePagination && visibleItems.length >= pageSize ? " updates-panel-home-full" : ""}${paginate ? " jobs-updates" : ""}${searchAllFields ? " updates-panel-search-results" : ""}${paginationFlowsAfterPosts ? " updates-panel-pagination-flow" : ""} panelin`} id="updates">
       <div className="section-heading">
         <h2>{sectionTitle}</h2>
 

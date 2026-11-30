@@ -7,7 +7,7 @@
  * Repository Commit: a3e802f7ba90b45a1d57fd180d9672e768de93fd
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Batch 12 post-detail audit. UI Audit: 2 SDK components: IconButton, CloseIcon. CSS mapping: NewsletterSubscribeButton.css (36 selector blocks; 34 unique; 2 repeated selector names / 2 repeated occurrences). Invalid disabled cursor value corrected; remaining duplicate selectors and legacy modal styling pending.
+ * Cleanup Info: Batch 12 post-detail audit. UI Audit: 2 SDK components: IconButton, CloseIcon, MailIcon. CSS mapping: NewsletterSubscribeButton.css (36 selector blocks; 34 unique; 2 repeated selector names / 2 repeated occurrences). Invalid disabled cursor value corrected; remaining duplicate selectors and legacy modal styling pending.
  */
 "use client";
 
@@ -81,13 +81,14 @@ const labels = {
   },
 };
 
-export function NewsletterSubscribeButton({ language = "en" }: { language?: Language }) {
+export function NewsletterSubscribeButton({ language = "en", className = "" }: { language?: Language; className?: string }) {
   const { user, loading: authLoading } = useAuth();
   const t = labels[language] || labels.en;
   const [open, setOpen] = useState(false);
   const [email, setEmail] = useState("");
   const [busy, setBusy] = useState(false);
-  const [checking, setChecking] = useState(false);
+  const [checking, setChecking] = useState(true);
+  const [justSubscribed, setJustSubscribed] = useState(false);
   const [message, setMessage] = useState("");
   const [success, setSuccess] = useState(false);
   const [subscribed, setSubscribed] = useState(false);
@@ -111,6 +112,7 @@ export function NewsletterSubscribeButton({ language = "en" }: { language?: Lang
         throw new Error(payload.email?.[0] || payload.detail || t.error);
       }
       setSubscribed(Boolean(payload.subscribed));
+      if (user && payload.subscribed) setJustSubscribed(!payload.already_subscribed);
       setUnsubscribeToken(payload.unsubscribe_token || "");
       setSuccess(true);
       setMessage(payload.already_subscribed ? t.alreadySubscribed : t.success);
@@ -125,6 +127,7 @@ export function NewsletterSubscribeButton({ language = "en" }: { language?: Lang
 
   useEffect(() => {
     let active = true;
+    setJustSubscribed(false);
     if (!user) {
       setSubscribed(false);
       setMessage("");
@@ -158,7 +161,7 @@ export function NewsletterSubscribeButton({ language = "en" }: { language?: Lang
     return () => {
       active = false;
     };
-  }, [user, t.success]);
+  }, [user?.email]);
 
   const unsubscribe = useCallback(async () => {
     setBusy(true);
@@ -172,6 +175,7 @@ export function NewsletterSubscribeButton({ language = "en" }: { language?: Lang
       const payload = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(payload.detail || t.unsubscribeError);
       setSubscribed(false);
+      setJustSubscribed(false);
       setUnsubscribeToken("");
       setSuccess(false);
       if (!user) setMessage(t.unsubscribeSuccess);
@@ -208,8 +212,24 @@ export function NewsletterSubscribeButton({ language = "en" }: { language?: Lang
     await subscribe(normalizedEmail);
   }
 
+  if (authLoading || (user && checking)) return null;
+  if (isAccountSubscribed && !justSubscribed) return null;
+  if (isAccountSubscribed && justSubscribed) return (
+    <section className={`subscribe-panel ${className}`}>
+      <div className="subscribe-content newsletter-subscribe-content" role="status">
+        <h3>{t.subscribedTitle}</h3>
+        <p>{t.success}</p>
+        {message && !success ? <p>{message}</p> : null}
+        <button type="button" onClick={() => void unsubscribe()} disabled={busy}
+          style={{ background: "none", border: 0, padding: 0, fontSize: "12px", textDecoration: "underline", color: "inherit", cursor: "pointer" }}>
+          {t.unsubscribe}
+        </button>
+      </div>
+    </section>
+  );
   return (
-    <>
+    <section className={`subscribe-panel ${className}`}>
+      <div className="subscribe-icon"><MailIcon /></div>
       <div className="subscribe-content newsletter-subscribe-content">
         <h3>{isAccountSubscribed ? t.subscribedTitle : t.title}</h3>
         <p>{t.description}</p>
@@ -275,6 +295,6 @@ export function NewsletterSubscribeButton({ language = "en" }: { language?: Lang
         </div>,
         document.body
       ) : null}
-    </>
+    </section>
   );
 }

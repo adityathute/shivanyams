@@ -34,7 +34,7 @@ const labels = {
     alreadyUnsubscribed: "This email is already unsubscribed.",
     notSubscribed: "This email is not subscribed to updates.",
     confirmationRequired: "A valid unsubscribe confirmation is required for this email.",
-    unsubscribeSuccess: "You have successfully unsubscribed from ShivanyaMS updates.",
+    unsubscribeSuccess: "You have successfully unsubscribed from SHIVANYAMS updates.",
     title: "Stay Connected",
     subscribedTitle: "You’re Connected",
     description: "Stay connected with us for important updates.",
@@ -42,7 +42,7 @@ const labels = {
     placeholder: "Enter your email address",
     submit: "Subscribe",
     close: "Close",
-    success: "You are subscribed to ShivanyaMS updates.",
+    success: "You are subscribed to SHIVANYAMS updates.",
     alreadySubscribed: "This email is already subscribed to updates.",
     error: "Unable to subscribe right now. Please try again.",
     invalid: "Please enter a valid email address.",
@@ -56,7 +56,7 @@ const labels = {
     alreadyUnsubscribed: "या ईमेलचे सबस्क्रिप्शन आधीच बंद केले आहे.",
     notSubscribed: "हा ईमेल अपडेट्ससाठी सबस्क्राइब केलेला नाही.",
     confirmationRequired: "या ईमेलसाठी वैध अनसबस्क्राइब पुष्टी आवश्यक आहे.",
-    unsubscribeSuccess: "तुम्ही ShivanyaMS अपडेट्समधून यशस्वीरीत्या अनसबस्क्राइब केले आहे.",
+    unsubscribeSuccess: "तुम्ही SHIVANYAMS अपडेट्समधून यशस्वीरीत्या अनसबस्क्राइब केले आहे.",
     title: "आमच्याशी जोडलेले राहा",
     subscribedTitle: "तुम्ही जोडले गेले आहात",
     description: "महत्त्वाच्या अपडेट्ससाठी आमच्याशी जोडलेले राहा.",
@@ -64,7 +64,7 @@ const labels = {
     placeholder: "तुमचा ईमेल पत्ता टाका",
     submit: "सबस्क्राइब करा",
     close: "बंद करा",
-    success: "तुम्ही ShivanyaMS अपडेट्ससाठी सबस्क्राइब केले आहे.",
+    success: "तुम्ही SHIVANYAMS अपडेट्ससाठी सबस्क्राइब केले आहे.",
     alreadySubscribed: "हा ईमेल आधीपासून अपडेट्ससाठी सबस्क्राइब आहे.",
     error: "सध्या सबस्क्राइब करता आले नाही. पुन्हा प्रयत्न करा.",
     invalid: "कृपया योग्य ईमेल पत्ता टाका.",
@@ -78,7 +78,7 @@ const labels = {
     alreadyUnsubscribed: "यह ईमेल पहले से ही अनसब्सक्राइब है।",
     notSubscribed: "यह ईमेल अपडेट्स के लिए सब्सक्राइब नहीं है।",
     confirmationRequired: "इस ईमेल के लिए वैध अनसब्सक्राइब पुष्टि आवश्यक है।",
-    unsubscribeSuccess: "आपने ShivanyaMS अपडेट्स से सफलतापूर्वक अनसब्सक्राइब कर लिया है।",
+    unsubscribeSuccess: "आपने SHIVANYAMS अपडेट्स से सफलतापूर्वक अनसब्सक्राइब कर लिया है।",
     title: "हमसे जुड़े रहें",
     subscribedTitle: "आप हमसे जुड़ गए हैं",
     description: "महत्वपूर्ण अपडेट्स के लिए हमसे जुड़े रहें।",
@@ -86,7 +86,7 @@ const labels = {
     placeholder: "अपना ईमेल पता दर्ज करें",
     submit: "सब्सक्राइब करें",
     close: "बंद करें",
-    success: "आपने ShivanyaMS अपडेट्स के लिए सब्सक्राइब कर लिया है।",
+    success: "आपने SHIVANYAMS अपडेट्स के लिए सब्सक्राइब कर लिया है।",
     alreadySubscribed: "यह ईमेल पहले से ही अपडेट्स के लिए सब्सक्राइब है।",
     error: "अभी सब्सक्राइब नहीं हो सका। कृपया फिर से प्रयास करें।",
     invalid: "कृपया सही ईमेल पता दर्ज करें।",
@@ -256,7 +256,7 @@ export function NewsletterSubscribeButton({ language = "en", className = "" }: {
       <span className="newsletter-account-success-icon" aria-hidden="true">✓</span>
       <div className="subscribe-content newsletter-subscribe-content" role="status">
         <h3>{t.subscribedTitle}</h3>
-        <p>{language === "en" ? "Subscribed to ShivanyaMS updates." : t.success} {" · "}<Link href="/unsubscribe" className="newsletter-account-success-link">{t.unsubscribe}</Link></p>
+        <p>{language === "en" ? "Subscribed to SHIVANYAMS updates." : t.success} {" · "}<Link href="/unsubscribe" className="newsletter-account-success-link">{t.unsubscribe}</Link></p>
         {message && !success && !open ? <p>{message}</p> : null}
       </div>
     </section>

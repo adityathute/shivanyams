@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { Typography, HomeIcon, ClockIcon, TagIcon, BookmarkIcon, InfoCircleIcon, MailIcon, ShieldCheckIcon, FileTextIcon, AlertCircleIcon, ArrowRightIcon, NetworkIcon } from "shivanya-ui";
+import { Typography, HomeIcon, ClockIcon, TagIcon, BookmarkIcon, InfoCircleIcon, MailIcon, ShieldCheckIcon, FileTextIcon, AlertCircleIcon, ArrowRightIcon } from "shivanya-ui";
 import { usePortalLanguage } from "../../portal/context/PortalLanguageContext";
 import { PortalFooter } from "../../portal/layout/footer/PortalFooter";
 import { STATIC_PORTAL_CATEGORIES, categoryConfig, getCategoryTitle } from "../../portal/category/CategoryGrid";
@@ -57,7 +57,6 @@ export function SitemapPage() {
           <Typography as="h1" variant="h1" className="contact-page-title">{t.title}</Typography>
           <Typography className="contact-page-description">{t.description}</Typography>
         </div>
-        <span className="sitemap-icon" aria-hidden="true"><NetworkIcon /></span>
       </div>
       <nav className="sitemap-sections" aria-label={t.title}>
         {groups.filter(group => group.items.length > 0).map(group => <section key={group.title} className="sitemap-section">

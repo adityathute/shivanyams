@@ -2598,6 +2598,37 @@ export default function PostEditor({
                   /details|description|qualification|eligibility|benefits|documents|instructions|syllabus|pattern|process|credentials|relaxation|beneficiaries|configuration|age_limit_note|application_fee_note/i.test(
                     key,
                   );
+                if (kind.api === "videos" && key === "available_languages") {
+                  const languages = [
+                    { value: "en", label: "English" },
+                    { value: "mr", label: "Marathi" },
+                    { value: "hi", label: "Hindi" },
+                  ];
+                  const selected = Array.isArray(value) ? value : ["en"];
+                  return (
+                    <div key={key}>
+                      <span className="post-editor-field-label" id="video-available-languages-label">{label}</span>
+                      <details style={{ border: "1px solid var(--shivanya-color-border, #777)", borderRadius: 6, padding: "8px 12px" }}>
+                        <summary aria-labelledby="video-available-languages-label" style={{ cursor: "pointer" }}>
+                          {languages.filter((language) => selected.includes(language.value)).map((language) => language.label).join(", ") || "Select languages"}
+                        </summary>
+                        <div style={{ display: "grid", gap: 8, paddingTop: 10 }}>
+                          {languages.map((language) => (
+                            <Checkbox
+                              key={language.value}
+                              label={language.label}
+                              checked={selected.includes(language.value)}
+                              onChange={(event) => updateDetail(key, event.target.checked
+                                ? [...selected.filter((item) => item !== language.value), language.value]
+                                : selected.filter((item) => item !== language.value))}
+                              size="sm"
+                            />
+                          ))}
+                        </div>
+                      </details>
+                    </div>
+                  );
+                }
                 if (isBoolean)
                   return (
                     <Checkbox

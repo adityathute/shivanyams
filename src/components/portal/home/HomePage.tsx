@@ -102,21 +102,35 @@ export function HomePage() {
         const overhead = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight)
           + parseFloat(style.borderLeftWidth) + parseFloat(style.borderRightWidth)
           + (icon?.offsetWidth ?? 0) + (content ? parseFloat(getComputedStyle(content).columnGap) || 0 : 0);
-        return Math.min(maxWidth, Math.ceil((title?.scrollWidth ?? 0) + overhead));
+        return Math.ceil((title?.scrollWidth ?? 0) + overhead);
       });
+      const capped = natural.map((width) => Math.min(maxWidth, width));
       const widths: number[] = [];
       const offsets: number[] = [];
       let offset = 0;
       for (let i = 0; i < natural.length;) {
         let used = 0;
         let end = i;
-        while (end < natural.length && used + natural[end] <= available) {
-          used += natural[end++];
+        while (end < natural.length && used + capped[end] <= available) {
+          used += capped[end++];
         }
         if (end === i) end++;
         offsets.push(offset);
-        for (let j = i; j < end; j++) {
-          const width = natural[j] + (j === end - 1 ? Math.max(0, available - used) : 0);
+        const group = capped.slice(i, end);
+        let remaining = Math.max(0, available - used);
+        while (remaining > 0) {
+          const truncated = group.map((width, j) => width < natural[i + j] ? j : -1).filter((j) => j >= 0);
+          if (!truncated.length) break;
+          const share = Math.max(1, Math.floor(remaining / truncated.length));
+          for (const j of truncated) {
+            const extra = Math.min(share, remaining, natural[i + j] - group[j]);
+            group[j] += extra;
+            remaining -= extra;
+          }
+        }
+        // Fill any space left after every title fits without truncation.
+        group[group.length - 1] += remaining;
+        for (const width of group) {
           widths.push(width);
           offset += width;
         }

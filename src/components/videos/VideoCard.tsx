@@ -92,11 +92,9 @@ export function VideoCard({ video, item, language }: VideoCardProps) {
       return languageNames[normalized] || languageNames[normalized.split(/[-_]/)[0]] || value;
     }).filter(Boolean)
   )];
-  const localizedLanguageNames: Record<string, string> = language === "mr"
-    ? { English: "इंग्रजी", Marathi: "मराठी", Hindi: "हिंदी" }
-    : language === "hi"
-      ? { English: "अंग्रेज़ी", Marathi: "मराठी", Hindi: "हिंदी" }
-      : { English: "English", Marathi: "Marathi", Hindi: "Hindi" };
+  const localizedLanguageNames: Record<string, string> = {
+    English: "English", Marathi: "मराठी", Hindi: "हिंदी",
+  };
   const title = getLocalizedPostTitle(video, language);
   const thumbnail = validVideoUrl(video.thumbnail) || getYouTubeThumbnail(video.url) || getYouTubeThumbnail(video.embed_url);
   const provider = getVideoProvider(video.url, video.embed_url);

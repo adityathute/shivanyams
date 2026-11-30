@@ -84,61 +84,38 @@ export function HomePage() {
   useEffect(() => {
     const layout = homeLayoutRef.current;
     if (!layout) return;
+    const columns = Array.from(layout.children).filter((child): child is HTMLElement => child instanceof HTMLElement);
     const media = window.matchMedia("(min-width: 1101px)");
-    const panel = layout.querySelector<HTMLElement>(".updates-panel-home");
-    const outer = layout.querySelector<HTMLElement>(".home-updates-stretch");
-    const sidebar = layout.querySelector<HTMLElement>(".right-column");
-    if (!panel || !outer || !sidebar) return;
-    const offsets = [0, 0];
+    const offsets = columns.map(() => 0);
+    const heights = columns.map(() => 0);
     let lastY = window.scrollY;
-    let previousFull = panel.classList.contains('updates-panel-home-full');
     let frame = 0;
     const update = () => {
       frame = 0;
       const y = window.scrollY;
       const delta = y - lastY;
       lastY = y;
-      if (!media.matches) {
-        offsets.fill(0);
-        layout.style.removeProperty("--home-left-sticky-top");
-        layout.style.removeProperty("--home-right-sticky-top");
-        return;
-      }
-      const full = panel.classList.contains('updates-panel-home-full');
-      const pageShapeChanged = full !== previousFull;
-      previousFull = full;
-      if (pageShapeChanged) offsets[0] = 0;
       const rect = layout.getBoundingClientRect();
       const viewport = document.documentElement.clientHeight;
-      const px = (v: string) => parseFloat(v) || 0;
-      const style = getComputedStyle(panel);
-      const list = panel.querySelector<HTMLElement>(".update-list");
-      const listHeight = list ? Array.from(list.children).reduce((sum, row) => sum + row.getBoundingClientRect().height, 0) : 0;
-      const naturalHeight = Array.from(panel.children).reduce((sum, child) => {
-        if (child === list) {
-          const s = getComputedStyle(child);
-          return sum + listHeight + px(s.paddingTop) + px(s.paddingBottom) + px(s.borderTopWidth) + px(s.borderBottomWidth);
+      columns.forEach((column, index) => {
+        if (!media.matches) {
+          offsets[index] = 0;
+          column.style.removeProperty("--home-column-offset");
+          return;
         }
-        return sum + child.getBoundingClientRect().height;
-      }, px(style.paddingTop) + px(style.paddingBottom) + px(style.borderTopWidth) + px(style.borderBottomWidth));
-      const heights = [naturalHeight, sidebar.getBoundingClientRect().height];
-      heights.forEach((height, index) => {
-        const maxOffset = Math.max(0, Math.max(naturalHeight, heights[1]) - height);
-        const topLimit = 16 - rect.top;
-        const bottomLimit = viewport - 16 - height - rect.top;
+        const height = column.offsetHeight;
+        const changed = heights[index] !== height;
+        heights[index] = height;
+        const top = 16 - rect.top;
+        const bottom = viewport - 16 - height - rect.top;
         let offset = offsets[index];
-        if (index === 0 && (!full || pageShapeChanged)) {
-          offset = 0;
-        } else if (height <= viewport - 32) {
-          offset = topLimit;
-        } else if (delta > 0) {
-          offset = Math.max(offset, bottomLimit);
-        } else if (delta < 0) {
-          offset = Math.min(offset, topLimit);
-        }
-        offset = Math.max(0, Math.min(maxOffset, offset));
+        if (height <= viewport - 32) offset = top;
+        else if (changed) offset = Math.min(offset, top);
+        else if (delta > 0) offset = Math.max(offset, bottom);
+        else if (delta < 0) offset = Math.min(offset, top);
+        offset = Math.max(0, Math.min(rect.height - height, offset));
         offsets[index] = offset;
-        layout.style.setProperty(index === 0 ? "--home-left-sticky-top" : "--home-right-sticky-top", `${offset}px`);
+        column.style.setProperty("--home-column-offset", `${offset}px`);
       });
     };
     const schedule = () => {
@@ -146,19 +123,18 @@ export function HomePage() {
     };
     const observer = new ResizeObserver(schedule);
     observer.observe(layout);
-    observer.observe(panel);
-    observer.observe(sidebar);
-    const mutation = new MutationObserver(schedule);
-    mutation.observe(panel, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ["class"] });
+    columns.forEach(column => observer.observe(column));
     window.addEventListener("scroll", schedule, { passive: true });
     window.addEventListener("resize", schedule);
+    media.addEventListener("change", schedule);
     update();
     return () => {
       observer.disconnect();
-      mutation.disconnect();
       window.removeEventListener("scroll", schedule);
       window.removeEventListener("resize", schedule);
+      media.removeEventListener("change", schedule);
       if (frame) window.cancelAnimationFrame(frame);
+      columns.forEach(column => column.style.removeProperty("--home-column-offset"));
     };
   }, []);
   const tickerTrackRef = useRef<HTMLDivElement>(null);

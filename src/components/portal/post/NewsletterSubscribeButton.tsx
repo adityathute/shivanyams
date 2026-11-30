@@ -99,6 +99,8 @@ export function NewsletterSubscribeButton({ language = "en", className = "" }: {
   const [subscribed, setSubscribed] = useState(false);
   const isAccountSubscribed = Boolean(user && subscribed);
   const [unsubscribeToken, setUnsubscribeToken] = useState("");
+  const [tokenEmail, setTokenEmail] = useState("");
+  const validEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
 
   const subscribe = useCallback(async (guestEmail?: string) => {
     setBusy(true);
@@ -124,8 +126,8 @@ export function NewsletterSubscribeButton({ language = "en", className = "" }: {
       if (!user && guestEmail && payload.subscribed) {
         setEmail(guestEmail.trim().toLowerCase());
         setJustSubscribed(true);
-        setOpen(false);
-        try { sessionStorage.setItem(GUEST_SUBSCRIPTION_KEY, "subscribed"); } catch { /* Storage is optional. */ }
+        setTokenEmail(guestEmail.trim().toLowerCase());
+        try { sessionStorage.setItem(GUEST_SUBSCRIPTION_KEY, "subscribed"); sessionStorage.setItem(GUEST_SUBSCRIPTION_KEY + ":confirmation", JSON.stringify({ email: guestEmail.trim().toLowerCase(), unsubscribe_token: payload.unsubscribe_token || "" })); } catch { /* Storage is optional. */ }
       }
     } catch (error) {
       setSuccess(false);
@@ -180,6 +182,11 @@ export function NewsletterSubscribeButton({ language = "en", className = "" }: {
   }, [accountKey, authLoading]);
 
   const unsubscribe = useCallback(async () => {
+    if (!user && (!validEmail || !unsubscribeToken || tokenEmail !== email.trim().toLowerCase())) {
+      setSuccess(false);
+      setMessage(!validEmail ? t.invalid : t.unsubscribeError);
+      return;
+    }
     setBusy(true);
     setMessage("");
     try {
@@ -195,8 +202,9 @@ export function NewsletterSubscribeButton({ language = "en", className = "" }: {
       setUnsubscribeToken("");
       setSuccess(false);
       if (!user) {
-        try { sessionStorage.removeItem(GUEST_SUBSCRIPTION_KEY); } catch { /* Storage is optional. */ }
-        setMessage("");
+        try { sessionStorage.removeItem(GUEST_SUBSCRIPTION_KEY); sessionStorage.removeItem(GUEST_SUBSCRIPTION_KEY + ":confirmation"); } catch { /* Storage is optional. */ }
+        setSuccess(true);
+        setMessage(t.unsubscribeSuccess);
       }
     } catch (error) {
       setSuccess(false);
@@ -204,7 +212,7 @@ export function NewsletterSubscribeButton({ language = "en", className = "" }: {
     } finally {
       setBusy(false);
     }
-  }, [email, unsubscribeToken, user, t.unsubscribeError, t.unsubscribeSuccess]);
+  }, [email, unsubscribeToken, tokenEmail, validEmail, user, t.invalid, t.unsubscribeError, t.unsubscribeSuccess]);
 
   function handleSubscribeClick() {
     setMessage("");
@@ -234,17 +242,17 @@ export function NewsletterSubscribeButton({ language = "en", className = "" }: {
   if (authLoading || checking) return null;
   if (resolvedKey !== accountKey) return null;
   if (subscribed && !justSubscribed) return null;
-  if (subscribed && justSubscribed) return (
+  return (<>
+  {subscribed && justSubscribed ? (
     <section className={`subscribe-panel newsletter-account-success ${className}`}>
       <span className="newsletter-account-success-icon" aria-hidden="true">✓</span>
       <div className="subscribe-content newsletter-subscribe-content" role="status">
         <h3>{t.subscribedTitle}</h3>
-        <p>{language === "en" ? "Subscribed to ShivanyaMS updates." : t.success} {" · "}{user ? <Link href="/unsubscribe" className="newsletter-account-success-link">{t.unsubscribe}</Link> : <button type="button" className="newsletter-account-success-link" style={{ background: "none", border: 0, padding: 0, cursor: "pointer" }} disabled={busy || !unsubscribeToken} onClick={() => void unsubscribe()}>{t.unsubscribe}</button>}</p>
-        {message && !success ? <p>{message}</p> : null}
+        <p>{language === "en" ? "Subscribed to ShivanyaMS updates." : t.success} {" · "}<Link href="/unsubscribe" className="newsletter-account-success-link">{t.unsubscribe}</Link></p>
+        {message && !success && !open ? <p>{message}</p> : null}
       </div>
     </section>
-  );
-  return (
+  ) : (
     <section className={`subscribe-panel ${className}`}>
       <div className="subscribe-icon"><MailIcon /></div>
       <div className="subscribe-content newsletter-subscribe-content">
@@ -261,11 +269,12 @@ export function NewsletterSubscribeButton({ language = "en", className = "" }: {
       >
         {isAccountSubscribed ? t.unsubscribe : t.button}
       </button>
-      {message && !open && !subscribed ? (
+      {message && !open && !subscribed && !success ? (
         <p className={success ? "newsletter-subscribe-inline success" : "newsletter-subscribe-inline"} role="status">
           {message}
         </p>
       ) : null}
+    </section>)}
       {open && typeof document !== "undefined" ? createPortal(
         <div className="newsletter-subscribe-overlay" role="presentation" onMouseDown={(event) => {
           if (event.target === event.currentTarget && !busy) setOpen(false);
@@ -276,7 +285,7 @@ export function NewsletterSubscribeButton({ language = "en", className = "" }: {
               variant="ghost"
               iconRotateOnHover
               className="newsletter-subscribe-close"
-              onClick={() => setOpen(false)}
+              onClick={() => { setOpen(false); setMessage(""); }}
               aria-label={t.close}
               title={t.close}
             >
@@ -300,10 +309,10 @@ export function NewsletterSubscribeButton({ language = "en", className = "" }: {
               />
               {message ? <div className={success ? "newsletter-subscribe-message success" : "newsletter-subscribe-message"} role="status">{message}</div> : null}
               <div className="newsletter-subscribe-actions">
-                <button type="submit" className="newsletter-subscribe-submit" disabled={busy || success}>
-                  {success ? t.subscribed : t.submit}
+                <button type="submit" className="newsletter-subscribe-submit" disabled={busy || !validEmail}>
+                  {t.submit}
                 </button>
-                <button type="button" className="newsletter-subscribe-unsubscribe" onClick={() => void unsubscribe()} disabled={busy || !success}>
+                <button type="button" className="newsletter-subscribe-unsubscribe" onClick={() => void unsubscribe()} disabled={busy || !validEmail}>
                   {t.unsubscribe}
                 </button>
               </div>
@@ -312,6 +321,6 @@ export function NewsletterSubscribeButton({ language = "en", className = "" }: {
         </div>,
         document.body
       ) : null}
-    </section>
+    </>
   );
 }

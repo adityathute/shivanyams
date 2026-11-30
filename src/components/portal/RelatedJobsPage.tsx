@@ -15,6 +15,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { usePortalData } from "./data/portal-data";
+import { formatCompactCount } from "./search/search-utils";
 import { usePortalLanguage } from "./context/PortalLanguageContext";
 import { isPortalCategoryEnabled, getPortalCategoryForType } from "../../features/category-access";
 import { CategoryBadge, categoryConfig, getCategorySlugForType, getLocalizedCategoryLabel } from "./category/CategoryGrid";
@@ -200,7 +201,7 @@ export function RelatedJobsPage() {
               className={selectedCategory === "all" ? "selected" : ""}
               onClick={() => { setSelectedCategory("all"); setPage(1); }}
             >
-              <span className="update-filter-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><rect x="3" y="3" width="7" height="7" rx="1" /><rect x="14" y="3" width="7" height="7" rx="1" /><rect x="3" y="14" width="7" height="7" rx="1" /><rect x="14" y="14" width="7" height="7" rx="1" /></svg></span>All <span>{relatedItems.length}</span>
+              <span className="update-filter-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><rect x="3" y="3" width="7" height="7" rx="1" /><rect x="14" y="3" width="7" height="7" rx="1" /><rect x="3" y="14" width="7" height="7" rx="1" /><rect x="14" y="14" width="7" height="7" rx="1" /></svg></span>All <span>{formatCompactCount(relatedItems.length)}</span>
             </button>
             {TAG_CATEGORIES.filter((category) => isPortalCategoryEnabled(getPortalCategoryForType(category.types[0]))).map((category) => {
               const count = relatedItems.filter((item) => (category.types as readonly string[]).includes(item.type)).length;
@@ -211,7 +212,7 @@ export function RelatedJobsPage() {
                   className={selectedCategory === category.label ? "selected" : ""}
                   onClick={() => { setSelectedCategory(category.label); setPage(1); }}
                 >
-                  <span className="update-filter-icon" aria-hidden="true">{categoryConfig[getCategorySlugForType(category.types[0])]?.icon}</span>{category.label} <span>{count}</span>
+                  <span className="update-filter-icon" aria-hidden="true">{categoryConfig[getCategorySlugForType(category.types[0])]?.icon}</span>{category.label} <span>{formatCompactCount(count)}</span>
                 </button>
               );
             })}

@@ -88,15 +88,23 @@ export function HomePage() {
     const media = window.matchMedia("(min-width: 1101px)");
     const offsets = columns.map(() => 0);
     const heights = columns.map(() => 0);
-    let lastY = window.scrollY;
+    let scrollParent: HTMLElement | null = layout.parentElement;
+    while (scrollParent && scrollParent !== document.body && !/(auto|scroll|hidden|overlay)/.test(getComputedStyle(scrollParent).overflowY)) {
+      scrollParent = scrollParent.parentElement;
+    }
+    const scrollRoot = scrollParent && scrollParent !== document.body && scrollParent !== document.documentElement ? scrollParent : null;
+    const scrollTarget = scrollRoot ?? window;
+    const readScroll = () => scrollRoot ? scrollRoot.scrollTop : window.scrollY;
+    let lastY = readScroll();
     let frame = 0;
     const update = () => {
       frame = 0;
-      const y = window.scrollY;
+      const y = readScroll();
       const delta = y - lastY;
       lastY = y;
       const rect = layout.getBoundingClientRect();
-      const viewport = document.documentElement.clientHeight;
+      const viewport = scrollRoot ? scrollRoot.clientHeight : document.documentElement.clientHeight;
+      const viewportTop = scrollRoot ? scrollRoot.getBoundingClientRect().top + scrollRoot.clientTop : 0;
       columns.forEach((column, index) => {
         if (!media.matches) {
           offsets[index] = 0;
@@ -109,8 +117,8 @@ export function HomePage() {
         const height = Math.max(column.offsetHeight, column.scrollHeight, pagination ? Math.ceil(pagination.getBoundingClientRect().bottom - column.getBoundingClientRect().top) : 0);
         const changed = heights[index] !== height;
         heights[index] = height;
-        const top = 16 - rect.top;
-        const bottom = viewport - 16 - height - rect.top;
+        const top = viewportTop + 16 - rect.top;
+        const bottom = viewportTop + viewport - 16 - height - rect.top;
         if (index === 0) {
           offsets[index] = 0;
           column.style.removeProperty("--home-column-offset");
@@ -137,14 +145,15 @@ export function HomePage() {
     };
     const observer = new ResizeObserver(schedule);
     observer.observe(layout);
+    if (scrollRoot) observer.observe(scrollRoot);
     columns.forEach(column => observer.observe(column));
-    window.addEventListener("scroll", schedule, { passive: true });
+    scrollTarget.addEventListener("scroll", schedule, { passive: true });
     window.addEventListener("resize", schedule);
     media.addEventListener("change", schedule);
     update();
     return () => {
       observer.disconnect();
-      window.removeEventListener("scroll", schedule);
+      scrollTarget.removeEventListener("scroll", schedule);
       window.removeEventListener("resize", schedule);
       media.removeEventListener("change", schedule);
       if (frame) window.cancelAnimationFrame(frame);

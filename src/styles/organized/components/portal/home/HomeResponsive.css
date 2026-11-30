@@ -65,7 +65,7 @@
   }
   .portal > main > .content-layout > .home-updates-stretch[data-home-native-sticky="true"] {
     position: sticky;
-    top: 16px;
+    top: var(--home-native-sticky-top, 16px);
   }
   .portal > main > .content-layout > .home-updates-stretch > .updates-panel-home {
     position: static;

@@ -26,6 +26,7 @@ import { getBaseText } from "../../../i18n/dictionaries/base";
 import { LinkIcon } from "shivanya-ui";
 import { HOMEPAGE_USEFUL_LINKS_DISPLAY_LIMIT } from "../utils/important-links-config";
 import { createPostSlug } from "../post/PortalPostDetail";
+import { PortalSidebarSkeleton } from "../post/PortalSidebarSkeleton";
 import { NewsletterSubscribeButton } from "../post/NewsletterSubscribeButton";
 import { POST_DETAIL_SIDEBAR_CATEGORY_ORDER } from "../post/post-sidebar-config";
 import { isPortalCategoryEnabled } from "../../../features/category-access";
@@ -371,6 +372,7 @@ export function HomePage() {
           </div>
 
           <aside className="right-column">
+            {data.loading && data.items.length === 0 ? <PortalSidebarSkeleton /> : <>
             {sidebarCategories && (
               <div className={`home-category-sidebar home-category-count-${enabledCategoryCount}`}>
                 <CategoryGrid language={selectedLanguage} />
@@ -428,6 +430,7 @@ export function HomePage() {
                 </div>
               </section>
             ))}
+            </>}
           </aside>
         </div>
 

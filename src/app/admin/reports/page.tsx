@@ -119,7 +119,9 @@ export default function AdminReportsPage() {
   const reportedComments = reports.filter((report) => report.report_type === "comment").length;
   const reportedReplies = reports.filter((report) => report.report_type === "reply").length;
 
-  useEffect(() => { if (page > pageCount) setPage(pageCount); }, [page, pageCount]);
+  if (page > pageCount) {
+    setPage(pageCount);
+  }
   async function updateReportStatus(reportId: number, reportStatus: "reviewed" | "dismissed", reportType: "post" | "comment" | "reply"): Promise<boolean> {
     setBusyId(reportId);
     try {

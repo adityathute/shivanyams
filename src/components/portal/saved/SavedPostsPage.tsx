@@ -213,10 +213,13 @@ export function SavedPostsPage() {
       .sort((a, b) => new Date(b.date || "").getTime() - new Date(a.date || "").getTime()),
     [items, selectedType],
   );
-  const pageCount = Math.max(1, Math.ceil(filteredItems.length / pageSize));
-  const visibleItems = filteredItems.slice((page - 1) * pageSize, page * pageSize);
-  const firstItem = filteredItems.length ? (page - 1) * pageSize + 1 : 0;
-  const lastItem = Math.min(page * pageSize, filteredItems.length);
+  const showPagination = filteredItems.length > 15;
+  const effectivePageSize = showPagination ? pageSize : 15;
+  const pageCount = Math.max(1, Math.ceil(filteredItems.length / effectivePageSize));
+  const currentPage = Math.min(page, pageCount);
+  const visibleItems = filteredItems.slice((currentPage - 1) * effectivePageSize, currentPage * effectivePageSize);
+  const firstItem = filteredItems.length ? (currentPage - 1) * effectivePageSize + 1 : 0;
+  const lastItem = Math.min(currentPage * effectivePageSize, filteredItems.length);
 
   useEffect(() => { setPage(1); }, [selectedType, pageSize]);
   useEffect(() => { if (page > pageCount) setPage(pageCount); }, [page, pageCount]);
@@ -386,7 +389,7 @@ export function SavedPostsPage() {
           )}
         </div>
 
-        {filteredItems.length > 0 ? (
+        {showPagination ? (
           <div className="updates-admin-pagination admin-table-footer saved-pagination">
             <span>
               Showing {firstItem.toLocaleString("en-IN")}–{lastItem.toLocaleString("en-IN")} of {filteredItems.length.toLocaleString("en-IN")}

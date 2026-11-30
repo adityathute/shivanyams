@@ -8,7 +8,7 @@
  */
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { Checkbox, Input, Select, Textarea } from "shivanya-ui";
 import { API_URL, type Category } from "../portal/category/CategoryGrid";
@@ -1569,7 +1569,7 @@ export default function PostEditor({
     return () => window.removeEventListener("beforeunload", warnBeforeUnload);
   }, [hasUnsavedChanges, autosaveBusy]);
 
-  async function persistPost() {
+  const persistPost = useCallback(async () => {
     if (!activeCategory) throw new Error("The selected category is not active in the backend.");
     if (postIdRef.current) {
       const response = await adminFetch(`${API_URL}/admin/content/${postIdRef.current}/versions/`, {
@@ -1668,7 +1668,7 @@ export default function PostEditor({
     }
     setAutosaveState("saved");
     return result as Record<string, unknown>;
-  }
+  }, [activeCategory, payload, editing, form.slug, form.title_en, kind.api, editSlug]);
 
   useEffect(() => {
     if (loading || saving || !activeCategory) return;
@@ -1716,7 +1716,7 @@ export default function PostEditor({
       }
     }, 1000);
     return () => window.clearTimeout(timer);
-  }, [loading, saving, activeCategory, editing, editSlug, payload, form, slugAvailable, autosaveRevision]);
+  }, [loading, saving, activeCategory, editing, editSlug, payload, form, slugAvailable, autosaveRevision, currentSnapshot, persistPost]);
 
   async function changePostStatus(status: "draft" | "published") {
     if (saveInFlightRef.current) return;

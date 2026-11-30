@@ -167,11 +167,11 @@ export function HomePage() {
   const tickerTrackRef = useRef<HTMLDivElement>(null);
   const [tickerCanScroll, setTickerCanScroll] = useState(false);
   const [tickerPaused, setTickerPaused] = useState(false);
+  const [tickerPages, setTickerPages] = useState<number[][]>([]);
+  const [tickerPage, setTickerPage] = useState(0);
 
-  function advanceTicker(track: HTMLDivElement) {
-    const max = track.scrollWidth - track.clientWidth;
-    const next = track.scrollLeft >= max - 2 ? 0 : Math.min(max, track.scrollLeft + track.clientWidth);
-    track.scrollTo({ left: next, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  function advanceTicker(_track: HTMLDivElement) {
+    setTickerPage(current => (current + 1) % Math.max(1, tickerPages.length));
   }
 
   useEffect(() => {
@@ -181,12 +181,36 @@ export function HomePage() {
     const measure = () => {
       if (!active) return;
       track.style.setProperty("--ticker-available-width", `${track.clientWidth}px`);
-      setTickerCanScroll(track.scrollWidth > track.clientWidth + 2);
+      const available = track.clientWidth;
+      if (!available) return;
+      const items = Array.from(track.querySelectorAll<HTMLAnchorElement>("a.ticker-item"));
+      const widths = items.map(item => {
+        const title = item.querySelector<HTMLElement>(".ticker-title-text");
+        const style = getComputedStyle(item);
+        const content = item.querySelector<HTMLElement>(".ticker-title-content");
+        const icon = item.querySelector<HTMLElement>(".ticker-dot");
+        const overhead = (parseFloat(style.paddingLeft) || 0) + (parseFloat(style.paddingRight) || 0) + (parseFloat(style.borderLeftWidth) || 0) + (parseFloat(style.borderRightWidth) || 0) + (icon?.offsetWidth || 16) + (content ? parseFloat(getComputedStyle(content).columnGap) || 0 : 0);
+        return Math.min(available, Math.ceil((title?.scrollWidth || 0) + overhead + 2));
+      });
+      const pages: number[][] = [];
+      let group: number[] = [];
+      let used = 0;
+      for (let i = 0; i < widths.length; i++) {
+        if (group.length && used + widths[i] > available) {
+          pages.push(group);
+          group = [];
+          used = 0;
+        }
+        group.push(i);
+        used += widths[i];
+      }
+      if (group.length) pages.push(group);
+      setTickerPages(previous => JSON.stringify(previous) === JSON.stringify(pages) ? previous : pages);
+      setTickerPage(current => Math.min(current, Math.max(0, pages.length - 1)));
+      setTickerCanScroll(pages.length > 1);
     };
     const observer = new ResizeObserver(measure);
     observer.observe(track);
-    const slides = track.firstElementChild;
-    if (slides) observer.observe(slides);
     measure();
     void document.fonts.ready.then(measure);
     return () => { active = false; observer.disconnect(); };
@@ -199,7 +223,7 @@ export function HomePage() {
       if (track && !document.hidden && !track.matches(":hover") && !track.contains(document.activeElement)) advanceTicker(track);
     }, 10000);
     return () => window.clearInterval(interval);
-  }, [tickerCanScroll, tickerPaused]);
+  }, [tickerCanScroll, tickerPaused, tickerPages]);
 
   const getPostTitle = (item: Item): string => {
     const titles: Record<string, string | undefined> = {
@@ -232,7 +256,7 @@ export function HomePage() {
 
         <div className="ticker-track" ref={tickerTrackRef} onPointerDown={() => setTickerPaused(true)} onPointerUp={() => setTickerPaused(false)} onPointerCancel={() => setTickerPaused(false)} onPointerLeave={() => setTickerPaused(false)}>
           <div className="ticker-slides">
-            {tickerItems.length > 0 ? tickerItems.map((item) => {
+            {tickerItems.length > 0 ? tickerItems.map((item, index) => {
                 const categorySlug = getCategorySlugForType(item.type);
                 const categoryIcon = categoryConfig[categorySlug]?.icon;
 
@@ -256,6 +280,9 @@ export function HomePage() {
                     }
                     className="ticker-item"
                     title={getPostTitle(item)}
+                    data-ticker-hidden={tickerPages.length > 0 && !tickerPages[tickerPage]?.includes(index) ? "true" : undefined}
+                    tabIndex={tickerPages.length > 0 && !tickerPages[tickerPage]?.includes(index) ? -1 : undefined}
+                    aria-hidden={tickerPages.length > 0 && !tickerPages[tickerPage]?.includes(index) ? true : undefined}
                   >
                     <span className="ticker-item-title">
                       <span className="ticker-title-content">

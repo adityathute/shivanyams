@@ -649,6 +649,44 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
   const { data } = usePortalData();
   const { language } = usePortalLanguage();
   const { links, getLinkTitle } = useImportantLinks();
+  const postLayoutRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const layout = postLayoutRef.current;
+    if (!layout) return;
+    const media = window.matchMedia("(min-width: 761px)");
+    let root = layout.parentElement;
+    while (root && root !== document.body && !/(auto|scroll|hidden|overlay)/.test(getComputedStyle(root).overflowY)) root = root.parentElement;
+    const scrollRoot = root && root !== document.body && root !== document.documentElement ? root : null;
+    const observed = new Set<HTMLElement>();
+    const observer = new ResizeObserver(update);
+    function update() {
+      const viewport = scrollRoot ? scrollRoot.clientHeight : document.documentElement.clientHeight;
+      const columns = layout.querySelectorAll<HTMLElement>(":scope > .post-detail-main, :scope > .right-column");
+      columns.forEach(column => {
+        if (!observed.has(column)) { observed.add(column); observer.observe(column); }
+        if (!media.matches || !layout.classList.contains("has-sidebar")) {
+          column.style.removeProperty("--post-sticky-top");
+          return;
+        }
+        const height = Math.max(column.offsetHeight, column.scrollHeight);
+        column.style.setProperty("--post-sticky-top", `${Math.min(16, viewport - height - 16)}px`);
+      });
+    }
+    const mutation = new MutationObserver(update);
+    mutation.observe(layout, { childList: true, attributes: true, attributeFilter: ["class"] });
+    observer.observe(layout);
+    if (scrollRoot) observer.observe(scrollRoot);
+    window.addEventListener("resize", update);
+    media.addEventListener("change", update);
+    update();
+    return () => {
+      observer.disconnect();
+      mutation.disconnect();
+      window.removeEventListener("resize", update);
+      media.removeEventListener("change", update);
+      observed.forEach(column => column.style.removeProperty("--post-sticky-top"));
+    };
+  }, []);
   const jobInfoGridRef = useRef<HTMLDivElement | null>(null);
   const [videoStarted, setVideoStarted] = useState(false);
 
@@ -1257,6 +1295,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
         ) : null}
         <div className="portal-post-detail-inner">
           <div
+            ref={postLayoutRef}
             className={`content-layout ${data.loading || post || recommendedPosts.length > 0 ? "has-sidebar" : "no-sidebar"}`}
           >
             <div className="post-detail-main">

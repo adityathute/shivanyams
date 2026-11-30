@@ -34,7 +34,7 @@
 .portal-post-detail .post-detail-main,
 .portal-post-detail .right-column {
   position: sticky;
-  top: 16px;
+  top: var(--post-sticky-top, 16px);
   align-self: start;
   min-width: 0;
 }

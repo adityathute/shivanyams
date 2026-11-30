@@ -2526,10 +2526,10 @@
 @media (min-width: 761px) {
   .portal-post-detail .content-layout.has-sidebar > .post-detail-main,
   .portal-post-detail .content-layout.has-sidebar > .right-column {
-    position: relative !important;
-    top: 0 !important;
+    position: sticky !important;
+    top: var(--post-sticky-top, 16px) !important;
     bottom: auto !important;
-    transform: translateY(var(--post-sticky-top, 0px));
+    transform: none !important;
     transition: none !important;
     overflow-anchor: none;
     align-self: start;

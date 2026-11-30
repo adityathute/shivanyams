@@ -225,8 +225,11 @@ export default function AdminPostEngagementPage() {
   useEffect(() => {
     if (!isAdmin || !params.postId) return;
     let active = true;
-    setLoadingData(true);
-    setError("");
+    queueMicrotask(() => {
+      if (!active) return;
+      setLoadingData(true);
+      setError("");
+    });
     adminFetch(API_URL + "/admin/content/" + params.postId + "/engagement/?details=1", { cache: "no-store" })
       .then(async (response) => {
         if (!response.ok) {

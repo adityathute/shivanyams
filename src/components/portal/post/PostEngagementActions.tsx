@@ -7,14 +7,14 @@
  * Repository Commit: a3e802f7ba90b45a1d57fd180d9672e768de93fd
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Batch 12 post-detail audit. UI Audit: 18 SDK components: BookmarkIcon, Button, CopyIcon, AlertCircleIcon as DislikeIcon, FacebookIcon, InstagramIcon, FavoriteIcon as LikeIcon, MailIcon, MoreVerticalIcon, ReportsIcon as ReportIcon, Select, ShareIcon, TelegramIcon, Textarea, ThreadsIcon, TwitterIcon, WhatsappIcon, LinkIcon as LinkedInIcon. CSS mapping: PostEngagementActions.css (86 selector blocks; 68 unique; 10 repeated selector names / 18 repeated occurrences). Legacy CSS cascade and interaction verification pending.
+ * Cleanup Info: Batch 12 post-detail audit. UI Audit: 18 SDK components: BookmarkIcon, Button, CopyIcon, DislikeIcon, FacebookIcon, InstagramIcon, FavoriteIcon as LikeIcon, MailIcon, MoreVerticalIcon, ReportIcon, Select, ShareIcon, TelegramIcon, Textarea, ThreadsIcon, TwitterIcon, WhatsappIcon, LinkIcon as LinkedInIcon. CSS mapping: PostEngagementActions.css (86 selector blocks; 68 unique; 10 repeated selector names / 18 repeated occurrences). Legacy CSS cascade and interaction verification pending.
  */
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useAuth } from "shivanya-auth";
-import { BookmarkIcon, Button, CopyIcon, AlertCircleIcon as DislikeIcon, FacebookIcon, InstagramIcon, FavoriteIcon as LikeIcon, MailIcon, MoreVerticalIcon, ReportsIcon as ReportIcon, Select, ShareIcon, TelegramIcon, Textarea, ThreadsIcon, TwitterIcon, WhatsappIcon, LinkIcon as LinkedInIcon } from "shivanya-ui";
+import { BookmarkIcon, Button, CopyIcon, DislikeIcon, FacebookIcon, InstagramIcon, FavoriteIcon as LikeIcon, MailIcon, MoreVerticalIcon, ReportIcon, Select, ShareIcon, TelegramIcon, Textarea, ThreadsIcon, TwitterIcon, WhatsappIcon, LinkIcon as LinkedInIcon } from "shivanya-ui";
 import { authenticatedFetch } from "../../../lib/authenticated-fetch";
 import { formatCompactNumber } from "../../../lib/format-number";
 import { getPortalApiUrl } from "../category/CategoryGrid";

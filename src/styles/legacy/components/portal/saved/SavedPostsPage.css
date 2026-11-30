@@ -1600,3 +1600,28 @@
     animation: none;
   }
 }
+
+/* Match mobile category listings on tag and related-post pages. */
+@media (max-width: 760px) {
+  .related-saved-page .jobs-updates .update-list > a.related-job-row {
+    grid-template-columns: minmax(0, 1fr) max-content !important;
+  }
+  .related-saved-page .jobs-updates .update-list > a.related-job-row > .portal-post-category-badge {
+    display: none !important;
+  }
+  .related-saved-page .jobs-updates .update-list > a.related-job-row > .update-title {
+    grid-column: 1;
+    min-width: 0;
+  }
+  .related-saved-page .jobs-updates .update-list > a.related-job-row > .update-deadline-group {
+    grid-column: 2;
+    flex-direction: column-reverse;
+    align-items: flex-end;
+  }
+  .related-saved-page .jobs-updates .update-list > a.related-job-row:not(:hover):not(:focus-visible):not(:active) > .update-title {
+    color: var(--blue, #075be8);
+  }
+  [data-theme="dark"] .related-saved-page .jobs-updates .update-list > a.related-job-row:not(:hover):not(:focus-visible):not(:active) > .update-title {
+    color: #93c5fd;
+  }
+}

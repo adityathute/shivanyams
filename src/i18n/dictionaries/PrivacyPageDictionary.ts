@@ -31,9 +31,9 @@ export const privacyPageDictionary = {
     hi: "अंतिम अपडेट:",
   },
   updatedDate: {
-    en: "3 November 2026",
-    mr: "3 नोव्हेंबर 2026",
-    hi: "3 नवंबर 2026",
+    en: "30 November 2026",
+    mr: "३० नोव्हेंबर २०२६",
+    hi: "30 नवंबर 2026",
   },
 
   welcomeParagraph: {
@@ -48,9 +48,9 @@ export const privacyPageDictionary = {
     hi: "1. SHIVANYAMS के बारे में",
   },
   section1Paragraph: {
-    en: "SHIVANYAMS is an independent information platform providing updates related to government jobs, recruitment notifications, government schemes, admit cards, results, and other useful information.",
-    mr: "SHIVANYAMS हे एक स्वतंत्र माहिती व्यासपीठ आहे जे सरकारी नोकऱ्या, भरती अधिसूचना, सरकारी योजना, प्रवेशपत्रे, निकाल आणि इतर उपयुक्त माहितीशी संबंधित अपडेट्स प्रदान करते.",
-    hi: "SHIVANYAMS एक स्वतंत्र सूचना प्लेटफॉर्म है जो सरकारी नौकरियों, भर्ती अधिसूचनाओं, सरकारी योजनाओं, प्रवेश पत्रों, परिणामों और अन्य उपयोगी जानकारी से संबंधित अपडेट प्रदान करता है।",
+    en: "SHIVANYAMS is an independent multilingual platform covering jobs, schemes, exams, admit cards, results, guides, videos and online tools. This policy covers the portal and its integrated account services.",
+    mr: "SHIVANYAMS हे नोकरी, योजना, परीक्षा, हॉल तिकीट, निकाल, मार्गदर्शन, व्हिडिओ आणि ऑनलाइन टूल्स उपलब्ध करणारे स्वतंत्र बहुभाषिक व्यासपीठ आहे. हे धोरण पोर्टल आणि त्याच्याशी जोडलेल्या खाते सेवांना लागू आहे.",
+    hi: "SHIVANYAMS नौकरी, योजनाएँ, परीक्षाएँ, एडमिट कार्ड, रिजल्ट, मार्गदर्शन, वीडियो और ऑनलाइन टूल्स उपलब्ध कराने वाला स्वतंत्र बहुभाषी मंच है। यह नीति पोर्टल और उससे जुड़ी खाता सेवाओं पर लागू है।",
   },
 
   section2Title: {
@@ -64,24 +64,24 @@ export const privacyPageDictionary = {
     hi: "आप हमारी वेबसाइट का उपयोग कैसे करते हैं, इसके आधार पर हम निम्नलिखित जानकारी एकत्र कर सकते हैं:",
   },
   collectItem1: {
-    en: "Information you voluntarily provide, such as your name, email address, or feedback.",
-    mr: "तुम्ही स्वेच्छेने दिलेली माहिती, जसे की तुमचे नाव, ईमेल पत्ता किंवा अभिप्राय.",
-    hi: "आपके द्वारा स्वेच्छा से दी गई जानकारी, जैसे आपका नाम, ईमेल पता या प्रतिक्रिया।",
+    en: "Account and communication information: name, email, account identifier, authentication and session information, contact messages, feedback and newsletter subscriptions, as applicable.",
+    mr: "खाते आणि संवादाची माहिती: नाव, ईमेल, खाते ओळख क्रमांक, प्रमाणीकरण व सत्राची माहिती, संपर्क संदेश, अभिप्राय आणि वृत्तपत्र सदस्यत्व, लागू असेल त्यानुसार.",
+    hi: "खाते और संवाद की जानकारी: नाम, ईमेल, खाता पहचान, प्रमाणीकरण और सत्र की जानकारी, संपर्क संदेश, प्रतिक्रिया और न्यूज़लेटर सदस्यता, जहाँ लागू हो।",
   },
   collectItem2: {
-    en: "Basic technical information, such as browser type, device information, and pages visited.",
-    mr: "ब्राउझरचा प्रकार, डिव्हाइसची माहिती आणि भेट दिलेली पृष्ठे यांसारखी मूलभूत तांत्रिक माहिती.",
-    hi: "ब्राउज़र का प्रकार, डिवाइस की जानकारी और देखे गए पेज जैसी बुनियादी तकनीकी जानकारी।",
+    en: "Technical and analytics information: IP address, browser, device type, visitor identifier, page paths, referrer URLs, language and visit timestamps. Visits may be associated with your account identifier and name when signed in.",
+    mr: "तांत्रिक आणि विश्लेषणाची माहिती: IP पत्ता, ब्राउझर, डिव्हाइस प्रकार, अभ्यागत ओळख क्रमांक, पृष्ठांचे पत्ते, संदर्भ URL, भाषा आणि भेटीची वेळ. लॉगिन केले असल्यास भेटी तुमच्या खाते ओळख क्रमांकाशी आणि नावाशी जोडल्या जाऊ शकतात.",
+    hi: "तकनीकी और विश्लेषण संबंधी जानकारी: IP पता, ब्राउज़र, डिवाइस प्रकार, विज़िटर पहचान, पेज पथ, रेफरर URL, भाषा और विज़िट का समय। लॉगिन होने पर विज़िट आपके खाते की पहचान और नाम से जुड़ सकती हैं।",
   },
   collectItem3: {
-    en: "Usage information that helps us understand and improve website performance.",
-    mr: "वेबसाइटची कार्यक्षमता समजून घेण्यासाठी आणि सुधारण्यासाठी मदत करणारी वापरासंबंधी माहिती.",
-    hi: "वेबसाइट के प्रदर्शन को समझने और बेहतर बनाने में मदद करने वाली उपयोग संबंधी जानकारी।",
+    en: "Activity information: search history, post views, saved posts, reactions, comments, questions, shares and reports, depending on the features you use.",
+    mr: "वापराची माहिती: तुम्ही वापरत असलेल्या सुविधांनुसार शोध इतिहास, पोस्ट पाहणे, जतन केलेल्या पोस्ट, प्रतिक्रिया, टिप्पण्या, प्रश्न, शेअर आणि तक्रारी.",
+    hi: "गतिविधि की जानकारी: आपके द्वारा उपयोग की गई सुविधाओं के अनुसार खोज इतिहास, पोस्ट व्यू, सेव की गई पोस्ट, प्रतिक्रियाएँ, टिप्पणियाँ, प्रश्न, शेयर और रिपोर्ट।",
   },
   sensitiveInfoWarning: {
-    en: "Please do not submit passwords, financial information, or other sensitive personal information through our contact or feedback forms.",
-    mr: "कृपया आमच्या संपर्क किंवा अभिप्राय फॉर्मद्वारे पासवर्ड, आर्थिक माहिती किंवा इतर संवेदनशील वैयक्तिक माहिती पाठवू नका.",
-    hi: "कृपया हमारे संपर्क या प्रतिक्रिया फॉर्म के माध्यम से पासवर्ड, वित्तीय जानकारी या अन्य संवेदनशील व्यक्तिगत जानकारी न भेजें।",
+    en: "Do not submit Aadhaar numbers, OTPs, passwords, bank details, identity documents or other sensitive information in comments, contact forms or feedback. Public comments and questions may be visible to others.",
+    mr: "टिप्पण्या, संपर्क किंवा अभिप्राय फॉर्ममध्ये आधार क्रमांक, OTP, पासवर्ड, बँक तपशील, ओळखपत्रे किंवा इतर संवेदनशील माहिती देऊ नका. सार्वजनिक टिप्पण्या आणि प्रश्न इतरांना दिसू शकतात.",
+    hi: "टिप्पणियों, संपर्क या प्रतिक्रिया फॉर्म में आधार नंबर, OTP, पासवर्ड, बैंक विवरण, पहचान दस्तावेज़ या अन्य संवेदनशील जानकारी न दें। सार्वजनिक टिप्पणियाँ और प्रश्न दूसरों को दिखाई दे सकते हैं।",
   },
 
   section3Title: {
@@ -95,9 +95,9 @@ export const privacyPageDictionary = {
     hi: "जानकारी का उपयोग निम्नलिखित उद्देश्यों के लिए किया जा सकता है:",
   },
   useItem1: {
-    en: "Respond to your questions and feedback.",
-    mr: "तुमच्या प्रश्नांना आणि अभिप्रायाला उत्तर देण्यासाठी.",
-    hi: "आपके प्रश्नों और प्रतिक्रियाओं का उत्तर देने के लिए।",
+    en: "Provide account features, respond to requests, moderate content and send subscribed newsletter updates.",
+    mr: "खाते सुविधा पुरवणे, विनंत्यांना उत्तर देणे, सामग्रीचे नियमन करणे आणि सदस्यत्व घेतलेले वृत्तपत्र अपडेट पाठवणे.",
+    hi: "खाता सुविधाएँ देना, अनुरोधों का उत्तर देना, सामग्री का मॉडरेशन करना और सदस्यता वाले न्यूज़लेटर अपडेट भेजना।",
   },
   useItem2: {
     en: "Improve website content and user experience.",
@@ -121,9 +121,9 @@ export const privacyPageDictionary = {
     hi: "4. कुकीज़ और समान तकनीकें",
   },
   section4Paragraph1: {
-    en: "SHIVANYAMS may use cookies or similar technologies to support website functionality, remember preferences, or understand website usage.",
-    mr: "वेबसाइटची कार्यक्षमता सुधारण्यासाठी, तुमच्या पसंती लक्षात ठेवण्यासाठी किंवा वेबसाइटचा वापर समजून घेण्यासाठी SHIVANYAMS कुकीज किंवा तत्सम तंत्रज्ञान वापरू शकते.",
-    hi: "SHIVANYAMS वेबसाइट की कार्यक्षमता बनाए रखने, आपकी प्राथमिकताओं को याद रखने या वेबसाइट के उपयोग को समझने के लिए कुकीज़ या समान तकनीकों का उपयोग कर सकता है।",
+    en: "Cookies and browser storage may support login sessions, CSRF protection, visitor identification, language and theme preferences, and website functionality. Authentication cookies and analytics identifiers serve different purposes.",
+    mr: "कुकीज आणि ब्राउझर स्टोरेज लॉगिन सत्रे, CSRF संरक्षण, अभ्यागत ओळख, भाषा व थीम पसंती आणि वेबसाइटची कार्यक्षमता यासाठी वापरले जाऊ शकतात. प्रमाणीकरण कुकीज आणि विश्लेषण ओळख क्रमांकांचे उद्देश वेगळे आहेत.",
+    hi: "कुकीज़ और ब्राउज़र स्टोरेज लॉगिन सत्र, CSRF सुरक्षा, विज़िटर पहचान, भाषा और थीम प्राथमिकताओं तथा वेबसाइट की कार्यक्षमता के लिए उपयोग हो सकते हैं। प्रमाणीकरण कुकीज़ और विश्लेषण पहचान के उद्देश्य अलग हैं।",
   },
   section4Paragraph2: {
     en: "You can manage or disable cookies through your browser settings. Some website features may not work properly if cookies are disabled.",
@@ -137,9 +137,9 @@ export const privacyPageDictionary = {
     hi: "5. तृतीय-पक्ष सेवाएं",
   },
   section5Paragraph1: {
-    en: "Our website may use third-party services for analytics, advertising, or other functionality. These services may collect information according to their own privacy policies.",
-    mr: "आमची वेबसाइट विश्लेषण, जाहिरात किंवा इतर कार्यांसाठी तृतीय-पक्ष सेवा वापरू शकते. या सेवा त्यांच्या स्वतःच्या गोपनीयता धोरणांनुसार माहिती गोळा करू शकतात.",
-    hi: "हमारी वेबसाइट विश्लेषण, विज्ञापन या अन्य सुविधाओं के लिए तृतीय-पक्ष सेवाओं का उपयोग कर सकती है। ये सेवाएं अपनी गोपनीयता नीतियों के अनुसार जानकारी एकत्र कर सकती हैं।",
+    en: "Integrated services may include Google sign-in, YouTube videos, hosting and email delivery. When you use an external service, its provider may receive technical or account information needed for that interaction under its own privacy policy.",
+    mr: "जोडलेल्या सेवांमध्ये Google लॉगिन, YouTube व्हिडिओ, होस्टिंग आणि ईमेल वितरण यांचा समावेश असू शकतो. बाह्य सेवा वापरताना त्या संवादासाठी आवश्यक तांत्रिक किंवा खाते माहिती संबंधित प्रदात्याला त्याच्या गोपनीयता धोरणानुसार मिळू शकते.",
+    hi: "एकीकृत सेवाओं में Google साइन-इन, YouTube वीडियो, होस्टिंग और ईमेल वितरण शामिल हो सकते हैं। बाहरी सेवा का उपयोग करने पर उसके प्रदाता को उस गतिविधि के लिए आवश्यक तकनीकी या खाता जानकारी उसकी गोपनीयता नीति के अनुसार मिल सकती है।",
   },
   section5Paragraph2: {
     en: "SHIVANYAMS does not control the privacy practices of third-party websites or services. Please review their privacy policies before using them.",
@@ -153,9 +153,9 @@ export const privacyPageDictionary = {
     hi: "6. बाहरी लिंक",
   },
   section6Paragraph: {
-    en: "Our website may contain links to government websites and other external websites. We are not responsible for their content, security, or privacy practices.",
-    mr: "आमच्या वेबसाइटवर सरकारी वेबसाइट्स आणि इतर बाह्य वेबसाइट्सच्या लिंक असू शकतात. त्यांच्या सामग्री, सुरक्षा किंवा गोपनीयता पद्धतींसाठी आम्ही जबाबदार नाही.",
-    hi: "हमारी वेबसाइट पर सरकारी वेबसाइटों और अन्य बाहरी वेबसाइटों के लिंक हो सकते हैं। उनकी सामग्री, सुरक्षा या गोपनीयता प्रक्रियाओं के लिए हम जिम्मेदार नहीं हैं।",
+    en: "Official application links, social media, videos and external tools may take you to other providers. Check their privacy notices before entering personal information or uploading files. File handling depends on the specific tool; this policy does not promise that every tool processes files locally.",
+    mr: "अधिकृत अर्ज लिंक, सोशल मीडिया, व्हिडिओ आणि बाह्य टूल्स तुम्हाला इतर प्रदात्यांकडे नेऊ शकतात. वैयक्तिक माहिती देण्यापूर्वी किंवा फाइल अपलोड करण्यापूर्वी त्यांची गोपनीयता सूचना तपासा. फाइल हाताळणी संबंधित टूलवर अवलंबून आहे; सर्व टूल्स फाइल स्थानिक पातळीवर प्रक्रिया करतात अशी हमी नाही.",
+    hi: "आधिकारिक आवेदन लिंक, सोशल मीडिया, वीडियो और बाहरी टूल्स आपको अन्य प्रदाताओं तक ले जा सकते हैं। व्यक्तिगत जानकारी देने या फाइल अपलोड करने से पहले उनकी गोपनीयता सूचनाएँ देखें। फाइल का प्रबंधन संबंधित टूल पर निर्भर है; सभी टूल्स स्थानीय रूप से फाइल संसाधित करते हैं, ऐसी गारंटी नहीं है।",
   },
 
   section7Title: {
@@ -186,15 +186,35 @@ export const privacyPageDictionary = {
     hi: "9. बच्चों की गोपनीयता",
   },
   section9Paragraph: {
-    en: "SHIVANYAMS is an informational website. We do not knowingly collect personal information from children unless permitted by applicable law and with appropriate consent where required.",
-    mr: "SHIVANYAMS ही माहिती देणारी वेबसाइट आहे. लागू कायद्याने परवानगी दिलेली असल्यास आणि आवश्यक तेथे योग्य संमती मिळालेली असल्यासच आम्ही मुलांची वैयक्तिक माहिती गोळा करतो.",
-    hi: "SHIVANYAMS एक सूचना वेबसाइट है। हम जानबूझकर बच्चों की व्यक्तिगत जानकारी एकत्र नहीं करते, जब तक कि लागू कानून इसकी अनुमति न दे और जहां आवश्यक हो वहां उचित सहमति प्राप्त न हो।",
+    en: "Children may read public educational information. Where applicable law requires parental or guardian consent for personal data processing, obtain that consent before using account or submission features. Contact us if you believe a child's information has been submitted improperly.",
+    mr: "मुले सार्वजनिक शैक्षणिक माहिती वाचू शकतात. लागू कायद्यानुसार वैयक्तिक डेटा प्रक्रियेसाठी पालक किंवा संरक्षकाची संमती आवश्यक असल्यास खाते किंवा माहिती पाठवण्याच्या सुविधा वापरण्यापूर्वी ती मिळवा. मुलाची माहिती अयोग्यरीत्या दिली गेल्याचे वाटल्यास संपर्क साधा.",
+    hi: "बच्चे सार्वजनिक शैक्षणिक जानकारी पढ़ सकते हैं। लागू कानून के अनुसार व्यक्तिगत डेटा संसाधन के लिए माता-पिता या अभिभावक की सहमति आवश्यक होने पर खाता या जानकारी भेजने की सुविधा से पहले वह सहमति लें। बच्चे की जानकारी अनुचित रूप से भेजे जाने की आशंका हो तो संपर्क करें।",
   },
 
+  retentionTitle: {
+    en: "10. Data Retention and Deletion",
+    mr: "१०. डेटा साठवण आणि हटवणे",
+    hi: "10. डेटा प्रतिधारण और मिटाना",
+  },
+  retentionParagraph: {
+    en: "Retention depends on the type of record, operational needs, security and applicable legal obligations. Account deletion may not immediately remove all portal activity, backups or records required by law. Contact us for a request covering both account and portal records.",
+    mr: "डेटा साठवण्याचा कालावधी नोंदीचा प्रकार, कार्याची गरज, सुरक्षा आणि लागू कायदेशीर बंधनांवर अवलंबून आहे. खाते हटवल्यावर पोर्टलवरील सर्व गतिविधी, बॅकअप किंवा कायद्याने आवश्यक नोंदी त्वरित हटतीलच असे नाही. खाते आणि पोर्टल नोंदींसाठी संपर्क साधा.",
+    hi: "डेटा रखने की अवधि रिकॉर्ड के प्रकार, संचालन की जरूरत, सुरक्षा और लागू कानूनी दायित्वों पर निर्भर है। खाता मिटाने से सभी पोर्टल गतिविधियाँ, बैकअप या कानूनन जरूरी रिकॉर्ड तुरंत नहीं मिट सकते। खाते और पोर्टल रिकॉर्ड दोनों के लिए संपर्क करें।",
+  },
+  newsletterTitle: {
+    en: "11. Newsletter and Communication Choices",
+    mr: "११. वृत्तपत्र आणि संवादाचे पर्याय",
+    hi: "11. न्यूज़लेटर और संवाद विकल्प",
+  },
+  newsletterParagraph: {
+    en: "Newsletter subscriptions use your email address and subscription status. You can unsubscribe using the available unsubscribe controls. Essential account or security communications may still be sent when necessary.",
+    mr: "वृत्तपत्र सदस्यत्वासाठी ईमेल पत्ता आणि सदस्यत्व स्थिती वापरली जाते. उपलब्ध सुविधेद्वारे सदस्यत्व रद्द करता येते. आवश्यक खाते किंवा सुरक्षा संदेश गरजेनुसार पाठवले जाऊ शकतात.",
+    hi: "न्यूज़लेटर सदस्यता में ईमेल पता और सदस्यता स्थिति का उपयोग होता है। उपलब्ध विकल्प से सदस्यता समाप्त कर सकते हैं। आवश्यक खाता या सुरक्षा संदेश जरूरत पड़ने पर भेजे जा सकते हैं।",
+  },
   section10Title: {
-    en: "10. Changes to This Privacy Policy",
-    mr: "10. या गोपनीयता धोरणातील बदल",
-    hi: "10. इस गोपनीयता नीति में बदलाव",
+    en: "12. Changes to This Privacy Policy",
+    mr: "१२. या गोपनीयता धोरणातील बदल",
+    hi: "12. इस गोपनीयता नीति में बदलाव",
   },
   section10Paragraph: {
     en: "We may update this Privacy Policy from time to time. Any changes will be published on this page along with an updated date.",
@@ -203,14 +223,14 @@ export const privacyPageDictionary = {
   },
 
   section11Title: {
-    en: "11. Contact Us",
-    mr: "11. आमच्याशी संपर्क साधा",
-    hi: "11. हमसे संपर्क करें",
+    en: "13. Privacy Requests and Contact",
+    mr: "१३. गोपनीयता विनंत्या आणि संपर्क",
+    hi: "13. गोपनीयता अनुरोध और संपर्क",
   },
   section11Paragraph: {
-    en: "If you have any questions about this Privacy Policy or your information, please contact us.",
-    mr: "या गोपनीयता धोरणाबद्दल किंवा तुमच्या माहितीबद्दल काही प्रश्न असल्यास, कृपया आमच्याशी संपर्क साधा.",
-    hi: "इस गोपनीयता नीति या आपकी जानकारी के बारे में कोई प्रश्न होने पर कृपया हमसे संपर्क करें।",
+    en: "Contact hello@shivanyams.com to request access, correction, erasure, withdrawal of consent where applicable, or grievance resolution. We may verify your identity before acting. You may use available account settings to manage your account and unsubscribe controls to stop newsletter emails. Applicable legal rights remain unaffected.",
+    mr: "माहिती मिळवणे, दुरुस्ती, हटवणे, लागू असल्यास संमती मागे घेणे किंवा तक्रार निवारणासाठी hello@shivanyams.com वर संपर्क साधा. कारवाईपूर्वी ओळख पडताळली जाऊ शकते. खाते व्यवस्थापनासाठी उपलब्ध सेटिंग्ज आणि वृत्तपत्र बंद करण्यासाठी सदस्यत्व रद्द करण्याची सुविधा वापरा. लागू कायदेशीर अधिकार अबाधित राहतात.",
+    hi: "जानकारी प्राप्त करने, सुधारने, मिटाने, जहाँ लागू हो सहमति वापस लेने या शिकायत निवारण के लिए hello@shivanyams.com पर संपर्क करें। कार्रवाई से पहले पहचान सत्यापित की जा सकती है। खाते के लिए उपलब्ध सेटिंग्स और न्यूज़लेटर रोकने के लिए सदस्यता समाप्त करने की सुविधा इस्तेमाल करें। लागू कानूनी अधिकार अप्रभावित रहते हैं।",
   },
 
   privacyContactName: {

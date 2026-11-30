@@ -9,5 +9,5 @@
 # Cleanup Status: Clean
 # Cleanup Info: Package marker audited; no UI, CSS, SDK component or runtime initialization applies.
 
-"""Django configuration package for the ShivanyaMS Portal API."""
+"""Django configuration package for the SHIVANYAMS Portal API."""
 

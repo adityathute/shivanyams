@@ -563,7 +563,12 @@ export default function AdminPage() {
     }
   }
   useEffect(() => {
-    if (isAdmin) void loadPostsData();
+    if (!isAdmin) return;
+    let active = true;
+    queueMicrotask(() => {
+      if (active) void loadPostsData();
+    });
+    return () => { active = false; };
   }, [isAdmin, loadPostsData, refreshKey]);
 
   const sharePostRows = useMemo(() => {

@@ -9,7 +9,7 @@ Both repositories are read-only references.
 <!-- Cleanup Status: Clean -->
 <!-- Cleanup Info: Master Rules 1–58 retained; Batch 12 onward targets 10 files; Organized/Legacy is determined by actual file quality, independent of folder path. -->
 
-# ShivanyaMS V2 — Repository Rulebook
+# SHIVANYAMS V2 — Repository Rulebook
 
 ## फक्त मास्टरसाठी
 
@@ -207,7 +207,7 @@ Both repositories are read-only references.
 
     नवीन UI Element, Component, Modal, Form, Button किंवा इतर Design तयार करण्यापूर्वी Project मधील विद्यमान UI Components आणि Design Patterns तपासावेत. संबंधित Component आधीपासून उपलब्ध असल्यास त्याचा योग्य पुनर्वापर करावा. उपलब्ध Component मध्ये आवश्यक सुधारणा शक्य असल्यास नवीन Duplicate Component तयार करू नये. नवीन Component तयार करणे आवश्यक असल्यास त्याची गरज स्पष्ट असावी.
 
-48. **ChatGPT मधील ShivanyaMS V2 Project च्या सर्व संभाषणांमध्ये नियमांचे पालन**
+48. **ChatGPT मधील SHIVANYAMS V2 Project च्या सर्व संभाषणांमध्ये नियमांचे पालन**
 
     ChatGPT मधील shivanyams-v2 या Project अंतर्गत होणाऱ्या प्रत्येक नवीन आणि जुन्या संभाषणात AI Agent ने shivanyams Repository मधील AGENTS.md फाइलमधील MASTER ONLY विभागातील सर्व नियम वाचून त्यांचे पालन करावे. या Project मधील कोणतेही नवीन काम, Code Changes, Bug Fixes, UI Design, Feature Development किंवा Technical Discussion करताना हे नियम लागू राहतील. संभाषण नवीन असो किंवा आधीपासून सुरू असलेले असो, नियमांकडे दुर्लक्ष करू नये. नियमांमध्ये बदल करण्याचा अधिकार फक्त मास्टर यांच्याकडे राहील.
 

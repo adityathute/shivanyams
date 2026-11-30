@@ -249,6 +249,8 @@ export function UpdatesSection({
           (category) => (category.is_active ?? category.active ?? false) && isPortalCategoryEnabled(category.slug),
         );
 
+        if (controller.signal.aborted) return;
+
         if (activeCategories.length) {
           setCategories(activeCategories);
           try {
@@ -261,7 +263,7 @@ export function UpdatesSection({
         }
       } catch (error) {
         if (!controller.signal.aborted) {
-          console.error("Category loading failed:", error);
+          console.warn("Category API unavailable; using cached or local categories.", error);
         }
       }
     }

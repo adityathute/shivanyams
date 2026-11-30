@@ -1264,7 +1264,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
             ? {
                 identifier: {
                   "@type": "PropertyValue",
-                  name: "ShivanyaMS",
+                  name: "SHIVANYAMS",
                   value: post.jobDetails.advertisement_no,
                 },
               }
@@ -1295,7 +1295,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
           inLanguage: language,
           publisher: {
             "@type": "Organization",
-            name: "ShivanyaMS",
+            name: "SHIVANYAMS",
           },
           mainEntityOfPage: {
             "@type": "WebPage",

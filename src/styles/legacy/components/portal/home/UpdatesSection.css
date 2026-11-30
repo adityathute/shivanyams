@@ -908,3 +908,14 @@
   height: 14px;
   color: inherit;
 }
+
+.updates-panel-search-results .filter-row button > .update-filter-count {
+  color: #8491a3;
+  font-size: 10px;
+}
+.updates-panel-search-results .filter-row button.selected > .update-filter-count {
+  color: inherit;
+}
+[data-theme="dark"] .updates-panel-search-results .filter-row button:not(.selected) > .update-filter-count {
+  color: #a9b7c8;
+}

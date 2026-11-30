@@ -13,6 +13,7 @@
 
 import { useParams } from "next/navigation";
 import Link from "next/link";
+import Image from "next/image";
 import { useEffect, useMemo, useRef, useState , useLayoutEffect} from "react";
 import { usePortalData, type ImportantDate, type Item, type PostFAQ } from "../data/portal-data";
 import { usePortalLanguage } from "../context/PortalLanguageContext";
@@ -1476,8 +1477,12 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                             aria-label={getDetailLabel("watchVideo", language)}
                           >
                             {post.image ? (
-                              <img
+                              <Image
                                 src={post.image}
+                                width={1280}
+                                height={720}
+                                unoptimized
+                                loading="eager"
                                 alt=""
                                 onError={(event) => {
                                   const image = event.currentTarget;
@@ -2175,8 +2180,11 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                               <Link className="portal-post-related-video" href={`/videos/${video.slug}`} key={video.id}>
                                 <span className="portal-post-related-video-media">
                                   {videoThumbnail ? (
-                                    <img
+                                    <Image
                                       src={videoThumbnail}
+                                      width={480}
+                                      height={270}
+                                      unoptimized
                                       alt=""
                                       loading="lazy"
                                       onError={(event) => {
@@ -2260,8 +2268,11 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                               <Link className="portal-post-related-video" href={`/videos/${video.slug}`} key={video.id}>
                                 <span className="portal-post-related-video-media">
                                   {videoThumbnail ? (
-                                    <img
+                                    <Image
                                       src={videoThumbnail}
+                                      width={480}
+                                      height={270}
+                                      unoptimized
                                       alt=""
                                       loading="lazy"
                                       onError={(event) => {

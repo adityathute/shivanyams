@@ -74,8 +74,7 @@ export default function AdminReportsPage() {
   const [pageSize, setPageSize] = useState(15);
   const [animationKey, setAnimationKey] = useState(0);
 
-  const loadReports = useCallback(async () => {
-    setLoadingRows(true); setError("");
+  const loadReportsData = useCallback(async () => {
     try {
       const response = await adminFetch(`${API_URL}/admin/comments/?status=all&include_post_reports=true`, { cache: "no-store" });
       if (!response.ok) { const body = await response.json().catch(() => ({})); throw new Error(body.detail || "Unable to load reports."); }
@@ -85,7 +84,23 @@ export default function AdminReportsPage() {
   }, []);
 
   useEffect(() => { if (!loading && !isAdmin) router.replace("/"); }, [loading, isAdmin, router]);
-  useEffect(() => { if (isAdmin) void loadReports(); }, [isAdmin, loadReports]);
+  const loadReports = async () => {
+    setLoadingRows(true);
+    setError("");
+    await loadReportsData();
+  };
+
+  const [previousLoad, setPreviousLoad] = useState(() => [isAdmin] as const);
+  if (previousLoad[0] !== isAdmin) {
+    setPreviousLoad([isAdmin]);
+    if (isAdmin) {
+      setLoadingRows(true);
+      setError("");
+    }
+  }
+  useEffect(() => {
+    if (isAdmin) void loadReportsData();
+  }, [isAdmin, loadReportsData]);
 
   const reports = useMemo<ReportRow[]>(() => comments.flatMap((comment) => (comment.reports || []).map((report) => ({
     ...report,

@@ -8,3 +8,6 @@ export default function Page() {
     </Suspense>
   );
 }
+
+import { getStaticPageMetadata } from "../../lib/seo";
+export const metadata = { ...getStaticPageMetadata("Search", "Search public portal content.", "/search"), robots: { index: false, follow: true } };

@@ -682,9 +682,9 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
         const top = viewportTop + 16 - rect.top;
         const bottom = viewportTop + viewport - 16 - height - rect.top;
         let offset = offsets.get(column) ?? 0;
-        if (height <= viewport - 32) offset = top;
-        else if (delta > 0) offset = Math.max(offset, bottom);
+        if (delta > 0) offset = Math.max(offset, bottom);
         else if (delta < 0) offset = Math.min(offset, top);
+        else if (height <= viewport - 32) offset = Math.max(0, Math.min(offset, top));
         offset = Math.max(0, Math.min(rect.height - height, offset));
         offsets.set(column, offset);
         column.style.setProperty("--post-sticky-top", `${offset}px`);

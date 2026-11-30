@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { cache } from "react";
 import { isPortalCategoryEnabled } from "../features/category-access";
 import { mapPost } from "./portal-content";
 import type { ApiPost, Item, ItemType, PortalData, Video } from "../components/portal/data/portal-data";
@@ -139,19 +140,27 @@ function getKeywords(value: unknown): string[] | undefined {
   return keywords.length ? keywords : undefined;
 }
 
-async function fetchPublicPost(kind: ContentKind, slug: string): Promise<ApiPost | null> {
-  const apiBase = (process.env.NEXT_PUBLIC_PORTAL_API_URL || process.env.NEXT_PUBLIC_API_URL)?.trim();
-  if (!apiBase) return null;
+export function getServerPortalApiBase(): string {
+  return (process.env.PORTAL_API_URL?.trim() || process.env.NEXT_PUBLIC_PORTAL_API_URL?.trim() || process.env.NEXT_PUBLIC_API_URL?.trim() || (process.env.NODE_ENV === "development" ? "http://127.0.0.1:8001/api/v1/portal" : "")).replace(/\/+$/, "");
+}
+
+const fetchPublicPost = cache(async (kind: ContentKind, slug: string): Promise<ApiPost | null | undefined> => {
+  const apiBase = getServerPortalApiBase();
+  if (!apiBase) return undefined;
 
   try {
     const url = `${apiBase.replace(/\/+$/, "")}/content/${kind}/${encodeURIComponent(slug)}/`;
     const response = await fetch(url, { next: { revalidate: 300 } });
-    if (!response.ok) return null;
-    return (await response.json()) as ApiPost;
-  } catch {
-    return null;
+    if (response.status === 404) return null;
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const post = await response.json() as ApiPost;
+    if (!post?.slug) throw new Error("Invalid post response");
+    return post;
+  } catch (error) {
+    console.warn("[seo] Public post API unavailable:", kind, error);
+    return undefined;
   }
-}
+});
 
 const itemTypes: Record<ContentKind, ItemType> = {
   jobs: "job",
@@ -176,7 +185,7 @@ async function fetchPublicPosts(
   kind: ContentKind,
   limit: number,
 ): Promise<ApiPost[] | null> {
-  const apiBase = process.env.NEXT_PUBLIC_PORTAL_API_URL?.trim();
+  const apiBase = getServerPortalApiBase();
   if (!apiBase) return null;
 
   const firstUrl = `${apiBase.replace(/\/+$/, "")}/content/${kind}/`;
@@ -240,7 +249,7 @@ const portalContentKinds: {
 ];
 
 export async function getPublicPortalData(): Promise<PortalData | null> {
-  if (!process.env.NEXT_PUBLIC_PORTAL_API_URL?.trim()) return null;
+  if (!getServerPortalApiBase()) return null;
 
   const enabledKinds = portalContentKinds.filter(({ kind }) =>
     isPortalCategoryEnabled(kind),
@@ -308,19 +317,19 @@ export async function getPostPageMetadata(
   const post = await fetchPublicPost(kind, slug);
   if (!post?.slug) {
     return {
-      title: "Content not found",
+      title: post === null ? "Content not found" : slug.replace(/-/g, " ").replace(/^./u, char => char.toUpperCase()),
       robots: { index: false, follow: false },
       alternates: { canonical: path },
     };
   }
 
   const title = getText(
-    post.meta_title_en,
     post.title_en,
+    post.meta_title_en,
     post.title_mr,
     post.title_hi,
     "SHIVANYAMS",
-  );
+  ).replace(/\s*\|\s*SHIVANYAMS\s*$/i, "");
   const description = getText(
     post.meta_description_en,
     post.summary_en,

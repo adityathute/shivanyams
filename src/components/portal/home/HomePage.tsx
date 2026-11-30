@@ -40,6 +40,8 @@ export function HomePage() {
   const { data } = usePortalData();
   const tickerItems = useMemo(() => data.items.filter((item) => isPortalCategoryEnabled(getCategorySlugForType(item.type))).slice(0, 20), [data.items]);
   const { links, getLinkTitle } = useImportantLinks();
+  const enabledCategoryCount = STATIC_PORTAL_CATEGORIES.filter((category) => isPortalCategoryEnabled(category.slug)).length;
+  const sidebarCategories = enabledCategoryCount > 0 && enabledCategoryCount <= 2;
 
   const sidebarCategorySections = useMemo(() => {
     const categoryTypes = {
@@ -216,7 +218,11 @@ export function HomePage() {
       <main>
         <HeroSection />
 
-        <CategoryGrid language={selectedLanguage} />
+        {enabledCategoryCount > 0 && (
+          <div className={sidebarCategories ? "home-category-top" : undefined}>
+            <CategoryGrid language={selectedLanguage} />
+          </div>
+        )}
 
         <div className="content-layout">
           <UpdatesSection
@@ -229,6 +235,11 @@ export function HomePage() {
           />
 
           <aside className="right-column">
+            {sidebarCategories && (
+              <div className={`home-category-sidebar home-category-count-${enabledCategoryCount}`}>
+                <CategoryGrid language={selectedLanguage} />
+              </div>
+            )}
             <section className="subscribe-panel">
               <div className="subscribe-icon">
                 <MailIcon />

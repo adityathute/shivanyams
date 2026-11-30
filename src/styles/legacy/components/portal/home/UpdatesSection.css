@@ -889,3 +889,22 @@
     color: #93c5fd;
   }
 }
+
+/* Search filters share the homepage icon sizing. */
+.updates-panel-search-results .filter-row button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+.updates-panel-search-results .filter-row .update-filter-icon {
+  display: inline-flex;
+  align-items: center;
+  color: inherit;
+  flex: 0 0 14px;
+}
+.updates-panel-search-results .filter-row .update-filter-icon svg {
+  width: 14px;
+  height: 14px;
+  color: inherit;
+}

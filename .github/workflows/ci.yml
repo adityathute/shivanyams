@@ -25,23 +25,23 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout portal
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Checkout Shivanya SDK
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
         with:
           repository: adityathute/shivanya-sdk
-          ref: a6edf73a924dd5cf15a0407b755e2af1cdeaf2dc
+          ref: 150fccdbc92768393290c02f543415543746b068
           path: .ci/shivanya-sdk
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v5
         with:
           node-version: 24
           cache: npm
 
       - name: Setup pnpm
-        uses: pnpm/action-setup@v4
+        uses: pnpm/action-setup@v5
         with:
           version: 11.9.0
 

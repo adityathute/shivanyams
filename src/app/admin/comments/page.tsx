@@ -121,7 +121,9 @@ export default function AdminCommentsPage() {
 
   useEffect(() => { if (!loading && !isAdmin) router.replace("/"); }, [loading, isAdmin, router]);
   useEffect(() => { if (isAdmin) void loadComments(); }, [isAdmin, loadComments]);
-  useEffect(() => { if (page > pageCount) setPage(pageCount); }, [page, pageCount]);
+  if (page > pageCount) {
+    setPage(pageCount);
+  }
 
   async function updateStatus(comment: CommentRow, status: "approved" | "rejected" | "hidden"): Promise<boolean> {
     setBusyId(comment.id);

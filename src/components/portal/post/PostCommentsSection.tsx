@@ -184,11 +184,11 @@ function CommentThread({
   const repliesExpanded = visibleReplies > 0;
   const visibleReplyItems = item.replies?.slice(0, visibleReplies) || [];
 
-  useEffect(() => {
-    if (expandRepliesForId === item.id && replyCount > 0) {
-      setVisibleReplies(replyCount);
-    }
-  }, [expandRepliesForId, item.id, replyCount]);
+  const [previousReplyExpansion, setPreviousReplyExpansion] = useState(() => [null, null, 0] as [number | null, number | null, number]);
+  if (previousReplyExpansion[0] !== expandRepliesForId || previousReplyExpansion[1] !== item.id || previousReplyExpansion[2] !== replyCount) {
+    setPreviousReplyExpansion([expandRepliesForId, item.id, replyCount]);
+    if (expandRepliesForId === item.id && replyCount > 0) setVisibleReplies(replyCount);
+  }
 
   useEffect(() => {
     const textElement = commentTextRef.current;

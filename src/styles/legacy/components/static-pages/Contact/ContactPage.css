@@ -482,12 +482,15 @@
   .contact-left {
     display: flex;
     flex-direction: column;
+    align-items: stretch;
   }
 
   .contact-info-card,
   .contact-social-card,
   .contact-form-card {
     padding: 20px;
+    width: 100%;
+    box-sizing: border-box;
     border-radius: 14px;
   }
 

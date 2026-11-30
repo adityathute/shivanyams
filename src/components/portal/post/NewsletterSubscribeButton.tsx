@@ -227,9 +227,8 @@ export function NewsletterSubscribeButton({ language = "en", className = "" }: {
       <span className="newsletter-account-success-icon" aria-hidden="true">✓</span>
       <div className="subscribe-content newsletter-subscribe-content" role="status">
         <h3>{t.subscribedTitle}</h3>
-        <p>{t.success}</p>
+        <p>{language === "en" ? "Subscribed to ShivanyaMS updates." : t.success} {" · "}<Link href="/unsubscribe" className="newsletter-account-success-link">{t.unsubscribe}</Link></p>
         {message && !success ? <p>{message}</p> : null}
-        <Link href="/unsubscribe" className="newsletter-account-success-link">{t.unsubscribe}</Link>
       </div>
     </section>
   );

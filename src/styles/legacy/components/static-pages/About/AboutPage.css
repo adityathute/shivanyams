@@ -285,18 +285,22 @@
 
 .about-icon-blue {
   background: #eff6ff;
+  color: #0870f7;
 }
 
 .about-icon-purple {
   background: #f5f3ff;
+  color: #8d3de0;
 }
 
 .about-icon-green {
   background: #ecfdf5;
+  color: #159b60;
 }
 
 .about-icon-orange {
   background: #fff7ed;
+  color: #ed8612;
 }
 
 .about-feature-card h3 {
@@ -491,18 +495,22 @@
 
 [data-theme="dark"] .about-icon-blue {
   background: rgb(37 99 235 / 15%);
+  color: #0870f7;
 }
 
 [data-theme="dark"] .about-icon-purple {
   background: rgb(139 92 246 / 15%);
+  color: #8d3de0;
 }
 
 [data-theme="dark"] .about-icon-green {
   background: rgb(22 163 74 / 15%);
+  color: #159b60;
 }
 
 [data-theme="dark"] .about-icon-orange {
   background: rgb(249 115 22 / 15%);
+  color: #ed8612;
 }
 
 [data-theme="dark"] .about-trust-check {
@@ -717,11 +725,27 @@
 .about-feature-card { color: inherit; text-decoration: none; }
 .about-feature-card:focus-visible { outline: 2px solid var(--shivanya-color-primary, #2563eb); outline-offset: 3px; }
 .about-feature-icon svg { width: 24px; height: 24px; }
-.about-icon-indigo { background: #eef2ff; color: #4f46e5; }
-.about-icon-cyan { background: #ecfeff; color: #0891b2; }
-.about-icon-red { background: #fef2f2; color: #dc2626; }
-.about-icon-gray { background: #f1f5f9; color: #64748b; }
-[data-theme="dark"] .about-icon-indigo { background: #312e81; color: #a5b4fc; }
-[data-theme="dark"] .about-icon-cyan { background: #164e63; color: #67e8f9; }
-[data-theme="dark"] .about-icon-red { background: #450a0a; color: #fca5a5; }
-[data-theme="dark"] .about-icon-gray { background: #334155; color: #cbd5e1; }
+.about-icon-indigo { background: #eef2ff;
+  color: #4f46e5;
+}
+.about-icon-cyan { background: #ecfeff;
+  color: #0891b2;
+}
+.about-icon-red { background: #fef2f2;
+  color: #df3d4d;
+}
+.about-icon-gray { background: #f1f5f9;
+  color: #4b5563;
+}
+[data-theme="dark"] .about-icon-indigo { background: #312e81;
+  color: #4f46e5;
+}
+[data-theme="dark"] .about-icon-cyan { background: #164e63;
+  color: #0891b2;
+}
+[data-theme="dark"] .about-icon-red { background: #450a0a;
+  color: #df3d4d;
+}
+[data-theme="dark"] .about-icon-gray { background: #334155;
+  color: #4b5563;
+}

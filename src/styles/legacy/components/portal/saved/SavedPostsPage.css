@@ -1610,19 +1610,31 @@
     display: none !important;
   }
   .related-saved-page .jobs-updates .update-list > a.related-job-row > .update-title {
-    grid-column: 1;
+    grid-column: 1 !important;
     min-width: 0;
+    color: var(--blue, #075be8) !important;
   }
   .related-saved-page .jobs-updates .update-list > a.related-job-row > .update-deadline-group {
-    grid-column: 2;
+    grid-column: 2 !important;
     flex-direction: column-reverse;
     align-items: flex-end;
   }
-  .related-saved-page .jobs-updates .update-list > a.related-job-row:not(:hover):not(:focus-visible):not(:active) > .update-title {
-    color: var(--blue, #075be8);
+  [data-theme="dark"] .related-saved-page .jobs-updates .update-list > a.related-job-row > .update-title {
+    color: #93c5fd !important;
   }
-  [data-theme="dark"] .related-saved-page .jobs-updates .update-list > a.related-job-row:not(:hover):not(:focus-visible):not(:active) > .update-title {
-    color: #93c5fd;
+  .related-saved-page .jobs-updates .update-list > a.related-job-row:focus-visible > .update-title {
+    color: var(--blue, #2563eb) !important;
+  }
+  [data-theme="dark"] .related-saved-page .jobs-updates .update-list > a.related-job-row:focus-visible > .update-title {
+    color: var(--blue, #7eabff) !important;
+  }
+}
+@media (max-width: 760px) and (hover: hover) {
+  .related-saved-page .jobs-updates .update-list > a.related-job-row:hover > .update-title {
+    color: var(--blue, #2563eb) !important;
+  }
+  [data-theme="dark"] .related-saved-page .jobs-updates .update-list > a.related-job-row:hover > .update-title {
+    color: var(--blue, #7eabff) !important;
   }
 }
 

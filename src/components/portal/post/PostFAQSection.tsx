@@ -111,8 +111,9 @@ export function PostFAQSection({ postId, faqs, language }: Props) {
   const labels = copy[locale];
   const questionModerationIssue = getCommentModerationIssue(questionDraft);
 
+  const hasUser = Boolean(user);
   useEffect(() => {
-    if (!user) {
+    if (!hasUser) {
       let active = true;
       queueMicrotask(() => { if (active) setSubmittedQuestions([]); });
       return () => { active = false; };
@@ -142,7 +143,7 @@ export function PostFAQSection({ postId, faqs, language }: Props) {
     return () => {
       cancelled = true;
     };
-  }, [postId, user?.id]);
+  }, [postId, user?.id, hasUser]);
 
   useEffect(() => {
     if (!modalOpen) return;

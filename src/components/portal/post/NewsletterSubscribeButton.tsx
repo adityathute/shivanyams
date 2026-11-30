@@ -20,6 +20,8 @@ import "./../../../styles/legacy/components/portal/post/NewsletterSubscribeButto
 import { authenticatedFetch } from "../../../lib/authenticated-fetch";
 import { getPortalApiUrl } from "../category/CategoryGrid";
 
+const GUEST_SUBSCRIPTION_KEY = "shivanyams:guest-newsletter";
+
 type Language = "en" | "mr" | "hi";
 
 const labels = {
@@ -119,7 +121,12 @@ export function NewsletterSubscribeButton({ language = "en", className = "" }: {
       setUnsubscribeToken(payload.unsubscribe_token || "");
       setSuccess(true);
       setMessage(payload.already_subscribed ? t.alreadySubscribed : t.success);
-      if (guestEmail) setEmail(guestEmail.trim().toLowerCase());
+      if (!user && guestEmail && payload.subscribed) {
+        setEmail(guestEmail.trim().toLowerCase());
+        setJustSubscribed(true);
+        setOpen(false);
+        try { sessionStorage.setItem(GUEST_SUBSCRIPTION_KEY, "subscribed"); } catch { /* Storage is optional. */ }
+      }
     } catch (error) {
       setSuccess(false);
       setMessage(error instanceof Error ? error.message : t.error);
@@ -134,7 +141,9 @@ export function NewsletterSubscribeButton({ language = "en", className = "" }: {
     setResolvedKey(null);
     setJustSubscribed(false);
     if (!user) {
-      setSubscribed(false);
+      let remembered = false;
+      try { remembered = sessionStorage.getItem(GUEST_SUBSCRIPTION_KEY) === "subscribed"; } catch { /* Storage is optional. */ }
+      setSubscribed(remembered);
       setMessage("");
       setSuccess(false);
       setChecking(false);
@@ -185,7 +194,10 @@ export function NewsletterSubscribeButton({ language = "en", className = "" }: {
       setJustSubscribed(false);
       setUnsubscribeToken("");
       setSuccess(false);
-      if (!user) setMessage(t.unsubscribeSuccess);
+      if (!user) {
+        try { sessionStorage.removeItem(GUEST_SUBSCRIPTION_KEY); } catch { /* Storage is optional. */ }
+        setMessage("");
+      }
     } catch (error) {
       setSuccess(false);
       setMessage(error instanceof Error ? error.message : t.unsubscribeError);
@@ -221,13 +233,13 @@ export function NewsletterSubscribeButton({ language = "en", className = "" }: {
 
   if (authLoading || checking) return null;
   if (resolvedKey !== accountKey) return null;
-  if (isAccountSubscribed && !justSubscribed) return null;
-  if (isAccountSubscribed && justSubscribed) return (
+  if (subscribed && !justSubscribed) return null;
+  if (subscribed && justSubscribed) return (
     <section className={`subscribe-panel newsletter-account-success ${className}`}>
       <span className="newsletter-account-success-icon" aria-hidden="true">✓</span>
       <div className="subscribe-content newsletter-subscribe-content" role="status">
         <h3>{t.subscribedTitle}</h3>
-        <p>{language === "en" ? "Subscribed to ShivanyaMS updates." : t.success} {" · "}<Link href="/unsubscribe" className="newsletter-account-success-link">{t.unsubscribe}</Link></p>
+        <p>{language === "en" ? "Subscribed to ShivanyaMS updates." : t.success} {" · "}{user ? <Link href="/unsubscribe" className="newsletter-account-success-link">{t.unsubscribe}</Link> : <button type="button" className="newsletter-account-success-link" style={{ background: "none", border: 0, padding: 0, cursor: "pointer" }} disabled={busy || !unsubscribeToken} onClick={() => void unsubscribe()}>{t.unsubscribe}</button>}</p>
         {message && !success ? <p>{message}</p> : null}
       </div>
     </section>

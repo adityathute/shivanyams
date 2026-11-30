@@ -287,7 +287,7 @@ export default function AdminTagsPage() {
           ) : null}
         </section>
       </div>
-      <footer className="admin-footer">ShivanyaMS · Content Administration</footer>
+      <footer className="admin-footer">SHIVANYAMS · Content Administration</footer>
 
       <Modal
         open={editingTag !== null}

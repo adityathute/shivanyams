@@ -38,9 +38,9 @@ export const contactDictionary = {
     hi: "संपर्क जानकारी",
   },
   contactInformationDescription: {
-    en: "Choose the easiest way to reach the ShivanyaMS team.",
-    mr: "ShivanyaMS टीमशी संपर्क साधण्यासाठी सर्वात सोपा मार्ग निवडा.",
-    hi: "ShivanyaMS टीम से संपर्क करने का सबसे आसान तरीका चुनें।",
+    en: "Choose the easiest way to reach the SHIVANYAMS team.",
+    mr: "SHIVANYAMS टीमशी संपर्क साधण्यासाठी सर्वात सोपा मार्ग निवडा.",
+    hi: "SHIVANYAMS टीम से संपर्क करने का सबसे आसान तरीका चुनें।",
   },
   emailAddress: {
     en: "Email address",

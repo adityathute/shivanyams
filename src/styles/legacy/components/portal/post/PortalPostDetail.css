@@ -2527,8 +2527,11 @@
   .portal-post-detail .content-layout.has-sidebar > .post-detail-main,
   .portal-post-detail .content-layout.has-sidebar > .right-column {
     position: relative !important;
-    top: var(--post-sticky-top, 0px) !important;
+    top: 0 !important;
     bottom: auto !important;
+    transform: translateY(var(--post-sticky-top, 0px));
+    transition: none !important;
+    overflow-anchor: none;
     align-self: start;
   }
 }

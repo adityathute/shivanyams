@@ -14,11 +14,11 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { usePortalData } from "../portal/data/portal-data";
-import { usePortalLanguage } from "../portal/context/PortalLanguageContext";
+import { usePortalData } from "./data/portal-data";
+import { usePortalLanguage } from "./context/PortalLanguageContext";
 import { isPortalCategoryEnabled, getPortalCategoryForType } from "../../features/category-access";
-import { CategoryBadge, getCategorySlugForType, getLocalizedCategoryLabel } from "../portal/category/CategoryGrid";
-import { formatJobApplicationDeadline, getJobApplicationDeadline, getJobDeadlineStatus } from "../portal/utils/job-deadline";
+import { CategoryBadge, getCategorySlugForType, getLocalizedCategoryLabel } from "./category/CategoryGrid";
+import { formatJobApplicationDeadline, getJobApplicationDeadline, getJobDeadlineStatus } from "./utils/job-deadline";
 import "./../../styles/legacy/components/portal/saved/SavedPostsPage.css";
 import "./../../styles/legacy/components/jobs/JobsPage.css";
 
@@ -65,7 +65,7 @@ function getExtendedDeadlineLabel(language: string) {
   return "Date Extended";
 }
 
-function isJobDeadlineRevised(item: import("../portal/data/portal-data").Item) {
+function isJobDeadlineRevised(item: import("./data/portal-data").Item) {
   const applicationEnd = item.important_dates?.find((entry) => entry.date_type === "application_end");
   return applicationEnd?.date_format === "revised" || applicationEnd?.date_format === "revised_with_time";
 }

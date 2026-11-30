@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { UpdatesSection } from "../home/UpdatesSection";
+import { UpdatesSection } from "./UpdatesSection";
 import type { ItemType } from "../data/portal-data";
 import { usePortalLanguage } from "../context/PortalLanguageContext";
 import "../../../styles/legacy/components/portal/saved/SavedPostsPage.css";

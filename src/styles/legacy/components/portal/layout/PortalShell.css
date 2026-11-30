@@ -1447,7 +1447,7 @@ html
     flex: 0 0 30px !important;
   }
 
-    html body .shivanya-dashboard-shell .shivanya-shell-brand-text small {
+  html body .shivanya-dashboard-shell .shivanya-shell-brand-text small {
     font-size: 11px !important;
     font-weight: 650 !important;
     letter-spacing: 0.1px !important;
@@ -1667,13 +1667,15 @@ html
 /* IMPORTANT: Application-level override for the SDK portal sidebar hover state.
    Keep this selector and !important declarations so SDK hover styles cannot replace
    the SHIVANYAMS primary-soft background, primary text, or semibold weight. */
-html body .shivanya-dashboard-shell .shivanya-shell-nav
+html
+  body
+  .shivanya-dashboard-shell
+  .shivanya-shell-nav
   .shivanya-shell-nav-item:not(.is-disabled):hover {
   background: var(--shivanya-color-primary-soft) !important;
   color: var(--shivanya-color-primary) !important;
   font-weight: var(--shivanya-font-weight-semibold) !important;
 }
-
 
 /* Keep the sidebar footer anchored at the bottom at every viewport size.
    The navigation area takes the available space and scrolls independently. */
@@ -1684,7 +1686,11 @@ html body .shivanya-dashboard-shell .shivanya-shell-sidebar {
   overflow: hidden !important;
 }
 
-html body .shivanya-dashboard-shell .shivanya-shell-sidebar > .shivanya-shell-nav {
+html
+  body
+  .shivanya-dashboard-shell
+  .shivanya-shell-sidebar
+  > .shivanya-shell-nav {
   flex: 1 1 0% !important;
   min-height: 0 !important;
   overflow-x: hidden !important;
@@ -1693,8 +1699,39 @@ html body .shivanya-dashboard-shell .shivanya-shell-sidebar > .shivanya-shell-na
   -webkit-overflow-scrolling: touch;
 }
 
-html body .shivanya-dashboard-shell .shivanya-shell-sidebar > .shivanya-shell-sidebar-footer {
+html
+  body
+  .shivanya-dashboard-shell
+  .shivanya-shell-sidebar
+  > .shivanya-shell-sidebar-footer {
   flex: 0 0 auto !important;
   margin-top: auto !important;
   margin-bottom: 5px !important;
+}
+
+@media (max-width: 364px) {
+  .social-links a svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  .social-links a {
+    width: 28px;
+    height: 28px;
+  }
+}
+
+@media (max-width: 425px) {
+  .social-links a svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  .social-links a {
+    width: 28px;
+    height: 28px;
+  }
+  .footer-brand {
+    text-align: center;
+  }
 }

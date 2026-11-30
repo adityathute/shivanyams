@@ -12,7 +12,7 @@
 "use client";
 
 import Link from "next/link";
-import { Typography } from "shivanya-ui";
+import { Typography, AlertCircleIcon } from "shivanya-ui";
 import type { Language } from "shivanya-i18n";
 
 import { usePortalLanguage } from "../../portal/context/PortalLanguageContext";
@@ -87,7 +87,9 @@ export function DisclaimerPage() {
           </section>
 
           <section className="disclaimer-notice">
-            <span className="disclaimer-notice-icon">⚠️</span>
+            <span className="disclaimer-notice-icon" aria-hidden="true">
+              <AlertCircleIcon size={24} color="#8b5cf6" />
+            </span>
 
             <div>
               <h2>{t("cautionHeading")}</h2>

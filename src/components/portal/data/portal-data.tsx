@@ -20,6 +20,7 @@ import {
   type ReactNode,
 } from "react";
 import { getPortalApiUrl } from "../category/CategoryGrid";
+import { isPublicVideoAvailable, getVideoThumbnail, validVideoUrl } from "../../../lib/video-availability";
 import { authenticatedFetch } from "../../../lib/authenticated-fetch";
 import { mapPost } from "../../../lib/portal-content";
 export { mapPost };
@@ -542,6 +543,7 @@ async function loadPortalData(signal: AbortSignal): Promise<PortalData> {
     }
 
     response.value.forEach((post) => {
+      if (type === "video" && !isPublicVideoAvailable(post)) return;
       const item = mapPost(post, type);
 
       if (type === "video") {
@@ -552,9 +554,9 @@ async function loadPortalData(signal: AbortSignal): Promise<PortalData> {
           title_en: item.title_en || "",
           title_mr: item.title_mr || "",
           title_hi: item.title_hi || "",
-          url: post.video_details?.video_url || item.link,
-          embed_url: post.video_details?.embed_url || "",
-          thumbnail: post.video_details?.thumbnail_url || item.image || "",
+          url: validVideoUrl(post.video_details?.video_url) || validVideoUrl(post.video_details?.embed_url),
+          embed_url: validVideoUrl(post.video_details?.embed_url),
+          thumbnail: getVideoThumbnail(post),
           language: post.video_details?.available_languages?.join(", ") || "",
           views_count: item.views_count,
           date: item.date,
@@ -582,7 +584,7 @@ type PortalDataContextValue = {
 
 const PortalDataContext = createContext<PortalDataContextValue | null>(null);
 
-const PORTAL_DATA_CACHE_VERSION = 2;
+const PORTAL_DATA_CACHE_VERSION = 3;
 
 type CachedPortalData = {
   version: number;

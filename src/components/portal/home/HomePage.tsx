@@ -170,6 +170,8 @@ export function HomePage() {
   const [tickerPages, setTickerPages] = useState<number[][]>([]);
   const [tickerPage, setTickerPage] = useState(0);
   const [tickerWidths, setTickerWidths] = useState<number[]>([]);
+  const [tickerMeasured, setTickerMeasured] = useState<{ items: typeof tickerItems; language: typeof selectedLanguage } | null>(null);
+  const tickerReady = tickerMeasured?.items === tickerItems && tickerMeasured?.language === selectedLanguage && tickerPages.length > 0;
 
   function advanceTicker(_track: HTMLDivElement) {
     setTickerPage(current => (current + 1) % Math.max(1, tickerPages.length));
@@ -186,6 +188,7 @@ export function HomePage() {
       if (!available) return;
       const items = Array.from(track.querySelectorAll<HTMLAnchorElement>("a.ticker-item"));
       const minimumPosts = available >= 650 ? 3 : 2;
+      const maxPosts = Math.max(minimumPosts, Math.min(6, Math.floor(available / 160)));
       const maxItemWidth = Math.floor(available / minimumPosts);
       const natural = items.map(item => {
         const title = item.querySelector<HTMLElement>(".ticker-title-text");
@@ -202,7 +205,7 @@ export function HomePage() {
       let group: number[] = [];
       let used = 0;
       for (let i = 0; i < widths.length; i++) {
-        if (group.length && used + widths[i] > available) {
+        if (group.length && (used + widths[i] > available || group.length >= maxPosts)) {
           pages.push(group);
           group = [];
           used = 0;
@@ -223,22 +226,22 @@ export function HomePage() {
       setTickerPages(previous => JSON.stringify(previous) === JSON.stringify(pages) ? previous : pages);
       setTickerPage(current => Math.min(current, Math.max(0, pages.length - 1)));
       setTickerCanScroll(pages.length > 1);
+      setTickerMeasured({ items: tickerItems, language: selectedLanguage });
     };
     const observer = new ResizeObserver(measure);
     observer.observe(track);
-    measure();
     void document.fonts.ready.then(measure);
     return () => { active = false; observer.disconnect(); };
   }, [tickerItems, selectedLanguage]);
 
   useEffect(() => {
-    if (!tickerCanScroll || tickerPaused || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (!tickerReady || !tickerCanScroll || tickerPaused || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const interval = window.setInterval(() => {
       const track = tickerTrackRef.current;
       if (track && !document.hidden && !track.matches(":hover") && !track.contains(document.activeElement)) advanceTicker(track);
     }, 10000);
     return () => window.clearInterval(interval);
-  }, [tickerCanScroll, tickerPaused, tickerPages]);
+  }, [tickerReady, tickerCanScroll, tickerPaused, tickerPages]);
 
   const getPostTitle = (item: Item): string => {
     const titles: Record<string, string | undefined> = {
@@ -296,9 +299,9 @@ export function HomePage() {
                     className="ticker-item"
                     title={getPostTitle(item)}
                     style={tickerWidths[index] !== undefined ? { flexBasis: `${tickerWidths[index]}px` } : undefined}
-                    data-ticker-hidden={tickerPages.length > 0 && !tickerPages[tickerPage]?.includes(index) ? "true" : undefined}
-                    tabIndex={tickerPages.length > 0 && !tickerPages[tickerPage]?.includes(index) ? -1 : undefined}
-                    aria-hidden={tickerPages.length > 0 && !tickerPages[tickerPage]?.includes(index) ? true : undefined}
+                    data-ticker-hidden={(!tickerReady || !tickerPages[tickerPage]?.includes(index)) ? "true" : undefined}
+                    tabIndex={(!tickerReady || !tickerPages[tickerPage]?.includes(index)) ? -1 : undefined}
+                    aria-hidden={(!tickerReady || !tickerPages[tickerPage]?.includes(index)) ? true : undefined}
                   >
                     <span className="ticker-item-title">
                       <span className="ticker-title-content">
@@ -311,8 +314,11 @@ export function HomePage() {
                   </a>
                 );
             }
-            ) : data.loading ? (
-              Array.from({ length: 8 }, (_, index) => (
+            ) : !data.loading ? (
+              <span className="ticker-empty-state">No updates available</span>
+            ) : null}
+            {(data.loading && !tickerItems.length || tickerItems.length > 0 && !tickerReady) ? (
+              Array.from({ length: 3 }, (_, index) => (
                 <span
                   key={`ticker-skeleton-${index}`}
                   className="ticker-item ticker-skeleton"
@@ -322,9 +328,7 @@ export function HomePage() {
                   <span className="ticker-skeleton-title" />
                 </span>
               ))
-            ) : (
-              <span className="ticker-empty-state">No updates available</span>
-            )}
+            ) : null}
           </div>
         </div>
 
@@ -333,7 +337,7 @@ export function HomePage() {
           type="button"
           aria-label="Show next update"
           onClick={handleNextTicker}
-          disabled={!tickerCanScroll}
+          disabled={!tickerReady || !tickerCanScroll}
         >
           ›
         </button>

@@ -202,7 +202,9 @@ export function SavedPostsPage() {
     const controller = new AbortController();
     if (authLoading) return () => controller.abort();
 
-    void loadSavedPosts(controller.signal);
+    queueMicrotask(() => {
+      if (!controller.signal.aborted) void loadSavedPosts(controller.signal);
+    });
     return () => controller.abort();
   }, [authLoading, loadSavedPosts]);
 

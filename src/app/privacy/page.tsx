@@ -2,7 +2,7 @@ import { getStaticPageMetadata } from "../../lib/seo";
 
 export const metadata = getStaticPageMetadata(
   "Privacy Policy",
-  "Read how ShivanyaMS handles visitor information, account data and privacy.",
+  "Read how SHIVANYAMS handles visitor information, account data and privacy.",
   "/privacy",
 );
 

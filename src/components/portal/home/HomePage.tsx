@@ -11,7 +11,7 @@
  */
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { HeroSection } from "./HeroSection";
 import { CategoryGrid, CategoryBadge, categoryConfig, getCategorySlugForType, getCategoryTitle, STATIC_PORTAL_CATEGORIES, type Language as CategoryLanguage } from "../category/CategoryGrid";
 import { UpdatesSection } from "./UpdatesSection";
@@ -80,40 +80,73 @@ export function HomePage() {
     getBaseText(key, selectedLanguage);
 
   const [tickerIndex, setTickerIndex] = useState(0);
-  const [visibleTickerCount, setVisibleTickerCount] = useState(6);
+  const tickerTrackRef = useRef<HTMLDivElement>(null);
+  const [tickerLayout, setTickerLayout] = useState<{ widths: number[]; offsets: number[] }>({ widths: [], offsets: [0] });
 
   useEffect(() => {
-    const tabletQuery = window.matchMedia("(min-width: 761px) and (max-width: 1100px)");
-    const ultraWideQuery = window.matchMedia("(min-width: 1920px)");
-    const updateVisibleCount = () => {
-      setVisibleTickerCount(tabletQuery.matches ? 4 : 6);
-      setTickerIndex(0);
-    };
+    const track = tickerTrackRef.current;
+    if (!track) return;
 
-    updateVisibleCount();
-    tabletQuery.addEventListener("change", updateVisibleCount);
-    ultraWideQuery.addEventListener("change", updateVisibleCount);
-    return () => {
-      tabletQuery.removeEventListener("change", updateVisibleCount);
-      ultraWideQuery.removeEventListener("change", updateVisibleCount);
-    };
-  }, []);
-
-  useEffect(() => {
-    if (tickerItems.length <= visibleTickerCount) {
-      setTickerIndex(0);
-      return;
-    }
-
-    const interval = window.setInterval(() => {
-      setTickerIndex((current) => {
-        const lastIndex = tickerItems.length - visibleTickerCount;
-        return current >= lastIndex ? 0 : current + 1;
+    let active = true;
+    const measure = () => {
+      if (!active || !track.clientWidth) return;
+      const available = track.clientWidth;
+      const desktop = window.matchMedia("(min-width: 1101px)").matches;
+      const maxWidth = Math.floor(available / (desktop ? 3 : 2));
+      const items = Array.from(track.querySelectorAll<HTMLAnchorElement>("a.ticker-item"));
+      const natural = items.map((item) => {
+        const title = item.querySelector<HTMLElement>(".ticker-title-text");
+        const icon = item.querySelector<HTMLElement>(".ticker-dot");
+        const content = item.querySelector<HTMLElement>(".ticker-title-content");
+        const style = getComputedStyle(item);
+        const overhead = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight)
+          + parseFloat(style.borderLeftWidth) + parseFloat(style.borderRightWidth)
+          + (icon?.offsetWidth ?? 0) + (content ? parseFloat(getComputedStyle(content).columnGap) || 0 : 0);
+        return Math.min(maxWidth, Math.ceil((title?.scrollWidth ?? 0) + overhead));
       });
-    }, 10000);
+      const widths: number[] = [];
+      const offsets: number[] = [];
+      let offset = 0;
+      for (let i = 0; i < natural.length;) {
+        let used = 0;
+        let end = i;
+        while (end < natural.length && used + natural[end] <= available) {
+          used += natural[end++];
+        }
+        if (end === i) end++;
+        offsets.push(offset);
+        for (let j = i; j < end; j++) {
+          const width = natural[j] + (j === end - 1 ? Math.max(0, available - used) : 0);
+          widths.push(width);
+          offset += width;
+        }
+        i = end;
+      }
+      setTickerLayout({ widths, offsets: offsets.length ? offsets : [0] });
+      setTickerIndex(0);
+    };
 
+    const observer = new ResizeObserver(measure);
+    observer.observe(track);
+    window.addEventListener("resize", measure);
+    measure();
+    void document.fonts.ready.then(measure);
+    return () => {
+      active = false;
+      observer.disconnect();
+      window.removeEventListener("resize", measure);
+    };
+  }, [tickerItems, selectedLanguage]);
+
+  const tickerPageCount = tickerLayout.offsets.length;
+
+  useEffect(() => {
+    if (tickerPageCount <= 1) return;
+    const interval = window.setInterval(() => {
+      setTickerIndex((current) => (current + 1) % tickerPageCount);
+    }, 10000);
     return () => window.clearInterval(interval);
-  }, [tickerItems.length, visibleTickerCount]);
+  }, [tickerPageCount]);
 
   const getPostTitle = (item: Item): string => {
     const titles: Record<string, string | undefined> = {
@@ -132,9 +165,7 @@ export function HomePage() {
   };
 
   const handleNextTicker = () => {
-    const maxIndex = Math.max(0, tickerItems.length - visibleTickerCount);
-
-    setTickerIndex((prev) => (prev >= maxIndex ? 0 : prev + 1));
+    setTickerIndex((prev) => (prev + 1) % tickerPageCount);
   };
 
   return (
@@ -145,14 +176,14 @@ export function HomePage() {
           Latest Updates
         </span>
 
-        <div className="ticker-track" aria-live="polite">
+        <div className="ticker-track" ref={tickerTrackRef} aria-live="polite">
           <div
             className="ticker-slides"
             style={{
-              transform: `translateX(-${tickerIndex * (100 / visibleTickerCount)}%)`,
+              transform: `translateX(-${tickerLayout.offsets[tickerIndex] ?? 0}px)`,
             } as React.CSSProperties}
           >
-            {tickerItems.length > 0 ? tickerItems.map((item) => {
+            {tickerItems.length > 0 ? tickerItems.map((item, index) => {
                 const categorySlug = getCategorySlugForType(item.type);
                 const categoryIcon = categoryConfig[categorySlug]?.icon;
 
@@ -175,6 +206,7 @@ export function HomePage() {
                                   : `/exams/${item.slug || createPostSlug(item.title)}`
                     }
                     className="ticker-item"
+                    style={tickerLayout.widths[index] !== undefined ? { flex: `0 0 ${tickerLayout.widths[index]}px`, boxSizing: "border-box" } : undefined}
                   >
                     <span className="ticker-item-title">
                       <span className="ticker-title-content">
@@ -209,7 +241,7 @@ export function HomePage() {
           type="button"
           aria-label="Show next update"
           onClick={handleNextTicker}
-          disabled={tickerItems.length <= visibleTickerCount}
+          disabled={tickerPageCount <= 1}
         >
           ›
         </button>

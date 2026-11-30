@@ -335,7 +335,7 @@ export function UpdatesSection({
       const rect = outer.getBoundingClientRect();
       const sidebar = outer.parentElement?.querySelector<HTMLElement>('.right-column');
       const offset = parseFloat(getComputedStyle(panel).top) || 0;
-      const available = Math.max(0, (sidebar?.offsetHeight ?? rect.height) - offset);
+      const available = Math.max(0, (sidebar?.offsetHeight ?? rect.height) - offset - 2);
       panel.style.setProperty('--home-updates-min-height', `${available}px`);
     };
     const observer = new ResizeObserver(update);

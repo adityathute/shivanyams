@@ -61,7 +61,7 @@
   }
   .portal > main > .content-layout > .home-updates-stretch > .updates-panel-home {
     position: relative;
-    top: var(--home-left-sticky-top, 0px);
+    top: 0;
     margin: 0;
     border: 0;
     border-radius: 0;

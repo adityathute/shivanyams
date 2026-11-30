@@ -74,39 +74,21 @@ export function PortalFooter() {
 
             <div className="social-links">
               <a
-                href="https://www.facebook.com/profile.php?id=61596321414691"
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="Facebook"
-              >
-                <FacebookIcon size={20} />
-              </a>
-
-              <a
-                href="https://www.instagram.com/shivanyams"
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="Instagram"
-              >
-                <InstagramIcon size={20} />
-              </a>
-
-              <a
-                href="https://x.com/shivanyams"
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="Twitter"
-              >
-                <TwitterIcon size={20} />
-              </a>
-
-              <a
                 href="https://www.youtube.com/@Shivanya-MS"
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="YouTube"
               >
                 <YoutubeIcon size={20} />
+              </a>
+
+              <a
+                href="https://www.facebook.com/profile.php?id=61596321414691"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Facebook"
+              >
+                <FacebookIcon size={20} />
               </a>
 
               <a
@@ -119,21 +101,39 @@ export function PortalFooter() {
               </a>
 
               <a
+                href="https://www.instagram.com/shivanyams"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Instagram"
+              >
+                <InstagramIcon size={20} />
+              </a>
+
+              <a
+                href="https://www.threads.net/@shivanyams"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Threads"
+              >
+                <ThreadsIcon size={20} />
+              </a>
+
+              <a
+                href="https://x.com/shivanyams"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="X / Twitter"
+              >
+                <TwitterIcon size={20} />
+              </a>
+
+              <a
                 href="https://t.me/+Qk03yff1TUBkNzg1"
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="Telegram"
               >
                 <TelegramIcon size={20} />
-              </a>
-
-              <a
-                href="https://threads.net/@your-page"
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="Threads"
-              >
-                <ThreadsIcon size={20} />
               </a>
             </div>
           </div>
@@ -195,6 +195,7 @@ export function PortalFooter() {
               variant="primary"
               size="md"
               className="contact-button"
+              startIcon={<MailIcon size={16} color="currentColor" />}
               onClick={() => router.push("/contact")}
             >
               {getBaseText("contactButton", language)}

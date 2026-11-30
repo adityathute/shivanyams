@@ -93,7 +93,7 @@ const labels = {
   },
 };
 
-export function NewsletterSubscribeButton({ language = "en", className = "", onReady }: { language?: Language; className?: string; onReady?: (ready: boolean) => void }) {
+export function NewsletterSubscribeButton({ language = "en", className = "" }: { language?: Language; className?: string }) {
   const { user, loading: authLoading } = useAuth();
   const t = labels[language] || labels.en;
   const [open, setOpen] = useState(false);
@@ -246,10 +246,6 @@ export function NewsletterSubscribeButton({ language = "en", className = "", onR
     }
     await subscribe(normalizedEmail);
   }
-
-  useEffect(() => {
-    onReady?.(!authLoading && !checking);
-  }, [authLoading, checking, onReady]);
 
   if (authLoading || checking) return null;
   if (resolvedKey !== accountKey) return null;

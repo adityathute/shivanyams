@@ -2042,7 +2042,39 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                 </article>
                 {!previewItem ? (
                   <>
-                    {post.relatedVideos?.length ? (
+                    {post.comments_enabled !== false ? <PostCommentsSection postId={post.postId} language={language} /> : null}
+<PostFAQSection postId={post.postId} faqs={post.faqs} language={language} />
+                  </>
+                ) : null}
+                </>
+              ) : (
+                <>
+                  <PortalContentNotFound
+                    categoryLabel={label || category}
+                    categoryHref={`/${category}`}
+                  />
+                  {!data.loading && recommendedPosts.length === 0 ? (
+                    <section className="subscribe-panel not-found-subscribe-panel">
+                      <div className="subscribe-icon">
+                        <MailIcon />
+                      </div>
+                      <NewsletterSubscribeButton language={language as "en" | "mr" | "hi"} />
+                    </section>
+                  ) : null}
+                </>
+              )}
+            </div>
+
+            {/* Right sidebar: useful links for a post, or category recommendations for a 404. */}
+            {(data.loading || post || recommendedPosts.length > 0) && (
+              <aside className="right-column">
+                {data.loading || post ? (
+                <>
+                <section className="subscribe-panel">
+                  <div className="subscribe-icon"><MailIcon /></div>
+                  <NewsletterSubscribeButton language={language as "en" | "mr" | "hi"} />
+                </section>
+                {!previewItem && post?.relatedVideos?.length ? (
                       <section className="portal-post-related-videos">
                         <h2>{getDetailLabel("relatedVideos", language)}</h2>
                         <div className="portal-post-related-videos-list">
@@ -2096,38 +2128,6 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                         </div>
                       </section>
                     ) : null}
-                                        {post.comments_enabled !== false ? <PostCommentsSection postId={post.postId} language={language} /> : null}
-<PostFAQSection postId={post.postId} faqs={post.faqs} language={language} />
-                  </>
-                ) : null}
-                </>
-              ) : (
-                <>
-                  <PortalContentNotFound
-                    categoryLabel={label || category}
-                    categoryHref={`/${category}`}
-                  />
-                  {!data.loading && recommendedPosts.length === 0 ? (
-                    <section className="subscribe-panel not-found-subscribe-panel">
-                      <div className="subscribe-icon">
-                        <MailIcon />
-                      </div>
-                      <NewsletterSubscribeButton language={language as "en" | "mr" | "hi"} />
-                    </section>
-                  ) : null}
-                </>
-              )}
-            </div>
-
-            {/* Right sidebar: useful links for a post, or category recommendations for a 404. */}
-            {(data.loading || post || recommendedPosts.length > 0) && (
-              <aside className="right-column">
-                {data.loading || post ? (
-                <>
-                <section className="subscribe-panel">
-                  <div className="subscribe-icon"><MailIcon /></div>
-                  <NewsletterSubscribeButton language={language as "en" | "mr" | "hi"} />
-                </section>
                 {links.slice(0, POST_PAGE_USEFUL_LINKS_DISPLAY_LIMIT).length > 0 ? (
                   <section className="panelin important-panel">
                     <div className="section-heading">

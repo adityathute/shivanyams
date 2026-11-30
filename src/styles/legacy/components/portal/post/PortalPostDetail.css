@@ -2551,3 +2551,30 @@
 .portal-sidebar-skeleton.compact .portal-sidebar-skeleton-panel { padding: 12px; gap: 9px; }
 .portal-post-skeleton { box-sizing: border-box; align-content: start; min-width: 0; }
 @media (max-width: 760px) { .portal-post-skeleton { padding: 14px; } }
+
+/* Keep the sidebar deadline and revised badge together without squeezing titles. */
+.post-sidebar-category-link > .post-sidebar-deadline-group {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  margin-left: auto;
+  max-width: 40%;
+}
+.post-sidebar-deadline-group .post-sidebar-deadline-extended {
+  padding: 3px 6px;
+  border: 1px solid #fed7aa;
+  border-radius: 999px;
+  background: #fff7ed;
+  color: #c2410c;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1.2;
+  text-align: center;
+}
+[data-theme="dark"] .post-sidebar-deadline-group .post-sidebar-deadline-extended {
+  border-color: #7c2d12;
+  background: #431407;
+  color: #fdba74;
+}

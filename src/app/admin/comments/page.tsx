@@ -150,7 +150,7 @@ export default function AdminCommentsPage() {
     <main className="admin-page admin-comments-page">
       <div className="admin-shell">
         <header className="admin-topbar">
-          <div><span className="admin-eyebrow">SHIVANYAMS COMMUNITY</span><h1>Comments & Replies</h1><p>Review community discussions and reply as ShivanyaMS.</p></div>
+          <div><span className="admin-eyebrow">SHIVANYAMS COMMUNITY</span><h1>Comments & Replies</h1><p>Review community discussions and reply as SHIVANYAMS.</p></div>
           <div className="admin-top-actions admin-comments-header-actions">
             <Link href="/admin" className="admin-secondary-button"><ArrowLeftIcon size={16} /><span>Back to dashboard</span></Link>
             <button type="button" className="admin-secondary-button" onClick={() => void loadComments()} disabled={loadingRows} aria-label="Refresh comments and replies"><RefreshIcon size={16} /><span>Refresh</span></button>
@@ -178,7 +178,7 @@ export default function AdminCommentsPage() {
                   <tr key={`${comment.parent === null ? "comment" : "reply"}-${comment.id}-${index}`}>
                     <td><span className={`admin-comments-type ${comment.parent === null ? "is-comment" : "is-reply"}`}>{comment.parent === null ? "Comment" : "Reply"}</span></td>
                     <td className="admin-comments-content"><span title={comment.content || "No content available."}>{comment.content || "No content available."}</span></td>
-                    <td><div className="admin-comments-author"><Avatar size="sm" name={comment.author_name || (comment.is_admin_reply ? "ShivanyaMS Admin" : "Member")} src={comment.author_avatar?.trim() || undefined} /><span>{comment.author_name || (comment.is_admin_reply ? "ShivanyaMS Admin" : `User ${comment.user_auth_id}`)}</span></div></td>
+                    <td><div className="admin-comments-author"><Avatar size="sm" name={comment.author_name || (comment.is_admin_reply ? "SHIVANYAMS Admin" : "Member")} src={comment.author_avatar?.trim() || undefined} /><span>{comment.author_name || (comment.is_admin_reply ? "SHIVANYAMS Admin" : `User ${comment.user_auth_id}`)}</span></div></td>
                     <td className="admin-comments-post"><span title={comment.post_title || `Post #${comment.post}`}>{comment.post_title || `Post #${comment.post}`}</span></td>
                     <td><span className={`admin-status admin-comments-status status-${String(comment.status || "pending").trim().toLowerCase()}`}>{String(comment.status || "pending").trim().toLowerCase().replace(/^./, (character) => character.toUpperCase())}</span></td>
                     <td className="admin-comments-date">{new Date(comment.created_at).toLocaleString()}</td>
@@ -202,7 +202,7 @@ export default function AdminCommentsPage() {
       {replyTarget ? (
         <div className="admin-comments-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && busyId !== replyTarget.id) setReplyTarget(null); }}>
           <section className="admin-comments-reply-modal" role="dialog" aria-modal="true" aria-labelledby="admin-comments-reply-title">
-            <div className="admin-comments-reply-modal-head"><div><span className="admin-eyebrow">SHIVANYAMS COMMUNITY</span><h2 id="admin-comments-reply-title">Reply to comment</h2><p>Respond officially as ShivanyaMS.</p></div><IconButton type="button" size="lg" variant="ghost" iconRotateOnHover className="admin-comments-reply-close" onClick={() => setReplyTarget(null)} disabled={busyId === replyTarget.id} aria-label="Close reply dialog" title="Close reply"><CloseIcon /></IconButton></div>
+            <div className="admin-comments-reply-modal-head"><div><span className="admin-eyebrow">SHIVANYAMS COMMUNITY</span><h2 id="admin-comments-reply-title">Reply to comment</h2><p>Respond officially as SHIVANYAMS.</p></div><IconButton type="button" size="lg" variant="ghost" iconRotateOnHover className="admin-comments-reply-close" onClick={() => setReplyTarget(null)} disabled={busyId === replyTarget.id} aria-label="Close reply dialog" title="Close reply"><CloseIcon /></IconButton></div>
             <div className="admin-comments-reply-context"><strong>{replyTarget.author_name || "Community member"}</strong><p>{replyTarget.content}</p></div>
             <label className="admin-comments-reply-label" htmlFor="admin-comments-reply-input">Your reply</label>
             <textarea id="admin-comments-reply-input" value={replyDraft} onChange={(event) => setReplyDraft(event.target.value)} rows={5} maxLength={10000} placeholder="Write an official reply..." autoFocus />
@@ -225,7 +225,7 @@ export default function AdminCommentsPage() {
           if (succeeded) setPendingAction(null);
         }}
       />
-      <footer className="admin-footer">ShivanyaMS · Comments & Replies</footer>
+      <footer className="admin-footer">SHIVANYAMS · Comments & Replies</footer>
     </main>
   );
 }

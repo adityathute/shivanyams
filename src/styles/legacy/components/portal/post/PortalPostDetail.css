@@ -21,9 +21,7 @@
   margin: 0 auto;
 }
 
-/* Both columns use native sticky positioning. The shorter column sticks
-   while the taller column continues scrolling, and releases at the end
-   of the shared content-layout row. */
+/* Post columns use direction-aware offsets within their shared grid row. */
 .portal-post-detail .content-layout {
   display: grid;
   grid-template-columns: minmax(0, 1.95fr) minmax(270px, 0.85fr);
@@ -2521,5 +2519,16 @@
   }
   .portal-post-detail .post-detail-category-count-1 .category-grid {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Isolate post scrolling from shared legacy sticky selectors. */
+@media (min-width: 761px) {
+  .portal-post-detail .content-layout.has-sidebar > .post-detail-main,
+  .portal-post-detail .content-layout.has-sidebar > .right-column {
+    position: relative !important;
+    top: var(--post-sticky-top, 0px) !important;
+    bottom: auto !important;
+    align-self: start;
   }
 }

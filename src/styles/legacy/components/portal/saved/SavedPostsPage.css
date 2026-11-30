@@ -2167,6 +2167,34 @@
 
 /* Guest saved-page login uses the topbar account action styling. */
 .saved-empty-state .saved-login-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
   width: auto;
   align-self: center;
+  min-height: 36px;
+  padding: 0 16px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: var(--blue, #075be8);
+  color: #fff;
+  font-weight: 700;
+  cursor: pointer;
+}
+.saved-empty-state .saved-login-action:hover {
+  background: var(--blue, #075be8);
+  color: #fff;
+  filter: brightness(0.92);
+}
+.saved-empty-state .saved-login-action .shivanya-user-dropdown-item-icon.profile {
+  background: transparent;
+  color: inherit;
+}
+.saved-empty-state .saved-login-action svg {
+  color: inherit;
+}
+.saved-empty-state .saved-login-action:focus-visible {
+  outline: 2px solid var(--blue, #075be8);
+  outline-offset: 3px;
 }

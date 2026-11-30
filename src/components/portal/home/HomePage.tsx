@@ -118,7 +118,7 @@ export function HomePage() {
       }, px(style.paddingTop) + px(style.paddingBottom) + px(style.borderTopWidth) + px(style.borderBottomWidth));
       const heights = [naturalHeight, sidebar.getBoundingClientRect().height];
       heights.forEach((height, index) => {
-        const maxOffset = Math.max(0, rect.height - height);
+        const maxOffset = Math.max(0, Math.max(naturalHeight, heights[1]) - height);
         const topLimit = 16 - rect.top;
         const bottomLimit = viewport - 16 - height - rect.top;
         let offset = offsets[index];
@@ -131,7 +131,7 @@ export function HomePage() {
         }
         offset = Math.max(0, Math.min(maxOffset, offset));
         offsets[index] = offset;
-        layout.style.setProperty(index === 0 ? "--home-left-sticky-top" : "--home-right-sticky-top", `${rect.top + offset}px`);
+        layout.style.setProperty(index === 0 ? "--home-left-sticky-top" : "--home-right-sticky-top", `${offset}px`);
       });
     };
     const schedule = () => {

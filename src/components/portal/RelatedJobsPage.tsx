@@ -181,7 +181,7 @@ export function RelatedJobsPage() {
   }, [filterType, relatedItems, language, slug]);
 
   return (
-    <div className="saved-page related-saved-page">
+    <div className={`saved-page related-saved-page${filterType === "tag" ? " tag-detail-page" : ""}`}>
       <header className="portal-page-heading saved-page-heading">
         <span className="saved-eyebrow">{labels.eyebrow}</span>
         <h1>{labels.title}</h1>

@@ -165,7 +165,12 @@ export function VideoCard({ video, item, language }: VideoCardProps) {
         }
       >
         <div className="video-library-card-tags">
-          <CategoryBadge category="videos" label={categoryLabel || "Videos"} />
+          <CategoryBadge category="videos" label={categoryLabel || "Videos"} icon={provider === "youtube" ? (
+            <svg viewBox="0 0 30 22" width="12" height="12" aria-hidden="true">
+              <rect x="1" y="2" width="28" height="18" rx="5" fill="#FF0033" />
+              <path d="M13 7.25 20 11l-7 3.75z" fill="#fff" />
+            </svg>
+          ) : <VideoIcon />} />
           {availableLanguages.map((name) => (
             <span className="video-library-card-language" key={name}>{localizedLanguageNames[name] || name}</span>
           ))}

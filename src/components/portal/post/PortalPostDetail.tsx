@@ -13,7 +13,7 @@
 
 import { useParams } from "next/navigation";
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState , useLayoutEffect} from "react";
 import { usePortalData, type ImportantDate, type Item, type PostFAQ } from "../data/portal-data";
 import { usePortalLanguage } from "../context/PortalLanguageContext";
 import { PortalFooter } from "../layout/footer/PortalFooter";
@@ -1072,7 +1072,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
     return sorted.slice(0, NOT_FOUND_RECOMMENDATIONS_LIMIT);
   }, [categoryPosts, hasViewedCategoryPosts]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (post || data.loading || !recommendedPosts.length) return;
     const layout = postLayoutRef.current;
     const hero = layout?.querySelector<HTMLElement>(".portal-not-found");
@@ -1081,16 +1081,21 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
     if (!hero || !panel || !list) return;
     const media = window.matchMedia("(min-width: 761px)");
     const sidebar = panel.parentElement;
+    const page = layout?.closest<HTMLElement>(".portal-post-detail");
+    const shell = page?.closest<HTMLElement>(".shivanya-shell-main");
+    const footer = page?.nextElementSibling;
+    const categories = page?.querySelector<HTMLElement>(".portal-post-category-grid");
     let subscribe: HTMLElement | null = null;
     const rows = Array.from(list.querySelectorAll<HTMLElement>(".not-found-post-link"));
     let active = true;
     const fit = () => {
       if (!active) return;
-      rows.forEach(row => { row.hidden = false; });
-      panel.style.removeProperty("height");
+      list.style.visibility = "hidden";
       list.style.removeProperty("align-content");
       if (!media.matches) {
+        panel.style.removeProperty("height");
         rows.forEach((row, index) => { row.hidden = index >= NOT_FOUND_RECOMMENDATIONS_LIMIT; });
+        list.style.visibility = "visible";
         return;
       }
       const currentSubscribe = sidebar?.querySelector<HTMLElement>(".not-found-subscribe-panel") ?? null;
@@ -1100,7 +1105,22 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
         if (subscribe) observer.observe(subscribe);
       }
       const gap = sidebar && subscribe ? (parseFloat(getComputedStyle(sidebar).rowGap) || 0) : 0;
-      const height = hero.getBoundingClientRect().height - (subscribe?.getBoundingClientRect().height || 0) - gap;
+      // Measure the viewport budget independently of the recommendation rows.
+      const pageStyle = page ? getComputedStyle(page) : null;
+      const categoryStyle = categories ? getComputedStyle(categories) : null;
+      const categoryHeight = categories && categoryStyle?.display !== "none"
+        ? categories.getBoundingClientRect().height + (parseFloat(categoryStyle?.marginTop || "0") || 0) + (parseFloat(categoryStyle?.marginBottom || "0") || 0)
+        : 0;
+      const padding = (parseFloat(pageStyle?.paddingTop || "0") || 0) + (parseFloat(pageStyle?.paddingBottom || "0") || 0);
+      const available = shell ? shell.clientHeight - (footer?.getBoundingClientRect().height || 0) - categoryHeight - padding : hero.getBoundingClientRect().height;
+      panel.style.height = `${Math.max(0, available - (subscribe?.getBoundingClientRect().height || 0) - gap)}px`;
+      rows.forEach(row => { row.hidden = false; });
+      list.style.alignContent = "start";
+      const panelStyle = getComputedStyle(panel);
+      const chrome = (parseFloat(panelStyle.paddingTop) || 0) + (parseFloat(panelStyle.paddingBottom) || 0) + (parseFloat(panelStyle.borderTopWidth) || 0) + (parseFloat(panelStyle.borderBottomWidth) || 0);
+      const heading = panel.querySelector<HTMLElement>(".section-heading");
+      const minimum = chrome + (heading?.getBoundingClientRect().height || 0) + (rows[0]?.getBoundingClientRect().height || 0) + 8;
+      const height = Math.max(minimum, available - (subscribe?.getBoundingClientRect().height || 0) - gap);
       panel.style.height = `${Math.max(0, height)}px`;
       list.style.alignContent = "start";
       const bottom = panel.getBoundingClientRect().bottom - (parseFloat(getComputedStyle(panel).paddingBottom) || 0) - (parseFloat(getComputedStyle(panel).borderBottomWidth) || 0);
@@ -1112,8 +1132,12 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
         }
       }
       list.style.alignContent = rows.filter(row => !row.hidden).length >= 3 ? "stretch" : "start";
+      list.style.visibility = "visible";
     };
     const observer = new ResizeObserver(fit);
+    if (shell) observer.observe(shell);
+    if (footer) observer.observe(footer);
+    if (categories) observer.observe(categories);
     observer.observe(hero);
     const mutationObserver = new MutationObserver(fit);
     if (sidebar) mutationObserver.observe(sidebar, { childList: true });
@@ -1123,13 +1147,14 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
     return () => {
       active = false;
       observer.disconnect();
+      list.style.visibility = "hidden";
       mutationObserver.disconnect();
       media.removeEventListener("change", fit);
-      rows.forEach(row => { row.hidden = false; });
-      panel.style.removeProperty("height");
+      rows.forEach(row => { row.hidden = true; });
       list.style.removeProperty("align-content");
     };
   }, [post, data.loading, recommendedPosts, language]);
+
 
   const jobAgeDetails = post?.jobDetails;
   const jobDetails = post?.jobDetails;

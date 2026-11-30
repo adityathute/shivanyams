@@ -944,8 +944,9 @@ class NewsletterSubscribe(APIView):
                 raise ValidationError({"detail": "This unsubscribe confirmation does not match the email address."})
 
         with transaction.atomic():
-            subscription = NewsletterSubscription.objects.select_for_update().filter(email=email, is_active=True).first()
-            if subscription:
+            subscription = NewsletterSubscription.objects.select_for_update().filter(email=email).first()
+            was_active = bool(subscription and subscription.is_active)
+            if was_active:
                 subscription.is_active = False
                 subscription.save(update_fields=["is_active", "updated_at"])
                 NewsletterSubscriptionEvent.objects.create(
@@ -953,7 +954,7 @@ class NewsletterSubscribe(APIView):
                     event_type=NewsletterSubscriptionEvent.EventType.UNSUBSCRIBED,
                     user_auth_id=subscription.user_auth_id,
                 )
-        return Response({"subscribed": False, "unsubscribed": True})
+        return Response({"subscribed": False, "unsubscribed": True, "already_unsubscribed": subscription is not None and not was_active, "not_subscribed": subscription is None})
 
 
 class PostReports(APIView):

@@ -2692,3 +2692,41 @@
     padding-block: 20px;
   }
 }
+
+/* Missing posts must remain in normal document flow on narrow screens. */
+@media (max-width: 760px) {
+  .portal-post-detail:has(.portal-not-found) {
+    flex: 1 0 auto;
+    height: auto !important;
+    min-height: 0;
+    max-height: none;
+  }
+  .portal-post-detail:has(.portal-not-found) .portal-post-detail-inner,
+  .portal-post-detail .content-layout:has(.portal-not-found) {
+    display: flex !important;
+    flex-direction: column;
+    height: auto !important;
+    min-height: 0;
+    max-height: none;
+    overflow: visible;
+  }
+  .portal-post-detail .content-layout:has(.portal-not-found) > .post-detail-main,
+  .portal-post-detail .content-layout:has(.portal-not-found) > .right-column {
+    position: static !important;
+    inset: auto !important;
+    transform: none !important;
+    flex: 0 0 auto;
+    width: 100%;
+    height: auto !important;
+    max-height: none;
+  }
+  .portal-post-detail .not-found-recommendations {
+    height: auto !important;
+    max-height: none;
+  }
+  .portal-post-detail:has(.portal-not-found) + .portal-footer-area {
+    position: static !important;
+    flex-shrink: 0;
+    transform: none !important;
+  }
+}

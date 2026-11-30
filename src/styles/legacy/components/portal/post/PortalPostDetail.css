@@ -2535,3 +2535,16 @@
     align-self: start;
   }
 }
+
+/* Related videos follow the subscription panel in the sidebar grid. */
+.portal-post-detail .right-column > .portal-post-related-videos {
+  margin: 0;
+  padding: 11px;
+}
+.portal-post-detail .right-column .portal-post-related-video {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 9px;
+}
+.portal-post-detail .right-column .portal-post-related-video-content strong {
+  font-size: 14px;
+}

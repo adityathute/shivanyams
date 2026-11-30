@@ -376,13 +376,7 @@ export function HomePage() {
                 <CategoryGrid language={selectedLanguage} />
               </div>
             )}
-            <section className="subscribe-panel">
-              <div className="subscribe-icon">
-                <MailIcon />
-              </div>
-
-              <NewsletterSubscribeButton language={selectedLanguage} />
-            </section>
+            <NewsletterSubscribeButton language={selectedLanguage} />
 
             {links.slice(0, HOMEPAGE_USEFUL_LINKS_DISPLAY_LIMIT).length > 0 ? (
               <section className="panelin important-panel">

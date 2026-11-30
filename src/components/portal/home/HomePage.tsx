@@ -80,6 +80,38 @@ export function HomePage() {
     getBaseText(key, selectedLanguage);
 
   const [tickerIndex, setTickerIndex] = useState(0);
+  const homeLayoutRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const layout = homeLayoutRef.current;
+    if (!layout) return;
+    const panel = layout.querySelector<HTMLElement>('.updates-panel-home');
+    const sidebar = layout.querySelector<HTMLElement>('.right-column');
+    if (!panel || !sidebar) return;
+    const update = () => {
+      const viewport = window.innerHeight;
+      const children = Array.from(panel.children) as HTMLElement[];
+      const naturalHeight = children.reduce((sum, child) => {
+        if (child.classList.contains('update-list')) {
+          return sum + Array.from(child.children).reduce((height, row) => height + row.getBoundingClientRect().height, 0);
+        }
+        return sum + child.getBoundingClientRect().height;
+      }, 2);
+      layout.style.setProperty('--home-left-sticky-top', `${Math.min(16, viewport - naturalHeight - 16)}px`);
+      layout.style.setProperty('--home-right-sticky-top', `${Math.min(16, viewport - sidebar.offsetHeight - 16)}px`);
+    };
+    const observer = new ResizeObserver(update);
+    observer.observe(panel);
+    observer.observe(sidebar);
+    const mutation = new MutationObserver(update);
+    mutation.observe(panel, { childList: true, subtree: true, characterData: true });
+    window.addEventListener('resize', update);
+    update();
+    return () => {
+      observer.disconnect();
+      mutation.disconnect();
+      window.removeEventListener('resize', update);
+    };
+  }, []);
   const tickerTrackRef = useRef<HTMLDivElement>(null);
   const [tickerLayout, setTickerLayout] = useState<{ widths: number[]; offsets: number[] }>({ widths: [], offsets: [0] });
 
@@ -272,7 +304,7 @@ export function HomePage() {
           <CategoryGrid language={selectedLanguage} />
         ) : null}
 
-        <div className="content-layout">
+        <div className="content-layout" ref={homeLayoutRef}>
           <div className="home-updates-stretch panelin">
             <UpdatesSection
               type={active}

@@ -7,7 +7,7 @@
  * Repository Commit: 45e88a56ae164b802a064be8047a61e70116600f
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: CSS selectors: 24 selector groups counted as individual selectors; UI components: 0 (stylesheet only). Tablet homepage layout override; depends on Portal shell markup and needs full breakpoint integration review.
+ * Cleanup Info: CSS selectors: 25 selector groups counted as individual selectors; UI components: 0 (stylesheet only). Tablet homepage layout override; depends on Portal shell markup and needs full breakpoint integration review.
  */
 /* Tablet homepage layout (light mode). */
 @media (min-width: 761px) and (max-width: 1100px) {
@@ -62,7 +62,7 @@
   }
   .portal > main > .content-layout > .home-updates-stretch > .updates-panel-home {
     position: sticky;
-    top: 16px;
+    top: var(--home-left-sticky-top, 16px);
     margin-top: 0;
     border-bottom: 0;
     border-bottom-left-radius: 0;
@@ -97,7 +97,7 @@
   .portal > main > .content-layout > .home-updates-stretch:has(> .updates-panel-home-full) {
     align-self: start;
     position: sticky;
-    top: 16px;
+    top: var(--home-left-sticky-top, 16px);
     border-bottom: 0;
     overflow: visible;
   }
@@ -139,5 +139,11 @@
   .portal > main > .content-layout > .home-updates-stretch > .updates-panel-home:not(.updates-panel-home-full) > .updates-admin-pagination {
     flex: 0 0 auto;
     margin-top: auto;
+  }
+}
+
+@media (min-width: 1101px) {
+  .portal > main > .content-layout > .right-column {
+    top: var(--home-right-sticky-top, 16px);
   }
 }

@@ -11,7 +11,7 @@
  */
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { HeroSection } from "./HeroSection";
 import { CategoryGrid, CategoryBadge, categoryConfig, getCategorySlugForType, getCategoryTitle, STATIC_PORTAL_CATEGORIES, type Language as CategoryLanguage } from "../category/CategoryGrid";
 import { UpdatesSection } from "./UpdatesSection";
@@ -172,9 +172,9 @@ export function HomePage() {
   const [tickerMeasured, setTickerMeasured] = useState<{ items: typeof tickerItems; language: typeof selectedLanguage } | null>(null);
   const tickerReady = tickerMeasured?.items === tickerItems && tickerMeasured?.language === selectedLanguage && tickerPages.length > 0;
 
-  function advanceTicker() {
+  const advanceTicker = useCallback(() => {
     setTickerPage(current => (current + 1) % Math.max(1, tickerPages.length));
-  }
+  }, [tickerPages.length]);
 
   useEffect(() => {
     const track = tickerTrackRef.current;
@@ -240,7 +240,7 @@ export function HomePage() {
       if (track && !document.hidden && !track.matches(":hover") && !track.contains(document.activeElement)) advanceTicker();
     }, 10000);
     return () => window.clearInterval(interval);
-  }, [tickerReady, tickerCanScroll, tickerPaused, tickerPages]);
+  }, [tickerReady, tickerCanScroll, tickerPaused, tickerPages, advanceTicker]);
 
   const getPostTitle = (item: Item): string => {
     const titles: Record<string, string | undefined> = {

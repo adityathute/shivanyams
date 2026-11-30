@@ -2246,7 +2246,7 @@
 }
 .portal-post-related-video:hover,
 .portal-post-related-video:focus-visible {
-  border-color: color-mix(in srgb, #ef4444 48%, var(--surface, #fff));
+  border-color: var(--border, #e2e8f0);
   background: var(--surface, #fff);
 }
 .portal-post-related-video:focus-visible {

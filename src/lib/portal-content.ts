@@ -1,5 +1,5 @@
 import type { ApiPost, Item, ItemType } from "../components/portal/data/portal-data";
-import { isPublicVideoAvailable } from "./video-availability";
+import { isPublicVideoAvailable, getVideoThumbnail, validVideoUrl } from "./video-availability";
 
 function getDate(value?: string | null) {
   return value ? value.slice(0, 10) : "";
@@ -152,14 +152,15 @@ export function mapPost(post: ApiPost, type: ItemType): Item {
     comments_enabled: post.comments_enabled !== false,
 
     description: getPostSummary(post),
-    link: getPostLink(post),
+    link: type === "video" ? validVideoUrl(post.video_details?.video_url) || validVideoUrl(post.video_details?.embed_url) : getPostLink(post),
+    ...(type === "video" ? { embedUrl: validVideoUrl(post.video_details?.embed_url) } : {}),
     type,
     body: getPostBody(post),
     body_en: post.body_en || "",
     body_mr: post.body_mr || "",
     body_hi: post.body_hi || "",
 
-    image: post.featured_image_url || post.video_details?.thumbnail_url || "",
+    image: type === "video" ? getVideoThumbnail(post) : post.featured_image_url || post.video_details?.thumbnail_url || "",
 
     organization_type: post.organization_type || "",
     organization: post.organization_type || "",

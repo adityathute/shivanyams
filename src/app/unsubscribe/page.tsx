@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useAuth } from "shivanya-auth";
 import { usePortalLanguage } from "../../components/portal/context/PortalLanguageContext";
@@ -21,17 +21,28 @@ export default function UnsubscribePage() {
   const [done, setDone] = useState(false);
   const [error, setError] = useState(false);
 
+  const [guest, setGuest] = useState<{ email: string; unsubscribe_token: string } | null>(null);
+  useEffect(() => {
+    try {
+      const value = JSON.parse(sessionStorage.getItem("shivanyams:guest-newsletter:confirmation") || "null");
+      if (typeof value?.email === "string" && typeof value?.unsubscribe_token === "string" && value.unsubscribe_token) setGuest(value);
+    } catch { /* No usable guest confirmation. */ }
+  }, []);
+
   async function confirm() {
-    if (!user || busy || done) return;
+    if ((!user && !guest) || busy || done) return;
     setBusy(true);
     setError(false);
     try {
       const response = await authenticatedFetch(getPortalApiUrl("newsletter/subscribe/"), {
         method: "DELETE",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({}),
+        body: JSON.stringify(user ? {} : guest),
       });
       if (!response.ok) throw new Error("Unsubscribe failed");
+      if (!user) {
+        try { sessionStorage.removeItem("shivanyams:guest-newsletter"); sessionStorage.removeItem("shivanyams:guest-newsletter:confirmation"); } catch { /* Storage is optional. */ }
+      }
       setDone(true);
     } catch {
       setError(true);
@@ -44,8 +55,8 @@ export default function UnsubscribePage() {
     <main style={{ padding: "24px 16px", width: "100%", boxSizing: "border-box" }}>
       <section className="subscribe-panel" style={{ maxWidth: 480, margin: "32px auto", padding: 24 }}>
         <h1>{t.title}</h1>
-        <p role="status">{loading ? t.loading : done ? t.done : user ? t.prompt : t.login}</p>
-        {!loading && user && !done ? <button className="subscribe-button" type="button" disabled={busy} onClick={() => void confirm()}>{busy ? t.loading : t.confirm}</button> : null}
+        <p role="status">{loading ? t.loading : done ? t.done : (user || guest) ? t.prompt : t.login}</p>
+        {!loading && (user || guest) && !done ? <button className="subscribe-button" type="button" disabled={busy} onClick={() => void confirm()}>{busy ? t.loading : t.confirm}</button> : null}
         {error ? <p role="alert">{t.error}</p> : null}
         <Link href="/">{t.home}</Link>
       </section>

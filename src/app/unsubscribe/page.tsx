@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
+import "../../styles/legacy/components/portal/post/NewsletterSubscribeButton.css";
 import { useAuth } from "shivanya-auth";
 import { usePortalLanguage } from "../../components/portal/context/PortalLanguageContext";
 import { authenticatedFetch } from "../../lib/authenticated-fetch";
@@ -20,6 +21,13 @@ export default function UnsubscribePage() {
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
   const [error, setError] = useState(false);
+  const [email, setEmail] = useState("");
+  const [edited, setEdited] = useState(false);
+  const fields = language === "mr" ? { email: "ईमेल पत्ता", placeholder: "तुमचा ईमेल पत्ता टाका", unauthorized: "या ईमेलसाठी वैध अनसबस्क्राइब पुष्टी आवश्यक आहे." } : language === "hi" ? { email: "ईमेल पता", placeholder: "अपना ईमेल पता दर्ज करें", unauthorized: "इस ईमेल के लिए वैध अनसब्सक्राइब पुष्टि आवश्यक है।" } : { email: "Email address", placeholder: "Enter your email address", unauthorized: "A valid unsubscribe confirmation is required for this email address." };
+  const normalizedEmail = email.trim().toLowerCase();
+  const accountEmail = user?.email?.trim().toLowerCase() || "";
+  const validEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail);
+  const [authorizationError, setAuthorizationError] = useState(false);
 
   const [guest, setGuest] = useState<{ email: string; unsubscribe_token: string } | null>(null);
   useEffect(() => {
@@ -29,8 +37,19 @@ export default function UnsubscribePage() {
     } catch { /* No usable guest confirmation. */ }
   }, []);
 
-  async function confirm() {
-    if ((!user && !guest) || busy || done) return;
+  useEffect(() => {
+    if (!loading && !edited) setEmail(user?.email || guest?.email || "");
+  }, [loading, user?.email, guest?.email, edited]);
+
+  async function confirm(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (loading || busy || done || !validEmail) return;
+    setAuthorizationError(false);
+    setError(false);
+    if (user ? normalizedEmail !== accountEmail : guest?.email !== normalizedEmail || !guest?.unsubscribe_token) {
+      setAuthorizationError(true);
+      return;
+    }
     setBusy(true);
     setError(false);
     try {
@@ -52,13 +71,19 @@ export default function UnsubscribePage() {
   }
 
   return (
-    <main style={{ padding: "24px 16px", width: "100%", boxSizing: "border-box" }}>
-      <section className="subscribe-panel" style={{ maxWidth: 480, margin: "32px auto", padding: 24 }}>
-        <h1>{t.title}</h1>
-        <p role="status">{loading ? t.loading : done ? t.done : (user || guest) ? t.prompt : t.login}</p>
-        {!loading && (user || guest) && !done ? <button className="subscribe-button" type="button" disabled={busy} onClick={() => void confirm()}>{busy ? t.loading : t.confirm}</button> : null}
-        {error ? <p role="alert">{t.error}</p> : null}
-        <Link href="/">{t.home}</Link>
+    <main style={{ padding: "24px 16px", width: "100%", boxSizing: "border-box", display: "grid", justifyItems: "center" }}>
+      <section className="newsletter-subscribe-dialog" style={{ margin: "24px 0", boxSizing: "border-box" }}>
+        <span className="newsletter-subscribe-eyebrow">SHIVANYAMS</span>
+        <h2>{t.title}</h2>
+        <p>{t.prompt}</p>
+        <form onSubmit={(event) => void confirm(event)}>
+          <label htmlFor="unsubscribe-email">{fields.email}</label>
+          <input id="unsubscribe-email" type="email" autoComplete="email" required maxLength={254} placeholder={fields.placeholder} value={email} disabled={loading || busy} onChange={(event) => { setEdited(true); setEmail(event.target.value); setDone(false); setError(false); setAuthorizationError(false); }} />
+          {done ? <div className="newsletter-subscribe-message success" role="status">{t.done}</div> : null}
+          {error || authorizationError ? <div className="newsletter-subscribe-message" role="alert">{authorizationError ? fields.unauthorized : t.error}</div> : null}
+          <button className="newsletter-subscribe-unsubscribe" type="submit" disabled={loading || busy || done || !validEmail}>{loading || busy ? t.loading : t.confirm}</button>
+          <Link href="/" style={{ textAlign: "center", fontSize: 12, marginTop: 8 }}>{t.home}</Link>
+        </form>
       </section>
     </main>
   );

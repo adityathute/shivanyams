@@ -127,7 +127,7 @@ export function HomePage() {
         const topLimit = 16 - rect.top;
         const bottomLimit = viewport - 16 - height - rect.top;
         let offset = offsets[index];
-        if (index === 0 && pageShapeChanged) {
+        if (index === 0 && (!full || pageShapeChanged)) {
           offset = 0;
         } else if (height <= viewport - 32) {
           offset = topLimit;

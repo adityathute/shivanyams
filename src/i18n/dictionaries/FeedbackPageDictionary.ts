@@ -18,9 +18,9 @@ export const feedbackPageDictionary = {
     hi: "अपनी प्रतिक्रिया साझा करें।",
   },
   pageDescription: {
-    en: "Tell us what you think about ShivanyaMS. Your feedback helps us improve.",
-    mr: "ShivanyaMS बद्दल तुमचे मत सांगा. तुमचा अभिप्राय आम्हाला सुधारण्यास मदत करतो.",
-    hi: "ShivanyaMS के बारे में अपनी राय बताएं। आपकी प्रतिक्रिया हमें बेहतर बनाने में मदद करती है।",
+    en: "Tell us what you think about SHIVANYAMS. Your feedback helps us improve.",
+    mr: "SHIVANYAMS बद्दल तुमचे मत सांगा. तुमचा अभिप्राय आम्हाला सुधारण्यास मदत करतो.",
+    hi: "SHIVANYAMS के बारे में अपनी राय बताएं। आपकी प्रतिक्रिया हमें बेहतर बनाने में मदद करती है।",
   },
   feedbackBadge: {
     en: "We value your feedback",
@@ -38,9 +38,9 @@ export const feedbackPageDictionary = {
     hi: "हमें बेहतर बनाने में मदद करें",
   },
   helpImproveDescription: {
-    en: "Your suggestions and ideas help us make ShivanyaMS better for everyone.",
-    mr: "तुमच्या सूचना आणि कल्पना ShivanyaMS सर्वांसाठी अधिक चांगले बनवण्यास मदत करतात.",
-    hi: "आपके सुझाव और विचार ShivanyaMS को सभी के लिए बेहतर बनाने में मदद करते हैं।",
+    en: "Your suggestions and ideas help us make SHIVANYAMS better for everyone.",
+    mr: "तुमच्या सूचना आणि कल्पना SHIVANYAMS सर्वांसाठी अधिक चांगले बनवण्यास मदत करतात.",
+    hi: "आपके सुझाव और विचार SHIVANYAMS को सभी के लिए बेहतर बनाने में मदद करते हैं।",
   },
   shareIdeas: {
     en: "Share your ideas",

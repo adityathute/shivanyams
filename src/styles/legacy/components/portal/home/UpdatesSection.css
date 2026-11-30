@@ -837,3 +837,22 @@
     gap: 4px;
   }
 }
+
+/* Homepage filter icons inherit the existing selected and hover colors. */
+.home-updates-stretch .filter-row button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+.home-updates-stretch .filter-row .update-filter-icon {
+  display: inline-flex;
+  align-items: center;
+  color: inherit;
+  flex: 0 0 14px;
+}
+.home-updates-stretch .filter-row .update-filter-icon svg {
+  width: 14px;
+  height: 14px;
+  color: inherit;
+}

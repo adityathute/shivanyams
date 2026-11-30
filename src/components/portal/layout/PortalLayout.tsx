@@ -52,18 +52,19 @@ function PortalShell({ children }: { children: ReactNode }) {
   }, [client]);
   const { language, setLanguage } = usePortalLanguage();
   const lastTrackedPath = useRef<string | null>(null);
-  const lastSessionCheck = useRef(Date.now());
+  const lastSessionCheck = useRef<number | null>(null);
 
   // Refresh the HttpOnly session after the tab has been idle. This prevents
   // the first interaction after returning from failing with an expired token.
   useEffect(() => {
     let active = true;
+    if (lastSessionCheck.current === null) lastSessionCheck.current = Date.now();
 
     const resumeSession = async () => {
       if (document.visibilityState !== "visible" || !user) return;
 
       const now = Date.now();
-      if (now - lastSessionCheck.current < 60_000) return;
+      if (now - (lastSessionCheck.current ?? now) < 60_000) return;
       lastSessionCheck.current = now;
 
       const refreshed = await refreshAuthSession();

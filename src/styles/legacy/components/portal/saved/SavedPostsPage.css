@@ -2226,3 +2226,23 @@
 .saved-posts-page > .saved-empty-state {
   flex: 1 0 auto;
 }
+
+/* Fill unused viewport space with Explore more tags on tag detail routes. */
+.tag-detail-page:has(> .related-tag-suggestions) {
+  display: flex;
+  flex-direction: column;
+  flex: 1 0 auto;
+}
+.tag-detail-page:has(> .related-tag-suggestions) > .saved-page-heading,
+.tag-detail-page:has(> .related-tag-suggestions) > .jobs-updates {
+  flex-shrink: 0;
+}
+.tag-detail-page > .related-tag-suggestions {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+}
+.tag-detail-page > .related-tag-suggestions > .related-tag-list {
+  align-content: flex-start;
+  align-items: flex-start;
+}

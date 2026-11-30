@@ -1080,6 +1080,8 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
     const list = panel?.querySelector<HTMLElement>(".not-found-post-list");
     if (!hero || !panel || !list) return;
     const media = window.matchMedia("(min-width: 761px)");
+    const sidebar = panel.parentElement;
+    const subscribe = layout?.querySelector<HTMLElement>(".not-found-subscribe-panel");
     const rows = Array.from(list.querySelectorAll<HTMLElement>(".not-found-post-link"));
     let active = true;
     const fit = () => {
@@ -1088,17 +1090,19 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
       panel.style.removeProperty("height");
       list.style.removeProperty("align-content");
       if (!media.matches) return;
-      const height = hero.getBoundingClientRect().height;
-      panel.style.height = `${height}px`;
+      const gap = sidebar && subscribe ? (parseFloat(getComputedStyle(sidebar).rowGap) || 0) : 0;
+      const height = hero.getBoundingClientRect().height - (subscribe?.getBoundingClientRect().height || 0) - gap;
+      panel.style.height = `${Math.max(0, height)}px`;
       list.style.alignContent = "start";
       const bottom = panel.getBoundingClientRect().bottom - (parseFloat(getComputedStyle(panel).paddingBottom) || 0) - (parseFloat(getComputedStyle(panel).borderBottomWidth) || 0);
       for (const row of rows) {
         if (row.getBoundingClientRect().bottom > bottom - 1) row.hidden = true;
       }
-      list.style.alignContent = rows.filter(row => !row.hidden).length >= 5 ? "stretch" : "start";
+      list.style.alignContent = rows.filter(row => !row.hidden).length >= 3 ? "stretch" : "start";
     };
     const observer = new ResizeObserver(fit);
     observer.observe(hero);
+    if (subscribe) observer.observe(subscribe);
     // Observe width changes without observing the panel height that fit sets.
     if (layout) observer.observe(layout);
     media.addEventListener("change", fit);
@@ -2307,13 +2311,15 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
 
                 </>
                 ) : (
+                  <>
+                  <NewsletterSubscribeButton className="not-found-subscribe-panel" language={language as "en" | "mr" | "hi"} />
                   <section className="panelin not-found-recommendations">
                     <div className="section-heading">
                       <h2>{getNotFoundRecommendationText(hasViewedCategoryPosts ? "mostViewed" : "latest", language)} {label || category}</h2>
                       <span>{getNotFoundRecommendationText(hasViewedCategoryPosts ? "popularPosts" : "recentPosts", language)}</span>
                     </div>
                     <div className="not-found-post-list">
-                      {recommendedPosts.map((item, index) => (
+                      {recommendedPosts.slice(0, 3).map((item, index) => (
                         <Link
                           className="not-found-post-link"
                           href={`/${category}/${item.slug || createPostSlug(item.title)}`}
@@ -2328,10 +2334,9 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                       ))}
                     </div>
                   </section>
+                  </>
                 )}
-                {!post && recommendedPosts.length > 0 && recommendedPosts.length <= 3 ? (
-                  <NewsletterSubscribeButton className="not-found-subscribe-panel" language={language as "en" | "mr" | "hi"} />
-                ) : null}
+
               </aside>
             )}
           </div>

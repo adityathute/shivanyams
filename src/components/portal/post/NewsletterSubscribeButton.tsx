@@ -251,7 +251,7 @@ export function NewsletterSubscribeButton({ language = "en", className = "" }: {
   if (resolvedKey !== accountKey) return null;
   if (isAccountSubscribed && !justSubscribed) return null;
   return (<>
-  {isAccountSubscribed && justSubscribed ? (
+  {subscribed && justSubscribed ? (
     <section className={`subscribe-panel newsletter-account-success ${className}`}>
       <span className="newsletter-account-success-icon" aria-hidden="true">✓</span>
       <div className="subscribe-content newsletter-subscribe-content" role="status">
@@ -260,7 +260,8 @@ export function NewsletterSubscribeButton({ language = "en", className = "" }: {
         {message && !success && !open ? <p>{message}</p> : null}
       </div>
     </section>
-  ) : (
+  ) : null}
+  {!isAccountSubscribed ? (
     <section className={`subscribe-panel ${className}`}>
       <div className="subscribe-icon"><MailIcon /></div>
       <div className="subscribe-content newsletter-subscribe-content">
@@ -282,7 +283,7 @@ export function NewsletterSubscribeButton({ language = "en", className = "" }: {
           {message}
         </p>
       ) : null}
-    </section>)}
+    </section>) : null}
       {open && typeof document !== "undefined" ? createPortal(
         <div className="newsletter-subscribe-overlay" role="presentation" onMouseDown={(event) => {
           if (event.target === event.currentTarget && !busy) setOpen(false);

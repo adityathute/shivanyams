@@ -59,9 +59,7 @@ export default function AdminQuestionsPage() {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(15);
 
-  const loadQuestions = useCallback(async () => {
-    setLoadingRows(true);
-    setError("");
+  const loadQuestionsData = useCallback(async () => {
     try {
       const response = await adminFetch(`${API_URL}/admin/questions/?status=all`, { cache: "no-store" });
       if (!response.ok) {
@@ -81,9 +79,23 @@ export default function AdminQuestionsPage() {
     if (!loading && !isAdmin) router.replace("/");
   }, [loading, isAdmin, router]);
 
+  const loadQuestions = async () => {
+    setLoadingRows(true);
+    setError("");
+    await loadQuestionsData();
+  };
+
+  const [previousLoad, setPreviousLoad] = useState(() => [isAdmin] as const);
+  if (previousLoad[0] !== isAdmin) {
+    setPreviousLoad([isAdmin]);
+    if (isAdmin) {
+      setLoadingRows(true);
+      setError("");
+    }
+  }
   useEffect(() => {
-    if (isAdmin) void loadQuestions();
-  }, [isAdmin, loadQuestions]);
+    if (isAdmin) void loadQuestionsData();
+  }, [isAdmin, loadQuestionsData]);
 
   const filteredRows = useMemo(() => {
     const query = search.trim().toLowerCase();

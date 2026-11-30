@@ -9,7 +9,7 @@ Both repositories are read-only references.
 <!-- Cleanup Status: Clean -->
 <!-- Cleanup Info: Batch 14 audit. Clarified migration workflow; apply existing migrations normally and create migrations only after intentional model changes. -->
 
-# ShivanyaMS Job Portal API
+# SHIVANYAMS Job Portal API
 
 Django REST API for Job Portal business logic only. This service has no login, registration, password reset, or local account/credential model. Shivanya Auth remains the single identity provider.
 
@@ -52,7 +52,7 @@ Set AUTH_ME_URL to the Auth service URL reachable from the Portal backend proces
 - Auth database: one canonical account record per person, credentials, OAuth identity, and sessions.
 - Portal database: job portal business data only.
 - Portal records reference the Auth identity using its external user ID (for example, owner_auth_id or candidate_auth_id). These are ownership references, not duplicate user accounts.
-- The same Auth account can be used by other ShivanyaMS services. Each service keeps its own domain data/database.
+- The same Auth account can be used by other SHIVANYAMS services. Each service keeps its own domain data/database.
 
 ## API base: /api/v1/portal/
 - Public: GET jobs/, GET jobs/{slug}/, GET categories/, GET content/{kind}/, GET content/{kind}/{slug}/

@@ -11,6 +11,13 @@
 
 import { SavedPostsPage } from "../../components/portal/saved/SavedPostsPage";
 
+import { PortalFooter } from "../../components/portal/layout/footer/PortalFooter";
+
 export default function Page() {
-  return <SavedPostsPage />;
+  return (
+    <>
+      <SavedPostsPage />
+      <PortalFooter />
+    </>
+  );
 }

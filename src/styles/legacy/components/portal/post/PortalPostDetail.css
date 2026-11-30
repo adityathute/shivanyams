@@ -2620,3 +2620,22 @@
     color: #93c5fd;
   }
 }
+
+/* Match the 404 illustration card without clipping or scrolling recommendations. */
+.portal-post-detail .not-found-fit-layout .not-found-post-link[hidden] { display: none !important; }
+@media (min-width: 761px) {
+  .portal-post-detail .content-layout.not-found-fit-layout > .post-detail-main,
+  .portal-post-detail .content-layout.not-found-fit-layout > .right-column {
+    position: static !important;
+    top: auto !important;
+  }
+  .portal-post-detail .not-found-fit-layout .not-found-recommendations {
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+  .portal-post-detail .not-found-fit-layout .not-found-recommendations > .section-heading { flex-shrink: 0; }
+  .portal-post-detail .not-found-fit-layout .not-found-post-list { flex: 1 1 auto; min-height: 0; grid-auto-rows: auto; }
+  .portal-post-detail .not-found-fit-layout > .right-column > .not-found-subscribe-panel { display: none; }
+}

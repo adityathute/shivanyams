@@ -74,10 +74,20 @@
 .tags-directory-skeleton-chip:nth-child(6n + 5)::before { width: 108px; }
 .tags-directory-skeleton-chip:nth-child(6n)::before { width: 82px; }
 
-/* Keep the tags directory footer at the bottom of the shell when content is short. */
-.shivanya-dashboard-shell .shivanya-shell-content > .tags-directory-page {
+/* Fill the dashboard viewport only on the tags directory route. */
+.shivanya-dashboard-shell:has(.tags-directory-page) {
+  min-height: 100dvh;
+}
+.shivanya-dashboard-shell:has(.tags-directory-page) .shivanya-shell-main,
+.shivanya-dashboard-shell:has(.tags-directory-page) .shivanya-shell-content {
+  display: flex !important;
+  flex-direction: column;
   flex: 1 0 auto;
 }
-.shivanya-dashboard-shell .shivanya-shell-content > .tags-directory-page + .portal-footer-area {
+.shivanya-shell-content:has(.tags-directory-page) {
+  min-height: 0;
+}
+.tags-directory-page + .portal-footer-area {
+  margin-top: auto;
   flex-shrink: 0;
 }

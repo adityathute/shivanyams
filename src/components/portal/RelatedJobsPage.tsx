@@ -13,6 +13,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { ArrowRightIcon } from "shivanya-ui";
 import { useParams } from "next/navigation";
 import { usePortalData } from "./data/portal-data";
 import { formatCompactCount } from "./search/search-utils";
@@ -285,7 +286,10 @@ export function RelatedJobsPage() {
         <section className="updates-panel panel related-tag-suggestions">
           <div className="section-heading">
             <h2>{labels.more}</h2>
-            <Link className="related-tag-view-all" href="/tags">{labels.allTags}</Link>
+            <Link className="related-tag-view-all" href="/tags">
+              {labels.allTags}
+              <ArrowRightIcon size={15} />
+            </Link>
           </div>
           <div className="related-tag-list">
             {suggestedTags.map(([tagSlug, tag]) => (

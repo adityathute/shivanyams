@@ -211,6 +211,7 @@ export function PortalFooter() {
           <a href="/terms">Terms</a>
           <a href="/feedback">Feedback</a>
           <a href="/disclaimer">Disclaimer</a>
+          <a href="/sitemap">{language === "mr" ? "संकेतस्थळ नकाशा" : language === "hi" ? "साइटमैप" : "Sitemap"}</a>
           <a href="/contact">Contact Us</a>
         </div>
         <span>

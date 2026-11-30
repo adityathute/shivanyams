@@ -9,7 +9,7 @@
  * Cleanup Status: Clean
  * Cleanup Info: Batch 13 audit. Config Audit: 0 UI components; 0 CSS selectors; localized labels cover en/hi/mr and fallback to English. No duplicate keys detected.
  */
-export const NOT_FOUND_RECOMMENDATIONS_LIMIT = 5;
+export const NOT_FOUND_RECOMMENDATIONS_LIMIT = 10;
 
 export const NOT_FOUND_RECOMMENDATIONS_TEXT = {
   mostViewed: {

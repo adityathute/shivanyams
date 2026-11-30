@@ -31,7 +31,8 @@ import {
 } from "../category/CategoryGrid";
 import { useImportantLinks } from "../utils/useImportantLinks";
 import { getBaseText } from "../../../i18n/dictionaries/base";
-import { ArrowRightIcon, LinkIcon, MailIcon } from "shivanya-ui";
+import { ArrowRightIcon, LinkIcon, MailIcon, VideoIcon } from "shivanya-ui";
+import { getVideoProvider } from "../../videos/VideoCard";
 import { formatCompactNumber } from "../../../lib/format-number";
 import { POST_PAGE_USEFUL_LINKS_DISPLAY_LIMIT } from "../utils/important-links-config";
 import {
@@ -2166,6 +2167,13 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                             const videoLanguages = Array.isArray(video.video_details?.available_languages)
                               ? video.video_details.available_languages.filter(Boolean)
                               : [];
+                            const provider = getVideoProvider(video.video_details?.video_url, video.video_details?.embed_url);
+                            const providerIcon = provider === "youtube" ? (
+                              <svg viewBox="0 0 30 22" width="30" height="22" aria-hidden="true">
+                                <rect x="1" y="2" width="28" height="18" rx="5" fill="#FF0033" />
+                                <path d="M13 7.25 20 11l-7 3.75z" fill="#fff" />
+                              </svg>
+                            ) : <VideoIcon size={25} />;
                             const videoThumbnail = video.featured_image_url || video.video_details?.thumbnail_url || getYouTubeThumbnailUrl(video.video_details?.embed_url || video.video_details?.video_url);
                             return (
                               <Link className="portal-post-related-video" href={`/videos/${video.slug}`} key={video.id}>
@@ -2185,9 +2193,9 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                                       }}
                                     />
                                   ) : (
-                                    <span className="portal-post-related-video-placeholder" aria-hidden="true">▶</span>
+                                    <span className="portal-post-related-video-placeholder" aria-hidden="true">{providerIcon}</span>
                                   )}
-                                  <span className="portal-post-related-video-play" aria-hidden="true">▶</span>
+                                  <span className="portal-post-related-video-play" aria-hidden="true">{providerIcon}</span>
                                 </span>
                                 <span className="portal-post-related-video-content">
                                   <strong>{videoTitle}</strong>
@@ -2244,6 +2252,13 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                             const videoLanguages = Array.isArray(video.video_details?.available_languages)
                               ? video.video_details.available_languages.filter(Boolean)
                               : [];
+                            const provider = getVideoProvider(video.video_details?.video_url, video.video_details?.embed_url);
+                            const providerIcon = provider === "youtube" ? (
+                              <svg viewBox="0 0 30 22" width="30" height="22" aria-hidden="true">
+                                <rect x="1" y="2" width="28" height="18" rx="5" fill="#FF0033" />
+                                <path d="M13 7.25 20 11l-7 3.75z" fill="#fff" />
+                              </svg>
+                            ) : <VideoIcon size={25} />;
                             const videoThumbnail = video.featured_image_url || video.video_details?.thumbnail_url || getYouTubeThumbnailUrl(video.video_details?.embed_url || video.video_details?.video_url);
                             return (
                               <Link className="portal-post-related-video" href={`/videos/${video.slug}`} key={video.id}>
@@ -2263,9 +2278,9 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                                       }}
                                     />
                                   ) : (
-                                    <span className="portal-post-related-video-placeholder" aria-hidden="true">▶</span>
+                                    <span className="portal-post-related-video-placeholder" aria-hidden="true">{providerIcon}</span>
                                   )}
-                                  <span className="portal-post-related-video-play" aria-hidden="true">▶</span>
+                                  <span className="portal-post-related-video-play" aria-hidden="true">{providerIcon}</span>
                                 </span>
                                 <span className="portal-post-related-video-content">
                                   <strong>{videoTitle}</strong>

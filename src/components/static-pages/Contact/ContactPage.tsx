@@ -13,6 +13,7 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import { useAuth } from "shivanya-auth";
+import { useContactStickyLayout } from "../useContactStickyLayout";
 import { authenticatedFetch } from "../../../lib/authenticated-fetch";
 import { containsAbusiveLanguage } from "../../../lib/contact-message-moderation";
 
@@ -106,6 +107,7 @@ const queryOptionKeys = [
 ] as const;
 
 export function ContactPage() {
+  const layoutRef = useContactStickyLayout();
   const { user } = useAuth();
   const { language } = usePortalLanguage();
 
@@ -211,7 +213,7 @@ export function ContactPage() {
           </div>
         </div>
 
-        <div className="contact-layout">
+        <div className="contact-layout" ref={layoutRef}>
           {/* Left section */}
           <section className="contact-left">
             {/* Contact information */}

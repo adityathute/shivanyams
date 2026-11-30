@@ -113,7 +113,7 @@ export function useImportantLinks() {
     const cached = getCachedLinks();
 
     if (cached) {
-      setLinks(cached.links);
+      queueMicrotask(() => { if (mounted) setLinks(cached.links); });
     }
 
     const isFresh = cached && Date.now() - cached.cachedAt < CACHE_TTL;

@@ -2556,14 +2556,17 @@
 .post-sidebar-category-link > .post-sidebar-deadline-group {
   display: flex;
   flex: 0 0 auto;
-  flex-direction: column;
+  flex-direction: column-reverse;
   align-items: flex-end;
   gap: 4px;
   margin-left: auto;
   max-width: 40%;
 }
 .post-sidebar-deadline-group .post-sidebar-deadline-extended {
-  padding: 3px 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 3px 7px;
   border: 1px solid #fed7aa;
   border-radius: 999px;
   background: #fff7ed;

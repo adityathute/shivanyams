@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next";
 import { getPortalFeatureConfig } from "../features/category-access";
-import { SITE_URL } from "../lib/seo";
+import { SITE_URL, getServerPortalApiBase } from "../lib/seo";
 
 export const revalidate = 300;
 
@@ -22,12 +22,7 @@ type ApiPost = { slug?: string; updated_at?: string; published_at?: string; meta
 type ApiPage = { results?: ApiPost[]; next?: string | null };
 
 async function getPublishedPosts(kind: string): Promise<ApiPost[]> {
-  const apiBase = (
-    process.env.PORTAL_API_URL?.trim() ||
-    process.env.NEXT_PUBLIC_PORTAL_API_URL?.trim() ||
-    process.env.NEXT_PUBLIC_API_URL?.trim() ||
-    (process.env.NODE_ENV === "development" ? "http://127.0.0.1:8001/api/v1/portal" : "")
-  );
+  const apiBase = getServerPortalApiBase();
   if (!apiBase) throw new Error("[sitemap] Portal API URL is not configured");
 
   const firstUrl = `${apiBase.replace(/\/+$/, "")}/content/${kind}/`;

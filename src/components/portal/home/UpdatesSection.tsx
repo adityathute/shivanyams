@@ -335,7 +335,14 @@ export function UpdatesSection({
       const rect = outer.getBoundingClientRect();
       const sidebar = outer.parentElement?.querySelector<HTMLElement>('.right-column');
       const offset = parseFloat(getComputedStyle(panel).top) || 0;
-      const available = Math.max(0, (sidebar?.offsetHeight ?? rect.height) - offset - 2);
+      const viewport = document.documentElement.clientHeight;
+      const list = panel.querySelector<HTMLElement>('.update-list');
+      const postsHeight = list ? Array.from(list.children).reduce((sum, row) => sum + row.getBoundingClientRect().height, 0) : 0;
+      const chromeHeight = Array.from(panel.children).reduce((sum, child) => child === list ? sum : sum + child.getBoundingClientRect().height, 0);
+      const naturalHeight = postsHeight + chromeHeight;
+      const gapLimit = Math.min(viewport * 0.15, Math.max(48, postsHeight * 0.5));
+      const remaining = Math.max(0, Math.min((sidebar?.offsetHeight ?? rect.height) - offset - 2, viewport - Math.max(16, rect.top) - 16, rect.bottom - Math.max(16, rect.top)));
+      const available = Math.min(remaining, naturalHeight + gapLimit);
       panel.style.setProperty('--home-updates-min-height', `${available}px`);
     };
     const observer = new ResizeObserver(update);

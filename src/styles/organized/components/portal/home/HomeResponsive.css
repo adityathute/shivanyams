@@ -7,7 +7,7 @@
  * Repository Commit: 45e88a56ae164b802a064be8047a61e70116600f
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: CSS selectors: 8 selector groups counted as individual selectors; UI components: 0 (stylesheet only). Tablet homepage layout override; depends on Portal shell markup and needs full breakpoint integration review.
+ * Cleanup Info: CSS selectors: 10 selector groups counted as individual selectors; UI components: 0 (stylesheet only). Tablet homepage layout override; depends on Portal shell markup and needs full breakpoint integration review.
  */
 /* Tablet homepage layout (light mode). */
 @media (min-width: 761px) and (max-width: 1100px) {
@@ -42,11 +42,25 @@
   }
 }
 
-/* Stretch only homepage updates to the taller grid track; keep sidebar sticky. */
+/* Preserve the original panel on smaller screens. */
+.portal > main > .content-layout > .home-updates-stretch {
+  display: contents;
+}
+
+/* Stretch the outer surface, but keep its natural-height content sticky. */
 @media (min-width: 1101px) {
-  .portal > main > .content-layout > .updates-panel-home {
+  .portal > main > .content-layout > .home-updates-stretch {
+    display: block;
     align-self: stretch;
     position: static;
     min-width: 0;
+    overflow: clip;
+  }
+  .portal > main > .content-layout > .home-updates-stretch > .updates-panel-home {
+    position: sticky;
+    top: 16px;
+    border: 0;
+    box-shadow: none;
+    background: transparent;
   }
 }

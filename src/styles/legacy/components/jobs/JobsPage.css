@@ -375,3 +375,16 @@
     overflow: hidden;
   }
 }
+
+/* Examination tags must grow with wrapped rows instead of clipping chips. */
+.jobs-popular-tags.portal-post-taxonomy.examination-popular-tags {
+  height: auto;
+  max-height: none;
+  overflow: visible;
+}
+.jobs-popular-tags.portal-post-taxonomy.examination-popular-tags a {
+  max-width: 100%;
+  box-sizing: border-box;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}

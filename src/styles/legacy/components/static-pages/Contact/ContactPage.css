@@ -573,3 +573,16 @@
   background: #450a0a;
   color: #fecaca;
 }
+
+/* YouTube spans the first row only when the channel count is odd. */
+.contact-social-grid-odd > .contact-social-item.youtube {
+  grid-column: 1 / -1;
+}
+.contact-social-item.threads .contact-social-icon {
+  color: #111827;
+  background: #f1f5f9;
+}
+[data-theme="dark"] .contact-social-item.threads .contact-social-icon {
+  color: #e5e7eb;
+  background: #1f2937;
+}

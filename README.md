@@ -9,9 +9,9 @@ Both repositories are read-only references.
 <!-- Cleanup Status: Clean -->
 <!-- Cleanup Info: Batch 14 audit. Replaced create-next-app boilerplate with accurate local setup for the Next.js Portal and separate Django API; documents sibling SDK tarball prerequisite and current branch workflow. -->
 
-# ShivanyaMS V2 — Job Portal
+# SHIVANYAMS V2 — Job Portal
 
-ShivanyaMS is a Next.js frontend with a separate Django REST API. Authentication is delegated to the shared Shivanya Auth service; the Portal backend stores Portal business data only.
+SHIVANYAMS is a Next.js frontend with a separate Django REST API. Authentication is delegated to the shared Shivanya Auth service; the Portal backend stores Portal business data only.
 
 ## Requirements
 - Node.js 24

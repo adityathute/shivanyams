@@ -11,6 +11,13 @@
 
 import { RelatedJobsPage } from "../../../components/portal/RelatedJobsPage";
 
+import { PortalFooter } from "../../../components/portal/layout/footer/PortalFooter";
+
 export default function Page() {
-  return <RelatedJobsPage />;
+  return (
+    <>
+      <RelatedJobsPage />
+      <PortalFooter />
+    </>
+  );
 }

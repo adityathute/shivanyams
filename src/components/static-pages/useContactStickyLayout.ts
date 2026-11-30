@@ -33,15 +33,18 @@ export function useContactStickyLayout() {
           return;
         }
         const height = column.offsetHeight;
+        const limit = Math.max(0, layout.clientHeight - height);
         const top = viewportTop + 16 - rect.top;
         const bottom = viewportTop + viewport - 16 - height - rect.top;
         let offset = offsets[index];
         if (height <= viewport - 32) offset = top;
         else if (delta > 0) offset = Math.max(offset, bottom);
         else if (delta < 0) offset = Math.min(offset, top);
-        offset = Math.max(0, Math.min(rect.height - height, offset));
-        offsets[index] = offset;
-        column.style.setProperty("--contact-sticky-offset", `${offset}px`);
+        offset = Math.round(Math.max(0, Math.min(limit, offset)));
+        if (offset !== offsets[index]) {
+          offsets[index] = offset;
+          column.style.setProperty("--contact-sticky-offset", `${offset}px`);
+        }
       });
     };
     const schedule = () => { if (!frame) frame = window.requestAnimationFrame(update); };

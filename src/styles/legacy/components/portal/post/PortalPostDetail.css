@@ -2512,6 +2512,7 @@
   }
   .portal-post-detail .post-detail-category-sidebar {
     display: block;
+    margin-top: 0;
   }
   .portal-post-detail .post-detail-category-sidebar .category-grid {
     display: grid !important;

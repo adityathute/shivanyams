@@ -54,7 +54,7 @@ export function PortalFooter() {
             <Link className="brand" href="/">
               <Image
                 src="/shiv-logo.png"
-                alt="ShivanyaMS Logo"
+                alt="SHIVANYAMS Logo"
                 width={36}
                 height={36}
                 className="brand-logo-img footer-brand-logo"
@@ -62,7 +62,7 @@ export function PortalFooter() {
               />
 
               <span className="footer-brand-text">
-                <strong aria-label="ShivanyaMS">
+                <strong aria-label="SHIVANYAMS">
                   <span className="footer-brand-shivanya">Shivanya</span><span className="footer-brand-ms">MS</span>
                 </strong>
                 <small>Your Digital Partner</small>
@@ -213,7 +213,7 @@ export function PortalFooter() {
           <a href="/contact">Contact Us</a>
         </div>
         <span>
-          © {new Date().getFullYear()} ShivanyaMS. All rights reserved.
+          © {new Date().getFullYear()} SHIVANYAMS. All rights reserved.
         </span>
       </div>
     </div>

@@ -21,3 +21,10 @@ export default function Page() {
     </>
   );
 }
+
+import { getStaticPageMetadata } from "../../../lib/seo";
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+  const title = slug.replace(/-/g, " ").replace(/\b\w/g, char => char.toUpperCase());
+  return getStaticPageMetadata(title, `Browse published posts tagged ${title}.`, `/tags/${encodeURIComponent(slug)}`);
+}

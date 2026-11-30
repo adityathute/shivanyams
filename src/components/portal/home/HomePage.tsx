@@ -91,6 +91,7 @@ export function HomePage() {
     if (!panel || !outer || !sidebar) return;
     const offsets = [0, 0];
     let lastY = window.scrollY;
+    let previousFull = panel.classList.contains('updates-panel-home-full');
     let frame = 0;
     const update = () => {
       frame = 0;
@@ -103,6 +104,10 @@ export function HomePage() {
         layout.style.removeProperty("--home-right-sticky-top");
         return;
       }
+      const full = panel.classList.contains('updates-panel-home-full');
+      const pageShapeChanged = full !== previousFull;
+      previousFull = full;
+      if (pageShapeChanged) offsets[0] = 0;
       const rect = layout.getBoundingClientRect();
       const viewport = document.documentElement.clientHeight;
       const px = (v: string) => parseFloat(v) || 0;
@@ -122,7 +127,9 @@ export function HomePage() {
         const topLimit = 16 - rect.top;
         const bottomLimit = viewport - 16 - height - rect.top;
         let offset = offsets[index];
-        if (height <= viewport - 32) {
+        if (index === 0 && pageShapeChanged) {
+          offset = 0;
+        } else if (height <= viewport - 32) {
           offset = topLimit;
         } else if (delta > 0) {
           offset = Math.max(offset, bottomLimit);
@@ -142,7 +149,7 @@ export function HomePage() {
     observer.observe(panel);
     observer.observe(sidebar);
     const mutation = new MutationObserver(schedule);
-    mutation.observe(panel, { childList: true, subtree: true, characterData: true });
+    mutation.observe(panel, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ["class"] });
     window.addEventListener("scroll", schedule, { passive: true });
     window.addEventListener("resize", schedule);
     update();

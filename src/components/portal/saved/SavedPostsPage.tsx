@@ -14,7 +14,7 @@ import "./../../../styles/legacy/components/portal/saved/SavedPostsPage.css";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useAuth } from "shivanya-auth";
-import { FavoriteIcon, LoginIcon } from "shivanya-ui";
+import { BookmarkIcon, LoginIcon } from "shivanya-ui";
 
 import {
   categoryConfig,
@@ -270,7 +270,7 @@ export function SavedPostsPage() {
           <p>{text.description}</p>
         </header>
         <section className="saved-empty-state">
-          <div className="saved-empty-icon" aria-hidden="true"><FavoriteIcon size={30} /></div>
+          <div className="saved-empty-icon" aria-hidden="true"><BookmarkIcon size={30} /></div>
           <h2>{text.loginTitle}</h2>
           <p>{text.loginDescription}</p>
           <button type="button" className="shivanya-user-dropdown-item saved-login-action" onClick={() => openLogin()}>

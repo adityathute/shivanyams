@@ -411,14 +411,29 @@
 }
 
 .related-tag-view-all {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   color: #075be8;
   font-size: 11px;
   font-weight: 600;
   text-decoration: none;
 }
 
-.related-tag-view-all:hover {
-  text-decoration: underline;
+.section-heading > a.related-tag-view-all svg {
+  flex: 0 0 auto;
+  transition: transform 180ms ease;
+}
+
+.section-heading > a.related-tag-view-all:hover svg,
+.section-heading > a.related-tag-view-all:focus-visible svg {
+  transform: translateX(4px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .section-heading > a.related-tag-view-all svg {
+    transition: none;
+  }
 }
 
 [data-theme="dark"] .related-tag-view-all {

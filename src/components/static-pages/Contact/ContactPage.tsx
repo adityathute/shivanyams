@@ -20,6 +20,7 @@ import {
   FacebookIcon,
   InstagramIcon,
   TwitterIcon,
+  ThreadsIcon,
   YoutubeIcon,
   WhatsappIcon,
   TelegramIcon,
@@ -43,25 +44,11 @@ import "./../../../styles/legacy/components/static-pages/Contact/ContactMessageG
 
 const socialLinks = [
   {
-    name: "WhatsApp",
-    descriptionKey: "whatsappDescription",
-    href: "https://whatsapp.com/channel/0029VbCnsGAJpe8iDaN4qM3g",
-    icon: WhatsappIcon,
-    className: "whatsapp",
-  },
-  {
-    name: "Telegram",
-    descriptionKey: "telegramDescription",
-    href: "https://t.me/+Qk03yff1TUBkNzg1",
-    icon: TelegramIcon,
-    className: "telegram",
-  },
-  {
-    name: "Instagram",
-    descriptionKey: "instagramDescription",
-    href: "https://www.instagram.com/shivanyams",
-    icon: InstagramIcon,
-    className: "instagram",
+    name: "YouTube",
+    descriptionKey: "youtubeDescription",
+    href: "https://www.youtube.com/@Shivanya-MS",
+    icon: YoutubeIcon,
+    className: "youtube",
   },
   {
     name: "Facebook",
@@ -71,11 +58,25 @@ const socialLinks = [
     className: "facebook",
   },
   {
-    name: "YouTube",
-    descriptionKey: "youtubeDescription",
-    href: "https://www.youtube.com/@Shivanya-MS",
-    icon: YoutubeIcon,
-    className: "youtube",
+    name: "WhatsApp",
+    descriptionKey: "whatsappDescription",
+    href: "https://whatsapp.com/channel/0029VbCnsGAJpe8iDaN4qM3g",
+    icon: WhatsappIcon,
+    className: "whatsapp",
+  },
+  {
+    name: "Instagram",
+    descriptionKey: "instagramDescription",
+    href: "https://www.instagram.com/shivanyams",
+    icon: InstagramIcon,
+    className: "instagram",
+  },
+  {
+    name: "Threads",
+    descriptionKey: "threadsDescription",
+    href: "https://www.threads.net/@shivanyams",
+    icon: ThreadsIcon,
+    className: "threads",
   },
   {
     name: "X / Twitter",
@@ -83,6 +84,13 @@ const socialLinks = [
     href: "https://x.com/shivanyams",
     icon: TwitterIcon,
     className: "twitter",
+  },
+  {
+    name: "Telegram",
+    descriptionKey: "telegramDescription",
+    href: "https://t.me/+Qk03yff1TUBkNzg1",
+    icon: TelegramIcon,
+    className: "telegram",
   },
 ] as const;
 
@@ -272,11 +280,11 @@ export function ContactPage() {
                 </div>
 
                 <span className="contact-social-count">
-                  {t("socialChannels")}
+                  {t("socialChannels").replace("{count}", new Intl.NumberFormat(language === "mr" ? "mr-IN" : language === "hi" ? "hi-IN" : "en-IN", { minimumIntegerDigits: 2, useGrouping: false }).format(socialLinks.length))}
                 </span>
               </div>
 
-              <div className="contact-social-grid">
+              <div className={`contact-social-grid${socialLinks.length % 2 === 1 ? " contact-social-grid-odd" : ""}`}>
                 {socialLinks.map((social) => {
                   const Icon = social.icon;
 

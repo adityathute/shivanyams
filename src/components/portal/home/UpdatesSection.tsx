@@ -350,6 +350,23 @@ export function UpdatesSection({
     };
   }, [homePagination, filtered.length, visibleItems.length, pageSize]);
 
+  const changePage = (direction: number) => {
+    setPage((current) => Math.min(pageCount, Math.max(1, current + direction)));
+    if (homePagination) {
+      const panel = panelRef.current;
+      const outer = panel?.parentElement;
+      const anchor = outer && getComputedStyle(outer).display !== 'contents' && getComputedStyle(outer).position !== 'sticky' ? outer : panel;
+      if (anchor) {
+        const sticky = outer && getComputedStyle(outer).position === 'sticky' ? outer : anchor;
+        const layout = outer?.parentElement;
+        const target = layout && (getComputedStyle(sticky).position === 'sticky' || getComputedStyle(anchor).position === 'sticky') ? layout : anchor;
+        const top = target.getBoundingClientRect().top + window.scrollY - 16;
+        const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        window.scrollTo({ top: Math.max(0, top), behavior: reducedMotion ? 'instant' : 'smooth' });
+      }
+    }
+  };
+
   const dateLocale =
     language === "en" ? "en-IN" : language === "hi" ? "hi-IN" : "mr-IN";
 
@@ -512,9 +529,9 @@ export function UpdatesSection({
                 ))}
               </select>
             </label>}
-            <button type="button" disabled={page <= 1} onClick={() => setPage((current) => Math.max(1, current - 1))}>Previous</button>
+            <button type="button" disabled={page <= 1} onClick={() => changePage(-1)}>Previous</button>
             <span>Page {page} of {pageCount}</span>
-            <button type="button" disabled={page >= pageCount} onClick={() => setPage((current) => Math.min(pageCount, current + 1))}>Next</button>
+            <button type="button" disabled={page >= pageCount} onClick={() => changePage(1)}>Next</button>
           </div>
         </div>
       )}

@@ -81,7 +81,7 @@ export function getCommentModerationIssue(value: string): string | null {
     try {
       const url = new URL(cleaned.includes("://") ? cleaned : "https://" + cleaned);
       if (!url.hostname || !isAllowedHost(url.hostname)) {
-        return "Only ShivanyaMS links (shivanyams.com) are allowed.";
+        return "Only SHIVANYAMS links (shivanyams.com) are allowed.";
       }
     } catch {
       return "Please remove the invalid or external website link.";

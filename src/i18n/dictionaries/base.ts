@@ -87,7 +87,7 @@ export const baseDictionary = {
   heroDescription: {
     en: "Latest Govt Jobs, Schemes, Exams, Results, Admit Cards and Useful Guides in Marathi, Hindi & English.",
     mr: "नवीन सरकारी नोकरी, योजना, परीक्षा, निकाल, प्रवेशपत्र आणि उपयुक्त मार्गदर्शक मराठी, हिंदी आणि इंग्रजीमध्ये.",
-    hi: "नवीन सरकारी नौकरी, योजनाएं, परीक्षा, परिणाम, प्रवेश पत्र और उपयोगी मार्गदर्शिकाएं मराठी, हिंदी और अंग्रेज़ी में।",
+    hi: "नई सरकारी नौकरियां, योजनाएं, परीक्षाएं, परिणाम, प्रवेश पत्र और उपयोगी मार्गदर्शिकाएं मराठी, हिंदी और अंग्रेज़ी में।",
   },
 
   jobsEyebrow: {
@@ -129,7 +129,7 @@ export const baseDictionary = {
   latestRecruitment: {
     en: "Latest Recruitment",
     mr: "नवीन भरती",
-    hi: "नवीन भर्ती",
+    hi: "नई भर्ती",
   },
 
   governmentJobs: {
@@ -147,7 +147,7 @@ export const baseDictionary = {
   latestGovernmentJobs: {
     en: "Latest Government Jobs",
     mr: "नवीन सरकारी नोकऱ्या",
-    hi: "नवीन सरकारी नौकरियां",
+    hi: "नई सरकारी नौकरियां",
   },
 
   updatesCount: {
@@ -213,7 +213,7 @@ export const baseDictionary = {
   latestAdmitCards: {
     en: "Latest Admit Cards",
     mr: "नवीन प्रवेशपत्रे",
-    hi: "नवीन प्रवेश पत्र",
+    hi: "नए प्रवेश पत्र",
   },
 
   hallTickets: {
@@ -321,7 +321,7 @@ export const baseDictionary = {
   latestGuidesArticles: {
     en: "Latest Guides",
     mr: "नवीन मार्गदर्शक आणि लेख",
-    hi: "नवीन मार्गदर्शिकाएं और लेख",
+    hi: "नई मार्गदर्शिकाएं और लेख",
   },
 
   noGuidesAvailable: {
@@ -363,7 +363,7 @@ export const baseDictionary = {
   latestResults: {
     en: "Latest Results",
     mr: "नवीन निकाल",
-    hi: "नवीन परिणाम",
+    hi: "नए परिणाम",
   },
 
   meritLists: {
@@ -393,7 +393,7 @@ export const baseDictionary = {
   latestExamResults: {
     en: "Latest Exam Results",
     mr: "नवीन परीक्षा निकाल",
-    hi: "नवीन परीक्षा परिणाम",
+    hi: "नए परीक्षा परिणाम",
   },
 
   noResultsAvailable: {
@@ -435,7 +435,7 @@ export const baseDictionary = {
   latestSchemes: {
     en: "Latest Schemes",
     mr: "नवीन योजना",
-    hi: "नवीन योजनाएं",
+    hi: "नई योजनाएं",
   },
 
   governmentBenefits: {
@@ -471,7 +471,7 @@ export const baseDictionary = {
   latestGovernmentSchemes: {
     en: "Latest Government Schemes",
     mr: "नवीन शासकीय योजना",
-    hi: "नवीन सरकारी योजनाएं",
+    hi: "नई सरकारी योजनाएं",
   },
 
   noSchemesAvailable: {
@@ -537,7 +537,7 @@ export const baseDictionary = {
   latestVideosGuides: {
     en: "Latest Videos & Guides",
     mr: "नवीन व्हिडिओ आणि मार्गदर्शिका",
-    hi: "नवीन वीडियो और मार्गदर्शिकाएं",
+    hi: "नए वीडियो और मार्गदर्शिकाएं",
   },
 
   videosCount: {
@@ -645,7 +645,7 @@ export const baseDictionary = {
   latestExaminationUpdates: {
     en: "Latest Exams Updates",
     mr: "नवीन परीक्षा अपडेट्स",
-    hi: "नवीन परीक्षा अपडेट्स",
+    hi: "नए परीक्षा अपडेट्स",
   },
 
   noExaminationUpdates: {

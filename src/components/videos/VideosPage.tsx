@@ -11,7 +11,7 @@
  */
 "use client";
 
-import { useMemo } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import type { Language } from "shivanya-i18n";
 import { VideosCharacters } from "./VideosCharacters";
@@ -38,6 +38,27 @@ export function VideosPage() {
     getBaseText(key, language as Language);
 
   const videos = useMemo(() => getRegularVideos(data.videos), [data.videos]);
+
+  const [requestedPage, setRequestedPage] = useState(1);
+  const panelRef = useRef<HTMLElement>(null);
+  const pageSize = 12;
+  const totalPages = Math.max(1, Math.ceil(videos.length / pageSize));
+  const page = Math.min(requestedPage, totalPages);
+  const pageVideos = videos.slice((page - 1) * pageSize, page * pageSize);
+
+  useEffect(() => {
+    if (requestedPage > totalPages) setRequestedPage(totalPages);
+  }, [requestedPage, totalPages]);
+
+  const changePage = (nextPage: number) => {
+    setRequestedPage(nextPage);
+    panelRef.current?.scrollIntoView({ block: "start" });
+  };
+  const paginationLabels = language === "mr"
+    ? { previous: "मागील", next: "पुढील", page: "पृष्ठ" }
+    : language === "hi"
+      ? { previous: "पिछला", next: "अगला", page: "पृष्ठ" }
+      : { previous: "Previous", next: "Next", page: "Page" };
 
   const popularTags = useMemo(() => {
     const regularVideoIds = new Set(videos.map((video) => video.id));
@@ -91,7 +112,7 @@ export function VideosPage() {
           </div>
         </section>
 
-        <section className="videos-panel">
+        <section className="videos-panel" ref={panelRef}>
           <header className="videos-panel-header">
             <h2>{t("latestVideosGuides")}</h2>
 
@@ -121,7 +142,7 @@ export function VideosPage() {
 
           {videos.length > 0 && (
             <div className="videos-grid">
-              {videos.map((video) => {
+              {pageVideos.map((video) => {
                 const videoItem = data.items.find((item) => item.id === video.id);
                 return (
                   <VideoCard
@@ -133,6 +154,27 @@ export function VideosPage() {
                 );
               })}
             </div>
+          )}
+
+          {totalPages > 1 && (
+            <nav aria-label={paginationLabels.page} style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", alignItems: "center", gap: 8, marginTop: 24 }}>
+              <button type="button" disabled={page === 1} onClick={() => changePage(page - 1)} style={{ padding: "8px 12px", border: "1px solid currentColor", borderRadius: 6, color: "inherit", background: "transparent", opacity: page === 1 ? 0.45 : 1, cursor: page === 1 ? "default" : "pointer" }}>
+                {paginationLabels.previous}
+              </button>
+              {Array.from({ length: totalPages }, (_, index) => index + 1)
+                .filter((number) => number === 1 || number === totalPages || Math.abs(number - page) <= 1)
+                .map((number, index, visiblePages) => (
+                  <span key={number} style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+                    {index > 0 && number - visiblePages[index - 1] > 1 && <span aria-hidden="true">…</span>}
+                    <button type="button" aria-current={number === page ? "page" : undefined} aria-label={paginationLabels.page + " " + number} onClick={() => changePage(number)} style={{ minWidth: 36, padding: "8px 10px", border: "1px solid currentColor", borderRadius: 6, color: number === page ? "#fff" : "inherit", background: number === page ? "var(--shivanya-color-royal0, #963BFF)" : "transparent", cursor: "pointer" }}>
+                      {number}
+                    </button>
+                  </span>
+                ))}
+              <button type="button" disabled={page === totalPages} onClick={() => changePage(page + 1)} style={{ padding: "8px 12px", border: "1px solid currentColor", borderRadius: 6, color: "inherit", background: "transparent", opacity: page === totalPages ? 0.45 : 1, cursor: page === totalPages ? "default" : "pointer" }}>
+                {paginationLabels.next}
+              </button>
+            </nav>
           )}
 
           {!data.loading && videos.length === 0 && !data.failedTypes?.includes("video") && (

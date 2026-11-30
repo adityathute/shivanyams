@@ -11,6 +11,7 @@
 
 import { redirect } from "next/navigation";
 import { RelatedJobsPage } from "../../../../../components/portal/RelatedJobsPage";
+import { PortalFooter } from "../../../../../components/portal/layout/footer/PortalFooter";
 
 type PageProps = {
   params: Promise<{
@@ -26,5 +27,10 @@ export default async function Page({ params }: PageProps) {
     redirect(`/tags/${encodeURIComponent(slug)}`);
   }
 
-  return <RelatedJobsPage />;
+  return (
+    <>
+      <RelatedJobsPage />
+      <PortalFooter />
+    </>
+  );
 }

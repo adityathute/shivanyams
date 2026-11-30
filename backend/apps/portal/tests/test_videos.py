@@ -1,0 +1,137 @@
+from django.urls import reverse
+from rest_framework.test import APITestCase
+
+from apps.portal.authentication import ExternalAuthUser
+from apps.portal.models import Category, Post, PostStatusHistory, VideoDetails
+
+
+class VideoWorkflowTests(APITestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.category = Category.objects.create(name_en="Videos", slug="videos")
+
+    def setUp(self):
+        self.admin = ExternalAuthUser("test-admin", {"roles": ["admin"]})
+        self.client.force_authenticate(user=self.admin)
+        self.list_url = reverse("admin-content-list", kwargs={"kind": "videos"})
+        self.payload = {
+            "title_en": "Application tutorial",
+            "title_mr": "अर्ज मार्गदर्शिका",
+            "title_hi": "आवेदन मार्गदर्शिका",
+            "slug": "application-tutorial",
+            "video_details": {
+                "provider": "youtube",
+                "video_url": "https://www.youtube.com/watch?v=abcdefghijk",
+                "embed_url": "https://www.youtube.com/embed/abcdefghijk",
+                "thumbnail_url": "https://example.com/thumbnail.jpg",
+                "duration_seconds": 60,
+                "available_languages": ["en", "mr", "hi"],
+            },
+        }
+
+    def create_video(self):
+        response = self.client.post(self.list_url, self.payload, format="json")
+        self.assertEqual(response.status_code, 201, response.data)
+        return Post.objects.get(slug=self.payload["slug"])
+
+    def detail_url(self, post, public=False):
+        return reverse("content-detail" if public else "admin-content-detail",
+                       kwargs={"kind": "videos", "slug": post.slug})
+
+    def review(self, post, status):
+        return self.client.post(reverse("admin-post-review", kwargs={"post_id": post.pk}),
+                                {"status": status}, format="json")
+
+    def test_create_video_draft_with_metadata(self):
+        post = self.create_video()
+        self.assertEqual(post.category_id, self.category.pk)
+        self.assertEqual(post.owner_auth_id, "test-admin")
+        self.assertEqual(post.status, Post.Status.DRAFT)
+        self.assertIsNone(post.published_at)
+        for field, value in self.payload["video_details"].items():
+            self.assertEqual(getattr(post.video_details, field), value)
+        self.assertEqual(post.title_mr, self.payload["title_mr"])
+        self.assertEqual(post.title_hi, self.payload["title_hi"])
+
+    def test_blank_video_url_allowed_for_draft(self):
+        self.payload["video_details"]["video_url"] = ""
+        post = self.create_video()
+        self.assertEqual(post.video_details.video_url, "")
+        self.assertEqual(post.status, Post.Status.DRAFT)
+        self.assertEqual(self.client.get(self.detail_url(post, public=True)).status_code, 404)
+
+    def test_create_cannot_override_draft_status(self):
+        self.payload["status"] = Post.Status.PUBLISHED
+        post = self.create_video()
+        self.assertEqual(post.status, Post.Status.DRAFT)
+        self.assertIsNone(post.published_at)
+
+    def test_edit_title_preserves_video_metadata(self):
+        post = self.create_video()
+        response = self.client.patch(self.detail_url(post), {"title_en": "Updated tutorial"}, format="json")
+        self.assertEqual(response.status_code, 200, response.data)
+        post.refresh_from_db()
+        self.assertEqual(post.title_en, "Updated tutorial")
+        for field, value in self.payload["video_details"].items():
+            self.assertEqual(getattr(post.video_details, field), value)
+
+    def test_edit_video_languages_and_url(self):
+        post = self.create_video()
+        new_url = "https://example.com/new-video"
+        response = self.client.patch(self.detail_url(post), {
+            "video_details": {"video_url": new_url, "available_languages": ["mr"]},
+        }, format="json")
+        self.assertEqual(response.status_code, 200, response.data)
+        post.refresh_from_db()
+        self.assertEqual(post.video_details.video_url, new_url)
+        self.assertEqual(post.video_details.available_languages, ["mr"])
+        self.assertEqual(post.video_details.thumbnail_url, self.payload["video_details"]["thumbnail_url"])
+        self.assertEqual(VideoDetails.objects.filter(post=post).count(), 1)
+
+    def test_invalid_video_url_rejected(self):
+        self.payload["video_details"]["video_url"] = "not-a-url"
+        response = self.client.post(self.list_url, self.payload, format="json")
+        self.assertEqual(response.status_code, 400, response.data)
+        self.assertFalse(Post.objects.exists())
+
+    def test_invalid_provider_rejected(self):
+        self.payload["video_details"]["provider"] = "invalid-provider"
+        response = self.client.post(self.list_url, self.payload, format="json")
+        self.assertEqual(response.status_code, 400, response.data)
+        self.assertFalse(Post.objects.exists())
+
+    def test_duplicate_slug_rejected(self):
+        self.create_video()
+        response = self.client.post(self.list_url, self.payload, format="json")
+        self.assertEqual(response.status_code, 400, response.data)
+        self.assertEqual(Post.objects.count(), 1)
+
+    def test_publish_and_archive_visibility(self):
+        post = self.create_video()
+        self.assertEqual(self.client.get(self.detail_url(post, public=True)).status_code, 404)
+        response = self.review(post, Post.Status.PUBLISHED)
+        self.assertEqual(response.status_code, 200, response.data)
+        post.refresh_from_db()
+        self.assertIsNotNone(post.published_at)
+        self.assertEqual(post.published_by_auth_id, "test-admin")
+        self.assertTrue(PostStatusHistory.objects.filter(
+            post=post, previous_status=Post.Status.DRAFT,
+            new_status=Post.Status.PUBLISHED,
+        ).exists())
+        self.client.force_authenticate(user=None)
+        response = self.client.get(self.detail_url(post, public=True))
+        self.assertEqual(response.status_code, 200, response.data)
+        self.assertEqual(response.data["video_details"]["available_languages"], ["en", "mr", "hi"])
+        self.client.force_authenticate(user=self.admin)
+        response = self.review(post, Post.Status.ARCHIVED)
+        self.assertEqual(response.status_code, 200, response.data)
+        post.refresh_from_db()
+        self.assertIsNone(post.published_at)
+        self.assertEqual(self.client.get(self.detail_url(post, public=True)).status_code, 404)
+
+    def test_delete_draft_removes_video_details(self):
+        post = self.create_video()
+        response = self.client.delete(self.detail_url(post))
+        self.assertEqual(response.status_code, 204)
+        self.assertFalse(Post.objects.filter(pk=post.pk).exists())
+        self.assertFalse(VideoDetails.objects.filter(post_id=post.pk).exists())

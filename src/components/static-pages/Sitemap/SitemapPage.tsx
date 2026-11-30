@@ -93,8 +93,8 @@ export function SitemapPage() {
         <section className="sitemap-section sitemap-xml">
           <div className="sitemap-xml-heading">
             <h2>{t.xml}</h2>
-            <span className="sitemap-url-count" role="status">
-              {t.totalLinks}: {urlCount !== null ? new Intl.NumberFormat(language === "mr" ? "mr-IN" : language === "hi" ? "hi-IN" : "en-IN").format(urlCount) : countFailed ? t.countUnavailable : t.loadingCount}
+            <span className="sitemap-url-count" role="status" title={urlCount !== null ? `${t.totalLinks}: ${urlCount.toLocaleString("en-IN")}` : undefined}>
+              {t.totalLinks}: {urlCount !== null ? new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 }).format(urlCount).toLowerCase() : countFailed ? t.countUnavailable : t.loadingCount}
             </span>
           </div>
           <p>{t.xmlDescription}</p>

@@ -1089,7 +1089,10 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
       rows.forEach(row => { row.hidden = false; });
       panel.style.removeProperty("height");
       list.style.removeProperty("align-content");
-      if (!media.matches) return;
+      if (!media.matches) {
+        rows.forEach((row, index) => { row.hidden = index >= 3; });
+        return;
+      }
       const currentSubscribe = sidebar?.querySelector<HTMLElement>(".not-found-subscribe-panel") ?? null;
       if (currentSubscribe !== subscribe) {
         if (subscribe) observer.unobserve(subscribe);
@@ -1101,8 +1104,12 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
       panel.style.height = `${Math.max(0, height)}px`;
       list.style.alignContent = "start";
       const bottom = panel.getBoundingClientRect().bottom - (parseFloat(getComputedStyle(panel).paddingBottom) || 0) - (parseFloat(getComputedStyle(panel).borderBottomWidth) || 0);
+      let full = false;
       for (const row of rows) {
-        if (row.getBoundingClientRect().bottom > bottom - 1) row.hidden = true;
+        if (full || row.getBoundingClientRect().bottom > bottom - 1) {
+          row.hidden = true;
+          full = true;
+        }
       }
       list.style.alignContent = rows.filter(row => !row.hidden).length >= 3 ? "stretch" : "start";
     };
@@ -2325,7 +2332,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                       <span>{getNotFoundRecommendationText(hasViewedCategoryPosts ? "popularPosts" : "recentPosts", language)}</span>
                     </div>
                     <div className="not-found-post-list">
-                      {recommendedPosts.slice(0, 3).map((item, index) => (
+                      {recommendedPosts.map((item, index) => (
                         <Link
                           className="not-found-post-link"
                           href={`/${category}/${item.slug || createPostSlug(item.title)}`}

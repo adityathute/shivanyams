@@ -1040,7 +1040,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
         totalPosts: data.items.filter((item) => item.type === type).length,
       };
     }).filter((section) => section.posts.length > 0);
-  }, [category, data.items, language, post?.postId, previewItem]);
+  }, [category, data.items, language, post?.postId]);
 
   const categoryPosts = useMemo(() => {
     if (category === "videos") {

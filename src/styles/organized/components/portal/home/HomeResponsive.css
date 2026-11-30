@@ -116,49 +116,28 @@
   }
 }
 
-/* Short paginated pages keep their content sticky independently of the footer. */
+/* A short page uses one sticky panel; only its flexible list area contracts. */
 @media (min-width: 1101px) {
   .portal > main > .content-layout > .home-updates-stretch:has(> .updates-panel-home:not(.updates-panel-home-full) > .updates-admin-pagination) {
-    display: grid;
-    grid-template-rows: minmax(min-content, 1fr) auto;
-    isolation: isolate;
-    border: 1px solid var(--line);
-    border-radius: 10px;
-    background: var(--surface, #fff);
+    border-bottom: 0;
+    min-height: 0;
   }
   .portal > main > .content-layout > .home-updates-stretch > .updates-panel-home:not(.updates-panel-home-full):has(> .updates-admin-pagination) {
-    display: contents;
-  }
-  .portal > main > .content-layout > .home-updates-stretch > .updates-panel-home:not(.updates-panel-home-full) > .home-updates-content {
-    position: sticky;
-    top: 16px;
-    align-self: start;
-    z-index: 2;
-    border: 0;
-    border-bottom-left-radius: 0;
-    border-bottom-right-radius: 0;
+    display: flex;
+    flex-direction: column;
+    min-height: var(--home-updates-min-height, 0px);
+    border-bottom: 1px solid var(--line);
+    border-radius: 10px;
     overflow: visible;
   }
-  .portal > main > .content-layout > .home-updates-stretch > .updates-panel-home:not(.updates-panel-home-full) > .home-updates-content::after {
+  .portal > main > .content-layout > .home-updates-stretch > .updates-panel-home:not(.updates-panel-home-full):has(> .updates-admin-pagination)::after {
     content: none;
   }
+  .portal > main > .content-layout > .home-updates-stretch > .updates-panel-home:not(.updates-panel-home-full) > .update-list {
+    flex: 1 0 auto;
+  }
   .portal > main > .content-layout > .home-updates-stretch > .updates-panel-home:not(.updates-panel-home-full) > .updates-admin-pagination {
-    position: relative;
-    z-index: 1;
-    background: var(--surface, #fff);
-    border: 0;
-    border-top: 1px solid var(--line);
-    border-radius: 0 0 10px 10px;
-  }
-  [data-theme="dark"] .portal > main > .content-layout > .home-updates-stretch > .updates-panel-home:not(.updates-panel-home-full) > .updates-admin-pagination {
-    background: var(--surface, #151b23);
-  }
-}
-.home-updates-content {
-  display: contents;
-}
-@media (min-width: 1101px) {
-  .portal > main > .content-layout > .home-updates-stretch > .updates-panel-home:not(.updates-panel-home-full) > .home-updates-content {
-    display: block;
+    flex: 0 0 auto;
+    margin-top: auto;
   }
 }

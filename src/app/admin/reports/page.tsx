@@ -99,7 +99,12 @@ export default function AdminReportsPage() {
     }
   }
   useEffect(() => {
-    if (isAdmin) void loadReportsData();
+    if (!isAdmin) return;
+    let active = true;
+    queueMicrotask(() => {
+      if (active) void loadReportsData();
+    });
+    return () => { active = false; };
   }, [isAdmin, loadReportsData]);
 
   const reports = useMemo<ReportRow[]>(() => comments.flatMap((comment) => (comment.reports || []).map((report) => ({

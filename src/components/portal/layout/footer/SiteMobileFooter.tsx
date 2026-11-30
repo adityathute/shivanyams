@@ -7,7 +7,7 @@
  * Repository Commit: a3e802f7ba90b45a1d57fd180d9672e768de93fd
  * Both repositories are read-only references.
  * Cleanup Status: Clean
- * Cleanup Info: Audited the compact mobile copyright footer and aligned its brand label with the ShivanyaMS product name; retained the existing legacy stylesheet mapping.
+ * Cleanup Info: Audited the compact mobile copyright footer and aligned its brand label with the SHIVANYAMS product name; retained the existing legacy stylesheet mapping.
  */
 "use client";
 

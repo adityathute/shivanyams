@@ -1394,7 +1394,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                           href={`/tags/${createPostSlug(tag)}`}
                           key={tag}
                         >
-                          {tag.startsWith("#") ? tag : `#${tag}`}
+                          {`#${tag.trim().replace(/^#+\s*/, "")}`}
                         </a>
                       ))}
                     </div>

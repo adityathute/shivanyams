@@ -169,6 +169,7 @@ export function HomePage() {
   const [tickerPaused, setTickerPaused] = useState(false);
   const [tickerPages, setTickerPages] = useState<number[][]>([]);
   const [tickerPage, setTickerPage] = useState(0);
+  const [tickerWidths, setTickerWidths] = useState<number[]>([]);
 
   function advanceTicker(_track: HTMLDivElement) {
     setTickerPage(current => (current + 1) % Math.max(1, tickerPages.length));
@@ -184,14 +185,19 @@ export function HomePage() {
       const available = track.clientWidth;
       if (!available) return;
       const items = Array.from(track.querySelectorAll<HTMLAnchorElement>("a.ticker-item"));
-      const widths = items.map(item => {
+      const minimumPosts = available >= 650 ? 3 : 2;
+      const maxItemWidth = Math.floor(available / minimumPosts);
+      const natural = items.map(item => {
         const title = item.querySelector<HTMLElement>(".ticker-title-text");
         const style = getComputedStyle(item);
         const content = item.querySelector<HTMLElement>(".ticker-title-content");
         const icon = item.querySelector<HTMLElement>(".ticker-dot");
         const overhead = (parseFloat(style.paddingLeft) || 0) + (parseFloat(style.paddingRight) || 0) + (parseFloat(style.borderLeftWidth) || 0) + (parseFloat(style.borderRightWidth) || 0) + (icon?.offsetWidth || 16) + (content ? parseFloat(getComputedStyle(content).columnGap) || 0 : 0);
-        return Math.min(available, Math.ceil((title?.scrollWidth || 0) + overhead + 2));
+        const range = document.createRange();
+        if (title) range.selectNodeContents(title);
+        return Math.ceil((title ? range.getBoundingClientRect().width : 0) + overhead + 2);
       });
+      const widths = natural.map(width => Math.min(maxItemWidth, Math.max(1, width)));
       const pages: number[][] = [];
       let group: number[] = [];
       let used = 0;
@@ -205,6 +211,15 @@ export function HomePage() {
         used += widths[i];
       }
       if (group.length) pages.push(group);
+      if (pages.length > 1 && pages[pages.length - 1].length < minimumPosts && items.length >= minimumPosts) {
+        const last = pages[pages.length - 1];
+        const first = pages[0];
+        for (const index of first) {
+          if (last.length >= minimumPosts) break;
+          if (!last.includes(index)) last.push(index);
+        }
+      }
+      setTickerWidths(previous => JSON.stringify(previous) === JSON.stringify(widths) ? previous : widths);
       setTickerPages(previous => JSON.stringify(previous) === JSON.stringify(pages) ? previous : pages);
       setTickerPage(current => Math.min(current, Math.max(0, pages.length - 1)));
       setTickerCanScroll(pages.length > 1);
@@ -280,6 +295,7 @@ export function HomePage() {
                     }
                     className="ticker-item"
                     title={getPostTitle(item)}
+                    style={tickerWidths[index] !== undefined ? { flexBasis: `${tickerWidths[index]}px` } : undefined}
                     data-ticker-hidden={tickerPages.length > 0 && !tickerPages[tickerPage]?.includes(index) ? "true" : undefined}
                     tabIndex={tickerPages.length > 0 && !tickerPages[tickerPage]?.includes(index) ? -1 : undefined}
                     aria-hidden={tickerPages.length > 0 && !tickerPages[tickerPage]?.includes(index) ? true : undefined}

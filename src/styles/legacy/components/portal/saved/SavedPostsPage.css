@@ -2198,3 +2198,18 @@
   outline: 2px solid var(--blue, #075be8);
   outline-offset: 3px;
 }
+
+
+/* Match the existing saved panel card for the signed-out prompt only. */
+.saved-posts-page > .saved-empty-state {
+  box-sizing: border-box;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 2px 8px #1e3c6409;
+}
+[data-theme="dark"] .saved-posts-page > .saved-empty-state {
+  border-color: #293544;
+  background: #151b23;
+  color: #a9b7c8;
+}

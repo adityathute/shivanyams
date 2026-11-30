@@ -355,7 +355,7 @@ export function UpdatesSection({
             className={type === "all" ? "selected" : ""}
             onClick={() => onTypeChange?.("all")}
           >
-            {homePagination && <span className="update-filter-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><rect x="3" y="3" width="7" height="7" rx="1" /><rect x="14" y="3" width="7" height="7" rx="1" /><rect x="3" y="14" width="7" height="7" rx="1" /><rect x="14" y="14" width="7" height="7" rx="1" /></svg></span>}
+            {(homePagination || searchAllFields) && <span className="update-filter-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><rect x="3" y="3" width="7" height="7" rx="1" /><rect x="14" y="3" width="7" height="7" rx="1" /><rect x="3" y="14" width="7" height="7" rx="1" /><rect x="14" y="14" width="7" height="7" rx="1" /></svg></span>}
             {getPortalText("all", language)}
           </button>
 
@@ -372,7 +372,7 @@ export function UpdatesSection({
                 className={type === config.type ? "selected" : ""}
                 onClick={() => onTypeChange?.(config.type)}
               >
-                {homePagination && <span className="update-filter-icon" aria-hidden="true">{config.icon}</span>}
+                {(homePagination || searchAllFields) && <span className="update-filter-icon" aria-hidden="true">{config.icon}</span>}
                 {getCategoryTitle(category, language)}
               </button>
             );

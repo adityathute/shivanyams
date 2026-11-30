@@ -586,3 +586,36 @@
   color: #e5e7eb;
   background: #1f2937;
 }
+
+/* Match each social card hover border to its existing icon color. */
+.contact-social-item.youtube:hover {
+  border-color: #dc2626;
+}
+
+.contact-social-item.facebook:hover {
+  border-color: #2563eb;
+}
+
+.contact-social-item.whatsapp:hover {
+  border-color: #16a34a;
+}
+
+.contact-social-item.instagram:hover {
+  border-color: #c026d3;
+}
+
+.contact-social-item.threads:hover {
+  border-color: #111827;
+}
+
+.contact-social-item.twitter:hover {
+  border-color: #111827;
+}
+
+.contact-social-item.telegram:hover {
+  border-color: #0284c7;
+}
+
+[data-theme="dark"] .contact-social-item:is(.threads, .twitter):hover {
+  border-color: #e5e7eb;
+}

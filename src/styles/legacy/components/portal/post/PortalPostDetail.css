@@ -2610,3 +2610,13 @@
   visibility: visible;
   white-space: nowrap;
 }
+
+/* Mobile link affordance; preserve existing interaction colors. */
+@media (max-width: 760px) {
+  .right-column .post-sidebar-category-link:not(:hover):not(:focus-visible):not(:active) > span:not(.portal-post-category-badge):not(.post-sidebar-deadline-group) {
+    color: var(--blue, #075be8);
+  }
+  [data-theme="dark"] .right-column .post-sidebar-category-link:not(:hover):not(:focus-visible):not(:active) > span:not(.portal-post-category-badge):not(.post-sidebar-deadline-group) {
+    color: #93c5fd;
+  }
+}

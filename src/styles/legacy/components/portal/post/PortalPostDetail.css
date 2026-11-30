@@ -2765,3 +2765,38 @@
     align-items: start;
   }
 }
+
+/* The SDK main is the viewport scroll container, not the nested page main.
+   Use intrinsic page sizing and keep the footer in the same flex flow. */
+.shivanya-dashboard-shell .shivanya-shell-main:has(> .portal-post-detail .portal-not-found) {
+  display: flex !important;
+  flex-direction: column;
+  min-height: 0 !important;
+  overflow-y: auto;
+}
+.shivanya-dashboard-shell .shivanya-shell-main:has(> .portal-post-detail .portal-not-found) > .portal-post-detail {
+  display: block !important;
+  flex: 1 0 auto !important;
+  min-height: max-content !important;
+  height: auto !important;
+  max-height: none !important;
+  overflow: visible !important;
+}
+.portal-post-detail:has(.portal-not-found) .portal-post-detail-inner,
+.portal-post-detail .content-layout:has(.portal-not-found) {
+  min-height: max-content !important;
+  height: auto !important;
+  max-height: none !important;
+}
+.portal-post-detail:has(.portal-not-found) .portal-post-category-grid {
+  position: static;
+  height: auto;
+  flex-shrink: 0;
+}
+.shivanya-dashboard-shell .shivanya-shell-main:has(> .portal-post-detail .portal-not-found) > .portal-footer-area {
+  flex: 0 0 auto !important;
+  margin-top: auto;
+  height: auto !important;
+  min-height: max-content;
+  max-height: none;
+}

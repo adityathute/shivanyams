@@ -53,7 +53,7 @@ async function getPublishedPosts(kind: string): Promise<ApiPost[]> {
       posts.push(...payload.results);
       if (!payload.next) break;
 
-      const resolved = new URL(payload.next, nextUrl);
+      const resolved: URL = new URL(payload.next, nextUrl);
       if (resolved.origin !== origin) {
         // DRF may return its public proxy origin while the server uses an internal API URL.
         if (resolved.pathname !== new URL(firstUrl).pathname) throw new Error("Unexpected pagination path");

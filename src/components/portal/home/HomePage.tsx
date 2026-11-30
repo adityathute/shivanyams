@@ -105,28 +105,29 @@ export function HomePage() {
           column.style.removeProperty("--home-native-sticky-top");
           return;
         }
-        const height = column.offsetHeight;
+        const pagination = column.querySelector<HTMLElement>(".updates-admin-pagination");
+        const height = Math.max(column.offsetHeight, column.scrollHeight, pagination ? Math.ceil(pagination.getBoundingClientRect().bottom - column.getBoundingClientRect().top) : 0);
         const changed = heights[index] !== height;
         heights[index] = height;
         const top = 16 - rect.top;
         const bottom = viewport - 16 - height - rect.top;
-        if (index === 0 && (height <= viewport - 32 || column.querySelector('.updates-admin-pagination'))) {
+        if (index === 0 && height <= viewport - 32) {
           offsets[index] = 0;
           column.style.removeProperty("--home-column-offset");
           column.setAttribute("data-home-native-sticky", "true");
-          column.style.setProperty("--home-native-sticky-top", `${Math.min(16, viewport - 16 - Math.max(height, column.querySelector('.updates-admin-pagination') ? column.querySelector('.updates-admin-pagination').getBoundingClientRect().bottom - column.getBoundingClientRect().top : height))}px`);
+          column.style.setProperty("--home-native-sticky-top", "16px");
           return;
         }
         column.removeAttribute("data-home-native-sticky");
-          column.style.removeProperty("--home-native-sticky-top");
+        column.style.removeProperty("--home-native-sticky-top");
         let offset = offsets[index];
-        if (index === 0 && changed) offset = 0;
+        if (index === 0 && changed) offset = delta > 0 ? Math.max(0, bottom) : 0;
         else if (delta === 0) offset = offsets[index];
         else if (height <= viewport - 32) offset = top;
         else if (changed) offset = Math.min(offset, top);
         else if (delta > 0) offset = Math.max(offset, bottom);
         else if (delta < 0) offset = Math.min(offset, top);
-        offset = Math.max(0, Math.min(rect.height - height, offset));
+        offset = Math.max(0, Math.min(Math.max(layout.scrollHeight, rect.height) - height, offset));
         offsets[index] = offset;
         column.style.setProperty("--home-column-offset", `${offset}px`);
       });

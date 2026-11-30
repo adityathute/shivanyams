@@ -2584,3 +2584,10 @@
   background: #431407;
   color: #fdba74;
 }
+
+/* Preserve title space in mobile sidebar rows. */
+@media (max-width: 760px) {
+  .post-sidebar-deadline-group .post-sidebar-deadline-extended {
+    display: none;
+  }
+}

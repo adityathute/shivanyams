@@ -281,6 +281,8 @@ export function HomePage() {
               onQueryChange={setSearch}
               onTypeChange={setActive}
               showDateAndNewBadge={false}
+              homePagination
+              limit={null}
             />
           </div>
 

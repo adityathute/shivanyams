@@ -655,60 +655,36 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
     if (!layout) return;
     const media = window.matchMedia("(min-width: 761px)");
     let root = layout.parentElement;
-    while (root && root !== document.body && !(/(auto|scroll|overlay)/.test(getComputedStyle(root).overflowY) && root.scrollHeight > root.clientHeight)) root = root.parentElement;
+    while (root && root !== document.body && !/(auto|scroll|hidden|overlay)/.test(getComputedStyle(root).overflowY)) root = root.parentElement;
     const scrollRoot = root && root !== document.body && root !== document.documentElement ? root : null;
-    const target = scrollRoot ?? window;
-    const readY = () => scrollRoot ? scrollRoot.scrollTop : window.scrollY;
-    let lastY = readY();
-    let frame = 0;
-    const offsets = new Map<HTMLElement, number>();
-    const observer = new ResizeObserver(schedule);
+    const observed = new Set<HTMLElement>();
+    const observer = new ResizeObserver(update);
     function update() {
-      frame = 0;
-      const y = readY();
-      const delta = y - lastY;
-      lastY = y;
       const viewport = scrollRoot ? scrollRoot.clientHeight : document.documentElement.clientHeight;
-      const viewportTop = scrollRoot ? scrollRoot.getBoundingClientRect().top + scrollRoot.clientTop : 0;
-      const rect = layout.getBoundingClientRect();
       layout.querySelectorAll<HTMLElement>(":scope > .post-detail-main, :scope > .right-column").forEach(column => {
-        if (!offsets.has(column)) { offsets.set(column, 0); observer.observe(column); }
+        if (!observed.has(column)) { observed.add(column); observer.observe(column); }
         if (!media.matches || !layout.classList.contains("has-sidebar")) {
-          offsets.set(column, 0);
           column.style.removeProperty("--post-sticky-top");
           return;
         }
-        const height = column.offsetHeight;
-        const top = viewportTop + 16 - rect.top;
-        const bottom = viewportTop + viewport - 16 - height - rect.top;
-        let offset = offsets.get(column) ?? 0;
-        if (delta > 0) offset = Math.max(offset, Math.min(top, bottom));
-        else if (delta < 0) offset = Math.min(offset, top);
-        offset = Math.max(0, Math.min(rect.height - height, offset));
-        offset = Math.round(offset);
-        if (offset !== offsets.get(column)) {
-          offsets.set(column, offset);
-          column.style.setProperty("--post-sticky-top", `${offset}px`);
-        }
+        const inset = Math.min(16, viewport - column.offsetHeight - 16);
+        const value = `${inset}px`;
+        if (column.style.getPropertyValue("--post-sticky-top") !== value) column.style.setProperty("--post-sticky-top", value);
       });
     }
-    function schedule() { if (!frame) frame = window.requestAnimationFrame(update); }
-    const mutation = new MutationObserver(schedule);
+    const mutation = new MutationObserver(update);
     mutation.observe(layout, { childList: true, attributes: true, attributeFilter: ["class"] });
     observer.observe(layout);
     if (scrollRoot) observer.observe(scrollRoot);
-    target.addEventListener("scroll", schedule, { passive: true });
-    window.addEventListener("resize", schedule);
-    media.addEventListener("change", schedule);
+    window.addEventListener("resize", update);
+    media.addEventListener("change", update);
     update();
     return () => {
       observer.disconnect();
       mutation.disconnect();
-      target.removeEventListener("scroll", schedule);
-      window.removeEventListener("resize", schedule);
-      media.removeEventListener("change", schedule);
-      if (frame) window.cancelAnimationFrame(frame);
-      offsets.forEach((_, column) => column.style.removeProperty("--post-sticky-top"));
+      window.removeEventListener("resize", update);
+      media.removeEventListener("change", update);
+      observed.forEach(column => column.style.removeProperty("--post-sticky-top"));
     };
   }, []);
   const jobInfoGridRef = useRef<HTMLDivElement | null>(null);

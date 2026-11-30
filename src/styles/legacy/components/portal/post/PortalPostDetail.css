@@ -1826,7 +1826,7 @@
   height: 15px;
 }
 
-.post-sidebar-category-link > span:not(.portal-post-category-badge) {
+.post-sidebar-category-link > span:not(.portal-post-category-badge):not(.post-sidebar-deadline-group) {
   flex: 1 1 auto;
 }
 
@@ -2553,14 +2553,15 @@
 @media (max-width: 760px) { .portal-post-skeleton { padding: 14px; } }
 
 /* Keep the sidebar deadline and revised badge together without squeezing titles. */
-.post-sidebar-category-link > .post-sidebar-deadline-group {
+.post-sidebar-category-link > span.post-sidebar-deadline-group {
   display: flex;
   flex: 0 0 auto;
   flex-direction: column-reverse;
   align-items: flex-end;
   gap: 4px;
   margin-left: auto;
-  max-width: 40%;
+  min-width: max-content;
+  width: max-content;
 }
 .post-sidebar-deadline-group .post-sidebar-deadline-extended {
   display: inline-flex;
@@ -2575,6 +2576,8 @@
   font-weight: 800;
   line-height: 1.2;
   text-align: center;
+  white-space: nowrap;
+  overflow-wrap: normal;
 }
 [data-theme="dark"] .post-sidebar-deadline-group .post-sidebar-deadline-extended {
   border-color: #7c2d12;

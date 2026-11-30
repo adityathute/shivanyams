@@ -89,6 +89,8 @@ export function NewsletterSubscribeButton({ language = "en", className = "" }: {
   const [email, setEmail] = useState("");
   const [busy, setBusy] = useState(false);
   const [checking, setChecking] = useState(true);
+  const accountKey = user ? `account:${user.email ?? ""}` : "guest";
+  const [resolvedKey, setResolvedKey] = useState<string | null>(null);
   const [justSubscribed, setJustSubscribed] = useState(false);
   const [message, setMessage] = useState("");
   const [success, setSuccess] = useState(false);
@@ -127,13 +129,16 @@ export function NewsletterSubscribeButton({ language = "en", className = "" }: {
   }, [language, user, t.error, t.success, t.alreadySubscribed]);
 
   useEffect(() => {
+    if (authLoading) return;
     let active = true;
+    setResolvedKey(null);
     setJustSubscribed(false);
     if (!user) {
       setSubscribed(false);
       setMessage("");
       setSuccess(false);
       setChecking(false);
+      setResolvedKey(accountKey);
       return;
     }
 
@@ -146,6 +151,7 @@ export function NewsletterSubscribeButton({ language = "en", className = "" }: {
       .then((payload) => {
         if (!active || !payload) return;
         setSubscribed(Boolean(payload.subscribed));
+        setResolvedKey(accountKey);
         if (payload.subscribed) {
           setSuccess(true);
           setMessage(t.success);
@@ -162,7 +168,7 @@ export function NewsletterSubscribeButton({ language = "en", className = "" }: {
     return () => {
       active = false;
     };
-  }, [user?.email]);
+  }, [accountKey, authLoading]);
 
   const unsubscribe = useCallback(async () => {
     setBusy(true);
@@ -213,15 +219,16 @@ export function NewsletterSubscribeButton({ language = "en", className = "" }: {
     await subscribe(normalizedEmail);
   }
 
-  if (authLoading || (user && checking)) return null;
+  if (authLoading || checking || resolvedKey !== accountKey) return null;
   if (isAccountSubscribed && !justSubscribed) return null;
   if (isAccountSubscribed && justSubscribed) return (
-    <section className={`subscribe-panel ${className}`}>
+    <section className={`subscribe-panel newsletter-account-success ${className}`}>
+      <span className="newsletter-account-success-icon" aria-hidden="true">✓</span>
       <div className="subscribe-content newsletter-subscribe-content" role="status">
         <h3>{t.subscribedTitle}</h3>
         <p>{t.success}</p>
         {message && !success ? <p>{message}</p> : null}
-        <Link href="/unsubscribe" style={{ fontSize: "12px", textDecoration: "underline", color: "inherit" }}>{t.unsubscribe}</Link>
+        <Link href="/unsubscribe" className="newsletter-account-success-link">{t.unsubscribe}</Link>
       </div>
     </section>
   );

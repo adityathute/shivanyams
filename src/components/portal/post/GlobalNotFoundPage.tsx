@@ -39,15 +39,19 @@ export function GlobalNotFoundPage() {
     if (!hero || !panel || !list) return;
     const media = window.matchMedia("(min-width: 761px)");
     const sidebar = panel.parentElement;
+    const page = layout?.closest<HTMLElement>(".portal-post-detail");
+    const shell = page?.closest<HTMLElement>(".shivanya-shell-main");
+    const footer = page?.nextElementSibling;
+    const categories = page?.querySelector<HTMLElement>(".portal-post-category-grid");
     let subscribe: HTMLElement | null = null;
     const rows = Array.from(list.querySelectorAll<HTMLElement>(".not-found-post-link"));
     let active = true;
     const fit = () => {
       if (!active) return;
       rows.forEach(row => { row.hidden = false; });
-      panel.style.removeProperty("height");
       list.style.removeProperty("align-content");
       if (!media.matches) {
+        panel.style.removeProperty("height");
         rows.forEach((row, index) => { row.hidden = index >= NOT_FOUND_RECOMMENDATIONS_LIMIT; });
         return;
       }
@@ -58,7 +62,15 @@ export function GlobalNotFoundPage() {
         if (subscribe) observer.observe(subscribe);
       }
       const gap = sidebar && subscribe ? (parseFloat(getComputedStyle(sidebar).rowGap) || 0) : 0;
-      const height = hero.getBoundingClientRect().height - (subscribe?.getBoundingClientRect().height || 0) - gap;
+      // Measure the viewport budget independently of the recommendation rows.
+      const pageStyle = page ? getComputedStyle(page) : null;
+      const categoryStyle = categories ? getComputedStyle(categories) : null;
+      const categoryHeight = categories && categoryStyle?.display !== "none"
+        ? categories.getBoundingClientRect().height + (parseFloat(categoryStyle?.marginTop || "0") || 0) + (parseFloat(categoryStyle?.marginBottom || "0") || 0)
+        : 0;
+      const padding = (parseFloat(pageStyle?.paddingTop || "0") || 0) + (parseFloat(pageStyle?.paddingBottom || "0") || 0);
+      const available = shell ? shell.clientHeight - (footer?.getBoundingClientRect().height || 0) - categoryHeight - padding : hero.getBoundingClientRect().height;
+      const height = Math.max(0, available - (subscribe?.getBoundingClientRect().height || 0) - gap);
       panel.style.height = `${Math.max(0, height)}px`;
       list.style.alignContent = "start";
       const bottom = panel.getBoundingClientRect().bottom - (parseFloat(getComputedStyle(panel).paddingBottom) || 0) - (parseFloat(getComputedStyle(panel).borderBottomWidth) || 0);
@@ -72,6 +84,9 @@ export function GlobalNotFoundPage() {
       list.style.alignContent = rows.filter(row => !row.hidden).length >= 3 ? "stretch" : "start";
     };
     const observer = new ResizeObserver(fit);
+    if (shell) observer.observe(shell);
+    if (footer) observer.observe(footer);
+    if (categories) observer.observe(categories);
     observer.observe(hero);
     const mutationObserver = new MutationObserver(fit);
     if (sidebar) mutationObserver.observe(sidebar, { childList: true });

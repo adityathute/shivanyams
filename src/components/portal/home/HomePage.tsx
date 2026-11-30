@@ -111,11 +111,11 @@ export function HomePage() {
         heights[index] = height;
         const top = 16 - rect.top;
         const bottom = viewport - 16 - height - rect.top;
-        if (index === 0 && height <= viewport - 32) {
+        if (index === 0) {
           offsets[index] = 0;
           column.style.removeProperty("--home-column-offset");
           column.setAttribute("data-home-native-sticky", "true");
-          column.style.setProperty("--home-native-sticky-top", "16px");
+          column.style.setProperty("--home-native-sticky-top", `${Math.min(16, viewport - 16 - height)}px`);
           return;
         }
         column.removeAttribute("data-home-native-sticky");

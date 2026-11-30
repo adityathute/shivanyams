@@ -1680,3 +1680,21 @@
   height: 14px;
   color: inherit;
 }
+
+/* Keep the footer at the viewport bottom on tag detail routes only. */
+.shivanya-dashboard-shell:has(.tag-detail-page) {
+  min-height: 100dvh;
+}
+.shivanya-dashboard-shell:has(.tag-detail-page) .shivanya-shell-main,
+.shivanya-dashboard-shell:has(.tag-detail-page) .shivanya-shell-content {
+  display: flex !important;
+  flex-direction: column;
+  flex: 1 0 auto;
+}
+.shivanya-shell-content:has(.tag-detail-page) {
+  min-height: 0;
+}
+.tag-detail-page + .portal-footer-area {
+  margin-top: auto;
+  flex-shrink: 0;
+}

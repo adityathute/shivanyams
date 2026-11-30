@@ -124,7 +124,7 @@ def contains_abusive_language(value):
 def validate_comment_content(value):
     """Return an error message when content violates comment safety rules."""
     if _find_external_link(value):
-        return "Only links from ShivanyaMS (shivanyams.com) are allowed in comments and replies."
+        return "Only links from SHIVANYAMS (shivanyams.com) are allowed in comments and replies."
 
     if _contains_blocked_language(value):
         return "Please remove abusive or insulting language before submitting."

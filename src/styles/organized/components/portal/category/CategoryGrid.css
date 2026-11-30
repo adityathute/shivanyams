@@ -7,7 +7,7 @@
  * Repository Commit: 45e88a56ae164b802a064be8047a61e70116600f
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: CSS selectors: 48 selector groups counted as individual selectors; UI components: 0 (stylesheet only). Responsive category card grid; added keyboard focus parity and reduced-motion transition handling. Component mapping exists in CategoryGrid.tsx; visual cross-breakpoint verification remains pending.
+ * Cleanup Info: CSS selectors: 49 selector groups counted as individual selectors; UI components: 0 (stylesheet only). Responsive category card grid; added keyboard focus parity and reduced-motion transition handling. Component mapping exists in CategoryGrid.tsx; visual cross-breakpoint verification remains pending.
  */
 /* Homepage category grid — organized light-mode styles. */
 .portal .category-grid {
@@ -134,6 +134,10 @@
 }
 
 @media (max-width: 760px) {
+  .portal .category-grid > .category-card:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+
   .portal .category-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;

@@ -817,3 +817,23 @@
   .update-skeleton-date,
   .update-skeleton-pill { animation: none; }
 }
+
+/* Mobile homepage updates: reserve the former category badge space for titles. */
+@media (max-width: 760px) {
+  .home-updates-stretch .updates-panel-home .update-row {
+    grid-template-columns: minmax(0, 1fr) max-content;
+  }
+  .home-updates-stretch .updates-panel-home .update-row > .portal-post-category-badge {
+    display: none;
+  }
+  .home-updates-stretch .updates-panel-home .update-row > .update-title {
+    grid-column: 1;
+    min-width: 0;
+  }
+  .home-updates-stretch .updates-panel-home .update-row > .update-deadline-group {
+    grid-column: 2;
+    flex-direction: column-reverse;
+    align-items: flex-end;
+    gap: 4px;
+  }
+}

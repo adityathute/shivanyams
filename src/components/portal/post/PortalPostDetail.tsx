@@ -43,6 +43,7 @@ import { authenticatedFetch } from "../../../lib/authenticated-fetch";
 import { PostCommentsSection } from "./PostCommentsSection";
 import { PostFAQSection } from "./PostFAQSection";
 import { PostEngagementActions } from "./PostEngagementActions";
+import { PortalSidebarSkeleton } from "./PortalSidebarSkeleton";
 import { NewsletterSubscribeButton } from "./NewsletterSubscribeButton";
 import { POST_DETAIL_SIDEBAR_CATEGORY_ORDER } from "./post-sidebar-config";
 import { isPortalCategoryEnabled } from "../../../features/category-access";
@@ -2144,7 +2145,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
             {/* Right sidebar: useful links for a post, or category recommendations for a 404. */}
             {(data.loading || post || recommendedPosts.length > 0) && (
               <aside className="right-column">
-                {data.loading || post ? (
+                {data.loading && !post ? <PortalSidebarSkeleton /> : post ? (
                 <>
                 <NewsletterSubscribeButton language={language as "en" | "mr" | "hi"} />
                 {!previewItem && post?.relatedVideos?.length ? (
@@ -2282,16 +2283,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                   </section>
                 )}
                 {!post && recommendedPosts.length > 0 && recommendedPosts.length <= 3 ? (
-                  <section className="subscribe-panel not-found-subscribe-panel">
-                    <div className="subscribe-icon">
-                      <MailIcon />
-                    </div>
-                    <div className="subscribe-content">
-                      <h3>{t("subscribeTitle")}</h3>
-                      <p>{t("subscribeDescription")}</p>
-                    </div>
-                    <NewsletterSubscribeButton language={language as "en" | "mr" | "hi"} />
-                  </section>
+                  <NewsletterSubscribeButton className="not-found-subscribe-panel" language={language as "en" | "mr" | "hi"} />
                 ) : null}
               </aside>
             )}

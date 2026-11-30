@@ -333,18 +333,22 @@ export function UpdatesSection({
     const update = () => {
       if (!media.matches) { panel.style.removeProperty('--home-updates-min-height'); return; }
       const rect = outer.getBoundingClientRect();
-      const stickyTop = parseFloat(getComputedStyle(panel).top) || 16;
-      const available = Math.max(0, rect.bottom - Math.max(rect.top, stickyTop));
+      const sidebar = outer.parentElement?.querySelector<HTMLElement>('.right-column');
+      const offset = parseFloat(getComputedStyle(panel).top) || 0;
+      const available = Math.max(0, (sidebar?.offsetHeight ?? rect.height) - offset);
       panel.style.setProperty('--home-updates-min-height', `${available}px`);
     };
     const observer = new ResizeObserver(update);
     const sidebar = outer.parentElement?.querySelector('.right-column');
     if (sidebar) observer.observe(sidebar);
+    const positionObserver = new MutationObserver(update);
+    if (outer.parentElement) positionObserver.observe(outer.parentElement, { attributes: true, attributeFilter: ['style'] });
     window.addEventListener('scroll', update, { passive: true });
     window.addEventListener('resize', update);
     update();
     return () => {
       observer.disconnect();
+      positionObserver.disconnect();
       window.removeEventListener('scroll', update);
       window.removeEventListener('resize', update);
       panel.style.removeProperty('--home-updates-min-height');

@@ -149,41 +149,45 @@ export function NewsletterSubscribeButton({ language = "en", className = "" }: {
   useEffect(() => {
     if (authLoading) return;
     let active = true;
-    setResolvedKey(null);
-    setJustSubscribed(false);
-    if (!user) {
-      let remembered = false;
-      try { remembered = sessionStorage.getItem(GUEST_SUBSCRIPTION_KEY) === "subscribed"; const saved = JSON.parse(sessionStorage.getItem(GUEST_SUBSCRIPTION_KEY + ":confirmation") || "null"); if (saved?.email && saved?.unsubscribe_token) { setEmail(saved.email); setTokenEmail(saved.email); setUnsubscribeToken(saved.unsubscribe_token); } } catch { /* Storage is optional. */ }
-      setSubscribed(remembered);
-      setMessage("");
-      setSuccess(false);
-      setChecking(false);
-      setResolvedKey(accountKey);
-      return;
-    }
-
-    setChecking(true);
-    authenticatedFetch(getPortalApiUrl("newsletter/subscribe/"), { cache: "no-store" })
-      .then(async (response) => {
-        if (!response.ok) return null;
-        return response.json();
-      })
-      .then((payload) => {
-        if (!active || !payload) return;
-        setSubscribed(Boolean(payload.subscribed));
+    queueMicrotask(() => {
+      if (!active) return;
+      setResolvedKey(null);
+      setJustSubscribed(false);
+      if (!user) {
+        let remembered = false;
+        try { remembered = sessionStorage.getItem(GUEST_SUBSCRIPTION_KEY) === "subscribed"; const saved = JSON.parse(sessionStorage.getItem(GUEST_SUBSCRIPTION_KEY + ":confirmation") || "null"); if (saved?.email && saved?.unsubscribe_token) { setEmail(saved.email); setTokenEmail(saved.email); setUnsubscribeToken(saved.unsubscribe_token); } } catch { /* Storage is optional. */ }
+        setSubscribed(remembered);
+        setMessage("");
+        setSuccess(false);
+        setChecking(false);
         setResolvedKey(accountKey);
-        if (payload.subscribed) {
-          setSuccess(true);
-          setMessage(t.success);
-        } else {
-          setSuccess(false);
-          setMessage("");
-        }
-      })
-      .catch(() => undefined)
-      .finally(() => {
-        if (active) setChecking(false);
-      });
+        return;
+      }
+  
+      setChecking(true);
+      authenticatedFetch(getPortalApiUrl("newsletter/subscribe/"), { cache: "no-store" })
+        .then(async (response) => {
+          if (!response.ok) return null;
+          return response.json();
+        })
+        .then((payload) => {
+          if (!active || !payload) return;
+          setSubscribed(Boolean(payload.subscribed));
+          setResolvedKey(accountKey);
+          if (payload.subscribed) {
+            setSuccess(true);
+            setMessage(t.success);
+          } else {
+            setSuccess(false);
+            setMessage("");
+          }
+        })
+        .catch(() => undefined)
+        .finally(() => {
+          if (active) setChecking(false);
+        });
+  
+    });
 
     return () => {
       active = false;

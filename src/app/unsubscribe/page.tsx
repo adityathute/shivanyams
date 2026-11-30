@@ -31,15 +31,22 @@ export default function UnsubscribePage() {
 
   const [guest, setGuest] = useState<{ email: string; unsubscribe_token: string } | null>(null);
   useEffect(() => {
-    try {
-      const value = JSON.parse(sessionStorage.getItem("shivanyams:guest-newsletter:confirmation") || "null");
-      if (typeof value?.email === "string" && typeof value?.unsubscribe_token === "string" && value.unsubscribe_token) setGuest(value);
-    } catch { /* No usable guest confirmation. */ }
+    let active = true;
+    queueMicrotask(() => {
+      if (!active) return;
+      try {
+        const value = JSON.parse(sessionStorage.getItem("shivanyams:guest-newsletter:confirmation") || "null");
+        if (typeof value?.email === "string" && typeof value?.unsubscribe_token === "string" && value.unsubscribe_token) setGuest(value);
+      } catch { /* No usable guest confirmation. */ }
+    });
+    return () => { active = false; };
   }, []);
 
-  useEffect(() => {
+  const [previousEmailInputs, setPreviousEmailInputs] = useState(() => [true, undefined, undefined, false] as const as readonly [boolean, string | null | undefined, string | null | undefined, boolean]);
+  if (previousEmailInputs[0] !== loading || previousEmailInputs[1] !== user?.email || previousEmailInputs[2] !== guest?.email || previousEmailInputs[3] !== edited) {
+    setPreviousEmailInputs([loading, user?.email, guest?.email, edited]);
     if (!loading && !edited) setEmail(user?.email || guest?.email || "");
-  }, [loading, user?.email, guest?.email, edited]);
+  }
 
   async function confirm(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();

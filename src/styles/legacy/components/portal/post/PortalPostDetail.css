@@ -2682,7 +2682,8 @@
   overflow-y: auto !important;
 }
 .portal-post-detail:has(.portal-not-found) {
-  display: block !important;
+  display: flex !important;
+  flex-direction: column;
   flex: 1 0 auto !important;
   height: auto !important;
   min-height: 0 !important;
@@ -2713,12 +2714,23 @@
   transform: none !important;
 }
 @media (min-width: 761px) {
+  .portal-post-detail:has(.portal-not-found) .portal-post-detail-inner {
+    display: flex;
+    flex-direction: column;
+    flex: 1 0 auto;
+  }
   .portal-post-detail .content-layout:has(.portal-not-found) {
     display: grid !important;
-    grid-template-rows: auto;
-    align-items: start;
+    grid-template-rows: minmax(min-content, 1fr);
+    flex: 1 0 auto;
+    align-items: stretch;
+  }
+  .portal-post-detail .content-layout:has(.portal-not-found) > .post-detail-main {
+    display: flex;
+    align-self: stretch;
   }
   .portal-post-detail .portal-not-found {
+    flex: 1 0 auto;
     box-sizing: border-box;
     min-height: 0 !important;
     padding-block: 16px;
@@ -2732,6 +2744,12 @@
   }
 }
 @media (max-width: 760px) {
+  .portal-post-detail:has(.portal-not-found) {
+    flex: 0 0 auto !important;
+  }
+  .portal-post-detail:has(.portal-not-found) + .portal-footer-area {
+    margin-top: 0;
+  }
   .portal-post-detail .content-layout:has(.portal-not-found) {
     display: flex !important;
     flex-direction: column;

@@ -31,14 +31,18 @@ type SortDirection = "asc" | "desc";
 
 function AnimatedNumber({ value, replayKey = 0 }: { value: number; replayKey?: number }) {
   const [displayValue, setDisplayValue] = useState(0);
+  const [previousAnimation, setPreviousAnimation] = useState(() => [value, replayKey] as const);
+  if (!Object.is(previousAnimation[0], value) || previousAnimation[1] !== replayKey) {
+    setPreviousAnimation([value, replayKey]);
+    setDisplayValue(0);
+  }
 
   useEffect(() => {
     const target = Number.isFinite(value) ? Math.max(0, value) : 0;
-    if (target === 0) { setDisplayValue(0); return; }
+    if (target === 0) return;
     let frame = 0;
     let startTime = 0;
     const duration = 850;
-    setDisplayValue(0);
     const animate = (timestamp: number) => {
       if (!startTime) startTime = timestamp;
       const progress = Math.min((timestamp - startTime) / duration, 1);

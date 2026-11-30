@@ -7,7 +7,7 @@
  * Repository Commit: 45e88a56ae164b802a064be8047a61e70116600f
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: CSS selectors: 8 selector groups counted as individual selectors; UI components: 0 (stylesheet only). Tablet homepage layout override; depends on Portal shell markup and needs full breakpoint integration review.
+ * Cleanup Info: CSS selectors: 7 selector groups counted as individual selectors; UI components: 0 (stylesheet only). Tablet homepage layout override; depends on Portal shell markup and needs full breakpoint integration review.
  */
 /* Tablet homepage layout (light mode). */
 @media (min-width: 761px) and (max-width: 1100px) {
@@ -39,11 +39,5 @@
   }
   .portal .home-category-count-1 .category-grid {
     grid-template-columns: minmax(0, 1fr);
-  }
-  .portal .home-category-count-2 .category-card {
-    flex-direction: column;
-    text-align: center;
-    justify-content: center;
-    overflow-wrap: anywhere;
   }
 }

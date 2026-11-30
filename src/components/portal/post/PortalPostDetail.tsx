@@ -658,7 +658,30 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
     while (root && root !== document.body && !/(auto|scroll|hidden|overlay)/.test(getComputedStyle(root).overflowY)) root = root.parentElement;
     const scrollRoot = root && root !== document.body && root !== document.documentElement ? root : null;
     const observed = new Set<HTMLElement>();
+    const scrollTarget = scrollRoot ?? window;
+    const readY = () => scrollRoot ? scrollRoot.scrollTop : window.scrollY;
+    let lastY = readY();
+    let frame = 0;
+    let rightInset: number | undefined;
     const observer = new ResizeObserver(update);
+    function onScroll() {
+      if (frame) return;
+      frame = window.requestAnimationFrame(() => {
+        frame = 0;
+        const y = readY();
+        const delta = y - lastY;
+        lastY = y;
+        if (!delta || !media.matches) return;
+        const right = layout.querySelector<HTMLElement>(":scope > .right-column");
+        if (!right) return;
+        const viewport = scrollRoot ? scrollRoot.clientHeight : document.documentElement.clientHeight;
+        const lower = Math.min(16, viewport - right.offsetHeight - 16);
+        const current = rightInset ?? lower;
+        rightInset = Math.max(lower, Math.min(16, current - delta));
+        const value = `${rightInset}px`;
+        if (right.style.getPropertyValue("--post-sticky-top") !== value) right.style.setProperty("--post-sticky-top", value);
+      });
+    }
     function update() {
       const viewport = scrollRoot ? scrollRoot.clientHeight : document.documentElement.clientHeight;
       layout.querySelectorAll<HTMLElement>(":scope > .post-detail-main, :scope > .right-column").forEach(column => {
@@ -667,7 +690,8 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
           column.style.removeProperty("--post-sticky-top");
           return;
         }
-        const inset = Math.min(16, viewport - column.offsetHeight - 16);
+        const lower = Math.min(16, viewport - column.offsetHeight - 16);
+        const inset = column.classList.contains("right-column") ? (rightInset = Math.max(lower, Math.min(16, rightInset ?? lower))) : lower;
         const value = `${inset}px`;
         if (column.style.getPropertyValue("--post-sticky-top") !== value) column.style.setProperty("--post-sticky-top", value);
       });
@@ -676,12 +700,15 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
     mutation.observe(layout, { childList: true, attributes: true, attributeFilter: ["class"] });
     observer.observe(layout);
     if (scrollRoot) observer.observe(scrollRoot);
+    scrollTarget.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", update);
     media.addEventListener("change", update);
     update();
     return () => {
       observer.disconnect();
       mutation.disconnect();
+      scrollTarget.removeEventListener("scroll", onScroll);
+      if (frame) window.cancelAnimationFrame(frame);
       window.removeEventListener("resize", update);
       media.removeEventListener("change", update);
       observed.forEach(column => column.style.removeProperty("--post-sticky-top"));

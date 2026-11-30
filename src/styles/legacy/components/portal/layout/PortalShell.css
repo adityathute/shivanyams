@@ -1666,7 +1666,7 @@ html
 
 /* IMPORTANT: Application-level override for the SDK portal sidebar hover state.
    Keep this selector and !important declarations so SDK hover styles cannot replace
-   the ShivanyaMS primary-soft background, primary text, or semibold weight. */
+   the SHIVANYAMS primary-soft background, primary text, or semibold weight. */
 html body .shivanya-dashboard-shell .shivanya-shell-nav
   .shivanya-shell-nav-item:not(.is-disabled):hover {
   background: var(--shivanya-color-primary-soft) !important;

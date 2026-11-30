@@ -334,9 +334,9 @@ export function UpdatesSection({
     setPage(1);
   }, [type, query]);
 
-  useEffect(() => {
-    if (page > pageCount) setPage(pageCount);
-  }, [page, pageCount]);
+  if (page > pageCount) {
+    setPage(pageCount);
+  }
 
 
 

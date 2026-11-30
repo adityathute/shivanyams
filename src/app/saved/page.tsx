@@ -21,3 +21,6 @@ export default function Page() {
     </>
   );
 }
+
+import { getStaticPageMetadata } from "../../lib/seo";
+export const metadata = { ...getStaticPageMetadata("Saved Posts", "View your saved posts.", "/saved"), robots: { index: false, follow: true } };

@@ -1293,7 +1293,7 @@
   text-decoration: none;
   transition: background 0.2s ease;
 }
-.portal-post-detail .not-found-post-link:last-child {
+.portal-post-detail .not-found-post-link:last-child:not(:only-child) {
   border-bottom: 0;
 }
 .portal-post-detail .not-found-post-link:hover {
@@ -2653,4 +2653,19 @@
     overflow: hidden;
   }
   .portal-post-detail .not-found-fit-layout .not-found-post-link { padding: 6px 2px; }
+}
+
+/* Balance the 404 recommendations heading vertically and retain a single-row divider. */
+.portal-post-detail .not-found-recommendations > .section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-block: 12px;
+  margin-top: 0;
+}
+.portal-post-detail .not-found-recommendations > .section-heading h2 {
+  margin: 0;
+}
+.portal-post-detail .not-found-recommendations .not-found-post-link:only-child {
+  border-bottom: 1px solid var(--border-color, #e5e7eb);
 }

@@ -2322,7 +2322,6 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                           <span className="not-found-post-rank">{index + 1}</span>
                           <span className="not-found-post-copy">
                             <strong>{getLocalizedText(language, item.title_en, item.title_mr, item.title_hi) || item.title}</strong>
-                            <small>{(Number(item.views_count) || 0).toLocaleString(language === "mr" ? "mr-IN" : language === "hi" ? "hi-IN" : "en-IN")} {getNotFoundRecommendationText("views", language)}</small>
                           </span>
                           <b aria-hidden="true">›</b>
                         </Link>

@@ -9,5 +9,5 @@
  * Cleanup Status: Clean
  * Cleanup Info: Shared locale union used by dictionaries and portal components; UI Components: 0; CSS Selectors: 0. Single source of truth for supported application languages.
  */
-/** Languages supported by the public ShivanyaMS portal. */
+/** Languages supported by the public SHIVANYAMS portal. */
 export type Language = "en" | "mr" | "hi";

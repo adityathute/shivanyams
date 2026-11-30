@@ -27,12 +27,12 @@ export const metadata: Metadata = {
     process.env.NEXT_PUBLIC_SITE_URL || "https://www.shivanyams.com",
   ),
   title: {
-    default: "ShivanyaMS | Government Jobs, Schemes & Public Updates",
-    template: "%s | ShivanyaMS",
+    default: "SHIVANYAMS | Government Jobs, Schemes & Public Updates",
+    template: "%s | SHIVANYAMS",
   },
   description:
     "Find the latest government job notifications, schemes, examination updates, results, admit cards and useful public-service guides.",
-  applicationName: "ShivanyaMS",
+  applicationName: "SHIVANYAMS",
   manifest: "/manifest.webmanifest",
   icons: { icon: "/icon.svg" },
   robots: {
@@ -48,15 +48,15 @@ export const metadata: Metadata = {
   },
   openGraph: {
     type: "website",
-    siteName: "ShivanyaMS",
-    title: "ShivanyaMS | Government Jobs, Schemes & Public Updates",
+    siteName: "SHIVANYAMS",
+    title: "SHIVANYAMS | Government Jobs, Schemes & Public Updates",
     description:
       "Find government jobs, schemes, exam updates, results, admit cards and useful public-service guides.",
     url: "/",
   },
   twitter: {
     card: "summary_large_image",
-    title: "ShivanyaMS | Government Jobs, Schemes & Public Updates",
+    title: "SHIVANYAMS | Government Jobs, Schemes & Public Updates",
     description:
       "Find government jobs, schemes, exam updates, results, admit cards and useful public-service guides.",
   },

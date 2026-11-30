@@ -42,16 +42,21 @@ export default function LedgerAccountsPage() {
 
   useEffect(() => { if (!loading && !isAdmin) router.replace("/"); }, [loading, isAdmin, router]);
   useEffect(() => {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) {
-        const data = JSON.parse(raw);
-        if (Array.isArray(data.accounts) && data.accounts.length) setAccounts(data.accounts);
-        if (data.openingSetup?.balances) setAccounts((current) => current.map((account) => ({ ...account, openingBalance: Number(data.openingSetup.balances[account.id] ?? account.openingBalance) })));
-        if (Array.isArray(data.entries)) setEntries(data.entries);
-      }
-    } catch { /* Keep defaults when local preview data is invalid. */ }
-    setReady(true);
+    let active = true;
+    queueMicrotask(() => {
+      if (!active) return;
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const data = JSON.parse(raw);
+          if (Array.isArray(data.accounts) && data.accounts.length) setAccounts(data.accounts);
+          if (data.openingSetup?.balances) setAccounts((current) => current.map((account) => ({ ...account, openingBalance: Number(data.openingSetup.balances[account.id] ?? account.openingBalance) })));
+          if (Array.isArray(data.entries)) setEntries(data.entries);
+        }
+      } catch { /* Keep defaults when local preview data is invalid. */ }
+      setReady(true);
+    });
+    return () => { active = false; };
   }, []);
   const accountRows = useMemo(() => accounts.map((account) => {
     const movement = entries.filter((entry) => entry.accountId === account.id).reduce((sum, entry) => sum + (entry.type === "income" ? entry.amount : -entry.amount), 0);

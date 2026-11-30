@@ -32,7 +32,7 @@
 }
 
 .disclaimer-card:first-child {
-  border-left: 4px solid var(--primary, #2563eb);
+  border-left: 4px solid #8b5cf6;
 }
 
 .disclaimer-card h2 {
@@ -45,6 +45,7 @@
 /* Labels */
 
 .disclaimer-card .contact-card-label {
+  color: #8b5cf6;
   margin-bottom: 10px;
   font-size: 11px;
 }
@@ -69,9 +70,10 @@
   align-items: flex-start;
   gap: 16px;
   padding: 22px 24px;
-  border: 1px solid #fde68a;
+  border: 1px solid rgb(139 92 246 / 15%);
+  border-left: 3px solid #8b5cf6;
   border-radius: 14px;
-  background: #fffbeb;
+  background: rgb(139 92 246 / 5%);
 }
 
 .disclaimer-notice-icon {
@@ -82,20 +84,20 @@
   height: 42px;
   flex-shrink: 0;
   border-radius: 12px;
-  background: #fef3c7;
+  background: rgb(139 92 246 / 10%);
   font-size: 21px;
 }
 
 .disclaimer-notice h2 {
   margin: 0 0 8px;
-  color: #92400e;
+  color: var(--text-primary, #172033);
   font-size: 17px;
   font-weight: 700;
 }
 
 .disclaimer-notice p {
   margin: 0;
-  color: #92400e;
+  color: var(--text-primary, #172033);
   font-size: 13px;
   line-height: 1.8;
 }
@@ -120,18 +122,23 @@
 
 /* Dark Theme */
 
+[data-theme="dark"] .disclaimer-card:first-child {
+  border-left-color: #a78bfa;
+}
+
 [data-theme="dark"] .disclaimer-notice {
-  border-color: rgb(245 158 11 / 25%);
-  background: rgb(245 158 11 / 8%);
+  border-color: rgb(167 139 250 / 20%);
+  border-left-color: #a78bfa;
+  background: rgb(139 92 246 / 10%);
 }
 
 [data-theme="dark"] .disclaimer-notice-icon {
-  background: rgb(245 158 11 / 15%);
+  background: rgb(167 139 250 / 15%);
 }
 
 [data-theme="dark"] .disclaimer-notice h2,
 [data-theme="dark"] .disclaimer-notice p {
-  color: #fcd34d;
+  color: var(--text-primary, #e5e7eb);
 }
 
 /* Responsive */

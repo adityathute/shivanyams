@@ -14,6 +14,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
+import { PortalSidebarSkeleton } from "./PortalSidebarSkeleton";
 import { useAuth } from "shivanya-auth";
 import { IconButton, CloseIcon, MailIcon } from "shivanya-ui";
 import "./../../../styles/legacy/components/portal/post/NewsletterSubscribeButton.css";
@@ -219,7 +220,8 @@ export function NewsletterSubscribeButton({ language = "en", className = "" }: {
     await subscribe(normalizedEmail);
   }
 
-  if (authLoading || checking || resolvedKey !== accountKey) return null;
+  if (authLoading || checking) return <PortalSidebarSkeleton compact />;
+  if (resolvedKey !== accountKey) return null;
   if (isAccountSubscribed && !justSubscribed) return null;
   if (isAccountSubscribed && justSubscribed) return (
     <section className={`subscribe-panel newsletter-account-success ${className}`}>

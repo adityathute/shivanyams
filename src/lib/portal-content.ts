@@ -1,4 +1,5 @@
 import type { ApiPost, Item, ItemType } from "../components/portal/data/portal-data";
+import { isPublicVideoAvailable } from "./video-availability";
 
 function getDate(value?: string | null) {
   return value ? value.slice(0, 10) : "";
@@ -119,7 +120,7 @@ export function mapPost(post: ApiPost, type: ItemType): Item {
     id: String(post.id),
     slug: post.slug,
     search_index: createPostSearchIndex(post),
-    related_posts: post.related_posts || [],
+    related_posts: (post.related_posts || []).filter(relation => relation.relation_type !== "video" || (relation.post && isPublicVideoAvailable(relation.post))),
 
     // Preserve all database translations
     title_en: post.title_en || "",

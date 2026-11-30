@@ -111,8 +111,7 @@ export default function AdminCommentsPage() {
   const pageCount = Math.max(1, Math.ceil(filteredComments.length / pageSize));
   const visibleComments = filteredComments.slice((page - 1) * pageSize, page * pageSize);
 
-  const loadComments = useCallback(async () => {
-    setLoadingRows(true); setError("");
+  const loadCommentsData = useCallback(async () => {
     try {
       const response = await adminFetch(`${API_URL}/admin/comments/?status=all`, { cache: "no-store" });
       if (!response.ok) { const body = await response.json().catch(() => ({})); throw new Error(body.detail || "Unable to load comments."); }
@@ -124,7 +123,23 @@ export default function AdminCommentsPage() {
   }, []);
 
   useEffect(() => { if (!loading && !isAdmin) router.replace("/"); }, [loading, isAdmin, router]);
-  useEffect(() => { if (isAdmin) void loadComments(); }, [isAdmin, loadComments]);
+  const loadComments = async () => {
+    setLoadingRows(true);
+    setError("");
+    await loadCommentsData();
+  };
+
+  const [previousLoad, setPreviousLoad] = useState(() => [isAdmin] as const);
+  if (previousLoad[0] !== isAdmin) {
+    setPreviousLoad([isAdmin]);
+    if (isAdmin) {
+      setLoadingRows(true);
+      setError("");
+    }
+  }
+  useEffect(() => {
+    if (isAdmin) void loadCommentsData();
+  }, [isAdmin, loadCommentsData]);
   if (page > pageCount) {
     setPage(pageCount);
   }

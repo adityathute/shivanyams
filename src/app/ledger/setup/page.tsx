@@ -47,8 +47,13 @@ export default function LedgerOpeningSetupPage() {
   const isAdmin = user?.roles?.includes("admin") === true;
   useEffect(() => { if (!loading && !isAdmin) router.replace("/"); }, [loading, isAdmin, router]);
   useEffect(() => {
-    try { const raw = localStorage.getItem(STORAGE_KEY); if (raw) { const stored = JSON.parse(raw); if (stored.openingSetup) setData({ ...initial, ...stored.openingSetup, balances: { ...initial.balances, ...stored.openingSetup.balances }, assets: stored.openingSetup.assets || [] }); } } catch { /* use starter values */ }
-    setReady(true);
+    let active = true;
+    queueMicrotask(() => {
+      if (!active) return;
+      try { const raw = localStorage.getItem(STORAGE_KEY); if (raw) { const stored = JSON.parse(raw); if (stored.openingSetup) setData({ ...initial, ...stored.openingSetup, balances: { ...initial.balances, ...stored.openingSetup.balances }, assets: stored.openingSetup.assets || [] }); } } catch { /* use starter values */ }
+      setReady(true);
+    });
+    return () => { active = false; };
   }, []);
   const set = (key: keyof Setup, value: string) => { setData(current => ({ ...current, [key]: value })); setSaved(false); };
   const funds = totalFunds(data);

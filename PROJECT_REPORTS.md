@@ -9,13 +9,13 @@ Both repositories are read-only references.
 Cleanup Status: Clean
 Cleanup Info: Concise project identity, exact live inventory metrics, review-phase progress, reference versions, pending priorities and latest three implementation commits. Full file register is maintained in PROJECT_STRUCTURE.md.
 -->
-# ShivanyaMS V2 — Project Reports
+# SHIVANYAMS V2 — Project Reports
 
 ## Project identity and versions
 
 | Field | Value |
 |---|---|
-| Project | ShivanyaMS |
+| Project | SHIVANYAMS |
 | Project Version | **V2** |
 | Repository | `adityathute/shivanyams` |
 | Branch | `shiv-v2` |
@@ -25,7 +25,7 @@ Cleanup Info: Concise project identity, exact live inventory metrics, review-pha
 | React | `19.2.8` |
 | Last audited branch snapshot | `9c4a3ee182f9c640ab6ee2dc121824ebf5fc7a38` |
 
-Product/repository identity is ShivanyaMS V2. The npm package metadata remains `0.1.0`; it is not the product major version.
+Product/repository identity is SHIVANYAMS V2. The npm package metadata remains `0.1.0`; it is not the product major version.
 
 ## Current repository metrics
 

@@ -2069,6 +2069,60 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                 </article>
                 {!previewItem ? (
                   <>
+                    {post.relatedVideos?.length ? (
+                      <section className="portal-post-related-videos">
+                        <h2>{getDetailLabel("relatedVideos", language)}</h2>
+                        <div className="portal-post-related-videos-list">
+                          {post.relatedVideos.map((video) => {
+                            const videoTitle = getLocalizedText(language, video.title_en, video.title_mr, video.title_hi) || video.title_en || "Watch video";
+                            const videoSummary = getLocalizedText(language, video.summary_en, video.summary_mr, video.summary_hi);
+                            const videoTags = Array.isArray(video.meta_keywords) ? video.meta_keywords.filter(Boolean) : [];
+                            const videoLanguages = Array.isArray(video.video_details?.available_languages)
+                              ? video.video_details.available_languages.filter(Boolean)
+                              : [];
+                            const videoThumbnail = video.featured_image_url || video.video_details?.thumbnail_url || getYouTubeThumbnailUrl(video.video_details?.embed_url || video.video_details?.video_url);
+                            return (
+                              <Link className="portal-post-related-video" href={`/videos/${video.slug}`} key={video.id}>
+                                <span className="portal-post-related-video-media">
+                                  {videoThumbnail ? (
+                                    <img
+                                      src={videoThumbnail}
+                                      alt=""
+                                      loading="lazy"
+                                      onError={(event) => {
+                                        const image = event.currentTarget;
+                                        if (image.src.includes("maxresdefault.jpg")) {
+                                          image.src = image.src.replace("maxresdefault.jpg", "hqdefault.jpg");
+                                        } else {
+                                          image.style.display = "none";
+                                        }
+                                      }}
+                                    />
+                                  ) : (
+                                    <span className="portal-post-related-video-placeholder" aria-hidden="true">▶</span>
+                                  )}
+                                  <span className="portal-post-related-video-play" aria-hidden="true">▶</span>
+                                </span>
+                                <span className="portal-post-related-video-content">
+                                  <strong>{videoTitle}</strong>
+                                  {videoSummary ? <span className="portal-post-related-video-description">{videoSummary}</span> : null}
+                                  {videoTags.length ? (
+                                    <span className="portal-post-related-video-tags">
+                                      {videoTags.map((tag, index) => <span key={`${video.id}-${index}`}>{tag.startsWith("#") ? tag : `#${tag}`}</span>)}
+                                    </span>
+                                  ) : null}
+                                  {videoLanguages.length ? (
+                                    <span className="portal-post-related-video-languages" aria-label="Available languages">
+                                      {videoLanguages.join(" · ")}
+                                    </span>
+                                  ) : null}
+                                </span>
+                              </Link>
+                            );
+                          })}
+                        </div>
+                      </section>
+                    ) : null}
                     {post.comments_enabled !== false ? <PostCommentsSection postId={post.postId} language={language} /> : null}
 <PostFAQSection postId={post.postId} faqs={post.faqs} language={language} />
                   </>

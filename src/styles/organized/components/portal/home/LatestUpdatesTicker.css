@@ -155,3 +155,13 @@
 }
 .portal .ticker .ticker-title-content { display: flex; align-items: center; }
 .portal .ticker .ticker-title-text { flex: 1 1 auto; min-width: 0; }
+
+/* Stable loading row; measurement-only links never participate in flex layout. */
+.portal .ticker .ticker-slides > .ticker-skeleton {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+}
+@media (max-width: 760px) {
+  .portal .ticker .ticker-slides > .ticker-skeleton:nth-last-child(1) { display: none; }
+}

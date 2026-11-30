@@ -57,7 +57,7 @@
   overflow: hidden;
 
   border: 1px solid var(--border, #e2e8f0);
-  border-left: 4px solid var(--shivanya-color-primary, #963BFF);
+  border-left: 4px solid var(--shivanya-color-royal0, #963BFF);
   border-radius: 16px;
 
   background: var(--surface, #ffffff);
@@ -82,7 +82,7 @@
   display: inline-block;
   margin-bottom: 12px;
 
-  color: var(--shivanya-color-primary, #963BFF);
+  color: var(--shivanya-color-royal0, #963BFF);
   font-size: 10px;
   font-weight: 750;
   text-transform: uppercase;
@@ -177,21 +177,21 @@
 }
 
 .terms-page .document-content ul.terms-list li::marker {
-  color: var(--shivanya-color-primary, #963BFF);
+  color: var(--shivanya-color-royal0, #963BFF);
   font-size: 1em;
 }
 
 /* Links */
 
 .terms-page .document-content a {
-  color: var(--shivanya-color-primary, #963BFF);
+  color: var(--shivanya-color-royal0, #963BFF);
   font-weight: 600;
   text-decoration: none;
   transition: color 0.2s ease;
 }
 
 .terms-page .document-content a:hover {
-  color: var(--shivanya-color-primary, #963BFF);
+  color: var(--shivanya-color-royal0, #963BFF);
   text-decoration: underline;
 }
 
@@ -213,11 +213,11 @@
   margin-top: 28px;
   padding: 18px 20px;
 
-  border: 1px solid color-mix(in srgb, var(--shivanya-color-primary, #963BFF) 15%, transparent);
-  border-left: 3px solid var(--shivanya-color-primary, #963BFF);
+  border: 1px solid color-mix(in srgb, var(--shivanya-color-royal0, #963BFF) 15%, transparent);
+  border-left: 3px solid var(--shivanya-color-royal0, #963BFF);
   border-radius: 10px;
 
-  background: color-mix(in srgb, var(--shivanya-color-primary, #963BFF) 5%, transparent);
+  background: color-mix(in srgb, var(--shivanya-color-royal0, #963BFF) 5%, transparent);
 }
 
 .terms-page .document-notice p {
@@ -232,7 +232,7 @@
 [data-theme="dark"] .terms-page .document-content {
   background: var(--surface, #111827);
   border-color: var(--border, #374151);
-  border-left-color: var(--shivanya-color-primary, #963BFF);
+  border-left-color: var(--shivanya-color-royal0, #963BFF);
 }
 
 [data-theme="dark"] .terms-page .document-content h3 {
@@ -248,13 +248,13 @@
 }
 
 [data-theme="dark"] .terms-page .document-content ul.terms-list li::marker {
-  color: var(--shivanya-color-primary, #963BFF);
+  color: var(--shivanya-color-royal0, #963BFF);
 }
 
 [data-theme="dark"] .terms-page .document-notice {
-  background: color-mix(in srgb, var(--shivanya-color-primary, #963BFF) 10%, transparent);
-  border-color: color-mix(in srgb, var(--shivanya-color-primary, #963BFF) 20%, transparent);
-  border-left-color: var(--shivanya-color-primary, #963BFF);
+  background: color-mix(in srgb, var(--shivanya-color-royal0, #963BFF) 10%, transparent);
+  border-color: color-mix(in srgb, var(--shivanya-color-royal0, #963BFF) 20%, transparent);
+  border-left-color: var(--shivanya-color-royal0, #963BFF);
 }
 
 /* Responsive */
@@ -315,7 +315,7 @@
 /* Batch 29: visible keyboard focus and reduced-motion support for document links. */
 .terms-page a:focus-visible,
 .terms-page button:focus-visible {
-  outline: 2px solid var(--shivanya-color-primary, #963BFF);
+  outline: 2px solid var(--shivanya-color-royal0, #963BFF);
   outline-offset: 3px;
   border-radius: 4px;
 }

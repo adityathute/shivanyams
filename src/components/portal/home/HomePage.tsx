@@ -30,7 +30,7 @@ import { PortalSidebarSkeleton } from "../post/PortalSidebarSkeleton";
 import { NewsletterSubscribeButton } from "../post/NewsletterSubscribeButton";
 import { POST_DETAIL_SIDEBAR_CATEGORY_ORDER } from "../post/post-sidebar-config";
 import { isPortalCategoryEnabled } from "../../../features/category-access";
-import { formatJobApplicationDeadline, getJobApplicationDeadline, getJobDeadlineStatus } from "../utils/job-deadline";
+import { formatJobApplicationDeadline, getJobApplicationDeadline, getJobDeadlineStatus, isJobDeadlineRevised, getExtendedDeadlineLabel } from "../utils/job-deadline";
 import "./../../../styles/legacy/components/portal/post/PortalPostDetail.css";
 
 export function HomePage() {
@@ -421,9 +421,14 @@ export function HomePage() {
                       <CategoryBadge category={section.slug} label="" />
                       <span>{getPostTitle(item)}</span>
                       {item.type === "job" && getJobApplicationDeadline(item) ? (
-                        <time className={`post-sidebar-job-deadline deadline-${getJobDeadlineStatus(getJobApplicationDeadline(item))}`}>
+                        <span className="post-sidebar-deadline-group">
+                            {isJobDeadlineRevised(item) && (
+                              <span className="post-sidebar-deadline-extended">{getExtendedDeadlineLabel(selectedLanguage)}</span>
+                            )}
+                            <time className={`post-sidebar-job-deadline deadline-${getJobDeadlineStatus(getJobApplicationDeadline(item))}`}>
                           {formatJobApplicationDeadline(getJobApplicationDeadline(item))}
                         </time>
+                          </span>
                       ) : null}
                     </a>
                   ))}

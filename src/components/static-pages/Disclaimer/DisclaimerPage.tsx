@@ -88,7 +88,7 @@ export function DisclaimerPage() {
 
           <section className="disclaimer-notice">
             <span className="disclaimer-notice-icon" aria-hidden="true">
-              <AlertCircleIcon size={24} color="currentColor" />
+              <AlertCircleIcon size={30} color="currentColor" />
             </span>
 
             <div>

@@ -16,9 +16,9 @@ export const termsPageDictionary = {
     hi: "उपयोग की शर्तें",
   },
   pageDescription: {
-    en: "Please read these terms before using ShivanyaMS.",
-    mr: "ShivanyaMS वापरण्यापूर्वी कृपया या अटी वाचा.",
-    hi: "ShivanyaMS का उपयोग करने से पहले कृपया ये शर्तें पढ़ें।",
+    en: "Please read these terms before using SHIVANYAMS.",
+    mr: "SHIVANYAMS वापरण्यापूर्वी कृपया या अटी वाचा.",
+    hi: "SHIVANYAMS का उपयोग करने से पहले कृपया ये शर्तें पढ़ें।",
   },
   termsLabel: {
     en: "TERMS & CONDITIONS",
@@ -37,20 +37,20 @@ export const termsPageDictionary = {
   },
 
   introduction: {
-    en: "Welcome to ShivanyaMS. By accessing or using this website, you agree to follow these Terms of Use. If you do not agree with these terms, please discontinue using the website.",
-    mr: "ShivanyaMS मध्ये आपले स्वागत आहे. या वेबसाइटला भेट देऊन किंवा तिचा वापर करून, तुम्ही या वापराच्या अटींचे पालन करण्यास सहमती देता. तुम्हाला या अटी मान्य नसल्यास, कृपया वेबसाइटचा वापर थांबवा.",
-    hi: "ShivanyaMS में आपका स्वागत है। इस वेबसाइट पर पहुंचने या इसका उपयोग करने पर आप इन उपयोग की शर्तों का पालन करने के लिए सहमत होते हैं। यदि आप इन शर्तों से सहमत नहीं हैं, तो कृपया वेबसाइट का उपयोग बंद कर दें।",
+    en: "Welcome to SHIVANYAMS. By accessing or using this website, you agree to follow these Terms of Use. If you do not agree with these terms, please discontinue using the website.",
+    mr: "SHIVANYAMS मध्ये आपले स्वागत आहे. या वेबसाइटला भेट देऊन किंवा तिचा वापर करून, तुम्ही या वापराच्या अटींचे पालन करण्यास सहमती देता. तुम्हाला या अटी मान्य नसल्यास, कृपया वेबसाइटचा वापर थांबवा.",
+    hi: "SHIVANYAMS में आपका स्वागत है। इस वेबसाइट पर पहुंचने या इसका उपयोग करने पर आप इन उपयोग की शर्तों का पालन करने के लिए सहमत होते हैं। यदि आप इन शर्तों से सहमत नहीं हैं, तो कृपया वेबसाइट का उपयोग बंद कर दें।",
   },
 
   section1Title: {
-    en: "1. About ShivanyaMS",
-    mr: "1. ShivanyaMS बद्दल",
-    hi: "1. ShivanyaMS के बारे में",
+    en: "1. About SHIVANYAMS",
+    mr: "1. SHIVANYAMS बद्दल",
+    hi: "1. SHIVANYAMS के बारे में",
   },
   section1Paragraph: {
-    en: "ShivanyaMS is an independent information platform providing updates related to government jobs, recruitment notifications, government schemes, admit cards, results, and other useful information. We are not an official government website and are not affiliated with any government department or authority.",
-    mr: "ShivanyaMS हे सरकारी नोकऱ्या, भरती अधिसूचना, सरकारी योजना, प्रवेशपत्रे, निकाल आणि इतर उपयुक्त माहितीशी संबंधित अपडेट्स देणारे स्वतंत्र माहिती व्यासपीठ आहे. आम्ही अधिकृत सरकारी वेबसाइट नाही आणि कोणत्याही सरकारी विभागाशी किंवा प्राधिकरणाशी संलग्न नाही.",
-    hi: "ShivanyaMS एक स्वतंत्र सूचना प्लेटफॉर्म है जो सरकारी नौकरियों, भर्ती अधिसूचनाओं, सरकारी योजनाओं, प्रवेश पत्रों, परिणामों और अन्य उपयोगी जानकारी से संबंधित अपडेट प्रदान करता है। हम आधिकारिक सरकारी वेबसाइट नहीं हैं और किसी भी सरकारी विभाग या प्राधिकरण से संबद्ध नहीं हैं।",
+    en: "SHIVANYAMS is an independent information platform providing updates related to government jobs, recruitment notifications, government schemes, admit cards, results, and other useful information. We are not an official government website and are not affiliated with any government department or authority.",
+    mr: "SHIVANYAMS हे सरकारी नोकऱ्या, भरती अधिसूचना, सरकारी योजना, प्रवेशपत्रे, निकाल आणि इतर उपयुक्त माहितीशी संबंधित अपडेट्स देणारे स्वतंत्र माहिती व्यासपीठ आहे. आम्ही अधिकृत सरकारी वेबसाइट नाही आणि कोणत्याही सरकारी विभागाशी किंवा प्राधिकरणाशी संलग्न नाही.",
+    hi: "SHIVANYAMS एक स्वतंत्र सूचना प्लेटफॉर्म है जो सरकारी नौकरियों, भर्ती अधिसूचनाओं, सरकारी योजनाओं, प्रवेश पत्रों, परिणामों और अन्य उपयोगी जानकारी से संबंधित अपडेट प्रदान करता है। हम आधिकारिक सरकारी वेबसाइट नहीं हैं और किसी भी सरकारी विभाग या प्राधिकरण से संबद्ध नहीं हैं।",
   },
 
   section2Title: {
@@ -59,9 +59,9 @@ export const termsPageDictionary = {
     hi: "2. सामग्री का उपयोग",
   },
   section2Paragraph: {
-    en: "All content published on ShivanyaMS is provided for general informational purposes.",
-    mr: "ShivanyaMS वर प्रकाशित केलेली सर्व सामग्री सामान्य माहितीच्या उद्देशाने उपलब्ध करून दिली जाते.",
-    hi: "ShivanyaMS पर प्रकाशित सभी सामग्री सामान्य जानकारी के उद्देश्य से प्रदान की जाती है।",
+    en: "All content published on SHIVANYAMS is provided for general informational purposes.",
+    mr: "SHIVANYAMS वर प्रकाशित केलेली सर्व सामग्री सामान्य माहितीच्या उद्देशाने उपलब्ध करून दिली जाते.",
+    hi: "SHIVANYAMS पर प्रकाशित सभी सामग्री सामान्य जानकारी के उद्देश्य से प्रदान की जाती है।",
   },
   contentItem1: {
     en: "You may access and read content for personal use.",
@@ -96,9 +96,9 @@ export const termsPageDictionary = {
     hi: "4. भर्ती या चयन की कोई गारंटी नहीं",
   },
   section4Paragraph: {
-    en: "ShivanyaMS does not guarantee job selection, examination results, recruitment outcomes, or eligibility. All decisions are made by the relevant recruitment authorities.",
-    mr: "ShivanyaMS नोकरीतील निवड, परीक्षेचे निकाल, भरतीचे परिणाम किंवा पात्रता यांची हमी देत नाही. सर्व निर्णय संबंधित भरती प्राधिकरणांकडून घेतले जातात.",
-    hi: "ShivanyaMS नौकरी में चयन, परीक्षा परिणाम, भर्ती के नतीजे या पात्रता की गारंटी नहीं देता है। सभी निर्णय संबंधित भर्ती प्राधिकरणों द्वारा लिए जाते हैं।",
+    en: "SHIVANYAMS does not guarantee job selection, examination results, recruitment outcomes, or eligibility. All decisions are made by the relevant recruitment authorities.",
+    mr: "SHIVANYAMS नोकरीतील निवड, परीक्षेचे निकाल, भरतीचे परिणाम किंवा पात्रता यांची हमी देत नाही. सर्व निर्णय संबंधित भरती प्राधिकरणांकडून घेतले जातात.",
+    hi: "SHIVANYAMS नौकरी में चयन, परीक्षा परिणाम, भर्ती के नतीजे या पात्रता की गारंटी नहीं देता है। सभी निर्णय संबंधित भर्ती प्राधिकरणों द्वारा लिए जाते हैं।",
   },
 
   section5Title: {
@@ -118,9 +118,9 @@ export const termsPageDictionary = {
     hi: "6. विज्ञापन",
   },
   section6Paragraph: {
-    en: "ShivanyaMS may display advertisements or third-party promotional content. Advertisements do not necessarily represent our endorsement. We are not responsible for advertiser products, services, or claims.",
-    mr: "ShivanyaMS वर जाहिराती किंवा तृतीय-पक्ष प्रचारात्मक सामग्री प्रदर्शित केली जाऊ शकते. जाहिराती म्हणजे आम्ही त्या सामग्रीचे समर्थन करतो असे आवश्यक नाही. जाहिरातदारांच्या उत्पादनांसाठी, सेवांसाठी किंवा दाव्यांसाठी आम्ही जबाबदार नाही.",
-    hi: "ShivanyaMS पर विज्ञापन या तृतीय-पक्ष प्रचार सामग्री दिखाई जा सकती है। विज्ञापनों का अर्थ यह नहीं है कि हम उनका समर्थन करते हैं। विज्ञापनदाताओं के उत्पादों, सेवाओं या दावों के लिए हम जिम्मेदार नहीं हैं।",
+    en: "SHIVANYAMS may display advertisements or third-party promotional content. Advertisements do not necessarily represent our endorsement. We are not responsible for advertiser products, services, or claims.",
+    mr: "SHIVANYAMS वर जाहिराती किंवा तृतीय-पक्ष प्रचारात्मक सामग्री प्रदर्शित केली जाऊ शकते. जाहिराती म्हणजे आम्ही त्या सामग्रीचे समर्थन करतो असे आवश्यक नाही. जाहिरातदारांच्या उत्पादनांसाठी, सेवांसाठी किंवा दाव्यांसाठी आम्ही जबाबदार नाही.",
+    hi: "SHIVANYAMS पर विज्ञापन या तृतीय-पक्ष प्रचार सामग्री दिखाई जा सकती है। विज्ञापनों का अर्थ यह नहीं है कि हम उनका समर्थन करते हैं। विज्ञापनदाताओं के उत्पादों, सेवाओं या दावों के लिए हम जिम्मेदार नहीं हैं।",
   },
 
   section7Title: {
@@ -129,9 +129,9 @@ export const termsPageDictionary = {
     hi: "7. दायित्व की सीमा",
   },
   section7Intro: {
-    en: "ShivanyaMS shall not be liable for any loss, damage, or inconvenience resulting from:",
-    mr: "खालील कारणांमुळे होणाऱ्या कोणत्याही नुकसान, हानी किंवा गैरसोयीसाठी ShivanyaMS जबाबदार राहणार नाही:",
-    hi: "निम्नलिखित कारणों से होने वाले किसी भी नुकसान, क्षति या असुविधा के लिए ShivanyaMS जिम्मेदार नहीं होगा:",
+    en: "SHIVANYAMS shall not be liable for any loss, damage, or inconvenience resulting from:",
+    mr: "खालील कारणांमुळे होणाऱ्या कोणत्याही नुकसान, हानी किंवा गैरसोयीसाठी SHIVANYAMS जबाबदार राहणार नाही:",
+    hi: "निम्नलिखित कारणों से होने वाले किसी भी नुकसान, क्षति या असुविधा के लिए SHIVANYAMS जिम्मेदार नहीं होगा:",
   },
   liabilityItem1: {
     en: "Reliance on information published on this website.",
@@ -160,9 +160,9 @@ export const termsPageDictionary = {
     hi: "8. सामग्री और सेवाओं में बदलाव",
   },
   section8Paragraph: {
-    en: "We reserve the right to modify, update, or remove website content and services at any time without prior notice. We may also update these Terms of Use. Continued use of ShivanyaMS after changes means you accept the updated terms.",
-    mr: "पूर्वसूचना न देता कोणत्याही वेळी वेबसाइटवरील सामग्री आणि सेवांमध्ये बदल करणे, अद्ययावत करणे किंवा काढून टाकण्याचा अधिकार आम्ही राखून ठेवतो. आम्ही या वापराच्या अटी देखील अद्ययावत करू शकतो. बदलांनंतर ShivanyaMS चा वापर सुरू ठेवणे म्हणजे तुम्ही अद्ययावत अटी स्वीकारल्या आहेत.",
-    hi: "हम बिना पूर्व सूचना के किसी भी समय वेबसाइट की सामग्री और सेवाओं को संशोधित, अपडेट या हटाने का अधिकार रखते हैं। हम इन उपयोग की शर्तों को भी अपडेट कर सकते हैं। बदलावों के बाद ShivanyaMS का उपयोग जारी रखने का अर्थ है कि आप अपडेट की गई शर्तों को स्वीकार करते हैं।",
+    en: "We reserve the right to modify, update, or remove website content and services at any time without prior notice. We may also update these Terms of Use. Continued use of SHIVANYAMS after changes means you accept the updated terms.",
+    mr: "पूर्वसूचना न देता कोणत्याही वेळी वेबसाइटवरील सामग्री आणि सेवांमध्ये बदल करणे, अद्ययावत करणे किंवा काढून टाकण्याचा अधिकार आम्ही राखून ठेवतो. आम्ही या वापराच्या अटी देखील अद्ययावत करू शकतो. बदलांनंतर SHIVANYAMS चा वापर सुरू ठेवणे म्हणजे तुम्ही अद्ययावत अटी स्वीकारल्या आहेत.",
+    hi: "हम बिना पूर्व सूचना के किसी भी समय वेबसाइट की सामग्री और सेवाओं को संशोधित, अपडेट या हटाने का अधिकार रखते हैं। हम इन उपयोग की शर्तों को भी अपडेट कर सकते हैं। बदलावों के बाद SHIVANYAMS का उपयोग जारी रखने का अर्थ है कि आप अपडेट की गई शर्तों को स्वीकार करते हैं।",
   },
 
   section9Title: {
@@ -202,9 +202,9 @@ export const termsPageDictionary = {
     hi: "10. गोपनीयता",
   },
   section10BeforeLink: {
-    en: "Your use of ShivanyaMS is also subject to our",
-    mr: "ShivanyaMS चा तुमचा वापर आमच्या",
-    hi: "ShivanyaMS का आपका उपयोग हमारी",
+    en: "Your use of SHIVANYAMS is also subject to our",
+    mr: "SHIVANYAMS चा तुमचा वापर आमच्या",
+    hi: "SHIVANYAMS का आपका उपयोग हमारी",
   },
   privacyPolicyLink: {
     en: "Privacy Policy",

@@ -25,7 +25,7 @@ import {
   ToolsIcon,
   BookmarkIcon,
   TagIcon,
-  ReportsIcon as ReportIcon,
+  ExpensesIcon,
 } from "shivanya-ui";
 
 import { translate, type Language } from "shivanya-i18n";
@@ -117,7 +117,7 @@ export function getPortalNavigation(
           {
             label: "Ledger",
             href: "/ledger",
-            icon: <ReportIcon />,
+            icon: <ExpensesIcon />,
           },
           {
             label: translate(language, sidebarTranslations, "admin"),

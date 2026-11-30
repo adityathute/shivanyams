@@ -34,3 +34,10 @@ export default async function Page({ params }: PageProps) {
     </>
   );
 }
+
+import { getStaticPageMetadata } from "../../../../../lib/seo";
+export async function generateMetadata({ params }: PageProps) {
+  const { filterType, slug } = await params;
+  const title = slug.replace(/-/g, " ").replace(/\b\w/g, char => char.toUpperCase());
+  return getStaticPageMetadata(title, `Browse related posts for ${title}.`, filterType === "tag" ? `/tags/${encodeURIComponent(slug)}` : `/jobs/related/${encodeURIComponent(filterType)}/${encodeURIComponent(slug)}`);
+}

@@ -101,6 +101,7 @@ export function HomePage() {
         if (!media.matches) {
           offsets[index] = 0;
           column.style.removeProperty("--home-column-offset");
+          column.removeAttribute("data-home-native-sticky");
           return;
         }
         const height = column.offsetHeight;
@@ -108,6 +109,13 @@ export function HomePage() {
         heights[index] = height;
         const top = 16 - rect.top;
         const bottom = viewport - 16 - height - rect.top;
+        if (index === 0 && height <= viewport - 32) {
+          offsets[index] = 0;
+          column.style.removeProperty("--home-column-offset");
+          column.setAttribute("data-home-native-sticky", "true");
+          return;
+        }
+        column.removeAttribute("data-home-native-sticky");
         let offset = offsets[index];
         if (index === 0 && changed) offset = 0;
         else if (delta === 0) offset = offsets[index];
@@ -136,7 +144,10 @@ export function HomePage() {
       window.removeEventListener("resize", schedule);
       media.removeEventListener("change", schedule);
       if (frame) window.cancelAnimationFrame(frame);
-      columns.forEach(column => column.style.removeProperty("--home-column-offset"));
+      columns.forEach(column => {
+        column.style.removeProperty("--home-column-offset");
+        column.removeAttribute("data-home-native-sticky");
+      });
     };
   }, []);
   const tickerTrackRef = useRef<HTMLDivElement>(null);

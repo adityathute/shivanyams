@@ -218,11 +218,13 @@ export function HomePage() {
       <main>
         <HeroSection />
 
-        {enabledCategoryCount > 0 && (
-          <div className={sidebarCategories ? "home-category-top" : undefined}>
+        {sidebarCategories ? (
+          <div className="home-category-top">
             <CategoryGrid language={selectedLanguage} />
           </div>
-        )}
+        ) : enabledCategoryCount > 0 ? (
+          <CategoryGrid language={selectedLanguage} />
+        ) : null}
 
         <div className="content-layout">
           <UpdatesSection

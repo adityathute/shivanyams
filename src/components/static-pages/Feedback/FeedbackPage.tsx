@@ -13,6 +13,7 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import { useAuth } from "shivanya-auth";
+import { useContactStickyLayout } from "../useContactStickyLayout";
 import { authenticatedFetch } from "../../../lib/authenticated-fetch";
 import { containsAbusiveLanguage } from "../../../lib/contact-message-moderation";
 import {
@@ -76,6 +77,7 @@ const ratingOptions: {
 ];
 
 export function FeedbackPage() {
+  const layoutRef = useContactStickyLayout();
   const { user } = useAuth();
   const { language } = usePortalLanguage();
 
@@ -177,7 +179,7 @@ export function FeedbackPage() {
           </div>
         </div>
 
-        <div className="contact-layout">
+        <div className="contact-layout" ref={layoutRef}>
           <section className="contact-left">
             <div className="contact-info-card">
               <div className="contact-card-heading">

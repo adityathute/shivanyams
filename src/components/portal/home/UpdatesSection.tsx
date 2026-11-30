@@ -54,6 +54,7 @@ type Props = {
   showViewAll?: boolean;
   viewAllHref?: string;
   paginate?: boolean;
+  homePagination?: boolean;
   searchAllFields?: boolean;
   showJobDeadlines?: boolean;
   showExtendedJobDeadlinesOnly?: boolean;
@@ -198,6 +199,7 @@ export function UpdatesSection({
   showViewAll = true,
   viewAllHref = "/updates",
   paginate = false,
+  homePagination = false,
   searchAllFields = false,
   showJobDeadlines = false,
   showExtendedJobDeadlinesOnly = false,
@@ -301,7 +303,7 @@ export function UpdatesSection({
   }, [data.items, query, type, language, limit, searchAllFields]);
 
   const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize));
-  const visibleItems = paginate
+  const visibleItems = (paginate || homePagination)
     ? filtered.slice((page - 1) * pageSize, page * pageSize)
     : filtered;
   const firstItem = filtered.length ? (page - 1) * pageSize + 1 : 0;
@@ -470,20 +472,20 @@ export function UpdatesSection({
         )}
       </div>
 
-      {paginate && (
+      {(paginate || (homePagination && filtered.length > 15)) && (
         <div className="updates-admin-pagination admin-table-footer">
           <span>
             Showing {firstItem.toLocaleString("en-IN")}–{lastItem.toLocaleString("en-IN")} of {formatCompactCount(filtered.length)}
           </span>
           <div className="admin-pagination">
-            <label>
+            {!homePagination && <label>
               Rows
               <select value={pageSize} onChange={(event) => setPageSize(Number(event.target.value))} aria-label="Rows per page">
                 {[10, 15, 25, 50].map((size) => (
                   <option key={size} value={size}>{size}</option>
                 ))}
               </select>
-            </label>
+            </label>}
             <button type="button" disabled={page <= 1} onClick={() => setPage((current) => Math.max(1, current - 1))}>Previous</button>
             <span>Page {page} of {pageCount}</span>
             <button type="button" disabled={page >= pageCount} onClick={() => setPage((current) => Math.min(pageCount, current + 1))}>Next</button>

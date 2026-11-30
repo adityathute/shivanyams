@@ -2213,3 +2213,16 @@
   background: #151b23;
   color: #a9b7c8;
 }
+
+/* Fill the available page height only for the signed-out saved card. */
+.saved-posts-page:has(> .saved-empty-state) {
+  display: flex;
+  flex-direction: column;
+  flex: 1 0 auto;
+}
+.saved-posts-page:has(> .saved-empty-state) > .saved-page-heading {
+  flex-shrink: 0;
+}
+.saved-posts-page > .saved-empty-state {
+  flex: 1 0 auto;
+}

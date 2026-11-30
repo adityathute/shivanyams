@@ -625,10 +625,16 @@
 
 /* Keep both desktop columns within their shared layout while scrolling. */
 @media (min-width: 1151px) {
+  .contact-layout {
+    overflow-anchor: none;
+  }
   .contact-layout > .contact-left,
   .contact-layout > .contact-form-card {
     position: relative;
-    top: var(--contact-sticky-offset, 0px);
+    top: 0;
+    transform: translateY(var(--contact-sticky-offset, 0px));
+    transition: none;
+    overflow-anchor: none;
     align-self: start;
   }
 }

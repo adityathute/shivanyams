@@ -110,9 +110,9 @@ export function TagsPage() {
     };
   }, []);
 
-  useEffect(() => {
-    if (page > pageCount) setPage(pageCount);
-  }, [page, pageCount]);
+  if (page > pageCount) {
+    setPage(pageCount);
+  }
 
   return (
     <div className="saved-page tags-directory-page">

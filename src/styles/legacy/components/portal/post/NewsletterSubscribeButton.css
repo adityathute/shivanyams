@@ -240,17 +240,17 @@
 .subscribe-panel.newsletter-account-success {
   display: flex;
   flex-direction: row;
-  align-items: flex-start;
+  align-items: center;
   text-align: left;
-  gap: 10px;
-  padding: 12px;
+  gap: 8px;
+  padding: 8px 10px;
   min-height: 0;
 }
 .newsletter-account-success-icon {
   display: grid;
   place-items: center;
-  flex: 0 0 30px;
-  height: 30px;
+  flex: 0 0 28px;
+  height: 28px;
   border-radius: 50%;
   background: rgb(22 163 74 / 12%);
   color: #16a34a;
@@ -261,6 +261,6 @@
   min-width: 0;
   text-align: left;
 }
-.newsletter-account-success .newsletter-subscribe-content h3 { margin: 0 0 3px; font-size: 14px; line-height: 1.4; }
+.newsletter-account-success .newsletter-subscribe-content h3 { margin: 0; font-size: 13px; line-height: 1.4; }
 .newsletter-account-success .newsletter-subscribe-content p { margin: 0; font-size: 12px; line-height: 1.45; }
-.newsletter-account-success-link { display: inline-block; margin-top: 5px; font-size: 11px; color: inherit; text-decoration: underline; }
+.newsletter-account-success-link { display: inline; margin: 0; font-size: inherit; color: inherit; text-decoration: underline; }

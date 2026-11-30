@@ -1,7 +1,7 @@
 import { getStaticPageMetadata } from "../../lib/seo";
 
 export const metadata = getStaticPageMetadata(
-  "About SHIVANYAMS",
+  "About",
   "Learn about SHIVANYAMS and our mission to make government job, scheme and public-service information easier to find.",
   "/about",
 );

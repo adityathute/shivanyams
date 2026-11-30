@@ -11,6 +11,13 @@
 
 import { TagsPage } from "../../components/portal/TagsPage";
 
+import { PortalFooter } from "../../components/portal/layout/footer/PortalFooter";
+
 export default function Page() {
-  return <TagsPage />;
+  return (
+    <>
+      <TagsPage />
+      <PortalFooter />
+    </>
+  );
 }

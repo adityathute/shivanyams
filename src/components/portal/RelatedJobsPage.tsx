@@ -145,7 +145,7 @@ export function RelatedJobsPage() {
     if (filterType !== "tag") return [];
 
     const counts = new Map<string, { label: string; count: number; relatedCount: number }>();
-    const addTags = (items: typeof data.items, related: boolean) => {
+    const addTags = (items: import("./data/portal-data").Item[], related: boolean) => {
       items.forEach((item) => {
         const seen = new Set<string>();
         (item.tags || []).forEach((tag) => {

@@ -1,0 +1,126 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useMemo, useRef } from "react";
+import { usePortalData, getLocalizedPostTitle } from "../data/portal-data";
+import { usePortalLanguage } from "../context/PortalLanguageContext";
+import { CategoryGrid } from "../category/CategoryGrid";
+import { PortalFooter } from "../layout/footer/PortalFooter";
+import { PortalContentNotFound } from "./PortalContentNotFound";
+import { NewsletterSubscribeButton } from "./NewsletterSubscribeButton";
+import { NOT_FOUND_RECOMMENDATIONS_LIMIT, getNotFoundRecommendationText } from "./not-found-recommendations-config";
+import { getPortalCategoryForType, isPortalCategoryEnabled } from "../../../features/category-access";
+import "../../../styles/legacy/components/portal/post/PortalPostDetail.css";
+import "../../../styles/legacy/components/portal/home/UpdatesSection.css";
+
+const titles = { en: "Most Viewed Posts", mr: "सर्वाधिक पाहिलेल्या पोस्ट", hi: "सबसे ज़्यादा देखी गई पोस्ट" };
+
+export function GlobalNotFoundPage() {
+  const { data } = usePortalData();
+  const { language } = usePortalLanguage();
+  const lang = language as "en" | "mr" | "hi";
+  const postLayoutRef = useRef<HTMLDivElement>(null);
+  const recommendedPosts = useMemo(() => {
+    const posts = [
+      ...data.items.filter(item => item.type !== "video").map(item => ({ ...item, categorySlug: getPortalCategoryForType(item.type) })),
+      ...data.videos.map(video => ({ ...video, categorySlug: "videos", date: video.date || video.published_at || "" })),
+    ];
+    return posts.filter(item => isPortalCategoryEnabled(item.categorySlug) && item.slug)
+      .sort((a, b) => (Number(b.views_count) || 0) - (Number(a.views_count) || 0) || b.date.localeCompare(a.date))
+      .slice(0, NOT_FOUND_RECOMMENDATIONS_LIMIT);
+  }, [data.items, data.videos]);
+
+  useEffect(() => {
+    if (!recommendedPosts.length) return;
+    const layout = postLayoutRef.current;
+    const hero = layout?.querySelector<HTMLElement>(".portal-not-found");
+    const panel = layout?.querySelector<HTMLElement>(".not-found-recommendations");
+    const list = panel?.querySelector<HTMLElement>(".not-found-post-list");
+    if (!hero || !panel || !list) return;
+    const media = window.matchMedia("(min-width: 761px)");
+    const sidebar = panel.parentElement;
+    let subscribe: HTMLElement | null = null;
+    const rows = Array.from(list.querySelectorAll<HTMLElement>(".not-found-post-link"));
+    let active = true;
+    const fit = () => {
+      if (!active) return;
+      rows.forEach(row => { row.hidden = false; });
+      panel.style.removeProperty("height");
+      list.style.removeProperty("align-content");
+      if (!media.matches) {
+        rows.forEach((row, index) => { row.hidden = index >= NOT_FOUND_RECOMMENDATIONS_LIMIT; });
+        return;
+      }
+      const currentSubscribe = sidebar?.querySelector<HTMLElement>(".not-found-subscribe-panel") ?? null;
+      if (currentSubscribe !== subscribe) {
+        if (subscribe) observer.unobserve(subscribe);
+        subscribe = currentSubscribe;
+        if (subscribe) observer.observe(subscribe);
+      }
+      const gap = sidebar && subscribe ? (parseFloat(getComputedStyle(sidebar).rowGap) || 0) : 0;
+      const height = hero.getBoundingClientRect().height - (subscribe?.getBoundingClientRect().height || 0) - gap;
+      panel.style.height = `${Math.max(0, height)}px`;
+      list.style.alignContent = "start";
+      const bottom = panel.getBoundingClientRect().bottom - (parseFloat(getComputedStyle(panel).paddingBottom) || 0) - (parseFloat(getComputedStyle(panel).borderBottomWidth) || 0);
+      let full = false;
+      for (const row of rows) {
+        if (full || row.getBoundingClientRect().bottom > bottom - 1) {
+          row.hidden = true;
+          full = true;
+        }
+      }
+      list.style.alignContent = rows.filter(row => !row.hidden).length >= 3 ? "stretch" : "start";
+    };
+    const observer = new ResizeObserver(fit);
+    observer.observe(hero);
+    const mutationObserver = new MutationObserver(fit);
+    if (sidebar) mutationObserver.observe(sidebar, { childList: true });
+    media.addEventListener("change", fit);
+    fit();
+    void document.fonts.ready.then(fit);
+    return () => {
+      active = false;
+      observer.disconnect();
+      mutationObserver.disconnect();
+      media.removeEventListener("change", fit);
+      rows.forEach(row => { row.hidden = false; });
+      panel.style.removeProperty("height");
+      list.style.removeProperty("align-content");
+    };
+  }, [recommendedPosts, language]);
+
+
+  return (
+    <>
+      <main className="portal-post-detail">
+        <div className="portal-post-detail-inner">
+          <div ref={postLayoutRef} className={`content-layout ${recommendedPosts.length ? "has-sidebar not-found-fit-layout" : "has-sidebar"}`}>
+            <div className="post-detail-main">
+              <PortalContentNotFound categoryLabel="Home" categoryHref="/" />
+            </div>
+            <aside className="right-column">
+              <NewsletterSubscribeButton className="not-found-subscribe-panel" language={lang} />
+              <section className="panelin not-found-recommendations">
+                <div className="section-heading">
+                  <h2>{titles[lang] || titles.en}</h2>
+                  <span>{getNotFoundRecommendationText("popularPosts", language)}</span>
+                </div>
+                <div className="not-found-post-list">
+                  {recommendedPosts.map((item, index) => (
+                    <Link className="not-found-post-link" href={`/${item.categorySlug}/${item.slug}`} key={`${item.categorySlug}-${item.id}`}>
+                      <span className="not-found-post-rank">{index + 1}</span>
+                      <span className="not-found-post-copy"><strong>{getLocalizedPostTitle(item, lang)}</strong></span>
+                      <b aria-hidden="true">›</b>
+                    </Link>
+                  ))}
+                </div>
+              </section>
+            </aside>
+          </div>
+        </div>
+        <div className="portal portal-post-category-grid"><CategoryGrid language={lang} /></div>
+      </main>
+      <PortalFooter />
+    </>
+  );
+}

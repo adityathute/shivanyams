@@ -98,3 +98,39 @@
     flex: 0 0 16.666667%;
   }
 }
+
+/* Natural-width ticker: keep the label and arrow fixed while posts scroll. */
+.portal .ticker .ticker-track {
+  min-width: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  touch-action: pan-x pan-y;
+}
+.portal .ticker .ticker-track::-webkit-scrollbar { display: none; }
+.portal .ticker .ticker-slides {
+  display: flex;
+  width: max-content;
+  min-width: 100%;
+  gap: 0;
+  transform: none;
+  transition: none;
+}
+.portal .ticker .ticker-slides > a.ticker-item {
+  flex: 0 0 auto;
+  width: max-content;
+  min-width: 0;
+  max-width: var(--ticker-available-width, 100vw);
+  box-sizing: border-box;
+}
+.portal .ticker .ticker-item-title,
+.portal .ticker .ticker-title-content,
+.portal .ticker .ticker-title-text {
+  min-width: 0;
+  max-width: 100%;
+}
+.portal .ticker .ticker-title-text {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

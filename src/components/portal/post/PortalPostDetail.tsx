@@ -1090,7 +1090,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
       panel.style.removeProperty("height");
       list.style.removeProperty("align-content");
       if (!media.matches) {
-        rows.forEach((row, index) => { row.hidden = index >= 3; });
+        rows.forEach((row, index) => { row.hidden = index >= NOT_FOUND_RECOMMENDATIONS_LIMIT; });
         return;
       }
       const currentSubscribe = sidebar?.querySelector<HTMLElement>(".not-found-subscribe-panel") ?? null;

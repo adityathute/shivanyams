@@ -2591,3 +2591,22 @@
     display: none;
   }
 }
+
+/* Keep job deadlines visible in the post detail sidebar at every breakpoint. */
+.portal-post-detail .right-column .post-sidebar-category-link > .post-sidebar-deadline-group {
+  display: flex !important;
+  flex: 0 0 auto;
+  flex-direction: column-reverse;
+  align-items: flex-end;
+  min-width: max-content;
+}
+.portal-post-detail .right-column .post-sidebar-deadline-group > .post-sidebar-job-deadline {
+  display: block !important;
+  visibility: visible;
+  white-space: nowrap;
+}
+.portal-post-detail .right-column .post-sidebar-deadline-group > .post-sidebar-deadline-extended {
+  display: inline-flex !important;
+  visibility: visible;
+  white-space: nowrap;
+}

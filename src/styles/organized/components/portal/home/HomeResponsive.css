@@ -85,7 +85,8 @@
 /* Keep the final post divider visible above the stretched empty area. */
 @media (min-width: 1101px) {
   .portal > main > .content-layout > .home-updates-stretch .update-list > .update-row:last-child {
-    border-bottom: 1px solid var(--line);
+    border-bottom: 0;
+    box-shadow: inset 0 -1px 0 var(--line);
     border-bottom-left-radius: 0;
     border-bottom-right-radius: 0;
   }

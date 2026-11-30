@@ -92,7 +92,7 @@ export function getStaticPageMetadata(
       url: path,
       title,
       description,
-      siteName: "ShivanyaMS",
+      siteName: "SHIVANYAMS",
     },
     twitter: {
       card: "summary",
@@ -117,7 +117,7 @@ export function getCategoryPageMetadata(kind: ContentKind): Metadata {
       url: category.path,
       title: category.title,
       description: category.description,
-      siteName: "ShivanyaMS",
+      siteName: "SHIVANYAMS",
     },
     twitter: {
       card: "summary_large_image",
@@ -319,7 +319,7 @@ export async function getPostPageMetadata(
     post.title_en,
     post.title_mr,
     post.title_hi,
-    "ShivanyaMS",
+    "SHIVANYAMS",
   );
   const description = getText(
     post.meta_description_en,
@@ -347,7 +347,7 @@ export async function getPostPageMetadata(
       url: path,
       title,
       description,
-      siteName: "ShivanyaMS",
+      siteName: "SHIVANYAMS",
       ...(image ? { images: [{ url: image }] } : {}),
       ...(post.published_at ? { publishedTime: post.published_at } : {}),
       ...(post.updated_at ? { modifiedTime: post.updated_at } : {}),

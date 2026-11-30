@@ -685,8 +685,11 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
         if (delta > 0) offset = Math.max(offset, Math.min(top, bottom));
         else if (delta < 0) offset = Math.min(offset, top);
         offset = Math.max(0, Math.min(rect.height - height, offset));
-        offsets.set(column, offset);
-        column.style.setProperty("--post-sticky-top", `${offset}px`);
+        offset = Math.round(offset);
+        if (offset !== offsets.get(column)) {
+          offsets.set(column, offset);
+          column.style.setProperty("--post-sticky-top", `${offset}px`);
+        }
       });
     }
     function schedule() { if (!frame) frame = window.requestAnimationFrame(update); }
@@ -695,7 +698,6 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
     observer.observe(layout);
     if (scrollRoot) observer.observe(scrollRoot);
     target.addEventListener("scroll", schedule, { passive: true });
-    document.addEventListener("scroll", schedule, { capture: true, passive: true });
     window.addEventListener("resize", schedule);
     media.addEventListener("change", schedule);
     update();
@@ -703,7 +705,6 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
       observer.disconnect();
       mutation.disconnect();
       target.removeEventListener("scroll", schedule);
-      document.removeEventListener("scroll", schedule, true);
       window.removeEventListener("resize", schedule);
       media.removeEventListener("change", schedule);
       if (frame) window.cancelAnimationFrame(frame);

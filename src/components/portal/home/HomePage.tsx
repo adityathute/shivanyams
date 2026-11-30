@@ -84,38 +84,74 @@ export function HomePage() {
   useEffect(() => {
     const layout = homeLayoutRef.current;
     if (!layout) return;
-    const panel = layout.querySelector<HTMLElement>('.updates-panel-home');
-    const sidebar = layout.querySelector<HTMLElement>('.right-column');
-    if (!panel || !sidebar) return;
+    const media = window.matchMedia("(min-width: 1101px)");
+    const panel = layout.querySelector<HTMLElement>(".updates-panel-home");
+    const outer = layout.querySelector<HTMLElement>(".home-updates-stretch");
+    const sidebar = layout.querySelector<HTMLElement>(".right-column");
+    if (!panel || !outer || !sidebar) return;
+    const offsets = [0, 0];
+    let lastY = window.scrollY;
+    let frame = 0;
     const update = () => {
+      frame = 0;
+      const y = window.scrollY;
+      const delta = y - lastY;
+      lastY = y;
+      if (!media.matches) {
+        offsets.fill(0);
+        layout.style.removeProperty("--home-left-sticky-top");
+        layout.style.removeProperty("--home-right-sticky-top");
+        return;
+      }
+      const rect = layout.getBoundingClientRect();
       const viewport = document.documentElement.clientHeight;
-      const children = Array.from(panel.children) as HTMLElement[];
-      const panelStyle = getComputedStyle(panel);
-      const px = (value: string) => parseFloat(value) || 0;
-      const verticalExtras = (element: HTMLElement) => {
-        const style = getComputedStyle(element);
-        return px(style.paddingTop) + px(style.paddingBottom) + px(style.borderTopWidth) + px(style.borderBottomWidth);
-      };
-      const naturalHeight = children.reduce((sum, child) => {
-        if (child.classList.contains('update-list')) {
-          return sum + verticalExtras(child) + Array.from(child.children).reduce((height, row) => height + row.getBoundingClientRect().height, 0);
+      const px = (v: string) => parseFloat(v) || 0;
+      const style = getComputedStyle(panel);
+      const list = panel.querySelector<HTMLElement>(".update-list");
+      const listHeight = list ? Array.from(list.children).reduce((sum, row) => sum + row.getBoundingClientRect().height, 0) : 0;
+      const naturalHeight = Array.from(panel.children).reduce((sum, child) => {
+        if (child === list) {
+          const s = getComputedStyle(child);
+          return sum + listHeight + px(s.paddingTop) + px(s.paddingBottom) + px(s.borderTopWidth) + px(s.borderBottomWidth);
         }
         return sum + child.getBoundingClientRect().height;
-      }, verticalExtras(panel) + Math.max(0, children.length - 1) * px(panelStyle.rowGap));
-      layout.style.setProperty('--home-left-sticky-top', `${Math.min(16, viewport - naturalHeight - 16)}px`);
-      layout.style.setProperty('--home-right-sticky-top', `${Math.min(16, viewport - sidebar.offsetHeight - 16)}px`);
+      }, px(style.paddingTop) + px(style.paddingBottom) + px(style.borderTopWidth) + px(style.borderBottomWidth));
+      const heights = [naturalHeight, sidebar.getBoundingClientRect().height];
+      heights.forEach((height, index) => {
+        const maxOffset = Math.max(0, rect.height - height);
+        const topLimit = 16 - rect.top;
+        const bottomLimit = viewport - 16 - height - rect.top;
+        let offset = offsets[index];
+        if (height <= viewport - 32) {
+          offset = topLimit;
+        } else if (delta > 0) {
+          offset = Math.max(offset, bottomLimit);
+        } else if (delta < 0) {
+          offset = Math.min(offset, topLimit);
+        }
+        offset = Math.max(0, Math.min(maxOffset, offset));
+        offsets[index] = offset;
+        layout.style.setProperty(index === 0 ? "--home-left-sticky-top" : "--home-right-sticky-top", `${rect.top + offset}px`);
+      });
     };
-    const observer = new ResizeObserver(update);
+    const schedule = () => {
+      if (!frame) frame = window.requestAnimationFrame(update);
+    };
+    const observer = new ResizeObserver(schedule);
+    observer.observe(layout);
     observer.observe(panel);
     observer.observe(sidebar);
-    const mutation = new MutationObserver(update);
+    const mutation = new MutationObserver(schedule);
     mutation.observe(panel, { childList: true, subtree: true, characterData: true });
-    window.addEventListener('resize', update);
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule);
     update();
     return () => {
       observer.disconnect();
       mutation.disconnect();
-      window.removeEventListener('resize', update);
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
+      if (frame) window.cancelAnimationFrame(frame);
     };
   }, []);
   const tickerTrackRef = useRef<HTMLDivElement>(null);

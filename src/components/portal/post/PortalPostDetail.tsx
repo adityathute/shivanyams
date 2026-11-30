@@ -655,36 +655,58 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
     if (!layout) return;
     const media = window.matchMedia("(min-width: 761px)");
     let root = layout.parentElement;
-    while (root && root !== document.body && !/(auto|scroll|hidden|overlay)/.test(getComputedStyle(root).overflowY)) root = root.parentElement;
+    while (root && root !== document.body && !/(auto|scroll|overlay)/.test(getComputedStyle(root).overflowY)) root = root.parentElement;
     const scrollRoot = root && root !== document.body && root !== document.documentElement ? root : null;
-    const observed = new Set<HTMLElement>();
-    const observer = new ResizeObserver(update);
+    const target = scrollRoot ?? window;
+    const readY = () => scrollRoot ? scrollRoot.scrollTop : window.scrollY;
+    let lastY = readY();
+    let frame = 0;
+    const offsets = new Map<HTMLElement, number>();
+    const observer = new ResizeObserver(schedule);
     function update() {
+      frame = 0;
+      const y = readY();
+      const delta = y - lastY;
+      lastY = y;
       const viewport = scrollRoot ? scrollRoot.clientHeight : document.documentElement.clientHeight;
-      const columns = layout.querySelectorAll<HTMLElement>(":scope > .post-detail-main, :scope > .right-column");
-      columns.forEach(column => {
-        if (!observed.has(column)) { observed.add(column); observer.observe(column); }
+      const viewportTop = scrollRoot ? scrollRoot.getBoundingClientRect().top + scrollRoot.clientTop : 0;
+      const rect = layout.getBoundingClientRect();
+      layout.querySelectorAll<HTMLElement>(":scope > .post-detail-main, :scope > .right-column").forEach(column => {
+        if (!offsets.has(column)) { offsets.set(column, 0); observer.observe(column); }
         if (!media.matches || !layout.classList.contains("has-sidebar")) {
+          offsets.set(column, 0);
           column.style.removeProperty("--post-sticky-top");
           return;
         }
-        const height = Math.max(column.offsetHeight, column.scrollHeight);
-        column.style.setProperty("--post-sticky-top", `${Math.min(16, viewport - height - 16)}px`);
+        const height = column.offsetHeight;
+        const top = viewportTop + 16 - rect.top;
+        const bottom = viewportTop + viewport - 16 - height - rect.top;
+        let offset = offsets.get(column) ?? 0;
+        if (height <= viewport - 32) offset = top;
+        else if (delta > 0) offset = Math.max(offset, bottom);
+        else if (delta < 0) offset = Math.min(offset, top);
+        offset = Math.max(0, Math.min(rect.height - height, offset));
+        offsets.set(column, offset);
+        column.style.setProperty("--post-sticky-top", `${offset}px`);
       });
     }
-    const mutation = new MutationObserver(update);
+    function schedule() { if (!frame) frame = window.requestAnimationFrame(update); }
+    const mutation = new MutationObserver(schedule);
     mutation.observe(layout, { childList: true, attributes: true, attributeFilter: ["class"] });
     observer.observe(layout);
     if (scrollRoot) observer.observe(scrollRoot);
-    window.addEventListener("resize", update);
-    media.addEventListener("change", update);
+    target.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule);
+    media.addEventListener("change", schedule);
     update();
     return () => {
       observer.disconnect();
       mutation.disconnect();
-      window.removeEventListener("resize", update);
-      media.removeEventListener("change", update);
-      observed.forEach(column => column.style.removeProperty("--post-sticky-top"));
+      target.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
+      media.removeEventListener("change", schedule);
+      if (frame) window.cancelAnimationFrame(frame);
+      offsets.forEach((_, column) => column.style.removeProperty("--post-sticky-top"));
     };
   }, []);
   const jobInfoGridRef = useRef<HTMLDivElement | null>(null);

@@ -35,11 +35,16 @@ export default function LedgerTransactionsPage() {
   const [type, setType] = useState("all");
   useEffect(() => { if (!loading && !isAdmin) router.replace("/"); }, [loading, isAdmin, router]);
   useEffect(() => {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) { const data = JSON.parse(raw); if (Array.isArray(data.entries)) setEntries(data.entries); if (Array.isArray(data.accounts)) setAccounts(data.accounts); }
-    } catch { /* Keep an empty transaction view if preview data is invalid. */ }
-    setReady(true);
+    let active = true;
+    queueMicrotask(() => {
+      if (!active) return;
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) { const data = JSON.parse(raw); if (Array.isArray(data.entries)) setEntries(data.entries); if (Array.isArray(data.accounts)) setAccounts(data.accounts); }
+      } catch { /* Keep an empty transaction view if preview data is invalid. */ }
+      setReady(true);
+    });
+    return () => { active = false; };
   }, []);
   const filtered = useMemo(() => [...entries].filter((entry) => !date || entry.date === date).filter((entry) => counter === "all" || entry.counter === counter).filter((entry) => type === "all" || entry.type === type).sort((a, b) => b.createdAt - a.createdAt), [entries, date, counter, type]);
   const income = filtered.filter((entry) => entry.type === "income").reduce((sum, entry) => sum + entry.amount, 0);

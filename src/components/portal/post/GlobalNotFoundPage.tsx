@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useLayoutEffect, useMemo, useRef } from "react";
 import { usePortalData, getLocalizedPostTitle } from "../data/portal-data";
 import { usePortalLanguage } from "../context/PortalLanguageContext";
 import { CategoryGrid } from "../category/CategoryGrid";
@@ -19,15 +19,6 @@ export function GlobalNotFoundPage() {
   const { data } = usePortalData();
   const { language } = usePortalLanguage();
   const lang = language as "en" | "mr" | "hi";
-  const [newsletterReady, setNewsletterReady] = useState(false);
-  const [fontsReady, setFontsReady] = useState(false);
-  const [measured, setMeasured] = useState(false);
-  const ready = !data.loading && newsletterReady && fontsReady;
-  useLayoutEffect(() => {
-    let active = true;
-    void document.fonts.ready.then(() => { if (active) setFontsReady(true); });
-    return () => { active = false; };
-  }, []);
   const postLayoutRef = useRef<HTMLDivElement>(null);
   const recommendedPosts = useMemo(() => {
     const posts = [
@@ -40,7 +31,6 @@ export function GlobalNotFoundPage() {
   }, [data.items, data.videos]);
 
   useLayoutEffect(() => {
-    if (!ready) { setMeasured(false); return; }
     const layout = postLayoutRef.current;
     const hero = layout?.querySelector<HTMLElement>(".portal-not-found");
     const panel = layout?.querySelector<HTMLElement>(".not-found-recommendations");
@@ -58,7 +48,6 @@ export function GlobalNotFoundPage() {
     const fit = () => {
       if (!active) return;
       list.style.visibility = "hidden";
-      rows.forEach(row => { row.hidden = false; });
       list.style.removeProperty("align-content");
       if (!media.matches) {
         panel.style.removeProperty("height");
@@ -81,6 +70,9 @@ export function GlobalNotFoundPage() {
         : 0;
       const padding = (parseFloat(pageStyle?.paddingTop || "0") || 0) + (parseFloat(pageStyle?.paddingBottom || "0") || 0);
       const available = shell ? shell.clientHeight - (footer?.getBoundingClientRect().height || 0) - categoryHeight - padding : hero.getBoundingClientRect().height;
+      panel.style.height = `${Math.max(0, available - (subscribe?.getBoundingClientRect().height || 0) - gap)}px`;
+      rows.forEach(row => { row.hidden = false; });
+      list.style.alignContent = "start";
       const panelStyle = getComputedStyle(panel);
       const chrome = (parseFloat(panelStyle.paddingTop) || 0) + (parseFloat(panelStyle.paddingBottom) || 0) + (parseFloat(panelStyle.borderTopWidth) || 0) + (parseFloat(panelStyle.borderBottomWidth) || 0);
       const heading = panel.querySelector<HTMLElement>(".section-heading");
@@ -108,30 +100,29 @@ export function GlobalNotFoundPage() {
     if (sidebar) mutationObserver.observe(sidebar, { childList: true });
     media.addEventListener("change", fit);
     fit();
-    setMeasured(true);
+    void document.fonts.ready.then(fit);
     return () => {
       active = false;
       observer.disconnect();
       list.style.visibility = "hidden";
       mutationObserver.disconnect();
       media.removeEventListener("change", fit);
-      rows.forEach(row => { row.hidden = false; });
-      panel.style.removeProperty("height");
+      rows.forEach(row => { row.hidden = true; });
       list.style.removeProperty("align-content");
     };
-  }, [recommendedPosts, language, ready]);
+  }, [recommendedPosts, language]);
 
 
   return (
     <>
-      <main className="portal-post-detail" style={{ visibility: ready && measured ? "visible" : "hidden" }} aria-busy={!ready || !measured}>
+      <main className="portal-post-detail">
         <div className="portal-post-detail-inner">
           <div ref={postLayoutRef} className={`content-layout ${"has-sidebar not-found-fit-layout"}`}>
             <div className="post-detail-main">
               <PortalContentNotFound categoryLabel="Home" categoryHref="/" />
             </div>
             <aside className="right-column">
-              <NewsletterSubscribeButton className="not-found-subscribe-panel" language={lang} onReady={setNewsletterReady} />
+              <NewsletterSubscribeButton className="not-found-subscribe-panel" language={lang} />
               <section className="panelin not-found-recommendations">
                 <div className="section-heading">
                   <h2>{titles[lang] || titles.en}</h2>
@@ -139,7 +130,7 @@ export function GlobalNotFoundPage() {
                 </div>
                 <div className="not-found-post-list" style={{ visibility: "hidden" }}>
                   {recommendedPosts.map((item, index) => (
-                    <Link className="not-found-post-link" href={`/${item.categorySlug}/${item.slug}`} key={`${item.categorySlug}-${item.id}`}>
+                    <Link hidden className="not-found-post-link" href={`/${item.categorySlug}/${item.slug}`} key={`${item.categorySlug}-${item.id}`}>
                       <span className="not-found-post-rank">{index + 1}</span>
                       <span className="not-found-post-copy"><strong>{getLocalizedPostTitle(item, lang)}</strong></span>
                       <b aria-hidden="true">›</b>

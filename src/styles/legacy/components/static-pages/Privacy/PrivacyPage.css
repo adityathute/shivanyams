@@ -358,6 +358,7 @@
   .privacy-page {
     padding-right: 12px;
     padding-left: 12px;
+    padding-bottom: 0;
   }
 
   .privacy-page .document-content {

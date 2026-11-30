@@ -1,6 +1,6 @@
 {
   "version": 3,
-  "description": "Shared configurable moderation dictionary for ShivanyaMS comments, replies and edits. Add lowercase words or phrases to languages or categories. Lists target explicit abuse, exploitation, illegal trade, threats and harmful solicitations. Neutral standalone words such as sex, gun and bomb are intentionally not blocked because they can appear in legitimate education, safety and news discussions.",
+  "description": "Shared configurable moderation dictionary for SHIVANYAMS comments, replies and edits. Add lowercase words or phrases to languages or categories. Lists target explicit abuse, exploitation, illegal trade, threats and harmful solicitations. Neutral standalone words such as sex, gun and bomb are intentionally not blocked because they can appear in legitimate education, safety and news discussions.",
   "languages": {
     "english": [
       "fuck",

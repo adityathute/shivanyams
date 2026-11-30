@@ -31,9 +31,9 @@ export const termsPageDictionary = {
     hi: "अंतिम अपडेट:",
   },
   updatedDate: {
-    en: "3 November 2026",
-    mr: "3 नोव्हेंबर 2026",
-    hi: "3 नवंबर 2026",
+    en: "30 November 2026",
+    mr: "३० नोव्हेंबर २०२६",
+    hi: "30 नवंबर 2026",
   },
 
   introduction: {
@@ -48,9 +48,9 @@ export const termsPageDictionary = {
     hi: "1. SHIVANYAMS के बारे में",
   },
   section1Paragraph: {
-    en: "SHIVANYAMS is an independent information platform providing updates related to government jobs, recruitment notifications, government schemes, admit cards, results, and other useful information. We are not an official government website and are not affiliated with any government department or authority.",
-    mr: "SHIVANYAMS हे सरकारी नोकऱ्या, भरती अधिसूचना, सरकारी योजना, प्रवेशपत्रे, निकाल आणि इतर उपयुक्त माहितीशी संबंधित अपडेट्स देणारे स्वतंत्र माहिती व्यासपीठ आहे. आम्ही अधिकृत सरकारी वेबसाइट नाही आणि कोणत्याही सरकारी विभागाशी किंवा प्राधिकरणाशी संलग्न नाही.",
-    hi: "SHIVANYAMS एक स्वतंत्र सूचना प्लेटफॉर्म है जो सरकारी नौकरियों, भर्ती अधिसूचनाओं, सरकारी योजनाओं, प्रवेश पत्रों, परिणामों और अन्य उपयोगी जानकारी से संबंधित अपडेट प्रदान करता है। हम आधिकारिक सरकारी वेबसाइट नहीं हैं और किसी भी सरकारी विभाग या प्राधिकरण से संबद्ध नहीं हैं।",
+    en: "SHIVANYAMS is an independent multilingual information platform covering jobs, schemes, exams, admit cards, results, guides, videos and online tools. It is not an official government website or government authority.",
+    mr: "SHIVANYAMS हे नोकरी, योजना, परीक्षा, हॉल तिकीट, निकाल, मार्गदर्शन, व्हिडिओ आणि ऑनलाइन टूल्स उपलब्ध करणारे स्वतंत्र बहुभाषिक माहिती व्यासपीठ आहे. हे अधिकृत सरकारी संकेतस्थळ किंवा सरकारी प्राधिकरण नाही.",
+    hi: "SHIVANYAMS नौकरी, योजनाएँ, परीक्षाएँ, एडमिट कार्ड, रिजल्ट, मार्गदर्शन, वीडियो और ऑनलाइन टूल्स उपलब्ध कराने वाला स्वतंत्र बहुभाषी सूचना मंच है। यह आधिकारिक सरकारी वेबसाइट या सरकारी प्राधिकरण नहीं है।",
   },
 
   section2Title: {
@@ -69,9 +69,9 @@ export const termsPageDictionary = {
     hi: "आप व्यक्तिगत उपयोग के लिए सामग्री देख और पढ़ सकते हैं।",
   },
   contentItem2: {
-    en: "Copying, republishing, or redistributing our content without permission is not allowed.",
-    mr: "परवानगीशिवाय आमची सामग्री कॉपी करणे, पुन्हा प्रकाशित करणे किंवा वितरित करणे अनुमत नाही.",
-    hi: "बिना अनुमति हमारी सामग्री की नकल करना, दोबारा प्रकाशित करना या वितरित करना अनुमति योग्य नहीं है।",
+    en: "Original SHIVANYAMS content, branding and design may not be reproduced commercially without permission, except as permitted by law. Official documents and third-party material remain subject to their respective rights. Sharing links and lawful quotations is permitted.",
+    mr: "कायद्याने परवानगी दिलेल्या वापराव्यतिरिक्त SHIVANYAMS ची मूळ सामग्री, ब्रँड आणि रचना व्यावसायिक वापरासाठी परवानगीशिवाय पुनरुत्पादित करू नये. अधिकृत कागदपत्रे आणि तृतीय-पक्ष सामग्रीवर संबंधित हक्क लागू राहतात. लिंक शेअर करणे आणि कायदेशीर उद्धरणांना परवानगी आहे.",
+    hi: "कानून द्वारा अनुमत उपयोग के अलावा SHIVANYAMS की मूल सामग्री, ब्रांड और डिज़ाइन का व्यावसायिक पुनरुत्पादन बिना अनुमति न करें। आधिकारिक दस्तावेज़ और तृतीय-पक्ष सामग्री पर संबंधित अधिकार लागू रहते हैं। लिंक साझा करना और वैध उद्धरण देना अनुमत है।",
   },
   contentItem3: {
     en: "We do not guarantee that all information is complete, accurate, or up to date.",
@@ -85,9 +85,9 @@ export const termsPageDictionary = {
     hi: "3. जानकारी और आधिकारिक स्रोत",
   },
   section3Paragraph: {
-    en: "Information may be collected from official government websites, recruitment boards, notifications, and public announcements. Users should verify all details with the relevant official authority before applying or taking action.",
-    mr: "माहिती अधिकृत सरकारी वेबसाइट्स, भरती मंडळे, अधिसूचना आणि सार्वजनिक घोषणांमधून मिळवली जाऊ शकते. अर्ज करण्यापूर्वी किंवा कोणतीही कृती करण्यापूर्वी वापरकर्त्यांनी संबंधित अधिकृत प्राधिकरणाकडून सर्व तपशील तपासावेत.",
-    hi: "जानकारी आधिकारिक सरकारी वेबसाइटों, भर्ती बोर्डों, अधिसूचनाओं और सार्वजनिक घोषणाओं से प्राप्त की जा सकती है। आवेदन करने या कोई कार्रवाई करने से पहले उपयोगकर्ताओं को संबंधित आधिकारिक प्राधिकरण से सभी विवरण सत्यापित करने चाहिए।",
+    en: "Verify eligibility, vacancies, fees, deadlines, revised notices, required documents and application links against the original official source. Translations and summaries may differ from the original; the issuing authority's current notice governs its process.",
+    mr: "पात्रता, रिक्त पदे, शुल्क, अंतिम तारखा, सुधारित सूचना, आवश्यक कागदपत्रे आणि अर्ज लिंक मूळ अधिकृत स्रोतावरून तपासा. भाषांतर व सारांश मूळ सूचनेपेक्षा वेगळे असू शकतात; संबंधित प्रक्रियेसाठी जारी करणाऱ्या प्राधिकरणाची अद्ययावत सूचना लागू राहते.",
+    hi: "योग्यता, रिक्तियाँ, शुल्क, अंतिम तारीखें, संशोधित सूचनाएँ, आवश्यक दस्तावेज़ और आवेदन लिंक मूल आधिकारिक स्रोत से जाँचें। अनुवाद और सारांश मूल सूचना से अलग हो सकते हैं; संबंधित प्रक्रिया पर जारीकर्ता की वर्तमान आधिकारिक सूचना लागू होती है।",
   },
 
   section4Title: {
@@ -96,9 +96,9 @@ export const termsPageDictionary = {
     hi: "4. भर्ती या चयन की कोई गारंटी नहीं",
   },
   section4Paragraph: {
-    en: "SHIVANYAMS does not guarantee job selection, examination results, recruitment outcomes, or eligibility. All decisions are made by the relevant recruitment authorities.",
-    mr: "SHIVANYAMS नोकरीतील निवड, परीक्षेचे निकाल, भरतीचे परिणाम किंवा पात्रता यांची हमी देत नाही. सर्व निर्णय संबंधित भरती प्राधिकरणांकडून घेतले जातात.",
-    hi: "SHIVANYAMS नौकरी में चयन, परीक्षा परिणाम, भर्ती के नतीजे या पात्रता की गारंटी नहीं देता है। सभी निर्णय संबंधित भर्ती प्राधिकरणों द्वारा लिए जाते हैं।",
+    en: "We do not guarantee employment, selection, eligibility, scheme benefits, admission or examination outcomes. Reading a post, saving it or subscribing to updates does not submit an official application. Pay official fees only through verified authorized channels.",
+    mr: "नोकरी, निवड, पात्रता, योजनेचा लाभ, प्रवेश किंवा परीक्षेच्या निकालाची हमी आम्ही देत नाही. पोस्ट वाचणे, जतन करणे किंवा अपडेटचे सदस्यत्व घेणे म्हणजे अधिकृत अर्ज सादर करणे नाही. अधिकृत शुल्क केवळ पडताळलेल्या अधिकृत माध्यमातून भरा.",
+    hi: "हम रोजगार, चयन, पात्रता, योजना लाभ, प्रवेश या परीक्षा परिणाम की गारंटी नहीं देते। पोस्ट पढ़ना, सेव करना या अपडेट की सदस्यता लेना आधिकारिक आवेदन जमा करना नहीं है। आधिकारिक शुल्क केवल सत्यापित अधिकृत माध्यम से दें।",
   },
 
   section5Title: {
@@ -129,9 +129,9 @@ export const termsPageDictionary = {
     hi: "7. दायित्व की सीमा",
   },
   section7Intro: {
-    en: "SHIVANYAMS shall not be liable for any loss, damage, or inconvenience resulting from:",
-    mr: "खालील कारणांमुळे होणाऱ्या कोणत्याही नुकसान, हानी किंवा गैरसोयीसाठी SHIVANYAMS जबाबदार राहणार नाही:",
-    hi: "निम्नलिखित कारणों से होने वाले किसी भी नुकसान, क्षति या असुविधा के लिए SHIVANYAMS जिम्मेदार नहीं होगा:",
+    en: "To the extent permitted by applicable law, SHIVANYAMS does not guarantee uninterrupted or error-free services and limits liability for losses arising from the following circumstances. Nothing in these terms excludes liability or consumer rights that cannot lawfully be excluded:",
+    mr: "लागू कायद्याने परवानगी दिलेल्या मर्यादेत SHIVANYAMS अखंड किंवा त्रुटीमुक्त सेवेची हमी देत नाही आणि पुढील परिस्थितींमुळे होणाऱ्या नुकसानीसाठी दायित्व मर्यादित ठेवते. कायदेशीररीत्या वगळता न येणारे दायित्व किंवा ग्राहक हक्क या अटींमुळे वगळले जात नाहीत:",
+    hi: "लागू कानून की अनुमति की सीमा तक SHIVANYAMS निर्बाध या त्रुटिरहित सेवा की गारंटी नहीं देता और निम्न परिस्थितियों से होने वाली हानि के लिए दायित्व सीमित करता है। इन शर्तों से ऐसे दायित्व या उपभोक्ता अधिकार समाप्त नहीं होते जिन्हें कानूनन समाप्त नहीं किया जा सकता:",
   },
   liabilityItem1: {
     en: "Reliance on information published on this website.",
@@ -160,9 +160,9 @@ export const termsPageDictionary = {
     hi: "8. सामग्री और सेवाओं में बदलाव",
   },
   section8Paragraph: {
-    en: "We reserve the right to modify, update, or remove website content and services at any time without prior notice. We may also update these Terms of Use. Continued use of SHIVANYAMS after changes means you accept the updated terms.",
-    mr: "पूर्वसूचना न देता कोणत्याही वेळी वेबसाइटवरील सामग्री आणि सेवांमध्ये बदल करणे, अद्ययावत करणे किंवा काढून टाकण्याचा अधिकार आम्ही राखून ठेवतो. आम्ही या वापराच्या अटी देखील अद्ययावत करू शकतो. बदलांनंतर SHIVANYAMS चा वापर सुरू ठेवणे म्हणजे तुम्ही अद्ययावत अटी स्वीकारल्या आहेत.",
-    hi: "हम बिना पूर्व सूचना के किसी भी समय वेबसाइट की सामग्री और सेवाओं को संशोधित, अपडेट या हटाने का अधिकार रखते हैं। हम इन उपयोग की शर्तों को भी अपडेट कर सकते हैं। बदलावों के बाद SHIVANYAMS का उपयोग जारी रखने का अर्थ है कि आप अपडेट की गई शर्तों को स्वीकार करते हैं।",
+    en: "We may correct, update, suspend or remove content and features for operational, security or legal reasons. Updated terms will be published with a revised date; additional notice or acceptance will be sought where required by law.",
+    mr: "कार्यात्मक, सुरक्षा किंवा कायदेशीर कारणांसाठी आम्ही सामग्री व सुविधांमध्ये दुरुस्ती, बदल, स्थगिती किंवा हटवणे करू शकतो. सुधारित अटी नव्या तारखेसह प्रकाशित केल्या जातील; कायद्यानुसार आवश्यक असल्यास अतिरिक्त सूचना किंवा स्वीकृती घेतली जाईल.",
+    hi: "संचालन, सुरक्षा या कानूनी कारणों से हम सामग्री और सुविधाओं को सुधार, बदल, निलंबित या हटा सकते हैं। संशोधित शर्तें नई तारीख के साथ प्रकाशित होंगी; कानून के अनुसार आवश्यक होने पर अतिरिक्त सूचना या स्वीकृति ली जाएगी।",
   },
 
   section9Title: {
@@ -217,10 +217,60 @@ export const termsPageDictionary = {
     hi: "के अधीन भी है, जिसमें बताया गया है कि जानकारी कैसे एकत्र और उपयोग की जा सकती है।",
   },
 
+  accountTitle: {
+    en: "11. Accounts and Eligibility",
+    mr: "११. खाते आणि पात्रता",
+    hi: "11. खाते और पात्रता",
+  },
+  accountParagraph: {
+    en: "Provide accurate account information, protect your credentials and report suspected unauthorized access. Use only accounts you are authorized to access. Account features require legal capacity and parental or guardian involvement where required by law.",
+    mr: "खात्याची अचूक माहिती द्या, लॉगिन तपशील सुरक्षित ठेवा आणि अनधिकृत प्रवेशाचा संशय असल्यास कळवा. केवळ अधिकृत प्रवेश असलेली खाती वापरा. खाते सुविधांसाठी कायदेशीर क्षमता आणि कायद्यानुसार आवश्यक असल्यास पालक किंवा संरक्षकाचा सहभाग आवश्यक आहे.",
+    hi: "खाते की सही जानकारी दें, लॉगिन विवरण सुरक्षित रखें और अनधिकृत पहुँच की आशंका की सूचना दें। केवल अधिकृत खाते इस्तेमाल करें। खाता सुविधाओं के लिए कानूनी क्षमता और जहाँ कानून आवश्यक करे वहाँ माता-पिता या अभिभावक की भागीदारी जरूरी है।",
+  },
+  communityTitle: {
+    en: "12. Community Content and Moderation",
+    mr: "१२. समुदाय सामग्री आणि नियमन",
+    hi: "12. सामुदायिक सामग्री और मॉडरेशन",
+  },
+  communityParagraph: {
+    en: "Comments, questions, reactions and reports must be lawful and respectful. Do not post spam, threats, harassment, impersonation, fraudulent links, private data or infringing material. You retain rights in your submissions and permit us to display and moderate them as needed to operate the service. We may restrict abusive content or accounts for legitimate reasons, subject to applicable law.",
+    mr: "टिप्पण्या, प्रश्न, प्रतिक्रिया आणि तक्रारी कायदेशीर व आदरयुक्त असाव्यात. स्पॅम, धमक्या, छळ, तोतयागिरी, फसव्या लिंक, खासगी डेटा किंवा हक्कभंग करणारी सामग्री प्रकाशित करू नका. तुमच्या सामग्रीवरील हक्क तुमच्याकडे राहतात आणि सेवा चालवण्यासाठी ती प्रदर्शित व नियंत्रित करण्याची परवानगी तुम्ही देता. लागू कायद्याच्या अधीन राहून योग्य कारणांसाठी गैरवापर करणारी सामग्री किंवा खाती मर्यादित केली जाऊ शकतात.",
+    hi: "टिप्पणियाँ, प्रश्न, प्रतिक्रियाएँ और रिपोर्ट कानूनी तथा सम्मानजनक हों। स्पैम, धमकी, उत्पीड़न, प्रतिरूपण, धोखाधड़ी वाले लिंक, निजी डेटा या अधिकारों का उल्लंघन करने वाली सामग्री पोस्ट न करें। अपनी सामग्री पर आपके अधिकार बने रहते हैं और सेवा संचालन के लिए उसे प्रदर्शित तथा मॉडरेट करने की अनुमति देते हैं। लागू कानून के अधीन उचित कारणों से दुरुपयोग वाली सामग्री या खातों पर प्रतिबंध लगाया जा सकता है।",
+  },
+  toolsTitle: {
+    en: "13. Online Tools and Videos",
+    mr: "१३. ऑनलाइन टूल्स आणि व्हिडिओ",
+    hi: "13. ऑनलाइन टूल्स और वीडियो",
+  },
+  toolsParagraph: {
+    en: "Tools, calculators, guides and videos are provided for informational or practical assistance. Verify outputs before official submission, keep original file copies and use only files you have permission to process. External tools and embedded videos may have separate provider terms. Do not upload unnecessary sensitive documents.",
+    mr: "टूल्स, कॅल्क्युलेटर, मार्गदर्शक आणि व्हिडिओ माहिती किंवा व्यावहारिक मदतीसाठी आहेत. अधिकृत सादरीकरणापूर्वी परिणाम तपासा, मूळ फाइलच्या प्रती ठेवा आणि प्रक्रिया करण्याची परवानगी असलेल्या फाइलच वापरा. बाह्य टूल्स व एम्बेड केलेल्या व्हिडिओंना स्वतंत्र प्रदाता अटी लागू होऊ शकतात. अनावश्यक संवेदनशील कागदपत्रे अपलोड करू नका.",
+    hi: "टूल्स, कैलकुलेटर, मार्गदर्शिकाएँ और वीडियो जानकारी या व्यावहारिक सहायता के लिए हैं। आधिकारिक जमा करने से पहले परिणाम जाँचें, मूल फाइल की प्रतियाँ रखें और केवल अनुमति वाली फाइल संसाधित करें। बाहरी टूल्स और एम्बेडेड वीडियो पर अलग प्रदाता शर्तें लागू हो सकती हैं। अनावश्यक संवेदनशील दस्तावेज़ अपलोड न करें।",
+  },
+  newsletterTitle: {
+    en: "14. Newsletters and Notifications",
+    mr: "१४. वृत्तपत्र आणि सूचना",
+    hi: "14. न्यूज़लेटर और सूचनाएँ",
+  },
+  newsletterParagraph: {
+    en: "Newsletter subscriptions are optional. You may unsubscribe using available controls. Updates and notifications may be delayed or unavailable and do not replace official notices or your responsibility to check deadlines.",
+    mr: "वृत्तपत्र सदस्यत्व ऐच्छिक आहे. उपलब्ध सुविधेद्वारे सदस्यत्व रद्द करता येते. अपडेट व सूचना उशिरा मिळू शकतात किंवा उपलब्ध नसू शकतात; त्या अधिकृत सूचना किंवा अंतिम तारखा तपासण्याच्या तुमच्या जबाबदारीची जागा घेत नाहीत.",
+    hi: "न्यूज़लेटर सदस्यता वैकल्पिक है। उपलब्ध विकल्प से सदस्यता समाप्त कर सकते हैं। अपडेट और सूचनाएँ देर से मिल सकती हैं या अनुपलब्ध हो सकती हैं; वे आधिकारिक सूचनाओं या अंतिम तारीख जाँचने की आपकी जिम्मेदारी का विकल्प नहीं हैं।",
+  },
+  rightsTitle: {
+    en: "15. User Rights and Service Restrictions",
+    mr: "१५. वापरकर्ता हक्क आणि सेवा निर्बंध",
+    hi: "15. उपयोगकर्ता अधिकार और सेवा प्रतिबंध",
+  },
+  rightsParagraph: {
+    en: "You may stop using the portal and use available account controls or contact us regarding account deletion, moderation decisions or privacy requests. Restrictions may be applied to protect users, security and lawful operation. These terms do not waive mandatory rights under applicable law; if a provision is unenforceable, the remaining provisions continue where lawful.",
+    mr: "तुम्ही पोर्टलचा वापर थांबवू शकता आणि खाते हटवणे, नियमन निर्णय किंवा गोपनीयता विनंत्यांसाठी उपलब्ध खाते सुविधा वापरू शकता किंवा संपर्क साधू शकता. वापरकर्ते, सुरक्षा आणि कायदेशीर संचालनासाठी निर्बंध लागू होऊ शकतात. या अटी लागू कायद्यातील अनिवार्य हक्क रद्द करत नाहीत; एखादी तरतूद अंमलात आणता येत नसल्यास उर्वरित तरतुदी कायदेशीर मर्यादेत लागू राहतील.",
+    hi: "आप पोर्टल का उपयोग बंद कर सकते हैं और खाता मिटाने, मॉडरेशन निर्णय या गोपनीयता अनुरोधों के लिए उपलब्ध खाता विकल्प इस्तेमाल कर सकते हैं या संपर्क कर सकते हैं। उपयोगकर्ताओं, सुरक्षा और कानूनी संचालन की रक्षा के लिए प्रतिबंध लगाए जा सकते हैं। ये शर्तें लागू कानून के अनिवार्य अधिकार समाप्त नहीं करतीं; कोई प्रावधान लागू न हो सके तो शेष प्रावधान कानूनी सीमा में लागू रहेंगे।",
+  },
   section11Title: {
-    en: "11. Governing Law",
-    mr: "11. लागू कायदा",
-    hi: "11. लागू कानून",
+    en: "16. Governing Law",
+    mr: "१६. लागू कायदा",
+    hi: "16. लागू कानून",
   },
   section11Paragraph: {
     en: "These Terms of Use shall be governed and interpreted in accordance with the applicable laws of India.",
@@ -229,14 +279,14 @@ export const termsPageDictionary = {
   },
 
   section12Title: {
-    en: "12. Contact Information",
-    mr: "12. संपर्क माहिती",
-    hi: "12. संपर्क जानकारी",
+    en: "17. Contact and Grievances",
+    mr: "१७. संपर्क आणि तक्रार निवारण",
+    hi: "17. संपर्क और शिकायतें",
   },
   section12Paragraph: {
-    en: "If you have questions about these Terms of Use, please contact us:",
-    mr: "या वापराच्या अटींबद्दल काही प्रश्न असल्यास, कृपया आमच्याशी संपर्क साधा:",
-    hi: "इन उपयोग की शर्तों के बारे में कोई प्रश्न होने पर कृपया हमसे संपर्क करें:",
+    en: "For questions, corrections, copyright complaints, abusive content or other grievances, contact us with the relevant URL and details. Do not include passwords, OTPs or unnecessary sensitive information. Your statutory remedies remain available.",
+    mr: "प्रश्न, दुरुस्ती, स्वामित्व हक्काच्या तक्रारी, आक्षेपार्ह सामग्री किंवा इतर तक्रारींसाठी संबंधित URL आणि तपशीलांसह संपर्क साधा. पासवर्ड, OTP किंवा अनावश्यक संवेदनशील माहिती देऊ नका. तुमचे वैधानिक उपाय उपलब्ध राहतात.",
+    hi: "प्रश्न, सुधार, कॉपीराइट शिकायत, आपत्तिजनक सामग्री या अन्य शिकायतों के लिए संबंधित URL और विवरण के साथ संपर्क करें। पासवर्ड, OTP या अनावश्यक संवेदनशील जानकारी न दें। आपके वैधानिक उपचार उपलब्ध रहते हैं।",
   },
   emailLabel: {
     en: "Email:",

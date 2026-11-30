@@ -326,13 +326,17 @@ export function UpdatesSection({
   // place pagination after the final visible post instead of pinning it.
   const paginationFlowsAfterPosts = paginate && visibleItems.length >= pageSize;
 
-  useEffect(() => {
+  const [previousPageSize, setPreviousPageSize] = useState(() => [pageSize] as const);
+  if (previousPageSize[0] !== pageSize) {
+    setPreviousPageSize([pageSize]);
     setPage(1);
-  }, [pageSize]);
+  }
 
-  useEffect(() => {
+  const [previousTypeQuery, setPreviousTypeQuery] = useState(() => [type, query] as const);
+  if (previousTypeQuery[0] !== type || previousTypeQuery[1] !== query) {
+    setPreviousTypeQuery([type, query]);
     setPage(1);
-  }, [type, query]);
+  }
 
   if (page > pageCount) {
     setPage(pageCount);

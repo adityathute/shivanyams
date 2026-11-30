@@ -9,9 +9,9 @@ import { authenticatedFetch } from "../../lib/authenticated-fetch";
 import { getPortalApiUrl } from "../../components/portal/category/CategoryGrid";
 
 const copy = {
-  en: { title: "Unsubscribe", prompt: "Do you want to stop receiving ShivanyaMS email updates?", confirm: "Confirm unsubscribe", done: "Successfully unsubscribed.", home: "Back to homepage", login: "Please sign in to manage your subscription.", error: "Unable to unsubscribe. Please try again.", loading: "Loading…" },
-  mr: { title: "सबस्क्रिप्शन बंद करा", prompt: "तुम्हाला ShivanyaMS ईमेल अपडेट्स मिळणे बंद करायचे आहे का?", confirm: "सबस्क्रिप्शन बंद करा", done: "सबस्क्रिप्शन यशस्वीरीत्या बंद केले.", home: "मुख्यपृष्ठावर परत जा", login: "सबस्क्रिप्शन व्यवस्थापित करण्यासाठी लॉग इन करा.", error: "सबस्क्रिप्शन बंद करता आले नाही. पुन्हा प्रयत्न करा.", loading: "लोड होत आहे…" },
-  hi: { title: "अनसब्सक्राइब करें", prompt: "क्या आप ShivanyaMS ईमेल अपडेट प्राप्त करना बंद करना चाहते हैं?", confirm: "अनसब्सक्राइब करें", done: "सफलतापूर्वक अनसब्सक्राइब किया गया।", home: "मुखपृष्ठ पर वापस जाएँ", login: "सब्सक्रिप्शन प्रबंधित करने के लिए लॉग इन करें।", error: "अनसब्सक्राइब नहीं हो सका। फिर से प्रयास करें।", loading: "लोड हो रहा है…" },
+  en: { title: "Unsubscribe", prompt: "Do you want to stop receiving ShivanyaMS email updates?", confirm: "Confirm unsubscribe", done: "Successfully unsubscribed.", already: "This email is already unsubscribed.", missing: "This email is not subscribed to updates.", home: "Back to homepage", login: "Please sign in to manage your subscription.", error: "Unable to unsubscribe. Please try again.", loading: "Loading…" },
+  mr: { title: "सबस्क्रिप्शन बंद करा", prompt: "तुम्हाला ShivanyaMS ईमेल अपडेट्स मिळणे बंद करायचे आहे का?", confirm: "सबस्क्रिप्शन बंद करा", done: "सबस्क्रिप्शन यशस्वीरीत्या बंद केले.", already: "या ईमेलचे सबस्क्रिप्शन आधीच बंद केले आहे.", missing: "हा ईमेल अपडेट्ससाठी सबस्क्राइब केलेला नाही.", home: "मुख्यपृष्ठावर परत जा", login: "सबस्क्रिप्शन व्यवस्थापित करण्यासाठी लॉग इन करा.", error: "सबस्क्रिप्शन बंद करता आले नाही. पुन्हा प्रयत्न करा.", loading: "लोड होत आहे…" },
+  hi: { title: "अनसब्सक्राइब करें", prompt: "क्या आप ShivanyaMS ईमेल अपडेट प्राप्त करना बंद करना चाहते हैं?", confirm: "अनसब्सक्राइब करें", done: "सफलतापूर्वक अनसब्सक्राइब किया गया।", already: "यह ईमेल पहले से ही अनसब्सक्राइब है।", missing: "यह ईमेल अपडेट्स के लिए सब्सक्राइब नहीं है।", home: "मुखपृष्ठ पर वापस जाएँ", login: "सब्सक्रिप्शन प्रबंधित करने के लिए लॉग इन करें।", error: "अनसब्सक्राइब नहीं हो सका। फिर से प्रयास करें।", loading: "लोड हो रहा है…" },
 };
 
 export default function UnsubscribePage() {
@@ -19,7 +19,7 @@ export default function UnsubscribePage() {
   const { language } = usePortalLanguage();
   const t = copy[language as keyof typeof copy] || copy.en;
   const [busy, setBusy] = useState(false);
-  const [done, setDone] = useState(false);
+  const [done, setDone] = useState<"done" | "already" | "missing" | null>(null);
   const [error, setError] = useState(false);
   const [email, setEmail] = useState("");
   const [edited, setEdited] = useState(false);
@@ -43,8 +43,9 @@ export default function UnsubscribePage() {
 
   async function confirm(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (loading || busy || done || !validEmail) return;
+    if (loading || busy || !validEmail) return;
     setAuthorizationError(false);
+    setDone(null);
     setError(false);
     if (user ? normalizedEmail !== accountEmail : guest?.email !== normalizedEmail || !guest?.unsubscribe_token) {
       setAuthorizationError(true);
@@ -59,10 +60,11 @@ export default function UnsubscribePage() {
         body: JSON.stringify(user ? {} : guest),
       });
       if (!response.ok) throw new Error("Unsubscribe failed");
+      const payload = await response.json();
       if (!user) {
-        try { sessionStorage.removeItem("shivanyams:guest-newsletter"); sessionStorage.removeItem("shivanyams:guest-newsletter:confirmation"); } catch { /* Storage is optional. */ }
+        try { sessionStorage.removeItem("shivanyams:guest-newsletter"); } catch { /* Storage is optional. */ }
       }
-      setDone(true);
+      setDone(payload.already_unsubscribed ? "already" : payload.not_subscribed ? "missing" : "done");
     } catch {
       setError(true);
     } finally {
@@ -78,10 +80,10 @@ export default function UnsubscribePage() {
         <p>{t.prompt}</p>
         <form onSubmit={(event) => void confirm(event)}>
           <label htmlFor="unsubscribe-email">{fields.email}</label>
-          <input id="unsubscribe-email" type="email" autoComplete="email" required maxLength={254} placeholder={fields.placeholder} value={email} disabled={loading || busy} onChange={(event) => { setEdited(true); setEmail(event.target.value); setDone(false); setError(false); setAuthorizationError(false); }} />
-          {done ? <div className="newsletter-subscribe-message success" role="status">{t.done}</div> : null}
+          <input id="unsubscribe-email" type="email" autoComplete="email" required maxLength={254} placeholder={fields.placeholder} value={email} disabled={loading || busy} onChange={(event) => { setEdited(true); setEmail(event.target.value); setDone(null); setError(false); setAuthorizationError(false); }} />
+          {done ? <div className="newsletter-subscribe-message success" role="status">{t[done]}</div> : null}
           {error || authorizationError ? <div className="newsletter-subscribe-message" role="alert">{authorizationError ? fields.unauthorized : t.error}</div> : null}
-          <button className="newsletter-subscribe-unsubscribe" type="submit" disabled={loading || busy || done || !validEmail}>{loading || busy ? t.loading : t.confirm}</button>
+          <button className="newsletter-subscribe-unsubscribe" type="submit" disabled={loading || busy || !validEmail}>{loading || busy ? t.loading : t.confirm}</button>
           <Link href="/" style={{ textAlign: "center", fontSize: 12, marginTop: 8 }}>{t.home}</Link>
         </form>
       </section>

@@ -79,13 +79,6 @@ export function ExaminationPage() {
                 <div
                   className="jobs-popular-tags portal-post-taxonomy examination-popular-tags"
                   aria-label="Popular examination tags"
-                  style={{
-                    flexWrap: "wrap",
-                    alignContent: "flex-start",
-                    height: "auto",
-                    maxHeight: "68px",
-                    overflow: "hidden",
-                  }}
                 >
                   {popularTags.map((tag) => (
                     <a className="portal-custom-tag" href={`/tags/${createPostSlug(tag)}`} key={tag}>

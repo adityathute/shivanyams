@@ -51,16 +51,21 @@ export default function LedgerPage() {
 
   useEffect(() => { if (!loading && !isAdmin) router.replace("/"); }, [loading, isAdmin, router]);
   useEffect(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed.entries)) setEntries(parsed.entries);
-        if (Array.isArray(parsed.accounts) && parsed.accounts.length) setAccounts(parsed.accounts);
-        if (parsed.openingSetup?.balances) setAccounts((current) => current.map((account) => ({ ...account, openingBalance: Number(parsed.openingSetup.balances[account.id] ?? account.openingBalance) })));
-      }
-    } catch { /* Ignore invalid local preview data. */ }
-    setReady(true);
+    let active = true;
+    queueMicrotask(() => {
+      if (!active) return;
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (Array.isArray(parsed.entries)) setEntries(parsed.entries);
+          if (Array.isArray(parsed.accounts) && parsed.accounts.length) setAccounts(parsed.accounts);
+          if (parsed.openingSetup?.balances) setAccounts((current) => current.map((account) => ({ ...account, openingBalance: Number(parsed.openingSetup.balances[account.id] ?? account.openingBalance) })));
+        }
+      } catch { /* Ignore invalid local preview data. */ }
+      setReady(true);
+    });
+    return () => { active = false; };
   }, []);
   useEffect(() => {
     if (ready) { const previous = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}"); localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...previous, entries, accounts })); }

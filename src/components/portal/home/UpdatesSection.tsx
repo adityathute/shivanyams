@@ -15,7 +15,7 @@ import "./../../../styles/legacy/components/portal/home/UpdatesSection.css";
 import Link from "next/link";
 import { ArrowRightIcon } from "shivanya-ui";
 
-import { useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
 
 import {
   getPortalApiUrl,
@@ -324,11 +324,15 @@ export function UpdatesSection({
     if (page > pageCount) setPage(pageCount);
   }, [page, pageCount]);
 
+  const shortHomePage = homePagination && filtered.length > 15 && visibleItems.length < pageSize;
+  const ContentWrapper = shortHomePage ? "div" : Fragment;
+
   const dateLocale =
     language === "en" ? "en-IN" : language === "hi" ? "hi-IN" : "mr-IN";
 
   return (
     <section className={`updates-panel updates-panel-language-${language}${showDateAndNewBadge || paginate ? "" : " updates-panel-home"}${homePagination && visibleItems.length >= pageSize ? " updates-panel-home-full" : ""}${paginate ? " jobs-updates" : ""}${searchAllFields ? " updates-panel-search-results" : ""}${paginationFlowsAfterPosts ? " updates-panel-pagination-flow" : ""} panelin`} id="updates">
+      <ContentWrapper {...(shortHomePage ? { className: "home-updates-content panelin" } : {})}>
       <div className="section-heading">
         <h2>{sectionTitle}</h2>
 
@@ -472,6 +476,7 @@ export function UpdatesSection({
         )}
       </div>
 
+      </ContentWrapper>
       {(paginate || (homePagination && filtered.length > 15)) && (
         <div className="updates-admin-pagination admin-table-footer">
           <span>

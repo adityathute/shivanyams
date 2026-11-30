@@ -103,8 +103,42 @@ export async function authenticatedFetch(
   return fetchWithRefresh(request);
 }
 
+function waitForRetry(ms: number, signal: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    if (signal.aborted) {
+      reject(signal.reason);
+      return;
+    }
+    const onAbort = () => {
+      clearTimeout(timer);
+      reject(signal.reason);
+    };
+    const timer = setTimeout(() => {
+      signal.removeEventListener("abort", onAbort);
+      resolve();
+    }, ms);
+    signal.addEventListener("abort", onAbort, { once: true });
+  });
+}
+
+async function fetchWithNetworkRetry(request: Request): Promise<Response> {
+  const retryable = ["GET", "HEAD"].includes(request.method.toUpperCase()) && !isRefreshRequest(request);
+  const delays = [500, 1000];
+  for (let attempt = 0; ; attempt++) {
+    request.signal.throwIfAborted();
+    try {
+      return await fetch(request.clone());
+    } catch (error) {
+      if (request.signal.aborted || !retryable || !(error instanceof TypeError) || attempt >= delays.length) {
+        throw error;
+      }
+      await waitForRetry(delays[attempt], request.signal);
+    }
+  }
+}
+
 async function fetchWithRefresh(request: Request): Promise<Response> {
-  const firstResponse = await fetch(request.clone());
+  const firstResponse = await fetchWithNetworkRetry(request);
 
   if (firstResponse.status !== 401 || isRefreshRequest(request)) {
     return firstResponse;

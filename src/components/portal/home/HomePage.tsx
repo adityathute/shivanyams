@@ -80,7 +80,6 @@ export function HomePage() {
   const t = (key: Parameters<typeof getBaseText>[0]) =>
     getBaseText(key, selectedLanguage);
 
-  const [tickerIndex, setTickerIndex] = useState(0);
   const homeLayoutRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const layout = homeLayoutRef.current;
@@ -166,86 +165,41 @@ export function HomePage() {
     };
   }, []);
   const tickerTrackRef = useRef<HTMLDivElement>(null);
-  const [tickerLayout, setTickerLayout] = useState<{ widths: number[]; offsets: number[] }>({ widths: [], offsets: [0] });
+  const [tickerCanScroll, setTickerCanScroll] = useState(false);
+  const [tickerPaused, setTickerPaused] = useState(false);
+
+  function advanceTicker(track: HTMLDivElement) {
+    const max = track.scrollWidth - track.clientWidth;
+    const next = track.scrollLeft >= max - 2 ? 0 : Math.min(max, track.scrollLeft + track.clientWidth);
+    track.scrollTo({ left: next, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  }
 
   useEffect(() => {
     const track = tickerTrackRef.current;
     if (!track) return;
-
     let active = true;
     const measure = () => {
-      if (!active || !track.clientWidth) return;
-      const available = track.clientWidth;
-      const desktop = window.matchMedia("(min-width: 1101px)").matches;
-      const maxWidth = Math.floor(available / (desktop ? 3 : 2));
-      const items = Array.from(track.querySelectorAll<HTMLAnchorElement>("a.ticker-item"));
-      const natural = items.map((item) => {
-        const title = item.querySelector<HTMLElement>(".ticker-title-text");
-        const icon = item.querySelector<HTMLElement>(".ticker-dot");
-        const content = item.querySelector<HTMLElement>(".ticker-title-content");
-        const style = getComputedStyle(item);
-        const overhead = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight)
-          + parseFloat(style.borderLeftWidth) + parseFloat(style.borderRightWidth)
-          + (icon?.offsetWidth ?? 0) + (content ? parseFloat(getComputedStyle(content).columnGap) || 0 : 0);
-        return Math.ceil((title?.scrollWidth ?? 0) + overhead);
-      });
-      const capped = natural.map((width) => Math.min(maxWidth, width));
-      const widths: number[] = [];
-      const offsets: number[] = [];
-      let offset = 0;
-      for (let i = 0; i < natural.length;) {
-        let used = 0;
-        let end = i;
-        while (end < natural.length && used + capped[end] <= available) {
-          used += capped[end++];
-        }
-        if (end === i) end++;
-        offsets.push(offset);
-        const group = capped.slice(i, end);
-        let remaining = Math.max(0, available - used);
-        while (remaining > 0) {
-          const truncated = group.map((width, j) => width < natural[i + j] ? j : -1).filter((j) => j >= 0);
-          if (!truncated.length) break;
-          const share = Math.max(1, Math.floor(remaining / truncated.length));
-          for (const j of truncated) {
-            const extra = Math.min(share, remaining, natural[i + j] - group[j]);
-            group[j] += extra;
-            remaining -= extra;
-          }
-        }
-        // Fill any space left after every title fits without truncation.
-        group[group.length - 1] += remaining;
-        for (const width of group) {
-          widths.push(width);
-          offset += width;
-        }
-        i = end;
-      }
-      setTickerLayout({ widths, offsets: offsets.length ? offsets : [0] });
-      setTickerIndex(0);
+      if (!active) return;
+      track.style.setProperty("--ticker-available-width", `${track.clientWidth}px`);
+      setTickerCanScroll(track.scrollWidth > track.clientWidth + 2);
     };
-
     const observer = new ResizeObserver(measure);
     observer.observe(track);
-    window.addEventListener("resize", measure);
+    const slides = track.firstElementChild;
+    if (slides) observer.observe(slides);
     measure();
     void document.fonts.ready.then(measure);
-    return () => {
-      active = false;
-      observer.disconnect();
-      window.removeEventListener("resize", measure);
-    };
+    return () => { active = false; observer.disconnect(); };
   }, [tickerItems, selectedLanguage]);
 
-  const tickerPageCount = tickerLayout.offsets.length;
-
   useEffect(() => {
-    if (tickerPageCount <= 1) return;
+    if (!tickerCanScroll || tickerPaused || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const interval = window.setInterval(() => {
-      setTickerIndex((current) => (current + 1) % tickerPageCount);
+      const track = tickerTrackRef.current;
+      if (track && !document.hidden && !track.matches(":hover") && !track.contains(document.activeElement)) advanceTicker(track);
     }, 10000);
     return () => window.clearInterval(interval);
-  }, [tickerPageCount]);
+  }, [tickerCanScroll, tickerPaused]);
 
   const getPostTitle = (item: Item): string => {
     const titles: Record<string, string | undefined> = {
@@ -264,7 +218,8 @@ export function HomePage() {
   };
 
   const handleNextTicker = () => {
-    setTickerIndex((prev) => (prev + 1) % tickerPageCount);
+    const track = tickerTrackRef.current;
+    if (track) advanceTicker(track);
   };
 
   return (
@@ -275,14 +230,9 @@ export function HomePage() {
           Latest Updates
         </span>
 
-        <div className="ticker-track" ref={tickerTrackRef} aria-live="polite">
-          <div
-            className="ticker-slides"
-            style={{
-              transform: `translateX(-${tickerLayout.offsets[tickerIndex] ?? 0}px)`,
-            } as React.CSSProperties}
-          >
-            {tickerItems.length > 0 ? tickerItems.map((item, index) => {
+        <div className="ticker-track" ref={tickerTrackRef} onPointerDown={() => setTickerPaused(true)} onPointerUp={() => setTickerPaused(false)} onPointerCancel={() => setTickerPaused(false)} onPointerLeave={() => setTickerPaused(false)}>
+          <div className="ticker-slides">
+            {tickerItems.length > 0 ? tickerItems.map((item) => {
                 const categorySlug = getCategorySlugForType(item.type);
                 const categoryIcon = categoryConfig[categorySlug]?.icon;
 
@@ -305,7 +255,7 @@ export function HomePage() {
                                   : `/exams/${item.slug || createPostSlug(item.title)}`
                     }
                     className="ticker-item"
-                    style={tickerLayout.widths[index] !== undefined ? { flex: `0 0 ${tickerLayout.widths[index]}px`, boxSizing: "border-box" } : undefined}
+                    title={getPostTitle(item)}
                   >
                     <span className="ticker-item-title">
                       <span className="ticker-title-content">
@@ -340,7 +290,7 @@ export function HomePage() {
           type="button"
           aria-label="Show next update"
           onClick={handleNextTicker}
-          disabled={tickerPageCount <= 1}
+          disabled={!tickerCanScroll}
         >
           ›
         </button>

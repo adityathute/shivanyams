@@ -87,7 +87,12 @@ export default function AdminContactMessagesPage() {
     }
   }
   useEffect(() => {
-    if (isAdmin) void loadMessagesData();
+    if (!isAdmin) return;
+    let active = true;
+    queueMicrotask(() => {
+      if (active) void loadMessagesData();
+    });
+    return () => { active = false; };
   }, [isAdmin, loadMessagesData]);
 
   const filteredRows = useMemo(() => {

@@ -97,7 +97,9 @@ export function FeedbackPage() {
     message: "",
   });
 
-  useEffect(() => {
+  const [previousProfile, setPreviousProfile] = useState(() => [undefined, undefined, undefined] as [string | undefined | null, string | undefined | null, string | undefined | null]);
+  if (previousProfile[0] !== user?.first_name || previousProfile[1] !== user?.last_name || previousProfile[2] !== user?.email) {
+    setPreviousProfile([user?.first_name, user?.last_name, user?.email]);
     const fullName = [user?.first_name, user?.last_name]
       .map((part) => part?.trim())
       .filter(Boolean)
@@ -108,7 +110,7 @@ export function FeedbackPage() {
       name: fullName || current.name,
       email: user?.email ?? current.email,
     }));
-  }, [user?.first_name, user?.last_name, user?.email]);
+  }
 
   const messageHasAbusiveLanguage = containsAbusiveLanguage(form.message);
   const subjectHasAbusiveLanguage = containsAbusiveLanguage(form.subject);

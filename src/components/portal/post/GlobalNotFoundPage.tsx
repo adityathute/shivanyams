@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useLayoutEffect, useMemo, useRef } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { usePortalData, getLocalizedPostTitle } from "../data/portal-data";
 import { usePortalLanguage } from "../context/PortalLanguageContext";
 import { CategoryGrid } from "../category/CategoryGrid";
@@ -19,6 +19,15 @@ export function GlobalNotFoundPage() {
   const { data } = usePortalData();
   const { language } = usePortalLanguage();
   const lang = language as "en" | "mr" | "hi";
+  const [newsletterReady, setNewsletterReady] = useState(false);
+  const [fontsReady, setFontsReady] = useState(false);
+  const [measured, setMeasured] = useState(false);
+  const ready = !data.loading && newsletterReady && fontsReady;
+  useLayoutEffect(() => {
+    let active = true;
+    void document.fonts.ready.then(() => { if (active) setFontsReady(true); });
+    return () => { active = false; };
+  }, []);
   const postLayoutRef = useRef<HTMLDivElement>(null);
   const recommendedPosts = useMemo(() => {
     const posts = [
@@ -31,6 +40,7 @@ export function GlobalNotFoundPage() {
   }, [data.items, data.videos]);
 
   useLayoutEffect(() => {
+    if (!ready) { setMeasured(false); return; }
     const layout = postLayoutRef.current;
     const hero = layout?.querySelector<HTMLElement>(".portal-not-found");
     const panel = layout?.querySelector<HTMLElement>(".not-found-recommendations");
@@ -98,7 +108,7 @@ export function GlobalNotFoundPage() {
     if (sidebar) mutationObserver.observe(sidebar, { childList: true });
     media.addEventListener("change", fit);
     fit();
-    void document.fonts.ready.then(fit);
+    setMeasured(true);
     return () => {
       active = false;
       observer.disconnect();
@@ -109,19 +119,19 @@ export function GlobalNotFoundPage() {
       panel.style.removeProperty("height");
       list.style.removeProperty("align-content");
     };
-  }, [recommendedPosts, language]);
+  }, [recommendedPosts, language, ready]);
 
 
   return (
     <>
-      <main className="portal-post-detail">
+      <main className="portal-post-detail" style={{ visibility: ready && measured ? "visible" : "hidden" }} aria-busy={!ready || !measured}>
         <div className="portal-post-detail-inner">
           <div ref={postLayoutRef} className={`content-layout ${"has-sidebar not-found-fit-layout"}`}>
             <div className="post-detail-main">
               <PortalContentNotFound categoryLabel="Home" categoryHref="/" />
             </div>
             <aside className="right-column">
-              <NewsletterSubscribeButton className="not-found-subscribe-panel" language={lang} />
+              <NewsletterSubscribeButton className="not-found-subscribe-panel" language={lang} onReady={setNewsletterReady} />
               <section className="panelin not-found-recommendations">
                 <div className="section-heading">
                   <h2>{titles[lang] || titles.en}</h2>

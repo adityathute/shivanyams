@@ -145,7 +145,7 @@ export default function AddContentPage() {
           </form>
         </section>
       </div>
-      <footer className="add-post-footer">ShivanyaMS · Content Administration</footer>
+      <footer className="add-post-footer">SHIVANYAMS · Content Administration</footer>
     </main>
   );
 }

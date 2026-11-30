@@ -94,7 +94,12 @@ export default function AdminQuestionsPage() {
     }
   }
   useEffect(() => {
-    if (isAdmin) void loadQuestionsData();
+    if (!isAdmin) return;
+    let active = true;
+    queueMicrotask(() => {
+      if (active) void loadQuestionsData();
+    });
+    return () => { active = false; };
   }, [isAdmin, loadQuestionsData]);
 
   const filteredRows = useMemo(() => {

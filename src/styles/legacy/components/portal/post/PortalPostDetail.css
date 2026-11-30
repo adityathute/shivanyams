@@ -2587,7 +2587,7 @@
 
 /* Preserve title space in mobile sidebar rows. */
 @media (max-width: 760px) {
-  .post-sidebar-deadline-group .post-sidebar-deadline-extended {
+  .post-sidebar-category-link > .portal-post-category-badge {
     display: none;
   }
 }

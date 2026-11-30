@@ -102,6 +102,7 @@ export function HomePage() {
           offsets[index] = 0;
           column.style.removeProperty("--home-column-offset");
           column.removeAttribute("data-home-native-sticky");
+          column.style.removeProperty("--home-native-sticky-top");
           return;
         }
         const height = column.offsetHeight;
@@ -109,13 +110,15 @@ export function HomePage() {
         heights[index] = height;
         const top = 16 - rect.top;
         const bottom = viewport - 16 - height - rect.top;
-        if (index === 0 && height <= viewport - 32) {
+        if (index === 0 && (height <= viewport - 32 || column.querySelector('.updates-admin-pagination'))) {
           offsets[index] = 0;
           column.style.removeProperty("--home-column-offset");
           column.setAttribute("data-home-native-sticky", "true");
+          column.style.setProperty("--home-native-sticky-top", `${Math.min(16, viewport - 16 - height)}px`);
           return;
         }
         column.removeAttribute("data-home-native-sticky");
+          column.style.removeProperty("--home-native-sticky-top");
         let offset = offsets[index];
         if (index === 0 && changed) offset = 0;
         else if (delta === 0) offset = offsets[index];
@@ -147,6 +150,7 @@ export function HomePage() {
       columns.forEach(column => {
         column.style.removeProperty("--home-column-offset");
         column.removeAttribute("data-home-native-sticky");
+          column.style.removeProperty("--home-native-sticky-top");
       });
     };
   }, []);

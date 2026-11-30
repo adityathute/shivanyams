@@ -602,6 +602,7 @@ class AdminContent(viewsets.ModelViewSet):
                     ),
                 ),
             )
+            .order_by("-published_at", "-created_at", "-pk")
         )
 
 

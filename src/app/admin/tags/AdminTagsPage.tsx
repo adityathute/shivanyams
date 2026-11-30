@@ -107,9 +107,11 @@ export default function AdminTagsPage() {
   const firstTag = filteredTags.length ? (page - 1) * pageSize + 1 : 0;
   const lastTag = Math.min(page * pageSize, filteredTags.length);
 
-  useEffect(() => {
+  const [previousSearchSort, setPreviousSearchSort] = useState(() => [search, sort] as const);
+  if (previousSearchSort[0] !== search || previousSearchSort[1] !== sort) {
+    setPreviousSearchSort([search, sort]);
     setPage(1);
-  }, [search, sort]);
+  }
 
   if (page > pageCount) {
     setPage(pageCount);

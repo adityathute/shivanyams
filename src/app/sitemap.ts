@@ -25,8 +25,8 @@ async function getPublishedPosts(kind: string): Promise<ApiPost[]> {
   const apiBase = (
     process.env.PORTAL_API_URL?.trim() ||
     process.env.NEXT_PUBLIC_PORTAL_API_URL?.trim() ||
-    (process.env.NODE_ENV === "development" ? "http://localhost:8001/api/v1/portal" : "") ||
-    process.env.NEXT_PUBLIC_API_URL?.trim()
+    process.env.NEXT_PUBLIC_API_URL?.trim() ||
+    (process.env.NODE_ENV === "development" ? "http://127.0.0.1:8001/api/v1/portal" : "")
   );
   if (!apiBase) throw new Error("[sitemap] Portal API URL is not configured");
 
@@ -69,8 +69,7 @@ async function getPublishedPosts(kind: string): Promise<ApiPost[]> {
       }
       nextUrl = resolved.toString();
     } catch (error) {
-      console.error("[sitemap] Failed to load public content:", kind, error);
-      throw error;
+      throw new Error(`[sitemap] Failed to load ${kind} from ${new URL(firstUrl).origin}. Check the portal API server and configured port.`, { cause: error });
     }
   }
 
@@ -96,7 +95,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   const seen = new Set(entries.map(entry => entry.url));
   const tags = new Set<string>();
-  const content = await Promise.all(activeCategories.map(async category => ({ category, posts: await getPublishedPosts(category.kind) })));
+  const results = await Promise.allSettled(activeCategories.map(async category => ({ category, posts: await getPublishedPosts(category.kind) })));
+  const failures = results.filter(result => result.status === "rejected");
+  if (failures.length) {
+    console.warn(`[sitemap] ${failures.length} category requests failed. Verify the portal API is running.`, failures[0].reason);
+    // Never publish an incomplete sitemap as a successful production response.
+    if (process.env.NODE_ENV !== "development") throw new Error("Portal API unavailable; sitemap generation failed");
+  }
+  const content = results.flatMap((result, index) => result.status === "fulfilled" ? [result.value] : [{ category: activeCategories[index], posts: [] as ApiPost[] }]);
   for (const { category, posts } of content) {
     entries.push({
       url: `${SITE_URL}${category.path}`,

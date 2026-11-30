@@ -55,3 +55,6 @@ htmlcov/
 # Temporary files
 *.tmp
 *.temp
+
+# Generated Next.js types
+/next-env.d.ts

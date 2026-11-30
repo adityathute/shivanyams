@@ -7,7 +7,7 @@
  * Repository Commit: a3e802f7ba90b45a1d57fd180d9672e768de93fd
  * Both repositories are read-only references.
  * Cleanup Status: Clean
- * Cleanup Info: Audited navigation destinations, admin-only entries, authenticated saved-post visibility, translations and SDK icon reuse; extracted the navigation item shape for a stable documented return contract. No local CSS in this module.
+ * Cleanup Info: Audited navigation destinations, admin-only entries, public saved-page visibility, translations and SDK icon reuse; extracted the navigation item shape for a stable documented return contract. No local CSS in this module.
  */
 // Reference Repositories: shivanya-sdk v1.0.0 (Master; all navigation icons and i18n translation utilities reused); shivanya-auth (private, version not verified)
 
@@ -101,15 +101,11 @@ export function getPortalNavigation(
       href: "/tags",
       icon: <TagIcon />,
     },
-    ...(user
-      ? [
-          {
-            label: translate(language, sidebarTranslations, "saved"),
-            href: "/saved",
-            icon: <BookmarkIcon size={19} />,
-          },
-        ]
-      : []),
+    {
+      label: translate(language, sidebarTranslations, "saved"),
+      href: "/saved",
+      icon: <BookmarkIcon size={19} />,
+    },
     {
       label: translate(language, sidebarTranslations, "contact"),
       href: "/contact",

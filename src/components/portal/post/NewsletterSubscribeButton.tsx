@@ -13,6 +13,7 @@
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { createPortal } from "react-dom";
+import Link from "next/link";
 import { useAuth } from "shivanya-auth";
 import { IconButton, CloseIcon, MailIcon } from "shivanya-ui";
 import "./../../../styles/legacy/components/portal/post/NewsletterSubscribeButton.css";
@@ -220,10 +221,7 @@ export function NewsletterSubscribeButton({ language = "en", className = "" }: {
         <h3>{t.subscribedTitle}</h3>
         <p>{t.success}</p>
         {message && !success ? <p>{message}</p> : null}
-        <button type="button" onClick={() => void unsubscribe()} disabled={busy}
-          style={{ background: "none", border: 0, padding: 0, fontSize: "12px", textDecoration: "underline", color: "inherit", cursor: "pointer" }}>
-          {t.unsubscribe}
-        </button>
+        <Link href="/unsubscribe" style={{ fontSize: "12px", textDecoration: "underline", color: "inherit" }}>{t.unsubscribe}</Link>
       </div>
     </section>
   );

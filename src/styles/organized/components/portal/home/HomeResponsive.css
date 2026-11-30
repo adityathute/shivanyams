@@ -15,9 +15,9 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .portal .content-layout > .right-column {
+  /* .portal .content-layout > .right-column {
     display: none;
-  }
+  } */
 }
 
 /* Homepage-only category placement; preserve the existing mobile grid. */

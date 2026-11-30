@@ -107,6 +107,12 @@ export function PrivacyPage() {
           <h3>{t("section9Title")}</h3>
           <p>{t("section9Paragraph")}</p>
 
+          <h3>{t("retentionTitle")}</h3>
+          <p>{t("retentionParagraph")}</p>
+
+          <h3>{t("newsletterTitle")}</h3>
+          <p>{t("newsletterParagraph")}</p>
+
           <h3>{t("section10Title")}</h3>
           <p>{t("section10Paragraph")}</p>
 

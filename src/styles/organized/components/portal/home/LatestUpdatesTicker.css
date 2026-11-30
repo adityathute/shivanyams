@@ -134,3 +134,14 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
+/* Whole-post pages; off-page items retain intrinsic measurement geometry. */
+.portal .ticker .ticker-track { position: relative; overflow: hidden; }
+.portal .ticker .ticker-slides { width: 100%; min-width: 0; }
+.portal .ticker .ticker-slides > a.ticker-item { flex: 1 1 auto; }
+.portal .ticker .ticker-slides > a.ticker-item[data-ticker-hidden="true"] {
+  position: absolute;
+  visibility: hidden;
+  pointer-events: none;
+  flex: none;
+}

@@ -223,7 +223,7 @@ export function UpdatesSection({
       const cached = window.sessionStorage.getItem(cacheKey);
       if (cached) {
         const parsed = JSON.parse(cached) as Category[];
-        if (Array.isArray(parsed) && parsed.length) setCategories(parsed);
+        if (Array.isArray(parsed) && parsed.length) queueMicrotask(() => { if (!controller.signal.aborted) setCategories(parsed); });
       }
     } catch {
       // Keep the locally defined categories if the browser cache is unavailable.

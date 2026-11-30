@@ -215,10 +215,10 @@ function CommentThread({
   return (
     <article className={`portal-comment-item${depth >= 3 ? " is-deep" : ""}${replyCount > 0 ? " has-replies" : ""}${repliesExpanded ? " is-replies-expanded" : ""}`}>
       <div className="portal-comment-main">
-        <Avatar size="sm" name={formatAuthorName(item.author_name || (item.is_admin_reply ? "ShivanyaMS Admin" : "Member"))} src={item.author_avatar?.trim() || undefined} />
+        <Avatar size="sm" name={formatAuthorName(item.author_name || (item.is_admin_reply ? "SHIVANYAMS Admin" : "Member"))} src={item.author_avatar?.trim() || undefined} />
         <div className="portal-comment-content">
           <div className="portal-comment-author-row">
-            <strong>{formatAuthorName(item.author_name || (item.is_admin_reply ? "ShivanyaMS Admin" : "Member"))}</strong>
+            <strong>{formatAuthorName(item.author_name || (item.is_admin_reply ? "SHIVANYAMS Admin" : "Member"))}</strong>
             {item.is_admin_reply ? <span className="portal-comment-admin-badge">Admin</span> : null}
             <time dateTime={item.created_at}>{dateLabel}</time>
             {item.edited ? <span className="portal-comment-edited-label">(Edited)</span> : null}

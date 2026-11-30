@@ -1664,13 +1664,15 @@
 }
 
 /* Tag filters reuse the homepage category icons, not the count color. */
-.related-saved-page .saved-category-tabs button > .update-filter-icon {
+.related-saved-page .saved-category-tabs button > .update-filter-icon,
+.saved-panel .saved-category-tabs button > .update-filter-icon {
   display: inline-flex;
   align-items: center;
   color: inherit;
   flex: 0 0 14px;
 }
-.related-saved-page .saved-category-tabs button > .update-filter-icon svg {
+.related-saved-page .saved-category-tabs button > .update-filter-icon svg,
+.saved-panel .saved-category-tabs button > .update-filter-icon svg {
   width: 14px;
   height: 14px;
   color: inherit;

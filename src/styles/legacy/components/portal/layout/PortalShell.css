@@ -232,7 +232,8 @@
   background: #e1306c;
 }
 
-.social-links a[aria-label="Twitter"]:hover {
+.social-links a[aria-label="Twitter"]:hover,
+.social-links a[aria-label="X / Twitter"]:hover {
   background: #000;
 }
 
@@ -263,7 +264,10 @@
 }
 
 .contact-button {
-  display: inline-block !important;
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
   background: #f1f6ff !important;
   color: #0c55c5 !important;
   padding: 8px 12px !important;

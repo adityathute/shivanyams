@@ -11,7 +11,7 @@
  */
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import type { Language } from "shivanya-i18n";
 import { VideosCharacters } from "./VideosCharacters";
@@ -46,9 +46,9 @@ export function VideosPage() {
   const page = Math.min(requestedPage, totalPages);
   const pageVideos = videos.slice((page - 1) * pageSize, page * pageSize);
 
-  useEffect(() => {
-    if (requestedPage > totalPages) setRequestedPage(totalPages);
-  }, [requestedPage, totalPages]);
+  if (requestedPage > totalPages) {
+    setRequestedPage(totalPages);
+  }
 
   const changePage = (nextPage: number) => {
     setRequestedPage(nextPage);

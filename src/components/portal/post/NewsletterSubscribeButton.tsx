@@ -192,7 +192,7 @@ export function NewsletterSubscribeButton({ language = "en", className = "" }: {
     return () => {
       active = false;
     };
-  }, [accountKey, authLoading]);
+  }, [accountKey, authLoading, t.success, user]);
 
   const unsubscribe = useCallback(async () => {
     if (!user && (!validEmail || !unsubscribeToken || tokenEmail !== email.trim().toLowerCase())) {

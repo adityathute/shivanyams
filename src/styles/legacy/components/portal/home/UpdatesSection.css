@@ -856,3 +856,13 @@
   height: 14px;
   color: inherit;
 }
+
+/* Mobile link affordance; preserve existing interaction colors. */
+@media (max-width: 760px) {
+  .home-updates-stretch .updates-panel-home .update-row:not(:hover):not(:focus-visible):not(:active) > .update-title {
+    color: var(--blue, #075be8);
+  }
+  [data-theme="dark"] .home-updates-stretch .updates-panel-home .update-row:not(:hover):not(:focus-visible):not(:active) > .update-title {
+    color: #93c5fd;
+  }
+}

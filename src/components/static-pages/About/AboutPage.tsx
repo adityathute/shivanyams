@@ -14,6 +14,8 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Typography } from "shivanya-ui";
+import { STATIC_PORTAL_CATEGORIES, categoryConfig, getCategoryTitle, getCategoryDescription } from "../../portal/category/CategoryGrid";
+import { isPortalCategoryEnabled } from "../../../features/category-access";
 
 import { usePortalLanguage } from "../../portal/context/PortalLanguageContext";
 import { getAboutText } from "../../../i18n/dictionaries/AboutPageDictionary";
@@ -126,37 +128,18 @@ export function AboutPage() {
           </div>
 
           <div className="about-feature-grid">
-            <article className="about-feature-card">
-              <div className="about-feature-icon about-icon-blue">
-                <span>💼</span>
-              </div>
-              <h3>{t("jobsTitle")}</h3>
-              <p>{t("jobsDescription")}</p>
-            </article>
-
-            <article className="about-feature-card">
-              <div className="about-feature-icon about-icon-purple">
-                <span>🏛️</span>
-              </div>
-              <h3>{t("schemesTitle")}</h3>
-              <p>{t("schemesDescription")}</p>
-            </article>
-
-            <article className="about-feature-card">
-              <div className="about-feature-icon about-icon-green">
-                <span>📋</span>
-              </div>
-              <h3>{t("resultsTitle")}</h3>
-              <p>{t("resultsDescription")}</p>
-            </article>
-
-            <article className="about-feature-card">
-              <div className="about-feature-icon about-icon-orange">
-                <span>📚</span>
-              </div>
-              <h3>{t("guidesTitle")}</h3>
-              <p>{t("guidesDescription")}</p>
-            </article>
+            {STATIC_PORTAL_CATEGORIES.filter(category => isPortalCategoryEnabled(category.slug)).map(category => {
+              const config = categoryConfig[category.slug];
+              return (
+                <Link key={category.slug} href={config.href} className="about-feature-card">
+                  <div className={`about-feature-icon about-icon-${config.color}`} aria-hidden="true">
+                    {config.icon}
+                  </div>
+                  <h3>{getCategoryTitle(category, language)}</h3>
+                  <p>{getCategoryDescription(category, language)}</p>
+                </Link>
+              );
+            })}
           </div>
         </section>
 

@@ -83,15 +83,22 @@ export default function AdminPostPreviewPage() {
     const apiKind = API_KINDS[params.kind];
     const itemType = ITEM_TYPES[params.kind];
     if (!apiKind || !itemType || !params.slug) {
-      setError("This preview link is not valid.");
-      setLoading(false);
-      return;
+      let active = true;
+      queueMicrotask(() => {
+        if (!active) return;
+        setError("This preview link is not valid.");
+        setLoading(false);
+      });
+      return () => { active = false; };
     }
 
     const controller = new AbortController();
-    setLoading(true);
-    setError("");
-    setPreviewItem(null);
+    queueMicrotask(() => {
+      if (controller.signal.aborted) return;
+      setLoading(true);
+      setError("");
+      setPreviewItem(null);
+    });
 
     async function loadPreview() {
       try {

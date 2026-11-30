@@ -418,9 +418,7 @@ export default function AdminPage() {
   }, [analyticsType, likeAnalyticsEvents, likeAnalyticsPage, analyticsPageSize, selectedPost, selectedVisitor, selectedLikeComment]);
 
 
-  const loadPosts = useCallback(async () => {
-    setPostsLoading(true);
-    setError("");
+  const loadPostsData = useCallback(async () => {
     try {
       const responses = await Promise.all(
         CONTENT_KINDS.map(async (kind) => {
@@ -556,9 +554,17 @@ export default function AdminPage() {
     };
   }, [isAdmin, refreshKey]);
 
+  const [previousLoad, setPreviousLoad] = useState(() => [isAdmin, refreshKey] as const);
+  if (previousLoad[0] !== isAdmin || previousLoad[1] !== refreshKey) {
+    setPreviousLoad([isAdmin, refreshKey]);
+    if (isAdmin) {
+      setPostsLoading(true);
+      setError("");
+    }
+  }
   useEffect(() => {
-    if (isAdmin) void loadPosts();
-  }, [isAdmin, loadPosts, refreshKey]);
+    if (isAdmin) void loadPostsData();
+  }, [isAdmin, loadPostsData, refreshKey]);
 
   const sharePostRows = useMemo(() => {
     const grouped = new Map<number, {

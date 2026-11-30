@@ -2,7 +2,10 @@ import type { MetadataRoute } from "next";
 import { getPortalFeatureConfig } from "../features/category-access";
 import { SITE_URL } from "../lib/seo";
 
-export const revalidate = 3600;
+export const revalidate = 300;
+
+// Resolve the API at request time rather than during a production build.
+export const dynamic = "force-dynamic";
 
 const categories = [
   { feature: "jobs", kind: "jobs", path: "/jobs" },
@@ -15,21 +18,24 @@ const categories = [
   { feature: "tools", kind: "tools", path: "/tools" },
 ] as const;
 
-type ApiPost = { slug?: string; updated_at?: string; published_at?: string };
+type ApiPost = { slug?: string; updated_at?: string; published_at?: string; meta_keywords?: string[] };
 type ApiPage = { results?: ApiPost[]; next?: string | null };
 
 async function getPublishedPosts(kind: string): Promise<ApiPost[]> {
   const apiBase = (
-    process.env.NEXT_PUBLIC_PORTAL_API_URL || process.env.NEXT_PUBLIC_API_URL
-  )?.trim();
-  if (!apiBase) return [];
+    process.env.PORTAL_API_URL?.trim() ||
+    process.env.NEXT_PUBLIC_PORTAL_API_URL?.trim() ||
+    (process.env.NODE_ENV === "development" ? "http://localhost:8001/api/v1/portal" : "") ||
+    process.env.NEXT_PUBLIC_API_URL?.trim()
+  );
+  if (!apiBase) throw new Error("[sitemap] Portal API URL is not configured");
 
   const firstUrl = `${apiBase.replace(/\/+$/, "")}/content/${kind}/`;
   let origin: string;
   try {
     origin = new URL(firstUrl).origin;
   } catch {
-    return [];
+    throw new Error("[sitemap] Invalid Portal API URL");
   }
   const posts: ApiPost[] = [];
   const visited = new Set<string>();
@@ -40,22 +46,31 @@ async function getPublishedPosts(kind: string): Promise<ApiPost[]> {
     visited.add(nextUrl);
 
     try {
-      const response = await fetch(nextUrl, { next: { revalidate: 3600 } });
-      if (!response.ok) break;
+      const response = await fetch(nextUrl, { cache: "no-store", signal: AbortSignal.timeout(20000) });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const payload = await response.json() as ApiPage | ApiPost[];
       if (Array.isArray(payload)) {
         posts.push(...payload);
         break;
       }
 
-      posts.push(...(payload.results || []));
+      if (!Array.isArray(payload?.results)) throw new Error("Invalid API response");
+      posts.push(...payload.results);
       if (!payload.next) break;
 
-      const resolved = new URL(payload.next, firstUrl);
-      if (resolved.origin !== origin) break;
+      const resolved = new URL(payload.next, nextUrl);
+      if (resolved.origin !== origin) {
+        // DRF may return its public proxy origin while the server uses an internal API URL.
+        if (resolved.pathname !== new URL(firstUrl).pathname) throw new Error("Unexpected pagination path");
+        const localPage = new URL(firstUrl);
+        localPage.search = resolved.search;
+        nextUrl = localPage.toString();
+        continue;
+      }
       nextUrl = resolved.toString();
-    } catch {
-      break;
+    } catch (error) {
+      console.error("[sitemap] Failed to load public content:", kind, error);
+      throw error;
     }
   }
 
@@ -72,25 +87,37 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${SITE_URL}/disclaimer` },
     { url: `${SITE_URL}/feedback` },
     { url: `${SITE_URL}/updates` },
+    { url: `${SITE_URL}/sitemap` },
+    { url: `${SITE_URL}/tags` },
   ];
 
   const enabled = getPortalFeatureConfig();
   const activeCategories = categories.filter((category) => enabled[category.feature]);
 
-  for (const category of activeCategories) {
+  const seen = new Set(entries.map(entry => entry.url));
+  const tags = new Set<string>();
+  const content = await Promise.all(activeCategories.map(async category => ({ category, posts: await getPublishedPosts(category.kind) })));
+  for (const { category, posts } of content) {
     entries.push({
       url: `${SITE_URL}${category.path}`,
     });
 
-    const posts = await getPublishedPosts(category.kind);
     for (const post of posts) {
-      if (!post.slug) continue;
+      if (typeof post.slug !== "string" || !post.slug.trim()) continue;
+      const url = `${SITE_URL}${category.path}/${encodeURIComponent(post.slug)}`;
+      if (seen.has(url)) continue;
+      seen.add(url);
+      for (const tag of Array.isArray(post.meta_keywords) ? post.meta_keywords : []) {
+        if (typeof tag !== "string") continue;
+        const slug = tag.normalize("NFKD").toLowerCase().trim().replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "");
+        if (slug) tags.add(slug);
+      }
       const lastModifiedValue = post.updated_at || post.published_at;
       const lastModified = lastModifiedValue
         ? new Date(lastModifiedValue)
         : undefined;
       entries.push({
-        url: `${SITE_URL}${category.path}/${encodeURIComponent(post.slug)}`,
+        url,
         ...(lastModified && !Number.isNaN(lastModified.getTime())
           ? { lastModified }
           : {}),
@@ -99,5 +126,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     }
   }
 
+  for (const tag of tags) {
+    if (entries.length >= 49990) break;
+    const url = `${SITE_URL}/tags/${encodeURIComponent(tag)}`;
+    if (!seen.has(url)) { seen.add(url); entries.push({ url }); }
+  }
   return entries;
 }

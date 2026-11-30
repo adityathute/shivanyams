@@ -120,8 +120,11 @@
 @media (min-width: 1101px) {
   .portal > main > .content-layout > .home-updates-stretch:has(> .updates-panel-home:not(.updates-panel-home-full) > .updates-admin-pagination) {
     display: grid;
-    grid-template-rows: minmax(0, 1fr) auto;
-    border-bottom: 0;
+    grid-template-rows: minmax(min-content, 1fr) auto;
+    isolation: isolate;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--surface, #fff);
   }
   .portal > main > .content-layout > .home-updates-stretch > .updates-panel-home:not(.updates-panel-home-full):has(> .updates-admin-pagination) {
     display: contents;
@@ -130,27 +133,21 @@
     position: sticky;
     top: 16px;
     align-self: start;
-    border-bottom: 0;
+    z-index: 2;
+    border: 0;
     border-bottom-left-radius: 0;
     border-bottom-right-radius: 0;
     overflow: visible;
   }
   .portal > main > .content-layout > .home-updates-stretch > .updates-panel-home:not(.updates-panel-home-full) > .home-updates-content::after {
-    content: "";
-    position: absolute;
-    top: 100%;
-    left: -1px;
-    right: -1px;
-    height: 100vh;
-    background: inherit;
-    border-inline: 1px solid var(--line);
-    pointer-events: none;
+    content: none;
   }
   .portal > main > .content-layout > .home-updates-stretch > .updates-panel-home:not(.updates-panel-home-full) > .updates-admin-pagination {
     position: relative;
     z-index: 1;
     background: var(--surface, #fff);
-    border: 1px solid var(--line);
+    border: 0;
+    border-top: 1px solid var(--line);
     border-radius: 0 0 10px 10px;
   }
   [data-theme="dark"] .portal > main > .content-layout > .home-updates-stretch > .updates-panel-home:not(.updates-panel-home-full) > .updates-admin-pagination {

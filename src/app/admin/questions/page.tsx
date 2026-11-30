@@ -296,7 +296,7 @@ export default function AdminQuestionsPage() {
           </section>
         </div>
       ) : null}
-      <footer className="admin-footer">ShivanyaMS · Questions</footer>
+      <footer className="admin-footer">SHIVANYAMS · Questions</footer>
     </main>
   );
 }

@@ -12,6 +12,7 @@
 "use client";
 
 import Link from "next/link";
+import { getYouTubeThumbnail, validVideoUrl } from "../../lib/video-availability";
 import type { Language } from "shivanya-i18n";
 import { Card, Image, VideoIcon } from "shivanya-ui";
 import { CategoryBadge, getLocalizedCategoryLabel } from "../portal/category/CategoryGrid";
@@ -42,39 +43,10 @@ export function isYouTubeShort(video: Pick<Video, "url" | "embed_url">) {
 }
 
 export function getRegularVideos(videos: Video[]) {
-  return videos.filter((video) => !isYouTubeShort(video));
+  return videos.filter((video) => !isYouTubeShort(video) && Boolean((validVideoUrl(video.url) || validVideoUrl(video.embed_url)) && (validVideoUrl(video.thumbnail) || getYouTubeThumbnail(video.url) || getYouTubeThumbnail(video.embed_url))));
 }
 
-export function getYouTubeThumbnail(url?: string | null): string | null {
-  if (!url) return null;
-
-  try {
-    const parsed = new URL(url);
-    const host = parsed.hostname.replace(/^www\./, "").toLowerCase();
-    let videoId: string | null = null;
-
-    if (host === "youtu.be") {
-      videoId = parsed.pathname.split("/").filter(Boolean)[0] ?? null;
-    } else if (
-      ["youtube.com", "m.youtube.com", "youtube-nocookie.com"].includes(host)
-    ) {
-      if (parsed.pathname === "/watch") {
-        videoId = parsed.searchParams.get("v");
-      } else {
-        const segments = parsed.pathname.split("/").filter(Boolean);
-        if (["embed", "shorts", "live"].includes(segments[0]) && segments[1]) {
-          videoId = segments[1];
-        }
-      }
-    }
-
-    return videoId && /^[A-Za-z0-9_-]{11}$/.test(videoId)
-      ? `https://img.youtube.com/vi/${videoId}/hqdefault.jpg`
-      : null;
-  } catch {
-    return null;
-  }
-}
+export { getYouTubeThumbnail } from "../../lib/video-availability";
 
 export function getVideoProvider(...urls: (string | null | undefined)[]): "youtube" | "other" {
   const youtubeHosts = [
@@ -109,7 +81,7 @@ export function createVideoPostSlug(value: string) {
 
 export function VideoCard({ video, item, language }: VideoCardProps) {
   const title = getLocalizedPostTitle(video, language);
-  const thumbnail = video.thumbnail || getYouTubeThumbnail(video.url || video.embed_url);
+  const thumbnail = validVideoUrl(video.thumbnail) || getYouTubeThumbnail(video.url) || getYouTubeThumbnail(video.embed_url);
   const provider = getVideoProvider(video.url, video.embed_url);
   const slug = video.slug || createVideoPostSlug(video.title_en || video.title);
   const categoryLabel = item
@@ -119,6 +91,8 @@ export function VideoCard({ video, item, language }: VideoCardProps) {
       : language === "hi"
         ? "वीडियो"
         : "Videos";
+
+  if (!thumbnail || !(validVideoUrl(video.url) || validVideoUrl(video.embed_url))) return null;
 
   return (
     <Link

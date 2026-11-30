@@ -147,9 +147,13 @@ export function PortalHeader() {
   useEffect(() => {
     const value = searchQuery.trim();
     if (value.length < 2) {
-      setDatabaseSuggestions([]);
-      setSuggestionsLoading(false);
-      return;
+      let active = true;
+      queueMicrotask(() => {
+        if (!active) return;
+        setDatabaseSuggestions([]);
+        setSuggestionsLoading(false);
+      });
+      return () => { active = false; };
     }
     const controller = new AbortController();
     const timer = window.setTimeout(async () => {
@@ -198,10 +202,12 @@ export function PortalHeader() {
   }, [searchDropdownOpen]);
 
   // Close the mobile search when navigation changes the current page.
-  useEffect(() => {
+  const [previousPathname, setPreviousPathname] = useState(pathname);
+  if (previousPathname !== pathname) {
+    setPreviousPathname(pathname);
     setSearchOpen(false);
     setSearchDropdownOpen(false);
-  }, [pathname]);
+  }
 
   // Close it when another button is used (for example, the menu, language,
   // or account controls), but do not close it for ordinary outside clicks.

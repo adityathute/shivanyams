@@ -74,7 +74,7 @@ html[data-css-mode="organized"] .video-library-card-image {
 }
 
 html[data-css-mode="organized"] .video-library-card-link:hover .video-library-card-image {
-  transform: scale(1.045);
+  transform: scale(1.015);
 }
 
 html[data-css-mode="organized"] .video-library-card-thumbnail-fallback {

@@ -33,6 +33,7 @@ import { useImportantLinks } from "../utils/useImportantLinks";
 import { getBaseText } from "../../../i18n/dictionaries/base";
 import { ArrowRightIcon, LinkIcon, MailIcon, VideoIcon } from "shivanya-ui";
 import { getVideoProvider } from "../../videos/VideoCard";
+import { getYouTubeThumbnail, validVideoUrl } from "../../../lib/video-availability";
 import { formatCompactNumber } from "../../../lib/format-number";
 import { POST_PAGE_USEFUL_LINKS_DISPLAY_LIMIT } from "../utils/important-links-config";
 import {
@@ -838,7 +839,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
             updatedAt: "",
             link: video.url,
             embedUrl: video.embed_url,
-            image: video.thumbnail || getYouTubeThumbnailUrl(video.embed_url || video.url) || "",
+            image: validVideoUrl(video.thumbnail) || getYouTubeThumbnail(video.url) || getYouTubeThumbnail(video.embed_url) || "",
             body: "",
             organization: "",
             organizationType: "",
@@ -906,7 +907,8 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
           createdAt: item.created_at || "",
           updatedAt: item.updated_at || "",
           link: item.link,
-          image: item.image || "",
+          embedUrl: category === "videos" ? item.embedUrl : undefined,
+          image: category === "videos" ? validVideoUrl(item.image) || getYouTubeThumbnail(item.link) || getYouTubeThumbnail(item.embedUrl) || "" : item.image || "",
           body:
             getLocalizedText(
               language,
@@ -2095,10 +2097,10 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
 
                   {category === "videos" && (post.embedUrl || post.link) ? (
                     <section className="portal-post-detail-video" aria-label={post.title}>
-                      {getYouTubeEmbedUrl(post.embedUrl || post.link) ? (
+                      {(getYouTubeEmbedUrl(post.embedUrl) || getYouTubeEmbedUrl(post.link)) ? (
                         videoStarted ? (
                           <iframe
-                            src={`${getYouTubeEmbedUrl(post.embedUrl || post.link)}&autoplay=1&mute=1`}
+                            src={`${(getYouTubeEmbedUrl(post.embedUrl) || getYouTubeEmbedUrl(post.link))}&autoplay=1&mute=1`}
                             title={post.title}
                             allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
                             referrerPolicy="strict-origin-when-cross-origin"

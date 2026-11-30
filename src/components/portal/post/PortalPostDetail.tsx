@@ -1460,6 +1460,62 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
 
                   <h1>{post.title}</h1>
 
+                  {category === "videos" && (post.embedUrl || post.link) ? (
+                    <section className="portal-post-detail-video" aria-label={post.title}>
+                      {(getYouTubeEmbedUrl(post.embedUrl) || getYouTubeEmbedUrl(post.link)) ? (
+                        videoStarted ? (
+                          <iframe
+                            src={`${(getYouTubeEmbedUrl(post.embedUrl) || getYouTubeEmbedUrl(post.link))}&autoplay=1&mute=1`}
+                            title={post.title}
+                            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                            referrerPolicy="strict-origin-when-cross-origin"
+                            allowFullScreen
+                          />
+                        ) : (
+                          <button
+                            type="button"
+                            className="portal-post-detail-video-poster"
+                            onClick={() => setVideoStarted(true)}
+                            aria-label={getDetailLabel("watchVideo", language)}
+                          >
+                            {post.image ? (
+                              <img
+                                src={post.image}
+                                alt=""
+                                onError={(event) => {
+                                  const image = event.currentTarget;
+                                  if (image.src.includes("maxresdefault.jpg")) {
+                                    image.src = image.src.replace("maxresdefault.jpg", "hqdefault.jpg");
+                                  }
+                                }}
+                              />
+                            ) : (
+                              <span className="portal-post-detail-video-fallback" aria-hidden="true">Video</span>
+                            )}
+                            <span className="portal-post-detail-video-play" aria-hidden="true">▶</span>
+                          </button>
+                        )
+                      ) : isDirectVideoUrl(post.link) ? (
+                        <video controls playsInline preload="metadata" poster={post.image || undefined}>
+                          <source src={post.link} />
+                        </video>
+                      ) : post.embedUrl ? (
+                        <iframe
+                          src={post.embedUrl}
+                          title={post.title}
+                          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                          referrerPolicy="strict-origin-when-cross-origin"
+                          allowFullScreen
+                        />
+                      ) : (
+                        <a className="portal-post-action" href={post.link} target="_blank" rel="noreferrer">
+                          {getDetailLabel("watchVideo", language)}
+                          <span aria-hidden="true">↗</span>
+                        </a>
+                      )}
+                    </section>
+                  ) : null}
+
 
                   {post.description ? (
                     <p className="portal-post-summary">{post.description}</p>
@@ -2095,61 +2151,6 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                     </section>
                   ) : null}
 
-                  {category === "videos" && (post.embedUrl || post.link) ? (
-                    <section className="portal-post-detail-video" aria-label={post.title}>
-                      {(getYouTubeEmbedUrl(post.embedUrl) || getYouTubeEmbedUrl(post.link)) ? (
-                        videoStarted ? (
-                          <iframe
-                            src={`${(getYouTubeEmbedUrl(post.embedUrl) || getYouTubeEmbedUrl(post.link))}&autoplay=1&mute=1`}
-                            title={post.title}
-                            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                            referrerPolicy="strict-origin-when-cross-origin"
-                            allowFullScreen
-                          />
-                        ) : (
-                          <button
-                            type="button"
-                            className="portal-post-detail-video-poster"
-                            onClick={() => setVideoStarted(true)}
-                            aria-label={getDetailLabel("watchVideo", language)}
-                          >
-                            {post.image ? (
-                              <img
-                                src={post.image}
-                                alt=""
-                                onError={(event) => {
-                                  const image = event.currentTarget;
-                                  if (image.src.includes("maxresdefault.jpg")) {
-                                    image.src = image.src.replace("maxresdefault.jpg", "hqdefault.jpg");
-                                  }
-                                }}
-                              />
-                            ) : (
-                              <span className="portal-post-detail-video-fallback" aria-hidden="true">Video</span>
-                            )}
-                            <span className="portal-post-detail-video-play" aria-hidden="true">▶</span>
-                          </button>
-                        )
-                      ) : isDirectVideoUrl(post.link) ? (
-                        <video controls playsInline preload="metadata" poster={post.image || undefined}>
-                          <source src={post.link} />
-                        </video>
-                      ) : post.embedUrl ? (
-                        <iframe
-                          src={post.embedUrl}
-                          title={post.title}
-                          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                          referrerPolicy="strict-origin-when-cross-origin"
-                          allowFullScreen
-                        />
-                      ) : (
-                        <a className="portal-post-action" href={post.link} target="_blank" rel="noreferrer">
-                          {getDetailLabel("watchVideo", language)}
-                          <span aria-hidden="true">↗</span>
-                        </a>
-                      )}
-                    </section>
-                  ) : null}
                 {!previewItem ? (
                   <div className="portal-post-card-footer">
                     <PostEngagementActions postId={post.postId} title={post.title} placement="footer" />

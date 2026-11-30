@@ -16,7 +16,8 @@
 .saved-page {
   min-width: 0;
   margin: 16px;
-  padding-bottom: 24px;
+  padding-bottom: 0;
+  margin-bottom: 0;
 }
 
 .saved-page-heading {
@@ -1189,6 +1190,8 @@
     max-width: none !important;
     margin: 0 16px 16px !important;
     padding: 0 0 24px !important;
+    margin-bottom: 0 !important;
+    padding-bottom: 0 !important;
   }
 }
 

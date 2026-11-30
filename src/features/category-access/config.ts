@@ -7,13 +7,13 @@
 export const FEATURES = {
   categories: {
     jobs: true,
-    schemes: false,
-    exams: false,
-    admitCards: false,
-    results: false,
-    guides: false,
-    videos: false,
-    tools: false,
+    schemes: true,
+    exams: true,
+    admitCards: true,
+    results: true,
+    guides: true,
+    videos: true,
+    tools: true,
   },
 } as const;
 

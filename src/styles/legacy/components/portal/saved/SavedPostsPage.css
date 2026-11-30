@@ -2164,3 +2164,9 @@
   margin-top: auto;
   flex-shrink: 0;
 }
+
+/* Guest saved-page login uses the topbar account action styling. */
+.saved-empty-state .saved-login-action {
+  width: auto;
+  align-self: center;
+}

@@ -117,7 +117,7 @@ class Post(TimestampedModel):
         default="",
     )
 
-    # External identity from the existing ShivanyaMS Auth system.
+    # External identity from the existing SHIVANYAMS Auth system.
     owner_auth_id = models.CharField(max_length=128, db_index=True)
 
     title_en = models.CharField(max_length=240)
@@ -896,7 +896,7 @@ class VideoDetails(TimestampedModel):
 
 
 class ToolDetails(TimestampedModel):
-    """Configuration and metadata for tools built into ShivanyaMS."""
+    """Configuration and metadata for tools built into SHIVANYAMS."""
 
     class ToolType(models.TextChoices):
         CALCULATOR = "calculator", "Calculator"
@@ -1891,7 +1891,7 @@ class PostVersion(models.Model):
 
 
 class NewsletterSubscription(TimestampedModel):
-    """Global email subscriber for all newly published ShivanyaMS posts and updates."""
+    """Global email subscriber for all newly published SHIVANYAMS posts and updates."""
     email = models.EmailField(max_length=254, unique=True)
     user_auth_id = models.CharField(max_length=128, blank=True, db_index=True)
     language = models.CharField(max_length=2, choices=LanguageChoices.choices, default=LanguageChoices.ENGLISH)

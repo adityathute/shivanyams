@@ -18,9 +18,9 @@ export const disclaimerPageDictionary = {
     hi: "अस्वीकरण",
   },
   pageDescription: {
-    en: "Important information about using ShivanyaMS.",
-    mr: "ShivanyaMS वापरण्याबाबत महत्त्वाची माहिती.",
-    hi: "ShivanyaMS का उपयोग करने के बारे में महत्वपूर्ण जानकारी।",
+    en: "Important information about using SHIVANYAMS.",
+    mr: "SHIVANYAMS वापरण्याबाबत महत्त्वाची माहिती.",
+    hi: "SHIVANYAMS का उपयोग करने के बारे में महत्वपूर्ण जानकारी।",
   },
   importantInformation: {
     en: "Important information",
@@ -40,14 +40,14 @@ export const disclaimerPageDictionary = {
     hi: "महत्वपूर्ण सूचना",
   },
   marathiParagraph1: {
-    en: "ShivanyaMS is an independent information portal. This website provides information about government jobs, schemes, and other important updates in a simple format.",
-    mr: "ShivanyaMS हे एक स्वतंत्र माहिती पोर्टल आहे. या वेबसाइटवर शासकीय नोकरी, योजना आणि इतर महत्त्वाची माहिती सोप्या स्वरूपात उपलब्ध करून दिली जाते.",
-    hi: "ShivanyaMS एक स्वतंत्र सूचना पोर्टल है। इस वेबसाइट पर सरकारी नौकरियों, योजनाओं और अन्य महत्वपूर्ण जानकारी को सरल रूप में उपलब्ध कराया जाता है।",
+    en: "SHIVANYAMS is an independent information portal. This website provides information about government jobs, schemes, and other important updates in a simple format.",
+    mr: "SHIVANYAMS हे एक स्वतंत्र माहिती पोर्टल आहे. या वेबसाइटवर शासकीय नोकरी, योजना आणि इतर महत्त्वाची माहिती सोप्या स्वरूपात उपलब्ध करून दिली जाते.",
+    hi: "SHIVANYAMS एक स्वतंत्र सूचना पोर्टल है। इस वेबसाइट पर सरकारी नौकरियों, योजनाओं और अन्य महत्वपूर्ण जानकारी को सरल रूप में उपलब्ध कराया जाता है।",
   },
   marathiParagraph2: {
-    en: "ShivanyaMS has no official relationship with any government institution, department, board, or government agency. We do not participate in any recruitment process and do not charge any fees for jobs.",
-    mr: "ShivanyaMS चा कोणत्याही शासकीय संस्था, विभाग, मंडळ किंवा सरकारी यंत्रणेशी अधिकृत संबंध नाही. आम्ही कोणत्याही भरती प्रक्रियेत सहभागी नाही आणि नोकरीसाठी कोणतेही शुल्क आकारत नाही.",
-    hi: "ShivanyaMS का किसी भी सरकारी संस्था, विभाग, बोर्ड या सरकारी एजेंसी से आधिकारिक संबंध नहीं है। हम किसी भर्ती प्रक्रिया में भाग नहीं लेते और नौकरी के लिए कोई शुल्क नहीं लेते।",
+    en: "SHIVANYAMS has no official relationship with any government institution, department, board, or government agency. We do not participate in any recruitment process and do not charge any fees for jobs.",
+    mr: "SHIVANYAMS चा कोणत्याही शासकीय संस्था, विभाग, मंडळ किंवा सरकारी यंत्रणेशी अधिकृत संबंध नाही. आम्ही कोणत्याही भरती प्रक्रियेत सहभागी नाही आणि नोकरीसाठी कोणतेही शुल्क आकारत नाही.",
+    hi: "SHIVANYAMS का किसी भी सरकारी संस्था, विभाग, बोर्ड या सरकारी एजेंसी से आधिकारिक संबंध नहीं है। हम किसी भर्ती प्रक्रिया में भाग नहीं लेते और नौकरी के लिए कोई शुल्क नहीं लेते।",
   },
   marathiParagraph3: {
     en: "We try to present information based on publicly available and official sources. However, information may change, contain errors, or be delayed.",
@@ -60,9 +60,9 @@ export const disclaimerPageDictionary = {
     hi: "किसी भी नौकरी या योजना के लिए आवेदन करने से पहले संबंधित आधिकारिक वेबसाइट पर मूल अधिसूचना और नियम ध्यानपूर्वक जांचें।",
   },
   marathiParagraph5: {
-    en: "We shall not be responsible for any loss resulting from decisions made based on information on ShivanyaMS.",
-    mr: "ShivanyaMS वरील माहितीच्या आधारे घेतलेल्या निर्णयामुळे होणाऱ्या कोणत्याही नुकसानासाठी आम्ही जबाबदार राहणार नाही.",
-    hi: "ShivanyaMS पर उपलब्ध जानकारी के आधार पर लिए गए निर्णयों से होने वाले किसी भी नुकसान के लिए हम जिम्मेदार नहीं होंगे।",
+    en: "We shall not be responsible for any loss resulting from decisions made based on information on SHIVANYAMS.",
+    mr: "SHIVANYAMS वरील माहितीच्या आधारे घेतलेल्या निर्णयामुळे होणाऱ्या कोणत्याही नुकसानासाठी आम्ही जबाबदार राहणार नाही.",
+    hi: "SHIVANYAMS पर उपलब्ध जानकारी के आधार पर लिए गए निर्णयों से होने वाले किसी भी नुकसान के लिए हम जिम्मेदार नहीं होंगे।",
   },
 
   // English disclaimer
@@ -72,19 +72,19 @@ export const disclaimerPageDictionary = {
     hi: "अस्वीकरण",
   },
   aboutShivanyaMS: {
-    en: "About ShivanyaMS",
-    mr: "ShivanyaMS बद्दल",
-    hi: "ShivanyaMS के बारे में",
+    en: "About SHIVANYAMS",
+    mr: "SHIVANYAMS बद्दल",
+    hi: "SHIVANYAMS के बारे में",
   },
   englishParagraph1: {
-    en: "ShivanyaMS is an independent information platform that provides information about government jobs, schemes, and related updates in a simple and accessible format.",
-    mr: "ShivanyaMS हे एक स्वतंत्र माहिती व्यासपीठ आहे जे शासकीय नोकऱ्या, योजना आणि संबंधित अपडेट्स सोप्या व सहज उपलब्ध स्वरूपात प्रदान करते.",
-    hi: "ShivanyaMS एक स्वतंत्र सूचना प्लेटफॉर्म है जो सरकारी नौकरियों, योजनाओं और संबंधित अपडेट्स की जानकारी सरल और सुलभ रूप में प्रदान करता है।",
+    en: "SHIVANYAMS is an independent information platform that provides information about government jobs, schemes, and related updates in a simple and accessible format.",
+    mr: "SHIVANYAMS हे एक स्वतंत्र माहिती व्यासपीठ आहे जे शासकीय नोकऱ्या, योजना आणि संबंधित अपडेट्स सोप्या व सहज उपलब्ध स्वरूपात प्रदान करते.",
+    hi: "SHIVANYAMS एक स्वतंत्र सूचना प्लेटफॉर्म है जो सरकारी नौकरियों, योजनाओं और संबंधित अपडेट्स की जानकारी सरल और सुलभ रूप में प्रदान करता है।",
   },
   englishParagraph2: {
-    en: "ShivanyaMS is not affiliated with, endorsed by, or officially connected to any government department, agency, board, or organization. We do not conduct recruitment or charge applicants any application or recruitment fees.",
-    mr: "ShivanyaMS कोणत्याही सरकारी विभाग, संस्था, मंडळ किंवा संघटनेशी संलग्न नाही, त्यांच्याकडून मान्यताप्राप्त नाही किंवा अधिकृतपणे संबंधित नाही. आम्ही भरती करत नाही किंवा अर्जदारांकडून अर्ज अथवा भरती शुल्क आकारत नाही.",
-    hi: "ShivanyaMS किसी भी सरकारी विभाग, एजेंसी, बोर्ड या संगठन से संबद्ध, समर्थित या आधिकारिक रूप से जुड़ा हुआ नहीं है। हम भर्ती नहीं करते और आवेदकों से आवेदन या भर्ती शुल्क नहीं लेते।",
+    en: "SHIVANYAMS is not affiliated with, endorsed by, or officially connected to any government department, agency, board, or organization. We do not conduct recruitment or charge applicants any application or recruitment fees.",
+    mr: "SHIVANYAMS कोणत्याही सरकारी विभाग, संस्था, मंडळ किंवा संघटनेशी संलग्न नाही, त्यांच्याकडून मान्यताप्राप्त नाही किंवा अधिकृतपणे संबंधित नाही. आम्ही भरती करत नाही किंवा अर्जदारांकडून अर्ज अथवा भरती शुल्क आकारत नाही.",
+    hi: "SHIVANYAMS किसी भी सरकारी विभाग, एजेंसी, बोर्ड या संगठन से संबद्ध, समर्थित या आधिकारिक रूप से जुड़ा हुआ नहीं है। हम भर्ती नहीं करते और आवेदकों से आवेदन या भर्ती शुल्क नहीं लेते।",
   },
   englishParagraph3: {
     en: "We try to provide information based on publicly available and official sources. However, information may change, contain errors, or become outdated.",
@@ -97,9 +97,9 @@ export const disclaimerPageDictionary = {
     hi: "आवेदन करने या कोई भी कार्रवाई करने से पहले उपयोगकर्ताओं को आधिकारिक वेबसाइट या मूल अधिसूचना पर सभी विवरण, पात्रता मानदंड, तिथियां, शुल्क और निर्देश सत्यापित करने चाहिए।",
   },
   englishParagraph5: {
-    en: "ShivanyaMS shall not be responsible for any loss, damage, or inconvenience arising from the use of information published on this website.",
-    mr: "या वेबसाइटवर प्रकाशित केलेल्या माहितीच्या वापरामुळे होणाऱ्या कोणत्याही नुकसान, हानी किंवा गैरसोयीसाठी ShivanyaMS जबाबदार राहणार नाही.",
-    hi: "इस वेबसाइट पर प्रकाशित जानकारी के उपयोग से होने वाले किसी भी नुकसान, क्षति या असुविधा के लिए ShivanyaMS जिम्मेदार नहीं होगा।",
+    en: "SHIVANYAMS shall not be responsible for any loss, damage, or inconvenience arising from the use of information published on this website.",
+    mr: "या वेबसाइटवर प्रकाशित केलेल्या माहितीच्या वापरामुळे होणाऱ्या कोणत्याही नुकसान, हानी किंवा गैरसोयीसाठी SHIVANYAMS जबाबदार राहणार नाही.",
+    hi: "इस वेबसाइट पर प्रकाशित जानकारी के उपयोग से होने वाले किसी भी नुकसान, क्षति या असुविधा के लिए SHIVANYAMS जिम्मेदार नहीं होगा।",
   },
   englishParagraph6: {
     en: "All logos, names, and trademarks belong to their respective owners. Their use does not imply any affiliation or endorsement.",
@@ -136,9 +136,9 @@ export const disclaimerPageDictionary = {
     hi: "यदि आपको कोई गलत जानकारी मिलती है या आपके कोई प्रश्न हैं, तो कृपया हमसे संपर्क करें।",
   },
   contactShivanyaMS: {
-    en: "Contact ShivanyaMS",
-    mr: "ShivanyaMS शी संपर्क साधा",
-    hi: "ShivanyaMS से संपर्क करें",
+    en: "Contact SHIVANYAMS",
+    mr: "SHIVANYAMS शी संपर्क साधा",
+    hi: "SHIVANYAMS से संपर्क करें",
   },
 } satisfies Record<string, Record<Language, string>>;
 

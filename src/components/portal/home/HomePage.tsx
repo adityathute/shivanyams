@@ -88,14 +88,20 @@ export function HomePage() {
     const sidebar = layout.querySelector<HTMLElement>('.right-column');
     if (!panel || !sidebar) return;
     const update = () => {
-      const viewport = window.innerHeight;
+      const viewport = document.documentElement.clientHeight;
       const children = Array.from(panel.children) as HTMLElement[];
+      const panelStyle = getComputedStyle(panel);
+      const px = (value: string) => parseFloat(value) || 0;
+      const verticalExtras = (element: HTMLElement) => {
+        const style = getComputedStyle(element);
+        return px(style.paddingTop) + px(style.paddingBottom) + px(style.borderTopWidth) + px(style.borderBottomWidth);
+      };
       const naturalHeight = children.reduce((sum, child) => {
         if (child.classList.contains('update-list')) {
-          return sum + Array.from(child.children).reduce((height, row) => height + row.getBoundingClientRect().height, 0);
+          return sum + verticalExtras(child) + Array.from(child.children).reduce((height, row) => height + row.getBoundingClientRect().height, 0);
         }
         return sum + child.getBoundingClientRect().height;
-      }, 2);
+      }, verticalExtras(panel) + Math.max(0, children.length - 1) * px(panelStyle.rowGap));
       layout.style.setProperty('--home-left-sticky-top', `${Math.min(16, viewport - naturalHeight - 16)}px`);
       layout.style.setProperty('--home-right-sticky-top', `${Math.min(16, viewport - sidebar.offsetHeight - 16)}px`);
     };

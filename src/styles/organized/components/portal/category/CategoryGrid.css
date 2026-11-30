@@ -230,9 +230,14 @@
   }
 }
 
-/* Fill the available desktop grid with exactly the enabled category count. */
+/* Wrap desktop categories when the available container width is insufficient. */
 @media (min-width: 1101px) {
   .portal .category-grid:has(> .category-card:nth-child(3)) {
-    grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  }
+
+  .portal .category-grid .category-content {
+    min-width: 0;
+    overflow-wrap: anywhere;
   }
 }

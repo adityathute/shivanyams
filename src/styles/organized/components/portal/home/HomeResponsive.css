@@ -61,8 +61,8 @@
     box-shadow: none;
   }
   .portal > main > .content-layout > .home-updates-stretch > .updates-panel-home {
-    position: sticky;
-    top: var(--home-left-sticky-top, 16px);
+    position: relative;
+    top: var(--home-left-sticky-top, 0px);
     margin-top: 0;
     border-bottom: 0;
     border-bottom-left-radius: 0;
@@ -96,8 +96,8 @@
 @media (min-width: 1101px) {
   .portal > main > .content-layout > .home-updates-stretch:has(> .updates-panel-home-full) {
     align-self: start;
-    position: sticky;
-    top: var(--home-left-sticky-top, 16px);
+    position: relative;
+    top: var(--home-left-sticky-top, 0px);
     border-bottom: 0;
     overflow: visible;
   }
@@ -144,6 +144,7 @@
 
 @media (min-width: 1101px) {
   .portal > main > .content-layout > .right-column {
-    top: var(--home-right-sticky-top, 16px);
+    position: relative;
+    top: var(--home-right-sticky-top, 0px);
   }
 }

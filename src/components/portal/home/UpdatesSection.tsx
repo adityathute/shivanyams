@@ -333,7 +333,8 @@ export function UpdatesSection({
     const update = () => {
       if (!media.matches) { panel.style.removeProperty('--home-updates-min-height'); return; }
       const rect = outer.getBoundingClientRect();
-      const available = Math.max(0, rect.bottom - Math.max(rect.top, 16));
+      const stickyTop = parseFloat(getComputedStyle(panel).top) || 16;
+      const available = Math.max(0, rect.bottom - Math.max(rect.top, stickyTop));
       panel.style.setProperty('--home-updates-min-height', `${available}px`);
     };
     const observer = new ResizeObserver(update);

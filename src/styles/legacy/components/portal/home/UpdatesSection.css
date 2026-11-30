@@ -866,3 +866,26 @@
     color: #93c5fd;
   }
 }
+
+/* Category listing pages: mobile-only link colors and compact rows. */
+@media (max-width: 760px) {
+  :is(.jobs-page, .schemes-page, .admit-page, .results-page, .guides-page, .tools-page) #updates .update-list > .update-row {
+    grid-template-columns: minmax(0, 1fr) max-content;
+  }
+  :is(.jobs-page, .schemes-page, .admit-page, .results-page, .guides-page, .tools-page) #updates .update-list > .update-row > .portal-post-category-badge {
+    display: none;
+  }
+  :is(.jobs-page, .schemes-page, .admit-page, .results-page, .guides-page, .tools-page) #updates .update-list > .update-row > .update-title {
+    grid-column: 1;
+    min-width: 0;
+  }
+  :is(.jobs-page, .schemes-page, .admit-page, .results-page, .guides-page, .tools-page) #updates .update-list > .update-row > .update-deadline-group {
+    grid-column: 2;
+  }
+  :is(.jobs-page, .schemes-page, .admit-page, .results-page, .guides-page, .tools-page) #updates .update-list > .update-row:not(:hover):not(:focus-visible):not(:active) > .update-title {
+    color: var(--blue, #075be8);
+  }
+  [data-theme="dark"] :is(.jobs-page, .schemes-page, .admit-page, .results-page, .guides-page, .tools-page) #updates .update-list > .update-row:not(:hover):not(:focus-visible):not(:active) > .update-title {
+    color: #93c5fd;
+  }
+}

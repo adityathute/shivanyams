@@ -66,8 +66,8 @@ export default function AdminCommentsPage() {
   const [statusFilter, setStatusFilter] = useState("all");
   const [typeFilter, setTypeFilter] = useState("all");
   const [search, setSearch] = useState("");
-  const [sortKey, setSortKey] = useState<SortKey>("date");
-  const [sortDirection, setSortDirection] = useState<SortDirection>("desc");
+  const [sortKey] = useState<SortKey>("date");
+  const [sortDirection] = useState<SortDirection>("desc");
   const [loadingRows, setLoadingRows] = useState(true);
   const [error, setError] = useState("");
   const [busyId, setBusyId] = useState<number | null>(null);

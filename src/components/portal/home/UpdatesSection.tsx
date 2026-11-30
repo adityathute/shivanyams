@@ -302,6 +302,18 @@ export function UpdatesSection({
     return limit == null ? sorted : sorted.slice(0, limit);
   }, [data.items, query, type, language, limit, searchAllFields]);
 
+  const searchFilterCounts = useMemo(() => {
+    const counts = { all: 0, byType: new Map<string, number>() };
+    if (searchAllFields) {
+      for (const item of data.items) {
+        if (!isPortalCategoryEnabled(getCategorySlugForType(item.type)) || !matchesPostSearch(item, query)) continue;
+        counts.all += 1;
+        counts.byType.set(item.type, (counts.byType.get(item.type) ?? 0) + 1);
+      }
+    }
+    return counts;
+  }, [data.items, query, searchAllFields]);
+
   const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize));
   const visibleItems = (paginate || homePagination)
     ? filtered.slice((page - 1) * pageSize, page * pageSize)
@@ -357,6 +369,7 @@ export function UpdatesSection({
           >
             {(homePagination || searchAllFields) && <span className="update-filter-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><rect x="3" y="3" width="7" height="7" rx="1" /><rect x="14" y="3" width="7" height="7" rx="1" /><rect x="3" y="14" width="7" height="7" rx="1" /><rect x="14" y="14" width="7" height="7" rx="1" /></svg></span>}
             {getPortalText("all", language)}
+            {searchAllFields && <span className="update-filter-count">{formatCompactCount(searchFilterCounts.all)}</span>}
           </button>
 
           {categories.map((category) => {
@@ -374,6 +387,7 @@ export function UpdatesSection({
               >
                 {(homePagination || searchAllFields) && <span className="update-filter-icon" aria-hidden="true">{config.icon}</span>}
                 {getCategoryTitle(category, language)}
+                {searchAllFields && <span className="update-filter-count">{formatCompactCount(searchFilterCounts.byType.get(config.type) ?? 0)}</span>}
               </button>
             );
           })}

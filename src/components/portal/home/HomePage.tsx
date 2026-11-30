@@ -260,7 +260,7 @@ export function HomePage() {
 
   const handleNextTicker = () => {
     const track = tickerTrackRef.current;
-    if (track) advanceTicker(track);
+    if (track) advanceTicker();
   };
 
   return (

@@ -625,6 +625,15 @@ export default function AdminPage() {
     };
   }, [selectedSharePostEvents]);
 
+  const [filterTimestamp, setFilterTimestamp] = useState(() => Date.now());
+  useEffect(() => {
+    let active = true;
+    queueMicrotask(() => {
+      if (active) setFilterTimestamp(Date.now());
+    });
+    return () => { active = false; };
+  }, [posts, categoryFilter, statusFilter, activeFilter, updatedWithin, search]);
+
   const filteredPosts = useMemo(
     () =>
       posts.filter((post) => {
@@ -640,7 +649,7 @@ export default function AdminPage() {
         const updatedAt = post.updated_at
           ? new Date(post.updated_at).getTime()
           : 0;
-        const age = Date.now() - updatedAt;
+        const age = filterTimestamp - updatedAt;
         const updatedMatch =
           updatedWithin === "all" ||
           (updatedAt > 0 && age <= Number(updatedWithin) * 24 * 60 * 60 * 1000);
@@ -658,7 +667,7 @@ export default function AdminPage() {
           searchMatch
         );
       }),
-    [posts, categoryFilter, statusFilter, activeFilter, updatedWithin, search],
+    [posts, categoryFilter, statusFilter, activeFilter, updatedWithin, search, filterTimestamp],
   );
 
   const sortedPosts = useMemo(

@@ -111,7 +111,7 @@ export function HomePage() {
         let offset = offsets[index];
         if (index === 0 && changed) offset = 0;
         else if (delta === 0) offset = offsets[index];
-        else if (index !== 0 && height <= viewport - 32) offset = top;
+        else if (height <= viewport - 32) offset = top;
         else if (changed) offset = Math.min(offset, top);
         else if (delta > 0) offset = Math.max(offset, bottom);
         else if (delta < 0) offset = Math.min(offset, top);

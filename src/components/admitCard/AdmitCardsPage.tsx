@@ -59,8 +59,6 @@ export function AdmitCardsPage() {
   }, [admitCards]);
 
 
-  const dateLocale =
-    language === "mr" ? "mr-IN" : language === "hi" ? "hi-IN" : "en-IN";
 
   return (
     <>

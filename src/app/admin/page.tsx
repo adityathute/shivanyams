@@ -696,18 +696,6 @@ export default function AdminPage() {
       }),
     [filteredPosts, sortOrder],
   );
-  const latestUpdatedPost = useMemo(
-    () =>
-      [...posts].sort(
-        (a, b) =>
-          new Date(b.updated_at || b.created_at || 0).getTime() -
-          new Date(a.updated_at || a.created_at || 0).getTime(),
-      )[0] ?? null,
-    [posts],
-  );
-  const latestUpdatedKind = latestUpdatedPost
-    ? getContentKindForCategory(latestUpdatedPost.category.slug)
-    : undefined;
   const visibleAnalyticsPages = [...analyticsPages]
     .sort((a, b) => b.views - a.views)
     .slice((analyticsPagesPage - 1) * analyticsPageSize, analyticsPagesPage * analyticsPageSize);

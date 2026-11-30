@@ -2500,3 +2500,25 @@
   background: rgb(127 29 29 / 22%);
   color: #fca5a5;
 }
+
+/* Move small category grids into the desktop post sidebar only. */
+.portal-post-detail .post-detail-category-sidebar {
+  display: none;
+}
+
+@media (min-width: 1101px) {
+  .portal-post-detail .post-detail-category-bottom {
+    display: none;
+  }
+  .portal-post-detail .post-detail-category-sidebar {
+    display: block;
+  }
+  .portal-post-detail .post-detail-category-sidebar .category-grid {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin: 0;
+  }
+  .portal-post-detail .post-detail-category-count-1 .category-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

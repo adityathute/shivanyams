@@ -742,6 +742,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
     getBaseText(key, language);
   // Navigation categories are stable app configuration; avoid a redundant API request.
   const categories = STATIC_PORTAL_CATEGORIES;
+  const enabledCategoryCount = categories.filter((entry) => isPortalCategoryEnabled(entry.slug)).length;
 
   const post = useMemo(() => {
     if (category === "videos" && !previewItem && !initialItem) {
@@ -2110,6 +2111,11 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                     ))}
                   </section>
                 ) : null}
+                {enabledCategoryCount > 0 && enabledCategoryCount <= 2 && (
+                  <div className={`portal post-detail-category-sidebar post-detail-category-count-${enabledCategoryCount}`}>
+                    <CategoryGrid language={language as CategoryLanguage} />
+                  </div>
+                )}
                 {sidebarCategorySections.map((section) => (
                   <section className={`panelin post-sidebar-category post-sidebar-category-${section.slug}`} key={section.slug}>
                     <div className="post-sidebar-category-heading">
@@ -2180,7 +2186,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
           </div>
 
         </div>
-        <div className="portal portal-post-category-grid">
+        <div className={`portal portal-post-category-grid${(data.loading || post) && enabledCategoryCount > 0 && enabledCategoryCount <= 2 ? " post-detail-category-bottom" : ""}`}>
           <CategoryGrid language={language as CategoryLanguage} />
         </div>
       </main>

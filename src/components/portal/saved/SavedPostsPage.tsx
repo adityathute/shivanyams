@@ -222,7 +222,7 @@ export function SavedPostsPage() {
 
   if (authLoading || (user && loading)) {
     return (
-      <div className="saved-page">
+      <div className="saved-page saved-posts-page">
         <header className="saved-page-heading">
           <span className="saved-eyebrow">{text.eyebrow}</span>
           <h1>{text.title}</h1>
@@ -262,7 +262,7 @@ export function SavedPostsPage() {
 
   if (!user) {
     return (
-      <div className="saved-page">
+      <div className="saved-page saved-posts-page">
         <header className="saved-page-heading">
           <span className="saved-eyebrow">{text.eyebrow}</span>
           <h1>{text.title}</h1>
@@ -281,7 +281,7 @@ export function SavedPostsPage() {
   }
 
   return (
-    <div className="saved-page">
+    <div className="saved-page saved-posts-page">
       <header className="saved-page-heading">
         <span className="saved-eyebrow">{text.eyebrow}</span>
         <h1>{text.title}</h1>

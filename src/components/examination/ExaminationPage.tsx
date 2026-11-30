@@ -77,7 +77,7 @@ export function ExaminationPage() {
 
               {popularTags.length > 0 ? (
                 <div
-                  className="jobs-popular-tags portal-post-taxonomy"
+                  className="jobs-popular-tags portal-post-taxonomy examination-popular-tags"
                   aria-label="Popular examination tags"
                   style={{
                     flexWrap: "wrap",

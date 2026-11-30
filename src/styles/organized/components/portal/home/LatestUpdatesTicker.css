@@ -145,3 +145,13 @@
   pointer-events: none;
   flex: none;
 }
+
+/* Allocate remaining width to visible cells without overflowing the page. */
+.portal .ticker .ticker-slides > a.ticker-item:not([data-ticker-hidden="true"]) {
+  flex-grow: 1;
+  flex-shrink: 1;
+  min-width: 0;
+  overflow: hidden;
+}
+.portal .ticker .ticker-title-content { display: flex; align-items: center; }
+.portal .ticker .ticker-title-text { flex: 1 1 auto; min-width: 0; }

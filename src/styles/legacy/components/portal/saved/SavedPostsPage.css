@@ -305,6 +305,7 @@
 @media (max-width: 760px) {
   .saved-page {
     margin: 12px 10px;
+    margin-bottom: 0;
   }
 
   .saved-page-heading h1 {

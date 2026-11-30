@@ -28,3 +28,8 @@
 @media (max-width: 1150px) { .sitemap-page .sitemap-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 760px) { .sitemap-page .sitemap-grid { grid-template-columns: minmax(0, 1fr); } .sitemap-page .sitemap-section { padding: 18px; } }
 @media (prefers-reduced-motion: reduce) { .sitemap-page .sitemap-link, .sitemap-page .sitemap-arrow { transition: none; } }
+
+.sitemap-page .sitemap-xml-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px 16px; flex-wrap: wrap; margin-bottom: 16px; }
+.sitemap-page .sitemap-xml-heading h2 { margin: 0; }
+.sitemap-page .sitemap-url-count { margin-left: auto; padding: 5px 10px; border-radius: 7px; background: rgb(139 92 246 / 10%); color: #7c3aed; font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+[data-theme="dark"] .sitemap-page .sitemap-url-count { background: rgb(167 139 250 / 15%); color: #c4b5fd; }

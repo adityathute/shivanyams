@@ -131,9 +131,11 @@ export function RelatedJobsPage() {
     };
   }, []);
 
-  useEffect(() => {
+  const [previousSelectedCategorySlug, setPreviousSelectedCategorySlug] = useState(() => [selectedCategory, slug] as const);
+  if (previousSelectedCategorySlug[0] !== selectedCategory || previousSelectedCategorySlug[1] !== slug) {
+    setPreviousSelectedCategorySlug([selectedCategory, slug]);
     setPage(1);
-  }, [selectedCategory, slug]);
+  }
 
   if (page > pageCount) {
     setPage(pageCount);

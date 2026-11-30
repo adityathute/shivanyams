@@ -135,9 +135,9 @@ export function RelatedJobsPage() {
     setPage(1);
   }, [selectedCategory, slug]);
 
-  useEffect(() => {
-    if (page > pageCount) setPage(pageCount);
-  }, [page, pageCount]);
+  if (page > pageCount) {
+    setPage(pageCount);
+  }
 
   const suggestedTags = useMemo(() => {
     if (filterType !== "tag") return [];

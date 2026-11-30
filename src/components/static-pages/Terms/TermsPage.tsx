@@ -123,6 +123,21 @@ export function TermsPage() {
             {t("section10AfterLink")}
           </p>
 
+          <h3>{t("accountTitle")}</h3>
+          <p>{t("accountParagraph")}</p>
+
+          <h3>{t("communityTitle")}</h3>
+          <p>{t("communityParagraph")}</p>
+
+          <h3>{t("toolsTitle")}</h3>
+          <p>{t("toolsParagraph")}</p>
+
+          <h3>{t("newsletterTitle")}</h3>
+          <p>{t("newsletterParagraph")}</p>
+
+          <h3>{t("rightsTitle")}</h3>
+          <p>{t("rightsParagraph")}</p>
+
           <h3>{t("section11Title")}</h3>
           <p>{t("section11Paragraph")}</p>
 

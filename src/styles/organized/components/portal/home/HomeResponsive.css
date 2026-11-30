@@ -7,7 +7,7 @@
  * Repository Commit: 45e88a56ae164b802a064be8047a61e70116600f
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: CSS selectors: 16 selector groups counted as individual selectors; UI components: 0 (stylesheet only). Tablet homepage layout override; depends on Portal shell markup and needs full breakpoint integration review.
+ * Cleanup Info: CSS selectors: 12 selector groups counted as individual selectors; UI components: 0 (stylesheet only). Tablet homepage layout override; depends on Portal shell markup and needs full breakpoint integration review.
  */
 /* Tablet homepage layout (light mode). */
 @media (min-width: 761px) and (max-width: 1100px) {
@@ -47,50 +47,25 @@
   display: contents;
 }
 
-/* Desktop columns use layout-relative offsets; the outer surface owns the fill. */
+/* Natural-height desktop cards; offsets never change grid geometry. */
 @media (min-width: 1101px) {
-  .portal > main > .content-layout > .home-updates-stretch {
-    display: block;
-    align-self: stretch;
-    position: static;
-    min-width: 0;
-    overflow: clip;
-    border: 1px solid var(--line);
-    background: var(--surface, #fff);
-    box-shadow: none;
-  }
-  .portal > main > .content-layout > .home-updates-stretch > .updates-panel-home {
-    position: relative;
-    top: 0;
-    margin: 0;
-    border: 0;
-    border-radius: 0;
-    box-shadow: none;
-    overflow: hidden;
-  }
-  .portal > main > .content-layout > .home-updates-stretch:has(> .updates-panel-home-full) {
-    align-self: start;
-    position: relative;
-    top: var(--home-left-sticky-top, 0px);
-    overflow: hidden;
-  }
-  .portal > main > .content-layout > .home-updates-stretch > .updates-panel-home-full {
-    top: 0;
-  }
-  .portal > main > .content-layout > .home-updates-stretch > .updates-panel-home:not(.updates-panel-home-full):has(> .updates-admin-pagination) {
-    display: flex;
-    flex-direction: column;
-    min-height: var(--home-updates-min-height, 0px);
-    box-sizing: border-box;
-  }
-  .portal > main > .content-layout > .home-updates-stretch > .updates-panel-home:not(.updates-panel-home-full) > .update-list {
-    flex: 1 0 auto;
-  }
-  .portal > main > .content-layout > .home-updates-stretch > .updates-panel-home > .updates-admin-pagination {
-    flex: 0 0 auto;
-  }
+  .portal > main > .content-layout > .home-updates-stretch,
   .portal > main > .content-layout > .right-column {
     position: relative;
-    top: var(--home-right-sticky-top, 0px);
+    top: var(--home-column-offset, 0px);
+    align-self: start;
+    min-width: 0;
+  }
+  .portal > main > .content-layout > .home-updates-stretch {
+    display: block;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    overflow: visible;
+  }
+  .portal > main > .content-layout > .home-updates-stretch > .updates-panel-home {
+    position: static;
+    margin: 0;
+    min-height: 0;
   }
 }

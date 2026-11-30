@@ -19,7 +19,6 @@ import { VideosSection } from "../../videos/VideosSection";
 import type { Item, ItemType } from "../data/portal-data";
 import { usePortalData, useRefreshPortalDataOnMount } from "../data/portal-data";
 import { PortalFooter } from "../layout/footer/PortalFooter";
-import { MailIcon } from "shivanya-ui";
 import { usePortalLanguage } from "../context/PortalLanguageContext";
 import { useImportantLinks } from "../utils/useImportantLinks";
 import { getBaseText } from "../../../i18n/dictionaries/base";
@@ -173,7 +172,7 @@ export function HomePage() {
   const [tickerMeasured, setTickerMeasured] = useState<{ items: typeof tickerItems; language: typeof selectedLanguage } | null>(null);
   const tickerReady = tickerMeasured?.items === tickerItems && tickerMeasured?.language === selectedLanguage && tickerPages.length > 0;
 
-  function advanceTicker(_track: HTMLDivElement) {
+  function advanceTicker() {
     setTickerPage(current => (current + 1) % Math.max(1, tickerPages.length));
   }
 
@@ -238,7 +237,7 @@ export function HomePage() {
     if (!tickerReady || !tickerCanScroll || tickerPaused || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const interval = window.setInterval(() => {
       const track = tickerTrackRef.current;
-      if (track && !document.hidden && !track.matches(":hover") && !track.contains(document.activeElement)) advanceTicker(track);
+      if (track && !document.hidden && !track.matches(":hover") && !track.contains(document.activeElement)) advanceTicker();
     }, 10000);
     return () => window.clearInterval(interval);
   }, [tickerReady, tickerCanScroll, tickerPaused, tickerPages]);

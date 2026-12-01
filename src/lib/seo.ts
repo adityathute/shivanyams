@@ -1,5 +1,8 @@
 import type { Metadata } from "next";
 import { isPublicVideoAvailable, getVideoThumbnail, validVideoUrl } from "./video-availability";
+import { cookies } from "next/headers";
+import { notFound } from "next/navigation";
+import { getBaseText } from "../i18n/dictionaries/base";
 import { cache } from "react";
 import { isPortalCategoryEnabled } from "../features/category-access";
 import { mapPost } from "./portal-content";
@@ -129,6 +132,21 @@ export function getCategoryPageMetadata(kind: ContentKind): Metadata {
   };
 }
 
+async function guideLanguage() {
+  const value = (await cookies()).get("shivanya-language")?.value;
+  return value === "mr" || value === "hi" ? value : "en";
+}
+
+export async function getGuideListingMetadata(): Promise<Metadata> {
+  const meta = getCategoryPageMetadata("guides");
+  if (!isPortalCategoryEnabled("guides")) return meta;
+  const language = await guideLanguage();
+  const title = getBaseText("latestGuidesArticles", language);
+  const description = getBaseText("guidesHeroDescription", language);
+  return { ...meta, title, description, openGraph: { ...meta.openGraph, title, description },
+    twitter: { ...meta.twitter, title, description } };
+}
+
 function getText(...values: (string | undefined)[]): string {
   return values.find((value) => Boolean(value?.trim()))?.trim() || "";
 }
@@ -151,7 +169,7 @@ const fetchPublicPost = cache(async (kind: ContentKind, slug: string): Promise<A
 
   try {
     const url = `${apiBase.replace(/\/+$/, "")}/content/${kind}/${encodeURIComponent(slug)}/`;
-    const response = await fetch(url, { next: { revalidate: 300 } });
+    const response = await fetch(url, kind === "guides" ? { cache: "no-store" } : { next: { revalidate: 300 } });
     if (response.status === 404) return null;
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     const post = await response.json() as ApiPost;
@@ -179,6 +197,8 @@ export async function getPublicPostItem(
   slug: string,
 ): Promise<Item | null> {
   const post = await fetchPublicPost(kind, slug);
+  if (kind === "guides" && post === null) notFound();
+  if (kind === "guides" && post === undefined) throw new Error("Guide API unavailable");
   return post ? mapPost(post, itemTypes[kind]) : null;
 }
 
@@ -206,7 +226,7 @@ async function fetchPublicPosts(
     visited.add(nextUrl);
 
     try {
-      const response = await fetch(nextUrl, { next: { revalidate: 300 } });
+      const response = await fetch(nextUrl, kind === "guides" ? { cache: "no-store" } : { next: { revalidate: 300 } });
       if (!response.ok) return posts.length ? posts : null;
       const payload = await response.json() as ApiPost[] | { results?: ApiPost[]; next?: string | null };
       if (Array.isArray(payload)) {
@@ -325,7 +345,10 @@ export async function getPostPageMetadata(
     };
   }
 
+  const lang = kind === "guides" ? await guideLanguage() : null;
   const title = getText(
+    lang ? post[`meta_title_${lang}`] : undefined,
+    lang ? post[`title_${lang}`] : undefined,
     post.title_en,
     post.meta_title_en,
     post.title_mr,
@@ -333,6 +356,8 @@ export async function getPostPageMetadata(
     "SHIVANYAMS",
   ).replace(/\s*\|\s*SHIVANYAMS\s*$/i, "");
   const description = getText(
+    lang ? post[`meta_description_${lang}`] : undefined,
+    lang ? post[`summary_${lang}`] : undefined,
     post.meta_description_en,
     post.summary_en,
     post.summary_mr,

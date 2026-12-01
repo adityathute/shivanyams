@@ -11,17 +11,24 @@
 // Cleanup Status: Cleanup Pending
 // Cleanup Info: Audited localized filtering, loading/error/empty states, category badges, navigation and shared portal data dependencies. Remaining page/illustration styles are still under legacy stylesheet paths and require dedicated CSS migration before this file can be marked Clean.
 
-
-
 import "./../../styles/legacy/components/portal/home/UpdatesSection.css";
 import "./../../styles/legacy/components/guide/GuidesPage.css";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import type { Language } from "shivanya-i18n";
 import { GuidesCharacters } from "./GuidesCharacters";
-import { getLocalizedPostSummary, getLocalizedPostTitle, usePortalData, useRefreshPortalDataOnMount } from "../portal/data/portal-data";
+import {
+  getLocalizedPostSummary,
+  getLocalizedPostTitle,
+  usePortalData,
+  useRefreshPortalDataOnMount,
+} from "../portal/data/portal-data";
 import { createPostSlug } from "../portal/post/PortalPostDetail";
-import { CategoryBadge, getCategorySlugForType, getLocalizedCategoryLabel } from "../portal/category/CategoryGrid";
+import {
+  CategoryBadge,
+  getCategorySlugForType,
+  getLocalizedCategoryLabel,
+} from "../portal/category/CategoryGrid";
 import { usePortalLanguage } from "../portal/context/PortalLanguageContext";
 
 import { PortalFooter } from "../portal/layout/footer/PortalFooter";
@@ -42,6 +49,45 @@ export function GuidesPage() {
     [data.items],
   );
 
+  const [query, setQuery] = useState("");
+  const [tagFilter, setTagFilter] = useState("");
+  const copy = {
+    en: {
+      search: "Search guides",
+      clear: "Clear filters",
+      none: "No guides match your search.",
+      tags: "Popular tags",
+    },
+    mr: {
+      search: "मार्गदर्शिका शोधा",
+      clear: "फिल्टर काढा",
+      none: "तुमच्या शोधाशी जुळणारी मार्गदर्शिका सापडली नाही.",
+      tags: "लोकप्रिय टॅग",
+    },
+    hi: {
+      search: "मार्गदर्शिकाएँ खोजें",
+      clear: "फ़िल्टर हटाएँ",
+      none: "आपकी खोज से मेल खाती कोई मार्गदर्शिका नहीं मिली।",
+      tags: "लोकप्रिय टैग",
+    },
+  }[language];
+  const guideLoadFailed = Boolean(
+    data.error &&
+    (!data.failedTypes?.length || data.failedTypes.includes("guide")),
+  );
+  const term = query.trim().toLocaleLowerCase();
+  const matches = guides.filter((item) => {
+    const tags = item.tags.map((tag) => tag.trim().toLocaleLowerCase());
+    return (
+      (!tagFilter || tags.includes(tagFilter)) &&
+      [
+        getLocalizedPostTitle(item, language),
+        getLocalizedPostSummary(item, language),
+        ...tags,
+      ].some((value) => value.toLocaleLowerCase().includes(term))
+    );
+  });
+
   const popularTags = useMemo(() => {
     const counts = new Map<string, number>();
     guides.forEach((item) => {
@@ -57,8 +103,6 @@ export function GuidesPage() {
       .slice(0, 10)
       .map(([tag]) => tag);
   }, [guides]);
-
-
 
   return (
     <>
@@ -76,10 +120,31 @@ export function GuidesPage() {
 
               <p>{t("guidesHeroDescription")}</p>
 
+              <label className="guides-search">
+                <input
+                  type="search"
+                  value={query}
+                  aria-label={copy.search}
+                  placeholder={copy.search}
+                  onChange={(event) => setQuery(event.target.value)}
+                />
+              </label>
+
               {popularTags.length > 0 ? (
-                <div className="guides-popular-tags portal-post-taxonomy" aria-label="Popular guide tags">
+                <div
+                  className="guides-popular-tags portal-post-taxonomy"
+                  role="group"
+                  aria-label={copy.tags}
+                >
                   {popularTags.map((tag) => (
-                    <a className="portal-custom-tag" href={`/tags/${createPostSlug(tag)}`} key={tag}>{tag}</a>
+                    <button
+                      type="button"
+                      aria-pressed={tagFilter === tag}
+                      onClick={() => setTagFilter(tagFilter === tag ? "" : tag)}
+                      key={tag}
+                    >
+                      #{tag}
+                    </button>
                   ))}
                 </div>
               ) : null}
@@ -94,13 +159,29 @@ export function GuidesPage() {
             <div className="section-heading">
               <h2>{t("latestGuidesArticles")}</h2>
               <span>
-                {guides.length} {t("updatesCount")}
+                {matches.length} {t("updatesCount")}
               </span>
             </div>
 
+            {(query || tagFilter) && (
+              <button
+                type="button"
+                className="guides-clear"
+                onClick={() => {
+                  setQuery("");
+                  setTagFilter("");
+                }}
+              >
+                {copy.clear}
+              </button>
+            )}
             <div className="update-list">
-              {guides.length ? (
-                guides.map((item) => (
+              {guideLoadFailed ? (
+                <div className="empty-state empty-guide" role="alert">
+                  {data.error}
+                </div>
+              ) : matches.length ? (
+                matches.map((item) => (
                   <a
                     className="update-row"
                     key={item.id}
@@ -117,10 +198,18 @@ export function GuidesPage() {
                     </span>
                   </a>
                 ))
-               ) : data.loading ? (
-<div className="update-skeleton-list" aria-label="Loading guides and articles" aria-busy="true">
+              ) : data.loading ? (
+                <div
+                  className="update-skeleton-list"
+                  aria-label="Loading guides and articles"
+                  aria-busy="true"
+                >
                   {Array.from({ length: 2 }, (_, index) => (
-                    <div className="update-skeleton-row" key={index} aria-hidden="true">
+                    <div
+                      className="update-skeleton-row"
+                      key={index}
+                      aria-hidden="true"
+                    >
                       <span className="update-skeleton-badge" />
                       <span className="update-skeleton-copy">
                         <span className="update-skeleton-title" />
@@ -129,11 +218,9 @@ export function GuidesPage() {
                     </div>
                   ))}
                 </div>
-              ) : data.failedTypes?.includes("guide") && data.error ? (
-                <div className="empty-state empty-guide">{data.error}</div>
               ) : (
-                <div className="empty-state empty-guide">
-                   {t("noGuidesAvailable")}
+                <div className="empty-state empty-guide" role="status">
+                  {guides.length ? copy.none : t("noGuidesAvailable")}
                 </div>
               )}
             </div>

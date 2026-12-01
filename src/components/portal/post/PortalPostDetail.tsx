@@ -876,6 +876,12 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
 
     return item
       ? {
+          guide: item.article_guide_details,
+          guideRelations: category === "guides" ? (item.related_posts || []).flatMap(({post: target, relation_type}) => {
+            const path = target?.category?.slug;
+            if (relation_type === "video" || !path || !target.slug || !(path in categoryTypes)) return [];
+            return [{ href: `/${path}/${encodeURIComponent(target.slug)}`, title: getLocalizedText(language, target.title_en, target.title_mr, target.title_hi) || target.slug }];
+          }) : [],
           postId: Number(item.id),
           viewsCount: Number(item.views_count) || 0,
           comments_enabled: item.comments_enabled !== false,
@@ -1546,10 +1552,24 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                     </div>
                   ) : null}
 
+                  {category === "guides" && "guide" in post && post.guide && (
+                    <div className="portal-post-summary">
+                      {Boolean(post.guide.reading_time_minutes) && <p>{post.guide.reading_time_minutes} {{en: "min read", mr: "मिनिटे वाचन", hi: "मिनट पढ़ने का समय"}[language]}</p>}
+                      {post.guide.source_url && /^https?:\/\//i.test(post.guide.source_url)
+                        ? <a href={post.guide.source_url} target="_blank" rel="noreferrer">{post.guide.source_name || {en: "Source", mr: "स्रोत", hi: "स्रोत"}[language]}</a>
+                        : post.guide.source_name}
+                    </div>
+                  )}
                   {post.body && category !== "jobs" ? (
-                    <div className="portal-post-summary">{post.body}</div>
+                    <div className="portal-post-summary" style={category === "guides" ? { whiteSpace: "pre-wrap", overflowWrap: "anywhere" } : undefined}>{post.body}</div>
                   ) : null}
 
+                  {"guideRelations" in post && post.guideRelations?.length ? (
+                    <section className="portal-post-summary">
+                      <h2>{{en: "Related content", mr: "संबंधित माहिती", hi: "संबंधित जानकारी"}[language]}</h2>
+                      <ul>{post.guideRelations.map(({href,title}, index) => <li key={href + index}><a href={href}>{title}</a></li>)}</ul>
+                    </section>
+                  ) : null}
                   {post.jobDetails ? (
                     <section className="portal-job-details">
                       <div className="portal-job-info-grid" ref={jobInfoGridRef}>

@@ -170,6 +170,7 @@ export type Item = {
   embedUrl?: string;
   type: ItemType;
   slug?: string;
+  article_guide_details?: { source_url?: string; source_name?: string; reading_time_minutes?: number | null } | null;
   body?: string;
   body_en?: string;
   body_mr?: string;
@@ -194,7 +195,7 @@ export type Item = {
   /** Complete public API payload retained for exhaustive client-side search. */
   search_index?: string;
   job_details?: JobDetails;
-  related_posts?: { relation_type: string; sort_order?: number; post: { id: number; title_en?: string; title_mr?: string; title_hi?: string; summary_en?: string; summary_mr?: string; summary_hi?: string; meta_keywords?: string[]; slug: string; featured_image_url?: string; video_details?: { video_url?: string; embed_url?: string; thumbnail_url?: string; available_languages?: string[] } | null } }[];
+  related_posts?: { relation_type: string; sort_order?: number; post: { category?: { slug?: string }; id: number; title_en?: string; title_mr?: string; title_hi?: string; summary_en?: string; summary_mr?: string; summary_hi?: string; meta_keywords?: string[]; slug: string; featured_image_url?: string; video_details?: { video_url?: string; embed_url?: string; thumbnail_url?: string; available_languages?: string[] } | null } }[];
 };
 
 export type Video = {
@@ -379,7 +380,7 @@ export type ApiPost = {
   updated_at?: string | null;
   views_count?: number;
   comments_enabled?: boolean;
-  related_posts?: { relation_type: string; sort_order?: number; post: { id: number; title_en?: string; title_mr?: string; title_hi?: string; slug: string; featured_image_url?: string; video_thumbnail_url?: string; video_details?: { video_url?: string; embed_url?: string; thumbnail_url?: string; available_languages?: string[] } | null } }[];
+  related_posts?: { relation_type: string; sort_order?: number; post: { category?: { slug?: string }; id: number; title_en?: string; title_mr?: string; title_hi?: string; slug: string; featured_image_url?: string; video_thumbnail_url?: string; video_details?: { video_url?: string; embed_url?: string; thumbnail_url?: string; available_languages?: string[] } | null } }[];
   important_links?: ApiLink[];
   important_dates?: ImportantDate[];
   faqs?: PostFAQ[];
@@ -429,7 +430,7 @@ export type ApiPost = {
     merit_list_url?: string;
     official_website?: string;
   } | null;
-  article_guide_details?: { source_url?: string } | null;
+  article_guide_details?: Item["article_guide_details"];
   video_details?: {
     video_url?: string;
     embed_url?: string;

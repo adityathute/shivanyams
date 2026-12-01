@@ -1,7 +1,7 @@
-import { getCategoryPageMetadata } from "../../lib/seo";
+import { getGuideListingMetadata } from "../../lib/seo";
 
 export function generateMetadata() {
-  return getCategoryPageMetadata("guides");
+  return getGuideListingMetadata();
 }
 
 /* File Location: shivanyams/src/app/guides/page.tsx

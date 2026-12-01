@@ -155,6 +155,7 @@ export function mapPost(post: ApiPost, type: ItemType): Item {
     link: type === "video" ? validVideoUrl(post.video_details?.video_url) || validVideoUrl(post.video_details?.embed_url) : getPostLink(post),
     ...(type === "video" ? { embedUrl: validVideoUrl(post.video_details?.embed_url) } : {}),
     type,
+    article_guide_details: post.article_guide_details,
     body: getPostBody(post),
     body_en: post.body_en || "",
     body_mr: post.body_mr || "",

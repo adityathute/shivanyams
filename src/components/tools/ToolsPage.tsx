@@ -21,6 +21,7 @@ import { CategoryBadge, getCategorySlugForType, getLocalizedCategoryLabel } from
 import { PortalFooter } from "../portal/layout/footer/PortalFooter";
 import { usePortalLanguage } from "../portal/context/PortalLanguageContext";
 import { ToolsCharacters } from "./ToolsCharacters";
+import { UtilityCatalog } from "./UtilityWorkspace";
 
 const pageCopy = {
   en: {
@@ -127,6 +128,7 @@ export function ToolsPage() {
 
           </section>
 
+          <UtilityCatalog />
           <section className="tools-updates panel" id="updates">
             <div className="section-heading">
               <h2>{copy.latest}</h2>

@@ -1,0 +1,106 @@
+.utility-grid,
+.utility-dimensions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: 0.75rem;
+}
+.utility-card,
+.utility-work input,
+.utility-work select,
+.utility-close {
+  font: inherit;
+  color: inherit;
+  background: var(--surface, Canvas);
+  border: 1px solid var(--border, #bcc5d1);
+  border-radius: 0.6rem;
+  padding: 0.75rem;
+}
+.utility-card {
+  display: flex;
+  align-items: center;
+  text-align: start;
+  min-height: 4rem;
+  text-decoration: none;
+  font-weight: 600;
+  cursor: pointer;
+}
+.utility-card:hover,
+.utility-card:focus-visible {
+  border-color: var(--shivanya-color-primary, #723fc4);
+  background: var(--shivanya-color-primary-soft, #ede6fa);
+}
+.utility-work,
+.utility-dialog {
+  color: var(--text, CanvasText);
+  background: var(--surface, Canvas);
+  padding: clamp(1rem, 3vw, 2rem);
+  border-radius: 1rem;
+}
+.utility-work {
+  max-width: 46rem;
+  margin: 1rem auto;
+}
+.utility-work fieldset,
+.utility-work label,
+.utility-output {
+  display: grid;
+  gap: 0.7rem;
+}
+.utility-work fieldset {
+  border: 0;
+  padding: 0;
+  min-width: 0;
+  gap: 1rem;
+}
+.utility-work input,
+.utility-work select {
+  min-width: 0;
+  width: 100%;
+  box-sizing: border-box;
+}
+.utility-work li {
+  overflow-wrap: anywhere;
+}
+.utility-primary {
+  background: var(--shivanya-color-primary, #6533ad);
+  color: white;
+  border: 0;
+  border-radius: 0.6rem;
+  padding: 0.85rem;
+  font: inherit;
+  cursor: pointer;
+}
+.utility-dialog {
+  width: min(32rem, 94vw);
+  max-height: 90dvh;
+  border: 1px solid var(--border, #bbc3d1);
+}
+.utility-dialog::backdrop {
+  background: #11182788;
+}
+.utility-dialog .utility-work {
+  margin: 0;
+  padding: 0;
+}
+.utility-close {
+  display: block;
+  margin-inline-start: auto;
+  cursor: pointer;
+}
+.utility-output {
+  margin-top: 1rem;
+}
+.utility-output img {
+  max-width: 100%;
+  max-height: 20rem;
+  object-fit: contain;
+}
+.utility-card {
+  gap: 0.75rem;
+}
+.utility-card svg {
+  width: 1.65rem;
+  height: 1.65rem;
+  flex: none;
+  color: var(--shivanya-color-primary, #723fc4);
+}

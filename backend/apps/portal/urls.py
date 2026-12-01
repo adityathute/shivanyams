@@ -10,6 +10,7 @@
 from django.urls import include, path
 from rest_framework.routers import DefaultRouter
 
+from .pdf_tools import pdf_export
 from .views import (
     Categories,
     SearchSuggestions,
@@ -65,6 +66,7 @@ admin_content_detail = AdminContent.as_view(
 )
 
 urlpatterns = [
+    path("utilities/<slug:operation>/", pdf_export, name="pdf-export"),
     path("", include(router.urls)),
     # Search suggestions and authenticated search history
     path("search/suggestions/", SearchSuggestions.as_view(), name="search-suggestions"),

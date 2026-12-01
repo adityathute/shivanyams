@@ -109,14 +109,20 @@ def get_content_category(kind):
 def public_posts_for_kind(kind):
     category = get_content_category(kind)
 
-    return (
-        Post.objects.filter(
-            category=category,
-            status=Post.Status.PUBLISHED,
-            published_at__isnull=False,
-            is_active=True,
+    posts = Post.objects.filter(
+        category=category,
+        status=Post.Status.PUBLISHED,
+        published_at__isnull=False,
+        is_active=True,
+    )
+    if category.slug == "videos":
+        http_url = r"^https?://[^/\s?#]+"
+        posts = posts.filter(
+            Q(video_details__video_url__iregex=http_url)
+            | Q(video_details__embed_url__iregex=http_url)
         )
-        .select_related(
+    return (
+        posts.select_related(
             "category",
             "job_details",
         )

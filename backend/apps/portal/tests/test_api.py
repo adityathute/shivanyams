@@ -38,6 +38,22 @@ class PublicLaunchAPITests(APITestCase):
     def detail_url(self, kind, slug):
         return reverse("content-detail", kwargs={"kind": kind, "slug": slug})
 
+    def test_other_public_categories_follow_publication_status(self):
+        for kind in ("schemes", "exams", "admit-cards", "results", "guides", "tools"):
+            with self.subTest(kind=kind):
+                category = Category.objects.create(name_en=kind.title(), slug=kind)
+                post = Post.objects.create(
+                    category=category, owner_auth_id="fixture", title_en="Fixture",
+                    slug=f"{kind}-fixture", status=Post.Status.PUBLISHED,
+                    published_at=timezone.now(),
+                )
+                self.assertEqual(self.client.get(self.list_url(kind)).data["count"], 1)
+                self.assertEqual(self.client.get(self.detail_url(kind, post.slug)).status_code, 200)
+                post.status = Post.Status.DRAFT
+                post.save()
+                self.assertEqual(self.client.get(self.list_url(kind)).data["count"], 0)
+                self.assertEqual(self.client.get(self.detail_url(kind, post.slug)).status_code, 404)
+
     def test_health(self):
         response = self.client.get("/health/")
         self.assertEqual(response.status_code, 200)
@@ -54,6 +70,20 @@ class PublicLaunchAPITests(APITestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.data["count"], 1)
         self.assertEqual([row["slug"] for row in response.data["results"]], ["videos-public"])
+
+    def test_video_requires_web_link_but_thumbnail_is_optional(self):
+        video = VideoDetails.objects.get(post__slug="videos-public")
+        for url, embed, expected in (
+            ("", "", 0),
+            ("ftp://example.com/file", "", 0),
+            ("", "https://example.com/embed", 1),
+        ):
+            with self.subTest(url=url, embed=embed):
+                video.video_url, video.embed_url = url, embed
+                video.save()
+                self.assertEqual(self.client.get(self.list_url("videos")).data["count"], expected)
+                detail = self.client.get(self.detail_url("videos", "videos-public"))
+                self.assertEqual(detail.status_code, 200 if expected else 404)
 
     def test_job_detail(self):
         response = self.client.get(self.detail_url("jobs", "jobs-public"))

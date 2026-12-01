@@ -32,7 +32,7 @@ import { useImportantLinks } from "../utils/useImportantLinks";
 import { getBaseText } from "../../../i18n/dictionaries/base";
 import { ArrowRightIcon, LinkIcon, VideoIcon } from "shivanya-ui";
 import { getVideoProvider } from "../../videos/VideoCard";
-import { getYouTubeThumbnail, validVideoUrl } from "../../../lib/video-availability";
+import { getYouTubeThumbnail, isPublicVideoAvailable, validVideoUrl } from "../../../lib/video-availability";
 import { POST_PAGE_USEFUL_LINKS_DISPLAY_LIMIT } from "../utils/important-links-config";
 import {
   NOT_FOUND_RECOMMENDATIONS_LIMIT,
@@ -928,7 +928,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
           eventDate: item.event_date || "",
           importantDates: item.important_dates || [],
           relatedVideos: (item.related_posts || [])
-            .filter((relation) => relation.relation_type === "video" && relation.post?.slug)
+            .filter((relation) => relation.relation_type === "video" && relation.post?.slug && isPublicVideoAvailable(relation.post))
             .map((relation) => relation.post),
           faqs: item.faqs || [],
           requiredDocuments: item.required_documents || [],

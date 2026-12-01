@@ -43,7 +43,7 @@ export function isYouTubeShort(video: Pick<Video, "url" | "embed_url">) {
 }
 
 export function getRegularVideos(videos: Video[]) {
-  return videos.filter((video) => !isYouTubeShort(video) && Boolean((validVideoUrl(video.url) || validVideoUrl(video.embed_url)) && (validVideoUrl(video.thumbnail) || getYouTubeThumbnail(video.url) || getYouTubeThumbnail(video.embed_url))));
+  return videos.filter((video) => !isYouTubeShort(video) && Boolean(validVideoUrl(video.url) || validVideoUrl(video.embed_url)));
 }
 
 export { getYouTubeThumbnail } from "../../lib/video-availability";
@@ -107,7 +107,7 @@ export function VideoCard({ video, item, language }: VideoCardProps) {
         ? "वीडियो"
         : "Videos";
 
-  if (!thumbnail || !(validVideoUrl(video.url) || validVideoUrl(video.embed_url))) return null;
+  if (!(validVideoUrl(video.url) || validVideoUrl(video.embed_url))) return null;
 
   return (
     <Link

@@ -28,5 +28,5 @@ export function getVideoThumbnail(post: VideoSource): string {
 }
 
 export function isPublicVideoAvailable(post: VideoSource): boolean {
-  return Boolean((validVideoUrl(post.video_details?.video_url) || validVideoUrl(post.video_details?.embed_url)) && getVideoThumbnail(post));
+  return Boolean(validVideoUrl(post.video_details?.video_url) || validVideoUrl(post.video_details?.embed_url));
 }

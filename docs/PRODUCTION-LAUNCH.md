@@ -59,3 +59,21 @@ For every category, verify:
 Release one category at a time. Keep the previous release available for rollback. If a category causes a production issue, set only its feature key to `false`, redeploy, confirm its URLs leave the sitemap and its pages return the intended noindex/disabled behavior, then investigate before re-enabling it.
 
 Google does not provide guaranteed immediate indexing or rankings. A successful build, accessible content, valid metadata and Search Console submission make pages eligible for crawling; Google decides whether and when to index them.
+
+### Container builds and database recovery
+
+Use a clean SDK source checkout at the commit pinned in Application CI. Supply the public HTTPS site URL and portal API URL at frontend build time.
+
+```sh
+docker build --build-context sdk=../shivanya-sdk --build-arg NEXT_PUBLIC_PORTAL_API_URL --build-arg NEXT_PUBLIC_SITE_URL -t shivanyams-web .
+docker build -t shivanyams-api backend
+```
+
+Provide the backend settings from backend/.env.example at runtime and run `python manage.py migrate` against the intended database before serving traffic. Route the web service to port 3000 and the API to port 8000 behind TLS. Check the API at /health/.
+
+Set PGHOST, PGPORT, PGUSER and PGDATABASE for the PostgreSQL client and use a protected password file if needed. Keep the archive outside the checkout. Restore to a new database and verify it before switching any application traffic.
+
+```sh
+scripts/backup-db.sh /backups/portal-release.dump
+scripts/restore-db.sh /backups/portal-release.dump portal_restore_check
+```

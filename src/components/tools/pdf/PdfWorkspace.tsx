@@ -1,9 +1,9 @@
 /* File Location: shivanyams/src/components/tools/pdf/PdfWorkspace.tsx
  * Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2)
- * Repository Commit: b429ac86eccc0bb3c12431f91a2d91cb6e9b04ff
+ * Repository Commit: f2aec32441a6919858b1fef8abef26138e14e0ae
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Shared PDF workspace for nine registered operations. SDK UI: Button, Input, Select, Alert (4), AlertCircleIcon, CheckCircleIcon, DownloadIcon, EyeIcon, EyeOffIcon, FileTextIcon, UploadIcon (7); app-local ToolIcon (1). SDK Input endAddon reuses eye icons; one native password toggle and existing native file/checkbox controls. CSS: PdfWorkspace.css and existing utilities/ImageEditor styles; Protect reuses the existing Alert and checkbox for explicit unsigned-copy consent; combined selector audit pending. Worker termination clears input, output and password memory; no document requests to server. Runtime verification pending.
+ * Cleanup Info: Shared PDF workspace for nine registered operations. SDK UI: Button, Input, Select, Alert (4), AlertCircleIcon, CheckCircleIcon, DownloadIcon, EyeIcon, EyeOffIcon, FileTextIcon, UploadIcon (7); app-local ToolIcon (1). SDK Input endAddon reuses eye icons; one native password toggle and existing native file/checkbox controls. CSS: PdfWorkspace.css and existing utilities/ImageEditor styles; Protect reuses the existing Alert and checkbox for explicit unsigned-copy consent; Compressor reuses SDK Select, Input, Alert and existing eye icons, adds native progress elements and protection checkbox; combined selector audit pending. Worker termination clears input, output and password memory; no document requests to server. Runtime verification pending.
  */
 "use client";
 
@@ -18,10 +18,10 @@ import "../images/image-editor/ImageEditor.css";
 import "./PdfWorkspace.css";
 
 export type PdfTool = Extract<Utility, `pdf-${string}`>;
-type Result = { unsigned?: boolean; blob: Blob; count: number; extension: "pdf" | "zip"; parts?: number; reduced?: boolean; original: number };
+type Result = { unsigned?: boolean; blob: Blob; count: number; extension: "pdf" | "zip"; parts?: number; reduced?: boolean; protectedOutput?: boolean; targetMet?: boolean; original: number };
 type PdfInfo = { encrypted: boolean; count: number | null; signed: boolean | null; passwordMatched: boolean };
 type InspectionReply = ({ ok: true; inspected: true } & PdfInfo) | { ok: false; error: string };
-type WorkerReply = { ok: true; unsigned?: boolean; buffer: ArrayBuffer; count: number; extension: "pdf" | "zip"; parts?: number; reduced?: boolean } | { ok: false; error: string };
+type WorkerReply = { ok: true; unsigned?: boolean; buffer: ArrayBuffer; count: number; extension: "pdf" | "zip"; parts?: number; reduced?: boolean; protectedOutput?: boolean; targetMet?: boolean } | { ok: false; error: string };
 const MAX_BYTES = 2 * 1024 * 1024;
 const fileSize = (bytes: number) => bytes >= 1024 * 1024 ? (bytes / (1024 * 1024)).toFixed(2) + " MB" : (bytes / 1024).toFixed(2) + " KB";
 const sizes = { A4: [210, 297], A5: [148, 210], A3: [297, 420], Letter: [215.9, 279.4], Legal: [215.9, 355.6] } as const;
@@ -30,12 +30,15 @@ export function PdfWorkspace({ tool, titleId, showTitle = true }: { tool: PdfToo
   const { language } = usePortalLanguage();
   const t = pdfCopy[language];
   const merge = tool === "pdf-merge", split = tool === "pdf-split", rotate = tool === "pdf-rotate", remove = tool === "pdf-remove-pages", organize = tool === "pdf-organizer", resize = tool === "pdf-resizer", unlock = tool === "pdf-unlock", protect = tool === "pdf-protect", compress = tool === "pdf-compressor";
-  const security = unlock || protect;
+  const security = unlock || protect || compress;
   const maxBytes = security ? 10 * 1024 * 1024 : MAX_BYTES;
   const [files, setFiles] = useState<File[]>([]);
   const [info, setInfo] = useState<PdfInfo | null>(null);
   const [inspecting, setInspecting] = useState(false);
   const [removeSignatures, setRemoveSignatures] = useState(false);
+  const [compression, setCompression] = useState("recommended");
+  const [targetSize, setTargetSize] = useState("500");
+  const [keepProtection, setKeepProtection] = useState(true);
   const [visiblePassword, setVisiblePassword] = useState<"password" | "current" | "confirmation" | null>(null);
   const [currentPassword, setCurrentPassword] = useState("");
   const [result, setResult] = useState<Result | null>(null);
@@ -73,6 +76,7 @@ export function PdfWorkspace({ tool, titleId, showTitle = true }: { tool: PdfToo
   function reset() {
     stop(); setBusy(false); setInspecting(false); setFiles([]); setInfo(null); setRemoveSignatures(false); setVisiblePassword(null); setCurrentPassword(""); setPassword(""); setConfirmation("");
     setPages(""); setRotation("90"); setPreset("A4"); setWidth("210"); setHeight("297");
+    setCompression("recommended"); setTargetSize("500"); setKeepProtection(true);
     if (input.current) input.current.value = "";
     invalidate();
   }
@@ -92,9 +96,9 @@ export function PdfWorkspace({ tool, titleId, showTitle = true }: { tool: PdfToo
       if (request.current !== id) return;
       setFiles(selected);
       if (security) {
-        setInfo(null); setRemoveSignatures(false); setVisiblePassword(null); setCurrentPassword("");
+        setInfo(null); setRemoveSignatures(false); setVisiblePassword(null); setCurrentPassword(""); setKeepProtection(true);
         setPassword(""); setConfirmation(""); setInspecting(true);
-        const candidate = unlock ? selected[0].name.replace(/\.pdf$/i, "") : "";
+        const candidate = unlock || compress ? selected[0].name.replace(/\.pdf$/i, "") : "";
         const buffer = await selected[0].arrayBuffer();
         if (request.current !== id) return;
         const current = new Worker("/pdf-engine/worker.js");
@@ -143,7 +147,8 @@ export function PdfWorkspace({ tool, titleId, showTitle = true }: { tool: PdfToo
     invalidate();
     if (!files.length || (merge && files.length < 2)) { setError("files"); return; }
     if (security && (!info || (unlock && !info.encrypted))) { setError(!info ? "file" : "notLocked"); return; }
-    if (security && info?.signed && !removeSignatures) { setError(unlock ? "signatureConsent" : "signedProtect"); return; }
+    if (security && info?.signed && !removeSignatures) { setError(protect ? "signedProtect" : "signatureConsent"); return; }
+    if (compress && compression === "custom" && (!Number.isSafeInteger(Number(targetSize) * 1024) || Number(targetSize) < 1 || Number(targetSize) > 10240)) { setError("compressionSettings"); return; }
     if (security && ([password, currentPassword].some(value => value.includes("\0") || new TextEncoder().encode(value).length > 127) || (protect && (!password || password !== confirmation)))) { setError("password"); return; }
     if (resize && ![Number(width), Number(height)].every(n => Number.isFinite(n) && n >= 20 && n <= 1000)) { setError("dimensions"); return; }
     if ((remove || organize) && !pages.trim()) { setError("pages"); return; }
@@ -168,17 +173,17 @@ export function PdfWorkspace({ tool, titleId, showTitle = true }: { tool: PdfToo
             setInfo(current => current ? { ...current, signed: true } : current);
             setRemoveSignatures(true);
           }
-          if (protect && response.error === "signedProtect") setInfo(current => current ? { ...current, signed: true } : current);
+          if ((protect && response.error === "signedProtect") || (compress && response.error === "signatureConsent")) setInfo(current => current ? { ...current, signed: true } : current);
           return;
         }
-        setResult({ blob: new Blob([response.buffer], { type: response.extension === "zip" ? "application/zip" : "application/pdf" }), count: response.count, extension: response.extension, parts: response.parts, reduced: response.reduced, unsigned: response.unsigned, original: files.reduce((sum, file) => sum + file.size, 0) });
+        setResult({ blob: new Blob([response.buffer], { type: response.extension === "zip" ? "application/zip" : "application/pdf" }), count: response.count, extension: response.extension, parts: response.parts, reduced: response.reduced, unsigned: response.unsigned, protectedOutput: response.protectedOutput, targetMet: response.targetMet, original: files.reduce((sum, file) => sum + file.size, 0) });
         if (security) setInfo(current => current ? { ...current, count: response.count, passwordMatched: false, signed: response.unsigned ? true : current.signed } : current);
         setPassword(""); setConfirmation(""); setVisiblePassword(null); setCurrentPassword("");
       };
       current.onerror = () => { complete("engine"); };
       current.onmessageerror = () => { complete("failed"); };
       timer.current = window.setTimeout(() => { complete("timeout"); }, 120_000);
-      current.postMessage({ tool, files: buffers, pages, rotation: Number(rotation), width: Number(width), height: Number(height), password, confirmation, currentPassword, removeSignatures }, buffers);
+      current.postMessage({ tool, files: buffers, pages, rotation: Number(rotation), width: Number(width), height: Number(height), password, confirmation, currentPassword, removeSignatures, keepProtection, compression, targetBytes: Number(targetSize) * 1024 }, buffers);
     } catch {
       if (request.current === id) { stop(); setBusy(false); setError("engine"); }
     }
@@ -188,16 +193,16 @@ export function PdfWorkspace({ tool, titleId, showTitle = true }: { tool: PdfToo
     if (!result) return;
     const url = URL.createObjectURL(result.blob);
     const link = document.createElement("a");
-    link.href = url; link.download = security && files[0] ? files[0].name.replace(/\.pdf$/i, "") + (unlock ? "-unlocked" : info?.encrypted ? "-password-changed" : "-protected") + (result.unsigned ? "-unsigned" : "") + ".pdf" : tool + "." + result.extension;
+    link.href = url; link.download = security && files[0] ? files[0].name.replace(/\.pdf$/i, "") + (compress ? "-compressed" : unlock ? "-unlocked" : info?.encrypted ? "-password-changed" : "-protected") + (result.unsigned ? "-unsigned" : "") + ".pdf" : tool + "." + result.extension;
     document.body.appendChild(link);
     try { link.click(); reset(); setDownloaded(true); }
     finally { link.remove(); window.setTimeout(() => URL.revokeObjectURL(url), 30_000); }
   }
   function passwordField(field: "password" | "current" | "confirmation", label: string, value: string, change: (value: string) => void) {
     const shown = visiblePassword === field;
-    return <Input label={label} type={shown ? "text" : "password"} autoComplete={field === "current" || unlock ? "current-password" : "new-password"} fullWidth disabled={busy} value={value} onChange={event => { change(event.target.value); invalidate(); }} endAddon={<button type="button" className="pdf-password-toggle" disabled={busy} aria-label={shown ? t.hidePassword : t.showPassword} aria-pressed={shown} onClick={() => setVisiblePassword(shown ? null : field)}>{shown ? <EyeOffIcon size={18} decorative /> : <EyeIcon size={18} decorative />}</button>} />;
+    return <Input label={label} type={shown ? "text" : "password"} autoComplete={field === "current" || unlock || compress ? "current-password" : "new-password"} fullWidth disabled={busy} value={value} onChange={event => { change(event.target.value); invalidate(); }} endAddon={<button type="button" className="pdf-password-toggle" disabled={busy} aria-label={shown ? t.hidePassword : t.showPassword} aria-pressed={shown} onClick={() => setVisiblePassword(shown ? null : field)}>{shown ? <EyeOffIcon size={18} decorative /> : <EyeIcon size={18} decorative />}</button>} />;
   }
-  const errors: Record<string, string> = { file: security ? t.securityFile : t.file, signatureConsent: t.signatureConsent, signatureUnsupported: t.signatureUnsupported, signedProtect: t.signedProtect, files: t.files, count: t.count, pages: t.pagesError, output: t.output, password: t.passwordError, notLocked: t.notLocked, unlock: t.unlock, locked: t.locked, dimensions: t.dimensions, engine: t.engine, processing: t.failed, failed: t.failed, timeout: t.timeout };
+  const errors: Record<string, string> = { file: security ? t.securityFile : t.file, signatureConsent: compress ? t.signedCompress : t.signatureConsent, compressionSettings: t.compressionSettings, signatureUnsupported: t.signatureUnsupported, signedProtect: t.signedProtect, files: t.files, count: t.count, pages: t.pagesError, output: t.output, password: t.passwordError, notLocked: t.notLocked, unlock: t.unlock, locked: t.locked, dimensions: t.dimensions, engine: t.engine, processing: t.failed, failed: t.failed, timeout: t.timeout };
   const guidance = merge ? t.merge : split ? t.split : rotate ? t.rotate : remove ? t.remove : organize ? t.organize : resize ? t.resize : unlock ? t.auth : protect ? t.protect : t.compress;
 
   return (
@@ -215,7 +220,7 @@ export function PdfWorkspace({ tool, titleId, showTitle = true }: { tool: PdfToo
         {files.length > 0 && <div className="pdf-file-list">
           {files.map((file, index) => <div className="pdf-file-row" key={index + ":" + file.name + ":" + file.lastModified}>
             <FileTextIcon size={20} decorative />
-            <div className="pdf-file-name"><strong>{file.name}</strong><small>{fileSize(file.size)}{security && (info?.count != null ? ` · ${info.count} ${t.pages}` : ` · ${inspecting ? t.inspecting : t.pagesLocked}`)}</small>{security && info && <small>{info.encrypted ? t.encrypted : t.unencrypted}{info.signed ? ` · ${t.signed}` : ""}</small>}</div>
+            <div className="pdf-file-name"><strong>{file.name}</strong><small>{fileSize(file.size)}{security && (info?.count != null ? ` · ${info.count} ${t.pages}` : ` · ${inspecting ? t.inspecting : t.pagesLocked}`)}</small>{security && info && <small>{info.encrypted ? t.encrypted : t.unencrypted}{info.signed ? ` · ${t.signed}` : compress ? ` · ${info.signed === null ? t.signatureUnknown : t.notSigned}` : ""}</small>}</div>
             <div className="pdf-file-actions">
               {merge && <><Button size="sm" type="button" variant="outline" disabled={busy || index === 0} aria-label={t.up} onClick={() => move(index, -1)}>↑</Button><Button size="sm" type="button" variant="outline" disabled={busy || index === files.length - 1} aria-label={t.down} onClick={() => move(index, 1)}>↓</Button></>}
               <Button size="sm" type="button" variant="outline" disabled={busy} aria-label={t.delete} onClick={() => { if (security) reset(); else { setFiles(current => current.filter((_, i) => i !== index)); invalidate(); } }}>×</Button>
@@ -237,20 +242,26 @@ export function PdfWorkspace({ tool, titleId, showTitle = true }: { tool: PdfToo
               <Input label={t.height} type="number" min="20" max="1000" step="any" fullWidth disabled={busy} value={height} onChange={event => { setHeight(event.target.value); setPreset("custom"); invalidate(); }} />
             </div>
           </>}
-          {security && <>
-            {unlock && info?.passwordMatched && <p className="image-editor-success" role="status">{t.filenameMatched}</p>}
-            {unlock && info?.encrypted && !info.passwordMatched && <p className="image-editor-hint">{t.filenameNotMatched}</p>}
-            {protect && info?.encrypted && passwordField("current", t.currentPassword, currentPassword, setCurrentPassword)}
-            {passwordField("password", unlock ? t.existing : info?.encrypted ? t.newPassword : t.password, password, value => { setPassword(value); if (unlock && info) setInfo({ ...info, passwordMatched: false }); })}
-            {protect && passwordField("confirmation", t.confirm, confirmation, setConfirmation)}
-            {protect && info?.signed && <Alert className="utility-validation-alert" color="danger" size="sm" icon={<AlertCircleIcon size={20} color="current" decorative />}>{t.signedProtect}</Alert>}
-            {(unlock || (protect && info?.signed)) && <label className="image-editor-hint"><input type="checkbox" checked={removeSignatures} disabled={busy} onChange={event => { setRemoveSignatures(event.target.checked); invalidate(); }} /> {t.removeSignatures}</label>}
-            <p className="image-editor-hint">{unlock ? t.signatureWarning : t.protectWarning}</p>
+          {compress && <>
+            <Select label={t.compressionLevel} fullWidth disabled={busy} value={compression} options={[{ value: "lossless", label: t.lossless }, { value: "recommended", label: t.recommended }, { value: "maximum", label: t.maximum }, { value: "custom", label: t.customSize }]} onChange={event => { setCompression(event.target.value); invalidate(); }} />
+            {compression === "custom" && <Input label={t.targetSize} type="number" min="1" max="10240" step="1" fullWidth disabled={busy} value={targetSize} onChange={event => { setTargetSize(event.target.value); invalidate(); }} />}
+            {compression !== "lossless" && <p className="image-editor-hint">{t.compressionHint}</p>}
           </>}
-          {error && !(protect && info?.signed && error === "signedProtect") && <Alert className="utility-validation-alert" color="danger" size="sm" icon={<AlertCircleIcon size={20} color="current" decorative />}>{errors[error] || t.failed}</Alert>}
+          {security && <>
+            {(unlock || compress) && info?.passwordMatched && <p className="image-editor-success" role="status">{t.filenameMatched}</p>}
+            {(unlock || compress) && info?.encrypted && !info.passwordMatched && <p className="image-editor-hint">{t.filenameNotMatched}</p>}
+            {protect && info?.encrypted && passwordField("current", t.currentPassword, currentPassword, setCurrentPassword)}
+            {(!compress || info?.encrypted) && passwordField("password", compress ? t.currentPassword : unlock ? t.existing : info?.encrypted ? t.newPassword : t.password, password, value => { setPassword(value); if ((unlock || compress) && info) setInfo({ ...info, passwordMatched: false }); })}
+            {compress && info?.encrypted && <label className="image-editor-hint"><input type="checkbox" checked={keepProtection} disabled={busy} onChange={event => { setKeepProtection(event.target.checked); invalidate(); }} /> {t.keepProtection}</label>}
+            {protect && passwordField("confirmation", t.confirm, confirmation, setConfirmation)}
+            {(protect || compress) && info?.signed && <Alert className="utility-validation-alert" color="danger" size="sm" icon={<AlertCircleIcon size={20} color="current" decorative />}>{compress ? t.signedCompress : t.signedProtect}</Alert>}
+            {(unlock || ((protect || compress) && info?.signed)) && <label className="image-editor-hint"><input type="checkbox" checked={removeSignatures} disabled={busy} onChange={event => { setRemoveSignatures(event.target.checked); invalidate(); }} /> {t.removeSignatures}</label>}
+            {!compress && <p className="image-editor-hint">{unlock ? t.signatureWarning : t.protectWarning}</p>}
+          </>}
+          {error && !(info?.signed && ((protect && error === "signedProtect") || (compress && error === "signatureConsent"))) && <Alert className="utility-validation-alert" color="danger" size="sm" icon={<AlertCircleIcon size={20} color="current" decorative />}>{errors[error] || t.failed}</Alert>}
           <div className="image-editor-output-row">
             <Button type="button" variant="outline" fullWidth onClick={reset}>{t.reset}</Button>
-            <Button type="submit" fullWidth disabled={busy || files.length < (merge ? 2 : 1) || (security && (!info || (unlock && !info.encrypted) || (protect && info.signed && !removeSignatures)))}>{busy ? inspecting ? t.inspecting : t.processing : unlock ? t.unlockAction : protect ? info?.encrypted ? t.changePasswordAction : t.protectAction : t.run}</Button>
+            <Button type="submit" fullWidth disabled={busy || files.length < (merge ? 2 : 1) || (security && (!info || (unlock && !info.encrypted) || ((protect || compress) && info.signed && !removeSignatures)))}>{busy ? inspecting ? t.inspecting : t.processing : unlock ? t.unlockAction : protect ? info?.encrypted ? t.changePasswordAction : t.protectAction : compress ? t.compressAction : t.run}</Button>
           </div>
         </form>
         {result && <section className="image-editor-panel image-editor-result pdf-result-panel">
@@ -261,8 +272,14 @@ export function PdfWorkspace({ tool, titleId, showTitle = true }: { tool: PdfToo
             <div><dt>{t.pages}</dt><dd>{result.count}</dd></div>
             {Boolean(result.parts) && <div><dt>{t.parts}</dt><dd>{result.parts}</dd></div>}
             <div><dt>{t.original}</dt><dd>{fileSize(result.original)}</dd></div>
-            <div><dt>{t.size}</dt><dd>{fileSize(result.blob.size)}</dd></div>
+            <div><dt>{compress ? t.compressed : t.size}</dt><dd>{fileSize(result.blob.size)}</dd></div>
+            {compress && <div><dt>{t.reduction}</dt><dd>{((1 - result.blob.size / result.original) * 100).toFixed(1)}%</dd></div>}
           </dl>
+          {compress && <>
+            <div className="pdf-compression-meter"><span>{t.original}</span><progress aria-label={t.original} value={result.original} max={Math.max(result.original, result.blob.size)} /><span>{t.compressed}</span><progress aria-label={t.compressed} value={result.blob.size} max={Math.max(result.original, result.blob.size)} /></div>
+            <p className="image-editor-hint">{result.protectedOutput ? t.encrypted : t.unencrypted}</p>
+            {result.targetMet !== undefined && <p className={result.targetMet ? "image-editor-success" : "image-editor-hint"} role="status">{result.targetMet ? t.targetMet : t.targetMissed}</p>}
+          </>}
           <p className={result.reduced === false ? "image-editor-hint" : "image-editor-success image-editor-result-status"} role="status">
             {result.reduced !== false && <CheckCircleIcon size={18} decorative />}{result.reduced === false ? t.noReduction : result.reduced ? t.reduced : t.ready}
           </p>

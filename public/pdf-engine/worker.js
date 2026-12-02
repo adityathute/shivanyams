@@ -31,8 +31,8 @@ function pageList(text, count, allowBlank = false) {
   return result;
 }
 
-function ensurePdf(bytes) {
-  if (!(bytes instanceof Uint8Array) || bytes.length < 8 || bytes.length > MAX_FILE) fail("file");
+function ensurePdf(bytes, limit = MAX_FILE) {
+  if (!(bytes instanceof Uint8Array) || bytes.length < 8 || bytes.length > limit) fail("file");
   if (String.fromCharCode(...bytes.subarray(0, 5)) !== "%PDF-") fail("file");
 }
 
@@ -111,12 +111,51 @@ async function runQpdf(bytes, args) {
   }
 }
 
+function signatureDictionaries(doc) {
+  const { PDFDict, PDFArray, PDFName } = PDFLib;
+  const seen = new Set(), signatures = [];
+  const visit = value => {
+    if (seen.has(value)) return;
+    if (value instanceof PDFDict) {
+      seen.add(value);
+      if (value.has(PDFName.of("ByteRange")) && value.has(PDFName.of("Contents"))) signatures.push(value);
+      for (const [, child] of value.entries()) visit(child);
+    } else if (value instanceof PDFArray) {
+      seen.add(value);
+      for (const child of value.asArray()) visit(child);
+    }
+  };
+  for (const [, value] of doc.context.enumerateIndirectObjects()) visit(value);
+  return signatures;
+}
+function hasDigitalSignatures(doc) { return signatureDictionaries(doc).length > 0; }
+function validPassword(password) {
+  return typeof password === "string" && !password.includes("\0") && new TextEncoder().encode(password).length <= 127;
+}
+async function unsignedCopy(doc) {
+  const { PDFName, PDFDict, PDFSignature } = PDFLib;
+  const acro = doc.catalog.lookupMaybe(PDFName.of("AcroForm"), PDFDict);
+  if (acro?.has(PDFName.of("XFA"))) fail("signatureUnsupported");
+  if (acro) {
+    const form = doc.getForm();
+    for (const field of form.getFields()) if (field instanceof PDFSignature) form.removeField(field);
+    acro.delete(PDFName.of("SigFlags"));
+  }
+  doc.catalog.delete(PDFName.of("Perms"));
+  // Only on an explicitly requested unsigned copy, never on the source.
+  for (const value of signatureDictionaries(doc)) {
+    value.delete(PDFName.of("ByteRange"));
+    value.delete(PDFName.of("Contents"));
+  }
+  return ensureOutput(await doc.save({ useObjectStreams: true, addDefaultPage: false, updateFieldAppearances: false }));
+}
 async function processPdf(request) {
-  const { tool, files, pages = "", rotation = 90, width = 210, height = 297, password = "", confirmation = "" } = request;
+  const { tool, files, pages = "", rotation = 90, width = 210, height = 297, password = "", confirmation = "", inspect = false, removeSignatures = false } = request;
   const merge = tool === "pdf-merge";
   if (!Array.isArray(files) || !files.length || files.length > MAX_FILES || (!merge && files.length !== 1) || (merge && files.length < 2)) fail("files");
   const inputs = files.map(file => new Uint8Array(file));
-  inputs.forEach(ensurePdf);
+  const security = tool === "pdf-unlock" || tool === "pdf-protect";
+  inputs.forEach(bytes => ensurePdf(bytes, security ? 10 * 1024 * 1024 : MAX_FILE));
   importScripts("/pdf-engine/vendor/pdf-lib.min.js");
   const { PDFDocument, degrees } = PDFLib;
   const read = async bytes => {
@@ -132,23 +171,47 @@ async function processPdf(request) {
   };
   const finish = async doc => ensureOutput(await doc.save({ useObjectStreams: true, addDefaultPage: false }));
   const pack = (bytes, count, extension = "pdf", extra = {}) => ({ bytes: ensureOutput(bytes), count, extension, ...extra });
+  if (inspect && security) {
+    try {
+      const doc = await read(inputs[0]);
+      return { inspected: true, encrypted: false, count: doc.getPageCount(), signed: hasDigitalSignatures(doc), passwordMatched: false };
+    } catch (error) { if (error.message !== "locked") throw error; }
+    if (tool === "pdf-unlock" && password && validPassword(password)) {
+      let output;
+      try { output = await runQpdf(inputs[0], ["--password=" + password, "--decrypt"]); }
+      catch (error) { if (error.message === "engine") throw error; }
+      if (output) {
+        const doc = await read(output);
+        return { inspected: true, encrypted: true, count: doc.getPageCount(), signed: hasDigitalSignatures(doc), passwordMatched: true };
+      }
+    }
+    return { inspected: true, encrypted: true, count: null, signed: null, passwordMatched: false };
+  }
   if (tool === "pdf-unlock") {
-    if (!password || new TextEncoder().encode(password).length > 127) fail("password");
+    if (!validPassword(password)) fail("password");
     let encrypted = false;
     try { await read(inputs[0]); } catch (e) { if (e.message !== "locked") throw e; encrypted = true; }
     if (!encrypted) fail("notLocked");
     let output;
     try { output = await runQpdf(inputs[0], ["--password=" + password, "--decrypt"]); }
-    catch { fail("unlock"); }
+    catch (error) { if (error.message === "engine") throw error; fail("unlock"); }
     const doc = await read(output);
-    return pack(output, doc.getPageCount());
+    const signed = hasDigitalSignatures(doc);
+    if (signed && !removeSignatures) fail("signatureConsent");
+    if (signed) {
+      output = await unsignedCopy(doc);
+      const verified = await read(output);
+      if (hasDigitalSignatures(verified) || verified.getPageCount() !== doc.getPageCount()) fail("processing");
+    }
+    return pack(output, doc.getPageCount(), "pdf", { unsigned: signed });
   }
   const docs = await Promise.all(inputs.map(read));
   const count = docs.reduce((n, doc) => n + doc.getPageCount(), 0);
   if (count > MAX_PAGES) fail("count");
   const source = docs[0];
   if (tool === "pdf-protect") {
-    if (!password || password !== confirmation || new TextEncoder().encode(password).length > 127) fail("password");
+    if (!password || password !== confirmation || !validPassword(password)) fail("password");
+    if (hasDigitalSignatures(source)) fail("signedProtect");
     const output = await runQpdf(inputs[0], ["--encrypt", "--user-password=" + password, "--owner-password=" + password, "--bits=256", "--"]);
     // Re-open without credentials: a protected result must actually be encrypted.
     try { await read(output); } catch (e) { if (e.message === "locked") return pack(output, count); throw e; }
@@ -223,12 +286,13 @@ async function processPdf(request) {
 self.onmessage = async event => {
   try {
     const result = await processPdf(event.data);
+    if (result.inspected) { self.postMessage({ ok: true, ...result }); return; }
     // Transfer a standalone buffer; drop WASM and all source data when caller terminates.
     const buffer = result.bytes.slice().buffer;
     const { bytes: _, ...metadata } = result;
     self.postMessage({ ok: true, buffer, ...metadata }, [buffer]);
   } catch (error) {
-    const known = ["pages", "file", "files", "count", "output", "password", "notLocked", "unlock", "locked", "dimensions", "engine", "processing"];
+    const known = ["pages", "file", "files", "count", "output", "password", "notLocked", "unlock", "locked", "dimensions", "engine", "processing", "signatureConsent", "signatureUnsupported", "signedProtect"];
     self.postMessage({ ok: false, error: known.includes(error?.message) ? error.message : "processing" });
   }
 };

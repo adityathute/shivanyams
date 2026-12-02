@@ -9,10 +9,10 @@ import { readFile } from "node:fs/promises";
 import vm from "node:vm";
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { PDFDocument, degrees } from "pdf-lib";
+import { PDFDocument, PDFDict, PDFArray, PDFName, PDFSignature, degrees } from "pdf-lib";
 
 const source = await readFile(new URL("../../../../public/pdf-engine/worker.js", import.meta.url), "utf8");
-const context = vm.createContext({ self: {}, TextEncoder, Uint8Array, DataView, ArrayBuffer, importScripts() {}, PDFLib: { PDFDocument, degrees } });
+const context = vm.createContext({ self: {}, TextEncoder, Uint8Array, DataView, ArrayBuffer, importScripts() {}, PDFLib: { PDFDocument, PDFDict, PDFArray, PDFName, PDFSignature, degrees } });
 const { pageList, zipStored, processPdf } = vm.runInContext(source + "\n({ pageList, zipStored, processPdf })", context);
 const same = value => JSON.parse(JSON.stringify(value));
 
@@ -71,4 +71,27 @@ test("resize outputs selected A4 dimensions and preserves page count", async () 
     assert.ok(Math.abs(page.getWidth() - 210 * 72 / 25.4) < 0.01);
     assert.ok(Math.abs(page.getHeight() - 297 * 72 / 25.4) < 0.01);
   }
+});
+
+test("security inspection reports actual pages and rejects unencrypted unlock", async () => {
+  const file = await fixture([200, 300]);
+  assert.deepEqual(same(await processPdf({ tool: "pdf-protect", inspect: true, files: [file] })), { inspected: true, encrypted: false, count: 2, signed: false, passwordMatched: false });
+  await assert.rejects(processPdf({ tool: "pdf-unlock", files: [file], password: "example" }), /notLocked/);
+  const big = new Uint8Array(10 * 1024 * 1024 + 1);
+  big.set(new TextEncoder().encode("%PDF-"));
+  await assert.rejects(processPdf({ tool: "pdf-protect", inspect: true, files: [big.buffer] }), /file/);
+  const oversized = new Uint8Array(2 * 1024 * 1024 + 1);
+  oversized.set(new TextEncoder().encode("%PDF-"));
+  await assert.rejects(processPdf({ tool: "pdf-compressor", files: [oversized.buffer] }), /file/);
+});
+
+test("protect rejects PDF with a signature dictionary before invoking encryption", async () => {
+  const doc = await PDFDocument.create();
+  doc.addPage();
+  // Synthetic signature structure, not a cryptographically valid signature.
+  doc.catalog.set(PDFName.of("Perms"), doc.context.obj({ DocMDP: doc.context.obj({ Type: "Sig", ByteRange: [0, 10, 20, 30], Contents: PDFName.of("SyntheticSignature") }) }));
+  const file = (await doc.save()).buffer;
+  const info = await processPdf({ tool: "pdf-protect", inspect: true, files: [file] });
+  assert.equal(info.signed, true);
+  await assert.rejects(processPdf({ tool: "pdf-protect", files: [file], password: "example", confirmation: "example" }), /signedProtect/);
 });

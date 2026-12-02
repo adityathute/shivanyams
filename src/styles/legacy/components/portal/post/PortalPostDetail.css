@@ -4,10 +4,10 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 916f70655f0479c9922aff0c97ab38c19c767f0f
+ * Repository Commit: efd8cf5983da221f55261a00324ed423dbd6145f
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Vacancy table footer matches header; post number/name use text-only hover and active states; education typography, bullets and destination highlight retained. Five section headings share responsive typography. Individual education posts have complete rounded borders, including the last post; the active destination border shares the persistent heading highlight until another selection or page refresh. CSS audit: 439 ordinary selector-list blocks; 341 distinct; 73 repeated selector lists / 98 repeated occurrences (including responsive rules). No new UI or SDK components in this stylesheet. Mapped to PortalPostDetail.tsx; shared category badge styles in UpdatesSection.css. Legacy cascade consolidation remains pending.
+ * Cleanup Info: Vacancy footer, education cards, persistent destination highlight and five shared section headings retained. Important Links and Documents & Upload Requirements use 14px desktop / 13px mobile text, with document notes 13px / 12px and responsive padding. CSS audit: 444 ordinary selector-list blocks; 345 distinct; 74 repeated selector lists / 99 repeated occurrences (including responsive rules). No new UI or SDK components in this stylesheet. Mapped to PortalPostDetail.tsx; shared category badge styles in UpdatesSection.css. Legacy cascade consolidation remains pending.
  */
 .portal-post-detail {
   flex: 1 0 auto;
@@ -1124,11 +1124,11 @@
   justify-content: center;
   min-width: 0;
   height: 100%;
-  padding: 8px 10px;
+  padding: 9px 10px;
   border-right: 1px solid var(--border-color, #e1e7f0);
   border-bottom: 1px solid var(--border-color, #e7ebf1);
   color: #243f70;
-  font-size: clamp(11px, 0.25vw + 10px, 13px);
+  font-size: 14px;
   font-weight: 750;
   line-height: 1.35;
   text-align: center;
@@ -1140,10 +1140,10 @@
   align-items: center;
   justify-content: center;
   min-width: 0;
-  padding: 8px 10px;
+  padding: 9px 10px;
   border-right: 1px solid var(--border-color, #e1e7f0);
   color: #243f70;
-  font-size: clamp(11px, 0.25vw + 10px, 13px);
+  font-size: 14px;
   font-weight: 750;
   line-height: 1.35;
   text-align: center;
@@ -1183,13 +1183,13 @@
   gap: 5px;
   min-width: 0;
   max-width: 100%;
-  min-height: 30px;
+  min-height: 34px;
   padding: 5px 10px;
   border: 1px solid color-mix(in srgb, var(--primary, #007bff) 22%, white);
   border-radius: 6px;
   background: #fff;
   color: var(--primary, #007bff);
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 700;
   line-height: 1.3;
   text-align: center;
@@ -1253,6 +1253,14 @@
   color: #eff6ff;
 }
 
+@media (max-width: 600px) {
+  .portal-important-link-item > strong,
+  .portal-important-link-label,
+  .portal-important-link-action {
+    font-size: 13px;
+  }
+}
+
 @media (max-width: 520px) {
   .portal-important-links {
     margin: 12px 0;
@@ -1262,9 +1270,9 @@
     margin-bottom: 7px;
   }
 
-  .portal-important-link-item > strong {
+  .portal-important-link-item > strong,
+  .portal-important-link-label {
     padding: 7px 6px;
-    font-size: 11px;
   }
 
   .portal-important-link-actions {
@@ -1273,12 +1281,11 @@
   }
 
   .portal-important-link-action {
-    flex: 0 0 auto;
+    flex: 0 1 auto;
     width: fit-content;
     max-width: 100%;
-    min-height: 28px;
+    min-height: 32px;
     padding: 5px 7px;
-    font-size: 11px;
   }
 }
 
@@ -2185,6 +2192,7 @@
 .portal-requirements-section .portal-post-wise-table {
   table-layout: fixed;
   width: 100%;
+  font-size: 14px;
 }
 .portal-requirements-section .portal-post-wise-table th:nth-child(1),
 .portal-requirements-section .portal-post-wise-table td:nth-child(1) {
@@ -2202,12 +2210,13 @@
   display: block;
   margin-top: 3px;
   color: var(--text-muted, #737b89);
-  font-size: 0.88em;
+  font-size: 13px;
   font-weight: 400;
   line-height: 1.45;
 }
 .portal-requirements-section .portal-post-wise-table th,
 .portal-requirements-section .portal-post-wise-table td {
+  padding: 8px 9px;
   overflow-wrap: anywhere;
 }
 
@@ -2228,9 +2237,32 @@
   display: block;
   margin-top: 3px;
   color: var(--text-muted, #737b89);
-  font-size: 0.88em;
+  font-size: 13px;
   font-weight: 400;
   line-height: 1.45;
+}
+
+@media (max-width: 600px) {
+  .portal-requirements-section .portal-post-wise-table {
+    font-size: 13px;
+  }
+
+  .portal-requirements-section .portal-post-wise-table th,
+  .portal-requirements-section .portal-post-wise-table td {
+    padding: 6px;
+  }
+
+  .portal-requirements-section .portal-requirement-description,
+  .portal-requirements-section .portal-requirement-note {
+    font-size: 12px;
+  }
+}
+
+@media (max-width: 380px) {
+  .portal-requirements-section .portal-post-wise-table th,
+  .portal-requirements-section .portal-post-wise-table td {
+    padding: 5px 4px;
+  }
 }
 
 

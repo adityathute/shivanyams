@@ -1,0 +1,25 @@
+/* File Location: shivanyams/src/components/tools/calculators/age/AgeCalculator.css
+ * Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2)
+ * Repository Commit: 66f38e0090ba0d074ab6777b1f66302d8555b167
+ * Both repositories are read-only references.
+ * Cleanup Status: Cleanup Pending
+ * Cleanup Info: Three age-result selectors moved unchanged from utilities.css. UI components: 0; SDK: 0; shared theme tokens retained; runtime checks pending.
+ */
+.utility-age-result {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 1rem;
+}
+.utility-age-result > div {
+  display: grid;
+  gap: 4px;
+  text-align: center;
+  padding: 10px 4px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--shivanya-color-royal0, #963BFF) 8%, var(--surface, Canvas));
+}
+.utility-age-result strong {
+  font-size: 1.5rem;
+  color: var(--shivanya-color-royal1, #8235F5);
+}

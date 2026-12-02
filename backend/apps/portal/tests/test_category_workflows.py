@@ -3,7 +3,7 @@
 # Repository Commit: 416268d73b58e4605be06c2ba7f2176f1dcf3c8f
 # Both repositories are read-only references.
 # Cleanup Status: Cleanup Pending
-# Cleanup Info: Category workflow tests retained; added linked tools visibility, validation and version snapshot regression coverage. Added structured instruction translation persistence, public visibility and invalid payload tests. UI/CSS: 0. Compact version responses and disabled post newsletter regression coverage added. Runtime execution pending.
+# Cleanup Info: Category workflow tests retained; added linked tools visibility, validation and version snapshot regression coverage. Added structured instruction translation persistence, public visibility and invalid payload tests. UI/CSS: 0. Compact version responses and disabled post newsletter regression coverage added. Registry key/type tests added for eight extra tools. Runtime execution pending.
 
 from django.core import mail
 from django.test import override_settings
@@ -55,9 +55,9 @@ class RemainingCategoryWorkflowTests(APITestCase):
         self.admin = ExternalAuthUser("test-admin", {"roles": ["admin"]})
         self.client.force_authenticate(user=self.admin)
 
-    def create_post(self, kind, detail_key, details):
+    def create_post(self, kind, detail_key, details, slug=None):
         payload = {
-            "slug": f"{kind}-workflow-fixture",
+            "slug": slug or f"{kind}-workflow-fixture",
             "title_en": "Workflow fixture",
             "title_mr": "चाचणी शीर्षक",
             "title_hi": "परीक्षण शीर्षक",
@@ -232,7 +232,7 @@ class RemainingCategoryWorkflowTests(APITestCase):
         ):
             with self.subTest(key=key):
                 details = {"tool_key": key, "tool_type": tool_type, "is_interactive": True, "configuration": {"display_mode": "both"}}
-                post = self.create_post("tools", "tool_details", details)
+                post = self.create_post("tools", "tool_details", details, slug=f"tools-{key}-fixture")
                 self.assert_details(self.client.get(self.detail_url("tools", post)), "tool_details", details)
 
     def test_structured_tool_instructions_preserve_translations_and_legacy_text(self):

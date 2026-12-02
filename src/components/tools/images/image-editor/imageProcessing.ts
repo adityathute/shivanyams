@@ -3,7 +3,7 @@
  * Repository Commit: 77b35ddd8efc76d5f4d80ddd4002f82c6e5fb9c6
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Shared browser-only validation (2 MB, extension, MIME and file header), rotated crop, physical-to-pixel conversion, solid edge-background removal, grayscale enhancement, photo sheet layout, density metadata for JPEG/PNG in all units, exact byte-range compression and validation. UI/CSS: 0; no dependencies.
+ * Cleanup Info: Shared browser-only validation (2 MB, extension, MIME and file header), rotated crop, physical-to-pixel conversion, solid edge-background removal, grayscale enhancement, photo sheet layout, single-image A4 PDF generation, density metadata for JPEG/PNG in all units, exact byte-range compression and validation. UI/CSS: 0; no dependencies.
  */
 export type PhotoUnit = "px" | "cm" | "mm";
 export type PhotoFormat = "image/jpeg" | "image/png" | "image/webp";

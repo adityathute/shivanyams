@@ -3,7 +3,7 @@
  * Repository Commit: 77b35ddd8efc76d5f4d80ddd4002f82c6e5fb9c6
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Shared browser-only image editor (passport, signature, compressor, converter, resizer, sheet, solid-background remover and basic scanner); one file up to 2 MB, extension and content validation, temporary object URLs released on download/reset/unmount. SDK FileUpload, ImageCropper, Button, Input, Select, IconButton, Alert and existing icons including ImageIcon; shared ToolIcon and tool title. Responsive bordered media/settings/result panels with conditional equal-column layout, adaptive crop frame, capture-phase wheel zoom/scroll blocking scoped to cropper, separate editable example defaults, original image dimensions, segmented units, collapsible PX density settings and full-space aspect-preserving result preview. Runtime checks pending.
+ * Cleanup Info: Shared browser-only image editor (passport, signature, compressor, converter, resizer, sheet, solid-background remover, basic scanner and single-image PDF); one file up to 2 MB, extension and content validation, temporary object URLs released on download/reset/unmount. SDK FileUpload, ImageCropper, Button, Input, Select, IconButton, Alert and existing icons including ImageIcon; shared ToolIcon and tool title. Responsive bordered media/settings/result panels with conditional equal-column layout, adaptive crop frame, capture-phase wheel zoom/scroll blocking scoped to cropper, separate editable example defaults, original image dimensions, segmented units, collapsible PX density settings and full-space aspect-preserving result preview. Runtime checks pending.
  */
 "use client";
 
@@ -173,11 +173,12 @@ export function ImageEditor({ tool, titleId, showTitle = true }: { tool: ImageTo
     event.preventDefault();
     if (busy) return;
     invalidate();
+    if (!source) { setError("crop"); return; }
     let settings: PhotoSettings;
     try {
-      if (!source || (!fullImage && (!area || area.key !== cropKey))) throw new Error("crop");
+      if (!fullImage && (!area || area.key !== cropKey)) throw new Error("crop");
       settings = photoSettings(fullImage ? String(source.width) : width, fullImage ? String(source.height) : height, fullImage ? "px" : unit, dpi, sizeRange ? minimum : "1", sizeRange ? maximum : "10240", background ? "image/png" : sheet || pdf ? "image/jpeg" : format);
-      if (background && (!Number.isInteger(Number(threshold)) || Number(threshold) < 0 || Number(threshold) > 255)) throw new Error("threshold");
+      if (background && (!threshold.trim() || !Number.isInteger(Number(threshold)) || Number(threshold) < 0 || Number(threshold) > 255)) throw new Error("threshold");
     } catch (reason) {
       const message = reason instanceof Error ? reason.message : "processing";
       if (message === "dpi" && unit === "px") setAdvanced(true);

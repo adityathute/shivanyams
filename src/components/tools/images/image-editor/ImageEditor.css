@@ -3,7 +3,7 @@
  * Repository Commit: 77b35ddd8efc76d5f4d80ddd4002f82c6e5fb9c6
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Shared responsive passport/signature upload, crop controls, fields, preview and status. Balanced nested settings cards, segmented unit buttons, responsive DPI/format row and collapsible advanced settings; container-width media and settings/result grids; upload and settings span the full row when their paired section is hidden. Full-space centered result image in a flexible padded frame with aspect-preserving contain fit, metadata, status and actions. Bordered panels, centered dimension-aware crop frame, touch scroll protection and wider image-only modal. Adjustable output aspect remains controlled by ImageCropper. SDK styles/tokens reused; zero UI components.
+ * Cleanup Info: Shared responsive image-tool upload, crop controls, fields, preview and status. Balanced nested settings cards, segmented unit buttons, responsive DPI/format row and collapsible advanced settings; container-width media and settings/result grids; upload and settings span the full row when their paired section is hidden. Full-space centered result image in a flexible padded frame with aspect-preserving contain fit, metadata, status and actions. Bordered panels, centered dimension-aware crop frame, touch scroll protection and wider image-only modal. Adjustable output aspect remains controlled by ImageCropper. SDK styles/tokens reused; zero UI components.
  */
 .image-editor-maker { display: grid; gap: 14px; min-width: 0; }
 .image-editor-maker h3 { margin: 0; font-size: 14px; font-weight: 650; line-height: 1.4; }

@@ -9,7 +9,7 @@
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Alert, AlertCircleIcon, Button, DownloadIcon, Input } from "shivanya-ui";
-import { usePortalLanguage } from "../../portal/context/PortalLanguageContext";
+import { usePortalLanguage } from "../../../portal/context/PortalLanguageContext";
 import { ToolIcon } from "../../icons";
 import { titles } from "../../utilities";
 import { makeQr, qrPng } from "./qrCode";
@@ -71,9 +71,11 @@ export function QrGenerator({ titleId, showTitle = true }: { titleId?: string; s
       </form>
       {result && <section className="image-editor-panel image-editor-result">
         <h3 className="image-editor-panel-heading">{t.result}</h3>
-        <div className="image-editor-result-frame">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img className="image-editor-result-image" src={result.url} alt={t.result} width={492} height={492} />
+        <div className="image-editor-preview">
+          <div className="image-editor-result-frame">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img className="image-editor-result-image" src={result.url} alt={t.result} width={492} height={492} />
+          </div>
         </div>
         <Button fullWidth onClick={download} startIcon={<DownloadIcon size={18} decorative />}>{t.download}</Button>
       </section>}

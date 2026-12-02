@@ -6,7 +6,7 @@
  * Repository Commit: 69aed5f308da385a152e2d172ee6d347e73cb292
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Tools Details uses the same Jobs Details grid and SDK Select/Checkbox/Input/Textarea (4 distinct SDK types); registered calculator filtered by type, display mode stored in existing JSON, tool instructions use existing full-width translation group, independent default-language-aware expand/collapse controls for each step title, step description, guideline and separate optional translated note; row removal remaps expanded indices. Existing text retained for manual conversion; structured content stored in configuration.instructions. No admin CSS changes. Title/slug unchanged. All editor textareas reuse SDKTextarea via one local auto-sizing wrapper with existing row minima and 500px maximum; content, resize and translation reveal supported. Shared LinkedPostPicker reuses video selection design for multiple reusable tools; ToolIcon preview automatically follows registered tool. New app-local types: LinkedPostPicker, ToolIcon; existing SDK controls unchanged. PostEditor.css unchanged; utility styles in utilities.css; Editor loading now uses the SDK Skeleton (5 distinct SDK types total) with existing responsive layout; compact version requests retain preview history. Publish is disabled for unchanged published posts and remains available for drafts or active unpublished revisions; wider legacy audit/runtime checks pending.
+ * Cleanup Info: Tools Details uses the same Jobs Details grid and SDK Select/Checkbox/Input/Textarea (4 distinct SDK types); registered calculator filtered by type, display mode stored in existing JSON, tool instructions use existing full-width translation group, independent default-language-aware expand/collapse controls for each step title, step description, guideline and separate optional translated note; row removal remaps expanded indices. Existing text retained for manual conversion; structured content stored in configuration.instructions. No admin CSS changes. Title/slug unchanged. All editor textareas reuse SDKTextarea via one local auto-sizing wrapper with existing row minima and 500px maximum; content, resize and translation reveal supported. Shared LinkedPostPicker reuses video selection design for multiple reusable tools; ToolIcon preview automatically follows registered tool. New app-local types: LinkedPostPicker, ToolIcon; existing SDK controls unchanged. PostEditor.css unchanged; utility styles in utilities.css; Editor loading now uses the SDK Skeleton (5 distinct SDK types total) with existing responsive layout; compact version requests retain preview history. Publish is disabled for unchanged published posts and remains available for drafts or active unpublished revisions; Tools-only editor hides Full Content, Important Dates, Linked Tools, Important Links, Photo Requirements, Signature Requirements and Required Documents without changing saved data or other categories; skeleton omits the Full Content placeholder. Wider legacy audit/runtime checks pending.
  */
 "use client";
 
@@ -728,7 +728,7 @@ function LinkedPostPicker({ kind, options, selectedIds, setSelectedIds, error, l
   );
 }
 
-export function PostEditorSkeleton() {
+export function PostEditorSkeleton({ isTools = false }: { isTools?: boolean } = {}) {
   const field = (height = 32) => (
     <div style={{ display: "grid", gap: 5, minWidth: 0 }}>
       <Skeleton width="42%" height={11} />
@@ -756,7 +756,7 @@ export function PostEditorSkeleton() {
             <div className="post-editor-grid post-editor-meta-row">
               {Array.from({ length: 4 }, (_, index) => <div key={index}>{field()}</div>)}
             </div>
-            {[0, 1, 2].map((index) => (
+            {(isTools ? [0, 1] : [0, 1, 2]).map((index) => (
               <div className="post-editor-translation-group" key={index}>
                 <div className="post-editor-translation-heading">
                   <Skeleton width={index === 1 ? 115 : 80} height={12} />
@@ -789,6 +789,7 @@ export default function PostEditor({
   const [kind, setKind] = useState(
     KINDS.find((item) => item.api === initialKind) ?? KINDS[0],
   );
+  const isTools = kind.api === "tools";
   const [form, setForm] = useState<FormState>(EMPTY);
   const [tags, setTags] = useState<string[]>([]);
   const [tagInput, setTagInput] = useState("");
@@ -2021,7 +2022,7 @@ export default function PostEditor({
     }
   }
 
-  if (loading) return <PostEditorSkeleton />;
+  if (loading) return <PostEditorSkeleton isTools={isTools} />;
 
   return (
     <main className="post-editor-page">
@@ -2198,6 +2199,7 @@ export default function PostEditor({
               </div>
             </div>
 
+            {!isTools && (
             <div className="post-editor-translation-group">
               <div className="post-editor-translation-heading">
                 <span>Full Content</span>
@@ -2232,6 +2234,7 @@ export default function PostEditor({
                 ))}
               </div>
             </div>
+            )}
 
             <div className="post-editor-grid post-editor-single-column">
               <Input
@@ -3131,7 +3134,8 @@ export default function PostEditor({
               })}
             </div>
           </section>
-<section className="post-editor-important-dates">
+          {!isTools && (
+          <section className="post-editor-important-dates">
             <div className="post-editor-section-heading">
               <h2>Important Dates</h2>
               <button
@@ -3365,11 +3369,14 @@ export default function PostEditor({
               );
             })}
           </section>
+          )}
 {kind.api !== "videos" && (
           <LinkedPostPicker kind="video" options={availableVideos} selectedIds={selectedVideoIds} setSelectedIds={setSelectedVideoIds} />
         )}
+          {!isTools && (
+          <>
           <LinkedPostPicker kind="tool" options={availableTools.filter(item => item.id !== postIdRef.current)} selectedIds={selectedToolIds} setSelectedIds={setSelectedToolIds} error={toolLibraryError} loading={toolLibraryLoading} />
-                <section className="post-editor-important-links">
+          <section className="post-editor-important-links">
             <div className="post-editor-section-heading">
               <div>
                 <h2>Important Links</h2>
@@ -3570,6 +3577,8 @@ export default function PostEditor({
               );
             })}
           </section>
+          </>
+          )}
           <section className="post-editor-faqs">
             <div className="post-editor-section-heading"><div><h2>Frequently Asked Questions</h2><p className="post-editor-section-description">Add common questions and answers. Translate each question and answer independently.</p></div>
               <button type="button" onClick={() => setFaqs((items) => [...items, { question_en: "", question_mr: "", question_hi: "", answer_en: "", answer_mr: "", answer_hi: "", sort_order: items.length, is_active: true }])}>＋ Add FAQ</button>

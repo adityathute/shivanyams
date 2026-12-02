@@ -1,6 +1,6 @@
 /* File Location: shivanyams/src/components/tools/pdf/PdfWorkspace.tsx
  * Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2)
- * Repository Commit: f2aec32441a6919858b1fef8abef26138e14e0ae
+ * Repository Commit: 080a18f17039045a1b624bfbdb05ae85e9d596e0
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
  * Cleanup Info: Shared PDF workspace for nine registered operations. SDK UI: Button, Input, Select, Alert (4), AlertCircleIcon, CheckCircleIcon, DownloadIcon, EyeIcon, EyeOffIcon, FileTextIcon, UploadIcon (7); app-local ToolIcon (1). SDK Input endAddon reuses eye icons; one native password toggle and existing native file/checkbox controls. CSS: PdfWorkspace.css and existing utilities/ImageEditor styles; Protect reuses the existing Alert and checkbox for explicit unsigned-copy consent; Compressor reuses SDK Select, Input, Alert and existing eye icons, adds native progress elements and protection checkbox; combined selector audit pending. Worker termination clears input, output and password memory; no document requests to server. Runtime verification pending.
@@ -21,7 +21,7 @@ export type PdfTool = Extract<Utility, `pdf-${string}`>;
 type Result = { unsigned?: boolean; blob: Blob; count: number; extension: "pdf" | "zip"; parts?: number; reduced?: boolean; protectedOutput?: boolean; targetMet?: boolean; original: number };
 type PdfInfo = { encrypted: boolean; count: number | null; signed: boolean | null; passwordMatched: boolean };
 type InspectionReply = ({ ok: true; inspected: true } & PdfInfo) | { ok: false; error: string };
-type WorkerReply = { ok: true; unsigned?: boolean; buffer: ArrayBuffer; count: number; extension: "pdf" | "zip"; parts?: number; reduced?: boolean; protectedOutput?: boolean; targetMet?: boolean } | { ok: false; error: string };
+type WorkerReply = { ok: true; unsigned?: boolean; buffer: ArrayBuffer; count: number; extension: "pdf" | "zip"; parts?: number; reduced?: boolean; protectedOutput?: boolean; targetMet?: boolean } | { ok: false; error: string; pdfInfo?: PdfInfo };
 const MAX_BYTES = 2 * 1024 * 1024;
 const fileSize = (bytes: number) => bytes >= 1024 * 1024 ? (bytes / (1024 * 1024)).toFixed(2) + " MB" : (bytes / 1024).toFixed(2) + " KB";
 const sizes = { A4: [210, 297], A5: [148, 210], A3: [297, 420], Letter: [215.9, 279.4], Legal: [215.9, 355.6] } as const;
@@ -173,11 +173,12 @@ export function PdfWorkspace({ tool, titleId, showTitle = true }: { tool: PdfToo
             setInfo(current => current ? { ...current, signed: true } : current);
             setRemoveSignatures(true);
           }
-          if ((protect && response.error === "signedProtect") || (compress && response.error === "signatureConsent")) setInfo(current => current ? { ...current, signed: true } : current);
+          if (compress && response.error === "signatureConsent" && response.pdfInfo) setInfo(response.pdfInfo);
+          else if ((protect && response.error === "signedProtect") || (compress && response.error === "signatureConsent")) setInfo(current => current ? { ...current, signed: true } : current);
           return;
         }
         setResult({ blob: new Blob([response.buffer], { type: response.extension === "zip" ? "application/zip" : "application/pdf" }), count: response.count, extension: response.extension, parts: response.parts, reduced: response.reduced, unsigned: response.unsigned, protectedOutput: response.protectedOutput, targetMet: response.targetMet, original: files.reduce((sum, file) => sum + file.size, 0) });
-        if (security) setInfo(current => current ? { ...current, count: response.count, passwordMatched: false, signed: response.unsigned ? true : current.signed } : current);
+        if (security) setInfo(current => current ? { ...current, count: response.count, passwordMatched: false, signed: compress ? Boolean(response.unsigned) : response.unsigned ? true : current.signed } : current);
         setPassword(""); setConfirmation(""); setVisiblePassword(null); setCurrentPassword("");
       };
       current.onerror = () => { complete("engine"); };

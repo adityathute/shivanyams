@@ -4,7 +4,7 @@ Reference Repositories:
   shivanya-sdk v1.0.0 (branch sdk-v2)
   shivanya-auth v1.0.0 (branch auth-v2)
 
-Repository Commit: 5fb52aaaf429b6593ba54e0b6963a4003cce7ec1
+Repository Commit: 4504d30f259fec25490aa31169242b97d4ca0316
 Both repositories are read-only references.
 Cleanup Status: Clean
 Cleanup Info: Concise project identity, exact live inventory metrics, review-phase progress, reference versions, pending priorities and latest three implementation commits. Full file register is maintained in PROJECT_STRUCTURE.md.
@@ -74,6 +74,8 @@ All 231 eligible source, stylesheet, configuration and project-document files no
 
 ## Recent implementation update
 
+**Rotate PDF preview:** Three direction buttons now include orientation icons and a dedicated Rotate PDF action. A disposable local worker generates a one-page preview of the first selected page after password verification and signed-copy consent. Preview uses the browser's native PDF viewer with an open-in-new-tab fallback, not rasterized thumbnails. The preview excludes interactive annotations and is unencrypted; final download remains separately processed with selected protection settings. Preview object URLs and workers are released when settings change, reset or unmount. Twelve isolated mock-worker assertions and worker syntax/translation checks passed; two persistent pdf-lib regression tests added. Full Node suite, browser viewer, WASM, responsive visual checks and build remain pending. Manual checklist remains 16/21; Split and Rotate PDF await owner acceptance.
+
 **Shared PDF page tools:** Resizer, Merge, Split, Rotate, Remove Pages and Page Organizer now inspect each uploaded PDF for size, page count, encryption and signature status. Filename-based password matching and explicit per-file password verification use local workers; credentials follow file identity during reordering. Single-source page edits preserve original encryption by default (including each PDF inside split ZIPs). Protected-file merge requires explicit consent to an unencrypted combined output, since passwords may differ; new protection can be added with Protect PDF. Signed page edits require unsigned-copy consent; original files stay unchanged. Red PDF file/result icons and consistent metadata shared across nine PDF tools. Input limits remain 2 MiB per page-tool file, 10 merge files, 100 total pages; existing security/compression tools retain 10 MiB. Regression cases added for page-tool credentials, output protection and signatures. Browser/WASM verification remains pending; Resizer and Merge PDF are owner-confirmed, bringing the manual checklist to 16/21.
 
 **Unlock PDF refinement:** Confirmed unencrypted PDFs show an already-unlocked success message, hide password/signature and submit controls, and retain reset. No copy is generated and the original signature, if any, is untouched. Encrypted PDF behavior remains unchanged. PDF Compressor marked Done on owner confirmation; six PDF tools plus the planned Document Generator remain in the manual checklist. Browser verification of this refinement is pending.
@@ -107,9 +109,9 @@ Local SDK package versions in `package.json`: `shivanya-core 1.1.0`, `shivanya-a
 
 | Commit | Message | Changes |
 |---|---|---|
-| `3cf4ea344f7c30cdbbd87bbf55aca959a4b780d7` | Hide unlock controls for already-unlocked PDFs | Skip unnecessary password and signature controls for unencrypted files. |
-| `2bbfc0eb5fdb788624d42038775b0888fbe11350` | Localize already-unlocked PDF status | Add English, Marathi and Hindi success copy. |
-| `7c51749d95d21180b050200d7f48c70b9576daab` | Clarify maximum and custom image resolution compression | Explain stronger compression quality tradeoffs. |
+| `4504d30f259fec25490aa31169242b97d4ca0316` | Add regression tests for one-page rotation preview and signature consent | Covers selection, rotation, original preservation and signed input. |
+| `43aeffbf3276df03d05f3f434f434e8b42a9fd0b` | Style responsive local PDF rotation preview and page-direction icons | Scoped viewer and fallback link styling. |
+| `731ff414f3ce0030c1a6d68312c48e397cf8b6d9` | Show live rotated PDF page preview with direction icons and local viewer | Separate preview worker and consent gating. |
 
 **Age Calculator refactor:** Dedicated UI, result CSS, pure calculation and regression tests under `src/components/tools/calculators/age/`. All three isolated Node test groups passed (eight assertions), with local source copies verified against Git blob hashes. No database changes, full build or browser tests. Inventory reconciled against the prior Git snapshot; four new files remain Cleanup Pending / Legacy until integration audit is complete.
 

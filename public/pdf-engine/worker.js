@@ -80,19 +80,21 @@ function zipStored(entries) {
   return result;
 }
 
+let qpdfFactory;
 async function runQpdf(bytes, args) {
-  let create;
   // Prevent engine diagnostics containing filenames/password arguments from being logged.
   console.log = console.info = console.warn = console.error = () => {};
-  try {
-    importScripts("/pdf-engine/vendor/qpdf.js");
-    create = self.Module || (typeof Module === "function" ? Module : undefined);
-  } catch {
-    // Some Emscripten releases publish an ES module rather than classic JS.
-    create = (await import("/pdf-engine/vendor/qpdf.js")).default;
+  if (!qpdfFactory) {
+    try {
+      importScripts("/pdf-engine/vendor/qpdf.js");
+      qpdfFactory = self.Module || (typeof Module === "function" ? Module : undefined);
+    } catch {
+      // Some Emscripten releases publish an ES module rather than classic JS.
+      qpdfFactory = (await import("/pdf-engine/vendor/qpdf.js")).default;
+    }
   }
-  if (typeof create !== "function") fail("engine");
-  const qpdf = await create({ locateFile: () => "/pdf-engine/vendor/qpdf.wasm", noInitialRun: true });
+  if (typeof qpdfFactory !== "function") fail("engine");
+  const qpdf = await qpdfFactory({ locateFile: () => "/pdf-engine/vendor/qpdf.wasm", noInitialRun: true });
   const input = "/source.pdf", output = "/result.pdf";
   qpdf.FS.writeFile(input, bytes);
   let code;

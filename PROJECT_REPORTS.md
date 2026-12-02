@@ -4,7 +4,7 @@ Reference Repositories:
   shivanya-sdk v1.0.0 (branch sdk-v2)
   shivanya-auth v1.0.0 (branch auth-v2)
 
-Repository Commit: b9afd88389c80681d494cbc6da33c0ed4b38eed4
+Repository Commit: 416268d73b58e4605be06c2ba7f2176f1dcf3c8f
 Both repositories are read-only references.
 Cleanup Status: Clean
 Cleanup Info: Concise project identity, exact live inventory metrics, review-phase progress, reference versions, pending priorities and latest three implementation commits. Full file register is maintained in PROJECT_STRUCTURE.md.
@@ -23,7 +23,7 @@ Cleanup Info: Concise project identity, exact live inventory metrics, review-pha
 | package.json version | `0.1.0` |
 | Framework | Next.js `16.3.8` |
 | React | `19.2.8` |
-| Last audited branch snapshot | `b9afd88389c80681d494cbc6da33c0ed4b38eed4` (with fresh detail fetch applied) |
+| Last audited branch snapshot | `416268d73b58e4605be06c2ba7f2176f1dcf3c8f` (with structured tool instructions applied) |
 
 Product/repository identity is SHIVANYAMS V2. The npm package metadata remains `0.1.0`; it is not the product major version.
 
@@ -74,6 +74,8 @@ All 231 eligible source, stylesheet, configuration and project-document files no
 
 ## Recent implementation update
 
+**Structured tool instructions:** Existing admin repeat cards, SDK inputs and translation toggle reused; no admin stylesheet changes. Tool configuration stores multilingual steps, guidelines and a separate optional note without a migration. Existing text remains editable and visible until cleared. Public cards use the light-mode amber and peach palette, automatic numbering and centered 32px SDK information icon. Added API validation and draft/public/revision regression tests; static source checks completed, runtime tests pending.
+
 **Fresh public details:** Individual post fetches bypass the five-minute persistent data cache so a newly loaded page reads the latest published linked tools and other relations; listing cache, metadata request deduplication, publication and active-tool checks remain intact. Local runtime verification pending.
 
 **Linked Tools:** Multi-select admin picker reuses the Videos design; tool relation choice and migration use the existing PostRelation table. Public relations expose active published tools only; saved version reads enrich linked tools for previews and editing without altering stored snapshots. New AgeCalculatorIcon and shared Quick Use dialog support the listing, standalone tool and related tool sections. Page-only tools remain navigable without modal actions. Conditional job shortcut links to Related Tools; odd mobile shortcut counts give Educational Qualification a full-width first row and retain two-column pairs. No additional tool implementations or production posts created. Static checks only; build, Django tests, migration and browser verification pending.
@@ -87,13 +89,14 @@ All 231 eligible source, stylesheet, configuration and project-document files no
 
 Local SDK package versions in `package.json`: `shivanya-core 1.1.0`, `shivanya-ai 0.1.2`, `shivanya-ui 1.1.1`, `shivanya-shell 1.1.1`, `shivanya-auth 1.0.1`, and `shivanya-i18n 1.0.0`. These are distinct from the checked SDK repository version.
 
-## Latest three implementation commits
+## Latest three implementation commits before this update
 
 | Commit | Message | Changes |
 |---|---|---|
-| `55d564bb0ef5a33912fe19f2270ac114767c93ce` | `fix(portal): match sidebar related video heading to main section` | Shared sidebar heading renderer and category icon. |
-| `5cc8476b3bcc610ba5e07aa952630cce00d30807` | `fix(tools): fit embedded tools and localize related video headings` | Tool layout, localized instructions and video count-aware headings. |
-| `42ac91e29a82e2a4206417df53fb6b8324507607` | `fix(admin): autosize editor textareas and show publication/change dates` | Editor resizing and publication/change timestamp filters. |
+| `416268d73b58e4605be06c2ba7f2176f1dcf3c8f` | `fix(portal): correct Marathi tool shortcut labels` | Marathi Tool/Tools labels. |
+| `1c1cf9b6bd41f85c3936716d32ce56cf196e5ce3` | `fix(portal): shorten shortcut labels and minimize responsive rows` | Compact translated labels and responsive rows. |
+| `ee765d2269d93091f826af599cba87df7a9a715a` | `fix(portal): preserve shortcut order and balance responsive rows` | Source order and balanced quick links. |
+
 
 ## Pending priorities
 

@@ -3,10 +3,10 @@
 #   shivanya-sdk v1.0.0 (branch sdk-v2)
 #   shivanya-auth v1.0.0 (branch auth-v2)
 #
-# Repository Commit: 55d564bb0ef5a33912fe19f2270ac114767c93ce
+# Repository Commit: 416268d73b58e4605be06c2ba7f2176f1dcf3c8f
 # Both repositories are read-only references.
 # Cleanup Status: Cleanup Pending
-# Cleanup Info: Existing tool metadata validation retained; related tool metadata, active/public filtering and target/category/duplicate validation added. UI/CSS: 0. Runtime checks pending.
+# Cleanup Info: Existing tool metadata validation retained; related tool metadata, active/public filtering and target/category/duplicate validation added. Validated structured instruction shapes within existing configuration JSON; no migration. UI/CSS: 0. Runtime checks pending.
 
 from django.db import transaction
 from django.db.models import Q
@@ -615,6 +615,29 @@ class ToolDetailsSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError("Tool configuration must be an object.")
         if value.get("display_mode", "page") not in ("page", "both"):
             raise serializers.ValidationError("Select Page Only or Page + Modal.")
+        if "instructions" in value:
+            instructions = value["instructions"]
+
+            def valid_text(text):
+                return isinstance(text, dict) and all(
+                    key in ("en", "mr", "hi") and isinstance(content, str)
+                    for key, content in text.items()
+                )
+
+            if not isinstance(instructions, dict) or set(instructions) - {"steps", "guidelines", "note"}:
+                raise serializers.ValidationError("Instructions must be an object containing steps, guidelines and note.")
+            steps = instructions.get("steps", [])
+            guidelines = instructions.get("guidelines", [])
+            if not isinstance(steps, list) or not all(
+                isinstance(step, dict) and set(step) == {"title", "description"}
+                and valid_text(step["title"]) and valid_text(step["description"])
+                for step in steps
+            ):
+                raise serializers.ValidationError("Each instruction step requires translated title and description objects.")
+            if not isinstance(guidelines, list) or not all(valid_text(item) for item in guidelines):
+                raise serializers.ValidationError("Guidelines must be a list of translated text objects.")
+            if not valid_text(instructions.get("note", {})):
+                raise serializers.ValidationError("The note must be a translated text object.")
         return value
 
     def validate(self, attrs):

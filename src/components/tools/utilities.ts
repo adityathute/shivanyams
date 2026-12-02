@@ -1,9 +1,9 @@
 /* File Location: shivanyams/src/components/tools/utilities.ts
  * Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2)
- * Repository Commit: 55d564bb0ef5a33912fe19f2270ac114767c93ce
+ * Repository Commit: 416268d73b58e4605be06c2ba7f2176f1dcf3c8f
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Age-only registry, calendar calculation and shared Quick Use eligibility; admin/public tool validation. UI/CSS: 0; runtime checks pending.
+ * Cleanup Info: Age-only registry, calendar calculation and shared Quick Use eligibility; admin/public tool validation. Structured multilingual instruction reader and public localization; legacy text remains separate. UI/CSS: 0; runtime checks pending.
  */
 export const titles = {
   age: ["Age Calculator", "वय कॅल्क्युलेटर", "आयु कैलकुलेटर"],
@@ -26,6 +26,49 @@ export function getInteractiveUtility(details?: ToolMetadata | null): Utility | 
 
 export function getQuickUtility(details?: ToolMetadata | null): Utility | null {
   return details?.configuration?.display_mode === "both" ? getInteractiveUtility(details) : null;
+}
+
+export type ToolInstructionLanguage = "en" | "mr" | "hi";
+type InstructionText = Record<ToolInstructionLanguage, string>;
+export type ToolInstructions = {
+  steps: { title: InstructionText; description: InstructionText }[];
+  guidelines: InstructionText[];
+  note: InstructionText;
+};
+
+export const emptyInstructionText = (): InstructionText => ({ en: "", mr: "", hi: "" });
+
+function instructionObject(value: unknown): Record<string, unknown> {
+  return value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : {};
+}
+
+function instructionText(value: unknown): InstructionText {
+  const source = instructionObject(value);
+  const text = (key: ToolInstructionLanguage) => typeof source[key] === "string" ? source[key] as string : "";
+  return { en: text("en"), mr: text("mr"), hi: text("hi") };
+}
+
+export function readToolInstructions(configuration: unknown): ToolInstructions {
+  const source = instructionObject(instructionObject(configuration).instructions);
+  return {
+    steps: Array.isArray(source.steps) ? source.steps.map((entry) => {
+      const row = instructionObject(entry);
+      return { title: instructionText(row.title), description: instructionText(row.description) };
+    }) : [],
+    guidelines: Array.isArray(source.guidelines) ? source.guidelines.map(instructionText) : [],
+    note: instructionText(source.note),
+  };
+}
+
+export function localizeToolInstructions(configuration: unknown, language: string) {
+  const source = readToolInstructions(configuration);
+  const order: ToolInstructionLanguage[] = language === "mr" ? ["mr", "en", "hi"] : language === "hi" ? ["hi", "en", "mr"] : ["en", "mr", "hi"];
+  const localize = (value: InstructionText) => order.map((key) => value[key].trim()).find(Boolean) || "";
+  return {
+    steps: source.steps.map((step) => ({ title: localize(step.title), description: localize(step.description) })).filter((step) => step.title || step.description),
+    guidelines: source.guidelines.map(localize).filter(Boolean),
+    note: localize(source.note),
+  };
 }
 
 export function calendarAge(birth: string, asOf: string) {

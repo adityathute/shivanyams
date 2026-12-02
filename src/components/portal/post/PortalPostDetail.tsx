@@ -4,10 +4,10 @@
  *   shivanya-sdk (branch sdk-v2; shivanya-ui 1.1.1; checked commit 2328d98f78c231958c06d45f5c19b747d467ef8d)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 1c1cf9b6bd41f85c3936716d32ce56cf196e5ce3
+ * Repository Commit: 416268d73b58e4605be06c2ba7f2176f1dcf3c8f
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Full-width most-viewed VideosSection before the footer on public post details; related video language labels and badges reuse VideoCard formatting in center and sidebar; consistent bold requirement names and regular-weight document details; localized singular/plural education vacancy badge; job summary and heading icons; post name and number share education scroll and a persistent in-memory destination selection highlighting the heading and border until another post is selected or the page is refreshed. Native table buttons retained to preserve compact table styling; SDK Button reviewed. Job-only balanced section shortcuts use SDK Button and the existing section icons, conditional targets, translated compact labels for every shortcut and one persistent Royal Purple selection per displayed job. Tool posts retain title/summary/taxonomy, then render the enabled registered calculator in a full-width bordered section and localized admin instructions with the existing NotesIcon heading pattern. Job shortcut keys remain unchanged; Center and right-sidebar Related Video(s) headings reuse the same count-aware heading renderer and video category icon red (#df3d4d); job shortcut label remains count-aware. Related Tools rows before Documents reuse shared modal and tool icon; conditional tools shortcut shares existing scroll and selection logic. Mobile odd shortcut counts fill the last row; desktop uses one row when the available content width permits, otherwise balanced rows; source order and scroll targets unchanged. Removed obsolete qualification-specific layout attributes. Six detail sections use shared responsive section and heading spacing; no JSX or interaction changes. UI audit: 31 distinct rendered component types; SDK (17): Button, ArrowRightIcon, LinkIcon, VideoIcon, FileTextIcon, UsersIcon, MonitorIcon, MapPinIcon, UserIcon, CalendarIcon, InfoCircleIcon, WalletIcon, NotesIcon, TableIcon, GuideIcon, ClipboardIcon, ToolsIcon; app-local (12): RelatedTools, UtilityWorkspace, VideosSection, CategoryGrid, CategoryBadge, PortalFooter, PortalContentNotFound, PostEngagementActions, PostCommentsSection, PostFAQSection, NewsletterSubscribeButton, PortalSidebarSkeleton; Next.js (2): Link, Image. CSS mapping: PortalPostDetail.css (458 ordinary selector-list blocks, 364 distinct, 94 repeat occurrences); UpdatesSection.css (151 blocks, 122 distinct, 29 repeat occurrences). Shared VideosSection.css layout and video card/language styling in organized VideoCard.css. Includes responsive repeats; full cascade and legacy component cleanup remain pending. Existing SDK icons and Button reused; existing UtilityWorkspace and utilities.css reused.
+ * Cleanup Info: Full-width most-viewed VideosSection before the footer on public post details; related video language labels and badges reuse VideoCard formatting in center and sidebar; consistent bold requirement names and regular-weight document details; localized singular/plural education vacancy badge; job summary and heading icons; post name and number share education scroll and a persistent in-memory destination selection highlighting the heading and border until another post is selected or the page is refreshed. Native table buttons retained to preserve compact table styling; SDK Button reviewed. Job-only balanced section shortcuts use SDK Button and the existing section icons, conditional targets, translated compact labels for every shortcut and one persistent Royal Purple selection per displayed job. Tool posts retain title/summary/taxonomy, then render the enabled registered calculator in a full-width bordered section and localized admin instructions with numbered steps, guidelines, legacy text and separate optional note using existing NotesIcon and InfoCircleIcon; utilities.css provides scoped light-mode amber/peach styling. Job shortcut keys remain unchanged; Center and right-sidebar Related Video(s) headings reuse the same count-aware heading renderer and video category icon red (#df3d4d); job shortcut label remains count-aware. Related Tools rows before Documents reuse shared modal and tool icon; conditional tools shortcut shares existing scroll and selection logic. Mobile odd shortcut counts fill the last row; desktop uses one row when the available content width permits, otherwise balanced rows; source order and scroll targets unchanged. Removed obsolete qualification-specific layout attributes. Six detail sections use shared responsive section and heading spacing; no JSX or interaction changes. UI audit: 31 distinct rendered component types; SDK (17): Button, ArrowRightIcon, LinkIcon, VideoIcon, FileTextIcon, UsersIcon, MonitorIcon, MapPinIcon, UserIcon, CalendarIcon, InfoCircleIcon, WalletIcon, NotesIcon, TableIcon, GuideIcon, ClipboardIcon, ToolsIcon; app-local (12): RelatedTools, UtilityWorkspace, VideosSection, CategoryGrid, CategoryBadge, PortalFooter, PortalContentNotFound, PostEngagementActions, PostCommentsSection, PostFAQSection, NewsletterSubscribeButton, PortalSidebarSkeleton; Next.js (2): Link, Image. CSS mapping: PortalPostDetail.css (458 ordinary selector-list blocks, 364 distinct, 94 repeat occurrences); UpdatesSection.css (151 blocks, 122 distinct, 29 repeat occurrences). Shared VideosSection.css layout and video card/language styling in organized VideoCard.css. Includes responsive repeats; full cascade and legacy component cleanup remain pending. Existing SDK icons and Button reused; existing UtilityWorkspace and utilities.css reused.
  */
 "use client";
 
@@ -21,7 +21,7 @@ import { PortalFooter } from "../layout/footer/PortalFooter";
 import { PortalContentNotFound } from "./PortalContentNotFound";
 import { UtilityWorkspace } from "../../tools/UtilityWorkspace";
 import { RelatedTools } from "../../tools/RelatedTools";
-import { getInteractiveUtility } from "../../tools/utilities";
+import { getInteractiveUtility, localizeToolInstructions } from "../../tools/utilities";
 import "./../../../styles/legacy/components/portal/post/PortalPostDetail.css";
 import {
   CategoryGrid,
@@ -428,6 +428,9 @@ const detailLabels = {
   document: { en: "Document", mr: "कागदपत्र", hi: "दस्तावेज़" },
   details: { en: "Details", mr: "तपशील", hi: "विवरण" },
   instructions: { en: "Instructions", mr: "सूचना", hi: "निर्देश" },
+  toolHowToUse: { en: "How to Use", mr: "वापरण्याची पद्धत", hi: "उपयोग करने की विधि" },
+  toolGuidelines: { en: "Important Guidelines", mr: "महत्त्वाच्या सूचना", hi: "महत्वपूर्ण दिशानिर्देश" },
+  toolPleaseNote: { en: "Please Note", mr: "कृपया लक्षात घ्या", hi: "कृपया ध्यान दें" },
   compulsory: { en: "Compulsory", mr: "आवश्यक", hi: "अनिवार्य" },
   optional: { en: "Optional", mr: "असल्यास", hi: "यदि हो तो" },
   original: { en: "Original", mr: "मूळ प्रत", hi: "मूल प्रति" },
@@ -996,6 +999,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
       ? {
           guide: item.article_guide_details,
           tool: category === "tools" ? getInteractiveUtility(item.tool_details) : null,
+          toolInstructionSections: category === "tools" ? localizeToolInstructions(item.tool_details?.configuration, language) : null,
           toolInstructions: category === "tools" ? getLocalizedText(
             language,
             item.tool_details?.instructions_en,
@@ -1720,12 +1724,54 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                     </div>
                   ) : null}
 
-                  {category === "tools" && "toolInstructions" in post && post.toolInstructions ? (
-                    <section className="portal-post-wise-details portal-tool-instructions" aria-labelledby="portal-tool-instructions-title">
-                      <h2 id="portal-tool-instructions-title">{renderPostSectionHeading("instructions", language)}</h2>
-                      <div className="portal-tool-instructions-content">{post.toolInstructions}</div>
-                    </section>
-                  ) : null}
+                  {category === "tools" && "toolInstructionSections" in post && post.toolInstructionSections ? (() => {
+                    const { steps, guidelines, note } = post.toolInstructionSections;
+                    return (
+                      <>
+                        {steps.length || guidelines.length || post.toolInstructions ? (
+                          <section className="portal-post-wise-details portal-tool-instructions" aria-labelledby="portal-tool-instructions-title">
+                            <h2 id="portal-tool-instructions-title">{renderPostSectionHeading("instructions", language)}</h2>
+                            <div className="portal-tool-instructions-content">
+                              {steps.length > 0 && (
+                                <div className="portal-tool-instruction-group">
+                                  <h3>{getDetailLabel("toolHowToUse", language)}</h3>
+                                  <ol className="portal-tool-instruction-steps" role="list">
+                                    {steps.map((step, index) => (
+                                      <li key={index}>
+                                        <span className="portal-tool-instruction-number" aria-hidden="true">{index + 1}</span>
+                                        <div>
+                                          {step.title && <strong>{step.title}</strong>}
+                                          {step.description && <p>{step.description}</p>}
+                                        </div>
+                                      </li>
+                                    ))}
+                                  </ol>
+                                </div>
+                              )}
+                              {guidelines.length > 0 && (
+                                <div className="portal-tool-instruction-group">
+                                  <h3>{getDetailLabel("toolGuidelines", language)}</h3>
+                                  <ul className="portal-tool-instruction-guidelines">
+                                    {guidelines.map((guideline, index) => <li key={index}>{guideline}</li>)}
+                                  </ul>
+                                </div>
+                              )}
+                              {post.toolInstructions && <p className="portal-tool-instruction-legacy">{post.toolInstructions}</p>}
+                            </div>
+                          </section>
+                        ) : null}
+                        {note && (
+                          <aside className="portal-tool-note" aria-labelledby="portal-tool-note-title">
+                            <InfoCircleIcon size={32} color="current" decorative />
+                            <div>
+                              <h3 id="portal-tool-note-title">{getDetailLabel("toolPleaseNote", language)}</h3>
+                              <p>{note}</p>
+                            </div>
+                          </aside>
+                        )}
+                      </>
+                    );
+                  })() : null}
 
                   {category === "jobs" && jobShortcutKeys.length > 0 ? (
                     <nav className="portal-job-shortcuts" aria-label={shortcutLabels.nav}>

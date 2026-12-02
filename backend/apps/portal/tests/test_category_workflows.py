@@ -1,9 +1,9 @@
 # File Location: shivanyams/backend/apps/portal/tests/test_category_workflows.py
 # Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2)
-# Repository Commit: 55d564bb0ef5a33912fe19f2270ac114767c93ce
+# Repository Commit: 416268d73b58e4605be06c2ba7f2176f1dcf3c8f
 # Both repositories are read-only references.
 # Cleanup Status: Cleanup Pending
-# Cleanup Info: Category workflow tests retained; added linked tools visibility, validation and version snapshot regression coverage. UI/CSS: 0. Runtime execution pending.
+# Cleanup Info: Category workflow tests retained; added linked tools visibility, validation and version snapshot regression coverage. Added structured instruction translation persistence, public visibility and invalid payload tests. UI/CSS: 0. Runtime execution pending.
 
 from django.urls import reverse
 from rest_framework.test import APITestCase
@@ -158,6 +158,71 @@ class RemainingCategoryWorkflowTests(APITestCase):
                 response = self.client.post(url, {
                     "slug": "invalid-tool", "title_en": "Invalid tool",
                     "tool_details": details,
+                }, format="json")
+                self.assertEqual(response.status_code, 400, response.data)
+
+    def test_structured_tool_instructions_preserve_translations_and_legacy_text(self):
+        instructions = {
+            "steps": [{"title": {"en": "Step", "mr": "पायरी", "hi": "चरण"},
+                       "description": {"en": "Description", "mr": "माहिती", "hi": "विवरण"}}],
+            "guidelines": [{"en": "Guideline", "mr": "सूचना", "hi": "निर्देश"}],
+            "note": {"en": "Note", "mr": "नोंद", "hi": "ध्यान दें"},
+        }
+        configuration = {"display_mode": "both", "instructions": instructions, "fixture": True}
+        post = self.create_post("tools", "tool_details", {
+            "tool_key": "age", "tool_type": "calculator",
+            "instructions_en": "Previous instructions", "configuration": configuration,
+        })
+        url = self.detail_url("tools", post)
+        self.assert_details(self.client.get(url), "tool_details", {
+            "configuration": configuration, "instructions_en": "Previous instructions",
+        })
+        self.review(post, Post.Status.PUBLISHED)
+        self.client.force_authenticate(user=None)
+        self.assert_details(self.client.get(self.detail_url("tools", post, public=True)), "tool_details", {
+            "configuration": configuration, "instructions_en": "Previous instructions",
+        })
+
+    def test_structured_tool_instructions_revision_isolated_until_publish(self):
+        old_config = {"display_mode": "both", "instructions": {"note": {"en": "Old note"}}}
+        new_config = {"display_mode": "both", "instructions": {
+            "steps": [{"title": {"en": "New step"}, "description": {"mr": "नवीन माहिती"}}],
+            "guidelines": [{"hi": "नई सूचना"}], "note": {"en": "New note"},
+        }}
+        post = self.create_post("tools", "tool_details", {
+            "tool_key": "age", "tool_type": "calculator", "configuration": old_config,
+        })
+        self.review(post, Post.Status.PUBLISHED)
+        versions_url = reverse("admin-post-versions", kwargs={"post_id": post.pk})
+        response = self.client.post(versions_url, {
+            "title_en": post.title_en, "slug": post.slug,
+            "tool_details": {"tool_key": "age", "tool_type": "calculator", "configuration": new_config},
+        }, format="json")
+        self.assertEqual(response.status_code, 200, response.data)
+        pending = next(row for row in self.client.get(versions_url).data if not row["is_published"])
+        self.assertEqual(pending["payload"]["tool_details"]["configuration"], new_config)
+        public_url = self.detail_url("tools", post, public=True)
+        self.assert_details(self.client.get(public_url), "tool_details", {"configuration": old_config})
+        published = self.client.post(reverse("admin-post-version-publish", kwargs={
+            "post_id": post.pk, "version_id": pending["id"],
+        }), {}, format="json")
+        self.assertEqual(published.status_code, 200, published.data)
+        self.assert_details(self.client.get(public_url), "tool_details", {"configuration": new_config})
+
+    def test_structured_tool_instructions_reject_invalid_shapes(self):
+        url = reverse("admin-content-list", kwargs={"kind": "tools"})
+        for instructions in (
+            [],
+            {"steps": "not a list"},
+            {"steps": [{"title": {"en": 7}, "description": {}}]},
+            {"guidelines": ["not a translation object"]},
+            {"note": {"fr": "unsupported language"}},
+            {"note": {"en": ["not text"]}},
+        ):
+            with self.subTest(instructions=instructions):
+                response = self.client.post(url, {
+                    "slug": "invalid-instructions", "title_en": "Invalid instructions",
+                    "tool_details": {"configuration": {"display_mode": "page", "instructions": instructions}},
                 }, format="json")
                 self.assertEqual(response.status_code, 400, response.data)
 

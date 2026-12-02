@@ -1,9 +1,9 @@
 /* File Location: shivanyams/src/components/tools/utilities.css
  * Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2)
- * Repository Commit: 55d564bb0ef5a33912fe19f2270ac114767c93ce
+ * Repository Commit: 416268d73b58e4605be06c2ba7f2176f1dcf3c8f
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Shared tool identity, embedded tool/instructions, Related Tools rows and both Quick Use dialogs/buttons. CSS audit: 43 ordinary selector-list blocks, 35 distinct, 8 repeats (responsive rules). SDK Button/Input styling reused; full runtime/theme checks pending.
+ * Cleanup Info: Shared tool identity, embedded tool/instructions, Related Tools rows and both Quick Use dialogs/buttons. CSS audit: 64 ordinary selector-list blocks, 57 distinct, 7 repeats (responsive rules). Structured instructions and 32px centered note icon, light-mode amber and peach; dark mode retains neutral tokens. SDK Button/Input styling reused; full runtime/theme checks pending.
  */
 .utility-work,
 .utility-dialog {
@@ -97,6 +97,146 @@
   line-height: 1.75;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+  display: grid;
+  gap: 12px;
+}
+
+.portal-tool-instruction-group {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+
+.portal-tool-instruction-group + .portal-tool-instruction-group,
+.portal-tool-instruction-group + .portal-tool-instruction-legacy {
+  border-top: 1px solid var(--tool-instruction-border, var(--border-color, #e5e7eb));
+  padding-top: 12px;
+}
+
+.portal-tool-instruction-group h3,
+.portal-tool-note h3 {
+  margin: 0;
+  font-size: 1em;
+  font-weight: 650;
+  line-height: 1.5;
+}
+
+.portal-tool-instruction-steps,
+.portal-tool-instruction-guidelines {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+}
+
+.portal-tool-instruction-steps {
+  list-style: none;
+}
+
+.portal-tool-instruction-steps > li {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-width: 0;
+}
+
+.portal-tool-instruction-number {
+  display: grid;
+  place-items: center;
+  flex: 0 0 26px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--tool-instruction-number-bg, var(--surface-secondary, var(--surface, #fff)));
+  color: var(--tool-instruction-secondary, inherit);
+  font-weight: 650;
+  font-size: 13px;
+  line-height: 1;
+}
+
+.portal-tool-instruction-steps > li > div,
+.portal-tool-note > div {
+  min-width: 0;
+  flex: 1;
+}
+
+.portal-tool-instruction-steps strong {
+  display: block;
+  font-weight: 650;
+}
+
+.portal-tool-instruction-steps p,
+.portal-tool-instruction-legacy,
+.portal-tool-note p {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.portal-tool-instruction-steps p {
+  color: var(--tool-instruction-secondary, inherit);
+}
+
+.portal-tool-instruction-guidelines {
+  padding-inline-start: 1.3em;
+  list-style: disc;
+}
+
+.portal-tool-instruction-guidelines li::marker {
+  color: var(--tool-instruction-accent, currentColor);
+}
+
+.portal-tool-note {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  margin-top: 14px;
+  padding: 14px;
+  border: 1px solid var(--border-color, #e5e7eb);
+  border-radius: 12px;
+  background: var(--surface, #fff);
+  color: var(--text-primary, #172033);
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.portal-tool-note > svg {
+  flex: 0 0 32px;
+  width: 32px;
+  height: 32px;
+}
+
+/* The approved amber and peach palette applies in light mode only. */
+:root:not([data-theme="dark"]) .portal-tool-instructions {
+  --tool-instruction-accent: #d97706;
+  --tool-instruction-border: #fde68a;
+  --tool-instruction-secondary: #92400e;
+  --tool-instruction-number-bg: #fde68a;
+}
+
+:root:not([data-theme="dark"]) .portal-tool-instructions > h2 > svg {
+  color: #d97706;
+}
+
+:root:not([data-theme="dark"]) .portal-tool-instructions-content {
+  background: #fffbeb;
+  border-color: #fde68a;
+  color: #78350f;
+}
+
+:root:not([data-theme="dark"]) .portal-tool-note {
+  background: #fff1e0;
+  border-color: #fed7aa;
+  color: #78350f;
+}
+
+:root:not([data-theme="dark"]) .portal-tool-note > svg {
+  color: #d97706;
+}
+
+:root:not([data-theme="dark"]) .portal-tool-note h3 {
+  color: #92400e;
 }
 
 @media (max-width: 600px) {
@@ -106,8 +246,9 @@
   .portal-tool-section .utility-work > h2 {
     font-size: 14px;
   }
-  .portal-tool-instructions-content {
-    padding: 10px;
+  .portal-tool-instructions-content,
+  .portal-tool-note {
+    padding: 12px;
     border-radius: 10px;
     font-size: 13px;
   }

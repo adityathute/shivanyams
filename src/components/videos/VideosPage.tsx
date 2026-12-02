@@ -4,10 +4,10 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 7e7d3f9d1ada36a4f75b62110ddbd393af61794d
+ * Repository Commit: d9934166a9608ecb8052ff71d3e993045171f233
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Uses the shared VideoCard and excludes recognizable YouTube Shorts. Static review complete; build and browser regression checks pending.
+ * Cleanup Info: Shared VideoCard displays complete keyword badges with the existing responsive fitting behavior; mobile library uses one column at max-width 760px. Existing regular-video filtering, popular tags and pagination retained. UI audit: app-local (4): VideosCharacters, PortalFooter, PortalEmptyState, VideoCard; Next.js (1): Link; SDK components reused through VideoCard. CSS mapping: VideosPage.css (102 blocks, 71 distinct), shared organized VideoCard.css (36 blocks, 32 distinct). Browser and build regression checks pending.
  */
 "use client";
 
@@ -150,6 +150,7 @@ export function VideosPage() {
                     video={video}
                     item={videoItem}
                     language={language}
+                    showKeywords
                   />
                 );
               })}

@@ -4,10 +4,10 @@
  *   shivanya-sdk (branch sdk-v2; shivanya-ui 1.1.1; checked commit 2328d98f78c231958c06d45f5c19b747d467ef8d)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 916f70655f0479c9922aff0c97ab38c19c767f0f
+ * Repository Commit: 6eada3dbb56c823e7038f525f7076c8a1ce42351
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Job summary and heading icons; post name and number share education scroll and a persistent in-memory destination selection highlighting the heading and border until another post is selected or the page is refreshed. Native table buttons retained to preserve compact table styling; SDK Button reviewed. UI audit: 26 distinct rendered component types; SDK (15): ArrowRightIcon, LinkIcon, VideoIcon, FileTextIcon, UsersIcon, MonitorIcon, MapPinIcon, UserIcon, CalendarIcon, InfoCircleIcon, WalletIcon, NotesIcon, TableIcon, GuideIcon, ClipboardIcon; app-local (9): CategoryGrid, CategoryBadge, PortalFooter, PortalContentNotFound, PostEngagementActions, PostCommentsSection, PostFAQSection, NewsletterSubscribeButton, PortalSidebarSkeleton; Next.js (2): Link, Image. CSS mapping: PortalPostDetail.css (439 ordinary selector-list blocks, 341 distinct, 98 repeat occurrences); UpdatesSection.css (151 blocks, 122 distinct, 29 repeat occurrences). Includes responsive repeats; full cascade and legacy component cleanup remain pending. Existing SDK icons reused; no new component or stylesheet.
+ * Cleanup Info: Localized singular/plural education vacancy badge; job summary and heading icons; post name and number share education scroll and a persistent in-memory destination selection highlighting the heading and border until another post is selected or the page is refreshed. Native table buttons retained to preserve compact table styling; SDK Button reviewed. UI audit: 26 distinct rendered component types; SDK (15): ArrowRightIcon, LinkIcon, VideoIcon, FileTextIcon, UsersIcon, MonitorIcon, MapPinIcon, UserIcon, CalendarIcon, InfoCircleIcon, WalletIcon, NotesIcon, TableIcon, GuideIcon, ClipboardIcon; app-local (9): CategoryGrid, CategoryBadge, PortalFooter, PortalContentNotFound, PostEngagementActions, PostCommentsSection, PostFAQSection, NewsletterSubscribeButton, PortalSidebarSkeleton; Next.js (2): Link, Image. CSS mapping: PortalPostDetail.css (444 ordinary selector-list blocks, 345 distinct, 99 repeat occurrences); UpdatesSection.css (151 blocks, 122 distinct, 29 repeat occurrences). Includes responsive repeats; full cascade and legacy component cleanup remain pending. Existing SDK icons reused; no new component or stylesheet.
  */
 "use client";
 
@@ -360,6 +360,7 @@ const detailLabels = {
     hi: "विज्ञापन संख्या",
   },
   total: { en: "Total Posts", mr: "एकूण पदे", hi: "कुल पद" },
+  vacancy: { en: "Vacancy", mr: "रिक्त पद", hi: "रिक्ति" },
   vacancies: { en: "Vacancies", mr: "रिक्त पदे", hi: "रिक्तियां" },
   vacanciesShort: { en: "Vac.", mr: "रिक्त", hi: "रिक्त" },
   department: { en: "Department", mr: "विभाग", hi: "विभाग" },
@@ -1954,7 +1955,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                                         {row.entry.vacancies != null ? (
                                           <>{" "}
                                           <span className="portal-education-post-vacancies">
-                                            {Number(row.entry.vacancies).toLocaleString(language === "mr" ? "mr-IN" : language === "hi" ? "hi-IN" : "en-IN")} {getDetailLabel("vacancies", language)}
+                                            {Number(row.entry.vacancies).toLocaleString(language === "mr" ? "mr-IN" : language === "hi" ? "hi-IN" : "en-IN")} {getDetailLabel(Number(row.entry.vacancies) === 1 ? "vacancy" : "vacancies", language)}
                                           </span></>
                                         ) : null}
                                         {row.department ? (

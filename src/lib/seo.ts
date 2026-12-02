@@ -1,9 +1,9 @@
 /* File Location: shivanyams/src/lib/seo.ts
  * Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2)
- * Repository Commit: b9afd88389c80681d494cbc6da33c0ed4b38eed4
+ * Repository Commit: e78ef0ec4994182c03c1c4b9b016331879addbb9
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Public detail requests bypass persistent Next.js data cache while retaining request-scoped React deduplication; category listing caching unchanged. Utility file, UI/SDK/CSS: 0. Runtime verification pending.
+ * Cleanup Info: Public detail requests bypass persistent Next.js data cache while retaining request-scoped React deduplication; category listing caching unchanged. Utility file, UI/SDK/CSS: 0. Tool detail browser titles capitalize word initials while preserving existing acronyms, admin headings and social metadata. Runtime verification pending.
  */
 import type { Metadata } from "next";
 import { isPublicVideoAvailable, getVideoThumbnail, validVideoUrl } from "./video-availability";
@@ -335,6 +335,11 @@ export async function getPublicPortalData(): Promise<PortalData | null> {
   };
 }
 
+function capitalizeTitleWords(value: string): string {
+  // Capitalize word initials without lowercasing existing acronyms or names.
+  return value.replace(/(^|[\s\-–—/(:])([a-z])/g, (_, prefix: string, initial: string) => prefix + initial.toUpperCase());
+}
+
 export async function getPostPageMetadata(
   kind: ContentKind,
   slug: string,
@@ -348,7 +353,7 @@ export async function getPostPageMetadata(
   const post = await fetchPublicPost(kind, slug);
   if (!post?.slug) {
     return {
-      title: post === null ? "Content not found" : slug.replace(/-/g, " ").replace(/^./u, char => char.toUpperCase()),
+      title: post === null ? "Content not found" : kind === "tools" ? capitalizeTitleWords(slug.replace(/-/g, " ")) : slug.replace(/-/g, " ").replace(/^./u, char => char.toUpperCase()),
       robots: { index: false, follow: false },
       alternates: { canonical: path },
     };
@@ -383,7 +388,7 @@ export async function getPostPageMetadata(
   }
 
   return {
-    title,
+    title: kind === "tools" ? capitalizeTitleWords(title) : title,
     description,
     ...(keywords ? { keywords } : {}),
     alternates: { canonical: path },

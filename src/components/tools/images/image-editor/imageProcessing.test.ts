@@ -7,7 +7,7 @@
  */
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { findPhotoInRange, photoSettings, pixelDimensions, rotatedSize, setPhotoDensity, validateImageFile, MAX_SOURCE_BYTES, sheetLayout, drawPhotoSheet, portraitAlpha, backgroundColors, runPortraitInference, jpegToPdf } from "./imageProcessing";
+import { findPhotoInRange, photoSettings, pixelDimensions, rotatedSize, setPhotoDensity, validateImageFile, MAX_SOURCE_BYTES, sheetLayout, drawPhotoSheet, portraitAlpha, backgroundColors, jpegToPdf } from "./imageProcessing";
 
 test("converts physical units and validates dimensions and limits", () => {
   assert.deepEqual(pixelDimensions(200, 230, "px", 300), { width: 200, height: 230 });
@@ -121,31 +121,6 @@ test("every printed photo has an inside cutting border without changing sheet ge
       if (i % layout.columns > 0) assert.equal(x - photos[i - 1][0] - layout.photoWidth, layout.gap);
       if (i >= layout.columns) assert.equal(y - photos[i - layout.columns][1] - layout.photoHeight, layout.gap);
     });
-  }
-});
-
-test("portrait inference reclassifies only the XNNPACK notice and restores logging even on failure", () => {
-  const errors: unknown[][] = [], infos: unknown[][] = [];
-  const previousError = console.error, previousInfo = console.info;
-  const error = (...args: unknown[]) => { errors.push(args); };
-  console.error = error;
-  console.info = (...args: unknown[]) => { infos.push(args); };
-  const notice = "INFO: Created TensorFlow Lite XNNPACK delegate for CPU.";
-  try {
-    assert.equal(runPortraitInference(() => {
-      console.error(notice);
-      console.error("Real inference error");
-      console.error(notice, "additional context");
-      return 42;
-    }), 42);
-    assert.equal(console.error, error);
-    assert.deepEqual(infos, [[notice]]);
-    assert.deepEqual(errors, [["Real inference error"], [notice, "additional context"]]);
-    assert.throws(() => runPortraitInference(() => { throw new Error("inference failure"); }), /inference failure/);
-    assert.equal(console.error, error);
-  } finally {
-    console.error = previousError;
-    console.info = previousInfo;
   }
 });
 

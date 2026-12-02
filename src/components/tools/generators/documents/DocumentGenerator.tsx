@@ -1,6 +1,6 @@
 /* File Location: shivanyams/src/components/tools/generators/documents/DocumentGenerator.tsx
  * Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2)
- * Repository Commit: dd784bf6f305f68fb2d7c5e178ba9cadd9944416
+ * Repository Commit: ada8d7928adf29b95f8d03f64788c5e57b083d05
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
  * Cleanup Info: Local document assembly UI. SDK Button, Checkbox, Input, Select, Alert and FileTextIcon, UploadIcon, DownloadIcon, EyeIcon, EyeOffIcon; ToolIcon and two local field components. Reuses PdfWorkspace.css and ImageEditor.css, scoped document surface and post picker styles; SDK search input and buttons select stable post IDs by category, translated title, and incremental results. Post options omit dates and reuse the canonical CategoryBadge on the right, vertically centered, only in All Categories; titles wrap with natural row heights, left alignment and primary hover/focus colors. Search has scoped icon spacing and an accessible clear button that resets results and returns focus. Responsive/browser integration pending.
@@ -84,7 +84,7 @@ export function DocumentGenerator({ titleId, showTitle = true }: { titleId?: str
   const c = copy[locale], t = pdfCopy[locale];
   const { data } = usePortalData();
   const [postId, setPostId] = useState("");
-  const [postCategory, setPostCategory] = useState("job");
+  const [postCategory, setPostCategory] = useState("all");
   const [postQuery, setPostQuery] = useState("");
   const [postOpen, setPostOpen] = useState(false);
   const [postLimit, setPostLimit] = useState(POST_BATCH);
@@ -136,7 +136,7 @@ export function DocumentGenerator({ titleId, showTitle = true }: { titleId?: str
     });
   }
   function reset() {
-    generation.current++; cancel.current?.(); setSources([]); setMode("separate"); setCombined({...defaults(),protection:"none"}); setAllowPlain(false); setBusy(false); clearPost(); setPostCategory("job"); setPostOpen(false); invalidate(); if(input.current) input.current.value="";
+    generation.current++; cancel.current?.(); setSources([]); setMode("separate"); setCombined({...defaults(),protection:"none"}); setAllowPlain(false); setBusy(false); clearPost(); setPostCategory("all"); setPostOpen(false); invalidate(); if(input.current) input.current.value="";
   }
   async function choose(files: File[]) {
     if (busy || !files.length) return;

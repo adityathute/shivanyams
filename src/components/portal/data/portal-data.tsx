@@ -4,10 +4,10 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 35ec46f0639665225c653d842823d4c0e3d6543d
+ * Repository Commit: 42ac91e29a82e2a4206417df53fb6b8324507607
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Public video data retains API update timestamps for homepage recency sorting; category items retain publication timestamps and structured admit-card dates/links for listing filters. Tool items retain typed tool_key, is_interactive and configuration metadata for published-list modal eligibility. Existing portal data loading, filtering and context behavior retained. Runtime regression checks pending.
+ * Cleanup Info: Public video data retains API update timestamps for homepage recency sorting; category items retain publication timestamps and structured admit-card dates/links for listing filters. Tool items retain typed tool_key, is_interactive, configuration and all three instruction translations for published tool display. Existing portal data loading, filtering and context behavior retained. Runtime regression checks pending.
  */
 "use client";
 
@@ -448,6 +448,9 @@ export type ApiPost = {
   tool_details?: {
     tool_key?: string | null;
     is_interactive?: boolean;
+    instructions_en?: string;
+    instructions_mr?: string;
+    instructions_hi?: string;
     configuration?: Record<string, unknown> | null;
   } | null;
 };

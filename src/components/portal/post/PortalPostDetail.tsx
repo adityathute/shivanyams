@@ -4,10 +4,10 @@
  *   shivanya-sdk (branch sdk-v2; shivanya-ui 1.1.1; checked commit 2328d98f78c231958c06d45f5c19b747d467ef8d)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: bef6193cde7c33c35629c475a4d4abaf3536fad2
+ * Repository Commit: 42ac91e29a82e2a4206417df53fb6b8324507607
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Full-width most-viewed VideosSection before the footer on public post details; related video language labels and badges reuse VideoCard formatting in center and sidebar; consistent bold requirement names and regular-weight document details; localized singular/plural education vacancy badge; job summary and heading icons; post name and number share education scroll and a persistent in-memory destination selection highlighting the heading and border until another post is selected or the page is refreshed. Native table buttons retained to preserve compact table styling; SDK Button reviewed. Job-only balanced section shortcuts use SDK Button and the existing section icons, conditional targets, translated short Post Details and Documents Details labels and one persistent Royal Purple selection per displayed job. Tool posts render the enabled registered Age Calculator below the summary. UI audit: 29 distinct rendered component types; SDK (16): Button, ArrowRightIcon, LinkIcon, VideoIcon, FileTextIcon, UsersIcon, MonitorIcon, MapPinIcon, UserIcon, CalendarIcon, InfoCircleIcon, WalletIcon, NotesIcon, TableIcon, GuideIcon, ClipboardIcon; app-local (11): UtilityWorkspace, VideosSection, CategoryGrid, CategoryBadge, PortalFooter, PortalContentNotFound, PostEngagementActions, PostCommentsSection, PostFAQSection, NewsletterSubscribeButton, PortalSidebarSkeleton; Next.js (2): Link, Image. CSS mapping: PortalPostDetail.css (462 ordinary selector-list blocks, 362 distinct, 100 repeat occurrences); UpdatesSection.css (151 blocks, 122 distinct, 29 repeat occurrences). Shared VideosSection.css layout and video card/language styling in organized VideoCard.css. Includes responsive repeats; full cascade and legacy component cleanup remain pending. Existing SDK icons and Button reused; existing UtilityWorkspace and utilities.css reused.
+ * Cleanup Info: Full-width most-viewed VideosSection before the footer on public post details; related video language labels and badges reuse VideoCard formatting in center and sidebar; consistent bold requirement names and regular-weight document details; localized singular/plural education vacancy badge; job summary and heading icons; post name and number share education scroll and a persistent in-memory destination selection highlighting the heading and border until another post is selected or the page is refreshed. Native table buttons retained to preserve compact table styling; SDK Button reviewed. Job-only balanced section shortcuts use SDK Button and the existing section icons, conditional targets, translated short Post Details and Documents Details labels and one persistent Royal Purple selection per displayed job. Tool posts retain title/summary/taxonomy, then render the enabled registered calculator in a full-width bordered section and localized admin instructions with the existing NotesIcon heading pattern. Job shortcut keys remain unchanged; Related Video(s) headings and shortcut label follow the visible related-video count, and the heading VideoIcon uses the existing video category icon red (#df3d4d). UI audit: 29 distinct rendered component types; SDK (16): Button, ArrowRightIcon, LinkIcon, VideoIcon, FileTextIcon, UsersIcon, MonitorIcon, MapPinIcon, UserIcon, CalendarIcon, InfoCircleIcon, WalletIcon, NotesIcon, TableIcon, GuideIcon, ClipboardIcon; app-local (11): UtilityWorkspace, VideosSection, CategoryGrid, CategoryBadge, PortalFooter, PortalContentNotFound, PostEngagementActions, PostCommentsSection, PostFAQSection, NewsletterSubscribeButton, PortalSidebarSkeleton; Next.js (2): Link, Image. CSS mapping: PortalPostDetail.css (462 ordinary selector-list blocks, 362 distinct, 100 repeat occurrences); UpdatesSection.css (151 blocks, 122 distinct, 29 repeat occurrences). Shared VideosSection.css layout and video card/language styling in organized VideoCard.css. Includes responsive repeats; full cascade and legacy component cleanup remain pending. Existing SDK icons and Button reused; existing UtilityWorkspace and utilities.css reused.
  */
 "use client";
 
@@ -440,6 +440,7 @@ const detailLabels = {
   otherSpecifications: { en: "Other specifications", mr: "इतर तपशील", hi: "अन्य विवरण" },
   faqs: { en: "Frequently Asked Questions (FAQ)", mr: "वारंवार विचारले जाणारे प्रश्न (FAQ)", hi: "अक्सर पूछे जाने वाले प्रश्न (FAQ)" },
   watchVideo: { en: "Watch video", mr: "व्हिडिओ पाहा", hi: "वीडियो देखें" },
+  relatedVideo: { en: "Related Video", mr: "संबंधित व्हिडिओ", hi: "संबंधित वीडियो" },
   relatedVideos: { en: "Related Videos", mr: "संबंधित व्हिडिओ", hi: "संबंधित वीडियो" },
   visitWebsite: {
     en: "Visit official website",
@@ -489,9 +490,10 @@ const postSectionHeadingIcons = {
   importantLinks: LinkIcon,
   requirements: ClipboardIcon,
   relatedVideos: VideoIcon,
+  instructions: NotesIcon,
 } as const;
 
-type JobShortcutKey = keyof typeof postSectionHeadingIcons;
+type JobShortcutKey = Exclude<keyof typeof postSectionHeadingIcons, "instructions">;
 
 const jobShortcutTargets: Record<JobShortcutKey, string> = {
   postDetails: "portal-job-post-details",
@@ -520,16 +522,16 @@ function getCommonJobEducationItems(details: JobDetails, firstPostItems: string[
       : [details.educational_qualification].filter(Boolean);
 }
 
-function renderPostSectionHeading(key: JobShortcutKey, language: string) {
+function renderPostSectionHeading(key: keyof typeof postSectionHeadingIcons, language: string, count?: number) {
   const Icon = postSectionHeadingIcons[key];
   return (
     <>
       <Icon
         color="current"
         decorative
-        style={{ width: "1em", height: "1em", marginInlineEnd: 6, verticalAlign: "-0.125em" }}
+        style={{ width: "1em", height: "1em", marginInlineEnd: 6, verticalAlign: "-0.125em", ...(key === "relatedVideos" ? { color: "#df3d4d" } : {}) }}
       />
-      {getDetailLabel(key, language)}
+      {getDetailLabel(key === "relatedVideos" && count === 1 ? "relatedVideo" : key, language)}
     </>
   );
 }
@@ -987,6 +989,12 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
       ? {
           guide: item.article_guide_details,
           tool: category === "tools" ? getInteractiveUtility(item.tool_details) : null,
+          toolInstructions: category === "tools" ? getLocalizedText(
+            language,
+            item.tool_details?.instructions_en,
+            item.tool_details?.instructions_mr,
+            item.tool_details?.instructions_hi,
+          ).trim() : "",
           guideRelations: category === "guides" ? (item.related_posts || []).flatMap(({post: target, relation_type}) => {
             const path = target?.category?.slug;
             if (relation_type === "video" || !path || !target.slug || !(path in categoryTypes)) return [];
@@ -1672,10 +1680,6 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                     <p className="portal-post-summary">{post.description}</p>
                   ) : null}
 
-                  {category === "tools" && "tool" in post && post.tool ? (
-                    <UtilityWorkspace key={slug} tool={post.tool} />
-                  ) : null}
-
                   {post.organization || post.tags.length > 0 ? (
                     <div className="portal-post-context portal-post-taxonomy">
                       {post.organization ? (
@@ -1699,6 +1703,19 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                     </div>
                   ) : null}
 
+                  {category === "tools" && "tool" in post && post.tool ? (
+                    <div className="portal-tool-section">
+                      <UtilityWorkspace key={slug} tool={post.tool} />
+                    </div>
+                  ) : null}
+
+                  {category === "tools" && "toolInstructions" in post && post.toolInstructions ? (
+                    <section className="portal-post-wise-details portal-tool-instructions" aria-labelledby="portal-tool-instructions-title">
+                      <h2 id="portal-tool-instructions-title">{renderPostSectionHeading("instructions", language)}</h2>
+                      <div className="portal-tool-instructions-content">{post.toolInstructions}</div>
+                    </section>
+                  ) : null}
+
                   {category === "jobs" && jobShortcutKeys.length > 0 ? (
                     <nav className="portal-job-shortcuts" aria-label={shortcutLabels.nav}>
                       <div className="portal-job-shortcut-grid" data-count={jobShortcutKeys.length}>
@@ -1717,7 +1734,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                               startIcon={<Icon size={16} color="current" decorative />}
                               onClick={() => scrollToJobSection(key)}
                             >
-                              {key === "postDetails" || key === "requirements" ? shortcutLabels[key] : getDetailLabel(key, language)}
+                              {key === "postDetails" || key === "requirements" ? shortcutLabels[key] : getDetailLabel(key === "relatedVideos" && post.relatedVideos.length === 1 ? "relatedVideo" : key, language)}
                             </Button>
                           );
                         })}
@@ -2341,7 +2358,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                   <>
                     {post.relatedVideos?.length ? (
                       <section className="portal-post-related-videos" id={category === "jobs" ? jobShortcutTargets.relatedVideos : undefined} data-job-shortcut-target={category === "jobs" || undefined}>
-                        <h2>{renderPostSectionHeading("relatedVideos", language)}</h2>
+                        <h2>{renderPostSectionHeading("relatedVideos", language, post.relatedVideos.length)}</h2>
                         <div className="portal-post-related-videos-list">
                           {post.relatedVideos.map((video) => {
                             const videoTitle = getLocalizedText(language, video.title_en, video.title_mr, video.title_hi) || video.title_en || "Watch video";

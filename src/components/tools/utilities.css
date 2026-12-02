@@ -1,9 +1,9 @@
 /* File Location: shivanyams/src/components/tools/utilities.css
  * Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2)
- * Repository Commit: bef6193cde7c33c35629c475a4d4abaf3536fad2
+ * Repository Commit: 42ac91e29a82e2a4206417df53fb6b8324507607
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Age calculator and existing Quick Use dialog only; CSS audit: 10 ordinary selector-list blocks, 10 distinct. SDK Input/Button styling retained; no duplicate file upload or toolkit selectors.
+ * Cleanup Info: Age calculator and existing Quick Use dialog only; CSS audit: 17 ordinary selector-list blocks, 14 distinct, 3 responsive repeats. Embedded calculator and instructions reuse post-card border, surface, typography and mobile spacing; Quick Use unchanged. SDK Input/Button styling retained; no duplicate file upload or toolkit selectors.
  */
 .utility-work,
 .utility-dialog {
@@ -54,4 +54,61 @@
 .utility-age-result strong {
   font-size: 1.5rem;
   color: var(--shivanya-color-royal1, #8235F5);
+}
+
+
+/* Embedded tools fit the post content column; Quick Use remains unchanged. */
+.portal-tool-section {
+  min-width: 0;
+  margin-top: 22px;
+}
+
+.portal-tool-section .utility-work {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+  margin: 0;
+  padding: clamp(12px, 2vw, 20px);
+  border: 1px solid var(--border-color, #e5e7eb);
+  border-radius: 12px;
+  background: var(--surface, #fff);
+  color: var(--text-primary, #172033);
+  box-shadow: none;
+}
+
+.portal-tool-section .utility-work > h2 {
+  margin: 0 0 14px;
+  font-size: 16px;
+  font-weight: 650;
+  line-height: 1.4;
+}
+
+.portal-tool-instructions-content {
+  box-sizing: border-box;
+  min-width: 0;
+  width: 100%;
+  padding: 14px;
+  border: 1px solid var(--border-color, #e5e7eb);
+  border-radius: 12px;
+  background: var(--surface, #fff);
+  color: var(--text-primary, #172033);
+  font-size: 14px;
+  line-height: 1.75;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 600px) {
+  .portal-tool-section {
+    margin-top: 14px;
+  }
+  .portal-tool-section .utility-work > h2 {
+    font-size: 14px;
+  }
+  .portal-tool-instructions-content {
+    padding: 10px;
+    border-radius: 10px;
+    font-size: 13px;
+  }
 }

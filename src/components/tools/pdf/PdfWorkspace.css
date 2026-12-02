@@ -1,9 +1,9 @@
 /* File Location: shivanyams/src/components/tools/pdf/PdfWorkspace.css
  * Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2)
- * Repository Commit: cc7d8c81efdbe508273d55d6a5f6a7313f53b323
+ * Repository Commit: fe494c4dfef3d2f4f6053eb5c8deb2f918035f0d
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Scoped PDF upload, file-order controls and result summary. Existing utility settings/result cards and validation styles reused; no component duplication.
+ * Cleanup Info: Scoped PDF upload, file-order controls and result summary. Existing utility settings/result cards and validation styles reused; one scoped password-toggle button inside SDK Input. CSS selectors: 14 (13 existing, 1 button); no duplicate selectors; UI components: 0.
  */
 .pdf-workspace .pdf-upload-panel { display: grid; gap: 10px; }
 .pdf-workspace .pdf-dropzone { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; text-align: center; min-width: 0; padding: 18px 10px; border: 1px dashed var(--shivanya-color-border, #cbd5e1); border-radius: 8px; background: var(--shivanya-color-background, Canvas); }
@@ -19,3 +19,5 @@
 .pdf-workspace .pdf-result-details { display: grid; gap: 8px; margin: 0; font-size: 13px; }
 .pdf-workspace .pdf-result-details > div { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px 10px; }
 .pdf-workspace .pdf-result-details dd { margin: 0; font-weight: 600; }
+
+.pdf-workspace .pdf-password-toggle { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; width: 28px; height: 28px; padding: 0; border: 0; background: transparent; color: var(--shivanya-color-text-secondary, #64748b); cursor: pointer; }

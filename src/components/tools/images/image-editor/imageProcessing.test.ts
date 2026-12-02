@@ -7,7 +7,7 @@
  */
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { findPhotoInRange, photoSettings, pixelDimensions, rotatedSize, setPhotoDensity, validateImageFile, MAX_SOURCE_BYTES, sheetLayout, drawPhotoSheet, portraitAlpha, backgroundColors, jpegToPdf } from "./imageProcessing";
+import { findPhotoInRange, photoSettings, pixelDimensions, rotatedSize, setPhotoDensity, validateImageFile, MAX_SOURCE_BYTES, sheetLayout, drawPhotoSheet, portraitAlpha, backgroundColors, getPortraitMask, jpegToPdf } from "./imageProcessing";
 
 test("converts physical units and validates dimensions and limits", () => {
   assert.deepEqual(pixelDimensions(200, 230, "px", 300), { width: 200, height: 230 });
@@ -122,6 +122,17 @@ test("every printed photo has an inside cutting border without changing sheet ge
       if (i >= layout.columns) assert.equal(y - photos[i - layout.columns][1] - layout.photoHeight, layout.gap);
     });
   }
+});
+
+test("portrait segmentation reads the single foreground mask or binary person mask", () => {
+  const person = { width: 2, height: 1, values: new Float32Array([0.05, 0.95]) };
+  const background = { width: 2, height: 1, values: new Float32Array([0.95, 0.05]) };
+  assert.equal(getPortraitMask([person]), person);
+  assert.equal(getPortraitMask([background, person]), person);
+  assert.throws(() => getPortraitMask(undefined), /modelMask/);
+  assert.throws(() => getPortraitMask([]), /modelMask/);
+  assert.throws(() => getPortraitMask([background, person, background]), /modelMask/);
+  assert.deepEqual(Array.from(getPortraitMask([person]).values, portraitAlpha), [0, 255]);
 });
 
 test("portrait confidence maps to soft alpha with transparent and opaque endpoints", () => {

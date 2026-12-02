@@ -229,6 +229,14 @@ export function portraitAlpha(confidence: number): number {
   return Math.round(255 * t * t * (3 - 2 * t));
 }
 
+// The pinned float16 Selfie Segmenter has one foreground ("selfie") mask.
+// Other binary selfie models can expose separate background/person masks.
+export function getPortraitMask<T>(masks: readonly T[] | undefined): T {
+  const mask = masks?.length === 1 ? masks[0] : masks?.length === 2 ? masks[1] : undefined;
+  if (!mask) throw new Error("modelMask");
+  return mask;
+}
+
 // MediaPipe Selfie Segmenter (square, float16 v1), Apache-2.0 model card:
 // https://developers.google.com/edge/mediapipe/solutions/vision/image_segmenter
 const portraitModel = "https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/float16/1/selfie_segmenter.tflite";
@@ -253,10 +261,9 @@ async function removePortraitBackground(canvas: HTMLCanvasElement, color: Backgr
     // Allow the status text to paint before the synchronous model inference.
     await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
     segmenter.segment(canvas, result => {
-      // Selfie Segmenter labels: background (0), person (1). Read masks
-      // within the callback before MediaPipe releases their resources.
-      const person = result.confidenceMasks?.[1];
-      if (!person) throw new Error("modelMask");
+      // Read the foreground mask within the callback, before MediaPipe
+      // releases the mask resources.
+      const person = getPortraitMask(result.confidenceMasks);
       const values = person.getAsFloat32Array();
       maskCanvas.width = person.width; maskCanvas.height = person.height;
       const maskContext = maskCanvas.getContext("2d");

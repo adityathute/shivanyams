@@ -7,7 +7,7 @@
  * Repository Commit: 45e88a56ae164b802a064be8047a61e70116600f
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: CSS selectors: 29 individual selectors counted; UI Components: 0 (stylesheet-only file). Portal typography, theme and base element styles. Added portal focus visibility and reduced-motion scroll handling; duplicate global reset/cascade interaction remains pending.
+ * Cleanup Info: CSS selectors: 29 individual selectors counted; UI Components: 0 (stylesheet-only file). Portal typography, theme and base element styles. Added portal focus visibility and reduced-motion scroll handling; duplicate global reset/cascade interaction remains pending. Scoped public post-title capitalization preserves existing acronyms and stored data; descriptions excluded.
  */
 @font-face {
   font-family: "Hind";
@@ -189,3 +189,22 @@ main {
   }
 }
 
+/* Capitalize the first letter of every displayed post-title word. Keep stored
+   titles, slugs, acronyms and other post content unchanged. */
+.portal-post-card > h1,
+.update-title,
+.saved-update-title,
+.ticker-title-text,
+.video-library-card-title,
+.post-sidebar-category-link > span:not(.portal-post-category-badge):not(.post-sidebar-deadline-group):not(.utility-tool-icon),
+.not-found-post-copy > strong,
+.portal-related-tool-copy > strong,
+.portal-post-related-video-content > strong,
+.portal-related-post-title {
+  text-transform: capitalize;
+}
+
+.update-title small,
+.saved-update-title small {
+  text-transform: none;
+}

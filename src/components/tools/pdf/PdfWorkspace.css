@@ -1,9 +1,9 @@
 /* File Location: shivanyams/src/components/tools/pdf/PdfWorkspace.css
  * Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2)
- * Repository Commit: e730ff80c020001d0831ad0641bc9aa44c5527f8
+ * Repository Commit: 4a955c0af7640c87fcd53b729f1f37192203d564
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Scoped PDF upload, file-order controls and result summary. Existing utility settings/result cards and validation styles reused; one scoped password-toggle button inside SDK Input. PDF label uses the SDK danger token; removed the original-size meter override. CSS selectors: 42 (including 13 document post-picker selectors; existing shared PDF rules retained); no duplicate selectors; UI components: 0.
+ * Cleanup Info: Scoped PDF upload, file-order controls and result summary. Existing utility settings/result cards and validation styles reused; one scoped password-toggle button inside SDK Input. PDF label uses the SDK danger token; removed the original-size meter override. CSS selectors: 45 (including 16 document post-picker selectors; existing shared PDF rules retained); no duplicate selectors; UI components: 0.
  */
 .pdf-workspace .pdf-upload-panel { display: grid; gap: 10px; }
 .pdf-workspace .pdf-dropzone { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; text-align: center; min-width: 0; padding: 18px 10px; border: 1px dashed var(--shivanya-color-border, #cbd5e1); border-radius: 8px; background: var(--shivanya-color-background, Canvas); }
@@ -54,3 +54,7 @@
 .document-generator-workspace .document-post-option:focus-visible .document-post-option-text strong { color: var(--shivanya-color-primary); }
 .document-generator-workspace .document-post-option-text small { color: var(--shivanya-color-text-secondary, #64748b); font-size: 12px; }
 .document-generator-workspace .document-post-empty { padding: 12px 8px; text-align: center; }
+
+.document-generator-workspace .document-post-results > .shivanya-input-wrapper .shivanya-input-icon { margin-inline-end: 8px; }
+.document-generator-workspace .document-post-search-clear { flex: none; width: 28px; height: 28px; padding: 0; color: var(--shivanya-color-text-secondary, #64748b); }
+.document-generator-workspace .document-post-search-clear:hover:not(:disabled) { cursor: pointer; color: var(--shivanya-color-primary); }

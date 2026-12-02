@@ -1,6 +1,6 @@
 /* File Location: shivanyams/public/pdf-engine/worker.js
  * Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2)
- * Repository Commit: 5fd259ac9d27ef6399993746773ac327b9ff342e
+ * Repository Commit: 28c31267216549403785711c4cdf88c5656e8a6a
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
  * Cleanup Info: Dedicated local PDF worker. PDF-LIB handles page operations; QPDF WASM handles AES-256 passwords and lossless stream optimization. No file persistence or network calls except same-origin engine assets. One request per worker; password changes decrypt then re-encrypt PDFs; signed inputs require explicit consent and verified unsigned copies before protection. UI/CSS: 0; Compressor: original encryption copied, signature removal requires consent, lossless, QPDF image optimization and bounded browser JPEG recompression; target is best effort. WASM integration verification pending.
@@ -285,7 +285,11 @@ async function processPdf(request) {
       doc = await read(source);
     }
     const count = doc.getPageCount(), signed = hasDigitalSignatures(doc);
-    if (signed && removeSignatures !== true) fail("signatureConsent");
+    if (signed && removeSignatures !== true) {
+      const error = new Error("signatureConsent");
+      error.pdfInfo = { count, signed: true, encrypted, passwordMatched: false };
+      throw error;
+    }
     if (signed) {
       source = await unsignedCopy(doc);
       const verified = await read(source);
@@ -398,6 +402,6 @@ self.onmessage = async event => {
     self.postMessage({ ok: true, buffer, ...metadata }, [buffer]);
   } catch (error) {
     const known = ["pages", "file", "files", "count", "output", "password", "notLocked", "unlock", "locked", "dimensions", "engine", "processing", "signatureConsent", "signatureUnsupported", "signedProtect", "compressionSettings"];
-    self.postMessage({ ok: false, error: known.includes(error?.message) ? error.message : "processing" });
+    self.postMessage({ ok: false, error: known.includes(error?.message) ? error.message : "processing", ...(error?.pdfInfo ? { pdfInfo: error.pdfInfo } : {}) });
   }
 };

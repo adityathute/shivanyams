@@ -1,9 +1,9 @@
 /* File Location: shivanyams/public/pdf-engine/worker.js
  * Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2)
- * Repository Commit: 4b145cd8174db9a2774a5c8e17a20d9f42b69544
+ * Repository Commit: f41cc2ab6f25fb480b85880ad3a75db19d1bd5d4
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Dedicated local PDF worker. PDF-LIB handles page operations; QPDF WASM handles AES-256 passwords and lossless stream optimization. No file persistence or network calls except same-origin engine assets. One request per worker; password changes decrypt then re-encrypt PDFs; signed inputs require explicit consent and verified unsigned copies before protection. UI/CSS: 0; Compressor: original encryption copied, signature removal requires consent, lossless, QPDF image optimization and bounded browser JPEG recompression and custom-mode image downsampling; target is best effort. WASM integration verification pending.
+ * Cleanup Info: Dedicated local PDF worker. PDF-LIB handles page operations; QPDF WASM handles AES-256 passwords and lossless stream optimization. No file persistence or network calls except same-origin engine assets. One request per worker; password changes decrypt then re-encrypt PDFs; signed inputs require explicit consent and verified unsigned copies before protection. UI/CSS: 0; Compressor: original encryption copied, signature removal requires consent, lossless, QPDF image optimization and bounded RGB/gray JPEG and Flate recompression and strong-mode image downsampling; target is best effort. WASM integration verification pending.
  */
 /* global PDFLib, Module, importScripts, self */
 const MAX_PAGES = 100;
@@ -153,11 +153,56 @@ async function unsignedCopy(doc) {
   }
   return ensureOutput(await doc.save({ useObjectStreams: true, addDefaultPage: false, updateFieldAppearances: false }));
 }
-// Re-encode simple RGB JPEG streams. Custom mode may downsample eligible images
+// Re-encode simple RGB/gray JPEG and Flate streams. Strong modes may downsample eligible images
 // without changing the PDF's page geometry, vector text, or image placement.
 function scaledImageDimensions(width, height, scale) {
   const ratio = Math.min(1, Math.max(scale, Math.min(1, 160 / Math.min(width, height))));
   return [Math.max(1, Math.round(width * ratio)), Math.max(1, Math.round(height * ratio))];
+}
+// Decode bounded 8-bit RGB/gray Flate samples, including PNG/TIFF predictors.
+function undoImagePredictor(data, width, height, channels, predictor) {
+  const row = width * channels, length = row * height;
+  if (predictor === 1) return data.length === length ? data : null;
+  if (predictor === 2) {
+    if (data.length !== length) return null;
+    for (let y = 0; y < height; y++) for (let x = channels; x < row; x++) {
+      const i = y * row + x; data[i] = (data[i] + data[i - channels]) & 255;
+    }
+    return data;
+  }
+  if (predictor < 10 || predictor > 15 || data.length !== (row + 1) * height) return null;
+  const output = new Uint8Array(length);
+  for (let y = 0; y < height; y++) {
+    const filter = data[y * (row + 1)];
+    if (filter > 4) return null;
+    for (let x = 0; x < row; x++) {
+      const i = y * row + x, a = x >= channels ? output[i - channels] : 0, b = y ? output[i - row] : 0, c = y && x >= channels ? output[i - row - channels] : 0;
+      let add = 0;
+      if (filter === 1) add = a;
+      if (filter === 2) add = b;
+      if (filter === 3) add = (a + b) >> 1;
+      if (filter === 4) {
+        const p = a + b - c, pa = Math.abs(p - a), pb = Math.abs(p - b), pc = Math.abs(p - c);
+        add = pa <= pb && pa <= pc ? a : pb <= pc ? b : c;
+      }
+      output[i] = (data[y * (row + 1) + x + 1] + add) & 255;
+    }
+  }
+  return output;
+}
+async function inflateImageSamples(bytes, limit) {
+  if (typeof DecompressionStream !== "function") return null;
+  const reader = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("deflate")).getReader();
+  const output = new Uint8Array(limit);
+  let offset = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) return output.subarray(0, offset);
+      if (offset + value.length > limit) return null;
+      output.set(value, offset); offset += value.length;
+    }
+  } finally { await reader.cancel().catch(() => {}); reader.releaseLock(); }
 }
 async function recompressJpegs(doc, quality, scale = 1) {
   if (typeof OffscreenCanvas !== "function" || typeof createImageBitmap !== "function") return null;
@@ -177,9 +222,17 @@ async function recompressJpegs(doc, quality, scale = 1) {
   }
   for (const [ref, stream] of objects) {
     if (!(stream instanceof PDFRawStream) || masks.has(String(ref))) continue;
-    const dict = stream.dict, get = key => dict.get(name(key));
-    if (get("Subtype") !== name("Image") || get("Filter") !== name("DCTDecode") || get("ColorSpace") !== name("DeviceRGB")) continue;
-    if (["Decode", "DecodeParms", "Mask", "SMask", "ImageMask", "SMaskInData", "Alternates"].some(key => dict.has(name(key)))) continue;
+    const dict = stream.dict, get = key => typeof dict.lookup === "function" ? dict.lookup(name(key)) : dict.get(name(key));
+    let filter = get("Filter"), params = get("DecodeParms");
+    if (PDFLib.PDFArray && filter instanceof PDFLib.PDFArray && filter.size() === 1) {
+      filter = filter.lookup(0);
+      if (params instanceof PDFLib.PDFArray && params.size() === 1) params = params.lookup(0);
+    }
+    const jpeg = filter === name("DCTDecode"), flate = filter === name("FlateDecode");
+    const color = get("ColorSpace"), gray = color === name("DeviceGray"), rgb = color === name("DeviceRGB");
+    if (get("Subtype") !== name("Image") || (!jpeg && !flate) || (!rgb && !gray)) continue;
+    if (["Decode", "Mask", "SMask", "ImageMask", "SMaskInData", "Alternates"].some(key => dict.has(name(key)))) continue;
+    if (jpeg && dict.has(name("DecodeParms"))) continue;
     const w = get("Width"), h = get("Height"), bpc = get("BitsPerComponent");
     if (!(w instanceof PDFNumber) || !(h instanceof PDFNumber) || !(bpc instanceof PDFNumber) || bpc.asNumber() !== 8) continue;
     const width = w.asNumber(), height = h.asNumber(), area = width * height;
@@ -188,7 +241,30 @@ async function recompressJpegs(doc, quality, scale = 1) {
     pixels += area;
     let bitmap;
     try {
-      bitmap = await createImageBitmap(new Blob([original], { type: "image/jpeg" }), { imageOrientation: "none" });
+      if (jpeg) {
+        bitmap = await createImageBitmap(new Blob([original], { type: "image/jpeg" }), { imageOrientation: "none" });
+      } else {
+        const channels = gray ? 1 : 3;
+        if (params && !(params instanceof PDFLib.PDFDict)) continue;
+        const param = (key, fallback) => {
+          const value = params?.lookup(name(key));
+          return value instanceof PDFNumber ? value.asNumber() : fallback;
+        };
+        const predictor = param("Predictor", 1);
+        if (predictor !== 1 && (param("Colors", 1) !== channels || param("Columns", 1) !== width || param("BitsPerComponent", 8) !== 8)) continue;
+        const raw = await inflateImageSamples(original, (width * channels + 1) * height);
+        if (!raw) continue;
+        const samples = undoImagePredictor(raw, width, height, channels, predictor);
+        if (!samples) continue;
+        const rgba = new Uint8ClampedArray(area * 4);
+        for (let i = 0; i < area; i++) {
+          rgba[i * 4] = samples[i * channels];
+          rgba[i * 4 + 1] = samples[i * channels + (gray ? 0 : 1)];
+          rgba[i * 4 + 2] = samples[i * channels + (gray ? 0 : 2)];
+          rgba[i * 4 + 3] = 255;
+        }
+        bitmap = await createImageBitmap(new ImageData(rgba, width, height));
+      }
       if (bitmap.width !== width || bitmap.height !== height) continue;
       const [outWidth, outHeight] = scaledImageDimensions(width, height, scale);
       const canvas = new OffscreenCanvas(outWidth, outHeight);
@@ -201,10 +277,13 @@ async function recompressJpegs(doc, quality, scale = 1) {
       if (blob.type !== "image/jpeg" || !blob.size || blob.size >= original.length) continue;
       const bytes = new Uint8Array(await blob.arrayBuffer());
       let outputDict = dict;
-      if (outWidth !== width || outHeight !== height) {
+      if (outWidth !== width || outHeight !== height || gray || flate || get("Filter") !== name("DCTDecode")) {
         outputDict = dict.clone(doc.context);
         outputDict.set(name("Width"), PDFNumber.of(outWidth));
         outputDict.set(name("Height"), PDFNumber.of(outHeight));
+        outputDict.set(name("ColorSpace"), name("DeviceRGB"));
+        outputDict.set(name("Filter"), name("DCTDecode"));
+        outputDict.delete(name("DecodeParms"));
       }
       doc.context.assign(ref, PDFRawStream.of(outputDict, bytes));
       changed = true;
@@ -337,16 +416,18 @@ async function processPdf(request) {
       if (compression !== "custom" || best.length > targetBytes) {
         // QPDF may convert formerly lossless image streams into JPEG. Use that
         // normalized copy for custom attempts, without touching the original.
-        let imageSource = source;
-        if (compression === "custom") {
-          imageSource = protectedOutput ? await runQpdf(imageCandidate, ["--password=" + password, "--decrypt"]) : imageCandidate;
-        }
+        const imageSource = protectedOutput ? await runQpdf(imageCandidate, ["--password=" + password, "--decrypt"]) : imageCandidate;
         const attempts = compression === "custom"
           ? [[0.65, 1], [0.45, 0.8], [0.35, 0.6], [0.25, 0.45], [0.18, 0.32]]
-          : [[conservative ? 0.78 : 0.45, 1]];
+          : conservative ? [[0.78, 1]] : [[0.45, 1], [0.4, 0.75]];
         for (const [quality, scale] of attempts) {
-          const recompressed = await recompressJpegs(await read(imageSource), quality, scale);
+          // Preserve the original-stream path; try normalized streams if needed.
+          const recompressed = await recompressJpegs(await read(source), quality, scale);
           if (recompressed) await optimize(imageArgs, recompressed);
+          if ((!recompressed || compression === "custom" && best.length > targetBytes) && imageSource !== source) {
+            const normalized = await recompressJpegs(await read(imageSource), quality, scale);
+            if (normalized) await optimize(imageArgs, normalized);
+          }
           if (compression === "custom" && best.length <= targetBytes) break;
         }
       }

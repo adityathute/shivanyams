@@ -1,9 +1,9 @@
 /* File Location: shivanyams/src/components/portal/utils/job-deadline.test.mjs
  * Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2)
- * Repository Commit: a284c900182270ba82689023bad2fe46e8ad37f3
+ * Repository Commit: 4775cd3348874e926728b065b4ff968e83cf2e5d
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Node regression cases for India-calendar deadlines and incomplete dates; UI/CSS: 0; CI execution pending.
+ * Cleanup Info: Node regression cases for India-calendar deadlines and incomplete dates; UI/CSS: 0; CI execution pending. Extended deadline badges expire using the revised India deadline; historical dates retained.
  */
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
@@ -14,7 +14,7 @@ const source = await readFile(new URL("./job-deadline.ts", import.meta.url), "ut
 const { outputText } = ts.transpileModule(source, {
   compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
 });
-const { getJobApplicationDeadline, getJobDeadlineStatus } = await import(
+const { getJobApplicationDeadline, getJobDeadlineStatus, isJobDeadlineRevised, hasActiveExtendedDeadline } = await import(
   "data:text/javascript;base64," + Buffer.from(outputText).toString("base64")
 );
 
@@ -40,4 +40,29 @@ test("month-only dates and incomplete revisions or ranges never imply a deadline
   assert.equal(getJobApplicationDeadline(item("range", { start_date: "2026-12-01" })), "");
   assert.equal(getJobApplicationDeadline(item("range", { end_date: "2026-12-05" })), "2026-12-05");
   assert.equal(getJobApplicationDeadline({ end_date: "2026-12-03" }), "2026-12-03");
+});
+
+test("Date Extended badge expires at the revised India deadline while history remains", () => {
+  const item = (date_format, fields = {}) => ({
+    type: "job",
+    end_date: "2026-12-01",
+    important_dates: [{ date_type: "application_end", date_format, old_date: "2026-12-01", new_date: "2026-12-03", ...fields }],
+  });
+  const before = Date.parse("2026-12-03T18:29:59Z");
+  const after = Date.parse("2026-12-03T18:30:00Z");
+  const revised = item("revised");
+  assert.equal(hasActiveExtendedDeadline(revised, Date.parse("2026-12-02T00:00:00Z")), true);
+  assert.equal(hasActiveExtendedDeadline(revised, before), true);
+  assert.equal(hasActiveExtendedDeadline(revised, after), false);
+  assert.equal(isJobDeadlineRevised(revised), true);
+  assert.equal(getJobApplicationDeadline(revised), "2026-12-03");
+  assert.equal(hasActiveExtendedDeadline(item("revised", { new_date: null }), before), false);
+  assert.equal(hasActiveExtendedDeadline(item("revised", { new_date: "2026-02-30" }), before), false);
+  assert.equal(hasActiveExtendedDeadline(item("single"), before), false);
+  assert.equal(hasActiveExtendedDeadline({ end_date: "2026-12-05" }, before), false);
+  const timed = item("revised_with_time", { new_time: "17:00:00" });
+  assert.equal(hasActiveExtendedDeadline(timed, Date.parse("2026-12-03T11:29:59Z")), true);
+  assert.equal(hasActiveExtendedDeadline(timed, Date.parse("2026-12-03T11:30:00Z")), false);
+  assert.equal(hasActiveExtendedDeadline(item("revised_with_time", { new_time: "17:00" }), Date.parse("2026-12-03T11:30:01Z")), false);
+  assert.equal(hasActiveExtendedDeadline(item("revised_with_time", { new_time: "25:00" }), before), false);
 });

@@ -4,8 +4,10 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: a3e802f7ba90b45a1d57fd180d9672e768de93fd
+ * Repository Commit: 2b01d36fe9054fdbcde1b20a36da6bfe4d36a21a
  * Both repositories are read-only references.
+ * Cleanup Status: Cleanup Pending
+ * Cleanup Info: Shared job deadline helpers; India calendar comparison, unknown month-only and incomplete revised/range deadlines remain unclassified. UI/CSS: 0; browser integration pending.
  */
 import type { Item } from "../data/portal-data";
 
@@ -31,14 +33,16 @@ export function getJobApplicationDeadline(item: Item): string {
   );
 
   if (applicationEnd) {
+    // A month-only date or incomplete revision is not a confirmed closing day.
+    if (applicationEnd.date_format === "month_year") return "";
     if (
       applicationEnd.date_format === "revised" ||
       applicationEnd.date_format === "revised_with_time"
     ) {
-      return applicationEnd.new_date || applicationEnd.date || applicationEnd.end_date || item.end_date || "";
+      return applicationEnd.new_date || "";
     }
     if (applicationEnd.date_format === "range") {
-      return applicationEnd.end_date || applicationEnd.date || item.end_date || "";
+      return applicationEnd.end_date || "";
     }
     return applicationEnd.date || applicationEnd.end_date || "";
   }
@@ -46,20 +50,15 @@ export function getJobApplicationDeadline(item: Item): string {
   return item.end_date || "";
 }
 
-export function getJobDeadlineStatus(dateValue: string): JobDeadlineStatus {
-  const [year, month, day] = dateValue.slice(0, 10).split("-").map(Number);
-  if (!year || !month || !day) return "expired";
+export function getJobDeadlineStatus(dateValue: string, now = Date.now()): JobDeadlineStatus {
+  const day = dateValue.slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return "expired";
+  const deadline = Date.parse(day + "T00:00:00Z");
+  if (!Number.isFinite(deadline) || new Date(deadline).toISOString().slice(0, 10) !== day) return "expired";
 
-  const deadline = new Date(year, month - 1, day);
-  if (
-    deadline.getFullYear() !== year ||
-    deadline.getMonth() !== month - 1 ||
-    deadline.getDate() !== day
-  ) return "expired";
-
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const daysRemaining = Math.round((deadline.getTime() - today.getTime()) / 86400000);
+  // Match category filters: India calendar date regardless of browser time zone.
+  const today = Math.floor((now + 19800000) / 86400000);
+  const daysRemaining = deadline / 86400000 - today;
 
   if (daysRemaining === 0) return "urgent";
   if (daysRemaining >= 1 && daysRemaining <= 3) return "soon";

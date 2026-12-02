@@ -1,6 +1,6 @@
 /* File Location: shivanyams/src/components/tools/pdf/pdfCopy.ts
  * Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2)
- * Repository Commit: 2abf54d0c651248a900a832d0b7a19f09931b3b0
+ * Repository Commit: dc5e5d3151ff82335f6f25d7fd8ef771fec53ee4
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
  * Cleanup Info: Localized PDF workspace labels, privacy and limitations, validation and operation-specific guidance. No UI components or CSS selectors (0); includes password-change and unsigned-copy consent labels in all three languages.
@@ -42,6 +42,7 @@ export const pdfCopy = {
     "download": "Download",
     "result": "Result",
     "pages": "Pages",
+    "page": "Page",
     "parts": "PDF parts",
     "original": "Original size",
     "size": "Output size",
@@ -159,6 +160,7 @@ export const pdfCopy = {
     "download": "डाउनलोड",
     "result": "निकाल",
     "pages": "पाने",
+    "page": "पान",
     "parts": "PDF भाग",
     "original": "मूळ आकार",
     "size": "नवीन आकार",
@@ -276,6 +278,7 @@ export const pdfCopy = {
     "download": "डाउनलोड",
     "result": "परिणाम",
     "pages": "पेज",
+    "page": "पेज",
     "parts": "PDF भाग",
     "original": "मूल आकार",
     "size": "नया आकार",

@@ -1,14 +1,14 @@
 /* File Location: shivanyams/src/components/tools/pdf/PdfWorkspace.tsx
  * Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2)
- * Repository Commit: 3a5ccffb76bb28531022c812ef197ff3dcd057ee
+ * Repository Commit: 59da7c8c35f6ac3b1412bc4c06c0b66874ccc89d
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Shared PDF workspace for nine registered operations. SDK UI: Button, Input, Select, Alert (4), AlertCircleIcon, CheckCircleIcon, DownloadIcon, EyeIcon, EyeOffIcon, FileTextIcon, UploadIcon (7); app-local ToolIcon (1). SDK Input endAddon reuses eye icons; one native password toggle and existing native file/checkbox controls. CSS: PdfWorkspace.css and existing utilities/ImageEditor styles; Protect reuses the existing Alert and checkbox for explicit unsigned-copy consent; Compressor reuses SDK Select, Input, Alert and existing eye icons, adds native progress elements and protection checkbox; combined selector audit pending. Worker termination clears input, output and password memory; no document requests to server. Compressor measures actual candidate blobs sequentially with cancellable browser workers, reuses selected output, and displays size per option and actual percentage in label. Result keeps the original-size summary, one compressed-size meter and the SDK danger-colored PDF icon/label; ZIP retains its normal color. No new SDK components. Unlock PDF skips credentials, consent, and submit for confirmed unencrypted files; shows success alert and reset only, with no file modification. All six page tools reuse SDK password fields, inspection, explicit signed-copy and merge consent, and display per-file metadata; no new dependencies or CSS. All nine PDF tools share exact filename-stem extraction; verified filename passwords populate the current credential, never the new protection password. Runtime verification pending.
+ * Cleanup Info: Shared PDF workspace for nine registered operations. SDK UI: Button, Checkbox, Input, Select, Alert (5), AlertCircleIcon, CheckCircleIcon, DownloadIcon, EyeIcon, EyeOffIcon, FileTextIcon, UploadIcon (7); app-local ToolIcon (1). SDK Input endAddon reuses eye icons; native password toggle and file input; SDK Checkbox replaces all five native checkbox render sites. CSS: PdfWorkspace.css and existing utilities/ImageEditor styles; Protect reuses the existing Alert and checkbox for explicit unsigned-copy consent; Compressor reuses SDK Select, Input, Alert and existing eye icons, adds native progress elements and protection checkbox; combined selector audit pending. Worker termination clears input, output and password memory; no document requests to server. Compressor measures actual candidate blobs sequentially with cancellable browser workers, reuses selected output, and displays size per option and actual percentage in label. Result keeps the original-size summary, one compressed-size meter and the SDK danger-colored PDF icon/label; ZIP retains its normal color. Existing SDK Checkbox reused; no new custom UI components. Unlock PDF skips credentials, consent, and submit for confirmed unencrypted files; shows success alert and reset only, with no file modification. All six page tools reuse SDK password fields, inspection, explicit signed-copy and merge consent, and display per-file metadata; responsive verification row wraps to fit the panel with the SDK primary button. No new dependencies. All nine PDF tools share exact filename-stem extraction; verified filename passwords populate the current credential, never the new protection password. Runtime verification pending.
  */
 "use client";
 
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
-import { Alert, AlertCircleIcon, Button, CheckCircleIcon, DownloadIcon, EyeIcon, EyeOffIcon, FileTextIcon, Input, Select, UploadIcon } from "shivanya-ui";
+import { Alert, AlertCircleIcon, Button, Checkbox, CheckCircleIcon, DownloadIcon, EyeIcon, EyeOffIcon, FileTextIcon, Input, Select, UploadIcon } from "shivanya-ui";
 import { usePortalLanguage } from "../../portal/context/PortalLanguageContext";
 import { ToolIcon } from "../icons";
 import { titles, type Utility } from "../utilities";
@@ -397,12 +397,15 @@ export function PdfWorkspace({ tool, titleId, showTitle = true }: { tool: PdfToo
   function pagePasswordField(file: File, item: PageFileState) {
     const shown = visibleFilePassword === file;
     return <div key={files.indexOf(file)} className="image-editor-setting-group">
-      <Input label={merge ? `${t.currentPassword} — ${file.name}` : t.currentPassword} type={shown ? "text" : "password"} autoComplete="current-password" fullWidth disabled={busy} value={item.password} onChange={event => {
+      <div className="pdf-password-verify-row">
+        <Input label={merge ? `${t.currentPassword} — ${file.name}` : t.currentPassword} type={shown ? "text" : "password"} autoComplete="current-password" fullWidth disabled={busy} value={item.password} onChange={event => {
         const value = event.target.value;
         setPageFiles(previous => new Map(previous).set(file, { password: value, filenameMatched: false, info: { ...item.info, count: null, signed: null, passwordMatched: false } }));
         setRemoveSignatures(false); invalidate();
       }} endAddon={<button type="button" className="pdf-password-toggle" disabled={busy} aria-label={shown ? t.hidePassword : t.showPassword} aria-pressed={shown} onClick={() => setVisibleFilePassword(shown ? null : file)}>{shown ? <EyeOffIcon size={18} decorative /> : <EyeIcon size={18} decorative />}</button>} />
-      {item.info.passwordMatched ? <p className="image-editor-success" role="status"><CheckCircleIcon size={16} color="success" decorative />{item.filenameMatched ? t.filenameMatched : t.passwordVerified}</p> : <Button type="button" size="sm" variant="outline" disabled={busy} fullWidth onClick={() => verifyPagePassword(file)}>{t.verifyPassword}</Button>}
+      {!item.info.passwordMatched && <Button type="button" size="md" variant="primary" disabled={busy} onClick={() => verifyPagePassword(file)}>{t.verifyPassword}</Button>}
+      </div>
+      {item.info.passwordMatched && <p className="image-editor-success" role="status"><CheckCircleIcon size={16} color="success" decorative />{item.filenameMatched ? t.filenameMatched : t.passwordVerified}</p>}
     </div>;
   }
   const guidance = merge ? t.merge : split ? t.split : rotate ? t.rotate : remove ? t.remove : organize ? t.organize : resize ? t.resize : unlock ? t.auth : protect ? t.protect : t.compress;
@@ -447,10 +450,10 @@ export function PdfWorkspace({ tool, titleId, showTitle = true }: { tool: PdfToo
           </>}
           {!security && <>
             {files.map(file => { const item = pageFiles.get(file); return item?.info.encrypted ? pagePasswordField(file, item) : null; })}
-            {pageEncrypted && !merge && <label className="image-editor-hint"><input type="checkbox" checked={keepProtection} disabled={busy} onChange={event => { setKeepProtection(event.target.checked); invalidate(); }} /> {t.keepProtection}</label>}
+            {pageEncrypted && !merge && <Checkbox size="sm" label={t.keepProtection} checked={keepProtection} disabled={busy} onChange={event => { setKeepProtection(event.target.checked); invalidate(); }} />}
             {pageEncrypted && !merge && <p className="image-editor-hint">{keepProtection ? t.pageProtected : t.pageUnprotected}</p>}
-            {pageEncrypted && merge && <><Alert color="warning" size="sm" icon={<AlertCircleIcon size={20} color="warning" decorative />}>{t.mergeProtectionConsent}</Alert><label className="image-editor-hint"><input type="checkbox" checked={allowUnprotectedMerge} disabled={busy} onChange={event => { setAllowUnprotectedMerge(event.target.checked); invalidate(); }} /> {t.allowUnprotectedMerge}</label></>}
-            {pageSigned && <><Alert color="danger" size="sm" icon={<AlertCircleIcon size={20} color="danger" decorative />}>{t.pageSigned}</Alert><label className="image-editor-hint"><input type="checkbox" checked={removeSignatures} disabled={busy} onChange={event => { setRemoveSignatures(event.target.checked); invalidate(); }} /> {t.removeSignatures}</label></>}
+            {pageEncrypted && merge && <><Alert color="warning" size="sm" icon={<AlertCircleIcon size={20} color="warning" decorative />}>{t.mergeProtectionConsent}</Alert><Checkbox size="sm" label={t.allowUnprotectedMerge} checked={allowUnprotectedMerge} disabled={busy} onChange={event => { setAllowUnprotectedMerge(event.target.checked); invalidate(); }} /></>}
+            {pageSigned && <><Alert color="danger" size="sm" icon={<AlertCircleIcon size={20} color="danger" decorative />}>{t.pageSigned}</Alert><Checkbox size="sm" label={t.removeSignatures} checked={removeSignatures} disabled={busy} onChange={event => { setRemoveSignatures(event.target.checked); invalidate(); }} /></>}
             {pageCount > 100 && <Alert color="danger" size="sm">{t.count}</Alert>}
           </>}
           {compress && <>
@@ -468,10 +471,10 @@ export function PdfWorkspace({ tool, titleId, showTitle = true }: { tool: PdfToo
             {info?.encrypted && !info.passwordMatched && <p className="image-editor-hint">{t.filenameNotMatched}</p>}
             {protect && info?.encrypted && passwordField("current", t.currentPassword, currentPassword, value => { setCurrentPassword(value); if (info) setInfo({ ...info, passwordMatched: false }); })}
             {(!compress || info?.encrypted) && passwordField("password", compress ? t.currentPassword : unlock ? t.existing : info?.encrypted ? t.newPassword : t.password, password, value => { if (compress) clearPreview(); setPassword(value); if ((unlock || compress) && info) setInfo({ ...info, passwordMatched: false }); })}
-            {compress && info?.encrypted && <label className="image-editor-hint"><input type="checkbox" checked={keepProtection} disabled={busy} onChange={event => { clearPreview(); setKeepProtection(event.target.checked); invalidate(); }} /> {t.keepProtection}</label>}
+            {compress && info?.encrypted && <Checkbox size="sm" label={t.keepProtection} checked={keepProtection} disabled={busy} onChange={event => { clearPreview(); setKeepProtection(event.target.checked); invalidate(); }} />}
             {protect && passwordField("confirmation", t.confirm, confirmation, setConfirmation)}
             {(protect || compress) && info?.signed && <Alert className="utility-validation-alert" color="danger" size="sm" icon={<AlertCircleIcon size={20} color="current" decorative />}>{compress ? t.signedCompress : t.signedProtect}</Alert>}
-            {(unlock || ((protect || compress) && info?.signed)) && <label className="image-editor-hint"><input type="checkbox" checked={removeSignatures} disabled={busy} onChange={event => { if (compress) clearPreview(); setRemoveSignatures(event.target.checked); invalidate(); }} /> {t.removeSignatures}</label>}
+            {(unlock || ((protect || compress) && info?.signed)) && <Checkbox size="sm" label={t.removeSignatures} checked={removeSignatures} disabled={busy} onChange={event => { if (compress) clearPreview(); setRemoveSignatures(event.target.checked); invalidate(); }} />}
             {!compress && <p className="image-editor-hint">{unlock ? t.signatureWarning : t.protectWarning}</p>}
           </>}
           {error && !alreadyUnlocked && !(info?.signed && ((protect && error === "signedProtect") || (compress && error === "signatureConsent"))) && <Alert className="utility-validation-alert" color="danger" size="sm" icon={<AlertCircleIcon size={20} color="current" decorative />}>{errors[error] || t.failed}</Alert>}

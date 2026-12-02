@@ -1,9 +1,9 @@
 /* File Location: shivanyams/src/components/tools/images/image-editor/ImageEditor.css
  * Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2)
- * Repository Commit: 77b35ddd8efc76d5f4d80ddd4002f82c6e5fb9c6
+ * Repository Commit: 97cc393931556f2e5ba9e6b128e8d6c58a58be24
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Shared responsive image-tool upload, crop controls, fields, preview and status. Balanced nested settings cards, segmented unit buttons, responsive DPI/format row and collapsible advanced settings; container-width media and settings/result grids; upload and settings span the full row when their paired section is hidden. Full-space centered result image in a flexible padded frame with aspect-preserving contain fit, metadata, status and actions. Bordered panels, centered dimension-aware crop frame, touch scroll protection and wider image-only modal. Adjustable output aspect remains controlled by ImageCropper. SDK styles/tokens reused; zero UI components.
+ * Cleanup Info: Shared responsive image-tool upload, crop controls, fields, preview and status. Balanced nested settings cards, segmented unit buttons, responsive DPI/format row and collapsible advanced settings; container-width media and settings/result grids; upload and settings span the full row when their paired section is hidden. Full-space centered result image in a flexible padded frame with aspect-preserving contain fit, metadata, status and actions. Bordered panels, centered dimension-aware crop frame, touch scroll protection and wider image-only modal. Adjustable output aspect remains controlled by ImageCropper. SDK styles/tokens reused; one scoped PDF format indicator for Image to PDF; zero UI components.
  */
 .image-editor-maker { display: grid; gap: 14px; min-width: 0; }
 .image-editor-maker h3 { margin: 0; font-size: 14px; font-weight: 650; line-height: 1.4; }
@@ -225,6 +225,7 @@
 .image-editor-preview dl > div { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; }
 .image-editor-preview dt { color: var(--text-secondary, #64748b); }
 .image-editor-preview dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.image-editor-pdf-format { display: inline-flex; align-items: center; gap: 4px; color: var(--shivanya-color-danger, #dc2626); }
 .image-editor-success { display: flex; align-items: center; gap: 7px; color: #15803d; font-size: 13px; margin: 0; overflow-wrap: anywhere; }
 .image-editor-success svg { flex: none; }
 .image-editor-result-size { color: #15803d; }

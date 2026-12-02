@@ -3,7 +3,7 @@
  * Repository Commit: 88166ef2e2e7f2c3e9855cc0ed76b10b1695517c
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Shared tool identity, embedded tool/instructions, Related Tools rows and both Quick Use dialogs/buttons. CSS audit: 65 ordinary selector-list blocks, 58 distinct, 7 repeats (responsive rules). Structured instructions with vertically centered step badges, lighter light-mode backgrounds, and a 32px note icon beside its heading with full-width description; dark mode retains neutral tokens. SDK Button/Input styling reused; full runtime/theme checks pending.
+ * Cleanup Info: Shared tool identity, embedded tool/instructions, Related Tools rows and both Quick Use dialogs/buttons. CSS audit: 62 ordinary selector-list blocks, 55 distinct, 7 repeats (responsive rules), based on existing audit minus three age result selectors moved to calculators/age/AgeCalculator.css. Structured instructions with vertically centered step badges, lighter light-mode backgrounds, and a 32px note icon beside its heading with full-width description; dark mode retains neutral tokens. SDK Button/Input styling reused; full runtime/theme checks pending.
  */
 .utility-work,
 .utility-dialog {
@@ -37,26 +37,6 @@
   display: block;
   margin-inline-start: auto;
 }
-.utility-age-result {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-  margin-top: 1rem;
-}
-.utility-age-result > div {
-  display: grid;
-  gap: 4px;
-  text-align: center;
-  padding: 10px 4px;
-  border-radius: 8px;
-  background: color-mix(in srgb, var(--shivanya-color-royal0, #963BFF) 8%, var(--surface, Canvas));
-}
-.utility-age-result strong {
-  font-size: 1.5rem;
-  color: var(--shivanya-color-royal1, #8235F5);
-}
-
-
 /* Embedded tools fit the post content column; Quick Use remains unchanged. */
 .portal-tool-section {
   min-width: 0;

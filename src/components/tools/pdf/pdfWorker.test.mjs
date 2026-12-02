@@ -1,9 +1,9 @@
 /* File Location: shivanyams/src/components/tools/pdf/pdfWorker.test.mjs
  * Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2)
- * Repository Commit: ed4557d9cd4968052bb6f1090a636272bb6b70ed
+ * Repository Commit: 1145c74343a1f764b40a05183b3a8f9fb1e92d8e
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Node VM tests exercise the actual classic worker helper code without starting browser WASM; integration cases use installed pdf-lib, with isolated worker scope. Password-change, compressor and signed-copy consent tests mock QPDF; browser WASM integration pending. UI/CSS: 0.
+ * Cleanup Info: Node VM tests exercise the actual classic worker helper code without starting browser WASM; integration cases use installed pdf-lib, with isolated worker scope. Password-change, compressor, JPEG stream guards and signed-copy consent tests use mocks where needed; browser WASM integration pending. UI/CSS: 0.
  */
 import { readFile } from "node:fs/promises";
 import vm from "node:vm";
@@ -213,4 +213,51 @@ test("compressor never rewrites signed input without explicit consent", async ()
   assert.equal(result.count, 1);
   assert.equal((await PDFDocument.load(result.bytes)).catalog.has(PDFName.of("Perms")), false);
   assert.equal((await PDFDocument.load(signed)).catalog.has(PDFName.of("Perms")), true);
+});
+
+test("browser JPEG pass replaces only smaller simple RGB streams and preserves dimensions", async () => {
+  class NumberValue {
+    constructor(value) { this.value = value; }
+    asNumber() { return this.value; }
+  }
+  class RawStream {
+    constructor(dict, contents) { this.dict = dict; this.contents = contents; }
+    getContents() { return this.contents; }
+    static of(dict, contents) { return new RawStream(dict, contents); }
+  }
+  const n = value => new NumberValue(value);
+  const makeDict = extra => new Map([
+    ["Subtype", "Image"], ["Filter", "DCTDecode"], ["ColorSpace", "DeviceRGB"],
+    ["Width", n(200)], ["Height", n(300)], ["BitsPerComponent", n(8)], ...extra,
+  ]);
+  const simple = new RawStream(makeDict([]), new Uint8Array(12000));
+  const masked = new RawStream(makeDict([["SMask", "mask"]]), new Uint8Array(12000));
+  const gray = new RawStream(makeDict([["ColorSpace", "DeviceGray"]]), new Uint8Array(12000));
+  const assigned = [], qualities = [];
+  let closed = 0;
+  class Canvas {
+    constructor(width, height) { assert.equal(width, 200); assert.equal(height, 300); }
+    getContext() { return { drawImage() {} }; }
+    async convertToBlob(options) { qualities.push(options.quality); return new Blob([new Uint8Array(2000)], { type: "image/jpeg" }); }
+  }
+  const fakeDoc = {
+    context: {
+      enumerateIndirectObjects: () => [[1, simple], [2, masked], [3, gray]],
+      assign: (ref, value) => assigned.push([ref, value]),
+    },
+    save: async () => new Uint8Array(100),
+  };
+  const isolated = vm.createContext({
+    self: {}, Uint8Array, Blob, OffscreenCanvas: Canvas,
+    createImageBitmap: async () => ({ width: 200, height: 300, close: () => closed++ }),
+    PDFLib: { PDFRawStream: RawStream, PDFName: { of: x => x }, PDFNumber: NumberValue },
+  });
+  const optimize = vm.runInContext(source + "\nrecompressJpegs", isolated);
+  assert.equal((await optimize(fakeDoc, 0.45)).length, 100);
+  assert.deepEqual(qualities, [0.45]);
+  assert.equal(assigned.length, 1);
+  assert.equal(assigned[0][0], 1);
+  assert.equal(assigned[0][1].dict, simple.dict);
+  assert.equal(assigned[0][1].contents.length, 2000);
+  assert.equal(closed, 1);
 });

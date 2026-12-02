@@ -1,9 +1,9 @@
 /* File Location: shivanyams/src/components/tools/pdf/pdfCopy.ts
  * Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2)
- * Repository Commit: abf838def23159a918c4a565c5560de3dea0ce73
+ * Repository Commit: 66b5a7307f55ac423ed061936d65de38e57ec597
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Localized PDF workspace labels, privacy and limitations, validation and operation-specific guidance. No UI components or CSS selectors (0); includes password-change labels in all three languages.
+ * Cleanup Info: Localized PDF workspace labels, privacy and limitations, validation and operation-specific guidance. No UI components or CSS selectors (0); includes password-change and unsigned-copy consent labels in all three languages.
  */
 export const pdfCopy = {
   "en": {
@@ -20,10 +20,10 @@ export const pdfCopy = {
     "hidePassword": "Hide password",
     "removeSignatures": "Create an unsigned copy (remove digital signature fields)",
     "signatureWarning": "Unlocking invalidates digital signatures. Keep the signed original. The unsigned copy is not digitally verified.",
-    "protectWarning": "Signed PDFs cannot be re-encrypted here without invalidating signatures. Keep the signed original.",
+    "protectWarning": "Protecting or changing the password of a signed PDF requires creating an unsigned copy. Keep the signed original for verification.",
     "signatureConsent": "This PDF is signed. Select the unsigned-copy option to continue.",
     "signatureUnsupported": "Unsupported signed form structure. Keep the original.",
-    "signedProtect": "This PDF is digitally signed. Protecting it would invalidate its signature. The original is unchanged.",
+    "signedProtect": "This PDF is digitally signed. Protecting it would invalidate its signature. Select the unsigned-copy option to continue. The original is unchanged.",
     "unsignedResult": "Unsigned copy — keep the signed original for verification.",
     "unlockAction": "Unlock PDF",
     "protectAction": "Protect PDF",
@@ -102,10 +102,10 @@ export const pdfCopy = {
     "hidePassword": "पासवर्ड लपवा",
     "removeSignatures": "डिजिटल स्वाक्षरीची फील्ड काढून स्वाक्षरीविरहित प्रत तयार करा",
     "signatureWarning": "अनलॉक केल्याने डिजिटल स्वाक्षरी अमान्य होते. मूळ स्वाक्षरीयुक्त PDF जतन करा. नवीन प्रत सत्यापित नाही.",
-    "protectWarning": "स्वाक्षरी अमान्य न करता PDF पुन्हा एन्क्रिप्ट करता येत नाही. मूळ प्रत जतन करा.",
+    "protectWarning": "स्वाक्षरीयुक्त PDF ला पासवर्ड लावण्यासाठी किंवा बदलण्यासाठी स्वाक्षरीविरहित प्रत तयार करावी लागते. पडताळणीसाठी मूळ प्रत जतन करा.",
     "signatureConsent": "PDF मध्ये डिजिटल स्वाक्षरी आहे. स्वाक्षरीविरहित प्रतीचा पर्याय निवडा.",
     "signatureUnsupported": "फॉर्म रचना समर्थित नाही. मूळ प्रत जतन करा.",
-    "signedProtect": "पासवर्ड लावल्यास डिजिटल स्वाक्षरी अमान्य होईल. मूळ PDF बदललेली नाही.",
+    "signedProtect": "पासवर्ड लावल्यास किंवा बदलल्यास डिजिटल स्वाक्षरी अमान्य होईल. पुढे जाण्यासाठी स्वाक्षरीविरहित प्रतीचा पर्याय निवडा. मूळ PDF बदललेली नाही.",
     "unsignedResult": "स्वाक्षरीविरहित प्रत — पडताळणीसाठी मूळ प्रत जतन करा.",
     "unlockAction": "PDF अनलॉक करा",
     "protectAction": "PDF संरक्षित करा",
@@ -184,10 +184,10 @@ export const pdfCopy = {
     "hidePassword": "पासवर्ड छिपाएँ",
     "removeSignatures": "डिजिटल हस्ताक्षर फ़ील्ड हटाकर हस्ताक्षर रहित कॉपी बनाएँ",
     "signatureWarning": "अनलॉक करने से डिजिटल हस्ताक्षर अमान्य होते हैं। मूल PDF सुरक्षित रखें। नई कॉपी सत्यापित नहीं है।",
-    "protectWarning": "हस्ताक्षर अमान्य किए बिना PDF दोबारा एन्क्रिप्ट नहीं हो सकती। मूल कॉपी रखें।",
+    "protectWarning": "हस्ताक्षर वाली PDF को सुरक्षित करने या उसका पासवर्ड बदलने के लिए हस्ताक्षर रहित कॉपी बनानी होगी। सत्यापन के लिए मूल कॉपी रखें।",
     "signatureConsent": "PDF में डिजिटल हस्ताक्षर है। हस्ताक्षर रहित कॉपी का विकल्प चुनें।",
     "signatureUnsupported": "फॉर्म ढाँचा समर्थित नहीं है। मूल कॉपी रखें।",
-    "signedProtect": "पासवर्ड लगाने से डिजिटल हस्ताक्षर अमान्य होगा। मूल PDF नहीं बदली है।",
+    "signedProtect": "पासवर्ड लगाने या बदलने से डिजिटल हस्ताक्षर अमान्य होगा। आगे बढ़ने के लिए हस्ताक्षर रहित कॉपी का विकल्प चुनें। मूल PDF नहीं बदली है।",
     "unsignedResult": "हस्ताक्षर रहित कॉपी — सत्यापन के लिए मूल PDF रखें।",
     "unlockAction": "PDF अनलॉक करें",
     "protectAction": "PDF सुरक्षित करें",

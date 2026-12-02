@@ -3,13 +3,13 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: befcedf7f7c1d7bb85f4c5f2ff1438f85c0edacc
+ * Repository Commit: 1eadce86b2434e63798cb9175cb7b53f132c6aa7
  * Both repositories are read-only references.
  */
 "use client";
 
 // Cleanup Status: Cleanup Pending
-// Cleanup Info: Shared CategoryListingHeader (SDK Select) and useCategoryListingFilter provide category-specific localized ordering/filtering. Guide-only search input removed; tag filtering, clearing tags, localized sorting, card layout and loading/error states retained. Runtime verification pending.
+// Cleanup Info: Guides popular tags reuse shared post taxonomy styles and normalize admin tags consistently; local toggle and clear filters retained. UI: 4 app-local components (GuidesCharacters, CategoryBadge, CategoryListingHeader, PortalFooter); SDK Select indirectly through CategoryListingHeader. SDK Chip/Badge inspected; native toggle preserves existing shared taxonomy markup without SDK style overrides. CSS mapping: GuidesPage.css, PortalPostDetail.css, UpdatesSection.css. Legacy styles and runtime verification pending.
 
 import "./../../styles/legacy/components/portal/home/UpdatesSection.css";
 import "./../../styles/legacy/components/guide/GuidesPage.css";
@@ -35,6 +35,10 @@ import { usePortalLanguage } from "../portal/context/PortalLanguageContext";
 import { PortalFooter } from "../portal/layout/footer/PortalFooter";
 
 import { baseDictionary, getBaseText } from "../../i18n/dictionaries/base";
+
+function normalizeGuideTag(tag: string) {
+  return String(tag || "").trim().replace(/^#+\s*/, "").trim().toLocaleLowerCase();
+}
 
 export function GuidesPage() {
   useRefreshPortalDataOnMount();
@@ -74,7 +78,7 @@ export function GuidesPage() {
   );
   const matches = useMemo(
     () => tagFilter
-      ? guides.filter((item) => item.tags.some((tag) => tag.trim().toLocaleLowerCase() === tagFilter))
+      ? guides.filter((item) => (Array.isArray(item.tags) ? item.tags : []).some((tag) => normalizeGuideTag(tag) === tagFilter))
       : guides,
     [guides, tagFilter],
   );
@@ -84,12 +88,8 @@ export function GuidesPage() {
   const popularTags = useMemo(() => {
     const counts = new Map<string, number>();
     guides.forEach((item) => {
-      (Array.isArray(item.tags) ? item.tags : []).forEach((tag) => {
-        const cleanTag = String(tag || "").trim();
-        if (!cleanTag) return;
-        const normalized = cleanTag.toLocaleLowerCase();
-        counts.set(normalized, (counts.get(normalized) || 0) + 1);
-      });
+      const tags = new Set((Array.isArray(item.tags) ? item.tags : []).map(normalizeGuideTag).filter(Boolean));
+      tags.forEach((tag) => counts.set(tag, (counts.get(tag) || 0) + 1));
     });
     return [...counts.entries()]
       .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
@@ -113,7 +113,7 @@ export function GuidesPage() {
 
               <p>{t("guidesHeroDescription")}</p>
 
-              {popularTags.length > 0 ? (
+              {!guideLoadFailed && popularTags.length > 0 ? (
                 <div
                   className="guides-popular-tags portal-post-taxonomy"
                   role="group"
@@ -122,6 +122,7 @@ export function GuidesPage() {
                   {popularTags.map((tag) => (
                     <button
                       type="button"
+                      className="portal-custom-tag"
                       aria-pressed={tagFilter === tag}
                       onClick={() => setTagFilter(tagFilter === tag ? "" : tag)}
                       key={tag}

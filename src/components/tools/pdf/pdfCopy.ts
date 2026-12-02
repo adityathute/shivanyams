@@ -1,6 +1,6 @@
 /* File Location: shivanyams/src/components/tools/pdf/pdfCopy.ts
  * Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2)
- * Repository Commit: 5fb52aaaf429b6593ba54e0b6963a4003cce7ec1
+ * Repository Commit: 754f1d403c5f996130fed93ecac4765205d9c6c4
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
  * Cleanup Info: Localized PDF workspace labels, privacy and limitations, validation and operation-specific guidance. No UI components or CSS selectors (0); includes password-change and unsigned-copy consent labels in all three languages.
@@ -53,6 +53,14 @@ export const pdfCopy = {
     "rotateLeft": "Left 90°",
     "rotateHalf": "180° — Upside down",
     "rotateRight": "Right 90°",
+    "rotationPreview": "Rotated page preview",
+    "rotationPreviewLoading": "Preparing preview…",
+    "rotationPreviewFailed": "Preview unavailable. You can still rotate and download the PDF.",
+    "rotationPreviewOpen": "Open preview in new tab",
+    "rotationPreviewNote": "Local, unencrypted preview of the first selected page. Interactive fields and annotations are excluded. The final download uses your chosen protection settings.",
+    "rotationPreviewLocked": "Verify the PDF password to preview rotation.",
+    "rotationPreviewConsent": "Allow an unsigned copy to preview this signed PDF.",
+    "rotateAction": "Rotate PDF",
     "width": "Width (mm)",
     "height": "Height (mm)",
     "preset": "Page size",
@@ -174,6 +182,14 @@ export const pdfCopy = {
     "rotateLeft": "डावीकडे 90°",
     "rotateHalf": "180° — उलटे",
     "rotateRight": "उजवीकडे 90°",
+    "rotationPreview": "फिरवलेल्या पानाचे पूर्वावलोकन",
+    "rotationPreviewLoading": "पूर्वावलोकन तयार होत आहे…",
+    "rotationPreviewFailed": "पूर्वावलोकन उपलब्ध नाही. PDF फिरवून डाउनलोड करू शकता.",
+    "rotationPreviewOpen": "पूर्वावलोकन नवीन टॅबमध्ये उघडा",
+    "rotationPreviewNote": "निवडलेल्या पहिल्या पानाचे स्थानिक, पासवर्डविरहित पूर्वावलोकन. परस्परसंवादी फील्ड आणि टिप्पण्या वगळल्या आहेत. अंतिम PDF साठी निवडलेले संरक्षण लागू राहील.",
+    "rotationPreviewLocked": "पूर्वावलोकनासाठी PDF पासवर्ड तपासा.",
+    "rotationPreviewConsent": "स्वाक्षरी असलेल्या PDF च्या पूर्वावलोकनासाठी स्वाक्षरीविरहित प्रतीला परवानगी द्या.",
+    "rotateAction": "PDF फिरवा",
     "width": "रुंदी (mm)",
     "height": "उंची (mm)",
     "preset": "पानाचा आकार",
@@ -295,6 +311,14 @@ export const pdfCopy = {
     "rotateLeft": "बाईं ओर 90°",
     "rotateHalf": "180° — उल्टा",
     "rotateRight": "दाईं ओर 90°",
+    "rotationPreview": "घुमाए गए पेज का पूर्वावलोकन",
+    "rotationPreviewLoading": "पूर्वावलोकन तैयार हो रहा है…",
+    "rotationPreviewFailed": "पूर्वावलोकन उपलब्ध नहीं है। आप PDF घुमाकर डाउनलोड कर सकते हैं।",
+    "rotationPreviewOpen": "पूर्वावलोकन नए टैब में खोलें",
+    "rotationPreviewNote": "पहले चुने गए पेज का स्थानीय, बिना पासवर्ड वाला पूर्वावलोकन। इंटरैक्टिव फ़ील्ड और टिप्पणियाँ शामिल नहीं हैं। अंतिम डाउनलोड में चुनी गई सुरक्षा लागू रहेगी।",
+    "rotationPreviewLocked": "पूर्वावलोकन के लिए PDF पासवर्ड जाँचें।",
+    "rotationPreviewConsent": "हस्ताक्षर वाली PDF के पूर्वावलोकन के लिए हस्ताक्षर रहित कॉपी की अनुमति दें।",
+    "rotateAction": "PDF घुमाएँ",
     "width": "चौड़ाई (mm)",
     "height": "ऊँचाई (mm)",
     "preset": "पेज का आकार",

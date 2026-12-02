@@ -4,7 +4,7 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: a3e802f7ba90b45a1d57fd180d9672e768de93fd
+ * Repository Commit: 5a354990683953fa2834f70ff3f1b57b56d60452
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
  * Cleanup Info: Cleanup Pending. Portal layout reuses SDK DashboardShell, AuthProvider and shared portal providers. Session refresh, language persistence, analytics tracking and nested auth-provider behavior require integration verification; legacy PortalShell CSS has extensive historical overrides.
@@ -27,7 +27,7 @@ import { PortalHeader } from "./header/PortalHeader";
 import { getPortalNavigation } from "./sidebar/PortalSidebar";
 import { PortalDataProvider, type PortalData } from "../data/portal-data";
 import { getPortalApiUrl } from "../category/CategoryGrid";
-import { authenticatedFetch, refreshAuthSession, setAuthRefreshHandler } from "../../../lib/authenticated-fetch";
+import { trackPublicView, refreshAuthSession, setAuthRefreshHandler } from "../../../lib/authenticated-fetch";
 import { PortalAuthProvider } from "../context/PortalAuthContext";
 import {
   PortalLanguageProvider,
@@ -130,7 +130,7 @@ function PortalShell({ children }: { children: ReactNode }) {
       .find((cookie) => cookie.startsWith("csrftoken="))
       ?.split("=")[1];
 
-    void authenticatedFetch(getPortalApiUrl("website-views/"), {
+    void trackPublicView(getPortalApiUrl("website-views/"), {
       method: "POST",
       credentials: "include",
       keepalive: true,
@@ -145,7 +145,12 @@ function PortalShell({ children }: { children: ReactNode }) {
         language: document.documentElement.lang || "en",
         device,
       }),
-    }).catch((error) => console.error("Website view tracking failed:", error));
+    }).then((response) => {
+      if (!response.ok) throw new Error(`Website view tracking failed (${response.status}).`);
+    }).catch((error) => {
+      if (lastTrackedPath.current === pathname) lastTrackedPath.current = null;
+      console.warn("Website view tracking failed:", error);
+    });
   }, [pathname]);
 
   const navigation = getPortalNavigation(language, loading ? null : user);

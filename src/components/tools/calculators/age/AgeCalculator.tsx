@@ -3,12 +3,12 @@
  * Repository Commit: 66f38e0090ba0d074ab6777b1f66302d8555b167
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Age calculator retains calculation and translations; optional embedded heading and adaptive date row; SDK Input/Button/AnimatedNumber (3), app-local ToolIcon (1); six animated age units with live local-clock updates for today and fixed date-only results otherwise. Timers cleaned up on edit/unmount; AgeCalculator.css and shared utilities.css. Browser checks pending.
+ * Cleanup Info: Age calculator retains calculation and translations; optional embedded heading and adaptive date row; SDK Input/Button/AnimatedNumber/Alert/AlertCircleIcon (5), app-local ToolIcon (1); six animated age units with live local-clock updates for today and fixed date-only results otherwise. Compact SDK danger alert with localized validation message; timers and errors cleared on edit/unmount; AgeCalculator.css and shared utilities.css. Browser checks pending.
  */
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
-import { AnimatedNumber, Button, Input } from "shivanya-ui";
+import { Alert, AlertCircleIcon, AnimatedNumber, Button, Input } from "shivanya-ui";
 import { usePortalLanguage } from "../../../portal/context/PortalLanguageContext";
 import { titles } from "../../utilities";
 import { calendarAgeWithTime, localDateValue, getAgeUnitLabel } from "./calculateAge";
@@ -74,7 +74,16 @@ export function AgeCalculator({ titleId, showTitle = true }: { titleId?: string;
         </div>
         <Button type="submit" fullWidth>{t("Calculate age", "वय मोजा", "आयु निकालें")}</Button>
       </form>
-      {error && <p role="alert">{error}</p>}
+      {error && (
+        <Alert
+          color="danger"
+          size="sm"
+          className="utility-age-error"
+          icon={<AlertCircleIcon size={20} color="current" decorative />}
+        >
+          {error}
+        </Alert>
+      )}
       {result && (
         <>
           <div className="utility-age-result" role="group" aria-label={t("Calculated age", "गणना केलेले वय", "गणना की गई आयु")}>

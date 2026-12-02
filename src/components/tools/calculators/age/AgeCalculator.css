@@ -3,7 +3,7 @@
  * Repository Commit: 66f38e0090ba0d074ab6777b1f66302d8555b167
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Six result cells use the existing three-column grid, SDK animated number and wrapping labels; compact time assumption note. Responsive equal-width date grid wraps when available content width cannot fit two 12rem fields. UI/SDK: 0 direct. Runtime checks pending.
+ * Cleanup Info: Six result cells use the existing three-column grid, SDK animated number and wrapping labels; compact time assumption note and scoped SDK error alert with theme-aware contrast. Responsive equal-width date grid wraps when available content width cannot fit two 12rem fields. UI/SDK: 0 direct. Runtime checks pending.
  */
 .utility-age-result {
   display: grid;
@@ -50,4 +50,34 @@
 }
 .utility-age-date-grid > .shivanya-input-wrapper {
   min-width: 0;
+}
+
+/* Compact validation feedback, shared by the embedded and Quick Use calculator. */
+.utility-work .utility-age-error {
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-color: #fecaca;
+  background: #fef2f2;
+  color: #b91c1c;
+  border-radius: 8px;
+}
+.utility-age-error .shivanya-alert-icon {
+  color: #dc2626;
+}
+.utility-age-error .shivanya-alert-description {
+  margin: 0;
+  color: inherit;
+  font-weight: 500;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+:root[data-theme="dark"] .utility-work .utility-age-error {
+  border-color: #7f1d1d;
+  background: #451a1a;
+  color: #fca5a5;
+}
+:root[data-theme="dark"] .utility-age-error .shivanya-alert-icon {
+  color: #f87171;
 }

@@ -4,7 +4,7 @@ Reference Repositories:
   shivanya-sdk v1.0.0 (branch sdk-v2)
   shivanya-auth v1.0.0 (branch auth-v2)
 
-Repository Commit: 6b79e2de2cff3608802b51092d04d213ac3abc13
+Repository Commit: fce64f162c98d0d1b556d6c526d325ee3191b173
 Both repositories are read-only references.
 Cleanup Status: Clean
 Cleanup Info: Complete Git-tree inventory with per-file cleanup status; Organized/Legacy is classified from actual file quality, never directory location.
@@ -13,7 +13,7 @@ Cleanup Info: Complete Git-tree inventory with per-file cleanup status; Organize
 
 **Repository:** `adityathute/shivanyams`  
 **Branch:** `shiv-v2`  
-**Source snapshot:** `6b79e2de2cff3608802b51092d04d213ac3abc13` (with this change set applied)  
+**Source snapshot:** `fce64f162c98d0d1b556d6c526d325ee3191b173` (with this change set applied)  
 **Inventory rule:** Every tracked file in the source snapshot plus this inventory file itself is listed below. New or moved files must be added/updated in the next report refresh.
 
 ## Summary
@@ -346,11 +346,11 @@ Reference headers are standardized across all 231 eligible files. The four batch
 | 287 | `shivanyams/src/components/tools/calculators/age/calculateAge.ts` | Cleanup Pending | Legacy |
 | 288 | `shivanyams/src/components/tools/icons/AgeCalculatorIcon.tsx` | Cleanup Pending | Legacy |
 | 289 | `shivanyams/src/components/tools/icons/index.tsx` | Cleanup Pending | Legacy |
-| 290 | `shivanyams/src/components/tools/images/passport-photo/PassportPhotoMaker.css` | Cleanup Pending | Legacy |
-| 291 | `shivanyams/src/components/tools/images/passport-photo/PassportPhotoMaker.tsx` | Cleanup Pending | Legacy |
-| 292 | `shivanyams/src/components/tools/images/passport-photo/passportPhotoCopy.ts` | Cleanup Pending | Legacy |
-| 293 | `shivanyams/src/components/tools/images/passport-photo/photoProcessing.test.ts` | Cleanup Pending | Legacy |
-| 294 | `shivanyams/src/components/tools/images/passport-photo/photoProcessing.ts` | Cleanup Pending | Legacy |
+| 290 | `shivanyams/src/components/tools/images/image-editor/ImageEditor.css` | Cleanup Pending | Legacy |
+| 291 | `shivanyams/src/components/tools/images/image-editor/ImageEditor.tsx` | Cleanup Pending | Legacy |
+| 292 | `shivanyams/src/components/tools/images/image-editor/imageEditorCopy.ts` | Cleanup Pending | Legacy |
+| 293 | `shivanyams/src/components/tools/images/image-editor/imageProcessing.test.ts` | Cleanup Pending | Legacy |
+| 294 | `shivanyams/src/components/tools/images/image-editor/imageProcessing.ts` | Cleanup Pending | Legacy |
 | 295 | `shivanyams/src/components/tools/utilities.css` | Cleanup Pending | Legacy |
 | 296 | `shivanyams/src/components/tools/utilities.ts` | Cleanup Pending | Legacy |
 | 297 | `shivanyams/src/components/videos/VideoCard.tsx` | Cleanup Pending | Legacy |

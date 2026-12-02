@@ -4,7 +4,7 @@ Reference Repositories:
   shivanya-sdk v1.0.0 (branch sdk-v2)
   shivanya-auth v1.0.0 (branch auth-v2)
 
-Repository Commit: 6b79e2de2cff3608802b51092d04d213ac3abc13
+Repository Commit: fce64f162c98d0d1b556d6c526d325ee3191b173
 Both repositories are read-only references.
 Cleanup Status: Clean
 Cleanup Info: Concise project identity, exact live inventory metrics, review-phase progress, reference versions, pending priorities and latest three implementation commits. Full file register is maintained in PROJECT_STRUCTURE.md.
@@ -23,7 +23,7 @@ Cleanup Info: Concise project identity, exact live inventory metrics, review-pha
 | package.json version | `0.1.0` |
 | Framework | Next.js `16.3.8` |
 | React | `19.2.8` |
-| Last audited branch snapshot | `6b79e2de2cff3608802b51092d04d213ac3abc13` (inventory reconciled with passport photo tool change set) |
+| Last audited branch snapshot | `fce64f162c98d0d1b556d6c526d325ee3191b173` (inventory reconciled with shared image editor change set) |
 
 Product/repository identity is SHIVANYAMS V2. The npm package metadata remains `0.1.0`; it is not the product major version.
 
@@ -73,6 +73,8 @@ All 231 eligible source, stylesheet, configuration and project-document files no
 **Batch 43:** Audited Portal migrations `0024`–`0032`, including duplicate-number branches, merge points and guarded legacy-column cleanup. No further safe source edit was justified from static inspection alone. All ten files remain Cleanup Pending / Legacy.
 
 ## Recent implementation update
+
+**Shared Passport and Signature Image Editor:** Renamed the five existing passport-photo implementation files into `src/components/tools/images/image-editor/`. Both registered tools use one editor, processing utility, translations and responsive stylesheet; Signature Resizer defaults to 140 × 60 px and 1–20 KB, with adjustable dimensions and range. Single-image selection, 2 MiB upload cap, extension/MIME/header verification, decoded image checks, localized shared SDK validation alerts and temporary object URL cleanup after download/reset/unmount. No image upload endpoint, database image persistence or browser persistent storage introduced. Separate download URL revoked after 30 seconds; browser download completion cannot be observed. Signature generator registration and API workflow tests added; no migration or production post. Isolated processing checks used simulated File/Blob/encoders; full browser, Django and production build verification pending. Inventory remains 407 files.
 
 **Passport Size Photo Maker:** Dedicated image tool under `src/components/tools/images/passport-photo/`. Reuses SDK FileUpload, ImageCropper, Input, Select, Button, Alert and icons; supports browser-only crop/rotation, pixel/physical dimensions, JPEG/PNG density metadata, JPEG/PNG/WebP output and actual-byte range checks. No new dependencies, schema migrations or production posts. Admin uses existing Generator tool type and shared registry; Django validates the new key/type. Five isolated processing test groups passed using the fetched logic with TypeScript annotations removed and simulated Blob/encoder implementations; Node test runner, full browser/SDK integration, Django workflow tests and production build were not run. New files remain Cleanup Pending / Legacy pending runtime verification.
 

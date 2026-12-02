@@ -15,7 +15,7 @@ export const MAX_SOURCE_PIXELS = 40_000_000;
 export async function validateImageFile(file: File): Promise<void> {
   if (file.size > MAX_SOURCE_BYTES) throw new Error("fileSize");
   if (file.size === 0) throw new Error("source");
-  const extension = file.name.split(".").pop()?.toLowerCase();
+  const extension = /\.([a-z0-9]+)$/i.exec(file.name)?.[1].toLowerCase();
   const expected = extension === "jpg" || extension === "jpeg" ? "image/jpeg" : extension === "png" ? "image/png" : extension === "webp" ? "image/webp" : null;
   if (!expected || (file.type && file.type.toLowerCase() !== expected)) throw new Error("fileType");
   const bytes = new Uint8Array(await file.slice(0, 12).arrayBuffer());

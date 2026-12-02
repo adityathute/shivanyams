@@ -54,6 +54,7 @@ test("rejects oversized files, unsupported extensions and disguised content", as
   await validateImageFile(file("PHOTO.JPG", "image/jpeg", [255, 216, 255, 224]));
   await validateImageFile(file("signature.png", "", [137, 80, 78, 71, 13, 10, 26, 10]));
   await assert.rejects(validateImageFile(file("doc.pdf", "application/pdf", [37, 80, 68, 70])), /fileType/);
+  await assert.rejects(validateImageFile(file("jpg", "image/jpeg", [255, 216, 255, 224])), /fileType/);
   await assert.rejects(validateImageFile(file("fake.jpg", "image/jpeg", [37, 80, 68, 70])), /fileType/);
   await assert.rejects(validateImageFile(file("fake.png", "image/jpeg", [255, 216, 255, 224])), /fileType/);
   await assert.rejects(validateImageFile(new File([new Uint8Array(MAX_SOURCE_BYTES + 1)], "large.jpg", { type: "image/jpeg" })), /fileSize/);

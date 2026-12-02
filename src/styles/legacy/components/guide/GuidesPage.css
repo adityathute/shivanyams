@@ -4,12 +4,12 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 80925102f8d63a762ae4f793fa435ee52dedb452
+ * Repository Commit: d22fd2c3163fb2765a7c9be4ec0d77918ab714d4
  * Both repositories are read-only references.
  */
 /* Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2) */
 /* Cleanup Status: Cleanup Pending */
-/* Cleanup Info: GuidesPage.tsx; category-orange taxonomy links with the two-row category layout, mobile gap and dark/hover styles. CSS audit: 48 ordinary selector-list blocks, 35 distinct (including theme/responsive repetitions); no UI components defined here. SDK Chip/Badge previously reviewed; existing anchor pattern retained. Legacy search/illustration selectors and runtime verification pending. */
+/* Cleanup Info: GuidesPage.tsx; category-orange taxonomy links with the two-row category layout, mobile gap and dark/hover styles. Hero copy uses the same 850px maximum and full available width as other category listings; existing illustration and mobile rules retained. CSS audit: 47 ordinary selector-list blocks, 35 distinct (including theme/responsive repetitions); no UI components defined here. SDK Chip/Badge previously reviewed; existing anchor pattern retained. Legacy search/illustration selectors and runtime verification pending. */
 
 .guides-page {
   margin-top: 14px;
@@ -32,7 +32,8 @@
 }
 
 .guides-hero-content {
-  max-width: 650px;
+  max-width: 850px;
+  width: 100%;
   flex: 1;
   min-width: 0;
   position: relative;
@@ -251,9 +252,6 @@
     margin-left: -25px;
   }
 
-  .guides-hero-content {
-    max-width: 55%;
-  }
 }
 
 /* Mobile */

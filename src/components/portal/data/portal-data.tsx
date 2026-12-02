@@ -4,10 +4,10 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 55d564bb0ef5a33912fe19f2270ac114767c93ce
+ * Repository Commit: 90a51656d25f680dab8c68ce5f75a8b10dd588d9
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Public video data retains API update timestamps for homepage recency sorting; category items retain publication timestamps and structured admit-card dates/links for listing filters. Tool items retain typed tool_key, is_interactive, configuration and all three instruction translations for published tool display; shared RelatedPortalPost carries linked tool metadata. Existing portal data loading, filtering and context behavior retained. Runtime regression checks pending.
+ * Cleanup Info: Public video data retains API update timestamps for homepage recency sorting; category items retain publication timestamps and structured admit-card dates/links for listing filters. Tool items retain typed tool_key, is_interactive, configuration and all three instruction translations for published tool display; shared RelatedPortalPost carries linked tool metadata. Rejects malformed paginated list responses and identifies enabled categories after an overall load failure. UI/CSS: 0; context provider only. Runtime regression checks pending.
  */
 "use client";
 
@@ -519,7 +519,10 @@ async function fetchList<T>(url: string, signal: AbortSignal): Promise<T[]> {
       break;
     }
 
-    results.push(...(payload.results ?? []));
+    if (!payload || !Array.isArray(payload.results)) {
+      throw new Error("Invalid portal list response.");
+    }
+    results.push(...payload.results);
     if (!payload.next) {
       nextUrl = null;
       continue;
@@ -535,8 +538,7 @@ async function fetchList<T>(url: string, signal: AbortSignal): Promise<T[]> {
   return results;
 }
 
-async function loadPortalData(signal: AbortSignal): Promise<PortalData> {
-  const contentKinds: { endpoint: string; type: ItemType }[] = [
+const contentKinds: { endpoint: string; type: ItemType }[] = [
     { endpoint: "jobs", type: "job" },
     { endpoint: "schemes", type: "scheme" },
     { endpoint: "exams", type: "examination" },
@@ -547,9 +549,14 @@ async function loadPortalData(signal: AbortSignal): Promise<PortalData> {
     { endpoint: "tools", type: "tool" },
   ];
 
-  const enabledContentKinds = contentKinds.filter(({ type }) =>
+function getEnabledContentKinds() {
+  return contentKinds.filter(({ type }) =>
     isPortalCategoryEnabled(getPortalCategoryForType(type)),
   );
+}
+
+async function loadPortalData(signal: AbortSignal): Promise<PortalData> {
+  const enabledContentKinds = getEnabledContentKinds();
 
   const responses = await Promise.allSettled(
     enabledContentKinds.map(({ endpoint }) =>
@@ -745,6 +752,7 @@ export function PortalDataProvider({
         ...current,
         loading: false,
         error: error instanceof Error ? error.message : "Unable to load portal content.",
+        failedTypes: getEnabledContentKinds().map(({ type }) => type),
       }));
     }
   }, [fetchFreshPortalData]);

@@ -3,7 +3,7 @@
  * Repository Commit: 77b35ddd8efc76d5f4d80ddd4002f82c6e5fb9c6
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Shared browser-only validation (2 MB, extension, MIME and file header), rotated crop, physical-to-pixel conversion, solid edge-background removal, grayscale enhancement, four fixed print-sheet layouts at 300 DPI, single-image A4 PDF generation, density metadata for JPEG/PNG in all units, exact byte-range compression and validation. UI/CSS: 0; no dependencies.
+ * Cleanup Info: Shared browser-only validation (2 MB, extension, MIME and file header), rotated crop, physical-to-pixel conversion, solid edge-background removal, grayscale enhancement, four fixed print-sheet layouts at 300 DPI with individual cutting outlines, single-image A4 PDF generation, density metadata for JPEG/PNG in all units, exact byte-range compression and validation. UI/CSS: 0; no dependencies.
  */
 export type PhotoUnit = "px" | "cm" | "mm";
 export type PhotoFormat = "image/jpeg" | "image/png" | "image/webp";
@@ -199,6 +199,23 @@ export function sheetLayout(preset: SheetPreset) {
   return { width, height, areaHeight, columns, rows, gap, x, y, photoWidth, photoHeight, count: columns * rows, landscape };
 }
 
+// Draw the cutting outline inside each photo rectangle, keeping the existing
+// print dimensions, gaps and page margins unchanged.
+export function drawPhotoSheet(ctx: CanvasRenderingContext2D, photo: HTMLCanvasElement, layout: ReturnType<typeof sheetLayout>) {
+  ctx.fillStyle = "#fff";
+  ctx.fillRect(0, 0, layout.width, layout.height);
+  ctx.strokeStyle = "#333333";
+  ctx.lineWidth = 2;
+  for (let row = 0; row < layout.rows; row++) {
+    for (let column = 0; column < layout.columns; column++) {
+      const x = layout.x + column * (layout.photoWidth + layout.gap);
+      const y = layout.y + row * (layout.photoHeight + layout.gap);
+      ctx.drawImage(photo, x, y);
+      ctx.strokeRect(x + 1, y + 1, layout.photoWidth - 2, layout.photoHeight - 2);
+    }
+  }
+}
+
 // Flood only similarly colored pixels connected to the edges. Preserve interior
 // areas and existing alpha. This is deliberately not semantic/AI segmentation.
 export function removeEdgeBackground(data: Uint8ClampedArray, width: number, height: number, threshold: number) {
@@ -238,8 +255,7 @@ export async function processPhoto(src: string, crop: PhotoCrop, rotation: numbe
       output.width = layout.width; output.height = layout.height;
       const ctx = output.getContext("2d");
       if (!ctx) throw new Error("processing");
-      ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, output.width, output.height);
-      for (let y = 0; y < layout.rows; y++) for (let x = 0; x < layout.columns; x++) ctx.drawImage(canvas, layout.x + x * (canvas.width + layout.gap), layout.y + y * (canvas.height + layout.gap));
+      drawPhotoSheet(ctx, canvas, layout);
     } else if (options.mode === "scan" || options.mode === "background") {
       const ctx = canvas.getContext("2d");
       if (!ctx) throw new Error("processing");

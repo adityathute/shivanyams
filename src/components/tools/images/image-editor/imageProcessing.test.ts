@@ -7,7 +7,7 @@
  */
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { findPhotoInRange, photoSettings, pixelDimensions, rotatedSize, setPhotoDensity, validateImageFile, MAX_SOURCE_BYTES, sheetLayout, removeEdgeBackground, jpegToPdf } from "./imageProcessing";
+import { findPhotoInRange, photoSettings, pixelDimensions, rotatedSize, setPhotoDensity, validateImageFile, MAX_SOURCE_BYTES, sheetLayout, drawPhotoSheet, removeEdgeBackground, jpegToPdf } from "./imageProcessing";
 
 test("converts physical units and validates dimensions and limits", () => {
   assert.deepEqual(pixelDimensions(200, 230, "px", 300), { width: 200, height: 230 });
@@ -92,6 +92,32 @@ test("all four print sheet presets fit, center photos and preserve the blank A4 
     assert.ok(Math.abs(layout.photoWidth / layout.photoHeight - 35 / 45) < 0.003);
     if (preset.startsWith("a4")) assert.deepEqual([layout.photoWidth, layout.photoHeight], [413, 531]);
     if (preset === "a4-half") assert.ok(bottom < height / 2);
+  }
+});
+
+test("every printed photo has an inside cutting border without changing sheet geometry", () => {
+  for (const preset of ["4x6-8", "4x6-12", "a4-half", "a4-full"] as const) {
+    const layout = sheetLayout(preset);
+    const photos: number[][] = [];
+    const borders: number[][] = [];
+    const fills: number[][] = [];
+    const photo = {} as HTMLCanvasElement;
+    const ctx = {
+      fillStyle: "", strokeStyle: "", lineWidth: 0,
+      fillRect: (...args: number[]) => fills.push(args),
+      drawImage: (_photo: HTMLCanvasElement, ...args: number[]) => photos.push(args),
+      strokeRect: (...args: number[]) => borders.push(args),
+    };
+    drawPhotoSheet(ctx as unknown as CanvasRenderingContext2D, photo, layout);
+    assert.deepEqual(fills, [[0, 0, layout.width, layout.height]]);
+    assert.equal(photos.length, layout.count);
+    assert.equal(borders.length, layout.count);
+    assert.equal(ctx.strokeStyle, "#333333");
+    assert.equal(ctx.lineWidth, 2);
+    photos.forEach(([x, y], i) => {
+      assert.deepEqual(borders[i], [x + 1, y + 1, layout.photoWidth - 2, layout.photoHeight - 2]);
+      assert.ok(y + layout.photoHeight <= layout.areaHeight);
+    });
   }
 });
 

@@ -1,3 +1,9 @@
+/* File Location: shivanyams/src/lib/portal-content.ts
+ * Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2)
+ * Repository Commit: 7a89401e8694c07efdea10ca50bbf62b11fae94d
+ * Both repositories are read-only references.
+ * Cleanup Info: Public post mapping now preserves publication timestamps and admit-card date/link metadata. Existing mapping retained; runtime verification pending.
+ */
 import type { ApiPost, Item, ItemType } from "../components/portal/data/portal-data";
 import { isPublicVideoAvailable, getVideoThumbnail, validVideoUrl } from "./video-availability";
 
@@ -137,6 +143,7 @@ export function mapPost(post: ApiPost, type: ItemType): Item {
       "",
     updated_date: getDate(post.updated_at),
     created_at: post.created_at || "",
+    published_at: post.published_at || "",
     updated_at: post.updated_at || "",
     // Preserve all category translations
     category_en: post.category?.name_en || "",
@@ -156,6 +163,7 @@ export function mapPost(post: ApiPost, type: ItemType): Item {
     ...(type === "video" ? { embedUrl: validVideoUrl(post.video_details?.embed_url) } : {}),
     type,
     article_guide_details: post.article_guide_details,
+    admit_card_details: post.admit_card_details,
     body: getPostBody(post),
     body_en: post.body_en || "",
     body_mr: post.body_mr || "",

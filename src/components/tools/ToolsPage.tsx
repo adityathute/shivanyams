@@ -4,10 +4,10 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: a3e802f7ba90b45a1d57fd180d9672e768de93fd
+ * Repository Commit: 7a89401e8694c07efdea10ca50bbf62b11fae94d
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Batch 20 audit; review complete, follow-up work remains tracked in PROJECT_STRUCTURE.md.
+ * Cleanup Info: Shared CategoryListingHeader (SDK Select) and useCategoryListingFilter provide category-specific localized ordering/filtering. Existing card layout, hero tags, loading, error and empty states retained; runtime verification pending.
  */
 "use client";
 
@@ -18,6 +18,7 @@ import { useMemo } from "react";
 import { getLocalizedPostSummary, getLocalizedPostTitle, usePortalData, useRefreshPortalDataOnMount } from "../portal/data/portal-data";
 import { createPostSlug } from "../portal/post/PortalPostDetail";
 import { CategoryBadge, getCategorySlugForType, getLocalizedCategoryLabel } from "../portal/category/CategoryGrid";
+import { CategoryListingHeader, useCategoryListingFilter, getCategoryFilterEmptyText } from "../portal/category/CategoryGrid";
 import { PortalFooter } from "../portal/layout/footer/PortalFooter";
 import { usePortalLanguage } from "../portal/context/PortalLanguageContext";
 import { ToolsCharacters } from "./ToolsCharacters";
@@ -41,7 +42,7 @@ const pageCopy = {
     title2: "टूल्स आणि कॅल्क्युलेटर",
     description:
       "तुमची दैनंदिन कामे सोपी करण्यासाठी उपयुक्त ऑनलाइन टूल्स, कॅल्क्युलेटर आणि डिजिटल साधने वापरा.",
-    latest: "नवीनतम टूल्स",
+    latest: "नवीन टूल्स",
     count: "टूल्स",
     empty: "सध्या कोणतेही टूल्स उपलब्ध नाहीत.",
     new: "नवीन",
@@ -52,7 +53,7 @@ const pageCopy = {
     title2: "टूल्स और कैलकुलेटर",
     description:
       "अपने दैनिक कार्यों को आसान बनाने के लिए उपयोगी ऑनलाइन टूल्स, कैलकुलेटर और डिजिटल संसाधनों का उपयोग करें।",
-    latest: "नवीनतम टूल्स",
+    latest: "नए टूल्स",
     count: "टूल्स",
     empty: "अभी कोई टूल उपलब्ध नहीं है।",
     new: "नया",
@@ -77,6 +78,8 @@ export function ToolsPage() {
         ),
     [data.items],
   );
+
+  const { filter, setFilter, visiblePosts } = useCategoryListingFilter(tools);
 
   const popularTags = useMemo(() => {
     const counts = new Map<string, number>();
@@ -130,13 +133,15 @@ export function ToolsPage() {
 
           <UtilityCatalog />
           <section className="tools-updates panel" id="updates">
-            <div className="section-heading">
-              <h2>{copy.latest}</h2>
-
-              <span>
-                {tools.length} {copy.count}
-              </span>
-            </div>
+            <CategoryListingHeader
+              title={copy.latest}
+              count={visiblePosts.length}
+              countLabel={copy.count}
+              type="tool"
+              language={language}
+              filter={filter}
+              onChange={setFilter}
+            />
 
             <div className="update-list">
               {data.loading ? (
@@ -155,8 +160,8 @@ export function ToolsPage() {
                 <div className="empty-state empty-tool">
                   {data.error}
                 </div>
-              ) : tools.length > 0 ? (
-                tools.map((item) => (
+              ) : visiblePosts.length > 0 ? (
+                visiblePosts.map((item) => (
                   <a
                     className="update-row"
                     key={item.id}
@@ -175,7 +180,7 @@ export function ToolsPage() {
                 ))
               ) : (
                 <div className="empty-state empty-tool">
-                  {copy.empty}
+                  {filter !== "latest" ? getCategoryFilterEmptyText(language) : copy.empty}
                 </div>
               )}
             </div>

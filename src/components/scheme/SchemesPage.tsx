@@ -4,10 +4,10 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: a3e802f7ba90b45a1d57fd180d9672e768de93fd
+ * Repository Commit: 7a89401e8694c07efdea10ca50bbf62b11fae94d
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Batch 20 audit; review complete, follow-up work remains tracked in PROJECT_STRUCTURE.md.
+ * Cleanup Info: Shared CategoryListingHeader (SDK Select) and useCategoryListingFilter provide category-specific localized ordering/filtering. Existing card layout, hero tags, loading, error and empty states retained; runtime verification pending.
  */
 "use client";
 
@@ -20,6 +20,7 @@ import { SchemesCharacters } from "./SchemesCharacters";
 import { getLocalizedPostSummary, getLocalizedPostTitle, usePortalData, useRefreshPortalDataOnMount } from "../portal/data/portal-data";
 import { createPostSlug } from "../portal/post/PortalPostDetail";
 import { CategoryBadge, getCategorySlugForType, getLocalizedCategoryLabel } from "../portal/category/CategoryGrid";
+import { CategoryListingHeader, useCategoryListingFilter, getCategoryFilterEmptyText } from "../portal/category/CategoryGrid";
 import { usePortalLanguage } from "../portal/context/PortalLanguageContext";
 
 import { PortalFooter } from "../portal/layout/footer/PortalFooter";
@@ -41,6 +42,8 @@ export function SchemesPage() {
     () => data.items.filter((item) => item.type === "scheme"),
     [data.items],
   );
+
+  const { filter, setFilter, visiblePosts } = useCategoryListingFilter(schemes);
 
   const popularTags = useMemo(() => {
     const counts = new Map<string, number>();
@@ -93,12 +96,15 @@ export function SchemesPage() {
           </section>
 
           <section className="schemes-updates panel" id="updates">
-            <div className="section-heading">
-              <h2>{t("latestGovernmentSchemes")}</h2>
-              <span>
-                {schemes.length} {t("updatesCount")}
-              </span>
-            </div>
+            <CategoryListingHeader
+              title={t("latestGovernmentSchemes")}
+              count={visiblePosts.length}
+              countLabel={t("updatesCount")}
+              type="scheme"
+              language={language}
+              filter={filter}
+              onChange={setFilter}
+            />
 
             <div className="update-list">
               {data.loading && schemes.length === 0 ? (
@@ -113,8 +119,8 @@ export function SchemesPage() {
                     </div>
                   ))}
                 </div>
-              ) : schemes.length ? (
-                schemes.map((item) => (
+              ) : visiblePosts.length ? (
+                visiblePosts.map((item) => (
                   <a
                     className="update-row"
                     key={item.id}
@@ -135,7 +141,7 @@ export function SchemesPage() {
                 <div className="empty-state empty-scheme">{data.error}</div>
               ) : (
                 <div className="empty-state empty-scheme">
-                   {t("noSchemesAvailable")}
+                   {filter !== "latest" ? getCategoryFilterEmptyText(language) : t("noSchemesAvailable")}
                 </div>
               )}
             </div>

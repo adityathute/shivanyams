@@ -4,10 +4,10 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: ebf8111e74fa8caa70c6582d48ed09868acfb641
+ * Repository Commit: 7a89401e8694c07efdea10ca50bbf62b11fae94d
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Public video data retains API update timestamps for homepage recency sorting. Existing portal data loading, filtering and context behavior retained. Runtime regression checks pending.
+ * Cleanup Info: Public video data retains API update timestamps for homepage recency sorting; category items retain publication timestamps and structured admit-card dates/links for listing filters. Existing portal data loading, filtering and context behavior retained. Runtime regression checks pending.
  */
 "use client";
 
@@ -156,6 +156,7 @@ export type Item = {
   category: string;
   updated_date?: string;
   created_at?: string;
+  published_at?: string;
   updated_at?: string;
   category_en?: string;
   category_mr?: string;
@@ -173,6 +174,7 @@ export type Item = {
   type: ItemType;
   slug?: string;
   article_guide_details?: { source_url?: string; source_name?: string; reading_time_minutes?: number | null } | null;
+  admit_card_details?: ApiPost["admit_card_details"];
   body?: string;
   body_en?: string;
   body_mr?: string;
@@ -424,6 +426,8 @@ export type ApiPost = {
   } | null;
   examination_details?: { official_website?: string } | null;
   admit_card_details?: {
+    release_date?: string | null;
+    examination_date?: string | null;
     download_url?: string;
     login_url?: string;
     official_website?: string;

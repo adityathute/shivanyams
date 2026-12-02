@@ -3,7 +3,10 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
+ * Repository Commit: 7a89401e8694c07efdea10ca50bbf62b11fae94d
  * Both repositories are read-only references.
+ * Cleanup Status: Cleanup Pending
+ * Cleanup Info: Shared CategoryListingHeader (SDK Select) and useCategoryListingFilter provide category-specific localized ordering/filtering. Existing card layout, hero tags, loading, error and empty states retained; runtime verification pending.
  */
 "use client";
 
@@ -25,6 +28,7 @@ import {
   getCategorySlugForType,
   getLocalizedCategoryLabel,
 } from "../portal/category/CategoryGrid";
+import { CategoryListingHeader, useCategoryListingFilter, getCategoryFilterEmptyText } from "../portal/category/CategoryGrid";
 import { usePortalLanguage } from "../portal/context/PortalLanguageContext";
 import { PortalFooter } from "../portal/layout/footer/PortalFooter";
 import { baseDictionary, getBaseText } from "../../i18n/dictionaries/base";
@@ -42,6 +46,8 @@ export function ExaminationPage() {
       data.items.filter((item) => item.type === "examination"),
     [data.items],
   );
+
+  const { filter, setFilter, visiblePosts } = useCategoryListingFilter(examinations);
 
   const popularTags = useMemo(() => {
     const counts = new Map<string, number>();
@@ -95,10 +101,15 @@ export function ExaminationPage() {
           </section>
 
           <section className="jobs-updates panel updates-panel-language-${language}" id="updates">
-            <div className="section-heading">
-              <h2>{t("latestExaminationUpdates")}</h2>
-              <span>{examinations.length} {t("updatesCount")}</span>
-            </div>
+            <CategoryListingHeader
+              title={t("latestExaminationUpdates")}
+              count={visiblePosts.length}
+              countLabel={t("updatesCount")}
+              type="examination"
+              language={language}
+              filter={filter}
+              onChange={setFilter}
+            />
 
             <div className="update-list">
               {data.loading && examinations.length === 0 ? (
@@ -113,8 +124,8 @@ export function ExaminationPage() {
                     </div>
                   ))}
                 </div>
-              ) : examinations.length ? (
-                examinations.map((item) => (
+              ) : visiblePosts.length ? (
+                visiblePosts.map((item) => (
                   <a
                     className="update-row"
                     key={item.id}
@@ -134,7 +145,7 @@ export function ExaminationPage() {
                 <div className="empty-state empty-exam">{data.error}</div>
               ) : (
                 <div className="empty-state empty-exam">
-                  {t("noExaminationUpdates")}
+                  {filter !== "latest" ? getCategoryFilterEmptyText(language) : t("noExaminationUpdates")}
                 </div>
               )}
             </div>

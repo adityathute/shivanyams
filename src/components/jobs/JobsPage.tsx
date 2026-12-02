@@ -3,13 +3,13 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 73e6818f3dbf916f0b5ecd3301c6df771fa88a6d
+ * Repository Commit: 7a89401e8694c07efdea10ca50bbf62b11fae94d
  * Both repositories are read-only references.
  */
 "use client";
 
 // Cleanup Status: Cleanup Pending
-// Cleanup Info: Reused shared job deadline utilities instead of duplicating deadline extraction, status and formatting logic; audited filtering and loading/error/empty states. Remaining page/illustration styles are still under legacy stylesheet paths and require dedicated CSS migration before this file can be marked Clean.
+// Cleanup Info: Shared CategoryListingHeader (SDK Select) and useCategoryListingFilter provide category-specific localized ordering/filtering. Existing card layout, hero tags, loading, error and empty states retained; runtime verification pending.
 
 
 
@@ -19,6 +19,7 @@ import { useMemo } from "react";
 import { getLocalizedPostSummary, getLocalizedPostTitle, usePortalData, useRefreshPortalDataOnMount } from "../portal/data/portal-data";
 import { createPostSlug } from "../portal/post/PortalPostDetail";
 import { CategoryBadge, getCategorySlugForType, getLocalizedCategoryLabel } from "../portal/category/CategoryGrid";
+import { CategoryListingHeader, useCategoryListingFilter, getCategoryFilterEmptyText } from "../portal/category/CategoryGrid";
 
 import { PortalFooter } from "../portal/layout/footer/PortalFooter";
 import type { Language } from "shivanya-i18n";
@@ -60,6 +61,8 @@ export function JobsPage() {
     () => data.items.filter((item) => item.type === "job"),
     [data.items],
   );
+
+  const { filter, setFilter, visiblePosts } = useCategoryListingFilter(jobs);
 
   const popularTags = useMemo(() => {
     const counts = new Map<string, number>();
@@ -108,13 +111,15 @@ export function JobsPage() {
           </section>
 
           <section className={`jobs-updates panel updates-panel-language-${language}`} id="updates">
-            <div className="section-heading">
-              <h2>{t("latestGovernmentJobs")}</h2>
-
-              <span>
-                {jobs.length} {t("updatesCount")}
-              </span>
-            </div>
+            <CategoryListingHeader
+              title={t("latestGovernmentJobs")}
+              count={visiblePosts.length}
+              countLabel={t("updatesCount")}
+              type="job"
+              language={language}
+              filter={filter}
+              onChange={setFilter}
+            />
 
             <div className="update-list">
               {data.loading && jobs.length === 0 ? (
@@ -129,8 +134,8 @@ export function JobsPage() {
                 </div>
               ) : null}
               {!data.loading && jobs.length === 0 && data.failedTypes?.includes("job") ? <div className="empty-state empty-job">{language === "mr" ? "नोकऱ्या सध्या लोड करता आल्या नाहीत. कृपया पुन्हा प्रयत्न करा." : language === "hi" ? "नौकरियां अभी लोड नहीं हो सकीं। कृपया फिर से प्रयास करें।" : "Jobs could not be loaded right now. Please try again."}</div> : null}
-              {jobs.length ? (
-                jobs.map((item) => {
+              {visiblePosts.length ? (
+                visiblePosts.map((item) => {
                   const applicationDeadline = getJobApplicationDeadline(item);
                   const deadlineStatus = applicationDeadline ? getJobDeadlineStatus(applicationDeadline) : "";
                   const deadlineRevised = applicationDeadline && isJobDeadlineRevised(item);
@@ -167,7 +172,7 @@ export function JobsPage() {
                   );
                 })
               ) : !data.loading && !data.failedTypes?.includes("job") ? (
-                <PortalEmptyState title={t("noJobsAvailable")} description={language === "en" ? "New opportunities will appear here as soon as they are published." : language === "mr" ? "नवीन संधी प्रकाशित झाल्यावर येथे दिसतील." : "नई भर्तियां प्रकाशित होते ही यहाँ दिखाई देंगी।"} icon="⌕" />
+                <PortalEmptyState title={filter !== "latest" ? getCategoryFilterEmptyText(language) : t("noJobsAvailable")} description={language === "en" ? "New opportunities will appear here as soon as they are published." : language === "mr" ? "नवीन संधी प्रकाशित झाल्यावर येथे दिसतील." : "नई भर्तियां प्रकाशित होते ही यहाँ दिखाई देंगी।"} icon="⌕" />
               ) : null}
             </div>
           </section>

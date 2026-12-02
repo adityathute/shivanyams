@@ -3,18 +3,19 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 73e6818f3dbf916f0b5ecd3301c6df771fa88a6d
+ * Repository Commit: 7a89401e8694c07efdea10ca50bbf62b11fae94d
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Batch 13 and 24 audit. UI Audit: 8 SDK category icon components (GovernmentJobIcon, GovernmentSchemeIcon, ResultIcon, AdmitCardIcon, GuideIcon, VideoIcon, ExaminationIcon, ToolsIcon); CategoryGrid and CategoryBadge are app-local. Language type moved to src/i18n/types.ts and re-exported for compatibility. Large mixed config/helper/component module and paired CSS modernization remain pending.
+ * Cleanup Info: Existing category navigation and badges retained. Shared CategoryListingHeader uses SDK Select and category-specific localized filter options; shared filter helpers use public timestamps, actual view counts and structured dates. UI audit: SDK (9): Select and 8 existing category icons; app-local CategoryGrid, CategoryBadge, CategoryListingHeader. SDK Select inspected at 2328d98f78c231958c06d45f5c19b747d467ef8d (shivanya-ui 1.1.1). Mixed legacy module and runtime verification remain pending.
  */
 "use client";
 
 import { useRouter } from "next/navigation";
-import type { ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import type { Language } from "../../../i18n/types";
 
 import {
+  Select,
   GovernmentJobIcon,
   GovernmentSchemeIcon,
   ResultIcon,
@@ -25,7 +26,8 @@ import {
   ToolsIcon,
 } from "shivanya-ui";
 
-import type { ItemType } from "../data/portal-data";
+import type { ImportantDate, Item, ItemType } from "../data/portal-data";
+import { getJobApplicationDeadline } from "../utils/job-deadline";
 import { isPortalCategoryEnabled } from "../../../features/category-access";
 
 import {
@@ -193,4 +195,174 @@ export function CategoryGrid({ language = "mr" }: { language?: Language }) {
       })}
     </section>
   );
+}
+
+type CategoryFilterType = "job" | "scheme" | "examination" | "admit" | "result" | "guide" | "tool";
+type CategoryFilter = "latest" | "popular" | "oldest" | "active" | "closing" | "closed" | "upcoming" | "completed" | "available";
+type FilterLabels = Record<Language, string>;
+
+const latestFilterLabels: Record<CategoryFilterType, FilterLabels> = {
+  job: { en: "Latest Jobs", mr: "नवीन नोकऱ्या", hi: "नई नौकरियां" },
+  scheme: { en: "Latest Schemes", mr: "नवीन योजना", hi: "नई योजनाएं" },
+  examination: { en: "Latest Exams", mr: "नवीन परीक्षा", hi: "नई परीक्षाएं" },
+  admit: { en: "Latest Admit Cards", mr: "नवीन प्रवेशपत्रे", hi: "नए प्रवेश पत्र" },
+  result: { en: "Latest Results", mr: "नवीन निकाल", hi: "नए परिणाम" },
+  guide: { en: "Latest Guides", mr: "नवीन मार्गदर्शिका", hi: "नई मार्गदर्शिकाएं" },
+  tool: { en: "Latest Tools", mr: "नवीन टूल्स", hi: "नए टूल्स" },
+};
+
+const oldestFilterLabels: Partial<Record<CategoryFilterType, FilterLabels>> = {
+  result: { en: "Oldest Results", mr: "सर्वात जुने निकाल", hi: "सबसे पुराने परिणाम" },
+  guide: { en: "Oldest Guides", mr: "सर्वात जुन्या मार्गदर्शिका", hi: "सबसे पुरानी मार्गदर्शिकाएं" },
+  tool: { en: "Oldest Tools", mr: "सर्वात जुने टूल्स", hi: "सबसे पुराने टूल्स" },
+};
+
+const popularFilterLabel: FilterLabels = { en: "Most Viewed", mr: "सर्वाधिक पाहिलेले", hi: "सबसे ज़्यादा देखे गए" };
+const categoryStatusOptions: Partial<Record<CategoryFilterType, { value: CategoryFilter; label: FilterLabels }[]>> = {
+  job: [
+    { value: "active", label: { en: "Active Jobs", mr: "सक्रिय भरती", hi: "सक्रिय भर्तियां" } },
+    { value: "closing", label: { en: "Closing Soon", mr: "मुदत लवकर संपणारी", hi: "जल्द समाप्त होने वाली" } },
+    { value: "closed", label: { en: "Closed Jobs", mr: "मुदत संपलेली भरती", hi: "बंद भर्तियां" } },
+  ],
+  scheme: [{ value: "active", label: { en: "Active Schemes", mr: "सक्रिय योजना", hi: "सक्रिय योजनाएं" } }],
+  examination: [
+    { value: "upcoming", label: { en: "Upcoming Exams", mr: "आगामी परीक्षा", hi: "आगामी परीक्षाएं" } },
+    { value: "completed", label: { en: "Completed Exams", mr: "झालेल्या परीक्षा", hi: "समाप्त परीक्षाएं" } },
+  ],
+  admit: [{ value: "available", label: { en: "Available Now", mr: "सध्या उपलब्ध", hi: "अभी उपलब्ध" } }],
+};
+
+const examDateTypes = new Set(["preliminary_exam", "main_exam", "other_exam", "exam_date"]);
+
+function calendarDay(value?: string | null): number | null {
+  const day = value?.slice(0, 10);
+  if (!day || !/^\d{4}-\d{2}-\d{2}$/.test(day)) return null;
+  const timestamp = Date.parse(day + "T00:00:00Z");
+  return Number.isFinite(timestamp) && new Date(timestamp).toISOString().slice(0, 10) === day
+    ? timestamp / 86400000
+    : null;
+}
+
+function dateBounds(entry: ImportantDate): { start: number; end: number } | null {
+  if (entry.date_format === "month_year") return null;
+  const revised = entry.date_format === "revised" || entry.date_format === "revised_with_time";
+  const first = calendarDay(revised ? entry.new_date : entry.date_format === "range" ? entry.start_date : entry.date);
+  const last = calendarDay(revised ? entry.new_date : entry.date_format === "range" ? entry.end_date : entry.date);
+  return first !== null && last !== null && first <= last ? { start: first, end: last } : null;
+}
+
+function getApplicationWindow(item: Item) {
+  const startEntry = item.important_dates?.find((entry) => entry.date_type === "application_start");
+  const endEntry = item.important_dates?.find((entry) => entry.date_type === "application_end");
+  const start = startEntry ? dateBounds(startEntry)?.start ?? null : calendarDay(item.start_date);
+  const end = item.type === "job"
+    ? (endEntry?.date_format === "month_year" ? null : calendarDay(getJobApplicationDeadline(item)))
+    : (endEntry ? dateBounds(endEntry)?.end ?? null : calendarDay(item.end_date));
+  return { start, end, unknownStart: Boolean(startEntry && start === null) };
+}
+
+function getCategoryRecency(item: Item): number {
+  return Math.max(Date.parse(item.published_at || "") || 0, Date.parse(item.updated_at || "") || 0)
+    || Date.parse(item.date || "") || 0;
+}
+
+function matchesCategoryStatus(item: Item, filter: CategoryFilter, today: number): boolean {
+  if (filter === "active" || filter === "closing" || filter === "closed") {
+    const { start, end, unknownStart } = getApplicationWindow(item);
+    if (end === null || (start !== null && start > end)) return false;
+    if (filter === "closed") return end < today;
+    const active = !unknownStart && (start === null || start <= today) && end >= today;
+    return active && (filter !== "closing" || end - today <= 7);
+  }
+  if (filter === "upcoming" || filter === "completed") {
+    const entries = (item.important_dates || []).filter((entry) => examDateTypes.has(entry.date_type));
+    const ranges = entries.map(dateBounds);
+    if (!entries.length) {
+      const event = calendarDay(item.event_date);
+      if (event !== null) ranges.push({ start: event, end: event });
+    }
+    if (filter === "upcoming") return ranges.some((range) => range !== null && range.end >= today);
+    return ranges.length > 0 && ranges.every((range) => range !== null && range.end < today);
+  }
+  if (filter === "available") {
+    const details = item.admit_card_details;
+    const releaseEntry = item.important_dates?.find((entry) => entry.date_type === "admit_card");
+    const release = releaseEntry ? dateBounds(releaseEntry)?.start ?? null : calendarDay(details?.release_date);
+    const examEntries = (item.important_dates || []).filter((entry) => examDateTypes.has(entry.date_type));
+    const examEnds = examEntries.map((entry) => dateBounds(entry)?.end ?? null);
+    const expiry = calendarDay(item.end_date) ?? (examEntries.length
+      ? (examEnds.every((end) => end !== null) ? Math.max(...examEnds.map((end) => end!)) : null)
+      : calendarDay(details?.examination_date || item.event_date));
+    const hasLink = [details?.download_url, details?.login_url].some((value) => {
+      try { return ["http:", "https:"].includes(new URL(value || "").protocol); } catch { return false; }
+    });
+    return hasLink && release !== null && expiry !== null && release <= today && expiry >= today;
+  }
+  return true;
+}
+
+export function filterCategoryPosts(items: Item[], filter: CategoryFilter, today: number): Item[] {
+  return items.filter((item) => matchesCategoryStatus(item, filter, today)).sort((a, b) => {
+    if (filter === "popular") {
+      return (Number(b.views_count) || 0) - (Number(a.views_count) || 0)
+        || getCategoryRecency(b) - getCategoryRecency(a);
+    }
+    if (filter === "oldest") return getCategoryRecency(a) - getCategoryRecency(b);
+    if (filter === "closing") {
+      const deadlineOrder = (getApplicationWindow(a).end ?? Infinity) - (getApplicationWindow(b).end ?? Infinity);
+      if (deadlineOrder) return deadlineOrder;
+    }
+    return getCategoryRecency(b) - getCategoryRecency(a);
+  });
+}
+
+export function useCategoryListingFilter(items: Item[]) {
+  const [filter, setFilter] = useState<CategoryFilter>("latest");
+  // India calendar dates, independent of browser time zone.
+  const [today, setToday] = useState(() => Math.floor((Date.now() + 19800000) / 86400000));
+  useEffect(() => {
+    const timer = window.setInterval(() => setToday(Math.floor((Date.now() + 19800000) / 86400000)), 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
+  const visiblePosts = useMemo(() => filterCategoryPosts(items, filter, today), [items, filter, today]);
+  return { filter, setFilter, visiblePosts };
+}
+
+export function CategoryListingHeader({ title, count, countLabel, type, language, filter, onChange }: {
+  title: string;
+  count: number;
+  countLabel: string;
+  type: CategoryFilterType;
+  language: Language;
+  filter: CategoryFilter;
+  onChange: (filter: CategoryFilter) => void;
+}) {
+  const oldest = oldestFilterLabels[type];
+  const options: { value: CategoryFilter; label: FilterLabels }[] = [
+    { value: "latest", label: latestFilterLabels[type] },
+    ...(categoryStatusOptions[type] || []),
+    { value: "popular", label: popularFilterLabel },
+    ...(oldest ? [{ value: "oldest" as const, label: oldest }] : []),
+  ];
+  const label = { en: "Filter posts", mr: "पोस्ट फिल्टर", hi: "पोस्ट फ़िल्टर" }[language];
+  return (
+    <div className="section-heading category-listing-heading">
+      <div className="category-listing-copy">
+        <h2>{title}</h2>
+        <span>{count} {countLabel}</span>
+      </div>
+      <Select
+        className="category-listing-select"
+        size="sm"
+        aria-label={label}
+        value={filter}
+        options={options.map((option) => ({ value: option.value, label: option.label[language] }))}
+        onChange={(event) => onChange(event.target.value as CategoryFilter)}
+      />
+    </div>
+  );
+}
+
+export function getCategoryFilterEmptyText(language: Language): string {
+  return { en: "No posts match this filter.", mr: "या फिल्टरशी जुळणाऱ्या पोस्ट उपलब्ध नाहीत.", hi: "इस फ़िल्टर से मेल खाने वाली कोई पोस्ट नहीं है।" }[language];
 }

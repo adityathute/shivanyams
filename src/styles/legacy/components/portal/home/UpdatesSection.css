@@ -4,12 +4,12 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 45e88a56ae164b802a064be8047a61e70116600f
+ * Repository Commit: 7a89401e8694c07efdea10ca50bbf62b11fae94d
  * Both repositories are read-only references.
  */
 /* Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2) */
 /* Cleanup Status: Cleanup Pending */
-/* Cleanup Info: Batch 28 audit; selector-to-component mapping and full theme/runtime verification remain pending. */
+/* Cleanup Info: Shared category listing header and compact SDK Select styles added; existing updates styles retained. CSS audit: 159 ordinary selector-list blocks, 127 distinct, 32 repeat occurrences. Full legacy mapping and runtime verification pending. */
 
 .content-layout {
   display: grid;
@@ -918,4 +918,48 @@
 }
 [data-theme="dark"] .updates-panel-search-results .filter-row button:not(.selected) > .update-filter-count {
   color: #a9b7c8;
+}
+
+/* Shared category listing filter; other section headings are unchanged. */
+.section-heading.category-listing-heading {
+  padding-block: 12px;
+}
+
+.category-listing-copy {
+  display: grid;
+  flex: 1 1 auto;
+  min-width: 0;
+  gap: 4px;
+  overflow-wrap: anywhere;
+}
+
+.category-listing-copy > span {
+  color: var(--text-secondary, #7c8796);
+  font-size: 11px;
+}
+
+.category-listing-heading > .shivanya-select-field {
+  flex: 0 1 200px;
+  min-width: 0;
+}
+
+.category-listing-heading .category-listing-select {
+  padding-inline: 10px 30px;
+  font-size: 13px;
+}
+
+@media (max-width: 760px) {
+  .section-heading.category-listing-heading {
+    gap: 8px;
+  }
+
+  .category-listing-heading > .shivanya-select-field {
+    flex: 0 0 46%;
+    max-width: 180px;
+  }
+
+  .category-listing-heading .category-listing-select {
+    padding-inline: 7px 24px;
+    font-size: 12px;
+  }
 }

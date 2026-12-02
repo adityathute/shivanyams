@@ -3,13 +3,13 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 73e6818f3dbf916f0b5ecd3301c6df771fa88a6d
+ * Repository Commit: 7a89401e8694c07efdea10ca50bbf62b11fae94d
  * Both repositories are read-only references.
  */
 "use client";
 
 // Cleanup Status: Cleanup Pending
-// Cleanup Info: Audited localized filtering, loading/error/empty states, category badges, navigation and shared portal data dependencies. Remaining page/illustration styles are still under legacy stylesheet paths and require dedicated CSS migration before this file can be marked Clean.
+// Cleanup Info: Shared CategoryListingHeader (SDK Select) and useCategoryListingFilter provide category-specific localized ordering/filtering. Existing card layout, hero tags, loading, error and empty states retained; runtime verification pending.
 
 import "./../../styles/legacy/components/portal/home/UpdatesSection.css";
 import "./../../styles/legacy/components/guide/GuidesPage.css";
@@ -29,6 +29,7 @@ import {
   getCategorySlugForType,
   getLocalizedCategoryLabel,
 } from "../portal/category/CategoryGrid";
+import { CategoryListingHeader, useCategoryListingFilter } from "../portal/category/CategoryGrid";
 import { usePortalLanguage } from "../portal/context/PortalLanguageContext";
 
 import { PortalFooter } from "../portal/layout/footer/PortalFooter";
@@ -87,6 +88,8 @@ export function GuidesPage() {
       ].some((value) => value.toLocaleLowerCase().includes(term))
     );
   });
+
+  const { filter, setFilter, visiblePosts } = useCategoryListingFilter(matches);
 
   const popularTags = useMemo(() => {
     const counts = new Map<string, number>();
@@ -156,12 +159,15 @@ export function GuidesPage() {
           </section>
 
           <section className="guides-updates panel" id="updates">
-            <div className="section-heading">
-              <h2>{t("latestGuidesArticles")}</h2>
-              <span>
-                {matches.length} {t("updatesCount")}
-              </span>
-            </div>
+            <CategoryListingHeader
+              title={t("latestGuidesArticles")}
+              count={visiblePosts.length}
+              countLabel={t("updatesCount")}
+              type="guide"
+              language={language}
+              filter={filter}
+              onChange={setFilter}
+            />
 
             {(query || tagFilter) && (
               <button
@@ -180,8 +186,8 @@ export function GuidesPage() {
                 <div className="empty-state empty-guide" role="alert">
                   {data.error}
                 </div>
-              ) : matches.length ? (
-                matches.map((item) => (
+              ) : visiblePosts.length ? (
+                visiblePosts.map((item) => (
                   <a
                     className="update-row"
                     key={item.id}

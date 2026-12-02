@@ -4,10 +4,10 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: a3e802f7ba90b45a1d57fd180d9672e768de93fd
+ * Repository Commit: 7a89401e8694c07efdea10ca50bbf62b11fae94d
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Audited localized filtering, loading/error/empty states, category badges, navigation and shared portal data dependencies. Remaining page/illustration styles are still under legacy stylesheet paths and require dedicated CSS migration before this file can be marked Clean.
+ * Cleanup Info: Shared CategoryListingHeader (SDK Select) and useCategoryListingFilter provide category-specific localized ordering/filtering. Existing card layout, hero tags, loading, error and empty states retained; runtime verification pending.
  */
 "use client";
 
@@ -25,6 +25,7 @@ import { ResultsCharacters } from "./ResultsCharacters";
 import { getLocalizedPostSummary, getLocalizedPostTitle, usePortalData, useRefreshPortalDataOnMount } from "../portal/data/portal-data";
 import { createPostSlug } from "../portal/post/PortalPostDetail";
 import { CategoryBadge, getCategorySlugForType, getLocalizedCategoryLabel } from "../portal/category/CategoryGrid";
+import { CategoryListingHeader, useCategoryListingFilter, getCategoryFilterEmptyText } from "../portal/category/CategoryGrid";
 import { usePortalLanguage } from "../portal/context/PortalLanguageContext";
 
 import { PortalFooter } from "../portal/layout/footer/PortalFooter";
@@ -44,6 +45,8 @@ export function ResultsPage() {
     () => data.items.filter((item) => item.type === "result"),
     [data.items],
   );
+
+  const { filter, setFilter, visiblePosts } = useCategoryListingFilter(results);
 
   const popularTags = useMemo(() => {
     const counts = new Map<string, number>();
@@ -94,16 +97,19 @@ export function ResultsPage() {
           </section>
 
           <section className="results-updates panel" id="updates">
-            <div className="section-heading">
-              <h2>{t("latestExamResults")}</h2>
-              <span>
-                {results.length} {t("updatesCount")}
-              </span>
-            </div>
+            <CategoryListingHeader
+              title={t("latestExamResults")}
+              count={visiblePosts.length}
+              countLabel={t("updatesCount")}
+              type="result"
+              language={language}
+              filter={filter}
+              onChange={setFilter}
+            />
 
             <div className="update-list">
-              {results.length ? (
-                results.map((item) => (
+              {visiblePosts.length ? (
+                visiblePosts.map((item) => (
                   <a
                     className="update-row"
                     key={item.id}
@@ -136,7 +142,7 @@ export function ResultsPage() {
                 <div className="empty-state empty-result">{data.error}</div>
               ) : (
                 <div className="empty-state empty-result">
-                   {t("noResultsAvailable")}
+                   {filter !== "latest" ? getCategoryFilterEmptyText(language) : t("noResultsAvailable")}
                 </div>
               )}
             </div>

@@ -229,6 +229,26 @@ export function portraitAlpha(confidence: number): number {
   return Math.round(255 * t * t * (3 - 2 * t));
 }
 
+// TFLite writes this successful CPU-initialization notice to stderr.
+// Next.js treats console.error as an error overlay. Reclassify only this exact
+// notice during the synchronous inference call and restore the logger afterward.
+export function runPortraitInference<T>(run: () => T): T {
+  const originalError = console.error;
+  console.error = (...args: unknown[]) => {
+    if (args.length === 1 && typeof args[0] === "string" &&
+        args[0].trim() === "INFO: Created TensorFlow Lite XNNPACK delegate for CPU.") {
+      console.info(args[0]);
+      return;
+    }
+    originalError.apply(console, args);
+  };
+  try {
+    return run();
+  } finally {
+    console.error = originalError;
+  }
+}
+
 // MediaPipe Selfie Segmenter (square, float16 v1), Apache-2.0 model card:
 // https://developers.google.com/edge/mediapipe/solutions/vision/image_segmenter
 const portraitModel = "https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/float16/1/selfie_segmenter.tflite";
@@ -252,7 +272,7 @@ async function removePortraitBackground(canvas: HTMLCanvasElement, color: Backgr
     onStage?.("segmenting");
     // Allow the status text to paint before the synchronous model inference.
     await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
-    segmenter.segment(canvas, result => {
+    runPortraitInference(() => segmenter.segment(canvas, result => {
       // Selfie Segmenter labels: background (0), person (1). Read masks
       // within the callback before MediaPipe releases their resources.
       const person = result.confidenceMasks?.[1];
@@ -269,7 +289,7 @@ async function removePortraitBackground(canvas: HTMLCanvasElement, color: Backgr
       }
       if (!found) throw new Error("noPerson");
       maskContext.putImageData(pixels, 0, 0);
-    });
+    }));
     if (!maskCanvas.width || !maskCanvas.height) throw new Error("modelMask");
     const ctx = canvas.getContext("2d");
     if (!ctx) throw new Error("processing");

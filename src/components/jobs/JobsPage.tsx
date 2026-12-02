@@ -3,13 +3,13 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 7a89401e8694c07efdea10ca50bbf62b11fae94d
+ * Repository Commit: 4775cd3348874e926728b065b4ff968e83cf2e5d
  * Both repositories are read-only references.
  */
 "use client";
 
 // Cleanup Status: Cleanup Pending
-// Cleanup Info: Shared CategoryListingHeader (SDK Select) and useCategoryListingFilter provide category-specific localized ordering/filtering. Existing card layout, hero tags, loading, error and empty states retained; runtime verification pending.
+// Cleanup Info: Shared CategoryListingHeader (SDK Select) and useCategoryListingFilter provide category-specific localized ordering/filtering. Existing card layout, hero tags, loading, error and empty states retained; runtime verification pending. Extended deadline badges expire using the revised India deadline; historical dates retained.
 
 
 
@@ -30,24 +30,10 @@ import {
   formatJobApplicationDeadline,
   getJobApplicationDeadline,
   getJobDeadlineStatus,
+  hasActiveExtendedDeadline,
+  getExtendedDeadlineLabel,
 } from "../portal/utils/job-deadline";
 import { PortalEmptyState } from "../portal/category/PortalEmptyState";
-
-function isJobDeadlineRevised(item: import("../portal/data/portal-data").Item): boolean {
-  const applicationEnd = item.important_dates?.find(
-    (entry) => entry.date_type === "application_end",
-  );
-  return (
-    applicationEnd?.date_format === "revised" ||
-    applicationEnd?.date_format === "revised_with_time"
-  );
-}
-
-function getExtendedDeadlineLabel(language: string): string {
-  if (language === "mr") return "मुदतवाढ";
-  if (language === "hi") return "तिथि बढ़ाई गई";
-  return "Date Extended";
-}
 
 export function JobsPage() {
   useRefreshPortalDataOnMount();
@@ -138,7 +124,7 @@ export function JobsPage() {
                 visiblePosts.map((item) => {
                   const applicationDeadline = getJobApplicationDeadline(item);
                   const deadlineStatus = applicationDeadline ? getJobDeadlineStatus(applicationDeadline) : "";
-                  const deadlineRevised = applicationDeadline && isJobDeadlineRevised(item);
+                  const deadlineRevised = applicationDeadline && hasActiveExtendedDeadline(item);
 
                   return (
                   <a

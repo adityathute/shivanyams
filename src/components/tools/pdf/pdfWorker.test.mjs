@@ -1,9 +1,9 @@
 /* File Location: shivanyams/src/components/tools/pdf/pdfWorker.test.mjs
  * Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2)
- * Repository Commit: b7e532ebd7396c0d28ddd836b1d8e2315af65f9c
+ * Repository Commit: fb5f2fdb022e759ac7cda16c35c51347edd5cf25
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Node VM tests exercise the actual classic worker helper code without starting browser WASM; integration cases use installed pdf-lib, with isolated worker scope. Password-change, compressor, JPEG stream guards and signed-copy consent tests use mocks where needed; browser WASM integration pending. UI/CSS: 0.
+ * Cleanup Info: Node VM tests exercise the actual classic worker helper code without starting browser WASM; integration cases use installed pdf-lib, with isolated worker scope. Password-change, compressor, JPEG stream guards and signed-copy consent tests use mocks where needed; Page-tool inspection, independent credentials, protected outputs and unsigned consent regression cases added; browser WASM integration pending. UI/CSS: 0.
  */
 import { readFile } from "node:fs/promises";
 import vm from "node:vm";
@@ -391,4 +391,79 @@ test("grayscale JPEG and Flate images become smaller RGB JPEGs while retaining i
   }
   assert.equal(flate.dict.get("Filter"), "FlateDecode");
   assert.equal(jpeg.dict.get("ColorSpace"), "DeviceGray");
+});
+
+
+test("page tools inspect individual encrypted files, verify credentials and preserve protection", async () => {
+  const originalA = new TextEncoder().encode("%PDF-locked-a");
+  const originalB = new TextEncoder().encode("%PDF-locked-b");
+  const plainA = new Uint8Array(await fixture([200, 300]));
+  const plainB = new Uint8Array(await fixture([400]));
+  const encryptedResults = new Map();
+  let sequence = 0;
+  const fakeRead = async (bytes, options) => {
+    const marker = new TextDecoder().decode(bytes);
+    if (marker.startsWith("%PDF-locked-") || encryptedResults.has(marker)) {
+      const error = new Error("encrypted"); error.name = "EncryptedPDFError"; throw error;
+    }
+    return PDFDocument.load(bytes, options);
+  };
+  const isolated = vm.createContext({
+    self: {}, TextEncoder, Uint8Array, DataView, ArrayBuffer, importScripts() {},
+    PDFLib: { PDFDocument: { load: fakeRead, create: PDFDocument.create }, PDFDict, PDFArray, PDFName, PDFSignature, degrees },
+    mockQpdf: async (bytes, args, original) => {
+      const marker = new TextDecoder().decode(bytes);
+      if (args.includes("--decrypt")) {
+        if (marker === "%PDF-locked-a" && args.includes("--password=first")) return plainA;
+        if (marker === "%PDF-locked-b" && args.includes("--password=second")) return plainB;
+        const entry = encryptedResults.get(marker);
+        if (entry && args.includes("--password=first")) return entry;
+        throw new Error("processing");
+      }
+      assert.ok(args.includes("--copy-encryption=/encryption-source.pdf"));
+      assert.ok(args.includes("--encryption-file-password=first"));
+      assert.deepEqual(original, originalA);
+      const key = "%PDF-encrypted-result-" + (++sequence);
+      encryptedResults.set(key, bytes);
+      return new TextEncoder().encode(key);
+    },
+  });
+  const run = vm.runInContext(source + "\nrunQpdf = mockQpdf; processPdf", isolated);
+  const inputs = [originalA.buffer, originalB.buffer];
+  const inspected = await run({ tool: "pdf-merge", files: inputs, passwords: ["first", "wrong"], inspect: true });
+  assert.equal(inspected.items[0].count, 2);
+  assert.equal(inspected.items[0].passwordMatched, true);
+  assert.equal(inspected.items[1].passwordMatched, false);
+  const second = await run({ tool: "pdf-merge", files: [originalB.buffer], passwords: ["second"], inspect: true });
+  assert.equal(second.items[0].count, 1);
+  await assert.rejects(run({ tool: "pdf-merge", files: inputs, passwords: ["first", "wrong"], allowUnprotectedMerge: true }), /unlock/);
+  await assert.rejects(run({ tool: "pdf-merge", files: inputs, passwords: ["first", "second"] }), /mergeProtectionConsent/);
+  const merged = await run({ tool: "pdf-merge", files: inputs, passwords: ["first", "second"], allowUnprotectedMerge: true });
+  assert.deepEqual(await widths(merged), [200, 300, 400]);
+  assert.equal(merged.protectedOutput, false);
+  for (const [tool, pages, expected] of [["pdf-resizer", "", 2], ["pdf-rotate", "", 2], ["pdf-remove-pages", "2", 1], ["pdf-organizer", "2,1", 2], ["pdf-split", "1", 1]]) {
+    const result = await run({ tool, files: [originalA.buffer], passwords: ["first"], pages });
+    assert.equal(result.count, expected);
+    assert.equal(result.protectedOutput, true);
+  }
+  const split = await run({ tool: "pdf-split", files: [originalA.buffer], passwords: ["first"] });
+  assert.equal(split.extension, "zip");
+  assert.equal(split.parts, 2);
+  assert.equal(split.protectedOutput, true);
+  const clear = await run({ tool: "pdf-rotate", files: [originalA.buffer], passwords: ["first"], keepProtection: false });
+  assert.equal(clear.protectedOutput, false);
+  assert.equal((await PDFDocument.load(clear.bytes)).getPageCount(), 2);
+});
+
+test("page editing requires explicit signature consent and leaves original untouched", async () => {
+  const doc = await PDFDocument.create();
+  doc.addPage();
+  doc.catalog.set(PDFName.of("Perms"), doc.context.obj({ DocMDP: doc.context.obj({ Type: "Sig", ByteRange: [0, 10, 20, 30], Contents: PDFName.of("SyntheticSignature") }) }));
+  const signed = await doc.save();
+  const input = { tool: "pdf-rotate", files: [signed.buffer] };
+  await assert.rejects(processPdf(input), /signatureConsent/);
+  const result = await processPdf({ ...input, removeSignatures: true });
+  assert.equal(result.unsigned, true);
+  assert.equal((await PDFDocument.load(result.bytes)).catalog.has(PDFName.of("Perms")), false);
+  assert.equal((await PDFDocument.load(signed)).catalog.has(PDFName.of("Perms")), true);
 });

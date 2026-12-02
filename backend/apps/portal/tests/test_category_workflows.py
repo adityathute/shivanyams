@@ -1,9 +1,9 @@
 # File Location: shivanyams/backend/apps/portal/tests/test_category_workflows.py
 # Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2)
-# Repository Commit: 416268d73b58e4605be06c2ba7f2176f1dcf3c8f
+# Repository Commit: e2f311928be9838bd9ee99d81ca31f2c940bc335
 # Both repositories are read-only references.
 # Cleanup Status: Cleanup Pending
-# Cleanup Info: Category workflow tests retained; added linked tools visibility, validation and version snapshot regression coverage. Added structured instruction translation persistence, public visibility and invalid payload tests. UI/CSS: 0. Compact version responses and disabled post newsletter regression coverage added. Registry key/type tests added for eight extra tools. Runtime execution pending.
+# Cleanup Info: Category workflow tests retained; added linked tools visibility, validation and version snapshot regression coverage. Added structured instruction translation persistence, public visibility and invalid payload tests. UI/CSS: 0. Compact version responses and disabled post newsletter regression coverage added. Registry key/type tests added for eight extra tools. Runtime execution pending. Document Generator registration; runtime verification pending.
 
 from django.core import mail
 from django.test import override_settings
@@ -238,6 +238,7 @@ class RemainingCategoryWorkflowTests(APITestCase):
             ("pdf-rotate", "converter"),
             ("pdf-remove-pages", "converter"),
             ("pdf-organizer", "converter"),
+            ("document-generator", "generator"),
         ):
             with self.subTest(key=key):
                 details = {"tool_key": key, "tool_type": tool_type, "is_interactive": True, "configuration": {"display_mode": "both"}}

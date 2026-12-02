@@ -4,10 +4,10 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: a3e802f7ba90b45a1d57fd180d9672e768de93fd
+ * Repository Commit: 0526393d40e823f76ca51ae5202359f99427704f
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Translation data only; UI Components: 0; CSS Selectors: 0. Uses the shared i18n Language type. Translation wording and locale parity still require editorial review.
+ * Cleanup Info: Localized most-viewed video heading added. Translation data only; UI Components: 0; CSS Selectors: 0. Uses the shared i18n Language type. Translation wording and locale parity still require editorial review.
  */
 import type { Language } from "../types";
 
@@ -496,6 +496,12 @@ export const baseDictionary = {
     en: "Learn the Easy Way.",
     mr: "सोप्या पद्धतीने शिका.",
     hi: "आसान तरीके से सीखें।",
+  },
+
+  mostViewedVideos: {
+    en: "Most Viewed Videos",
+    mr: "सर्वाधिक पाहिलेले व्हिडिओ",
+    hi: "सबसे ज़्यादा देखे गए वीडियो",
   },
 
   videosViewAll: {

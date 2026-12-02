@@ -1,16 +1,29 @@
-/* File Location: shivanyams/src/components/tools/images/passport-photo/photoProcessing.ts
+/* File Location: shivanyams/src/components/tools/images/image-editor/imageProcessing.ts
  * Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2)
  * Repository Commit: 77b35ddd8efc76d5f4d80ddd4002f82c6e5fb9c6
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Browser-only rotated crop, physical-to-pixel conversion, density metadata for JPEG/PNG, exact byte-range compression and validation. UI/CSS: 0; no dependencies.
+ * Cleanup Info: Shared browser-only validation (2 MB, extension, MIME and file header), rotated crop, physical-to-pixel conversion, density metadata for JPEG/PNG, exact byte-range compression and validation. UI/CSS: 0; no dependencies.
  */
 export type PhotoUnit = "px" | "cm" | "mm";
 export type PhotoFormat = "image/jpeg" | "image/png" | "image/webp";
 export type PhotoCrop = { x: number; y: number; width: number; height: number };
 export type PhotoSettings = { width: number; height: number; minBytes: number; maxBytes: number; dpi: number; format: PhotoFormat };
-export const MAX_SOURCE_BYTES = 20 * 1024 * 1024;
+export const MAX_SOURCE_BYTES = 2 * 1024 * 1024;
 export const MAX_SOURCE_PIXELS = 40_000_000;
+
+export async function validateImageFile(file: File): Promise<void> {
+  if (file.size > MAX_SOURCE_BYTES) throw new Error("fileSize");
+  if (file.size === 0) throw new Error("source");
+  const extension = file.name.split(".").pop()?.toLowerCase();
+  const expected = extension === "jpg" || extension === "jpeg" ? "image/jpeg" : extension === "png" ? "image/png" : extension === "webp" ? "image/webp" : null;
+  if (!expected || (file.type && file.type.toLowerCase() !== expected)) throw new Error("fileType");
+  const bytes = new Uint8Array(await file.slice(0, 12).arrayBuffer());
+  const jpeg = bytes[0] === 255 && bytes[1] === 216 && bytes[2] === 255;
+  const png = [137, 80, 78, 71, 13, 10, 26, 10].every((byte, i) => bytes[i] === byte);
+  const webp = String.fromCharCode(...bytes.slice(0, 4)) === "RIFF" && String.fromCharCode(...bytes.slice(8, 12)) === "WEBP";
+  if (!(expected === "image/jpeg" ? jpeg : expected === "image/png" ? png : webp)) throw new Error("fileType");
+}
 
 export function pixelDimensions(width: number, height: number, unit: PhotoUnit, dpi: number) {
   if (![width, height].every(n => Number.isFinite(n) && n > 0)) throw new Error("dimensions");

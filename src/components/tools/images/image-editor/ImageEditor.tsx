@@ -1,9 +1,9 @@
-/* File Location: shivanyams/src/components/tools/images/passport-photo/PassportPhotoMaker.tsx
+/* File Location: shivanyams/src/components/tools/images/image-editor/ImageEditor.tsx
  * Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2)
  * Repository Commit: 77b35ddd8efc76d5f4d80ddd4002f82c6e5fb9c6
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Separate browser-only photo tool. SDK FileUpload, ImageCropper, Button, Input, Select, IconButton, Alert and existing icons; shared ToolIcon and tool title. Responsive CSS local to feature. Runtime checks pending.
+ * Cleanup Info: Shared browser-only passport and signature image editor; one file up to 2 MB, extension and content validation, temporary object URLs released on download/reset/unmount. SDK FileUpload, ImageCropper, Button, Input, Select, IconButton, Alert and existing icons; shared ToolIcon and tool title. Responsive CSS local to feature. Runtime checks pending.
  */
 "use client";
 
@@ -12,31 +12,34 @@ import { Alert, AlertCircleIcon, Button, CheckCircleIcon, DownloadIcon, FileUplo
 import { usePortalLanguage } from "../../../portal/context/PortalLanguageContext";
 import { ToolIcon } from "../../icons";
 import { titles } from "../../utilities";
-import { MAX_SOURCE_BYTES, loadPhoto, photoSettings, pixelDimensions, processPhoto, type PhotoFormat, type PhotoSettings, type PhotoUnit } from "./photoProcessing";
-import { passportPhotoCopy } from "./passportPhotoCopy";
+import { MAX_SOURCE_BYTES, validateImageFile, loadPhoto, photoSettings, pixelDimensions, processPhoto, type PhotoFormat, type PhotoSettings, type PhotoUnit } from "./imageProcessing";
+import { imageEditorCopy } from "./imageEditorCopy";
 import "../../utilities.css";
-import "./PassportPhotoMaker.css";
+import "./ImageEditor.css";
 
 type Source = { file: File; url: string };
+export type ImageTool = "passport-photo" | "signature";
+const defaults = { "passport-photo": { width: "200", height: "230", min: "5", max: "20" }, signature: { width: "140", height: "60", min: "1", max: "20" } } as const;
 type Result = { blob: Blob; url: string; settings: PhotoSettings };
 const initialCrop = { x: 0, y: 0 };
-const acceptedTypes = ["image/jpeg", "image/png", "image/webp"];
 const formatOptions = [{ value: "image/jpeg", label: "JPG" }, { value: "image/png", label: "PNG" }, { value: "image/webp", label: "WEBP" }];
 const unitOptions = ["px", "cm", "mm"].map(value => ({ value, label: value.toUpperCase() }));
 const fileSize = (bytes: number) => bytes >= 1024 * 1024 ? (bytes / (1024 * 1024)).toFixed(2) + " MB" : (bytes / 1024).toFixed(2) + " KB";
 
-export function PassportPhotoMaker({ titleId, showTitle = true }: { titleId?: string; showTitle?: boolean }) {
+export function ImageEditor({ tool, titleId, showTitle = true }: { tool: ImageTool; titleId?: string; showTitle?: boolean }) {
   const { language } = usePortalLanguage();
-  const t = passportPhotoCopy[language];
-  const title = titles["passport-photo"][language === "mr" ? 1 : language === "hi" ? 2 : 0];
+  const t = imageEditorCopy[language];
+  const preset = defaults[tool];
+  const signature = tool === "signature";
+  const title = titles[tool][language === "mr" ? 1 : language === "hi" ? 2 : 0];
   const [source, setSource] = useState<Source | null>(null);
   const [result, setResult] = useState<Result | null>(null);
-  const [width, setWidth] = useState("200");
-  const [height, setHeight] = useState("230");
+  const [width, setWidth] = useState<string>(preset.width);
+  const [height, setHeight] = useState<string>(preset.height);
   const [unit, setUnit] = useState<PhotoUnit>("px");
   const [dpi, setDpi] = useState("300");
-  const [minimum, setMinimum] = useState("5");
-  const [maximum, setMaximum] = useState("20");
+  const [minimum, setMinimum] = useState<string>(preset.min);
+  const [maximum, setMaximum] = useState<string>(preset.max);
   const [format, setFormat] = useState<PhotoFormat>("image/jpeg");
   const [crop, setCrop] = useState<CropPoint>(initialCrop);
   const [zoom, setZoom] = useState(1);
@@ -45,6 +48,7 @@ export function PassportPhotoMaker({ titleId, showTitle = true }: { titleId?: st
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [uploadKey, setUploadKey] = useState(0);
+  const [downloaded, setDownloaded] = useState(false);
   const request = useRef(0);
   const sourceUrl = useRef<string | null>(null);
   const resultUrl = useRef<string | null>(null);
@@ -60,6 +64,7 @@ export function PassportPhotoMaker({ titleId, showTitle = true }: { titleId?: st
     resultUrl.current = null;
     setResult(null);
     setError("");
+    setDownloaded(false);
   }, []);
 
   function clearSource() {
@@ -67,6 +72,7 @@ export function PassportPhotoMaker({ titleId, showTitle = true }: { titleId?: st
     if (sourceUrl.current) URL.revokeObjectURL(sourceUrl.current);
     sourceUrl.current = null;
     setSource(null);
+    setBusy(false);
     setCrop(initialCrop); setZoom(1); setRotation(0); setArea(null);
     setUploadKey(key => key + 1);
     invalidate();
@@ -74,20 +80,23 @@ export function PassportPhotoMaker({ titleId, showTitle = true }: { titleId?: st
 
   async function choosePhoto(files: File[]) {
     clearSource();
+    if (!files.length) return;
+    if (files.length !== 1) { setError("multiple"); return; }
     const file = files[0];
-    if (!file) return;
-    if (!acceptedTypes.includes(file.type) || !file.size || file.size > MAX_SOURCE_BYTES) { setError("source"); return; }
-    const url = URL.createObjectURL(file);
-    sourceUrl.current = url;
     const id = request.current;
     setBusy(true);
     try {
+      await validateImageFile(file);
+      if (request.current !== id) return;
+      const url = URL.createObjectURL(file);
+      sourceUrl.current = url;
       await loadPhoto(url);
       if (request.current === id) setSource({ file, url });
-    } catch {
+    } catch (reason) {
       if (request.current === id) {
-        URL.revokeObjectURL(url); sourceUrl.current = null;
-        setError("source");
+        if (sourceUrl.current) URL.revokeObjectURL(sourceUrl.current);
+        sourceUrl.current = null;
+        setError(reason instanceof Error ? reason.message : "source");
       }
     } finally {
       if (request.current === id) setBusy(false);
@@ -96,7 +105,7 @@ export function PassportPhotoMaker({ titleId, showTitle = true }: { titleId?: st
 
   let pixels: { width: number; height: number } | null = null;
   try { pixels = pixelDimensions(Number(width), Number(height), unit, Number(dpi)); } catch { /* validate on submit */ }
-  const aspect = pixels ? pixels.width / pixels.height : 200 / 230;
+  const aspect = pixels ? pixels.width / pixels.height : Number(preset.width) / Number(preset.height);
   const cropKey = (source?.url ?? "") + ":" + aspect + ":" + rotation;
   const complete = useCallback((_percent: CropArea, cropPixels: CropArea) => {
     setArea({ pixels: cropPixels, key: cropKey });
@@ -148,70 +157,91 @@ export function PassportPhotoMaker({ titleId, showTitle = true }: { titleId?: st
 
   function reset() {
     clearSource();
-    setWidth("200"); setHeight("230"); setUnit("px"); setDpi("300");
-    setMinimum("5"); setMaximum("20"); setFormat("image/jpeg");
+    setWidth(preset.width); setHeight(preset.height); setUnit("px"); setDpi("300");
+    setMinimum(preset.min); setMaximum(preset.max); setFormat("image/jpeg");
   }
 
   function download() {
     if (!result) return;
+    // A separate short-lived URL lets the browser initiate its download even
+    // after the preview and source URLs are immediately released.
+    const downloadUrl = URL.createObjectURL(result.blob);
     const link = document.createElement("a");
-    link.href = result.url;
-    link.download = "passport-photo-" + result.settings.width + "x" + result.settings.height + "." + (result.settings.format === "image/jpeg" ? "jpg" : result.settings.format.split("/")[1]);
+    link.href = downloadUrl;
+    link.download = tool + "-" + result.settings.width + "x" + result.settings.height + "." + (result.settings.format === "image/jpeg" ? "jpg" : result.settings.format.split("/")[1]);
     document.body.appendChild(link);
-    link.click();
-    link.remove();
+    try {
+      link.click();
+      clearSource();
+      setDownloaded(true);
+    } finally {
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 30_000);
+    }
   }
 
-  const errorMessages: Record<string, string> = { source: t.source, dimensions: t.dimensionsError, dpi: t.dpiError, range: t.rangeError, crop: t.cropError, rangeUnreachable: t.rangeUnreachable, format: t.formatError, processing: t.processingError };
+  const errorMessages: Record<string, string> = { source: t.source, multiple: t.multiple, fileType: t.fileType, fileSize: t.fileSize, dimensions: t.dimensionsError, dpi: t.dpiError, range: t.rangeError, crop: t.cropError, rangeUnreachable: t.rangeUnreachable, format: t.formatError, processing: t.processingError };
+  const uploadError = ["source", "multiple", "fileType", "fileSize"].includes(error);
+  const alert = error ? <Alert className="utility-validation-alert" color="danger" size="sm" icon={<AlertCircleIcon size={20} color="current" decorative />}>{errorMessages[error] || t.processingError}</Alert> : null;
   return (
-    <section className="utility-work panel passport-photo-maker" aria-busy={busy}>
-      {showTitle && <h2 id={titleId} className="utility-work-title"><ToolIcon toolKey="passport-photo" />{title}</h2>}
-      <FileUpload key={uploadKey} accept="image/jpeg,image/png,image/webp" maxFileSize={MAX_SOURCE_BYTES} disabled={busy}
-        files={source ? [source.file] : []} onChange={files => void choosePhoto(files)} onError={() => { clearSource(); setError("source"); }}>
-        <UploadIcon size={30} color="current" decorative />
-        <strong>{t.upload}</strong><span>{t.drop}</span><span className="passport-photo-choose">{t.choose}</span><small>{t.accepted}</small>
-      </FileUpload>
+    <section className="utility-work panel image-editor-maker" aria-busy={busy}>
+      {showTitle && <h2 id={titleId} className="utility-work-title"><ToolIcon toolKey={tool} />{title}</h2>}
+      <div className="image-editor-upload" onDropCapture={event => {
+        if (event.dataTransfer.files.length > 1) {
+          event.preventDefault();
+          event.stopPropagation();
+          if (!busy) { clearSource(); setError("multiple"); }
+        }
+      }}>
+        <FileUpload key={uploadKey} accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" multiple={false} maxFiles={1} maxFileSize={MAX_SOURCE_BYTES} minFileSize={1} preview={false} disabled={busy}
+          files={source ? [source.file] : []} onChange={files => void choosePhoto(files)} onError={message => { clearSource(); setError(message === "File is too large." ? "fileSize" : "source"); }}>
+          <UploadIcon size={30} color="current" decorative />
+          <strong>{signature ? t.uploadSignature : t.upload}</strong><span>{t.drop}</span><span className="image-editor-choose">{t.choose}</span><small>{t.accepted}</small>
+        </FileUpload>
+      </div>
+      {uploadError && alert}
+      {downloaded && <p className="image-editor-success" role="status"><CheckCircleIcon size={18} decorative />{t.downloaded}</p>}
       {source && (
-        <section className="passport-photo-crop" aria-label={t.crop}>
-          <div className="passport-photo-heading">
-            <h3>{t.crop}</h3>
-            <div className="passport-photo-rotate">
-              <IconButton size="md" variant="outline" aria-label={t.rotateLeft} title={t.rotateLeft} disabled={busy} onClick={() => rotate(-90)}><span className="passport-photo-rotate-left"><RefreshIcon size={18} decorative /></span></IconButton>
+        <section className="image-editor-crop" aria-label={signature ? t.cropSignature : t.crop}>
+          <div className="image-editor-heading">
+            <h3>{signature ? t.cropSignature : t.crop}</h3>
+            <div className="image-editor-rotate">
+              <IconButton size="md" variant="outline" aria-label={t.rotateLeft} title={t.rotateLeft} disabled={busy} onClick={() => rotate(-90)}><span className="image-editor-rotate-left"><RefreshIcon size={18} decorative /></span></IconButton>
               <IconButton size="md" variant="outline" aria-label={t.rotateRight} title={t.rotateRight} disabled={busy} onClick={() => rotate(90)}><RefreshIcon size={18} decorative /></IconButton>
             </div>
           </div>
-          <div className={busy ? "passport-photo-crop-busy" : undefined} inert={busy}>
+          <div className={busy ? "image-editor-crop-busy" : undefined} inert={busy}>
             <ImageCropper image={source.url} crop={crop} zoom={zoom} rotation={rotation} aspectRatio={aspect} cropShape="rect" showGrid
               onCropChange={changeCrop} onZoomChange={changeZoom} onCropComplete={complete} />
           </div>
-          <p className="passport-photo-hint">{t.zoom}</p>
+          <p className="image-editor-hint">{t.zoom}</p>
         </section>
       )}
-      <form onSubmit={calculate}>
-        <div className="passport-photo-heading"><h3>{t.dimensions}</h3><div className="passport-photo-unit"><Select label={t.unit} size="sm" fullWidth value={unit} options={unitOptions} disabled={busy} onChange={event => changeUnit(event.target.value as PhotoUnit)} /></div></div>
-        <div className="passport-photo-fields">
+      <form onSubmit={calculate} noValidate>
+        <div className="image-editor-heading"><h3>{t.dimensions}</h3><div className="image-editor-unit"><Select label={t.unit} size="sm" fullWidth value={unit} options={unitOptions} disabled={busy} onChange={event => changeUnit(event.target.value as PhotoUnit)} /></div></div>
+        <div className="image-editor-fields">
           <Input label={t.width + " (" + unit.toUpperCase() + ")"} type="number" min={unit === "px" ? "1" : "0.0001"} step={unit === "px" ? "1" : "any"} size="sm" fullWidth required disabled={busy} value={width} onChange={event => { setWidth(event.target.value); invalidate(); }} />
           <Input label={t.height + " (" + unit.toUpperCase() + ")"} type="number" min={unit === "px" ? "1" : "0.0001"} step={unit === "px" ? "1" : "any"} size="sm" fullWidth required disabled={busy} value={height} onChange={event => { setHeight(event.target.value); invalidate(); }} />
         </div>
         {unit !== "px" && <><Input label={t.dpi} type="number" min="72" max="1200" step="1" size="sm" fullWidth required disabled={busy} value={dpi} onChange={event => { setDpi(event.target.value); invalidate(); }} />
-          {pixels && <p className="passport-photo-hint">{pixels.width} × {pixels.height} PX</p>}<p className="passport-photo-hint">{t.physical}</p></>}
+          {pixels && <p className="image-editor-hint">{pixels.width} × {pixels.height} PX</p>}<p className="image-editor-hint">{t.physical}</p></>}
         <h3>{t.range}</h3>
-        <div className="passport-photo-fields">
+        <div className="image-editor-fields">
           <Input label={t.min} type="number" min="1" max="10240" step="any" size="sm" fullWidth required disabled={busy} value={minimum} onChange={event => { setMinimum(event.target.value); invalidate(); }} />
           <Input label={t.max} type="number" min="1" max="10240" step="any" size="sm" fullWidth required disabled={busy} value={maximum} onChange={event => { setMaximum(event.target.value); invalidate(); }} />
         </div>
-        <p className="passport-photo-hint">{t.kb}</p>
+        <p className="image-editor-hint">{t.kb}</p>
         <Select label={t.format} size="sm" fullWidth value={format} options={formatOptions} disabled={busy} onChange={event => { setFormat(event.target.value as PhotoFormat); invalidate(); }} />
-        <Button type="submit" fullWidth disabled={busy || !source}>{busy ? t.processing : t.resize}</Button>
+        <Button type="submit" fullWidth disabled={busy || !source}>{busy ? t.processing : signature ? t.resizeSignature : t.resize}</Button>
       </form>
-      {error && <Alert className="passport-photo-error" color="danger" size="sm" icon={<AlertCircleIcon size={20} color="current" decorative />}>{errorMessages[error] || t.processingError}</Alert>}
+      {!uploadError && alert}
       {result && source && (
-        <section className="passport-photo-result" aria-label={t.result}>
+        <section className="image-editor-result" aria-label={t.result}>
           <h3>{t.result}</h3>
-          <div className="passport-photo-preview">
+          <div className="image-editor-preview">
             {/* Local object URLs are not network images and cannot use Next Image optimization. */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={result.url} alt={t.preview} />
+            <img src={result.url} alt={signature ? t.previewSignature : t.preview} />
             <dl>
               <div><dt>{t.dimensions}</dt><dd>{result.settings.width} × {result.settings.height} PX</dd></div>
               <div><dt>{t.original}</dt><dd>{fileSize(source.file.size)}</dd></div>
@@ -219,14 +249,14 @@ export function PassportPhotoMaker({ titleId, showTitle = true }: { titleId?: st
               <div><dt>{t.format}</dt><dd>{formatOptions.find(option => option.value === result.settings.format)?.label}</dd></div>
             </dl>
           </div>
-          <p className="passport-photo-success" role="status"><CheckCircleIcon size={18} decorative />{t.success}</p>
+          <p className="image-editor-success" role="status"><CheckCircleIcon size={18} decorative />{t.success}</p>
         </section>
       )}
-      {(source || result) && <div className="passport-photo-fields">
+      {(source || result) && <div className="image-editor-fields">
         <Button variant="outline" fullWidth type="button" disabled={busy} onClick={reset}>{t.reset}</Button>
         <Button fullWidth type="button" disabled={!result || busy} onClick={download} startIcon={<DownloadIcon size={18} decorative />}>{t.download}</Button>
       </div>}
-      <p className="passport-photo-hint">{t.privacy}</p>
+      <p className="image-editor-hint">{t.privacy}</p>
     </section>
   );
 }

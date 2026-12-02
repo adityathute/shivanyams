@@ -78,7 +78,7 @@ export function AgeCalculator({ titleId, showTitle = true }: { titleId?: string;
         <Alert
           color="danger"
           size="sm"
-          className="utility-age-error"
+          className="utility-validation-alert utility-age-error"
           icon={<AlertCircleIcon size={20} color="current" decorative />}
         >
           {error}

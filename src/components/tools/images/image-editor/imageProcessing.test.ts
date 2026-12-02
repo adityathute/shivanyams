@@ -1,13 +1,13 @@
-/* File Location: shivanyams/src/components/tools/images/passport-photo/photoProcessing.test.ts
+/* File Location: shivanyams/src/components/tools/images/image-editor/imageProcessing.test.ts
  * Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2)
  * Repository Commit: 77b35ddd8efc76d5f4d80ddd4002f82c6e5fb9c6
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Node regression tests for dimensions, DPI, rotation, byte-range selection, unsupported format and unreachable ranges. No dependencies; canvas/browser verification separate.
+ * Cleanup Info: Node regression tests for dimensions, DPI, rotation, byte-range selection, unsupported format, unreachable ranges and file validation. No dependencies; canvas/browser verification separate.
  */
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { findPhotoInRange, photoSettings, pixelDimensions, rotatedSize, setPhotoDensity } from "./photoProcessing";
+import { findPhotoInRange, photoSettings, pixelDimensions, rotatedSize, setPhotoDensity, validateImageFile, MAX_SOURCE_BYTES } from "./imageProcessing";
 
 test("converts physical units and validates dimensions and limits", () => {
   assert.deepEqual(pixelDimensions(200, 230, "px", 300), { width: 200, height: 230 });
@@ -47,4 +47,15 @@ test("sets JFIF density without altering the encoded image payload", async () =>
   assert.equal(updated.length, sample.length);
   assert.deepEqual(Array.from(updated.slice(13,18)), [1,1,44,1,44]);
   assert.deepEqual(Array.from(updated.slice(18)), Array.from(sample.slice(18)));
+});
+
+test("rejects oversized files, unsupported extensions and disguised content", async () => {
+  const file = (name: string, type: string, bytes: number[]) => new File([new Uint8Array(bytes)], name, { type });
+  await validateImageFile(file("PHOTO.JPG", "image/jpeg", [255, 216, 255, 224]));
+  await validateImageFile(file("signature.png", "", [137, 80, 78, 71, 13, 10, 26, 10]));
+  await assert.rejects(validateImageFile(file("doc.pdf", "application/pdf", [37, 80, 68, 70])), /fileType/);
+  await assert.rejects(validateImageFile(file("fake.jpg", "image/jpeg", [37, 80, 68, 70])), /fileType/);
+  await assert.rejects(validateImageFile(file("fake.png", "image/jpeg", [255, 216, 255, 224])), /fileType/);
+  await assert.rejects(validateImageFile(new File([new Uint8Array(MAX_SOURCE_BYTES + 1)], "large.jpg", { type: "image/jpeg" })), /fileSize/);
+  await assert.rejects(validateImageFile(new File([], "empty.jpg", { type: "image/jpeg" })), /source/);
 });

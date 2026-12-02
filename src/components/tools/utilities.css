@@ -3,7 +3,7 @@
  * Repository Commit: 88166ef2e2e7f2c3e9855cc0ed76b10b1695517c
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Shared tool identity, embedded tool/instructions, Related Tools rows and both Quick Use dialogs/buttons. CSS audit: 62 ordinary selector-list blocks, 55 distinct, 7 repeats (responsive rules), based on existing audit minus three age result selectors moved to calculators/age/AgeCalculator.css. Structured instructions with vertically centered step badges, lighter light-mode backgrounds, and a 32px note icon beside its heading with full-width description; dark mode retains neutral tokens. SDK Button/Input styling reused; full runtime/theme checks pending. Blue passport photo tool identity added. Shared tool-post icon/title grid and compact sidebar icon sizing; existing ToolIcon styles and theme tokens reused. Separate Quick Use header/body styling, content-sized responsive modal and internal scrolling; existing SDK close animation reused without custom override. Existing shared tool and post styles retained. Native modal uses fit-content rather than auto height to prevent stretching between viewport insets; existing body scrolling and viewport cap retained. Prior selector counts not refreshed; full application runtime/theme checks pending.
+ * Cleanup Info: Shared tool identity, embedded tool/instructions, Related Tools rows and both Quick Use dialogs/buttons. CSS audit: 62 ordinary selector-list blocks, 55 distinct, 7 repeats (responsive rules), based on existing audit minus three age result selectors moved to calculators/age/AgeCalculator.css. Structured instructions with vertically centered step badges, lighter light-mode backgrounds, and a 32px note icon beside its heading with full-width description; dark mode retains neutral tokens. SDK Button/Input styling reused; full runtime/theme checks pending. Blue passport and teal signature tool identities; shared validation alert design. Shared tool-post icon/title grid and compact sidebar icon sizing; existing ToolIcon styles and theme tokens reused. Separate Quick Use header/body styling, content-sized responsive modal and internal scrolling; existing SDK close animation reused without custom override. Existing shared tool and post styles retained. Native modal uses fit-content rather than auto height to prevent stretching between viewport insets; existing body scrolling and viewport cap retained. Prior selector counts not refreshed; full application runtime/theme checks pending.
  */
 .utility-work,
 .utility-dialog {
@@ -473,4 +473,42 @@
   color: #93c5fd;
   background: #172554;
   border-color: #1e40af;
+}
+
+/* Shared SDK validation alert for all utility tools. */
+.utility-work .utility-validation-alert {
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-color: #fecaca;
+  background: #fef2f2;
+  color: #b91c1c;
+  border-radius: 8px;
+}
+.utility-validation-alert .shivanya-alert-icon {
+  color: #dc2626;
+}
+.utility-validation-alert .shivanya-alert-description {
+  margin: 0;
+  color: inherit;
+  font-weight: 500;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+:root[data-theme="dark"] .utility-work .utility-validation-alert {
+  border-color: #7f1d1d;
+  background: #451a1a;
+  color: #fca5a5;
+}
+:root[data-theme="dark"] .utility-validation-alert .shivanya-alert-icon {
+  color: #f87171;
+}
+
+.utility-tool-icon.utility-signature-icon {
+  color: #0f766e;
+  background: #ccfbf1;
+}
+:root[data-theme="dark"] .utility-tool-icon.utility-signature-icon {
+  color: #5eead4;
+  background: #134e4a;
 }

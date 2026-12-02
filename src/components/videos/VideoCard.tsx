@@ -4,10 +4,10 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: a3e802f7ba90b45a1d57fd180d9672e768de93fd
+ * Repository Commit: 6a0b399308481aa15db7fba7f0736f8bbcb902f1
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Shared video listing card for homepage and video library. Static implementation review completed; runtime, accessibility and responsive verification pending.
+ * Cleanup Info: Shared video listing card for homepage and video library; exported language label normalization reused by related videos. Static implementation review completed; runtime, accessibility and responsive verification pending.
  */
 "use client";
 
@@ -79,14 +79,14 @@ export function createVideoPostSlug(value: string) {
     .replace(/^-|-$/g, "");
 }
 
-export function VideoCard({ video, item, language }: VideoCardProps) {
+export function getVideoLanguageLabels(languages: string | readonly string[]): string[] {
   const languageNames: Record<string, string> = {
     en: "English", eng: "English", english: "English",
     mr: "Marathi", mar: "Marathi", marathi: "Marathi", "मराठी": "Marathi",
     hi: "Hindi", hin: "Hindi", hindi: "Hindi", "हिंदी": "Hindi", "हिन्दी": "Hindi",
   };
   const availableLanguages = [...new Set(
-    (video.language || "").split(/[,;|]+/).map((entry) => {
+    (typeof languages === "string" ? languages : languages.join(",")).split(/[,;|]+/).map((entry) => {
       const value = entry.trim();
       const normalized = value.toLowerCase();
       return languageNames[normalized] || languageNames[normalized.split(/[-_]/)[0]] || value;
@@ -95,6 +95,11 @@ export function VideoCard({ video, item, language }: VideoCardProps) {
   const localizedLanguageNames: Record<string, string> = {
     English: "English", Marathi: "मराठी", Hindi: "हिंदी",
   };
+  return availableLanguages.map((name) => localizedLanguageNames[name] || name);
+}
+
+export function VideoCard({ video, item, language }: VideoCardProps) {
+  const availableLanguages = getVideoLanguageLabels(video.language || "");
   const title = getLocalizedPostTitle(video, language);
   const thumbnail = validVideoUrl(video.thumbnail) || getYouTubeThumbnail(video.url) || getYouTubeThumbnail(video.embed_url);
   const provider = getVideoProvider(video.url, video.embed_url);
@@ -172,7 +177,7 @@ export function VideoCard({ video, item, language }: VideoCardProps) {
             </svg>
           ) : <VideoIcon />} />
           {availableLanguages.map((name) => (
-            <span className="video-library-card-language" key={name}>{localizedLanguageNames[name] || name}</span>
+            <span className="video-library-card-language" key={name}>{name}</span>
           ))}
         </div>
         <h3 className="video-library-card-title">{title}</h3>

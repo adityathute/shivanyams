@@ -4,10 +4,10 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: f787ab13e9286f1758765d4dbe13a2c35a9308d4
+ * Repository Commit: 6a0b399308481aa15db7fba7f0736f8bbcb902f1
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Vacancy footer, education cards, persistent destination highlight and five shared section headings retained. Important Links and Documents & Upload Requirements use 14px desktop / 13px mobile text, with document notes 13px / 12px and responsive padding. Requirement names share strong styling; details body cells use normal weight. CSS audit: 445 ordinary selector-list blocks; 346 distinct; 74 repeated selector lists / 99 repeated occurrences (including responsive rules). No new UI or SDK components in this stylesheet. Mapped to PortalPostDetail.tsx; shared category badge styles in UpdatesSection.css. Legacy cascade consolidation remains pending.
+ * Cleanup Info: Vacancy footer, education cards, persistent destination highlight and five shared section headings retained. Important Links and Documents & Upload Requirements retain responsive typography and weight. Related video language row reuses individual video-library-card-language badges from organized VideoCard.css. CSS audit: 444 ordinary selector-list blocks; 345 distinct; 74 repeated selector lists / 99 repeated occurrences (including responsive rules). No new UI or SDK components in this stylesheet. Mapped to PortalPostDetail.tsx; shared category badge styles in UpdatesSection.css. Legacy cascade consolidation remains pending.
  */
 .portal-post-detail {
   flex: 1 0 auto;
@@ -2534,29 +2534,17 @@
 }
 
 
-/* Available-language badge sits at the bottom-right of related-video content. */
+/* Reuse the video library's individual language badges; keep the related-video placement. */
 .portal-post-related-video-languages {
-  display: inline-flex;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
   align-self: flex-end;
+  gap: 7px;
+  min-width: 0;
   max-width: 100%;
-  box-sizing: border-box;
   margin-top: auto;
-  padding: 3px 8px;
-  border: 1px solid #fecaca;
-  border-radius: 999px;
-  background: #fef2f2;
-  color: #b91c1c;
-  font-size: 11px;
-  font-weight: 650;
-  line-height: 1.35;
-  text-align: right;
-  overflow-wrap: anywhere;
-}
-
-:root[data-theme="dark"] .portal-post-related-video-languages {
-  border-color: rgb(239 68 68 / 35%);
-  background: rgb(127 29 29 / 22%);
-  color: #fca5a5;
 }
 
 /* Move small category grids into the desktop post sidebar only. */

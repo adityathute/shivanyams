@@ -4,10 +4,10 @@
  *   shivanya-sdk (branch sdk-v2; shivanya-ui 1.1.1; checked commit 2328d98f78c231958c06d45f5c19b747d467ef8d)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: f787ab13e9286f1758765d4dbe13a2c35a9308d4
+ * Repository Commit: 6a0b399308481aa15db7fba7f0736f8bbcb902f1
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Consistent bold requirement names and regular-weight document details; localized singular/plural education vacancy badge; job summary and heading icons; post name and number share education scroll and a persistent in-memory destination selection highlighting the heading and border until another post is selected or the page is refreshed. Native table buttons retained to preserve compact table styling; SDK Button reviewed. UI audit: 26 distinct rendered component types; SDK (15): ArrowRightIcon, LinkIcon, VideoIcon, FileTextIcon, UsersIcon, MonitorIcon, MapPinIcon, UserIcon, CalendarIcon, InfoCircleIcon, WalletIcon, NotesIcon, TableIcon, GuideIcon, ClipboardIcon; app-local (9): CategoryGrid, CategoryBadge, PortalFooter, PortalContentNotFound, PostEngagementActions, PostCommentsSection, PostFAQSection, NewsletterSubscribeButton, PortalSidebarSkeleton; Next.js (2): Link, Image. CSS mapping: PortalPostDetail.css (445 ordinary selector-list blocks, 346 distinct, 99 repeat occurrences); UpdatesSection.css (151 blocks, 122 distinct, 29 repeat occurrences). Includes responsive repeats; full cascade and legacy component cleanup remain pending. Existing SDK icons reused; no new component or stylesheet.
+ * Cleanup Info: Related video language labels and badges reuse VideoCard formatting in center and sidebar; consistent bold requirement names and regular-weight document details; localized singular/plural education vacancy badge; job summary and heading icons; post name and number share education scroll and a persistent in-memory destination selection highlighting the heading and border until another post is selected or the page is refreshed. Native table buttons retained to preserve compact table styling; SDK Button reviewed. UI audit: 26 distinct rendered component types; SDK (15): ArrowRightIcon, LinkIcon, VideoIcon, FileTextIcon, UsersIcon, MonitorIcon, MapPinIcon, UserIcon, CalendarIcon, InfoCircleIcon, WalletIcon, NotesIcon, TableIcon, GuideIcon, ClipboardIcon; app-local (9): CategoryGrid, CategoryBadge, PortalFooter, PortalContentNotFound, PostEngagementActions, PostCommentsSection, PostFAQSection, NewsletterSubscribeButton, PortalSidebarSkeleton; Next.js (2): Link, Image. CSS mapping: PortalPostDetail.css (444 ordinary selector-list blocks, 345 distinct, 99 repeat occurrences); UpdatesSection.css (151 blocks, 122 distinct, 29 repeat occurrences). Shared video language badge styling in organized VideoCard.css. Includes responsive repeats; full cascade and legacy component cleanup remain pending. Existing SDK icons reused; no new component or stylesheet.
  */
 "use client";
 
@@ -47,7 +47,7 @@ import {
   VideoIcon,
   WalletIcon,
 } from "shivanya-ui";
-import { getVideoProvider } from "../../videos/VideoCard";
+import { getVideoLanguageLabels, getVideoProvider } from "../../videos/VideoCard";
 import { getYouTubeThumbnail, isPublicVideoAvailable, validVideoUrl } from "../../../lib/video-availability";
 import { POST_PAGE_USEFUL_LINKS_DISPLAY_LIMIT } from "../utils/important-links-config";
 import {
@@ -2276,9 +2276,11 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                             const videoTitle = getLocalizedText(language, video.title_en, video.title_mr, video.title_hi) || video.title_en || "Watch video";
                             const videoSummary = getLocalizedText(language, video.summary_en, video.summary_mr, video.summary_hi);
                             const videoTags = Array.isArray(video.meta_keywords) ? video.meta_keywords.filter(Boolean) : [];
-                            const videoLanguages = Array.isArray(video.video_details?.available_languages)
-                              ? video.video_details.available_languages.filter(Boolean)
-                              : [];
+                            const videoLanguages = getVideoLanguageLabels(
+                              Array.isArray(video.video_details?.available_languages)
+                                ? video.video_details.available_languages.filter(Boolean)
+                                : [],
+                            );
                             const provider = getVideoProvider(video.video_details?.video_url, video.video_details?.embed_url);
                             const providerIcon = provider === "youtube" ? (
                               <svg viewBox="0 0 30 22" width="30" height="22" aria-hidden="true">
@@ -2322,7 +2324,9 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                                   ) : null}
                                   {videoLanguages.length ? (
                                     <span className="portal-post-related-video-languages" aria-label="Available languages">
-                                      {videoLanguages.join(" · ")}
+                                      {videoLanguages.map((name) => (
+                                        <span className="video-library-card-language" key={name}>{name}</span>
+                                      ))}
                                     </span>
                                   ) : null}
                                 </span>
@@ -2364,9 +2368,11 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                             const videoTitle = getLocalizedText(language, video.title_en, video.title_mr, video.title_hi) || video.title_en || "Watch video";
                             const videoSummary = getLocalizedText(language, video.summary_en, video.summary_mr, video.summary_hi);
                             const videoTags = Array.isArray(video.meta_keywords) ? video.meta_keywords.filter(Boolean) : [];
-                            const videoLanguages = Array.isArray(video.video_details?.available_languages)
-                              ? video.video_details.available_languages.filter(Boolean)
-                              : [];
+                            const videoLanguages = getVideoLanguageLabels(
+                              Array.isArray(video.video_details?.available_languages)
+                                ? video.video_details.available_languages.filter(Boolean)
+                                : [],
+                            );
                             const provider = getVideoProvider(video.video_details?.video_url, video.video_details?.embed_url);
                             const providerIcon = provider === "youtube" ? (
                               <svg viewBox="0 0 30 22" width="30" height="22" aria-hidden="true">
@@ -2410,7 +2416,9 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                                   ) : null}
                                   {videoLanguages.length ? (
                                     <span className="portal-post-related-video-languages" aria-label="Available languages">
-                                      {videoLanguages.join(" · ")}
+                                      {videoLanguages.map((name) => (
+                                        <span className="video-library-card-language" key={name}>{name}</span>
+                                      ))}
                                     </span>
                                   ) : null}
                                 </span>

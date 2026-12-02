@@ -1,9 +1,9 @@
 /* File Location: shivanyams/src/components/tools/generators/documents/DocumentGenerator.tsx
  * Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2)
- * Repository Commit: 795caffed708a5b36f0962eab8b51873e659ba2d
+ * Repository Commit: e730ff80c020001d0831ad0641bc9aa44c5527f8
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Local document assembly UI. SDK Button, Checkbox, Input, Select, Alert and FileTextIcon, UploadIcon, DownloadIcon, EyeIcon, EyeOffIcon; ToolIcon and two local field components. Reuses PdfWorkspace.css and ImageEditor.css, scoped document surface and post picker styles; SDK search input and buttons select stable post IDs by category, translated title, and incremental results. Responsive/browser integration pending.
+ * Cleanup Info: Local document assembly UI. SDK Button, Checkbox, Input, Select, Alert and FileTextIcon, UploadIcon, DownloadIcon, EyeIcon, EyeOffIcon; ToolIcon and two local field components. Reuses PdfWorkspace.css and ImageEditor.css, scoped document surface and post picker styles; SDK search input and buttons select stable post IDs by category, translated title, and incremental results. Post options omit dates; titles wrap with natural row heights, left alignment and primary hover/focus colors. Responsive/browser integration pending.
  */
 "use client";
 
@@ -195,7 +195,7 @@ export function DocumentGenerator({ titleId, showTitle = true }: { titleId?: str
             {postLoadFailed&&<p className="image-editor-hint" role="status">{pc.unavailable}</p>}
             <div className="document-post-list">
               {matchingPosts.slice(0,postLimit).map(item=><Button key={item.id} type="button" variant={item.id===postId?"soft-primary":"ghost"} fullWidth className="document-post-option" disabled={busy} aria-pressed={item.id===postId} endIcon={item.id===postId?<CheckCircleIcon size={18} color="success" decorative/>:undefined} onClick={()=>{if(postId!==item.id)setChecked([]);setPostId(item.id);setPostQuery("");setPostLimit(POST_BATCH);closePostPicker();}}>
-                <span className="document-post-option-text"><strong>{getLocalizedPostTitle(item,locale)}</strong><small>{categoryLabel(item)}{item.date?" · "+item.date:""}</small></span>
+                <span className="document-post-option-text"><strong>{getLocalizedPostTitle(item,locale)}</strong><small>{categoryLabel(item)}</small></span>
               </Button>)}
               {!data.loading&&!matchingPosts.length&&<div className="document-post-empty"><strong>{pc.empty}</strong><p className="image-editor-hint">{pc.hint}</p></div>}
               {matchingPosts.length>postLimit&&<Button type="button" variant="outline" fullWidth size="sm" disabled={busy} onClick={()=>setPostLimit(n=>n+POST_BATCH)}>{pc.more} ({Math.min(POST_BATCH,matchingPosts.length-postLimit)})</Button>}

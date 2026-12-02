@@ -1,6 +1,6 @@
 /* File Location: shivanyams/src/components/tools/pdf/pdfCopy.ts
  * Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2)
- * Repository Commit: 754f1d403c5f996130fed93ecac4765205d9c6c4
+ * Repository Commit: 2f64dd4c63c46fca5d85ed67628a291637aad067
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
  * Cleanup Info: Localized PDF workspace labels, privacy and limitations, validation and operation-specific guidance. No UI components or CSS selectors (0); includes password-change and unsigned-copy consent labels in all three languages.
@@ -101,6 +101,7 @@ export const pdfCopy = {
     "split": "Leave blank to split every page into a separate PDF. Use 1-3;4-6 for groups. Multiple outputs are downloaded as ZIP.",
     "rotate": "Leave page numbers blank to rotate all pages; e.g. 1,3-5.",
     "remove": "Enter pages to remove, e.g. 2,4-6. At least one page must remain.",
+    "singlePageRemoval": "This PDF contains only one page. At least one page must remain. Choose a PDF with two or more pages.",
     "organize": "Enter every page once in the new order, e.g. 3,1,2.",
     "merge": "Files are combined in the displayed order. Use arrows to reorder.",
     "up": "Move up",
@@ -230,6 +231,7 @@ export const pdfCopy = {
     "split": "प्रत्येक पान स्वतंत्र करण्यासाठी रिकामे ठेवा. गटांसाठी 1-3;4-6 द्या. अनेक PDF ZIP मध्ये मिळतात.",
     "rotate": "सर्व पाने फिरवण्यासाठी रिकामे ठेवा; उदा. 1,3-5.",
     "remove": "काढायची पाने द्या; उदा. 2,4-6. किमान एक पान ठेवा.",
+    "singlePageRemoval": "या PDF मध्ये फक्त एक पान आहे. किमान एक पान शिल्लक असणे आवश्यक आहे. दोन किंवा अधिक पाने असलेली PDF निवडा.",
     "organize": "प्रत्येक पान एकदा नवीन क्रमाने द्या; उदा. 3,1,2.",
     "merge": "दिसणाऱ्या क्रमाने फाइल एकत्र होतील. क्रम बदलण्यासाठी बाण वापरा.",
     "up": "वर हलवा",
@@ -359,6 +361,7 @@ export const pdfCopy = {
     "split": "हर पेज अलग करने के लिए खाली छोड़ें। समूह के लिए 1-3;4-6 लिखें। कई PDF ZIP में मिलेंगी।",
     "rotate": "सभी पेज घुमाने के लिए खाली छोड़ें; जैसे 1,3-5।",
     "remove": "हटाने वाले पेज लिखें; जैसे 2,4-6। कम से कम एक पेज रखें।",
+    "singlePageRemoval": "इस PDF में केवल एक पेज है। कम से कम एक पेज शेष रहना चाहिए। दो या अधिक पेज वाली PDF चुनें।",
     "organize": "हर पेज एक बार नए क्रम में लिखें; जैसे 3,1,2।",
     "merge": "फाइल दिखाई देने वाले क्रम में जुड़ेंगी। क्रम बदलने के लिए तीर का उपयोग करें।",
     "up": "ऊपर करें",

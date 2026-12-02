@@ -3,10 +3,10 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: bef6193cde7c33c35629c475a4d4abaf3536fad2
+ * Repository Commit: bc86a1486bab30d5dc2da496e64e9f25b9cdb4a7
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Tools Details uses the same Jobs Details grid and SDK Select/Checkbox/Input/Textarea (4 distinct SDK types); registered calculator filtered by type, display mode stored in existing JSON, existing instructions and title/slug unchanged. App-local DateInput/PostInfoFieldGroup helpers retained; PostEditor.css unchanged; broader legacy audit/runtime checks pending.
+ * Cleanup Info: Tools Details uses the same Jobs Details grid and SDK Select/Checkbox/Input/Textarea (4 distinct SDK types); registered calculator filtered by type, display mode stored in existing JSON, tool instructions use existing full-width translation group and one default-language-aware expand/collapse control; translations remain stored in details. Title/slug unchanged. App-local DateInput/PostInfoFieldGroup helpers retained; PostEditor.css unchanged; broader legacy audit/runtime checks pending.
  */
 "use client";
 
@@ -693,6 +693,7 @@ export default function PostEditor({
   const [expandedEducationLanguages, setExpandedEducationLanguages] = useState<string[]>([]);
   const [expandedAgeLanguages, setExpandedAgeLanguages] = useState<number[]>([]);
   const [expandedApplicationFeeLanguages, setExpandedApplicationFeeLanguages] = useState(false);
+  const [expandedToolInstructionLanguages, setExpandedToolInstructionLanguages] = useState(false);
   const [expandedFeeCategoryLanguages, setExpandedFeeCategoryLanguages] = useState<string[]>([]);
   const [expandedFeeNoteLanguages, setExpandedFeeNoteLanguages] = useState<string[]>([]);
   const [expandedImportantDateLanguages, setExpandedImportantDateLanguages] = useState<number[]>([]);
@@ -830,6 +831,7 @@ export default function PostEditor({
         setActiveLanguage(defaultLanguage);
         setPostInfoLanguages({ title: [defaultLanguage], summary: [defaultLanguage], body: [defaultLanguage] });
         setCommonEducationLanguages([defaultLanguage]);
+        setExpandedToolInstructionLanguages(false);
         setForm({
           ...EMPTY,
           title_en: record.title_en || "",
@@ -1077,6 +1079,7 @@ export default function PostEditor({
     setKind(next);
     const template = detailTemplate(next.api);
     setDetails(template);
+    setExpandedToolInstructionLanguages(false);
   }
 
   function togglePostInfoLanguages(group: PostInfoFieldGroup) {
@@ -1857,6 +1860,7 @@ export default function PostEditor({
                   update("default_language", nextLanguage);
                   setActiveLanguage(nextLanguage);
                   setPostInfoLanguages({ title: [nextLanguage], summary: [nextLanguage], body: [nextLanguage] });
+                  setExpandedToolInstructionLanguages(false);
                 }}
               />
               <Select
@@ -2571,9 +2575,41 @@ export default function PostEditor({
               </div>
             )}
 
+            {kind.api === "tools" && (
+              <div className="post-editor-translation-group">
+                <div className="post-editor-translation-heading">
+                  <span>Instructions</span>
+                  <button
+                    type="button"
+                    className="post-editor-show-translations"
+                    aria-expanded={expandedToolInstructionLanguages}
+                    aria-controls="tool-instruction-languages"
+                    onClick={() => setExpandedToolInstructionLanguages((current) => !current)}
+                  >
+                    {expandedToolInstructionLanguages ? "− Hide other languages" : "+ Show other languages"}
+                  </button>
+                </div>
+                <div id="tool-instruction-languages" className="post-editor-grid post-editor-single-column">
+                  {[form.default_language as ContentLanguage, ...(expandedToolInstructionLanguages
+                    ? (["en", "mr", "hi"] as const).filter((language) => language !== form.default_language)
+                    : [])].map((language) => (
+                    <Textarea
+                      key={language}
+                      label={`Instructions (${language.toUpperCase()})`}
+                      rows={4}
+                      value={String(details[`instructions_${language}`] ?? "")}
+                      onChange={(event) => updateDetail(`instructions_${language}`, event.target.value)}
+                      fullWidth
+                      size="sm"
+                    />
+                  ))}
+                </div>
+              </div>
+            )}
+
             <div className="post-editor-grid post-editor-detail-grid">
               {Object.entries(details).map(([key, value]) => {
-                if (kind.api === "tools" && ["tool_type", "tool_key", "configuration", "is_interactive"].includes(key)) return null;
+                if (kind.api === "tools" && ["tool_type", "tool_key", "configuration", "is_interactive", "instructions_en", "instructions_mr", "instructions_hi"].includes(key)) return null;
                 if (kind.api === "jobs") {
                   const hiddenJobFields = [
                     "advertisement_no",

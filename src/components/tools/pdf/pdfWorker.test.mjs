@@ -1,6 +1,6 @@
 /* File Location: shivanyams/src/components/tools/pdf/pdfWorker.test.mjs
  * Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2)
- * Repository Commit: 70136e25473a9616b3cdfb63d28cb183fc4ad783
+ * Repository Commit: 87810a91b95b5e30e2034525f41b0ae0ca698a38
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
  * Cleanup Info: Node VM tests exercise the actual classic worker helper code without starting browser WASM; integration cases use installed pdf-lib, with isolated worker scope. Password-change, compressor, JPEG stream guards and signed-copy consent tests use mocks where needed; Page-tool inspection, independent credentials, protected outputs and unsigned consent regression cases added; rotation preview selection, original preservation and signature consent cases added; mixed-document selection, PNG, ZIP, resize and separate/combined protection cases added; browser WASM integration pending. UI/CSS: 0.
@@ -573,8 +573,8 @@ test("document generator creates individual PDF entries and ZIP with measured si
 test("document generator verifies source credentials and protects each output independently", async () => {
   const plainA = new Uint8Array(await fixture([200,300])), plainB = new Uint8Array(await fixture([400]));
   const encode = value => new TextEncoder().encode(value);
-  const originalA = encode("%PDF-a"), originalB = encode("%PDF-b");
-  const locked = new Map([["%PDF-a",{password:"first",bytes:plainA}],["%PDF-b",{password:"second",bytes:plainB}]]);
+  const originalA = encode("%PDF-locked-a"), originalB = encode("%PDF-locked-b");
+  const locked = new Map([["%PDF-locked-a",{password:"first",bytes:plainA}],["%PDF-locked-b",{password:"second",bytes:plainB}]]);
   let sequence = 0;
   const marker = bytes => new TextDecoder().decode(bytes);
   const fakeRead = async (bytes, options) => {

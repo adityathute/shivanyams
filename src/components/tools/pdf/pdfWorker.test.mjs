@@ -1,9 +1,9 @@
 /* File Location: shivanyams/src/components/tools/pdf/pdfWorker.test.mjs
  * Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2)
- * Repository Commit: 972ffa19ea0b2554d665c8bb16a4e930947c29e8
+ * Repository Commit: 22d753ee391c809555e1b81147b7c83e5e311ec8
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Node VM tests exercise the actual classic worker helper code without starting browser WASM; integration cases use installed pdf-lib, with isolated worker scope. Password-change tests mock QPDF; browser WASM integration pending. UI/CSS: 0.
+ * Cleanup Info: Node VM tests exercise the actual classic worker helper code without starting browser WASM; integration cases use installed pdf-lib, with isolated worker scope. Password-change and signed-copy consent tests mock QPDF; browser WASM integration pending. UI/CSS: 0.
  */
 import { readFile } from "node:fs/promises";
 import vm from "node:vm";
@@ -96,7 +96,7 @@ test("protect rejects PDF with a signature dictionary before invoking encryption
   await assert.rejects(processPdf({ tool: "pdf-protect", files: [file], password: "example", confirmation: "example" }), /signedProtect/);
 });
 
-test("password change verifies current password and refuses signed encrypted PDFs", async () => {
+test("password change verifies current password and requires unsigned-copy consent for signed encrypted PDFs", async () => {
   const locked = new TextEncoder().encode("%PDF-locked");
   const protectedBytes = new TextEncoder().encode("%PDF-protected");
   const plain = new Uint8Array(await fixture([200, 300]));
@@ -119,7 +119,11 @@ test("password change verifies current password and refuses signed encrypted PDF
       if (!args.includes("--password=old")) throw new Error("processing");
       return decrypted;
     }
-    assert.deepEqual(bytes, decrypted);
+    if (decrypted === signed) {
+      const candidate = await PDFDocument.load(bytes);
+      assert.equal(candidate.getPageCount(), 1);
+      assert.equal(candidate.catalog.has(PDFName.of("Perms")), false);
+    } else assert.deepEqual(bytes, decrypted);
     assert.ok(args.includes("--user-password=new"));
     assert.ok(args.includes("--owner-password=new"));
     return protectedBytes;
@@ -134,4 +138,15 @@ test("password change verifies current password and refuses signed encrypted PDF
   decrypted = signed;
   await assert.rejects(change(request), /signedProtect/);
   assert.equal(calls.length, 4);
+  const signedResult = await change({ ...request, removeSignatures: true });
+  assert.equal(signedResult.unsigned, true);
+  assert.equal(signedResult.count, 1);
+  assert.deepEqual(signedResult.bytes, protectedBytes);
+  assert.equal(calls.length, 6);
+  const original = await PDFDocument.load(signed);
+  assert.equal(original.catalog.has(PDFName.of("Perms")), true);
+  const unencryptedResult = await change({ ...request, files: [signed.buffer], removeSignatures: true });
+  assert.equal(unencryptedResult.unsigned, true);
+  assert.equal(unencryptedResult.count, 1);
+  assert.equal(calls.length, 7);
 });

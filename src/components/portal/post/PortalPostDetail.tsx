@@ -4,10 +4,10 @@
  *   shivanya-sdk (branch sdk-v2; shivanya-ui 1.1.1; checked commit 2328d98f78c231958c06d45f5c19b747d467ef8d)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 38ccf431615f391dc310dc1bcc1a4fc32a24ee23
+ * Repository Commit: 02fca52ae061444f93ca1f2e86e97de33de2b8fc
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Job summary label and main section heading icons. UI audit: 26 distinct rendered component types; SDK (15): ArrowRightIcon, LinkIcon, VideoIcon, FileTextIcon, UsersIcon, MonitorIcon, MapPinIcon, UserIcon, CalendarIcon, InfoCircleIcon, WalletIcon, NotesIcon, TableIcon, GuideIcon, ClipboardIcon; app-local (9): CategoryGrid, CategoryBadge, PortalFooter, PortalContentNotFound, PostEngagementActions, PostCommentsSection, PostFAQSection, NewsletterSubscribeButton, PortalSidebarSkeleton; Next.js (2): Link, Image. CSS mapping unchanged: PortalPostDetail.css (435 ordinary selector-list blocks, 337 distinct, 98 repeat occurrences); UpdatesSection.css (151 blocks, 122 distinct, 29 repeat occurrences). Includes responsive repeats; full cascade and legacy component cleanup remain pending. Existing SDK icons reused; no new component or stylesheet.
+ * Cleanup Info: Job summary and heading icons; post name and number share existing education scroll behavior. Native table buttons retained to preserve compact table styling; SDK Button reviewed. UI audit: 26 distinct rendered component types; SDK (15): ArrowRightIcon, LinkIcon, VideoIcon, FileTextIcon, UsersIcon, MonitorIcon, MapPinIcon, UserIcon, CalendarIcon, InfoCircleIcon, WalletIcon, NotesIcon, TableIcon, GuideIcon, ClipboardIcon; app-local (9): CategoryGrid, CategoryBadge, PortalFooter, PortalContentNotFound, PostEngagementActions, PostCommentsSection, PostFAQSection, NewsletterSubscribeButton, PortalSidebarSkeleton; Next.js (2): Link, Image. CSS mapping unchanged: PortalPostDetail.css (437 ordinary selector-list blocks, 339 distinct, 98 repeat occurrences); UpdatesSection.css (151 blocks, 122 distinct, 29 repeat occurrences). Includes responsive repeats; full cascade and legacy component cleanup remain pending. Existing SDK icons reused; no new component or stylesheet.
  */
 "use client";
 
@@ -1849,6 +1849,16 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                                   ? rows[0].educationItems
                                   : [jobDetails.educational_qualification].filter(Boolean);
 
+                            const scrollToEducation = (index: number) => {
+                              const targetId = jobDetails.education_mode === "common"
+                                ? "portal-education-details"
+                                : `portal-education-post-${index}`;
+                              document.getElementById(targetId)?.scrollIntoView({
+                                behavior: "smooth",
+                                block: "start",
+                              });
+                            };
+
                             return (
                               <>
                                 <div className="portal-post-wise-table-wrap">
@@ -1871,21 +1881,21 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                                           <button
                                             type="button"
                                             className="portal-post-wise-education-jump"
-                                            onClick={() => {
-                                              const targetId = jobDetails.education_mode === "common"
-                                                ? "portal-education-details"
-                                                : `portal-education-post-${index}`;
-                                              document.getElementById(targetId)?.scrollIntoView({
-                                                behavior: "smooth",
-                                                block: "start",
-                                              });
-                                            }}
+                                            onClick={() => scrollToEducation(index)}
                                             aria-label={`View educational qualification for post ${row.entry.post_number ?? index + 1}`}
                                           >
                                             {row.entry.post_number ?? index + 1}
                                           </button>
                                         </td>
-                                        <td className="portal-post-wise-name">{row.postName}</td>
+                                        <td className="portal-post-wise-name">
+                                          <button
+                                            type="button"
+                                            className="portal-post-wise-education-jump"
+                                            onClick={() => scrollToEducation(index)}
+                                          >
+                                            {row.postName}
+                                          </button>
+                                        </td>
                                         {showDepartment ? <td className="portal-post-wise-department">{row.department || "—"}</td> : null}
                                         <td className="portal-post-wise-vacancies">{row.entry.vacancies != null ? Number(row.entry.vacancies).toLocaleString("en-IN") : "—"}</td>
                                         {showAge ? <td>{row.ageValue || "—"}</td> : null}

@@ -9,7 +9,7 @@
  */
 /* Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2) */
 /* Cleanup Status: Cleanup Pending */
-/* Cleanup Info: Batch 27 audit; selector-to-component mapping and full runtime/theme compatibility verification remain pending. */
+/* Cleanup Info: Batch 27 audit; obsolete text-only loading selector removed; shared editor skeleton uses existing responsive grids. Selector-to-component mapping and full runtime/theme compatibility verification remain pending. */
 
 .post-editor-page {
   background: #f4f7fc;
@@ -136,11 +136,6 @@
   color: #a52f2f;
   border-radius: 7px;
   font-size: 12px;
-}
-.post-editor-loading {
-  max-width: 1120px;
-  margin: 60px auto;
-  color: #718198;
 }
 @media (max-width: 650px) {
   .post-editor-page {

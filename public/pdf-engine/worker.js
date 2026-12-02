@@ -1,9 +1,9 @@
 /* File Location: shivanyams/public/pdf-engine/worker.js
  * Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2)
- * Repository Commit: a28f30192ac7378de75eedb728e095a3726e2bf6
+ * Repository Commit: 624ff70b7a19dfe242d673b6ffa3a8b32f53cfb3
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Dedicated local PDF worker. PDF-LIB handles page operations; QPDF WASM handles AES-256 passwords and lossless stream optimization. No file persistence or network calls except same-origin engine assets. One request per worker; password changes decrypt then re-encrypt PDFs; signed inputs require explicit consent and verified unsigned copies before protection. UI/CSS: 0; WASM integration verification pending.
+ * Cleanup Info: Dedicated local PDF worker. PDF-LIB handles page operations; QPDF WASM handles AES-256 passwords and lossless stream optimization. No file persistence or network calls except same-origin engine assets. One request per worker; password changes decrypt then re-encrypt PDFs; signed inputs require explicit consent and verified unsigned copies before protection. UI/CSS: 0; Compressor: original encryption copied, signature removal requires consent, lossless and eligible-image optimization, target is best effort. WASM integration verification pending.
  */
 /* global PDFLib, Module, importScripts, self */
 const MAX_PAGES = 100;
@@ -81,7 +81,7 @@ function zipStored(entries) {
 }
 
 let qpdfFactory;
-async function runQpdf(bytes, args) {
+async function runQpdf(bytes, args, encryptionSource) {
   // Prevent engine diagnostics containing filenames/password arguments from being logged.
   console.log = console.info = console.warn = console.error = () => {};
   if (!qpdfFactory) {
@@ -96,20 +96,22 @@ async function runQpdf(bytes, args) {
   if (typeof qpdfFactory !== "function") fail("engine");
   const qpdf = await qpdfFactory({ locateFile: () => "/pdf-engine/vendor/qpdf.wasm", noInitialRun: true });
   const input = "/source.pdf", output = "/result.pdf";
-  qpdf.FS.writeFile(input, bytes);
-  let code;
+  const encryptionFile = "/encryption-source.pdf";
   try {
-    code = qpdf.callMain([input, ...args, output]);
-  } catch (error) {
-    // Emscripten can signal exit via ExitStatus.
-    if (typeof error?.status !== "number") fail("processing");
-    code = error.status;
-  }
-  if (code !== undefined && code !== 0 && code !== 3) fail("processing");
-  try { return ensureOutput(new Uint8Array(qpdf.FS.readFile(output))); }
-  finally {
-    try { qpdf.FS.unlink(input); } catch {}
-    try { qpdf.FS.unlink(output); } catch {}
+    qpdf.FS.writeFile(input, bytes);
+    if (encryptionSource) qpdf.FS.writeFile(encryptionFile, encryptionSource);
+    let code;
+    try { code = qpdf.callMain([input, ...args, output]); }
+    catch (error) {
+      if (typeof error?.status !== "number") fail("processing");
+      code = error.status;
+    }
+    if (code !== undefined && code !== 0 && code !== 3) fail("processing");
+    return ensureOutput(new Uint8Array(qpdf.FS.readFile(output)));
+  } finally {
+    for (const file of [input, output, encryptionFile]) {
+      try { qpdf.FS.unlink(file); } catch {}
+    }
   }
 }
 
@@ -152,11 +154,12 @@ async function unsignedCopy(doc) {
   return ensureOutput(await doc.save({ useObjectStreams: true, addDefaultPage: false, updateFieldAppearances: false }));
 }
 async function processPdf(request) {
-  const { tool, files, pages = "", rotation = 90, width = 210, height = 297, password = "", confirmation = "", currentPassword = "", inspect = false, removeSignatures = false } = request;
+  const { tool, files, pages = "", rotation = 90, width = 210, height = 297, password = "", confirmation = "", currentPassword = "", inspect = false, removeSignatures = false, keepProtection = true, compression = "lossless", targetBytes = 0 } = request;
   const merge = tool === "pdf-merge";
   if (!Array.isArray(files) || !files.length || files.length > MAX_FILES || (!merge && files.length !== 1) || (merge && files.length < 2)) fail("files");
   const inputs = files.map(file => new Uint8Array(file));
-  const security = tool === "pdf-unlock" || tool === "pdf-protect";
+  const compress = tool === "pdf-compressor";
+  const security = tool === "pdf-unlock" || tool === "pdf-protect" || compress;
   inputs.forEach(bytes => ensurePdf(bytes, security ? 10 * 1024 * 1024 : MAX_FILE));
   importScripts("/pdf-engine/vendor/pdf-lib.min.js");
   const { PDFDocument, degrees } = PDFLib;
@@ -178,7 +181,7 @@ async function processPdf(request) {
       const doc = await read(inputs[0]);
       return { inspected: true, encrypted: false, count: doc.getPageCount(), signed: hasDigitalSignatures(doc), passwordMatched: false };
     } catch (error) { if (error.message !== "locked") throw error; }
-    if (tool === "pdf-unlock" && password && validPassword(password)) {
+    if ((tool === "pdf-unlock" || compress) && password && validPassword(password)) {
       let output;
       try { output = await runQpdf(inputs[0], ["--password=" + password, "--decrypt"]); }
       catch (error) { if (error.message === "engine") throw error; }
@@ -230,16 +233,53 @@ async function processPdf(request) {
     try { await read(output); } catch (e) { if (e.message === "locked") return pack(output, count, "pdf", { unsigned: signed }); throw e; }
     fail("processing");
   }
+  if (compress) {
+    if (!["lossless", "recommended", "maximum", "custom"].includes(compression) || (compression === "custom" && (!Number.isSafeInteger(targetBytes) || targetBytes < 1024 || targetBytes > 10 * 1024 * 1024))) fail("compressionSettings");
+    if (!validPassword(password) || typeof keepProtection !== "boolean") fail("password");
+    let source = inputs[0], doc, encrypted = false;
+    try { doc = await read(source); }
+    catch (error) {
+      if (error.message !== "locked") throw error;
+      encrypted = true;
+      try { source = await runQpdf(source, ["--password=" + password, "--decrypt"]); }
+      catch (error) { if (error.message === "engine") throw error; fail("unlock"); }
+      doc = await read(source);
+    }
+    const count = doc.getPageCount(), signed = hasDigitalSignatures(doc);
+    if (signed && removeSignatures !== true) fail("signatureConsent");
+    if (signed) {
+      source = await unsignedCopy(doc);
+      const verified = await read(source);
+      if (hasDigitalSignatures(verified) || verified.getPageCount() !== count) fail("processing");
+    }
+    const protectedOutput = encrypted && keepProtection;
+    const encryptionArgs = protectedOutput ? ["--copy-encryption=/encryption-source.pdf", "--encryption-file-password=" + password] : [];
+    const baseArgs = ["--object-streams=generate", "--compress-streams=y", "--recompress-flate", "--compression-level=9"];
+    const originalAllowed = !signed && (!encrypted || keepProtection);
+    let best = originalAllowed ? inputs[0] : null;
+    if (!protectedOutput && (!best || source.length < best.length)) best = source;
+    const optimize = async imageArgs => {
+      const candidate = await runQpdf(source, [...baseArgs, ...imageArgs, ...encryptionArgs], protectedOutput ? inputs[0] : undefined);
+      if (!best || candidate.length < best.length) best = candidate;
+    };
+    await optimize([]);
+    if (compression !== "lossless" && (compression !== "custom" || best.length > targetBytes)) {
+      const conservative = compression === "recommended";
+      await optimize(["--optimize-images", "--keep-inline-images", "--oi-min-width=" + (conservative ? 512 : 128), "--oi-min-height=" + (conservative ? 512 : 128), "--oi-min-area=" + (conservative ? 262144 : 16384)]);
+    }
+    let verified;
+    if (protectedOutput) {
+      try { await read(best); fail("processing"); }
+      catch (error) { if (error.message !== "locked") throw error; }
+      verified = await read(await runQpdf(best, ["--password=" + password, "--decrypt"]));
+    } else verified = await read(best);
+    if (verified.getPageCount() !== count || hasDigitalSignatures(verified)) fail("processing");
+    return pack(best, count, "pdf", { unsigned: signed, reduced: best.length < inputs[0].length, protectedOutput, ...(compression === "custom" ? { targetMet: best.length <= targetBytes } : {}) });
+  }
   const docs = await Promise.all(inputs.map(read));
   const count = docs.reduce((n, doc) => n + doc.getPageCount(), 0);
   if (count > MAX_PAGES) fail("count");
   const source = docs[0];
-  if (tool === "pdf-compressor") {
-    const output = await runQpdf(inputs[0], ["--object-streams=generate", "--compress-streams=y", "--recompress-flate", "--compression-level=9"]);
-    const result = await read(output);
-    if (result.getPageCount() !== count) fail("processing");
-    return pack(output.length < inputs[0].length ? output : inputs[0], count, "pdf", { reduced: output.length < inputs[0].length });
-  }
   const copy = async (doc, indices) => {
     const output = await PDFDocument.create();
     for (const page of await output.copyPages(doc, indices)) output.addPage(page);
@@ -309,7 +349,7 @@ self.onmessage = async event => {
     const { bytes: _, ...metadata } = result;
     self.postMessage({ ok: true, buffer, ...metadata }, [buffer]);
   } catch (error) {
-    const known = ["pages", "file", "files", "count", "output", "password", "notLocked", "unlock", "locked", "dimensions", "engine", "processing", "signatureConsent", "signatureUnsupported", "signedProtect"];
+    const known = ["pages", "file", "files", "count", "output", "password", "notLocked", "unlock", "locked", "dimensions", "engine", "processing", "signatureConsent", "signatureUnsupported", "signedProtect", "compressionSettings"];
     self.postMessage({ ok: false, error: known.includes(error?.message) ? error.message : "processing" });
   }
 };

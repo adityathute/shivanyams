@@ -3,12 +3,12 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 312c7c24b5ab1211f534ce9c2f871004d0441398
+ * Repository Commit: 56253b04b3dee9da13368089bccbee7b35f904ac
  * Both repositories are read-only references.
  */
 // Cleanup Status: Cleanup Pending
 
-// Cleanup Information: Large legacy admin dashboard (154 KB) and legacy CSS import require a dedicated dependency, component, and stylesheet cleanup pass.
+// Cleanup Information: Post table uses actual publication and latest saved content timestamps; matching date filters/sort and status-analytics dates, no UI component or CSS changes. Large legacy admin dashboard and legacy CSS import require a dedicated dependency/component/stylesheet audit; runtime verification pending.
 
 "use client";
 
@@ -223,6 +223,32 @@ const STATUS_OPTIONS = [
   "rejected",
   "archived",
 ];
+
+// Post timestamps are independent of engagement counters.
+function postDateTimestamp(value?: string | null): number {
+  if (!value) return 0;
+  const time = Date.parse(value);
+  return Number.isFinite(time) ? time : 0;
+}
+
+function getLastChangedDate(post: AdminPost): string | undefined {
+  const postTime = postDateTimestamp(post.updated_at);
+  const versionTime = postDateTimestamp(post.latest_version_updated_at);
+  if (versionTime > postTime) return post.latest_version_updated_at || undefined;
+  if (postTime) return post.updated_at;
+  return postDateTimestamp(post.created_at) ? post.created_at : undefined;
+}
+
+function comparePublishedDates(a: AdminPost, b: AdminPost, oldest = false): number {
+  const aPublished = postDateTimestamp(a.published_at);
+  const bPublished = postDateTimestamp(b.published_at);
+  // Posts without a publication date stay below published posts in either order.
+  if (!aPublished && bPublished) return 1;
+  if (aPublished && !bPublished) return -1;
+  return (oldest ? aPublished - bPublished : bPublished - aPublished)
+    || postDateTimestamp(getLastChangedDate(b)) - postDateTimestamp(getLastChangedDate(a))
+    || b.id - a.id;
+}
 
 // Category slugs match the canonical Django Category records.
 function getContentKindForCategory(categorySlug: string | null | undefined) {
@@ -467,11 +493,7 @@ export default function AdminPage() {
       setPosts(
         responses
           .flat()
-          .sort(
-            (a, b) =>
-              new Date(b.created_at || b.published_at || 0).getTime() -
-              new Date(a.created_at || a.published_at || 0).getTime(),
-          ),
+          .sort((a, b) => comparePublishedDates(a, b)),
       );
     } catch (err) {
       setError(err instanceof Error ? err.message : "Unable to load posts.");
@@ -646,9 +668,7 @@ export default function AdminPage() {
           (activeFilter === "active"
             ? post.is_active !== false
             : post.is_active === false);
-        const updatedAt = post.updated_at
-          ? new Date(post.updated_at).getTime()
-          : 0;
+        const updatedAt = postDateTimestamp(getLastChangedDate(post));
         const age = filterTimestamp - updatedAt;
         const updatedMatch =
           updatedWithin === "all" ||
@@ -673,17 +693,14 @@ export default function AdminPage() {
   const sortedPosts = useMemo(
     () =>
       [...filteredPosts].sort((a, b) => {
-        const aCreated = new Date(
-          a.created_at || a.published_at || 0,
-        ).getTime();
-        const bCreated = new Date(
-          b.created_at || b.published_at || 0,
-        ).getTime();
-        const aUpdated = new Date(a.updated_at || a.created_at || 0).getTime();
-        const bUpdated = new Date(b.updated_at || b.created_at || 0).getTime();
-        if (sortOrder === "oldest") return aCreated - bCreated;
-        if (sortOrder === "updated") return bUpdated - aUpdated;
-        if (sortOrder === "updated_oldest") return aUpdated - bUpdated;
+        const aChanged = postDateTimestamp(getLastChangedDate(a));
+        const bChanged = postDateTimestamp(getLastChangedDate(b));
+        if (sortOrder === "oldest") return comparePublishedDates(a, b, true);
+        if (sortOrder === "updated" || sortOrder === "updated_oldest") {
+          if (!aChanged && bChanged) return 1;
+          if (aChanged && !bChanged) return -1;
+          return (sortOrder === "updated" ? bChanged - aChanged : aChanged - bChanged) || b.id - a.id;
+        }
         if (sortOrder === "title")
           return (a.title_en || "").localeCompare(b.title_en || "");
         if (sortOrder === "views")
@@ -692,7 +709,7 @@ export default function AdminPage() {
           return (
             (b.unique_visitors_count || 0) - (a.unique_visitors_count || 0)
           );
-        return bCreated - aCreated;
+        return comparePublishedDates(a, b);
       }),
     [filteredPosts, sortOrder],
   );
@@ -824,8 +841,7 @@ export default function AdminPage() {
           ? posts.filter((post) => post.status === "pending_review")
           : []
     ).sort((a, b) =>
-      new Date(b.latest_version_updated_at || b.updated_at || b.created_at || 0).getTime() -
-      new Date(a.latest_version_updated_at || a.updated_at || a.created_at || 0).getTime()
+      postDateTimestamp(getLastChangedDate(b)) - postDateTimestamp(getLastChangedDate(a))
     ),
     [analyticsType, posts],
   );
@@ -1322,7 +1338,8 @@ export default function AdminPage() {
             ? {
                 ...item,
                 status: payload.status || status,
-                published_at: payload.published_at ?? item.published_at,
+                published_at: payload.published_at !== undefined ? payload.published_at : item.published_at,
+                updated_at: payload.updated_at ?? item.updated_at,
               }
             : item,
         ),
@@ -1654,12 +1671,12 @@ export default function AdminPage() {
                 setUpdatedWithin(event.target.value);
                 setPage(1);
               }}
-              aria-label="Filter by update date"
+              aria-label="Filter by last changed date"
               options={[
-                { value: "all", label: "Updated any time" },
-                { value: "1", label: "Updated in 24 hours" },
-                { value: "7", label: "Updated in 7 days" },
-                { value: "30", label: "Updated in 30 days" },
+                { value: "all", label: "Changed any time" },
+                { value: "1", label: "Changed in 24 hours" },
+                { value: "7", label: "Changed in 7 days" },
+                { value: "30", label: "Changed in 30 days" },
               ]}
             />
             <Select
@@ -1672,10 +1689,10 @@ export default function AdminPage() {
               }}
               aria-label="Sort posts"
               options={[
-                { value: "newest", label: "Created: newest" },
-                { value: "oldest", label: "Created: oldest" },
-                { value: "updated", label: "Updated: newest" },
-                { value: "updated_oldest", label: "Updated: oldest" },
+                { value: "newest", label: "Published: newest" },
+                { value: "oldest", label: "Published: oldest" },
+                { value: "updated", label: "Last Changed: newest" },
+                { value: "updated_oldest", label: "Last Changed: oldest" },
                 { value: "title", label: "Title A–Z" },
                 { value: "views", label: "Most views" },
                 { value: "visitors", label: "Most visitors" },
@@ -1700,8 +1717,8 @@ export default function AdminPage() {
                     <th>Views</th>
                     <th>Visitors</th>
                     <th>Users</th>
-                    <th>Created</th>
-                    <th>Updated</th>
+                    <th>Published</th>
+                    <th>Last Changed</th>
                     <th>Actions</th>
                   </tr>
                 </thead>
@@ -1746,14 +1763,10 @@ export default function AdminPage() {
                         </td>
                         <td>{formatCompactNumber(post.users_count)}</td>
                         <td>
-                          {post.created_at
-                            ? formatAdminDateTime(post.created_at)
-                            : "—"}
+                          {formatAdminDateTime(post.published_at)}
                         </td>
                         <td>
-                          {post.updated_at
-                            ? formatAdminDateTime(post.updated_at)
-                            : "—"}
+                          {formatAdminDateTime(getLastChangedDate(post))}
                         </td>
                         <td>
                           <div className="admin-row-actions">
@@ -2795,7 +2808,7 @@ export default function AdminPage() {
                 <>
                   <div className="admin-analytics-table-wrap">
                     <table className="admin-analytics-table admin-post-views-table admin-content-status-table">
-                      <thead><tr><th>Post</th><th>Category</th><th>Last updated</th><th>Status</th></tr></thead>
+                      <thead><tr><th>Post</th><th>Category</th><th>Last Changed</th><th>Status</th></tr></thead>
                       <tbody>
                         {statusAnalyticsPosts.slice((analyticsPagesPage - 1) * analyticsPageSize, analyticsPagesPage * analyticsPageSize).map((post) => {
                           const kind = getContentKindForCategory(post.category?.slug);
@@ -2807,7 +2820,7 @@ export default function AdminPage() {
                                   {kind?.label || post.category?.name_en || "—"}
                                 </span>
                               </td>
-                              <td>{formatAdminDateTime(post.latest_version_updated_at || post.updated_at || post.created_at)}</td>
+                              <td>{formatAdminDateTime(getLastChangedDate(post))}</td>
                               <td>
                                 {analyticsType === "edited" ? (
                                   <span className="admin-post-status-stack">

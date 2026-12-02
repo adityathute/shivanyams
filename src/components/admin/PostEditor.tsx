@@ -3,16 +3,16 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: bc86a1486bab30d5dc2da496e64e9f25b9cdb4a7
+ * Repository Commit: 56253b04b3dee9da13368089bccbee7b35f904ac
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Tools Details uses the same Jobs Details grid and SDK Select/Checkbox/Input/Textarea (4 distinct SDK types); registered calculator filtered by type, display mode stored in existing JSON, tool instructions use existing full-width translation group and one default-language-aware expand/collapse control; translations remain stored in details. Title/slug unchanged. App-local DateInput/PostInfoFieldGroup helpers retained; PostEditor.css unchanged; broader legacy audit/runtime checks pending.
+ * Cleanup Info: Tools Details uses the same Jobs Details grid and SDK Select/Checkbox/Input/Textarea (4 distinct SDK types); registered calculator filtered by type, display mode stored in existing JSON, tool instructions use existing full-width translation group and one default-language-aware expand/collapse control; translations remain stored in details. Title/slug unchanged. All editor textareas reuse SDKTextarea via one local auto-sizing wrapper with existing row minima and 500px maximum; content, resize and translation reveal supported. PostEditor.css unchanged; wider legacy audit/runtime checks pending.
  */
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentPropsWithoutRef, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { Checkbox, Input, Select, Textarea } from "shivanya-ui";
+import { Checkbox, Input, Select, Textarea as SDKTextarea } from "shivanya-ui";
 import { isUtility, titles, toolTypes } from "../tools/utilities";
 import { API_URL, type Category } from "../portal/category/CategoryGrid";
 import { adminFetch, formatCompactNumber, slugify } from "../../app/admin/admin-utils";
@@ -613,6 +613,47 @@ function detailTemplate(api: string): Record<string, unknown> {
     configuration: { display_mode: "page" },
     is_interactive: true,
   };
+}
+
+const ADMIN_TEXTAREA_MAX_HEIGHT = 500;
+
+// Reuse the SDK control and its existing row-based minimum height.
+// Measure on mount, value changes and width changes (including revealed languages).
+function Textarea(props: ComponentPropsWithoutRef<typeof SDKTextarea>) {
+  const ref = useRef<HTMLTextAreaElement>(null);
+  const resize = useCallback(() => {
+    const field = ref.current;
+    if (!field || field.getBoundingClientRect().width === 0) return;
+    field.style.height = "auto";
+    field.style.overflowY = "hidden";
+    const borderHeight = field.offsetHeight - field.clientHeight;
+    const height = Math.min(ADMIN_TEXTAREA_MAX_HEIGHT, Math.max(field.offsetHeight, field.scrollHeight + borderHeight));
+    field.style.height = `${height}px`;
+    field.style.overflowY = field.scrollHeight > field.clientHeight ? "auto" : "hidden";
+  }, []);
+
+  useLayoutEffect(() => {
+    resize();
+  }, [resize, props.value, props.defaultValue, props.rows, props.size]);
+
+  useEffect(() => {
+    const field = ref.current;
+    if (!field) return;
+    let width = field.getBoundingClientRect().width;
+    const observer = new ResizeObserver(() => {
+      const nextWidth = field.getBoundingClientRect().width;
+      if (nextWidth !== width) {
+        width = nextWidth;
+        resize();
+      }
+    });
+    observer.observe(field);
+    let active = true;
+    void document.fonts?.ready.then(() => { if (active) resize(); });
+    return () => { active = false; observer.disconnect(); };
+  }, [resize]);
+
+  return <SDKTextarea {...props} ref={ref} style={{ ...props.style, maxHeight: ADMIN_TEXTAREA_MAX_HEIGHT }} />;
 }
 
 export default function PostEditor({

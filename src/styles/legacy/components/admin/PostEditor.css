@@ -9,7 +9,7 @@
  */
 /* Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2) */
 /* Cleanup Status: Cleanup Pending */
-/* Cleanup Info: Batch 27 audit; obsolete text-only loading selector removed; shared editor skeleton uses existing responsive grids. Selector-to-component mapping and full runtime/theme compatibility verification remain pending. */
+/* Cleanup Info: Batch 27 audit; obsolete text-only loading selector removed; shared editor skeleton uses existing responsive grids. Metadata grid uses equal-width implicit columns on desktop, two on tablet and one on mobile, without duplicate metadata breakpoints. Selector-to-component mapping and full runtime/theme compatibility verification remain pending. */
 
 .post-editor-page {
   background: #f4f7fc;
@@ -703,9 +703,6 @@
   color: #24476f;
   box-shadow: 0 1px 3px rgba(25, 45, 75, 0.08);
 }
-.post-editor-meta-row {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
 .post-editor-location-row {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
@@ -783,13 +780,11 @@
   outline-offset: -2px;
 }
 @media (max-width: 760px) {
-  .post-editor-meta-row,
   .post-editor-location-row {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 @media (max-width: 520px) {
-  .post-editor-meta-row,
   .post-editor-location-row {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -1096,9 +1091,11 @@
   }
 }
 
-/* Post Information: compact metadata row with Location as the final field */
+/* Post Information: share the available width equally between visible fields. */
 .post-editor-meta-row {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: none;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
 }
 .post-editor-meta-row > label,
 .post-editor-meta-row > [class*="select"] {
@@ -1107,7 +1104,11 @@
 }
 @media (max-width: 900px) {
   .post-editor-meta-row {
+    grid-auto-flow: row;
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .post-editor-meta-row > :last-child:nth-child(odd) {
+    grid-column: 1 / -1;
   }
 }
 @media (max-width: 520px) {

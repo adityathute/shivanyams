@@ -1,9 +1,9 @@
 /* File Location: shivanyams/public/pdf-engine/worker.js
  * Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2)
- * Repository Commit: edd3d567a04af93943f121b6ffb7874af842b638
+ * Repository Commit: 1258c2d5a6ce3adb92e15b8ccb00c1a0e833d756
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Dedicated local PDF worker. PDF-LIB handles page operations; QPDF WASM handles AES-256 passwords and lossless stream optimization. No file persistence or network calls except same-origin engine assets. One request per worker; password changes decrypt then re-encrypt PDFs; signed inputs require explicit consent and verified unsigned copies before protection. UI/CSS: 0; Compressor: original encryption copied, signature removal requires consent, lossless, QPDF image optimization and bounded RGB/gray JPEG and Flate recompression and strong-mode image downsampling; target is best effort. Page tools inspect each file, verify passwords and signature consent, preserve single-file encryption (including split parts) by default, and require explicit unprotected merge consent. WASM integration verification pending.
+ * Cleanup Info: Dedicated local PDF worker. PDF-LIB handles page operations; QPDF WASM handles AES-256 passwords and lossless stream optimization. No file persistence or network calls except same-origin engine assets. One request per worker; password changes decrypt then re-encrypt PDFs; signed inputs require explicit consent and verified unsigned copies before protection. UI/CSS: 0; Compressor: original encryption copied, signature removal requires consent, lossless, QPDF image optimization and bounded RGB/gray JPEG and Flate recompression and strong-mode image downsampling; target is best effort. Page tools inspect each file, verify passwords and signature consent, preserve single-file encryption (including split parts) by default, and require explicit unprotected merge consent. Rotate preview generates only the first selected page after credential and signature-consent checks; local unencrypted preview is separate from the final protected output. WASM integration verification pending.
  */
 /* global PDFLib, Module, importScripts, self */
 const MAX_PAGES = 100;
@@ -295,7 +295,8 @@ async function recompressJpegs(doc, quality, scale = 1) {
   return ensureOutput(await doc.save({ useObjectStreams: true, addDefaultPage: false, updateFieldAppearances: false }));
 }
 async function processPdf(request) {
-  const { tool, files, pages = "", rotation = 90, width = 210, height = 297, password = "", confirmation = "", currentPassword = "", inspect = false, removeSignatures = false, keepProtection = true, compression = "lossless", targetBytes = 0, passwords = [], allowUnprotectedMerge = false } = request;
+  const { tool, files, pages = "", rotation = 90, width = 210, height = 297, password = "", confirmation = "", currentPassword = "", inspect = false, removeSignatures = false, keepProtection = true, compression = "lossless", targetBytes = 0, passwords = [], allowUnprotectedMerge = false, rotationPreview = false } = request;
+  if (rotationPreview && (tool !== "pdf-rotate" || inspect)) fail("processing");
   const merge = tool === "pdf-merge";
   if (!Array.isArray(files) || !files.length || files.length > MAX_FILES || (!merge && files.length !== 1) || (merge && !inspect && files.length < 2)) fail("files");
   const inputs = files.map(file => new Uint8Array(file));
@@ -512,9 +513,21 @@ async function processPdf(request) {
   }
   if (tool === "pdf-rotate") {
     if (![90, 180, 270].includes(rotation)) fail("pages");
-    for (const i of pageList(pages, count, true)) {
+    const selected = pageList(pages, count, true);
+    for (const i of rotationPreview ? selected.slice(0, 1) : selected) {
       const page = source.getPage(i);
       page.setRotation(degrees((page.getRotation().angle + rotation) % 360));
+    }
+    if (rotationPreview) {
+      // Preview only the first selected page. Exclude interactive annotations
+      // and actions; this temporary local copy is never the download result.
+      const page = source.getPage(selected[0]);
+      page.node.delete(PDFLib.PDFName.of("Annots"));
+      page.node.delete(PDFLib.PDFName.of("AA"));
+      const bytes = await finish(await copy(source, [selected[0]]));
+      const verified = await read(bytes);
+      if (verified.getPageCount() !== 1 || hasDigitalSignatures(verified)) fail("processing");
+      return pack(bytes, 1, "pdf", { previewPage: selected[0] + 1, unsigned, protectedOutput: false });
     }
     return pagePack(await finishPage(source), count);
   }

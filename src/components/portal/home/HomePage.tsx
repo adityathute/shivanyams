@@ -4,10 +4,10 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: a3e802f7ba90b45a1d57fd180d9672e768de93fd
+ * Repository Commit: 8d6b14ef073b428ace2be18bba4267e56e97e577
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Cleanup Pending. Home page composes ticker, categories, updates, useful links, sidebar category lists and videos. Reuses shivanya-ui icons and shared portal utilities; deeper data-flow, navigation consistency and legacy CSS migration remain to audit. Sidebar post rows use individual ToolIcon for Tools via shared CategoryBadge; section heading badges retained. Tools sidebar shows up to eight posts ordered by views then date, with localized total tool count; other category lists unchanged.
+ * Cleanup Info: Cleanup Pending. Home page composes ticker, categories, updates, useful links, sidebar category lists and videos. Reuses shivanya-ui icons and shared portal utilities; deeper data-flow, navigation consistency and legacy CSS migration remain to audit. Sidebar post rows use individual ToolIcon for Tools via shared CategoryBadge; section heading badges retained. Tools sidebar shows up to eight posts ordered by views then date, with localized total tool count; other category lists unchanged. Extended deadline badge expires using the revised India deadline; historical dates retained.
  */
 "use client";
 
@@ -30,7 +30,7 @@ import { NewsletterSubscribeButton } from "../post/NewsletterSubscribeButton";
 import { POST_DETAIL_SIDEBAR_CATEGORY_ORDER } from "../post/post-sidebar-config";
 import { getSidebarTools, getSidebarToolCountLabel } from "../../tools/utilities";
 import { isPortalCategoryEnabled } from "../../../features/category-access";
-import { formatJobApplicationDeadline, getJobApplicationDeadline, getJobDeadlineStatus, isJobDeadlineRevised, getExtendedDeadlineLabel } from "../utils/job-deadline";
+import { formatJobApplicationDeadline, getJobApplicationDeadline, getJobDeadlineStatus, hasActiveExtendedDeadline, getExtendedDeadlineLabel } from "../utils/job-deadline";
 import "./../../../styles/legacy/components/portal/post/PortalPostDetail.css";
 
 export function HomePage() {
@@ -419,7 +419,7 @@ export function HomePage() {
                       <span>{getPostTitle(item)}</span>
                       {item.type === "job" && getJobApplicationDeadline(item) ? (
                         <span className="post-sidebar-deadline-group">
-                            {isJobDeadlineRevised(item) && (
+                            {hasActiveExtendedDeadline(item) && (
                               <span className="post-sidebar-deadline-extended">{getExtendedDeadlineLabel(selectedLanguage)}</span>
                             )}
                             <time className={`post-sidebar-job-deadline deadline-${getJobDeadlineStatus(getJobApplicationDeadline(item))}`}>

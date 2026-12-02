@@ -1,6 +1,6 @@
 /* File Location: shivanyams/src/components/tools/pdf/pdfCopy.ts
  * Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2)
- * Repository Commit: dc5e5d3151ff82335f6f25d7fd8ef771fec53ee4
+ * Repository Commit: 5fb52aaaf429b6593ba54e0b6963a4003cce7ec1
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
  * Cleanup Info: Localized PDF workspace labels, privacy and limitations, validation and operation-specific guidance. No UI components or CSS selectors (0); includes password-change and unsigned-copy consent labels in all three languages.
@@ -49,7 +49,10 @@ export const pdfCopy = {
     "range": "Page numbers",
     "order": "New page order",
     "groups": "Page groups",
-    "rotation": "Clockwise rotation",
+    "rotation": "Rotation direction",
+    "rotateLeft": "Left 90°",
+    "rotateHalf": "180° — Upside down",
+    "rotateRight": "Right 90°",
     "width": "Width (mm)",
     "height": "Height (mm)",
     "preset": "Page size",
@@ -167,7 +170,10 @@ export const pdfCopy = {
     "range": "पान क्रमांक",
     "order": "पानांचा नवीन क्रम",
     "groups": "पानांचे गट",
-    "rotation": "घड्याळाच्या दिशेने फिरवा",
+    "rotation": "फिरवण्याची दिशा",
+    "rotateLeft": "डावीकडे 90°",
+    "rotateHalf": "180° — उलटे",
+    "rotateRight": "उजवीकडे 90°",
     "width": "रुंदी (mm)",
     "height": "उंची (mm)",
     "preset": "पानाचा आकार",
@@ -285,7 +291,10 @@ export const pdfCopy = {
     "range": "पेज नंबर",
     "order": "पेज का नया क्रम",
     "groups": "पेज समूह",
-    "rotation": "घड़ी की दिशा में घुमाएँ",
+    "rotation": "घुमाने की दिशा",
+    "rotateLeft": "बाईं ओर 90°",
+    "rotateHalf": "180° — उल्टा",
+    "rotateRight": "दाईं ओर 90°",
     "width": "चौड़ाई (mm)",
     "height": "ऊँचाई (mm)",
     "preset": "पेज का आकार",

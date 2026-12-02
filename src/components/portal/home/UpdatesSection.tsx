@@ -4,10 +4,10 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: a3e802f7ba90b45a1d57fd180d9672e768de93fd
+ * Repository Commit: 4775cd3348874e926728b065b4ff968e83cf2e5d
  * Both repositories are read-only references.
  * Cleanup Status: Clean
- * Cleanup Info: Clean. Removed duplicate job-deadline extraction, status and date-format helpers; now reuses shared ../utils/job-deadline utilities. Keeps the revised-deadline label logic local. Uses shared PortalEmptyState and CategoryBadge; legacy CSS migration remains separately tracked in stylesheet inventory. Tool post rows pass the registered tool key to the shared badge/ToolIcon renderer; home, search and updates reuse this path.
+ * Cleanup Info: Clean. Removed duplicate job-deadline extraction, status and date-format helpers; now reuses shared ../utils/job-deadline utilities. Reuses shared revision history and active badge logic. Uses shared PortalEmptyState and CategoryBadge; legacy CSS migration remains separately tracked in stylesheet inventory. Tool post rows pass the registered tool key to the shared badge/ToolIcon renderer; home, search and updates reuse this path. Extended deadline badges expire using the revised India deadline; historical dates retained.
  */
 "use client";
 
@@ -36,7 +36,7 @@ import { usePortalData } from "../data/portal-data";
 import { createPostSlug } from "../post/PortalPostDetail";
 import { authenticatedFetch } from "../../../lib/authenticated-fetch";
 import { PortalEmptyState } from "../category/PortalEmptyState";
-import { getJobApplicationDeadline, getJobDeadlineStatus, formatJobApplicationDeadline } from "../utils/job-deadline";
+import { getJobApplicationDeadline, getJobDeadlineStatus, formatJobApplicationDeadline, isJobDeadlineRevised, hasActiveExtendedDeadline, getExtendedDeadlineLabel } from "../utils/job-deadline";
 import { formatCompactCount, matchesPostSearch } from "../search/search-utils";
 import { isPortalCategoryEnabled } from "../../../../src/features/category-access";
 
@@ -134,23 +134,6 @@ function renderSearchHighlight(value: string, query: string) {
     ),
   );
 }
-function isJobDeadlineRevised(item: Item): boolean {
-  const applicationEnd = item.important_dates?.find(
-    (entry) => entry.date_type === "application_end",
-  );
-
-  return (
-    applicationEnd?.date_format === "revised" ||
-    applicationEnd?.date_format === "revised_with_time"
-  );
-}
-
-function getExtendedDeadlineLabel(language: Language): string {
-  if (language === "mr") return "मुदतवाढ";
-  if (language === "hi") return "तिथि बढ़ाई गई";
-  return "Date Extended";
-}
-
 function getPostHref(item: Item): string {
   const slug = item.slug || createPostSlug(item.title);
 
@@ -432,7 +415,7 @@ export function UpdatesSection({
               ? getJobDeadlineStatus(applicationDeadline)
               : "";
             const deadlineRevised =
-              applicationDeadline && isJobDeadlineRevised(item);
+              applicationDeadline && hasActiveExtendedDeadline(item);
 
             return (
               <Link

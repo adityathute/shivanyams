@@ -4,10 +4,10 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 02fca52ae061444f93ca1f2e86e97de33de2b8fc
+ * Repository Commit: 5483fe2d8b8cc5b36f44b5757b26e88a3e96348c
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Vacancy table footer matches header; post number/name use text-only hover and active states. CSS audit: 437 ordinary selector-list blocks; 339 distinct; 73 repeated selector lists / 98 repeated occurrences (including responsive rules). No new UI or SDK components in this stylesheet. Mapped to PortalPostDetail.tsx; shared category badge styles in UpdatesSection.css. Legacy cascade consolidation remains pending.
+ * Cleanup Info: Vacancy table footer matches header; post number/name use text-only hover and active states; education post number label inherits heading color. CSS audit: 437 ordinary selector-list blocks; 339 distinct; 73 repeated selector lists / 98 repeated occurrences (including responsive rules). No new UI or SDK components in this stylesheet. Mapped to PortalPostDetail.tsx; shared category badge styles in UpdatesSection.css. Legacy cascade consolidation remains pending.
  */
 .portal-post-detail {
   flex: 1 0 auto;
@@ -1972,7 +1972,7 @@
 
 /* Keep each per-post qualification heading on clear, separate lines. */
 .portal-education-post-heading .portal-education-post-number-label {
-  color: var(--text-secondary, #778397);
+  color: inherit;
   font-weight: 750;
 }
 
@@ -2031,7 +2031,6 @@
   color: var(--text-primary, #f8fafc);
 }
 
-:root[data-theme="dark"] .portal-education-post-heading .portal-education-post-number-label,
 :root[data-theme="dark"] .portal-education-post-heading .portal-education-post-vacancies {
   color: var(--text-secondary, #cbd5e1);
 }

@@ -4,10 +4,10 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 1eadce86b2434e63798cb9175cb7b53f132c6aa7
+ * Repository Commit: ddaa4dbab7154b2b80e1b7d1a34e3a205cfafb97
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Vacancy footer, education cards, persistent destination highlight and five shared section headings retained. Important Links and Documents & Upload Requirements retain responsive typography and weight. Related video language row reuses individual video-library-card-language badges from organized VideoCard.css; center and sidebar video cards share a blue hover/focus border. Homepage and post-detail sidebar rows use shared category-colored hover styles, with corrected exams slug and title inheritance. CSS audit: 445 ordinary selector-list blocks; 346 distinct; 74 repeated selector lists / 99 repeated occurrences (including responsive rules). No new UI or SDK components in this stylesheet. Mapped to PortalPostDetail.tsx; shared category badge styles in UpdatesSection.css. Taxonomy base and mobile selectors also support guide filter buttons carrying portal-custom-tag; existing links unchanged. Legacy cascade consolidation remains pending.
+ * Cleanup Info: Vacancy footer, education cards, persistent destination highlight and five shared section headings retained. Important Links and Documents & Upload Requirements retain responsive typography and weight. Related video language row reuses individual video-library-card-language badges from organized VideoCard.css; center and sidebar video cards share a blue hover/focus border. Homepage and post-detail sidebar rows use shared category-colored hover styles, with corrected exams slug and title inheritance. CSS audit: 461 ordinary selector-list blocks; 361 distinct; 74 repeated selector lists / 100 repeated occurrences (including responsive rules). No new UI or SDK components in this stylesheet. Mapped to PortalPostDetail.tsx; shared category badge styles in UpdatesSection.css. Taxonomy base and mobile selectors also support guide filter buttons carrying portal-custom-tag; existing links unchanged. Job-only shortcut navigation uses SDK Button, existing section icons, balanced container-based rows, theme-aware active styling and scroll offsets; legacy cascade consolidation remains pending.
  */
 .portal-post-detail {
   flex: 1 0 auto;
@@ -2838,4 +2838,120 @@
     height: auto !important;
     max-height: none;
   }
+}
+
+
+/* Job detail section shortcuts: balanced rows based on the actual content width. */
+.portal-job-shortcuts {
+  container: job-shortcuts / inline-size;
+  box-sizing: border-box;
+  min-width: 0;
+  margin: 16px 0;
+  padding: 12px;
+  border: 1px solid var(--border-color, var(--shivanya-color-border, #e2e8f0));
+  border-radius: 12px;
+  --job-shortcut-accent: #2563eb;
+  --job-shortcut-active-bg: rgba(37, 99, 235, 0.08);
+}
+
+.portal-job-shortcut-grid {
+  --job-shortcut-columns: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 8px;
+  min-width: 0;
+}
+
+.portal-job-shortcut-grid[data-count="1"] {
+  --job-shortcut-columns: 1;
+}
+
+.portal-job-shortcut-grid .portal-job-shortcut-button {
+  flex: 1 1 calc((100% - (var(--job-shortcut-columns) - 1) * 8px) / var(--job-shortcut-columns));
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 48px;
+  height: auto;
+  gap: 6px;
+  padding: 8px 10px;
+  border: 1px solid var(--border-color, var(--shivanya-color-border, #e2e8f0));
+  border-radius: 8px;
+  background: var(--shivanya-color-surface, transparent);
+  color: var(--text, var(--shivanya-color-text-primary, #334155));
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.35;
+  white-space: normal;
+  text-align: center;
+}
+
+.portal-job-shortcut-button .shivanya-button-icon {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+}
+
+.portal-job-shortcut-button .shivanya-button-content {
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+
+.portal-job-shortcut-grid .portal-job-shortcut-button:hover:not(:disabled),
+.portal-job-shortcut-grid .portal-job-shortcut-button[aria-pressed="true"] {
+  border-color: var(--job-shortcut-accent);
+  color: var(--job-shortcut-accent);
+  background: var(--job-shortcut-active-bg);
+  box-shadow: none;
+  transform: none;
+}
+
+.portal-job-shortcut-grid .portal-job-shortcut-button:focus-visible {
+  outline: 2px solid var(--job-shortcut-accent);
+  outline-offset: 2px;
+}
+
+:root[data-theme="dark"] .portal-job-shortcuts {
+  --job-shortcut-accent: #93c5fd;
+  --job-shortcut-active-bg: rgba(37, 99, 235, 0.16);
+}
+
+@container job-shortcuts (max-width: 239px) {
+  .portal-job-shortcut-grid {
+    --job-shortcut-columns: 1;
+  }
+}
+
+@container job-shortcuts (min-width: 560px) {
+  .portal-job-shortcut-grid {
+    --job-shortcut-columns: 3;
+  }
+
+  .portal-job-shortcut-grid[data-count="2"],
+  .portal-job-shortcut-grid[data-count="4"] {
+    --job-shortcut-columns: 2;
+  }
+}
+
+@container job-shortcuts (min-width: 1050px) {
+  .portal-job-shortcut-grid[data-count="4"] {
+    --job-shortcut-columns: 4;
+  }
+
+  .portal-job-shortcut-grid[data-count="5"] {
+    --job-shortcut-columns: 5;
+  }
+
+  .portal-job-shortcut-grid[data-count="6"] {
+    --job-shortcut-columns: 6;
+  }
+}
+
+.portal-post-detail [data-job-shortcut-target] {
+  scroll-margin-top: 24px;
 }

@@ -4,10 +4,10 @@
  *   shivanya-sdk (branch sdk-v2; shivanya-ui 1.1.1; checked commit 2328d98f78c231958c06d45f5c19b747d467ef8d)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 0526393d40e823f76ca51ae5202359f99427704f
+ * Repository Commit: ddaa4dbab7154b2b80e1b7d1a34e3a205cfafb97
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Full-width most-viewed VideosSection before the footer on public post details; related video language labels and badges reuse VideoCard formatting in center and sidebar; consistent bold requirement names and regular-weight document details; localized singular/plural education vacancy badge; job summary and heading icons; post name and number share education scroll and a persistent in-memory destination selection highlighting the heading and border until another post is selected or the page is refreshed. Native table buttons retained to preserve compact table styling; SDK Button reviewed. UI audit: 27 distinct rendered component types; SDK (15): ArrowRightIcon, LinkIcon, VideoIcon, FileTextIcon, UsersIcon, MonitorIcon, MapPinIcon, UserIcon, CalendarIcon, InfoCircleIcon, WalletIcon, NotesIcon, TableIcon, GuideIcon, ClipboardIcon; app-local (10): VideosSection, CategoryGrid, CategoryBadge, PortalFooter, PortalContentNotFound, PostEngagementActions, PostCommentsSection, PostFAQSection, NewsletterSubscribeButton, PortalSidebarSkeleton; Next.js (2): Link, Image. CSS mapping: PortalPostDetail.css (445 ordinary selector-list blocks, 346 distinct, 99 repeat occurrences); UpdatesSection.css (151 blocks, 122 distinct, 29 repeat occurrences). Shared VideosSection.css layout and video card/language styling in organized VideoCard.css. Includes responsive repeats; full cascade and legacy component cleanup remain pending. Existing SDK icons reused; no new component or stylesheet.
+ * Cleanup Info: Full-width most-viewed VideosSection before the footer on public post details; related video language labels and badges reuse VideoCard formatting in center and sidebar; consistent bold requirement names and regular-weight document details; localized singular/plural education vacancy badge; job summary and heading icons; post name and number share education scroll and a persistent in-memory destination selection highlighting the heading and border until another post is selected or the page is refreshed. Native table buttons retained to preserve compact table styling; SDK Button reviewed. Job-only balanced section shortcuts use SDK Button and the existing section icons, conditional targets, translated shortcut labels and one persistent selection per displayed job. UI audit: 28 distinct rendered component types; SDK (16): Button, ArrowRightIcon, LinkIcon, VideoIcon, FileTextIcon, UsersIcon, MonitorIcon, MapPinIcon, UserIcon, CalendarIcon, InfoCircleIcon, WalletIcon, NotesIcon, TableIcon, GuideIcon, ClipboardIcon; app-local (10): VideosSection, CategoryGrid, CategoryBadge, PortalFooter, PortalContentNotFound, PostEngagementActions, PostCommentsSection, PostFAQSection, NewsletterSubscribeButton, PortalSidebarSkeleton; Next.js (2): Link, Image. CSS mapping: PortalPostDetail.css (461 ordinary selector-list blocks, 361 distinct, 100 repeat occurrences); UpdatesSection.css (151 blocks, 122 distinct, 29 repeat occurrences). Shared VideosSection.css layout and video card/language styling in organized VideoCard.css. Includes responsive repeats; full cascade and legacy component cleanup remain pending. Existing SDK icons and Button reused; no new app-local component or stylesheet.
  */
 "use client";
 
@@ -15,7 +15,7 @@ import { useParams } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
 import { useEffect, useMemo, useRef, useState , useLayoutEffect} from "react";
-import { usePortalData, type ImportantDate, type Item, type PostFAQ } from "../data/portal-data";
+import { usePortalData, type ImportantDate, type Item, type JobPost, type JobDetails, type PostFAQ } from "../data/portal-data";
 import { usePortalLanguage } from "../context/PortalLanguageContext";
 import { PortalFooter } from "../layout/footer/PortalFooter";
 import { PortalContentNotFound } from "./PortalContentNotFound";
@@ -32,6 +32,7 @@ import { useImportantLinks } from "../utils/useImportantLinks";
 import { getBaseText } from "../../../i18n/dictionaries/base";
 import {
   ArrowRightIcon,
+  Button,
   CalendarIcon,
   ClipboardIcon,
   FileTextIcon,
@@ -488,7 +489,36 @@ const postSectionHeadingIcons = {
   relatedVideos: VideoIcon,
 } as const;
 
-function renderPostSectionHeading(key: keyof typeof postSectionHeadingIcons, language: string) {
+type JobShortcutKey = keyof typeof postSectionHeadingIcons;
+
+const jobShortcutTargets: Record<JobShortcutKey, string> = {
+  postDetails: "portal-job-post-details",
+  qualification: "portal-education-details",
+  importantDates: "portal-job-important-dates",
+  importantLinks: "portal-job-important-links",
+  requirements: "portal-job-documents",
+  relatedVideos: "portal-job-related-videos",
+};
+
+function getJobPostEducationItems(entry: JobPost, language: string) {
+  const educations = Array.isArray(entry.educations)
+    ? entry.educations.map((education) => getLocalizedText(
+        language, education.qualification_en, education.qualification_mr, education.qualification_hi,
+      )).filter(Boolean)
+    : [];
+  const legacy = getLocalizedText(language, entry.educational_qualification_en, entry.educational_qualification_mr, entry.educational_qualification_hi);
+  return educations.length ? educations : legacy ? [legacy] : [];
+}
+
+function getCommonJobEducationItems(details: JobDetails, firstPostItems: string[]) {
+  return details.education_is_common_field && details.educational_qualification
+    ? [details.educational_qualification]
+    : firstPostItems.length
+      ? firstPostItems
+      : [details.educational_qualification].filter(Boolean);
+}
+
+function renderPostSectionHeading(key: JobShortcutKey, language: string) {
   const Icon = postSectionHeadingIcons[key];
   return (
     <>
@@ -789,6 +819,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
   const jobInfoGridRef = useRef<HTMLDivElement | null>(null);
   const [videoStarted, setVideoStarted] = useState(false);
   const [educationHighlight, setEducationHighlight] = useState<{ category: CategorySlug; slug: string; index: number } | null>(null);
+  const [jobShortcutSelection, setJobShortcutSelection] = useState<{ slug: string; key: JobShortcutKey } | null>(null);
 
   // Measure populated fields and both logical groups, then pack every field
   // inside the information table's existing available width.
@@ -1241,6 +1272,39 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
 
   const jobAgeDetails = post?.jobDetails;
   const jobDetails = post?.jobDetails;
+  const jobPosts = jobDetails?.posts || [];
+  const jobShortcutKeys: JobShortcutKey[] = [];
+  if (category === "jobs" && post) {
+    const hasEducation = Boolean(jobDetails && (
+      jobPosts.length
+        ? jobDetails.education_mode === "common"
+          ? getCommonJobEducationItems(jobDetails, getJobPostEducationItems(jobPosts[0], language)).length
+          : jobDetails.education_mode === "per_post" && jobPosts.some((entry) => getJobPostEducationItems(entry, language).length)
+        : jobDetails.education_mode === "common" && jobDetails.educational_qualification
+    ));
+    if (jobPosts.length) jobShortcutKeys.push("postDetails");
+    if (hasEducation) jobShortcutKeys.push("qualification");
+    if (post.importantDates.length) jobShortcutKeys.push("importantDates");
+    if (post.importantLinks.length) jobShortcutKeys.push("importantLinks");
+    if (post.requiredDocuments?.length || post.photoRequirements?.length || post.signatureRequirements?.length) jobShortcutKeys.push("requirements");
+    if (!previewItem && post.relatedVideos?.length) jobShortcutKeys.push("relatedVideos");
+  }
+  const shortcutLabels = {
+    en: { nav: "Job section shortcuts", requirements: "Documents Details" },
+    mr: { nav: "नोकरीच्या विभागांच्या शॉर्टकट लिंक्स", requirements: "कागदपत्रांची माहिती" },
+    hi: { nav: "नौकरी के अनुभागों के शॉर्टकट लिंक", requirements: "दस्तावेज़ों का विवरण" },
+  }[language];
+
+  function scrollToJobSection(key: JobShortcutKey) {
+    const target = document.getElementById(jobShortcutTargets[key]);
+    if (!target) return;
+    setJobShortcutSelection({ slug, key });
+    target.scrollIntoView({
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
+      block: "start",
+      inline: "nearest",
+    });
+  }
 
   const isTextOnlyAgeCriteria =
     jobAgeDetails?.age_criteria_type === "text_only";
@@ -1628,6 +1692,32 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                     </div>
                   ) : null}
 
+                  {category === "jobs" && jobShortcutKeys.length > 0 ? (
+                    <nav className="portal-job-shortcuts" aria-label={shortcutLabels.nav}>
+                      <div className="portal-job-shortcut-grid" data-count={jobShortcutKeys.length}>
+                        {jobShortcutKeys.map((key) => {
+                          const Icon = postSectionHeadingIcons[key];
+                          const selected = jobShortcutSelection?.slug === slug && jobShortcutSelection.key === key;
+                          return (
+                            <Button
+                              key={key}
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              className="portal-job-shortcut-button"
+                              aria-controls={jobShortcutTargets[key]}
+                              aria-pressed={selected}
+                              startIcon={<Icon size={16} color="current" decorative />}
+                              onClick={() => scrollToJobSection(key)}
+                            >
+                              {key === "requirements" ? shortcutLabels.requirements : getDetailLabel(key, language)}
+                            </Button>
+                          );
+                        })}
+                      </div>
+                    </nav>
+                  ) : null}
+
                   {category === "guides" && "guide" in post && post.guide && (
                     <div className="portal-post-summary">
                       {Boolean(post.guide.reading_time_minutes) && <p>{post.guide.reading_time_minutes} {{en: "min read", mr: "मिनिटे वाचन", hi: "मिनट पढ़ने का समय"}[language]}</p>}
@@ -1734,7 +1824,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                         ))} */}
 
                       {jobDetails?.posts?.length ? (
-                        <div className="portal-post-wise-details">
+                        <div className="portal-post-wise-details" id={category === "jobs" ? jobShortcutTargets.postDetails : undefined} data-job-shortcut-target={category === "jobs" || undefined}>
                           <h2>{renderPostSectionHeading("postDetails", language)}</h2>
                           {(() => {
                             const rows = jobDetails.posts.map((entry) => {
@@ -1744,29 +1834,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                                 entry.post_name_mr,
                                 entry.post_name_hi,
                               );
-                              const educations = Array.isArray(entry.educations)
-                                ? entry.educations
-                                    .map((education) =>
-                                      getLocalizedText(
-                                        language,
-                                        education.qualification_en,
-                                        education.qualification_mr,
-                                        education.qualification_hi,
-                                      ),
-                                    )
-                                    .filter(Boolean)
-                                : [];
-                              const legacyQualification = getLocalizedText(
-                                language,
-                                entry.educational_qualification_en,
-                                entry.educational_qualification_mr,
-                                entry.educational_qualification_hi,
-                              );
-                              const educationItems = educations.length
-                                ? educations
-                                : legacyQualification
-                                  ? [legacyQualification]
-                                  : [];
+                              const educationItems = getJobPostEducationItems(entry, language);
                               const department = getLocalizedText(
                                 language,
                                 entry.department_en,
@@ -1845,12 +1913,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                               (total, row) => total + (Number(row.entry.vacancies) || 0),
                               0,
                             );
-                            const commonEducationItems =
-                              jobDetails.education_is_common_field && jobDetails.educational_qualification
-                                ? [jobDetails.educational_qualification]
-                                : rows[0]?.educationItems.length
-                                  ? rows[0].educationItems
-                                  : [jobDetails.educational_qualification].filter(Boolean);
+                            const commonEducationItems = getCommonJobEducationItems(jobDetails, rows[0]?.educationItems || []);
 
                             const scrollToEducation = (index: number) => {
                               const targetId = jobDetails.education_mode === "common"
@@ -1927,7 +1990,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                                 </table>
                               </div>
                               {jobDetails.education_mode === "common" && commonEducationItems.length ? (
-                                <div id="portal-education-details" className="portal-job-detail-group portal-education-details">
+                                <div id="portal-education-details" className="portal-job-detail-group portal-education-details" data-job-shortcut-target={category === "jobs" || undefined}>
                                   <h2>{renderPostSectionHeading("qualification", language)}</h2>
                                   <div className="portal-job-detail-row">
                                     <ul>
@@ -1939,7 +2002,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                                 </div>
                               ) : null}
                               {jobDetails.education_mode === "per_post" && rows.some((row) => row.educationItems.length) ? (
-                                <div id="portal-education-details" className="portal-job-detail-group portal-education-details">
+                                <div id="portal-education-details" className="portal-job-detail-group portal-education-details" data-job-shortcut-target={category === "jobs" || undefined}>
                                   <h3>{renderPostSectionHeading("qualification", language)}</h3>
                                   {rows.map((row, rowIndex) => row.educationItems.length ? (
                                     <div
@@ -1977,7 +2040,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                           })()}
                         </div>
                       ) : jobDetails?.education_mode === "common" && jobDetails?.educational_qualification ? (
-                        <div className="portal-job-detail-group portal-education-details">
+                        <div className="portal-job-detail-group portal-education-details" id={category === "jobs" ? jobShortcutTargets.qualification : undefined} data-job-shortcut-target={category === "jobs" || undefined}>
                           <h2>{renderPostSectionHeading("qualification", language)}</h2>
                           <div className="portal-job-detail-row">
                             <span>{jobDetails.educational_qualification}</span>
@@ -1990,7 +2053,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                   ) : null}
 
                   {post.importantDates.length ? (
-                    <section className="portal-job-details portal-important-dates">
+                    <section className="portal-job-details portal-important-dates" id={category === "jobs" ? jobShortcutTargets.importantDates : undefined} data-job-shortcut-target={category === "jobs" || undefined}>
                       <div className="portal-important-dates-heading">
                         <h2>{renderPostSectionHeading("importantDates", language)}</h2>
                       </div>
@@ -2084,7 +2147,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                   ) : null}
 
                   {post.importantLinks.length ? (
-                    <section className="portal-important-links">
+                    <section className="portal-important-links" id={category === "jobs" ? jobShortcutTargets.importantLinks : undefined} data-job-shortcut-target={category === "jobs" || undefined}>
                       <div className="portal-important-dates-heading">
                         <h2>{renderPostSectionHeading("importantLinks", language)}</h2>
                       </div>
@@ -2132,7 +2195,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
 
 
                   {post.requiredDocuments?.length || post.photoRequirements?.length || post.signatureRequirements?.length ? (
-                    <section className="portal-post-wise-details portal-requirements-section">
+                    <section className="portal-post-wise-details portal-requirements-section" id={category === "jobs" ? jobShortcutTargets.requirements : undefined} data-job-shortcut-target={category === "jobs" || undefined}>
                       <h2>{renderPostSectionHeading("requirements", language)}</h2>
                       <div className="portal-post-wise-table-wrap">
                         <table className="portal-post-wise-table">
@@ -2270,7 +2333,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                 {!previewItem ? (
                   <>
                     {post.relatedVideos?.length ? (
-                      <section className="portal-post-related-videos">
+                      <section className="portal-post-related-videos" id={category === "jobs" ? jobShortcutTargets.relatedVideos : undefined} data-job-shortcut-target={category === "jobs" || undefined}>
                         <h2>{renderPostSectionHeading("relatedVideos", language)}</h2>
                         <div className="portal-post-related-videos-list">
                           {post.relatedVideos.map((video) => {

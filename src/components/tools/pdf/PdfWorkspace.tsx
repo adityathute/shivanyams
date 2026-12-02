@@ -1,9 +1,9 @@
 /* File Location: shivanyams/src/components/tools/pdf/PdfWorkspace.tsx
  * Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2)
- * Repository Commit: 8523e0970a545d9b61a6fe33805dffefd9a09a1a
+ * Repository Commit: 5d3a79d4cdb9c548c37e6b7382a33e56679ccfad
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Shared PDF workspace for nine registered operations. SDK UI: Button, Checkbox, Input, Select, Alert (5), AlertCircleIcon, CheckCircleIcon, DownloadIcon, EyeIcon, EyeOffIcon, FileTextIcon, UploadIcon (7); app-local ToolIcon (1). SDK Input endAddon reuses eye icons; native password toggle and file input; SDK Checkbox replaces all five native checkbox render sites. CSS: PdfWorkspace.css and existing utilities/ImageEditor styles; Protect reuses the existing Alert and checkbox for explicit unsigned-copy consent; Compressor reuses SDK Select, Input, Alert and existing eye icons, adds native progress elements and protection checkbox; combined selector audit pending. Worker termination clears input, output and password memory; no document requests to server. Compressor measures actual candidate blobs sequentially with cancellable browser workers, reuses selected output, and displays size per option and actual percentage in label. Result keeps the original-size summary, one compressed-size meter and the SDK danger-colored PDF icon/label; ZIP retains its normal color. Existing SDK Checkbox reused; no new custom UI components. Unlock PDF skips credentials, consent, and submit for confirmed unencrypted files; shows success alert and reset only, with no file modification. All six page tools reuse SDK password fields, inspection, explicit signed-copy and merge consent, and display per-file metadata; responsive verification row wraps to fit the panel with the SDK primary button. No new dependencies. All nine PDF tools share exact filename-stem extraction; verified filename passwords populate the current credential, never the new protection password. Rotate PDF uses direction icons and a disposable one-page browser PDF viewer, with localized fallback and consent gating. Runtime verification pending.
+ * Cleanup Info: Shared PDF workspace for nine registered operations. SDK UI: Button, Checkbox, Input, Select, Alert (5), AlertCircleIcon, CheckCircleIcon, DownloadIcon, EyeIcon, EyeOffIcon, FileTextIcon, UploadIcon (7); app-local ToolIcon (1). SDK Input endAddon reuses eye icons; native password toggle and file input; SDK Checkbox replaces all five native checkbox render sites. CSS: PdfWorkspace.css and existing utilities/ImageEditor styles; Protect reuses the existing Alert and checkbox for explicit unsigned-copy consent; Compressor reuses SDK Select, Input, Alert and existing eye icons, adds native progress elements and protection checkbox; combined selector audit pending. Worker termination clears input, output and password memory; no document requests to server. Compressor measures actual candidate blobs sequentially with cancellable browser workers, reuses selected output, and displays size per option and actual percentage in label. Result keeps the original-size summary, one compressed-size meter and the SDK danger-colored PDF icon/label; ZIP retains its normal color. Existing SDK Checkbox reused; no new custom UI components. Unlock PDF skips credentials, consent, and submit for confirmed unencrypted files; shows success alert and reset only, with no file modification. All six page tools reuse SDK password fields, inspection, explicit signed-copy and merge consent, and display per-file metadata; responsive verification row wraps to fit the panel with the SDK primary button. No new dependencies. All nine PDF tools share exact filename-stem extraction; verified filename passwords populate the current credential, never the new protection password. Rotate PDF uses direction icons and a disposable one-page browser PDF viewer, with localized fallback and consent gating. Rotate page-range controls appear only for confirmed multi-page PDFs; a single page always rotates without a range. Rotation preview is mounted only inside the completed result. Runtime verification pending.
  */
 "use client";
 
@@ -149,6 +149,8 @@ export function PdfWorkspace({ tool, titleId, showTitle = true }: { tool: PdfToo
   const pageSigned = !security && pageInfos.some(item => item?.info.signed);
   const pageReady = security || pageInfos.every(item => item && (!item.info.encrypted || item.info.passwordMatched));
   const pageCount = pageInfos.reduce((total, item) => total + (item?.info.count ?? 0), 0);
+  const showRotationPages = rotate && pageReady && pageCount > 1;
+  const effectivePages = rotate && pageCount === 1 ? "" : pages;
   const targetBytes = Number(targetSize) * 1024;
   const targetValid = Number.isSafeInteger(targetBytes) && targetBytes >= 1024 && targetBytes <= 10 * 1024 * 1024;
   const customTarget = compression === "custom" && targetValid ? targetBytes : null;
@@ -320,6 +322,7 @@ export function PdfWorkspace({ tool, titleId, showTitle = true }: { tool: PdfToo
       }
       if (request.current !== id) return;
       setFiles(selected);
+      if (rotate) setPages("");
       if (security) {
         setInfo(null); setRemoveSignatures(false); setVisiblePassword(null); setCurrentPassword(""); setKeepProtection(true);
         setPassword(""); setConfirmation(""); setInspecting(true);
@@ -424,7 +427,7 @@ export function PdfWorkspace({ tool, titleId, showTitle = true }: { tool: PdfToo
       current.onerror = () => { complete("engine"); };
       current.onmessageerror = () => { complete("failed"); };
       timer.current = window.setTimeout(() => { complete("timeout"); }, 120_000);
-      current.postMessage({ tool, files: buffers, pages, rotation: Number(rotation), width: Number(width), height: Number(height), password, confirmation, currentPassword, removeSignatures, keepProtection, compression, targetBytes: Number(targetSize) * 1024, passwords: security ? [] : files.map(file => pageFiles.get(file)?.password ?? ""), allowUnprotectedMerge }, buffers);
+      current.postMessage({ tool, files: buffers, pages: effectivePages, rotation: Number(rotation), width: Number(width), height: Number(height), password, confirmation, currentPassword, removeSignatures, keepProtection, compression, targetBytes: Number(targetSize) * 1024, passwords: security ? [] : files.map(file => pageFiles.get(file)?.password ?? ""), allowUnprotectedMerge }, buffers);
     } catch {
       if (request.current === id) { stop(); setBusy(false); setError("engine"); }
     }
@@ -494,10 +497,10 @@ export function PdfWorkspace({ tool, titleId, showTitle = true }: { tool: PdfToo
       <div className="image-editor-media-grid image-editor-settings-result-grid">
         <form className="image-editor-settings image-editor-panel" noValidate onSubmit={calculate}>
           <h3 className="image-editor-panel-heading">{t.settings}</h3>
-          {!alreadyUnlocked && <p className="image-editor-hint">{guidance}</p>}
+          {!alreadyUnlocked && (!rotate || showRotationPages) && <p className="image-editor-hint">{guidance}</p>}
           {alreadyUnlocked && <Alert color="success" size="sm" icon={<CheckCircleIcon size={20} color="success" decorative />}>{t.alreadyUnlocked}</Alert>}
           {(merge || split || rotate || remove || organize) && <p className="image-editor-hint">{t.structure}</p>}
-          {(split || rotate || remove || organize) && <Input label={split ? t.groups : organize ? t.order : t.range} placeholder={split ? "1-3;4-6" : organize ? "3,1,2" : "1,3-5"} fullWidth disabled={busy} value={pages} onChange={event => { setPages(event.target.value); invalidate(); }} />}
+          {(split || showRotationPages || remove || organize) && <Input label={split ? t.groups : organize ? t.order : t.range} placeholder={split ? "1-3;4-6" : organize ? "3,1,2" : "1,3-5"} fullWidth disabled={busy} value={pages} onChange={event => { setPages(event.target.value); invalidate(); }} />}
           {rotate && <div className="pdf-rotation-field">
             <span className="shivanya-input-label">{t.rotation}</span>
             <div className="pdf-rotation-options" role="group" aria-label={t.rotation}>
@@ -519,7 +522,7 @@ export function PdfWorkspace({ tool, titleId, showTitle = true }: { tool: PdfToo
             {pageSigned && <><Alert color="danger" size="sm" icon={<AlertCircleIcon size={20} color="danger" decorative />}>{t.pageSigned}</Alert><Checkbox size="sm" label={t.removeSignatures} checked={removeSignatures} disabled={busy} onChange={event => { setRemoveSignatures(event.target.checked); invalidate(); }} /></>}
             {pageCount > 100 && <Alert color="danger" size="sm">{t.count}</Alert>}
           </>}
-          {rotate && sourceFile && (pageReady && pageCount > 0 && (!pageSigned || removeSignatures) && pageInfos[0] ? <RotationPagePreview key={`${sourceFile.name}:${sourceFile.lastModified}:${sourceFile.size}:${pages}:${rotation}:${removeSignatures}`} file={sourceFile} password={pageInfos[0].password} pages={pages} rotation={rotation} removeSignatures={removeSignatures} t={t} /> : !inspecting && <p className="image-editor-hint">{pageSigned && !removeSignatures ? t.rotationPreviewConsent : t.rotationPreviewLocked}</p>)}
+
           {compress && <>
             <Select label={compressionLabel} fullWidth disabled={busy} value={compression} options={compressionOptions} onChange={event => { setCompression(event.target.value as CompressionMode); invalidate(); }} />
             {compression === "custom" && <Input label={t.targetSize} type="number" min="1" max="10240" step="1" fullWidth disabled={busy} value={targetSize} onChange={event => { setTargetSize(event.target.value); invalidate(); }} />}
@@ -549,7 +552,9 @@ export function PdfWorkspace({ tool, titleId, showTitle = true }: { tool: PdfToo
         </form>
         {result && <section className="image-editor-panel image-editor-result pdf-result-panel">
           <h3 className="image-editor-panel-heading"><FileTextIcon size={18} color={result.extension === "pdf" ? "danger" : "current"} decorative />{t.result}</h3>
-          <div className={`pdf-result-icon${result.extension === "pdf" ? " pdf-result-icon-document" : ""}`}><FileTextIcon size={54} color={result.extension === "pdf" ? "danger" : "current"} decorative /><strong>{result.extension.toUpperCase()}</strong></div>
+          {rotate && sourceFile && pageInfos[0] ? <RotationPagePreview key={`${sourceFile.name}:${sourceFile.lastModified}:${sourceFile.size}:${effectivePages}:${rotation}:${removeSignatures}`} file={sourceFile} password={pageInfos[0].password} pages={effectivePages} rotation={rotation} removeSignatures={removeSignatures} t={t} /> : (
+            <div className={`pdf-result-icon${result.extension === "pdf" ? " pdf-result-icon-document" : ""}`}><FileTextIcon size={54} color={result.extension === "pdf" ? "danger" : "current"} decorative /><strong>{result.extension.toUpperCase()}</strong></div>
+          )}
           {result.unsigned && <p className="image-editor-hint">{t.unsignedResult}</p>}
           {!compress && <p className="image-editor-hint">{(protect || (!security && result.protectedOutput)) ? t.encrypted : t.unencrypted}</p>}
           <dl className="pdf-result-details">

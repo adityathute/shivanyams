@@ -4,10 +4,10 @@
  *   shivanya-sdk (branch sdk-v2; shivanya-ui 1.1.1; checked commit 2328d98f78c231958c06d45f5c19b747d467ef8d)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 6eada3dbb56c823e7038f525f7076c8a1ce42351
+ * Repository Commit: f787ab13e9286f1758765d4dbe13a2c35a9308d4
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Localized singular/plural education vacancy badge; job summary and heading icons; post name and number share education scroll and a persistent in-memory destination selection highlighting the heading and border until another post is selected or the page is refreshed. Native table buttons retained to preserve compact table styling; SDK Button reviewed. UI audit: 26 distinct rendered component types; SDK (15): ArrowRightIcon, LinkIcon, VideoIcon, FileTextIcon, UsersIcon, MonitorIcon, MapPinIcon, UserIcon, CalendarIcon, InfoCircleIcon, WalletIcon, NotesIcon, TableIcon, GuideIcon, ClipboardIcon; app-local (9): CategoryGrid, CategoryBadge, PortalFooter, PortalContentNotFound, PostEngagementActions, PostCommentsSection, PostFAQSection, NewsletterSubscribeButton, PortalSidebarSkeleton; Next.js (2): Link, Image. CSS mapping: PortalPostDetail.css (444 ordinary selector-list blocks, 345 distinct, 99 repeat occurrences); UpdatesSection.css (151 blocks, 122 distinct, 29 repeat occurrences). Includes responsive repeats; full cascade and legacy component cleanup remain pending. Existing SDK icons reused; no new component or stylesheet.
+ * Cleanup Info: Consistent bold requirement names and regular-weight document details; localized singular/plural education vacancy badge; job summary and heading icons; post name and number share education scroll and a persistent in-memory destination selection highlighting the heading and border until another post is selected or the page is refreshed. Native table buttons retained to preserve compact table styling; SDK Button reviewed. UI audit: 26 distinct rendered component types; SDK (15): ArrowRightIcon, LinkIcon, VideoIcon, FileTextIcon, UsersIcon, MonitorIcon, MapPinIcon, UserIcon, CalendarIcon, InfoCircleIcon, WalletIcon, NotesIcon, TableIcon, GuideIcon, ClipboardIcon; app-local (9): CategoryGrid, CategoryBadge, PortalFooter, PortalContentNotFound, PostEngagementActions, PostCommentsSection, PostFAQSection, NewsletterSubscribeButton, PortalSidebarSkeleton; Next.js (2): Link, Image. CSS mapping: PortalPostDetail.css (445 ordinary selector-list blocks, 346 distinct, 99 repeat occurrences); UpdatesSection.css (151 blocks, 122 distinct, 29 repeat occurrences). Includes responsive repeats; full cascade and legacy component cleanup remain pending. Existing SDK icons reused; no new component or stylesheet.
  */
 "use client";
 
@@ -2155,7 +2155,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                               : "";
                             return (
                               <tr key={row.id || `photo-${index}`}>
-                                <td>{getDetailLabel("photograph", language)}</td>
+                                <td><strong>{getDetailLabel("photograph", language)}</strong></td>
                                 <td>{capitalizeFirst(row.photo_type || "") || "—"}</td>
                                 <td>
                                   {details.length ? (
@@ -2189,7 +2189,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                               : "";
                             return (
                               <tr key={row.id || `signature-${index}`}>
-                                <td>{getDetailLabel("signature", language)}</td>
+                                <td><strong>{getDetailLabel("signature", language)}</strong></td>
                                 <td>{capitalizeFirst(row.signature_type || "") || "—"}</td>
                                 <td>
                                   {details.length ? (

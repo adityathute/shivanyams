@@ -4,10 +4,10 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: efd8cf5983da221f55261a00324ed423dbd6145f
+ * Repository Commit: f787ab13e9286f1758765d4dbe13a2c35a9308d4
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Vacancy footer, education cards, persistent destination highlight and five shared section headings retained. Important Links and Documents & Upload Requirements use 14px desktop / 13px mobile text, with document notes 13px / 12px and responsive padding. CSS audit: 444 ordinary selector-list blocks; 345 distinct; 74 repeated selector lists / 99 repeated occurrences (including responsive rules). No new UI or SDK components in this stylesheet. Mapped to PortalPostDetail.tsx; shared category badge styles in UpdatesSection.css. Legacy cascade consolidation remains pending.
+ * Cleanup Info: Vacancy footer, education cards, persistent destination highlight and five shared section headings retained. Important Links and Documents & Upload Requirements use 14px desktop / 13px mobile text, with document notes 13px / 12px and responsive padding. Requirement names share strong styling; details body cells use normal weight. CSS audit: 445 ordinary selector-list blocks; 346 distinct; 74 repeated selector lists / 99 repeated occurrences (including responsive rules). No new UI or SDK components in this stylesheet. Mapped to PortalPostDetail.tsx; shared category badge styles in UpdatesSection.css. Legacy cascade consolidation remains pending.
  */
 .portal-post-detail {
   flex: 1 0 auto;
@@ -2231,6 +2231,10 @@
 .portal-requirements-section .portal-post-wise-table th:nth-child(3),
 .portal-requirements-section .portal-post-wise-table td:nth-child(3) {
   vertical-align: top;
+}
+
+.portal-requirements-section .portal-post-wise-table tbody td:nth-child(3) {
+  font-weight: 400;
 }
 
 .portal-requirements-section .portal-requirement-note {

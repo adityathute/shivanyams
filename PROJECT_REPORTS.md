@@ -4,7 +4,7 @@ Reference Repositories:
   shivanya-sdk v1.0.0 (branch sdk-v2)
   shivanya-auth v1.0.0 (branch auth-v2)
 
-Repository Commit: a3c76c60e180f88f957f4c295079af34050a78b3
+Repository Commit: 3cf4ea344f7c30cdbbd87bbf55aca959a4b780d7
 Both repositories are read-only references.
 Cleanup Status: Clean
 Cleanup Info: Concise project identity, exact live inventory metrics, review-phase progress, reference versions, pending priorities and latest three implementation commits. Full file register is maintained in PROJECT_STRUCTURE.md.
@@ -74,7 +74,9 @@ All 231 eligible source, stylesheet, configuration and project-document files no
 
 ## Recent implementation update
 
-**PDF Compressor upgrade:** Single-file limit increased from 2 MiB to 10 MiB (100 pages). Upload inspection detects encryption, attempts filename-based password verification and reports signature status when readable. Explicit unsigned-copy consent is required for digitally signed PDFs. Password protection is retained by default using QPDF copy-encryption with the original settings, or removed only on user request. Lossless, recommended, maximum and custom target modes use QPDF stream/image optimization and bounded browser JPEG recompression for eligible simple RGB streams; dimensions stay unchanged, originals are not overwritten, unsupported JPEG variants are skipped and a smaller candidate is preferred. The result reports original/output sizes, reduction, encryption and target achievement. English, Marathi and Hindi copy updated. Worker syntax check and 14 isolated mocked assertions passed (seven compression/encryption/target and seven JPEG eligibility checks); persistent Node regression tests added. Full Node suite, browser JPEG encoding, actual QPDF WASM, SDK UI and production build remain unverified here. Manual compressor acceptance remains pending. No dependencies, database schema, public posts or file inventory changes.
+**Unlock PDF refinement:** Confirmed unencrypted PDFs show an already-unlocked success message, hide password/signature and submit controls, and retain reset. No copy is generated and the original signature, if any, is untouched. Encrypted PDF behavior remains unchanged. PDF Compressor marked Done on owner confirmation; six PDF tools plus the planned Document Generator remain in the manual checklist. Browser verification of this refinement is pending.
+
+**PDF Compressor upgrade:** Single-file limit increased from 2 MiB to 10 MiB (100 pages). Upload inspection detects encryption, attempts filename-based password verification and reports signature status when readable. Explicit unsigned-copy consent is required for digitally signed PDFs. Password protection is retained by default using QPDF copy-encryption with the original settings, or removed only on user request. Lossless, recommended, maximum and custom target modes use QPDF stream/image optimization and bounded RGB/grayscale JPEG and Flate image optimization, with progressive downsampling for maximum/custom modes; page dimensions stay unchanged, originals are not overwritten, unsupported image variants are skipped and a smaller candidate is preferred. Actual measured candidate sizes and reduction percentages appear in the compression selector; a missed target shows a warning. The result reports original/output sizes, reduction, encryption and target achievement. English, Marathi and Hindi copy updated. Worker syntax check and 14 isolated mocked assertions passed (seven compression/encryption/target and seven JPEG eligibility checks); persistent Node regression tests added. Full Node suite, browser JPEG encoding, actual QPDF WASM, SDK UI and production build remain unverified here. Manual compressor acceptance subsequently confirmed by the owner; release-wide regression and runtime gates remain open. No dependencies, database schema, public posts or file inventory changes.
 
 **Remaining nine PDF tools:** Registered PDF Compressor (lossless QPDF optimization), PDF Resizer (content fit to paper size), Unlock PDF (existing password required), Protect PDF (AES-256), Merge PDF, Split PDF (individual pages or groups, ZIP for multiple), Rotate PDF, Remove PDF Pages and PDF Page Organizer. Shared PDF workspace, existing SDK form/alert components and multilingual guidance; dedicated same-origin worker with per-operation termination, 2 MiB input/file, 10-file merge and 100-page limits, 40 MiB output limit, no document uploads or database storage. Added pinned pdf-lib 1.17.1 and @neslinesli93/qpdf-wasm 0.3.1 with dependency integrity entries, predev/prebuild asset copy, ignored generated vendor assets. Install using npm install (local SDK tarballs must exist); use npm run dev/build and deploy generated public assets with standalone output. Static worker syntax, page range and ZIP helper tests passed in isolated execution. Node integration tests added but not executed: registry DNS unavailable, packages not installed; QPDF WASM encryption, PDF page operation integration, browser/UI and Django tests remain pending. PDF-to-image conversion was not requested as one of the nine outstanding tools and remains separate. Page editing can invalidate signatures or lose forms/bookmarks; compression may not shrink already optimized PDFs. No migrations or public posts added.
 
@@ -103,9 +105,9 @@ Local SDK package versions in `package.json`: `shivanya-core 1.1.0`, `shivanya-a
 
 | Commit | Message | Changes |
 |---|---|---|
-| `a3c76c60e180f88f957f4c295079af34050a78b3` | Show verified PDF signature and page metadata in compressor | Display inspection details after consent error and processing. |
-| `080a18f17039045a1b624bfbdb05ae85e9d596e0` | Expose page count after protected compressor signature inspection | Return metadata on signed input before consent. |
-| `28c31267216549403785711c4cdf88c5656e8a6a` | Test selective JPEG recompression and protected stream safeguards | Regression coverage of safe image eligibility. |
+| `3cf4ea344f7c30cdbbd87bbf55aca959a4b780d7` | Hide unlock controls for already-unlocked PDFs | Skip unnecessary password and signature controls for unencrypted files. |
+| `2bbfc0eb5fdb788624d42038775b0888fbe11350` | Localize already-unlocked PDF status | Add English, Marathi and Hindi success copy. |
+| `7c51749d95d21180b050200d7f48c70b9576daab` | Clarify maximum and custom image resolution compression | Explain stronger compression quality tradeoffs. |
 
 **Age Calculator refactor:** Dedicated UI, result CSS, pure calculation and regression tests under `src/components/tools/calculators/age/`. All three isolated Node test groups passed (eight assertions), with local source copies verified against Git blob hashes. No database changes, full build or browser tests. Inventory reconciled against the prior Git snapshot; four new files remain Cleanup Pending / Legacy until integration audit is complete.
 
@@ -160,7 +162,7 @@ Owner-confirmed checklist is not an automated test result. Preserve completion s
 | 11 | QR Code Generator | Done |
 | 12 | Protect PDF | Done |
 | 13 | Unlock PDF | Done |
-| 14 | PDF Compressor | Implementation updated; browser check pending |
+| 14 | PDF Compressor | Done — owner confirmed |
 | 15 | PDF Resizer | Pending |
 | 16 | Merge PDF | Pending |
 | 17 | Split PDF | Pending |
@@ -169,7 +171,7 @@ Owner-confirmed checklist is not an automated test result. Preserve completion s
 | 20 | PDF Page Organizer | Pending |
 | 21 | Document Generator | Planned; not registered or implemented |
 
-Manual progress: 13/21 (61.9%), eight remain. Registry: 20/21 implemented. Release validation of all tools remains open.
+Manual progress: 14/21 (66.7%), seven remain. Registry: 20/21 implemented. Release validation of all tools remains open.
 
 ### Document Generator — final tool proposal
 
@@ -193,14 +195,14 @@ Manual progress: 13/21 (61.9%), eight remain. Registry: 20/21 implemented. Relea
 | 07 | Results | Category-specific acceptance matrix passes. |
 | 08 | Guides | Category-specific acceptance matrix passes. |
 | 09 | Videos reference | Provider URL, thumbnails, Shorts, related links and publication tests pass. |
-| 10 | Existing Tools | Seven remaining PDF tools manually checked; all 20 regression/browser checks pass. |
+| 10 | Existing Tools | Six remaining PDF tools manually checked; all 20 regression/browser checks pass. |
 | 11 | Document Generator | Implement from verified source fields; publish only after review; 21/21 tools. |
 | 12 | Admin/auth/engagement | Draft, preview, revision, review, publish, archive, permissions, comments, reports, saved posts and moderation. |
 | 13 | Shared UX and content quality | EN/MR/HI, light/dark, mobile/tablet/desktop, keyboard, focus, loading/error/empty, 404, link safety, SEO/sitemap and no fake content. |
 | 14 | Code/security/deployment | Finish relevant cleanup inventory; lint, typecheck, production build, Django tests, fresh/existing database migrations, dependency audit, backups/rollback, privacy and performance. |
 | 15 | Owner acceptance and release | Confirm all blocker fixes, category and tool acceptance, staging smoke test; version metadata/tag only after explicit sign-off. |
 
-Track each stage as Not Started, In Review, Fix Required, Awaiting Runtime Verification or Accepted. No stage is Accepted solely because its code exists. Review at most 10 files per cleanup batch per AGENTS.md; list inspected files, evidence, defects, fixes, tests and outstanding gates. Prioritize release blockers before cosmetic cleanup. Next proposed manual check: PDF Compressor, followed by PDF Resizer; parallel code review only when it does not interrupt the owner checklist.
+Track each stage as Not Started, In Review, Fix Required, Awaiting Runtime Verification or Accepted. No stage is Accepted solely because its code exists. Review at most 10 files per cleanup batch per AGENTS.md; list inspected files, evidence, defects, fixes, tests and outstanding gates. Prioritize release blockers before cosmetic cleanup. Next proposed manual check: PDF Resizer; parallel code review only when it does not interrupt the owner checklist.
 
 ### Current release blockers and evidence
 

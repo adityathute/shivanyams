@@ -4,7 +4,7 @@ Reference Repositories:
   shivanya-sdk v1.0.0 (branch sdk-v2)
   shivanya-auth v1.0.0 (branch auth-v2)
 
-Repository Commit: 10a0c98bd9ab992314d4f79dfe953f3d0c412d22
+Repository Commit: a3c76c60e180f88f957f4c295079af34050a78b3
 Both repositories are read-only references.
 Cleanup Status: Clean
 Cleanup Info: Concise project identity, exact live inventory metrics, review-phase progress, reference versions, pending priorities and latest three implementation commits. Full file register is maintained in PROJECT_STRUCTURE.md.
@@ -74,6 +74,8 @@ All 231 eligible source, stylesheet, configuration and project-document files no
 
 ## Recent implementation update
 
+**PDF Compressor upgrade:** Single-file limit increased from 2 MiB to 10 MiB (100 pages). Upload inspection detects encryption, attempts filename-based password verification and reports signature status when readable. Explicit unsigned-copy consent is required for digitally signed PDFs. Password protection is retained by default using QPDF copy-encryption with the original settings, or removed only on user request. Lossless, recommended, maximum and custom target modes use QPDF stream/image optimization and bounded browser JPEG recompression for eligible simple RGB streams; dimensions stay unchanged, originals are not overwritten, unsupported JPEG variants are skipped and a smaller candidate is preferred. The result reports original/output sizes, reduction, encryption and target achievement. English, Marathi and Hindi copy updated. Worker syntax check and 14 isolated mocked assertions passed (seven compression/encryption/target and seven JPEG eligibility checks); persistent Node regression tests added. Full Node suite, browser JPEG encoding, actual QPDF WASM, SDK UI and production build remain unverified here. Manual compressor acceptance remains pending. No dependencies, database schema, public posts or file inventory changes.
+
 **Remaining nine PDF tools:** Registered PDF Compressor (lossless QPDF optimization), PDF Resizer (content fit to paper size), Unlock PDF (existing password required), Protect PDF (AES-256), Merge PDF, Split PDF (individual pages or groups, ZIP for multiple), Rotate PDF, Remove PDF Pages and PDF Page Organizer. Shared PDF workspace, existing SDK form/alert components and multilingual guidance; dedicated same-origin worker with per-operation termination, 2 MiB input/file, 10-file merge and 100-page limits, 40 MiB output limit, no document uploads or database storage. Added pinned pdf-lib 1.17.1 and @neslinesli93/qpdf-wasm 0.3.1 with dependency integrity entries, predev/prebuild asset copy, ignored generated vendor assets. Install using npm install (local SDK tarballs must exist); use npm run dev/build and deploy generated public assets with standalone output. Static worker syntax, page range and ZIP helper tests passed in isolated execution. Node integration tests added but not executed: registry DNS unavailable, packages not installed; QPDF WASM encryption, PDF page operation integration, browser/UI and Django tests remain pending. PDF-to-image conversion was not requested as one of the nine outstanding tools and remains separate. Page editing can invalidate signatures or lose forms/bookmarks; compression may not shrink already optimized PDFs. No migrations or public posts added.
 
 **Expanded browser utilities (partial requested 20-tool scope):** Added Image Compressor, Image Converter, Image Resizer, Passport Photo Sheet Maker, basic solid-color Background Remover, manual-crop/grayscale Document Scanner, single-image A4 Image to PDF and QR Code Generator. All use local browser processing and existing upload/validation/cleanup policies. QR version 4-L supports 78 ASCII or 77 UTF-8 bytes, not unrestricted text. PDF import/rendering, general PDF compression, resize, merge, split, rotate, remove/reorder pages, password protect/unlock and PDF-to-image remain unimplemented because no installed PDF engine is present and npm installation could not be verified. No packages, migrations or production posts added. Ten isolated image/PDF byte-layout checks passed with simulated file/blob/encoders; three QR matrices matched independently generated references. Full TypeScript build, actual canvas integration and Django workflow tests remain pending.
@@ -101,9 +103,9 @@ Local SDK package versions in `package.json`: `shivanya-core 1.1.0`, `shivanya-a
 
 | Commit | Message | Changes |
 |---|---|---|
-| `a85b394347e1f54ec9646269bba5a969fe003e60` | Include deadline regression tests in frontend CI | Run persistent deadline tests after dependencies install. |
-| `b9727ae85d0f481c06d79b4c38073578099ef9f5` | Add regression tests for India-calendar job deadlines | Test midnight, invalid dates, revised dates and ranges. |
-| `a284c900182270ba82689023bad2fe46e8ad37f3` | Run PDF regression tests in frontend CI | Existing PDF test command becomes a CI gate. |
+| `a3c76c60e180f88f957f4c295079af34050a78b3` | Show verified PDF signature and page metadata in compressor | Display inspection details after consent error and processing. |
+| `080a18f17039045a1b624bfbdb05ae85e9d596e0` | Expose page count after protected compressor signature inspection | Return metadata on signed input before consent. |
+| `28c31267216549403785711c4cdf88c5656e8a6a` | Test selective JPEG recompression and protected stream safeguards | Regression coverage of safe image eligibility. |
 
 **Age Calculator refactor:** Dedicated UI, result CSS, pure calculation and regression tests under `src/components/tools/calculators/age/`. All three isolated Node test groups passed (eight assertions), with local source copies verified against Git blob hashes. No database changes, full build or browser tests. Inventory reconciled against the prior Git snapshot; four new files remain Cleanup Pending / Legacy until integration audit is complete.
 
@@ -158,7 +160,7 @@ Owner-confirmed checklist is not an automated test result. Preserve completion s
 | 11 | QR Code Generator | Done |
 | 12 | Protect PDF | Done |
 | 13 | Unlock PDF | Done |
-| 14 | PDF Compressor | Pending |
+| 14 | PDF Compressor | Implementation updated; browser check pending |
 | 15 | PDF Resizer | Pending |
 | 16 | Merge PDF | Pending |
 | 17 | Split PDF | Pending |

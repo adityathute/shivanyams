@@ -4,7 +4,7 @@ Reference Repositories:
   shivanya-sdk v1.0.0 (branch sdk-v2)
   shivanya-auth v1.0.0 (branch auth-v2)
 
-Repository Commit: 55d564bb0ef5a33912fe19f2270ac114767c93ce
+Repository Commit: b9afd88389c80681d494cbc6da33c0ed4b38eed4
 Both repositories are read-only references.
 Cleanup Status: Clean
 Cleanup Info: Complete Git-tree inventory with per-file cleanup status; Organized/Legacy is classified from actual file quality, never directory location.
@@ -13,7 +13,7 @@ Cleanup Info: Complete Git-tree inventory with per-file cleanup status; Organize
 
 **Repository:** `adityathute/shivanyams`  
 **Branch:** `shiv-v2`  
-**Source snapshot:** `55d564bb0ef5a33912fe19f2270ac114767c93ce` (with this change set applied)  
+**Source snapshot:** `b9afd88389c80681d494cbc6da33c0ed4b38eed4` (with this change set applied)  
 **Inventory rule:** Every tracked file in the source snapshot plus this inventory file itself is listed below. New or moved files must be added/updated in the next report refresh.
 
 ## Summary
@@ -22,11 +22,11 @@ Cleanup Info: Complete Git-tree inventory with per-file cleanup status; Organize
 |---|---:|
 | Total tracked files after this inventory update | 389 |
 | Clean | 86 |
-| Cleanup Pending | 233 |
-| Not Reviewed | 70 |
+| Cleanup Pending | 234 |
+| Not Reviewed | 69 |
 | Organized | 86 |
 | Legacy | 303 |
-| Reviewed files | 319 |
+| Reviewed files | 320 |
 
 **Classification note:** `Organized` means the file has been inspected, corrected and brought in line with current project standards; folder location alone does not determine this label. `Legacy` means older, incomplete, unmodernized or unmigrated code. `Not Reviewed` files remain provisionally `Legacy` until their audit. Cleanup Status and Structure Status are related but separately tracked.
 
@@ -359,7 +359,7 @@ Reference headers are standardized across all 231 eligible files. The four batch
 | 300 | `shivanyams/src/lib/contact-message-moderation.ts` | Not Reviewed | Legacy |
 | 301 | `shivanyams/src/lib/format-number.ts` | Cleanup Pending | Legacy |
 | 302 | `shivanyams/src/lib/portal-content.ts` | Not Reviewed | Legacy |
-| 303 | `shivanyams/src/lib/seo.ts` | Not Reviewed | Legacy |
+| 303 | `shivanyams/src/lib/seo.ts` | Cleanup Pending | Legacy |
 | 304 | `shivanyams/src/lib/video-availability.ts` | Not Reviewed | Legacy |
 | 305 | `shivanyams/src/styles/css.config.ts` | Cleanup Pending | Legacy |
 | 306 | `shivanyams/src/styles/legacy/app/admin/add-post/AddPostPage.css` | Cleanup Pending | Legacy |

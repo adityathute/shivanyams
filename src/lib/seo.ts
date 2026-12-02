@@ -1,3 +1,10 @@
+/* File Location: shivanyams/src/lib/seo.ts
+ * Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2)
+ * Repository Commit: b9afd88389c80681d494cbc6da33c0ed4b38eed4
+ * Both repositories are read-only references.
+ * Cleanup Status: Cleanup Pending
+ * Cleanup Info: Public detail requests bypass persistent Next.js data cache while retaining request-scoped React deduplication; category listing caching unchanged. Utility file, UI/SDK/CSS: 0. Runtime verification pending.
+ */
 import type { Metadata } from "next";
 import { isPublicVideoAvailable, getVideoThumbnail, validVideoUrl } from "./video-availability";
 import { cookies } from "next/headers";
@@ -169,7 +176,9 @@ const fetchPublicPost = cache(async (kind: ContentKind, slug: string): Promise<A
 
   try {
     const url = `${apiBase.replace(/\/+$/, "")}/content/${kind}/${encodeURIComponent(slug)}/`;
-    const response = await fetch(url, kind === "guides" ? { cache: "no-store" } : { next: { revalidate: 300 } });
+    // Published post details must reflect linked content changes on the next request.
+    // React cache still deduplicates metadata and page reads within a request.
+    const response = await fetch(url, { cache: "no-store" });
     if (response.status === 404) return null;
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     const post = await response.json() as ApiPost;

@@ -4,7 +4,7 @@ Reference Repositories:
   shivanya-sdk v1.0.0 (branch sdk-v2)
   shivanya-auth v1.0.0 (branch auth-v2)
 
-Repository Commit: 55d564bb0ef5a33912fe19f2270ac114767c93ce
+Repository Commit: b9afd88389c80681d494cbc6da33c0ed4b38eed4
 Both repositories are read-only references.
 Cleanup Status: Clean
 Cleanup Info: Concise project identity, exact live inventory metrics, review-phase progress, reference versions, pending priorities and latest three implementation commits. Full file register is maintained in PROJECT_STRUCTURE.md.
@@ -23,7 +23,7 @@ Cleanup Info: Concise project identity, exact live inventory metrics, review-pha
 | package.json version | `0.1.0` |
 | Framework | Next.js `16.3.8` |
 | React | `19.2.8` |
-| Last audited branch snapshot | `55d564bb0ef5a33912fe19f2270ac114767c93ce` (with linked-tools changes applied) |
+| Last audited branch snapshot | `b9afd88389c80681d494cbc6da33c0ed4b38eed4` (with fresh detail fetch applied) |
 
 Product/repository identity is SHIVANYAMS V2. The npm package metadata remains `0.1.0`; it is not the product major version.
 
@@ -33,10 +33,10 @@ Product/repository identity is SHIVANYAMS V2. The npm package metadata remains `
 |---|---:|
 | Total tracked files | 389 |
 | Clean | 86 |
-| Cleanup Pending | 233 |
-| Not Reviewed | 70 |
-| Reviewed files | 319 |
-| Review completion | 82.0% |
+| Cleanup Pending | 234 |
+| Not Reviewed | 69 |
+| Reviewed files | 320 |
+| Review completion | 82.3% |
 | Organized | 86 |
 | Legacy | 303 |
 
@@ -73,6 +73,8 @@ All 231 eligible source, stylesheet, configuration and project-document files no
 **Batch 43:** Audited Portal migrations `0024`–`0032`, including duplicate-number branches, merge points and guarded legacy-column cleanup. No further safe source edit was justified from static inspection alone. All ten files remain Cleanup Pending / Legacy.
 
 ## Recent implementation update
+
+**Fresh public details:** Individual post fetches bypass the five-minute persistent data cache so a newly loaded page reads the latest published linked tools and other relations; listing cache, metadata request deduplication, publication and active-tool checks remain intact. Local runtime verification pending.
 
 **Linked Tools:** Multi-select admin picker reuses the Videos design; tool relation choice and migration use the existing PostRelation table. Public relations expose active published tools only; saved version reads enrich linked tools for previews and editing without altering stored snapshots. New AgeCalculatorIcon and shared Quick Use dialog support the listing, standalone tool and related tool sections. Page-only tools remain navigable without modal actions. Conditional job shortcut links to Related Tools; odd mobile shortcut counts give Educational Qualification a full-width first row and retain two-column pairs. No additional tool implementations or production posts created. Static checks only; build, Django tests, migration and browser verification pending.
 

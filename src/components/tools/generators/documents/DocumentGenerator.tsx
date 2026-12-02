@@ -1,15 +1,16 @@
 /* File Location: shivanyams/src/components/tools/generators/documents/DocumentGenerator.tsx
  * Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2)
- * Repository Commit: 7ff72902d6f76935fc5d32fae973d17e7787b25e
+ * Repository Commit: dd784bf6f305f68fb2d7c5e178ba9cadd9944416
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Local document assembly UI. SDK Button, Checkbox, Input, Select, Alert and FileTextIcon, UploadIcon, DownloadIcon, EyeIcon, EyeOffIcon; ToolIcon and two local field components. Reuses PdfWorkspace.css and ImageEditor.css, scoped document surface and post picker styles; SDK search input and buttons select stable post IDs by category, translated title, and incremental results. Post options omit dates and show category labels only in All Categories; titles wrap with natural row heights, left alignment and primary hover/focus colors. Search has scoped icon spacing and an accessible clear button that resets results and returns focus. Responsive/browser integration pending.
+ * Cleanup Info: Local document assembly UI. SDK Button, Checkbox, Input, Select, Alert and FileTextIcon, UploadIcon, DownloadIcon, EyeIcon, EyeOffIcon; ToolIcon and two local field components. Reuses PdfWorkspace.css and ImageEditor.css, scoped document surface and post picker styles; SDK search input and buttons select stable post IDs by category, translated title, and incremental results. Post options omit dates and reuse the canonical CategoryBadge on the right, vertically centered, only in All Categories; titles wrap with natural row heights, left alignment and primary hover/focus colors. Search has scoped icon spacing and an accessible clear button that resets results and returns focus. Responsive/browser integration pending.
  */
 "use client";
 
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from "react";
 import { Alert, Button, Checkbox, Input, Select, FileTextIcon, UploadIcon, DownloadIcon, EyeIcon, EyeOffIcon, SearchIcon, ChevronDownIcon, ChevronUpIcon, CheckCircleIcon, CloseIcon } from "shivanya-ui";
 import { usePortalLanguage } from "../../../portal/context/PortalLanguageContext";
+import { CategoryBadge } from "../../../portal/category/CategoryGrid";
 import { usePortalData, getLocalizedPostTitle, type Item } from "../../../portal/data/portal-data";
 import { ToolIcon } from "../../icons";
 import { titles } from "../../utilities";
@@ -107,6 +108,7 @@ export function DocumentGenerator({ titleId, showTitle = true }: { titleId?: str
   const matchingPosts = useMemo(() => filterChecklistPosts(eligible, postCategory, postQuery), [eligible, postCategory, postQuery]);
   const selectedPost = eligible.find(item => item.id === postId);
   const categoryLabel = (item: Item) => pc[checklistCategory(item.type) as typeof checklistCategories[number]];
+  const categorySlug = (item: Item) => ({ job: "jobs", examination: "exams", scheme: "schemes", guide: "guides" } as const)[checklistCategory(item.type) as typeof checklistCategories[number]];
   const postLoadFailed = data.failedTypes?.some(type => checklistCategories.some(key => key === checklistCategory(type)) && (postCategory === "all" || postCategory === checklistCategory(type))) || (data.error && !data.failedTypes?.length);
   useEffect(() => { if (postOpen) postSearchRef.current?.focus(); }, [postOpen]);
   function clearPost() { setPostId(""); setChecked([]); setPostQuery(""); setPostLimit(POST_BATCH); }
@@ -195,7 +197,7 @@ export function DocumentGenerator({ titleId, showTitle = true }: { titleId?: str
             {postLoadFailed&&<p className="image-editor-hint" role="status">{pc.unavailable}</p>}
             <div className="document-post-list">
               {matchingPosts.slice(0,postLimit).map(item=><Button key={item.id} type="button" variant={item.id===postId?"soft-primary":"ghost"} fullWidth className="document-post-option" disabled={busy} aria-pressed={item.id===postId} endIcon={item.id===postId?<CheckCircleIcon size={18} color="success" decorative/>:undefined} onClick={()=>{if(postId!==item.id)setChecked([]);setPostId(item.id);setPostQuery("");setPostLimit(POST_BATCH);closePostPicker();}}>
-                <span className="document-post-option-text"><strong>{getLocalizedPostTitle(item,locale)}</strong>{postCategory === "all" && <small>{categoryLabel(item)}</small>}</span>
+                <span className="document-post-option-text"><strong>{getLocalizedPostTitle(item,locale)}</strong>{postCategory === "all" && <CategoryBadge category={categorySlug(item)} label={categoryLabel(item)} />}</span>
               </Button>)}
               {!data.loading&&!matchingPosts.length&&<div className="document-post-empty"><strong>{pc.empty}</strong><p className="image-editor-hint">{pc.hint}</p></div>}
               {matchingPosts.length>postLimit&&<Button type="button" variant="outline" fullWidth size="sm" disabled={busy} onClick={()=>setPostLimit(n=>n+POST_BATCH)}>{pc.more} ({Math.min(POST_BATCH,matchingPosts.length-postLimit)})</Button>}

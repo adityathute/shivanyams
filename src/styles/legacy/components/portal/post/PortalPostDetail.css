@@ -4,10 +4,10 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 55d564bb0ef5a33912fe19f2270ac114767c93ce
+ * Repository Commit: ee7eb4ac03f1e7c4ae84585f49e20bd09e8031dc
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Vacancy footer, education cards, persistent destination highlight and five shared section headings retained. Important Links and Documents & Upload Requirements retain responsive typography and weight. Related video language row reuses individual video-library-card-language badges from organized VideoCard.css; center and sidebar video cards share a blue hover/focus border. Homepage and post-detail sidebar rows use shared category-colored hover styles, with corrected exams slug and title inheritance. CSS audit: 464 ordinary selector-list blocks; 364 distinct; 74 repeated selector lists / 100 repeated occurrences (including responsive rules). No new UI or SDK components in this stylesheet. Mapped to PortalPostDetail.tsx; shared category badge styles in UpdatesSection.css. Taxonomy base and mobile selectors also support guide filter buttons carrying portal-custom-tag; existing links unchanged. Job-only shortcut navigation uses SDK Button, existing section icons, balanced container-based rows, neutral surface and text with Royal Purple icon, border, hover, focus and selected states, and scroll offsets; odd mobile shortcut count promotes qualification to a full-width row. Legacy cascade consolidation remains pending.
+ * Cleanup Info: Vacancy footer, education cards, persistent destination highlight and five shared section headings retained. Important Links and Documents & Upload Requirements retain responsive typography and weight. Related video language row reuses individual video-library-card-language badges from organized VideoCard.css; center and sidebar video cards share a blue hover/focus border. Homepage and post-detail sidebar rows use shared category-colored hover styles, with corrected exams slug and title inheritance. CSS audit: 459 ordinary selector-list blocks; 364 distinct; 70 repeated selector lists / 95 repeated occurrences (including responsive rules). No new UI or SDK components in this stylesheet. Mapped to PortalPostDetail.tsx; shared category badge styles in UpdatesSection.css. Taxonomy base and mobile selectors also support guide filter buttons carrying portal-custom-tag; existing links unchanged. Job-only shortcut navigation uses SDK Button, existing section icons, balanced container-based rows, neutral surface and text with Royal Purple icon, border, hover, focus and selected states, and scroll offsets; odd mobile shortcut count promotes qualification to a full-width row. Six post-detail sections share 24px desktop / 16px mobile separation, 12px / 8px heading gaps and a common heading inset; nested education spacing compensates for its parent's grid gap. Existing content layouts retained. Legacy cascade consolidation remains pending.
  */
 .portal-post-detail {
   flex: 1 0 auto;
@@ -443,11 +443,6 @@
   }
 }
 
-/* Structured Important Dates */
-.portal-important-dates {
-  margin: 18px 0;
-}
-
 .portal-important-date-value {
   display: grid;
   gap: 5px;
@@ -612,13 +607,24 @@
 
 /* Important Dates - Clean List Layout */
 
-.portal-important-dates {
-  margin: 20px 0;
+/* Section rhythm is shared by post details, education, dates, links, tools and documents. */
+.portal-post-card {
+  --portal-detail-section-gap: 24px;
+  --portal-detail-heading-gap: 12px;
+  --portal-detail-heading-inset: 6px;
+}
+
+.portal-post-card :is(.portal-post-wise-details:not(.portal-tool-instructions), .portal-education-details, .portal-important-dates, .portal-important-links) {
+  display: grid;
+  gap: var(--portal-detail-heading-gap);
+  margin: var(--portal-detail-section-gap) 0 0;
+  min-width: 0;
 }
 
 .portal-important-dates-heading h2 {
-  margin: 0 0 12px;
-  margin-left: 6px;
+  margin: 0;
+  margin-inline-start: var(--portal-detail-heading-inset, 6px);
+  line-height: 1.4;
 }
 
 .portal-important-dates-list {
@@ -733,10 +739,6 @@
 /* Mobile */
 
 @media (max-width: 600px) {
-  .portal-important-dates {
-    margin: 16px 0;
-  }
-
   .portal-important-date-item {
     gap: 10px;
     padding: 12px 10px;
@@ -789,8 +791,6 @@
 
 /* Educational qualifications */
 .portal-education-details {
-  display: grid;
-  gap: 14px;
   padding: 0;
   border: 0;
   background: transparent;
@@ -801,10 +801,10 @@
 .portal-education-details h2,
 .portal-education-details h3 {
   margin: 0;
-  padding-bottom: 9px;
+  padding-bottom: 0;
   border-bottom: 1px solid var(--border-color, #e5e7eb);
   line-height: 1.4;
-  margin-left: 6px;
+  margin-inline-start: var(--portal-detail-heading-inset, 6px);
 }
 
 .portal-education-details .portal-job-detail-row {
@@ -897,11 +897,6 @@
 }
 
 @media (max-width: 600px) {
-  .portal-education-details {
-    gap: 12px;
-    margin: 16px 0 20px;
-  }
-
   .portal-education-post-card {
     padding: 10px;
     border-radius: 10px;
@@ -940,7 +935,17 @@
 
 .portal-post-wise-details > h2 {
   margin: 0;
-  margin-left: 6px;
+  margin-inline-start: var(--portal-detail-heading-inset, 6px);
+}
+
+.portal-post-wise-details:not(.portal-tool-instructions) > h2 {
+  line-height: 1.4;
+}
+
+/* Education is nested in the post-details grid. Its parent already supplies
+   the heading gap, so add only the remainder of the section gap. */
+.portal-post-card .portal-post-wise-details > .portal-education-details {
+  margin-top: calc(var(--portal-detail-section-gap) - var(--portal-detail-heading-gap));
 }
 
 .portal-post-wise-table-wrap {
@@ -1063,6 +1068,11 @@
 .portal-post-wise-vacancies-short { display: none; }
 
 @media (max-width: 600px) {
+  .portal-post-card {
+    --portal-detail-section-gap: 16px;
+    --portal-detail-heading-gap: 8px;
+    --portal-detail-heading-inset: 2px;
+  }
   .portal-post-wise-details { gap: 8px; margin-top: 14px; }
   .portal-post-wise-vacancies-full { display: none; }
   .portal-post-wise-vacancies-short { display: inline; }
@@ -1070,7 +1080,6 @@
   .portal-education-details h2,
   .portal-education-details h3,
   .portal-important-dates-heading h2 { font-size: 14px; }
-  .portal-post-wise-details > h2 { margin-left: 2px; }
   .portal-post-wise-table-wrap { border-radius: 9px; overflow-x: auto; }
   .portal-post-wise-table { font-size: 11.5px; line-height: 1.3; }
   .portal-post-wise-table th,
@@ -1091,16 +1100,6 @@
 
 
 /* Important Links: compact, fluid layout from mobile through ultrawide screens. */
-.portal-important-links {
-  margin: clamp(14px, 1.5vw, 24px) 0;
-  min-width: 0;
-}
-
-.portal-important-links .portal-important-dates-heading h2 {
-  margin: 0 0 9px 4px;
-  line-height: 1.35;
-}
-
 .portal-important-links-list {
   display: grid;
   grid-template-columns: repeat(2, minmax(min(45%, max-content), 1fr));
@@ -1264,14 +1263,6 @@
 }
 
 @media (max-width: 520px) {
-  .portal-important-links {
-    margin: 12px 0;
-  }
-
-  .portal-important-links .portal-important-dates-heading h2 {
-    margin-bottom: 7px;
-  }
-
   .portal-important-link-item > strong,
   .portal-important-link-label {
     padding: 7px 6px;
@@ -2193,9 +2184,6 @@
 
 
 /* Requirements tables reuse the same responsive table styling as post-wise details. */
-.portal-requirements-section {
-  margin-top: 14px;
-}
 .portal-requirements-section .portal-post-wise-table {
   table-layout: fixed;
   width: 100%;

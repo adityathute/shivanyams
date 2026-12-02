@@ -1,9 +1,9 @@
 /* File Location: shivanyams/src/components/tools/pdf/PdfWorkspace.tsx
  * Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2)
- * Repository Commit: 7abd53d99ba48f5d5e777221cf84b8824350cb60
+ * Repository Commit: 2bbfc0eb5fdb788624d42038775b0888fbe11350
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Shared PDF workspace for nine registered operations. SDK UI: Button, Input, Select, Alert (4), AlertCircleIcon, CheckCircleIcon, DownloadIcon, EyeIcon, EyeOffIcon, FileTextIcon, UploadIcon (7); app-local ToolIcon (1). SDK Input endAddon reuses eye icons; one native password toggle and existing native file/checkbox controls. CSS: PdfWorkspace.css and existing utilities/ImageEditor styles; Protect reuses the existing Alert and checkbox for explicit unsigned-copy consent; Compressor reuses SDK Select, Input, Alert and existing eye icons, adds native progress elements and protection checkbox; combined selector audit pending. Worker termination clears input, output and password memory; no document requests to server. Compressor measures actual candidate blobs sequentially with cancellable browser workers, reuses selected output, and displays size per option and actual percentage in label. Result keeps the original-size summary, one compressed-size meter and the SDK danger-colored PDF icon/label; ZIP retains its normal color. No new SDK components. Runtime verification pending.
+ * Cleanup Info: Shared PDF workspace for nine registered operations. SDK UI: Button, Input, Select, Alert (4), AlertCircleIcon, CheckCircleIcon, DownloadIcon, EyeIcon, EyeOffIcon, FileTextIcon, UploadIcon (7); app-local ToolIcon (1). SDK Input endAddon reuses eye icons; one native password toggle and existing native file/checkbox controls. CSS: PdfWorkspace.css and existing utilities/ImageEditor styles; Protect reuses the existing Alert and checkbox for explicit unsigned-copy consent; Compressor reuses SDK Select, Input, Alert and existing eye icons, adds native progress elements and protection checkbox; combined selector audit pending. Worker termination clears input, output and password memory; no document requests to server. Compressor measures actual candidate blobs sequentially with cancellable browser workers, reuses selected output, and displays size per option and actual percentage in label. Result keeps the original-size summary, one compressed-size meter and the SDK danger-colored PDF icon/label; ZIP retains its normal color. No new SDK components. Unlock PDF skips credentials, consent, and submit for confirmed unencrypted files; shows success alert and reset only, with no file modification. Runtime verification pending.
  */
 "use client";
 
@@ -77,6 +77,7 @@ export function PdfWorkspace({ tool, titleId, showTitle = true }: { tool: PdfToo
   const title = titles[tool][language === "mr" ? 1 : language === "hi" ? 2 : 0];
 
   const sourceFile = files[0];
+  const alreadyUnlocked = unlock && info?.encrypted === false;
   const targetBytes = Number(targetSize) * 1024;
   const targetValid = Number.isSafeInteger(targetBytes) && targetBytes >= 1024 && targetBytes <= 10 * 1024 * 1024;
   const customTarget = compression === "custom" && targetValid ? targetBytes : null;
@@ -219,9 +220,8 @@ export function PdfWorkspace({ tool, titleId, showTitle = true }: { tool: PdfToo
           stop(); setBusy(false); setInspecting(false);
           if (!response.ok) { setError(response.error); setFiles([]); return; }
           setInfo(response);
-          if (unlock && response.signed) setRemoveSignatures(true);
+          if (unlock && response.encrypted && response.signed) setRemoveSignatures(true);
           if (response.passwordMatched) setPassword(candidate);
-          if (unlock && !response.encrypted) setError("notLocked");
         };
         const failed = (reason: string) => {
           if (request.current !== id) return;
@@ -253,7 +253,7 @@ export function PdfWorkspace({ tool, titleId, showTitle = true }: { tool: PdfToo
 
   async function calculate(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (busy) return;
+    if (busy || alreadyUnlocked) return;
     invalidate();
     if (!files.length || (merge && files.length < 2)) { setError("files"); return; }
     if (security && (!info || (unlock && !info.encrypted))) { setError(!info ? "file" : "notLocked"); return; }
@@ -354,7 +354,8 @@ export function PdfWorkspace({ tool, titleId, showTitle = true }: { tool: PdfToo
       <div className="image-editor-media-grid image-editor-settings-result-grid">
         <form className="image-editor-settings image-editor-panel" noValidate onSubmit={calculate}>
           <h3 className="image-editor-panel-heading">{t.settings}</h3>
-          <p className="image-editor-hint">{guidance}</p>
+          {!alreadyUnlocked && <p className="image-editor-hint">{guidance}</p>}
+          {alreadyUnlocked && <Alert color="success" size="sm" icon={<CheckCircleIcon size={20} color="current" decorative />}>{t.alreadyUnlocked}</Alert>}
           {(merge || split || rotate || remove || organize) && <p className="image-editor-hint">{t.structure}</p>}
           {(split || rotate || remove || organize) && <Input label={split ? t.groups : organize ? t.order : t.range} placeholder={split ? "1-3;4-6" : organize ? "3,1,2" : "1,3-5"} fullWidth disabled={busy} value={pages} onChange={event => { setPages(event.target.value); invalidate(); }} />}
           {rotate && <Select label={t.rotation} fullWidth disabled={busy} value={rotation} options={["90", "180", "270"].map(value => ({ value, label: value + "°" }))} onChange={event => { setRotation(event.target.value); invalidate(); }} />}
@@ -375,7 +376,7 @@ export function PdfWorkspace({ tool, titleId, showTitle = true }: { tool: PdfToo
             {previewFailed && previewAllowed && <p className="image-editor-hint" role="status">{(activePreview?.error && errors[activePreview.error]) || t.previewUnavailable}</p>}
             {compression !== "lossless" && <p className="image-editor-hint">{t.compressionHint}</p>}
           </>}
-          {security && <>
+          {security && !alreadyUnlocked && (!unlock || info?.encrypted) && <>
             {(unlock || compress) && info?.passwordMatched && <p className="image-editor-success" role="status">{t.filenameMatched}</p>}
             {(unlock || compress) && info?.encrypted && !info.passwordMatched && <p className="image-editor-hint">{t.filenameNotMatched}</p>}
             {protect && info?.encrypted && passwordField("current", t.currentPassword, currentPassword, setCurrentPassword)}
@@ -386,10 +387,10 @@ export function PdfWorkspace({ tool, titleId, showTitle = true }: { tool: PdfToo
             {(unlock || ((protect || compress) && info?.signed)) && <label className="image-editor-hint"><input type="checkbox" checked={removeSignatures} disabled={busy} onChange={event => { if (compress) clearPreview(); setRemoveSignatures(event.target.checked); invalidate(); }} /> {t.removeSignatures}</label>}
             {!compress && <p className="image-editor-hint">{unlock ? t.signatureWarning : t.protectWarning}</p>}
           </>}
-          {error && !(info?.signed && ((protect && error === "signedProtect") || (compress && error === "signatureConsent"))) && <Alert className="utility-validation-alert" color="danger" size="sm" icon={<AlertCircleIcon size={20} color="current" decorative />}>{errors[error] || t.failed}</Alert>}
+          {error && !alreadyUnlocked && !(info?.signed && ((protect && error === "signedProtect") || (compress && error === "signatureConsent"))) && <Alert className="utility-validation-alert" color="danger" size="sm" icon={<AlertCircleIcon size={20} color="current" decorative />}>{errors[error] || t.failed}</Alert>}
           <div className="image-editor-output-row">
             <Button type="button" variant="outline" fullWidth onClick={reset}>{t.reset}</Button>
-            <Button type="submit" fullWidth disabled={busy || (compress && selectedPending) || files.length < (merge ? 2 : 1) || (security && (!info || (unlock && !info.encrypted) || ((protect || compress) && info.signed && !removeSignatures)))}>{busy ? inspecting ? t.inspecting : t.processing : compress && selectedPending ? t.measuring : unlock ? t.unlockAction : protect ? info?.encrypted ? t.changePasswordAction : t.protectAction : compress ? t.compressAction : t.run}</Button>
+            {!alreadyUnlocked && <Button type="submit" fullWidth disabled={busy || (compress && selectedPending) || files.length < (merge ? 2 : 1) || (security && (!info || (unlock && !info.encrypted) || ((protect || compress) && info.signed && !removeSignatures)))}>{busy ? inspecting ? t.inspecting : t.processing : compress && selectedPending ? t.measuring : unlock ? t.unlockAction : protect ? info?.encrypted ? t.changePasswordAction : t.protectAction : compress ? t.compressAction : t.run}</Button>}
           </div>
         </form>
         {result && <section className="image-editor-panel image-editor-result pdf-result-panel">

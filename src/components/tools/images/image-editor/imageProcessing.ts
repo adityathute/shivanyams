@@ -3,7 +3,7 @@
  * Repository Commit: 77b35ddd8efc76d5f4d80ddd4002f82c6e5fb9c6
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Shared browser-only validation (2 MB, extension, MIME and file header), rotated crop, physical-to-pixel conversion, density metadata for JPEG/PNG in all units, exact byte-range compression and validation. UI/CSS: 0; no dependencies.
+ * Cleanup Info: Shared browser-only validation (2 MB, extension, MIME and file header), rotated crop, physical-to-pixel conversion, solid edge-background removal, grayscale enhancement, photo sheet layout, density metadata for JPEG/PNG in all units, exact byte-range compression and validation. UI/CSS: 0; no dependencies.
  */
 export type PhotoUnit = "px" | "cm" | "mm";
 export type PhotoFormat = "image/jpeg" | "image/png" | "image/webp";
@@ -177,19 +177,77 @@ export async function findPhotoInRange(encode: (quality: number) => Promise<Blob
   throw new Error("rangeUnreachable");
 }
 
-export async function processPhoto(src: string, crop: PhotoCrop, rotation: number, settings: PhotoSettings) {
+export type ImageProcessOptions = { mode: "range" | "convert" | "sheet" | "background" | "scan"; threshold: number };
+
+export function sheetLayout(photoWidth: number, photoHeight: number) {
+  const width = 1200, height = 1800, margin = 36, gap = 24;
+  const columns = Math.floor((width - 2 * margin + gap) / (photoWidth + gap));
+  const rows = Math.floor((height - 2 * margin + gap) / (photoHeight + gap));
+  if (columns < 1 || rows < 1 || columns * rows > 200) throw new Error("sheet");
+  return { width, height, columns, rows, gap, x: Math.floor((width - columns * photoWidth - (columns - 1) * gap) / 2), y: Math.floor((height - rows * photoHeight - (rows - 1) * gap) / 2) };
+}
+
+// Flood only similarly colored pixels connected to the edges. Preserve interior
+// areas and existing alpha. This is deliberately not semantic/AI segmentation.
+export function removeEdgeBackground(data: Uint8ClampedArray, width: number, height: number, threshold: number) {
+  const count = width * height;
+  const colors = [0, width - 1, count - width, count - 1].map(i => [data[i * 4], data[i * 4 + 1], data[i * 4 + 2]]);
+  const visited = new Uint8Array(count);
+  const queue = new Uint32Array(count);
+  let head = 0, tail = 0;
+  const visit = (i: number) => {
+    if (visited[i]) return;
+    visited[i] = 1;
+    const p = i * 4;
+    if (data[p + 3] === 0 || colors.some(c => Math.max(Math.abs(data[p] - c[0]), Math.abs(data[p + 1] - c[1]), Math.abs(data[p + 2] - c[2])) <= threshold)) queue[tail++] = i;
+  };
+  for (let x = 0; x < width; x++) { visit(x); visit(count - width + x); }
+  for (let y = 0; y < height; y++) { visit(y * width); visit(y * width + width - 1); }
+  while (head < tail) {
+    const i = queue[head++];
+    data[i * 4 + 3] = 0;
+    if (i % width) visit(i - 1);
+    if (i % width < width - 1) visit(i + 1);
+    if (i >= width) visit(i - width);
+    if (i < count - width) visit(i + width);
+  }
+}
+
+export async function processPhoto(src: string, crop: PhotoCrop, rotation: number, settings: PhotoSettings, options: ImageProcessOptions = { mode: "range", threshold: 45 }) {
   const image = await loadPhoto(src);
   const canvas = renderPhoto(image, crop, rotation, settings);
+  let output = canvas;
   try {
+    if (options.mode === "sheet") {
+      const layout = sheetLayout(canvas.width, canvas.height);
+      output = document.createElement("canvas");
+      output.width = layout.width; output.height = layout.height;
+      const ctx = output.getContext("2d");
+      if (!ctx) throw new Error("processing");
+      ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, output.width, output.height);
+      for (let y = 0; y < layout.rows; y++) for (let x = 0; x < layout.columns; x++) ctx.drawImage(canvas, layout.x + x * (canvas.width + layout.gap), layout.y + y * (canvas.height + layout.gap));
+    } else if (options.mode === "scan" || options.mode === "background") {
+      const ctx = canvas.getContext("2d");
+      if (!ctx) throw new Error("processing");
+      const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      if (options.mode === "background") removeEdgeBackground(pixels.data, canvas.width, canvas.height, options.threshold);
+      else for (let i = 0; i < pixels.data.length; i += 4) {
+        const gray = Math.max(0, Math.min(255, (pixels.data[i] * .299 + pixels.data[i+1] * .587 + pixels.data[i+2] * .114 - 128) * 1.35 + 128));
+        pixels.data[i] = pixels.data[i+1] = pixels.data[i+2] = gray;
+      }
+      ctx.putImageData(pixels, 0, 0);
+    }
     const encode = async (quality: number) => {
       const blob = await new Promise<Blob>((resolve, reject) => {
-        canvas.toBlob(value => value ? resolve(value) : reject(new Error("processing")), settings.format, quality);
+        output.toBlob(value => value ? resolve(value) : reject(new Error("processing")), settings.format, quality);
       });
       if (blob.type !== settings.format) throw new Error("format");
       return setPhotoDensity(blob, settings.dpi);
     };
-    return await findPhotoInRange(encode, settings.format, settings.minBytes, settings.maxBytes);
+    const blob = options.mode === "range" ? await findPhotoInRange(encode, settings.format, settings.minBytes, settings.maxBytes) : await encode(.92);
+    return { blob, width: output.width, height: output.height };
   } finally {
+    output.width = 0; output.height = 0;
     canvas.width = 0; canvas.height = 0;
   }
 }

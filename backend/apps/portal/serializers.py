@@ -606,7 +606,7 @@ class ToolDetailsSerializer(serializers.ModelSerializer):
     )
 
     def validate_tool_key(self, value):
-        if value and value not in ("age", "passport-photo", "signature"):
+        if value and value not in ("age", "passport-photo", "signature", "image-compressor", "image-converter", "image-resizer", "passport-sheet", "background-remover", "document-scanner"):
             raise serializers.ValidationError("Only registered tool implementations are accepted.")
         return value or None
 
@@ -647,6 +647,17 @@ class ToolDetailsSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError({"tool_type": "Passport Size Photo Maker requires Generator type."})
         if attrs.get("tool_key") == "signature" and attrs.get("tool_type") != "generator":
             raise serializers.ValidationError({"tool_type": "Signature Resizer requires Generator type."})
+        image_tool_types = {
+            "image-compressor": "converter",
+            "image-converter": "converter",
+            "image-resizer": "converter",
+            "passport-sheet": "generator",
+            "background-remover": "converter",
+            "document-scanner": "converter",
+        }
+        expected = image_tool_types.get(attrs.get("tool_key"))
+        if expected and attrs.get("tool_type") != expected:
+            raise serializers.ValidationError({"tool_type": f"This tool requires {expected} type."})
         return attrs
 
     class Meta:

@@ -5,7 +5,7 @@
  * Cleanup Status: Cleanup Pending
  * Cleanup Info: Shared ToolIcon mapping: 4 rendered types (SDK ToolsIcon; app-local AgeCalculatorIcon, PassportPhotoIcon and SignatureIcon); CSS: ../utilities.css tool-specific wrapper. Registry fallback for unknown tools. Runtime verification pending.
  */
-import { ToolsIcon } from "shivanya-ui";
+import { CropIcon, ImageIcon, FileTextIcon, ToolsIcon } from "shivanya-ui";
 import { AgeCalculatorIcon } from "./AgeCalculatorIcon";
 
 function PassportPhotoIcon() {
@@ -29,7 +29,7 @@ function SignatureIcon() {
 export function ToolIcon({ toolKey }: { toolKey?: string | null }) {
   return (
     <span className={"utility-tool-icon" + (toolKey === "passport-photo" ? " utility-passport-icon" : toolKey === "signature" ? " utility-signature-icon" : "")} aria-hidden="true">
-      {toolKey === "age" ? <AgeCalculatorIcon /> : toolKey === "passport-photo" ? <PassportPhotoIcon /> : toolKey === "signature" ? <SignatureIcon /> : <ToolsIcon size={26} color="current" decorative />}
+      {toolKey === "age" ? <AgeCalculatorIcon /> : toolKey === "passport-photo" ? <PassportPhotoIcon /> : toolKey === "signature" ? <SignatureIcon /> : toolKey === "image-resizer" ? <CropIcon size={26} color="current" decorative /> : toolKey === "document-scanner" ? <FileTextIcon size={26} color="current" decorative /> : ["image-compressor","image-converter","image-resizer","passport-sheet","background-remover","document-scanner"].includes(toolKey ?? "") ? <ImageIcon size={26} color="current" decorative /> : <ToolsIcon size={26} color="current" decorative />}
     </span>
   );
 }

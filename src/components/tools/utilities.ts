@@ -3,17 +3,23 @@
  * Repository Commit: 416268d73b58e4605be06c2ba7f2176f1dcf3c8f
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Age, passport-photo and signature registry, compatibility re-export of dedicated calendar calculation and shared Quick Use eligibility; admin/public tool validation. Structured multilingual instruction reader and public localization; legacy text remains separate. UI/CSS: 0; runtime checks pending.
+ * Cleanup Info: Age and shared image-tool registry, compatibility re-export of dedicated calendar calculation and shared Quick Use eligibility; admin/public tool validation. Structured multilingual instruction reader and public localization; legacy text remains separate. UI/CSS: 0; runtime checks pending.
  */
 export const titles = {
   age: ["Age Calculator", "वय कॅल्क्युलेटर", "आयु कैलकुलेटर"],
   "passport-photo": ["Passport Size Photo Maker", "पासपोर्ट आकाराचा फोटो तयार करा", "पासपोर्ट साइज फोटो बनाएं"],
   signature: ["Signature Resizer", "स्वाक्षरी रिसाइझर", "हस्ताक्षर रिसाइज़र"],
+  "image-compressor": ["Image Compressor","प्रतिमा कंप्रेसर","इमेज कंप्रेसर"],
+  "image-converter": ["Image Converter","प्रतिमा कन्व्हर्टर","इमेज कन्व्हर्टर"],
+  "image-resizer": ["Image Resizer","प्रतिमा रिसाइझर","इमेज रिसाइज़र"],
+  "passport-sheet": ["Passport Photo Sheet Maker","पासपोर्ट फोटो शीट मेकर","पासपोर्ट फोटो शीट मेकर"],
+  "background-remover": ["Image Background Remover","प्रतिमेची पार्श्वभूमी काढा","इमेज का बैकग्राउंड हटाएँ"],
+  "document-scanner": ["Document Scanner","दस्तऐवज स्कॅनर","दस्तावेज़ स्कैनर"],
 } as const;
 
 export type Utility = keyof typeof titles;
 export const isUtility = (key: string): key is Utility => Object.hasOwn(titles, key);
-export const toolTypes: Record<Utility, string> = { age: "calculator", "passport-photo": "generator", signature: "generator" };
+export const toolTypes: Record<Utility, string> = { age: "calculator", "passport-photo": "generator", signature: "generator", "image-compressor": "converter", "image-converter": "converter", "image-resizer": "converter", "passport-sheet": "generator", "background-remover": "converter", "document-scanner": "converter" };
 
 type ToolMetadata = {
   tool_key?: string | null;

@@ -17,6 +17,12 @@ export function UtilityWorkspace({ tool, titleId, showTitle = true }: { tool: Ut
       return <AgeCalculator titleId={titleId} showTitle={showTitle} />;
     case "passport-photo":
     case "signature":
+    case "image-compressor":
+    case "image-converter":
+    case "image-resizer":
+    case "passport-sheet":
+    case "background-remover":
+    case "document-scanner":
       return <ImageEditor key={tool} tool={tool} titleId={titleId} showTitle={showTitle} />;
     default:
       return null;

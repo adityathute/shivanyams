@@ -3,7 +3,7 @@
  * Repository Commit: 77b35ddd8efc76d5f4d80ddd4002f82c6e5fb9c6
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Shared browser-only passport and signature image editor; one file up to 2 MB, extension and content validation, temporary object URLs released on download/reset/unmount. SDK FileUpload, ImageCropper, Button, Input, Select, IconButton, Alert and existing icons including ImageIcon; shared ToolIcon and tool title. Responsive bordered media/settings/result panels with conditional equal-column layout, adaptive crop frame, capture-phase wheel zoom/scroll blocking scoped to cropper, separate editable example defaults, original image dimensions, segmented units, collapsible PX density settings and full-space aspect-preserving result preview. Runtime checks pending.
+ * Cleanup Info: Shared browser-only image editor (passport, signature, compressor, converter, resizer, sheet, solid-background remover and basic scanner); one file up to 2 MB, extension and content validation, temporary object URLs released on download/reset/unmount. SDK FileUpload, ImageCropper, Button, Input, Select, IconButton, Alert and existing icons including ImageIcon; shared ToolIcon and tool title. Responsive bordered media/settings/result panels with conditional equal-column layout, adaptive crop frame, capture-phase wheel zoom/scroll blocking scoped to cropper, separate editable example defaults, original image dimensions, segmented units, collapsible PX density settings and full-space aspect-preserving result preview. Runtime checks pending.
  */
 "use client";
 
@@ -18,8 +18,17 @@ import "../../utilities.css";
 import "./ImageEditor.css";
 
 type Source = { file: File; url: string; width: number; height: number };
-export type ImageTool = "passport-photo" | "signature";
-const defaults = { "passport-photo": { width: "200", height: "230", min: "5", max: "20" }, signature: { width: "140", height: "60", min: "1", max: "10" } } as const;
+export type ImageTool = "passport-photo" | "signature" | "image-compressor" | "image-converter" | "image-resizer" | "passport-sheet" | "background-remover" | "document-scanner";
+const defaults: Record<ImageTool, { width: string; height: string; min: string; max: string }> = {
+  "passport-photo": { width: "200", height: "230", min: "5", max: "20" },
+  signature: { width: "140", height: "60", min: "1", max: "10" },
+  "image-compressor": { width: "800", height: "600", min: "5", max: "100" },
+  "image-converter": { width: "800", height: "600", min: "1", max: "10240" },
+  "image-resizer": { width: "800", height: "600", min: "5", max: "100" },
+  "passport-sheet": { width: "413", height: "531", min: "1", max: "10240" },
+  "background-remover": { width: "800", height: "600", min: "1", max: "10240" },
+  "document-scanner": { width: "1240", height: "1754", min: "1", max: "10240" },
+};
 type Result = { blob: Blob; url: string; settings: PhotoSettings };
 const initialCrop = { x: 0, y: 0 };
 const formatOptions = [{ value: "image/jpeg", label: "JPG" }, { value: "image/png", label: "PNG" }, { value: "image/webp", label: "WEBP" }];
@@ -31,6 +40,13 @@ export function ImageEditor({ tool, titleId, showTitle = true }: { tool: ImageTo
   const t = imageEditorCopy[language];
   const preset = defaults[tool];
   const signature = tool === "signature";
+  const fullImage = tool === "image-compressor" || tool === "image-converter" || tool === "background-remover";
+  const sheet = tool === "passport-sheet";
+  const background = tool === "background-remover";
+  const scanner = tool === "document-scanner";
+  const sizeRange = !sheet && !background && !scanner && tool !== "image-converter";
+  const general = tool !== "passport-photo" && !signature;
+  const action = signature ? t.resizeSignature : general ? t.generate : t.resize;
   const title = titles[tool][language === "mr" ? 1 : language === "hi" ? 2 : 0];
   const [source, setSource] = useState<Source | null>(null);
   const [result, setResult] = useState<Result | null>(null);
@@ -39,10 +55,11 @@ export function ImageEditor({ tool, titleId, showTitle = true }: { tool: ImageTo
   const [unit, setUnit] = useState<PhotoUnit>("px");
   const [dpi, setDpi] = useState(String(DEFAULT_DPI));
   const [advanced, setAdvanced] = useState(false);
-  const showDpi = unit !== "px" || advanced;
+  const showDpi = !sheet && (unit !== "px" || advanced);
   const [minimum, setMinimum] = useState<string>(preset.min);
   const [maximum, setMaximum] = useState<string>(preset.max);
-  const [format, setFormat] = useState<PhotoFormat>("image/jpeg");
+  const [format, setFormat] = useState<PhotoFormat>(background ? "image/png" : "image/jpeg");
+  const [threshold, setThreshold] = useState("45");
   const [crop, setCrop] = useState<CropPoint>(initialCrop);
   const [zoom, setZoom] = useState(1);
   const [rotation, setRotation] = useState(0);
@@ -107,7 +124,12 @@ export function ImageEditor({ tool, titleId, showTitle = true }: { tool: ImageTo
       const url = URL.createObjectURL(file);
       sourceUrl.current = url;
       const image = await loadPhoto(url);
-      if (request.current === id) setSource({ file, url, width: image.naturalWidth, height: image.naturalHeight });
+      if (request.current === id) {
+        setSource({ file, url, width: image.naturalWidth, height: image.naturalHeight });
+        if (fullImage || tool === "image-resizer") {
+          setUnit("px"); setWidth(String(image.naturalWidth)); setHeight(String(image.naturalHeight));
+        }
+      }
     } catch (reason) {
       if (request.current === id) {
         if (sourceUrl.current) URL.revokeObjectURL(sourceUrl.current);
@@ -151,8 +173,9 @@ export function ImageEditor({ tool, titleId, showTitle = true }: { tool: ImageTo
     invalidate();
     let settings: PhotoSettings;
     try {
-      settings = photoSettings(width, height, unit, dpi, minimum, maximum, format);
-      if (!source || !area || area.key !== cropKey) throw new Error("crop");
+      if (!source || (!fullImage && (!area || area.key !== cropKey))) throw new Error("crop");
+      settings = photoSettings(fullImage ? String(source.width) : width, fullImage ? String(source.height) : height, fullImage ? "px" : unit, dpi, sizeRange ? minimum : "1", sizeRange ? maximum : "10240", background ? "image/png" : sheet ? "image/jpeg" : format);
+      if (background && (!Number.isInteger(Number(threshold)) || Number(threshold) < 0 || Number(threshold) > 255)) throw new Error("threshold");
     } catch (reason) {
       const message = reason instanceof Error ? reason.message : "processing";
       if (message === "dpi" && unit === "px") setAdvanced(true);
@@ -162,7 +185,9 @@ export function ImageEditor({ tool, titleId, showTitle = true }: { tool: ImageTo
     const id = ++request.current;
     setBusy(true);
     try {
-      const blob = await processPhoto(source.url, area.pixels, rotation, settings);
+      const processed = await processPhoto(source.url, fullImage ? { x: 0, y: 0, width: source.width, height: source.height } : area!.pixels, fullImage ? 0 : rotation, settings, { mode: sheet ? "sheet" : background ? "background" : scanner ? "scan" : sizeRange ? "range" : "convert", threshold: Number(threshold) });
+      const blob = processed.blob;
+      settings = { ...settings, width: processed.width, height: processed.height };
       if (id !== request.current) return;
       const url = URL.createObjectURL(blob);
       resultUrl.current = url;
@@ -177,7 +202,7 @@ export function ImageEditor({ tool, titleId, showTitle = true }: { tool: ImageTo
   function reset() {
     clearSource();
     setWidth(preset.width); setHeight(preset.height); setUnit("px"); setDpi(String(DEFAULT_DPI)); setAdvanced(false);
-    setMinimum(preset.min); setMaximum(preset.max); setFormat("image/jpeg");
+    setMinimum(preset.min); setMaximum(preset.max); setFormat(background ? "image/png" : "image/jpeg"); setThreshold("45");
   }
 
   function download() {
@@ -199,33 +224,33 @@ export function ImageEditor({ tool, titleId, showTitle = true }: { tool: ImageTo
     }
   }
 
-  const errorMessages: Record<string, string> = { source: t.source, multiple: t.multiple, fileType: t.fileType, fileSize: t.fileSize, dimensions: t.dimensionsError, dpi: t.dpiError, range: t.rangeError, crop: t.cropError, rangeUnreachable: t.rangeUnreachable, format: t.formatError, processing: t.processingError };
+  const errorMessages: Record<string, string> = { source: t.source, multiple: t.multiple, fileType: t.fileType, fileSize: t.fileSize, dimensions: t.dimensionsError, dpi: t.dpiError, range: t.rangeError, crop: t.cropError, rangeUnreachable: t.rangeUnreachable, format: t.formatError, processing: t.processingError, threshold: t.thresholdError, sheet: t.sheetError };
   const uploadError = ["source", "multiple", "fileType", "fileSize"].includes(error);
   const alert = error ? <Alert className="utility-validation-alert" color="danger" size="sm" icon={<AlertCircleIcon size={20} color="current" decorative />}>{errorMessages[error] || t.processingError}</Alert> : null;
   return (
     <section className="utility-work panel image-editor-maker" aria-busy={busy}>
       {showTitle && <h2 id={titleId} className="utility-work-title"><ToolIcon toolKey={tool} />{title}</h2>}
       <div className="image-editor-media-grid">
-        <section className="image-editor-upload image-editor-panel" aria-label={signature ? t.uploadSignature : t.upload} onDropCapture={event => {
+        <section className="image-editor-upload image-editor-panel" aria-label={signature ? t.uploadSignature : general ? t.uploadImage : t.upload} onDropCapture={event => {
           if (event.dataTransfer.files.length > 1) {
             event.preventDefault();
             event.stopPropagation();
             if (!busy) { clearSource(); setError("multiple"); }
           }
         }}>
-          <h3 className="image-editor-panel-heading"><UploadIcon size={18} decorative />{signature ? t.uploadSignature : t.upload}</h3>
+          <h3 className="image-editor-panel-heading"><UploadIcon size={18} decorative />{signature ? t.uploadSignature : general ? t.uploadImage : t.upload}</h3>
           <FileUpload key={uploadKey} accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" multiple={false} maxFiles={1} maxFileSize={MAX_SOURCE_BYTES} minFileSize={1} preview={false} disabled={busy}
             files={source ? [source.file] : []} onChange={files => void choosePhoto(files)} onError={message => { clearSource(); setError(message === "File is too large." ? "fileSize" : "source"); }}>
             <UploadIcon size={30} color="current" decorative />
-            <strong>{signature ? t.uploadSignature : t.upload}</strong><span>{t.drop}</span><span className="image-editor-choose">{t.choose}</span><small>{t.accepted}</small>
+            <strong>{signature ? t.uploadSignature : general ? t.uploadImage : t.upload}</strong><span>{t.drop}</span><span className="image-editor-choose">{t.choose}</span><small>{t.accepted}</small>
           </FileUpload>
           {source && <p className="image-editor-hint image-editor-source-size">{t.originalDimensions}: {source.width} × {source.height} PX</p>}
           {uploadError && alert}
         </section>
-        {source && (
-          <section className="image-editor-crop image-editor-panel" aria-label={signature ? t.cropSignature : t.crop}>
+        {source && !fullImage && (
+          <section className="image-editor-crop image-editor-panel" aria-label={signature ? t.cropSignature : general ? t.cropImage : t.crop}>
             <div className="image-editor-heading image-editor-panel-heading">
-              <h3><CropIcon size={18} decorative />{signature ? t.cropSignature : t.crop}</h3>
+              <h3><CropIcon size={18} decorative />{signature ? t.cropSignature : general ? t.cropImage : t.crop}</h3>
               <div className="image-editor-rotate">
                 <IconButton size="md" variant="outline" aria-label={t.rotateLeft} title={t.rotateLeft} disabled={busy} onClick={() => rotate(-90)}><span className="image-editor-rotate-left"><RefreshIcon size={18} decorative /></span></IconButton>
                 <IconButton size="md" variant="outline" aria-label={t.rotateRight} title={t.rotateRight} disabled={busy} onClick={() => rotate(90)}><RefreshIcon size={18} decorative /></IconButton>
@@ -243,34 +268,35 @@ export function ImageEditor({ tool, titleId, showTitle = true }: { tool: ImageTo
       <div className="image-editor-media-grid image-editor-settings-result-grid">
         <form className="image-editor-settings image-editor-panel" onSubmit={calculate} noValidate>
           <h3 className="image-editor-panel-heading"><SettingsIcon size={18} decorative />{t.settings}</h3>
-          <p className="image-editor-hint">{t.customSettings}</p>
+          <p className="image-editor-hint">{sheet ? t.sheetNote : background ? t.backgroundNote : scanner ? t.scanNote : fullImage ? t.keepDimensions : t.customSettings}</p>
           <div className="image-editor-settings-grid">
-            <div className="image-editor-setting-group">
+            {!fullImage && <div className="image-editor-setting-group">
               <h3 className="image-editor-setting-heading">{t.dimensions}</h3>
-              <div className="image-editor-unit-switch" role="group" aria-label={t.unit}>
+              {!sheet && <div className="image-editor-unit-switch" role="group" aria-label={t.unit}>
                 {unitOptions.map(option => (
                   <button key={option.value} type="button" aria-pressed={unit === option.value} disabled={busy} onClick={() => changeUnit(option.value as PhotoUnit)}>{option.label}</button>
                 ))}
-              </div>
+              </div>}
               <div className="image-editor-fields">
                 <Input label={t.width + " (" + unit.toUpperCase() + ")"} type="number" min={unit === "px" ? "1" : "0.0001"} step={unit === "px" ? "1" : "any"} size="sm" fullWidth required disabled={busy} value={width} onChange={event => { setWidth(event.target.value); invalidate(); }} />
                 <Input label={t.height + " (" + unit.toUpperCase() + ")"} type="number" min={unit === "px" ? "1" : "0.0001"} step={unit === "px" ? "1" : "any"} size="sm" fullWidth required disabled={busy} value={height} onChange={event => { setHeight(event.target.value); invalidate(); }} />
               </div>
-            </div>
-            <div className="image-editor-setting-group">
+            </div>}
+            {sizeRange && <div className="image-editor-setting-group">
               <h3 className="image-editor-setting-heading">{t.range}</h3>
               <div className="image-editor-fields">
                 <Input label={t.min} type="number" min="1" max="10240" step="any" size="sm" fullWidth required disabled={busy} value={minimum} onChange={event => { setMinimum(event.target.value); invalidate(); }} />
                 <Input label={t.max} type="number" min="1" max="10240" step="any" size="sm" fullWidth required disabled={busy} value={maximum} onChange={event => { setMaximum(event.target.value); invalidate(); }} />
               </div>
               <p className="image-editor-hint">{t.kb}</p>
-            </div>
+            </div>}
           </div>
+          {background && <Input label={t.threshold} type="number" min="0" max="255" step="1" size="sm" fullWidth value={threshold} disabled={busy} onChange={event => { setThreshold(event.target.value); invalidate(); }} />}
           <div className="image-editor-resolution-grid">
             {showDpi && <Input label={t.dpi} type="number" min="72" max="1200" step="1" size="sm" fullWidth required disabled={busy} value={dpi} onChange={event => { setDpi(event.target.value); invalidate(); }} />}
-            <Select label={t.format} size="sm" fullWidth value={format} options={formatOptions} disabled={busy} onChange={event => { setFormat(event.target.value as PhotoFormat); invalidate(); }} />
+            <Select label={t.format} size="sm" fullWidth value={format} options={background ? formatOptions.filter(option => option.value === "image/png") : sheet ? formatOptions.filter(option => option.value === "image/jpeg") : formatOptions} disabled={busy} onChange={event => { setFormat(event.target.value as PhotoFormat); invalidate(); }} />
           </div>
-          {unit === "px" && (
+          {unit === "px" && !sheet && (
             <button className="image-editor-advanced" type="button" aria-expanded={advanced} disabled={busy} onClick={() => setAdvanced(value => !value)}>
               <SettingsIcon size={16} decorative />
               <span>{t.advanced}</span>
@@ -291,7 +317,7 @@ export function ImageEditor({ tool, titleId, showTitle = true }: { tool: ImageTo
           {!uploadError && alert}
           <div className="image-editor-output-row">
             {!result && <Button variant="outline" size="sm" fullWidth type="button" disabled={busy} onClick={reset} startIcon={<RefreshIcon size={16} decorative />}>{t.reset}</Button>}
-            <Button type="submit" size="sm" fullWidth disabled={busy || !source} startIcon={<CropIcon size={16} decorative />}>{busy ? t.processing : signature ? t.resizeSignature : t.resize}</Button>
+            <Button type="submit" size="sm" fullWidth disabled={busy || !source} startIcon={<CropIcon size={16} decorative />}>{busy ? t.processing : action}</Button>
           </div>
         </form>
         {result && source && (
@@ -301,7 +327,7 @@ export function ImageEditor({ tool, titleId, showTitle = true }: { tool: ImageTo
               <div className="image-editor-result-frame">
                 {/* Local object URLs are not network images and cannot use Next Image optimization. */}
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img className="image-editor-result-image" src={result.url} alt={signature ? t.previewSignature : t.preview} width={result.settings.width} height={result.settings.height} />
+                <img className="image-editor-result-image" src={result.url} alt={signature ? t.previewSignature : general ? t.result : t.preview} width={result.settings.width} height={result.settings.height} />
               </div>
               <dl>
                 <div><dt>{t.dimensions}</dt><dd>{result.settings.width} × {result.settings.height} PX</dd></div>
@@ -310,7 +336,7 @@ export function ImageEditor({ tool, titleId, showTitle = true }: { tool: ImageTo
                 <div><dt>{t.format}</dt><dd>{formatOptions.find(option => option.value === result.settings.format)?.label}</dd></div>
               </dl>
             </div>
-            <p className="image-editor-success image-editor-result-status" role="status"><CheckCircleIcon size={18} decorative />{t.success}</p>
+            <p className="image-editor-success image-editor-result-status" role="status"><CheckCircleIcon size={18} decorative />{sizeRange ? t.success : t.ready}</p>
             <div className="image-editor-fields image-editor-result-actions">
               <Button variant="outline" size="sm" fullWidth type="button" disabled={busy} onClick={reset}>{t.reset}</Button>
               <Button size="sm" fullWidth type="button" disabled={busy} onClick={download} startIcon={<DownloadIcon size={18} decorative />}>{t.download}</Button>

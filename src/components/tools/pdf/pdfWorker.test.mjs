@@ -1,9 +1,9 @@
 /* File Location: shivanyams/src/components/tools/pdf/pdfWorker.test.mjs
  * Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2)
- * Repository Commit: 22d753ee391c809555e1b81147b7c83e5e311ec8
+ * Repository Commit: ed4557d9cd4968052bb6f1090a636272bb6b70ed
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Node VM tests exercise the actual classic worker helper code without starting browser WASM; integration cases use installed pdf-lib, with isolated worker scope. Password-change and signed-copy consent tests mock QPDF; browser WASM integration pending. UI/CSS: 0.
+ * Cleanup Info: Node VM tests exercise the actual classic worker helper code without starting browser WASM; integration cases use installed pdf-lib, with isolated worker scope. Password-change, compressor and signed-copy consent tests mock QPDF; browser WASM integration pending. UI/CSS: 0.
  */
 import { readFile } from "node:fs/promises";
 import vm from "node:vm";
@@ -80,9 +80,12 @@ test("security inspection reports actual pages and rejects unencrypted unlock", 
   const big = new Uint8Array(10 * 1024 * 1024 + 1);
   big.set(new TextEncoder().encode("%PDF-"));
   await assert.rejects(processPdf({ tool: "pdf-protect", inspect: true, files: [big.buffer] }), /file/);
-  const oversized = new Uint8Array(2 * 1024 * 1024 + 1);
+  const oversized = new Uint8Array(10 * 1024 * 1024 + 1);
   oversized.set(new TextEncoder().encode("%PDF-"));
   await assert.rejects(processPdf({ tool: "pdf-compressor", files: [oversized.buffer] }), /file/);
+  const pageToolOversized = new Uint8Array(2 * 1024 * 1024 + 1);
+  pageToolOversized.set(new TextEncoder().encode("%PDF-"));
+  await assert.rejects(processPdf({ tool: "pdf-resizer", files: [pageToolOversized.buffer] }), /file/);
 });
 
 test("protect rejects PDF with a signature dictionary before invoking encryption", async () => {
@@ -149,4 +152,65 @@ test("password change verifies current password and requires unsigned-copy conse
   assert.equal(unencryptedResult.unsigned, true);
   assert.equal(unencryptedResult.count, 1);
   assert.equal(calls.length, 7);
+});
+
+test("compressor preserves encryption by default, validates password and reports target misses", async () => {
+  const plain = new Uint8Array(await fixture([200, 300]));
+  const locked = new Uint8Array(4096);
+  locked.set(new TextEncoder().encode("%PDF-locked"));
+  const optimized = new Uint8Array(2048);
+  optimized.set(new TextEncoder().encode("%PDF-optimized"));
+  const calls = [];
+  const fakeRead = async (bytes, options) => {
+    const marker = new TextDecoder().decode(bytes.subarray(0, 20));
+    if (marker.startsWith("%PDF-locked") || marker.startsWith("%PDF-optimized")) {
+      const error = new Error("encrypted"); error.name = "EncryptedPDFError"; throw error;
+    }
+    return PDFDocument.load(bytes, options);
+  };
+  const isolated = vm.createContext({ self: {}, TextEncoder, Uint8Array, DataView, ArrayBuffer, importScripts() {}, PDFLib: { PDFDocument: { load: fakeRead }, PDFDict, PDFArray, PDFName, PDFSignature, degrees }, mockQpdf: async (bytes, args, encryptionSource) => {
+    calls.push(Array.from(args));
+    if (args.includes("--decrypt")) {
+      if (!args.includes("--password=old")) throw new Error("processing");
+      return plain;
+    }
+    if (args.includes("--copy-encryption=/encryption-source.pdf")) {
+      assert.deepEqual(encryptionSource, locked);
+      assert.ok(args.includes("--encryption-file-password=old"));
+      return optimized;
+    }
+    return plain;
+  } });
+  const compress = vm.runInContext(source + "\nrunQpdf = mockQpdf; processPdf", isolated);
+  const request = { tool: "pdf-compressor", files: [locked.buffer], password: "old" };
+  const info = await compress({ ...request, inspect: true });
+  assert.equal(info.passwordMatched, true);
+  assert.equal(info.count, 2);
+  await assert.rejects(compress({ ...request, password: "wrong" }), /unlock/);
+  const result = await compress({ ...request, compression: "custom", targetBytes: 1024 });
+  assert.equal(result.protectedOutput, true);
+  assert.equal(result.reduced, true);
+  assert.equal(result.targetMet, false);
+  assert.equal(result.bytes.length, 2048);
+  assert.ok(calls.some(args => args.includes("--optimize-images") && args.includes("--oi-min-width=128")));
+  const open = await compress({ ...request, keepProtection: false });
+  assert.equal(open.protectedOutput, false);
+  assert.equal((await PDFDocument.load(open.bytes)).getPageCount(), 2);
+  await assert.rejects(compress({ ...request, compression: "custom", targetBytes: 0 }), /compressionSettings/);
+});
+
+test("compressor never rewrites signed input without explicit consent", async () => {
+  const doc = await PDFDocument.create();
+  doc.addPage();
+  doc.catalog.set(PDFName.of("Perms"), doc.context.obj({ DocMDP: doc.context.obj({ Type: "Sig", ByteRange: [0, 10, 20, 30], Contents: PDFName.of("SyntheticSignature") }) }));
+  const signed = await doc.save();
+  const isolated = vm.createContext({ self: {}, TextEncoder, Uint8Array, DataView, ArrayBuffer, importScripts() {}, PDFLib: { PDFDocument, PDFDict, PDFArray, PDFName, PDFSignature, degrees }, mockQpdf: async bytes => bytes });
+  const compress = vm.runInContext(source + "\nrunQpdf = mockQpdf; processPdf", isolated);
+  const request = { tool: "pdf-compressor", files: [signed.buffer] };
+  await assert.rejects(compress(request), /signatureConsent/);
+  const result = await compress({ ...request, removeSignatures: true });
+  assert.equal(result.unsigned, true);
+  assert.equal(result.count, 1);
+  assert.equal((await PDFDocument.load(result.bytes)).catalog.has(PDFName.of("Perms")), false);
+  assert.equal((await PDFDocument.load(signed)).catalog.has(PDFName.of("Perms")), true);
 });

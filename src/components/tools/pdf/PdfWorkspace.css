@@ -1,9 +1,9 @@
 /* File Location: shivanyams/src/components/tools/pdf/PdfWorkspace.css
  * Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2)
- * Repository Commit: 863a3b3fe4e12df529b520a71699322470ef7835
+ * Repository Commit: 76437c16512d6d6fd41cfe68c6cf21b79d583136
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Scoped PDF upload, file-order controls and result summary. Existing utility settings/result cards and validation styles reused; one scoped password-toggle button inside SDK Input. CSS selectors: 18 (15 existing, 3 compressor meter selectors); no duplicate selectors; UI components: 0.
+ * Cleanup Info: Scoped PDF upload, file-order controls and result summary. Existing utility settings/result cards and validation styles reused; one scoped password-toggle button inside SDK Input. PDF label uses the SDK danger token; removed the original-size meter override. CSS selectors: 17 (15 existing, 2 compressor meter selectors); no duplicate selectors; UI components: 0.
  */
 .pdf-workspace .pdf-upload-panel { display: grid; gap: 10px; }
 .pdf-workspace .pdf-dropzone { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; text-align: center; min-width: 0; padding: 18px 10px; border: 1px dashed var(--shivanya-color-border, #cbd5e1); border-radius: 8px; background: var(--shivanya-color-background, Canvas); }
@@ -15,7 +15,7 @@
 .pdf-workspace .pdf-file-actions { display: flex; gap: 4px; }
 .pdf-workspace .pdf-result-panel { grid-template-rows: auto 1fr auto auto auto; }
 .pdf-workspace .pdf-result-icon { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100px; gap: 8px; border-radius: 8px; padding: 12px; background: var(--shivanya-color-background, Canvas); }
-.pdf-workspace .pdf-result-icon svg { color: #dc2626; }
+.pdf-workspace .pdf-result-icon-document strong { color: var(--shivanya-color-danger, #dc2626); }
 .pdf-workspace .pdf-result-details { display: grid; gap: 8px; margin: 0; font-size: 13px; }
 .pdf-workspace .pdf-result-details > div { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px 10px; }
 .pdf-workspace .pdf-result-details dd { margin: 0; font-weight: 600; }
@@ -24,4 +24,3 @@
 
 .pdf-workspace .pdf-compression-meter { display: grid; gap: 4px; font-size: 12px; min-width: 0; }
 .pdf-workspace .pdf-compression-meter progress { width: 100%; height: 10px; accent-color: var(--shivanya-color-success, #16a34a); }
-.pdf-workspace .pdf-compression-meter progress:first-of-type { accent-color: var(--shivanya-color-text-secondary, #64748b); }

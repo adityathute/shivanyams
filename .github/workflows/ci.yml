@@ -7,7 +7,7 @@
 # Both repositories are read-only references.
 #
 # Cleanup Status: Cleanup Pending
-# Cleanup Info: Batch 14 audit. CI targets the maintained shiv-v2 branch; pinned SDK checkout and generated local tarball workflow retained. PDF worker regression tests now run on push and pull requests; workflow execution pending. UI/CSS: 0.
+# Cleanup Info: Batch 14 audit. CI targets the maintained shiv-v2 branch; pinned SDK checkout and generated local tarball workflow retained. PDF worker and job deadline regression tests now run on push and pull requests; workflow execution pending. UI/CSS: 0.
 
 name: Application CI
 
@@ -79,6 +79,10 @@ jobs:
       - name: PDF regression tests
         if: always() && steps.install.outcome == 'success'
         run: npm run test:pdf
+
+      - name: Job deadline regression tests
+        if: always() && steps.install.outcome == 'success'
+        run: node --test src/components/portal/utils/job-deadline.test.mjs
 
       - name: Build
         if: always() && steps.install.outcome == 'success'

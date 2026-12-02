@@ -447,8 +447,8 @@ const detailLabels = {
   watchVideo: { en: "Watch video", mr: "व्हिडिओ पाहा", hi: "वीडियो देखें" },
   relatedVideo: { en: "Related Video", mr: "संबंधित व्हिडिओ", hi: "संबंधित वीडियो" },
   relatedVideos: { en: "Related Videos", mr: "संबंधित व्हिडिओ", hi: "संबंधित वीडियो" },
-  relatedTool: { en: "Suggested Tool", mr: "सुचवलेले साधन", hi: "सुझाया गया टूल" },
-  relatedTools: { en: "Suggested Tools", mr: "सुचवलेली साधने", hi: "सुझाए गए टूल्स" },
+  relatedTool: { en: "Suggested Tool", mr: "सुचवलेले टूल", hi: "सुझाया गया टूल" },
+  relatedTools: { en: "Suggested Tools", mr: "सुचवलेले टूल्स", hi: "सुझाए गए टूल्स" },
   visitWebsite: {
     en: "Visit official website",
     mr: "अधिकृत वेबसाइटला भेट द्या",

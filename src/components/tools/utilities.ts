@@ -99,7 +99,7 @@ export function getSidebarTools<T extends { views_count?: number; date: string }
 
 export function getSidebarToolCountLabel(count: number, language: string): string {
   const singular = count === 1;
-  const label = language === "mr" ? (singular ? "साधन" : "साधने") : language === "hi" ? (singular ? "टूल" : "टूल्स") : (singular ? "Tool" : "Tools");
+  const label = language === "mr" || language === "hi" ? (singular ? "टूल" : "टूल्स") : (singular ? "Tool" : "Tools");
   return count + " " + label;
 }
 

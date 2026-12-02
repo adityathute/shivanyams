@@ -1,6 +1,6 @@
 /* File Location: shivanyams/src/components/tools/pdf/pdfWorker.test.mjs
  * Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2)
- * Repository Commit: 1145c74343a1f764b40a05183b3a8f9fb1e92d8e
+ * Repository Commit: dfe75e2c48629252e59b9e56ef64c853dffea9b4
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
  * Cleanup Info: Node VM tests exercise the actual classic worker helper code without starting browser WASM; integration cases use installed pdf-lib, with isolated worker scope. Password-change, compressor, JPEG stream guards and signed-copy consent tests use mocks where needed; browser WASM integration pending. UI/CSS: 0.
@@ -260,4 +260,78 @@ test("browser JPEG pass replaces only smaller simple RGB streams and preserves d
   assert.equal(assigned[0][1].dict, simple.dict);
   assert.equal(assigned[0][1].contents.length, 2000);
   assert.equal(closed, 1);
+});
+
+test("custom JPEG downsampling preserves aspect ratio, changes only embedded pixel dimensions and skips mask references", async () => {
+  class NumberValue {
+    constructor(value) { this.value = value; }
+    asNumber() { return this.value; }
+    static of(value) { return new NumberValue(value); }
+  }
+  class Dict extends Map { clone() { return new Dict(this); } }
+  class RawStream {
+    constructor(dict, contents) { this.dict = dict; this.contents = contents; }
+    getContents() { return this.contents; }
+    static of(dict, contents) { return new RawStream(dict, contents); }
+  }
+  const n = NumberValue.of;
+  const make = extra => new RawStream(new Dict([
+    ["Subtype", "Image"], ["Filter", "DCTDecode"], ["ColorSpace", "DeviceRGB"],
+    ["Width", n(1200)], ["Height", n(1800)], ["BitsPerComponent", n(8)], ...extra,
+  ]), new Uint8Array(12000));
+  const simple = make([]), mask = make([]), masked = make([["SMask", 2]]);
+  const assigned = [], dimensions = [];
+  class Canvas {
+    constructor(w, h) { dimensions.push([w, h]); }
+    getContext() { return { drawImage() {} }; }
+    async convertToBlob() { return new Blob([new Uint8Array(2000)], { type: "image/jpeg" }); }
+  }
+  const doc = {
+    context: { enumerateIndirectObjects: () => [[1, simple], [2, mask], [3, masked]], assign: (ref, value) => assigned.push([ref, value]) },
+    save: async () => new Uint8Array(100),
+  };
+  const isolated = vm.createContext({
+    self: {}, Uint8Array, Blob, OffscreenCanvas: Canvas,
+    createImageBitmap: async () => ({ width: 1200, height: 1800, close() {} }),
+    PDFLib: { PDFRawStream: RawStream, PDFName: { of: x => x }, PDFNumber: NumberValue },
+  });
+  const { recompressJpegs: optimize, scaledImageDimensions: scaled } = vm.runInContext(source + "\n({ recompressJpegs, scaledImageDimensions })", isolated);
+  assert.equal((await optimize(doc, 0.35, 0.6)).length, 100);
+  assert.deepEqual(dimensions, [[720, 1080]]);
+  assert.equal(assigned.length, 1);
+  assert.equal(assigned[0][0], 1);
+  assert.equal(assigned[0][1].dict.get("Width").asNumber(), 720);
+  assert.equal(assigned[0][1].dict.get("Height").asNumber(), 1080);
+  assert.equal(simple.dict.get("Width").asNumber(), 1200);
+  assert.equal(simple.dict.get("Height").asNumber(), 1800);
+  assert.deepEqual(Array.from(scaled(200, 300, 0.32)), [160, 240]);
+  assert.deepEqual(Array.from(scaled(128, 200, 0.32)), [128, 200]);
+});
+
+test("custom mode retries stronger settings until target is reached; lossless skips lossy attempts", async () => {
+  const file = new Uint8Array(8192);
+  file.set(new TextEncoder().encode("%PDF-test"));
+  const make = size => { const b = new Uint8Array(size); b.set(new TextEncoder().encode("%PDF-test")); return b; };
+  const attempts = [];
+  const isolated = vm.createContext({
+    self: {}, Uint8Array, TextEncoder, importScripts() {},
+    PDFLib: {
+      PDFDocument: { load: async () => ({ getPageCount: () => 1, context: { enumerateIndirectObjects: () => [] } }) },
+      PDFDict, PDFArray, PDFName,
+    },
+    mockQpdf: async bytes => bytes,
+    mockRecompress: async (_doc, quality, scale) => {
+      attempts.push([quality, scale]);
+      return make(scale === 1 ? 5000 : scale === 0.8 ? 3000 : 900);
+    },
+  });
+  const compress = vm.runInContext(source + "\nrunQpdf = mockQpdf; recompressJpegs = mockRecompress; processPdf", isolated);
+  const input = { tool: "pdf-compressor", files: [file.buffer] };
+  const result = await compress({ ...input, compression: "custom", targetBytes: 1024 });
+  assert.deepEqual(attempts, [[0.65, 1], [0.45, 0.8], [0.35, 0.6]]);
+  assert.equal(result.bytes.length, 900);
+  assert.equal(result.targetMet, true);
+  attempts.length = 0;
+  await compress({ ...input, compression: "lossless" });
+  assert.equal(attempts.length, 0);
 });

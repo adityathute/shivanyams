@@ -4,10 +4,10 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: ee765d2269d93091f826af599cba87df7a9a715a
+ * Repository Commit: bb0154b03728ef562d38d5f391bf083489f0c604
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Vacancy footer, education cards, persistent destination highlight and five shared section headings retained. Important Links and Documents & Upload Requirements retain responsive typography and weight. Related video language row reuses individual video-library-card-language badges from organized VideoCard.css; center and sidebar video cards share a blue hover/focus border. Homepage and post-detail sidebar rows use shared category-colored hover styles, with corrected exams slug and title inheritance. CSS audit: 458 ordinary selector-list blocks; 364 distinct; 70 repeated selector lists / 94 repeated occurrences (including responsive rules). No new UI or SDK components in this stylesheet. Mapped to PortalPostDetail.tsx; shared category badge styles in UpdatesSection.css. Taxonomy base and mobile selectors also support guide filter buttons carrying portal-custom-tag; existing links unchanged. Job-only shortcut navigation uses SDK Button, existing section icons, balanced container-based rows, neutral surface and text with Royal Purple icon, border, hover, focus and selected states, and scroll offsets; odd mobile shortcut count fills the last row without reordering; short labels allow one desktop row whenever the content width supports all buttons; otherwise balanced rows and narrow-container fallback are retained. Six post-detail sections share 24px desktop / 16px mobile separation, 12px / 8px heading gaps and a common heading inset; nested education spacing compensates for its parent's grid gap. Existing content layouts retained. Legacy cascade consolidation remains pending.
+ * Cleanup Info: Vacancy footer, education cards, persistent destination highlight and five shared section headings retained. Important Links and Documents & Upload Requirements retain responsive typography and weight. Related video language row reuses individual video-library-card-language badges from organized VideoCard.css; center and sidebar video cards share a blue hover/focus border. Homepage and post-detail sidebar rows use shared category-colored hover styles, with corrected exams slug and title inheritance. CSS audit: 458 ordinary selector-list blocks; 364 distinct; 70 repeated selector lists / 94 repeated occurrences (including responsive rules). No new UI or SDK components in this stylesheet. Mapped to PortalPostDetail.tsx; shared category badge styles in UpdatesSection.css. Taxonomy base and mobile selectors also support guide filter buttons carrying portal-custom-tag; existing links unchanged. Job-only shortcut navigation uses SDK Button, existing section icons, balanced container-based rows, neutral surface and text with Royal Purple icon, border, hover, focus and selected states, and scroll offsets; odd mobile shortcut count fills the last row without reordering; short labels allow one desktop row whenever the content width supports all buttons; otherwise balanced rows and narrow-container fallback are retained. Six post-detail sections share 24px desktop / 16px mobile separation, 12px / 8px heading gaps and a common heading inset; nested education spacing compensates for its parent's grid gap. Educational Qualification heading bottom border removed in both themes; qualification card borders retained. Existing content layouts retained. Legacy cascade consolidation remains pending.
  */
 .portal-post-detail {
   flex: 1 0 auto;
@@ -802,7 +802,6 @@
 .portal-education-details h3 {
   margin: 0;
   padding-bottom: 0;
-  border-bottom: 1px solid var(--border-color, #e5e7eb);
   line-height: 1.4;
   margin-inline-start: var(--portal-detail-heading-inset, 6px);
 }
@@ -884,8 +883,6 @@
   color: var(--text-primary, #f8fafc);
 }
 
-:root[data-theme="dark"] .portal-education-details h2,
-:root[data-theme="dark"] .portal-education-details h3,
 :root[data-theme="dark"] .portal-education-post-card {
   border-color: var(--border-color, #303746);
 }

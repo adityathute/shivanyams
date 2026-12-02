@@ -1,6 +1,6 @@
 /* File Location: shivanyams/src/components/tools/pdf/pdfWorker.test.mjs
  * Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2)
- * Repository Commit: 43aeffbf3276df03d05f3f434f434e8b42a9fd0b
+ * Repository Commit: 2f64dd4c63c46fca5d85ed67628a291637aad067
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
  * Cleanup Info: Node VM tests exercise the actual classic worker helper code without starting browser WASM; integration cases use installed pdf-lib, with isolated worker scope. Password-change, compressor, JPEG stream guards and signed-copy consent tests use mocks where needed; Page-tool inspection, independent credentials, protected outputs and unsigned consent regression cases added; rotation preview selection, original preservation and signature consent cases added; browser WASM integration pending. UI/CSS: 0.
@@ -54,6 +54,8 @@ test("merge, split, remove, organize and rotate actual PDF pages", async () => {
   assert.deepEqual(await widths(await processPdf({ tool: "pdf-merge", files: [first, second] })), [200,300,400,500]);
   assert.deepEqual(await widths(await processPdf({ tool: "pdf-split", files: [first], pages: "2-3" })), [300,400]);
   assert.deepEqual(await widths(await processPdf({ tool: "pdf-remove-pages", files: [first], pages: "2" })), [200,400]);
+  await assert.rejects(processPdf({ tool: "pdf-remove-pages", files: [await fixture([200])], pages: "1" }), /pages/);
+  await assert.rejects(processPdf({ tool: "pdf-remove-pages", files: [first], pages: "1-3" }), /pages/);
   assert.deepEqual(await widths(await processPdf({ tool: "pdf-organizer", files: [first], pages: "3,1,2" })), [400,200,300]);
   const rotated = await processPdf({ tool: "pdf-rotate", files: [first], pages: "2", rotation: 90 });
   const doc = await PDFDocument.load(rotated.bytes);

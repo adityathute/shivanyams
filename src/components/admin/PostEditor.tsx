@@ -6,13 +6,13 @@
  * Repository Commit: 69aed5f308da385a152e2d172ee6d347e73cb292
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Tools Details uses the same Jobs Details grid and SDK Select/Checkbox/Input/Textarea (4 distinct SDK types); registered calculator filtered by type, display mode stored in existing JSON, tool instructions use existing full-width translation group, independent default-language-aware expand/collapse controls for each step title, step description, guideline and separate optional translated note; row removal remaps expanded indices. Existing text retained for manual conversion; structured content stored in configuration.instructions. No admin CSS changes. Title/slug unchanged. All editor textareas reuse SDKTextarea via one local auto-sizing wrapper with existing row minima and 500px maximum; content, resize and translation reveal supported. Shared LinkedPostPicker reuses video selection design for multiple reusable tools; ToolIcon preview automatically follows registered tool. New app-local types: LinkedPostPicker, ToolIcon; existing SDK controls unchanged. PostEditor.css unchanged; utility styles in utilities.css; wider legacy audit/runtime checks pending.
+ * Cleanup Info: Tools Details uses the same Jobs Details grid and SDK Select/Checkbox/Input/Textarea (4 distinct SDK types); registered calculator filtered by type, display mode stored in existing JSON, tool instructions use existing full-width translation group, independent default-language-aware expand/collapse controls for each step title, step description, guideline and separate optional translated note; row removal remaps expanded indices. Existing text retained for manual conversion; structured content stored in configuration.instructions. No admin CSS changes. Title/slug unchanged. All editor textareas reuse SDKTextarea via one local auto-sizing wrapper with existing row minima and 500px maximum; content, resize and translation reveal supported. Shared LinkedPostPicker reuses video selection design for multiple reusable tools; ToolIcon preview automatically follows registered tool. New app-local types: LinkedPostPicker, ToolIcon; existing SDK controls unchanged. PostEditor.css unchanged; utility styles in utilities.css; Editor loading now uses the SDK Skeleton (5 distinct SDK types total) with existing responsive layout; compact version requests retain preview history. Wider legacy audit/runtime checks pending.
  */
 "use client";
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentPropsWithoutRef, type Dispatch, type SetStateAction, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { Checkbox, Input, Select, Textarea as SDKTextarea } from "shivanya-ui";
+import { Checkbox, Input, Select, Skeleton, Textarea as SDKTextarea } from "shivanya-ui";
 import { emptyInstructionText, isUtility, readToolInstructions, titles, toolTypes, type ToolInstructions } from "../tools/utilities";
 import { ToolIcon } from "../tools/icons";
 import "../tools/utilities.css";
@@ -728,6 +728,54 @@ function LinkedPostPicker({ kind, options, selectedIds, setSelectedIds, error, l
   );
 }
 
+export function PostEditorSkeleton() {
+  const field = (height = 32) => (
+    <div style={{ display: "grid", gap: 5, minWidth: 0 }}>
+      <Skeleton width="42%" height={11} />
+      <Skeleton width="100%" height={height} borderRadius={6} />
+    </div>
+  );
+  return (
+    <main className="post-editor-page" role="status" aria-label="Loading post editor" aria-busy="true">
+      <div className="post-editor-shell" aria-hidden="true">
+        <header className="post-editor-header">
+          <div style={{ display: "grid", gap: 8, minWidth: 0, width: "min(100%, 420px)" }}>
+            <Skeleton width={140} height={10} />
+            <Skeleton width={140} height={30} />
+            <Skeleton width="90%" height={13} />
+          </div>
+          <div className="post-editor-header-actions">
+            <Skeleton width={120} height={24} borderRadius={6} />
+            <Skeleton width={110} height={12} />
+            <Skeleton width={100} height={12} />
+          </div>
+        </header>
+        <div className="post-editor-form">
+          <section>
+            <Skeleton width={132} height={16} />
+            <div className="post-editor-grid post-editor-meta-row">
+              {Array.from({ length: 4 }, (_, index) => <div key={index}>{field()}</div>)}
+            </div>
+            {[0, 1, 2].map((index) => (
+              <div className="post-editor-translation-group" key={index}>
+                <div className="post-editor-translation-heading">
+                  <Skeleton width={index === 1 ? 115 : 80} height={12} />
+                  <Skeleton width={130} height={29} borderRadius={6} />
+                </div>
+                <div className={`post-editor-grid ${index === 0 ? "post-editor-title-grid" : "post-editor-single-column"}`}>
+                  {field(index === 0 ? 32 : index === 1 ? 98 : 188)}
+                  {index === 0 && field()}
+                </div>
+              </div>
+            ))}
+            <div className="post-editor-grid post-editor-single-column">{field()}</div>
+          </section>
+        </div>
+      </div>
+    </main>
+  );
+}
+
 export default function PostEditor({
   initialKind = "jobs",
   editSlug,
@@ -961,7 +1009,7 @@ export default function PostEditor({
         let record = payload as PostRecord;
         postIdRef.current = record.id;
         currentSlugRef.current = record.slug;
-        const versionsResponse = await adminFetch(`${API_URL}/admin/content/${record.id}/versions/`, { signal: controller.signal });
+        const versionsResponse = await adminFetch(`${API_URL}/admin/content/${record.id}/versions/?compact=1`, { signal: controller.signal });
         if (versionsResponse.ok) {
           const versions = await versionsResponse.json() as PostVersionInfo[];
           setPostVersions(versions);
@@ -1760,7 +1808,7 @@ export default function PostEditor({
   const persistPost = useCallback(async () => {
     if (!activeCategory) throw new Error("The selected category is not active in the backend.");
     if (postIdRef.current) {
-      const response = await adminFetch(`${API_URL}/admin/content/${postIdRef.current}/versions/`, {
+      const response = await adminFetch(`${API_URL}/admin/content/${postIdRef.current}/versions/?compact=1`, {
         method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload),
       });
       const result = await response.json().catch(() => ({}));
@@ -1824,7 +1872,7 @@ export default function PostEditor({
       setPostCreated(true);
       if (typeof result.slug === "string") currentSlugRef.current = result.slug;
       if (typeof result.status === "string") setPostStatus(result.status);
-      const versionResponse = await adminFetch(`${API_URL}/admin/content/${result.id}/versions/`, {
+      const versionResponse = await adminFetch(`${API_URL}/admin/content/${result.id}/versions/?compact=1`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
@@ -1929,7 +1977,7 @@ export default function PostEditor({
         const pendingVersionId = savedVersionId
           || postVersions.find((item) => !item.is_published && item.version_number > Math.max(0, ...postVersions.filter((version) => version.is_published).map((version) => version.version_number)))?.id;
         if (!pendingVersionId) throw new Error("There are no unpublished changes to publish.");
-        const publishResponse = await adminFetch(`${API_URL}/admin/content/${postId}/versions/${pendingVersionId}/publish/`, {
+        const publishResponse = await adminFetch(`${API_URL}/admin/content/${postId}/versions/${pendingVersionId}/publish/?compact=1`, {
           method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({}),
         });
         const publishResult = await publishResponse.json().catch(() => ({}));
@@ -1968,12 +2016,7 @@ export default function PostEditor({
     }
   }
 
-  if (loading)
-    return (
-      <main className="post-editor-page">
-        <div className="post-editor-loading">Loading post...</div>
-      </main>
-    );
+  if (loading) return <PostEditorSkeleton />;
 
   return (
     <main className="post-editor-page">

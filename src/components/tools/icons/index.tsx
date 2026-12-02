@@ -3,15 +3,33 @@
  * Repository Commit: 55d564bb0ef5a33912fe19f2270ac114767c93ce
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Shared ToolIcon mapping: 4 rendered types (SDK CropIcon, EditIcon and ToolsIcon; app-local AgeCalculatorIcon); CSS: ../utilities.css tool-specific wrapper. Registry fallback for unknown tools. Runtime verification pending.
+ * Cleanup Info: Shared ToolIcon mapping: 4 rendered types (SDK ToolsIcon; app-local AgeCalculatorIcon, PassportPhotoIcon and SignatureIcon); CSS: ../utilities.css tool-specific wrapper. Registry fallback for unknown tools. Runtime verification pending.
  */
-import { CropIcon, EditIcon, ToolsIcon } from "shivanya-ui";
+import { ToolsIcon } from "shivanya-ui";
 import { AgeCalculatorIcon } from "./AgeCalculatorIcon";
+
+function PassportPhotoIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="100%" height="100%" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+      <rect x="3" y="2" width="18" height="20" rx="3" />
+      <circle cx="12" cy="9" r="3" />
+      <path d="M6.5 19v-1.2a5.5 5.5 0 0 1 11 0V19" />
+    </svg>
+  );
+}
+
+function SignatureIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="100%" height="100%" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+      <path d="M3 17c3.6-4.8 8.9-13.2 10.5-12.8 2.5.7-3.2 9.8-6 12.9-2.1 2.3-4.5 1.8-3.9-.1.8-2.7 5.1-3 8.2-1.7 2.7 1.1 3.7-3.3 5.2-2.4.8.5-.5 2.8 1.2 2.7 1.1 0 1.9-1.6 3-2.6M3 21h18" />
+    </svg>
+  );
+}
 
 export function ToolIcon({ toolKey }: { toolKey?: string | null }) {
   return (
     <span className={"utility-tool-icon" + (toolKey === "passport-photo" ? " utility-passport-icon" : toolKey === "signature" ? " utility-signature-icon" : "")} aria-hidden="true">
-      {toolKey === "age" ? <AgeCalculatorIcon /> : toolKey === "passport-photo" ? <CropIcon size={26} color="current" decorative /> : toolKey === "signature" ? <EditIcon size={26} color="current" decorative /> : <ToolsIcon size={26} color="current" decorative />}
+      {toolKey === "age" ? <AgeCalculatorIcon /> : toolKey === "passport-photo" ? <PassportPhotoIcon /> : toolKey === "signature" ? <SignatureIcon /> : <ToolsIcon size={26} color="current" decorative />}
     </span>
   );
 }

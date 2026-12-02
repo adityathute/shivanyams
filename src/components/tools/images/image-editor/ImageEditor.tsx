@@ -3,7 +3,7 @@
  * Repository Commit: 77b35ddd8efc76d5f4d80ddd4002f82c6e5fb9c6
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Shared browser-only passport and signature image editor; one file up to 2 MB, extension and content validation, temporary object URLs released on download/reset/unmount. SDK FileUpload, ImageCropper, Button, Input, Select, IconButton, Alert and existing icons including ImageIcon; shared ToolIcon and tool title. Responsive bordered media/settings/result panels with conditional equal-column layout, adaptive crop frame, capture-phase wheel zoom/scroll blocking scoped to cropper, separate editable example defaults, original image dimensions, segmented units and collapsible PX density settings. Runtime checks pending.
+ * Cleanup Info: Shared browser-only passport and signature image editor; one file up to 2 MB, extension and content validation, temporary object URLs released on download/reset/unmount. SDK FileUpload, ImageCropper, Button, Input, Select, IconButton, Alert and existing icons including ImageIcon; shared ToolIcon and tool title. Responsive bordered media/settings/result panels with conditional equal-column layout, adaptive crop frame, capture-phase wheel zoom/scroll blocking scoped to cropper, separate editable example defaults, original image dimensions, segmented units, collapsible PX density settings and full-space aspect-preserving result preview. Runtime checks pending.
  */
 "use client";
 
@@ -298,9 +298,11 @@ export function ImageEditor({ tool, titleId, showTitle = true }: { tool: ImageTo
           <section className="image-editor-result image-editor-panel" aria-label={t.result}>
             <h3 className="image-editor-panel-heading"><ImageIcon size={18} decorative />{t.result}</h3>
             <div className="image-editor-preview">
-              {/* Local object URLs are not network images and cannot use Next Image optimization. */}
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img className="image-editor-result-image" src={result.url} alt={signature ? t.previewSignature : t.preview} />
+              <div className="image-editor-result-frame">
+                {/* Local object URLs are not network images and cannot use Next Image optimization. */}
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img className="image-editor-result-image" src={result.url} alt={signature ? t.previewSignature : t.preview} width={result.settings.width} height={result.settings.height} />
+              </div>
               <dl>
                 <div><dt>{t.dimensions}</dt><dd>{result.settings.width} × {result.settings.height} PX</dd></div>
                 <div><dt>{t.original}</dt><dd>{fileSize(source.file.size)}</dd></div>

@@ -3,7 +3,7 @@
  * Repository Commit: 77b35ddd8efc76d5f4d80ddd4002f82c6e5fb9c6
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Shared responsive passport/signature upload, crop controls, fields, preview and status. Balanced nested settings cards, segmented unit buttons, responsive DPI/format row and collapsible advanced settings; container-width media and settings/result grids; upload and settings span the full row when their paired section is hidden. Centered result image, metadata, status and actions. Bordered panels, centered dimension-aware crop frame, touch scroll protection and wider image-only modal. Adjustable output aspect remains controlled by ImageCropper. SDK styles/tokens reused; zero UI components.
+ * Cleanup Info: Shared responsive passport/signature upload, crop controls, fields, preview and status. Balanced nested settings cards, segmented unit buttons, responsive DPI/format row and collapsible advanced settings; container-width media and settings/result grids; upload and settings span the full row when their paired section is hidden. Full-space centered result image in a flexible padded frame with aspect-preserving contain fit, metadata, status and actions. Bordered panels, centered dimension-aware crop frame, touch scroll protection and wider image-only modal. Adjustable output aspect remains controlled by ImageCropper. SDK styles/tokens reused; zero UI components.
  */
 .image-editor-maker { display: grid; gap: 14px; min-width: 0; }
 .image-editor-maker h3 { margin: 0; font-size: 14px; font-weight: 650; line-height: 1.4; }
@@ -195,8 +195,31 @@
 .image-editor-hint { margin: 0; font-size: 12px; color: var(--text-secondary, #64748b); line-height: 1.5; overflow-wrap: anywhere; }
 .image-editor-settings-result-grid > .image-editor-settings { align-content: start; }
 .image-editor-result { display: grid; grid-template-rows: auto 1fr auto auto; gap: 12px; min-width: 0; }
-.image-editor-preview { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; min-width: 0; }
-.image-editor-preview .image-editor-result-image { display: block; width: auto; max-width: min(100%, 220px); height: auto; max-height: 180px; object-fit: contain; border: 1px solid var(--border-color, var(--shivanya-color-border, #e5e7eb)); border-radius: 6px; }
+.image-editor-preview { display: flex; flex-direction: column; align-items: stretch; gap: 12px; min-width: 0; }
+.image-editor-result-frame {
+  position: relative;
+  box-sizing: border-box;
+  flex: 1 0 auto;
+  width: 100%;
+  min-width: 0;
+  min-height: clamp(210px, 30vw, 290px);
+  padding: 12px;
+  border: 1px solid var(--border-color, var(--shivanya-color-border, #e5e7eb));
+  border-radius: 8px;
+  background: var(--shivanya-color-background, #f8fafc);
+  overflow: hidden;
+}
+.image-editor-preview .image-editor-result-image {
+  position: absolute;
+  inset: 12px;
+  display: block;
+  width: calc(100% - 24px);
+  height: calc(100% - 24px);
+  max-width: none;
+  max-height: none;
+  object-fit: contain;
+  object-position: center;
+}
 .image-editor-preview dl { display: grid; gap: 8px; width: 100%; min-width: 0; margin: 0; padding-top: 12px; border-top: 1px solid var(--border-color, var(--shivanya-color-border, #e5e7eb)); font-size: 12px; }
 .image-editor-preview dl > div { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; }
 .image-editor-preview dt { color: var(--text-secondary, #64748b); }

@@ -4,8 +4,10 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: a3e802f7ba90b45a1d57fd180d9672e768de93fd
+ * Repository Commit: 8d6b14ef073b428ace2be18bba4267e56e97e577
  * Both repositories are read-only references.
+ * Cleanup Status: Cleanup Pending
+ * Cleanup Info: Shared deadline badge expires after revised India cutoff; existing UI and CSS unchanged. Full audit pending.
  */
 "use client";
 
@@ -33,7 +35,7 @@ import {
   type Item,
   type ItemType,
 } from "../data/portal-data";
-import { formatJobApplicationDeadline, getJobApplicationDeadline, getJobDeadlineStatus } from "../utils/job-deadline";
+import { formatJobApplicationDeadline, getJobApplicationDeadline, getJobDeadlineStatus, isJobDeadlineRevised, hasActiveExtendedDeadline, getExtendedDeadlineLabel } from "../utils/job-deadline";
 import { usePortalLanguage } from "../context/PortalLanguageContext";
 import { usePortalAuth } from "../context/PortalAuthContext";
 import { authenticatedFetch } from "../../../lib/authenticated-fetch";
@@ -354,10 +356,7 @@ export function SavedPostsPage() {
                 hi: item.summary_hi,
               }) || item.description;
               const category = getLocalizedCategoryLabel(item, language);
-              const hasRevisedDeadline = item.important_dates?.some(
-                (entry) => entry.date_type === "application_end" &&
-                  (entry.date_format === "revised" || entry.date_format === "revised_with_time"),
-              ) ?? false;
+              const hasRevisedDeadline = isJobDeadlineRevised(item);
               const applicationDeadline = item.type === "job" && hasRevisedDeadline
                 ? getJobApplicationDeadline(item)
                 : "";
@@ -380,9 +379,9 @@ export function SavedPostsPage() {
                   </span>
                   {applicationDeadline ? (
                     <span className="update-deadline-group">
-                      <span className="update-deadline-extended">
-                        {language === "mr" ? "मुदतवाढ" : language === "hi" ? "तिथि बढ़ाई गई" : "Date Extended"}
-                      </span>
+                      {hasActiveExtendedDeadline(item) && (
+                        <span className="update-deadline-extended">{getExtendedDeadlineLabel(language)}</span>
+                      )}
                       <time className={`update-application-deadline deadline-${deadlineStatus}`}>
                         {formatJobApplicationDeadline(applicationDeadline)}
                       </time>

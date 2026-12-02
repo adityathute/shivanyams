@@ -3,11 +3,11 @@
 #   shivanya-sdk v1.0.0 (branch sdk-v2)
 #   shivanya-auth v1.0.0 (branch auth-v2)
 #
-# Repository Commit: 312c7c24b5ab1211f534ce9c2f871004d0441398
+# Repository Commit: 0d32c6be8dd42b70b9a893c59adc98d6e0f6e65c
 # Both repositories are read-only references.
 #
-# Cleanup Status: Clean
-# Cleanup Info: Batch 14 audit. CI targets the maintained shiv-v2 branch; pinned SDK checkout and generated local tarball workflow retained.
+# Cleanup Status: Cleanup Pending
+# Cleanup Info: Batch 14 audit. CI targets the maintained shiv-v2 branch; pinned SDK checkout and generated local tarball workflow retained. PDF worker regression tests now run on push and pull requests; workflow execution pending. UI/CSS: 0.
 
 name: Application CI
 
@@ -75,6 +75,10 @@ jobs:
 
       - name: Lint
         run: npm run lint
+
+      - name: PDF regression tests
+        if: always() && steps.install.outcome == 'success'
+        run: npm run test:pdf
 
       - name: Build
         if: always() && steps.install.outcome == 'success'

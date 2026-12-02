@@ -1,14 +1,14 @@
 /* File Location: shivanyams/src/components/tools/pdf/PdfWorkspace.tsx
  * Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2)
- * Repository Commit: cc7d8c81efdbe508273d55d6a5f6a7313f53b323
+ * Repository Commit: c0c78998ad9f0ef769c95d4576f0fa16162c495a
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Shared PDF workspace for nine registered operations. SDK Button, Input, Select, Alert, existing icons and shared responsive utility CSS. Worker termination clears input, output and password memory; no document requests to server. Runtime verification pending.
+ * Cleanup Info: Shared PDF workspace for nine registered operations. SDK UI: Button, Input, Select, Alert (4), AlertCircleIcon, CheckCircleIcon, DownloadIcon, EyeIcon, EyeOffIcon, FileTextIcon, UploadIcon (7); app-local ToolIcon (1). SDK Input endAddon reuses eye icons; one native password toggle and existing native file/checkbox controls. CSS: PdfWorkspace.css and existing utilities/ImageEditor styles; combined selector audit pending. Worker termination clears input, output and password memory; no document requests to server. Runtime verification pending.
  */
 "use client";
 
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
-import { Alert, AlertCircleIcon, Button, CheckCircleIcon, DownloadIcon, FileTextIcon, Input, Select, UploadIcon } from "shivanya-ui";
+import { Alert, AlertCircleIcon, Button, CheckCircleIcon, DownloadIcon, EyeIcon, EyeOffIcon, FileTextIcon, Input, Select, UploadIcon } from "shivanya-ui";
 import { usePortalLanguage } from "../../portal/context/PortalLanguageContext";
 import { ToolIcon } from "../icons";
 import { titles, type Utility } from "../utilities";
@@ -36,7 +36,8 @@ export function PdfWorkspace({ tool, titleId, showTitle = true }: { tool: PdfToo
   const [info, setInfo] = useState<PdfInfo | null>(null);
   const [inspecting, setInspecting] = useState(false);
   const [removeSignatures, setRemoveSignatures] = useState(false);
-  const [showPassword, setShowPassword] = useState(false);
+  const [visiblePassword, setVisiblePassword] = useState<"password" | "current" | "confirmation" | null>(null);
+  const [currentPassword, setCurrentPassword] = useState("");
   const [result, setResult] = useState<Result | null>(null);
   const [pages, setPages] = useState("");
   const [rotation, setRotation] = useState("90");
@@ -70,7 +71,7 @@ export function PdfWorkspace({ tool, titleId, showTitle = true }: { tool: PdfToo
 
   function invalidate() { setResult(null); setError(""); setDownloaded(false); }
   function reset() {
-    stop(); setBusy(false); setInspecting(false); setFiles([]); setInfo(null); setRemoveSignatures(false); setShowPassword(false); setPassword(""); setConfirmation("");
+    stop(); setBusy(false); setInspecting(false); setFiles([]); setInfo(null); setRemoveSignatures(false); setVisiblePassword(null); setCurrentPassword(""); setPassword(""); setConfirmation("");
     setPages(""); setRotation("90"); setPreset("A4"); setWidth("210"); setHeight("297");
     if (input.current) input.current.value = "";
     invalidate();
@@ -91,7 +92,7 @@ export function PdfWorkspace({ tool, titleId, showTitle = true }: { tool: PdfToo
       if (request.current !== id) return;
       setFiles(selected);
       if (security) {
-        setInfo(null); setRemoveSignatures(false); setShowPassword(false);
+        setInfo(null); setRemoveSignatures(false); setVisiblePassword(null); setCurrentPassword("");
         setPassword(""); setConfirmation(""); setInspecting(true);
         const candidate = unlock ? selected[0].name.replace(/\.pdf$/i, "") : "";
         const buffer = await selected[0].arrayBuffer();
@@ -104,9 +105,9 @@ export function PdfWorkspace({ tool, titleId, showTitle = true }: { tool: PdfToo
           stop(); setBusy(false); setInspecting(false);
           if (!response.ok) { setError(response.error); setFiles([]); return; }
           setInfo(response);
+          if (unlock && response.signed) setRemoveSignatures(true);
           if (response.passwordMatched) setPassword(candidate);
           if (unlock && !response.encrypted) setError("notLocked");
-          if (protect && response.encrypted) setError("locked");
           if (protect && response.signed) setError("signedProtect");
         };
         const failed = (reason: string) => {
@@ -142,9 +143,9 @@ export function PdfWorkspace({ tool, titleId, showTitle = true }: { tool: PdfToo
     if (busy) return;
     invalidate();
     if (!files.length || (merge && files.length < 2)) { setError("files"); return; }
-    if (security && (!info || (unlock && !info.encrypted) || (protect && (info.encrypted || info.signed)))) { setError(!info ? "file" : unlock ? "notLocked" : info.encrypted ? "locked" : "signedProtect"); return; }
+    if (security && (!info || (unlock && !info.encrypted) || (protect && info.signed))) { setError(!info ? "file" : unlock ? "notLocked" : "signedProtect"); return; }
     if (unlock && info?.signed && !removeSignatures) { setError("signatureConsent"); return; }
-    if (security && (password.includes("\0") || new TextEncoder().encode(password).length > 127 || (protect && (!password || password !== confirmation)))) { setError("password"); return; }
+    if (security && ([password, currentPassword].some(value => value.includes("\0") || new TextEncoder().encode(value).length > 127) || (protect && (!password || password !== confirmation)))) { setError("password"); return; }
     if (resize && ![Number(width), Number(height)].every(n => Number.isFinite(n) && n >= 20 && n <= 1000)) { setError("dimensions"); return; }
     if ((remove || organize) && !pages.trim()) { setError("pages"); return; }
     setBusy(true);
@@ -163,15 +164,22 @@ export function PdfWorkspace({ tool, titleId, showTitle = true }: { tool: PdfToo
       current.onmessage = (message: MessageEvent<WorkerReply>) => {
         const response = message.data;
         if (!complete(response.ok ? undefined : response.error)) return;
-        if (!response.ok) return;
+        if (!response.ok) {
+          if (unlock && response.error === "signatureConsent" && info?.signed !== true) {
+            setInfo(current => current ? { ...current, signed: true } : current);
+            setRemoveSignatures(true);
+          }
+          if (protect && response.error === "signedProtect") setInfo(current => current ? { ...current, signed: true } : current);
+          return;
+        }
         setResult({ blob: new Blob([response.buffer], { type: response.extension === "zip" ? "application/zip" : "application/pdf" }), count: response.count, extension: response.extension, parts: response.parts, reduced: response.reduced, unsigned: response.unsigned, original: files.reduce((sum, file) => sum + file.size, 0) });
         if (security) setInfo(current => current ? { ...current, count: response.count, passwordMatched: false, signed: response.unsigned ? true : current.signed } : current);
-        setPassword(""); setConfirmation(""); setShowPassword(false);
+        setPassword(""); setConfirmation(""); setVisiblePassword(null); setCurrentPassword("");
       };
       current.onerror = () => { complete("engine"); };
       current.onmessageerror = () => { complete("failed"); };
       timer.current = window.setTimeout(() => { complete("timeout"); }, 120_000);
-      current.postMessage({ tool, files: buffers, pages, rotation: Number(rotation), width: Number(width), height: Number(height), password, confirmation, removeSignatures }, buffers);
+      current.postMessage({ tool, files: buffers, pages, rotation: Number(rotation), width: Number(width), height: Number(height), password, confirmation, currentPassword, removeSignatures }, buffers);
     } catch {
       if (request.current === id) { stop(); setBusy(false); setError("engine"); }
     }
@@ -181,10 +189,14 @@ export function PdfWorkspace({ tool, titleId, showTitle = true }: { tool: PdfToo
     if (!result) return;
     const url = URL.createObjectURL(result.blob);
     const link = document.createElement("a");
-    link.href = url; link.download = security && files[0] ? files[0].name.replace(/\.pdf$/i, "") + (result.unsigned ? "-unlocked-unsigned" : unlock ? "-unlocked" : "-protected") + ".pdf" : tool + "." + result.extension;
+    link.href = url; link.download = security && files[0] ? files[0].name.replace(/\.pdf$/i, "") + (result.unsigned ? "-unlocked-unsigned" : unlock ? "-unlocked" : info?.encrypted ? "-password-changed" : "-protected") + ".pdf" : tool + "." + result.extension;
     document.body.appendChild(link);
     try { link.click(); reset(); setDownloaded(true); }
     finally { link.remove(); window.setTimeout(() => URL.revokeObjectURL(url), 30_000); }
+  }
+  function passwordField(field: "password" | "current" | "confirmation", label: string, value: string, change: (value: string) => void) {
+    const shown = visiblePassword === field;
+    return <Input label={label} type={shown ? "text" : "password"} autoComplete={field === "current" || unlock ? "current-password" : "new-password"} fullWidth disabled={busy} value={value} onChange={event => { change(event.target.value); invalidate(); }} endAddon={<button type="button" className="pdf-password-toggle" disabled={busy} aria-label={shown ? t.hidePassword : t.showPassword} aria-pressed={shown} onClick={() => setVisiblePassword(shown ? null : field)}>{shown ? <EyeOffIcon size={18} decorative /> : <EyeIcon size={18} decorative />}</button>} />;
   }
   const errors: Record<string, string> = { file: security ? t.securityFile : t.file, signatureConsent: t.signatureConsent, signatureUnsupported: t.signatureUnsupported, signedProtect: t.signedProtect, files: t.files, count: t.count, pages: t.pagesError, output: t.output, password: t.passwordError, notLocked: t.notLocked, unlock: t.unlock, locked: t.locked, dimensions: t.dimensions, engine: t.engine, processing: t.failed, failed: t.failed, timeout: t.timeout };
   const guidance = merge ? t.merge : split ? t.split : rotate ? t.rotate : remove ? t.remove : organize ? t.organize : resize ? t.resize : unlock ? t.auth : protect ? t.protect : t.compress;
@@ -229,16 +241,16 @@ export function PdfWorkspace({ tool, titleId, showTitle = true }: { tool: PdfToo
           {security && <>
             {unlock && info?.passwordMatched && <p className="image-editor-success" role="status">{t.filenameMatched}</p>}
             {unlock && info?.encrypted && !info.passwordMatched && <p className="image-editor-hint">{t.filenameNotMatched}</p>}
-            <Input label={unlock ? t.existing : t.password} type={showPassword ? "text" : "password"} autoComplete="new-password" fullWidth disabled={busy} value={password} onChange={event => { setPassword(event.target.value); if (info) setInfo({ ...info, passwordMatched: false }); invalidate(); }} />
-            {protect && <Input label={t.confirm} type={showPassword ? "text" : "password"} autoComplete="new-password" fullWidth disabled={busy} value={confirmation} onChange={event => { setConfirmation(event.target.value); invalidate(); }} />}
-            <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => setShowPassword(value => !value)}>{showPassword ? t.hidePassword : t.showPassword}</Button>
+            {protect && info?.encrypted && passwordField("current", t.currentPassword, currentPassword, setCurrentPassword)}
+            {passwordField("password", unlock ? t.existing : info?.encrypted ? t.newPassword : t.password, password, value => { setPassword(value); if (unlock && info) setInfo({ ...info, passwordMatched: false }); })}
+            {protect && passwordField("confirmation", t.confirm, confirmation, setConfirmation)}
             {unlock && <label className="image-editor-hint"><input type="checkbox" checked={removeSignatures} disabled={busy} onChange={event => { setRemoveSignatures(event.target.checked); invalidate(); }} /> {t.removeSignatures}</label>}
             <p className="image-editor-hint">{unlock ? t.signatureWarning : t.protectWarning}</p>
           </>}
           {error && <Alert className="utility-validation-alert" color="danger" size="sm" icon={<AlertCircleIcon size={20} color="current" decorative />}>{errors[error] || t.failed}</Alert>}
           <div className="image-editor-output-row">
             <Button type="button" variant="outline" fullWidth onClick={reset}>{t.reset}</Button>
-            <Button type="submit" fullWidth disabled={busy || files.length < (merge ? 2 : 1) || (security && (!info || (unlock && !info.encrypted) || (protect && (info.encrypted || info.signed))))}>{busy ? inspecting ? t.inspecting : t.processing : unlock ? t.unlockAction : protect ? t.protectAction : t.run}</Button>
+            <Button type="submit" fullWidth disabled={busy || files.length < (merge ? 2 : 1) || (security && (!info || (unlock && !info.encrypted) || (protect && info.signed)))}>{busy ? inspecting ? t.inspecting : t.processing : unlock ? t.unlockAction : protect ? info?.encrypted ? t.changePasswordAction : t.protectAction : t.run}</Button>
           </div>
         </form>
         {result && <section className="image-editor-panel image-editor-result pdf-result-panel">

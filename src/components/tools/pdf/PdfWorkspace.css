@@ -1,9 +1,9 @@
 /* File Location: shivanyams/src/components/tools/pdf/PdfWorkspace.css
  * Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2)
- * Repository Commit: 731ff414f3ce0030c1a6d68312c48e397cf8b6d9
+ * Repository Commit: 28f7114636eac4c023f6669d72730b7c5976b035
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Scoped PDF upload, file-order controls and result summary. Existing utility settings/result cards and validation styles reused; one scoped password-toggle button inside SDK Input. PDF label uses the SDK danger token; removed the original-size meter override. CSS selectors: 28 (including 3 verification row, 1 checkbox alignment and 7 rotation selectors); no duplicate selectors; UI components: 0.
+ * Cleanup Info: Scoped PDF upload, file-order controls and result summary. Existing utility settings/result cards and validation styles reused; one scoped password-toggle button inside SDK Input. PDF label uses the SDK danger token; removed the original-size meter override. CSS selectors: 29 (including 3 verification row, 1 checkbox alignment, 7 rotation selectors and 1 document generator surface selector); no duplicate selectors; UI components: 0.
  */
 .pdf-workspace .pdf-upload-panel { display: grid; gap: 10px; }
 .pdf-workspace .pdf-dropzone { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; text-align: center; min-width: 0; padding: 18px 10px; border: 1px dashed var(--shivanya-color-border, #cbd5e1); border-radius: 8px; background: var(--shivanya-color-background, Canvas); }
@@ -38,3 +38,5 @@
 .pdf-workspace .pdf-rotation-preview { display: grid; gap: var(--shivanya-space-2); min-width: 0; padding: var(--shivanya-space-3); border: 1px solid var(--shivanya-color-border); border-radius: var(--shivanya-radius-md); }
 .pdf-workspace .pdf-rotation-document { display: block; width: 100%; height: clamp(240px, 45vh, 440px); border: 0; border-radius: var(--shivanya-radius-sm); background: var(--shivanya-color-background); }
 .pdf-workspace .pdf-rotation-preview-link { width: fit-content; max-width: 100%; color: var(--shivanya-color-primary); font-size: var(--shivanya-font-size-sm); text-decoration: underline; overflow-wrap: anywhere; }
+
+.pdf-workspace.document-generator-workspace .image-editor-setting-group { background: var(--surface, Canvas); }

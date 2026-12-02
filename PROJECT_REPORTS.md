@@ -93,10 +93,11 @@ Local SDK package versions in `package.json`: `shivanya-core 1.1.0`, `shivanya-a
 
 | Commit | Message | Changes |
 |---|---|---|
-| `416268d73b58e4605be06c2ba7f2176f1dcf3c8f` | `fix(portal): correct Marathi tool shortcut labels` | Marathi Tool/Tools labels. |
-| `1c1cf9b6bd41f85c3936716d32ce56cf196e5ce3` | `fix(portal): shorten shortcut labels and minimize responsive rows` | Compact translated labels and responsive rows. |
-| `ee765d2269d93091f826af599cba87df7a9a715a` | `fix(portal): preserve shortcut order and balance responsive rows` | Source order and balanced quick links. |
+| `cf147ca0f8b798f8cb1debaa6ce78105991038a2` | `fix(admin): match skeleton field shapes to form controls` | SDK skeleton field shapes. |
+| `ba54736e365988405ec15272306fc0ba5579022e` | `test(portal): cover disabled emails and compact history` | Regression coverage; runtime execution pending. |
+| `4b948ad2c8b9d67fac1cb0dc8b772492bef544d6` | `fix(admin): optimize editor loading and skeleton` | Remove obsolete text loading style. |
 
+**Publishing optimization:** Automatic post newsletter emails disabled across version publishing, status review and direct updates. Subscription records and contact email preserved. Compact version history requests used by the editor; full history remains available for previews. SDK Skeleton follows the existing form layout. No tracked files added or removed and existing cleanup classifications retained; no full inventory audit or runtime checks performed.
 
 ## Pending priorities
 

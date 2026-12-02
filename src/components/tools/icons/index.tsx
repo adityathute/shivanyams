@@ -1,12 +1,12 @@
 /* File Location: shivanyams/src/components/tools/icons/index.tsx
  * Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2)
- * Repository Commit: 55d564bb0ef5a33912fe19f2270ac114767c93ce
+ * Repository Commit: e2f311928be9838bd9ee99d81ca31f2c940bc335
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Exhaustive 20-tool identity registry; local outline SVG geometry recreated to match the approved screenshot (circular converter arrows, diagonal resize arrows, photo silhouette, gear document, open lock, circular rotate arrow, four-circle organizer). Existing palette and layout untouched; SDK ToolsIcon fallback retained. Visual browser verification pending.
+ * Cleanup Info: Exhaustive 21-tool identity registry; local outline SVG geometry recreated to match the approved screenshot (circular converter arrows, diagonal resize arrows, photo silhouette, gear document, open lock, circular rotate arrow, four-circle organizer). Existing palette and layout untouched; SDK FileTextIcon for Document Generator; ToolsIcon fallback retained. Visual browser verification pending.
  */
 import type { ReactNode } from "react";
-import { ToolsIcon } from "shivanya-ui";
+import { FileTextIcon, ToolsIcon } from "shivanya-ui";
 import { isUtility, type Utility } from "../utilities";
 import { AgeCalculatorIcon } from "./AgeCalculatorIcon";
 
@@ -39,6 +39,7 @@ const artwork = {
   "pdf-rotate": <Outline><path d="M20.7 7.5A9 9 0 1 0 21 15M21 3v5.5h-5.5"/></Outline>,
   "pdf-remove-pages": <Outline><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8ZM14 2v6h6M9 15h6"/></Outline>,
   "pdf-organizer": <Outline><circle cx="7" cy="7" r="3"/><circle cx="17" cy="7" r="3"/><circle cx="7" cy="17" r="3"/><circle cx="17" cy="17" r="3"/></Outline>,
+  "document-generator": <FileTextIcon size={26} color="current" decorative />,
 } satisfies Record<Utility, ReactNode>;
 
 export function ToolIcon({ toolKey }: { toolKey?: string | null }) {

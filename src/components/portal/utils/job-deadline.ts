@@ -4,10 +4,10 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 2b01d36fe9054fdbcde1b20a36da6bfe4d36a21a
+ * Repository Commit: 4775cd3348874e926728b065b4ff968e83cf2e5d
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Shared job deadline helpers; India calendar comparison, unknown month-only and incomplete revised/range deadlines remain unclassified. UI/CSS: 0; browser integration pending.
+ * Cleanup Info: Shared job deadline helpers; India calendar comparison, unknown month-only and incomplete revised/range deadlines remain unclassified. UI/CSS: 0; browser integration pending. Extended deadline badges expire using the revised India deadline; historical dates retained.
  */
 import type { Item } from "../data/portal-data";
 
@@ -19,6 +19,24 @@ export function isJobDeadlineRevised(item: Item): boolean {
   );
   return applicationEnd?.date_format === "revised" ||
     applicationEnd?.date_format === "revised_with_time";
+}
+
+// Keep revision history visible after expiry; only the badge is time-limited.
+export function hasActiveExtendedDeadline(item: Item, now = Date.now()): boolean {
+  if (!isJobDeadlineRevised(item)) return false;
+  const deadline = getJobApplicationDeadline(item);
+  if (getJobDeadlineStatus(deadline, now) === "expired") return false;
+
+  const applicationEnd = item.important_dates?.find(
+    (entry) => entry.date_type === "application_end",
+  );
+  if (applicationEnd?.date_format === "revised_with_time" && applicationEnd.new_time) {
+    const time = applicationEnd.new_time.trim();
+    if (!/^(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d{1,6})?)?$/.test(time)) return false;
+    const cutoff = Date.parse(deadline.slice(0, 10) + "T" + (time.length === 5 ? time + ":00" : time) + "+05:30");
+    return Number.isFinite(cutoff) && now < cutoff;
+  }
+  return true;
 }
 
 export function getExtendedDeadlineLabel(language: string): string {

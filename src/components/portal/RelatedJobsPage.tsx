@@ -4,10 +4,10 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: a3e802f7ba90b45a1d57fd180d9672e768de93fd
+ * Repository Commit: 4775cd3348874e926728b065b4ff968e83cf2e5d
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Batch 13 audit. UI Audit: Next.js Link plus semantic/UI elements; 0 shivanya-ui imports. Reuses shared portal data/language contexts; CSS mapping reuses SavedPostsPage.css. Responsive pagination and tag recommendations reviewed; shared slugify extraction and legacy CSS migration pending. Tag/related tool rows use registered ToolIcon; generic badges retained for other post types.
+ * Cleanup Info: Batch 13 audit. UI Audit: Next.js Link plus semantic/UI elements; 0 shivanya-ui imports. Reuses shared portal data/language contexts; CSS mapping reuses SavedPostsPage.css. Responsive pagination and tag recommendations reviewed; shared slugify extraction and legacy CSS migration pending. Tag/related tool rows use registered ToolIcon; generic badges retained for other post types. Extended deadline badges expire using the revised India deadline; historical dates retained.
  */
 "use client";
 
@@ -20,7 +20,7 @@ import { formatCompactCount } from "./search/search-utils";
 import { usePortalLanguage } from "./context/PortalLanguageContext";
 import { isPortalCategoryEnabled, getPortalCategoryForType } from "../../features/category-access";
 import { CategoryBadge, categoryConfig, getCategorySlugForType, getLocalizedCategoryLabel } from "./category/CategoryGrid";
-import { formatJobApplicationDeadline, getJobApplicationDeadline, getJobDeadlineStatus } from "./utils/job-deadline";
+import { formatJobApplicationDeadline, getJobApplicationDeadline, getJobDeadlineStatus, hasActiveExtendedDeadline, getExtendedDeadlineLabel } from "./utils/job-deadline";
 import "./../../styles/legacy/components/portal/saved/SavedPostsPage.css";
 import "./../../styles/legacy/components/jobs/JobsPage.css";
 
@@ -59,17 +59,6 @@ function slugify(value: string) {
 
 function localized(value: { en?: string; mr?: string; hi?: string }, language: string) {
   return value[language as "en" | "mr" | "hi"] || value.en || value.mr || value.hi || "";
-}
-
-function getExtendedDeadlineLabel(language: string) {
-  if (language === "mr") return "मुदतवाढ";
-  if (language === "hi") return "तिथि बढ़ाई गई";
-  return "Date Extended";
-}
-
-function isJobDeadlineRevised(item: import("./data/portal-data").Item) {
-  const applicationEnd = item.important_dates?.find((entry) => entry.date_type === "application_end");
-  return applicationEnd?.date_format === "revised" || applicationEnd?.date_format === "revised_with_time";
 }
 
 
@@ -244,7 +233,7 @@ export function RelatedJobsPage() {
               const categoryLabel = getLocalizedCategoryLabel(item, language);
               const applicationDeadline = item.type === "job" ? getJobApplicationDeadline(item) : "";
               const deadlineStatus = applicationDeadline ? getJobDeadlineStatus(applicationDeadline) : "";
-              const deadlineRevised = Boolean(applicationDeadline && isJobDeadlineRevised(item));
+              const deadlineRevised = Boolean(applicationDeadline && hasActiveExtendedDeadline(item));
 
               const hrefByType: Record<string, string> = {
                 job: "/jobs", scheme: "/schemes", examination: "/examination", exam: "/examination",

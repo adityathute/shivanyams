@@ -1,9 +1,9 @@
 # File Location: shivanyams/backend/apps/portal/tests/test_category_workflows.py
 # Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2)
-# Repository Commit: e2f311928be9838bd9ee99d81ca31f2c940bc335
+# Repository Commit: af4308d1d922b460488ea1456b1af883848b2fa2
 # Both repositories are read-only references.
 # Cleanup Status: Cleanup Pending
-# Cleanup Info: Category workflow tests retained; added linked tools visibility, validation and version snapshot regression coverage. Added structured instruction translation persistence, public visibility and invalid payload tests. UI/CSS: 0. Compact version responses and disabled post newsletter regression coverage added. Registry key/type tests added for eight extra tools. Runtime execution pending. Document Generator registration; runtime verification pending.
+# Cleanup Info: Category workflow tests retained; added linked tools visibility, validation and version snapshot regression coverage. Added structured instruction translation persistence, public visibility and invalid payload tests. UI/CSS: 0. Compact version responses and disabled post newsletter regression coverage added. Registry key/type tests added for eight extra tools. Runtime execution pending. Document Generator registration; runtime verification pending. Board-exam metadata, unknown/tentative date and reciprocal relationship regression tests; runtime pending.
 
 from django.core import mail
 from django.test import override_settings
@@ -12,6 +12,7 @@ from rest_framework.test import APITestCase
 
 from apps.portal.authentication import ExternalAuthUser
 from apps.portal.models import Category, NewsletterSubscription, Post
+from apps.portal.serializers import PostDateSerializer
 
 
 CATEGORY_CASES = (
@@ -20,7 +21,10 @@ CATEGORY_CASES = (
         "application_url": "https://example.com/apply",
     }, "benefits", "Updated benefit"),
     ("exams", "examination_details", {
-        "exam_type": "entrance", "exam_name": "Fixture examination",
+        "exam_type": "board", "exam_name": "Fixture examination",
+        "academic_year": "2026-27", "exam_languages": "Marathi, English",
+        "eligibility": "Fixture eligibility", "eligibility_mr": "पात्रता",
+        "application_fees": "Fixture fee", "exam_status": "normal",
         "exam_duration_minutes": 120,
         "official_website": "https://example.com/exam",
     }, "exam_duration_minutes", 90),
@@ -95,6 +99,27 @@ class RemainingCategoryWorkflowTests(APITestCase):
         self.assertEqual(response.status_code, 200, response.data)
         for field, value in expected.items():
             self.assertEqual(response.data[detail_key][field], value, field)
+
+    def test_exam_unknown_and_tentative_dates(self):
+        for kind, values in (("announced_later", {}), ("tentative", {"date": "2027-01-01"})):
+            serializer = PostDateSerializer(data={"date_type":"other_exam", "date_format":kind, "label_en":"Session 1", **values})
+            self.assertTrue(serializer.is_valid(), serializer.errors)
+        for kind, values in (("announced_later", {"date":"2027-01-01"}), ("tentative", {})):
+            serializer = PostDateSerializer(data={"date_type":"other_exam", "date_format":kind, "label_en":"Session 1", **values})
+            self.assertFalse(serializer.is_valid())
+
+    def test_exam_links_are_reciprocal_only_in_public_reads(self):
+        exam = self.create_post("exams", "examination_details", {"exam_type": "entrance"}, "exam-link-fixture")
+        admit = self.create_post("admit-cards", "admit_card_details", {"exam_name": "Fixture"}, "exam-admit-fixture")
+        response = self.client.patch(self.detail_url("exams", exam), {"related_posts": [{"target_post_id": admit.pk, "relation_type": "admit_card", "sort_order": 0}]}, format="json")
+        self.assertEqual(response.status_code, 200, response.data)
+        self.review(exam, Post.Status.PUBLISHED)
+        self.assertEqual(self.client.get(self.detail_url("exams", exam, public=True)).data["related_posts"], [])
+        self.review(admit, Post.Status.PUBLISHED)
+        self.assertEqual(self.client.get(self.detail_url("admit-cards", admit)).data["related_posts"], [])
+        self.client.force_authenticate(user=None)
+        self.assertEqual(self.client.get(self.detail_url("exams", exam, public=True)).data["related_posts"][0]["post"]["id"], admit.pk)
+        self.assertEqual(self.client.get(self.detail_url("admit-cards", admit, public=True)).data["related_posts"][0]["post"]["id"], exam.pk)
 
     def test_create_draft_and_read_structured_metadata(self):
         for kind, key, details, *_ in CATEGORY_CASES:

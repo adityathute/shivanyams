@@ -4,10 +4,10 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 90a51656d25f680dab8c68ce5f75a8b10dd588d9
+ * Repository Commit: af4308d1d922b460488ea1456b1af883848b2fa2
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Public video data retains API update timestamps for homepage recency sorting; category items retain publication timestamps and structured admit-card dates/links for listing filters. Tool items retain typed tool_key, is_interactive, configuration and all three instruction translations for published tool display; shared RelatedPortalPost carries linked tool metadata. Rejects malformed paginated list responses and identifies enabled categories after an overall load failure. UI/CSS: 0; context provider only. Runtime regression checks pending.
+ * Cleanup Info: Public video data retains API update timestamps for homepage recency sorting; category items retain publication timestamps and structured admit-card dates/links for listing filters. Tool items retain typed tool_key, is_interactive, configuration and all three instruction translations for published tool display; shared RelatedPortalPost carries linked tool metadata. Rejects malformed paginated list responses and identifies enabled categories after an overall load failure. UI/CSS: 0; context provider only. Runtime regression checks pending. Preserve typed examination detail data for listing and public details.
  */
 "use client";
 
@@ -191,6 +191,7 @@ export type Item = {
   type: ItemType;
   slug?: string;
   article_guide_details?: { source_url?: string; source_name?: string; reading_time_minutes?: number | null } | null;
+  examination_details?: ApiPost["examination_details"];
   admit_card_details?: ApiPost["admit_card_details"];
   tool_details?: ApiPost["tool_details"];
   body?: string;
@@ -442,7 +443,30 @@ export type ApiPost = {
     application_url?: string;
     official_website?: string;
   } | null;
-  examination_details?: { official_website?: string } | null;
+  examination_details?: {
+    exam_type?: string; exam_mode?: string; exam_status?: string;
+    exam_name?: string; conducting_authority?: string; academic_year?: string; exam_languages?: string;
+    exam_duration_minutes?: number | null; total_marks?: number | null; passing_marks?: string; negative_marking?: string;
+    official_website?: string; exam_pattern?: string; syllabus?: string; instructions?: string;
+    eligibility?: string;
+    application_fees?: string;
+    application_process?: string;
+    examination_centres?: string;
+    eligibility_mr?: string;
+    eligibility_hi?: string;
+    application_fees_mr?: string;
+    application_fees_hi?: string;
+    application_process_mr?: string;
+    application_process_hi?: string;
+    examination_centres_mr?: string;
+    examination_centres_hi?: string;
+    exam_pattern_mr?: string;
+    exam_pattern_hi?: string;
+    syllabus_mr?: string;
+    syllabus_hi?: string;
+    instructions_mr?: string;
+    instructions_hi?: string;
+  } | null;
   admit_card_details?: {
     release_date?: string | null;
     examination_date?: string | null;

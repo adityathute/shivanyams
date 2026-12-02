@@ -3,10 +3,10 @@
 #   shivanya-sdk v1.0.0 (branch sdk-v2)
 #   shivanya-auth v1.0.0 (branch auth-v2)
 #
-# Repository Commit: e2f311928be9838bd9ee99d81ca31f2c940bc335
+# Repository Commit: af4308d1d922b460488ea1456b1af883848b2fa2
 # Both repositories are read-only references.
 # Cleanup Status: Cleanup Pending
-# Cleanup Info: Existing tool metadata validation retained; related tool metadata, active/public filtering and target/category/duplicate validation added. Validated structured instruction shapes within existing configuration JSON; no migration. UI/CSS: 0. Runtime checks pending. Document Generator registration; runtime verification pending.
+# Cleanup Info: Existing tool metadata validation retained; related tool metadata, active/public filtering and target/category/duplicate validation added. Validated structured instruction shapes within existing configuration JSON; no migration. UI/CSS: 0. Runtime checks pending. Document Generator registration; runtime verification pending. Validated exam relationships and reciprocal published links; admin edits only outgoing relationships.
 
 from django.db import transaction
 from django.db.models import Q
@@ -906,15 +906,15 @@ class PostSerializer(serializers.ModelSerializer):
             "target_post", "target_post__category", "target_post__tool_details", "target_post__video_details"
         )
         if self.context.get("include_unpublished_relations", False):
-            # Keep existing tool selections editable even if the target is inactive.
-            relations = relations.filter(Q(target_post__is_active=True) | Q(relation_type=PostRelation.RelationType.TOOL))
+            # Keep existing selected exam and tool relationships editable.
+            relations = relations.filter(Q(target_post__is_active=True) | Q(relation_type__in=("tool", "job", "examination", "admit_card", "result")) | Q(source_post__category__slug="exams"))
         else:
             relations = relations.filter(
                 target_post__is_active=True,
                 target_post__status=Post.Status.PUBLISHED,
                 target_post__published_at__isnull=False,
             ).filter(~Q(relation_type=PostRelation.RelationType.TOOL) | Q(target_post__category__is_active=True))
-        return [
+        rows = [
             {
                 "relation_type": relation.relation_type,
                 "sort_order": relation.sort_order,
@@ -924,6 +924,30 @@ class PostSerializer(serializers.ModelSerializer):
             }
             for relation in relations
         ]
+        if self.context.get("include_unpublished_relations", False):
+            return rows
+        reverse_types = {"jobs": "job", "exams": "examination", "admit-cards": "admit_card", "results": "result"}
+        category = obj.category.slug
+        if category not in reverse_types:
+            return rows
+        rows = [row for row in rows if row["post"]["category"]["slug"] not in reverse_types or row["post"]["category"].get("is_active", True)]
+        incoming = obj.incoming_relations.filter(
+            source_post__is_active=True, source_post__status=Post.Status.PUBLISHED,
+            source_post__published_at__isnull=False, source_post__category__is_active=True,
+            source_post__category__slug__in=list(reverse_types),
+            relation_type__in=("job", "examination", "admit_card", "result", "related"),
+        ).select_related("source_post", "source_post__category", "source_post__tool_details", "source_post__video_details")
+        if category != "exams":
+            incoming = incoming.filter(source_post__category__slug="exams")
+        seen = {row["post"]["id"] for row in rows}
+        for relation in incoming:
+            target = relation.source_post
+            if target.pk in seen or target.pk == obj.pk:
+                continue
+            seen.add(target.pk)
+            rows.append({"relation_type": reverse_types[target.category.slug], "sort_order": relation.sort_order,
+                         "post": RelatedPostSerializer(target, context=self.context).data})
+        return rows
 
 
 class PostWriteSerializer(serializers.ModelSerializer):
@@ -1021,7 +1045,19 @@ class PostWriteSerializer(serializers.ModelSerializer):
             )
 
         tool_ids = set()
+        seen_relations = set()
+        expected_categories = {"job": "jobs", "examination": "exams", "admit_card": "admit-cards", "result": "results"}
         for relation in attrs.get("outgoing_relations", []):
+            target = relation["target_post"]
+            relation_type = relation.get("relation_type", "related")
+            if self.instance and target.pk == self.instance.pk:
+                raise serializers.ValidationError({"related_posts": "A post cannot link to itself."})
+            pair = (target.pk, relation_type)
+            if pair in seen_relations:
+                raise serializers.ValidationError({"related_posts": "Duplicate post relationship."})
+            seen_relations.add(pair)
+            if relation_type in expected_categories and target.category.slug != expected_categories[relation_type]:
+                raise serializers.ValidationError({"related_posts": "Linked post category does not match its relationship type."})
             if relation.get("relation_type") != PostRelation.RelationType.TOOL:
                 continue
             target = relation["target_post"]

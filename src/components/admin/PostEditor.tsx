@@ -3,10 +3,10 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 69aed5f308da385a152e2d172ee6d347e73cb292
+ * Repository Commit: af4308d1d922b460488ea1456b1af883848b2fa2
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Tools Details uses the same Jobs Details grid and SDK Select/Checkbox/Input/Textarea (4 distinct SDK types); registered calculator filtered by type, display mode stored in existing JSON, tool instructions use existing full-width translation group, independent default-language-aware expand/collapse controls for each step title, step description, guideline and separate optional translated note; row removal remaps expanded indices. Existing text retained for manual conversion; structured content stored in configuration.instructions. No admin CSS changes. Title/slug unchanged. All editor textareas reuse SDKTextarea via one local auto-sizing wrapper with existing row minima and 500px maximum; content, resize and translation reveal supported. Shared LinkedPostPicker reuses video selection design for multiple reusable tools; ToolIcon preview automatically follows registered tool. New app-local types: LinkedPostPicker, ToolIcon; existing SDK controls unchanged. Metadata grid updated in PostEditor.css; utility styles in utilities.css; Editor loading now uses the SDK Skeleton (5 distinct SDK types total) with existing responsive layout; compact version requests retain preview history. Publish is disabled for unchanged published posts and remains available for drafts or active unpublished revisions; Tools-only editor hides Full Content, Important Dates, Linked Tools, Important Links, Photo Requirements, Signature Requirements and Required Documents without changing saved data or other categories; skeleton omits the Full Content placeholder. Tools also hide Government Organization Type and Location; existing metadata grid and skeleton adapt to visible fields using PostEditor.css. Wider legacy audit/runtime checks pending.
+ * Cleanup Info: Tools Details uses the same Jobs Details grid and SDK Select/Checkbox/Input/Textarea (4 distinct SDK types); registered calculator filtered by type, display mode stored in existing JSON, tool instructions use existing full-width translation group, independent default-language-aware expand/collapse controls for each step title, step description, guideline and separate optional translated note; row removal remaps expanded indices. Existing text retained for manual conversion; structured content stored in configuration.instructions. No admin CSS changes. Title/slug unchanged. All editor textareas reuse SDKTextarea via one local auto-sizing wrapper with existing row minima and 500px maximum; content, resize and translation reveal supported. Shared LinkedPostPicker reuses video selection design for multiple reusable tools; ToolIcon preview automatically follows registered tool. New app-local types: LinkedPostPicker, ToolIcon; existing SDK controls unchanged. Metadata grid updated in PostEditor.css; utility styles in utilities.css; Editor loading now uses the SDK Skeleton (5 distinct SDK types total) with existing responsive layout; compact version requests retain preview history. Publish is disabled for unchanged published posts and remains available for drafts or active unpublished revisions; Tools-only editor hides Full Content, Important Dates, Linked Tools, Important Links, Photo Requirements, Signature Requirements and Required Documents without changing saved data or other categories; skeleton omits the Full Content placeholder. Tools also hide Government Organization Type and Location; existing metadata grid and skeleton adapt to visible fields using PostEditor.css. Wider legacy audit/runtime checks pending. Exams: existing SDK fields, optional multilingual metadata, tentative/unknown dates and paginated linked-post pickers reused. Browser verification pending.
  */
 "use client";
 
@@ -213,6 +213,10 @@ const DATE_TYPE_OPTIONS = [
   "interview",
   "physical_test",
   "document_verification",
+  "notification",
+  "exam_city",
+  "skill_test",
+  "counselling",
   "other",
 ] as const;
 
@@ -222,6 +226,8 @@ const DATE_FORMAT_OPTIONS = [
   { value: "month_year", label: "Month and year" },
   { value: "revised", label: "Revised date" },
   { value: "revised_with_time", label: "Revised date with time" },
+  { value: "tentative", label: "Tentative date" },
+  { value: "announced_later", label: "To be announced" },
 ] as const;
 
 const MONTH_OPTIONS = [
@@ -432,8 +438,14 @@ const DETAIL_OPTIONS: Record<string, string[]> = {
     "entrance",
     "departmental",
     "competitive",
+    "board",
+    "university",
+    "eligibility",
+    "scholarship",
+    "professional",
     "other",
   ],
+  exam_status: ["normal","postponed","cancelled","admit_card_released","result_declared"],
   exam_mode: ["online", "offline", "both", "other"],
   result_type: [
     "written",
@@ -553,6 +565,27 @@ function detailTemplate(api: string): Record<string, unknown> {
   if (api === "exams")
     return {
       exam_type: "recruitment",
+      exam_status: "normal",
+      academic_year: "",
+      exam_languages: "",
+      eligibility: "",
+      application_fees: "",
+      application_process: "",
+      examination_centres: "",
+      eligibility_mr: "",
+      eligibility_hi: "",
+      application_fees_mr: "",
+      application_fees_hi: "",
+      application_process_mr: "",
+      application_process_hi: "",
+      examination_centres_mr: "",
+      examination_centres_hi: "",
+      exam_pattern_mr: "",
+      exam_pattern_hi: "",
+      syllabus_mr: "",
+      syllabus_hi: "",
+      instructions_mr: "",
+      instructions_hi: "",
       exam_mode: "other",
       exam_name: "",
       conducting_authority: "",
@@ -661,7 +694,7 @@ function Textarea(props: ComponentPropsWithoutRef<typeof SDKTextarea>) {
 type LinkedPostOption = { id: number; title_en: string; toolKey?: string | null; isActive?: boolean };
 
 function LinkedPostPicker({ kind, options, selectedIds, setSelectedIds, error, loading = false }: {
-  kind: "video" | "tool";
+  kind: "video" | "tool" | "job" | "admit_card" | "result" | "examination";
   options: LinkedPostOption[];
   selectedIds: number[];
   setSelectedIds: Dispatch<SetStateAction<number[]>>;
@@ -671,7 +704,8 @@ function LinkedPostPicker({ kind, options, selectedIds, setSelectedIds, error, l
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
   const isTool = kind === "tool";
-  const plural = isTool ? "tools" : "videos";
+  const names = { video: "Videos", tool: "Tools", job: "Jobs", admit_card: "Admit Cards", result: "Results", examination: "Exams" };
+  const plural = names[kind].toLowerCase();
   const available = options.filter(item => item.isActive !== false);
   const matches = available.filter(item => item.title_en.toLowerCase().includes(search.trim().toLowerCase()));
 
@@ -679,7 +713,7 @@ function LinkedPostPicker({ kind, options, selectedIds, setSelectedIds, error, l
     <section className="post-editor-videos">
       <div className="post-editor-section-heading">
         <div>
-          <h2>{isTool ? "Linked Tools" : "Videos"}</h2>
+          <h2>{kind === "video" ? "Videos" : `Linked ${names[kind]}`}</h2>
           <p className="post-editor-section-description">Link existing {kind} posts to this post. The same {kind} can be reused on multiple posts.</p>
         </div>
         <span className="post-editor-video-count">{selectedIds.length} selected</span>
@@ -690,7 +724,7 @@ function LinkedPostPicker({ kind, options, selectedIds, setSelectedIds, error, l
           return (
             <div className="post-editor-video-selected-row" key={id}>
               {isTool && <ToolIcon toolKey={item?.toolKey} />}
-              <span className="post-editor-video-selected-title">{item?.title_en || `${isTool ? "Tool" : "Video"} #${id}`}</span>
+              <span className="post-editor-video-selected-title">{item?.title_en || `${names[kind]} #${id}`}</span>
               <button type="button" className="post-editor-video-remove" aria-label={`Remove ${item?.title_en || "selected " + kind}`} onClick={() => setSelectedIds(current => current.filter(value => value !== id))}>Remove</button>
             </div>
           );
@@ -720,7 +754,7 @@ function LinkedPostPicker({ kind, options, selectedIds, setSelectedIds, error, l
                   {!matches.length && <p className="post-editor-video-empty">No {plural} match your search.</p>}
                 </div>
               </>
-            ) : <p className="post-editor-video-empty">No active {kind} posts found. Create a post under {isTool ? "Tools" : "Videos"} first, then return here to link it.</p>}
+            ) : <p className="post-editor-video-empty">No active {kind} posts found. Create a post under {names[kind]} first, then return here to link it.</p>}
           </div>
         )}
       </div>
@@ -804,6 +838,46 @@ export default function PostEditor({
   const [toolLibraryError, setToolLibraryError] = useState("");
   const [toolLibraryLoading, setToolLibraryLoading] = useState(true);
   const [otherRelations, setOtherRelations] = useState<{ target_post_id: number; relation_type: string; sort_order: number }[]>([]);
+  const [examLibraries, setExamLibraries] = useState<Partial<Record<"job" | "admit_card" | "result" | "examination", LinkedPostOption[]>>>({});
+  const [examLibraryLoading, setExamLibraryLoading] = useState(false);
+  const [examLibraryError, setExamLibraryError] = useState("");
+  useEffect(() => {
+    const categories = kind.api === "exams" ? [["job", "jobs"], ["admit_card", "admit-cards"], ["result", "results"]] as const
+      : ["jobs", "admit-cards", "results"].includes(kind.api) ? [["examination", "exams"]] as const : [];
+    if (!categories.length) return;
+    const controller = new AbortController();
+    setExamLibraryLoading(true); setExamLibraryError(""); setExamLibraries({});
+    async function load() {
+      const result: Partial<Record<"job" | "admit_card" | "result" | "examination", LinkedPostOption[]>> = {};
+      for (const [type, endpoint] of categories) {
+        const options = new Map<number, LinkedPostOption>();
+        for (let page = 1; ; page++) {
+          const response = await adminFetch(`${API_URL}/admin/content/${endpoint}/?page_size=100&page=${page}`, { signal: controller.signal });
+          if (!response.ok) throw new Error("Could not load related posts.");
+          const payload = await response.json();
+          const rows = Array.isArray(payload) ? payload : payload.results;
+          if (!Array.isArray(rows)) throw new Error("Invalid post list.");
+          for (const item of rows) {
+            const id = Number(item.id);
+            if (Number.isSafeInteger(id) && id > 0) options.set(id, { id, title_en: String(item.title_en || item.slug || id), isActive: item.is_active !== false });
+          }
+          if (Array.isArray(payload) || !payload.next) break;
+          if (page >= 1000) throw new Error("Post library pagination limit exceeded.");
+        }
+        result[type] = [...options.values()];
+      }
+      if (!controller.signal.aborted) setExamLibraries(result);
+    }
+    void load().catch(() => { if (!controller.signal.aborted) setExamLibraryError("Unable to load related posts. Refresh to retry."); }).finally(() => { if (!controller.signal.aborted) setExamLibraryLoading(false); });
+    return () => controller.abort();
+  }, [kind.api]);
+  function updateExamRelations(type: string, action: SetStateAction<number[]>) {
+    setOtherRelations(current => {
+      const old = current.filter(row => row.relation_type === type).map(row => row.target_post_id);
+      const ids = typeof action === "function" ? action(old) : action;
+      return [...current.filter(row => row.relation_type !== type), ...[...new Set(ids)].map((id, index) => ({target_post_id:id, relation_type:type, sort_order:index}))];
+    });
+  }
   const [faqs, setFaqs] = useState<FAQInput[]>([]);
   const [requiredDocuments, setRequiredDocuments] = useState<RequiredDocumentInput[]>([]);
   const [photoRequirements, setPhotoRequirements] = useState<PhotoRequirementInput[]>([]);
@@ -1275,6 +1349,7 @@ export default function PostEditor({
     const next = KINDS.find((item) => item.api === api);
     if (!next || editing) return;
     setKind(next);
+    setOtherRelations(current => current.filter(row => !["job", "examination", "admit_card", "result"].includes(row.relation_type)));
     const template = detailTemplate(next.api);
     setDetails(template);
     setExpandedToolStepTitleLanguages([]);
@@ -3028,7 +3103,7 @@ export default function PostEditor({
                   key === "eligible_dob_from" ||
                   key === "eligible_dob_to";
                 const isLongText =
-                  /details|description|qualification|eligibility|benefits|documents|instructions|syllabus|pattern|process|credentials|relaxation|beneficiaries|configuration|age_limit_note|application_fee_note/i.test(
+                  /details|description|qualification|eligibility|benefits|documents|instructions|syllabus|pattern|process|credentials|relaxation|beneficiaries|configuration|age_limit_note|application_fee_note|application_fees|examination_centres/i.test(
                     key,
                   );
                 if (kind.api === "videos" && key === "available_languages") {
@@ -3212,7 +3287,7 @@ export default function PostEditor({
                     />
                   </div>
 
-                  {item.date_format === "single" ? (
+                  {item.date_format === "single" || item.date_format === "tentative" ? (
                     <div className="post-editor-grid post-editor-date-value-grid">
                       <Input label="Date" type="date" required value={item.date} onChange={(event) => updateDate({ date: event.target.value })} fullWidth size="sm" />
                       <Input label="Time (Optional)" type="time" value={item.time} onChange={(event) => updateDate({ time: event.target.value })} fullWidth size="sm" />
@@ -3374,6 +3449,7 @@ export default function PostEditor({
             })}
           </section>
           )}
+{(kind.api === "exams" ? ["job", "admit_card", "result"] as const : ["jobs", "admit-cards", "results"].includes(kind.api) ? ["examination"] as const : []).map(type => <LinkedPostPicker key={type} kind={type} options={(examLibraries[type] || []).filter(item=>item.id !== postIdRef.current)} selectedIds={otherRelations.filter(row=>row.relation_type===type).map(row=>row.target_post_id)} setSelectedIds={action=>updateExamRelations(type, action)} loading={examLibraryLoading} error={examLibraryError} />)}
 {kind.api !== "videos" && (
           <LinkedPostPicker kind="video" options={availableVideos} selectedIds={selectedVideoIds} setSelectedIds={setSelectedVideoIds} />
         )}

@@ -3,10 +3,10 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 7a89401e8694c07efdea10ca50bbf62b11fae94d
+ * Repository Commit: af4308d1d922b460488ea1456b1af883848b2fa2
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Existing category navigation and badges retained. Shared CategoryListingHeader uses SDK Select and category-specific localized filter options; shared filter helpers use public timestamps, actual view counts and structured dates. UI audit: SDK (9): Select and 8 existing category icons; app-local CategoryGrid, CategoryBadge, CategoryListingHeader. SDK Select inspected at 2328d98f78c231958c06d45f5c19b747d467ef8d (shivanya-ui 1.1.1). Mixed legacy module and runtime verification remain pending. Post-level CategoryBadge accepts toolKey and returns the shared individual tool icon for tool posts; category navigation/heading badges unchanged. App-local ToolIcon reused; utilities.css supplies responsive sizing.
+ * Cleanup Info: Existing category navigation and badges retained. Shared CategoryListingHeader uses SDK Select and category-specific localized filter options; shared filter helpers use public timestamps, actual view counts and structured dates. UI audit: SDK (9): Select and 8 existing category icons; app-local CategoryGrid, CategoryBadge, CategoryListingHeader. SDK Select inspected at 2328d98f78c231958c06d45f5c19b747d467ef8d (shivanya-ui 1.1.1). Mixed legacy module and runtime verification remain pending. Post-level CategoryBadge accepts toolKey and returns the shared individual tool icon for tool posts; category navigation/heading badges unchanged. App-local ToolIcon reused; utilities.css supplies responsive sizing. Exam application and confirmed-status filters; tentative and unknown dates excluded from definitive calculations.
  */
 "use client";
 
@@ -202,7 +202,7 @@ export function CategoryGrid({ language = "mr" }: { language?: Language }) {
 }
 
 type CategoryFilterType = "job" | "scheme" | "examination" | "admit" | "result" | "guide" | "tool";
-type CategoryFilter = "latest" | "popular" | "oldest" | "active" | "closing" | "closed" | "upcoming" | "completed" | "available";
+type CategoryFilter = "latest" | "popular" | "oldest" | "active" | "closing" | "closed" | "upcoming" | "completed" | "available" | "ongoing" | "postponed" | "cancelled" | "admit_card_released" | "result_declared";
 type FilterLabels = Record<Language, string>;
 
 const latestFilterLabels: Record<CategoryFilterType, FilterLabels> = {
@@ -230,8 +230,16 @@ const categoryStatusOptions: Partial<Record<CategoryFilterType, { value: Categor
   ],
   scheme: [{ value: "active", label: { en: "Active Schemes", mr: "सक्रिय योजना", hi: "सक्रिय योजनाएं" } }],
   examination: [
+    { value: "active", label: { en: "Applications Open", mr: "अर्ज सुरू", hi: "आवेदन खुले हैं" } },
+    { value: "closing", label: { en: "Closing Soon", mr: "अंतिम मुदत जवळ", hi: "जल्द अंतिम तिथि" } },
+    { value: "closed", label: { en: "Applications Closed", mr: "अर्ज बंद", hi: "आवेदन बंद" } },
     { value: "upcoming", label: { en: "Upcoming Exams", mr: "आगामी परीक्षा", hi: "आगामी परीक्षाएं" } },
     { value: "completed", label: { en: "Completed Exams", mr: "झालेल्या परीक्षा", hi: "समाप्त परीक्षाएं" } },
+    { value: "ongoing", label: { en: "Ongoing Exams", mr: "सुरू असलेल्या परीक्षा", hi: "चल रही परीक्षाएँ" } },
+    { value: "admit_card_released", label: { en: "Admit Card Released", mr: "प्रवेशपत्र उपलब्ध", hi: "प्रवेश पत्र जारी" } },
+    { value: "result_declared", label: { en: "Result Declared", mr: "निकाल जाहीर", hi: "परिणाम घोषित" } },
+    { value: "postponed", label: { en: "Postponed", mr: "पुढे ढकललेल्या परीक्षा", hi: "स्थगित" } },
+    { value: "cancelled", label: { en: "Cancelled", mr: "रद्द झालेल्या परीक्षा", hi: "रद्द" } },
   ],
   admit: [{ value: "available", label: { en: "Available Now", mr: "सध्या उपलब्ध", hi: "अभी उपलब्ध" } }],
 };
@@ -248,7 +256,7 @@ function calendarDay(value?: string | null): number | null {
 }
 
 function dateBounds(entry: ImportantDate): { start: number; end: number } | null {
-  if (entry.date_format === "month_year") return null;
+  if (["month_year", "tentative", "announced_later"].includes(entry.date_format)) return null;
   const revised = entry.date_format === "revised" || entry.date_format === "revised_with_time";
   const first = calendarDay(revised ? entry.new_date : entry.date_format === "range" ? entry.start_date : entry.date);
   const last = calendarDay(revised ? entry.new_date : entry.date_format === "range" ? entry.end_date : entry.date);
@@ -271,21 +279,24 @@ function getCategoryRecency(item: Item): number {
 }
 
 function matchesCategoryStatus(item: Item, filter: CategoryFilter, today: number): boolean {
+  if (item.type === "examination" && ["active", "closing", "upcoming", "ongoing", "completed"].includes(filter) && ["postponed", "cancelled"].includes(item.examination_details?.exam_status || "")) return false;
   if (filter === "active" || filter === "closing" || filter === "closed") {
     const { start, end, unknownStart } = getApplicationWindow(item);
     if (end === null || (start !== null && start > end)) return false;
     if (filter === "closed") return end < today;
-    const active = !unknownStart && (start === null || start <= today) && end >= today;
+    const active = !unknownStart && (item.type === "examination" ? start !== null && start <= today : start === null || start <= today) && end >= today;
     return active && (filter !== "closing" || end - today <= 7);
   }
-  if (filter === "upcoming" || filter === "completed") {
+  if (["admit_card_released", "result_declared", "postponed", "cancelled"].includes(filter)) return item.type === "examination" && item.examination_details?.exam_status === filter;
+  if (filter === "upcoming" || filter === "completed" || filter === "ongoing") {
     const entries = (item.important_dates || []).filter((entry) => examDateTypes.has(entry.date_type));
     const ranges = entries.map(dateBounds);
     if (!entries.length) {
       const event = calendarDay(item.event_date);
       if (event !== null) ranges.push({ start: event, end: event });
     }
-    if (filter === "upcoming") return ranges.some((range) => range !== null && range.end >= today);
+    if (filter === "ongoing") return ranges.some((range) => range !== null && range.start <= today && range.end >= today);
+    if (filter === "upcoming") return ranges.some((range) => range !== null && (item.type === "examination" ? range.start > today : range.end >= today));
     return ranges.length > 0 && ranges.every((range) => range !== null && range.end < today);
   }
   if (filter === "available") {

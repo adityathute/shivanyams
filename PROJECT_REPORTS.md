@@ -4,7 +4,7 @@ Reference Repositories:
   shivanya-sdk v1.0.0 (branch sdk-v2)
   shivanya-auth v1.0.0 (branch auth-v2)
 
-Repository Commit: 3e37de440e7b936349241f9d065aa80030e246a9
+Repository Commit: af4308d1d922b460488ea1456b1af883848b2fa2
 Both repositories are read-only references.
 Cleanup Status: Clean
 Cleanup Info: Concise project identity, exact live inventory metrics, review-phase progress, reference versions, pending priorities and latest three implementation commits. Full file register is maintained in PROJECT_STRUCTURE.md.
@@ -23,7 +23,7 @@ Cleanup Info: Concise project identity, exact live inventory metrics, review-pha
 | package.json version | `0.1.0` |
 | Framework | Next.js `16.4.6` |
 | React | `19.2.8` |
-| Last audited branch snapshot | `10a0c98bd9ab992314d4f79dfe953f3d0c412d22` (targeted release audit and register reconciliation) |
+| Last audited branch snapshot | `af4308d1d922b460488ea1456b1af883848b2fa2` (Exams integration and complete Git-tree reconciliation) |
 
 Product/repository identity is SHIVANYAMS V2. The npm package metadata remains `0.1.0`; it is not the product major version.
 
@@ -31,14 +31,14 @@ Product/repository identity is SHIVANYAMS V2. The npm package metadata remains `
 
 | Metric | Count |
 |---|---:|
-| Total tracked files | 418 |
+| Total tracked files | 420 |
 | Clean | 85 |
-| Cleanup Pending | 267 |
-| Not Reviewed | 66 |
-| Reviewed files | 352 |
-| Review completion | 84.2% |
+| Cleanup Pending | 270 |
+| Not Reviewed | 65 |
+| Reviewed files | 355 |
+| Review completion | 84.5% |
 | Organized | 86 |
-| Legacy | 332 |
+| Legacy | 334 |
 
 ## Reference metadata standardization
 
@@ -73,6 +73,8 @@ All 231 eligible source, stylesheet, configuration and project-document files no
 **Batch 43:** Audited Portal migrations `0024`–`0032`, including duplicate-number branches, merge points and guarded legacy-column cleanup. No further safe source edit was justified from static inspection alone. All ten files remain Cleanup Pending / Legacy.
 
 ## Recent implementation update
+
+**Exams workflow:** Expanded 10 exam types, optional multilingual metadata, repeatable dates (including tentative/unknown), confirmed status filters, Admin linked-post selectors and reciprocal published links. Public exam details now retain and render the structured API data. Migration 0058 and regression tests added. Dedicated stage entities, subject-wise timetable editor, configurable exam taxonomy, database migration, full build and browser/manual acceptance remain pending. No fabricated public posts. Tools remain owner-confirmed 21/21.
 
 **Document Generator post selector:** Replaced the long native select with category filtering (Jobs, Exams, Schemes, Guides, All), multilingual title search, unique post-ID selection, wrapped scrollable results and 20-result incremental loading. Checklist stays optional and uses public provider data. Existing document processing unchanged. Ten isolated filter cases passed; persistent regression added, browser/build tests pending. Owner confirmed all 21 tools before this refinement. Next review order: Exams, Admit Cards, Results, Schemes, Guides.
 
@@ -144,7 +146,7 @@ Local SDK package versions in `package.json`: `shivanya-core 1.1.0`, `shivanya-a
 |---|---|---|
 | Jobs | Established reference | Vacancy/post-wise qualifications, age as-on dates, reservation/fees, revised closing date, required documents, important links, linked tools/videos, public revision isolation. |
 | Schemes | Listing and detail implemented | Benefits, applicant eligibility, exclusions, application process, genuine application dates, documents and official source; indefinite schemes must not be mislabeled closed. |
-| Exams | Listing and detail implemented | Exam stage, registration, exact or tentative dates, schedule, syllabus/pattern, eligibility, exam authority and linked Jobs/Admit Cards/Results; preserve unknown dates. |
+| Exams | Expanded source implementation; awaiting runtime and owner review | Migration, create/edit/version/publish, filters, date status, relationships, responsive details, dedicated stage/timetable and configurable taxonomy remain release gates. |
 | Admit Cards | Listing and detail implemented | Release, examination date, available-now filtering, candidate login/download, instructions and official links; distinguish date availability from confirmed availability. |
 | Results | Listing and detail implemented | Result type/stage, declaration dates, official result/merit list links, cutoff/next steps where provided; link relevant recruitment/exam. |
 | Guides | Structured editor and public listing/detail implemented | Step-by-step admin-entered guidance, documents, fees/timelines when known, official sources, FAQs, linked tools/videos, multilingual fallback, no extra search UI. |

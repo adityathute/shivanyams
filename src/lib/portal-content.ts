@@ -1,8 +1,8 @@
 /* File Location: shivanyams/src/lib/portal-content.ts
  * Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2)
- * Repository Commit: 35ec46f0639665225c653d842823d4c0e3d6543d
+ * Repository Commit: af4308d1d922b460488ea1456b1af883848b2fa2
  * Both repositories are read-only references.
- * Cleanup Info: Public post mapping now preserves publication timestamps and admit-card date/link metadata. Preserves tool_details for tool items only, enabling validated modal selection from published content. Existing mapping retained; runtime verification pending.
+ * Cleanup Info: Public post mapping now preserves publication timestamps and admit-card date/link metadata. Preserves tool_details for tool items only, enabling validated modal selection from published content. Existing mapping retained; runtime verification pending. Map structured exam data without changing other categories.
  */
 import type { ApiPost, Item, ItemType } from "../components/portal/data/portal-data";
 import { isPublicVideoAvailable, getVideoThumbnail, validVideoUrl } from "./video-availability";
@@ -163,6 +163,7 @@ export function mapPost(post: ApiPost, type: ItemType): Item {
     ...(type === "video" ? { embedUrl: validVideoUrl(post.video_details?.embed_url) } : {}),
     type,
     article_guide_details: post.article_guide_details,
+    examination_details: post.examination_details,
     admit_card_details: post.admit_card_details,
     ...(type === "tool" ? { tool_details: post.tool_details } : {}),
     body: getPostBody(post),

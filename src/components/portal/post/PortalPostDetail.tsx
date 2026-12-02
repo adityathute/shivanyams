@@ -4,12 +4,14 @@
  *   shivanya-sdk (branch sdk-v2; shivanya-ui 1.1.1; checked commit 2328d98f78c231958c06d45f5c19b747d467ef8d)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 8d6b14ef073b428ace2be18bba4267e56e97e577
+ * Repository Commit: af4308d1d922b460488ea1456b1af883848b2fa2
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Full-width most-viewed VideosSection before the footer on public post details; related video language labels and badges reuse VideoCard formatting in center and sidebar; consistent bold requirement names and regular-weight document details; localized singular/plural education vacancy badge; job summary and heading icons; post name and number share education scroll and a persistent in-memory destination selection highlighting the heading and border until another post is selected or the page is refreshed. Native table buttons retained to preserve compact table styling; SDK Button reviewed. Job-only balanced section shortcuts use SDK Button and the existing section icons, conditional targets, translated compact labels for every shortcut and one persistent Royal Purple selection per displayed job. Tool posts retain title/summary/taxonomy, then render the enabled registered calculator in a full-width bordered section and localized admin instructions with numbered steps, guidelines, legacy text and separate optional note using existing NotesIcon and InfoCircleIcon; utilities.css provides lighter scoped light-mode amber/peach styling, vertically centered step badges, and a title-only 32px note icon with full-width description. Job shortcut keys remain unchanged; Center and right-sidebar Related Video(s) headings reuse the same count-aware heading renderer and video category icon red (#df3d4d); job shortcut label remains count-aware. Related Tools rows before Documents reuse shared modal and tool icon; conditional tools shortcut shares existing scroll and selection logic. Mobile odd shortcut counts fill the last row; desktop uses one row when the available content width permits, otherwise balanced rows; source order and scroll targets unchanged. Removed obsolete qualification-specific layout attributes. Six detail sections use shared responsive section and heading spacing; no JSX or interaction changes. UI audit: 31 distinct rendered component types; SDK (17): Button, ArrowRightIcon, LinkIcon, VideoIcon, FileTextIcon, UsersIcon, MonitorIcon, MapPinIcon, UserIcon, CalendarIcon, InfoCircleIcon, WalletIcon, NotesIcon, TableIcon, GuideIcon, ClipboardIcon, ToolsIcon; app-local (12): RelatedTools, UtilityWorkspace, VideosSection, CategoryGrid, CategoryBadge, PortalFooter, PortalContentNotFound, PostEngagementActions, PostCommentsSection, PostFAQSection, NewsletterSubscribeButton, PortalSidebarSkeleton; Next.js (2): Link, Image. CSS mapping: PortalPostDetail.css (458 ordinary selector-list blocks, 364 distinct, 94 repeat occurrences); UpdatesSection.css (151 blocks, 122 distinct, 29 repeat occurrences). Shared VideosSection.css layout and video card/language styling in organized VideoCard.css. Includes responsive repeats; full cascade and legacy component cleanup remain pending. Existing SDK icons and Button reused; existing UtilityWorkspace and utilities.css reused. Post headers retain the localized category badge, including Tools; sidebar tool rows use registered ToolIcon, including non-interactive tools. Embedded tools retain their own individual icons. Public linked-tool section uses localized Suggested Tool/Tools labels without changing relationship metadata. Right-sidebar Tools lists show up to eight most-viewed eligible tools with localized total count; current-post exclusion, other categories and layouts retained. Tool detail H1 retains the admin-entered title; browser tab formatting is handled separately in SEO metadata. Extended deadline badge expires using the revised India deadline; historical dates retained.
+ * Cleanup Info: Full-width most-viewed VideosSection before the footer on public post details; related video language labels and badges reuse VideoCard formatting in center and sidebar; consistent bold requirement names and regular-weight document details; localized singular/plural education vacancy badge; job summary and heading icons; post name and number share education scroll and a persistent in-memory destination selection highlighting the heading and border until another post is selected or the page is refreshed. Native table buttons retained to preserve compact table styling; SDK Button reviewed. Job-only balanced section shortcuts use SDK Button and the existing section icons, conditional targets, translated compact labels for every shortcut and one persistent Royal Purple selection per displayed job. Tool posts retain title/summary/taxonomy, then render the enabled registered calculator in a full-width bordered section and localized admin instructions with numbered steps, guidelines, legacy text and separate optional note using existing NotesIcon and InfoCircleIcon; utilities.css provides lighter scoped light-mode amber/peach styling, vertically centered step badges, and a title-only 32px note icon with full-width description. Job shortcut keys remain unchanged; Center and right-sidebar Related Video(s) headings reuse the same count-aware heading renderer and video category icon red (#df3d4d); job shortcut label remains count-aware. Related Tools rows before Documents reuse shared modal and tool icon; conditional tools shortcut shares existing scroll and selection logic. Mobile odd shortcut counts fill the last row; desktop uses one row when the available content width permits, otherwise balanced rows; source order and scroll targets unchanged. Removed obsolete qualification-specific layout attributes. Six detail sections use shared responsive section and heading spacing; no JSX or interaction changes. UI audit: 31 distinct rendered component types; SDK (17): Button, ArrowRightIcon, LinkIcon, VideoIcon, FileTextIcon, UsersIcon, MonitorIcon, MapPinIcon, UserIcon, CalendarIcon, InfoCircleIcon, WalletIcon, NotesIcon, TableIcon, GuideIcon, ClipboardIcon, ToolsIcon; app-local (12): RelatedTools, UtilityWorkspace, VideosSection, CategoryGrid, CategoryBadge, PortalFooter, PortalContentNotFound, PostEngagementActions, PostCommentsSection, PostFAQSection, NewsletterSubscribeButton, PortalSidebarSkeleton; Next.js (2): Link, Image. CSS mapping: PortalPostDetail.css (458 ordinary selector-list blocks, 364 distinct, 94 repeat occurrences); UpdatesSection.css (151 blocks, 122 distinct, 29 repeat occurrences). Shared VideosSection.css layout and video card/language styling in organized VideoCard.css. Includes responsive repeats; full cascade and legacy component cleanup remain pending. Existing SDK icons and Button reused; existing UtilityWorkspace and utilities.css reused. Post headers retain the localized category badge, including Tools; sidebar tool rows use registered ToolIcon, including non-interactive tools. Embedded tools retain their own individual icons. Public linked-tool section uses localized Suggested Tool/Tools labels without changing relationship metadata. Right-sidebar Tools lists show up to eight most-viewed eligible tools with localized total count; current-post exclusion, other categories and layouts retained. Tool detail H1 retains the admin-entered title; browser tab formatting is handled separately in SEO metadata. Extended deadline badge expires using the revised India deadline; historical dates retained. Render exam-specific metadata, translated optional sections and reciprocal related posts. Existing common sections retained; browser verification pending.
  */
 "use client";
+
+import { examTypeLabels, examModeLabels, examStatusLabels } from "../../examination/exam-copy";
 
 import { useParams } from "next/navigation";
 import Link from "next/link";
@@ -221,6 +223,8 @@ function formatMonthYear(
 }
 
 function renderImportantDateValue(entry: ImportantDate, language: string) {
+  if (entry.date_format === "announced_later") return language === "mr" ? "नंतर जाहीर केले जाईल" : language === "hi" ? "घोषित किया जाएगा" : "To be announced";
+  if (entry.date_format === "tentative") return `${formatDate(entry.date || "", language)} (${language === "mr" ? "संभाव्य" : language === "hi" ? "संभावित" : "Tentative"})${entry.time ? ` (${formatTime(entry.time, language)})` : ""}`;
   const withTime = entry.date_format === "revised_with_time";
   if (entry.date_format === "range") {
     const start = formatDate(entry.start_date || "", language);
@@ -997,6 +1001,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
 
     return item
       ? {
+          examination: item.examination_details,
           guide: item.article_guide_details,
           tool: category === "tools" ? getInteractiveUtility(item.tool_details) : null,
           toolInstructionSections: category === "tools" ? localizeToolInstructions(item.tool_details?.configuration, language) : null,
@@ -1006,9 +1011,10 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
             item.tool_details?.instructions_mr,
             item.tool_details?.instructions_hi,
           ).trim() : "",
-          guideRelations: category === "guides" ? (item.related_posts || []).flatMap(({post: target, relation_type}) => {
+          guideRelations: ["guides", "exams", "jobs", "admit-cards", "results"].includes(category) ? (item.related_posts || []).flatMap(({post: target, relation_type}) => {
             const path = target?.category?.slug;
             if (relation_type === "video" || relation_type === "tool" || !path || !target.slug || !(path in categoryTypes)) return [];
+            if (category !== "guides" && !(category === "exams" ? ["jobs", "admit-cards", "results", "exams", "guides"].includes(path) : path === "exams")) return [];
             return [{ href: `/${path}/${encodeURIComponent(target.slug)}`, title: getLocalizedText(language, target.title_en, target.title_mr, target.title_hi) || target.slug }];
           }) : [],
           postId: Number(item.id),
@@ -1812,6 +1818,37 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                     <div className="portal-post-summary" style={category === "guides" ? { whiteSpace: "pre-wrap", overflowWrap: "anywhere" } : undefined}>{post.body}</div>
                   ) : null}
 
+                  {category === "exams" && "examination" in post && post.examination && (() => {
+                    const exam = post.examination;
+                    const l = language === "mr" ? "mr" : language === "hi" ? "hi" : "en";
+                    const rows = [
+                      [{"en":"Exam Name","mr":"परीक्षेचे नाव","hi":"परीक्षा का नाम"}[l],exam.exam_name],
+                      [{"en":"Conducting Authority","mr":"परीक्षा आयोजित करणारी संस्था","hi":"आयोजक संस्था"}[l],exam.conducting_authority],
+                      [{"en":"Academic Year / Session","mr":"शैक्षणिक वर्ष / सत्र","hi":"शैक्षणिक वर्ष / सत्र"}[l],exam.academic_year],
+                      [{"en":"Exam Type","mr":"परीक्षेचा प्रकार","hi":"परीक्षा का प्रकार"}[l],examTypeLabels[exam.exam_type || ""]?.[l]],
+                      [{"en":"Exam Mode","mr":"परीक्षा पद्धत","hi":"परीक्षा का माध्यम"}[l],examModeLabels[exam.exam_mode || ""]?.[l]],
+                      [{"en":"Status","mr":"स्थिती","hi":"स्थिति"}[l],examStatusLabels[exam.exam_status || ""]?.[l]],
+                      [{"en":"Exam Languages","mr":"परीक्षेच्या भाषा","hi":"परीक्षा की भाषाएँ"}[l],exam.exam_languages],
+                      [{"en":"Duration (minutes)","mr":"कालावधी (मिनिटे)","hi":"अवधि (मिनट)"}[l],exam.exam_duration_minutes],
+                      [{"en":"Total Marks","mr":"एकूण गुण","hi":"कुल अंक"}[l],exam.total_marks],
+                      [{"en":"Passing Marks","mr":"उत्तीर्ण गुण","hi":"उत्तीर्ण अंक"}[l],exam.passing_marks],
+                      [{"en":"Negative Marking","mr":"नकारात्मक गुणांकन","hi":"नकारात्मक अंकन"}[l],exam.negative_marking],
+                    ].filter(([,value])=>value !== null && value !== undefined && String(value).trim() !== "");
+                    const sections = [
+                      [{"en":"Eligibility","mr":"पात्रता","hi":"पात्रता"}[l],getLocalizedText(l,exam.eligibility,exam.eligibility_mr,exam.eligibility_hi)],
+                      [{"en":"Application Fees","mr":"अर्ज शुल्क","hi":"आवेदन शुल्क"}[l],getLocalizedText(l,exam.application_fees,exam.application_fees_mr,exam.application_fees_hi)],
+                      [{"en":"Examination Pattern","mr":"परीक्षा स्वरूप","hi":"परीक्षा पैटर्न"}[l],getLocalizedText(l,exam.exam_pattern,exam.exam_pattern_mr,exam.exam_pattern_hi)],
+                      [{"en":"Syllabus","mr":"अभ्यासक्रम","hi":"पाठ्यक्रम"}[l],getLocalizedText(l,exam.syllabus,exam.syllabus_mr,exam.syllabus_hi)],
+                      [{"en":"Examination Centres","mr":"परीक्षा केंद्रे","hi":"परीक्षा केंद्र"}[l],getLocalizedText(l,exam.examination_centres,exam.examination_centres_mr,exam.examination_centres_hi)],
+                      [{"en":"How to Apply","mr":"अर्ज कसा करावा","hi":"आवेदन कैसे करें"}[l],getLocalizedText(l,exam.application_process,exam.application_process_mr,exam.application_process_hi)],
+                      [{"en":"Important Instructions","mr":"महत्त्वाच्या सूचना","hi":"महत्वपूर्ण निर्देश"}[l],getLocalizedText(l,exam.instructions,exam.instructions_mr,exam.instructions_hi)],
+                    ];
+                    return <>
+                      {rows.length>0&&<section className="portal-job-details"><h2>{{en:"Examination Details",mr:"परीक्षेचा तपशील",hi:"परीक्षा का विवरण"}[l]}</h2><dl>{rows.map(([label,value])=><div key={String(label)} className="portal-important-date-item"><dt>{label}</dt><dd>{value}</dd></div>)}</dl></section>}
+                      {sections.filter(([,value])=>value.trim()).map(([label,value])=><section className="portal-post-summary" key={label}><h2>{label}</h2><p style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>{value}</p></section>)}
+                      {exam.official_website&&/^https?:\/\//i.test(exam.official_website)&&<section className="portal-post-summary"><a href={exam.official_website} target="_blank" rel="noopener noreferrer">{{en:"Official Website",mr:"अधिकृत संकेतस्थळ",hi:"आधिकारिक वेबसाइट"}[l]}</a></section>}
+                    </>;
+                  })()}
                   {"guideRelations" in post && post.guideRelations?.length ? (
                     <section className="portal-post-summary">
                       <h2>{{en: "Related content", mr: "संबंधित माहिती", hi: "संबंधित जानकारी"}[language]}</h2>

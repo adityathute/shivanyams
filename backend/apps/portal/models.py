@@ -3,10 +3,10 @@
 #   shivanya-sdk v1.0.0 (branch sdk-v2)
 #   shivanya-auth v1.0.0 (branch auth-v2)
 #
-# Repository Commit: 55d564bb0ef5a33912fe19f2270ac114767c93ce
+# Repository Commit: af4308d1d922b460488ea1456b1af883848b2fa2
 # Both repositories are read-only references.
 # Cleanup Status: Cleanup Pending
-# Cleanup Info: Add tool relation choice to the existing PostRelation model; migration-chain and runtime checks pending. UI/CSS: 0.
+# Cleanup Info: Add tool relation choice to the existing PostRelation model; migration-chain and runtime checks pending. UI/CSS: 0. Exams: expanded choices, optional metadata, translated text and tentative/unknown dates; migration execution pending.
 
 # Validators can be added to individual fields when business rules require them.
 from django.db import models
@@ -716,6 +716,11 @@ class ExaminationDetails(TimestampedModel):
         ENTRANCE = "entrance", "Entrance Examination"
         DEPARTMENTAL = "departmental", "Departmental Examination"
         COMPETITIVE = "competitive", "Competitive Examination"
+        BOARD = "board", "Board Examination"
+        UNIVERSITY = "university", "University Examination"
+        ELIGIBILITY = "eligibility", "Eligibility Examination"
+        SCHOLARSHIP = "scholarship", "Scholarship Examination"
+        PROFESSIONAL = "professional", "Professional Examination"
         OTHER = "other", "Other"
 
     post = models.OneToOneField(
@@ -737,6 +742,27 @@ class ExaminationDetails(TimestampedModel):
 
     exam_name = models.CharField(max_length=240, blank=True)
     conducting_authority = models.CharField(max_length=240, blank=True)
+    academic_year = models.CharField(max_length=80, blank=True)
+    exam_languages = models.CharField(max_length=240, blank=True)
+    exam_status = models.CharField(max_length=24, choices=[("normal", "Normal"), ("postponed", "Postponed"), ("cancelled", "Cancelled"), ("admit_card_released", "Admit Card Released"), ("result_declared", "Result Declared")], default="normal")
+    eligibility = models.TextField(blank=True)
+    application_fees = models.TextField(blank=True)
+    application_process = models.TextField(blank=True)
+    examination_centres = models.TextField(blank=True)
+    eligibility_mr = models.TextField(blank=True)
+    eligibility_hi = models.TextField(blank=True)
+    application_fees_mr = models.TextField(blank=True)
+    application_fees_hi = models.TextField(blank=True)
+    application_process_mr = models.TextField(blank=True)
+    application_process_hi = models.TextField(blank=True)
+    examination_centres_mr = models.TextField(blank=True)
+    examination_centres_hi = models.TextField(blank=True)
+    exam_pattern_mr = models.TextField(blank=True)
+    exam_pattern_hi = models.TextField(blank=True)
+    syllabus_mr = models.TextField(blank=True)
+    syllabus_hi = models.TextField(blank=True)
+    instructions_mr = models.TextField(blank=True)
+    instructions_hi = models.TextField(blank=True)
     exam_duration_minutes = models.PositiveSmallIntegerField(null=True, blank=True)
     total_marks = models.PositiveIntegerField(null=True, blank=True)
     passing_marks = models.CharField(max_length=120, blank=True)
@@ -1209,6 +1235,10 @@ class PostDate(TimestampedModel):
         PHYSICAL_TEST = "physical_test", "Physical Test Date"
         DOCUMENT_VERIFICATION = "document_verification", "Document Verification"
 
+        NOTIFICATION = "notification", "Notification Date"
+        EXAM_CITY = "exam_city", "Exam City Intimation"
+        SKILL_TEST = "skill_test", "Skill Test"
+        COUNSELLING = "counselling", "Counselling"
         OTHER = "other", "Other Important Date"
 
     class DateFormat(models.TextChoices):
@@ -1217,6 +1247,8 @@ class PostDate(TimestampedModel):
         MONTH_YEAR = "month_year", "Month and Year"
         REVISED = "revised", "Revised Date"
         REVISED_WITH_TIME = "revised_with_time", "Revised Date with Time"
+        TENTATIVE = "tentative", "Tentative Date"
+        ANNOUNCED_LATER = "announced_later", "To Be Announced"
 
     post = models.ForeignKey(
         Post,
@@ -1293,7 +1325,15 @@ class PostDate(TimestampedModel):
         if self.year is not None and not 1 <= self.year <= 9999:
             errors["year"] = "Enter a valid year."
 
-        if self.date_format == self.DateFormat.SINGLE:
+        if self.date_format == self.DateFormat.ANNOUNCED_LATER:
+            if any((self.date, self.time, self.start_date, self.end_date, self.month,
+                    self.year, self.month_years, self.old_date, self.new_date,
+                    self.old_time, self.new_time)):
+                errors["date_format"] = "Unknown dates must not contain date or time values."
+
+        elif self.date_format in (self.DateFormat.SINGLE, self.DateFormat.TENTATIVE):
+            if self.month_years or self.old_time or self.new_time:
+                errors["date_format"] = "Only a single date and optional time are allowed."
             if not self.date:
                 errors["date"] = "A date is required for Single Date format."
 
@@ -1472,6 +1512,7 @@ class PostRelation(TimestampedModel):
 
     class RelationType(models.TextChoices):
         RELATED = "related", "Related Post"
+        JOB = "job", "Job"
         EXAMINATION = "examination", "Examination"
         ADMIT_CARD = "admit_card", "Admit Card"
         RESULT = "result", "Result"

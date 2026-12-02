@@ -3,17 +3,19 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 7a89401e8694c07efdea10ca50bbf62b11fae94d
+ * Repository Commit: af4308d1d922b460488ea1456b1af883848b2fa2
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Shared CategoryListingHeader (SDK Select) and useCategoryListingFilter provide category-specific localized ordering/filtering. Existing card layout, hero tags, loading, error and empty states retained; runtime verification pending.
+ * Cleanup Info: Shared CategoryListingHeader (SDK Select) and useCategoryListingFilter provide category-specific localized ordering/filtering. Existing card layout, hero tags, loading, error and empty states retained; runtime verification pending. SDK Select reused for localized examination type filter; existing listing layout retained.
  */
 "use client";
 
 import "./../../styles/legacy/components/portal/home/UpdatesSection.css";
 import "./../../styles/legacy/components/jobs/JobsPage.css";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
+import { Select } from "shivanya-ui";
+import { examTypeLabels } from "./exam-copy";
 import type { Language } from "shivanya-i18n";
 import { ExaminationCharacters } from "./ExaminationCharacters";
 import {
@@ -47,7 +49,9 @@ export function ExaminationPage() {
     [data.items],
   );
 
-  const { filter, setFilter, visiblePosts } = useCategoryListingFilter(examinations);
+  const [examType, setExamType] = useState("all");
+  const typedExams = useMemo(() => examinations.filter(item => examType === "all" || item.examination_details?.exam_type === examType), [examinations, examType]);
+  const { filter, setFilter, visiblePosts } = useCategoryListingFilter(typedExams);
 
   const popularTags = useMemo(() => {
     const counts = new Map<string, number>();
@@ -100,7 +104,7 @@ export function ExaminationPage() {
             </div>
           </section>
 
-          <section className="jobs-updates panel updates-panel-language-${language}" id="updates">
+          <section className={`jobs-updates panel updates-panel-language-${language}`} id="updates">
             <CategoryListingHeader
               title={t("latestExaminationUpdates")}
               count={visiblePosts.length}
@@ -111,6 +115,7 @@ export function ExaminationPage() {
               onChange={setFilter}
             />
 
+            <Select fullWidth size="sm" aria-label={{en:"Exam type", mr:"परीक्षेचा प्रकार", hi:"परीक्षा का प्रकार"}[language]} value={examType} options={[{value:"all", label:{en:"All exam types",mr:"सर्व परीक्षा प्रकार",hi:"सभी परीक्षा प्रकार"}[language]}, ...Object.entries(examTypeLabels).map(([value, labels])=>({value,label:labels[language]}))]} onChange={event=>setExamType(event.target.value)} />
             <div className="update-list">
               {data.loading && examinations.length === 0 ? (
                 <div className="update-skeleton-list" aria-label="Loading examination updates" aria-busy="true">
@@ -145,7 +150,7 @@ export function ExaminationPage() {
                 <div className="empty-state empty-exam">{data.error}</div>
               ) : (
                 <div className="empty-state empty-exam">
-                  {filter !== "latest" ? getCategoryFilterEmptyText(language) : t("noExaminationUpdates")}
+                  {filter !== "latest" || examType !== "all" ? getCategoryFilterEmptyText(language) : t("noExaminationUpdates")}
                 </div>
               )}
             </div>

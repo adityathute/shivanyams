@@ -3,7 +3,7 @@
  * Repository Commit: 88166ef2e2e7f2c3e9855cc0ed76b10b1695517c
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Shared tool identity, embedded tool/instructions, Related Tools rows and both Quick Use dialogs/buttons. CSS audit: 62 ordinary selector-list blocks, 55 distinct, 7 repeats (responsive rules), based on existing audit minus three age result selectors moved to calculators/age/AgeCalculator.css. Structured instructions with vertically centered step badges, lighter light-mode backgrounds, and a 32px note icon beside its heading with full-width description; dark mode retains neutral tokens. SDK Button/Input styling reused; full runtime/theme checks pending. Blue passport and teal signature tool identities; shared validation alert design. Shared tool-post icon/title grid and compact sidebar icon sizing; existing ToolIcon styles and theme tokens reused. Separate Quick Use header/body styling, content-sized responsive modal and internal scrolling; existing SDK close animation reused without custom override. Existing shared tool and post styles retained. Native modal uses fit-content rather than auto height to prevent stretching between viewport insets; existing body scrolling and viewport cap retained. Prior selector counts not refreshed; full application runtime/theme checks pending.
+ * Cleanup Info: Shared tool identity, embedded tool/instructions, Related Tools rows and both Quick Use dialogs/buttons. CSS audit: 62 ordinary selector-list blocks, 55 distinct, 7 repeats (responsive rules), based on existing audit minus three age result selectors moved to calculators/age/AgeCalculator.css. Structured instructions with vertically centered step badges, lighter light-mode backgrounds, and a 32px note icon beside its heading with full-width description; dark mode retains neutral tokens. SDK Button/Input styling reused; full runtime/theme checks pending. Exhaustive 20-tool outline identities with unique light/dark palettes; shared validation alert design. Shared tool-post icon/title grid and compact sidebar icon sizing; existing ToolIcon styles and theme tokens reused. Separate Quick Use header/body styling, content-sized responsive modal and internal scrolling; existing SDK close animation reused without custom override. Existing shared tool and post styles retained. Native modal uses fit-content rather than auto height to prevent stretching between viewport insets; existing body scrolling and viewport cap retained. Prior selector counts not refreshed; full application runtime/theme checks pending.
  */
 .utility-work,
 .utility-dialog {
@@ -297,6 +297,134 @@
   color: var(--shivanya-color-royal0, #963BFF);
   background: color-mix(in srgb, var(--shivanya-color-royal0, #963BFF) 10%, var(--surface, #fff));
 }
+.utility-tool-icon[data-tool-key] {
+  color: var(--tool-icon-color);
+  background: var(--tool-icon-background);
+}
+:root[data-theme="dark"] .utility-tool-icon[data-tool-key] {
+  color: var(--tool-icon-dark-color);
+  background: var(--tool-icon-dark-background);
+}
+.utility-tool-icon[data-tool-key="age"] {
+  --tool-icon-color: #9333ea;
+  --tool-icon-background: #f3e8ff;
+  --tool-icon-dark-color: #d8b4fe;
+  --tool-icon-dark-background: #3b1764;
+}
+.utility-tool-icon[data-tool-key="passport-photo"] {
+  --tool-icon-color: #2563eb;
+  --tool-icon-background: #dbeafe;
+  --tool-icon-dark-color: #93c5fd;
+  --tool-icon-dark-background: #172554;
+}
+.utility-tool-icon[data-tool-key="signature"] {
+  --tool-icon-color: #0f766e;
+  --tool-icon-background: #ccfbf1;
+  --tool-icon-dark-color: #5eead4;
+  --tool-icon-dark-background: #134e4a;
+}
+.utility-tool-icon[data-tool-key="image-compressor"] {
+  --tool-icon-color: #ea580c;
+  --tool-icon-background: #ffedd5;
+  --tool-icon-dark-color: #fdba74;
+  --tool-icon-dark-background: #4b2111;
+}
+.utility-tool-icon[data-tool-key="image-converter"] {
+  --tool-icon-color: #4f46e5;
+  --tool-icon-background: #e0e7ff;
+  --tool-icon-dark-color: #a5b4fc;
+  --tool-icon-dark-background: #27235b;
+}
+.utility-tool-icon[data-tool-key="image-resizer"] {
+  --tool-icon-color: #0891b2;
+  --tool-icon-background: #cffafe;
+  --tool-icon-dark-color: #67e8f9;
+  --tool-icon-dark-background: #164451;
+}
+.utility-tool-icon[data-tool-key="passport-sheet"] {
+  --tool-icon-color: #db2777;
+  --tool-icon-background: #fce7f3;
+  --tool-icon-dark-color: #f9a8d4;
+  --tool-icon-dark-background: #4d1836;
+}
+.utility-tool-icon[data-tool-key="background-remover"] {
+  --tool-icon-color: #7c3aed;
+  --tool-icon-background: #ede9fe;
+  --tool-icon-dark-color: #c4b5fd;
+  --tool-icon-dark-background: #352066;
+}
+.utility-tool-icon[data-tool-key="document-scanner"] {
+  --tool-icon-color: #15803d;
+  --tool-icon-background: #dcfce7;
+  --tool-icon-dark-color: #86efac;
+  --tool-icon-dark-background: #153f25;
+}
+.utility-tool-icon[data-tool-key="image-to-pdf"] {
+  --tool-icon-color: #b45309;
+  --tool-icon-background: #fef3c7;
+  --tool-icon-dark-color: #fcd34d;
+  --tool-icon-dark-background: #462b12;
+}
+.utility-tool-icon[data-tool-key="qr-code"] {
+  --tool-icon-color: #334155;
+  --tool-icon-background: #e2e8f0;
+  --tool-icon-dark-color: #cbd5e1;
+  --tool-icon-dark-background: #293548;
+}
+.utility-tool-icon[data-tool-key="pdf-compressor"] {
+  --tool-icon-color: #dc2626;
+  --tool-icon-background: #fee2e2;
+  --tool-icon-dark-color: #fca5a5;
+  --tool-icon-dark-background: #481c20;
+}
+.utility-tool-icon[data-tool-key="pdf-resizer"] {
+  --tool-icon-color: #0284c7;
+  --tool-icon-background: #e0f2fe;
+  --tool-icon-dark-color: #7dd3fc;
+  --tool-icon-dark-background: #15394f;
+}
+.utility-tool-icon[data-tool-key="pdf-unlock"] {
+  --tool-icon-color: #059669;
+  --tool-icon-background: #d1fae5;
+  --tool-icon-dark-color: #6ee7b7;
+  --tool-icon-dark-background: #124132;
+}
+.utility-tool-icon[data-tool-key="pdf-protect"] {
+  --tool-icon-color: #be123c;
+  --tool-icon-background: #ffe4e6;
+  --tool-icon-dark-color: #fda4af;
+  --tool-icon-dark-background: #4c192b;
+}
+.utility-tool-icon[data-tool-key="pdf-merge"] {
+  --tool-icon-color: #a16207;
+  --tool-icon-background: #fef9c3;
+  --tool-icon-dark-color: #fde047;
+  --tool-icon-dark-background: #44340f;
+}
+.utility-tool-icon[data-tool-key="pdf-split"] {
+  --tool-icon-color: #c2410c;
+  --tool-icon-background: #ffeee2;
+  --tool-icon-dark-color: #fdba74;
+  --tool-icon-dark-background: #482512;
+}
+.utility-tool-icon[data-tool-key="pdf-rotate"] {
+  --tool-icon-color: #609c0c;
+  --tool-icon-background: #ecfccb;
+  --tool-icon-dark-color: #bef264;
+  --tool-icon-dark-background: #2e4213;
+}
+.utility-tool-icon[data-tool-key="pdf-remove-pages"] {
+  --tool-icon-color: #c026d3;
+  --tool-icon-background: #fae8ff;
+  --tool-icon-dark-color: #f0abfc;
+  --tool-icon-dark-background: #471950;
+}
+.utility-tool-icon[data-tool-key="pdf-organizer"] {
+  --tool-icon-color: #4338ca;
+  --tool-icon-background: #eceaff;
+  --tool-icon-dark-color: #c7d2fe;
+  --tool-icon-dark-background: #29235a;
+}
 .utility-work-title {
   display: flex;
   align-items: center;
@@ -464,16 +592,6 @@
   border-radius: 8px;
 }
 
-.utility-tool-icon.utility-passport-icon {
-  color: #2563eb;
-  background: #dbeafe;
-  border-color: #bfdbfe;
-}
-:root[data-theme="dark"] .utility-tool-icon.utility-passport-icon {
-  color: #93c5fd;
-  background: #172554;
-  border-color: #1e40af;
-}
 
 /* Shared SDK validation alert for all utility tools. */
 .utility-work .utility-validation-alert {
@@ -504,11 +622,3 @@
   color: #f87171;
 }
 
-.utility-tool-icon.utility-signature-icon {
-  color: #0f766e;
-  background: #ccfbf1;
-}
-:root[data-theme="dark"] .utility-tool-icon.utility-signature-icon {
-  color: #5eead4;
-  background: #134e4a;
-}

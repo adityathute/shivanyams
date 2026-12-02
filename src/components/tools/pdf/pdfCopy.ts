@@ -1,6 +1,6 @@
 /* File Location: shivanyams/src/components/tools/pdf/pdfCopy.ts
  * Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2)
- * Repository Commit: a1a0d25e054e0476fc3533e9a357be3ba6c10660
+ * Repository Commit: 63b3744ddbfbcfb2afe2494abbc90b541a14bec3
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
  * Cleanup Info: Localized PDF workspace labels, privacy and limitations, validation and operation-specific guidance. No UI components or CSS selectors (0); includes password-change and unsigned-copy consent labels in all three languages.
@@ -64,11 +64,11 @@ export const pdfCopy = {
     "compress": "Choose lossless or eligible-image optimization. Already optimized or JPEG-based PDFs may not become smaller.",
     "compressionLevel": "Compression level",
     "lossless": "Lossless — original image quality",
-    "recommended": "Recommended — optimize larger eligible images",
-    "maximum": "Maximum — optimize more eligible images",
+    "recommended": "Recommended — balanced image quality",
+    "maximum": "Maximum — stronger image compression",
     "customSize": "Custom target size (best effort)",
     "targetSize": "Target file size (KB)",
-    "compressionHint": "Image optimization may reduce quality; existing JPEG images are not recompressed or resized. A target size is not guaranteed.",
+    "compressionHint": "Image optimization may reduce quality. Eligible JPEG images are recompressed without resizing; unsupported images are left unchanged by the browser recompression step. A target size is not guaranteed.",
     "keepProtection": "Keep original password protection",
     "signedCompress": "This PDF is digitally signed. Compression invalidates the signature. Select the unsigned-copy option to continue. The original is unchanged.",
     "compressAction": "Compress PDF",
@@ -163,11 +163,11 @@ export const pdfCopy = {
     "compress": "गुणवत्ता न बदलणारा किंवा योग्य प्रतिमा ऑप्टिमाइझ करणारा पर्याय निवडा. आधीच ऑप्टिमाइझ केलेली किंवा JPEG असलेली PDF लहान होईलच असे नाही.",
     "compressionLevel": "कंप्रेशन पातळी",
     "lossless": "गुणवत्ता कायम — मूळ प्रतिमा",
-    "recommended": "शिफारस केलेले — मोठ्या योग्य प्रतिमा ऑप्टिमाइझ करा",
-    "maximum": "कमाल — अधिक योग्य प्रतिमा ऑप्टिमाइझ करा",
+    "recommended": "शिफारस केलेले — संतुलित प्रतिमा गुणवत्ता",
+    "maximum": "कमाल — अधिक प्रतिमा कंप्रेशन",
     "customSize": "इच्छित आकार (शक्य तितका)",
     "targetSize": "इच्छित फाइल आकार (KB)",
-    "compressionHint": "प्रतिमांची गुणवत्ता कमी होऊ शकते. विद्यमान JPEG प्रतिमा पुन्हा कंप्रेस किंवा रिसाइझ केल्या जात नाहीत. इच्छित आकाराची हमी नाही.",
+    "compressionHint": "प्रतिमांची गुणवत्ता कमी होऊ शकते. समर्थित JPEG प्रतिमा आकार न बदलता पुन्हा कंप्रेस केल्या जातात; असमर्थित प्रतिमा ब्राउझरच्या या प्रक्रियेत बदलल्या जात नाहीत. इच्छित आकाराची हमी नाही.",
     "keepProtection": "मूळ पासवर्ड संरक्षण कायम ठेवा",
     "signedCompress": "या PDF मध्ये डिजिटल स्वाक्षरी आहे. कंप्रेशनमुळे ती अमान्य होते. पुढे जाण्यासाठी स्वाक्षरीविरहित प्रतीचा पर्याय निवडा. मूळ PDF बदललेली नाही.",
     "compressAction": "PDF कंप्रेस करा",
@@ -262,11 +262,11 @@ export const pdfCopy = {
     "compress": "गुणवत्ता बनाए रखने वाला या उपयुक्त इमेज ऑप्टिमाइज़ेशन विकल्प चुनें। पहले से ऑप्टिमाइज़ या JPEG वाली PDF छोटी हो यह ज़रूरी नहीं।",
     "compressionLevel": "कंप्रेशन स्तर",
     "lossless": "लॉसलेस — मूल इमेज गुणवत्ता",
-    "recommended": "अनुशंसित — बड़ी उपयुक्त इमेज ऑप्टिमाइज़ करें",
-    "maximum": "अधिकतम — अधिक उपयुक्त इमेज ऑप्टिमाइज़ करें",
+    "recommended": "अनुशंसित — संतुलित इमेज गुणवत्ता",
+    "maximum": "अधिकतम — अधिक इमेज कंप्रेशन",
     "customSize": "लक्षित आकार (यथासंभव)",
     "targetSize": "लक्षित फ़ाइल आकार (KB)",
-    "compressionHint": "इमेज की गुणवत्ता कम हो सकती है। मौजूदा JPEG इमेज दोबारा कंप्रेस या रिसाइज़ नहीं होतीं। लक्षित आकार की गारंटी नहीं है।",
+    "compressionHint": "इमेज की गुणवत्ता कम हो सकती है। समर्थित JPEG इमेज बिना आकार बदले दोबारा कंप्रेस होती हैं; असमर्थित इमेज ब्राउज़र की इस प्रक्रिया में नहीं बदली जातीं। लक्षित आकार की गारंटी नहीं है।",
     "keepProtection": "मूल पासवर्ड सुरक्षा बनाए रखें",
     "signedCompress": "यह PDF डिजिटल हस्ताक्षर वाली है। कंप्रेशन से हस्ताक्षर अमान्य होगा। आगे बढ़ने के लिए हस्ताक्षर रहित कॉपी चुनें। मूल PDF नहीं बदली है।",
     "compressAction": "PDF कंप्रेस करें",

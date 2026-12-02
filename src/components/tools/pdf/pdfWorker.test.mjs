@@ -1,9 +1,9 @@
 /* File Location: shivanyams/src/components/tools/pdf/pdfWorker.test.mjs
  * Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2)
- * Repository Commit: cc7d8c81efdbe508273d55d6a5f6a7313f53b323
+ * Repository Commit: 972ffa19ea0b2554d665c8bb16a4e930947c29e8
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Node VM tests exercise the actual classic worker helper code without starting browser WASM; integration cases use installed pdf-lib, with isolated worker scope.
+ * Cleanup Info: Node VM tests exercise the actual classic worker helper code without starting browser WASM; integration cases use installed pdf-lib, with isolated worker scope. Password-change tests mock QPDF; browser WASM integration pending. UI/CSS: 0.
  */
 import { readFile } from "node:fs/promises";
 import vm from "node:vm";
@@ -94,4 +94,44 @@ test("protect rejects PDF with a signature dictionary before invoking encryption
   const info = await processPdf({ tool: "pdf-protect", inspect: true, files: [file] });
   assert.equal(info.signed, true);
   await assert.rejects(processPdf({ tool: "pdf-protect", files: [file], password: "example", confirmation: "example" }), /signedProtect/);
+});
+
+test("password change verifies current password and refuses signed encrypted PDFs", async () => {
+  const locked = new TextEncoder().encode("%PDF-locked");
+  const protectedBytes = new TextEncoder().encode("%PDF-protected");
+  const plain = new Uint8Array(await fixture([200, 300]));
+  const signedDoc = await PDFDocument.create();
+  signedDoc.addPage();
+  signedDoc.catalog.set(PDFName.of("Perms"), signedDoc.context.obj({ DocMDP: signedDoc.context.obj({ Type: "Sig", ByteRange: [0, 10, 20, 30], Contents: PDFName.of("SyntheticSignature") }) }));
+  const signed = await signedDoc.save();
+  const calls = [];
+  let decrypted = plain;
+  const fakeRead = async (bytes, options) => {
+    const header = new TextDecoder().decode(bytes.subarray(0, 20));
+    if (header.startsWith("%PDF-locked") || header.startsWith("%PDF-protected")) {
+      const error = new Error("encrypted"); error.name = "EncryptedPDFError"; throw error;
+    }
+    return PDFDocument.load(bytes, options);
+  };
+  const isolated = vm.createContext({ self: {}, TextEncoder, Uint8Array, DataView, ArrayBuffer, importScripts() {}, PDFLib: { PDFDocument: { load: fakeRead }, PDFDict, PDFArray, PDFName, PDFSignature, degrees }, mockQpdf: async (bytes, args) => {
+    calls.push(Array.from(args));
+    if (args.includes("--decrypt")) {
+      if (!args.includes("--password=old")) throw new Error("processing");
+      return decrypted;
+    }
+    assert.deepEqual(bytes, decrypted);
+    assert.ok(args.includes("--user-password=new"));
+    assert.ok(args.includes("--owner-password=new"));
+    return protectedBytes;
+  } });
+  const change = vm.runInContext(source + "\nrunQpdf = mockQpdf; processPdf", isolated);
+  const request = { tool: "pdf-protect", files: [locked.buffer], currentPassword: "old", password: "new", confirmation: "new" };
+  await assert.rejects(change({ ...request, currentPassword: "wrong" }), /unlock/);
+  assert.equal(calls.length, 1);
+  const result = await change(request);
+  assert.equal(result.count, 2);
+  assert.deepEqual(result.bytes, protectedBytes);
+  decrypted = signed;
+  await assert.rejects(change(request), /signedProtect/);
+  assert.equal(calls.length, 4);
 });

@@ -1,6 +1,6 @@
 /* File Location: shivanyams/src/components/tools/pdf/PdfWorkspace.tsx
  * Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2)
- * Repository Commit: fb99fb14e7cf2b00ea80dce1ed64cdb3457554ab
+ * Repository Commit: e25671cb3c6770a3762872c6e1d259300965a2d0
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
  * Cleanup Info: Shared PDF workspace for nine registered operations. SDK UI: Button, Input, Select, Alert (4), AlertCircleIcon, CheckCircleIcon, DownloadIcon, EyeIcon, EyeOffIcon, FileTextIcon, UploadIcon (7); app-local ToolIcon (1). SDK Input endAddon reuses eye icons; one native password toggle and existing native file/checkbox controls. CSS: PdfWorkspace.css and existing utilities/ImageEditor styles; Protect reuses the existing Alert and checkbox for explicit unsigned-copy consent; Compressor reuses SDK Select, Input, Alert and existing eye icons, adds native progress elements and protection checkbox; combined selector audit pending. Worker termination clears input, output and password memory; no document requests to server. Compressor measures actual candidate blobs sequentially with cancellable browser workers, reuses selected output, and displays size per option and actual percentage in label. No new SDK or CSS components. Runtime verification pending.
@@ -93,14 +93,15 @@ export function PdfWorkspace({ tool, titleId, showTitle = true }: { tool: PdfToo
   useEffect(() => {
     if (!compress || !sourceFile || !previewAllowed) return;
     let cancelled = false;
-    let current: Worker | null = null;
+    const previewWorker: { current: Worker | null } = { current: null };
     let timeout: number | undefined;
     let delay: number | undefined;
     const cancel = () => {
       cancelled = true;
       window.clearTimeout(delay);
       window.clearTimeout(timeout);
-      current?.terminate();
+      previewWorker.current?.terminate();
+      previewWorker.current = null;
     };
     cancelPreview.current = cancel;
     const publish = (next: CompressionPreview) => {
@@ -125,7 +126,7 @@ export function PdfWorkspace({ tool, titleId, showTitle = true }: { tool: PdfToo
           if (cancelled) return;
           const response = await new Promise<WorkerReply>((resolve, reject) => {
             const instance = new Worker("/pdf-engine/worker.js");
-            current = instance;
+            previewWorker.current = instance;
             instance.onmessage = (event: MessageEvent<WorkerReply>) => resolve(event.data);
             instance.onerror = () => reject(new Error("engine"));
             instance.onmessageerror = () => reject(new Error("failed"));
@@ -149,8 +150,8 @@ export function PdfWorkspace({ tool, titleId, showTitle = true }: { tool: PdfToo
           return;
         } finally {
           window.clearTimeout(timeout);
-          current?.terminate();
-          current = null;
+          previewWorker.current?.terminate();
+          previewWorker.current = null;
         }
       }
     }, 300);
@@ -366,18 +367,18 @@ export function PdfWorkspace({ tool, titleId, showTitle = true }: { tool: PdfToo
             {measuring && <p className="image-editor-hint" role="status">{t.measuring}</p>}
             {sourceFile && info?.encrypted && !password && <p className="image-editor-hint">{t.previewPassword}</p>}
             {info?.signed && !removeSignatures && <p className="image-editor-hint">{t.previewConsent}</p>}
-            {previewFailed && previewAllowed && <p className="image-editor-hint" role="status">{errors[activePreview.error] || t.previewUnavailable}</p>}
+            {previewFailed && previewAllowed && <p className="image-editor-hint" role="status">{(activePreview?.error && errors[activePreview.error]) || t.previewUnavailable}</p>}
             {compression !== "lossless" && <p className="image-editor-hint">{t.compressionHint}</p>}
           </>}
           {security && <>
             {(unlock || compress) && info?.passwordMatched && <p className="image-editor-success" role="status">{t.filenameMatched}</p>}
             {(unlock || compress) && info?.encrypted && !info.passwordMatched && <p className="image-editor-hint">{t.filenameNotMatched}</p>}
             {protect && info?.encrypted && passwordField("current", t.currentPassword, currentPassword, setCurrentPassword)}
-            {(!compress || info?.encrypted) && passwordField("password", compress ? t.currentPassword : unlock ? t.existing : info?.encrypted ? t.newPassword : t.password, password, value => { setPassword(value); if ((unlock || compress) && info) setInfo({ ...info, passwordMatched: false }); })}
-            {compress && info?.encrypted && <label className="image-editor-hint"><input type="checkbox" checked={keepProtection} disabled={busy} onChange={event => { setKeepProtection(event.target.checked); invalidate(); }} /> {t.keepProtection}</label>}
+            {(!compress || info?.encrypted) && passwordField("password", compress ? t.currentPassword : unlock ? t.existing : info?.encrypted ? t.newPassword : t.password, password, value => { if (compress) clearPreview(); setPassword(value); if ((unlock || compress) && info) setInfo({ ...info, passwordMatched: false }); })}
+            {compress && info?.encrypted && <label className="image-editor-hint"><input type="checkbox" checked={keepProtection} disabled={busy} onChange={event => { clearPreview(); setKeepProtection(event.target.checked); invalidate(); }} /> {t.keepProtection}</label>}
             {protect && passwordField("confirmation", t.confirm, confirmation, setConfirmation)}
             {(protect || compress) && info?.signed && <Alert className="utility-validation-alert" color="danger" size="sm" icon={<AlertCircleIcon size={20} color="current" decorative />}>{compress ? t.signedCompress : t.signedProtect}</Alert>}
-            {(unlock || ((protect || compress) && info?.signed)) && <label className="image-editor-hint"><input type="checkbox" checked={removeSignatures} disabled={busy} onChange={event => { setRemoveSignatures(event.target.checked); invalidate(); }} /> {t.removeSignatures}</label>}
+            {(unlock || ((protect || compress) && info?.signed)) && <label className="image-editor-hint"><input type="checkbox" checked={removeSignatures} disabled={busy} onChange={event => { if (compress) clearPreview(); setRemoveSignatures(event.target.checked); invalidate(); }} /> {t.removeSignatures}</label>}
             {!compress && <p className="image-editor-hint">{unlock ? t.signatureWarning : t.protectWarning}</p>}
           </>}
           {error && !(info?.signed && ((protect && error === "signedProtect") || (compress && error === "signatureConsent"))) && <Alert className="utility-validation-alert" color="danger" size="sm" icon={<AlertCircleIcon size={20} color="current" decorative />}>{errors[error] || t.failed}</Alert>}

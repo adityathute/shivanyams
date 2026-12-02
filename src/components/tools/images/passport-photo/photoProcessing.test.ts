@@ -1,0 +1,50 @@
+/* File Location: shivanyams/src/components/tools/images/passport-photo/photoProcessing.test.ts
+ * Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2)
+ * Repository Commit: 77b35ddd8efc76d5f4d80ddd4002f82c6e5fb9c6
+ * Both repositories are read-only references.
+ * Cleanup Status: Cleanup Pending
+ * Cleanup Info: Node regression tests for dimensions, DPI, rotation, byte-range selection, unsupported format and unreachable ranges. No dependencies; canvas/browser verification separate.
+ */
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { findPhotoInRange, photoSettings, pixelDimensions, rotatedSize, setPhotoDensity } from "./photoProcessing";
+
+test("converts physical units and validates dimensions and limits", () => {
+  assert.deepEqual(pixelDimensions(200, 230, "px", 300), { width: 200, height: 230 });
+  assert.deepEqual(pixelDimensions(3.5, 4.5, "cm", 300), { width: 413, height: 531 });
+  assert.deepEqual(pixelDimensions(35, 45, "mm", 300), { width: 413, height: 531 });
+  assert.throws(() => pixelDimensions(0, 200, "px", 300));
+  assert.throws(() => pixelDimensions(200.5, 230, "px", 300));
+  assert.throws(() => pixelDimensions(5000, 2000, "px", 300));
+  assert.throws(() => pixelDimensions(35, 45, "mm", 0));
+  assert.throws(() => photoSettings("200", "230", "px", "300", "20", "5", "image/jpeg"));
+  assert.deepEqual(photoSettings("200", "230", "px", "300", "5", "20", "image/jpeg"), { width: 200, height: 230, dpi: 96, minBytes: 5120, maxBytes: 20480, format: "image/jpeg" });
+});
+
+test("rotation swaps bounding box dimensions at 90 degrees", () => {
+  const bounds = rotatedSize(200, 300, 90);
+  assert.ok(Math.abs(bounds.width - 300) < 1e-9);
+  assert.ok(Math.abs(bounds.height - 200) < 1e-9);
+});
+
+const jpeg = (size: number) => new Blob([new Uint8Array(size)], { type: "image/jpeg" });
+test("selects an actual blob inside the requested range", async () => {
+  const result = await findPhotoInRange(async quality => jpeg(Math.round(2000 + 30000 * quality)), "image/jpeg", 5120, 20480);
+  assert.ok(result.size >= 5120 && result.size <= 20480);
+  assert.equal(result.size, 20480);
+});
+
+test("rejects unreachable range and silent MIME fallback", async () => {
+  await assert.rejects(findPhotoInRange(async () => jpeg(1024), "image/jpeg", 5120, 20480), /rangeUnreachable/);
+  await assert.rejects(findPhotoInRange(async () => jpeg(30000), "image/jpeg", 5120, 20480), /rangeUnreachable/);
+  await assert.rejects(findPhotoInRange(async () => jpeg(10000), "image/webp", 5120, 20480), /format/);
+  await assert.rejects(findPhotoInRange(async () => new Blob([new Uint8Array(30000)], { type: "image/png" }), "image/png", 5120, 20480), /rangeUnreachable/);
+});
+
+test("sets JFIF density without altering the encoded image payload", async () => {
+  const sample = new Uint8Array([255,216,255,224,0,16,74,70,73,70,0,1,1,1,0,96,0,96,0,0,255,217]);
+  const updated = new Uint8Array(await (await setPhotoDensity(new Blob([sample], { type: "image/jpeg" }), 300)).arrayBuffer());
+  assert.equal(updated.length, sample.length);
+  assert.deepEqual(Array.from(updated.slice(13,18)), [1,1,44,1,44]);
+  assert.deepEqual(Array.from(updated.slice(18)), Array.from(sample.slice(18)));
+});

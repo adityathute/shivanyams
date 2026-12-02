@@ -463,3 +463,14 @@
   padding: 5px;
   border-radius: 8px;
 }
+
+.utility-tool-icon.utility-passport-icon {
+  color: #2563eb;
+  background: #dbeafe;
+  border-color: #bfdbfe;
+}
+:root[data-theme="dark"] .utility-tool-icon.utility-passport-icon {
+  color: #93c5fd;
+  background: #172554;
+  border-color: #1e40af;
+}

@@ -3,15 +3,15 @@
  * Repository Commit: 55d564bb0ef5a33912fe19f2270ac114767c93ce
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Shared ToolIcon mapping: 2 rendered types (SDK ToolsIcon; app-local AgeCalculatorIcon); CSS: ../utilities.css tool-specific wrapper. Registry fallback for unknown tools. Runtime verification pending.
+ * Cleanup Info: Shared ToolIcon mapping: 3 rendered types (SDK CropIcon and ToolsIcon; app-local AgeCalculatorIcon); CSS: ../utilities.css tool-specific wrapper. Registry fallback for unknown tools. Runtime verification pending.
  */
-import { ToolsIcon } from "shivanya-ui";
+import { CropIcon, ToolsIcon } from "shivanya-ui";
 import { AgeCalculatorIcon } from "./AgeCalculatorIcon";
 
 export function ToolIcon({ toolKey }: { toolKey?: string | null }) {
   return (
-    <span className="utility-tool-icon" aria-hidden="true">
-      {toolKey === "age" ? <AgeCalculatorIcon /> : <ToolsIcon size={26} color="current" decorative />}
+    <span className={"utility-tool-icon" + (toolKey === "passport-photo" ? " utility-passport-icon" : "")} aria-hidden="true">
+      {toolKey === "age" ? <AgeCalculatorIcon /> : toolKey === "passport-photo" ? <CropIcon size={26} color="current" decorative /> : <ToolsIcon size={26} color="current" decorative />}
     </span>
   );
 }

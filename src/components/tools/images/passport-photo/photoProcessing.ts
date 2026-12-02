@@ -1,0 +1,180 @@
+/* File Location: shivanyams/src/components/tools/images/passport-photo/photoProcessing.ts
+ * Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2)
+ * Repository Commit: 77b35ddd8efc76d5f4d80ddd4002f82c6e5fb9c6
+ * Both repositories are read-only references.
+ * Cleanup Status: Cleanup Pending
+ * Cleanup Info: Browser-only rotated crop, physical-to-pixel conversion, density metadata for JPEG/PNG, exact byte-range compression and validation. UI/CSS: 0; no dependencies.
+ */
+export type PhotoUnit = "px" | "cm" | "mm";
+export type PhotoFormat = "image/jpeg" | "image/png" | "image/webp";
+export type PhotoCrop = { x: number; y: number; width: number; height: number };
+export type PhotoSettings = { width: number; height: number; minBytes: number; maxBytes: number; dpi: number; format: PhotoFormat };
+export const MAX_SOURCE_BYTES = 20 * 1024 * 1024;
+export const MAX_SOURCE_PIXELS = 40_000_000;
+
+export function pixelDimensions(width: number, height: number, unit: PhotoUnit, dpi: number) {
+  if (![width, height].every(n => Number.isFinite(n) && n > 0)) throw new Error("dimensions");
+  if (unit !== "px" && (!Number.isInteger(dpi) || dpi < 72 || dpi > 1200)) throw new Error("dpi");
+  if (unit === "px" && (![width, height].every(Number.isInteger))) throw new Error("dimensions");
+  const factor = unit === "px" ? 1 : dpi / (unit === "cm" ? 2.54 : 25.4);
+  const w = Math.round(width * factor), h = Math.round(height * factor);
+  if (w < 1 || h < 1 || w > 4096 || h > 4096 || w / h < 0.1 || w / h > 10) throw new Error("dimensions");
+  return { width: w, height: h };
+}
+
+export function photoSettings(width: string, height: string, unit: PhotoUnit, dpi: string, min: string, max: string, format: PhotoFormat): PhotoSettings {
+  const resolution = Number(dpi);
+  const dimensions = pixelDimensions(Number(width), Number(height), unit, resolution);
+  const minimum = Number(min), maximum = Number(max);
+  if (!min.trim() || !max.trim() || !Number.isFinite(minimum) || !Number.isFinite(maximum) || minimum < 1 || maximum < minimum || maximum > 10240) throw new Error("range");
+  const minBytes = Math.ceil(minimum * 1024), maxBytes = Math.floor(maximum * 1024);
+  if (minBytes > maxBytes) throw new Error("range");
+  return { ...dimensions, dpi: unit === "px" ? 96 : resolution, minBytes, maxBytes, format };
+}
+
+export function rotatedSize(width: number, height: number, degrees: number) {
+  const radians = degrees * Math.PI / 180;
+  return {
+    width: Math.abs(Math.cos(radians)) * width + Math.abs(Math.sin(radians)) * height,
+    height: Math.abs(Math.sin(radians)) * width + Math.abs(Math.cos(radians)) * height,
+  };
+}
+
+export function loadPhoto(src: string): Promise<HTMLImageElement> {
+  return new Promise((resolve, reject) => {
+    const image = new Image();
+    image.onload = () => {
+      if (!image.naturalWidth || !image.naturalHeight || image.naturalWidth * image.naturalHeight > MAX_SOURCE_PIXELS) reject(new Error("source"));
+      else resolve(image);
+    };
+    image.onerror = () => reject(new Error("source"));
+    image.src = src;
+  });
+}
+
+export function renderPhoto(image: HTMLImageElement, crop: PhotoCrop, rotation: number, settings: PhotoSettings) {
+  if (![crop.x, crop.y, crop.width, crop.height].every(Number.isFinite) || crop.width <= 0 || crop.height <= 0) throw new Error("crop");
+  const canvas = document.createElement("canvas");
+  canvas.width = settings.width;
+  canvas.height = settings.height;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("processing");
+  // JPEG has no alpha; use a white background. Retain transparency for PNG/WebP.
+  if (settings.format === "image/jpeg") {
+    ctx.fillStyle = "#fff";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+  }
+  const bounds = rotatedSize(image.naturalWidth, image.naturalHeight, rotation);
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = "high";
+  ctx.scale(canvas.width / crop.width, canvas.height / crop.height);
+  ctx.translate(-crop.x, -crop.y);
+  ctx.translate(bounds.width / 2, bounds.height / 2);
+  ctx.rotate(rotation * Math.PI / 180);
+  ctx.drawImage(image, -image.naturalWidth / 2, -image.naturalHeight / 2);
+  return canvas;
+}
+
+function crc32(bytes: Uint8Array) {
+  let crc = 0xffffffff;
+  for (const byte of bytes) {
+    crc ^= byte;
+    for (let bit = 0; bit < 8; bit++) crc = (crc >>> 1) ^ ((crc & 1) ? 0xedb88320 : 0);
+  }
+  return (crc ^ 0xffffffff) >>> 0;
+}
+
+// Canvas exports normally have 96 DPI. Write requested physical density without
+// changing pixels; WebP has no universal density field, so DPI is conversion-only.
+export async function setPhotoDensity(blob: Blob, dpi: number): Promise<Blob> {
+  if (blob.type === "image/webp") return blob;
+  const bytes = new Uint8Array(await blob.arrayBuffer());
+  if (blob.type === "image/jpeg") {
+    if (bytes[0] !== 255 || bytes[1] !== 216) throw new Error("processing");
+    const segment = new Uint8Array([255, 224, 0, 16, 74, 70, 73, 70, 0, 1, 1, 1, dpi >>> 8, dpi & 255, dpi >>> 8, dpi & 255, 0, 0]);
+    // Replace the original JFIF density when present; preserve its thumbnail.
+    let p = 2;
+    while (p + 4 <= bytes.length && bytes[p] === 255) {
+      const marker = bytes[p + 1];
+      if (marker === 218 || marker === 217) break;
+      const length = (bytes[p + 2] << 8) | bytes[p + 3];
+      if (length < 2 || p + 2 + length > bytes.length) break;
+      if (marker === 224 && length >= 16 && bytes[p + 4] === 74 && bytes[p + 5] === 70 && bytes[p + 6] === 73 && bytes[p + 7] === 70 && bytes[p + 8] === 0) {
+        bytes[p + 11] = 1;
+        bytes[p + 12] = bytes[p + 14] = dpi >>> 8;
+        bytes[p + 13] = bytes[p + 15] = dpi & 255;
+        return new Blob([bytes], { type: blob.type });
+      }
+      p += 2 + length;
+    }
+    return new Blob([bytes.slice(0, 2), segment, bytes.slice(2)], { type: blob.type });
+  }
+  if (blob.type !== "image/png" || bytes.length < 33 || bytes[0] !== 137) throw new Error("processing");
+  const density = new Uint8Array(21);
+  const view = new DataView(density.buffer);
+  view.setUint32(0, 9);
+  density.set([112, 72, 89, 115], 4);
+  const ppm = Math.round(dpi / 0.0254);
+  view.setUint32(8, ppm); view.setUint32(12, ppm); density[16] = 1;
+  view.setUint32(17, crc32(density.subarray(4, 17)));
+  const parts: BlobPart[] = [bytes.slice(0, 8)];
+  const source = new DataView(bytes.buffer);
+  let offset = 8, inserted = false;
+  while (offset + 12 <= bytes.length) {
+    const length = source.getUint32(offset);
+    const end = offset + 12 + length;
+    if (end > bytes.length) throw new Error("processing");
+    const type = String.fromCharCode(...bytes.subarray(offset + 4, offset + 8));
+    if (type !== "pHYs") parts.push(bytes.slice(offset, end));
+    if (type === "IHDR" && !inserted) { parts.push(density); inserted = true; }
+    offset = end;
+  }
+  if (!inserted || offset !== bytes.length) throw new Error("processing");
+  return new Blob(parts, { type: blob.type });
+}
+
+export async function findPhotoInRange(encode: (quality: number) => Promise<Blob>, format: PhotoFormat, min: number, max: number): Promise<Blob> {
+  const valid = (blob: Blob) => blob.size >= min && blob.size <= max;
+  const checked = async (quality: number) => {
+    const blob = await encode(quality);
+    if (blob.type !== format || !blob.size) throw new Error("format");
+    return blob;
+  };
+  const high = await checked(1);
+  if (valid(high)) return high;
+  if (format === "image/png") throw new Error("rangeUnreachable");
+  const low = await checked(0);
+  let best: Blob | null = valid(low) ? low : null;
+  let left = 0, right = 1;
+  // Seek the highest quality that fits the upper bound, checking actual encoded bytes.
+  for (let i = 0; i < 15; i++) {
+    const mid = (left + right) / 2;
+    const blob = await checked(mid);
+    if (blob.size > max) right = mid;
+    else { left = mid; if (valid(blob)) best = blob; }
+  }
+  if (best) return best;
+  // Some encoders are not strictly monotonic; sample additional quality levels.
+  for (let i = 19; i >= 1; i--) {
+    const blob = await checked(i / 20);
+    if (valid(blob)) return blob;
+  }
+  throw new Error("rangeUnreachable");
+}
+
+export async function processPhoto(src: string, crop: PhotoCrop, rotation: number, settings: PhotoSettings) {
+  const image = await loadPhoto(src);
+  const canvas = renderPhoto(image, crop, rotation, settings);
+  try {
+    const encode = async (quality: number) => {
+      const blob = await new Promise<Blob>((resolve, reject) => {
+        canvas.toBlob(value => value ? resolve(value) : reject(new Error("processing")), settings.format, quality);
+      });
+      if (blob.type !== settings.format) throw new Error("format");
+      return setPhotoDensity(blob, settings.dpi);
+    };
+    return await findPhotoInRange(encode, settings.format, settings.minBytes, settings.maxBytes);
+  } finally {
+    canvas.width = 0; canvas.height = 0;
+  }
+}

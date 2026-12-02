@@ -606,7 +606,7 @@ class ToolDetailsSerializer(serializers.ModelSerializer):
     )
 
     def validate_tool_key(self, value):
-        if value and value != "age":
+        if value and value not in ("age", "passport-photo"):
             raise serializers.ValidationError("Only registered tool implementations are accepted.")
         return value or None
 
@@ -643,6 +643,8 @@ class ToolDetailsSerializer(serializers.ModelSerializer):
     def validate(self, attrs):
         if attrs.get("tool_key") == "age" and attrs.get("tool_type", "calculator") != "calculator":
             raise serializers.ValidationError({"tool_type": "Age Calculator requires Calculator type."})
+        if attrs.get("tool_key") == "passport-photo" and attrs.get("tool_type") != "generator":
+            raise serializers.ValidationError({"tool_type": "Passport Size Photo Maker requires Generator type."})
         return attrs
 
     class Meta:

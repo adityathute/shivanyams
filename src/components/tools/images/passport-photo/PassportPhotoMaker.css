@@ -1,0 +1,39 @@
+/* File Location: shivanyams/src/components/tools/images/passport-photo/PassportPhotoMaker.css
+ * Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2)
+ * Repository Commit: 77b35ddd8efc76d5f4d80ddd4002f82c6e5fb9c6
+ * Both repositories are read-only references.
+ * Cleanup Status: Cleanup Pending
+ * Cleanup Info: Responsive feature-only upload, crop controls, fields, preview and status. SDK styles/tokens reused; zero UI components.
+ */
+.passport-photo-maker { display: grid; gap: 14px; min-width: 0; }
+.passport-photo-maker h3 { margin: 0; font-size: 14px; font-weight: 650; line-height: 1.4; }
+.passport-photo-maker .shivanya-file-upload,
+.passport-photo-maker .shivanya-file-dropzone,
+.passport-photo-maker .shivanya-file-item,
+.passport-photo-maker .shivanya-file-item > span { min-width: 0; overflow-wrap: anywhere; }
+.passport-photo-maker .shivanya-file-dropzone { display: grid; justify-items: center; gap: 6px; padding: 18px 10px; }
+.passport-photo-maker .passport-photo-choose { display: inline-block; background: var(--shivanya-color-primary, #0866df); color: var(--shivanya-color-text-inverse, #fff); border-radius: 8px; padding: 8px 14px; font-weight: 600; }
+.passport-photo-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.passport-photo-unit { width: 100px; flex: 0 0 100px; }
+.passport-photo-rotate { display: flex; gap: 6px; flex: 0 0 auto; }
+.passport-photo-rotate-left { display: inline-flex; transform: scaleX(-1); }
+.passport-photo-crop { display: grid; gap: 10px; min-width: 0; }
+.passport-photo-crop .shivanya-image-cropper { padding: 0; }
+.passport-photo-crop .imageCropperArea { height: clamp(180px, 36vw, 300px); }
+.passport-photo-crop-busy { pointer-events: none; opacity: .7; }
+.passport-photo-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); gap: 10px; min-width: 0; align-items: end; }
+.passport-photo-fields > * { min-width: 0; }
+.passport-photo-hint { margin: 0; font-size: 12px; color: var(--text-secondary, #64748b); line-height: 1.5; overflow-wrap: anywhere; }
+.passport-photo-result { display: grid; gap: 12px; padding: 12px; border: 1px solid var(--border-color, #e5e7eb); border-radius: 10px; min-width: 0; }
+.passport-photo-preview { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.passport-photo-preview img { width: min(100px, 100%); height: auto; max-height: 160px; object-fit: contain; border-radius: 6px; }
+.passport-photo-preview dl { display: grid; gap: 6px; flex: 1 1 170px; min-width: 0; margin: 0; font-size: 12px; }
+.passport-photo-preview dl > div { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px 10px; }
+.passport-photo-preview dt { color: var(--text-secondary, #64748b); }
+.passport-photo-preview dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.passport-photo-success { display: flex; align-items: center; gap: 7px; color: #15803d; font-size: 13px; margin: 0; overflow-wrap: anywhere; }
+.passport-photo-success svg { flex: none; }
+.passport-photo-maker .passport-photo-error { align-items: center; gap: 8px; background: #fef2f2; border-color: #fecaca; color: #b91c1c; }
+.passport-photo-error .shivanya-alert-description { margin: 0; color: inherit; overflow-wrap: anywhere; }
+:root[data-theme="dark"] .passport-photo-maker .passport-photo-error { background: #451a1a; border-color: #7f1d1d; color: #fca5a5; }
+:root[data-theme="dark"] .passport-photo-success { color: #86efac; }

@@ -4,7 +4,7 @@ Reference Repositories:
   shivanya-sdk v1.0.0 (branch sdk-v2)
   shivanya-auth v1.0.0 (branch auth-v2)
 
-Repository Commit: 1fb047c0a12c02dd7cb6c94242953854235a97a8
+Repository Commit: ac83dbcbb2862881279001de77bac9693c882521
 Both repositories are read-only references.
 Cleanup Status: Clean
 Cleanup Info: Concise project identity, exact live inventory metrics, review-phase progress, reference versions, pending priorities and latest three implementation commits. Full file register is maintained in PROJECT_STRUCTURE.md.
@@ -31,14 +31,14 @@ Product/repository identity is SHIVANYAMS V2. The npm package metadata remains `
 
 | Metric | Count |
 |---|---:|
-| Total tracked files | 417 |
+| Total tracked files | 418 |
 | Clean | 85 |
-| Cleanup Pending | 266 |
+| Cleanup Pending | 267 |
 | Not Reviewed | 66 |
-| Reviewed files | 351 |
+| Reviewed files | 352 |
 | Review completion | 84.2% |
 | Organized | 86 |
-| Legacy | 331 |
+| Legacy | 332 |
 
 ## Reference metadata standardization
 
@@ -74,9 +74,11 @@ All 231 eligible source, stylesheet, configuration and project-document files no
 
 ## Recent implementation update
 
-**Rotate PDF preview:** Three direction buttons now include orientation icons and a dedicated Rotate PDF action. A disposable local worker generates a one-page preview of the first selected page after password verification and signed-copy consent. Preview uses the browser's native PDF viewer with an open-in-new-tab fallback, not rasterized thumbnails. The preview excludes interactive annotations and is unencrypted; final download remains separately processed with selected protection settings. Preview object URLs and workers are released when settings change, reset or unmount. Twelve isolated mock-worker assertions and worker syntax/translation checks passed; two persistent pdf-lib regression tests added. Full Node suite, browser viewer, WASM, responsive visual checks and build remain pending. Single-page rotation omits the page range; preview appears only in the completed Result panel. Split PDF and Rotate PDF are now owner-confirmed; manual checklist 18/21.
+**Document Generator:** Implemented mixed PDF/JPEG/PNG local processing and optional public requirement checklist; registered 21st tool. Remove PDF Pages and PDF Page Organizer accepted by owner. Twenty-two mock-worker checks passed; actual browser/WASM/build verification remains open. No public tool post fabricated.
 
-**Shared PDF page tools:** Resizer, Merge, Split, Rotate, Remove Pages and Page Organizer now inspect each uploaded PDF for size, page count, encryption and signature status. Filename-based password matching and explicit per-file password verification use local workers; credentials follow file identity during reordering. Single-source page edits preserve original encryption by default (including each PDF inside split ZIPs). Protected-file merge requires explicit consent to an unencrypted combined output, since passwords may differ; new protection can be added with Protect PDF. Signed page edits require unsigned-copy consent; original files stay unchanged. Red PDF file/result icons and consistent metadata shared across nine PDF tools. Input limits remain 2 MiB per page-tool file, 10 merge files, 100 total pages; existing security/compression tools retain 10 MiB. Regression cases added for page-tool credentials, output protection and signatures. Browser/WASM verification remains pending; Resizer and Merge PDF are owner-confirmed, bringing the manual checklist to 16/21 at that stage; current checklist 18/21.
+**Rotate PDF preview:** Three direction buttons now include orientation icons and a dedicated Rotate PDF action. A disposable local worker generates a one-page preview of the first selected page after password verification and signed-copy consent. Preview uses the browser's native PDF viewer with an open-in-new-tab fallback, not rasterized thumbnails. The preview excludes interactive annotations and is unencrypted; final download remains separately processed with selected protection settings. Preview object URLs and workers are released when settings change, reset or unmount. Twelve isolated mock-worker assertions and worker syntax/translation checks passed; two persistent pdf-lib regression tests added. Full Node suite, browser viewer, WASM, responsive visual checks and build remain pending. Single-page rotation omits the page range; preview appears only in the completed Result panel. Split PDF and Rotate PDF were owner-confirmed at 18/21; Remove PDF Pages and PDF Page Organizer are subsequently owner-confirmed at 20/21.
+
+**Shared PDF page tools:** Resizer, Merge, Split, Rotate, Remove Pages and Page Organizer now inspect each uploaded PDF for size, page count, encryption and signature status. Filename-based password matching and explicit per-file password verification use local workers; credentials follow file identity during reordering. Single-source page edits preserve original encryption by default (including each PDF inside split ZIPs). Protected-file merge requires explicit consent to an unencrypted combined output, since passwords may differ; new protection can be added with Protect PDF. Signed page edits require unsigned-copy consent; original files stay unchanged. Red PDF file/result icons and consistent metadata shared across nine PDF tools. Input limits remain 2 MiB per page-tool file, 10 merge files, 100 total pages; existing security/compression tools retain 10 MiB. Regression cases added for page-tool credentials, output protection and signatures. Browser/WASM verification remains pending; Resizer and Merge PDF are owner-confirmed, bringing the manual checklist to 16/21 at that stage; current checklist 20/21.
 
 **Unlock PDF refinement:** Confirmed unencrypted PDFs show an already-unlocked success message, hide password/signature and submit controls, and retain reset. No copy is generated and the original signature, if any, is untouched. Encrypted PDF behavior remains unchanged. PDF Compressor marked Done on owner confirmation; six PDF tools plus the planned Document Generator remain in the manual checklist. Browser verification of this refinement is pending.
 
@@ -109,9 +111,9 @@ Local SDK package versions in `package.json`: `shivanya-core 1.1.0`, `shivanya-a
 
 | Commit | Message | Changes |
 |---|---|---|
-| `4504d30f259fec25490aa31169242b97d4ca0316` | Add regression tests for one-page rotation preview and signature consent | Covers selection, rotation, original preservation and signed input. |
-| `43aeffbf3276df03d05f3f434f434e8b42a9fd0b` | Style responsive local PDF rotation preview and page-direction icons | Scoped viewer and fallback link styling. |
-| `731ff414f3ce0030c1a6d68312c48e397cf8b6d9` | Show live rotated PDF page preview with direction icons and local viewer | Separate preview worker and consent gating. |
+| `ac83dbcbb2862881279001de77bac9693c882521` | Register Document Generator file and reconcile project inventory | One new source file. |
+| `0f295f5255e9cd585d2f3ca1355b73e6bc4f984e` | Use valid-length encrypted fixture markers | Correct test inputs. |
+| `87810a91b95b5e30e2034525f41b0ae0ca698a38` | Clarify per-PDF protection in ZIP | Validation and privacy copy. |
 
 **Age Calculator refactor:** Dedicated UI, result CSS, pure calculation and regression tests under `src/components/tools/calculators/age/`. All three isolated Node test groups passed (eight assertions), with local source copies verified against Git blob hashes. No database changes, full build or browser tests. Inventory reconciled against the prior Git snapshot; four new files remain Cleanup Pending / Legacy until integration audit is complete.
 
@@ -145,7 +147,7 @@ Local SDK package versions in `package.json`: `shivanya-core 1.1.0`, `shivanya-a
 | Results | Listing and detail implemented | Result type/stage, declaration dates, official result/merit list links, cutoff/next steps where provided; link relevant recruitment/exam. |
 | Guides | Structured editor and public listing/detail implemented | Step-by-step admin-entered guidance, documents, fees/timelines when known, official sources, FAQs, linked tools/videos, multilingual fallback, no extra search UI. |
 | Videos | Established reference | Playable URL validation, thumbnail fallback, provider/embed behavior, Shorts separation, latest/popular ordering, pagination, category relations, no broken public cards. |
-| Tools | 20 registered utilities | Confirm all 20 in real browsers; add 21st Document Generator after data contract review; validate admin registration, active/public status, quick-use versus page-only and privacy. |
+| Tools | 21 registered utilities in source | Validate all 21 in real browsers, admin registration, active/public status, page/modal behavior and privacy. |
 
 ### 21-tool checklist
 
@@ -171,20 +173,19 @@ Owner-confirmed checklist is not an automated test result. Preserve completion s
 | 16 | Merge PDF | Done — owner confirmed |
 | 17 | Split PDF | Done — owner confirmed |
 | 18 | Rotate PDF | Done — owner confirmed |
-| 19 | Remove PDF Pages | Pending |
-| 20 | PDF Page Organizer | Pending |
-| 21 | Document Generator | Planned; not registered or implemented |
+| 19 | Remove PDF Pages | Done — owner confirmed |
+| 20 | PDF Page Organizer | Done — owner confirmed |
+| 21 | Document Generator | Implemented; owner acceptance and runtime tests pending |
 
-Manual progress: 18/21 (85.7%), three remain. Registry: 20/21 implemented. Release validation of all tools remains open.
+Manual progress: 20/21 (95.2%), one remains. Registry: 21/21 implemented in source. Release validation of all tools remains open.
 
-### Document Generator — final tool proposal
+### Document Generator — implemented scope and verification
 
-- Purpose: let a visitor choose a published job, scheme, exam or guide/form and generate the exact document-preparation checklist from that post's current admin-entered requirements; no invented documents.
-- Use existing `PostRequiredDocument`, `PostPhotoRequirement`, `PostSignatureRequirement`, mapped `required_documents`, `photo_requirements`, `signature_requirements` and multilingual names/instructions. Include compulsory/optional, original/photocopy, copies, quantity and specifications when explicitly supplied. Missing data is unknown, not optional.
-- Choose category and form/post, display official source and last published revision, group documents and track completion locally. Empty metadata: report that requirements have not been published; link official source if present.
-- Link existing relevant tools (photo, signature, resize/compress, PDF) only when applicable and active; checklist can be printed/exported without collecting identity numbers, documents or passwords. No uploads, persistent personal records, fake certificates, AI guesses or new backend tables in initial scope.
-- Proposed key `document-generator`, type `generator`, page-first workspace; register frontend titles/toolTypes, icon and dispatch, Django ToolDetailsSerializer validation and category workflow tests. Keep listing/publication admin-controlled. Do not expose a selectable but unimplemented tool.
-- Conditional requirements by applicant group require a later explicit structured schema/admin decision; current model only distinguishes compulsory/optional. No inference from caste, age or personal data. Verify public-only sources, inactive requirement filtering, translation fallback, blank data, counts, selections, reset, print/export and accessibility before marking done.
+- Purpose: prepare application documents from multiple PDFs and JPEG/PNG images, individually or as a combined PDF; optional public-post checklist is sourced from actual required_documents, photo_requirements and signature_requirements. No fabricated requirements or public posts.
+- Local workspace: 10 source files, 10 MiB per file, 40 MiB total source/output limit, up to 100 selected pages. Per-file size, count, encryption/signature inspection, exact filename password matching and manual verification, file reorder, page selection/order, omission, rotation, paper presets/custom size and individual-page splitting.
+- Separate output supports independent compression (none/lossless/recommended/maximum/custom target), keep/remove/set password and actual per-output size and page count. Combined output uses one compression/protection policy with explicit consent for unencrypted output from protected inputs. AES-256 for new passwords; signed inputs require unsigned-copy consent; original documents remain unchanged. Multiple PDFs can be downloaded individually or together in a ZIP; ZIP itself is not encrypted.
+- Registered as document-generator (generator) in shared frontend registry, icon, dispatch and Django serializer, with category workflow regression entry. Admin must create/publish the tool post to expose the route. No migration or dependencies. EN/MR/HI labels. Optional checklist is local to the workspace; no checklist export, image thumbnail editor, group-range splitting or full standalone image-tool suite in this implementation.
+- Twenty-two isolated mock-engine assertions and worker syntax passed; three persistent PDF-LIB/credential regression cases added. Actual browser, TypeScript build, PDF-LIB, QPDF WASM, image orientation/quality and Django suite remain pending. Manual acceptance not claimed.
 
 ### 15 release review stages (execute in order, small batches)
 
@@ -199,18 +200,18 @@ Manual progress: 18/21 (85.7%), three remain. Registry: 20/21 implemented. Relea
 | 07 | Results | Category-specific acceptance matrix passes. |
 | 08 | Guides | Category-specific acceptance matrix passes. |
 | 09 | Videos reference | Provider URL, thumbnails, Shorts, related links and publication tests pass. |
-| 10 | Existing Tools | Two remaining PDF tools manually checked; all 20 regression/browser checks pass. |
-| 11 | Document Generator | Implement from verified source fields; publish only after review; 21/21 tools. |
+| 10 | Existing Tools | All 20 manually owner-confirmed; full regression/browser checks remain open. |
+| 11 | Document Generator | Source implementation complete; verify mixed files, checklist, output and privacy before publication/owner acceptance. |
 | 12 | Admin/auth/engagement | Draft, preview, revision, review, publish, archive, permissions, comments, reports, saved posts and moderation. |
 | 13 | Shared UX and content quality | EN/MR/HI, light/dark, mobile/tablet/desktop, keyboard, focus, loading/error/empty, 404, link safety, SEO/sitemap and no fake content. |
 | 14 | Code/security/deployment | Finish relevant cleanup inventory; lint, typecheck, production build, Django tests, fresh/existing database migrations, dependency audit, backups/rollback, privacy and performance. |
 | 15 | Owner acceptance and release | Confirm all blocker fixes, category and tool acceptance, staging smoke test; version metadata/tag only after explicit sign-off. |
 
-Track each stage as Not Started, In Review, Fix Required, Awaiting Runtime Verification or Accepted. No stage is Accepted solely because its code exists. Review at most 10 files per cleanup batch per AGENTS.md; list inspected files, evidence, defects, fixes, tests and outstanding gates. Prioritize release blockers before cosmetic cleanup. Next proposed manual check: Remove PDF Pages, followed by PDF Page Organizer; parallel code review only when it does not interrupt the owner checklist.
+Track each stage as Not Started, In Review, Fix Required, Awaiting Runtime Verification or Accepted. No stage is Accepted solely because its code exists. Review at most 10 files per cleanup batch per AGENTS.md; list inspected files, evidence, defects, fixes, tests and outstanding gates. Prioritize release blockers before cosmetic cleanup. Next proposed manual check: Document Generator, including mixed files, output protection and ZIP downloads; parallel code review only when it does not interrupt the owner checklist.
 
 ### Current release blockers and evidence
 
-- Targeted source audit and registry review completed, not a full codebase/runtime audit. Register count 417 (85 Clean, 266 Cleanup Pending, 66 Not Reviewed; 86 Organized, 331 Legacy) reconciled against earlier snapshot using GitHub compare; direct full-tree listing unavailable. Review metrics are not release completion percentages.
+- Targeted source audit and registry review completed, not a full codebase/runtime audit. Register count 418 (85 Clean, 267 Cleanup Pending, 66 Not Reviewed; 86 Organized, 332 Legacy) reconciled against earlier snapshot using GitHub compare; direct full-tree listing unavailable. Review metrics are not release completion percentages.
 - The deadline checks executed in isolated JavaScript extracted from the actual source after removing TypeScript syntax; they are not the persistent Node suite, TypeScript build or browser verification.
 - No local SDK tarballs, installed application dependencies, running Django/PostgreSQL or browser environment were available for end-to-end tests. CI execution has not been confirmed. Verify on a real checkout; no version bump, migration, deployment, fake post or reference repo write made.
 - Existing repository cleanup priorities below remain open and must not be lost when release work proceeds.

@@ -4,10 +4,10 @@
  *   shivanya-sdk (branch sdk-v2; shivanya-ui 1.1.1; checked commit 2328d98f78c231958c06d45f5c19b747d467ef8d)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 1c3b3ac9a22e713289729e23c7c607d6120f0cc1
+ * Repository Commit: 38ccf431615f391dc310dc1bcc1a4fc32a24ee23
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Job summary label icons only. UI audit: 23 distinct rendered component types; SDK (12): ArrowRightIcon, LinkIcon, VideoIcon, FileTextIcon, UsersIcon, MonitorIcon, MapPinIcon, UserIcon, CalendarIcon, InfoCircleIcon, WalletIcon, NotesIcon; app-local (9): CategoryGrid, CategoryBadge, PortalFooter, PortalContentNotFound, PostEngagementActions, PostCommentsSection, PostFAQSection, NewsletterSubscribeButton, PortalSidebarSkeleton; Next.js (2): Link, Image. CSS mapping unchanged: PortalPostDetail.css (435 ordinary selector-list blocks, 337 distinct, 98 repeat occurrences); UpdatesSection.css (151 blocks, 122 distinct, 29 repeat occurrences). Includes responsive repeats; full cascade and legacy component cleanup remain pending. Existing SDK icons reused; no new component or stylesheet.
+ * Cleanup Info: Job summary label and main section heading icons. UI audit: 26 distinct rendered component types; SDK (15): ArrowRightIcon, LinkIcon, VideoIcon, FileTextIcon, UsersIcon, MonitorIcon, MapPinIcon, UserIcon, CalendarIcon, InfoCircleIcon, WalletIcon, NotesIcon, TableIcon, GuideIcon, ClipboardIcon; app-local (9): CategoryGrid, CategoryBadge, PortalFooter, PortalContentNotFound, PostEngagementActions, PostCommentsSection, PostFAQSection, NewsletterSubscribeButton, PortalSidebarSkeleton; Next.js (2): Link, Image. CSS mapping unchanged: PortalPostDetail.css (435 ordinary selector-list blocks, 337 distinct, 98 repeat occurrences); UpdatesSection.css (151 blocks, 122 distinct, 29 repeat occurrences). Includes responsive repeats; full cascade and legacy component cleanup remain pending. Existing SDK icons reused; no new component or stylesheet.
  */
 "use client";
 
@@ -33,12 +33,15 @@ import { getBaseText } from "../../../i18n/dictionaries/base";
 import {
   ArrowRightIcon,
   CalendarIcon,
+  ClipboardIcon,
   FileTextIcon,
+  GuideIcon,
   InfoCircleIcon,
   LinkIcon,
   MapPinIcon,
   MonitorIcon,
   NotesIcon,
+  TableIcon,
   UserIcon,
   UsersIcon,
   VideoIcon,
@@ -470,6 +473,29 @@ function renderJobInfoLabel(name: string, language: string) {
         />
       ) : null}
       {name}
+    </>
+  );
+}
+
+const postSectionHeadingIcons = {
+  postDetails: TableIcon,
+  qualification: GuideIcon,
+  importantDates: CalendarIcon,
+  importantLinks: LinkIcon,
+  requirements: ClipboardIcon,
+  relatedVideos: VideoIcon,
+} as const;
+
+function renderPostSectionHeading(key: keyof typeof postSectionHeadingIcons, language: string) {
+  const Icon = postSectionHeadingIcons[key];
+  return (
+    <>
+      <Icon
+        color="current"
+        decorative
+        style={{ width: "1em", height: "1em", marginInlineEnd: 6, verticalAlign: "-0.125em" }}
+      />
+      {getDetailLabel(key, language)}
     </>
   );
 }
@@ -1706,7 +1732,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
 
                       {jobDetails?.posts?.length ? (
                         <div className="portal-post-wise-details">
-                          <h2>{getDetailLabel("postDetails", language)}</h2>
+                          <h2>{renderPostSectionHeading("postDetails", language)}</h2>
                           {(() => {
                             const rows = jobDetails.posts.map((entry) => {
                               const postName = getLocalizedText(
@@ -1883,7 +1909,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                               </div>
                               {jobDetails.education_mode === "common" && commonEducationItems.length ? (
                                 <div id="portal-education-details" className="portal-job-detail-group portal-education-details">
-                                  <h2>{getDetailLabel("qualification", language)}</h2>
+                                  <h2>{renderPostSectionHeading("qualification", language)}</h2>
                                   <div className="portal-job-detail-row">
                                     <ul>
                                       {commonEducationItems.map((item, itemIndex) => (
@@ -1895,7 +1921,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                               ) : null}
                               {jobDetails.education_mode === "per_post" && rows.some((row) => row.educationItems.length) ? (
                                 <div id="portal-education-details" className="portal-job-detail-group portal-education-details">
-                                  <h3>{getDetailLabel("qualification", language)}</h3>
+                                  <h3>{renderPostSectionHeading("qualification", language)}</h3>
                                   {rows.map((row, rowIndex) => row.educationItems.length ? (
                                     <div
                                       id={`portal-education-post-${rowIndex}`}
@@ -1933,7 +1959,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                         </div>
                       ) : jobDetails?.education_mode === "common" && jobDetails?.educational_qualification ? (
                         <div className="portal-job-detail-group portal-education-details">
-                          <h2>{getDetailLabel("qualification", language)}</h2>
+                          <h2>{renderPostSectionHeading("qualification", language)}</h2>
                           <div className="portal-job-detail-row">
                             <span>{jobDetails.educational_qualification}</span>
                           </div>
@@ -1947,7 +1973,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                   {post.importantDates.length ? (
                     <section className="portal-job-details portal-important-dates">
                       <div className="portal-important-dates-heading">
-                        <h2>{getDetailLabel("importantDates", language)}</h2>
+                        <h2>{renderPostSectionHeading("importantDates", language)}</h2>
                       </div>
 
                       <div className="portal-important-dates-list">
@@ -2041,7 +2067,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                   {post.importantLinks.length ? (
                     <section className="portal-important-links">
                       <div className="portal-important-dates-heading">
-                        <h2>{getDetailLabel("importantLinks", language)}</h2>
+                        <h2>{renderPostSectionHeading("importantLinks", language)}</h2>
                       </div>
                       <div className="portal-important-links-list">
                         {post.importantLinks.map((group) => {
@@ -2088,7 +2114,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
 
                   {post.requiredDocuments?.length || post.photoRequirements?.length || post.signatureRequirements?.length ? (
                     <section className="portal-post-wise-details portal-requirements-section">
-                      <h2>{getDetailLabel("requirements", language)}</h2>
+                      <h2>{renderPostSectionHeading("requirements", language)}</h2>
                       <div className="portal-post-wise-table-wrap">
                         <table className="portal-post-wise-table">
                           <thead>
@@ -2226,7 +2252,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                   <>
                     {post.relatedVideos?.length ? (
                       <section className="portal-post-related-videos">
-                        <h2>{getDetailLabel("relatedVideos", language)}</h2>
+                        <h2>{renderPostSectionHeading("relatedVideos", language)}</h2>
                         <div className="portal-post-related-videos-list">
                           {post.relatedVideos.map((video) => {
                             const videoTitle = getLocalizedText(language, video.title_en, video.title_mr, video.title_hi) || video.title_en || "Watch video";

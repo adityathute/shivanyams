@@ -1,9 +1,9 @@
 /* File Location: shivanyams/src/components/tools/pdf/PdfWorkspace.tsx
  * Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2)
- * Repository Commit: d6472cd6862f61541efee315ade35da5a4b8cc9e
+ * Repository Commit: fb99fb14e7cf2b00ea80dce1ed64cdb3457554ab
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Shared PDF workspace for nine registered operations. SDK UI: Button, Input, Select, Alert (4), AlertCircleIcon, CheckCircleIcon, DownloadIcon, EyeIcon, EyeOffIcon, FileTextIcon, UploadIcon (7); app-local ToolIcon (1). SDK Input endAddon reuses eye icons; one native password toggle and existing native file/checkbox controls. CSS: PdfWorkspace.css and existing utilities/ImageEditor styles; Protect reuses the existing Alert and checkbox for explicit unsigned-copy consent; Compressor reuses SDK Select, Input, Alert and existing eye icons, adds native progress elements and protection checkbox; combined selector audit pending. Worker termination clears input, output and password memory; no document requests to server. Compression level label displays original file size only when selected. Runtime verification pending.
+ * Cleanup Info: Shared PDF workspace for nine registered operations. SDK UI: Button, Input, Select, Alert (4), AlertCircleIcon, CheckCircleIcon, DownloadIcon, EyeIcon, EyeOffIcon, FileTextIcon, UploadIcon (7); app-local ToolIcon (1). SDK Input endAddon reuses eye icons; one native password toggle and existing native file/checkbox controls. CSS: PdfWorkspace.css and existing utilities/ImageEditor styles; Protect reuses the existing Alert and checkbox for explicit unsigned-copy consent; Compressor reuses SDK Select, Input, Alert and existing eye icons, adds native progress elements and protection checkbox; combined selector audit pending. Worker termination clears input, output and password memory; no document requests to server. Compressor measures actual candidate blobs sequentially with cancellable browser workers, reuses selected output, and displays size per option and actual percentage in label. No new SDK or CSS components. Runtime verification pending.
  */
 "use client";
 
@@ -22,6 +22,19 @@ type Result = { unsigned?: boolean; blob: Blob; count: number; extension: "pdf" 
 type PdfInfo = { encrypted: boolean; count: number | null; signed: boolean | null; passwordMatched: boolean };
 type InspectionReply = ({ ok: true; inspected: true } & PdfInfo) | { ok: false; error: string };
 type WorkerReply = { ok: true; unsigned?: boolean; buffer: ArrayBuffer; count: number; extension: "pdf" | "zip"; parts?: number; reduced?: boolean; protectedOutput?: boolean; targetMet?: boolean } | { ok: false; error: string; pdfInfo?: PdfInfo };
+const compressionModes = ["lossless", "recommended", "maximum", "custom"] as const;
+type CompressionMode = typeof compressionModes[number];
+type CompressionPreview = {
+  file: File; password: string; keepProtection: boolean; removeSignatures: boolean;
+  results: Partial<Record<CompressionMode, Result>>; customTarget: number | null;
+  error: string;
+};
+function matchesPreview(preview: CompressionPreview | null, file: File | undefined, password: string, keepProtection: boolean, removeSignatures: boolean): preview is CompressionPreview {
+  return !!preview && preview.file === file && preview.password === password && preview.keepProtection === keepProtection && preview.removeSignatures === removeSignatures;
+}
+function previewResult(response: Extract<WorkerReply, { ok: true }>, original: number): Result {
+  return { blob: new Blob([response.buffer], { type: response.extension === "zip" ? "application/zip" : "application/pdf" }), count: response.count, extension: response.extension, parts: response.parts, reduced: response.reduced, unsigned: response.unsigned, protectedOutput: response.protectedOutput, targetMet: response.targetMet, original };
+}
 const MAX_BYTES = 2 * 1024 * 1024;
 const fileSize = (bytes: number) => bytes >= 1024 * 1024 ? (bytes / (1024 * 1024)).toFixed(2) + " MB" : (bytes / 1024).toFixed(2) + " KB";
 const sizes = { A4: [210, 297], A5: [148, 210], A3: [297, 420], Letter: [215.9, 279.4], Legal: [215.9, 355.6] } as const;
@@ -36,7 +49,10 @@ export function PdfWorkspace({ tool, titleId, showTitle = true }: { tool: PdfToo
   const [info, setInfo] = useState<PdfInfo | null>(null);
   const [inspecting, setInspecting] = useState(false);
   const [removeSignatures, setRemoveSignatures] = useState(false);
-  const [compression, setCompression] = useState("recommended");
+  const [compression, setCompression] = useState<CompressionMode>("recommended");
+  const [compressionPreview, setCompressionPreview] = useState<CompressionPreview | null>(null);
+  const previewCache = useRef<CompressionPreview | null>(null);
+  const cancelPreview = useRef<(() => void) | null>(null);
   const [targetSize, setTargetSize] = useState("500");
   const [keepProtection, setKeepProtection] = useState(true);
   const [visiblePassword, setVisiblePassword] = useState<"password" | "current" | "confirmation" | null>(null);
@@ -60,6 +76,92 @@ export function PdfWorkspace({ tool, titleId, showTitle = true }: { tool: PdfToo
   const hint = useId();
   const title = titles[tool][language === "mr" ? 1 : language === "hi" ? 2 : 0];
 
+  const sourceFile = files[0];
+  const targetBytes = Number(targetSize) * 1024;
+  const targetValid = Number.isSafeInteger(targetBytes) && targetBytes >= 1024 && targetBytes <= 10 * 1024 * 1024;
+  const customTarget = compression === "custom" && targetValid ? targetBytes : null;
+  const activePreview = matchesPreview(compressionPreview, sourceFile, password, keepProtection, removeSignatures) ? compressionPreview : null;
+  const measured = (mode: CompressionMode) => mode === "custom" && (customTarget === null || activePreview?.customTarget !== customTarget) ? undefined : activePreview?.results[mode];
+  const selectedPreview = measured(compression);
+  const previewAllowed = compress && !!sourceFile && !!info && (!info.signed || removeSignatures) && (!info.encrypted || !!password) && !password.includes("\0") && new TextEncoder().encode(password).length <= 127;
+  const previewFailed = !!activePreview?.error && activePreview.customTarget === customTarget;
+  const measuring = previewAllowed && !previewFailed && (compressionModes.slice(0, 3).some(mode => !measured(mode)) || (customTarget !== null && !selectedPreview));
+  const selectedPending = measuring && !selectedPreview && (compression !== "custom" || targetValid);
+
+  // Run one disposable worker at a time. Store actual output blobs only for the
+  // current file, credentials and consent; changing a target retains base modes.
+  useEffect(() => {
+    if (!compress || !sourceFile || !previewAllowed) return;
+    let cancelled = false;
+    let current: Worker | null = null;
+    let timeout: number | undefined;
+    let delay: number | undefined;
+    const cancel = () => {
+      cancelled = true;
+      window.clearTimeout(delay);
+      window.clearTimeout(timeout);
+      current?.terminate();
+    };
+    cancelPreview.current = cancel;
+    const publish = (next: CompressionPreview) => {
+      if (cancelled) return;
+      previewCache.current = next;
+      setCompressionPreview(next);
+    };
+    delay = window.setTimeout(async () => {
+      if (cancelled) return;
+      const previous = previewCache.current;
+      const same = matchesPreview(previous, sourceFile, password, keepProtection, removeSignatures);
+      const results = same ? { ...previous.results } : {};
+      if (!same || previous.customTarget !== customTarget) delete results.custom;
+      let snapshot: CompressionPreview = { file: sourceFile, password, keepProtection, removeSignatures, results, customTarget, error: "" };
+      publish(snapshot);
+      const modes: CompressionMode[] = customTarget !== null ? ["custom", "recommended", "lossless", "maximum"] : ["recommended", "lossless", "maximum"];
+      for (const mode of modes) {
+        if (cancelled) return;
+        if (snapshot.results[mode]) continue;
+        try {
+          const buffer = await sourceFile.arrayBuffer();
+          if (cancelled) return;
+          const response = await new Promise<WorkerReply>((resolve, reject) => {
+            const instance = new Worker("/pdf-engine/worker.js");
+            current = instance;
+            instance.onmessage = (event: MessageEvent<WorkerReply>) => resolve(event.data);
+            instance.onerror = () => reject(new Error("engine"));
+            instance.onmessageerror = () => reject(new Error("failed"));
+            timeout = window.setTimeout(() => reject(new Error("timeout")), 120_000);
+            instance.postMessage({ tool: "pdf-compressor", files: [buffer], password, keepProtection, removeSignatures, compression: mode, targetBytes: mode === "custom" ? customTarget : 0 }, [buffer]);
+          });
+          if (cancelled) return;
+          if (!response.ok) {
+            if (response.error === "signatureConsent") {
+              if (response.pdfInfo) setInfo(response.pdfInfo);
+              else setInfo(old => old ? { ...old, signed: true } : old);
+            }
+            publish({ ...snapshot, error: response.error });
+            return;
+          }
+          snapshot = { ...snapshot, results: { ...snapshot.results, [mode]: previewResult(response, sourceFile.size) } };
+          publish(snapshot);
+          setInfo(old => old && (old.count !== response.count || old.signed !== Boolean(response.unsigned)) ? { ...old, count: response.count, signed: Boolean(response.unsigned) } : old);
+        } catch (reason) {
+          publish({ ...snapshot, error: reason instanceof Error && ["engine", "failed", "timeout"].includes(reason.message) ? reason.message : "failed" });
+          return;
+        } finally {
+          window.clearTimeout(timeout);
+          current?.terminate();
+          current = null;
+        }
+      }
+    }, 300);
+    return () => { cancel(); if (cancelPreview.current === cancel) cancelPreview.current = null; };
+  }, [compress, sourceFile, previewAllowed, password, keepProtection, removeSignatures, customTarget]);
+
+  function clearPreview() {
+    cancelPreview.current?.();
+    previewCache.current = null;
+    setCompressionPreview(null);
+  }
   function stop() {
     request.current++;
     worker.current?.terminate(); worker.current = null;
@@ -74,6 +176,7 @@ export function PdfWorkspace({ tool, titleId, showTitle = true }: { tool: PdfToo
 
   function invalidate() { setResult(null); setError(""); setDownloaded(false); }
   function reset() {
+    clearPreview();
     stop(); setBusy(false); setInspecting(false); setFiles([]); setInfo(null); setRemoveSignatures(false); setVisiblePassword(null); setCurrentPassword(""); setPassword(""); setConfirmation("");
     setPages(""); setRotation("90"); setPreset("A4"); setWidth("210"); setHeight("297");
     setCompression("recommended"); setTargetSize("500"); setKeepProtection(true);
@@ -82,6 +185,7 @@ export function PdfWorkspace({ tool, titleId, showTitle = true }: { tool: PdfToo
   }
   async function choose(incoming: File[]) {
     if (busy || !incoming.length) return;
+    clearPreview();
     invalidate();
     const id = ++request.current;
     const selected = merge ? [...files, ...incoming] : incoming;
@@ -148,10 +252,13 @@ export function PdfWorkspace({ tool, titleId, showTitle = true }: { tool: PdfToo
     if (!files.length || (merge && files.length < 2)) { setError("files"); return; }
     if (security && (!info || (unlock && !info.encrypted))) { setError(!info ? "file" : "notLocked"); return; }
     if (security && info?.signed && !removeSignatures) { setError(protect ? "signedProtect" : "signatureConsent"); return; }
-    if (compress && compression === "custom" && (!Number.isSafeInteger(Number(targetSize) * 1024) || Number(targetSize) < 1 || Number(targetSize) > 10240)) { setError("compressionSettings"); return; }
+    if (compress && compression === "custom" && !targetValid) { setError("compressionSettings"); return; }
     if (security && ([password, currentPassword].some(value => value.includes("\0") || new TextEncoder().encode(value).length > 127) || (protect && (!password || password !== confirmation)))) { setError("password"); return; }
     if (resize && ![Number(width), Number(height)].every(n => Number.isFinite(n) && n >= 20 && n <= 1000)) { setError("dimensions"); return; }
     if ((remove || organize) && !pages.trim()) { setError("pages"); return; }
+    if (compress && selectedPreview) { setResult(selectedPreview); setVisiblePassword(null); return; }
+    if (compress && selectedPending) return;
+    if (compress) cancelPreview.current?.();
     setBusy(true);
     const id = ++request.current;
     try {
@@ -177,9 +284,10 @@ export function PdfWorkspace({ tool, titleId, showTitle = true }: { tool: PdfToo
           else if ((protect && response.error === "signedProtect") || (compress && response.error === "signatureConsent")) setInfo(current => current ? { ...current, signed: true } : current);
           return;
         }
-        setResult({ blob: new Blob([response.buffer], { type: response.extension === "zip" ? "application/zip" : "application/pdf" }), count: response.count, extension: response.extension, parts: response.parts, reduced: response.reduced, unsigned: response.unsigned, protectedOutput: response.protectedOutput, targetMet: response.targetMet, original: files.reduce((sum, file) => sum + file.size, 0) });
+        setResult(previewResult(response, files.reduce((sum, file) => sum + file.size, 0)));
         if (security) setInfo(current => current ? { ...current, count: response.count, passwordMatched: false, signed: compress ? Boolean(response.unsigned) : response.unsigned ? true : current.signed } : current);
-        setPassword(""); setConfirmation(""); setVisiblePassword(null); setCurrentPassword("");
+        if (!compress) setPassword("");
+        setConfirmation(""); setVisiblePassword(null); setCurrentPassword("");
       };
       current.onerror = () => { complete("engine"); };
       current.onmessageerror = () => { complete("failed"); };
@@ -204,6 +312,14 @@ export function PdfWorkspace({ tool, titleId, showTitle = true }: { tool: PdfToo
     return <Input label={label} type={shown ? "text" : "password"} autoComplete={field === "current" || unlock || compress ? "current-password" : "new-password"} fullWidth disabled={busy} value={value} onChange={event => { change(event.target.value); invalidate(); }} endAddon={<button type="button" className="pdf-password-toggle" disabled={busy} aria-label={shown ? t.hidePassword : t.showPassword} aria-pressed={shown} onClick={() => setVisiblePassword(shown ? null : field)}>{shown ? <EyeOffIcon size={18} decorative /> : <EyeIcon size={18} decorative />}</button>} />;
   }
   const errors: Record<string, string> = { file: security ? t.securityFile : t.file, signatureConsent: compress ? t.signedCompress : t.signatureConsent, compressionSettings: t.compressionSettings, signatureUnsupported: t.signatureUnsupported, signedProtect: t.signedProtect, files: t.files, count: t.count, pages: t.pagesError, output: t.output, password: t.passwordError, notLocked: t.notLocked, unlock: t.unlock, locked: t.locked, dimensions: t.dimensions, engine: t.engine, processing: t.failed, failed: t.failed, timeout: t.timeout };
+  const selectedSize = (selectedPreview ?? (compress ? result : null))?.blob.size;
+  const reduction = sourceFile && selectedSize !== undefined ? (1 - selectedSize / sourceFile.size) * 100 : null;
+  const compressionLabel = reduction === null ? t.compressionLevel : `${t.compressionLevel} (${Math.abs(reduction).toFixed(2)}% ${reduction < 0 ? t.increaseLabel : t.reductionLabel})`;
+  const compressionLabels = { lossless: t.lossless, recommended: t.recommended, maximum: t.maximum, custom: t.customSize };
+  const compressionOptions = compressionModes.map(mode => {
+    const actual = measured(mode) ?? (mode === compression && result ? result : undefined);
+    return { value: mode, label: compressionLabels[mode] + (actual ? ` — ${fileSize(actual.blob.size)}` : "") };
+  });
   const guidance = merge ? t.merge : split ? t.split : rotate ? t.rotate : remove ? t.remove : organize ? t.organize : resize ? t.resize : unlock ? t.auth : protect ? t.protect : t.compress;
 
   return (
@@ -244,8 +360,13 @@ export function PdfWorkspace({ tool, titleId, showTitle = true }: { tool: PdfToo
             </div>
           </>}
           {compress && <>
-            <Select label={files[0] ? `${t.compressionLevel} (${fileSize(files[0].size)})` : t.compressionLevel} fullWidth disabled={busy} value={compression} options={[{ value: "lossless", label: t.lossless }, { value: "recommended", label: t.recommended }, { value: "maximum", label: t.maximum }, { value: "custom", label: t.customSize }]} onChange={event => { setCompression(event.target.value); invalidate(); }} />
+            <Select label={compressionLabel} fullWidth disabled={busy} value={compression} options={compressionOptions} onChange={event => { setCompression(event.target.value as CompressionMode); invalidate(); }} />
             {compression === "custom" && <Input label={t.targetSize} type="number" min="1" max="10240" step="1" fullWidth disabled={busy} value={targetSize} onChange={event => { setTargetSize(event.target.value); invalidate(); }} />}
+            {selectedSize !== undefined && <p className="image-editor-hint">{t.measuredSize}: {fileSize(selectedSize)}{compression === "custom" && (selectedPreview ?? result)?.targetMet === false ? ` · ${t.targetMissed}` : ""}</p>}
+            {measuring && <p className="image-editor-hint" role="status">{t.measuring}</p>}
+            {sourceFile && info?.encrypted && !password && <p className="image-editor-hint">{t.previewPassword}</p>}
+            {info?.signed && !removeSignatures && <p className="image-editor-hint">{t.previewConsent}</p>}
+            {previewFailed && previewAllowed && <p className="image-editor-hint" role="status">{errors[activePreview.error] || t.previewUnavailable}</p>}
             {compression !== "lossless" && <p className="image-editor-hint">{t.compressionHint}</p>}
           </>}
           {security && <>
@@ -262,7 +383,7 @@ export function PdfWorkspace({ tool, titleId, showTitle = true }: { tool: PdfToo
           {error && !(info?.signed && ((protect && error === "signedProtect") || (compress && error === "signatureConsent"))) && <Alert className="utility-validation-alert" color="danger" size="sm" icon={<AlertCircleIcon size={20} color="current" decorative />}>{errors[error] || t.failed}</Alert>}
           <div className="image-editor-output-row">
             <Button type="button" variant="outline" fullWidth onClick={reset}>{t.reset}</Button>
-            <Button type="submit" fullWidth disabled={busy || files.length < (merge ? 2 : 1) || (security && (!info || (unlock && !info.encrypted) || ((protect || compress) && info.signed && !removeSignatures)))}>{busy ? inspecting ? t.inspecting : t.processing : unlock ? t.unlockAction : protect ? info?.encrypted ? t.changePasswordAction : t.protectAction : compress ? t.compressAction : t.run}</Button>
+            <Button type="submit" fullWidth disabled={busy || (compress && selectedPending) || files.length < (merge ? 2 : 1) || (security && (!info || (unlock && !info.encrypted) || ((protect || compress) && info.signed && !removeSignatures)))}>{busy ? inspecting ? t.inspecting : t.processing : compress && selectedPending ? t.measuring : unlock ? t.unlockAction : protect ? info?.encrypted ? t.changePasswordAction : t.protectAction : compress ? t.compressAction : t.run}</Button>
           </div>
         </form>
         {result && <section className="image-editor-panel image-editor-result pdf-result-panel">

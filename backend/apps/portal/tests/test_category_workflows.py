@@ -3,13 +3,15 @@
 # Repository Commit: 416268d73b58e4605be06c2ba7f2176f1dcf3c8f
 # Both repositories are read-only references.
 # Cleanup Status: Cleanup Pending
-# Cleanup Info: Category workflow tests retained; added linked tools visibility, validation and version snapshot regression coverage. Added structured instruction translation persistence, public visibility and invalid payload tests. UI/CSS: 0. Runtime execution pending.
+# Cleanup Info: Category workflow tests retained; added linked tools visibility, validation and version snapshot regression coverage. Added structured instruction translation persistence, public visibility and invalid payload tests. UI/CSS: 0. Compact version responses and disabled post newsletter regression coverage added. Runtime execution pending.
 
+from django.core import mail
+from django.test import override_settings
 from django.urls import reverse
 from rest_framework.test import APITestCase
 
 from apps.portal.authentication import ExternalAuthUser
-from apps.portal.models import Category, Post
+from apps.portal.models import Category, NewsletterSubscription, Post
 
 
 CATEGORY_CASES = (
@@ -136,6 +138,36 @@ class RemainingCategoryWorkflowTests(APITestCase):
                 self.review(post, Post.Status.ARCHIVED)
                 self.assertEqual(self.client.get(public_url).status_code, 404)
                 self.assertEqual(self.client.get(list_url).data["count"], 0)
+
+    @override_settings(EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend")
+    def test_publish_and_updates_do_not_send_newsletter_and_compact_history(self):
+        NewsletterSubscription.objects.create(email="reader@example.com", is_active=True)
+        post = self.create_post("guides", "article_guide_details", {"article_type": "how_to"})
+        versions_url = reverse("admin-post-versions", kwargs={"post_id": post.pk})
+        compact_url = versions_url + "?compact=1"
+        with self.captureOnCommitCallbacks(execute=True):
+            saved = self.client.post(compact_url, {"title_en": "First draft", "slug": post.slug}, format="json")
+            self.assertEqual(saved.status_code, 200, saved.data)
+            version_id = saved.data["id"]
+            self.assertIn("payload", saved.data["versions"][0])
+            publish_url = reverse("admin-post-version-publish", kwargs={"post_id": post.pk, "version_id": version_id})
+            result = self.client.post(publish_url + "?compact=1", {}, format="json")
+            self.assertEqual(result.status_code, 200, result.data)
+            self.assertNotIn("versions", result.data)
+            self.assertNotIn("payload", self.client.get(compact_url).data[0])
+            self.assertIn("payload", self.client.get(versions_url).data[0])
+            revision = self.client.post(compact_url, {"title_en": "Updated draft", "slug": post.slug}, format="json")
+            self.assertEqual(revision.status_code, 200, revision.data)
+            pending = [row for row in revision.data["versions"] if not row["is_published"]]
+            self.assertEqual(pending[0]["payload"]["title_en"], "Updated draft")
+            self.assertTrue(all("payload" not in row for row in revision.data["versions"] if row["is_published"]))
+            revision_url = reverse("admin-post-version-publish", kwargs={"post_id": post.pk, "version_id": revision.data["id"]})
+            self.assertEqual(self.client.post(revision_url + "?compact=1", {}, format="json").status_code, 200)
+            response = self.client.patch(self.detail_url("guides", post), {"title_en": "Direct update"}, format="json")
+            self.assertEqual(response.status_code, 200, response.data)
+            self.review(post, Post.Status.DRAFT)
+            self.review(post, Post.Status.PUBLISHED)
+        self.assertEqual(len(mail.outbox), 0)
 
     def test_delete_draft_cascades_to_structured_metadata(self):
         for kind, key, details, *_ in CATEGORY_CASES:

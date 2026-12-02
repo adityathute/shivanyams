@@ -4,10 +4,10 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 779e637e79428812e8e96ae25aa172b46f413b52
+ * Repository Commit: 45b64b893b75e500b5dcef516f514238feb6dcec
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Shared video-card presentation for homepage and video library. Static selector review completed; browser, responsive and theme verification pending.
+ * Cleanup Info: Shared video-card presentation plus optional measured SDK keyword badges. CSS audit: 36 ordinary selector-list blocks, 32 distinct, 4 repeat occurrences. Mapped to VideoCard.tsx; legacy/organized mode compatibility and browser, responsive and theme verification pending.
  */
 
 html[data-css-mode="organized"] .video-library-card-link {
@@ -190,6 +190,41 @@ html[data-css-mode="organized"] .video-library-card-title {
   overflow-wrap: anywhere;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
+}
+
+/* Complete keyword badges in the shared homepage/post-detail video section. */
+.video-library-card-keywords {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  gap: 5px;
+  width: 100%;
+  min-width: 0;
+}
+
+.video-library-card-keywords:not([data-fitted]) {
+  max-height: 0;
+  overflow: hidden;
+  visibility: hidden;
+}
+
+.video-library-card-keywords > .shivanya-badge {
+  box-sizing: border-box;
+  flex: 0 0 auto;
+  width: max-content;
+  max-width: none;
+  min-height: 24px;
+  padding: 3px 8px;
+  border-color: var(--border, #e2e8f0);
+  color: var(--text-secondary, #64748b);
+  background: var(--surface-muted, #f1f5f9);
+  font-size: 11px;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+.video-library-card-keywords > .shivanya-badge[hidden] {
+  display: none;
 }
 
 html[data-css-mode="organized"][data-theme="dark"] .video-library-card {

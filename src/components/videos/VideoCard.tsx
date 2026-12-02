@@ -4,17 +4,18 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 6a0b399308481aa15db7fba7f0736f8bbcb902f1
+ * Repository Commit: 45b64b893b75e500b5dcef516f514238feb6dcec
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Shared video listing card for homepage and video library; exported language label normalization reused by related videos. Static implementation review completed; runtime, accessibility and responsive verification pending.
+ * Cleanup Info: Shared video listing card; exported language label normalization reused by related videos. Optional VideoCardKeywords uses SDK Badge and measures complete tag widths for one desktop/tablet row or two mobile rows. UI audit: SDK (4): Badge, Card, Image, VideoIcon; app-local (2): CategoryBadge, VideoCardKeywords; Next.js (1): Link. CSS mapping: organized VideoCard.css (36 blocks, 32 distinct). SDK Card/Badge inspected at 2328d98f78c231958c06d45f5c19b747d467ef8d (shivanya-ui 1.1.1). Runtime, accessibility and responsive verification pending.
  */
 "use client";
 
 import Link from "next/link";
+import { useLayoutEffect, useRef } from "react";
 import { getYouTubeThumbnail, validVideoUrl } from "../../lib/video-availability";
 import type { Language } from "shivanya-i18n";
-import { Card, Image, VideoIcon } from "shivanya-ui";
+import { Badge, Card, Image, VideoIcon } from "shivanya-ui";
 import { CategoryBadge, getLocalizedCategoryLabel } from "../portal/category/CategoryGrid";
 import {
   getLocalizedPostTitle,
@@ -27,6 +28,7 @@ type VideoCardProps = {
   video: Video;
   item?: Item;
   language: Language;
+  showKeywords?: boolean;
 };
 
 export function isYouTubeShort(video: Pick<Video, "url" | "embed_url">) {
@@ -98,7 +100,80 @@ export function getVideoLanguageLabels(languages: string | readonly string[]): s
   return availableLanguages.map((name) => localizedLanguageNames[name] || name);
 }
 
-export function VideoCard({ video, item, language }: VideoCardProps) {
+function VideoCardKeywords({ tags }: { tags: string[] }) {
+  const ref = useRef<HTMLDivElement>(null);
+
+  useLayoutEffect(() => {
+    const container = ref.current;
+    if (!container) return;
+
+    const mobile = window.matchMedia("(max-width: 760px)");
+    let active = true;
+    const fit = () => {
+      if (!active) return;
+      const badges = Array.from(container.children) as HTMLElement[];
+      const width = container.clientWidth;
+      const gap = Number.parseFloat(getComputedStyle(container).columnGap) || 0;
+      const maxRows = mobile.matches ? 2 : 1;
+
+      // Measure every complete badge at its natural width, including hidden badges.
+      badges.forEach((badge) => { badge.hidden = false; });
+      const widths = badges.map((badge) => badge.getBoundingClientRect().width);
+      let row = 1;
+      let used = 0;
+
+      badges.forEach((badge, index) => {
+        const badgeWidth = widths[index];
+        if (badgeWidth > width) {
+          badge.hidden = true;
+          return;
+        }
+        const required = badgeWidth + (used ? gap : 0);
+        if (used + required > width) {
+          if (row === maxRows) {
+            badge.hidden = true;
+            return;
+          }
+          row += 1;
+          used = 0;
+        }
+        used += badgeWidth + (used ? gap : 0);
+      });
+
+      container.dataset.fitted = "true";
+    };
+
+    fit();
+    const observer = new ResizeObserver(fit);
+    observer.observe(container);
+    mobile.addEventListener("change", fit);
+    document.fonts?.ready.then(fit);
+    document.fonts?.addEventListener("loadingdone", fit);
+
+    return () => {
+      active = false;
+      observer.disconnect();
+      mobile.removeEventListener("change", fit);
+      document.fonts?.removeEventListener("loadingdone", fit);
+    };
+  }, [tags]);
+
+  const labels = [...new Set(tags.map((tag) => tag.trim()).filter(Boolean).map((tag) =>
+    tag.startsWith("#") ? tag : `#${tag}`,
+  ))];
+
+  if (!labels.length) return null;
+
+  return (
+    <div className="video-library-card-keywords" ref={ref}>
+      {labels.map((tag) => (
+        <Badge key={tag} variant="outline" size="sm" rounded>{tag}</Badge>
+      ))}
+    </div>
+  );
+}
+
+export function VideoCard({ video, item, language, showKeywords = false }: VideoCardProps) {
   const availableLanguages = getVideoLanguageLabels(video.language || "");
   const title = getLocalizedPostTitle(video, language);
   const thumbnail = validVideoUrl(video.thumbnail) || getYouTubeThumbnail(video.url) || getYouTubeThumbnail(video.embed_url);
@@ -181,6 +256,7 @@ export function VideoCard({ video, item, language }: VideoCardProps) {
           ))}
         </div>
         <h3 className="video-library-card-title">{title}</h3>
+        {showKeywords && item?.tags?.length ? <VideoCardKeywords tags={item.tags} /> : null}
       </Card>
     </Link>
   );

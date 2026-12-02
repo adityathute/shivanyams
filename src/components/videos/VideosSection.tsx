@@ -4,10 +4,10 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: ebf8111e74fa8caa70c6582d48ed09868acfb641
+ * Repository Commit: 45b64b893b75e500b5dcef516f514238feb6dcec
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Shared homepage and post-detail video section; homepage ranks eligible regular videos by latest public publication/update timestamp; optional most-viewed mode retains descending view-count ranking. Both show up to four. UI audit: SDK (1): ArrowRightIcon; app-local (1): VideoCard; Next.js (1): Link. CSS: existing VideosSection.css and shared organized VideoCard.css; no new selectors. Runtime and responsive regression checks pending.
+ * Cleanup Info: Shared homepage and post-detail video section; homepage ranks eligible regular videos by latest public publication/update timestamp; optional most-viewed mode retains descending view-count ranking. Both show up to four, with optional complete keyword badges and one card per mobile row. UI audit: SDK (1): ArrowRightIcon; app-local (1): VideoCard; Next.js (1): Link. CSS: VideosSection.css (21 blocks, 15 distinct) and organized VideoCard.css (36 blocks, 32 distinct). Runtime and responsive regression checks pending.
  */
 "use client";
 
@@ -66,6 +66,7 @@ export function VideosSection({ mostViewed = false }: { mostViewed?: boolean } =
               video={video}
               item={videoItem}
               language={language}
+              showKeywords
             />
           );
         })}

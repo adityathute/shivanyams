@@ -1,6 +1,6 @@
 /* File Location: shivanyams/src/components/tools/pdf/PdfWorkspace.tsx
  * Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2)
- * Repository Commit: e25671cb3c6770a3762872c6e1d259300965a2d0
+ * Repository Commit: 1b1ffc6592fbdfae5e961345ec81a83068b72941
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
  * Cleanup Info: Shared PDF workspace for nine registered operations. SDK UI: Button, Input, Select, Alert (4), AlertCircleIcon, CheckCircleIcon, DownloadIcon, EyeIcon, EyeOffIcon, FileTextIcon, UploadIcon (7); app-local ToolIcon (1). SDK Input endAddon reuses eye icons; one native password toggle and existing native file/checkbox controls. CSS: PdfWorkspace.css and existing utilities/ImageEditor styles; Protect reuses the existing Alert and checkbox for explicit unsigned-copy consent; Compressor reuses SDK Select, Input, Alert and existing eye icons, adds native progress elements and protection checkbox; combined selector audit pending. Worker termination clears input, output and password memory; no document requests to server. Compressor measures actual candidate blobs sequentially with cancellable browser workers, reuses selected output, and displays size per option and actual percentage in label. No new SDK or CSS components. Runtime verification pending.
@@ -96,12 +96,15 @@ export function PdfWorkspace({ tool, titleId, showTitle = true }: { tool: PdfToo
     const previewWorker: { current: Worker | null } = { current: null };
     let timeout: number | undefined;
     let delay: number | undefined;
+    let rejectPending: ((reason: Error) => void) | null = null;
     const cancel = () => {
       cancelled = true;
       window.clearTimeout(delay);
       window.clearTimeout(timeout);
       previewWorker.current?.terminate();
       previewWorker.current = null;
+      rejectPending?.(new Error("cancelled"));
+      rejectPending = null;
     };
     cancelPreview.current = cancel;
     const publish = (next: CompressionPreview) => {
@@ -113,8 +116,8 @@ export function PdfWorkspace({ tool, titleId, showTitle = true }: { tool: PdfToo
       if (cancelled) return;
       const previous = previewCache.current;
       const same = matchesPreview(previous, sourceFile, password, keepProtection, removeSignatures);
-      const results = same ? { ...previous.results } : {};
-      if (!same || previous.customTarget !== customTarget) delete results.custom;
+      const results: CompressionPreview["results"] = same ? { ...previous.results } : {};
+      if (!same || previous?.customTarget !== customTarget) delete results.custom;
       let snapshot: CompressionPreview = { file: sourceFile, password, keepProtection, removeSignatures, results, customTarget, error: "" };
       publish(snapshot);
       const modes: CompressionMode[] = customTarget !== null ? ["custom", "recommended", "lossless", "maximum"] : ["recommended", "lossless", "maximum"];
@@ -125,6 +128,7 @@ export function PdfWorkspace({ tool, titleId, showTitle = true }: { tool: PdfToo
           const buffer = await sourceFile.arrayBuffer();
           if (cancelled) return;
           const response = await new Promise<WorkerReply>((resolve, reject) => {
+            rejectPending = reject;
             const instance = new Worker("/pdf-engine/worker.js");
             previewWorker.current = instance;
             instance.onmessage = (event: MessageEvent<WorkerReply>) => resolve(event.data);
@@ -150,6 +154,7 @@ export function PdfWorkspace({ tool, titleId, showTitle = true }: { tool: PdfToo
           return;
         } finally {
           window.clearTimeout(timeout);
+          rejectPending = null;
           previewWorker.current?.terminate();
           previewWorker.current = null;
         }

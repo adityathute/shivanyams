@@ -1,6 +1,6 @@
 /* File Location: shivanyams/src/components/tools/pdf/PdfWorkspace.tsx
  * Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2)
- * Repository Commit: 4df56839e023c4a4daabd170c1d968295ccce359
+ * Repository Commit: 380966e71ffceb68090fafafea19221ad7b10c0f
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
  * Cleanup Info: Shared PDF workspace for nine registered operations. SDK UI: Button, Input, Select, Alert (4), AlertCircleIcon, CheckCircleIcon, DownloadIcon, EyeIcon, EyeOffIcon, FileTextIcon, UploadIcon (7); app-local ToolIcon (1). SDK Input endAddon reuses eye icons; one native password toggle and existing native file/checkbox controls. CSS: PdfWorkspace.css and existing utilities/ImageEditor styles; Protect reuses the existing Alert and checkbox for explicit unsigned-copy consent; Compressor reuses SDK Select, Input, Alert and existing eye icons, adds native progress elements and protection checkbox; combined selector audit pending. Worker termination clears input, output and password memory; no document requests to server. Compressor measures actual candidate blobs sequentially with cancellable browser workers, reuses selected output, and displays size per option and actual percentage in label. Result keeps the original-size summary, one compressed-size meter and the SDK danger-colored PDF icon/label; ZIP retains its normal color. No new SDK components. Unlock PDF skips credentials, consent, and submit for confirmed unencrypted files; shows success alert and reset only, with no file modification. All six page tools reuse SDK password fields, inspection, explicit signed-copy and merge consent, and display per-file metadata; no new dependencies or CSS. Runtime verification pending.
@@ -407,7 +407,7 @@ export function PdfWorkspace({ tool, titleId, showTitle = true }: { tool: PdfToo
       <section className="image-editor-panel pdf-upload-panel">
         <h3 className="image-editor-panel-heading"><UploadIcon size={18} decorative />{merge ? t.mergeUpload : t.upload}</h3>
         <div className="pdf-dropzone" onDragOver={event => event.preventDefault()} onDrop={event => { event.preventDefault(); if (!busy) void choose(Array.from(event.dataTransfer.files)); }}>
-          <FileTextIcon size={32} decorative />
+          <FileTextIcon size={32} color="danger" decorative />
           <strong>{t.drop}</strong>
           <input id={fileId} ref={input} type="file" accept=".pdf,application/pdf" multiple={merge} disabled={busy} hidden onChange={event => { const incoming = Array.from(event.currentTarget.files ?? []); event.currentTarget.value = ""; void choose(incoming); }} />
           <Button type="button" disabled={busy} onClick={() => input.current?.click()}>{t.upload}</Button>
@@ -415,8 +415,8 @@ export function PdfWorkspace({ tool, titleId, showTitle = true }: { tool: PdfToo
         </div>
         {files.length > 0 && <div className="pdf-file-list">
           {files.map((file, index) => { const fileInfo = security ? info : pageFiles.get(file)?.info; return <div className="pdf-file-row" key={index + ":" + file.name + ":" + file.lastModified}>
-            <FileTextIcon size={20} decorative />
-            <div className="pdf-file-name"><strong>{file.name}</strong><small>{fileSize(file.size)}{fileInfo?.count != null ? ` · ${fileInfo.count} ${t.pages}` : ` · ${inspecting ? t.inspecting : t.pagesLocked}`}</small>{fileInfo && <small>{fileInfo.encrypted ? t.encrypted : t.unencrypted}{fileInfo.signed ? ` · ${t.signed}` : (compress || !security) ? ` · ${fileInfo.signed === null ? t.signatureUnknown : t.notSigned}` : ""}</small>}</div>
+            <FileTextIcon size={20} color="danger" decorative />
+            <div className="pdf-file-name"><strong>{file.name}</strong><small>{fileSize(file.size)}{fileInfo?.count != null ? ` · ${fileInfo.count} ${fileInfo.count === 1 ? t.page : t.pages}` : ` · ${inspecting ? t.inspecting : t.pagesLocked}`}</small>{fileInfo && <small>{fileInfo.encrypted ? t.encrypted : t.unencrypted}{fileInfo.signed ? ` · ${t.signed}` : ` · ${fileInfo.signed === null ? t.signatureUnknown : t.notSigned}`}</small>}</div>
             <div className="pdf-file-actions">
               {merge && <><Button size="sm" type="button" variant="outline" disabled={busy || index === 0} aria-label={t.up} onClick={() => move(index, -1)}>↑</Button><Button size="sm" type="button" variant="outline" disabled={busy || index === files.length - 1} aria-label={t.down} onClick={() => move(index, 1)}>↓</Button></>}
               <Button size="sm" type="button" variant="outline" disabled={busy} aria-label={t.delete} onClick={() => { if (security) reset(); else { setFiles(current => current.filter((_, i) => i !== index)); setPageFiles(previous => { const next = new Map(previous); next.delete(file); return next; }); setVisibleFilePassword(null); setRemoveSignatures(false); setAllowUnprotectedMerge(false); invalidate(); } }}>×</Button>
@@ -475,10 +475,10 @@ export function PdfWorkspace({ tool, titleId, showTitle = true }: { tool: PdfToo
           </div>
         </form>
         {result && <section className="image-editor-panel image-editor-result pdf-result-panel">
-          <h3 className="image-editor-panel-heading"><FileTextIcon size={18} decorative />{t.result}</h3>
+          <h3 className="image-editor-panel-heading"><FileTextIcon size={18} color={result.extension === "pdf" ? "danger" : "current"} decorative />{t.result}</h3>
           <div className={`pdf-result-icon${result.extension === "pdf" ? " pdf-result-icon-document" : ""}`}><FileTextIcon size={54} color={result.extension === "pdf" ? "danger" : "current"} decorative /><strong>{result.extension.toUpperCase()}</strong></div>
           {result.unsigned && <p className="image-editor-hint">{t.unsignedResult}</p>}
-          {!security && <p className="image-editor-hint">{result.protectedOutput ? t.encrypted : t.unencrypted}</p>}
+          {!compress && <p className="image-editor-hint">{(protect || (!security && result.protectedOutput)) ? t.encrypted : t.unencrypted}</p>}
           <dl className="pdf-result-details">
             <div><dt>{t.pages}</dt><dd>{result.count}</dd></div>
             {Boolean(result.parts) && <div><dt>{t.parts}</dt><dd>{result.parts}</dd></div>}
@@ -492,12 +492,12 @@ export function PdfWorkspace({ tool, titleId, showTitle = true }: { tool: PdfToo
             {result.targetMet === true && <p className="image-editor-success" role="status">{t.targetMet}</p>}
           </>}
           {compress && result.targetMet === false ? <Alert className="utility-validation-alert" color="warning" size="sm" icon={<AlertCircleIcon size={20} color="current" decorative />}>{t.targetMissed}</Alert> : <p className={result.reduced === false ? "image-editor-hint" : "image-editor-success image-editor-result-status"} role="status">
-            {result.reduced !== false && <CheckCircleIcon size={18} decorative />}{result.reduced === false ? t.noReduction : result.reduced ? t.reduced : t.ready}
+            {result.reduced !== false && <CheckCircleIcon size={18} color="success" decorative />}{result.reduced === false ? t.noReduction : result.reduced ? t.reduced : t.ready}
           </p>}
           <Button fullWidth onClick={download} startIcon={<DownloadIcon size={18} decorative />}>{t.download} {result.extension.toUpperCase()}</Button>
         </section>}
       </div>
-      {downloaded && <p className="image-editor-success" role="status"><CheckCircleIcon size={18} decorative />{t.downloaded}</p>}
+      {downloaded && <p className="image-editor-success" role="status"><CheckCircleIcon size={18} color="success" decorative />{t.downloaded}</p>}
       <p className="image-editor-hint">{t.privacy}</p>
     </section>
   );

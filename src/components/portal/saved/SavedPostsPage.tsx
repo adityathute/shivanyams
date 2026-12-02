@@ -370,6 +370,7 @@ export function SavedPostsPage() {
                   <CategoryBadge
                     category={getCategorySlugForType(item.type)}
                     label={category || item.category}
+                    toolKey={item.tool_details?.tool_key ?? null}
                   />
                   <span className="saved-update-content">
                     <span className="saved-update-title">

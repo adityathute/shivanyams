@@ -7,7 +7,7 @@
  * Repository Commit: a3e802f7ba90b45a1d57fd180d9672e768de93fd
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Cleanup Pending. Home page composes ticker, categories, updates, useful links, sidebar category lists and videos. Reuses shivanya-ui icons and shared portal utilities; deeper data-flow, navigation consistency and legacy CSS migration remain to audit.
+ * Cleanup Info: Cleanup Pending. Home page composes ticker, categories, updates, useful links, sidebar category lists and videos. Reuses shivanya-ui icons and shared portal utilities; deeper data-flow, navigation consistency and legacy CSS migration remain to audit. Sidebar post rows use individual ToolIcon for Tools via shared CategoryBadge; section heading badges retained.
  */
 "use client";
 
@@ -414,7 +414,7 @@ export function HomePage() {
                       href={`/${section.slug}/${item.slug || createPostSlug(item.title)}`}
                       key={item.id}
                     >
-                      <CategoryBadge category={section.slug} label="" />
+                      <CategoryBadge category={section.slug} label="" toolKey={item.tool_details?.tool_key ?? null} />
                       <span>{getPostTitle(item)}</span>
                       {item.type === "job" && getJobApplicationDeadline(item) ? (
                         <span className="post-sidebar-deadline-group">

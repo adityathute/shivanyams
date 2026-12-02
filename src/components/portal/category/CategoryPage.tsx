@@ -6,7 +6,7 @@
  * Repository Commit: 73e6818f3dbf916f0b5ecd3301c6df771fa88a6d
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Batch 13 audit. UI Audit: CategoryBadge from the shared CategoryGrid module and app-local PortalEmptyState. CSS mapping: CategoryPage.css. Invalid dates now fall back to localized “New” text; legacy CSS, category fetch fallback and search submit semantics require follow-up.
+ * Cleanup Info: Batch 13 audit. UI Audit: CategoryBadge from the shared CategoryGrid module and app-local PortalEmptyState. CSS mapping: CategoryPage.css. Invalid dates now fall back to localized “New” text; legacy CSS, category fetch fallback and search submit semantics require follow-up. Shared category rows use individual ToolIcon for tool posts.
  */
 "use client";
 
@@ -362,6 +362,7 @@ export function CategoryPage({ type }: { type: ItemType }) {
                   <CategoryBadge
                     category={getCategorySlugForType(item.type)}
                     label={getItemCategory(item, language)}
+                    toolKey={item.tool_details?.tool_key ?? null}
                   />
 
                   <span className="update-title">

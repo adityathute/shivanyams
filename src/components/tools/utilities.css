@@ -3,7 +3,7 @@
  * Repository Commit: 88166ef2e2e7f2c3e9855cc0ed76b10b1695517c
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Shared tool identity, embedded tool/instructions, Related Tools rows and both Quick Use dialogs/buttons. CSS audit: 62 ordinary selector-list blocks, 55 distinct, 7 repeats (responsive rules), based on existing audit minus three age result selectors moved to calculators/age/AgeCalculator.css. Structured instructions with vertically centered step badges, lighter light-mode backgrounds, and a 32px note icon beside its heading with full-width description; dark mode retains neutral tokens. SDK Button/Input styling reused; full runtime/theme checks pending.
+ * Cleanup Info: Shared tool identity, embedded tool/instructions, Related Tools rows and both Quick Use dialogs/buttons. CSS audit: 62 ordinary selector-list blocks, 55 distinct, 7 repeats (responsive rules), based on existing audit minus three age result selectors moved to calculators/age/AgeCalculator.css. Structured instructions with vertically centered step badges, lighter light-mode backgrounds, and a 32px note icon beside its heading with full-width description; dark mode retains neutral tokens. SDK Button/Input styling reused; full runtime/theme checks pending. Shared tool-post icon/title grid and compact sidebar icon sizing; existing ToolIcon styles and theme tokens reused.
  */
 .utility-work,
 .utility-dialog {
@@ -398,4 +398,26 @@
   :is(.tools-post-row, .portal-related-tool-row) .tools-quick-use .shivanya-button-content {
     display: none;
   }
+}
+
+/* Tool posts replace their generic category badge with the registered tool icon. */
+:is(.updates-panel, .updates-directory-page, .saved-panel, .home-updates-stretch .updates-panel-home) .update-list > :is(.update-row, .saved-update-row):has(> .utility-tool-icon) {
+  grid-template-columns: max-content minmax(0, 1fr) max-content;
+}
+:is(.update-row, .saved-update-row) > .utility-tool-icon {
+  grid-column: 1;
+  grid-row: 1;
+}
+:is(.update-row, .saved-update-row):has(> .utility-tool-icon) > :is(.update-title, .saved-update-content) {
+  grid-column: 2;
+  grid-row: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.post-sidebar-category-link > .utility-tool-icon {
+  flex: 0 0 32px;
+  width: 32px;
+  height: 32px;
+  padding: 5px;
+  border-radius: 8px;
 }

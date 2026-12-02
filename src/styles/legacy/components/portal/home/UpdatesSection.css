@@ -9,7 +9,7 @@
  */
 /* Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2) */
 /* Cleanup Status: Cleanup Pending */
-/* Cleanup Info: Shared category listing header and compact SDK Select styles added; existing updates styles retained. CSS audit: 159 ordinary selector-list blocks, 127 distinct, 32 repeat occurrences. Full legacy mapping and runtime verification pending. */
+/* Cleanup Info: Shared category listing header and compact SDK Select styles added; existing updates styles retained. CSS audit: 159 ordinary selector-list blocks, 127 distinct, 32 repeat occurrences. Full legacy mapping and runtime verification pending. Mobile row rules no longer collapse the icon column for tools; other categories retain existing layout. */
 
 .content-layout {
   display: grid;
@@ -820,13 +820,13 @@
 
 /* Mobile homepage updates: reserve the former category badge space for titles. */
 @media (max-width: 760px) {
-  .home-updates-stretch .updates-panel-home .update-row {
+  .home-updates-stretch .updates-panel-home .update-row:not(:has(> .utility-tool-icon)) {
     grid-template-columns: minmax(0, 1fr) max-content;
   }
   .home-updates-stretch .updates-panel-home .update-row > .portal-post-category-badge {
     display: none;
   }
-  .home-updates-stretch .updates-panel-home .update-row > .update-title {
+  .home-updates-stretch .updates-panel-home .update-row:not(:has(> .utility-tool-icon)) > .update-title {
     grid-column: 1;
     min-width: 0;
   }
@@ -869,13 +869,13 @@
 
 /* Category listing pages: mobile-only link colors and compact rows. */
 @media (max-width: 760px) {
-  :is(.jobs-page, .schemes-page, .admit-page, .results-page, .guides-page, .tools-page) #updates .update-list > .update-row {
+  :is(.jobs-page, .schemes-page, .admit-page, .results-page, .guides-page, .tools-page) #updates .update-list > .update-row:not(:has(> .utility-tool-icon)) {
     grid-template-columns: minmax(0, 1fr) max-content;
   }
   :is(.jobs-page, .schemes-page, .admit-page, .results-page, .guides-page, .tools-page) #updates .update-list > .update-row > .portal-post-category-badge {
     display: none;
   }
-  :is(.jobs-page, .schemes-page, .admit-page, .results-page, .guides-page, .tools-page) #updates .update-list > .update-row > .update-title {
+  :is(.jobs-page, .schemes-page, .admit-page, .results-page, .guides-page, .tools-page) #updates .update-list > .update-row:not(:has(> .utility-tool-icon)) > .update-title {
     grid-column: 1;
     min-width: 0;
   }

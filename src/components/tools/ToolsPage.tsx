@@ -7,7 +7,7 @@
  * Repository Commit: 55d564bb0ef5a33912fe19f2270ac114767c93ce
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Shared CategoryListingHeader (SDK Select) and useCategoryListingFilter provide category-specific localized ordering/filtering. Published-only listing replaces hardcoded UtilityCatalog. Optional Quick Use uses validated age-only registry and existing configuration.display_mode=both; shared ToolQuickUseDialog hosts existing UtilityWorkspace, with SDK Button and BoltIcon. Independent post link and modal button; desktop text/mobile icon, hero/tags/filter/loading/error/empty/footer retained. UI audit: app-local (6): CategoryListingHeader, CategoryBadge, ToolsCharacters, PortalFooter, ToolIcon, ToolQuickUseDialog; SDK (2): Button, BoltIcon. Shared UpdatesSection.css, ToolsPage.css and existing utilities.css (via UtilityWorkspace); runtime verification pending.
+ * Cleanup Info: Shared CategoryListingHeader (SDK Select) and useCategoryListingFilter provide category-specific localized ordering/filtering. Published-only listing replaces hardcoded UtilityCatalog. Optional Quick Use uses validated age-only registry and existing configuration.display_mode=both; shared ToolQuickUseDialog hosts existing UtilityWorkspace, with SDK Button and BoltIcon. Independent post link and modal button; desktop text/mobile icon, hero/tags/filter/loading/error/empty/footer retained. UI audit: app-local (5): CategoryListingHeader, ToolsCharacters, PortalFooter, ToolIcon, ToolQuickUseDialog; SDK (2): Button, BoltIcon. Shared UpdatesSection.css, ToolsPage.css and existing utilities.css (via UtilityWorkspace); runtime verification pending. Removed redundant generic category badge and redundant nested wrapper; individual ToolIcon and independent Quick Use retained; app-local component count reduced to five.
  */
 "use client";
 
@@ -18,7 +18,6 @@ import { useMemo, useState } from "react";
 import { BoltIcon, Button } from "shivanya-ui";
 import { getLocalizedPostSummary, getLocalizedPostTitle, usePortalData, useRefreshPortalDataOnMount } from "../portal/data/portal-data";
 import { createPostSlug } from "../portal/post/PortalPostDetail";
-import { CategoryBadge, getCategorySlugForType, getLocalizedCategoryLabel } from "../portal/category/CategoryGrid";
 import { CategoryListingHeader, useCategoryListingFilter, getCategoryFilterEmptyText } from "../portal/category/CategoryGrid";
 import { PortalFooter } from "../portal/layout/footer/PortalFooter";
 import { usePortalLanguage } from "../portal/context/PortalLanguageContext";
@@ -178,16 +177,10 @@ export function ToolsPage() {
                         className="tools-post-link"
                         href={`/tools/${item.slug || createPostSlug(item.title)}`}
                       >
-                        <CategoryBadge
-                          category={getCategorySlugForType(item.type)}
-                          label={getLocalizedCategoryLabel(item, language)}
-                        />
-                        <span className="tools-post-with-icon">
-                          <ToolIcon toolKey={item.tool_details?.tool_key} />
-                          <span className="update-title">
-                            {title}
-                            <small>{getLocalizedPostSummary(item, language)}</small>
-                          </span>
+                        <ToolIcon toolKey={item.tool_details?.tool_key} />
+                        <span className="update-title">
+                          {title}
+                          <small>{getLocalizedPostSummary(item, language)}</small>
                         </span>
                       </a>
                       {utility ? (

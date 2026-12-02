@@ -7,7 +7,7 @@
  * Repository Commit: a3e802f7ba90b45a1d57fd180d9672e768de93fd
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Batch 13 audit. UI Audit: Next.js Link plus semantic/UI elements; 0 shivanya-ui imports. Reuses shared portal data/language contexts; CSS mapping reuses SavedPostsPage.css. Responsive pagination and tag recommendations reviewed; shared slugify extraction and legacy CSS migration pending.
+ * Cleanup Info: Batch 13 audit. UI Audit: Next.js Link plus semantic/UI elements; 0 shivanya-ui imports. Reuses shared portal data/language contexts; CSS mapping reuses SavedPostsPage.css. Responsive pagination and tag recommendations reviewed; shared slugify extraction and legacy CSS migration pending. Tag/related tool rows use registered ToolIcon; generic badges retained for other post types.
  */
 "use client";
 
@@ -253,7 +253,7 @@ export function RelatedJobsPage() {
               const href = `${hrefByType[item.type] || "/"}/${item.slug || slugify(item.title)}`;
               return (
                 <Link className={`update-row related-job-row${applicationDeadline ? " update-row-has-deadline" : ""}`} href={href} key={`${item.type}-${item.id}`}>
-                  <CategoryBadge category={categorySlug} label={categoryLabel} />
+                  <CategoryBadge category={categorySlug} label={categoryLabel} toolKey={item.tool_details?.tool_key ?? null} />
                   <span className="update-title">
                     {title}
                     {summary ? <small>{summary}</small> : null}

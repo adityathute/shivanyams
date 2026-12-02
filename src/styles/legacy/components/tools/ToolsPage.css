@@ -9,7 +9,7 @@
  */
 /* Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2) */
 /* Cleanup Status: Cleanup Pending */
-/* Cleanup Info: Listing preserves category badge and adds centered tool icon and truncated summary. Shared Quick Use styles moved to utilities.css. CSS audit: 56 ordinary selector-list blocks, 39 distinct, 17 repeats (including responsive rules); full runtime/theme checks pending. */
+/* Cleanup Info: Listing preserves category badge and adds centered tool icon and truncated summary. Shared Quick Use styles moved to utilities.css. CSS audit: 56 ordinary selector-list blocks, 39 distinct, 17 repeats (including responsive rules); full runtime/theme checks pending. Removed redundant Tools badge CSS and wrapper; two-column tool icon/title layout and matching skeleton at every breakpoint. */
 
 
 .tools-page {
@@ -332,6 +332,19 @@
 
 
 /* Published tool rows retain independent post navigation and optional Quick Use. */
+.tools-page #updates .update-skeleton-row {
+  grid-template-columns: 44px minmax(0, 1fr);
+}
+.tools-page #updates .update-skeleton-badge {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+}
+@media (max-width: 760px) {
+  .tools-page #updates .update-skeleton-row { grid-template-columns: 38px minmax(0, 1fr); }
+  .tools-page #updates .update-skeleton-badge { width: 38px; height: 38px; }
+}
+
 .tools-page #updates .update-list > .tools-post-row {
   display: flex;
   align-items: stretch;
@@ -352,14 +365,7 @@
   text-decoration: none;
 }
 
-.tools-post-with-icon {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
-}
 .tools-post-link .update-title {
-  flex: 1 1 0;
   min-width: 0;
   overflow-wrap: anywhere;
 }
@@ -377,13 +383,8 @@
   }
 
   .tools-post-link {
-    grid-template-columns: minmax(0, 1fr);
     min-height: 57px;
     padding-left: 10px;
-  }
-
-  .tools-page #updates .tools-post-link > .portal-post-category-badge {
-    display: none;
   }
 
   .tools-page #updates .tools-post-link:not(:hover):not(:focus-visible):not(:active) .update-title {

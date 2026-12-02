@@ -7,7 +7,7 @@
  * Repository Commit: a3e802f7ba90b45a1d57fd180d9672e768de93fd
  * Both repositories are read-only references.
  * Cleanup Status: Clean
- * Cleanup Info: Clean. Removed duplicate job-deadline extraction, status and date-format helpers; now reuses shared ../utils/job-deadline utilities. Keeps the revised-deadline label logic local. Uses shared PortalEmptyState and CategoryBadge; legacy CSS migration remains separately tracked in stylesheet inventory.
+ * Cleanup Info: Clean. Removed duplicate job-deadline extraction, status and date-format helpers; now reuses shared ../utils/job-deadline utilities. Keeps the revised-deadline label logic local. Uses shared PortalEmptyState and CategoryBadge; legacy CSS migration remains separately tracked in stylesheet inventory. Tool post rows pass the registered tool key to the shared badge/ToolIcon renderer; home, search and updates reuse this path.
  */
 "use client";
 
@@ -440,7 +440,7 @@ export function UpdatesSection({
                 key={item.id}
                 href={getPostHref(item)}
               >
-                <CategoryBadge category={getCategorySlugForType(item.type)} label={itemCategory} />
+                <CategoryBadge category={getCategorySlugForType(item.type)} label={itemCategory} toolKey={item.tool_details?.tool_key ?? null} />
 
                 <span className="update-title">
                   {searchAllFields && query

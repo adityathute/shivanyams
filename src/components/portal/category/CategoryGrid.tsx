@@ -6,7 +6,7 @@
  * Repository Commit: 7a89401e8694c07efdea10ca50bbf62b11fae94d
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Existing category navigation and badges retained. Shared CategoryListingHeader uses SDK Select and category-specific localized filter options; shared filter helpers use public timestamps, actual view counts and structured dates. UI audit: SDK (9): Select and 8 existing category icons; app-local CategoryGrid, CategoryBadge, CategoryListingHeader. SDK Select inspected at 2328d98f78c231958c06d45f5c19b747d467ef8d (shivanya-ui 1.1.1). Mixed legacy module and runtime verification remain pending.
+ * Cleanup Info: Existing category navigation and badges retained. Shared CategoryListingHeader uses SDK Select and category-specific localized filter options; shared filter helpers use public timestamps, actual view counts and structured dates. UI audit: SDK (9): Select and 8 existing category icons; app-local CategoryGrid, CategoryBadge, CategoryListingHeader. SDK Select inspected at 2328d98f78c231958c06d45f5c19b747d467ef8d (shivanya-ui 1.1.1). Mixed legacy module and runtime verification remain pending. Post-level CategoryBadge accepts toolKey and returns the shared individual tool icon for tool posts; category navigation/heading badges unchanged. App-local ToolIcon reused; utilities.css supplies responsive sizing.
  */
 "use client";
 
@@ -29,6 +29,8 @@ import {
 import type { ImportantDate, Item, ItemType } from "../data/portal-data";
 import { getJobApplicationDeadline } from "../utils/job-deadline";
 import { isPortalCategoryEnabled } from "../../../features/category-access";
+import { ToolIcon } from "../../tools/icons";
+import "../../tools/utilities.css";
 
 import {
   getPortalCategoryDefinition,
@@ -100,8 +102,10 @@ export function getLocalizedCategoryLabel(
   return labels[language] || labels.en || labels.mr || labels.hi || item.category || "";
 }
 
-export function CategoryBadge({ category, label, icon }: { category: string; label: string; icon?: ReactNode }) {
+export function CategoryBadge({ category, label, icon, toolKey }: { category: string; label: string; icon?: ReactNode; toolKey?: string | null }) {
   const slug = normalizeCategorySlug(category);
+  // Post rows pass null when no tool is registered; category headings keep their badge.
+  if (slug === "tools" && toolKey !== undefined) return <ToolIcon toolKey={toolKey} />;
   const badgeSlug =
     slug === "exams" ? "examination" :
     slug === "articles-guides" ? "guides" :

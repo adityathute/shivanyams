@@ -9,7 +9,7 @@
  */
 /* Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2) */
 /* Cleanup Status: Cleanup Pending */
-/* Cleanup Info: Batch 28 audit; selector-to-component mapping and full theme/runtime verification remain pending. */
+/* Cleanup Info: Batch 28 audit; selector-to-component mapping and full theme/runtime verification remain pending. Tag and saved tool rows preserve icon column on mobile; existing non-tool badge behavior retained. */
 
 @import "../home/UpdatesSection.css";
 
@@ -2047,7 +2047,7 @@
 
 /* Match mobile category listings on tag and related-post pages. */
 @media (max-width: 760px) {
-  .related-saved-page .jobs-updates .update-list > a.related-job-row {
+  .related-saved-page .jobs-updates .update-list > a.related-job-row:not(:has(> .utility-tool-icon)) {
     grid-template-columns: minmax(0, 1fr) max-content !important;
   }
   .related-saved-page
@@ -2119,13 +2119,13 @@
 
 /* Saved posts: match mobile category listing link affordance. */
 @media (max-width: 760px) {
-  .saved-panel .saved-update-row {
+  .saved-panel .saved-update-row:not(:has(> .utility-tool-icon)) {
     grid-template-columns: minmax(0, 1fr) max-content;
   }
   .saved-panel .saved-update-row > .portal-post-category-badge {
     display: none;
   }
-  .saved-panel .saved-update-row > .saved-update-content {
+  .saved-panel .saved-update-row:not(:has(> .utility-tool-icon)) > .saved-update-content {
     grid-column: 1;
     min-width: 0;
   }
@@ -2284,4 +2284,13 @@
 }
 .saved-posts-page > .saved-panel > .saved-pagination {
   flex-shrink: 0;
+}
+
+/* Tool rows retain the individual icon even where generic badges are hidden. */
+.related-saved-page .jobs-updates .update-list > a.related-job-row:has(> .utility-tool-icon) {
+  grid-template-columns: max-content minmax(0, 1fr) !important;
+}
+.related-saved-page .jobs-updates .update-list > a.related-job-row:has(> .utility-tool-icon) > .update-title {
+  grid-column: 2 !important;
+  grid-row: 1;
 }

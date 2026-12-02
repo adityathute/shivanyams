@@ -4,7 +4,7 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: a3e802f7ba90b45a1d57fd180d9672e768de93fd
+ * Repository Commit: 5a354990683953fa2834f70ff3f1b57b56d60452
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
  * Cleanup Info: Cookie-based fetch utility; all refresh requests now delegate
@@ -149,6 +149,23 @@ async function fetchWithRefresh(request: Request): Promise<Response> {
 
   // Retry exactly once. A second 401 is returned to the caller.
   return fetch(request.clone());
+}
+
+/**
+ * Public view analytics may continue as a guest after session refresh fails.
+ * Never retry a forbidden request or an uncertain network/server failure.
+ */
+export async function trackPublicView(
+  url: string,
+  init: RequestInit,
+): Promise<Response> {
+  const response = await authenticatedFetch(url, init);
+  if (response.status !== 401) return response;
+
+  const headers = new Headers(init.headers);
+  headers.delete("Authorization");
+  headers.delete("X-CSRFToken");
+  return fetch(url, { ...init, headers, credentials: "omit" });
 }
 
 /** Refresh through the root SDK AuthClient when the user returns to the tab. */

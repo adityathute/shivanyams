@@ -1,6 +1,6 @@
 /* File Location: shivanyams/src/components/tools/pdf/pdfCopy.ts
  * Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2)
- * Repository Commit: 7c51749d95d21180b050200d7f48c70b9576daab
+ * Repository Commit: 2abf54d0c651248a900a832d0b7a19f09931b3b0
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
  * Cleanup Info: Localized PDF workspace labels, privacy and limitations, validation and operation-specific guidance. No UI components or CSS selectors (0); includes password-change and unsigned-copy consent labels in all three languages.
@@ -105,6 +105,16 @@ export const pdfCopy = {
     "passwordError": "Enter a valid password (maximum 127 UTF-8 bytes); confirmation must match when protecting.",
     "notLocked": "This PDF is not password encrypted.",
     "alreadyUnlocked": "This PDF is already unlocked. No password is required. No changes are needed.",
+    "verifyPassword": "Verify password",
+    "passwordVerified": "Password verified",
+    "verifyRequired": "Enter and verify the password for each protected PDF.",
+    "pageSigned": "Page editing invalidates digital signatures. Create an unsigned copy to continue.",
+    "mergeProtectionConsent": "Merge produces a new unencrypted PDF. Allow this before merging protected files.",
+    "allowUnprotectedMerge": "Allow an unencrypted merged PDF",
+    "pageUnprotected": "Output PDF will not be password protected.",
+    "pageProtected": "Output retains the original password protection.",
+    "resizeAction": "Resize PDF",
+    "mergeAction": "Merge PDF",
     "unlock": "Unable to unlock the PDF. Check the existing password.",
     "locked": "This PDF is encrypted. Unlock it first.",
     "dimensions": "Enter valid page dimensions between 20 and 1000 mm.",
@@ -212,6 +222,16 @@ export const pdfCopy = {
     "passwordError": "वैध पासवर्ड द्या (कमाल 127 UTF-8 बाइट्स); पुष्टी जुळली पाहिजे.",
     "notLocked": "ही PDF पासवर्डने संरक्षित नाही.",
     "alreadyUnlocked": "ही PDF आधीच अनलॉक आहे. पासवर्डची किंवा बदलांची आवश्यकता नाही.",
+    "verifyPassword": "पासवर्ड तपासा",
+    "passwordVerified": "पासवर्ड योग्य आहे",
+    "verifyRequired": "प्रत्येक संरक्षित PDF चा पासवर्ड द्या आणि तपासा.",
+    "pageSigned": "पाने बदलल्याने डिजिटल स्वाक्षरी अमान्य होते. पुढे जाण्यासाठी स्वाक्षरीविरहित प्रत तयार करा.",
+    "mergeProtectionConsent": "PDF एकत्र केल्यावर नवीन प्रत पासवर्डविरहित असेल. पुढे जाण्यासाठी परवानगी द्या.",
+    "allowUnprotectedMerge": "पासवर्डविरहित एकत्रित PDF ला परवानगी द्या",
+    "pageUnprotected": "नवीन PDF पासवर्डने संरक्षित नसेल.",
+    "pageProtected": "नवीन PDF चे मूळ पासवर्ड संरक्षण कायम राहील.",
+    "resizeAction": "PDF आकार बदला",
+    "mergeAction": "PDF एकत्र करा",
     "unlock": "PDF अनलॉक झाली नाही. पासवर्ड तपासा.",
     "locked": "PDF संरक्षित आहे. आधी अनलॉक करा.",
     "dimensions": "20 ते 1000 mm दरम्यान वैध माप द्या.",
@@ -319,6 +339,16 @@ export const pdfCopy = {
     "passwordError": "मान्य पासवर्ड दें (अधिकतम 127 UTF-8 बाइट्स); पुष्टि मेल खानी चाहिए।",
     "notLocked": "यह PDF पासवर्ड से सुरक्षित नहीं है।",
     "alreadyUnlocked": "यह PDF पहले से अनलॉक है। पासवर्ड या किसी बदलाव की आवश्यकता नहीं है।",
+    "verifyPassword": "पासवर्ड जाँचें",
+    "passwordVerified": "पासवर्ड सही है",
+    "verifyRequired": "हर सुरक्षित PDF का पासवर्ड दर्ज करके जाँचें।",
+    "pageSigned": "पेज बदलने से डिजिटल हस्ताक्षर अमान्य होते हैं। आगे बढ़ने के लिए हस्ताक्षर रहित कॉपी बनाएँ।",
+    "mergeProtectionConsent": "मर्ज करने पर नई PDF बिना पासवर्ड के होगी। आगे बढ़ने के लिए अनुमति दें।",
+    "allowUnprotectedMerge": "बिना पासवर्ड वाली मर्ज PDF की अनुमति दें",
+    "pageUnprotected": "नई PDF पासवर्ड से सुरक्षित नहीं होगी।",
+    "pageProtected": "नई PDF में मूल पासवर्ड सुरक्षा बनी रहेगी।",
+    "resizeAction": "PDF का आकार बदलें",
+    "mergeAction": "PDF मर्ज करें",
     "unlock": "PDF अनलॉक नहीं हुई। मौजूदा पासवर्ड जाँचें।",
     "locked": "PDF सुरक्षित है। पहले अनलॉक करें।",
     "dimensions": "20 से 1000 mm के बीच मान्य आयाम दर्ज करें।",

@@ -18,7 +18,19 @@ test("converts physical units and validates dimensions and limits", () => {
   assert.throws(() => pixelDimensions(5000, 2000, "px", 300));
   assert.throws(() => pixelDimensions(35, 45, "mm", 0));
   assert.throws(() => photoSettings("200", "230", "px", "300", "20", "5", "image/jpeg"));
-  assert.deepEqual(photoSettings("200", "230", "px", "300", "5", "20", "image/jpeg"), { width: 200, height: 230, dpi: 96, minBytes: 5120, maxBytes: 20480, format: "image/jpeg" });
+  assert.deepEqual(photoSettings("200", "230", "px", "300", "5", "20", "image/jpeg"), { width: 200, height: 230, dpi: 300, minBytes: 5120, maxBytes: 20480, format: "image/jpeg" });
+});
+
+test("pixel dimensions stay fixed when changing DPI; physical dimensions scale", () => {
+  for (const format of ["image/jpeg", "image/png", "image/webp"] as const) {
+    const settings = photoSettings("200", "230", "px", "600", "5", "20", format);
+    assert.equal(settings.width, 200);
+    assert.equal(settings.height, 230);
+    assert.equal(settings.dpi, 600);
+  }
+  assert.deepEqual(pixelDimensions(3.5, 4.5, "cm", 600), { width: 827, height: 1063 });
+  assert.throws(() => photoSettings("200", "230", "px", "", "5", "20", "image/jpeg"), /dpi/);
+  assert.throws(() => photoSettings("200", "230", "px", "300.5", "5", "20", "image/png"), /dpi/);
 });
 
 test("rotation swaps bounding box dimensions at 90 degrees", () => {

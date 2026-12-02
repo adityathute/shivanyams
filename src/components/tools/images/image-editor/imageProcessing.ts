@@ -3,12 +3,13 @@
  * Repository Commit: 77b35ddd8efc76d5f4d80ddd4002f82c6e5fb9c6
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Shared browser-only validation (2 MB, extension, MIME and file header), rotated crop, physical-to-pixel conversion, density metadata for JPEG/PNG, exact byte-range compression and validation. UI/CSS: 0; no dependencies.
+ * Cleanup Info: Shared browser-only validation (2 MB, extension, MIME and file header), rotated crop, physical-to-pixel conversion, density metadata for JPEG/PNG in all units, exact byte-range compression and validation. UI/CSS: 0; no dependencies.
  */
 export type PhotoUnit = "px" | "cm" | "mm";
 export type PhotoFormat = "image/jpeg" | "image/png" | "image/webp";
 export type PhotoCrop = { x: number; y: number; width: number; height: number };
 export type PhotoSettings = { width: number; height: number; minBytes: number; maxBytes: number; dpi: number; format: PhotoFormat };
+export const DEFAULT_DPI = 300;
 export const MAX_SOURCE_BYTES = 2 * 1024 * 1024;
 export const MAX_SOURCE_PIXELS = 40_000_000;
 
@@ -37,12 +38,13 @@ export function pixelDimensions(width: number, height: number, unit: PhotoUnit, 
 
 export function photoSettings(width: string, height: string, unit: PhotoUnit, dpi: string, min: string, max: string, format: PhotoFormat): PhotoSettings {
   const resolution = Number(dpi);
+  if (!Number.isInteger(resolution) || resolution < 72 || resolution > 1200) throw new Error("dpi");
   const dimensions = pixelDimensions(Number(width), Number(height), unit, resolution);
   const minimum = Number(min), maximum = Number(max);
   if (!min.trim() || !max.trim() || !Number.isFinite(minimum) || !Number.isFinite(maximum) || minimum < 1 || maximum < minimum || maximum > 10240) throw new Error("range");
   const minBytes = Math.ceil(minimum * 1024), maxBytes = Math.floor(maximum * 1024);
   if (minBytes > maxBytes) throw new Error("range");
-  return { ...dimensions, dpi: unit === "px" ? 96 : resolution, minBytes, maxBytes, format };
+  return { ...dimensions, dpi: resolution, minBytes, maxBytes, format };
 }
 
 export function rotatedSize(width: number, height: number, degrees: number) {

@@ -7,6 +7,8 @@
  */
 export const imageEditorCopy = {
   en: {
+    advanced: "Advanced settings",
+    outputDimensions: "Output dimensions",
     settings: "Image settings",
     customSettings: "These are example settings. Change the dimensions and file size range to match your application requirements.",
     originalDimensions: "Original dimensions",
@@ -14,6 +16,8 @@ export const imageEditorCopy = {
     upload: "Upload your photo", drop: "Drag and drop or choose an image", choose: "Choose image", accepted: "JPG, JPEG, PNG, WEBP • Max 2 MB", crop: "Crop photo", rotateLeft: "Rotate left", rotateRight: "Rotate right", zoom: "Use the slider to zoom. Drag the photo to position it.", dimensions: "Image dimensions", unit: "Unit", width: "Width", height: "Height", dpi: "Resolution (DPI)", range: "File size range", min: "Minimum (KB)", max: "Maximum (KB)", format: "Output format", resize: "Crop & Resize Photo", processing: "Processing photo…", result: "Result preview", original: "Original size", final: "New file size", success: "Within required size range", reset: "Reset", download: "Download", privacy: "Images stay on this device. Temporary image data is cleared after download, reset or closing the tool.", physical: "DPI is used to convert physical dimensions to pixels. JPEG and PNG store the selected DPI; WEBP uses it for conversion only.", kb: "1 KB = 1024 bytes. Exact dimensions and format are preserved.", preview: "Resized passport photo", source: "Choose a valid image up to 2 MB and 40 megapixels.", dimensionsError: "Enter valid dimensions (1–4096 pixels, aspect ratio between 1:10 and 10:1).", dpiError: "Enter a whole-number DPI between 72 and 1200.", rangeError: "Enter a valid size range from 1 to 10240 KB.", cropError: "Select and position your photo before resizing.", rangeUnreachable: "This photo cannot fit the requested size range at the selected dimensions and format. Try JPG or WEBP, adjust the dimensions or change the size range.", formatError: "This browser cannot export the selected image format. Try JPG or PNG.", processingError: "Unable to process this photo. Please try another image.",
   },
   mr: {
+    advanced: "प्रगत सेटिंग्ज",
+    outputDimensions: "आउटपुट माप",
     settings: "प्रतिमा सेटिंग्ज",
     customSettings: "ही उदाहरणार्थ सेटिंग्ज आहेत. अर्जाच्या आवश्यकतेनुसार माप आणि फाइल आकाराची मर्यादा बदला.",
     originalDimensions: "मूळ माप",
@@ -21,6 +25,8 @@ export const imageEditorCopy = {
     upload: "तुमचा फोटो अपलोड करा", drop: "फोटो येथे ड्रॅग करा किंवा निवडा", choose: "फोटो निवडा", accepted: "JPG, JPEG, PNG, WEBP • कमाल 2 MB", crop: "फोटो क्रॉप करा", rotateLeft: "डावीकडे फिरवा", rotateRight: "उजवीकडे फिरवा", zoom: "झूम करण्यासाठी स्लायडर वापरा. फोटो योग्य ठिकाणी ओढा.", dimensions: "फोटोचे माप", unit: "एकक", width: "रुंदी", height: "उंची", dpi: "रिझोल्यूशन (DPI)", range: "फाइल आकाराची मर्यादा", min: "किमान (KB)", max: "कमाल (KB)", format: "आउटपुट स्वरूप", resize: "फोटो क्रॉप व रिसाइझ करा", processing: "फोटो तयार होत आहे…", result: "तयार फोटो", original: "मूळ आकार", final: "नवीन फाइल आकार", success: "आवश्यक आकाराच्या मर्यादेत आहे", reset: "रीसेट", download: "डाउनलोड", privacy: "प्रतिमा याच डिव्हाइसवर तयार होते. डाउनलोड, रीसेट किंवा टूल बंद केल्यावर तात्पुरती प्रतिमा हटवली जाते.", physical: "DPI वापरून माप पिक्सेलमध्ये बदलले जाते. JPEG आणि PNG मध्ये DPI जतन होतो; WEBP मध्ये केवळ रूपांतरणासाठी वापरला जातो.", kb: "1 KB = 1024 बाइट्स. निवडलेले माप आणि स्वरूप कायम राहते.", preview: "तयार पासपोर्ट फोटो", source: "2 MB व 40 मेगापिक्सेलपर्यंतची वैध प्रतिमा निवडा.", dimensionsError: "वैध माप द्या (1–4096 पिक्सेल, गुणोत्तर 1:10 ते 10:1).", dpiError: "72 ते 1200 दरम्यान पूर्णांक DPI द्या.", rangeError: "1 ते 10240 KB दरम्यान वैध आकार मर्यादा द्या.", cropError: "रिसाइझ करण्यापूर्वी फोटो निवडून योग्य ठिकाणी ठेवा.", rangeUnreachable: "निवडलेल्या माप व स्वरूपात फोटो आवश्यक आकार मर्यादेत बसत नाही. JPG किंवा WEBP वापरा अथवा माप किंवा आकार मर्यादा बदला.", formatError: "या ब्राउझरमध्ये निवडलेले स्वरूप उपलब्ध नाही. JPG किंवा PNG वापरा.", processingError: "फोटो तयार करता आला नाही. दुसरा फोटो निवडा.",
   },
   hi: {
+    advanced: "उन्नत सेटिंग्स",
+    outputDimensions: "आउटपुट आयाम",
     settings: "इमेज सेटिंग्स",
     customSettings: "ये उदाहरण के लिए सेटिंग्स हैं। आवेदन की आवश्यकता के अनुसार आयाम और फाइल साइज की सीमा बदलें।",
     originalDimensions: "मूल आयाम",

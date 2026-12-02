@@ -3,16 +3,16 @@
  * Repository Commit: 77b35ddd8efc76d5f4d80ddd4002f82c6e5fb9c6
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Shared browser-only passport and signature image editor; one file up to 2 MB, extension and content validation, temporary object URLs released on download/reset/unmount. SDK FileUpload, ImageCropper, Button, Input, Select, IconButton, Alert and existing icons including ImageIcon; shared ToolIcon and tool title. Responsive bordered media/settings/result panels with conditional equal-column layout, adaptive crop frame, capture-phase wheel zoom/scroll blocking scoped to cropper, separate editable example defaults, and original image dimensions. Runtime checks pending.
+ * Cleanup Info: Shared browser-only passport and signature image editor; one file up to 2 MB, extension and content validation, temporary object URLs released on download/reset/unmount. SDK FileUpload, ImageCropper, Button, Input, Select, IconButton, Alert and existing icons including ImageIcon; shared ToolIcon and tool title. Responsive bordered media/settings/result panels with conditional equal-column layout, adaptive crop frame, capture-phase wheel zoom/scroll blocking scoped to cropper, separate editable example defaults, original image dimensions, segmented units and collapsible PX density settings. Runtime checks pending.
  */
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type FormEvent, type CSSProperties } from "react";
-import { Alert, AlertCircleIcon, Button, CheckCircleIcon, CropIcon, DownloadIcon, FileUpload, IconButton, ImageCropper, ImageIcon, Input, RefreshIcon, Select, SettingsIcon, ShieldCheckIcon, UploadIcon, type CropArea, type CropPoint } from "shivanya-ui";
+import { Alert, AlertCircleIcon, Button, CheckCircleIcon, ChevronDownIcon, CropIcon, DownloadIcon, FileUpload, IconButton, ImageCropper, ImageIcon, InfoCircleIcon, Input, RefreshIcon, Select, SettingsIcon, ShieldCheckIcon, UploadIcon, type CropArea, type CropPoint } from "shivanya-ui";
 import { usePortalLanguage } from "../../../portal/context/PortalLanguageContext";
 import { ToolIcon } from "../../icons";
 import { titles } from "../../utilities";
-import { MAX_SOURCE_BYTES, validateImageFile, loadPhoto, photoSettings, pixelDimensions, processPhoto, type PhotoFormat, type PhotoSettings, type PhotoUnit } from "./imageProcessing";
+import { DEFAULT_DPI, MAX_SOURCE_BYTES, validateImageFile, loadPhoto, photoSettings, pixelDimensions, processPhoto, type PhotoFormat, type PhotoSettings, type PhotoUnit } from "./imageProcessing";
 import { imageEditorCopy } from "./imageEditorCopy";
 import "../../utilities.css";
 import "./ImageEditor.css";
@@ -37,7 +37,9 @@ export function ImageEditor({ tool, titleId, showTitle = true }: { tool: ImageTo
   const [width, setWidth] = useState<string>(preset.width);
   const [height, setHeight] = useState<string>(preset.height);
   const [unit, setUnit] = useState<PhotoUnit>("px");
-  const [dpi, setDpi] = useState("300");
+  const [dpi, setDpi] = useState(String(DEFAULT_DPI));
+  const [advanced, setAdvanced] = useState(false);
+  const showDpi = unit !== "px" || advanced;
   const [minimum, setMinimum] = useState<string>(preset.min);
   const [maximum, setMaximum] = useState<string>(preset.max);
   const [format, setFormat] = useState<PhotoFormat>("image/jpeg");
@@ -135,7 +137,7 @@ export function ImageEditor({ tool, titleId, showTitle = true }: { tool: ImageTo
   function changeUnit(next: PhotoUnit) {
     if (next === unit) return;
     if (pixels) {
-      const resolution = Number(dpi) >= 72 && Number(dpi) <= 1200 ? Number(dpi) : 300;
+      const resolution = Number.isInteger(Number(dpi)) && Number(dpi) >= 72 && Number(dpi) <= 1200 ? Number(dpi) : DEFAULT_DPI;
       const factor = next === "px" ? 1 : (next === "cm" ? 2.54 : 25.4) / resolution;
       setWidth(String(Number((pixels.width * factor).toFixed(4))));
       setHeight(String(Number((pixels.height * factor).toFixed(4))));
@@ -152,7 +154,9 @@ export function ImageEditor({ tool, titleId, showTitle = true }: { tool: ImageTo
       settings = photoSettings(width, height, unit, dpi, minimum, maximum, format);
       if (!source || !area || area.key !== cropKey) throw new Error("crop");
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "processing");
+      const message = reason instanceof Error ? reason.message : "processing";
+      if (message === "dpi" && unit === "px") setAdvanced(true);
+      setError(message);
       return;
     }
     const id = ++request.current;
@@ -172,7 +176,7 @@ export function ImageEditor({ tool, titleId, showTitle = true }: { tool: ImageTo
 
   function reset() {
     clearSource();
-    setWidth(preset.width); setHeight(preset.height); setUnit("px"); setDpi("300");
+    setWidth(preset.width); setHeight(preset.height); setUnit("px"); setDpi(String(DEFAULT_DPI)); setAdvanced(false);
     setMinimum(preset.min); setMaximum(preset.max); setFormat("image/jpeg");
   }
 
@@ -242,31 +246,53 @@ export function ImageEditor({ tool, titleId, showTitle = true }: { tool: ImageTo
           <p className="image-editor-hint">{t.customSettings}</p>
           <div className="image-editor-settings-grid">
             <div className="image-editor-setting-group">
-              <div className="image-editor-heading image-editor-setting-heading"><h3>{t.dimensions}</h3><div className="image-editor-unit"><Select aria-label={t.unit} size="sm" fullWidth value={unit} options={unitOptions} disabled={busy} onChange={event => changeUnit(event.target.value as PhotoUnit)} /></div></div>
+              <h3 className="image-editor-setting-heading">{t.dimensions}</h3>
+              <div className="image-editor-unit-switch" role="group" aria-label={t.unit}>
+                {unitOptions.map(option => (
+                  <button key={option.value} type="button" aria-pressed={unit === option.value} disabled={busy} onClick={() => changeUnit(option.value as PhotoUnit)}>{option.label}</button>
+                ))}
+              </div>
               <div className="image-editor-fields">
                 <Input label={t.width + " (" + unit.toUpperCase() + ")"} type="number" min={unit === "px" ? "1" : "0.0001"} step={unit === "px" ? "1" : "any"} size="sm" fullWidth required disabled={busy} value={width} onChange={event => { setWidth(event.target.value); invalidate(); }} />
                 <Input label={t.height + " (" + unit.toUpperCase() + ")"} type="number" min={unit === "px" ? "1" : "0.0001"} step={unit === "px" ? "1" : "any"} size="sm" fullWidth required disabled={busy} value={height} onChange={event => { setHeight(event.target.value); invalidate(); }} />
               </div>
-              {unit !== "px" && <><Input label={t.dpi} type="number" min="72" max="1200" step="1" size="sm" fullWidth required disabled={busy} value={dpi} onChange={event => { setDpi(event.target.value); invalidate(); }} />
-                {pixels && <p className="image-editor-hint">{pixels.width} × {pixels.height} PX</p>}<p className="image-editor-hint">{t.physical}</p></>}
             </div>
             <div className="image-editor-setting-group">
-              <div className="image-editor-setting-heading"><h3>{t.range}</h3></div>
+              <h3 className="image-editor-setting-heading">{t.range}</h3>
               <div className="image-editor-fields">
                 <Input label={t.min} type="number" min="1" max="10240" step="any" size="sm" fullWidth required disabled={busy} value={minimum} onChange={event => { setMinimum(event.target.value); invalidate(); }} />
                 <Input label={t.max} type="number" min="1" max="10240" step="any" size="sm" fullWidth required disabled={busy} value={maximum} onChange={event => { setMaximum(event.target.value); invalidate(); }} />
               </div>
+              <p className="image-editor-hint">{t.kb}</p>
             </div>
           </div>
-          <div className="image-editor-output-row">
-            <div className="image-editor-format"><Select label={t.format} size="sm" fullWidth value={format} options={formatOptions} disabled={busy} onChange={event => { setFormat(event.target.value as PhotoFormat); invalidate(); }} /></div>
-            <div className="image-editor-submit"><Button type="submit" size="sm" fullWidth disabled={busy || !source}>{busy ? t.processing : signature ? t.resizeSignature : t.resize}</Button></div>
+          <div className="image-editor-resolution-grid">
+            {showDpi && <Input label={t.dpi} type="number" min="72" max="1200" step="1" size="sm" fullWidth required disabled={busy} value={dpi} onChange={event => { setDpi(event.target.value); invalidate(); }} />}
+            <Select label={t.format} size="sm" fullWidth value={format} options={formatOptions} disabled={busy} onChange={event => { setFormat(event.target.value as PhotoFormat); invalidate(); }} />
           </div>
-          <p className="image-editor-hint">{t.kb}</p>
-          {!uploadError && alert}
-          {source && !result && (
-            <Button variant="outline" size="sm" fullWidth type="button" disabled={busy} onClick={reset}>{t.reset}</Button>
+          {unit === "px" && (
+            <button className="image-editor-advanced" type="button" aria-expanded={advanced} disabled={busy} onClick={() => setAdvanced(value => !value)}>
+              <SettingsIcon size={16} decorative />
+              <span>{t.advanced}</span>
+              {!advanced && format !== "image/webp" && <span className="image-editor-advanced-value">{dpi || DEFAULT_DPI} DPI</span>}
+              <ChevronDownIcon size={16} decorative />
+            </button>
           )}
+          {showDpi && (
+            <div className="image-editor-density-info">
+              <div className="image-editor-density-heading">
+                <InfoCircleIcon size={18} decorative />
+                <strong>{t.outputDimensions}</strong>
+                {pixels && <span>{pixels.width} × {pixels.height} PX</span>}
+              </div>
+              <p>{t.physical}</p>
+            </div>
+          )}
+          {!uploadError && alert}
+          <div className="image-editor-output-row">
+            {!result && <Button variant="outline" size="sm" fullWidth type="button" disabled={busy} onClick={reset} startIcon={<RefreshIcon size={16} decorative />}>{t.reset}</Button>}
+            <Button type="submit" size="sm" fullWidth disabled={busy || !source} startIcon={<CropIcon size={16} decorative />}>{busy ? t.processing : signature ? t.resizeSignature : t.resize}</Button>
+          </div>
         </form>
         {result && source && (
           <section className="image-editor-result image-editor-panel" aria-label={t.result}>

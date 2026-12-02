@@ -4,10 +4,10 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 45e88a56ae164b802a064be8047a61e70116600f
+ * Repository Commit: ed359ff3770fd3a24583c4330a059626734c9828
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Batch 12 post-detail audit. CSS Audit: 335 selector blocks; 262 unique; 55 repeated selector names / 73 repeated occurrences. Mapped to PortalPostDetail.tsx; also shared category badge selectors from UpdatesSection.css. Legacy stylesheet; cascade consolidation pending.
+ * Cleanup Info: Match vacancy table footer background to header using existing surface-muted token. CSS audit: 436 ordinary selector-list blocks; 338 distinct; 73 repeated selector lists / 98 repeated occurrences (including responsive rules). No new UI or SDK components in this stylesheet. Mapped to PortalPostDetail.tsx; shared category badge styles in UpdatesSection.css. Legacy cascade consolidation remains pending.
  */
 .portal-post-detail {
   flex: 1 0 auto;
@@ -973,8 +973,13 @@
 .portal-post-wise-table th:last-child,
 .portal-post-wise-table td:last-child { border-right: 0; }
 
-.portal-post-wise-table thead th {
+.portal-post-wise-table thead th,
+.portal-post-wise-table tfoot th,
+.portal-post-wise-table tfoot td {
   background: var(--surface-muted, #f5f7fa);
+}
+
+.portal-post-wise-table thead th {
   font-weight: 750;
   white-space: normal;
   line-height: 1.25;

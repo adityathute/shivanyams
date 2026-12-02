@@ -37,3 +37,5 @@
 .passport-photo-error .shivanya-alert-description { margin: 0; color: inherit; overflow-wrap: anywhere; }
 :root[data-theme="dark"] .passport-photo-maker .passport-photo-error { background: #451a1a; border-color: #7f1d1d; color: #fca5a5; }
 :root[data-theme="dark"] .passport-photo-success { color: #86efac; }
+/* Keep the cropper's available width stable when a result extends the dialog. */
+.tools-quick-dialog:has(.passport-photo-maker) .utility-dialog-body { scrollbar-gutter: stable; }

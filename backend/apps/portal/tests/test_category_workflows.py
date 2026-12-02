@@ -184,6 +184,7 @@ class RemainingCategoryWorkflowTests(APITestCase):
         for details in (
             {"tool_key": "pdf-merge", "tool_type": "other"},
             {"tool_key": "age", "tool_type": "other"},
+            {"tool_key": "passport-photo", "tool_type": "calculator"},
             {"tool_key": "age", "tool_type": "calculator", "configuration": {"display_mode": "modal"}},
         ):
             with self.subTest(details=details):
@@ -192,6 +193,20 @@ class RemainingCategoryWorkflowTests(APITestCase):
                     "tool_details": details,
                 }, format="json")
                 self.assertEqual(response.status_code, 400, response.data)
+
+    def test_passport_photo_tool_is_publishable_with_quick_use(self):
+        details = {
+            "tool_key": "passport-photo",
+            "tool_type": "generator",
+            "is_interactive": True,
+            "configuration": {"display_mode": "both"},
+        }
+        post = self.create_post("tools", "tool_details", details)
+        self.assert_details(self.client.get(self.detail_url("tools", post)), "tool_details", details)
+        self.assertEqual(self.client.get(self.detail_url("tools", post, public=True)).status_code, 404)
+        self.review(post, Post.Status.PUBLISHED)
+        self.client.force_authenticate(user=None)
+        self.assert_details(self.client.get(self.detail_url("tools", post, public=True)), "tool_details", details)
 
     def test_structured_tool_instructions_preserve_translations_and_legacy_text(self):
         instructions = {

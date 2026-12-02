@@ -1,9 +1,9 @@
 /* File Location: shivanyams/public/pdf-engine/worker.js
  * Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2)
- * Repository Commit: 28c31267216549403785711c4cdf88c5656e8a6a
+ * Repository Commit: 4b145cd8174db9a2774a5c8e17a20d9f42b69544
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Dedicated local PDF worker. PDF-LIB handles page operations; QPDF WASM handles AES-256 passwords and lossless stream optimization. No file persistence or network calls except same-origin engine assets. One request per worker; password changes decrypt then re-encrypt PDFs; signed inputs require explicit consent and verified unsigned copies before protection. UI/CSS: 0; Compressor: original encryption copied, signature removal requires consent, lossless, QPDF image optimization and bounded browser JPEG recompression; target is best effort. WASM integration verification pending.
+ * Cleanup Info: Dedicated local PDF worker. PDF-LIB handles page operations; QPDF WASM handles AES-256 passwords and lossless stream optimization. No file persistence or network calls except same-origin engine assets. One request per worker; password changes decrypt then re-encrypt PDFs; signed inputs require explicit consent and verified unsigned copies before protection. UI/CSS: 0; Compressor: original encryption copied, signature removal requires consent, lossless, QPDF image optimization and bounded browser JPEG recompression and custom-mode image downsampling; target is best effort. WASM integration verification pending.
  */
 /* global PDFLib, Module, importScripts, self */
 const MAX_PAGES = 100;
@@ -153,16 +153,30 @@ async function unsignedCopy(doc) {
   }
   return ensureOutput(await doc.save({ useObjectStreams: true, addDefaultPage: false, updateFieldAppearances: false }));
 }
-// Re-encode only simple RGB JPEG image streams; never rasterize whole pages or
-// alter image dimensions, masks, color-space dictionaries or page geometry.
-async function recompressJpegs(doc, quality) {
+// Re-encode simple RGB JPEG streams. Custom mode may downsample eligible images
+// without changing the PDF's page geometry, vector text, or image placement.
+function scaledImageDimensions(width, height, scale) {
+  const ratio = Math.min(1, Math.max(scale, Math.min(1, 160 / Math.min(width, height))));
+  return [Math.max(1, Math.round(width * ratio)), Math.max(1, Math.round(height * ratio))];
+}
+async function recompressJpegs(doc, quality, scale = 1) {
   if (typeof OffscreenCanvas !== "function" || typeof createImageBitmap !== "function") return null;
   const { PDFRawStream, PDFName, PDFNumber } = PDFLib;
   if (!PDFRawStream || !PDFNumber) return null;
   const name = PDFName.of;
   let changed = false, pixels = 0;
-  for (const [ref, stream] of doc.context.enumerateIndirectObjects()) {
-    if (!(stream instanceof PDFRawStream)) continue;
+  const objects = doc.context.enumerateIndirectObjects();
+  // Never resize an image that is referenced as a transparency/stencil mask.
+  const masks = new Set();
+  for (const [, object] of objects) {
+    if (!(object instanceof PDFRawStream)) continue;
+    for (const key of ["Mask", "SMask"]) {
+      const value = object.dict.get(name(key));
+      if (value) masks.add(String(value));
+    }
+  }
+  for (const [ref, stream] of objects) {
+    if (!(stream instanceof PDFRawStream) || masks.has(String(ref))) continue;
     const dict = stream.dict, get = key => dict.get(name(key));
     if (get("Subtype") !== name("Image") || get("Filter") !== name("DCTDecode") || get("ColorSpace") !== name("DeviceRGB")) continue;
     if (["Decode", "DecodeParms", "Mask", "SMask", "ImageMask", "SMaskInData", "Alternates"].some(key => dict.has(name(key)))) continue;
@@ -176,14 +190,23 @@ async function recompressJpegs(doc, quality) {
     try {
       bitmap = await createImageBitmap(new Blob([original], { type: "image/jpeg" }), { imageOrientation: "none" });
       if (bitmap.width !== width || bitmap.height !== height) continue;
-      const canvas = new OffscreenCanvas(width, height);
+      const [outWidth, outHeight] = scaledImageDimensions(width, height, scale);
+      const canvas = new OffscreenCanvas(outWidth, outHeight);
       const ctx = canvas.getContext("2d", { alpha: false });
       if (!ctx) continue;
-      ctx.drawImage(bitmap, 0, 0);
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = "high";
+      ctx.drawImage(bitmap, 0, 0, outWidth, outHeight);
       const blob = await canvas.convertToBlob({ type: "image/jpeg", quality });
       if (blob.type !== "image/jpeg" || !blob.size || blob.size >= original.length) continue;
       const bytes = new Uint8Array(await blob.arrayBuffer());
-      doc.context.assign(ref, PDFRawStream.of(dict, bytes));
+      let outputDict = dict;
+      if (outWidth !== width || outHeight !== height) {
+        outputDict = dict.clone(doc.context);
+        outputDict.set(name("Width"), PDFNumber.of(outWidth));
+        outputDict.set(name("Height"), PDFNumber.of(outHeight));
+      }
+      doc.context.assign(ref, PDFRawStream.of(outputDict, bytes));
       changed = true;
     } catch {
       // Unsupported JPEG variants remain byte-for-byte unchanged.
@@ -304,16 +327,25 @@ async function processPdf(request) {
     const optimize = async (imageArgs, input = source) => {
       const candidate = await runQpdf(input, [...baseArgs, ...imageArgs, ...encryptionArgs], protectedOutput ? inputs[0] : undefined);
       if (!best || candidate.length < best.length) best = candidate;
+      return candidate;
     };
     await optimize([]);
     if (compression !== "lossless" && (compression !== "custom" || best.length > targetBytes)) {
       const conservative = compression === "recommended";
       const imageArgs = ["--optimize-images", "--keep-inline-images", "--oi-min-width=" + (conservative ? 512 : 128), "--oi-min-height=" + (conservative ? 512 : 128), "--oi-min-area=" + (conservative ? 262144 : 16384)];
-      await optimize(imageArgs);
+      const imageCandidate = await optimize(imageArgs);
       if (compression !== "custom" || best.length > targetBytes) {
-        const qualities = compression === "custom" ? [0.65, 0.35] : [conservative ? 0.78 : 0.45];
-        for (const quality of qualities) {
-          const recompressed = await recompressJpegs(await read(source), quality);
+        // QPDF may convert formerly lossless image streams into JPEG. Use that
+        // normalized copy for custom attempts, without touching the original.
+        let imageSource = source;
+        if (compression === "custom") {
+          imageSource = protectedOutput ? await runQpdf(imageCandidate, ["--password=" + password, "--decrypt"]) : imageCandidate;
+        }
+        const attempts = compression === "custom"
+          ? [[0.65, 1], [0.45, 0.8], [0.35, 0.6], [0.25, 0.45], [0.18, 0.32]]
+          : [[conservative ? 0.78 : 0.45, 1]];
+        for (const [quality, scale] of attempts) {
+          const recompressed = await recompressJpegs(await read(imageSource), quality, scale);
           if (recompressed) await optimize(imageArgs, recompressed);
           if (compression === "custom" && best.length <= targetBytes) break;
         }

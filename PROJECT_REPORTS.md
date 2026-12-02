@@ -4,7 +4,7 @@ Reference Repositories:
   shivanya-sdk v1.0.0 (branch sdk-v2)
   shivanya-auth v1.0.0 (branch auth-v2)
 
-Repository Commit: ca06a0469ac3fd09bf2a681e986e5b4f9f8d10ed
+Repository Commit: 7545afde98230f0202b0d3e4d6e41a98e3f74bd9
 Both repositories are read-only references.
 Cleanup Status: Clean
 Cleanup Info: Concise project identity, exact live inventory metrics, review-phase progress, reference versions, pending priorities and latest three implementation commits. Full file register is maintained in PROJECT_STRUCTURE.md.
@@ -23,7 +23,7 @@ Cleanup Info: Concise project identity, exact live inventory metrics, review-pha
 | package.json version | `0.1.0` |
 | Framework | Next.js `16.3.8` |
 | React | `19.2.8` |
-| Last audited branch snapshot | `ca06a0469ac3fd09bf2a681e986e5b4f9f8d10ed` (inventory reconciled; targeted Age Calculator review) |
+| Last audited branch snapshot | `7545afde98230f0202b0d3e4d6e41a98e3f74bd9` (inventory reconciled with favicon change set) |
 
 Product/repository identity is SHIVANYAMS V2. The npm package metadata remains `0.1.0`; it is not the product major version.
 
@@ -31,14 +31,14 @@ Product/repository identity is SHIVANYAMS V2. The npm package metadata remains `
 
 | Metric | Count |
 |---|---:|
-| Total tracked files | 393 |
+| Total tracked files | 402 |
 | Clean | 86 |
-| Cleanup Pending | 238 |
-| Not Reviewed | 69 |
-| Reviewed files | 324 |
-| Review completion | 82.4% |
+| Cleanup Pending | 250 |
+| Not Reviewed | 66 |
+| Reviewed files | 336 |
+| Review completion | 83.6% |
 | Organized | 86 |
-| Legacy | 307 |
+| Legacy | 316 |
 
 ## Reference metadata standardization
 
@@ -98,6 +98,8 @@ Local SDK package versions in `package.json`: `shivanya-core 1.1.0`, `shivanya-a
 | `9cbd11119939afc007320d1649fa4dc843f7cd8e` | `refactor(tools): delegate age calculator to dedicated module` | Shared workspace dispatches AgeCalculator. |
 
 **Age Calculator refactor:** Dedicated UI, result CSS, pure calculation and regression tests under `src/components/tools/calculators/age/`. All three isolated Node test groups passed (eight assertions), with local source copies verified against Git blob hashes. No database changes, full build or browser tests. Inventory reconciled against the prior Git snapshot; four new files remain Cleanup Pending / Legacy until integration audit is complete.
+
+**Favicon correction:** Replace the two identical source ICO files and missing SVG references with one public multi-resolution ICO and ten transparent, versioned PNG files (16–512 px), derived from the original `public/shiv-logo.png`. Preserve the logo artwork and original header logo file; remove isolated artifacts and tighten transparent margins, with brighter small-size purple colors. All PNG dimensions, alpha ranges, and encode/decode pixel round-trips verified; ICO contains six resolutions. Root metadata and PWA manifest point to existing assets. Browser, installed PWA and full production build verification remain pending. New icon assets and manifest retain Cleanup Pending pending runtime verification.
 
 ## Pending priorities
 

@@ -4,7 +4,7 @@ Reference Repositories:
   shivanya-sdk v1.0.0 (branch sdk-v2)
   shivanya-auth v1.0.0 (branch auth-v2)
 
-Repository Commit: ca06a0469ac3fd09bf2a681e986e5b4f9f8d10ed
+Repository Commit: 7545afde98230f0202b0d3e4d6e41a98e3f74bd9
 Both repositories are read-only references.
 Cleanup Status: Clean
 Cleanup Info: Complete Git-tree inventory with per-file cleanup status; Organized/Legacy is classified from actual file quality, never directory location.
@@ -13,20 +13,20 @@ Cleanup Info: Complete Git-tree inventory with per-file cleanup status; Organize
 
 **Repository:** `adityathute/shivanyams`  
 **Branch:** `shiv-v2`  
-**Source snapshot:** `ca06a0469ac3fd09bf2a681e986e5b4f9f8d10ed` (with this change set applied)  
+**Source snapshot:** `7545afde98230f0202b0d3e4d6e41a98e3f74bd9` (with this change set applied)  
 **Inventory rule:** Every tracked file in the source snapshot plus this inventory file itself is listed below. New or moved files must be added/updated in the next report refresh.
 
 ## Summary
 
 | Metric | Count |
 |---|---:|
-| Total tracked files after this inventory update | 393 |
+| Total tracked files after this inventory update | 402 |
 | Clean | 86 |
-| Cleanup Pending | 238 |
-| Not Reviewed | 69 |
+| Cleanup Pending | 250 |
+| Not Reviewed | 66 |
 | Organized | 86 |
-| Legacy | 307 |
-| Reviewed files | 324 |
+| Legacy | 316 |
+| Reviewed files | 336 |
 
 **Classification note:** `Organized` means the file has been inspected, corrected and brought in line with current project standards; folder location alone does not determine this label. `Legacy` means older, incomplete, unmodernized or unmigrated code. `Not Reviewed` files remain provisionally `Legacy` until their audit. Cleanup Status and Structure Status are related but separately tracked.
 
@@ -174,279 +174,288 @@ Reference headers are standardized across all 231 eligible files. The four batch
 | 115 | `shivanyams/next.config.ts` | Cleanup Pending | Legacy |
 | 116 | `shivanyams/package-lock.json` | Clean | Organized |
 | 117 | `shivanyams/package.json` | Cleanup Pending | Legacy |
-| 118 | `shivanyams/public/fonts/Hind-Bold.ttf` | Clean | Organized |
-| 119 | `shivanyams/public/fonts/Hind-Medium.ttf` | Clean | Organized |
-| 120 | `shivanyams/public/fonts/Hind-Regular.ttf` | Clean | Organized |
-| 121 | `shivanyams/public/fonts/Hind-SemiBold.ttf` | Clean | Organized |
-| 122 | `shivanyams/public/fonts/OFL-Hind.txt` | Clean | Organized |
-| 123 | `shivanyams/public/images/404-img.png` | Cleanup Pending | Legacy |
-| 124 | `shivanyams/public/images/admits-image007.png` | Cleanup Pending | Legacy |
-| 125 | `shivanyams/public/images/exam-image.png` | Cleanup Pending | Legacy |
-| 126 | `shivanyams/public/images/guides-image.png` | Cleanup Pending | Legacy |
-| 127 | `shivanyams/public/images/jobs-image.png` | Cleanup Pending | Legacy |
-| 128 | `shivanyams/public/images/result-image.png` | Cleanup Pending | Legacy |
-| 129 | `shivanyams/public/images/scheme-image.png` | Cleanup Pending | Legacy |
-| 130 | `shivanyams/public/images/tools-image.png` | Cleanup Pending | Legacy |
-| 131 | `shivanyams/public/images/videos-image.png` | Cleanup Pending | Legacy |
-| 132 | `shivanyams/public/shiv-logo.png` | Not Reviewed | Legacy |
-| 133 | `shivanyams/public/theme-init.js` | Clean | Organized |
-| 134 | `shivanyams/scripts/backup-db.sh` | Not Reviewed | Legacy |
-| 135 | `shivanyams/scripts/prepare-sdk-lock.mjs` | Not Reviewed | Legacy |
-| 136 | `shivanyams/scripts/restore-db.sh` | Not Reviewed | Legacy |
-| 137 | `shivanyams/src/app/about/page.tsx` | Clean | Organized |
-| 138 | `shivanyams/src/app/admin/add-content/page.tsx` | Cleanup Pending | Legacy |
-| 139 | `shivanyams/src/app/admin/add-post/page.tsx` | Clean | Organized |
-| 140 | `shivanyams/src/app/admin/admin-utils.ts` | Clean | Organized |
-| 141 | `shivanyams/src/app/admin/comments/page.tsx` | Cleanup Pending | Legacy |
-| 142 | `shivanyams/src/app/admin/contact-messages/page.tsx` | Not Reviewed | Legacy |
-| 143 | `shivanyams/src/app/admin/edit-post/[kind]/[slug]/page.tsx` | Clean | Organized |
-| 144 | `shivanyams/src/app/admin/engagement/[postId]/page.tsx` | Cleanup Pending | Legacy |
-| 145 | `shivanyams/src/app/admin/layout.tsx` | Not Reviewed | Legacy |
-| 146 | `shivanyams/src/app/admin/page.tsx` | Cleanup Pending | Legacy |
-| 147 | `shivanyams/src/app/admin/preview/[kind]/[slug]/page.tsx` | Cleanup Pending | Legacy |
-| 148 | `shivanyams/src/app/admin/questions/page.tsx` | Cleanup Pending | Legacy |
-| 149 | `shivanyams/src/app/admin/reports/page.tsx` | Cleanup Pending | Legacy |
-| 150 | `shivanyams/src/app/admin/tags/AdminTagsPage.tsx` | Cleanup Pending | Legacy |
-| 151 | `shivanyams/src/app/admin/tags/page.tsx` | Clean | Organized |
-| 152 | `shivanyams/src/app/admit-cards/[slug]/page.tsx` | Clean | Organized |
-| 153 | `shivanyams/src/app/admit-cards/page.tsx` | Clean | Organized |
-| 154 | `shivanyams/src/app/batch-examination/page.tsx` | Clean | Organized |
-| 155 | `shivanyams/src/app/contact/page.tsx` | Clean | Organized |
-| 156 | `shivanyams/src/app/disclaimer/page.tsx` | Clean | Organized |
-| 157 | `shivanyams/src/app/examination/[slug]/page.tsx` | Clean | Organized |
-| 158 | `shivanyams/src/app/examination/page.tsx` | Clean | Organized |
-| 159 | `shivanyams/src/app/exams/[slug]/page.tsx` | Not Reviewed | Legacy |
-| 160 | `shivanyams/src/app/exams/page.tsx` | Clean | Organized |
-| 161 | `shivanyams/src/app/favicon.ico` | Not Reviewed | Legacy |
-| 162 | `shivanyams/src/app/feedback/page.tsx` | Clean | Organized |
-| 163 | `shivanyams/src/app/guides/[slug]/page.tsx` | Clean | Organized |
-| 164 | `shivanyams/src/app/guides/page.tsx` | Clean | Organized |
-| 165 | `shivanyams/src/app/jobs/[slug]/page.tsx` | Clean | Organized |
-| 166 | `shivanyams/src/app/jobs/page.tsx` | Clean | Organized |
-| 167 | `shivanyams/src/app/jobs/related/[filterType]/[slug]/page.tsx` | Clean | Organized |
-| 168 | `shivanyams/src/app/jobs/related/layout.tsx` | Not Reviewed | Legacy |
-| 169 | `shivanyams/src/app/layout.tsx` | Cleanup Pending | Legacy |
-| 170 | `shivanyams/src/app/ledger/accounts/page.tsx` | Cleanup Pending | Legacy |
-| 171 | `shivanyams/src/app/ledger/layout.tsx` | Not Reviewed | Legacy |
-| 172 | `shivanyams/src/app/ledger/ledger.module.css` | Cleanup Pending | Legacy |
-| 173 | `shivanyams/src/app/ledger/page.tsx` | Cleanup Pending | Legacy |
-| 174 | `shivanyams/src/app/ledger/setup/page.tsx` | Cleanup Pending | Legacy |
-| 175 | `shivanyams/src/app/ledger/transactions/page.tsx` | Cleanup Pending | Legacy |
-| 176 | `shivanyams/src/app/manifest.ts` | Not Reviewed | Legacy |
-| 177 | `shivanyams/src/app/not-found.tsx` | Not Reviewed | Legacy |
-| 178 | `shivanyams/src/app/page.tsx` | Clean | Organized |
-| 179 | `shivanyams/src/app/privacy/page.tsx` | Clean | Organized |
-| 180 | `shivanyams/src/app/results/[slug]/page.tsx` | Clean | Organized |
-| 181 | `shivanyams/src/app/results/page.tsx` | Clean | Organized |
-| 182 | `shivanyams/src/app/robots.ts` | Not Reviewed | Legacy |
-| 183 | `shivanyams/src/app/saved/layout.tsx` | Not Reviewed | Legacy |
-| 184 | `shivanyams/src/app/saved/page.tsx` | Clean | Organized |
-| 185 | `shivanyams/src/app/schemes/[slug]/page.tsx` | Clean | Organized |
-| 186 | `shivanyams/src/app/schemes/page.tsx` | Clean | Organized |
-| 187 | `shivanyams/src/app/search/layout.tsx` | Not Reviewed | Legacy |
-| 188 | `shivanyams/src/app/search/page.tsx` | Not Reviewed | Legacy |
-| 189 | `shivanyams/src/app/sitemap.ts` | Not Reviewed | Legacy |
-| 190 | `shivanyams/src/app/sitemap/page.tsx` | Not Reviewed | Legacy |
-| 191 | `shivanyams/src/app/tags/[slug]/page.tsx` | Clean | Organized |
-| 192 | `shivanyams/src/app/tags/layout.tsx` | Not Reviewed | Legacy |
-| 193 | `shivanyams/src/app/tags/page.tsx` | Clean | Organized |
-| 194 | `shivanyams/src/app/terms/page.tsx` | Clean | Organized |
-| 195 | `shivanyams/src/app/tools/[slug]/page.tsx` | Clean | Organized |
-| 196 | `shivanyams/src/app/tools/page.tsx` | Clean | Organized |
-| 197 | `shivanyams/src/app/unsubscribe/page.tsx` | Not Reviewed | Legacy |
-| 198 | `shivanyams/src/app/updates/page.tsx` | Not Reviewed | Legacy |
-| 199 | `shivanyams/src/app/videos/[slug]/page.tsx` | Clean | Organized |
-| 200 | `shivanyams/src/app/videos/page.tsx` | Clean | Organized |
-| 201 | `shivanyams/src/components/admin/PostEditor.tsx` | Cleanup Pending | Legacy |
-| 202 | `shivanyams/src/components/admitCard/AdmitCardsCharacters.tsx` | Cleanup Pending | Legacy |
-| 203 | `shivanyams/src/components/admitCard/AdmitCardsPage.tsx` | Cleanup Pending | Legacy |
-| 204 | `shivanyams/src/components/animation/BanyanTree/BanyanTree.tsx` | Cleanup Pending | Legacy |
-| 205 | `shivanyams/src/components/animation/Birds/Birds.tsx` | Cleanup Pending | Legacy |
-| 206 | `shivanyams/src/components/animation/Clock/PortalClock.tsx` | Cleanup Pending | Legacy |
-| 207 | `shivanyams/src/components/animation/Clouds/Clouds.tsx` | Cleanup Pending | Legacy |
-| 208 | `shivanyams/src/components/animation/GovernmentBuilding/GovernmentBuilding.tsx` | Cleanup Pending | Legacy |
-| 209 | `shivanyams/src/components/animation/HillFlowers/HillFlowers.tsx` | Cleanup Pending | Legacy |
-| 210 | `shivanyams/src/components/animation/LandscapeTerrain/LandscapeTerrain.tsx` | Cleanup Pending | Legacy |
-| 211 | `shivanyams/src/components/animation/Moon/Moon.tsx` | Cleanup Pending | Legacy |
-| 212 | `shivanyams/src/components/animation/Stars/Stars.tsx` | Cleanup Pending | Legacy |
-| 213 | `shivanyams/src/components/animation/Sun/Sun.tsx` | Cleanup Pending | Legacy |
-| 214 | `shivanyams/src/components/examination/ExaminationCharacters.tsx` | Cleanup Pending | Legacy |
-| 215 | `shivanyams/src/components/examination/ExaminationPage.tsx` | Cleanup Pending | Legacy |
-| 216 | `shivanyams/src/components/guide/GuidesCharacters.tsx` | Cleanup Pending | Legacy |
-| 217 | `shivanyams/src/components/guide/GuidesPage.tsx` | Cleanup Pending | Legacy |
-| 218 | `shivanyams/src/components/jobs/JobsCharacters.tsx` | Cleanup Pending | Legacy |
-| 219 | `shivanyams/src/components/jobs/JobsPage.tsx` | Cleanup Pending | Legacy |
-| 220 | `shivanyams/src/components/portal/RelatedJobsPage.tsx` | Cleanup Pending | Legacy |
-| 221 | `shivanyams/src/components/portal/TagsPage.tsx` | Cleanup Pending | Legacy |
-| 222 | `shivanyams/src/components/portal/category/CategoryGrid.tsx` | Cleanup Pending | Legacy |
-| 223 | `shivanyams/src/components/portal/category/CategoryPage.tsx` | Cleanup Pending | Legacy |
-| 224 | `shivanyams/src/components/portal/category/PortalEmptyState.tsx` | Clean | Organized |
-| 225 | `shivanyams/src/components/portal/context/PortalAuthContext.tsx` | Clean | Organized |
-| 226 | `shivanyams/src/components/portal/context/PortalLanguageContext.tsx` | Clean | Organized |
-| 227 | `shivanyams/src/components/portal/data/portal-data.tsx` | Cleanup Pending | Legacy |
-| 228 | `shivanyams/src/components/portal/home/HeroSection.tsx` | Cleanup Pending | Legacy |
-| 229 | `shivanyams/src/components/portal/home/HomePage.tsx` | Cleanup Pending | Legacy |
-| 230 | `shivanyams/src/components/portal/home/UpdatesPage.tsx` | Not Reviewed | Legacy |
-| 231 | `shivanyams/src/components/portal/home/UpdatesSection.tsx` | Clean | Organized |
-| 232 | `shivanyams/src/components/portal/language/LanguageDropdown.tsx` | Cleanup Pending | Legacy |
-| 233 | `shivanyams/src/components/portal/layout/PortalLayout.tsx` | Cleanup Pending | Legacy |
-| 234 | `shivanyams/src/components/portal/layout/footer/PortalFooter.tsx` | Cleanup Pending | Legacy |
-| 235 | `shivanyams/src/components/portal/layout/footer/SiteMobileFooter.tsx` | Clean | Organized |
-| 236 | `shivanyams/src/components/portal/layout/header/PortalHeader.tsx` | Cleanup Pending | Legacy |
-| 237 | `shivanyams/src/components/portal/layout/header/PortalUserDropdown.tsx` | Cleanup Pending | Legacy |
-| 238 | `shivanyams/src/components/portal/layout/sidebar/PortalSidebar.tsx` | Clean | Organized |
-| 239 | `shivanyams/src/components/portal/post/GlobalNotFoundPage.tsx` | Not Reviewed | Legacy |
-| 240 | `shivanyams/src/components/portal/post/NewsletterSubscribeButton.tsx` | Cleanup Pending | Legacy |
-| 241 | `shivanyams/src/components/portal/post/PortalContentNotFound.tsx` | Clean | Organized |
-| 242 | `shivanyams/src/components/portal/post/PortalPostDetail.tsx` | Cleanup Pending | Legacy |
-| 243 | `shivanyams/src/components/portal/post/PortalSidebarSkeleton.tsx` | Not Reviewed | Legacy |
-| 244 | `shivanyams/src/components/portal/post/PostCommentsSection.tsx` | Cleanup Pending | Legacy |
-| 245 | `shivanyams/src/components/portal/post/PostEngagementActions.tsx` | Cleanup Pending | Legacy |
-| 246 | `shivanyams/src/components/portal/post/PostFAQSection.tsx` | Cleanup Pending | Legacy |
-| 247 | `shivanyams/src/components/portal/post/comment-moderation.ts` | Clean | Organized |
-| 248 | `shivanyams/src/components/portal/post/not-found-recommendations-config.ts` | Clean | Organized |
-| 249 | `shivanyams/src/components/portal/post/post-sidebar-config.ts` | Clean | Organized |
-| 250 | `shivanyams/src/components/portal/saved/SavedPostsPage.tsx` | Cleanup Pending | Legacy |
-| 251 | `shivanyams/src/components/portal/search/SearchPage.css` | Not Reviewed | Legacy |
-| 252 | `shivanyams/src/components/portal/search/SearchPage.tsx` | Not Reviewed | Legacy |
-| 253 | `shivanyams/src/components/portal/search/search-utils.ts` | Not Reviewed | Legacy |
-| 254 | `shivanyams/src/components/portal/utils/important-links-config.ts` | Clean | Organized |
-| 255 | `shivanyams/src/components/portal/utils/job-deadline.ts` | Cleanup Pending | Legacy |
-| 256 | `shivanyams/src/components/portal/utils/useImportantLinks.ts` | Cleanup Pending | Legacy |
-| 257 | `shivanyams/src/components/results/ResultsCharacters.tsx` | Cleanup Pending | Legacy |
-| 258 | `shivanyams/src/components/results/ResultsPage.tsx` | Cleanup Pending | Legacy |
-| 259 | `shivanyams/src/components/scheme/SchemesCharacters.tsx` | Cleanup Pending | Legacy |
-| 260 | `shivanyams/src/components/scheme/SchemesPage.tsx` | Cleanup Pending | Legacy |
-| 261 | `shivanyams/src/components/static-pages/About/AboutPage.tsx` | Cleanup Pending | Legacy |
-| 262 | `shivanyams/src/components/static-pages/Contact/ContactPage.tsx` | Cleanup Pending | Legacy |
-| 263 | `shivanyams/src/components/static-pages/Disclaimer/DisclaimerPage.tsx` | Cleanup Pending | Legacy |
-| 264 | `shivanyams/src/components/static-pages/Feedback/FeedbackPage.tsx` | Cleanup Pending | Legacy |
-| 265 | `shivanyams/src/components/static-pages/Privacy/PrivacyPage.tsx` | Cleanup Pending | Legacy |
-| 266 | `shivanyams/src/components/static-pages/Sitemap/SitemapPage.tsx` | Not Reviewed | Legacy |
-| 267 | `shivanyams/src/components/static-pages/Terms/TermsPage.tsx` | Cleanup Pending | Legacy |
-| 268 | `shivanyams/src/components/static-pages/useContactStickyLayout.ts` | Not Reviewed | Legacy |
-| 269 | `shivanyams/src/components/tools/RelatedTools.tsx` | Cleanup Pending | Legacy |
-| 270 | `shivanyams/src/components/tools/ToolQuickUseDialog.tsx` | Cleanup Pending | Legacy |
-| 271 | `shivanyams/src/components/tools/ToolsCharacters.tsx` | Cleanup Pending | Legacy |
-| 272 | `shivanyams/src/components/tools/ToolsPage.tsx` | Cleanup Pending | Legacy |
-| 273 | `shivanyams/src/components/tools/UtilityWorkspace.tsx` | Cleanup Pending | Legacy |
-| 274 | `shivanyams/src/components/tools/calculators/age/AgeCalculator.css` | Cleanup Pending | Legacy |
-| 275 | `shivanyams/src/components/tools/calculators/age/AgeCalculator.tsx` | Cleanup Pending | Legacy |
-| 276 | `shivanyams/src/components/tools/calculators/age/calculateAge.test.ts` | Cleanup Pending | Legacy |
-| 277 | `shivanyams/src/components/tools/calculators/age/calculateAge.ts` | Cleanup Pending | Legacy |
-| 278 | `shivanyams/src/components/tools/icons/AgeCalculatorIcon.tsx` | Cleanup Pending | Legacy |
-| 279 | `shivanyams/src/components/tools/icons/index.tsx` | Cleanup Pending | Legacy |
-| 280 | `shivanyams/src/components/tools/utilities.css` | Cleanup Pending | Legacy |
-| 281 | `shivanyams/src/components/tools/utilities.ts` | Cleanup Pending | Legacy |
-| 282 | `shivanyams/src/components/videos/VideoCard.tsx` | Cleanup Pending | Legacy |
-| 283 | `shivanyams/src/components/videos/VideosCharacters.tsx` | Cleanup Pending | Legacy |
-| 284 | `shivanyams/src/components/videos/VideosPage.tsx` | Cleanup Pending | Legacy |
-| 285 | `shivanyams/src/components/videos/VideosSection.tsx` | Cleanup Pending | Legacy |
-| 286 | `shivanyams/src/config/COMMENT-MODERATION.md` | Cleanup Pending | Legacy |
-| 287 | `shivanyams/src/config/comment-moderation-words.json` | Cleanup Pending | Legacy |
-| 288 | `shivanyams/src/data/portal/categories.ts` | Cleanup Pending | Legacy |
-| 289 | `shivanyams/src/favicon.ico` | Not Reviewed | Legacy |
-| 290 | `shivanyams/src/features/category-access/config.ts` | Not Reviewed | Legacy |
-| 291 | `shivanyams/src/features/category-access/index.ts` | Not Reviewed | Legacy |
-| 292 | `shivanyams/src/features/category-access/permissions.ts` | Not Reviewed | Legacy |
-| 293 | `shivanyams/src/i18n/dictionaries/AboutPageDictionary.ts` | Cleanup Pending | Legacy |
-| 294 | `shivanyams/src/i18n/dictionaries/ContactPageDictionary.ts` | Cleanup Pending | Legacy |
-| 295 | `shivanyams/src/i18n/dictionaries/DisclaimerPageDictionary.ts` | Cleanup Pending | Legacy |
-| 296 | `shivanyams/src/i18n/dictionaries/FeedbackPageDictionary.ts` | Cleanup Pending | Legacy |
-| 297 | `shivanyams/src/i18n/dictionaries/PrivacyPageDictionary.ts` | Cleanup Pending | Legacy |
-| 298 | `shivanyams/src/i18n/dictionaries/TermsPageDictionary.ts` | Cleanup Pending | Legacy |
-| 299 | `shivanyams/src/i18n/dictionaries/base.ts` | Cleanup Pending | Legacy |
-| 300 | `shivanyams/src/i18n/dictionaries/portal-dictionary.ts` | Cleanup Pending | Legacy |
-| 301 | `shivanyams/src/i18n/organized/dictionaries/sidebar.ts` | Cleanup Pending | Legacy |
-| 302 | `shivanyams/src/i18n/types.ts` | Clean | Organized |
-| 303 | `shivanyams/src/lib/authenticated-fetch.ts` | Cleanup Pending | Legacy |
-| 304 | `shivanyams/src/lib/contact-message-moderation.ts` | Not Reviewed | Legacy |
-| 305 | `shivanyams/src/lib/format-number.ts` | Cleanup Pending | Legacy |
-| 306 | `shivanyams/src/lib/portal-content.ts` | Not Reviewed | Legacy |
-| 307 | `shivanyams/src/lib/seo.ts` | Cleanup Pending | Legacy |
-| 308 | `shivanyams/src/lib/video-availability.ts` | Not Reviewed | Legacy |
-| 309 | `shivanyams/src/styles/css.config.ts` | Cleanup Pending | Legacy |
-| 310 | `shivanyams/src/styles/legacy/app/admin/add-post/AddPostPage.css` | Cleanup Pending | Legacy |
-| 311 | `shivanyams/src/styles/legacy/app/admin/admin.css` | Cleanup Pending | Legacy |
-| 312 | `shivanyams/src/styles/legacy/app/admin/comments/comments.css` | Cleanup Pending | Legacy |
-| 313 | `shivanyams/src/styles/legacy/app/admin/contact-messages/contact-message-profile.css` | Not Reviewed | Legacy |
-| 314 | `shivanyams/src/styles/legacy/app/admin/contact-messages/contact-messages-filters.css` | Not Reviewed | Legacy |
-| 315 | `shivanyams/src/styles/legacy/app/admin/contact-messages/contact-messages-stats.css` | Not Reviewed | Legacy |
-| 316 | `shivanyams/src/styles/legacy/app/admin/contact-messages/contact-messages-type-column.css` | Not Reviewed | Legacy |
-| 317 | `shivanyams/src/styles/legacy/app/admin/contact-messages/contact-messages-user-column.css` | Not Reviewed | Legacy |
-| 318 | `shivanyams/src/styles/legacy/app/admin/contact-messages/contact-messages.css` | Not Reviewed | Legacy |
-| 319 | `shivanyams/src/styles/legacy/app/admin/engagement/[postId]/engagement.css` | Cleanup Pending | Legacy |
-| 320 | `shivanyams/src/styles/legacy/app/admin/questions/questions.css` | Cleanup Pending | Legacy |
-| 321 | `shivanyams/src/styles/legacy/app/admin/reports/reports.css` | Cleanup Pending | Legacy |
-| 322 | `shivanyams/src/styles/legacy/app/admin/tags/tags.css` | Cleanup Pending | Legacy |
-| 323 | `shivanyams/src/styles/legacy/app/globals.css` | Cleanup Pending | Legacy |
-| 324 | `shivanyams/src/styles/legacy/app/portal-base.css` | Cleanup Pending | Legacy |
-| 325 | `shivanyams/src/styles/legacy/components/admin/PostEditor.css` | Cleanup Pending | Legacy |
-| 326 | `shivanyams/src/styles/legacy/components/admitCard/AdmitCardsCharacters.css` | Cleanup Pending | Legacy |
-| 327 | `shivanyams/src/styles/legacy/components/admitCard/AdmitCardsPage.css` | Cleanup Pending | Legacy |
-| 328 | `shivanyams/src/styles/legacy/components/animation/BanyanTree/BanyanTree.css` | Cleanup Pending | Legacy |
-| 329 | `shivanyams/src/styles/legacy/components/animation/Clock/PortalClock.css` | Cleanup Pending | Legacy |
-| 330 | `shivanyams/src/styles/legacy/components/animation/Clouds/Clouds.css` | Cleanup Pending | Legacy |
-| 331 | `shivanyams/src/styles/legacy/components/animation/GovernmentBuilding/GovernmentBuilding.css` | Cleanup Pending | Legacy |
-| 332 | `shivanyams/src/styles/legacy/components/animation/HillFlowers/HillFlowers.css` | Cleanup Pending | Legacy |
-| 333 | `shivanyams/src/styles/legacy/components/animation/LandscapeTerrain/LandscapeTerrain.css` | Cleanup Pending | Legacy |
-| 334 | `shivanyams/src/styles/legacy/components/animation/Moon/Moon.css` | Cleanup Pending | Legacy |
-| 335 | `shivanyams/src/styles/legacy/components/animation/Stars/Stars.css` | Cleanup Pending | Legacy |
-| 336 | `shivanyams/src/styles/legacy/components/animation/Sun/Sun.css` | Cleanup Pending | Legacy |
-| 337 | `shivanyams/src/styles/legacy/components/examination/ExaminationCharacters.css` | Cleanup Pending | Legacy |
-| 338 | `shivanyams/src/styles/legacy/components/guide/GuidesCharacters.css` | Cleanup Pending | Legacy |
-| 339 | `shivanyams/src/styles/legacy/components/guide/GuidesPage.css` | Cleanup Pending | Legacy |
-| 340 | `shivanyams/src/styles/legacy/components/jobs/JobsCharacters.css` | Cleanup Pending | Legacy |
-| 341 | `shivanyams/src/styles/legacy/components/jobs/JobsPage.css` | Cleanup Pending | Legacy |
-| 342 | `shivanyams/src/styles/legacy/components/portal/RelatedJobsPage.css` | Cleanup Pending | Legacy |
-| 343 | `shivanyams/src/styles/legacy/components/portal/category/CategoryGrid.css` | Cleanup Pending | Legacy |
-| 344 | `shivanyams/src/styles/legacy/components/portal/category/CategoryPage.css` | Cleanup Pending | Legacy |
-| 345 | `shivanyams/src/styles/legacy/components/portal/home/HeroSection.css` | Cleanup Pending | Legacy |
-| 346 | `shivanyams/src/styles/legacy/components/portal/home/UpdatesSection.css` | Cleanup Pending | Legacy |
-| 347 | `shivanyams/src/styles/legacy/components/portal/language/LanguageDropdown.css` | Cleanup Pending | Legacy |
-| 348 | `shivanyams/src/styles/legacy/components/portal/layout/PortalShell.css` | Cleanup Pending | Legacy |
-| 349 | `shivanyams/src/styles/legacy/components/portal/layout/footer/SiteMobileFooter.css` | Cleanup Pending | Legacy |
-| 350 | `shivanyams/src/styles/legacy/components/portal/post/NewsletterSubscribeButton.css` | Cleanup Pending | Legacy |
-| 351 | `shivanyams/src/styles/legacy/components/portal/post/PortalContentNotFound.css` | Cleanup Pending | Legacy |
-| 352 | `shivanyams/src/styles/legacy/components/portal/post/PortalPostDetail.css` | Cleanup Pending | Legacy |
-| 353 | `shivanyams/src/styles/legacy/components/portal/post/PostCommentsSection.css` | Cleanup Pending | Legacy |
-| 354 | `shivanyams/src/styles/legacy/components/portal/post/PostEngagementActions.css` | Cleanup Pending | Legacy |
-| 355 | `shivanyams/src/styles/legacy/components/portal/post/PostFAQSection.css` | Cleanup Pending | Legacy |
-| 356 | `shivanyams/src/styles/legacy/components/portal/saved/SavedPostsPage.css` | Cleanup Pending | Legacy |
-| 357 | `shivanyams/src/styles/legacy/components/portal/tags/TagsPage.css` | Not Reviewed | Legacy |
-| 358 | `shivanyams/src/styles/legacy/components/results/ResultsCharacters.css` | Cleanup Pending | Legacy |
-| 359 | `shivanyams/src/styles/legacy/components/results/ResultsPage.css` | Cleanup Pending | Legacy |
-| 360 | `shivanyams/src/styles/legacy/components/scheme/SchemesCharacters.css` | Cleanup Pending | Legacy |
-| 361 | `shivanyams/src/styles/legacy/components/scheme/SchemesPage.css` | Cleanup Pending | Legacy |
-| 362 | `shivanyams/src/styles/legacy/components/static-pages/About/AboutPage.css` | Cleanup Pending | Legacy |
-| 363 | `shivanyams/src/styles/legacy/components/static-pages/Contact/ContactMessageGuidance.css` | Not Reviewed | Legacy |
-| 364 | `shivanyams/src/styles/legacy/components/static-pages/Contact/ContactPage.css` | Cleanup Pending | Legacy |
-| 365 | `shivanyams/src/styles/legacy/components/static-pages/Disclaimer/DisclaimerPage.css` | Cleanup Pending | Legacy |
-| 366 | `shivanyams/src/styles/legacy/components/static-pages/Feedback/FeedbackPage.css` | Cleanup Pending | Legacy |
-| 367 | `shivanyams/src/styles/legacy/components/static-pages/Privacy/PrivacyPage.css` | Cleanup Pending | Legacy |
-| 368 | `shivanyams/src/styles/legacy/components/static-pages/Sitemap/SitemapPage.css` | Not Reviewed | Legacy |
-| 369 | `shivanyams/src/styles/legacy/components/static-pages/Terms/TermsPage.css` | Cleanup Pending | Legacy |
-| 370 | `shivanyams/src/styles/legacy/components/tools/ToolsCharacters.css` | Cleanup Pending | Legacy |
-| 371 | `shivanyams/src/styles/legacy/components/tools/ToolsPage.css` | Cleanup Pending | Legacy |
-| 372 | `shivanyams/src/styles/legacy/components/videos/VideosCharacters.css` | Cleanup Pending | Legacy |
-| 373 | `shivanyams/src/styles/legacy/components/videos/VideosPage.css` | Cleanup Pending | Legacy |
-| 374 | `shivanyams/src/styles/legacy/components/videos/VideosSection.css` | Cleanup Pending | Legacy |
-| 375 | `shivanyams/src/styles/organized/AI-GUIDE.md` | Cleanup Pending | Legacy |
-| 376 | `shivanyams/src/styles/organized/admin/.gitkeep` | Clean | Organized |
-| 377 | `shivanyams/src/styles/organized/components/.gitkeep` | Clean | Organized |
-| 378 | `shivanyams/src/styles/organized/components/portal/category/CategoryBadge.css` | Cleanup Pending | Legacy |
-| 379 | `shivanyams/src/styles/organized/components/portal/category/CategoryGrid.css` | Cleanup Pending | Legacy |
-| 380 | `shivanyams/src/styles/organized/components/portal/category/CategoryPageUpdates.css` | Cleanup Pending | Legacy |
-| 381 | `shivanyams/src/styles/organized/components/portal/home/HomeResponsive.css` | Cleanup Pending | Legacy |
-| 382 | `shivanyams/src/styles/organized/components/portal/home/LatestUpdatesTicker.css` | Cleanup Pending | Legacy |
-| 383 | `shivanyams/src/styles/organized/components/portal/layout/PortalFooter.css` | Cleanup Pending | Legacy |
-| 384 | `shivanyams/src/styles/organized/components/portal/layout/PortalTabletNavigation.css` | Cleanup Pending | Legacy |
-| 385 | `shivanyams/src/styles/organized/components/videos/VideoCard.css` | Cleanup Pending | Legacy |
-| 386 | `shivanyams/src/styles/organized/foundations/reset.css` | Cleanup Pending | Legacy |
-| 387 | `shivanyams/src/styles/organized/foundations/tokens.css` | Cleanup Pending | Legacy |
-| 388 | `shivanyams/src/styles/organized/foundations/typography.css` | Cleanup Pending | Legacy |
-| 389 | `shivanyams/src/styles/organized/globals/.gitkeep` | Clean | Organized |
-| 390 | `shivanyams/src/styles/organized/index.css` | Cleanup Pending | Legacy |
-| 391 | `shivanyams/src/styles/organized/pages/.gitkeep` | Clean | Organized |
-| 392 | `shivanyams/src/styles/organized/portal/.gitkeep` | Clean | Organized |
-| 393 | `shivanyams/tsconfig.json` | Cleanup Pending | Legacy |
+| 118 | `shivanyams/public/favicon.ico` | Cleanup Pending | Legacy |
+| 119 | `shivanyams/public/favicons/v2/favicon-128x128.png` | Cleanup Pending | Legacy |
+| 120 | `shivanyams/public/favicons/v2/favicon-16x16.png` | Cleanup Pending | Legacy |
+| 121 | `shivanyams/public/favicons/v2/favicon-180x180.png` | Cleanup Pending | Legacy |
+| 122 | `shivanyams/public/favicons/v2/favicon-192x192.png` | Cleanup Pending | Legacy |
+| 123 | `shivanyams/public/favicons/v2/favicon-256x256.png` | Cleanup Pending | Legacy |
+| 124 | `shivanyams/public/favicons/v2/favicon-32x32.png` | Cleanup Pending | Legacy |
+| 125 | `shivanyams/public/favicons/v2/favicon-48x48.png` | Cleanup Pending | Legacy |
+| 126 | `shivanyams/public/favicons/v2/favicon-512x512.png` | Cleanup Pending | Legacy |
+| 127 | `shivanyams/public/favicons/v2/favicon-64x64.png` | Cleanup Pending | Legacy |
+| 128 | `shivanyams/public/favicons/v2/favicon-96x96.png` | Cleanup Pending | Legacy |
+| 129 | `shivanyams/public/fonts/Hind-Bold.ttf` | Clean | Organized |
+| 130 | `shivanyams/public/fonts/Hind-Medium.ttf` | Clean | Organized |
+| 131 | `shivanyams/public/fonts/Hind-Regular.ttf` | Clean | Organized |
+| 132 | `shivanyams/public/fonts/Hind-SemiBold.ttf` | Clean | Organized |
+| 133 | `shivanyams/public/fonts/OFL-Hind.txt` | Clean | Organized |
+| 134 | `shivanyams/public/images/404-img.png` | Cleanup Pending | Legacy |
+| 135 | `shivanyams/public/images/admits-image007.png` | Cleanup Pending | Legacy |
+| 136 | `shivanyams/public/images/exam-image.png` | Cleanup Pending | Legacy |
+| 137 | `shivanyams/public/images/guides-image.png` | Cleanup Pending | Legacy |
+| 138 | `shivanyams/public/images/jobs-image.png` | Cleanup Pending | Legacy |
+| 139 | `shivanyams/public/images/result-image.png` | Cleanup Pending | Legacy |
+| 140 | `shivanyams/public/images/scheme-image.png` | Cleanup Pending | Legacy |
+| 141 | `shivanyams/public/images/tools-image.png` | Cleanup Pending | Legacy |
+| 142 | `shivanyams/public/images/videos-image.png` | Cleanup Pending | Legacy |
+| 143 | `shivanyams/public/shiv-logo.png` | Not Reviewed | Legacy |
+| 144 | `shivanyams/public/theme-init.js` | Clean | Organized |
+| 145 | `shivanyams/scripts/backup-db.sh` | Not Reviewed | Legacy |
+| 146 | `shivanyams/scripts/prepare-sdk-lock.mjs` | Not Reviewed | Legacy |
+| 147 | `shivanyams/scripts/restore-db.sh` | Not Reviewed | Legacy |
+| 148 | `shivanyams/src/app/about/page.tsx` | Clean | Organized |
+| 149 | `shivanyams/src/app/admin/add-content/page.tsx` | Cleanup Pending | Legacy |
+| 150 | `shivanyams/src/app/admin/add-post/page.tsx` | Clean | Organized |
+| 151 | `shivanyams/src/app/admin/admin-utils.ts` | Clean | Organized |
+| 152 | `shivanyams/src/app/admin/comments/page.tsx` | Cleanup Pending | Legacy |
+| 153 | `shivanyams/src/app/admin/contact-messages/page.tsx` | Not Reviewed | Legacy |
+| 154 | `shivanyams/src/app/admin/edit-post/[kind]/[slug]/page.tsx` | Clean | Organized |
+| 155 | `shivanyams/src/app/admin/engagement/[postId]/page.tsx` | Cleanup Pending | Legacy |
+| 156 | `shivanyams/src/app/admin/layout.tsx` | Not Reviewed | Legacy |
+| 157 | `shivanyams/src/app/admin/page.tsx` | Cleanup Pending | Legacy |
+| 158 | `shivanyams/src/app/admin/preview/[kind]/[slug]/page.tsx` | Cleanup Pending | Legacy |
+| 159 | `shivanyams/src/app/admin/questions/page.tsx` | Cleanup Pending | Legacy |
+| 160 | `shivanyams/src/app/admin/reports/page.tsx` | Cleanup Pending | Legacy |
+| 161 | `shivanyams/src/app/admin/tags/AdminTagsPage.tsx` | Cleanup Pending | Legacy |
+| 162 | `shivanyams/src/app/admin/tags/page.tsx` | Clean | Organized |
+| 163 | `shivanyams/src/app/admit-cards/[slug]/page.tsx` | Clean | Organized |
+| 164 | `shivanyams/src/app/admit-cards/page.tsx` | Clean | Organized |
+| 165 | `shivanyams/src/app/batch-examination/page.tsx` | Clean | Organized |
+| 166 | `shivanyams/src/app/contact/page.tsx` | Clean | Organized |
+| 167 | `shivanyams/src/app/disclaimer/page.tsx` | Clean | Organized |
+| 168 | `shivanyams/src/app/examination/[slug]/page.tsx` | Clean | Organized |
+| 169 | `shivanyams/src/app/examination/page.tsx` | Clean | Organized |
+| 170 | `shivanyams/src/app/exams/[slug]/page.tsx` | Not Reviewed | Legacy |
+| 171 | `shivanyams/src/app/exams/page.tsx` | Clean | Organized |
+| 172 | `shivanyams/src/app/feedback/page.tsx` | Clean | Organized |
+| 173 | `shivanyams/src/app/guides/[slug]/page.tsx` | Clean | Organized |
+| 174 | `shivanyams/src/app/guides/page.tsx` | Clean | Organized |
+| 175 | `shivanyams/src/app/jobs/[slug]/page.tsx` | Clean | Organized |
+| 176 | `shivanyams/src/app/jobs/page.tsx` | Clean | Organized |
+| 177 | `shivanyams/src/app/jobs/related/[filterType]/[slug]/page.tsx` | Clean | Organized |
+| 178 | `shivanyams/src/app/jobs/related/layout.tsx` | Not Reviewed | Legacy |
+| 179 | `shivanyams/src/app/layout.tsx` | Cleanup Pending | Legacy |
+| 180 | `shivanyams/src/app/ledger/accounts/page.tsx` | Cleanup Pending | Legacy |
+| 181 | `shivanyams/src/app/ledger/layout.tsx` | Not Reviewed | Legacy |
+| 182 | `shivanyams/src/app/ledger/ledger.module.css` | Cleanup Pending | Legacy |
+| 183 | `shivanyams/src/app/ledger/page.tsx` | Cleanup Pending | Legacy |
+| 184 | `shivanyams/src/app/ledger/setup/page.tsx` | Cleanup Pending | Legacy |
+| 185 | `shivanyams/src/app/ledger/transactions/page.tsx` | Cleanup Pending | Legacy |
+| 186 | `shivanyams/src/app/manifest.ts` | Cleanup Pending | Legacy |
+| 187 | `shivanyams/src/app/not-found.tsx` | Not Reviewed | Legacy |
+| 188 | `shivanyams/src/app/page.tsx` | Clean | Organized |
+| 189 | `shivanyams/src/app/privacy/page.tsx` | Clean | Organized |
+| 190 | `shivanyams/src/app/results/[slug]/page.tsx` | Clean | Organized |
+| 191 | `shivanyams/src/app/results/page.tsx` | Clean | Organized |
+| 192 | `shivanyams/src/app/robots.ts` | Not Reviewed | Legacy |
+| 193 | `shivanyams/src/app/saved/layout.tsx` | Not Reviewed | Legacy |
+| 194 | `shivanyams/src/app/saved/page.tsx` | Clean | Organized |
+| 195 | `shivanyams/src/app/schemes/[slug]/page.tsx` | Clean | Organized |
+| 196 | `shivanyams/src/app/schemes/page.tsx` | Clean | Organized |
+| 197 | `shivanyams/src/app/search/layout.tsx` | Not Reviewed | Legacy |
+| 198 | `shivanyams/src/app/search/page.tsx` | Not Reviewed | Legacy |
+| 199 | `shivanyams/src/app/sitemap.ts` | Not Reviewed | Legacy |
+| 200 | `shivanyams/src/app/sitemap/page.tsx` | Not Reviewed | Legacy |
+| 201 | `shivanyams/src/app/tags/[slug]/page.tsx` | Clean | Organized |
+| 202 | `shivanyams/src/app/tags/layout.tsx` | Not Reviewed | Legacy |
+| 203 | `shivanyams/src/app/tags/page.tsx` | Clean | Organized |
+| 204 | `shivanyams/src/app/terms/page.tsx` | Clean | Organized |
+| 205 | `shivanyams/src/app/tools/[slug]/page.tsx` | Clean | Organized |
+| 206 | `shivanyams/src/app/tools/page.tsx` | Clean | Organized |
+| 207 | `shivanyams/src/app/unsubscribe/page.tsx` | Not Reviewed | Legacy |
+| 208 | `shivanyams/src/app/updates/page.tsx` | Not Reviewed | Legacy |
+| 209 | `shivanyams/src/app/videos/[slug]/page.tsx` | Clean | Organized |
+| 210 | `shivanyams/src/app/videos/page.tsx` | Clean | Organized |
+| 211 | `shivanyams/src/components/admin/PostEditor.tsx` | Cleanup Pending | Legacy |
+| 212 | `shivanyams/src/components/admitCard/AdmitCardsCharacters.tsx` | Cleanup Pending | Legacy |
+| 213 | `shivanyams/src/components/admitCard/AdmitCardsPage.tsx` | Cleanup Pending | Legacy |
+| 214 | `shivanyams/src/components/animation/BanyanTree/BanyanTree.tsx` | Cleanup Pending | Legacy |
+| 215 | `shivanyams/src/components/animation/Birds/Birds.tsx` | Cleanup Pending | Legacy |
+| 216 | `shivanyams/src/components/animation/Clock/PortalClock.tsx` | Cleanup Pending | Legacy |
+| 217 | `shivanyams/src/components/animation/Clouds/Clouds.tsx` | Cleanup Pending | Legacy |
+| 218 | `shivanyams/src/components/animation/GovernmentBuilding/GovernmentBuilding.tsx` | Cleanup Pending | Legacy |
+| 219 | `shivanyams/src/components/animation/HillFlowers/HillFlowers.tsx` | Cleanup Pending | Legacy |
+| 220 | `shivanyams/src/components/animation/LandscapeTerrain/LandscapeTerrain.tsx` | Cleanup Pending | Legacy |
+| 221 | `shivanyams/src/components/animation/Moon/Moon.tsx` | Cleanup Pending | Legacy |
+| 222 | `shivanyams/src/components/animation/Stars/Stars.tsx` | Cleanup Pending | Legacy |
+| 223 | `shivanyams/src/components/animation/Sun/Sun.tsx` | Cleanup Pending | Legacy |
+| 224 | `shivanyams/src/components/examination/ExaminationCharacters.tsx` | Cleanup Pending | Legacy |
+| 225 | `shivanyams/src/components/examination/ExaminationPage.tsx` | Cleanup Pending | Legacy |
+| 226 | `shivanyams/src/components/guide/GuidesCharacters.tsx` | Cleanup Pending | Legacy |
+| 227 | `shivanyams/src/components/guide/GuidesPage.tsx` | Cleanup Pending | Legacy |
+| 228 | `shivanyams/src/components/jobs/JobsCharacters.tsx` | Cleanup Pending | Legacy |
+| 229 | `shivanyams/src/components/jobs/JobsPage.tsx` | Cleanup Pending | Legacy |
+| 230 | `shivanyams/src/components/portal/RelatedJobsPage.tsx` | Cleanup Pending | Legacy |
+| 231 | `shivanyams/src/components/portal/TagsPage.tsx` | Cleanup Pending | Legacy |
+| 232 | `shivanyams/src/components/portal/category/CategoryGrid.tsx` | Cleanup Pending | Legacy |
+| 233 | `shivanyams/src/components/portal/category/CategoryPage.tsx` | Cleanup Pending | Legacy |
+| 234 | `shivanyams/src/components/portal/category/PortalEmptyState.tsx` | Clean | Organized |
+| 235 | `shivanyams/src/components/portal/context/PortalAuthContext.tsx` | Clean | Organized |
+| 236 | `shivanyams/src/components/portal/context/PortalLanguageContext.tsx` | Clean | Organized |
+| 237 | `shivanyams/src/components/portal/data/portal-data.tsx` | Cleanup Pending | Legacy |
+| 238 | `shivanyams/src/components/portal/home/HeroSection.tsx` | Cleanup Pending | Legacy |
+| 239 | `shivanyams/src/components/portal/home/HomePage.tsx` | Cleanup Pending | Legacy |
+| 240 | `shivanyams/src/components/portal/home/UpdatesPage.tsx` | Not Reviewed | Legacy |
+| 241 | `shivanyams/src/components/portal/home/UpdatesSection.tsx` | Clean | Organized |
+| 242 | `shivanyams/src/components/portal/language/LanguageDropdown.tsx` | Cleanup Pending | Legacy |
+| 243 | `shivanyams/src/components/portal/layout/PortalLayout.tsx` | Cleanup Pending | Legacy |
+| 244 | `shivanyams/src/components/portal/layout/footer/PortalFooter.tsx` | Cleanup Pending | Legacy |
+| 245 | `shivanyams/src/components/portal/layout/footer/SiteMobileFooter.tsx` | Clean | Organized |
+| 246 | `shivanyams/src/components/portal/layout/header/PortalHeader.tsx` | Cleanup Pending | Legacy |
+| 247 | `shivanyams/src/components/portal/layout/header/PortalUserDropdown.tsx` | Cleanup Pending | Legacy |
+| 248 | `shivanyams/src/components/portal/layout/sidebar/PortalSidebar.tsx` | Clean | Organized |
+| 249 | `shivanyams/src/components/portal/post/GlobalNotFoundPage.tsx` | Not Reviewed | Legacy |
+| 250 | `shivanyams/src/components/portal/post/NewsletterSubscribeButton.tsx` | Cleanup Pending | Legacy |
+| 251 | `shivanyams/src/components/portal/post/PortalContentNotFound.tsx` | Clean | Organized |
+| 252 | `shivanyams/src/components/portal/post/PortalPostDetail.tsx` | Cleanup Pending | Legacy |
+| 253 | `shivanyams/src/components/portal/post/PortalSidebarSkeleton.tsx` | Not Reviewed | Legacy |
+| 254 | `shivanyams/src/components/portal/post/PostCommentsSection.tsx` | Cleanup Pending | Legacy |
+| 255 | `shivanyams/src/components/portal/post/PostEngagementActions.tsx` | Cleanup Pending | Legacy |
+| 256 | `shivanyams/src/components/portal/post/PostFAQSection.tsx` | Cleanup Pending | Legacy |
+| 257 | `shivanyams/src/components/portal/post/comment-moderation.ts` | Clean | Organized |
+| 258 | `shivanyams/src/components/portal/post/not-found-recommendations-config.ts` | Clean | Organized |
+| 259 | `shivanyams/src/components/portal/post/post-sidebar-config.ts` | Clean | Organized |
+| 260 | `shivanyams/src/components/portal/saved/SavedPostsPage.tsx` | Cleanup Pending | Legacy |
+| 261 | `shivanyams/src/components/portal/search/SearchPage.css` | Not Reviewed | Legacy |
+| 262 | `shivanyams/src/components/portal/search/SearchPage.tsx` | Not Reviewed | Legacy |
+| 263 | `shivanyams/src/components/portal/search/search-utils.ts` | Not Reviewed | Legacy |
+| 264 | `shivanyams/src/components/portal/utils/important-links-config.ts` | Clean | Organized |
+| 265 | `shivanyams/src/components/portal/utils/job-deadline.ts` | Cleanup Pending | Legacy |
+| 266 | `shivanyams/src/components/portal/utils/useImportantLinks.ts` | Cleanup Pending | Legacy |
+| 267 | `shivanyams/src/components/results/ResultsCharacters.tsx` | Cleanup Pending | Legacy |
+| 268 | `shivanyams/src/components/results/ResultsPage.tsx` | Cleanup Pending | Legacy |
+| 269 | `shivanyams/src/components/scheme/SchemesCharacters.tsx` | Cleanup Pending | Legacy |
+| 270 | `shivanyams/src/components/scheme/SchemesPage.tsx` | Cleanup Pending | Legacy |
+| 271 | `shivanyams/src/components/static-pages/About/AboutPage.tsx` | Cleanup Pending | Legacy |
+| 272 | `shivanyams/src/components/static-pages/Contact/ContactPage.tsx` | Cleanup Pending | Legacy |
+| 273 | `shivanyams/src/components/static-pages/Disclaimer/DisclaimerPage.tsx` | Cleanup Pending | Legacy |
+| 274 | `shivanyams/src/components/static-pages/Feedback/FeedbackPage.tsx` | Cleanup Pending | Legacy |
+| 275 | `shivanyams/src/components/static-pages/Privacy/PrivacyPage.tsx` | Cleanup Pending | Legacy |
+| 276 | `shivanyams/src/components/static-pages/Sitemap/SitemapPage.tsx` | Not Reviewed | Legacy |
+| 277 | `shivanyams/src/components/static-pages/Terms/TermsPage.tsx` | Cleanup Pending | Legacy |
+| 278 | `shivanyams/src/components/static-pages/useContactStickyLayout.ts` | Not Reviewed | Legacy |
+| 279 | `shivanyams/src/components/tools/RelatedTools.tsx` | Cleanup Pending | Legacy |
+| 280 | `shivanyams/src/components/tools/ToolQuickUseDialog.tsx` | Cleanup Pending | Legacy |
+| 281 | `shivanyams/src/components/tools/ToolsCharacters.tsx` | Cleanup Pending | Legacy |
+| 282 | `shivanyams/src/components/tools/ToolsPage.tsx` | Cleanup Pending | Legacy |
+| 283 | `shivanyams/src/components/tools/UtilityWorkspace.tsx` | Cleanup Pending | Legacy |
+| 284 | `shivanyams/src/components/tools/calculators/age/AgeCalculator.css` | Cleanup Pending | Legacy |
+| 285 | `shivanyams/src/components/tools/calculators/age/AgeCalculator.tsx` | Cleanup Pending | Legacy |
+| 286 | `shivanyams/src/components/tools/calculators/age/calculateAge.test.ts` | Cleanup Pending | Legacy |
+| 287 | `shivanyams/src/components/tools/calculators/age/calculateAge.ts` | Cleanup Pending | Legacy |
+| 288 | `shivanyams/src/components/tools/icons/AgeCalculatorIcon.tsx` | Cleanup Pending | Legacy |
+| 289 | `shivanyams/src/components/tools/icons/index.tsx` | Cleanup Pending | Legacy |
+| 290 | `shivanyams/src/components/tools/utilities.css` | Cleanup Pending | Legacy |
+| 291 | `shivanyams/src/components/tools/utilities.ts` | Cleanup Pending | Legacy |
+| 292 | `shivanyams/src/components/videos/VideoCard.tsx` | Cleanup Pending | Legacy |
+| 293 | `shivanyams/src/components/videos/VideosCharacters.tsx` | Cleanup Pending | Legacy |
+| 294 | `shivanyams/src/components/videos/VideosPage.tsx` | Cleanup Pending | Legacy |
+| 295 | `shivanyams/src/components/videos/VideosSection.tsx` | Cleanup Pending | Legacy |
+| 296 | `shivanyams/src/config/COMMENT-MODERATION.md` | Cleanup Pending | Legacy |
+| 297 | `shivanyams/src/config/comment-moderation-words.json` | Cleanup Pending | Legacy |
+| 298 | `shivanyams/src/data/portal/categories.ts` | Cleanup Pending | Legacy |
+| 299 | `shivanyams/src/features/category-access/config.ts` | Not Reviewed | Legacy |
+| 300 | `shivanyams/src/features/category-access/index.ts` | Not Reviewed | Legacy |
+| 301 | `shivanyams/src/features/category-access/permissions.ts` | Not Reviewed | Legacy |
+| 302 | `shivanyams/src/i18n/dictionaries/AboutPageDictionary.ts` | Cleanup Pending | Legacy |
+| 303 | `shivanyams/src/i18n/dictionaries/ContactPageDictionary.ts` | Cleanup Pending | Legacy |
+| 304 | `shivanyams/src/i18n/dictionaries/DisclaimerPageDictionary.ts` | Cleanup Pending | Legacy |
+| 305 | `shivanyams/src/i18n/dictionaries/FeedbackPageDictionary.ts` | Cleanup Pending | Legacy |
+| 306 | `shivanyams/src/i18n/dictionaries/PrivacyPageDictionary.ts` | Cleanup Pending | Legacy |
+| 307 | `shivanyams/src/i18n/dictionaries/TermsPageDictionary.ts` | Cleanup Pending | Legacy |
+| 308 | `shivanyams/src/i18n/dictionaries/base.ts` | Cleanup Pending | Legacy |
+| 309 | `shivanyams/src/i18n/dictionaries/portal-dictionary.ts` | Cleanup Pending | Legacy |
+| 310 | `shivanyams/src/i18n/organized/dictionaries/sidebar.ts` | Cleanup Pending | Legacy |
+| 311 | `shivanyams/src/i18n/types.ts` | Clean | Organized |
+| 312 | `shivanyams/src/lib/authenticated-fetch.ts` | Cleanup Pending | Legacy |
+| 313 | `shivanyams/src/lib/contact-message-moderation.ts` | Not Reviewed | Legacy |
+| 314 | `shivanyams/src/lib/format-number.ts` | Cleanup Pending | Legacy |
+| 315 | `shivanyams/src/lib/portal-content.ts` | Not Reviewed | Legacy |
+| 316 | `shivanyams/src/lib/seo.ts` | Cleanup Pending | Legacy |
+| 317 | `shivanyams/src/lib/video-availability.ts` | Not Reviewed | Legacy |
+| 318 | `shivanyams/src/styles/css.config.ts` | Cleanup Pending | Legacy |
+| 319 | `shivanyams/src/styles/legacy/app/admin/add-post/AddPostPage.css` | Cleanup Pending | Legacy |
+| 320 | `shivanyams/src/styles/legacy/app/admin/admin.css` | Cleanup Pending | Legacy |
+| 321 | `shivanyams/src/styles/legacy/app/admin/comments/comments.css` | Cleanup Pending | Legacy |
+| 322 | `shivanyams/src/styles/legacy/app/admin/contact-messages/contact-message-profile.css` | Not Reviewed | Legacy |
+| 323 | `shivanyams/src/styles/legacy/app/admin/contact-messages/contact-messages-filters.css` | Not Reviewed | Legacy |
+| 324 | `shivanyams/src/styles/legacy/app/admin/contact-messages/contact-messages-stats.css` | Not Reviewed | Legacy |
+| 325 | `shivanyams/src/styles/legacy/app/admin/contact-messages/contact-messages-type-column.css` | Not Reviewed | Legacy |
+| 326 | `shivanyams/src/styles/legacy/app/admin/contact-messages/contact-messages-user-column.css` | Not Reviewed | Legacy |
+| 327 | `shivanyams/src/styles/legacy/app/admin/contact-messages/contact-messages.css` | Not Reviewed | Legacy |
+| 328 | `shivanyams/src/styles/legacy/app/admin/engagement/[postId]/engagement.css` | Cleanup Pending | Legacy |
+| 329 | `shivanyams/src/styles/legacy/app/admin/questions/questions.css` | Cleanup Pending | Legacy |
+| 330 | `shivanyams/src/styles/legacy/app/admin/reports/reports.css` | Cleanup Pending | Legacy |
+| 331 | `shivanyams/src/styles/legacy/app/admin/tags/tags.css` | Cleanup Pending | Legacy |
+| 332 | `shivanyams/src/styles/legacy/app/globals.css` | Cleanup Pending | Legacy |
+| 333 | `shivanyams/src/styles/legacy/app/portal-base.css` | Cleanup Pending | Legacy |
+| 334 | `shivanyams/src/styles/legacy/components/admin/PostEditor.css` | Cleanup Pending | Legacy |
+| 335 | `shivanyams/src/styles/legacy/components/admitCard/AdmitCardsCharacters.css` | Cleanup Pending | Legacy |
+| 336 | `shivanyams/src/styles/legacy/components/admitCard/AdmitCardsPage.css` | Cleanup Pending | Legacy |
+| 337 | `shivanyams/src/styles/legacy/components/animation/BanyanTree/BanyanTree.css` | Cleanup Pending | Legacy |
+| 338 | `shivanyams/src/styles/legacy/components/animation/Clock/PortalClock.css` | Cleanup Pending | Legacy |
+| 339 | `shivanyams/src/styles/legacy/components/animation/Clouds/Clouds.css` | Cleanup Pending | Legacy |
+| 340 | `shivanyams/src/styles/legacy/components/animation/GovernmentBuilding/GovernmentBuilding.css` | Cleanup Pending | Legacy |
+| 341 | `shivanyams/src/styles/legacy/components/animation/HillFlowers/HillFlowers.css` | Cleanup Pending | Legacy |
+| 342 | `shivanyams/src/styles/legacy/components/animation/LandscapeTerrain/LandscapeTerrain.css` | Cleanup Pending | Legacy |
+| 343 | `shivanyams/src/styles/legacy/components/animation/Moon/Moon.css` | Cleanup Pending | Legacy |
+| 344 | `shivanyams/src/styles/legacy/components/animation/Stars/Stars.css` | Cleanup Pending | Legacy |
+| 345 | `shivanyams/src/styles/legacy/components/animation/Sun/Sun.css` | Cleanup Pending | Legacy |
+| 346 | `shivanyams/src/styles/legacy/components/examination/ExaminationCharacters.css` | Cleanup Pending | Legacy |
+| 347 | `shivanyams/src/styles/legacy/components/guide/GuidesCharacters.css` | Cleanup Pending | Legacy |
+| 348 | `shivanyams/src/styles/legacy/components/guide/GuidesPage.css` | Cleanup Pending | Legacy |
+| 349 | `shivanyams/src/styles/legacy/components/jobs/JobsCharacters.css` | Cleanup Pending | Legacy |
+| 350 | `shivanyams/src/styles/legacy/components/jobs/JobsPage.css` | Cleanup Pending | Legacy |
+| 351 | `shivanyams/src/styles/legacy/components/portal/RelatedJobsPage.css` | Cleanup Pending | Legacy |
+| 352 | `shivanyams/src/styles/legacy/components/portal/category/CategoryGrid.css` | Cleanup Pending | Legacy |
+| 353 | `shivanyams/src/styles/legacy/components/portal/category/CategoryPage.css` | Cleanup Pending | Legacy |
+| 354 | `shivanyams/src/styles/legacy/components/portal/home/HeroSection.css` | Cleanup Pending | Legacy |
+| 355 | `shivanyams/src/styles/legacy/components/portal/home/UpdatesSection.css` | Cleanup Pending | Legacy |
+| 356 | `shivanyams/src/styles/legacy/components/portal/language/LanguageDropdown.css` | Cleanup Pending | Legacy |
+| 357 | `shivanyams/src/styles/legacy/components/portal/layout/PortalShell.css` | Cleanup Pending | Legacy |
+| 358 | `shivanyams/src/styles/legacy/components/portal/layout/footer/SiteMobileFooter.css` | Cleanup Pending | Legacy |
+| 359 | `shivanyams/src/styles/legacy/components/portal/post/NewsletterSubscribeButton.css` | Cleanup Pending | Legacy |
+| 360 | `shivanyams/src/styles/legacy/components/portal/post/PortalContentNotFound.css` | Cleanup Pending | Legacy |
+| 361 | `shivanyams/src/styles/legacy/components/portal/post/PortalPostDetail.css` | Cleanup Pending | Legacy |
+| 362 | `shivanyams/src/styles/legacy/components/portal/post/PostCommentsSection.css` | Cleanup Pending | Legacy |
+| 363 | `shivanyams/src/styles/legacy/components/portal/post/PostEngagementActions.css` | Cleanup Pending | Legacy |
+| 364 | `shivanyams/src/styles/legacy/components/portal/post/PostFAQSection.css` | Cleanup Pending | Legacy |
+| 365 | `shivanyams/src/styles/legacy/components/portal/saved/SavedPostsPage.css` | Cleanup Pending | Legacy |
+| 366 | `shivanyams/src/styles/legacy/components/portal/tags/TagsPage.css` | Not Reviewed | Legacy |
+| 367 | `shivanyams/src/styles/legacy/components/results/ResultsCharacters.css` | Cleanup Pending | Legacy |
+| 368 | `shivanyams/src/styles/legacy/components/results/ResultsPage.css` | Cleanup Pending | Legacy |
+| 369 | `shivanyams/src/styles/legacy/components/scheme/SchemesCharacters.css` | Cleanup Pending | Legacy |
+| 370 | `shivanyams/src/styles/legacy/components/scheme/SchemesPage.css` | Cleanup Pending | Legacy |
+| 371 | `shivanyams/src/styles/legacy/components/static-pages/About/AboutPage.css` | Cleanup Pending | Legacy |
+| 372 | `shivanyams/src/styles/legacy/components/static-pages/Contact/ContactMessageGuidance.css` | Not Reviewed | Legacy |
+| 373 | `shivanyams/src/styles/legacy/components/static-pages/Contact/ContactPage.css` | Cleanup Pending | Legacy |
+| 374 | `shivanyams/src/styles/legacy/components/static-pages/Disclaimer/DisclaimerPage.css` | Cleanup Pending | Legacy |
+| 375 | `shivanyams/src/styles/legacy/components/static-pages/Feedback/FeedbackPage.css` | Cleanup Pending | Legacy |
+| 376 | `shivanyams/src/styles/legacy/components/static-pages/Privacy/PrivacyPage.css` | Cleanup Pending | Legacy |
+| 377 | `shivanyams/src/styles/legacy/components/static-pages/Sitemap/SitemapPage.css` | Not Reviewed | Legacy |
+| 378 | `shivanyams/src/styles/legacy/components/static-pages/Terms/TermsPage.css` | Cleanup Pending | Legacy |
+| 379 | `shivanyams/src/styles/legacy/components/tools/ToolsCharacters.css` | Cleanup Pending | Legacy |
+| 380 | `shivanyams/src/styles/legacy/components/tools/ToolsPage.css` | Cleanup Pending | Legacy |
+| 381 | `shivanyams/src/styles/legacy/components/videos/VideosCharacters.css` | Cleanup Pending | Legacy |
+| 382 | `shivanyams/src/styles/legacy/components/videos/VideosPage.css` | Cleanup Pending | Legacy |
+| 383 | `shivanyams/src/styles/legacy/components/videos/VideosSection.css` | Cleanup Pending | Legacy |
+| 384 | `shivanyams/src/styles/organized/AI-GUIDE.md` | Cleanup Pending | Legacy |
+| 385 | `shivanyams/src/styles/organized/admin/.gitkeep` | Clean | Organized |
+| 386 | `shivanyams/src/styles/organized/components/.gitkeep` | Clean | Organized |
+| 387 | `shivanyams/src/styles/organized/components/portal/category/CategoryBadge.css` | Cleanup Pending | Legacy |
+| 388 | `shivanyams/src/styles/organized/components/portal/category/CategoryGrid.css` | Cleanup Pending | Legacy |
+| 389 | `shivanyams/src/styles/organized/components/portal/category/CategoryPageUpdates.css` | Cleanup Pending | Legacy |
+| 390 | `shivanyams/src/styles/organized/components/portal/home/HomeResponsive.css` | Cleanup Pending | Legacy |
+| 391 | `shivanyams/src/styles/organized/components/portal/home/LatestUpdatesTicker.css` | Cleanup Pending | Legacy |
+| 392 | `shivanyams/src/styles/organized/components/portal/layout/PortalFooter.css` | Cleanup Pending | Legacy |
+| 393 | `shivanyams/src/styles/organized/components/portal/layout/PortalTabletNavigation.css` | Cleanup Pending | Legacy |
+| 394 | `shivanyams/src/styles/organized/components/videos/VideoCard.css` | Cleanup Pending | Legacy |
+| 395 | `shivanyams/src/styles/organized/foundations/reset.css` | Cleanup Pending | Legacy |
+| 396 | `shivanyams/src/styles/organized/foundations/tokens.css` | Cleanup Pending | Legacy |
+| 397 | `shivanyams/src/styles/organized/foundations/typography.css` | Cleanup Pending | Legacy |
+| 398 | `shivanyams/src/styles/organized/globals/.gitkeep` | Clean | Organized |
+| 399 | `shivanyams/src/styles/organized/index.css` | Cleanup Pending | Legacy |
+| 400 | `shivanyams/src/styles/organized/pages/.gitkeep` | Clean | Organized |
+| 401 | `shivanyams/src/styles/organized/portal/.gitkeep` | Clean | Organized |
+| 402 | `shivanyams/tsconfig.json` | Cleanup Pending | Legacy |

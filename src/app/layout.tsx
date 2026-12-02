@@ -7,7 +7,7 @@
  * Both repositories are read-only references.
  */
 // Cleanup Status: Cleanup Pending
-// Cleanup Information: Root layout combines legacy and organized stylesheets; CSS loading order and cookie-based theme/language behavior need integration review.
+// Cleanup Information: Root layout combines legacy and organized stylesheets; Public versioned favicon metadata replaces missing SVG and conflicting app ICO; existing layout and theme/language behavior retained. CSS loading order and integration review pending.
 
 import type { ReactNode } from "react";
 import type { Metadata } from "next";
@@ -34,7 +34,16 @@ export const metadata: Metadata = {
     "Find the latest government job notifications, schemes, examination updates, results, admit cards and useful public-service guides.",
   applicationName: "SHIVANYAMS",
   manifest: "/manifest.webmanifest",
-  icons: { icon: "/icon.svg" },
+  icons: {
+    icon: [
+      { url: "/favicon.ico?v=2", type: "image/x-icon" },
+      { url: "/favicons/v2/favicon-16x16.png", sizes: "16x16", type: "image/png" },
+      { url: "/favicons/v2/favicon-32x32.png", sizes: "32x32", type: "image/png" },
+      { url: "/favicons/v2/favicon-48x48.png", sizes: "48x48", type: "image/png" },
+      { url: "/favicons/v2/favicon-96x96.png", sizes: "96x96", type: "image/png" },
+    ],
+    apple: [{ url: "/favicons/v2/favicon-180x180.png", sizes: "180x180", type: "image/png" }],
+  },
   robots: {
     index: true,
     follow: true,

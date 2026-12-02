@@ -1,9 +1,9 @@
 /* File Location: shivanyams/src/components/tools/pdf/PdfWorkspace.tsx
  * Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2)
- * Repository Commit: 5d3a79d4cdb9c548c37e6b7382a33e56679ccfad
+ * Repository Commit: 2f64dd4c63c46fca5d85ed67628a291637aad067
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Shared PDF workspace for nine registered operations. SDK UI: Button, Checkbox, Input, Select, Alert (5), AlertCircleIcon, CheckCircleIcon, DownloadIcon, EyeIcon, EyeOffIcon, FileTextIcon, UploadIcon (7); app-local ToolIcon (1). SDK Input endAddon reuses eye icons; native password toggle and file input; SDK Checkbox replaces all five native checkbox render sites. CSS: PdfWorkspace.css and existing utilities/ImageEditor styles; Protect reuses the existing Alert and checkbox for explicit unsigned-copy consent; Compressor reuses SDK Select, Input, Alert and existing eye icons, adds native progress elements and protection checkbox; combined selector audit pending. Worker termination clears input, output and password memory; no document requests to server. Compressor measures actual candidate blobs sequentially with cancellable browser workers, reuses selected output, and displays size per option and actual percentage in label. Result keeps the original-size summary, one compressed-size meter and the SDK danger-colored PDF icon/label; ZIP retains its normal color. Existing SDK Checkbox reused; no new custom UI components. Unlock PDF skips credentials, consent, and submit for confirmed unencrypted files; shows success alert and reset only, with no file modification. All six page tools reuse SDK password fields, inspection, explicit signed-copy and merge consent, and display per-file metadata; responsive verification row wraps to fit the panel with the SDK primary button. No new dependencies. All nine PDF tools share exact filename-stem extraction; verified filename passwords populate the current credential, never the new protection password. Rotate PDF uses direction icons and a disposable one-page browser PDF viewer, with localized fallback and consent gating. Rotate page-range controls appear only for confirmed multi-page PDFs; a single page always rotates without a range. Rotation preview is mounted only inside the completed result. Runtime verification pending.
+ * Cleanup Info: Shared PDF workspace for nine registered operations. SDK UI: Button, Checkbox, Input, Select, Alert (5), AlertCircleIcon, CheckCircleIcon, DownloadIcon, EyeIcon, EyeOffIcon, FileTextIcon, UploadIcon (7); app-local ToolIcon (1). SDK Input endAddon reuses eye icons; native password toggle and file input; SDK Checkbox replaces all five native checkbox render sites. CSS: PdfWorkspace.css and existing utilities/ImageEditor styles; Protect reuses the existing Alert and checkbox for explicit unsigned-copy consent; Compressor reuses SDK Select, Input, Alert and existing eye icons, adds native progress elements and protection checkbox; combined selector audit pending. Worker termination clears input, output and password memory; no document requests to server. Compressor measures actual candidate blobs sequentially with cancellable browser workers, reuses selected output, and displays size per option and actual percentage in label. Result keeps the original-size summary, one compressed-size meter and the SDK danger-colored PDF icon/label; ZIP retains its normal color. Existing SDK Checkbox reused; no new custom UI components. Unlock PDF skips credentials, consent, and submit for confirmed unencrypted files; shows success alert and reset only, with no file modification. All six page tools reuse SDK password fields, inspection, explicit signed-copy and merge consent, and display per-file metadata; responsive verification row wraps to fit the panel with the SDK primary button. No new dependencies. All nine PDF tools share exact filename-stem extraction; verified filename passwords populate the current credential, never the new protection password. Rotate PDF uses direction icons and a disposable one-page browser PDF viewer, with localized fallback and consent gating. Rotate page-range controls appear only for confirmed multi-page PDFs; a single page always rotates without a range. Rotation preview is mounted only inside the completed result. Single-page Remove PDF Pages hides inapplicable settings and blocks submission after inspection; reset and replacement remain available. Runtime verification pending.
  */
 "use client";
 
@@ -150,6 +150,7 @@ export function PdfWorkspace({ tool, titleId, showTitle = true }: { tool: PdfToo
   const pageReady = security || pageInfos.every(item => item && (!item.info.encrypted || item.info.passwordMatched));
   const pageCount = pageInfos.reduce((total, item) => total + (item?.info.count ?? 0), 0);
   const showRotationPages = rotate && pageReady && pageCount > 1;
+  const cannotRemovePages = remove && pageReady && pageCount === 1;
   const effectivePages = rotate && pageCount === 1 ? "" : pages;
   const targetBytes = Number(targetSize) * 1024;
   const targetValid = Number.isSafeInteger(targetBytes) && targetBytes >= 1024 && targetBytes <= 10 * 1024 * 1024;
@@ -378,7 +379,7 @@ export function PdfWorkspace({ tool, titleId, showTitle = true }: { tool: PdfToo
 
   async function calculate(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (busy || alreadyUnlocked) return;
+    if (busy || alreadyUnlocked || cannotRemovePages) return;
     invalidate();
     if (!files.length || (merge && files.length < 2)) { setError("files"); return; }
     if (!security && !pageReady) { setError("verifyRequired"); return; }
@@ -497,10 +498,11 @@ export function PdfWorkspace({ tool, titleId, showTitle = true }: { tool: PdfToo
       <div className="image-editor-media-grid image-editor-settings-result-grid">
         <form className="image-editor-settings image-editor-panel" noValidate onSubmit={calculate}>
           <h3 className="image-editor-panel-heading">{t.settings}</h3>
-          {!alreadyUnlocked && (!rotate || showRotationPages) && <p className="image-editor-hint">{guidance}</p>}
+          {!alreadyUnlocked && !cannotRemovePages && (!rotate || showRotationPages) && <p className="image-editor-hint">{guidance}</p>}
+          {cannotRemovePages && <Alert color="warning" size="sm" icon={<AlertCircleIcon size={20} color="warning" decorative />}>{t.singlePageRemoval}</Alert>}
           {alreadyUnlocked && <Alert color="success" size="sm" icon={<CheckCircleIcon size={20} color="success" decorative />}>{t.alreadyUnlocked}</Alert>}
-          {(merge || split || rotate || remove || organize) && <p className="image-editor-hint">{t.structure}</p>}
-          {(split || showRotationPages || remove || organize) && <Input label={split ? t.groups : organize ? t.order : t.range} placeholder={split ? "1-3;4-6" : organize ? "3,1,2" : "1,3-5"} fullWidth disabled={busy} value={pages} onChange={event => { setPages(event.target.value); invalidate(); }} />}
+          {!cannotRemovePages && (merge || split || rotate || remove || organize) && <p className="image-editor-hint">{t.structure}</p>}
+          {!cannotRemovePages && (split || showRotationPages || remove || organize) && <Input label={split ? t.groups : organize ? t.order : t.range} placeholder={split ? "1-3;4-6" : organize ? "3,1,2" : "1,3-5"} fullWidth disabled={busy} value={pages} onChange={event => { setPages(event.target.value); invalidate(); }} />}
           {rotate && <div className="pdf-rotation-field">
             <span className="shivanya-input-label">{t.rotation}</span>
             <div className="pdf-rotation-options" role="group" aria-label={t.rotation}>
@@ -514,7 +516,7 @@ export function PdfWorkspace({ tool, titleId, showTitle = true }: { tool: PdfToo
               <Input label={t.height} type="number" min="20" max="1000" step="any" fullWidth disabled={busy} value={height} onChange={event => { setHeight(event.target.value); setPreset("custom"); invalidate(); }} />
             </div>
           </>}
-          {!security && <>
+          {!security && !cannotRemovePages && <>
             {files.map(file => { const item = pageFiles.get(file); return item?.info.encrypted ? pagePasswordField(file, item) : null; })}
             {pageEncrypted && !merge && <Checkbox size="sm" label={t.keepProtection} checked={keepProtection} disabled={busy} onChange={event => { setKeepProtection(event.target.checked); invalidate(); }} />}
             {pageEncrypted && !merge && <p className="image-editor-hint">{keepProtection ? t.pageProtected : t.pageUnprotected}</p>}
@@ -544,10 +546,10 @@ export function PdfWorkspace({ tool, titleId, showTitle = true }: { tool: PdfToo
             {(unlock || ((protect || compress) && info?.signed)) && <Checkbox size="sm" label={t.removeSignatures} checked={removeSignatures} disabled={busy} onChange={event => { if (compress) clearPreview(); setRemoveSignatures(event.target.checked); invalidate(); }} />}
             {!compress && <p className="image-editor-hint">{unlock ? t.signatureWarning : t.protectWarning}</p>}
           </>}
-          {error && !alreadyUnlocked && !(info?.signed && ((protect && error === "signedProtect") || (compress && error === "signatureConsent"))) && <Alert className="utility-validation-alert" color="danger" size="sm" icon={<AlertCircleIcon size={20} color="current" decorative />}>{errors[error] || t.failed}</Alert>}
+          {error && !alreadyUnlocked && !cannotRemovePages && !(info?.signed && ((protect && error === "signedProtect") || (compress && error === "signatureConsent"))) && <Alert className="utility-validation-alert" color="danger" size="sm" icon={<AlertCircleIcon size={20} color="current" decorative />}>{errors[error] || t.failed}</Alert>}
           <div className="image-editor-output-row">
             <Button type="button" variant="outline" fullWidth onClick={reset}>{t.reset}</Button>
-            {!alreadyUnlocked && <Button type="submit" fullWidth disabled={busy || (!security && (!pageReady || pageCount > 100 || (pageSigned && !removeSignatures) || (merge && pageEncrypted && !allowUnprotectedMerge))) || (compress && selectedPending) || files.length < (merge ? 2 : 1) || (security && (!info || (unlock && !info.encrypted) || ((protect || compress) && info.signed && !removeSignatures)))}>{busy ? inspecting ? t.inspecting : t.processing : compress && selectedPending ? t.measuring : unlock ? t.unlockAction : protect ? info?.encrypted ? t.changePasswordAction : t.protectAction : compress ? t.compressAction : resize ? t.resizeAction : merge ? t.mergeAction : rotate ? t.rotateAction : t.run}</Button>}
+            {!alreadyUnlocked && <Button type="submit" fullWidth disabled={busy || cannotRemovePages || (!security && (!pageReady || pageCount > 100 || (pageSigned && !removeSignatures) || (merge && pageEncrypted && !allowUnprotectedMerge))) || (compress && selectedPending) || files.length < (merge ? 2 : 1) || (security && (!info || (unlock && !info.encrypted) || ((protect || compress) && info.signed && !removeSignatures)))}>{busy ? inspecting ? t.inspecting : t.processing : compress && selectedPending ? t.measuring : unlock ? t.unlockAction : protect ? info?.encrypted ? t.changePasswordAction : t.protectAction : compress ? t.compressAction : resize ? t.resizeAction : merge ? t.mergeAction : rotate ? t.rotateAction : t.run}</Button>}
           </div>
         </form>
         {result && <section className="image-editor-panel image-editor-result pdf-result-panel">

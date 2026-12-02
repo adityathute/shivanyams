@@ -3,10 +3,10 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 416268d73b58e4605be06c2ba7f2176f1dcf3c8f
+ * Repository Commit: b35297858cbf7913d538764a8c71edb16df0b4b5
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Tools Details uses the same Jobs Details grid and SDK Select/Checkbox/Input/Textarea (4 distinct SDK types); registered calculator filtered by type, display mode stored in existing JSON, tool instructions use existing full-width translation group, default-language-aware expand/collapse control, repeatable step and guideline cards, and optional translated note. Existing text retained for manual conversion; structured content stored in configuration.instructions. No admin CSS changes. Title/slug unchanged. All editor textareas reuse SDKTextarea via one local auto-sizing wrapper with existing row minima and 500px maximum; content, resize and translation reveal supported. Shared LinkedPostPicker reuses video selection design for multiple reusable tools; ToolIcon preview automatically follows registered tool. New app-local types: LinkedPostPicker, ToolIcon; existing SDK controls unchanged. PostEditor.css unchanged; utility styles in utilities.css; wider legacy audit/runtime checks pending.
+ * Cleanup Info: Tools Details uses the same Jobs Details grid and SDK Select/Checkbox/Input/Textarea (4 distinct SDK types); registered calculator filtered by type, display mode stored in existing JSON, tool instructions use existing full-width translation group, default-language-aware expand/collapse control, repeatable step and guideline cards, and separate optional translated note with independent language toggle. Existing text retained for manual conversion; structured content stored in configuration.instructions. No admin CSS changes. Title/slug unchanged. All editor textareas reuse SDKTextarea via one local auto-sizing wrapper with existing row minima and 500px maximum; content, resize and translation reveal supported. Shared LinkedPostPicker reuses video selection design for multiple reusable tools; ToolIcon preview automatically follows registered tool. New app-local types: LinkedPostPicker, ToolIcon; existing SDK controls unchanged. PostEditor.css unchanged; utility styles in utilities.css; wider legacy audit/runtime checks pending.
  */
 "use client";
 
@@ -809,6 +809,7 @@ export default function PostEditor({
   const [expandedAgeLanguages, setExpandedAgeLanguages] = useState<number[]>([]);
   const [expandedApplicationFeeLanguages, setExpandedApplicationFeeLanguages] = useState(false);
   const [expandedToolInstructionLanguages, setExpandedToolInstructionLanguages] = useState(false);
+  const [expandedToolNoteLanguages, setExpandedToolNoteLanguages] = useState(false);
   const [expandedFeeCategoryLanguages, setExpandedFeeCategoryLanguages] = useState<string[]>([]);
   const [expandedFeeNoteLanguages, setExpandedFeeNoteLanguages] = useState<string[]>([]);
   const [expandedImportantDateLanguages, setExpandedImportantDateLanguages] = useState<number[]>([]);
@@ -977,6 +978,7 @@ export default function PostEditor({
         setPostInfoLanguages({ title: [defaultLanguage], summary: [defaultLanguage], body: [defaultLanguage] });
         setCommonEducationLanguages([defaultLanguage]);
         setExpandedToolInstructionLanguages(false);
+        setExpandedToolNoteLanguages(false);
         setForm({
           ...EMPTY,
           title_en: record.title_en || "",
@@ -1223,6 +1225,7 @@ export default function PostEditor({
     const template = detailTemplate(next.api);
     setDetails(template);
     setExpandedToolInstructionLanguages(false);
+    setExpandedToolNoteLanguages(false);
   }
 
   function togglePostInfoLanguages(group: PostInfoFieldGroup) {
@@ -2017,6 +2020,7 @@ export default function PostEditor({
                   setActiveLanguage(nextLanguage);
                   setPostInfoLanguages({ title: [nextLanguage], summary: [nextLanguage], body: [nextLanguage] });
                   setExpandedToolInstructionLanguages(false);
+                  setExpandedToolNoteLanguages(false);
                 }}
               />
               <Select
@@ -2746,89 +2750,101 @@ export default function PostEditor({
               const languages = [form.default_language as ContentLanguage, ...(expandedToolInstructionLanguages
                 ? (["en", "mr", "hi"] as const).filter((language) => language !== form.default_language)
                 : [])];
+              const noteLanguages = [form.default_language as ContentLanguage, ...(expandedToolNoteLanguages
+                ? (["en", "mr", "hi"] as const).filter((language) => language !== form.default_language)
+                : [])];
               const legacyLanguages = (["en", "mr", "hi"] as const).filter((language) => String(details[`instructions_${language}`] ?? "").trim());
               return (
-                <div className="post-editor-translation-group">
-                  <div className="post-editor-translation-heading">
-                    <span>Instructions</span>
-                    <button type="button" className="post-editor-show-translations"
-                      aria-expanded={expandedToolInstructionLanguages} aria-controls="tool-instruction-languages"
-                      onClick={() => setExpandedToolInstructionLanguages((current) => !current)}>
-                      {expandedToolInstructionLanguages ? "− Hide other languages" : "+ Show other languages"}
-                    </button>
-                  </div>
-                  <div id="tool-instruction-languages" className="post-editor-grid post-editor-single-column">
-                    <section className="post-editor-post-detail-section">
-                      <div className="post-editor-subsection-heading">
-                        <div><h4>How to Use</h4><small>Step-by-step instructions</small></div>
-                        <button type="button" className="post-editor-add-button" onClick={() => updateToolInstructions((current) => ({
-                          ...current, steps: [...current.steps, { title: emptyInstructionText(), description: emptyInstructionText() }],
-                        }))}><span aria-hidden="true">＋</span> Add step</button>
-                      </div>
-                      {instructions.steps.map((step, index) => (
-                        <div className="post-editor-repeat-card post-editor-nested-card" key={index}>
-                          <div className="post-editor-translation-heading"><span>Step {index + 1}</span></div>
-                          <div className="post-editor-grid post-editor-single-column">
-                            {languages.map((language) => (
-                              <div className="post-editor-grid post-editor-single-column" key={language}>
-                                <Input label={`Step Title (${language.toUpperCase()})`} value={step.title[language]} fullWidth size="sm"
-                                  onChange={(event) => { const value = event.target.value; updateToolInstructions((current) => ({ ...current, steps: current.steps.map((row, i) => i === index ? { ...row, title: { ...row.title, [language]: value } } : row) })); }} />
-                                <Textarea label={`Description (${language.toUpperCase()})`} value={step.description[language]} rows={2} fullWidth size="sm"
-                                  onChange={(event) => { const value = event.target.value; updateToolInstructions((current) => ({ ...current, steps: current.steps.map((row, i) => i === index ? { ...row, description: { ...row.description, [language]: value } } : row) })); }} />
-                              </div>
-                            ))}
-                          </div>
-                          <div className="post-editor-card-actions">
-                            <button type="button" className="post-editor-remove" onClick={() => updateToolInstructions((current) => ({ ...current, steps: current.steps.filter((_, i) => i !== index) }))}>Remove step</button>
-                          </div>
-                        </div>
-                      ))}
-                    </section>
-                    <section className="post-editor-post-detail-section">
-                      <div className="post-editor-subsection-heading">
-                        <div><h4>Important Guidelines</h4><small>Important conditions and tips</small></div>
-                        <button type="button" className="post-editor-add-button" onClick={() => updateToolInstructions((current) => ({
-                          ...current, guidelines: [...current.guidelines, emptyInstructionText()],
-                        }))}><span aria-hidden="true">＋</span> Add guideline</button>
-                      </div>
-                      {instructions.guidelines.map((guideline, index) => (
-                        <div className="post-editor-repeat-card post-editor-nested-card" key={index}>
-                          <div className="post-editor-translation-heading"><span>Guideline {index + 1}</span></div>
-                          <div className="post-editor-grid post-editor-single-column">
-                            {languages.map((language) => (
-                              <Textarea key={language} label={`Guideline (${language.toUpperCase()})`} value={guideline[language]} rows={2} fullWidth size="sm"
-                                onChange={(event) => { const value = event.target.value; updateToolInstructions((current) => ({ ...current, guidelines: current.guidelines.map((row, i) => i === index ? { ...row, [language]: value } : row) })); }} />
-                            ))}
-                          </div>
-                          <div className="post-editor-card-actions">
-                            <button type="button" className="post-editor-remove" onClick={() => updateToolInstructions((current) => ({ ...current, guidelines: current.guidelines.filter((_, i) => i !== index) }))}>Remove guideline</button>
-                          </div>
-                        </div>
-                      ))}
-                    </section>
-                    <section className="post-editor-post-detail-section">
-                      <div className="post-editor-subsection-heading"><div><h4>Please Note</h4><small>Optional separate note below Instructions</small></div></div>
-                      <div className="post-editor-grid post-editor-single-column">
-                        {languages.map((language) => (
-                          <Textarea key={language} label={`Note (${language.toUpperCase()})`} value={instructions.note[language]} rows={3} fullWidth size="sm"
-                            onChange={(event) => { const value = event.target.value; updateToolInstructions((current) => ({ ...current, note: { ...current.note, [language]: value } })); }} />
-                        ))}
-                      </div>
-                    </section>
-                    {legacyLanguages.length > 0 && (
+                <>
+                  <div className="post-editor-translation-group">
+                    <div className="post-editor-translation-heading">
+                      <span>Instructions</span>
+                      <button type="button" className="post-editor-show-translations"
+                        aria-expanded={expandedToolInstructionLanguages} aria-controls="tool-instruction-languages"
+                        onClick={() => setExpandedToolInstructionLanguages((current) => !current)}>
+                        {expandedToolInstructionLanguages ? "− Hide other languages" : "+ Show other languages"}
+                      </button>
+                    </div>
+                    <div id="tool-instruction-languages" className="post-editor-grid post-editor-single-column">
                       <section className="post-editor-post-detail-section">
-                        <div className="post-editor-subsection-heading"><div><h4>Previous Instructions</h4><small>Existing text is preserved. Move it to the new fields before clearing it.</small></div></div>
-                        <div className="post-editor-grid post-editor-single-column">
-                          {legacyLanguages.map((language) => (
-                            <Textarea key={language} label={`Previous Instructions (${language.toUpperCase()})`} rows={4}
-                              value={String(details[`instructions_${language}`] ?? "")}
-                              onChange={(event) => updateDetail(`instructions_${language}`, event.target.value)} fullWidth size="sm" />
-                          ))}
+                        <div className="post-editor-subsection-heading">
+                          <div><h4>How to Use</h4><small>Step-by-step instructions</small></div>
+                          <button type="button" className="post-editor-add-button" onClick={() => updateToolInstructions((current) => ({
+                            ...current, steps: [...current.steps, { title: emptyInstructionText(), description: emptyInstructionText() }],
+                          }))}><span aria-hidden="true">＋</span> Add step</button>
                         </div>
+                        {instructions.steps.map((step, index) => (
+                          <div className="post-editor-repeat-card post-editor-nested-card" key={index}>
+                            <div className="post-editor-translation-heading"><span>Step {index + 1}</span></div>
+                            <div className="post-editor-grid post-editor-single-column">
+                              {languages.map((language) => (
+                                <div className="post-editor-grid post-editor-single-column" key={language}>
+                                  <Input label={`Step Title (${language.toUpperCase()})`} value={step.title[language]} fullWidth size="sm"
+                                    onChange={(event) => { const value = event.target.value; updateToolInstructions((current) => ({ ...current, steps: current.steps.map((row, i) => i === index ? { ...row, title: { ...row.title, [language]: value } } : row) })); }} />
+                                  <Textarea label={`Description (${language.toUpperCase()})`} value={step.description[language]} rows={2} fullWidth size="sm"
+                                    onChange={(event) => { const value = event.target.value; updateToolInstructions((current) => ({ ...current, steps: current.steps.map((row, i) => i === index ? { ...row, description: { ...row.description, [language]: value } } : row) })); }} />
+                                </div>
+                              ))}
+                            </div>
+                            <div className="post-editor-card-actions">
+                              <button type="button" className="post-editor-remove" onClick={() => updateToolInstructions((current) => ({ ...current, steps: current.steps.filter((_, i) => i !== index) }))}>Remove step</button>
+                            </div>
+                          </div>
+                        ))}
                       </section>
-                    )}
+                      <section className="post-editor-post-detail-section">
+                        <div className="post-editor-subsection-heading">
+                          <div><h4>Important Guidelines</h4><small>Important conditions and tips</small></div>
+                          <button type="button" className="post-editor-add-button" onClick={() => updateToolInstructions((current) => ({
+                            ...current, guidelines: [...current.guidelines, emptyInstructionText()],
+                          }))}><span aria-hidden="true">＋</span> Add guideline</button>
+                        </div>
+                        {instructions.guidelines.map((guideline, index) => (
+                          <div className="post-editor-repeat-card post-editor-nested-card" key={index}>
+                            <div className="post-editor-translation-heading"><span>Guideline {index + 1}</span></div>
+                            <div className="post-editor-grid post-editor-single-column">
+                              {languages.map((language) => (
+                                <Textarea key={language} label={`Guideline (${language.toUpperCase()})`} value={guideline[language]} rows={2} fullWidth size="sm"
+                                  onChange={(event) => { const value = event.target.value; updateToolInstructions((current) => ({ ...current, guidelines: current.guidelines.map((row, i) => i === index ? { ...row, [language]: value } : row) })); }} />
+                              ))}
+                            </div>
+                            <div className="post-editor-card-actions">
+                              <button type="button" className="post-editor-remove" onClick={() => updateToolInstructions((current) => ({ ...current, guidelines: current.guidelines.filter((_, i) => i !== index) }))}>Remove guideline</button>
+                            </div>
+                          </div>
+                        ))}
+                      </section>
+                      {legacyLanguages.length > 0 && (
+                        <section className="post-editor-post-detail-section">
+                          <div className="post-editor-subsection-heading"><div><h4>Previous Instructions</h4><small>Existing text is preserved. Move it to the new fields before clearing it.</small></div></div>
+                          <div className="post-editor-grid post-editor-single-column">
+                            {legacyLanguages.map((language) => (
+                              <Textarea key={language} label={`Previous Instructions (${language.toUpperCase()})`} rows={4}
+                                value={String(details[`instructions_${language}`] ?? "")}
+                                onChange={(event) => updateDetail(`instructions_${language}`, event.target.value)} fullWidth size="sm" />
+                            ))}
+                          </div>
+                        </section>
+                      )}
+                    </div>
                   </div>
-                </div>
+                  <div className="post-editor-translation-group">
+                    <div className="post-editor-subsection-heading">
+                      <div><h4>Please Note</h4><small>Optional separate note below Instructions</small></div>
+                      <button type="button" className="post-editor-show-translations"
+                        aria-expanded={expandedToolNoteLanguages} aria-controls="tool-note-languages"
+                        onClick={() => setExpandedToolNoteLanguages((current) => !current)}>
+                        {expandedToolNoteLanguages ? "− Hide other languages" : "+ Show other languages"}
+                      </button>
+                    </div>
+                    <div id="tool-note-languages" className="post-editor-grid post-editor-single-column">
+                      {noteLanguages.map((language) => (
+                        <Textarea key={language} label={`Note (${language.toUpperCase()})`} value={instructions.note[language]} rows={3} fullWidth size="sm"
+                          onChange={(event) => { const value = event.target.value; updateToolInstructions((current) => ({ ...current, note: { ...current.note, [language]: value } })); }} />
+                      ))}
+                    </div>
+                  </div>
+                </>
               );
             })()}
 

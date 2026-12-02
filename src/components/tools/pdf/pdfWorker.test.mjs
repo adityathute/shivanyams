@@ -1,9 +1,9 @@
 /* File Location: shivanyams/src/components/tools/pdf/pdfWorker.test.mjs
  * Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2)
- * Repository Commit: ef53db73a84cc298cb9c80605917612ff7331109
+ * Repository Commit: 43aeffbf3276df03d05f3f434f434e8b42a9fd0b
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Node VM tests exercise the actual classic worker helper code without starting browser WASM; integration cases use installed pdf-lib, with isolated worker scope. Password-change, compressor, JPEG stream guards and signed-copy consent tests use mocks where needed; Page-tool inspection, independent credentials, protected outputs and unsigned consent regression cases added; browser WASM integration pending. UI/CSS: 0.
+ * Cleanup Info: Node VM tests exercise the actual classic worker helper code without starting browser WASM; integration cases use installed pdf-lib, with isolated worker scope. Password-change, compressor, JPEG stream guards and signed-copy consent tests use mocks where needed; Page-tool inspection, independent credentials, protected outputs and unsigned consent regression cases added; rotation preview selection, original preservation and signature consent cases added; browser WASM integration pending. UI/CSS: 0.
  */
 import { readFile } from "node:fs/promises";
 import vm from "node:vm";
@@ -500,4 +500,37 @@ test("all nine PDF tools verify the exact filename stem and reject a wrong passw
       assert.equal(info.count, expected ? 1 : null, tool);
     }
   }
+});
+
+test("rotation preview contains only the first selected page and does not change the final output", async () => {
+  const file = await fixture([200, 300, 400]);
+  const input = { tool: "pdf-rotate", files: [file], pages: "3,1", rotation: 270 };
+  const preview = await processPdf({ ...input, rotationPreview: true });
+  assert.equal(preview.count, 1);
+  assert.equal(preview.previewPage, 3);
+  assert.equal(preview.protectedOutput, false);
+  const page = (await PDFDocument.load(preview.bytes)).getPage(0);
+  assert.equal(page.getWidth(), 400);
+  assert.equal(page.getRotation().angle, 270);
+  const result = await processPdf(input);
+  assert.equal(result.count, 3);
+  assert.equal(result.previewPage, undefined);
+  assert.deepEqual((await PDFDocument.load(result.bytes)).getPages().map(page => page.getRotation().angle), [270, 0, 270]);
+  assert.deepEqual((await PDFDocument.load(file)).getPages().map(page => page.getRotation().angle), [0, 0, 0]);
+  await assert.rejects(processPdf({ ...input, pages: "4", rotationPreview: true }), /pages/);
+  await assert.rejects(processPdf({ ...input, tool: "pdf-split", rotationPreview: true }), /processing/);
+});
+
+test("rotation preview requires unsigned-copy consent for digitally signed input", async () => {
+  const doc = await PDFDocument.create();
+  doc.addPage();
+  doc.catalog.set(PDFName.of("Perms"), doc.context.obj({ DocMDP: doc.context.obj({ Type: "Sig", ByteRange: [0, 10, 20, 30], Contents: PDFName.of("SyntheticSignature") }) }));
+  const signed = (await doc.save()).buffer;
+  const input = { tool: "pdf-rotate", files: [signed], rotationPreview: true };
+  await assert.rejects(processPdf(input), /signatureConsent/);
+  const preview = await processPdf({ ...input, removeSignatures: true });
+  assert.equal(preview.unsigned, true);
+  assert.equal(preview.previewPage, 1);
+  assert.equal((await PDFDocument.load(preview.bytes)).catalog.has(PDFName.of("Perms")), false);
+  assert.equal((await PDFDocument.load(signed)).catalog.has(PDFName.of("Perms")), true);
 });

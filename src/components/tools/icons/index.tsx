@@ -38,7 +38,7 @@ function SignatureIcon() {
 export function ToolIcon({ toolKey }: { toolKey?: string | null }) {
   return (
     <span className={"utility-tool-icon" + (toolKey === "passport-photo" ? " utility-passport-icon" : toolKey === "signature" ? " utility-signature-icon" : "")} aria-hidden="true">
-      {toolKey === "age" ? <AgeCalculatorIcon /> : toolKey === "passport-photo" ? <PassportPhotoIcon /> : toolKey === "signature" ? <SignatureIcon /> : toolKey === "image-resizer" ? <CropIcon size={26} color="current" decorative /> : toolKey === "qr-code" ? <QrToolIcon /> : toolKey === "document-scanner" || toolKey === "image-to-pdf" ? <FileTextIcon size={26} color="current" decorative /> : ["image-compressor","image-converter","image-resizer","passport-sheet","background-remover","document-scanner"].includes(toolKey ?? "") ? <ImageIcon size={26} color="current" decorative /> : <ToolsIcon size={26} color="current" decorative />}
+      {toolKey === "age" ? <AgeCalculatorIcon /> : toolKey === "passport-photo" ? <PassportPhotoIcon /> : toolKey === "signature" ? <SignatureIcon /> : toolKey === "image-resizer" ? <CropIcon size={26} color="current" decorative /> : toolKey === "qr-code" ? <QrToolIcon /> : toolKey === "document-scanner" || toolKey === "image-to-pdf" || toolKey?.startsWith("pdf-") ? <FileTextIcon size={26} color="current" decorative /> : ["image-compressor","image-converter","image-resizer","passport-sheet","background-remover","document-scanner"].includes(toolKey ?? "") ? <ImageIcon size={26} color="current" decorative /> : <ToolsIcon size={26} color="current" decorative />}
     </span>
   );
 }

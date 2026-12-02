@@ -229,6 +229,15 @@ class RemainingCategoryWorkflowTests(APITestCase):
             ("image-resizer", "converter"), ("passport-sheet", "generator"),
             ("background-remover", "converter"), ("document-scanner", "converter"),
             ("image-to-pdf", "converter"), ("qr-code", "generator"),
+            ("pdf-compressor", "converter"),
+            ("pdf-resizer", "converter"),
+            ("pdf-unlock", "converter"),
+            ("pdf-protect", "converter"),
+            ("pdf-merge", "converter"),
+            ("pdf-split", "converter"),
+            ("pdf-rotate", "converter"),
+            ("pdf-remove-pages", "converter"),
+            ("pdf-organizer", "converter"),
         ):
             with self.subTest(key=key):
                 details = {"tool_key": key, "tool_type": tool_type, "is_interactive": True, "configuration": {"display_mode": "both"}}

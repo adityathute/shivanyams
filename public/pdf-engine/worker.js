@@ -1,0 +1,232 @@
+/* File Location: shivanyams/public/pdf-engine/worker.js
+ * Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2)
+ * Repository Commit: cc7d8c81efdbe508273d55d6a5f6a7313f53b323
+ * Both repositories are read-only references.
+ * Cleanup Status: Cleanup Pending
+ * Cleanup Info: Dedicated local PDF worker. PDF-LIB handles page operations; QPDF WASM handles AES-256 passwords and lossless stream optimization. No file persistence or network calls except same-origin engine assets. One request per worker.
+ */
+/* global PDFLib */
+const MAX_PAGES = 100;
+const MAX_OUTPUT = 40 * 1024 * 1024;
+const MAX_FILE = 2 * 1024 * 1024;
+const MAX_FILES = 10;
+const fail = key => { throw new Error(key); };
+
+function pageList(text, count, allowBlank = false) {
+  if (!text.trim()) {
+    if (allowBlank) return Array.from({ length: count }, (_, i) => i);
+    fail("pages");
+  }
+  const result = [], seen = new Set();
+  for (const part of text.split(",")) {
+    const match = /^(\d+)\s*(?:-\s*(\d+))?$/.exec(part.trim());
+    if (!match) fail("pages");
+    const first = Number(match[1]), last = Number(match[2] || match[1]);
+    if (first < 1 || last < first || last > count) fail("pages");
+    for (let n = first; n <= last; n++) {
+      if (seen.has(n)) fail("pages");
+      seen.add(n); result.push(n - 1);
+    }
+  }
+  return result;
+}
+
+function ensurePdf(bytes) {
+  if (!(bytes instanceof Uint8Array) || bytes.length < 8 || bytes.length > MAX_FILE) fail("file");
+  if (String.fromCharCode(...bytes.subarray(0, 5)) !== "%PDF-") fail("file");
+}
+
+function ensureOutput(bytes) {
+  if (!bytes?.length || bytes.length > MAX_OUTPUT) fail("output");
+  return bytes;
+}
+
+function zipStored(entries) {
+  // ZIP32 store method: byte lengths and CRC32, no external dependency.
+  const encoder = new TextEncoder();
+  const parts = [], central = [];
+  let offset = 0, directorySize = 0;
+  const crc = bytes => {
+    let n = 0xffffffff;
+    for (const byte of bytes) {
+      n ^= byte;
+      for (let i = 0; i < 8; i++) n = (n >>> 1) ^ (-(n & 1) & 0xedb88320);
+    }
+    return (n ^ 0xffffffff) >>> 0;
+  };
+  for (const [name, bytes] of entries) {
+    const filename = encoder.encode(name), checksum = crc(bytes);
+    const local = new Uint8Array(30 + filename.length), a = new DataView(local.buffer);
+    a.setUint32(0, 0x04034b50, true); a.setUint16(4, 20, true);
+    a.setUint16(12, 33, true); a.setUint32(14, checksum, true);
+    a.setUint32(18, bytes.length, true); a.setUint32(22, bytes.length, true);
+    a.setUint16(26, filename.length, true); local.set(filename, 30);
+    const record = new Uint8Array(46 + filename.length), b = new DataView(record.buffer);
+    b.setUint32(0, 0x02014b50, true); b.setUint16(4, 20, true); b.setUint16(6, 20, true);
+    b.setUint16(14, 33, true); b.setUint32(16, checksum, true);
+    b.setUint32(20, bytes.length, true); b.setUint32(24, bytes.length, true);
+    b.setUint16(28, filename.length, true); b.setUint32(42, offset, true); record.set(filename, 46);
+    parts.push(local, bytes); central.push(record);
+    offset += local.length + bytes.length; directorySize += record.length;
+    if (offset + directorySize + 22 > MAX_OUTPUT) fail("output");
+  }
+  const end = new Uint8Array(22), v = new DataView(end.buffer);
+  v.setUint32(0, 0x06054b50, true); v.setUint16(8, entries.length, true);
+  v.setUint16(10, entries.length, true); v.setUint32(12, directorySize, true);
+  v.setUint32(16, offset, true);
+  const result = new Uint8Array(offset + directorySize + 22);
+  let cursor = 0;
+  for (const bytes of [...parts, ...central, end]) { result.set(bytes, cursor); cursor += bytes.length; }
+  return result;
+}
+
+async function runQpdf(bytes, args) {
+  let create;
+  try {
+    importScripts("/pdf-engine/vendor/qpdf.js");
+    create = self.Module;
+  } catch {
+    // Some Emscripten releases publish an ES module rather than classic JS.
+    create = (await import("/pdf-engine/vendor/qpdf.js")).default;
+  }
+  if (typeof create !== "function") fail("engine");
+  const qpdf = await create({ locateFile: () => "/pdf-engine/vendor/qpdf.wasm", noInitialRun: true });
+  const input = "/source.pdf", output = "/result.pdf";
+  qpdf.FS.writeFile(input, bytes);
+  let code;
+  try {
+    code = qpdf.callMain([input, ...args, output]);
+  } catch (error) {
+    // Emscripten can signal exit via ExitStatus.
+    if (typeof error?.status !== "number") fail("processing");
+    code = error.status;
+  }
+  if (code !== undefined && code !== 0 && code !== 3) fail("processing");
+  try { return ensureOutput(new Uint8Array(qpdf.FS.readFile(output))); }
+  finally {
+    try { qpdf.FS.unlink(input); } catch {}
+    try { qpdf.FS.unlink(output); } catch {}
+  }
+}
+
+async function processPdf(request) {
+  const { tool, files, pages = "", rotation = 90, width = 210, height = 297, password = "", confirmation = "" } = request;
+  const merge = tool === "pdf-merge";
+  if (!Array.isArray(files) || !files.length || files.length > MAX_FILES || (!merge && files.length !== 1) || (merge && files.length < 2)) fail("files");
+  const inputs = files.map(file => new Uint8Array(file));
+  inputs.forEach(ensurePdf);
+  importScripts("/pdf-engine/vendor/pdf-lib.min.js");
+  const { PDFDocument, degrees } = PDFLib;
+  const read = async bytes => {
+    try {
+      const doc = await PDFDocument.load(bytes, { updateMetadata: false });
+      if (!doc.getPageCount() || doc.getPageCount() > MAX_PAGES) fail("count");
+      return doc;
+    } catch (error) {
+      if (error?.message === "count") throw error;
+      if (error?.name === "EncryptedPDFError" || /encrypted/i.test(error?.message || "")) fail("locked");
+      fail("file");
+    }
+  };
+  const finish = async doc => ensureOutput(await doc.save({ useObjectStreams: true, addDefaultPage: false }));
+  const pack = (bytes, count, extension = "pdf", extra = {}) => ({ bytes: ensureOutput(bytes), count, extension, ...extra });
+  if (tool === "pdf-unlock") {
+    if (!password || password.length > 127) fail("password");
+    let encrypted = false;
+    try { await read(inputs[0]); } catch (e) { if (e.message !== "locked") throw e; encrypted = true; }
+    if (!encrypted) fail("notLocked");
+    let output;
+    try { output = await runQpdf(inputs[0], ["--password=" + password, "--decrypt"]); }
+    catch { fail("unlock"); }
+    const doc = await read(output);
+    return pack(output, doc.getPageCount());
+  }
+  const docs = await Promise.all(inputs.map(read));
+  const count = docs.reduce((n, doc) => n + doc.getPageCount(), 0);
+  if (count > MAX_PAGES) fail("count");
+  const source = docs[0];
+  if (tool === "pdf-protect") {
+    if (!password || password !== confirmation || new TextEncoder().encode(password).length > 127) fail("password");
+    const output = await runQpdf(inputs[0], ["--encrypt", password, password, "256", "--"]);
+    // Re-open without credentials: a protected result must actually be encrypted.
+    try { await read(output); } catch (e) { if (e.message === "locked") return pack(output, count); throw e; }
+    fail("processing");
+  }
+  if (tool === "pdf-compressor") {
+    const output = await runQpdf(inputs[0], ["--object-streams=generate", "--compress-streams=y", "--recompress-flate", "--compression-level=9"]);
+    const result = await read(output);
+    if (result.getPageCount() !== count) fail("processing");
+    return pack(output.length < inputs[0].length ? output : inputs[0], count, "pdf", { reduced: output.length < inputs[0].length });
+  }
+  const copy = async (doc, indices) => {
+    const output = await PDFDocument.create();
+    for (const page of await output.copyPages(doc, indices)) output.addPage(page);
+    return output;
+  };
+  if (merge) {
+    const result = await PDFDocument.create();
+    for (const doc of docs) for (const page of await result.copyPages(doc, doc.getPageIndices())) result.addPage(page);
+    return pack(await finish(result), count);
+  }
+  if (tool === "pdf-split") {
+    const groups = pages.trim() ? pages.split(";").map(group => pageList(group, count)) : source.getPageIndices().map(i => [i]);
+    if (groups.length > MAX_PAGES) fail("count");
+    if (groups.length === 1) return pack(await finish(await copy(source, groups[0])), groups[0].length);
+    const entries = [];
+    let total = 0;
+    for (let i = 0; i < groups.length; i++) {
+      const data = await finish(await copy(source, groups[i]));
+      total += data.length; if (total > MAX_OUTPUT) fail("output");
+      entries.push(["part-" + String(i + 1).padStart(3, "0") + ".pdf", data]);
+    }
+    return pack(zipStored(entries), groups.reduce((n, group) => n + group.length, 0), "zip", { parts: entries.length });
+  }
+  if (tool === "pdf-rotate") {
+    if (![90, 180, 270].includes(rotation)) fail("pages");
+    for (const i of pageList(pages, count, true)) {
+      const page = source.getPage(i);
+      page.setRotation(degrees((page.getRotation().angle + rotation) % 360));
+    }
+    return pack(await finish(source), count);
+  }
+  if (tool === "pdf-remove-pages" || tool === "pdf-organizer") {
+    const selected = pageList(pages, count);
+    const indices = tool === "pdf-remove-pages" ? source.getPageIndices().filter(i => !selected.includes(i)) : selected;
+    if (!indices.length || (tool === "pdf-organizer" && indices.length !== count)) fail("pages");
+    return pack(await finish(await copy(source, indices)), indices.length);
+  }
+  if (tool === "pdf-resizer") {
+    if (![width, height].every(n => Number.isFinite(n) && n >= 20 && n <= 1000)) fail("dimensions");
+    const target = await PDFDocument.create(), w = width * 72 / 25.4, h = height * 72 / 25.4;
+    for (const original of source.getPages()) {
+      const { x, y, width: pw, height: ph } = original.getCropBox();
+      if (!(pw > 0 && ph > 0)) fail("dimensions");
+      const angle = ((original.getRotation().angle % 360) + 360) % 360;
+      if (![0, 90, 180, 270].includes(angle)) fail("dimensions");
+      const swap = angle === 90 || angle === 270;
+      const scale = Math.min(w / (swap ? ph : pw), h / (swap ? pw : ph));
+      const sw = pw * scale, sh = ph * scale;
+      const left = (w - (swap ? sh : sw)) / 2, bottom = (h - (swap ? sw : sh)) / 2;
+      const page = target.addPage([w, h]);
+      // Pages without a Contents stream remain blank.
+      if (!original.node.Contents()) continue;
+      const embedded = await target.embedPage(original, { left: x, bottom: y, right: x + pw, top: y + ph });
+      page.drawPage(embedded, { x: left + (angle === 180 ? sw : angle === 270 ? sh : 0), y: bottom + (angle === 90 ? sw : angle === 180 ? sh : 0), width: sw, height: sh, rotate: degrees(-angle) });
+    }
+    return pack(await finish(target), count);
+  }
+  fail("processing");
+}
+
+self.onmessage = async event => {
+  try {
+    const result = await processPdf(event.data);
+    // Transfer a standalone buffer; drop WASM and all source data when caller terminates.
+    const buffer = result.bytes.slice().buffer;
+    const { bytes: _, ...metadata } = result;
+    self.postMessage({ ok: true, buffer, ...metadata }, [buffer]);
+  } catch (error) {
+    const known = ["pages", "file", "files", "count", "output", "password", "notLocked", "unlock", "locked", "dimensions", "engine", "processing"];
+    self.postMessage({ ok: false, error: known.includes(error?.message) ? error.message : "processing" });
+  }
+};

@@ -58,3 +58,6 @@ htmlcov/
 
 # Generated Next.js types
 /next-env.d.ts
+
+# PDF engine assets copied from version-pinned packages before dev/build
+/public/pdf-engine/vendor/

@@ -7,11 +7,11 @@
  * Both repositories are read-only references.
  */
 // Cleanup Status: Clean
-// Cleanup Info: Route authorization and editor parameter forwarding reviewed; no redundant code found.
+// Cleanup Info: Route authorization and editor parameter forwarding retained; shared editor skeleton during authentication.
 
-// UI Components: 1 JSX component (PostEditor, app-local)
+// UI Components: 2 JSX components (PostEditor and PostEditorSkeleton, app-local)
 // SDK UI Components used: 0 direct
-// Custom UI Components: 1 (PostEditor reference)
+// Custom UI Components: 2 (PostEditor and PostEditorSkeleton references)
 // CSS Selectors: 0 in this file
 // Cleanup: Existing editor reuse and route authorization retained; no duplicate editor UI.
 
@@ -20,7 +20,7 @@
 import { useEffect } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { useAuth } from "shivanya-auth";
-import PostEditor from "../../../../../components/admin/PostEditor";
+import PostEditor, { PostEditorSkeleton } from "../../../../../components/admin/PostEditor";
 
 export default function EditPostPage() {
   const router = useRouter();
@@ -32,6 +32,7 @@ export default function EditPostPage() {
     if (!loading && !isAdmin) router.replace("/");
   }, [loading, isAdmin, router]);
 
-  if (loading || !isAdmin) return null;
+  if (loading) return <PostEditorSkeleton />;
+  if (!isAdmin) return null;
   return <PostEditor initialKind={params.kind} editSlug={params.slug} />;
 }

@@ -1,6 +1,6 @@
 /* File Location: shivanyams/src/components/tools/pdf/pdfWorker.test.mjs
  * Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2)
- * Repository Commit: 87810a91b95b5e30e2034525f41b0ae0ca698a38
+ * Repository Commit: f33701cd225136dc4c058b2e50e7f6a8b8798653
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
  * Cleanup Info: Node VM tests exercise the actual classic worker helper code without starting browser WASM; integration cases use installed pdf-lib, with isolated worker scope. Password-change, compressor, JPEG stream guards and signed-copy consent tests use mocks where needed; Page-tool inspection, independent credentials, protected outputs and unsigned consent regression cases added; rotation preview selection, original preservation and signature consent cases added; mixed-document selection, PNG, ZIP, resize and separate/combined protection cases added; browser WASM integration pending. UI/CSS: 0.
@@ -608,4 +608,29 @@ test("document generator verifies source credentials and protects each output in
   assert.equal(combined.protectedOutput,true);
   assert.equal(locked.get(marker(combined.bytes)).password,"combined");
   await assert.rejects(run({...input,sources:[{...sources[0],password:"wrong"},sources[1]],outputMode:"separate"}),/unlock/);
+});
+
+test("document checklist filters four public categories and translated titles without confusing identical titles", async () => {
+  const workspace = await readFile(new URL("../generators/documents/DocumentGenerator.tsx", import.meta.url), "utf8");
+  const code = workspace.slice(workspace.indexOf("const checklistCategories ="), workspace.indexOf("function PasswordField("))
+    .replace(" as const", "").replace("type: string", "type")
+    .replace("items: Item[], category: string, query: string", "items, category, query")
+    .replace("value: string", "value").replace("new Set<string>()", "new Set()");
+  const filter = vm.runInContext(code + "\nfilterChecklistPosts", context);
+  const items = [
+    {id:"1",type:"job",title:"Government Recruitment",title_mr:"सरकारी भरती"},
+    {id:"2",type:"examination",title:"Exam notification",title_hi:"परीक्षा सूचना"},
+    {id:"3",type:"guide",title:"Government Recruitment"},
+    {id:"4",type:"scheme",title:"PM Kisan"},
+    {id:"5",type:"result",title:"Government Recruitment"},
+    {id:"6",type:"admit",title:"Exam notification"},
+    {id:"7",type:"exam",title:"Exam schedule"},
+    {id:"1",type:"job",title:"Government Recruitment"},
+  ];
+  for (const [category, query, expected] of [
+    ["all","",["1","2","3","4","7"]], ["job","",["1"]], ["examination","",["2","7"]],
+    ["scheme","PM KISAN",["4"]], ["all","सरकारी",["1"]], ["all","परीक्षा",["2"]],
+    ["all"," recruitment GOVERNMENT ",["1","3"]], ["guide","missing",[]],
+    ["job","exam",[]], ["all","Ｇｏｖｅｒｎｍｅｎｔ",["1","3"]],
+  ]) assert.deepEqual(same(filter(items, category, query).map(item=>item.id)), expected);
 });

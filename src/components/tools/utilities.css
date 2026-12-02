@@ -1,9 +1,9 @@
 /* File Location: shivanyams/src/components/tools/utilities.css
  * Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2)
- * Repository Commit: 416268d73b58e4605be06c2ba7f2176f1dcf3c8f
+ * Repository Commit: 88166ef2e2e7f2c3e9855cc0ed76b10b1695517c
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Shared tool identity, embedded tool/instructions, Related Tools rows and both Quick Use dialogs/buttons. CSS audit: 64 ordinary selector-list blocks, 57 distinct, 7 repeats (responsive rules). Structured instructions and 32px centered note icon, light-mode amber and peach; dark mode retains neutral tokens. SDK Button/Input styling reused; full runtime/theme checks pending.
+ * Cleanup Info: Shared tool identity, embedded tool/instructions, Related Tools rows and both Quick Use dialogs/buttons. CSS audit: 65 ordinary selector-list blocks, 58 distinct, 7 repeats (responsive rules). Structured instructions with vertically centered step badges, lighter light-mode backgrounds, and a 32px note icon beside its heading with full-width description; dark mode retains neutral tokens. SDK Button/Input styling reused; full runtime/theme checks pending.
  */
 .utility-work,
 .utility-dialog {
@@ -135,7 +135,7 @@
 
 .portal-tool-instruction-steps > li {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: 12px;
   min-width: 0;
 }
@@ -154,8 +154,7 @@
   line-height: 1;
 }
 
-.portal-tool-instruction-steps > li > div,
-.portal-tool-note > div {
+.portal-tool-instruction-steps > li > div {
   min-width: 0;
   flex: 1;
 }
@@ -187,9 +186,8 @@
 }
 
 .portal-tool-note {
-  display: flex;
-  align-items: center;
-  gap: 12px;
+  display: grid;
+  gap: 6px;
   min-width: 0;
   margin-top: 14px;
   padding: 14px;
@@ -201,7 +199,15 @@
   line-height: 1.7;
 }
 
-.portal-tool-note > svg {
+.portal-tool-note > h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.portal-tool-note > h3 > svg {
   flex: 0 0 32px;
   width: 32px;
   height: 32px;
@@ -220,18 +226,18 @@
 }
 
 :root:not([data-theme="dark"]) .portal-tool-instructions-content {
-  background: #fffbeb;
+  background: #fffdf5;
   border-color: #fde68a;
   color: #78350f;
 }
 
 :root:not([data-theme="dark"]) .portal-tool-note {
-  background: #fff1e0;
+  background: #fff8f0;
   border-color: #fed7aa;
   color: #78350f;
 }
 
-:root:not([data-theme="dark"]) .portal-tool-note > svg {
+:root:not([data-theme="dark"]) .portal-tool-note > h3 > svg {
   color: #d97706;
 }
 

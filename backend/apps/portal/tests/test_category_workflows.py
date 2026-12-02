@@ -223,6 +223,18 @@ class RemainingCategoryWorkflowTests(APITestCase):
         self.client.force_authenticate(user=None)
         self.assert_details(self.client.get(self.detail_url("tools", post, public=True)), "tool_details", details)
 
+    def test_additional_tools_accept_registered_types(self):
+        for key, tool_type in (
+            ("image-compressor", "converter"), ("image-converter", "converter"),
+            ("image-resizer", "converter"), ("passport-sheet", "generator"),
+            ("background-remover", "converter"), ("document-scanner", "converter"),
+            ("image-to-pdf", "converter"), ("qr-code", "generator"),
+        ):
+            with self.subTest(key=key):
+                details = {"tool_key": key, "tool_type": tool_type, "is_interactive": True, "configuration": {"display_mode": "both"}}
+                post = self.create_post("tools", "tool_details", details)
+                self.assert_details(self.client.get(self.detail_url("tools", post)), "tool_details", details)
+
     def test_structured_tool_instructions_preserve_translations_and_legacy_text(self):
         instructions = {
             "steps": [{"title": {"en": "Step", "mr": "पायरी", "hi": "चरण"},

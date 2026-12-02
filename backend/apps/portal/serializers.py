@@ -606,7 +606,7 @@ class ToolDetailsSerializer(serializers.ModelSerializer):
     )
 
     def validate_tool_key(self, value):
-        if value and value not in ("age", "passport-photo", "signature", "image-compressor", "image-converter", "image-resizer", "passport-sheet", "background-remover", "document-scanner"):
+        if value and value not in ("age", "passport-photo", "signature", "image-compressor", "image-converter", "image-resizer", "passport-sheet", "background-remover", "document-scanner", "image-to-pdf", "qr-code"):
             raise serializers.ValidationError("Only registered tool implementations are accepted.")
         return value or None
 
@@ -654,6 +654,8 @@ class ToolDetailsSerializer(serializers.ModelSerializer):
             "passport-sheet": "generator",
             "background-remover": "converter",
             "document-scanner": "converter",
+            "image-to-pdf": "converter",
+            "qr-code": "generator",
         }
         expected = image_tool_types.get(attrs.get("tool_key"))
         if expected and attrs.get("tool_type") != expected:

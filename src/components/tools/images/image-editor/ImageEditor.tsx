@@ -12,13 +12,13 @@ import { Alert, AlertCircleIcon, Button, CheckCircleIcon, ChevronDownIcon, CropI
 import { usePortalLanguage } from "../../../portal/context/PortalLanguageContext";
 import { ToolIcon } from "../../icons";
 import { titles } from "../../utilities";
-import { DEFAULT_DPI, MAX_SOURCE_BYTES, validateImageFile, loadPhoto, photoSettings, pixelDimensions, processPhoto, type PhotoFormat, type PhotoSettings, type PhotoUnit } from "./imageProcessing";
+import { DEFAULT_DPI, jpegToPdf, MAX_SOURCE_BYTES, validateImageFile, loadPhoto, photoSettings, pixelDimensions, processPhoto, type PhotoFormat, type PhotoSettings, type PhotoUnit } from "./imageProcessing";
 import { imageEditorCopy } from "./imageEditorCopy";
 import "../../utilities.css";
 import "./ImageEditor.css";
 
 type Source = { file: File; url: string; width: number; height: number };
-export type ImageTool = "passport-photo" | "signature" | "image-compressor" | "image-converter" | "image-resizer" | "passport-sheet" | "background-remover" | "document-scanner";
+export type ImageTool = "passport-photo" | "signature" | "image-compressor" | "image-converter" | "image-resizer" | "passport-sheet" | "background-remover" | "document-scanner" | "image-to-pdf";
 const defaults: Record<ImageTool, { width: string; height: string; min: string; max: string }> = {
   "passport-photo": { width: "200", height: "230", min: "5", max: "20" },
   signature: { width: "140", height: "60", min: "1", max: "10" },
@@ -28,6 +28,7 @@ const defaults: Record<ImageTool, { width: string; height: string; min: string; 
   "passport-sheet": { width: "413", height: "531", min: "1", max: "10240" },
   "background-remover": { width: "800", height: "600", min: "1", max: "10240" },
   "document-scanner": { width: "1240", height: "1754", min: "1", max: "10240" },
+  "image-to-pdf": { width: "800", height: "600", min: "1", max: "10240" },
 };
 type Result = { blob: Blob; url: string; settings: PhotoSettings };
 const initialCrop = { x: 0, y: 0 };
@@ -40,13 +41,14 @@ export function ImageEditor({ tool, titleId, showTitle = true }: { tool: ImageTo
   const t = imageEditorCopy[language];
   const preset = defaults[tool];
   const signature = tool === "signature";
-  const fullImage = tool === "image-compressor" || tool === "image-converter" || tool === "background-remover";
+  const pdf = tool === "image-to-pdf";
+  const fullImage = tool === "image-compressor" || tool === "image-converter" || tool === "background-remover" || pdf;
   const sheet = tool === "passport-sheet";
   const background = tool === "background-remover";
   const scanner = tool === "document-scanner";
-  const sizeRange = !sheet && !background && !scanner && tool !== "image-converter";
+  const sizeRange = !sheet && !background && !scanner && !pdf && tool !== "image-converter";
   const general = tool !== "passport-photo" && !signature;
-  const action = signature ? t.resizeSignature : general ? t.generate : t.resize;
+  const action = pdf ? t.createPdf : signature ? t.resizeSignature : general ? t.generate : t.resize;
   const title = titles[tool][language === "mr" ? 1 : language === "hi" ? 2 : 0];
   const [source, setSource] = useState<Source | null>(null);
   const [result, setResult] = useState<Result | null>(null);
@@ -174,7 +176,7 @@ export function ImageEditor({ tool, titleId, showTitle = true }: { tool: ImageTo
     let settings: PhotoSettings;
     try {
       if (!source || (!fullImage && (!area || area.key !== cropKey))) throw new Error("crop");
-      settings = photoSettings(fullImage ? String(source.width) : width, fullImage ? String(source.height) : height, fullImage ? "px" : unit, dpi, sizeRange ? minimum : "1", sizeRange ? maximum : "10240", background ? "image/png" : sheet ? "image/jpeg" : format);
+      settings = photoSettings(fullImage ? String(source.width) : width, fullImage ? String(source.height) : height, fullImage ? "px" : unit, dpi, sizeRange ? minimum : "1", sizeRange ? maximum : "10240", background ? "image/png" : sheet || pdf ? "image/jpeg" : format);
       if (background && (!Number.isInteger(Number(threshold)) || Number(threshold) < 0 || Number(threshold) > 255)) throw new Error("threshold");
     } catch (reason) {
       const message = reason instanceof Error ? reason.message : "processing";
@@ -186,10 +188,11 @@ export function ImageEditor({ tool, titleId, showTitle = true }: { tool: ImageTo
     setBusy(true);
     try {
       const processed = await processPhoto(source.url, fullImage ? { x: 0, y: 0, width: source.width, height: source.height } : area!.pixels, fullImage ? 0 : rotation, settings, { mode: sheet ? "sheet" : background ? "background" : scanner ? "scan" : sizeRange ? "range" : "convert", threshold: Number(threshold) });
-      const blob = processed.blob;
+      const previewBlob = processed.blob;
+      const blob = pdf ? await jpegToPdf(previewBlob, processed.width, processed.height) : previewBlob;
       settings = { ...settings, width: processed.width, height: processed.height };
       if (id !== request.current) return;
-      const url = URL.createObjectURL(blob);
+      const url = URL.createObjectURL(previewBlob);
       resultUrl.current = url;
       setResult({ blob, url, settings });
     } catch (reason) {
@@ -212,7 +215,7 @@ export function ImageEditor({ tool, titleId, showTitle = true }: { tool: ImageTo
     const downloadUrl = URL.createObjectURL(result.blob);
     const link = document.createElement("a");
     link.href = downloadUrl;
-    link.download = tool + "-" + result.settings.width + "x" + result.settings.height + "." + (result.settings.format === "image/jpeg" ? "jpg" : result.settings.format.split("/")[1]);
+    link.download = tool + "-" + result.settings.width + "x" + result.settings.height + "." + (pdf ? "pdf" : result.settings.format === "image/jpeg" ? "jpg" : result.settings.format.split("/")[1]);
     document.body.appendChild(link);
     try {
       link.click();
@@ -268,7 +271,7 @@ export function ImageEditor({ tool, titleId, showTitle = true }: { tool: ImageTo
       <div className="image-editor-media-grid image-editor-settings-result-grid">
         <form className="image-editor-settings image-editor-panel" onSubmit={calculate} noValidate>
           <h3 className="image-editor-panel-heading"><SettingsIcon size={18} decorative />{t.settings}</h3>
-          <p className="image-editor-hint">{sheet ? t.sheetNote : background ? t.backgroundNote : scanner ? t.scanNote : fullImage ? t.keepDimensions : t.customSettings}</p>
+          <p className="image-editor-hint">{sheet ? t.sheetNote : background ? t.backgroundNote : scanner ? t.scanNote : pdf ? t.pdfNote : fullImage ? t.keepDimensions : t.customSettings}</p>
           <div className="image-editor-settings-grid">
             {!fullImage && <div className="image-editor-setting-group">
               <h3 className="image-editor-setting-heading">{t.dimensions}</h3>
@@ -292,11 +295,11 @@ export function ImageEditor({ tool, titleId, showTitle = true }: { tool: ImageTo
             </div>}
           </div>
           {background && <Input label={t.threshold} type="number" min="0" max="255" step="1" size="sm" fullWidth value={threshold} disabled={busy} onChange={event => { setThreshold(event.target.value); invalidate(); }} />}
-          <div className="image-editor-resolution-grid">
+          {!pdf && <div className="image-editor-resolution-grid">
             {showDpi && <Input label={t.dpi} type="number" min="72" max="1200" step="1" size="sm" fullWidth required disabled={busy} value={dpi} onChange={event => { setDpi(event.target.value); invalidate(); }} />}
             <Select label={t.format} size="sm" fullWidth value={format} options={background ? formatOptions.filter(option => option.value === "image/png") : sheet ? formatOptions.filter(option => option.value === "image/jpeg") : formatOptions} disabled={busy} onChange={event => { setFormat(event.target.value as PhotoFormat); invalidate(); }} />
-          </div>
-          {unit === "px" && !sheet && (
+          </div>}
+          {unit === "px" && !sheet && !pdf && (
             <button className="image-editor-advanced" type="button" aria-expanded={advanced} disabled={busy} onClick={() => setAdvanced(value => !value)}>
               <SettingsIcon size={16} decorative />
               <span>{t.advanced}</span>
@@ -333,10 +336,10 @@ export function ImageEditor({ tool, titleId, showTitle = true }: { tool: ImageTo
                 <div><dt>{t.dimensions}</dt><dd>{result.settings.width} × {result.settings.height} PX</dd></div>
                 <div><dt>{t.original}</dt><dd>{fileSize(source.file.size)}</dd></div>
                 <div><dt>{t.final}</dt><dd className="image-editor-result-size">{fileSize(result.blob.size)}</dd></div>
-                <div><dt>{t.format}</dt><dd>{formatOptions.find(option => option.value === result.settings.format)?.label}</dd></div>
+                <div><dt>{t.format}</dt><dd>{pdf ? "PDF" : formatOptions.find(option => option.value === result.settings.format)?.label}</dd></div>
               </dl>
             </div>
-            <p className="image-editor-success image-editor-result-status" role="status"><CheckCircleIcon size={18} decorative />{sizeRange ? t.success : t.ready}</p>
+            <p className="image-editor-success image-editor-result-status" role="status"><CheckCircleIcon size={18} decorative />{sizeRange ? t.success : pdf ? t.pdfReady : t.ready}</p>
             <div className="image-editor-fields image-editor-result-actions">
               <Button variant="outline" size="sm" fullWidth type="button" disabled={busy} onClick={reset}>{t.reset}</Button>
               <Button size="sm" fullWidth type="button" disabled={busy} onClick={download} startIcon={<DownloadIcon size={18} decorative />}>{t.download}</Button>

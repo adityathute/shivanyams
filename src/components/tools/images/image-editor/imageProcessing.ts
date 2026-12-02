@@ -251,3 +251,30 @@ export async function processPhoto(src: string, crop: PhotoCrop, rotation: numbe
     canvas.width = 0; canvas.height = 0;
   }
 }
+
+// Single-page PDF 1.4 with an embedded JPEG. Offsets are byte counts, not string
+// lengths. Keep all input/output in memory, no external library or network.
+export async function jpegToPdf(jpeg: Blob, width: number, height: number): Promise<Blob> {
+  if (jpeg.type !== "image/jpeg" || !width || !height) throw new Error("format");
+  const pageW = 595.28, pageH = 841.89, margin = 24;
+  const scale = Math.min((pageW - 2 * margin) / width, (pageH - 2 * margin) / height);
+  const w = width * scale, h = height * scale;
+  const content = "q\n" + w.toFixed(4) + " 0 0 " + h.toFixed(4) + " " + ((pageW-w)/2).toFixed(4) + " " + ((pageH-h)/2).toFixed(4) + " cm\n/Im0 Do\nQ\n";
+  const parts: BlobPart[] = [];
+  const offsets: number[] = [0];
+  let length = 0;
+  const add = (part: string | Blob) => { parts.push(part); length += typeof part === "string" ? part.length : part.size; };
+  const begin = (id: number) => { offsets[id] = length; add(id + " 0 obj\n"); };
+  const end = () => add("\nendobj\n");
+  add("%PDF-1.4\n");
+  begin(1); add("<< /Type /Catalog /Pages 2 0 R >>"); end();
+  begin(2); add("<< /Type /Pages /Kids [3 0 R] /Count 1 >>"); end();
+  begin(3); add("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>"); end();
+  begin(4); add("<< /Type /XObject /Subtype /Image /Width " + width + " /Height " + height + " /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length " + jpeg.size + " >>\nstream\n"); add(jpeg); add("\nendstream"); end();
+  begin(5); add("<< /Length " + content.length + " >>\nstream\n" + content + "endstream"); end();
+  const xref = length;
+  add("xref\n0 6\n0000000000 65535 f \n");
+  for (let id = 1; id <= 5; id++) add(String(offsets[id]).padStart(10, "0") + " 00000 n \n");
+  add("trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n" + xref + "\n%%EOF\n");
+  return new Blob(parts, { type: "application/pdf" });
+}

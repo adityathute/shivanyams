@@ -3,11 +3,12 @@
  * Repository Commit: 66f38e0090ba0d074ab6777b1f66302d8555b167
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Shared workspace dispatches registered tool implementations and forwards optional showTitle to avoid duplicate modal heading; SDK direct: 0; app-local AgeCalculator and shared ImageEditor (2); runtime checks pending.
+ * Cleanup Info: Shared workspace dispatches registered tool implementations and forwards optional showTitle to avoid duplicate modal heading; SDK direct: 0; app-local AgeCalculator, ImageEditor and QrGenerator (3); runtime checks pending.
  */
 "use client";
 
 import { AgeCalculator } from "./calculators/age/AgeCalculator";
+import { QrGenerator } from "./generators/qr/QrGenerator";
 import { ImageEditor } from "./images/image-editor/ImageEditor";
 import type { Utility } from "./utilities";
 
@@ -23,7 +24,10 @@ export function UtilityWorkspace({ tool, titleId, showTitle = true }: { tool: Ut
     case "passport-sheet":
     case "background-remover":
     case "document-scanner":
+    case "image-to-pdf":
       return <ImageEditor key={tool} tool={tool} titleId={titleId} showTitle={showTitle} />;
+    case "qr-code":
+      return <QrGenerator titleId={titleId} showTitle={showTitle} />;
     default:
       return null;
   }

@@ -3,7 +3,7 @@
  * Repository Commit: 55d564bb0ef5a33912fe19f2270ac114767c93ce
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Shared ToolIcon mapping: 4 rendered types (SDK ToolsIcon; app-local AgeCalculatorIcon, PassportPhotoIcon and SignatureIcon); CSS: ../utilities.css tool-specific wrapper. Registry fallback for unknown tools. Runtime verification pending.
+ * Cleanup Info: Shared ToolIcon mapping for registered tools (SDK ToolsIcon, CropIcon, ImageIcon, FileTextIcon; app-local AgeCalculatorIcon, PassportPhotoIcon, SignatureIcon and QrToolIcon); CSS: ../utilities.css tool-specific wrapper. Registry fallback for unknown tools. Runtime verification pending.
  */
 import { CropIcon, ImageIcon, FileTextIcon, ToolsIcon } from "shivanya-ui";
 import { AgeCalculatorIcon } from "./AgeCalculatorIcon";
@@ -14,6 +14,15 @@ function PassportPhotoIcon() {
       <rect x="3" y="2" width="18" height="20" rx="3" />
       <circle cx="12" cy="9" r="3" />
       <path d="M6.5 19v-1.2a5.5 5.5 0 0 1 11 0V19" />
+    </svg>
+  );
+}
+
+function QrToolIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="100%" height="100%" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+      <rect x="2" y="2" width="7" height="7" rx="1" /><rect x="15" y="2" width="7" height="7" rx="1" /><rect x="2" y="15" width="7" height="7" rx="1" />
+      <path d="M5 5h1v1H5zM18 5h1v1h-1zM5 18h1v1H5zM13 13h4v4h5M13 19v3h4M20 13h2M20 20h2v2" />
     </svg>
   );
 }
@@ -29,7 +38,7 @@ function SignatureIcon() {
 export function ToolIcon({ toolKey }: { toolKey?: string | null }) {
   return (
     <span className={"utility-tool-icon" + (toolKey === "passport-photo" ? " utility-passport-icon" : toolKey === "signature" ? " utility-signature-icon" : "")} aria-hidden="true">
-      {toolKey === "age" ? <AgeCalculatorIcon /> : toolKey === "passport-photo" ? <PassportPhotoIcon /> : toolKey === "signature" ? <SignatureIcon /> : toolKey === "image-resizer" ? <CropIcon size={26} color="current" decorative /> : toolKey === "document-scanner" ? <FileTextIcon size={26} color="current" decorative /> : ["image-compressor","image-converter","image-resizer","passport-sheet","background-remover","document-scanner"].includes(toolKey ?? "") ? <ImageIcon size={26} color="current" decorative /> : <ToolsIcon size={26} color="current" decorative />}
+      {toolKey === "age" ? <AgeCalculatorIcon /> : toolKey === "passport-photo" ? <PassportPhotoIcon /> : toolKey === "signature" ? <SignatureIcon /> : toolKey === "image-resizer" ? <CropIcon size={26} color="current" decorative /> : toolKey === "qr-code" ? <QrToolIcon /> : toolKey === "document-scanner" || toolKey === "image-to-pdf" ? <FileTextIcon size={26} color="current" decorative /> : ["image-compressor","image-converter","image-resizer","passport-sheet","background-remover","document-scanner"].includes(toolKey ?? "") ? <ImageIcon size={26} color="current" decorative /> : <ToolsIcon size={26} color="current" decorative />}
     </span>
   );
 }

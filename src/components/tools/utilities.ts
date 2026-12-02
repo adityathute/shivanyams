@@ -15,11 +15,13 @@ export const titles = {
   "passport-sheet": ["Passport Photo Sheet Maker","पासपोर्ट फोटो शीट मेकर","पासपोर्ट फोटो शीट मेकर"],
   "background-remover": ["Image Background Remover","प्रतिमेची पार्श्वभूमी काढा","इमेज का बैकग्राउंड हटाएँ"],
   "document-scanner": ["Document Scanner","दस्तऐवज स्कॅनर","दस्तावेज़ स्कैनर"],
+  "image-to-pdf": ["Image to PDF", "प्रतिमा ते PDF", "इमेज से PDF"],
+  "qr-code": ["QR Code Generator", "QR कोड जनरेटर", "QR कोड जनरेटर"],
 } as const;
 
 export type Utility = keyof typeof titles;
 export const isUtility = (key: string): key is Utility => Object.hasOwn(titles, key);
-export const toolTypes: Record<Utility, string> = { age: "calculator", "passport-photo": "generator", signature: "generator", "image-compressor": "converter", "image-converter": "converter", "image-resizer": "converter", "passport-sheet": "generator", "background-remover": "converter", "document-scanner": "converter" };
+export const toolTypes: Record<Utility, string> = { age: "calculator", "passport-photo": "generator", signature: "generator", "image-compressor": "converter", "image-converter": "converter", "image-resizer": "converter", "passport-sheet": "generator", "background-remover": "converter", "document-scanner": "converter", "image-to-pdf": "converter", "qr-code": "generator" };
 
 type ToolMetadata = {
   tool_key?: string | null;

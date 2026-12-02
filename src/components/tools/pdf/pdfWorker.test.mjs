@@ -1,9 +1,9 @@
 /* File Location: shivanyams/src/components/tools/pdf/pdfWorker.test.mjs
  * Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2)
- * Repository Commit: 2f64dd4c63c46fca5d85ed67628a291637aad067
+ * Repository Commit: 70136e25473a9616b3cdfb63d28cb183fc4ad783
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Node VM tests exercise the actual classic worker helper code without starting browser WASM; integration cases use installed pdf-lib, with isolated worker scope. Password-change, compressor, JPEG stream guards and signed-copy consent tests use mocks where needed; Page-tool inspection, independent credentials, protected outputs and unsigned consent regression cases added; rotation preview selection, original preservation and signature consent cases added; browser WASM integration pending. UI/CSS: 0.
+ * Cleanup Info: Node VM tests exercise the actual classic worker helper code without starting browser WASM; integration cases use installed pdf-lib, with isolated worker scope. Password-change, compressor, JPEG stream guards and signed-copy consent tests use mocks where needed; Page-tool inspection, independent credentials, protected outputs and unsigned consent regression cases added; rotation preview selection, original preservation and signature consent cases added; mixed-document selection, PNG, ZIP, resize and separate/combined protection cases added; browser WASM integration pending. UI/CSS: 0.
  */
 import { readFile } from "node:fs/promises";
 import vm from "node:vm";
@@ -535,4 +535,77 @@ test("rotation preview requires unsigned-copy consent for digitally signed input
   assert.equal(preview.previewPage, 1);
   assert.equal((await PDFDocument.load(preview.bytes)).catalog.has(PDFName.of("Perms")), false);
   assert.equal((await PDFDocument.load(signed)).catalog.has(PDFName.of("Perms")), true);
+});
+
+test("document generator combines selected PDF pages and PNG images in source order", async () => {
+  const first = await fixture([200, 300, 400]);
+  const png = Uint8Array.from(Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jCuoAAAAASUVORK5CYII=", "base64"));
+  const sources = [{ kind: "pdf", pages: "3,1", rotation: 90, paper: "original" }, { kind: "png", paper: "original" }];
+  const input = { tool: "document-generator", files: [first, png.buffer], sources };
+  const inspected = await processPdf({ ...input, inspect: true });
+  assert.deepEqual(same(inspected.items.map(item => item.count)), [3, 1]);
+  const result = await processPdf({ ...input, outputMode: "combined", combined: { protection: "none" } });
+  assert.equal(result.extension, "pdf");
+  assert.equal(result.count, 3);
+  assert.equal(result.documents.length, 1);
+  const doc = await PDFDocument.load(result.bytes);
+  assert.deepEqual(doc.getPages().map(page => page.getWidth()), [400, 200, 1]);
+  assert.deepEqual(doc.getPages().map(page => page.getRotation().angle), [90, 90, 0]);
+  assert.deepEqual((await PDFDocument.load(first)).getPages().map(page => page.getRotation().angle), [0,0,0]);
+  await assert.rejects(processPdf({ ...input, sources: [{...sources[0],pages:"1,1"},sources[1]], outputMode:"combined", combined:{protection:"none"} }), /pages/);
+});
+
+test("document generator creates individual PDF entries and ZIP with measured sizes", async () => {
+  const file = await fixture([200,300,400]);
+  const input = {tool:"document-generator",files:[file],sources:[{kind:"pdf",pages:"3,1",paper:"original",split:true}],outputMode:"separate"};
+  const result = await processPdf(input);
+  assert.equal(result.extension,"zip");
+  assert.equal(result.parts,2);
+  assert.equal(result.count,2);
+  assert.equal(result.documents[0].size,result.documents[0].buffer.byteLength);
+  assert.equal((await PDFDocument.load(result.documents[0].buffer)).getPage(0).getWidth(),400);
+  assert.equal((await PDFDocument.load(result.documents[1].buffer)).getPage(0).getWidth(),200);
+  const one = await processPdf({...input,sources:[{kind:"pdf",pages:"2",paper:"A4"}]});
+  assert.equal(one.extension,"pdf");
+  assert.ok(Math.abs((await PDFDocument.load(one.bytes)).getPage(0).getWidth()-210*72/25.4)<0.01);
+});
+
+test("document generator verifies source credentials and protects each output independently", async () => {
+  const plainA = new Uint8Array(await fixture([200,300])), plainB = new Uint8Array(await fixture([400]));
+  const encode = value => new TextEncoder().encode(value);
+  const originalA = encode("%PDF-a"), originalB = encode("%PDF-b");
+  const locked = new Map([["%PDF-a",{password:"first",bytes:plainA}],["%PDF-b",{password:"second",bytes:plainB}]]);
+  let sequence = 0;
+  const marker = bytes => new TextDecoder().decode(bytes);
+  const fakeRead = async (bytes, options) => {
+    if (locked.has(marker(bytes))) { const error = new Error("encrypted"); error.name="EncryptedPDFError"; throw error; }
+    return PDFDocument.load(bytes,options);
+  };
+  const isolated = vm.createContext({self:{},TextEncoder,Uint8Array,DataView,ArrayBuffer,importScripts(){},
+    PDFLib:{PDFDocument:{load:fakeRead,create:PDFDocument.create},PDFDict,PDFArray,PDFName,PDFSignature,degrees},
+    mockQpdf:async(bytes,args,original)=>{
+      if(args.includes("--decrypt")) { const entry=locked.get(marker(bytes)); if(!entry||!args.includes("--password="+entry.password))throw Error("processing");return entry.bytes; }
+      let password;
+      if(args.includes("--copy-encryption=/encryption-source.pdf")) {password=locked.get(marker(original)).password;assert.ok(args.includes("--encryption-file-password="+password));}
+      else if(args.includes("--encrypt"))password=args.find(arg=>arg.startsWith("--user-password=")).slice("--user-password=".length);
+      else return bytes;
+      const key="%PDF-generated-"+(++sequence);locked.set(key,{password,bytes});return encode(key);
+    }
+  });
+  const run=vm.runInContext(source+"\nrunQpdf=mockQpdf;processPdf",isolated);
+  const sources=[{kind:"pdf",password:"first",paper:"original",protection:"keep",pages:"2"},{kind:"pdf",password:"second",paper:"original",protection:"new",newPassword:"third",confirmation:"third"}];
+  const input={tool:"document-generator",files:[originalA.buffer,originalB.buffer],sources};
+  const inspected=await run({...input,inspect:true});
+  assert.equal(inspected.items[0].passwordMatched,true);
+  assert.equal(inspected.items[1].passwordMatched,true);
+  const separate=await run({...input,outputMode:"separate"});
+  assert.equal(separate.extension,"zip");
+  assert.ok(separate.documents.every(item=>item.protectedOutput));
+  assert.equal(locked.get(marker(separate.documents[0].buffer)).password,"first");
+  assert.equal(locked.get(marker(separate.documents[1].buffer)).password,"third");
+  await assert.rejects(run({...input,outputMode:"combined",combined:{protection:"none"}}),/mergeProtectionConsent/);
+  const combined=await run({...input,outputMode:"combined",combined:{protection:"new",newPassword:"combined",confirmation:"combined"}});
+  assert.equal(combined.protectedOutput,true);
+  assert.equal(locked.get(marker(combined.bytes)).password,"combined");
+  await assert.rejects(run({...input,sources:[{...sources[0],password:"wrong"},sources[1]],outputMode:"separate"}),/unlock/);
 });

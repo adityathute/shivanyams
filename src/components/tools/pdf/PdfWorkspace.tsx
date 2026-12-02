@@ -199,7 +199,7 @@ export function PdfWorkspace({ tool, titleId, showTitle = true }: { tool: PdfToo
           <div className="pdf-result-icon"><FileTextIcon size={54} decorative /><strong>{result.extension.toUpperCase()}</strong></div>
           <dl className="pdf-result-details">
             <div><dt>{t.pages}</dt><dd>{result.count}</dd></div>
-            {result.parts && <div><dt>{t.parts}</dt><dd>{result.parts}</dd></div>}
+            {Boolean(result.parts) && <div><dt>{t.parts}</dt><dd>{result.parts}</dd></div>}
             <div><dt>{t.original}</dt><dd>{fileSize(result.original)}</dd></div>
             <div><dt>{t.size}</dt><dd>{fileSize(result.blob.size)}</dd></div>
           </dl>

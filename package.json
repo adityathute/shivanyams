@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "eslint",
     "predev": "node scripts/prepare-pdf-assets.mjs",
-    "prebuild": "node scripts/prepare-pdf-assets.mjs"
+    "prebuild": "node scripts/prepare-pdf-assets.mjs",
+    "test:pdf": "node --test src/components/tools/pdf/pdfWorker.test.mjs"
   },
   "dependencies": {
     "@neslinesli93/qpdf-wasm": "0.3.1",

@@ -4,7 +4,7 @@ Reference Repositories:
   shivanya-sdk v1.0.0 (branch sdk-v2)
   shivanya-auth v1.0.0 (branch auth-v2)
 
-Repository Commit: 72f48dcebec13951dfc2edf1e232e7b05c7ce52e
+Repository Commit: 10a0c98bd9ab992314d4f79dfe953f3d0c412d22
 Both repositories are read-only references.
 Cleanup Status: Clean
 Cleanup Info: Concise project identity, exact live inventory metrics, review-phase progress, reference versions, pending priorities and latest three implementation commits. Full file register is maintained in PROJECT_STRUCTURE.md.
@@ -21,9 +21,9 @@ Cleanup Info: Concise project identity, exact live inventory metrics, review-pha
 | Branch | `shiv-v2` |
 | Package name | `shivanyams` |
 | package.json version | `0.1.0` |
-| Framework | Next.js `16.3.8` |
+| Framework | Next.js `16.4.6` |
 | React | `19.2.8` |
-| Last audited branch snapshot | `72f48dcebec13951dfc2edf1e232e7b05c7ce52e` (inventory reconciled with remaining PDF tools change set) |
+| Last audited branch snapshot | `10a0c98bd9ab992314d4f79dfe953f3d0c412d22` (targeted release audit and register reconciliation) |
 
 Product/repository identity is SHIVANYAMS V2. The npm package metadata remains `0.1.0`; it is not the product major version.
 
@@ -31,14 +31,14 @@ Product/repository identity is SHIVANYAMS V2. The npm package metadata remains `
 
 | Metric | Count |
 |---|---:|
-| Total tracked files | 416 |
-| Clean | 86 |
-| Cleanup Pending | 264 |
+| Total tracked files | 417 |
+| Clean | 85 |
+| Cleanup Pending | 266 |
 | Not Reviewed | 66 |
-| Reviewed files | 350 |
-| Review completion | 84.1% |
+| Reviewed files | 351 |
+| Review completion | 84.2% |
 | Organized | 86 |
-| Legacy | 330 |
+| Legacy | 331 |
 
 ## Reference metadata standardization
 
@@ -95,19 +95,117 @@ All 231 eligible source, stylesheet, configuration and project-document files no
 | `shivanya-sdk` | Package version `1.0.0`, branch `sdk-v2`, commit `d6d510a30686efea6a19842d6f671d4949bcc646` | Read-only reference |
 | `shivanya-auth` | Version `1.0.0`, branch `auth-v2` (provided by project owner; commit not independently verified) | Read-only private reference |
 
-Local SDK package versions in `package.json`: `shivanya-core 1.1.0`, `shivanya-ai 0.1.2`, `shivanya-ui 1.1.1`, `shivanya-shell 1.1.1`, `shivanya-auth 1.0.1`, and `shivanya-i18n 1.0.0`. These are distinct from the checked SDK repository version.
+Local SDK package versions in `package.json`: `shivanya-core 1.1.0`, `shivanya-ai 0.1.2`, `shivanya-ui 1.1.1`, `shivanya-shell 1.1.1`, `shivanya-auth 1.0.2`, and `shivanya-i18n 1.0.0`. These are distinct from the checked SDK repository version.
 
-## Latest three implementation commits before this update
+## Latest three implementation commits before this report
 
 | Commit | Message | Changes |
 |---|---|---|
-| `ca06a0469ac3fd09bf2a681e986e5b4f9f8d10ed` | `refactor(tools): delegate age calculator to dedicated module` | Age result styles moved into dedicated stylesheet. |
-| `fae0240d5fcc18ce8bb0140e680f566d17e244dd` | `refactor(tools): delegate age calculator to dedicated module` | Preserve utility registry and calculation compatibility export. |
-| `9cbd11119939afc007320d1649fa4dc843f7cd8e` | `refactor(tools): delegate age calculator to dedicated module` | Shared workspace dispatches AgeCalculator. |
+| `a85b394347e1f54ec9646269bba5a969fe003e60` | Include deadline regression tests in frontend CI | Run persistent deadline tests after dependencies install. |
+| `b9727ae85d0f481c06d79b4c38073578099ef9f5` | Add regression tests for India-calendar job deadlines | Test midnight, invalid dates, revised dates and ranges. |
+| `a284c900182270ba82689023bad2fe46e8ad37f3` | Run PDF regression tests in frontend CI | Existing PDF test command becomes a CI gate. |
 
 **Age Calculator refactor:** Dedicated UI, result CSS, pure calculation and regression tests under `src/components/tools/calculators/age/`. All three isolated Node test groups passed (eight assertions), with local source copies verified against Git blob hashes. No database changes, full build or browser tests. Inventory reconciled against the prior Git snapshot; four new files remain Cleanup Pending / Legacy until integration audit is complete.
 
 **Favicon correction:** Replace the two identical source ICO files and missing SVG references with one public multi-resolution ICO and ten transparent, versioned PNG files (16–512 px), derived from the original `public/shiv-logo.png`. Preserve the logo artwork and original header logo file; remove isolated artifacts and tighten transparent margins, with brighter small-size purple colors. All PNG dimensions, alpha ranges, and encode/decode pixel round-trips verified; ICO contains six resolutions. Root metadata and PWA manifest point to existing assets. Browser, installed PWA and full production build verification remain pending. New icon assets and manifest retain Cleanup Pending pending runtime verification.
+
+## V1.0.0 release completion roadmap
+
+**Decision:** Target a stable product release named V1.0.0 while retaining the V2 repository/architecture identity. Do not bump package metadata or create a release tag until all blocking gates pass and the owner approves. Jobs, Videos and Tools are feature/design references, not proof that every runtime path is verified. No production content is fabricated. Review progress is distinct from feature acceptance.
+
+### Targeted audit findings and fixes
+
+| Priority | Finding | Status |
+|---|---|---|
+| P0 | Frontend CI previously linted and built but never ran the existing PDF test suite. | Fixed in workflow; CI outcome pending. |
+| P1 | Job badge used browser-local midnight, whereas category filters use India calendar days. Month-only and incomplete revised/range dates could be presented as confirmed deadlines. | Fixed shared deadline helper; 11 isolated assertions passed; persistent regression tests added. |
+| P1 | Malformed list responses could be treated as empty lists; overall provider failures did not identify failed categories. | Fixed in portal data provider; runtime/error-path integration pending. |
+| P1 | Public data refresh fetches all enabled category lists and walks pagination; detail/admin editor files are large. | Review request volume, caching, code splitting and incremental decomposition before changing behavior. |
+| P1 | Existing PDF code uses client-side QPDF/PDF-LIB; encryption and signature handling still need actual WASM and signed-document fixtures. | Manual owner completion for Protect/Unlock retained; runtime gate open. |
+| P1 | Required document, photo and signature metadata already exist on posts, admin editor and serializers. | Reuse this data for Document Generator; do not duplicate document lists in code. |
+| P2 | Some category pages use inconsistent loading/error/empty states and tag normalization; legacy styles remain. | Review in category batches without altering working designs. |
+| P2 | Frontend and backend CI definitions exist; current execution results and full dependency install have not been verified in this audit. | Pending release verification. |
+
+### Category acceptance matrix
+
+| Category | Existing baseline | V1.0.0 acceptance focus |
+|---|---|---|
+| Jobs | Established reference | Vacancy/post-wise qualifications, age as-on dates, reservation/fees, revised closing date, required documents, important links, linked tools/videos, public revision isolation. |
+| Schemes | Listing and detail implemented | Benefits, applicant eligibility, exclusions, application process, genuine application dates, documents and official source; indefinite schemes must not be mislabeled closed. |
+| Exams | Listing and detail implemented | Exam stage, registration, exact or tentative dates, schedule, syllabus/pattern, eligibility, exam authority and linked Jobs/Admit Cards/Results; preserve unknown dates. |
+| Admit Cards | Listing and detail implemented | Release, examination date, available-now filtering, candidate login/download, instructions and official links; distinguish date availability from confirmed availability. |
+| Results | Listing and detail implemented | Result type/stage, declaration dates, official result/merit list links, cutoff/next steps where provided; link relevant recruitment/exam. |
+| Guides | Structured editor and public listing/detail implemented | Step-by-step admin-entered guidance, documents, fees/timelines when known, official sources, FAQs, linked tools/videos, multilingual fallback, no extra search UI. |
+| Videos | Established reference | Playable URL validation, thumbnail fallback, provider/embed behavior, Shorts separation, latest/popular ordering, pagination, category relations, no broken public cards. |
+| Tools | 20 registered utilities | Confirm all 20 in real browsers; add 21st Document Generator after data contract review; validate admin registration, active/public status, quick-use versus page-only and privacy. |
+
+### 21-tool checklist
+
+Owner-confirmed checklist is not an automated test result. Preserve completion status for the first 11 tools and the two newly confirmed PDF tools; recheck their release-critical paths.
+
+| # | Tool | Manual review status |
+|---:|---|---|
+| 1 | Age Calculator | Done |
+| 2 | Passport Size Photo Maker | Done |
+| 3 | Signature Resizer | Done |
+| 4 | Image Compressor | Done |
+| 5 | Image Converter | Done |
+| 6 | Image Resizer | Done |
+| 7 | Passport Photo Sheet Maker | Done |
+| 8 | Image Background Remover | Done |
+| 9 | Document Scanner | Done |
+| 10 | Image to PDF | Done |
+| 11 | QR Code Generator | Done |
+| 12 | Protect PDF | Done |
+| 13 | Unlock PDF | Done |
+| 14 | PDF Compressor | Pending |
+| 15 | PDF Resizer | Pending |
+| 16 | Merge PDF | Pending |
+| 17 | Split PDF | Pending |
+| 18 | Rotate PDF | Pending |
+| 19 | Remove PDF Pages | Pending |
+| 20 | PDF Page Organizer | Pending |
+| 21 | Document Generator | Planned; not registered or implemented |
+
+Manual progress: 13/21 (61.9%), eight remain. Registry: 20/21 implemented. Release validation of all tools remains open.
+
+### Document Generator — final tool proposal
+
+- Purpose: let a visitor choose a published job, scheme, exam or guide/form and generate the exact document-preparation checklist from that post's current admin-entered requirements; no invented documents.
+- Use existing `PostRequiredDocument`, `PostPhotoRequirement`, `PostSignatureRequirement`, mapped `required_documents`, `photo_requirements`, `signature_requirements` and multilingual names/instructions. Include compulsory/optional, original/photocopy, copies, quantity and specifications when explicitly supplied. Missing data is unknown, not optional.
+- Choose category and form/post, display official source and last published revision, group documents and track completion locally. Empty metadata: report that requirements have not been published; link official source if present.
+- Link existing relevant tools (photo, signature, resize/compress, PDF) only when applicable and active; checklist can be printed/exported without collecting identity numbers, documents or passwords. No uploads, persistent personal records, fake certificates, AI guesses or new backend tables in initial scope.
+- Proposed key `document-generator`, type `generator`, page-first workspace; register frontend titles/toolTypes, icon and dispatch, Django ToolDetailsSerializer validation and category workflow tests. Keep listing/publication admin-controlled. Do not expose a selectable but unimplemented tool.
+- Conditional requirements by applicant group require a later explicit structured schema/admin decision; current model only distinguishes compulsory/optional. No inference from caste, age or personal data. Verify public-only sources, inactive requirement filtering, translation fallback, blank data, counts, selections, reset, print/export and accessibility before marking done.
+
+### 15 release review stages (execute in order, small batches)
+
+| Stage | Scope | Exit gate |
+|---:|---|---|
+| 01 | Baseline and build environment | Reconcile register, SDK tarballs, lockfile; frontend/backend CI green. |
+| 02 | Shared data/API and routing | Valid/invalid/partial API responses; public-only content; cache/revalidation; 404 vs outage; aliases and links. |
+| 03 | Jobs reference | Full admin-to-public workflow, dates, per-post data, translations and responsive layout. |
+| 04 | Schemes | Category-specific acceptance matrix passes. |
+| 05 | Exams | Category-specific acceptance matrix passes. |
+| 06 | Admit Cards | Category-specific acceptance matrix passes. |
+| 07 | Results | Category-specific acceptance matrix passes. |
+| 08 | Guides | Category-specific acceptance matrix passes. |
+| 09 | Videos reference | Provider URL, thumbnails, Shorts, related links and publication tests pass. |
+| 10 | Existing Tools | Seven remaining PDF tools manually checked; all 20 regression/browser checks pass. |
+| 11 | Document Generator | Implement from verified source fields; publish only after review; 21/21 tools. |
+| 12 | Admin/auth/engagement | Draft, preview, revision, review, publish, archive, permissions, comments, reports, saved posts and moderation. |
+| 13 | Shared UX and content quality | EN/MR/HI, light/dark, mobile/tablet/desktop, keyboard, focus, loading/error/empty, 404, link safety, SEO/sitemap and no fake content. |
+| 14 | Code/security/deployment | Finish relevant cleanup inventory; lint, typecheck, production build, Django tests, fresh/existing database migrations, dependency audit, backups/rollback, privacy and performance. |
+| 15 | Owner acceptance and release | Confirm all blocker fixes, category and tool acceptance, staging smoke test; version metadata/tag only after explicit sign-off. |
+
+Track each stage as Not Started, In Review, Fix Required, Awaiting Runtime Verification or Accepted. No stage is Accepted solely because its code exists. Review at most 10 files per cleanup batch per AGENTS.md; list inspected files, evidence, defects, fixes, tests and outstanding gates. Prioritize release blockers before cosmetic cleanup. Next proposed manual check: PDF Compressor, followed by PDF Resizer; parallel code review only when it does not interrupt the owner checklist.
+
+### Current release blockers and evidence
+
+- Targeted source audit and registry review completed, not a full codebase/runtime audit. Register count 417 (85 Clean, 266 Cleanup Pending, 66 Not Reviewed; 86 Organized, 331 Legacy) reconciled against earlier snapshot using GitHub compare; direct full-tree listing unavailable. Review metrics are not release completion percentages.
+- The deadline checks executed in isolated JavaScript extracted from the actual source after removing TypeScript syntax; they are not the persistent Node suite, TypeScript build or browser verification.
+- No local SDK tarballs, installed application dependencies, running Django/PostgreSQL or browser environment were available for end-to-end tests. CI execution has not been confirmed. Verify on a real checkout; no version bump, migration, deployment, fake post or reference repo write made.
+- Existing repository cleanup priorities below remain open and must not be lost when release work proceeds.
 
 ## Pending priorities
 

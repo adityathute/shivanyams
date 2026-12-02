@@ -1,9 +1,9 @@
 /* File Location: shivanyams/src/components/tools/generators/documents/DocumentGenerator.tsx
  * Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2)
- * Repository Commit: 2c2147f8cc4752d97abe227b58874549b9baee89
+ * Repository Commit: 28f7114636eac4c023f6669d72730b7c5976b035
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Local document assembly UI. SDK Button, Checkbox, Input, Select, Alert and FileTextIcon, UploadIcon, DownloadIcon, EyeIcon, EyeOffIcon; ToolIcon and two local field components. Reuses PdfWorkspace.css and ImageEditor.css, no new CSS selectors; responsive/browser integration pending.
+ * Cleanup Info: Local document assembly UI. SDK Button, Checkbox, Input, Select, Alert and FileTextIcon, UploadIcon, DownloadIcon, EyeIcon, EyeOffIcon; ToolIcon and two local field components. Reuses PdfWorkspace.css and ImageEditor.css, one scoped document card surface selector; responsive/browser integration pending.
  */
 "use client";
 
@@ -141,7 +141,7 @@ export function DocumentGenerator({ titleId, showTitle = true }: { titleId?: str
   }
   function download(blob: Blob, name: string) { const url=URL.createObjectURL(blob);const link=document.createElement("a");link.href=url;link.download=name;document.body.appendChild(link);try{link.click();}finally{link.remove();window.setTimeout(()=>URL.revokeObjectURL(url),30000);} }
 
-  return <section className="utility-work panel image-editor-maker pdf-workspace" aria-busy={busy}>
+  return <section className="utility-work panel image-editor-maker pdf-workspace document-generator-workspace" aria-busy={busy}>
     {showTitle && <h2 id={titleId} className="utility-work-title"><ToolIcon toolKey="document-generator" />{titles["document-generator"][locale==="mr"?1:locale==="hi"?2:0]}</h2>}
     <section className="image-editor-panel">
       <h3 className="image-editor-panel-heading">{c.checklist}</h3>

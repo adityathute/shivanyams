@@ -1,6 +1,6 @@
 /* File Location: shivanyams/src/components/tools/pdf/PdfWorkspace.tsx
  * Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2)
- * Repository Commit: 59da7c8c35f6ac3b1412bc4c06c0b66874ccc89d
+ * Repository Commit: 5fb52aaaf429b6593ba54e0b6963a4003cce7ec1
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
  * Cleanup Info: Shared PDF workspace for nine registered operations. SDK UI: Button, Checkbox, Input, Select, Alert (5), AlertCircleIcon, CheckCircleIcon, DownloadIcon, EyeIcon, EyeOffIcon, FileTextIcon, UploadIcon (7); app-local ToolIcon (1). SDK Input endAddon reuses eye icons; native password toggle and file input; SDK Checkbox replaces all five native checkbox render sites. CSS: PdfWorkspace.css and existing utilities/ImageEditor styles; Protect reuses the existing Alert and checkbox for explicit unsigned-copy consent; Compressor reuses SDK Select, Input, Alert and existing eye icons, adds native progress elements and protection checkbox; combined selector audit pending. Worker termination clears input, output and password memory; no document requests to server. Compressor measures actual candidate blobs sequentially with cancellable browser workers, reuses selected output, and displays size per option and actual percentage in label. Result keeps the original-size summary, one compressed-size meter and the SDK danger-colored PDF icon/label; ZIP retains its normal color. Existing SDK Checkbox reused; no new custom UI components. Unlock PDF skips credentials, consent, and submit for confirmed unencrypted files; shows success alert and reset only, with no file modification. All six page tools reuse SDK password fields, inspection, explicit signed-copy and merge consent, and display per-file metadata; responsive verification row wraps to fit the panel with the SDK primary button. No new dependencies. All nine PDF tools share exact filename-stem extraction; verified filename passwords populate the current credential, never the new protection password. Runtime verification pending.
@@ -440,7 +440,12 @@ export function PdfWorkspace({ tool, titleId, showTitle = true }: { tool: PdfToo
           {alreadyUnlocked && <Alert color="success" size="sm" icon={<CheckCircleIcon size={20} color="success" decorative />}>{t.alreadyUnlocked}</Alert>}
           {(merge || split || rotate || remove || organize) && <p className="image-editor-hint">{t.structure}</p>}
           {(split || rotate || remove || organize) && <Input label={split ? t.groups : organize ? t.order : t.range} placeholder={split ? "1-3;4-6" : organize ? "3,1,2" : "1,3-5"} fullWidth disabled={busy} value={pages} onChange={event => { setPages(event.target.value); invalidate(); }} />}
-          {rotate && <Select label={t.rotation} fullWidth disabled={busy} value={rotation} options={["90", "180", "270"].map(value => ({ value, label: value + "°" }))} onChange={event => { setRotation(event.target.value); invalidate(); }} />}
+          {rotate && <div className="pdf-rotation-field">
+            <span className="shivanya-input-label">{t.rotation}</span>
+            <div className="pdf-rotation-options" role="group" aria-label={t.rotation}>
+              {[{ value: "270", label: t.rotateLeft }, { value: "180", label: t.rotateHalf }, { value: "90", label: t.rotateRight }].map(option => <Button key={option.value} type="button" size="md" variant={rotation === option.value ? "primary" : "outline"} aria-pressed={rotation === option.value} disabled={busy} onClick={() => { setRotation(option.value); invalidate(); }}>{option.label}</Button>)}
+            </div>
+          </div>}
           {resize && <>
             <Select label={t.preset} fullWidth disabled={busy} value={preset} options={[...Object.keys(sizes).map(value => ({ value, label: value })), { value: "custom", label: t.custom }]} onChange={event => changePreset(event.target.value)} />
             <div className="image-editor-fields">

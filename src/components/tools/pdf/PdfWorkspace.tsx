@@ -1,9 +1,9 @@
 /* File Location: shivanyams/src/components/tools/pdf/PdfWorkspace.tsx
  * Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2)
- * Repository Commit: 380966e71ffceb68090fafafea19221ad7b10c0f
+ * Repository Commit: 3a5ccffb76bb28531022c812ef197ff3dcd057ee
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Shared PDF workspace for nine registered operations. SDK UI: Button, Input, Select, Alert (4), AlertCircleIcon, CheckCircleIcon, DownloadIcon, EyeIcon, EyeOffIcon, FileTextIcon, UploadIcon (7); app-local ToolIcon (1). SDK Input endAddon reuses eye icons; one native password toggle and existing native file/checkbox controls. CSS: PdfWorkspace.css and existing utilities/ImageEditor styles; Protect reuses the existing Alert and checkbox for explicit unsigned-copy consent; Compressor reuses SDK Select, Input, Alert and existing eye icons, adds native progress elements and protection checkbox; combined selector audit pending. Worker termination clears input, output and password memory; no document requests to server. Compressor measures actual candidate blobs sequentially with cancellable browser workers, reuses selected output, and displays size per option and actual percentage in label. Result keeps the original-size summary, one compressed-size meter and the SDK danger-colored PDF icon/label; ZIP retains its normal color. No new SDK components. Unlock PDF skips credentials, consent, and submit for confirmed unencrypted files; shows success alert and reset only, with no file modification. All six page tools reuse SDK password fields, inspection, explicit signed-copy and merge consent, and display per-file metadata; no new dependencies or CSS. Runtime verification pending.
+ * Cleanup Info: Shared PDF workspace for nine registered operations. SDK UI: Button, Input, Select, Alert (4), AlertCircleIcon, CheckCircleIcon, DownloadIcon, EyeIcon, EyeOffIcon, FileTextIcon, UploadIcon (7); app-local ToolIcon (1). SDK Input endAddon reuses eye icons; one native password toggle and existing native file/checkbox controls. CSS: PdfWorkspace.css and existing utilities/ImageEditor styles; Protect reuses the existing Alert and checkbox for explicit unsigned-copy consent; Compressor reuses SDK Select, Input, Alert and existing eye icons, adds native progress elements and protection checkbox; combined selector audit pending. Worker termination clears input, output and password memory; no document requests to server. Compressor measures actual candidate blobs sequentially with cancellable browser workers, reuses selected output, and displays size per option and actual percentage in label. Result keeps the original-size summary, one compressed-size meter and the SDK danger-colored PDF icon/label; ZIP retains its normal color. No new SDK components. Unlock PDF skips credentials, consent, and submit for confirmed unencrypted files; shows success alert and reset only, with no file modification. All six page tools reuse SDK password fields, inspection, explicit signed-copy and merge consent, and display per-file metadata; no new dependencies or CSS. All nine PDF tools share exact filename-stem extraction; verified filename passwords populate the current credential, never the new protection password. Runtime verification pending.
  */
 "use client";
 
@@ -36,6 +36,9 @@ function matchesPreview(preview: CompressionPreview | null, file: File | undefin
 }
 function previewResult(response: Extract<WorkerReply, { ok: true }>, original: number): Result {
   return { blob: new Blob([response.buffer], { type: response.extension === "zip" ? "application/zip" : "application/pdf" }), count: response.count, extension: response.extension, parts: response.parts, reduced: response.reduced, unsigned: response.unsigned, protectedOutput: response.protectedOutput, targetMet: response.targetMet, original };
+}
+function filenamePassword(name: string): string {
+  return name.replace(/\.pdf$/i, "");
 }
 const MAX_BYTES = 2 * 1024 * 1024;
 const fileSize = (bytes: number) => bytes >= 1024 * 1024 ? (bytes / (1024 * 1024)).toFixed(2) + " MB" : (bytes / 1024).toFixed(2) + " KB";
@@ -262,7 +265,7 @@ export function PdfWorkspace({ tool, titleId, showTitle = true }: { tool: PdfToo
       if (security) {
         setInfo(null); setRemoveSignatures(false); setVisiblePassword(null); setCurrentPassword(""); setKeepProtection(true);
         setPassword(""); setConfirmation(""); setInspecting(true);
-        const candidate = unlock || compress ? selected[0].name.replace(/\.pdf$/i, "") : "";
+        const candidate = filenamePassword(selected[0].name);
         const buffer = await selected[0].arrayBuffer();
         if (request.current !== id) return;
         const current = new Worker("/pdf-engine/worker.js");
@@ -274,7 +277,10 @@ export function PdfWorkspace({ tool, titleId, showTitle = true }: { tool: PdfToo
           if (!response.ok) { setError(response.error); setFiles([]); return; }
           setInfo(response);
           if (unlock && response.encrypted && response.signed) setRemoveSignatures(true);
-          if (response.passwordMatched) setPassword(candidate);
+          if (response.encrypted && response.passwordMatched) {
+            if (protect) setCurrentPassword(candidate);
+            else setPassword(candidate);
+          }
         };
         const failed = (reason: string) => {
           if (request.current !== id) return;
@@ -288,7 +294,7 @@ export function PdfWorkspace({ tool, titleId, showTitle = true }: { tool: PdfToo
         setRemoveSignatures(false); setAllowUnprotectedMerge(false); setVisibleFilePassword(null); setKeepProtection(true);
         setPageFiles(previous => new Map(selected.flatMap(file => { const item = previous.get(file); return item ? [[file, item] as const] : []; })));
         const fresh = selected.filter(file => !pageFiles.has(file));
-        if (fresh.length) await inspectPageFiles(fresh, fresh.map(file => file.name.replace(/\\.pdf$/i, "")), id);
+        if (fresh.length) await inspectPageFiles(fresh, fresh.map(file => filenamePassword(file.name)), id);
       }
     } catch (reason) {
       if (request.current === id) { stop(); setBusy(false); setInspecting(false); if (security) { setFiles([]); setInfo(null); } setError(reason instanceof Error && reason.message === "files" ? "files" : "file"); }
@@ -458,9 +464,9 @@ export function PdfWorkspace({ tool, titleId, showTitle = true }: { tool: PdfToo
             {compression !== "lossless" && <p className="image-editor-hint">{t.compressionHint}</p>}
           </>}
           {security && !alreadyUnlocked && (!unlock || info?.encrypted) && <>
-            {(unlock || compress) && info?.passwordMatched && <p className="image-editor-success" role="status">{t.filenameMatched}</p>}
-            {(unlock || compress) && info?.encrypted && !info.passwordMatched && <p className="image-editor-hint">{t.filenameNotMatched}</p>}
-            {protect && info?.encrypted && passwordField("current", t.currentPassword, currentPassword, setCurrentPassword)}
+            {info?.encrypted && info.passwordMatched && <p className="image-editor-success" role="status">{t.filenameMatched}</p>}
+            {info?.encrypted && !info.passwordMatched && <p className="image-editor-hint">{t.filenameNotMatched}</p>}
+            {protect && info?.encrypted && passwordField("current", t.currentPassword, currentPassword, value => { setCurrentPassword(value); if (info) setInfo({ ...info, passwordMatched: false }); })}
             {(!compress || info?.encrypted) && passwordField("password", compress ? t.currentPassword : unlock ? t.existing : info?.encrypted ? t.newPassword : t.password, password, value => { if (compress) clearPreview(); setPassword(value); if ((unlock || compress) && info) setInfo({ ...info, passwordMatched: false }); })}
             {compress && info?.encrypted && <label className="image-editor-hint"><input type="checkbox" checked={keepProtection} disabled={busy} onChange={event => { clearPreview(); setKeepProtection(event.target.checked); invalidate(); }} /> {t.keepProtection}</label>}
             {protect && passwordField("confirmation", t.confirm, confirmation, setConfirmation)}

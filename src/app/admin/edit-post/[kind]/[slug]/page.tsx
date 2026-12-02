@@ -7,7 +7,7 @@
  * Both repositories are read-only references.
  */
 // Cleanup Status: Clean
-// Cleanup Info: Route authorization and editor parameter forwarding retained; shared editor skeleton during authentication.
+// Cleanup Info: Route authorization and editor parameter forwarding retained; shared category-aware editor skeleton during authentication.
 
 // UI Components: 2 JSX components (PostEditor and PostEditorSkeleton, app-local)
 // SDK UI Components used: 0 direct
@@ -32,7 +32,7 @@ export default function EditPostPage() {
     if (!loading && !isAdmin) router.replace("/");
   }, [loading, isAdmin, router]);
 
-  if (loading) return <PostEditorSkeleton />;
+  if (loading) return <PostEditorSkeleton isTools={params.kind === "tools"} />;
   if (!isAdmin) return null;
   return <PostEditor initialKind={params.kind} editSlug={params.slug} />;
 }

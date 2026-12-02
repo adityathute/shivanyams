@@ -1,9 +1,9 @@
 /* File Location: shivanyams/src/components/tools/generators/documents/DocumentGenerator.tsx
  * Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2)
- * Repository Commit: e730ff80c020001d0831ad0641bc9aa44c5527f8
+ * Repository Commit: 4a955c0af7640c87fcd53b729f1f37192203d564
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Local document assembly UI. SDK Button, Checkbox, Input, Select, Alert and FileTextIcon, UploadIcon, DownloadIcon, EyeIcon, EyeOffIcon; ToolIcon and two local field components. Reuses PdfWorkspace.css and ImageEditor.css, scoped document surface and post picker styles; SDK search input and buttons select stable post IDs by category, translated title, and incremental results. Post options omit dates; titles wrap with natural row heights, left alignment and primary hover/focus colors. Responsive/browser integration pending.
+ * Cleanup Info: Local document assembly UI. SDK Button, Checkbox, Input, Select, Alert and FileTextIcon, UploadIcon, DownloadIcon, EyeIcon, EyeOffIcon; ToolIcon and two local field components. Reuses PdfWorkspace.css and ImageEditor.css, scoped document surface and post picker styles; SDK search input and buttons select stable post IDs by category, translated title, and incremental results. Post options omit dates; titles wrap with natural row heights, left alignment and primary hover/focus colors. Search has scoped icon spacing and an accessible clear button that resets results and returns focus. Responsive/browser integration pending.
  */
 "use client";
 
@@ -36,9 +36,9 @@ type T = (typeof pdfCopy)[Locale];
 type C = (typeof copy)[Locale];
 
 const postSelectorCopy = {
-  en: { category: "Select category", all: "All categories", job: "Jobs", examination: "Exams", scheme: "Schemes", guide: "Guides", post: "Select post", choose: "Search and select a post", search: "Search posts by title…", matches: "Matching posts", empty: "No posts found", hint: "Try another title or category.", more: "Show more", selected: "Selected post", clear: "Clear selected post", loading: "Loading published posts…", unavailable: "Some posts could not be loaded. Try again later." },
-  mr: { category: "श्रेणी निवडा", all: "सर्व श्रेणी", job: "नोकऱ्या", examination: "परीक्षा", scheme: "योजना", guide: "मार्गदर्शिका", post: "पोस्ट निवडा", choose: "पोस्ट शोधा व निवडा", search: "शीर्षकानुसार पोस्ट शोधा…", matches: "जुळणाऱ्या पोस्ट", empty: "पोस्ट सापडल्या नाहीत", hint: "दुसरे शीर्षक किंवा श्रेणी वापरा.", more: "आणखी दाखवा", selected: "निवडलेली पोस्ट", clear: "निवडलेली पोस्ट काढा", loading: "प्रकाशित पोस्ट लोड होत आहेत…", unavailable: "काही पोस्ट लोड होऊ शकल्या नाहीत. नंतर पुन्हा प्रयत्न करा." },
-  hi: { category: "श्रेणी चुनें", all: "सभी श्रेणियाँ", job: "नौकरियाँ", examination: "परीक्षाएँ", scheme: "योजनाएँ", guide: "मार्गदर्शिका", post: "पोस्ट चुनें", choose: "पोस्ट खोजें और चुनें", search: "शीर्षक से पोस्ट खोजें…", matches: "मिलने वाली पोस्ट", empty: "कोई पोस्ट नहीं मिली", hint: "दूसरा शीर्षक या श्रेणी आज़माएँ।", more: "और दिखाएँ", selected: "चुनी गई पोस्ट", clear: "चुनी गई पोस्ट हटाएँ", loading: "प्रकाशित पोस्ट लोड हो रही हैं…", unavailable: "कुछ पोस्ट लोड नहीं हो सकीं। बाद में फिर कोशिश करें।" },
+  en: { category: "Select category", all: "All categories", job: "Jobs", examination: "Exams", scheme: "Schemes", guide: "Guides", post: "Select post", choose: "Search and select a post", search: "Search posts by title…", matches: "Matching posts", empty: "No posts found", hint: "Try another title or category.", more: "Show more", selected: "Selected post", clear: "Clear selected post", clearSearch: "Clear search", loading: "Loading published posts…", unavailable: "Some posts could not be loaded. Try again later." },
+  mr: { category: "श्रेणी निवडा", all: "सर्व श्रेणी", job: "नोकऱ्या", examination: "परीक्षा", scheme: "योजना", guide: "मार्गदर्शिका", post: "पोस्ट निवडा", choose: "पोस्ट शोधा व निवडा", search: "शीर्षकानुसार पोस्ट शोधा…", matches: "जुळणाऱ्या पोस्ट", empty: "पोस्ट सापडल्या नाहीत", hint: "दुसरे शीर्षक किंवा श्रेणी वापरा.", more: "आणखी दाखवा", selected: "निवडलेली पोस्ट", clear: "निवडलेली पोस्ट काढा", clearSearch: "शोध साफ करा", loading: "प्रकाशित पोस्ट लोड होत आहेत…", unavailable: "काही पोस्ट लोड होऊ शकल्या नाहीत. नंतर पुन्हा प्रयत्न करा." },
+  hi: { category: "श्रेणी चुनें", all: "सभी श्रेणियाँ", job: "नौकरियाँ", examination: "परीक्षाएँ", scheme: "योजनाएँ", guide: "मार्गदर्शिका", post: "पोस्ट चुनें", choose: "पोस्ट खोजें और चुनें", search: "शीर्षक से पोस्ट खोजें…", matches: "मिलने वाली पोस्ट", empty: "कोई पोस्ट नहीं मिली", hint: "दूसरा शीर्षक या श्रेणी आज़माएँ।", more: "और दिखाएँ", selected: "चुनी गई पोस्ट", clear: "चुनी गई पोस्ट हटाएँ", clearSearch: "खोज साफ़ करें", loading: "प्रकाशित पोस्ट लोड हो रही हैं…", unavailable: "कुछ पोस्ट लोड नहीं हो सकीं। बाद में फिर कोशिश करें।" },
 } as const;
 const checklistCategories = ["job", "examination", "scheme", "guide"] as const;
 const POST_BATCH = 20;
@@ -190,7 +190,7 @@ export function DocumentGenerator({ titleId, showTitle = true }: { titleId?: str
         </Button>
         <div id={postControlId+"-results"} className="document-post-results" hidden={!postOpen}>
           {postOpen&&<>
-            <Input ref={postSearchRef} fullWidth type="search" autoComplete="off" aria-label={pc.search} placeholder={pc.search} value={postQuery} disabled={busy} leftIcon={<SearchIcon size={18} decorative/>} onChange={event=>{setPostQuery(event.target.value);setPostLimit(POST_BATCH);}} />
+            <Input ref={postSearchRef} fullWidth type="text" inputMode="search" role="searchbox" autoComplete="off" aria-label={pc.search} placeholder={pc.search} value={postQuery} disabled={busy} leftIcon={<SearchIcon size={18} decorative/>} endAddon={postQuery ? <Button type="button" variant="ghost" size="xs" className="document-post-search-clear" disabled={busy} aria-label={pc.clearSearch} onMouseDown={event=>event.preventDefault()} onClick={()=>{setPostQuery("");setPostLimit(POST_BATCH);postSearchRef.current?.focus();}}><CloseIcon size={16} decorative/></Button> : undefined} onChange={event=>{setPostQuery(event.target.value);setPostLimit(POST_BATCH);}} />
             <p className="image-editor-hint" role="status">{data.loading?pc.loading:pc.matches+": "+matchingPosts.length}</p>
             {postLoadFailed&&<p className="image-editor-hint" role="status">{pc.unavailable}</p>}
             <div className="document-post-list">

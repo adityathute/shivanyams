@@ -1,9 +1,9 @@
 /* File Location: shivanyams/src/components/tools/pdf/pdfCopy.ts
  * Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2)
- * Repository Commit: cc7d8c81efdbe508273d55d6a5f6a7313f53b323
+ * Repository Commit: abf838def23159a918c4a565c5560de3dea0ce73
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Localized PDF workspace labels, privacy and limitations, validation and operation-specific guidance. No UI components.
+ * Cleanup Info: Localized PDF workspace labels, privacy and limitations, validation and operation-specific guidance. No UI components or CSS selectors (0); includes password-change labels in all three languages.
  */
 export const pdfCopy = {
   "en": {
@@ -27,6 +27,9 @@ export const pdfCopy = {
     "unsignedResult": "Unsigned copy — keep the signed original for verification.",
     "unlockAction": "Unlock PDF",
     "protectAction": "Protect PDF",
+    "changePasswordAction": "Change PDF password",
+    "newPassword": "New password",
+    "currentPassword": "Current password",
     "upload": "Choose PDF",
     "mergeUpload": "Choose PDFs in merge order",
     "drop": "Drop files here or choose files",
@@ -106,6 +109,9 @@ export const pdfCopy = {
     "unsignedResult": "स्वाक्षरीविरहित प्रत — पडताळणीसाठी मूळ प्रत जतन करा.",
     "unlockAction": "PDF अनलॉक करा",
     "protectAction": "PDF संरक्षित करा",
+    "changePasswordAction": "PDF चा पासवर्ड बदला",
+    "newPassword": "नवीन पासवर्ड",
+    "currentPassword": "सध्याचा पासवर्ड",
     "upload": "PDF निवडा",
     "mergeUpload": "एकत्र करण्यासाठी PDF क्रमाने निवडा",
     "drop": "फाइल येथे ओढा किंवा निवडा",
@@ -185,6 +191,9 @@ export const pdfCopy = {
     "unsignedResult": "हस्ताक्षर रहित कॉपी — सत्यापन के लिए मूल PDF रखें।",
     "unlockAction": "PDF अनलॉक करें",
     "protectAction": "PDF सुरक्षित करें",
+    "changePasswordAction": "PDF का पासवर्ड बदलें",
+    "newPassword": "नया पासवर्ड",
+    "currentPassword": "मौजूदा पासवर्ड",
     "upload": "PDF चुनें",
     "mergeUpload": "मर्ज करने के क्रम में PDF चुनें",
     "drop": "फाइल यहाँ खींचें या चुनें",

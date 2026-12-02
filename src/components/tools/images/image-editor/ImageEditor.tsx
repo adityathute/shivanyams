@@ -1,14 +1,14 @@
 /* File Location: shivanyams/src/components/tools/images/image-editor/ImageEditor.tsx
  * Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2)
- * Repository Commit: 77b35ddd8efc76d5f4d80ddd4002f82c6e5fb9c6
+ * Repository Commit: 069e3a0d8a96b51cfc69005db6da1370edd803cb
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Shared browser-only image editor (passport, signature, compressor, converter, resizer, sheet, AI portrait background remover, basic scanner and single-image PDF); fixed 4×6 landscape 8/portrait 12 and A4 half/full sheet presets with localized controls, preview and print metadata; one file up to 2 MB, extension and content validation, temporary object URLs released on download/reset/unmount. SDK FileUpload, ImageCropper, Button, Input, Select, IconButton, Alert and existing icons including ImageIcon; shared ToolIcon and tool title. Responsive bordered media/settings/result panels with conditional equal-column layout, adaptive crop frame, capture-phase wheel zoom/scroll blocking scoped to cropper, separate editable example defaults, original image dimensions, segmented units, collapsible PX density settings and full-space aspect-preserving result preview. Runtime checks pending.
+ * Cleanup Info: Shared browser-only image editor (passport, signature, compressor, converter, resizer, sheet, AI portrait background remover, basic scanner and single-image PDF); fixed 4×6 landscape 8/portrait 12 and A4 half/full sheet presets with localized controls, preview and print metadata; one file up to 2 MB, extension and content validation, temporary object URLs released on download/reset/unmount. SDK FileUpload, ImageCropper, Button, Input, Select, IconButton, Alert and existing icons including ImageIcon; shared ToolIcon and tool title. Responsive bordered media/settings/result panels with conditional equal-column layout, adaptive crop frame, capture-phase wheel zoom/scroll blocking scoped to cropper, separate editable example defaults, original image dimensions, segmented units, collapsible PX density settings and full-space aspect-preserving result preview. Image to PDF retains its image preview and shows a red SDK FileTextIcon and PDF format label; other image tools remain unchanged. Runtime checks pending.
  */
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type FormEvent, type CSSProperties } from "react";
-import { Alert, AlertCircleIcon, Button, CheckCircleIcon, ChevronDownIcon, CropIcon, DownloadIcon, FileUpload, IconButton, ImageCropper, ImageIcon, InfoCircleIcon, Input, RefreshIcon, Select, SettingsIcon, ShieldCheckIcon, UploadIcon, type CropArea, type CropPoint } from "shivanya-ui";
+import { Alert, AlertCircleIcon, Button, CheckCircleIcon, ChevronDownIcon, CropIcon, DownloadIcon, FileTextIcon, FileUpload, IconButton, ImageCropper, ImageIcon, InfoCircleIcon, Input, RefreshIcon, Select, SettingsIcon, ShieldCheckIcon, UploadIcon, type CropArea, type CropPoint } from "shivanya-ui";
 import { usePortalLanguage } from "../../../portal/context/PortalLanguageContext";
 import { ToolIcon } from "../../icons";
 import { titles } from "../../utilities";
@@ -402,7 +402,7 @@ export function ImageEditor({ tool, titleId, showTitle = true }: { tool: ImageTo
                 </>}
                 <div><dt>{t.original}</dt><dd>{fileSize(source.file.size)}</dd></div>
                 <div><dt>{t.final}</dt><dd className="image-editor-result-size">{fileSize(result.blob.size)}</dd></div>
-                <div><dt>{t.format}</dt><dd>{pdf ? "PDF" : formatOptions.find(option => option.value === result.settings.format)?.label}</dd></div>
+                <div><dt>{t.format}</dt><dd>{pdf ? <span className="image-editor-pdf-format"><FileTextIcon size={16} color="danger" decorative />PDF</span> : formatOptions.find(option => option.value === result.settings.format)?.label}</dd></div>
               </dl>
             </div>
             <p className="image-editor-success image-editor-result-status" role="status"><CheckCircleIcon size={18} decorative />{sizeRange ? t.success : pdf ? t.pdfReady : t.ready}</p>

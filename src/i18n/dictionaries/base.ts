@@ -4,10 +4,10 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 0526393d40e823f76ca51ae5202359f99427704f
+ * Repository Commit: 8e709b47d48545624ffc4f93b781961bdf0b55d2
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Localized most-viewed video heading added. Translation data only; UI Components: 0; CSS Selectors: 0. Uses the shared i18n Language type. Translation wording and locale parity still require editorial review.
+ * Cleanup Info: Localized most-viewed video heading and library sorting labels added. Translation data only; UI Components: 0; CSS Selectors: 0. Uses the shared i18n Language type. Translation wording and locale parity still require editorial review.
  */
 import type { Language } from "../types";
 
@@ -538,6 +538,30 @@ export const baseDictionary = {
     en: "WATCH · LEARN · GROW",
     mr: "पाहा · शिका · प्रगती करा",
     hi: "देखें · सीखें · आगे बढ़ें",
+  },
+
+  videoSortLabel: {
+    en: "Sort videos",
+    mr: "व्हिडिओ क्रमवारी",
+    hi: "वीडियो क्रम",
+  },
+
+  videoSortLatest: {
+    en: "Latest Videos",
+    mr: "नवीन व्हिडिओ",
+    hi: "नए वीडियो",
+  },
+
+  videoSortPopular: {
+    en: "Most Viewed",
+    mr: "सर्वाधिक पाहिलेले",
+    hi: "सबसे ज़्यादा देखे गए",
+  },
+
+  videoSortOldest: {
+    en: "Oldest Videos",
+    mr: "सर्वात जुने व्हिडिओ",
+    hi: "सबसे पुराने वीडियो",
   },
 
   latestVideosGuides: {

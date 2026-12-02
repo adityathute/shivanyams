@@ -4,12 +4,12 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: d9934166a9608ecb8052ff71d3e993045171f233
+ * Repository Commit: 8e709b47d48545624ffc4f93b781961bdf0b55d2
  * Both repositories are read-only references.
  */
 /* Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2) */
 /* Cleanup Status: Cleanup Pending */
-/* Cleanup Info: Video library uses one mobile column at max-width 760px, retaining existing tablet and desktop columns and shared skeleton layout. CSS audit: 102 ordinary selector-list blocks, 71 distinct, 31 repeat occurrences. Full legacy cleanup and responsive/theme verification remain pending. */
+/* Cleanup Info: Video library uses a compact responsive SDK Select beside the heading and count; one mobile column at max-width 760px, existing tablet and desktop columns retained. CSS audit: 108 ordinary selector-list blocks, 74 distinct, 34 repeat occurrences. Legacy cleanup and responsive verification pending. */
 
 .videos-page {
   padding: 14px;
@@ -210,9 +210,27 @@
   font-weight: 700;
 }
 
-.videos-panel-header > span {
+.videos-panel-heading {
+  display: grid;
+  gap: 4px;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.videos-panel-heading > span {
   color: #7c8796;
   font-size: 11px;
+}
+
+.videos-panel-header > .shivanya-select-field {
+  flex: 0 1 200px;
+  min-width: 0;
+}
+
+.videos-panel-header .videos-sort-select {
+  padding-inline: 10px 30px;
+  font-size: 13px;
 }
 
 /* Video Library Heading */
@@ -592,6 +610,21 @@ a.videos-card {
 }
 
 @media (max-width: 760px) {
+  .videos-panel-header {
+    gap: 8px;
+  }
+
+  .videos-panel-header > .shivanya-select-field {
+    flex-basis: 46%;
+    max-width: 180px;
+    flex-shrink: 0;
+  }
+
+  .videos-panel-header .videos-sort-select {
+    padding-inline: 7px 24px;
+    font-size: 12px;
+  }
+
   .videos-grid {
     grid-template-columns: minmax(0, 1fr);
   }

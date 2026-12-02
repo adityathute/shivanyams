@@ -4,10 +4,10 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 45b64b893b75e500b5dcef516f514238feb6dcec
+ * Repository Commit: 8e709b47d48545624ffc4f93b781961bdf0b55d2
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Shared homepage and post-detail video section; homepage ranks eligible regular videos by latest public publication/update timestamp; optional most-viewed mode retains descending view-count ranking. Both show up to four, with optional complete keyword badges and one card per mobile row. UI audit: SDK (1): ArrowRightIcon; app-local (1): VideoCard; Next.js (1): Link. CSS: VideosSection.css (21 blocks, 15 distinct) and organized VideoCard.css (36 blocks, 32 distinct). Runtime and responsive regression checks pending.
+ * Cleanup Info: Shared homepage and post-detail video section; homepage ranks eligible regular videos by latest public publication/update timestamp (recency helper reused by video library); optional most-viewed mode retains descending view-count ranking. Both show up to four, with optional complete keyword badges and one card per mobile row. UI audit: SDK (1): ArrowRightIcon; app-local (1): VideoCard; Next.js (1): Link. CSS: VideosSection.css (21 blocks, 15 distinct) and organized VideoCard.css (36 blocks, 32 distinct). Runtime and responsive regression checks pending.
  */
 "use client";
 
@@ -19,7 +19,7 @@ import { getBaseText } from "../../i18n/dictionaries/base";
 import { ArrowRightIcon } from "shivanya-ui";
 import { getRegularVideos, VideoCard } from "./VideoCard";
 
-function getVideoRecency(video: Video): number {
+export function getVideoRecency(video: Video): number {
   return Math.max(
     Date.parse(video.published_at || "") || 0,
     Date.parse(video.updated_at || "") || 0,

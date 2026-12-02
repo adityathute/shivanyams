@@ -4,16 +4,18 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: d9934166a9608ecb8052ff71d3e993045171f233
+ * Repository Commit: 8e709b47d48545624ffc4f93b781961bdf0b55d2
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Shared VideoCard displays complete keyword badges with the existing responsive fitting behavior; mobile library uses one column at max-width 760px. Existing regular-video filtering, popular tags and pagination retained. UI audit: app-local (4): VideosCharacters, PortalFooter, PortalEmptyState, VideoCard; Next.js (1): Link; SDK components reused through VideoCard. CSS mapping: VideosPage.css (102 blocks, 71 distinct), shared organized VideoCard.css (36 blocks, 32 distinct). Browser and build regression checks pending.
+ * Cleanup Info: Video library reuses SDK Select (checked shivanya-ui 1.1.1 at 2328d98f78c231958c06d45f5c19b747d467ef8d) for localized latest/most viewed/oldest ordering before pagination, resetting page on selection. Shared VideoCard keywords and responsive layout retained. UI audit: SDK (1): Select; app-local (4): VideosCharacters, PortalFooter, PortalEmptyState, VideoCard; Next.js (1): Link. CSS mapping: VideosPage.css (108 blocks, 74 distinct), organized VideoCard.css (36 blocks, 32 distinct). Browser/build regression checks pending.
  */
 "use client";
 
 import { useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import type { Language } from "shivanya-i18n";
+import { Select } from "shivanya-ui";
+import { getVideoRecency } from "./VideosSection";
 import { VideosCharacters } from "./VideosCharacters";
 import { usePortalData, useRefreshPortalDataOnMount } from "../portal/data/portal-data";
 import { usePortalLanguage } from "../portal/context/PortalLanguageContext";
@@ -28,6 +30,8 @@ import {
 
 import "./../../styles/legacy/components/videos/VideosPage.css";
 
+type VideoSort = "latest" | "popular" | "oldest";
+
 export function VideosPage() {
   useRefreshPortalDataOnMount();
 
@@ -37,7 +41,18 @@ export function VideosPage() {
   const t = (key: keyof typeof baseDictionary) =>
     getBaseText(key, language as Language);
 
-  const videos = useMemo(() => getRegularVideos(data.videos), [data.videos]);
+  const [sort, setSort] = useState<VideoSort>("latest");
+  const videos = useMemo(() => {
+    const regularVideos = getRegularVideos(data.videos);
+    return regularVideos.sort((a, b) => {
+      if (sort === "popular") {
+        return (Number(b.views_count) || 0) - (Number(a.views_count) || 0)
+          || getVideoRecency(b) - getVideoRecency(a);
+      }
+      if (sort === "oldest") return getVideoRecency(a) - getVideoRecency(b);
+      return getVideoRecency(b) - getVideoRecency(a);
+    });
+  }, [data.videos, sort]);
 
   const [requestedPage, setRequestedPage] = useState(1);
   const panelRef = useRef<HTMLElement>(null);
@@ -114,11 +129,25 @@ export function VideosPage() {
 
         <section className="videos-panel" ref={panelRef}>
           <header className="videos-panel-header">
-            <h2>{t("latestVideosGuides")}</h2>
-
-            <span>
-              {videos.length} {t("videosCount")}
-            </span>
+            <div className="videos-panel-heading">
+              <h2>{t("latestVideosGuides")}</h2>
+              <span>{videos.length} {t("videosCount")}</span>
+            </div>
+            <Select
+              className="videos-sort-select"
+              aria-label={t("videoSortLabel")}
+              size="sm"
+              value={sort}
+              options={[
+                { value: "latest", label: t("videoSortLatest") },
+                { value: "popular", label: t("videoSortPopular") },
+                { value: "oldest", label: t("videoSortOldest") },
+              ]}
+              onChange={(event) => {
+                setSort(event.target.value as VideoSort);
+                setRequestedPage(1);
+              }}
+            />
           </header>
 
           {data.loading && videos.length === 0 && (

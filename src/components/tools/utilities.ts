@@ -3,7 +3,7 @@
  * Repository Commit: 416268d73b58e4605be06c2ba7f2176f1dcf3c8f
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Age-only registry, calendar calculation and shared Quick Use eligibility; admin/public tool validation. Structured multilingual instruction reader and public localization; legacy text remains separate. UI/CSS: 0; runtime checks pending.
+ * Cleanup Info: Age-only registry, compatibility re-export of dedicated calendar calculation and shared Quick Use eligibility; admin/public tool validation. Structured multilingual instruction reader and public localization; legacy text remains separate. UI/CSS: 0; runtime checks pending.
  */
 export const titles = {
   age: ["Age Calculator", "वय कॅल्क्युलेटर", "आयु कैलकुलेटर"],
@@ -71,27 +71,4 @@ export function localizeToolInstructions(configuration: unknown, language: strin
   };
 }
 
-export function calendarAge(birth: string, asOf: string) {
-  if (!birth || !asOf || birth > asOf) throw new Error("dates");
-  const start = new Date(birth + "T00:00:00Z"),
-    end = new Date(asOf + "T00:00:00Z");
-  if (!Number.isFinite(start.getTime() + end.getTime()))
-    throw new Error("dates");
-  let months =
-    (end.getUTCFullYear() - start.getUTCFullYear()) * 12 +
-    end.getUTCMonth() -
-    start.getUTCMonth();
-  function anniversary(offset: number) {
-    const date = new Date(start);
-    date.setUTCDate(1);
-    date.setUTCMonth(date.getUTCMonth() + offset + 1, 0);
-    date.setUTCDate(Math.min(start.getUTCDate(), date.getUTCDate()));
-    return date;
-  }
-  if (anniversary(months) > end) months--;
-  return [
-    Math.floor(months / 12),
-    months % 12,
-    (end.getTime() - anniversary(months).getTime()) / 86400000,
-  ];
-}
+export { calendarAge } from "./calculators/age/calculateAge";

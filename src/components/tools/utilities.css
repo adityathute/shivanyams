@@ -1,9 +1,9 @@
 /* File Location: shivanyams/src/components/tools/utilities.css
  * Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2)
- * Repository Commit: 88166ef2e2e7f2c3e9855cc0ed76b10b1695517c
+ * Repository Commit: e2f311928be9838bd9ee99d81ca31f2c940bc335
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Shared tool identity, embedded tool/instructions, Related Tools rows and both Quick Use dialogs/buttons. CSS audit: 62 ordinary selector-list blocks, 55 distinct, 7 repeats (responsive rules), based on existing audit minus three age result selectors moved to calculators/age/AgeCalculator.css. Structured instructions with vertically centered step badges, lighter light-mode backgrounds, and a 32px note icon beside its heading with full-width description; dark mode retains neutral tokens. SDK Button/Input styling reused; full runtime/theme checks pending. Exhaustive 20-tool outline identities with unique light/dark palettes; shared validation alert design. Shared tool-post icon/title grid and compact sidebar icon sizing; existing ToolIcon styles and theme tokens reused. Separate Quick Use header/body styling, content-sized responsive modal and internal scrolling; existing SDK close animation reused without custom override. Existing shared tool and post styles retained. Native modal uses fit-content rather than auto height to prevent stretching between viewport insets; existing body scrolling and viewport cap retained. Prior selector counts not refreshed; full application runtime/theme checks pending.
+ * Cleanup Info: Shared tool identity, embedded tool/instructions, Related Tools rows and both Quick Use dialogs/buttons. CSS audit: 62 ordinary selector-list blocks, 55 distinct, 7 repeats (responsive rules), based on existing audit minus three age result selectors moved to calculators/age/AgeCalculator.css. Structured instructions with vertically centered step badges, lighter light-mode backgrounds, and a 32px note icon beside its heading with full-width description; dark mode retains neutral tokens. SDK Button/Input styling reused; full runtime/theme checks pending. Exhaustive 20-tool outline identities with unique light/dark palettes; shared validation alert design. Shared tool-post icon/title grid and compact sidebar icon sizing; existing ToolIcon styles and theme tokens reused. Separate Quick Use header/body styling, content-sized responsive modal and internal scrolling; existing SDK close animation reused without custom override. Existing shared tool and post styles retained. Native modal uses fit-content rather than auto height to prevent stretching between viewport insets; existing body scrolling and viewport cap retained. Prior selector counts not refreshed; full application runtime/theme checks pending. Document Generator registration; runtime verification pending.
  */
 .utility-work,
 .utility-dialog {
@@ -418,6 +418,12 @@
   --tool-icon-background: #fae8ff;
   --tool-icon-dark-color: #f0abfc;
   --tool-icon-dark-background: #471950;
+}
+.utility-tool-icon[data-tool-key="document-generator"] {
+  --tool-icon-color: #7c3aed;
+  --tool-icon-background: #f3e8ff;
+  --tool-icon-dark-color: #d8b4fe;
+  --tool-icon-dark-background: #39215c;
 }
 .utility-tool-icon[data-tool-key="pdf-organizer"] {
   --tool-icon-color: #4338ca;

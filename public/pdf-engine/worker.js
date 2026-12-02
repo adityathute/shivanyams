@@ -1,9 +1,9 @@
 /* File Location: shivanyams/public/pdf-engine/worker.js
  * Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2)
- * Repository Commit: cc7d8c81efdbe508273d55d6a5f6a7313f53b323
+ * Repository Commit: a01fe908e0275050d39d3bbe32bb385b72fc86ef
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Dedicated local PDF worker. PDF-LIB handles page operations; QPDF WASM handles AES-256 passwords and lossless stream optimization. No file persistence or network calls except same-origin engine assets. One request per worker.
+ * Cleanup Info: Dedicated local PDF worker. PDF-LIB handles page operations; QPDF WASM handles AES-256 passwords and lossless stream optimization. No file persistence or network calls except same-origin engine assets. One request per worker; password changes decrypt then re-encrypt unsigned PDFs without page reconstruction. UI/CSS: 0; WASM integration verification pending.
  */
 /* global PDFLib, Module, importScripts, self */
 const MAX_PAGES = 100;
@@ -150,7 +150,7 @@ async function unsignedCopy(doc) {
   return ensureOutput(await doc.save({ useObjectStreams: true, addDefaultPage: false, updateFieldAppearances: false }));
 }
 async function processPdf(request) {
-  const { tool, files, pages = "", rotation = 90, width = 210, height = 297, password = "", confirmation = "", inspect = false, removeSignatures = false } = request;
+  const { tool, files, pages = "", rotation = 90, width = 210, height = 297, password = "", confirmation = "", currentPassword = "", inspect = false, removeSignatures = false } = request;
   const merge = tool === "pdf-merge";
   if (!Array.isArray(files) || !files.length || files.length > MAX_FILES || (!merge && files.length !== 1) || (merge && files.length < 2)) fail("files");
   const inputs = files.map(file => new Uint8Array(file));
@@ -205,18 +205,27 @@ async function processPdf(request) {
     }
     return pack(output, doc.getPageCount(), "pdf", { unsigned: signed });
   }
-  const docs = await Promise.all(inputs.map(read));
-  const count = docs.reduce((n, doc) => n + doc.getPageCount(), 0);
-  if (count > MAX_PAGES) fail("count");
-  const source = docs[0];
   if (tool === "pdf-protect") {
-    if (!password || password !== confirmation || !validPassword(password)) fail("password");
-    if (hasDigitalSignatures(source)) fail("signedProtect");
-    const output = await runQpdf(inputs[0], ["--encrypt", "--user-password=" + password, "--owner-password=" + password, "--bits=256", "--"]);
+    if (!password || password !== confirmation || !validPassword(password) || !validPassword(currentPassword)) fail("password");
+    let source = inputs[0], doc;
+    try { doc = await read(source); }
+    catch (error) {
+      if (error.message !== "locked") throw error;
+      try { source = await runQpdf(source, ["--password=" + currentPassword, "--decrypt"]); }
+      catch (error) { if (error.message === "engine") throw error; fail("unlock"); }
+      doc = await read(source);
+    }
+    if (hasDigitalSignatures(doc)) fail("signedProtect");
+    const count = doc.getPageCount();
+    const output = await runQpdf(source, ["--encrypt", "--user-password=" + password, "--owner-password=" + password, "--bits=256", "--"]);
     // Re-open without credentials: a protected result must actually be encrypted.
     try { await read(output); } catch (e) { if (e.message === "locked") return pack(output, count); throw e; }
     fail("processing");
   }
+  const docs = await Promise.all(inputs.map(read));
+  const count = docs.reduce((n, doc) => n + doc.getPageCount(), 0);
+  if (count > MAX_PAGES) fail("count");
+  const source = docs[0];
   if (tool === "pdf-compressor") {
     const output = await runQpdf(inputs[0], ["--object-streams=generate", "--compress-streams=y", "--recompress-flate", "--compression-level=9"]);
     const result = await read(output);

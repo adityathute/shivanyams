@@ -3,18 +3,18 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 1eadce86b2434e63798cb9175cb7b53f132c6aa7
+ * Repository Commit: 80925102f8d63a762ae4f793fa435ee52dedb452
  * Both repositories are read-only references.
  */
 "use client";
 
 // Cleanup Status: Cleanup Pending
-// Cleanup Info: Guides popular tags reuse shared post taxonomy styles and normalize admin tags consistently; local toggle and clear filters retained. UI: 4 app-local components (GuidesCharacters, CategoryBadge, CategoryListingHeader, PortalFooter); SDK Select indirectly through CategoryListingHeader. SDK Chip/Badge inspected; native toggle preserves existing shared taxonomy markup without SDK style overrides. CSS mapping: GuidesPage.css, PortalPostDetail.css, UpdatesSection.css. Legacy styles and runtime verification pending.
+// Cleanup Info: Popular guide tags follow other category pages: ranked admin tags link to the shared tag route, with no local toggle or clear action. UI: 4 app-local components (GuidesCharacters, CategoryBadge, CategoryListingHeader, PortalFooter); SDK Select indirectly through CategoryListingHeader. SDK Chip/Badge inspected previously; native links match the category navigation pattern. CSS mapping: GuidesPage.css, UpdatesSection.css and shared taxonomy styles in PortalPostDetail.css. Legacy CSS and runtime verification pending.
 
 import "./../../styles/legacy/components/portal/home/UpdatesSection.css";
 import "./../../styles/legacy/components/guide/GuidesPage.css";
 
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import type { Language } from "shivanya-i18n";
 import { GuidesCharacters } from "./GuidesCharacters";
 import {
@@ -29,7 +29,7 @@ import {
   getCategorySlugForType,
   getLocalizedCategoryLabel,
 } from "../portal/category/CategoryGrid";
-import { CategoryListingHeader, useCategoryListingFilter } from "../portal/category/CategoryGrid";
+import { CategoryListingHeader, getCategoryFilterEmptyText, useCategoryListingFilter } from "../portal/category/CategoryGrid";
 import { usePortalLanguage } from "../portal/context/PortalLanguageContext";
 
 import { PortalFooter } from "../portal/layout/footer/PortalFooter";
@@ -54,42 +54,21 @@ export function GuidesPage() {
     [data.items],
   );
 
-  const [tagFilter, setTagFilter] = useState("");
-  const copy = {
-    en: {
-      clear: "Clear filters",
-      none: "No guides match the selected tag.",
-      tags: "Popular tags",
-    },
-    mr: {
-      clear: "फिल्टर काढा",
-      none: "निवडलेल्या टॅगशी जुळणारी मार्गदर्शिका सापडली नाही.",
-      tags: "लोकप्रिय टॅग",
-    },
-    hi: {
-      clear: "फ़िल्टर हटाएँ",
-      none: "चुने गए टैग से मेल खाती कोई मार्गदर्शिका नहीं मिली।",
-      tags: "लोकप्रिय टैग",
-    },
-  }[language];
+  const popularTagsLabel = { en: "Popular guide tags", mr: "लोकप्रिय टॅग", hi: "लोकप्रिय टैग" }[language];
   const guideLoadFailed = Boolean(
     data.error &&
     (!data.failedTypes?.length || data.failedTypes.includes("guide")),
   );
-  const matches = useMemo(
-    () => tagFilter
-      ? guides.filter((item) => (Array.isArray(item.tags) ? item.tags : []).some((tag) => normalizeGuideTag(tag) === tagFilter))
-      : guides,
-    [guides, tagFilter],
-  );
-
-  const { filter, setFilter, visiblePosts } = useCategoryListingFilter(matches);
+  const { filter, setFilter, visiblePosts } = useCategoryListingFilter(guides);
 
   const popularTags = useMemo(() => {
     const counts = new Map<string, number>();
     guides.forEach((item) => {
-      const tags = new Set((Array.isArray(item.tags) ? item.tags : []).map(normalizeGuideTag).filter(Boolean));
-      tags.forEach((tag) => counts.set(tag, (counts.get(tag) || 0) + 1));
+      (Array.isArray(item.tags) ? item.tags : []).forEach((tag) => {
+        const normalized = normalizeGuideTag(tag);
+        if (!normalized || !createPostSlug(normalized)) return;
+        counts.set(normalized, (counts.get(normalized) || 0) + 1);
+      });
     });
     return [...counts.entries()]
       .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
@@ -113,22 +92,13 @@ export function GuidesPage() {
 
               <p>{t("guidesHeroDescription")}</p>
 
-              {!guideLoadFailed && popularTags.length > 0 ? (
+              {popularTags.length > 0 ? (
                 <div
                   className="guides-popular-tags portal-post-taxonomy"
-                  role="group"
-                  aria-label={copy.tags}
+                  aria-label={popularTagsLabel}
                 >
                   {popularTags.map((tag) => (
-                    <button
-                      type="button"
-                      className="portal-custom-tag"
-                      aria-pressed={tagFilter === tag}
-                      onClick={() => setTagFilter(tagFilter === tag ? "" : tag)}
-                      key={tag}
-                    >
-                      #{tag}
-                    </button>
+                    <a className="portal-custom-tag" href={`/tags/${createPostSlug(tag)}`} key={tag}>{tag}</a>
                   ))}
                 </div>
               ) : null}
@@ -150,17 +120,6 @@ export function GuidesPage() {
               onChange={setFilter}
             />
 
-            {tagFilter && (
-              <button
-                type="button"
-                className="guides-clear"
-                onClick={() => {
-                  setTagFilter("");
-                }}
-              >
-                {copy.clear}
-              </button>
-            )}
             <div className="update-list">
               {guideLoadFailed ? (
                 <div className="empty-state empty-guide" role="alert">
@@ -206,7 +165,7 @@ export function GuidesPage() {
                 </div>
               ) : (
                 <div className="empty-state empty-guide" role="status">
-                  {guides.length ? copy.none : t("noGuidesAvailable")}
+                  {guides.length ? getCategoryFilterEmptyText(language) : t("noGuidesAvailable")}
                 </div>
               )}
             </div>

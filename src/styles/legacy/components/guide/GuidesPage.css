@@ -4,12 +4,12 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 1eadce86b2434e63798cb9175cb7b53f132c6aa7
+ * Repository Commit: 80925102f8d63a762ae4f793fa435ee52dedb452
  * Both repositories are read-only references.
  */
 /* Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2) */
 /* Cleanup Status: Cleanup Pending */
-/* Cleanup Info: GuidesPage.tsx; shared taxonomy chip style in PortalPostDetail.css; bounded wrapping, selected and dark states, clear button retained. SDK Chip/Badge inspected; shared native controls retained. CSS audit: 46 ordinary selector-list blocks, 33 distinct (responsive/theme repetitions included); no UI components defined here. Legacy search/illustration selectors and runtime verification pending. */
+/* Cleanup Info: GuidesPage.tsx; category-orange taxonomy links with the two-row category layout, mobile gap and dark/hover styles. CSS audit: 48 ordinary selector-list blocks, 35 distinct (including theme/responsive repetitions); no UI components defined here. SDK Chip/Badge previously reviewed; existing anchor pattern retained. Legacy search/illustration selectors and runtime verification pending. */
 
 .guides-page {
   margin-top: 14px;
@@ -349,44 +349,79 @@
   flex-wrap: wrap;
   align-content: flex-start;
   align-items: flex-start;
+  gap: 8px;
   width: 100%;
+  max-width: 850px;
   box-sizing: border-box;
   padding: 3px 2px 4px;
   margin-top: 14px;
+  height: 76px;
   max-height: 76px;
-  overflow-y: auto;
+  overflow: hidden;
 }
-.guides-popular-tags .portal-custom-tag {
+
+.guides-popular-tags.portal-post-taxonomy a {
+  display: block;
+  flex: 0 0 auto;
   box-sizing: border-box;
   max-width: 100%;
-  overflow-wrap: anywhere;
-  font-family: inherit;
-  cursor: pointer;
+  height: 30px;
+  min-height: 30px;
+  padding: 5px 11px;
+  border: 1px solid rgba(237, 134, 18, 0.12);
+  border-radius: 999px;
+  color: #596579;
+  background: rgba(237, 134, 18, 0.035);
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 18px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-decoration: none;
+  transition: background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
 }
-.guides-popular-tags button.portal-custom-tag[aria-pressed="true"] {
-  background: #713809;
-  border-color: #713809;
-  color: #fff;
+
+.guides-popular-tags.portal-post-taxonomy a::before {
+  content: "#";
+  margin-right: 2px;
 }
-:root[data-theme="dark"] .guides-popular-tags button.portal-custom-tag[aria-pressed="true"] {
-  background: #9a5010;
-  border-color: #ed8612;
-  color: #fff;
+
+.guides-popular-tags.portal-post-taxonomy a:hover {
+  color: #596579;
+  background: rgba(237, 134, 18, 0.055);
+  border-color: rgba(237, 134, 18, 0.18);
+  box-shadow: none;
 }
-.guides-clear {
-  max-width: 100%;
-  overflow-wrap: anywhere;
-  color: inherit;
-  background: transparent;
-  border: 1px solid currentColor;
-  border-radius: 1rem;
-  padding: .35rem .8rem;
-  font: inherit;
-  cursor: pointer;
+
+:root[data-theme="dark"] .guides-popular-tags.portal-post-taxonomy a {
+  color: #c0c8d4;
+  background: rgba(237, 134, 18, 0.045);
+  border-color: rgba(237, 134, 18, 0.12);
 }
+
+:root[data-theme="dark"] .guides-popular-tags.portal-post-taxonomy a:hover {
+  color: #c0c8d4;
+  background: rgba(237, 134, 18, 0.07);
+  border-color: rgba(237, 134, 18, 0.12);
+  box-shadow: none;
+}
+
+@media (max-width: 760px) {
+  .guides-popular-tags.portal-post-taxonomy {
+    gap: 7px;
+    margin-top: 12px;
+  }
+}
+
+.guides-popular-tags.portal-post-taxonomy a:focus-visible {
+  outline: 2px solid var(--shivanya-color-primary, #6533ad);
+  outline-offset: -2px;
+}
+
 .guides-search:focus-within, .guides-page button:focus-visible {
   outline: 2px solid var(--shivanya-color-primary, #6533ad);
   outline-offset: 2px;
 }
+
 .guides-updates .update-title { min-width: 0; overflow-wrap: anywhere; }
-.guides-clear { margin-bottom: .75rem; }

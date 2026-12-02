@@ -1,9 +1,9 @@
 /* File Location: shivanyams/src/components/tools/pdf/PdfWorkspace.tsx
  * Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2)
- * Repository Commit: 080a18f17039045a1b624bfbdb05ae85e9d596e0
+ * Repository Commit: d6472cd6862f61541efee315ade35da5a4b8cc9e
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Shared PDF workspace for nine registered operations. SDK UI: Button, Input, Select, Alert (4), AlertCircleIcon, CheckCircleIcon, DownloadIcon, EyeIcon, EyeOffIcon, FileTextIcon, UploadIcon (7); app-local ToolIcon (1). SDK Input endAddon reuses eye icons; one native password toggle and existing native file/checkbox controls. CSS: PdfWorkspace.css and existing utilities/ImageEditor styles; Protect reuses the existing Alert and checkbox for explicit unsigned-copy consent; Compressor reuses SDK Select, Input, Alert and existing eye icons, adds native progress elements and protection checkbox; combined selector audit pending. Worker termination clears input, output and password memory; no document requests to server. Runtime verification pending.
+ * Cleanup Info: Shared PDF workspace for nine registered operations. SDK UI: Button, Input, Select, Alert (4), AlertCircleIcon, CheckCircleIcon, DownloadIcon, EyeIcon, EyeOffIcon, FileTextIcon, UploadIcon (7); app-local ToolIcon (1). SDK Input endAddon reuses eye icons; one native password toggle and existing native file/checkbox controls. CSS: PdfWorkspace.css and existing utilities/ImageEditor styles; Protect reuses the existing Alert and checkbox for explicit unsigned-copy consent; Compressor reuses SDK Select, Input, Alert and existing eye icons, adds native progress elements and protection checkbox; combined selector audit pending. Worker termination clears input, output and password memory; no document requests to server. Compression level label displays original file size only when selected. Runtime verification pending.
  */
 "use client";
 
@@ -244,7 +244,7 @@ export function PdfWorkspace({ tool, titleId, showTitle = true }: { tool: PdfToo
             </div>
           </>}
           {compress && <>
-            <Select label={t.compressionLevel} fullWidth disabled={busy} value={compression} options={[{ value: "lossless", label: t.lossless }, { value: "recommended", label: t.recommended }, { value: "maximum", label: t.maximum }, { value: "custom", label: t.customSize }]} onChange={event => { setCompression(event.target.value); invalidate(); }} />
+            <Select label={files[0] ? `${t.compressionLevel} (${fileSize(files[0].size)})` : t.compressionLevel} fullWidth disabled={busy} value={compression} options={[{ value: "lossless", label: t.lossless }, { value: "recommended", label: t.recommended }, { value: "maximum", label: t.maximum }, { value: "custom", label: t.customSize }]} onChange={event => { setCompression(event.target.value); invalidate(); }} />
             {compression === "custom" && <Input label={t.targetSize} type="number" min="1" max="10240" step="1" fullWidth disabled={busy} value={targetSize} onChange={event => { setTargetSize(event.target.value); invalidate(); }} />}
             {compression !== "lossless" && <p className="image-editor-hint">{t.compressionHint}</p>}
           </>}

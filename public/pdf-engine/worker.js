@@ -1,9 +1,9 @@
 /* File Location: shivanyams/public/pdf-engine/worker.js
  * Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2)
- * Repository Commit: 1258c2d5a6ce3adb92e15b8ccb00c1a0e833d756
+ * Repository Commit: 94391d7415bd30b7218efa751e18aab78d614be3
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Dedicated local PDF worker. PDF-LIB handles page operations; QPDF WASM handles AES-256 passwords and lossless stream optimization. No file persistence or network calls except same-origin engine assets. One request per worker; password changes decrypt then re-encrypt PDFs; signed inputs require explicit consent and verified unsigned copies before protection. UI/CSS: 0; Compressor: original encryption copied, signature removal requires consent, lossless, QPDF image optimization and bounded RGB/gray JPEG and Flate recompression and strong-mode image downsampling; target is best effort. Page tools inspect each file, verify passwords and signature consent, preserve single-file encryption (including split parts) by default, and require explicit unprotected merge consent. Rotate preview generates only the first selected page after credential and signature-consent checks; local unencrypted preview is separate from the final protected output. WASM integration verification pending.
+ * Cleanup Info: Dedicated local PDF worker. PDF-LIB handles page operations; QPDF WASM handles AES-256 passwords and lossless stream optimization. No file persistence or network calls except same-origin engine assets. One request per worker; password changes decrypt then re-encrypt PDFs; signed inputs require explicit consent and verified unsigned copies before protection. UI/CSS: 0; Compressor: original encryption copied, signature removal requires consent, lossless, QPDF image optimization and bounded RGB/gray JPEG and Flate recompression and strong-mode image downsampling; target is best effort. Page tools inspect each file, verify passwords and signature consent, preserve single-file encryption (including split parts) by default, and require explicit unprotected merge consent. Rotate preview generates only the first selected page after credential and signature-consent checks; local unencrypted preview is separate from the final protected output. Mixed document generator accepts PDF/JPEG/PNG, bounded selection/rotation/resizing/splitting, compression, per-output encryption and ZIP entries. WASM integration verification pending.
  */
 /* global PDFLib, Module, importScripts, self */
 const MAX_PAGES = 100;
@@ -297,12 +297,15 @@ async function recompressJpegs(doc, quality, scale = 1) {
 async function processPdf(request) {
   const { tool, files, pages = "", rotation = 90, width = 210, height = 297, password = "", confirmation = "", currentPassword = "", inspect = false, removeSignatures = false, keepProtection = true, compression = "lossless", targetBytes = 0, passwords = [], allowUnprotectedMerge = false, rotationPreview = false } = request;
   if (rotationPreview && (tool !== "pdf-rotate" || inspect)) fail("processing");
+  const documents = tool === "document-generator";
   const merge = tool === "pdf-merge";
-  if (!Array.isArray(files) || !files.length || files.length > MAX_FILES || (!merge && files.length !== 1) || (merge && !inspect && files.length < 2)) fail("files");
+  if (!Array.isArray(files) || !files.length || files.length > MAX_FILES || (!documents && !merge && files.length !== 1) || (merge && !inspect && files.length < 2)) fail("files");
   const inputs = files.map(file => new Uint8Array(file));
   const compress = tool === "pdf-compressor";
   const security = tool === "pdf-unlock" || tool === "pdf-protect" || compress;
-  inputs.forEach(bytes => ensurePdf(bytes, security ? 10 * 1024 * 1024 : MAX_FILE));
+  if (documents) {
+    if (inputs.some(bytes => !bytes.length || bytes.length > 10 * 1024 * 1024) || inputs.reduce((n, bytes) => n + bytes.length, 0) > MAX_OUTPUT) fail("file");
+  } else inputs.forEach(bytes => ensurePdf(bytes, security ? 10 * 1024 * 1024 : MAX_FILE));
   importScripts("/pdf-engine/vendor/pdf-lib.min.js");
   const { PDFDocument, degrees } = PDFLib;
   const read = async bytes => {
@@ -318,6 +321,25 @@ async function processPdf(request) {
   };
   const finish = async doc => ensureOutput(await doc.save({ useObjectStreams: true, addDefaultPage: false }));
   const pack = (bytes, count, extension = "pdf", extra = {}) => ({ bytes: ensureOutput(bytes), count, extension, ...extra });
+  async function resizeDocument(source, width, height) {
+    const target = await PDFDocument.create(), w = width * 72 / 25.4, h = height * 72 / 25.4;
+    for (const original of source.getPages()) {
+      const { x, y, width: pw, height: ph } = original.getCropBox();
+      if (!(pw > 0 && ph > 0)) fail("dimensions");
+      const angle = ((original.getRotation().angle % 360) + 360) % 360;
+      if (![0, 90, 180, 270].includes(angle)) fail("dimensions");
+      const swap = angle === 90 || angle === 270;
+      const scale = Math.min(w / (swap ? ph : pw), h / (swap ? pw : ph));
+      const sw = pw * scale, sh = ph * scale;
+      const left = (w - (swap ? sh : sw)) / 2, bottom = (h - (swap ? sw : sh)) / 2;
+      const page = target.addPage([w, h]);
+      // Pages without a Contents stream remain blank.
+      if (!original.node.Contents()) continue;
+      const embedded = await target.embedPage(original, { left: x, bottom: y, right: x + pw, top: y + ph });
+      page.drawPage(embedded, { x: left + (angle === 180 ? sw : angle === 270 ? sh : 0), y: bottom + (angle === 90 ? sw : angle === 180 ? sh : 0), width: sw, height: sh, rotate: degrees(-angle) });
+    }
+    return target;
+  }
   async function inspectOne(bytes, candidate, tryPassword) {
     try {
       const doc = await read(bytes);
@@ -333,6 +355,155 @@ async function processPdf(request) {
       }
     }
     return { inspected: true, encrypted: true, count: null, signed: null, passwordMatched: false };
+  }
+  if (documents) {
+    const options = request.sources;
+    if (!Array.isArray(options) || options.length !== inputs.length) fail("files");
+    const imageDoc = async (bytes, kind) => {
+      if (kind === "png") {
+        if (bytes.length < 24 || bytes[0] !== 137 || String.fromCharCode(...bytes.subarray(1, 4)) !== "PNG") fail("file");
+        const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+        const w = view.getUint32(16), h = view.getUint32(20);
+        if (!w || !h || w * h > 24000000) fail("dimensions");
+      } else if (kind !== "jpeg" || bytes[0] !== 255 || bytes[1] !== 216) fail("file");
+      const doc = await PDFDocument.create();
+      let image;
+      try { image = kind === "png" ? await doc.embedPng(bytes) : await doc.embedJpg(bytes); } catch { fail("file"); }
+      if (!image.width || !image.height || image.width * image.height > 24000000) fail("dimensions");
+      const scale = Math.min(1, 842 / Math.max(image.width, image.height));
+      const w = image.width * scale, h = image.height * scale;
+      doc.addPage([w, h]).drawImage(image, { x: 0, y: 0, width: w, height: h });
+      return doc;
+    };
+    if (inspect) {
+      const items = [];
+      for (let i = 0; i < inputs.length; i++) {
+        const option = options[i];
+        if (!option || !["pdf", "png", "jpeg"].includes(option.kind)) fail("file");
+        if (option.kind === "pdf") { ensurePdf(inputs[i], 10 * 1024 * 1024); items.push(await inspectOne(inputs[i], option.password ?? "", true)); }
+        else { await imageDoc(inputs[i], option.kind); items.push({ inspected: true, encrypted: false, count: 1, signed: false, passwordMatched: false }); }
+      }
+      return { inspected: true, items };
+    }
+    const mode = request.outputMode;
+    if (!["combined", "separate"].includes(mode)) fail("files");
+    const combined = mode === "combined", groups = [];
+    let totalPages = 0, unsigned = false, anyEncrypted = false;
+    const combinedDoc = combined ? await PDFDocument.create() : null;
+    for (let i = 0; i < inputs.length; i++) {
+      const option = options[i], original = inputs[i];
+      if (!option || !["pdf", "png", "jpeg"].includes(option.kind) || !validPassword(option.password ?? "")) fail("file");
+      let doc, encrypted = false, signed = false;
+      if (option.kind === "pdf") {
+        ensurePdf(original, 10 * 1024 * 1024);
+        try { doc = await read(original); }
+        catch (e) {
+          if (e.message !== "locked") throw e;
+          encrypted = true; anyEncrypted = true;
+          try { doc = await read(await runQpdf(original, ["--password=" + (option.password ?? ""), "--decrypt"])); }
+          catch (error) { if (["engine", "count"].includes(error.message)) throw error; fail("unlock"); }
+        }
+        signed = hasDigitalSignatures(doc);
+        if (signed) {
+          if (option.removeSignatures !== true) fail("signatureConsent");
+          const n = doc.getPageCount();
+          doc = await read(await unsignedCopy(doc));
+          if (doc.getPageCount() !== n || hasDigitalSignatures(doc)) fail("processing");
+          unsigned = true;
+        }
+      } else doc = await imageDoc(original, option.kind);
+      const indices = pageList(option.pages ?? "", doc.getPageCount(), true);
+      totalPages += indices.length;
+      if (totalPages > MAX_PAGES) fail("count");
+      const angle = Number(option.rotation ?? 0);
+      if (![0, 90, 180, 270].includes(angle)) fail("pages");
+      const selected = await PDFDocument.create();
+      for (const page of await selected.copyPages(doc, indices)) {
+        page.setRotation(degrees((page.getRotation().angle + angle) % 360));
+        selected.addPage(page);
+      }
+      let prepared = selected;
+      if (option.paper !== "original") {
+        const sizes = { A4: [210, 297], A5: [148, 210], A3: [297, 420], Letter: [215.9, 279.4], Legal: [215.9, 355.6] };
+        const dimensions = option.paper === "custom" ? [Number(option.width), Number(option.height)] : sizes[option.paper];
+        if (!dimensions || !dimensions.every(n => Number.isFinite(n) && n >= 20 && n <= 1000)) fail("dimensions");
+        prepared = await resizeDocument(selected, dimensions[0], dimensions[1]);
+      }
+      if (combined) {
+        if (option.split) fail("pages");
+        for (const page of await combinedDoc.copyPages(prepared, prepared.getPageIndices())) combinedDoc.addPage(page);
+      } else {
+        const batches = option.split ? prepared.getPageIndices().map(index => [index]) : [prepared.getPageIndices()];
+        for (let j = 0; j < batches.length; j++) {
+          const output = await PDFDocument.create();
+          for (const page of await output.copyPages(prepared, batches[j])) output.addPage(page);
+          const name = "document-" + String(i + 1).padStart(3, "0") + (option.split ? "-page-" + String(j + 1).padStart(3, "0") : "") + ".pdf";
+          groups.push({ doc: output, option, original, encrypted, name, signed });
+        }
+      }
+    }
+    if (combined) {
+      const option = request.combined;
+      if (!option || !["none", "new"].includes(option.protection)) fail("password");
+      if (anyEncrypted && option.protection === "none" && request.allowUnprotectedMerge !== true) fail("mergeProtectionConsent");
+      groups.push({ doc: combinedDoc, option, encrypted: false, name: "combined-document.pdf", signed: unsigned });
+    }
+    const entries = [], outputs = [];
+    let totalBytes = 0;
+    for (const group of groups) {
+      const { doc, option, original, encrypted, name, signed } = group;
+      const n = doc.getPageCount();
+      const level = option.compression ?? "none";
+      const target = Number(option.targetBytes ?? 0);
+      if (!["none", "lossless", "recommended", "maximum", "custom"].includes(level) || (level === "custom" && (!Number.isSafeInteger(target) || target < 1024 || target > 10 * 1024 * 1024))) fail("compressionSettings");
+      let bytes = await finish(doc);
+      if (level !== "none") {
+        const base = ["--object-streams=generate", "--compress-streams=y", "--recompress-flate", "--compression-level=9"];
+        const optimize = async (input, extra = []) => {
+          const candidate = await runQpdf(input, [...base, ...extra]);
+          if (candidate.length < bytes.length) bytes = candidate;
+          return candidate;
+        };
+        const plain = bytes;
+        await optimize(plain);
+        if (level !== "lossless" && (level !== "custom" || bytes.length > target)) {
+          const args = ["--optimize-images", "--keep-inline-images", "--oi-min-width=128", "--oi-min-height=128", "--oi-min-area=16384"];
+          await optimize(plain, args);
+          const attempts = level === "custom" ? [[0.65,1],[0.45,0.8],[0.25,0.45]] : level === "recommended" ? [[0.78,1]] : [[0.45,0.75]];
+          for (const [quality, scale] of attempts) {
+            if (level === "custom" && bytes.length <= target) break;
+            const candidate = await recompressJpegs(await read(plain), quality, scale);
+            if (candidate) await optimize(candidate, args);
+          }
+        }
+      }
+      const protection = option.protection ?? "keep";
+      if (!["keep", "none", "new"].includes(protection)) fail("password");
+      const protectedOutput = protection === "new" || protection === "keep" && encrypted;
+      let verifyPassword = "";
+      if (protection === "new") {
+        verifyPassword = option.newPassword;
+        if (!verifyPassword || !validPassword(verifyPassword) || verifyPassword !== option.confirmation) fail("password");
+        bytes = await runQpdf(bytes, ["--encrypt", "--user-password=" + verifyPassword, "--owner-password=" + verifyPassword, "--bits=256", "--"]);
+      } else if (protectedOutput) {
+        verifyPassword = option.password ?? "";
+        bytes = await runQpdf(bytes, ["--copy-encryption=/encryption-source.pdf", "--encryption-file-password=" + verifyPassword], original);
+      }
+      if (protectedOutput) {
+        try { await read(bytes); fail("processing"); } catch (e) { if (e.message !== "locked") throw e; }
+      }
+      const verified = await read(protectedOutput ? await runQpdf(bytes, ["--password=" + verifyPassword, "--decrypt"]) : bytes);
+      if (verified.getPageCount() !== n || hasDigitalSignatures(verified)) fail("processing");
+      totalBytes += bytes.length;
+      if (totalBytes > MAX_OUTPUT) fail("output");
+      entries.push([name, bytes]);
+      outputs.push({ name, count: n, size: bytes.length, protectedOutput, unsigned: signed, ...(level === "custom" ? { targetMet: bytes.length <= target } : {}) });
+    }
+    const multiple = entries.length > 1;
+    return pack(multiple ? zipStored(entries) : entries[0][1], totalPages, multiple ? "zip" : "pdf", {
+      unsigned, parts: entries.length, protectedOutput: outputs.every(item => item.protectedOutput),
+      documents: outputs.map((item, i) => ({ ...item, ...(multiple ? { buffer: entries[i][1].slice().buffer } : {}) })),
+    });
   }
   if (inspect) {
     if (security) return inspectOne(inputs[0], password, Boolean(password));
@@ -539,22 +710,7 @@ async function processPdf(request) {
   }
   if (tool === "pdf-resizer") {
     if (![width, height].every(n => Number.isFinite(n) && n >= 20 && n <= 1000)) fail("dimensions");
-    const target = await PDFDocument.create(), w = width * 72 / 25.4, h = height * 72 / 25.4;
-    for (const original of source.getPages()) {
-      const { x, y, width: pw, height: ph } = original.getCropBox();
-      if (!(pw > 0 && ph > 0)) fail("dimensions");
-      const angle = ((original.getRotation().angle % 360) + 360) % 360;
-      if (![0, 90, 180, 270].includes(angle)) fail("dimensions");
-      const swap = angle === 90 || angle === 270;
-      const scale = Math.min(w / (swap ? ph : pw), h / (swap ? pw : ph));
-      const sw = pw * scale, sh = ph * scale;
-      const left = (w - (swap ? sh : sw)) / 2, bottom = (h - (swap ? sw : sh)) / 2;
-      const page = target.addPage([w, h]);
-      // Pages without a Contents stream remain blank.
-      if (!original.node.Contents()) continue;
-      const embedded = await target.embedPage(original, { left: x, bottom: y, right: x + pw, top: y + ph });
-      page.drawPage(embedded, { x: left + (angle === 180 ? sw : angle === 270 ? sh : 0), y: bottom + (angle === 90 ? sw : angle === 180 ? sh : 0), width: sw, height: sh, rotate: degrees(-angle) });
-    }
+    const target = await resizeDocument(source, width, height);
     return pagePack(await finishPage(target), count);
   }
   fail("processing");
@@ -567,7 +723,8 @@ self.onmessage = async event => {
     // Transfer a standalone buffer; drop WASM and all source data when caller terminates.
     const buffer = result.bytes.slice().buffer;
     const { bytes: _, ...metadata } = result;
-    self.postMessage({ ok: true, buffer, ...metadata }, [buffer]);
+    const transfers = [buffer, ...(metadata.documents ?? []).flatMap(item => item.buffer ? [item.buffer] : [])];
+    self.postMessage({ ok: true, buffer, ...metadata }, transfers);
   } catch (error) {
     const known = ["pages", "file", "files", "count", "output", "password", "notLocked", "unlock", "locked", "dimensions", "engine", "processing", "signatureConsent", "signatureUnsupported", "signedProtect", "compressionSettings", "mergeProtectionConsent"];
     self.postMessage({ ok: false, error: known.includes(error?.message) ? error.message : "processing", ...(error?.pdfInfo ? { pdfInfo: error.pdfInfo } : {}) });

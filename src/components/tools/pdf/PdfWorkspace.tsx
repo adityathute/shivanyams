@@ -1,9 +1,9 @@
 /* File Location: shivanyams/src/components/tools/pdf/PdfWorkspace.tsx
  * Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2)
- * Repository Commit: 5fb52aaaf429b6593ba54e0b6963a4003cce7ec1
+ * Repository Commit: 8523e0970a545d9b61a6fe33805dffefd9a09a1a
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Shared PDF workspace for nine registered operations. SDK UI: Button, Checkbox, Input, Select, Alert (5), AlertCircleIcon, CheckCircleIcon, DownloadIcon, EyeIcon, EyeOffIcon, FileTextIcon, UploadIcon (7); app-local ToolIcon (1). SDK Input endAddon reuses eye icons; native password toggle and file input; SDK Checkbox replaces all five native checkbox render sites. CSS: PdfWorkspace.css and existing utilities/ImageEditor styles; Protect reuses the existing Alert and checkbox for explicit unsigned-copy consent; Compressor reuses SDK Select, Input, Alert and existing eye icons, adds native progress elements and protection checkbox; combined selector audit pending. Worker termination clears input, output and password memory; no document requests to server. Compressor measures actual candidate blobs sequentially with cancellable browser workers, reuses selected output, and displays size per option and actual percentage in label. Result keeps the original-size summary, one compressed-size meter and the SDK danger-colored PDF icon/label; ZIP retains its normal color. Existing SDK Checkbox reused; no new custom UI components. Unlock PDF skips credentials, consent, and submit for confirmed unencrypted files; shows success alert and reset only, with no file modification. All six page tools reuse SDK password fields, inspection, explicit signed-copy and merge consent, and display per-file metadata; responsive verification row wraps to fit the panel with the SDK primary button. No new dependencies. All nine PDF tools share exact filename-stem extraction; verified filename passwords populate the current credential, never the new protection password. Runtime verification pending.
+ * Cleanup Info: Shared PDF workspace for nine registered operations. SDK UI: Button, Checkbox, Input, Select, Alert (5), AlertCircleIcon, CheckCircleIcon, DownloadIcon, EyeIcon, EyeOffIcon, FileTextIcon, UploadIcon (7); app-local ToolIcon (1). SDK Input endAddon reuses eye icons; native password toggle and file input; SDK Checkbox replaces all five native checkbox render sites. CSS: PdfWorkspace.css and existing utilities/ImageEditor styles; Protect reuses the existing Alert and checkbox for explicit unsigned-copy consent; Compressor reuses SDK Select, Input, Alert and existing eye icons, adds native progress elements and protection checkbox; combined selector audit pending. Worker termination clears input, output and password memory; no document requests to server. Compressor measures actual candidate blobs sequentially with cancellable browser workers, reuses selected output, and displays size per option and actual percentage in label. Result keeps the original-size summary, one compressed-size meter and the SDK danger-colored PDF icon/label; ZIP retains its normal color. Existing SDK Checkbox reused; no new custom UI components. Unlock PDF skips credentials, consent, and submit for confirmed unencrypted files; shows success alert and reset only, with no file modification. All six page tools reuse SDK password fields, inspection, explicit signed-copy and merge consent, and display per-file metadata; responsive verification row wraps to fit the panel with the SDK primary button. No new dependencies. All nine PDF tools share exact filename-stem extraction; verified filename passwords populate the current credential, never the new protection password. Rotate PDF uses direction icons and a disposable one-page browser PDF viewer, with localized fallback and consent gating. Runtime verification pending.
  */
 "use client";
 
@@ -23,7 +23,7 @@ type PdfInfo = { encrypted: boolean; count: number | null; signed: boolean | nul
 type InspectionReply = ({ ok: true; inspected: true } & PdfInfo) | { ok: false; error: string };
 type PageInspectionReply = { ok: true; inspected: true; items: PdfInfo[] } | { ok: false; error: string };
 type PageFileState = { info: PdfInfo; password: string; filenameMatched: boolean };
-type WorkerReply = { ok: true; unsigned?: boolean; buffer: ArrayBuffer; count: number; extension: "pdf" | "zip"; parts?: number; reduced?: boolean; protectedOutput?: boolean; targetMet?: boolean } | { ok: false; error: string; pdfInfo?: PdfInfo };
+type WorkerReply = { ok: true; previewPage?: number; unsigned?: boolean; buffer: ArrayBuffer; count: number; extension: "pdf" | "zip"; parts?: number; reduced?: boolean; protectedOutput?: boolean; targetMet?: boolean } | { ok: false; error: string; pdfInfo?: PdfInfo };
 const compressionModes = ["lossless", "recommended", "maximum", "custom"] as const;
 type CompressionMode = typeof compressionModes[number];
 type CompressionPreview = {
@@ -43,6 +43,64 @@ function filenamePassword(name: string): string {
 const MAX_BYTES = 2 * 1024 * 1024;
 const fileSize = (bytes: number) => bytes >= 1024 * 1024 ? (bytes / (1024 * 1024)).toFixed(2) + " MB" : (bytes / 1024).toFixed(2) + " KB";
 const sizes = { A4: [210, 297], A5: [148, 210], A3: [297, 420], Letter: [215.9, 279.4], Legal: [215.9, 355.6] } as const;
+
+// A separate, disposable preview worker never supplies the final download.
+function RotationPagePreview({ file, password, pages, rotation, removeSignatures, t }: {
+  file: File; password: string; pages: string; rotation: string; removeSignatures: boolean;
+  t: (typeof pdfCopy)[keyof typeof pdfCopy];
+}) {
+  const [state, setState] = useState<{ file: File; pages: string; rotation: string; url?: string; page?: number; error?: string } | null>(null);
+  useEffect(() => {
+    let cancelled = false, url = "";
+    let worker: Worker | null = null;
+    let timeout: number | undefined;
+    const stop = () => { window.clearTimeout(timeout); worker?.terminate(); worker = null; };
+    const fail = (error: string) => {
+      if (cancelled) return;
+      stop();
+      setState({ file, pages, rotation, error });
+    };
+    const delay = window.setTimeout(async () => {
+      try {
+        const buffer = await file.arrayBuffer();
+        if (cancelled) return;
+        const instance = new Worker("/pdf-engine/worker.js");
+        worker = instance;
+        instance.onmessage = (event: MessageEvent<WorkerReply>) => {
+          if (cancelled) return;
+          const response = event.data;
+          if (!response.ok) { fail(response.error); return; }
+          if (response.extension !== "pdf" || response.count !== 1 || !response.previewPage) { fail("processing"); return; }
+          stop();
+          url = URL.createObjectURL(new Blob([response.buffer], { type: "application/pdf" }));
+          setState({ file, pages, rotation, url, page: response.previewPage });
+        };
+        instance.onerror = () => fail("engine");
+        instance.onmessageerror = () => fail("engine");
+        timeout = window.setTimeout(() => fail("timeout"), 120_000);
+        instance.postMessage({ tool: "pdf-rotate", files: [buffer], passwords: [password], pages, rotation: Number(rotation), removeSignatures, rotationPreview: true }, [buffer]);
+      } catch { fail("processing"); }
+    }, 250);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(delay);
+      stop();
+      if (url) URL.revokeObjectURL(url);
+    };
+  }, [file, password, pages, rotation, removeSignatures]);
+
+  const current = state?.file === file && state.pages === pages && state.rotation === rotation ? state : null;
+  return <div className="pdf-rotation-preview">
+    <strong>{t.rotationPreview}{current?.page ? ` — ${t.page} ${current.page}` : ""}</strong>
+    {!current && <p className="image-editor-hint" role="status">{t.rotationPreviewLoading}</p>}
+    {current?.error && <p className="image-editor-hint" role="status">{current.error === "pages" ? t.pagesError : t.rotationPreviewFailed}</p>}
+    {current?.url && <>
+      {typeof navigator !== "undefined" && navigator.pdfViewerEnabled && <iframe className="pdf-rotation-document" title={t.rotationPreview} src={current.url + "#toolbar=0&navpanes=0&view=Fit"} />}
+      <a className="pdf-rotation-preview-link" href={current.url} target="_blank" rel="noopener noreferrer">{t.rotationPreviewOpen}</a>
+    </>}
+    <p className="image-editor-hint">{t.rotationPreviewNote}</p>
+  </div>;
+}
 
 export function PdfWorkspace({ tool, titleId, showTitle = true }: { tool: PdfTool; titleId?: string; showTitle?: boolean }) {
   const { language } = usePortalLanguage();
@@ -443,7 +501,7 @@ export function PdfWorkspace({ tool, titleId, showTitle = true }: { tool: PdfToo
           {rotate && <div className="pdf-rotation-field">
             <span className="shivanya-input-label">{t.rotation}</span>
             <div className="pdf-rotation-options" role="group" aria-label={t.rotation}>
-              {[{ value: "270", label: t.rotateLeft }, { value: "180", label: t.rotateHalf }, { value: "90", label: t.rotateRight }].map(option => <Button key={option.value} type="button" size="md" variant={rotation === option.value ? "primary" : "outline"} aria-pressed={rotation === option.value} disabled={busy} onClick={() => { setRotation(option.value); invalidate(); }}>{option.label}</Button>)}
+              {[{ value: "270", label: t.rotateLeft }, { value: "180", label: t.rotateHalf }, { value: "90", label: t.rotateRight }].map(option => <Button key={option.value} type="button" size="md" variant={rotation === option.value ? "primary" : "outline"} aria-pressed={rotation === option.value} disabled={busy} onClick={() => { setRotation(option.value); invalidate(); }} startIcon={<span className="pdf-rotation-direction-icon" style={{ transform: `rotate(${option.value}deg)` }}><FileTextIcon size={20} decorative /></span>}>{option.label}</Button>)}
             </div>
           </div>}
           {resize && <>
@@ -461,6 +519,7 @@ export function PdfWorkspace({ tool, titleId, showTitle = true }: { tool: PdfToo
             {pageSigned && <><Alert color="danger" size="sm" icon={<AlertCircleIcon size={20} color="danger" decorative />}>{t.pageSigned}</Alert><Checkbox size="sm" label={t.removeSignatures} checked={removeSignatures} disabled={busy} onChange={event => { setRemoveSignatures(event.target.checked); invalidate(); }} /></>}
             {pageCount > 100 && <Alert color="danger" size="sm">{t.count}</Alert>}
           </>}
+          {rotate && sourceFile && (pageReady && pageCount > 0 && (!pageSigned || removeSignatures) && pageInfos[0] ? <RotationPagePreview key={`${sourceFile.name}:${sourceFile.lastModified}:${sourceFile.size}:${pages}:${rotation}:${removeSignatures}`} file={sourceFile} password={pageInfos[0].password} pages={pages} rotation={rotation} removeSignatures={removeSignatures} t={t} /> : !inspecting && <p className="image-editor-hint">{pageSigned && !removeSignatures ? t.rotationPreviewConsent : t.rotationPreviewLocked}</p>)}
           {compress && <>
             <Select label={compressionLabel} fullWidth disabled={busy} value={compression} options={compressionOptions} onChange={event => { setCompression(event.target.value as CompressionMode); invalidate(); }} />
             {compression === "custom" && <Input label={t.targetSize} type="number" min="1" max="10240" step="1" fullWidth disabled={busy} value={targetSize} onChange={event => { setTargetSize(event.target.value); invalidate(); }} />}
@@ -485,7 +544,7 @@ export function PdfWorkspace({ tool, titleId, showTitle = true }: { tool: PdfToo
           {error && !alreadyUnlocked && !(info?.signed && ((protect && error === "signedProtect") || (compress && error === "signatureConsent"))) && <Alert className="utility-validation-alert" color="danger" size="sm" icon={<AlertCircleIcon size={20} color="current" decorative />}>{errors[error] || t.failed}</Alert>}
           <div className="image-editor-output-row">
             <Button type="button" variant="outline" fullWidth onClick={reset}>{t.reset}</Button>
-            {!alreadyUnlocked && <Button type="submit" fullWidth disabled={busy || (!security && (!pageReady || pageCount > 100 || (pageSigned && !removeSignatures) || (merge && pageEncrypted && !allowUnprotectedMerge))) || (compress && selectedPending) || files.length < (merge ? 2 : 1) || (security && (!info || (unlock && !info.encrypted) || ((protect || compress) && info.signed && !removeSignatures)))}>{busy ? inspecting ? t.inspecting : t.processing : compress && selectedPending ? t.measuring : unlock ? t.unlockAction : protect ? info?.encrypted ? t.changePasswordAction : t.protectAction : compress ? t.compressAction : resize ? t.resizeAction : merge ? t.mergeAction : t.run}</Button>}
+            {!alreadyUnlocked && <Button type="submit" fullWidth disabled={busy || (!security && (!pageReady || pageCount > 100 || (pageSigned && !removeSignatures) || (merge && pageEncrypted && !allowUnprotectedMerge))) || (compress && selectedPending) || files.length < (merge ? 2 : 1) || (security && (!info || (unlock && !info.encrypted) || ((protect || compress) && info.signed && !removeSignatures)))}>{busy ? inspecting ? t.inspecting : t.processing : compress && selectedPending ? t.measuring : unlock ? t.unlockAction : protect ? info?.encrypted ? t.changePasswordAction : t.protectAction : compress ? t.compressAction : resize ? t.resizeAction : merge ? t.mergeAction : rotate ? t.rotateAction : t.run}</Button>}
           </div>
         </form>
         {result && <section className="image-editor-panel image-editor-result pdf-result-panel">

@@ -3,15 +3,15 @@
  * Repository Commit: 66f38e0090ba0d074ab6777b1f66302d8555b167
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Age calculator retains calculation and translations; optional embedded heading and adaptive date row; SDK Input/Button (2), app-local ToolIcon (1); AgeCalculator.css and shared utilities.css. Browser checks pending.
+ * Cleanup Info: Age calculator retains calculation and translations; optional embedded heading and adaptive date row; SDK Input/Button/AnimatedNumber (3), app-local ToolIcon (1); six animated age units with live local-clock updates for today and fixed date-only results otherwise. Timers cleaned up on edit/unmount; AgeCalculator.css and shared utilities.css. Browser checks pending.
  */
 "use client";
 
-import { useState, type FormEvent } from "react";
-import { Button, Input } from "shivanya-ui";
+import { useEffect, useState, type FormEvent } from "react";
+import { AnimatedNumber, Button, Input } from "shivanya-ui";
 import { usePortalLanguage } from "../../../portal/context/PortalLanguageContext";
 import { titles } from "../../utilities";
-import { calendarAge } from "./calculateAge";
+import { calendarAgeWithTime, localDateValue, getAgeUnitLabel } from "./calculateAge";
 import { ToolIcon } from "../../icons";
 import "../../utilities.css";
 import "./AgeCalculator.css";
@@ -21,14 +21,31 @@ export function AgeCalculator({ titleId, showTitle = true }: { titleId?: string;
   const index = language === "mr" ? 1 : language === "hi" ? 2 : 0;
   const t = (...labels: string[]) => labels[index];
   const [birth, setBirth] = useState("");
-  const [asOf, setAsOf] = useState(() => {
-    const now = new Date();
-    return new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
-  });
+  const [asOf, setAsOf] = useState(() => localDateValue(new Date()));
   const [result, setResult] = useState<number[] | null>(null);
   const [error, setError] = useState("");
+  const [live, setLive] = useState(false);
+
+  useEffect(() => {
+    if (!live) return;
+
+    // Read the actual clock instead of incrementing counters, including after a suspended tab.
+    const tick = () => {
+      const now = new Date();
+      const today = localDateValue(now);
+      setAsOf(today);
+      setResult(calendarAgeWithTime(birth, today, now));
+    };
+    const timer = window.setInterval(tick, 1000);
+    document.addEventListener("visibilitychange", tick);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", tick);
+    };
+  }, [birth, live]);
 
   function clear() {
+    setLive(false);
     setResult(null);
     setError("");
   }
@@ -37,7 +54,9 @@ export function AgeCalculator({ titleId, showTitle = true }: { titleId?: string;
     event.preventDefault();
     clear();
     try {
-      setResult(calendarAge(birth, asOf));
+      const now = new Date();
+      setResult(calendarAgeWithTime(birth, asOf, now));
+      setLive(asOf === localDateValue(now));
     } catch {
       setError(t("Enter valid dates. Birth must come first.", "वैध तारखा निवडा. जन्मतारीख आधी असावी.", "मान्य तिथियाँ चुनें। जन्मतिथि पहले होनी चाहिए।"));
     }
@@ -55,19 +74,34 @@ export function AgeCalculator({ titleId, showTitle = true }: { titleId?: string;
         </div>
         <Button type="submit" fullWidth>{t("Calculate age", "वय मोजा", "आयु निकालें")}</Button>
       </form>
-      <div aria-live="polite">
-        {error && <p role="alert">{error}</p>}
-        {result && (
-          <div className="utility-age-result">
+      {error && <p role="alert">{error}</p>}
+      {result && (
+        <>
+          <div className="utility-age-result" role="group" aria-label={t("Calculated age", "गणना केलेले वय", "गणना की गई आयु")}>
             {result.map((value, i) => (
               <div key={i}>
-                <strong>{value}</strong>
-                <span>{[t("Years", "वर्षे", "वर्ष"), t("Months", "महिने", "महीने"), t("Days", "दिवस", "दिन")][i]}</span>
+                <AnimatedNumber
+                  className="utility-age-value"
+                  value={value}
+                  duration={220}
+                  animateOnMount
+                  format={(displayValue) => (
+                    <>
+                      <strong>{displayValue}</strong>
+                      <span>{getAgeUnitLabel(i, displayValue, language)}</span>
+                    </>
+                  )}
+                />
               </div>
             ))}
           </div>
-        )}
-      </div>
+          <p className="utility-age-time-note">
+            {live
+              ? t("Live • Birth time assumed to be midnight.", "लाइव्ह • जन्मवेळ मध्यरात्र गृहीत धरली आहे.", "लाइव • जन्म का समय मध्यरात्रि माना गया है।")
+              : t("Time is calculated at midnight on the selected dates.", "निवडलेल्या तारखांसाठी मध्यरात्रीची वेळ धरली आहे.", "चुनी गई तिथियों के लिए मध्यरात्रि का समय माना गया है।")}
+          </p>
+        </>
+      )}
     </section>
   );
 }

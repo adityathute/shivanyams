@@ -3,7 +3,7 @@
  * Repository Commit: 66f38e0090ba0d074ab6777b1f66302d8555b167
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Age result selectors retained; responsive equal-width date grid wraps when available content width cannot fit two 12rem fields. UI/SDK: 0 direct. Runtime checks pending.
+ * Cleanup Info: Six result cells use the existing three-column grid, SDK animated number and wrapping labels; compact time assumption note. Responsive equal-width date grid wraps when available content width cannot fit two 12rem fields. UI/SDK: 0 direct. Runtime checks pending.
  */
 .utility-age-result {
   display: grid;
@@ -19,9 +19,25 @@
   border-radius: 8px;
   background: color-mix(in srgb, var(--shivanya-color-royal0, #963BFF) 8%, var(--surface, Canvas));
 }
+.utility-age-result .utility-age-value {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  white-space: normal;
+}
 .utility-age-result strong {
   font-size: 1.5rem;
+  line-height: 1.2;
   color: var(--shivanya-color-royal1, #8235F5);
+}
+.utility-age-result .utility-age-value > span {
+  overflow-wrap: anywhere;
+}
+.utility-age-time-note {
+  margin: 8px 0 0;
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--text-secondary, #64748b);
 }
 
 /* Equal-width fields adapt to the actual calculator content width. */

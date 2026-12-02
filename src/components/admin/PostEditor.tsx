@@ -6,7 +6,7 @@
  * Repository Commit: 69aed5f308da385a152e2d172ee6d347e73cb292
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Tools Details uses the same Jobs Details grid and SDK Select/Checkbox/Input/Textarea (4 distinct SDK types); registered calculator filtered by type, display mode stored in existing JSON, tool instructions use existing full-width translation group, independent default-language-aware expand/collapse controls for each step title, step description, guideline and separate optional translated note; row removal remaps expanded indices. Existing text retained for manual conversion; structured content stored in configuration.instructions. No admin CSS changes. Title/slug unchanged. All editor textareas reuse SDKTextarea via one local auto-sizing wrapper with existing row minima and 500px maximum; content, resize and translation reveal supported. Shared LinkedPostPicker reuses video selection design for multiple reusable tools; ToolIcon preview automatically follows registered tool. New app-local types: LinkedPostPicker, ToolIcon; existing SDK controls unchanged. PostEditor.css unchanged; utility styles in utilities.css; Editor loading now uses the SDK Skeleton (5 distinct SDK types total) with existing responsive layout; compact version requests retain preview history. Wider legacy audit/runtime checks pending.
+ * Cleanup Info: Tools Details uses the same Jobs Details grid and SDK Select/Checkbox/Input/Textarea (4 distinct SDK types); registered calculator filtered by type, display mode stored in existing JSON, tool instructions use existing full-width translation group, independent default-language-aware expand/collapse controls for each step title, step description, guideline and separate optional translated note; row removal remaps expanded indices. Existing text retained for manual conversion; structured content stored in configuration.instructions. No admin CSS changes. Title/slug unchanged. All editor textareas reuse SDKTextarea via one local auto-sizing wrapper with existing row minima and 500px maximum; content, resize and translation reveal supported. Shared LinkedPostPicker reuses video selection design for multiple reusable tools; ToolIcon preview automatically follows registered tool. New app-local types: LinkedPostPicker, ToolIcon; existing SDK controls unchanged. PostEditor.css unchanged; utility styles in utilities.css; Editor loading now uses the SDK Skeleton (5 distinct SDK types total) with existing responsive layout; compact version requests retain preview history. Publish is disabled for unchanged published posts and remains available for drafts or active unpublished revisions; wider legacy audit/runtime checks pending.
  */
 "use client";
 
@@ -1766,6 +1766,11 @@ export default function PostEditor({
     actionSnapshot !== null &&
     currentSnapshot !== actionSnapshot;
 
+  const publishedVersionNumber = Math.max(0, ...postVersions.filter((version) => version.is_published).map((version) => version.version_number));
+  const pendingVersion = postVersions.find((version) => !version.is_published && version.version_number > publishedVersionNumber);
+  const canPublish = Boolean(activeCategory) && (editing || postCreated) && actionBaselineReady &&
+    (postStatus !== "published" || hasUnsavedChanges || Boolean(pendingVersion));
+
   // New posts use their initial empty form as the action baseline. Autosave
   // must not clear this baseline: the status buttons stay available until the
   // administrator explicitly chooses Draft, Save & Exit, or Publish.
@@ -1955,7 +1960,7 @@ export default function PostEditor({
   }, [loading, saving, activeCategory, editing, editSlug, payload, form, slugAvailable, autosaveRevision, currentSnapshot, persistPost]);
 
   async function changePostStatus(status: "draft" | "published") {
-    if (saveInFlightRef.current) return;
+    if (saveInFlightRef.current || (status === "published" && !canPublish)) return;
     setSaving(true);
     setNotice("");
     try {
@@ -1975,7 +1980,7 @@ export default function PostEditor({
         }
         const savedVersionId = typeof savedResult.id === "number" ? savedResult.id : null;
         const pendingVersionId = savedVersionId
-          || postVersions.find((item) => !item.is_published && item.version_number > Math.max(0, ...postVersions.filter((version) => version.is_published).map((version) => version.version_number)))?.id;
+          || pendingVersion?.id;
         if (!pendingVersionId) throw new Error("There are no unpublished changes to publish.");
         const publishResponse = await adminFetch(`${API_URL}/admin/content/${postId}/versions/${pendingVersionId}/publish/?compact=1`, {
           method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({}),
@@ -3666,7 +3671,7 @@ export default function PostEditor({
               <button type="button" disabled={saving || autosaveBusy || autosaveState === "saving"} onClick={() => void leaveEditor()}>Cancel</button>
               {!editing && <button type="button" disabled={saving || autosaveBusy || autosaveState === "saving" || !activeCategory || !hasPendingActionChanges} onClick={() => void changePostStatus("draft")}>Save as Draft</button>}
               <button type="submit" disabled={saving || autosaveBusy || autosaveState === "saving" || !activeCategory || (editing ? !hasUnsavedChanges : !hasPendingActionChanges)}>{saving ? "Saving..." : "Save & Exit"}</button>
-              <button type="button" className="post-editor-publish-button" disabled={saving || autosaveBusy || autosaveState === "saving" || !activeCategory || (!editing && !postCreated)} onClick={() => void changePostStatus("published")}>Publish</button>
+              <button type="button" className="post-editor-publish-button" disabled={saving || autosaveBusy || autosaveState === "saving" || !canPublish} onClick={() => void changePostStatus("published")}>Publish</button>
             </div>
           </div>
         </form>

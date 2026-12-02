@@ -7,7 +7,7 @@
  */
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { findPhotoInRange, photoSettings, pixelDimensions, rotatedSize, setPhotoDensity, validateImageFile, MAX_SOURCE_BYTES, sheetLayout, drawPhotoSheet, removeEdgeBackground, jpegToPdf } from "./imageProcessing";
+import { findPhotoInRange, photoSettings, pixelDimensions, rotatedSize, setPhotoDensity, validateImageFile, MAX_SOURCE_BYTES, sheetLayout, drawPhotoSheet, portraitAlpha, backgroundColors, jpegToPdf } from "./imageProcessing";
 
 test("converts physical units and validates dimensions and limits", () => {
   assert.deepEqual(pixelDimensions(200, 230, "px", 300), { width: 200, height: 230 });
@@ -124,13 +124,15 @@ test("every printed photo has an inside cutting border without changing sheet ge
   }
 });
 
-test("edge background removal preserves an enclosed contrasting subject", () => {
-  const data = new Uint8ClampedArray(3 * 3 * 4).fill(255);
-  data[16] = data[17] = data[18] = 0;
-  removeEdgeBackground(data, 3, 3, 20);
-  assert.equal(data[19], 255);
-  assert.equal(data[3], 0);
-  assert.equal(data[35], 0);
+test("portrait confidence maps to soft alpha with transparent and opaque endpoints", () => {
+  assert.equal(portraitAlpha(0), 0);
+  assert.equal(portraitAlpha(0.1), 0);
+  assert.equal(portraitAlpha(0.5), 128);
+  assert.equal(portraitAlpha(0.9), 255);
+  assert.equal(portraitAlpha(1), 255);
+  assert.equal(portraitAlpha(NaN), 0);
+  assert.ok(portraitAlpha(0.3) > 0 && portraitAlpha(0.3) < portraitAlpha(0.7));
+  assert.deepEqual(backgroundColors, { transparent: "transparent", white: "#ffffff", blue: "#3684da", red: "#dc2626" });
 });
 
 test("single-image PDF has correct byte offsets and image stream length", async () => {

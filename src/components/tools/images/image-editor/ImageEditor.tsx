@@ -3,7 +3,7 @@
  * Repository Commit: 77b35ddd8efc76d5f4d80ddd4002f82c6e5fb9c6
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Shared browser-only image editor (passport, signature, compressor, converter, resizer, sheet, solid-background remover, basic scanner and single-image PDF); fixed 4×6 landscape 8/portrait 12 and A4 half/full sheet presets with localized controls, preview and print metadata; one file up to 2 MB, extension and content validation, temporary object URLs released on download/reset/unmount. SDK FileUpload, ImageCropper, Button, Input, Select, IconButton, Alert and existing icons including ImageIcon; shared ToolIcon and tool title. Responsive bordered media/settings/result panels with conditional equal-column layout, adaptive crop frame, capture-phase wheel zoom/scroll blocking scoped to cropper, separate editable example defaults, original image dimensions, segmented units, collapsible PX density settings and full-space aspect-preserving result preview. Runtime checks pending.
+ * Cleanup Info: Shared browser-only image editor (passport, signature, compressor, converter, resizer, sheet, AI portrait background remover, basic scanner and single-image PDF); fixed 4×6 landscape 8/portrait 12 and A4 half/full sheet presets with localized controls, preview and print metadata; one file up to 2 MB, extension and content validation, temporary object URLs released on download/reset/unmount. SDK FileUpload, ImageCropper, Button, Input, Select, IconButton, Alert and existing icons including ImageIcon; shared ToolIcon and tool title. Responsive bordered media/settings/result panels with conditional equal-column layout, adaptive crop frame, capture-phase wheel zoom/scroll blocking scoped to cropper, separate editable example defaults, original image dimensions, segmented units, collapsible PX density settings and full-space aspect-preserving result preview. Runtime checks pending.
  */
 "use client";
 
@@ -12,7 +12,7 @@ import { Alert, AlertCircleIcon, Button, CheckCircleIcon, ChevronDownIcon, CropI
 import { usePortalLanguage } from "../../../portal/context/PortalLanguageContext";
 import { ToolIcon } from "../../icons";
 import { titles } from "../../utilities";
-import { DEFAULT_DPI, jpegToPdf, MAX_SOURCE_BYTES, validateImageFile, loadPhoto, photoSettings, pixelDimensions, processPhoto, sheetLayout, type SheetPreset, type PhotoFormat, type PhotoSettings, type PhotoUnit } from "./imageProcessing";
+import { DEFAULT_DPI, jpegToPdf, MAX_SOURCE_BYTES, validateImageFile, loadPhoto, photoSettings, pixelDimensions, processPhoto, sheetLayout, backgroundColors, type BackgroundColor, type SheetPreset, type PhotoFormat, type PhotoSettings, type PhotoUnit } from "./imageProcessing";
 import { imageEditorCopy } from "./imageEditorCopy";
 import "../../utilities.css";
 import "./ImageEditor.css";
@@ -48,7 +48,7 @@ export function ImageEditor({ tool, titleId, showTitle = true }: { tool: ImageTo
   const scanner = tool === "document-scanner";
   const sizeRange = !sheet && !background && !scanner && !pdf && tool !== "image-converter";
   const general = tool !== "passport-photo" && !signature;
-  const action = sheet ? t.sheetGenerate : pdf ? t.createPdf : signature ? t.resizeSignature : general ? t.generate : t.resize;
+  const action = background ? t.removeBackground : sheet ? t.sheetGenerate : pdf ? t.createPdf : signature ? t.resizeSignature : general ? t.generate : t.resize;
   const title = titles[tool][language === "mr" ? 1 : language === "hi" ? 2 : 0];
   const [source, setSource] = useState<Source | null>(null);
   const [result, setResult] = useState<Result | null>(null);
@@ -61,7 +61,8 @@ export function ImageEditor({ tool, titleId, showTitle = true }: { tool: ImageTo
   const [minimum, setMinimum] = useState<string>(preset.min);
   const [maximum, setMaximum] = useState<string>(preset.max);
   const [format, setFormat] = useState<PhotoFormat>(background ? "image/png" : "image/jpeg");
-  const [threshold, setThreshold] = useState("45");
+  const [backgroundColor, setBackgroundColor] = useState<BackgroundColor>("transparent");
+  const [modelStage, setModelStage] = useState<"loading" | "segmenting" | null>(null);
   const [sheetPaper, setSheetPaper] = useState<"4x6" | "a4">("4x6");
   const [smallSheet, setSmallSheet] = useState<"4x6-8" | "4x6-12">("4x6-8");
   const [a4Sheet, setA4Sheet] = useState<"a4-half" | "a4-full">("a4-half");
@@ -114,6 +115,7 @@ export function ImageEditor({ tool, titleId, showTitle = true }: { tool: ImageTo
     sourceUrl.current = null;
     setSource(null);
     setBusy(false);
+    setModelStage(null);
     setCrop(initialCrop); setZoom(1); setRotation(0); setArea(null);
     setUploadKey(key => key + 1);
     invalidate();
@@ -185,8 +187,7 @@ export function ImageEditor({ tool, titleId, showTitle = true }: { tool: ImageTo
       if (!fullImage && (!area || area.key !== cropKey)) throw new Error("crop");
       settings = sheet
         ? photoSettings(String(printLayout.photoWidth), String(printLayout.photoHeight), "px", String(DEFAULT_DPI), "1", "10240", "image/jpeg")
-        : photoSettings(fullImage ? String(source.width) : width, fullImage ? String(source.height) : height, fullImage ? "px" : unit, dpi, sizeRange ? minimum : "1", sizeRange ? maximum : "10240", background ? "image/png" : pdf ? "image/jpeg" : format);
-      if (background && (!threshold.trim() || !Number.isInteger(Number(threshold)) || Number(threshold) < 0 || Number(threshold) > 255)) throw new Error("threshold");
+        : photoSettings(fullImage ? String(source.width) : width, fullImage ? String(source.height) : height, fullImage ? "px" : unit, dpi, sizeRange ? minimum : "1", sizeRange ? maximum : "10240", background ? (backgroundColor === "transparent" ? "image/png" : "image/jpeg") : pdf ? "image/jpeg" : format);
     } catch (reason) {
       const message = reason instanceof Error ? reason.message : "processing";
       if (message === "dpi" && unit === "px") setAdvanced(true);
@@ -196,7 +197,7 @@ export function ImageEditor({ tool, titleId, showTitle = true }: { tool: ImageTo
     const id = ++request.current;
     setBusy(true);
     try {
-      const processed = await processPhoto(source.url, fullImage ? { x: 0, y: 0, width: source.width, height: source.height } : area!.pixels, fullImage ? 0 : rotation, settings, { mode: sheet ? "sheet" : background ? "background" : scanner ? "scan" : sizeRange ? "range" : "convert", threshold: Number(threshold), ...(sheet ? { sheetPreset } : {}) });
+      const processed = await processPhoto(source.url, fullImage ? { x: 0, y: 0, width: source.width, height: source.height } : area!.pixels, fullImage ? 0 : rotation, settings, { mode: sheet ? "sheet" : background ? "background" : scanner ? "scan" : sizeRange ? "range" : "convert", ...(background ? { backgroundColor, onModelStage: (stage: "loading" | "segmenting") => { if (request.current === id) setModelStage(stage); } } : {}), ...(sheet ? { sheetPreset } : {}) });
       const previewBlob = processed.blob;
       const blob = pdf ? await jpegToPdf(previewBlob, processed.width, processed.height) : previewBlob;
       settings = { ...settings, width: processed.width, height: processed.height };
@@ -207,14 +208,14 @@ export function ImageEditor({ tool, titleId, showTitle = true }: { tool: ImageTo
     } catch (reason) {
       if (id === request.current) setError(reason instanceof Error ? reason.message : "processing");
     } finally {
-      if (id === request.current) setBusy(false);
+      if (id === request.current) { setBusy(false); setModelStage(null); }
     }
   }
 
   function reset() {
     clearSource();
     setWidth(preset.width); setHeight(preset.height); setUnit("px"); setDpi(String(DEFAULT_DPI)); setAdvanced(false);
-    setMinimum(preset.min); setMaximum(preset.max); setFormat(background ? "image/png" : "image/jpeg"); setThreshold("45");
+    setMinimum(preset.min); setMaximum(preset.max); setFormat(background ? "image/png" : "image/jpeg"); setBackgroundColor("transparent"); setModelStage(null);
     setSheetPaper("4x6"); setSmallSheet("4x6-8"); setA4Sheet("a4-half");
   }
 
@@ -237,7 +238,7 @@ export function ImageEditor({ tool, titleId, showTitle = true }: { tool: ImageTo
     }
   }
 
-  const errorMessages: Record<string, string> = { source: t.source, multiple: t.multiple, fileType: t.fileType, fileSize: t.fileSize, dimensions: t.dimensionsError, dpi: t.dpiError, range: t.rangeError, crop: t.cropError, rangeUnreachable: t.rangeUnreachable, format: t.formatError, processing: t.processingError, threshold: t.thresholdError, sheet: t.sheetError };
+  const errorMessages: Record<string, string> = { source: t.source, multiple: t.multiple, fileType: t.fileType, fileSize: t.fileSize, dimensions: t.dimensionsError, dpi: t.dpiError, range: t.rangeError, crop: t.cropError, rangeUnreachable: t.rangeUnreachable, format: t.formatError, processing: t.processingError, modelLoad: t.modelLoadError, modelMask: t.modelMaskError, noPerson: t.noPerson, sheet: t.sheetError };
   const uploadError = ["source", "multiple", "fileType", "fileSize"].includes(error);
   const alert = error ? <Alert className="utility-validation-alert" color="danger" size="sm" icon={<AlertCircleIcon size={20} color="current" decorative />}>{errorMessages[error] || t.processingError}</Alert> : null;
   return (
@@ -340,10 +341,24 @@ export function ImageEditor({ tool, titleId, showTitle = true }: { tool: ImageTo
               <p className="image-editor-hint">{t.kb}</p>
             </div>}
           </div>
-          {background && <Input label={t.threshold} type="number" min="0" max="255" step="1" size="sm" fullWidth value={threshold} disabled={busy} onChange={event => { setThreshold(event.target.value); invalidate(); }} />}
-          {!pdf && !sheet && <div className="image-editor-resolution-grid">
+          {background && <div className="image-editor-setting-group">
+            <h3 className="image-editor-setting-heading">{t.backgroundColor}</h3>
+            <div className="image-editor-background-colors" role="group" aria-label={t.backgroundColor}>
+              {(Object.keys(backgroundColors) as BackgroundColor[]).map(color => (
+                <button key={color} type="button" disabled={busy} aria-pressed={backgroundColor === color} onClick={() => {
+                  setBackgroundColor(color); setFormat(color === "transparent" ? "image/png" : "image/jpeg"); invalidate();
+                }}>
+                  <span aria-hidden="true" className={color === "transparent" ? "image-editor-checkerboard" : ""} style={{ backgroundColor: backgroundColors[color] }} />
+                  <span>{t.backgroundColors[color]}</span>
+                </button>
+              ))}
+            </div>
+            <p className="image-editor-hint">{t.format}: <strong>{backgroundColor === "transparent" ? "PNG" : "JPG"}</strong></p>
+            <p className="image-editor-hint">{t.modelNote}</p>
+          </div>}
+          {!pdf && !sheet && (!background || showDpi) && <div className="image-editor-resolution-grid">
             {showDpi && <Input label={t.dpi} type="number" min="72" max="1200" step="1" size="sm" fullWidth required disabled={busy} value={dpi} onChange={event => { setDpi(event.target.value); invalidate(); }} />}
-            <Select label={t.format} size="sm" fullWidth value={format} options={background ? formatOptions.filter(option => option.value === "image/png") : sheet ? formatOptions.filter(option => option.value === "image/jpeg") : formatOptions} disabled={busy} onChange={event => { setFormat(event.target.value as PhotoFormat); invalidate(); }} />
+            {!background && <Select label={t.format} size="sm" fullWidth value={format} options={formatOptions} disabled={busy} onChange={event => { setFormat(event.target.value as PhotoFormat); invalidate(); }} />}
           </div>}
           {unit === "px" && !sheet && !pdf && (
             <button className="image-editor-advanced" type="button" aria-expanded={advanced} disabled={busy} onClick={() => setAdvanced(value => !value)}>
@@ -366,14 +381,14 @@ export function ImageEditor({ tool, titleId, showTitle = true }: { tool: ImageTo
           {!uploadError && alert}
           <div className="image-editor-output-row">
             {!result && <Button variant="outline" size="sm" fullWidth type="button" disabled={busy} onClick={reset} startIcon={<RefreshIcon size={16} decorative />}>{t.reset}</Button>}
-            <Button type="submit" size="sm" fullWidth disabled={busy || !source} startIcon={<CropIcon size={16} decorative />}>{busy ? t.processing : action}</Button>
+            <Button type="submit" size="sm" fullWidth disabled={busy || !source} startIcon={<CropIcon size={16} decorative />}>{busy ? modelStage === "loading" ? t.modelLoading : modelStage === "segmenting" ? t.modelSegmenting : t.processing : action}</Button>
           </div>
         </form>
         {result && source && (
           <section className="image-editor-result image-editor-panel" aria-label={t.result}>
             <h3 className="image-editor-panel-heading"><ImageIcon size={18} decorative />{sheet ? t.sheetPreview : t.result}</h3>
             <div className="image-editor-preview">
-              <div className="image-editor-result-frame">
+              <div className={`image-editor-result-frame${background && backgroundColor === "transparent" ? " image-editor-checkerboard" : ""}`}>
                 {/* Local object URLs are not network images and cannot use Next Image optimization. */}
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img className="image-editor-result-image" src={result.url} alt={signature ? t.previewSignature : general ? t.result : t.preview} width={result.settings.width} height={result.settings.height} />

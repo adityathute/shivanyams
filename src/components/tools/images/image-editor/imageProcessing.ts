@@ -3,7 +3,7 @@
  * Repository Commit: 77b35ddd8efc76d5f4d80ddd4002f82c6e5fb9c6
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Shared browser-only validation (2 MB, extension, MIME and file header), rotated crop, physical-to-pixel conversion, solid edge-background removal, grayscale enhancement, four fixed print-sheet layouts at 300 DPI with individual cutting outlines, single-image A4 PDF generation, density metadata for JPEG/PNG in all units, exact byte-range compression and validation. UI/CSS: 0; no dependencies.
+ * Cleanup Info: Shared browser-only validation (2 MB, extension, MIME and file header), rotated crop, physical-to-pixel conversion, MediaPipe portrait segmentation with soft alpha and background colors, grayscale enhancement, four fixed print-sheet layouts at 300 DPI with individual cutting outlines, single-image A4 PDF generation, density metadata for JPEG/PNG in all units, exact byte-range compression and validation. UI/CSS: 0; lazy MediaPipe dependency for background removal only.
  */
 export type PhotoUnit = "px" | "cm" | "mm";
 export type PhotoFormat = "image/jpeg" | "image/png" | "image/webp";
@@ -178,7 +178,7 @@ export async function findPhotoInRange(encode: (quality: number) => Promise<Blob
 }
 
 export type SheetPreset = "4x6-8" | "4x6-12" | "a4-half" | "a4-full";
-export type ImageProcessOptions = { mode: "range" | "convert" | "sheet" | "background" | "scan"; threshold: number; sheetPreset?: SheetPreset };
+export type ImageProcessOptions = { mode: "range" | "convert" | "sheet" | "background" | "scan"; backgroundColor?: BackgroundColor; onModelStage?: (stage: "loading" | "segmenting") => void; sheetPreset?: SheetPreset };
 
 export function sheetLayout(preset: SheetPreset) {
   const a4 = preset === "a4-half" || preset === "a4-full";
@@ -219,35 +219,82 @@ export function drawPhotoSheet(ctx: CanvasRenderingContext2D, photo: HTMLCanvasE
   }
 }
 
-// Flood only similarly colored pixels connected to the edges. Preserve interior
-// areas and existing alpha. This is deliberately not semantic/AI segmentation.
-export function removeEdgeBackground(data: Uint8ClampedArray, width: number, height: number, threshold: number) {
-  const count = width * height;
-  const colors = [0, width - 1, count - width, count - 1].map(i => [data[i * 4], data[i * 4 + 1], data[i * 4 + 2]]);
-  const visited = new Uint8Array(count);
-  const queue = new Uint32Array(count);
-  let head = 0, tail = 0;
-  const visit = (i: number) => {
-    if (visited[i]) return;
-    visited[i] = 1;
-    const p = i * 4;
-    if (data[p + 3] === 0 || colors.some(c => Math.max(Math.abs(data[p] - c[0]), Math.abs(data[p + 1] - c[1]), Math.abs(data[p + 2] - c[2])) <= threshold)) queue[tail++] = i;
-  };
-  for (let x = 0; x < width; x++) { visit(x); visit(count - width + x); }
-  for (let y = 0; y < height; y++) { visit(y * width); visit(y * width + width - 1); }
-  while (head < tail) {
-    const i = queue[head++];
-    data[i * 4 + 3] = 0;
-    if (i % width) visit(i - 1);
-    if (i % width < width - 1) visit(i + 1);
-    if (i >= width) visit(i - width);
-    if (i < count - width) visit(i + width);
+export type BackgroundColor = "transparent" | "white" | "blue" | "red";
+export const backgroundColors: Record<BackgroundColor, string> = { transparent: "transparent", white: "#ffffff", blue: "#3684da", red: "#dc2626" };
+
+export function portraitAlpha(confidence: number): number {
+  // Soft confidence ramp preserves hair and edge pixels without treating skin
+  // or clothing as a background color.
+  const t = Math.max(0, Math.min(1, (Number.isFinite(confidence) ? confidence - 0.1 : 0) / 0.8));
+  return Math.round(255 * t * t * (3 - 2 * t));
+}
+
+// MediaPipe Selfie Segmenter (square, float16 v1), Apache-2.0 model card:
+// https://developers.google.com/edge/mediapipe/solutions/vision/image_segmenter
+const portraitModel = "https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/float16/1/selfie_segmenter.tflite";
+
+async function removePortraitBackground(canvas: HTMLCanvasElement, color: BackgroundColor, onStage?: ImageProcessOptions["onModelStage"]) {
+  onStage?.("loading");
+  let segmenter: import("@mediapipe/tasks-vision").ImageSegmenter;
+  try {
+    const { FilesetResolver, ImageSegmenter } = await import("@mediapipe/tasks-vision");
+    const vision = await FilesetResolver.forVisionTasks("/portrait-engine/vendor");
+    segmenter = await ImageSegmenter.createFromOptions(vision, {
+      baseOptions: { modelAssetPath: portraitModel, delegate: "CPU" },
+      runningMode: "IMAGE", outputCategoryMask: false, outputConfidenceMasks: true,
+    });
+  } catch {
+    throw new Error("modelLoad");
+  }
+  const maskCanvas = document.createElement("canvas");
+  maskCanvas.width = 0; maskCanvas.height = 0;
+  try {
+    onStage?.("segmenting");
+    // Allow the status text to paint before the synchronous model inference.
+    await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+    segmenter.segment(canvas, result => {
+      // Selfie Segmenter labels: background (0), person (1). Read masks
+      // within the callback before MediaPipe releases their resources.
+      const person = result.confidenceMasks?.[1];
+      if (!person) throw new Error("modelMask");
+      const values = person.getAsFloat32Array();
+      maskCanvas.width = person.width; maskCanvas.height = person.height;
+      const maskContext = maskCanvas.getContext("2d");
+      if (!maskContext || !values.length || values.length !== person.width * person.height) throw new Error("modelMask");
+      const pixels = maskContext.createImageData(person.width, person.height);
+      let found = false;
+      for (let i = 0; i < values.length; i++) {
+        if (values[i] >= 0.5) found = true;
+        pixels.data[i * 4 + 3] = portraitAlpha(values[i]);
+      }
+      if (!found) throw new Error("noPerson");
+      maskContext.putImageData(pixels, 0, 0);
+    });
+    if (!maskCanvas.width || !maskCanvas.height) throw new Error("modelMask");
+    const ctx = canvas.getContext("2d");
+    if (!ctx) throw new Error("processing");
+    ctx.save();
+    try {
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = "high";
+      ctx.globalCompositeOperation = "destination-in";
+      ctx.drawImage(maskCanvas, 0, 0, canvas.width, canvas.height);
+      if (color !== "transparent") {
+        ctx.globalCompositeOperation = "destination-over";
+        ctx.fillStyle = backgroundColors[color];
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+      }
+    } finally { ctx.restore(); }
+  } finally {
+    segmenter.close();
+    maskCanvas.width = 0; maskCanvas.height = 0;
   }
 }
 
-export async function processPhoto(src: string, crop: PhotoCrop, rotation: number, settings: PhotoSettings, options: ImageProcessOptions = { mode: "range", threshold: 45 }) {
+export async function processPhoto(src: string, crop: PhotoCrop, rotation: number, settings: PhotoSettings, options: ImageProcessOptions = { mode: "range" }) {
   const image = await loadPhoto(src);
-  const canvas = renderPhoto(image, crop, rotation, settings);
+  const canvas = renderPhoto(image, crop, rotation, options.mode === "background" ? { ...settings, format: "image/png" } : settings);
   let output = canvas;
   try {
     if (options.mode === "sheet") {
@@ -259,12 +306,13 @@ export async function processPhoto(src: string, crop: PhotoCrop, rotation: numbe
       const ctx = output.getContext("2d");
       if (!ctx) throw new Error("processing");
       drawPhotoSheet(ctx, canvas, layout);
-    } else if (options.mode === "scan" || options.mode === "background") {
+    } else if (options.mode === "background") {
+      await removePortraitBackground(canvas, options.backgroundColor ?? "transparent", options.onModelStage);
+    } else if (options.mode === "scan") {
       const ctx = canvas.getContext("2d");
       if (!ctx) throw new Error("processing");
       const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height);
-      if (options.mode === "background") removeEdgeBackground(pixels.data, canvas.width, canvas.height, options.threshold);
-      else for (let i = 0; i < pixels.data.length; i += 4) {
+      for (let i = 0; i < pixels.data.length; i += 4) {
         const gray = Math.max(0, Math.min(255, (pixels.data[i] * .299 + pixels.data[i+1] * .587 + pixels.data[i+2] * .114 - 128) * 1.35 + 128));
         pixels.data[i] = pixels.data[i+1] = pixels.data[i+2] = gray;
       }

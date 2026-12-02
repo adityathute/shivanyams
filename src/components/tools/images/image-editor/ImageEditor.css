@@ -264,3 +264,11 @@
 .image-editor-sheet-details > div { display: flex; justify-content: space-between; gap: 4px 10px; flex-wrap: wrap; }
 .image-editor-sheet-details dt { color: var(--text-secondary, #64748b); }
 .image-editor-sheet-details dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+/* Portrait-only color selection and alpha preview. */
+.image-editor-background-colors { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 4.5rem), 1fr)); gap: 8px; }
+.image-editor-background-colors button { display: grid; justify-items: center; gap: 6px; min-width: 0; padding: 6px; border: 1px solid var(--shivanya-color-border, #e5e7eb); border-radius: 8px; background: var(--surface, Canvas); color: inherit; font: inherit; font-size: 12px; overflow-wrap: anywhere; }
+.image-editor-background-colors button[aria-pressed="true"] { border-color: var(--shivanya-color-primary, #0866df); box-shadow: inset 0 0 0 1px var(--shivanya-color-primary, #0866df); }
+.image-editor-background-colors button:focus-visible { outline: 2px solid var(--shivanya-color-focus, #2563eb); outline-offset: 2px; }
+.image-editor-background-colors button:disabled { opacity: .6; cursor: not-allowed; }
+.image-editor-background-colors button > span:first-child { display: block; width: 100%; height: 36px; border: 1px solid #cbd5e1; border-radius: 4px; }
+.image-editor-background-colors .image-editor-checkerboard, .image-editor-result-frame.image-editor-checkerboard { background-color: #fff; background-image: conic-gradient(#d1d5db 25%, #fff 0 50%, #d1d5db 0 75%, #fff 0); background-size: 16px 16px; }

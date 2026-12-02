@@ -12,6 +12,7 @@
     "test:pdf": "node --test src/components/tools/pdf/pdfWorker.test.mjs"
   },
   "dependencies": {
+    "@mediapipe/tasks-vision": "0.10.21",
     "@neslinesli93/qpdf-wasm": "0.3.1",
     "next": "16.4.6",
     "pdf-lib": "1.17.1",

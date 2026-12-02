@@ -61,3 +61,6 @@ htmlcov/
 
 # PDF engine assets copied from version-pinned packages before dev/build
 /public/pdf-engine/vendor/
+
+# Generated MediaPipe runtime assets
+/public/portrait-engine/vendor/

@@ -3,10 +3,10 @@
 #   shivanya-sdk v1.0.0 (branch sdk-v2)
 #   shivanya-auth v1.0.0 (branch auth-v2)
 #
-# Repository Commit: 416268d73b58e4605be06c2ba7f2176f1dcf3c8f
+# Repository Commit: e2f311928be9838bd9ee99d81ca31f2c940bc335
 # Both repositories are read-only references.
 # Cleanup Status: Cleanup Pending
-# Cleanup Info: Existing tool metadata validation retained; related tool metadata, active/public filtering and target/category/duplicate validation added. Validated structured instruction shapes within existing configuration JSON; no migration. UI/CSS: 0. Runtime checks pending.
+# Cleanup Info: Existing tool metadata validation retained; related tool metadata, active/public filtering and target/category/duplicate validation added. Validated structured instruction shapes within existing configuration JSON; no migration. UI/CSS: 0. Runtime checks pending. Document Generator registration; runtime verification pending.
 
 from django.db import transaction
 from django.db.models import Q
@@ -606,7 +606,7 @@ class ToolDetailsSerializer(serializers.ModelSerializer):
     )
 
     def validate_tool_key(self, value):
-        if value and value not in ("age", "passport-photo", "signature", "image-compressor", "image-converter", "image-resizer", "passport-sheet", "background-remover", "document-scanner", "image-to-pdf", "qr-code", "pdf-compressor", "pdf-resizer", "pdf-unlock", "pdf-protect", "pdf-merge", "pdf-split", "pdf-rotate", "pdf-remove-pages", "pdf-organizer"):
+        if value and value not in ("age", "passport-photo", "signature", "image-compressor", "image-converter", "image-resizer", "passport-sheet", "background-remover", "document-scanner", "image-to-pdf", "qr-code", "pdf-compressor", "pdf-resizer", "pdf-unlock", "pdf-protect", "pdf-merge", "pdf-split", "pdf-rotate", "pdf-remove-pages", "pdf-organizer", "document-generator"):
             raise serializers.ValidationError("Only registered tool implementations are accepted.")
         return value or None
 
@@ -665,6 +665,7 @@ class ToolDetailsSerializer(serializers.ModelSerializer):
             "pdf-rotate": "converter",
             "pdf-remove-pages": "converter",
             "pdf-organizer": "converter",
+            "document-generator": "generator",
         }
         expected = image_tool_types.get(attrs.get("tool_key"))
         if expected and attrs.get("tool_type") != expected:

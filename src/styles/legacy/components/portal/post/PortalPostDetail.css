@@ -4,10 +4,10 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 5483fe2d8b8cc5b36f44b5757b26e88a3e96348c
+ * Repository Commit: 8656a58ba43809b3d3e571ea5565310bf2a10252
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Vacancy table footer matches header; post number/name use text-only hover and active states; education post number label inherits heading color. CSS audit: 437 ordinary selector-list blocks; 339 distinct; 73 repeated selector lists / 98 repeated occurrences (including responsive rules). No new UI or SDK components in this stylesheet. Mapped to PortalPostDetail.tsx; shared category badge styles in UpdatesSection.css. Legacy cascade consolidation remains pending.
+ * Cleanup Info: Vacancy table footer matches header; post number/name use text-only hover and active states; education post heading weight 600, department weight 500, black light-mode qualification text, and first-line aligned bullets. CSS audit: 437 ordinary selector-list blocks; 339 distinct; 73 repeated selector lists / 98 repeated occurrences (including responsive rules). No new UI or SDK components in this stylesheet. Mapped to PortalPostDetail.tsx; shared category badge styles in UpdatesSection.css. Legacy cascade consolidation remains pending.
  */
 .portal-post-detail {
   flex: 1 0 auto;
@@ -819,7 +819,7 @@
   display: block;
   padding: 0;
   border: 0;
-  color: var(--text-secondary, #475569);
+  color: #000;
   font-size: 14px;
   line-height: 1.75;
 }
@@ -848,7 +848,7 @@
 .portal-education-post-heading strong {
   color: var(--text-primary, #172033);
   font-size: 15px;
-  font-weight: 750;
+  font-weight: 600;
   line-height: inherit;
   overflow-wrap: anywhere;
 }
@@ -859,12 +859,13 @@
   gap: 3px;
   margin: 0;
   padding: 0 0 0 21px;
-  color: var(--text-secondary, #475569);
-  list-style: disc;
+  color: #000;
+  list-style: none;
 }
 
 .portal-education-post-card li,
 .portal-education-details > .portal-job-detail-row li {
+  position: relative;
   margin: 0;
   padding-left: 2px;
   font-size: 14px;
@@ -873,10 +874,17 @@
   overflow-wrap: anywhere;
 }
 
-.portal-education-post-card li::marker,
-.portal-education-details > .portal-job-detail-row li::marker {
-  color: var(--text-secondary, #8792a3);
-  font-size: 1.5em;
+.portal-education-post-card li::before,
+.portal-education-details > .portal-job-detail-row li::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: -12px;
+  top: 0.75em;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+  transform: translateY(-50%);
 }
 
 :root[data-theme="dark"] .portal-education-details h2,
@@ -1973,25 +1981,25 @@
 /* Keep each per-post qualification heading on clear, separate lines. */
 .portal-education-post-heading .portal-education-post-number-label {
   color: inherit;
-  font-weight: 750;
+  font-weight: inherit;
 }
 
 .portal-education-post-heading .portal-education-post-number {
   color: var(--text-primary, #172033);
-  font-weight: 750;
+  font-weight: inherit;
   font-variant-numeric: tabular-nums;
 }
 
 .portal-education-post-heading .portal-education-post-name {
   color: var(--text-primary, #172033);
-  font-weight: 750;
+  font-weight: inherit;
 }
 
 .portal-education-post-heading .portal-education-post-department {
   margin-top: 3px;
   color: var(--text-secondary, #778397);
   font-size: 0.92em;
-  font-weight: 600;
+  font-weight: 500;
   line-height: 1.5;
   overflow-wrap: anywhere;
 }

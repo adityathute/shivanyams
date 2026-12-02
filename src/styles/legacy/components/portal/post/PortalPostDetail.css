@@ -4,10 +4,10 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 5a96864ed1cfb87023eb9ca82d9fc081a5a00c94
+ * Repository Commit: 8c3ad77ac1c78f26a54e6c0ef92a0a6cd001378f
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Vacancy table footer matches header; post number/name use text-only hover and active states; education typography, bullets and destination highlight retained. Five post section headings share the vacancy heading's responsive typography and color. CSS audit: 438 ordinary selector-list blocks; 341 distinct; 72 repeated selector lists / 97 repeated occurrences (including responsive rules). No new UI or SDK components in this stylesheet. Mapped to PortalPostDetail.tsx; shared category badge styles in UpdatesSection.css. Legacy cascade consolidation remains pending.
+ * Cleanup Info: Vacancy table footer matches header; post number/name use text-only hover and active states; education typography, bullets and destination highlight retained. Five section headings share responsive typography. Individual education posts have complete rounded borders, including the last post. CSS audit: 438 ordinary selector-list blocks; 340 distinct; 73 repeated selector lists / 98 repeated occurrences (including responsive rules). No new UI or SDK components in this stylesheet. Mapped to PortalPostDetail.tsx; shared category badge styles in UpdatesSection.css. Legacy cascade consolidation remains pending.
  */
 .portal-post-detail {
   flex: 1 0 auto;
@@ -815,15 +815,12 @@
 }
 
 .portal-education-post-card {
-  padding: 0 0 14px;
-  border: 0;
-  border-bottom: 1px solid var(--border-color, #e5e7eb);
+  box-sizing: border-box;
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid var(--border-color, #e5e7eb);
+  border-radius: 12px;
   background: transparent;
-}
-
-.portal-education-post-card:last-child {
-  padding-bottom: 0;
-  border-bottom: 0;
 }
 
 .portal-education-post-heading {
@@ -901,6 +898,11 @@
   .portal-education-details {
     gap: 12px;
     margin: 16px 0 20px;
+  }
+
+  .portal-education-post-card {
+    padding: 10px;
+    border-radius: 10px;
   }
 
   .portal-education-post-heading strong,

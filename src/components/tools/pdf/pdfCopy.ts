@@ -1,6 +1,6 @@
 /* File Location: shivanyams/src/components/tools/pdf/pdfCopy.ts
  * Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2)
- * Repository Commit: 8e707b770e953a7ca85f8dc8511f92758247bb41
+ * Repository Commit: eeb1cb45d8e5eb176990e291e9eb569c0cfce249
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
  * Cleanup Info: Localized PDF workspace labels, privacy and limitations, validation and operation-specific guidance. No UI components or CSS selectors (0); includes password-change and unsigned-copy consent labels in all three languages.
@@ -75,7 +75,7 @@ export const pdfCopy = {
     "maximum": "Maximum — stronger image compression",
     "customSize": "Custom target size (best effort)",
     "targetSize": "Target file size (KB)",
-    "compressionHint": "Image optimization may reduce quality. Custom mode also reduces eligible embedded image resolution to approach the target. PDF page dimensions remain unchanged. Check text and QR readability before use. Unsupported images are left unchanged; the target is not guaranteed.",
+    "compressionHint": "Image optimization may reduce quality. Maximum and custom modes can reduce eligible embedded image resolution. PDF page dimensions stay unchanged. Check text and QR readability before use. Unsupported images are left unchanged; the target is not guaranteed.",
     "keepProtection": "Keep original password protection",
     "signedCompress": "This PDF is digitally signed. Compression invalidates the signature. Select the unsigned-copy option to continue. The original is unchanged.",
     "compressAction": "Compress PDF",
@@ -181,7 +181,7 @@ export const pdfCopy = {
     "maximum": "कमाल — अधिक प्रतिमा कंप्रेशन",
     "customSize": "इच्छित आकार (शक्य तितका)",
     "targetSize": "इच्छित फाइल आकार (KB)",
-    "compressionHint": "प्रतिमांची गुणवत्ता कमी होऊ शकते. इच्छित आकारासाठी समर्थित प्रतिमांचे रिझोल्यूशनही कमी केले जाते. PDF पानांचे आकार बदलत नाहीत. वापरण्यापूर्वी मजकूर आणि QR कोड वाचता येतात का ते तपासा. असमर्थित प्रतिमा बदलल्या जात नाहीत; इच्छित आकाराची हमी नाही.",
+    "compressionHint": "प्रतिमांची गुणवत्ता कमी होऊ शकते. कमाल आणि इच्छित आकाराच्या पर्यायांमध्ये समर्थित प्रतिमांचे रिझोल्यूशनही कमी केले जाऊ शकते. PDF पानांचे आकार बदलत नाहीत. वापरण्यापूर्वी मजकूर आणि QR कोड वाचता येतात का ते तपासा. असमर्थित प्रतिमा बदलल्या जात नाहीत; इच्छित आकाराची हमी नाही.",
     "keepProtection": "मूळ पासवर्ड संरक्षण कायम ठेवा",
     "signedCompress": "या PDF मध्ये डिजिटल स्वाक्षरी आहे. कंप्रेशनमुळे ती अमान्य होते. पुढे जाण्यासाठी स्वाक्षरीविरहित प्रतीचा पर्याय निवडा. मूळ PDF बदललेली नाही.",
     "compressAction": "PDF कंप्रेस करा",
@@ -287,7 +287,7 @@ export const pdfCopy = {
     "maximum": "अधिकतम — अधिक इमेज कंप्रेशन",
     "customSize": "लक्षित आकार (यथासंभव)",
     "targetSize": "लक्षित फ़ाइल आकार (KB)",
-    "compressionHint": "इमेज की गुणवत्ता कम हो सकती है। लक्षित आकार के लिए समर्थित इमेज का रिज़ॉल्यूशन भी घटाया जाता है। PDF के पेज का आकार नहीं बदलता। उपयोग से पहले टेक्स्ट और QR कोड की पठनीयता जाँचें। असमर्थित इमेज नहीं बदली जातीं; लक्षित आकार की गारंटी नहीं है।",
+    "compressionHint": "इमेज की गुणवत्ता कम हो सकती है। अधिकतम और लक्षित आकार के विकल्पों में समर्थित इमेज का रिज़ॉल्यूशन भी घटाया जा सकता है। PDF के पेज का आकार नहीं बदलता। उपयोग से पहले टेक्स्ट और QR कोड की पठनीयता जाँचें। असमर्थित इमेज नहीं बदली जातीं; लक्षित आकार की गारंटी नहीं है।",
     "keepProtection": "मूल पासवर्ड सुरक्षा बनाए रखें",
     "signedCompress": "यह PDF डिजिटल हस्ताक्षर वाली है। कंप्रेशन से हस्ताक्षर अमान्य होगा। आगे बढ़ने के लिए हस्ताक्षर रहित कॉपी चुनें। मूल PDF नहीं बदली है।",
     "compressAction": "PDF कंप्रेस करें",

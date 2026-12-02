@@ -4,20 +4,27 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 0526393d40e823f76ca51ae5202359f99427704f
+ * Repository Commit: ebf8111e74fa8caa70c6582d48ed09868acfb641
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Shared homepage and post-detail video section; default homepage ordering preserved, optional most-viewed mode ranks eligible regular videos and shows up to four. UI audit: SDK (1): ArrowRightIcon; app-local (1): VideoCard; Next.js (1): Link. CSS: existing VideosSection.css and shared organized VideoCard.css; no new selectors. Runtime and responsive regression checks pending.
+ * Cleanup Info: Shared homepage and post-detail video section; homepage ranks eligible regular videos by latest public publication/update timestamp; optional most-viewed mode retains descending view-count ranking. Both show up to four. UI audit: SDK (1): ArrowRightIcon; app-local (1): VideoCard; Next.js (1): Link. CSS: existing VideosSection.css and shared organized VideoCard.css; no new selectors. Runtime and responsive regression checks pending.
  */
 "use client";
 
 import Link from "next/link";
 import "./../../styles/legacy/components/videos/VideosSection.css";
-import { usePortalData } from "../portal/data/portal-data";
+import { usePortalData, type Video } from "../portal/data/portal-data";
 import { usePortalLanguage } from "../portal/context/PortalLanguageContext";
 import { getBaseText } from "../../i18n/dictionaries/base";
 import { ArrowRightIcon } from "shivanya-ui";
 import { getRegularVideos, VideoCard } from "./VideoCard";
+
+function getVideoRecency(video: Video): number {
+  return Math.max(
+    Date.parse(video.published_at || "") || 0,
+    Date.parse(video.updated_at || "") || 0,
+  ) || Date.parse(video.date || "") || 0;
+}
 
 export function VideosSection({ mostViewed = false }: { mostViewed?: boolean } = {}) {
   const { data } = usePortalData();
@@ -25,7 +32,7 @@ export function VideosSection({ mostViewed = false }: { mostViewed?: boolean } =
   const regularVideos = getRegularVideos(data.videos);
   const videos = (mostViewed
     ? regularVideos.sort((a, b) => (Number(b.views_count) || 0) - (Number(a.views_count) || 0))
-    : regularVideos
+    : regularVideos.sort((a, b) => getVideoRecency(b) - getVideoRecency(a))
   ).slice(0, 4);
 
   if (videos.length === 0) {

@@ -4,8 +4,10 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: a3e802f7ba90b45a1d57fd180d9672e768de93fd
+ * Repository Commit: ebf8111e74fa8caa70c6582d48ed09868acfb641
  * Both repositories are read-only references.
+ * Cleanup Status: Cleanup Pending
+ * Cleanup Info: Public video data retains API update timestamps for homepage recency sorting. Existing portal data loading, filtering and context behavior retained. Runtime regression checks pending.
  */
 "use client";
 
@@ -212,6 +214,7 @@ export type Video = {
   views_count?: number;
   date?: string;
   published_at?: string;
+  updated_at?: string;
 };
 
 export type PortalData = {
@@ -562,6 +565,7 @@ async function loadPortalData(signal: AbortSignal): Promise<PortalData> {
           views_count: item.views_count,
           date: item.date,
           published_at: post.published_at || "",
+          updated_at: post.updated_at || "",
         });
       }
 

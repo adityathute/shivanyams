@@ -3,7 +3,7 @@
  * Repository Commit: 77b35ddd8efc76d5f4d80ddd4002f82c6e5fb9c6
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Shared responsive passport/signature upload, crop controls, fields, preview and status. Container-width media and compact settings grids; upload spans the full row before selection. Bordered panels, centered dimension-aware crop frame, touch scroll protection and wider image-only modal. Adjustable output aspect remains controlled by ImageCropper. SDK styles/tokens reused; zero UI components.
+ * Cleanup Info: Shared responsive passport/signature upload, crop controls, fields, preview and status. Container-width media and settings/result grids; upload and settings span the full row when their paired section is hidden. Centered result image, metadata, status and actions. Bordered panels, centered dimension-aware crop frame, touch scroll protection and wider image-only modal. Adjustable output aspect remains controlled by ImageCropper. SDK styles/tokens reused; zero UI components.
  */
 .image-editor-maker { display: grid; gap: 14px; min-width: 0; }
 .image-editor-maker h3 { margin: 0; font-size: 14px; font-weight: 650; line-height: 1.4; }
@@ -114,16 +114,21 @@
 .image-editor-privacy { display: flex; align-items: center; gap: 8px; }
 .image-editor-privacy svg { flex-shrink: 0; }
 .image-editor-hint { margin: 0; font-size: 12px; color: var(--text-secondary, #64748b); line-height: 1.5; overflow-wrap: anywhere; }
-.image-editor-result { display: grid; gap: 12px; padding: 12px; border: 1px solid var(--border-color, #e5e7eb); border-radius: 10px; min-width: 0; }
-.image-editor-preview { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-.image-editor-preview img { width: min(100px, 100%); height: auto; max-height: 160px; object-fit: contain; border-radius: 6px; }
-.image-editor-preview dl { display: grid; gap: 6px; flex: 1 1 170px; min-width: 0; margin: 0; font-size: 12px; }
-.image-editor-preview dl > div { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px 10px; }
+.image-editor-settings-result-grid > .image-editor-settings { align-content: start; }
+.image-editor-result { display: grid; grid-template-rows: auto 1fr auto auto; gap: 12px; min-width: 0; }
+.image-editor-preview { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; min-width: 0; }
+.image-editor-preview .image-editor-result-image { display: block; width: auto; max-width: min(100%, 220px); height: auto; max-height: 180px; object-fit: contain; border: 1px solid var(--border-color, var(--shivanya-color-border, #e5e7eb)); border-radius: 6px; }
+.image-editor-preview dl { display: grid; gap: 8px; width: 100%; min-width: 0; margin: 0; padding-top: 12px; border-top: 1px solid var(--border-color, var(--shivanya-color-border, #e5e7eb)); font-size: 12px; }
+.image-editor-preview dl > div { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; }
 .image-editor-preview dt { color: var(--text-secondary, #64748b); }
 .image-editor-preview dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
 .image-editor-success { display: flex; align-items: center; gap: 7px; color: #15803d; font-size: 13px; margin: 0; overflow-wrap: anywhere; }
 .image-editor-success svg { flex: none; }
-:root[data-theme="dark"] .image-editor-success { color: #86efac; }
+.image-editor-result-size { color: #15803d; }
+.image-editor-result-status { padding: 8px 10px; border: 1px solid color-mix(in srgb, currentColor 25%, transparent); border-radius: 8px; background: color-mix(in srgb, currentColor 6%, transparent); }
+.image-editor-result-actions { grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 1fr)); }
+:root[data-theme="dark"] .image-editor-success,
+:root[data-theme="dark"] .image-editor-result-size { color: #86efac; }
 /* Keep the cropper's available width stable when a result extends the dialog. */
 .tools-quick-dialog:has(.image-editor-maker) { width: min(54rem, calc(100% - 24px)); }
 .tools-quick-dialog:has(.image-editor-maker) .utility-dialog-body { scrollbar-gutter: stable; }

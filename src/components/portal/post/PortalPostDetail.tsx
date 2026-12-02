@@ -4,10 +4,10 @@
  *   shivanya-sdk (branch sdk-v2; shivanya-ui 1.1.1; checked commit 2328d98f78c231958c06d45f5c19b747d467ef8d)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 777ce9d790aea7fba478fb1eb662478461459e49
+ * Repository Commit: 916f70655f0479c9922aff0c97ab38c19c767f0f
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Job summary and heading icons; post name and number share education scroll and a three-second text-only destination highlight with timer cleanup. Native table buttons retained to preserve compact table styling; SDK Button reviewed. UI audit: 26 distinct rendered component types; SDK (15): ArrowRightIcon, LinkIcon, VideoIcon, FileTextIcon, UsersIcon, MonitorIcon, MapPinIcon, UserIcon, CalendarIcon, InfoCircleIcon, WalletIcon, NotesIcon, TableIcon, GuideIcon, ClipboardIcon; app-local (9): CategoryGrid, CategoryBadge, PortalFooter, PortalContentNotFound, PostEngagementActions, PostCommentsSection, PostFAQSection, NewsletterSubscribeButton, PortalSidebarSkeleton; Next.js (2): Link, Image. CSS mapping unchanged: PortalPostDetail.css (438 ordinary selector-list blocks, 340 distinct, 98 repeat occurrences); UpdatesSection.css (151 blocks, 122 distinct, 29 repeat occurrences). Includes responsive repeats; full cascade and legacy component cleanup remain pending. Existing SDK icons reused; no new component or stylesheet.
+ * Cleanup Info: Job summary and heading icons; post name and number share education scroll and a persistent in-memory destination selection highlighting the heading and border until another post is selected or the page is refreshed. Native table buttons retained to preserve compact table styling; SDK Button reviewed. UI audit: 26 distinct rendered component types; SDK (15): ArrowRightIcon, LinkIcon, VideoIcon, FileTextIcon, UsersIcon, MonitorIcon, MapPinIcon, UserIcon, CalendarIcon, InfoCircleIcon, WalletIcon, NotesIcon, TableIcon, GuideIcon, ClipboardIcon; app-local (9): CategoryGrid, CategoryBadge, PortalFooter, PortalContentNotFound, PostEngagementActions, PostCommentsSection, PostFAQSection, NewsletterSubscribeButton, PortalSidebarSkeleton; Next.js (2): Link, Image. CSS mapping: PortalPostDetail.css (439 ordinary selector-list blocks, 341 distinct, 98 repeat occurrences); UpdatesSection.css (151 blocks, 122 distinct, 29 repeat occurrences). Includes responsive repeats; full cascade and legacy component cleanup remain pending. Existing SDK icons reused; no new component or stylesheet.
  */
 "use client";
 
@@ -787,11 +787,6 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
   const jobInfoGridRef = useRef<HTMLDivElement | null>(null);
   const [videoStarted, setVideoStarted] = useState(false);
   const [educationHighlight, setEducationHighlight] = useState<{ category: CategorySlug; slug: string; index: number } | null>(null);
-  const educationHighlightTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  useEffect(() => () => {
-    if (educationHighlightTimer.current !== null) clearTimeout(educationHighlightTimer.current);
-  }, []);
 
   // Measure populated fields and both logical groups, then pack every field
   // inside the information table's existing available width.
@@ -1864,19 +1859,11 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                                 behavior: "smooth",
                                 block: "start",
                               });
-                              if (educationHighlightTimer.current !== null) {
-                                clearTimeout(educationHighlightTimer.current);
-                                educationHighlightTimer.current = null;
-                              }
                               if (!target || jobDetails.education_mode === "common") {
                                 setEducationHighlight(null);
                                 return;
                               }
                               setEducationHighlight({ category, slug, index });
-                              educationHighlightTimer.current = setTimeout(() => {
-                                setEducationHighlight(null);
-                                educationHighlightTimer.current = null;
-                              }, 3000);
                             };
 
                             return (

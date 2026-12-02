@@ -1,9 +1,9 @@
 /* File Location: shivanyams/src/components/tools/UtilityWorkspace.tsx
  * Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2)
- * Repository Commit: bef6193cde7c33c35629c475a4d4abaf3536fad2
+ * Repository Commit: 55d564bb0ef5a33912fe19f2270ac114767c93ce
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Age calculator only, reused in tool posts and Quick Use. SDK (2): Input, Button; app-local (0); CSS: utilities.css; no native duplicate form controls; runtime verification pending.
+ * Cleanup Info: Age calculator only, reused in tool posts and Quick Use. SDK (2): Input, Button; app-local (1): ToolIcon; CSS: utilities.css; no native duplicate form controls; runtime verification pending.
  */
 "use client";
 
@@ -11,9 +11,10 @@ import { useState, type FormEvent } from "react";
 import { Button, Input } from "shivanya-ui";
 import { usePortalLanguage } from "../portal/context/PortalLanguageContext";
 import { calendarAge, titles, type Utility } from "./utilities";
+import { ToolIcon } from "./icons";
 import "./utilities.css";
 
-export function UtilityWorkspace({ tool }: { tool: Utility }) {
+export function UtilityWorkspace({ tool, titleId }: { tool: Utility; titleId?: string }) {
   const { language } = usePortalLanguage();
   const index = language === "mr" ? 1 : language === "hi" ? 2 : 0;
   const t = (...labels: string[]) => labels[index];
@@ -42,7 +43,7 @@ export function UtilityWorkspace({ tool }: { tool: Utility }) {
 
   return (
     <section className="utility-work panel">
-      <h2 id="utility-title">{titles[tool][index]}</h2>
+      <h2 id={titleId} className="utility-work-title"><ToolIcon toolKey={tool} />{titles[tool][index]}</h2>
       <form onSubmit={calculate}>
         <Input type="date" label={t("Date of birth", "जन्मतारीख", "जन्मतिथि")}
           required value={birth} onChange={(event) => { setBirth(event.target.value); clear(); }} fullWidth size="sm" />

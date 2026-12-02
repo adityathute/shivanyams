@@ -1,9 +1,9 @@
 /* File Location: shivanyams/src/components/tools/utilities.ts
  * Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2)
- * Repository Commit: bef6193cde7c33c35629c475a4d4abaf3536fad2
+ * Repository Commit: 55d564bb0ef5a33912fe19f2270ac114767c93ce
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Age-only registry and calendar calculation; shared admin/public tool validation. UI/CSS: 0; runtime checks pending.
+ * Cleanup Info: Age-only registry, calendar calculation and shared Quick Use eligibility; admin/public tool validation. UI/CSS: 0; runtime checks pending.
  */
 export const titles = {
   age: ["Age Calculator", "वय कॅल्क्युलेटर", "आयु कैलकुलेटर"],
@@ -22,6 +22,10 @@ type ToolMetadata = {
 export function getInteractiveUtility(details?: ToolMetadata | null): Utility | null {
   const key = details?.tool_key;
   return details?.is_interactive === true && typeof key === "string" && isUtility(key) ? key : null;
+}
+
+export function getQuickUtility(details?: ToolMetadata | null): Utility | null {
+  return details?.configuration?.display_mode === "both" ? getInteractiveUtility(details) : null;
 }
 
 export function calendarAge(birth: string, asOf: string) {

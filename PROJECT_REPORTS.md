@@ -4,7 +4,7 @@ Reference Repositories:
   shivanya-sdk v1.0.0 (branch sdk-v2)
   shivanya-auth v1.0.0 (branch auth-v2)
 
-Repository Commit: bef6193cde7c33c35629c475a4d4abaf3536fad2
+Repository Commit: 55d564bb0ef5a33912fe19f2270ac114767c93ce
 Both repositories are read-only references.
 Cleanup Status: Clean
 Cleanup Info: Concise project identity, exact live inventory metrics, review-phase progress, reference versions, pending priorities and latest three implementation commits. Full file register is maintained in PROJECT_STRUCTURE.md.
@@ -23,7 +23,7 @@ Cleanup Info: Concise project identity, exact live inventory metrics, review-pha
 | package.json version | `0.1.0` |
 | Framework | Next.js `16.3.8` |
 | React | `19.2.8` |
-| Last audited branch snapshot | `bef6193cde7c33c35629c475a4d4abaf3536fad2` (with age-only changes applied) |
+| Last audited branch snapshot | `55d564bb0ef5a33912fe19f2270ac114767c93ce` (with linked-tools changes applied) |
 
 Product/repository identity is SHIVANYAMS V2. The npm package metadata remains `0.1.0`; it is not the product major version.
 
@@ -31,14 +31,14 @@ Product/repository identity is SHIVANYAMS V2. The npm package metadata remains `
 
 | Metric | Count |
 |---|---:|
-| Total tracked files | 384 |
+| Total tracked files | 389 |
 | Clean | 86 |
-| Cleanup Pending | 228 |
+| Cleanup Pending | 233 |
 | Not Reviewed | 70 |
-| Reviewed files | 314 |
-| Review completion | 81.8% |
+| Reviewed files | 319 |
+| Review completion | 82.0% |
 | Organized | 86 |
-| Legacy | 298 |
+| Legacy | 303 |
 
 ## Reference metadata standardization
 
@@ -74,12 +74,7 @@ All 231 eligible source, stylesheet, configuration and project-document files no
 
 ## Recent implementation update
 
-**Age Calculator only:** Existing Tools Details uses Jobs Details CSS and SDK controls; only the registered age implementation is available. Page and Quick Use share the calculator. Retired image/PDF tools, standalone workspace route and PDF endpoint removed. Existing database posts are not deleted. Inventory reconciled against the current tree; previously unreviewed files remain Not Reviewed. Build and Django test execution pending.
-
-
-**Video listing consistency:** Added `src/components/videos/VideoCard.tsx` and `src/styles/organized/components/videos/VideoCard.css`, then reused the card on the homepage and `/videos`. Both pages now omit recognizable YouTube Shorts, show thumbnail images with a provider-specific icon instead of embedded iframes, and link the complete card to the internal video detail route. YouTube URLs (including embed URLs) show the SDK YouTube icon; all other or unrecognized providers show the Shivanya VideoIcon. The homepage still shows at most four videos. Existing localized titles, category labels, language labels, page hero, popular tags, loading/empty states, footer and View All link were retained. Thumbnail fallback supports standard YouTube watch, short-link, embed and live URL forms. The two new files are registered as Cleanup Pending / Legacy until full project cleanup and runtime verification.
-
-The GitHub connector was used to update source files directly. No local checkout or browser runtime was available in this session, so TypeScript compilation, linting, unit tests and visual responsive checks have not been run. Do not treat static inspection as a successful build.
+**Linked Tools:** Multi-select admin picker reuses the Videos design; tool relation choice and migration use the existing PostRelation table. Public relations expose active published tools only; saved version reads enrich linked tools for previews and editing without altering stored snapshots. New AgeCalculatorIcon and shared Quick Use dialog support the listing, standalone tool and related tool sections. Page-only tools remain navigable without modal actions. Conditional job shortcut links to Related Tools; odd mobile shortcut counts give Educational Qualification a full-width first row and retain two-column pairs. No additional tool implementations or production posts created. Static checks only; build, Django tests, migration and browser verification pending.
 
 ## Reference repositories
 
@@ -90,13 +85,13 @@ The GitHub connector was used to update source files directly. No local checkout
 
 Local SDK package versions in `package.json`: `shivanya-core 1.1.0`, `shivanya-ai 0.1.2`, `shivanya-ui 1.1.1`, `shivanya-shell 1.1.1`, `shivanya-auth 1.0.1`, and `shivanya-i18n 1.0.0`. These are distinct from the checked SDK repository version.
 
-## Latest three implementation changes
+## Latest three implementation commits
 
 | Commit | Message | Changes |
 |---|---|---|
-| `9c4a3ee182f9c640ab6ee2dc121824ebf5fc7a38` | `fix(videos): normalize YouTube hostnames safely` | Detects YouTube hosts after safely removing the www prefix, without fragile regular-expression escaping. |
-| `dbd491e9b5b86bf4fc2e54f1fc92a1b11c86ee41` | `fix(videos): detect provider from either video URL` | Detects YouTube from either the primary URL or embed URL, ensuring provider branding remains correct when only the embed URL identifies YouTube. |
-| `ee07bf4a05aed5612af0b1a829c0587c5f85e349` | `style(videos): distinguish YouTube and native video icons` | Gives YouTube and the fallback Shivanya video icon distinct thumbnail treatments. |
+| `55d564bb0ef5a33912fe19f2270ac114767c93ce` | `fix(portal): match sidebar related video heading to main section` | Shared sidebar heading renderer and category icon. |
+| `5cc8476b3bcc610ba5e07aa952630cce00d30807` | `fix(tools): fit embedded tools and localize related video headings` | Tool layout, localized instructions and video count-aware headings. |
+| `42ac91e29a82e2a4206417df53fb6b8324507607` | `fix(admin): autosize editor textareas and show publication/change dates` | Editor resizing and publication/change timestamp filters. |
 
 ## Pending priorities
 
@@ -112,7 +107,7 @@ Local SDK package versions in `package.json`: `shivanya-core 1.1.0`, `shivanya-a
 
 ## Reporting rules
 
-- Keep the full 313-file inventory in `PROJECT_STRUCTURE.md`; recalculate all counts from the live Git tree after each update.
+- Keep the full tracked-file inventory in `PROJECT_STRUCTURE.md`; recalculate all counts from the live Git tree after each update.
 - Keep review-phase batches separate from later implementation/cleanup batches.
 - Never claim tests, builds, browser checks, dependency installation or migrations unless actually performed.
 - Modify only `adityathute/shivanyams` on `shiv-v2`; reference repositories remain read-only.

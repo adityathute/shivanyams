@@ -1,9 +1,9 @@
 /* File Location: shivanyams/src/components/tools/utilities.css
  * Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2)
- * Repository Commit: 42ac91e29a82e2a4206417df53fb6b8324507607
+ * Repository Commit: 55d564bb0ef5a33912fe19f2270ac114767c93ce
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Age calculator and existing Quick Use dialog only; CSS audit: 17 ordinary selector-list blocks, 14 distinct, 3 responsive repeats. Embedded calculator and instructions reuse post-card border, surface, typography and mobile spacing; Quick Use unchanged. SDK Input/Button styling retained; no duplicate file upload or toolkit selectors.
+ * Cleanup Info: Shared tool identity, embedded tool/instructions, Related Tools rows and both Quick Use dialogs/buttons. CSS audit: 43 ordinary selector-list blocks, 35 distinct, 8 repeats (responsive rules). SDK Button/Input styling reused; full runtime/theme checks pending.
  */
 .utility-work,
 .utility-dialog {
@@ -110,5 +110,165 @@
     padding: 10px;
     border-radius: 10px;
     font-size: 13px;
+  }
+}
+
+
+/* Shared tool identity used in admin, listing, details and Quick Use. */
+.utility-tool-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  box-sizing: border-box;
+  width: 44px;
+  height: 44px;
+  padding: 8px;
+  border-radius: 10px;
+  color: var(--shivanya-color-royal0, #963BFF);
+  background: color-mix(in srgb, var(--shivanya-color-royal0, #963BFF) 10%, var(--surface, #fff));
+}
+.utility-work-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.utility-admin-icon-preview {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px;
+  border: 1px solid var(--border, #dbe3ed);
+  border-radius: 8px;
+}
+.utility-admin-icon-preview > div {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+.utility-admin-icon-preview small {
+  color: var(--text-secondary, #64748b);
+  font-size: 12px;
+}
+.post-editor-video-selected-row .utility-tool-icon + .post-editor-video-selected-title {
+  flex: 1 1 auto;
+}
+.portal-related-tools-list {
+  min-width: 0;
+  border: 1px solid var(--border-color, #e5e7eb);
+  border-radius: 12px;
+  background: var(--surface, #fff);
+}
+.portal-related-tool-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 10px 12px;
+}
+.portal-related-tool-row + .portal-related-tool-row {
+  border-top: 1px solid var(--border-color, #e5e7eb);
+}
+.portal-related-tool-link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1 1 0;
+  min-width: 0;
+  color: var(--text-primary, #172033);
+  text-decoration: none;
+}
+.portal-related-tool-copy {
+  display: grid;
+  gap: 3px;
+  flex: 1 1 0;
+  min-width: 0;
+}
+.portal-related-tool-copy strong {
+  font-size: 14px;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+.portal-related-tool-link:hover strong {
+  color: var(--primary, #007bff);
+}
+.portal-related-tool-copy small {
+  display: block;
+  color: var(--text-secondary, #64748b);
+  font-size: 12px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+:is(.tools-page #updates .tools-post-row, .portal-related-tool-row) .tools-quick-use {
+  align-self: center;
+  flex: 0 0 auto;
+  gap: 5px;
+  height: 32px;
+  padding: 0 9px;
+  border: 1px solid color-mix(in srgb, var(--shivanya-color-royal0, #963BFF) 30%, var(--surface, #fff));
+  border-radius: 7px;
+  background: var(--surface, #fff);
+  color: var(--shivanya-color-royal2, #6725F2);
+  font-size: 12px;
+  line-height: 1;
+}
+
+:is(.tools-page #updates .tools-post-row, .portal-related-tool-row) .tools-quick-use:hover:not(:disabled) {
+  border-color: var(--shivanya-color-royal1, #8235F5);
+  background: color-mix(in srgb, var(--shivanya-color-royal0, #963BFF) 8%, var(--surface, #fff));
+}
+
+:is(.tools-post-link, .portal-related-tool-link):focus-visible,
+:is(.tools-page #updates .tools-post-row, .portal-related-tool-row) .tools-quick-use:focus-visible {
+  outline: 2px solid var(--shivanya-color-royal0, #963BFF);
+  outline-offset: -2px;
+}
+
+:root[data-theme="dark"] :is(.tools-page #updates .tools-post-row, .portal-related-tool-row) .tools-quick-use {
+  border-color: color-mix(in srgb, var(--shivanya-color-royal0, #963BFF) 45%, var(--surface, #171c28));
+  background: var(--surface, #171c28);
+  color: color-mix(in srgb, var(--shivanya-color-royal0, #963BFF) 60%, white);
+}
+
+:root[data-theme="dark"] :is(.tools-page #updates .tools-post-row, .portal-related-tool-row) .tools-quick-use:hover:not(:disabled) {
+  border-color: var(--shivanya-color-royal0, #963BFF);
+  background: color-mix(in srgb, var(--shivanya-color-royal0, #963BFF) 16%, var(--surface, #171c28));
+}
+
+.tools-quick-dialog {
+  box-sizing: border-box;
+  margin: auto;
+  overflow: auto;
+}
+
+@media (max-width: 760px) {
+  .utility-tool-icon {
+    width: 38px;
+    height: 38px;
+    padding: 7px;
+  }
+  .portal-related-tool-row {
+    padding: 8px;
+    gap: 7px;
+  }
+  .portal-related-tool-link {
+    gap: 8px;
+  }
+  .portal-related-tool-copy strong {
+    font-size: 13px;
+  }
+  :is(.tools-page #updates .tools-post-row, .portal-related-tool-row) .tools-quick-use {
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  :is(.tools-post-row, .portal-related-tool-row) .tools-quick-use .shivanya-button-content {
+    display: none;
   }
 }

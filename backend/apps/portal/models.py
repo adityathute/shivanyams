@@ -3,9 +3,10 @@
 #   shivanya-sdk v1.0.0 (branch sdk-v2)
 #   shivanya-auth v1.0.0 (branch auth-v2)
 #
-# Repository Commit: 312c7c24b5ab1211f534ce9c2f871004d0441398
+# Repository Commit: 55d564bb0ef5a33912fe19f2270ac114767c93ce
 # Both repositories are read-only references.
-#
+# Cleanup Status: Cleanup Pending
+# Cleanup Info: Add tool relation choice to the existing PostRelation model; migration-chain and runtime checks pending. UI/CSS: 0.
 
 # Validators can be added to individual fields when business rules require them.
 from django.db import models
@@ -1467,7 +1468,7 @@ class PostResource(TimestampedModel):
 
 
 class PostRelation(TimestampedModel):
-    """Connect a job to its exam, admit card, result, guide or video."""
+    """Connect a post to related content, including reusable tools."""
 
     class RelationType(models.TextChoices):
         RELATED = "related", "Related Post"
@@ -1475,6 +1476,7 @@ class PostRelation(TimestampedModel):
         ADMIT_CARD = "admit_card", "Admit Card"
         RESULT = "result", "Result"
         VIDEO = "video", "Video"
+        TOOL = "tool", "Tool"
         GUIDE = "guide", "Guide"
         SCHEME = "scheme", "Scheme"
 

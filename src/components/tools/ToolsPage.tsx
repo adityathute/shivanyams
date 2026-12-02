@@ -4,27 +4,28 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: bef6193cde7c33c35629c475a4d4abaf3536fad2
+ * Repository Commit: 55d564bb0ef5a33912fe19f2270ac114767c93ce
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Shared CategoryListingHeader (SDK Select) and useCategoryListingFilter provide category-specific localized ordering/filtering. Published-only listing replaces hardcoded UtilityCatalog. Optional Quick Use uses validated age-only registry and existing configuration.display_mode=both; native dialog hosts existing UtilityWorkspace, with SDK Button and BoltIcon. Independent post link and modal button; desktop text/mobile icon, hero/tags/filter/loading/error/empty/footer retained. UI audit: app-local (5): CategoryListingHeader, CategoryBadge, ToolsCharacters, PortalFooter, UtilityWorkspace; SDK (2): Button, BoltIcon. Shared UpdatesSection.css, ToolsPage.css and existing utilities.css (via UtilityWorkspace); runtime verification pending.
+ * Cleanup Info: Shared CategoryListingHeader (SDK Select) and useCategoryListingFilter provide category-specific localized ordering/filtering. Published-only listing replaces hardcoded UtilityCatalog. Optional Quick Use uses validated age-only registry and existing configuration.display_mode=both; shared ToolQuickUseDialog hosts existing UtilityWorkspace, with SDK Button and BoltIcon. Independent post link and modal button; desktop text/mobile icon, hero/tags/filter/loading/error/empty/footer retained. UI audit: app-local (6): CategoryListingHeader, CategoryBadge, ToolsCharacters, PortalFooter, ToolIcon, ToolQuickUseDialog; SDK (2): Button, BoltIcon. Shared UpdatesSection.css, ToolsPage.css and existing utilities.css (via UtilityWorkspace); runtime verification pending.
  */
 "use client";
 
 import "./../../styles/legacy/components/portal/home/UpdatesSection.css";
 import "./../../styles/legacy/components/tools/ToolsPage.css";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import { BoltIcon, Button } from "shivanya-ui";
-import { getLocalizedPostSummary, getLocalizedPostTitle, usePortalData, useRefreshPortalDataOnMount, type Item } from "../portal/data/portal-data";
+import { getLocalizedPostSummary, getLocalizedPostTitle, usePortalData, useRefreshPortalDataOnMount } from "../portal/data/portal-data";
 import { createPostSlug } from "../portal/post/PortalPostDetail";
 import { CategoryBadge, getCategorySlugForType, getLocalizedCategoryLabel } from "../portal/category/CategoryGrid";
 import { CategoryListingHeader, useCategoryListingFilter, getCategoryFilterEmptyText } from "../portal/category/CategoryGrid";
 import { PortalFooter } from "../portal/layout/footer/PortalFooter";
 import { usePortalLanguage } from "../portal/context/PortalLanguageContext";
 import { ToolsCharacters } from "./ToolsCharacters";
-import { UtilityWorkspace } from "./UtilityWorkspace";
-import { getInteractiveUtility, type Utility } from "./utilities";
+import { ToolQuickUseDialog } from "./ToolQuickUseDialog";
+import { ToolIcon } from "./icons";
+import { getQuickUtility } from "./utilities";
 
 const pageCopy = {
   en: {
@@ -38,7 +39,6 @@ const pageCopy = {
     empty: "No tools are currently available.",
     new: "New",
     quickUse: "Quick Use",
-    close: "Close",
   },
   mr: {
     eyebrow: "SHIVANYAMS • ऑनलाइन टूल्स",
@@ -51,7 +51,6 @@ const pageCopy = {
     empty: "सध्या कोणतेही टूल्स उपलब्ध नाहीत.",
     new: "नवीन",
     quickUse: "त्वरित वापर",
-    close: "बंद करा",
   },
   hi: {
     eyebrow: "SHIVANYAMS • ऑनलाइन टूल्स",
@@ -64,18 +63,8 @@ const pageCopy = {
     empty: "अभी कोई टूल उपलब्ध नहीं है।",
     new: "नया",
     quickUse: "त्वरित उपयोग",
-    close: "बंद करें",
   },
 };
-
-// The existing admin configuration JSON stores display_mode until the dedicated
-// Tool Manager is introduced. Unconfigured, disabled or unknown tools fail closed.
-function getQuickUtility(item: Item): Utility | null {
-  const details = item.tool_details;
-  return item.type === "tool" && details?.configuration?.display_mode === "both"
-    ? getInteractiveUtility(details)
-    : null;
-}
 
 export function ToolsPage() {
   useRefreshPortalDataOnMount();
@@ -98,17 +87,8 @@ export function ToolsPage() {
 
   const { filter, setFilter, visiblePosts } = useCategoryListingFilter(tools);
   const [activePostId, setActivePostId] = useState<string | null>(null);
-  const dialogRef = useRef<HTMLDialogElement>(null);
   const activePost = tools.find((item) => item.id === activePostId);
-  const activeUtility = activePost ? getQuickUtility(activePost) : null;
-
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog) return;
-    if (activeUtility && !dialog.open) dialog.showModal();
-    if (!activeUtility && dialog.open) dialog.close();
-    if (!activeUtility && activePostId !== null) setActivePostId(null);
-  }, [activeUtility, activePostId]);
+  const activeUtility = getQuickUtility(activePost?.tool_details);
 
   const popularTags = useMemo(() => {
     const counts = new Map<string, number>();
@@ -190,7 +170,7 @@ export function ToolsPage() {
                 </div>
               ) : visiblePosts.length > 0 ? (
                 visiblePosts.map((item) => {
-                  const utility = getQuickUtility(item);
+                  const utility = getQuickUtility(item.tool_details);
                   const title = getLocalizedPostTitle(item, language);
                   return (
                     <div className="update-row tools-post-row" key={item.id}>
@@ -202,9 +182,12 @@ export function ToolsPage() {
                           category={getCategorySlugForType(item.type)}
                           label={getLocalizedCategoryLabel(item, language)}
                         />
-                        <span className="update-title">
-                          {title}
-                          <small>{getLocalizedPostSummary(item, language)}</small>
+                        <span className="tools-post-with-icon">
+                          <ToolIcon toolKey={item.tool_details?.tool_key} />
+                          <span className="update-title">
+                            {title}
+                            <small>{getLocalizedPostSummary(item, language)}</small>
+                          </span>
                         </span>
                       </a>
                       {utility ? (
@@ -232,25 +215,7 @@ export function ToolsPage() {
             </div>
           </section>
 
-          <dialog
-            ref={dialogRef}
-            className="utility-dialog tools-quick-dialog"
-            aria-labelledby="utility-title"
-            onClose={() => setActivePostId(null)}
-          >
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className="utility-close"
-              onClick={() => dialogRef.current?.close()}
-            >
-              {copy.close}
-            </Button>
-            {activeUtility && activePostId ? (
-              <UtilityWorkspace key={activePostId} tool={activeUtility} />
-            ) : null}
-          </dialog>
+          <ToolQuickUseDialog tool={activeUtility} instanceKey={activePostId} onClose={() => setActivePostId(null)} />
         </main>
       </div>
 

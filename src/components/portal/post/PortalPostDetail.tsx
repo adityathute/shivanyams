@@ -4,10 +4,10 @@
  *   shivanya-sdk (branch sdk-v2; shivanya-ui 1.1.1; checked commit 2328d98f78c231958c06d45f5c19b747d467ef8d)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 5cc8476b3bcc610ba5e07aa952630cce00d30807
+ * Repository Commit: 55d564bb0ef5a33912fe19f2270ac114767c93ce
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Full-width most-viewed VideosSection before the footer on public post details; related video language labels and badges reuse VideoCard formatting in center and sidebar; consistent bold requirement names and regular-weight document details; localized singular/plural education vacancy badge; job summary and heading icons; post name and number share education scroll and a persistent in-memory destination selection highlighting the heading and border until another post is selected or the page is refreshed. Native table buttons retained to preserve compact table styling; SDK Button reviewed. Job-only balanced section shortcuts use SDK Button and the existing section icons, conditional targets, translated short Post Details and Documents Details labels and one persistent Royal Purple selection per displayed job. Tool posts retain title/summary/taxonomy, then render the enabled registered calculator in a full-width bordered section and localized admin instructions with the existing NotesIcon heading pattern. Job shortcut keys remain unchanged; Center and right-sidebar Related Video(s) headings reuse the same count-aware heading renderer and video category icon red (#df3d4d); job shortcut label remains count-aware. UI audit: 29 distinct rendered component types; SDK (16): Button, ArrowRightIcon, LinkIcon, VideoIcon, FileTextIcon, UsersIcon, MonitorIcon, MapPinIcon, UserIcon, CalendarIcon, InfoCircleIcon, WalletIcon, NotesIcon, TableIcon, GuideIcon, ClipboardIcon; app-local (11): UtilityWorkspace, VideosSection, CategoryGrid, CategoryBadge, PortalFooter, PortalContentNotFound, PostEngagementActions, PostCommentsSection, PostFAQSection, NewsletterSubscribeButton, PortalSidebarSkeleton; Next.js (2): Link, Image. CSS mapping: PortalPostDetail.css (462 ordinary selector-list blocks, 362 distinct, 100 repeat occurrences); UpdatesSection.css (151 blocks, 122 distinct, 29 repeat occurrences). Shared VideosSection.css layout and video card/language styling in organized VideoCard.css. Includes responsive repeats; full cascade and legacy component cleanup remain pending. Existing SDK icons and Button reused; existing UtilityWorkspace and utilities.css reused.
+ * Cleanup Info: Full-width most-viewed VideosSection before the footer on public post details; related video language labels and badges reuse VideoCard formatting in center and sidebar; consistent bold requirement names and regular-weight document details; localized singular/plural education vacancy badge; job summary and heading icons; post name and number share education scroll and a persistent in-memory destination selection highlighting the heading and border until another post is selected or the page is refreshed. Native table buttons retained to preserve compact table styling; SDK Button reviewed. Job-only balanced section shortcuts use SDK Button and the existing section icons, conditional targets, translated short Post Details and Documents Details labels and one persistent Royal Purple selection per displayed job. Tool posts retain title/summary/taxonomy, then render the enabled registered calculator in a full-width bordered section and localized admin instructions with the existing NotesIcon heading pattern. Job shortcut keys remain unchanged; Center and right-sidebar Related Video(s) headings reuse the same count-aware heading renderer and video category icon red (#df3d4d); job shortcut label remains count-aware. Related Tools rows before Documents reuse shared modal and tool icon; conditional tools shortcut shares existing scroll and selection logic. On mobile with an odd count, Qualification becomes a full-width first row. UI audit: 31 distinct rendered component types; SDK (17): Button, ArrowRightIcon, LinkIcon, VideoIcon, FileTextIcon, UsersIcon, MonitorIcon, MapPinIcon, UserIcon, CalendarIcon, InfoCircleIcon, WalletIcon, NotesIcon, TableIcon, GuideIcon, ClipboardIcon, ToolsIcon; app-local (12): RelatedTools, UtilityWorkspace, VideosSection, CategoryGrid, CategoryBadge, PortalFooter, PortalContentNotFound, PostEngagementActions, PostCommentsSection, PostFAQSection, NewsletterSubscribeButton, PortalSidebarSkeleton; Next.js (2): Link, Image. CSS mapping: PortalPostDetail.css (464 ordinary selector-list blocks, 364 distinct, 100 repeat occurrences); UpdatesSection.css (151 blocks, 122 distinct, 29 repeat occurrences). Shared VideosSection.css layout and video card/language styling in organized VideoCard.css. Includes responsive repeats; full cascade and legacy component cleanup remain pending. Existing SDK icons and Button reused; existing UtilityWorkspace and utilities.css reused.
  */
 "use client";
 
@@ -20,6 +20,7 @@ import { usePortalLanguage } from "../context/PortalLanguageContext";
 import { PortalFooter } from "../layout/footer/PortalFooter";
 import { PortalContentNotFound } from "./PortalContentNotFound";
 import { UtilityWorkspace } from "../../tools/UtilityWorkspace";
+import { RelatedTools } from "../../tools/RelatedTools";
 import { getInteractiveUtility } from "../../tools/utilities";
 import "./../../../styles/legacy/components/portal/post/PortalPostDetail.css";
 import {
@@ -45,6 +46,7 @@ import {
   MonitorIcon,
   NotesIcon,
   TableIcon,
+  ToolsIcon,
   UserIcon,
   UsersIcon,
   VideoIcon,
@@ -442,6 +444,8 @@ const detailLabels = {
   watchVideo: { en: "Watch video", mr: "व्हिडिओ पाहा", hi: "वीडियो देखें" },
   relatedVideo: { en: "Related Video", mr: "संबंधित व्हिडिओ", hi: "संबंधित वीडियो" },
   relatedVideos: { en: "Related Videos", mr: "संबंधित व्हिडिओ", hi: "संबंधित वीडियो" },
+  relatedTool: { en: "Related Tool", mr: "संबंधित टूल", hi: "संबंधित टूल" },
+  relatedTools: { en: "Related Tools", mr: "संबंधित टूल्स", hi: "संबंधित टूल्स" },
   visitWebsite: {
     en: "Visit official website",
     mr: "अधिकृत वेबसाइटला भेट द्या",
@@ -491,6 +495,7 @@ const postSectionHeadingIcons = {
   requirements: ClipboardIcon,
   relatedVideos: VideoIcon,
   instructions: NotesIcon,
+  relatedTools: ToolsIcon,
 } as const;
 
 type JobShortcutKey = Exclude<keyof typeof postSectionHeadingIcons, "instructions">;
@@ -500,6 +505,7 @@ const jobShortcutTargets: Record<JobShortcutKey, string> = {
   qualification: "portal-education-details",
   importantDates: "portal-job-important-dates",
   importantLinks: "portal-job-important-links",
+  relatedTools: "portal-job-related-tools",
   requirements: "portal-job-documents",
   relatedVideos: "portal-job-related-videos",
 };
@@ -529,9 +535,9 @@ function renderPostSectionHeading(key: keyof typeof postSectionHeadingIcons, lan
       <Icon
         color="current"
         decorative
-        style={{ width: "1em", height: "1em", marginInlineEnd: 6, verticalAlign: "-0.125em", ...(key === "relatedVideos" ? { color: "#df3d4d" } : {}) }}
+        style={{ width: "1em", height: "1em", marginInlineEnd: 6, verticalAlign: "-0.125em", ...(key === "relatedVideos" ? { color: "#df3d4d" } : key === "relatedTools" ? { color: "#4b5563" } : {}) }}
       />
-      {getDetailLabel(key === "relatedVideos" && count === 1 ? "relatedVideo" : key, language)}
+      {getDetailLabel(count === 1 && key === "relatedVideos" ? "relatedVideo" : count === 1 && key === "relatedTools" ? "relatedTool" : key, language)}
     </>
   );
 }
@@ -973,6 +979,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
             }[],
             jobDetails: undefined,
             relatedVideos: [],
+            relatedTools: [],
           }
         : null;
     }
@@ -997,7 +1004,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
           ).trim() : "",
           guideRelations: category === "guides" ? (item.related_posts || []).flatMap(({post: target, relation_type}) => {
             const path = target?.category?.slug;
-            if (relation_type === "video" || !path || !target.slug || !(path in categoryTypes)) return [];
+            if (relation_type === "video" || relation_type === "tool" || !path || !target.slug || !(path in categoryTypes)) return [];
             return [{ href: `/${path}/${encodeURIComponent(target.slug)}`, title: getLocalizedText(language, target.title_en, target.title_mr, target.title_hi) || target.slug }];
           }) : [],
           postId: Number(item.id),
@@ -1051,6 +1058,9 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
           endDate: item.end_date || "",
           eventDate: item.event_date || "",
           importantDates: item.important_dates || [],
+          relatedTools: (item.related_posts || [])
+            .filter(relation => relation.relation_type === "tool" && relation.post?.category?.slug === "tools" && relation.post.slug && String(relation.post.id) !== String(item.id))
+            .map(relation => relation.post),
           relatedVideos: (item.related_posts || [])
             .filter((relation) => relation.relation_type === "video" && relation.post?.slug && isPublicVideoAvailable(relation.post))
             .map((relation) => relation.post),
@@ -1297,6 +1307,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
     if (hasEducation) jobShortcutKeys.push("qualification");
     if (post.importantDates.length) jobShortcutKeys.push("importantDates");
     if (post.importantLinks.length) jobShortcutKeys.push("importantLinks");
+    if (post.relatedTools.length && isPortalCategoryEnabled("tools")) jobShortcutKeys.push("relatedTools");
     if (post.requiredDocuments?.length || post.photoRequirements?.length || post.signatureRequirements?.length) jobShortcutKeys.push("requirements");
     if (!previewItem && post.relatedVideos?.length) jobShortcutKeys.push("relatedVideos");
   }
@@ -1718,7 +1729,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
 
                   {category === "jobs" && jobShortcutKeys.length > 0 ? (
                     <nav className="portal-job-shortcuts" aria-label={shortcutLabels.nav}>
-                      <div className="portal-job-shortcut-grid" data-count={jobShortcutKeys.length}>
+                      <div className="portal-job-shortcut-grid" data-count={jobShortcutKeys.length} data-odd={jobShortcutKeys.length > 1 && jobShortcutKeys.length % 2 === 1 && jobShortcutKeys.includes("qualification") ? "true" : undefined}>
                         {jobShortcutKeys.map((key) => {
                           const Icon = postSectionHeadingIcons[key];
                           const selected = jobShortcutSelection?.slug === slug && jobShortcutSelection.key === key;
@@ -1729,12 +1740,13 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                               variant="outline"
                               size="sm"
                               className="portal-job-shortcut-button"
+                              data-shortcut-key={key}
                               aria-controls={jobShortcutTargets[key]}
                               aria-pressed={selected}
                               startIcon={<Icon size={16} color="current" decorative />}
                               onClick={() => scrollToJobSection(key)}
                             >
-                              {key === "postDetails" || key === "requirements" ? shortcutLabels[key] : getDetailLabel(key === "relatedVideos" && post.relatedVideos.length === 1 ? "relatedVideo" : key, language)}
+                              {key === "postDetails" || key === "requirements" ? shortcutLabels[key] : getDetailLabel(key === "relatedVideos" && post.relatedVideos.length === 1 ? "relatedVideo" : key === "relatedTools" && post.relatedTools.length === 1 ? "relatedTool" : key, language)}
                             </Button>
                           );
                         })}
@@ -2217,6 +2229,13 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                     </section>
                   ) : null}
 
+
+                  {post.relatedTools.length > 0 && isPortalCategoryEnabled("tools") ? (
+                    <section className="portal-post-wise-details portal-related-tools" id={category === "jobs" ? jobShortcutTargets.relatedTools : undefined} data-job-shortcut-target={category === "jobs" || undefined}>
+                      <h2>{renderPostSectionHeading("relatedTools", language, post.relatedTools.length)}</h2>
+                      <RelatedTools key={slug} tools={post.relatedTools} />
+                    </section>
+                  ) : null}
 
                   {post.requiredDocuments?.length || post.photoRequirements?.length || post.signatureRequirements?.length ? (
                     <section className="portal-post-wise-details portal-requirements-section" id={category === "jobs" ? jobShortcutTargets.requirements : undefined} data-job-shortcut-target={category === "jobs" || undefined}>

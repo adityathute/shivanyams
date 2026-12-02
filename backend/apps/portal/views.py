@@ -3,9 +3,10 @@
 #   shivanya-sdk v1.0.0 (branch sdk-v2)
 #   shivanya-auth v1.0.0 (branch auth-v2)
 #
-# Repository Commit: 312c7c24b5ab1211f534ce9c2f871004d0441398
+# Repository Commit: 55d564bb0ef5a33912fe19f2270ac114767c93ce
 # Both repositories are read-only references.
-#
+# Cleanup Status: Cleanup Pending
+# Cleanup Info: Tool relation snapshots enriched on admin version reads only; publication workflow and stored snapshots unchanged. UI/CSS: 0. Broader legacy audit/runtime checks pending.
 
 from django.db import transaction
 from django.core import signing
@@ -45,6 +46,7 @@ from .models import (
     PostQuestion,
     PostQuestionHelpfulVote,
     PostReaction,
+    PostRelation,
     PostStatusHistory,
     PostVersion,
     PostView,
@@ -64,6 +66,7 @@ from .serializers import (
     ImportantLinkSerializer,
     PostSerializer,
     PostWriteSerializer,
+    RelatedPostSerializer,
 )
 
 
@@ -649,11 +652,37 @@ class AdminPostVersions(APIView):
 
     def get(self, request, post_id):
         post = get_object_or_404(Post, pk=post_id)
+        versions = list(post.versions.all())
+        # Saved drafts use target_post objects; pending revisions use target_post_id.
+        # Enrich tool links for the editor and preview without modifying stored snapshots.
+        def target_id(relation):
+            return relation.get("target_post_id") or (relation.get("target_post") or relation.get("post") or {}).get("id")
+
+        tool_ids = {
+            target_id(relation)
+            for version in versions
+            for relation in (version.payload.get("related_posts") or [])
+            if relation.get("relation_type") == PostRelation.RelationType.TOOL
+        }
+        targets = {
+            target.pk: RelatedPostSerializer(target, context={"request": request}).data
+            for target in Post.objects.filter(pk__in=tool_ids, category__slug="tools").select_related("category", "tool_details", "video_details")
+        }
+
+        def preview_payload(payload):
+            if "related_posts" not in payload:
+                return payload
+            return {**payload, "related_posts": [
+                {**relation, "post": targets.get(target_id(relation))}
+                if relation.get("relation_type") == PostRelation.RelationType.TOOL else relation
+                for relation in (payload.get("related_posts") or [])
+            ]}
+
         return Response([{"id": x.id, "version_number": x.version_number, "is_published": x.is_published,
             "created_at": x.created_at, "created_by_auth_id": x.created_by_auth_id,
             "published_at": x.published_at, "published_by_auth_id": x.published_by_auth_id,
-            "payload": x.payload}
-            for x in post.versions.all()])
+            "payload": preview_payload(x.payload)}
+            for x in versions])
 
     def post(self, request, post_id):
         with transaction.atomic():

@@ -3,12 +3,13 @@
 #   shivanya-sdk v1.0.0 (branch sdk-v2)
 #   shivanya-auth v1.0.0 (branch auth-v2)
 #
-# Repository Commit: bef6193cde7c33c35629c475a4d4abaf3536fad2
+# Repository Commit: 55d564bb0ef5a33912fe19f2270ac114767c93ce
 # Both repositories are read-only references.
 # Cleanup Status: Cleanup Pending
-# Cleanup Info: Tool metadata validation limits new keys to age and validates display mode; no UI/CSS. Existing nested content contracts retained.
+# Cleanup Info: Existing tool metadata validation retained; related tool metadata, active/public filtering and target/category/duplicate validation added. UI/CSS: 0. Runtime checks pending.
 
 from django.db import transaction
+from django.db.models import Q
 from rest_framework import serializers
 from django.core.exceptions import ValidationError as DjangoValidationError
 from .comment_moderation import validate_comment_content
@@ -220,10 +221,24 @@ class PostResourceSerializer(serializers.ModelSerializer):
 class RelatedPostSerializer(serializers.ModelSerializer):
     category = CategorySerializer(read_only=True)
     video_details = serializers.SerializerMethodField()
+    tool_details = serializers.SerializerMethodField()
 
     class Meta:
         model = Post
-        fields = ("id", "title_en", "title_mr", "title_hi", "summary_en", "summary_mr", "summary_hi", "meta_keywords", "slug", "category", "featured_image_url", "video_details")
+        fields = ("id", "title_en", "title_mr", "title_hi", "summary_en", "summary_mr", "summary_hi", "meta_keywords", "slug", "category", "featured_image_url", "video_details", "tool_details")
+
+    def get_tool_details(self, obj):
+        if obj.category.slug != "tools":
+            return None
+        try:
+            detail = obj.tool_details
+        except (AttributeError, ToolDetails.DoesNotExist):
+            return None
+        return {
+            "tool_key": detail.tool_key,
+            "is_interactive": detail.is_interactive,
+            "configuration": detail.configuration,
+        }
 
     def get_video_details(self, obj):
         try:
@@ -256,6 +271,10 @@ class PostRelationSerializer(serializers.ModelSerializer):
             "sort_order",
         )
         read_only_fields = ("id", "target_post")
+
+    def to_representation(self, instance):
+        # Preserve writable relation IDs in saved draft/version snapshots.
+        return {**super().to_representation(instance), "target_post_id": instance.target_post_id}
 
 
 class JobVacancyBreakdownSerializer(serializers.ModelSerializer):
@@ -834,15 +853,17 @@ class PostSerializer(serializers.ModelSerializer):
 
     def get_related_posts(self, obj):
         relations = obj.outgoing_relations.select_related(
-            "target_post", "target_post__category"
-        ).filter(target_post__is_active=True)
-        # Admin editors must be able to reload links to draft videos too.
-        # Public visitors only see related content after its target is published.
-        if not self.context.get("include_unpublished_relations", False):
+            "target_post", "target_post__category", "target_post__tool_details", "target_post__video_details"
+        )
+        if self.context.get("include_unpublished_relations", False):
+            # Keep existing tool selections editable even if the target is inactive.
+            relations = relations.filter(Q(target_post__is_active=True) | Q(relation_type=PostRelation.RelationType.TOOL))
+        else:
             relations = relations.filter(
+                target_post__is_active=True,
                 target_post__status=Post.Status.PUBLISHED,
                 target_post__published_at__isnull=False,
-            )
+            ).filter(~Q(relation_type=PostRelation.RelationType.TOOL) | Q(target_post__category__is_active=True))
         return [
             {
                 "relation_type": relation.relation_type,
@@ -948,6 +969,19 @@ class PostWriteSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError(
                 {"end_date": "End date cannot be earlier than start date."}
             )
+
+        tool_ids = set()
+        for relation in attrs.get("outgoing_relations", []):
+            if relation.get("relation_type") != PostRelation.RelationType.TOOL:
+                continue
+            target = relation["target_post"]
+            if target.category.slug != "tools":
+                raise serializers.ValidationError({"related_posts": "Linked tools must belong to the Tools category."})
+            if self.instance and target.pk == self.instance.pk:
+                raise serializers.ValidationError({"related_posts": "A post cannot link to itself."})
+            if target.pk in tool_ids:
+                raise serializers.ValidationError({"related_posts": "The same tool cannot be linked twice."})
+            tool_ids.add(target.pk)
 
         detail_keys = {
             "job_details",

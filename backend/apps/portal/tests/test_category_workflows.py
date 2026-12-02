@@ -1,9 +1,9 @@
 # File Location: shivanyams/backend/apps/portal/tests/test_category_workflows.py
 # Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2)
-# Repository Commit: bef6193cde7c33c35629c475a4d4abaf3536fad2
+# Repository Commit: 55d564bb0ef5a33912fe19f2270ac114767c93ce
 # Both repositories are read-only references.
 # Cleanup Status: Cleanup Pending
-# Cleanup Info: Category workflow tests retained; age-only registry, display modes and invalid keys tested. UI/CSS: 0.
+# Cleanup Info: Category workflow tests retained; added linked tools visibility, validation and version snapshot regression coverage. UI/CSS: 0. Runtime execution pending.
 
 from django.urls import reverse
 from rest_framework.test import APITestCase
@@ -174,3 +174,66 @@ class RemainingCategoryWorkflowTests(APITestCase):
             "tool_key": "age", "is_interactive": True,
             "configuration": {"display_mode": "both"},
         })
+
+    def test_linked_tools_are_reusable_and_public_only_when_published(self):
+        source = self.create_post("guides", "article_guide_details", {"article_type": "how_to"})
+        tool = self.create_post("tools", "tool_details", {
+            "tool_key": "age", "tool_type": "calculator", "is_interactive": True,
+            "configuration": {"display_mode": "both"},
+        })
+        other = Post.objects.create(category=tool.category, slug="second-tool-fixture", title_en="Second tool")
+        relations = [{"target_post_id": item.pk, "relation_type": "tool", "sort_order": i}
+                     for i, item in enumerate((tool, other))]
+        url = self.detail_url("guides", source)
+        response = self.client.patch(url, {"related_posts": relations}, format="json")
+        self.assertEqual(response.status_code, 200, response.data)
+        self.assertEqual([r["post"]["id"] for r in self.client.get(url).data["related_posts"]], [tool.pk, other.pk])
+        self.review(source, Post.Status.PUBLISHED)
+        public_url = self.detail_url("guides", source, public=True)
+        self.assertEqual(self.client.get(public_url).data["related_posts"], [])
+        self.review(tool, Post.Status.PUBLISHED)
+        related = self.client.get(public_url).data["related_posts"]
+        self.assertEqual(len(related), 1)
+        self.assertEqual(related[0]["post"]["tool_details"]["tool_key"], "age")
+        self.assertEqual(related[0]["post"]["tool_details"]["configuration"]["display_mode"], "both")
+        self.review(other, Post.Status.PUBLISHED)
+        self.assertEqual([r["post"]["id"] for r in self.client.get(public_url).data["related_posts"]], [tool.pk, other.pk])
+        self.review(tool, Post.Status.ARCHIVED)
+        self.assertEqual([r["post"]["id"] for r in self.client.get(public_url).data["related_posts"]], [other.pk])
+        self.review(other, Post.Status.ARCHIVED)
+        self.assertEqual(self.client.get(public_url).data["related_posts"], [])
+
+    def test_linked_tools_reject_wrong_category_duplicates_and_self(self):
+        source = self.create_post("guides", "article_guide_details", {"article_type": "how_to"})
+        tool = self.create_post("tools", "tool_details", {"tool_key": "age", "tool_type": "calculator"})
+        for target_ids in ([source.pk], [tool.pk, tool.pk]):
+            response = self.client.patch(self.detail_url("guides", source), {
+                "related_posts": [{"target_post_id": pk, "relation_type": "tool"} for pk in target_ids],
+            }, format="json")
+            self.assertEqual(response.status_code, 400, response.data)
+        response = self.client.patch(self.detail_url("tools", tool), {
+            "related_posts": [{"target_post_id": tool.pk, "relation_type": "tool"}],
+        }, format="json")
+        self.assertEqual(response.status_code, 400, response.data)
+
+    def test_unpublished_revision_reloads_linked_tools_without_public_changes(self):
+        source = self.create_post("guides", "article_guide_details", {"article_type": "how_to"})
+        tool = self.create_post("tools", "tool_details", {
+            "tool_key": "age", "tool_type": "calculator", "is_interactive": True,
+            "configuration": {"display_mode": "both"},
+        })
+        self.review(source, Post.Status.PUBLISHED)
+        self.review(tool, Post.Status.PUBLISHED)
+        versions_url = reverse("admin-post-versions", kwargs={"post_id": source.pk})
+        response = self.client.post(versions_url, {
+            "title_en": source.title_en, "slug": source.slug,
+            "related_posts": [{"target_post_id": tool.pk, "relation_type": "tool"}],
+        }, format="json")
+        self.assertEqual(response.status_code, 200, response.data)
+        pending = next(row for row in self.client.get(versions_url).data if not row["is_published"])
+        self.assertEqual(pending["payload"]["related_posts"][0]["post"]["id"], tool.pk)
+        self.assertEqual(pending["payload"]["related_posts"][0]["target_post_id"], tool.pk)
+        self.assertEqual(self.client.get(self.detail_url("guides", source, public=True)).data["related_posts"], [])
+        published = self.client.post(reverse("admin-post-version-publish", kwargs={"post_id": source.pk, "version_id": pending["id"]}), {}, format="json")
+        self.assertEqual(published.status_code, 200, published.data)
+        self.assertEqual(self.client.get(self.detail_url("guides", source, public=True)).data["related_posts"][0]["post"]["id"], tool.pk)

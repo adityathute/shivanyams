@@ -4,10 +4,10 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 42ac91e29a82e2a4206417df53fb6b8324507607
+ * Repository Commit: 55d564bb0ef5a33912fe19f2270ac114767c93ce
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Public video data retains API update timestamps for homepage recency sorting; category items retain publication timestamps and structured admit-card dates/links for listing filters. Tool items retain typed tool_key, is_interactive, configuration and all three instruction translations for published tool display. Existing portal data loading, filtering and context behavior retained. Runtime regression checks pending.
+ * Cleanup Info: Public video data retains API update timestamps for homepage recency sorting; category items retain publication timestamps and structured admit-card dates/links for listing filters. Tool items retain typed tool_key, is_interactive, configuration and all three instruction translations for published tool display; shared RelatedPortalPost carries linked tool metadata. Existing portal data loading, filtering and context behavior retained. Runtime regression checks pending.
  */
 "use client";
 
@@ -147,6 +147,23 @@ export type SignatureRequirement = {
   other_specifications?: string; instructions_en?: string; instructions_mr?: string; instructions_hi?: string;
 };
 
+export type RelatedPortalPost = {
+  category?: { slug?: string };
+  id: number;
+  title_en?: string;
+  title_mr?: string;
+  title_hi?: string;
+  summary_en?: string;
+  summary_mr?: string;
+  summary_hi?: string;
+  meta_keywords?: string[];
+  slug: string;
+  featured_image_url?: string;
+  video_thumbnail_url?: string;
+  video_details?: { video_url?: string; embed_url?: string; thumbnail_url?: string; available_languages?: string[] } | null;
+  tool_details?: ApiPost["tool_details"];
+};
+
 export type Item = {
   id: string;
   title: string;
@@ -200,7 +217,7 @@ export type Item = {
   /** Complete public API payload retained for exhaustive client-side search. */
   search_index?: string;
   job_details?: JobDetails;
-  related_posts?: { relation_type: string; sort_order?: number; post: { category?: { slug?: string }; id: number; title_en?: string; title_mr?: string; title_hi?: string; summary_en?: string; summary_mr?: string; summary_hi?: string; meta_keywords?: string[]; slug: string; featured_image_url?: string; video_details?: { video_url?: string; embed_url?: string; thumbnail_url?: string; available_languages?: string[] } | null } }[];
+  related_posts?: { relation_type: string; sort_order?: number; post: RelatedPortalPost }[];
 };
 
 export type Video = {
@@ -386,7 +403,7 @@ export type ApiPost = {
   updated_at?: string | null;
   views_count?: number;
   comments_enabled?: boolean;
-  related_posts?: { relation_type: string; sort_order?: number; post: { category?: { slug?: string }; id: number; title_en?: string; title_mr?: string; title_hi?: string; slug: string; featured_image_url?: string; video_thumbnail_url?: string; video_details?: { video_url?: string; embed_url?: string; thumbnail_url?: string; available_languages?: string[] } | null } }[];
+  related_posts?: Item["related_posts"];
   important_links?: ApiLink[];
   important_dates?: ImportantDate[];
   faqs?: PostFAQ[];

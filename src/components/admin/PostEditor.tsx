@@ -3,17 +3,19 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 56253b04b3dee9da13368089bccbee7b35f904ac
+ * Repository Commit: 55d564bb0ef5a33912fe19f2270ac114767c93ce
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Tools Details uses the same Jobs Details grid and SDK Select/Checkbox/Input/Textarea (4 distinct SDK types); registered calculator filtered by type, display mode stored in existing JSON, tool instructions use existing full-width translation group and one default-language-aware expand/collapse control; translations remain stored in details. Title/slug unchanged. All editor textareas reuse SDKTextarea via one local auto-sizing wrapper with existing row minima and 500px maximum; content, resize and translation reveal supported. PostEditor.css unchanged; wider legacy audit/runtime checks pending.
+ * Cleanup Info: Tools Details uses the same Jobs Details grid and SDK Select/Checkbox/Input/Textarea (4 distinct SDK types); registered calculator filtered by type, display mode stored in existing JSON, tool instructions use existing full-width translation group and one default-language-aware expand/collapse control; translations remain stored in details. Title/slug unchanged. All editor textareas reuse SDKTextarea via one local auto-sizing wrapper with existing row minima and 500px maximum; content, resize and translation reveal supported. Shared LinkedPostPicker reuses video selection design for multiple reusable tools; ToolIcon preview automatically follows registered tool. New app-local types: LinkedPostPicker, ToolIcon; existing SDK controls unchanged. PostEditor.css unchanged; utility styles in utilities.css; wider legacy audit/runtime checks pending.
  */
 "use client";
 
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentPropsWithoutRef, type FormEvent } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentPropsWithoutRef, type Dispatch, type SetStateAction, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { Checkbox, Input, Select, Textarea as SDKTextarea } from "shivanya-ui";
 import { isUtility, titles, toolTypes } from "../tools/utilities";
+import { ToolIcon } from "../tools/icons";
+import "../tools/utilities.css";
 import { API_URL, type Category } from "../portal/category/CategoryGrid";
 import { adminFetch, formatCompactNumber, slugify } from "../../app/admin/admin-utils";
 import "./../../styles/legacy/components/admin/PostEditor.css";
@@ -334,7 +336,7 @@ type PostRecord = {
   is_active?: boolean;
   category?: Category;
   important_links?: LinkInput[];
-  related_posts?: { relation_type: string; sort_order?: number; post?: { id: number; title_en?: string; slug?: string } }[];
+  related_posts?: { relation_type: string; sort_order?: number; target_post_id?: number; post?: { id: number; title_en?: string; slug?: string } | null; target_post?: { id: number } }[];
   faqs?: FAQInput[];
   required_documents?: RequiredDocumentInput[];
   photo_requirements?: PhotoRequirementInput[];
@@ -656,6 +658,76 @@ function Textarea(props: ComponentPropsWithoutRef<typeof SDKTextarea>) {
   return <SDKTextarea {...props} ref={ref} style={{ ...props.style, maxHeight: ADMIN_TEXTAREA_MAX_HEIGHT }} />;
 }
 
+type LinkedPostOption = { id: number; title_en: string; toolKey?: string | null; isActive?: boolean };
+
+function LinkedPostPicker({ kind, options, selectedIds, setSelectedIds, error, loading = false }: {
+  kind: "video" | "tool";
+  options: LinkedPostOption[];
+  selectedIds: number[];
+  setSelectedIds: Dispatch<SetStateAction<number[]>>;
+  error?: string;
+  loading?: boolean;
+}) {
+  const [open, setOpen] = useState(false);
+  const [search, setSearch] = useState("");
+  const isTool = kind === "tool";
+  const plural = isTool ? "tools" : "videos";
+  const available = options.filter(item => item.isActive !== false);
+  const matches = available.filter(item => item.title_en.toLowerCase().includes(search.trim().toLowerCase()));
+
+  return (
+    <section className="post-editor-videos">
+      <div className="post-editor-section-heading">
+        <div>
+          <h2>{isTool ? "Linked Tools" : "Videos"}</h2>
+          <p className="post-editor-section-description">Link existing {kind} posts to this post. The same {kind} can be reused on multiple posts.</p>
+        </div>
+        <span className="post-editor-video-count">{selectedIds.length} selected</span>
+      </div>
+      <div className="post-editor-video-selected">
+        {selectedIds.length ? selectedIds.map(id => {
+          const item = options.find(entry => entry.id === id);
+          return (
+            <div className="post-editor-video-selected-row" key={id}>
+              {isTool && <ToolIcon toolKey={item?.toolKey} />}
+              <span className="post-editor-video-selected-title">{item?.title_en || `${isTool ? "Tool" : "Video"} #${id}`}</span>
+              <button type="button" className="post-editor-video-remove" aria-label={`Remove ${item?.title_en || "selected " + kind}`} onClick={() => setSelectedIds(current => current.filter(value => value !== id))}>Remove</button>
+            </div>
+          );
+        }) : <p className="post-editor-video-empty">No {plural} selected yet.</p>}
+      </div>
+      <div className="post-editor-video-picker">
+        <button type="button" className="post-editor-video-picker-toggle" aria-expanded={open} onClick={() => { setOpen(current => !current); setSearch(""); }}>
+          <span>{open ? `Close ${kind} selector` : `＋ Add ${plural}`}</span><span aria-hidden="true">{open ? "⌃" : "⌄"}</span>
+        </button>
+        {open && (
+          <div className="post-editor-video-dropdown">
+            {error ? <p role="alert" className="post-editor-video-empty">{error}</p> : loading ? <p className="post-editor-video-empty" role="status">Loading {plural}...</p> : available.length ? (
+              <>
+                <input type="search" className="post-editor-video-search" value={search} onChange={event => setSearch(event.target.value)} placeholder={`Search ${plural}...`} aria-label={`Search ${plural}`} />
+                <div className="post-editor-video-options" role="group" aria-label={`Available ${plural}`}>
+                  {matches.map(item => {
+                    const selected = selectedIds.includes(item.id);
+                    return (
+                      <button type="button" className={`post-editor-video-option${selected ? " is-selected" : ""}`} key={item.id} aria-pressed={selected} onClick={() => setSelectedIds(current => current.includes(item.id) ? current.filter(id => id !== item.id) : [...current, item.id])}>
+                        <span className="post-editor-video-option-check" aria-hidden="true">{selected ? "✓" : ""}</span>
+                        {isTool && <ToolIcon toolKey={item.toolKey} />}
+                        <span className="post-editor-video-option-title">{item.title_en}</span>
+                        <span className="post-editor-video-option-state">{selected ? "Selected" : "Add"}</span>
+                      </button>
+                    );
+                  })}
+                  {!matches.length && <p className="post-editor-video-empty">No {plural} match your search.</p>}
+                </div>
+              </>
+            ) : <p className="post-editor-video-empty">No active {kind} posts found. Create a post under {isTool ? "Tools" : "Videos"} first, then return here to link it.</p>}
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}
+
 export default function PostEditor({
   initialKind = "jobs",
   editSlug,
@@ -678,9 +750,11 @@ export default function PostEditor({
   const [importantLinks, setImportantLinks] = useState<LinkInput[]>([]);
   const [availableVideos, setAvailableVideos] = useState<{ id: number; title_en: string; slug: string; featured_image_url?: string }[]>([]);
   const [selectedVideoIds, setSelectedVideoIds] = useState<number[]>([]);
-  const [videoPickerOpen, setVideoPickerOpen] = useState(false);
-  const [videoSearch, setVideoSearch] = useState("");
-  const [nonVideoRelations, setNonVideoRelations] = useState<{ target_post_id: number; relation_type: string; sort_order: number }[]>([]);
+  const [availableTools, setAvailableTools] = useState<LinkedPostOption[]>([]);
+  const [selectedToolIds, setSelectedToolIds] = useState<number[]>([]);
+  const [toolLibraryError, setToolLibraryError] = useState("");
+  const [toolLibraryLoading, setToolLibraryLoading] = useState(true);
+  const [otherRelations, setOtherRelations] = useState<{ target_post_id: number; relation_type: string; sort_order: number }[]>([]);
   const [faqs, setFaqs] = useState<FAQInput[]>([]);
   const [requiredDocuments, setRequiredDocuments] = useState<RequiredDocumentInput[]>([]);
   const [photoRequirements, setPhotoRequirements] = useState<PhotoRequirementInput[]>([]);
@@ -750,6 +824,36 @@ export default function PostEditor({
   const [organizationTypes, setOrganizationTypes] = useState<
     OrganizationType[]
   >([]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    async function loadTools() {
+      try {
+        const options: LinkedPostOption[] = [];
+        for (let page = 1; ; page++) {
+          const response = await adminFetch(`${API_URL}/admin/content/tools/?page_size=100&page=${page}`, { signal: controller.signal });
+          if (!response.ok) throw new Error("Unable to load tool posts.");
+          const payload = await response.json();
+          const rows = Array.isArray(payload) ? payload : (payload.results ?? []);
+          for (const item of rows) {
+            const id = Number(item.id);
+            if (Number.isFinite(id) && id > 0) options.push({
+              id, title_en: String(item.title_en || "Untitled tool"),
+              toolKey: item.tool_details?.tool_key, isActive: item.is_active !== false,
+            });
+          }
+          if (Array.isArray(payload) || !payload.next) break;
+        }
+        if (!controller.signal.aborted) setAvailableTools(options);
+      } catch {
+        if (!controller.signal.aborted) setToolLibraryError("Unable to load tool posts. Refresh the editor to try again.");
+      } finally {
+        if (!controller.signal.aborted) setToolLibraryLoading(false);
+      }
+    }
+    void loadTools();
+    return () => controller.abort();
+  }, []);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -900,17 +1004,15 @@ export default function PostEditor({
         });
         setTags(Array.isArray(record.meta_keywords) ? record.meta_keywords.filter(Boolean) : []);
         setTagInput("");
-        const linkedRelations = record.related_posts || [];
-        setSelectedVideoIds(linkedRelations
-          .filter((item) => item.relation_type === "video" && item.post?.id)
-          .map((item) => Number(item.post!.id)));
-        setNonVideoRelations(linkedRelations
-          .filter((item) => item.relation_type !== "video" && item.post?.id)
-          .map((item) => ({
-            target_post_id: Number(item.post!.id),
-            relation_type: item.relation_type,
-            sort_order: Number(item.sort_order || 0),
-          })));
+        const linkedRelations = (record.related_posts || []).map(item => ({
+          target_post_id: Number(item.post?.id ?? item.target_post?.id ?? item.target_post_id),
+          relation_type: item.relation_type,
+          sort_order: Number(item.sort_order || 0),
+        })).filter(item => Number.isFinite(item.target_post_id) && item.target_post_id > 0)
+          .sort((a, b) => a.sort_order - b.sort_order);
+        setSelectedVideoIds([...new Set(linkedRelations.filter(item => item.relation_type === "video").map(item => item.target_post_id))]);
+        setSelectedToolIds([...new Set(linkedRelations.filter(item => item.relation_type === "tool").map(item => item.target_post_id))]);
+        setOtherRelations(linkedRelations.filter(item => item.relation_type !== "video" && item.relation_type !== "tool"));
         setImportantLinks(
           (record.important_links || []).map((item: LinkInput, index) => ({
             ...item,
@@ -1469,10 +1571,15 @@ export default function PostEditor({
         slug: form.slug || slugify(form.title_en),
         meta_keywords: tags,
         related_posts: [
-          ...nonVideoRelations,
+          ...otherRelations,
           ...selectedVideoIds.map((id, index) => ({
             target_post_id: id,
             relation_type: "video",
+            sort_order: index,
+          })),
+          ...selectedToolIds.map((id, index) => ({
+            target_post_id: id,
+            relation_type: "tool",
             sort_order: index,
           })),
         ],
@@ -1571,7 +1678,7 @@ export default function PostEditor({
             old_time: item.old_time || null,
             new_time: item.new_time || null,
           })),
-      }), [form, organizationType, tags, kind.detailKey, kind.api, details, importantLinks, faqs, requiredDocuments, photoRequirements, signatureRequirements, importantDates, selectedVideoIds, nonVideoRelations]);
+      }), [form, organizationType, tags, kind.detailKey, kind.api, details, importantLinks, faqs, requiredDocuments, photoRequirements, signatureRequirements, importantDates, selectedVideoIds, selectedToolIds, otherRelations]);
 
   const currentTitle = String(form.title_en || "").trim();
   const currentSnapshot = JSON.stringify(payload);
@@ -2616,6 +2723,16 @@ export default function PostEditor({
               </div>
             )}
 
+            {kind.api === "tools" && typeof details.tool_key === "string" && isUtility(details.tool_key) && (
+              <div className="post-editor-translation-group">
+                <div className="post-editor-translation-heading"><span>Tool Icon</span></div>
+                <div className="utility-admin-icon-preview">
+                  <ToolIcon toolKey={details.tool_key} />
+                  <div><strong>{titles[details.tool_key][0]} Icon</strong><small>Automatically assigned to selected tool</small></div>
+                </div>
+              </div>
+            )}
+
             {kind.api === "tools" && (
               <div className="post-editor-translation-group">
                 <div className="post-editor-translation-heading">
@@ -3081,100 +3198,9 @@ export default function PostEditor({
             })}
           </section>
 {kind.api !== "videos" && (
-          <section className="post-editor-videos">
-            <div className="post-editor-section-heading">
-              <div>
-                <h2>Videos</h2>
-                <p className="post-editor-section-description">Link existing video posts to this post. The same video can be reused on multiple posts.</p>
-              </div>
-              <span className="post-editor-video-count">{selectedVideoIds.length} selected</span>
-            </div>
-
-            <div className="post-editor-video-selected">
-              {selectedVideoIds.length ? (
-                selectedVideoIds.map((id) => {
-                  const video = availableVideos.find((item) => item.id === id);
-                  return (
-                    <div className="post-editor-video-selected-row" key={id}>
-                      <span className="post-editor-video-selected-title">{video?.title_en || `Video #${id}`}</span>
-                      <button
-                        type="button"
-                        className="post-editor-video-remove"
-                        aria-label={`Remove ${video?.title_en || "selected video"}`}
-                        onClick={() => setSelectedVideoIds((current) => current.filter((videoId) => videoId !== id))}
-                      >
-                        Remove
-                      </button>
-                    </div>
-                  );
-                })
-              ) : (
-                <p className="post-editor-video-empty">No videos selected yet.</p>
-              )}
-            </div>
-
-            <div className="post-editor-video-picker">
-              <button
-                type="button"
-                className="post-editor-video-picker-toggle"
-                aria-expanded={videoPickerOpen}
-                onClick={() => {
-                  setVideoPickerOpen((open) => !open);
-                  setVideoSearch("");
-                }}
-              >
-                <span>{videoPickerOpen ? "Close video selector" : "＋ Add videos"}</span>
-                <span aria-hidden="true">{videoPickerOpen ? "⌃" : "⌄"}</span>
-              </button>
-
-              {videoPickerOpen && (
-                <div className="post-editor-video-dropdown">
-                  {availableVideos.length ? (
-                    <>
-                      <input
-                        type="search"
-                        className="post-editor-video-search"
-                        value={videoSearch}
-                        onChange={(event) => setVideoSearch(event.target.value)}
-                        placeholder="Search videos..."
-                        aria-label="Search videos"
-                      />
-                      <div className="post-editor-video-options" role="group" aria-label="Available videos">
-                        {availableVideos
-                          .filter((video) => video.title_en.toLowerCase().includes(videoSearch.trim().toLowerCase()))
-                          .map((video) => {
-                            const selected = selectedVideoIds.includes(video.id);
-                            return (
-                              <button
-                                type="button"
-                                className={`post-editor-video-option${selected ? " is-selected" : ""}`}
-                                key={video.id}
-                                aria-pressed={selected}
-                                onClick={() => setSelectedVideoIds((current) =>
-                                  selected
-                                    ? current.filter((id) => id !== video.id)
-                                    : [...current, video.id]
-                                )}
-                              >
-                                <span className="post-editor-video-option-check" aria-hidden="true">{selected ? "✓" : ""}</span>
-                                <span className="post-editor-video-option-title">{video.title_en}</span>
-                                <span className="post-editor-video-option-state">{selected ? "Selected" : "Add"}</span>
-                              </button>
-                            );
-                          })}
-                        {!availableVideos.some((video) => video.title_en.toLowerCase().includes(videoSearch.trim().toLowerCase())) && (
-                          <p className="post-editor-video-empty">No videos match your search.</p>
-                        )}
-                      </div>
-                    </>
-                  ) : (
-                    <p className="post-editor-video-empty">No active video posts found. Create a post under Videos first, then return here to link it.</p>
-                  )}
-                </div>
-              )}
-            </div>
-          </section>
+          <LinkedPostPicker kind="video" options={availableVideos} selectedIds={selectedVideoIds} setSelectedIds={setSelectedVideoIds} />
         )}
+          <LinkedPostPicker kind="tool" options={availableTools.filter(item => item.id !== postIdRef.current)} selectedIds={selectedToolIds} setSelectedIds={setSelectedToolIds} error={toolLibraryError} loading={toolLibraryLoading} />
                 <section className="post-editor-important-links">
             <div className="post-editor-section-heading">
               <div>

@@ -4,10 +4,10 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: ee7eb4ac03f1e7c4ae84585f49e20bd09e8031dc
+ * Repository Commit: 184516a0212a6fb79fb6ea67bca680ee77e4dddd
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Vacancy footer, education cards, persistent destination highlight and five shared section headings retained. Important Links and Documents & Upload Requirements retain responsive typography and weight. Related video language row reuses individual video-library-card-language badges from organized VideoCard.css; center and sidebar video cards share a blue hover/focus border. Homepage and post-detail sidebar rows use shared category-colored hover styles, with corrected exams slug and title inheritance. CSS audit: 459 ordinary selector-list blocks; 364 distinct; 70 repeated selector lists / 95 repeated occurrences (including responsive rules). No new UI or SDK components in this stylesheet. Mapped to PortalPostDetail.tsx; shared category badge styles in UpdatesSection.css. Taxonomy base and mobile selectors also support guide filter buttons carrying portal-custom-tag; existing links unchanged. Job-only shortcut navigation uses SDK Button, existing section icons, balanced container-based rows, neutral surface and text with Royal Purple icon, border, hover, focus and selected states, and scroll offsets; odd mobile shortcut count promotes qualification to a full-width row. Six post-detail sections share 24px desktop / 16px mobile separation, 12px / 8px heading gaps and a common heading inset; nested education spacing compensates for its parent's grid gap. Existing content layouts retained. Legacy cascade consolidation remains pending.
+ * Cleanup Info: Vacancy footer, education cards, persistent destination highlight and five shared section headings retained. Important Links and Documents & Upload Requirements retain responsive typography and weight. Related video language row reuses individual video-library-card-language badges from organized VideoCard.css; center and sidebar video cards share a blue hover/focus border. Homepage and post-detail sidebar rows use shared category-colored hover styles, with corrected exams slug and title inheritance. CSS audit: 458 ordinary selector-list blocks; 364 distinct; 70 repeated selector lists / 94 repeated occurrences (including responsive rules). No new UI or SDK components in this stylesheet. Mapped to PortalPostDetail.tsx; shared category badge styles in UpdatesSection.css. Taxonomy base and mobile selectors also support guide filter buttons carrying portal-custom-tag; existing links unchanged. Job-only shortcut navigation uses SDK Button, existing section icons, balanced container-based rows, neutral surface and text with Royal Purple icon, border, hover, focus and selected states, and scroll offsets; odd mobile shortcut count fills the last row without reordering; desktop odd counts use two balanced rows (7 = 4+3), with an existing narrow-container fallback. Six post-detail sections share 24px desktop / 16px mobile separation, 12px / 8px heading gaps and a common heading inset; nested education spacing compensates for its parent's grid gap. Existing content layouts retained. Legacy cascade consolidation remains pending.
  */
 .portal-post-detail {
   flex: 1 0 auto;
@@ -2944,41 +2944,39 @@
   }
 }
 
-@container job-shortcuts (min-width: 560px) {
-  .portal-job-shortcut-grid {
+/* Mobile keeps source order and two equal columns. Flex-grow fills the
+   last row when it contains a single shortcut. */
+@media (max-width: 760px) {
+  .portal-job-shortcut-grid > .portal-job-shortcut-button:last-child:nth-child(odd) {
+    flex-basis: 100%;
+  }
+}
+
+/* Desktop: distribute odd counts over two balanced rows (3 = 2+1,
+   5 = 3+2, 7 = 4+3). Even counts retain the existing wide layout. */
+@media (width > 760px) {
+  .portal-job-shortcut-grid[data-count="5"],
+  .portal-job-shortcut-grid[data-count="6"] {
     --job-shortcut-columns: 3;
   }
 
-  .portal-job-shortcut-grid[data-count="2"],
-  .portal-job-shortcut-grid[data-count="4"] {
-    --job-shortcut-columns: 2;
-  }
-}
-
-@container job-shortcuts (min-width: 1050px) {
-  .portal-job-shortcut-grid[data-count="4"] {
+  .portal-job-shortcut-grid[data-count="7"] {
     --job-shortcut-columns: 4;
   }
 
-  .portal-job-shortcut-grid[data-count="5"] {
-    --job-shortcut-columns: 5;
+  @container job-shortcuts (max-width: 239px) {
+    .portal-job-shortcut-grid[data-count] {
+      --job-shortcut-columns: 1;
+    }
   }
 
-  .portal-job-shortcut-grid[data-count="6"] {
-    --job-shortcut-columns: 6;
-  }
-}
-
-/* With an odd mobile count, give qualification its own row and keep the remaining pairs balanced. */
-@media (max-width: 760px) {
-  @container job-shortcuts (min-width: 240px) {
-    .portal-job-shortcut-grid[data-odd="true"] {
-      --job-shortcut-columns: 2;
+  @container job-shortcuts (min-width: 1050px) {
+    .portal-job-shortcut-grid[data-count="4"] {
+      --job-shortcut-columns: 4;
     }
 
-    .portal-job-shortcut-grid[data-odd="true"] > .portal-job-shortcut-button[data-shortcut-key="qualification"] {
-      order: -1;
-      flex: 0 0 100%;
+    .portal-job-shortcut-grid[data-count="6"] {
+      --job-shortcut-columns: 6;
     }
   }
 }

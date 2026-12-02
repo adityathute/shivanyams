@@ -1,6 +1,6 @@
 /* File Location: shivanyams/src/components/tools/pdf/pdfWorker.test.mjs
  * Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2)
- * Repository Commit: fb5f2fdb022e759ac7cda16c35c51347edd5cf25
+ * Repository Commit: ef53db73a84cc298cb9c80605917612ff7331109
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
  * Cleanup Info: Node VM tests exercise the actual classic worker helper code without starting browser WASM; integration cases use installed pdf-lib, with isolated worker scope. Password-change, compressor, JPEG stream guards and signed-copy consent tests use mocks where needed; Page-tool inspection, independent credentials, protected outputs and unsigned consent regression cases added; browser WASM integration pending. UI/CSS: 0.
@@ -466,4 +466,38 @@ test("page editing requires explicit signature consent and leaves original untou
   assert.equal(result.unsigned, true);
   assert.equal((await PDFDocument.load(result.bytes)).catalog.has(PDFName.of("Perms")), false);
   assert.equal((await PDFDocument.load(signed)).catalog.has(PDFName.of("Perms")), true);
+});
+
+
+test("all nine PDF tools verify the exact filename stem and reject a wrong password", async () => {
+  const workspace = await readFile(new URL("./PdfWorkspace.tsx", import.meta.url), "utf8");
+  const helper = workspace.match(/function filenamePassword\(name: string\): string \{[\s\S]*?\n\}/)?.[0];
+  assert.ok(helper);
+  const stem = vm.runInContext(helper.replace("name: string", "name").replace("): string", ")") + "\nfilenamePassword", context);
+  for (const [filename, expected] of [["Example1995.pdf", "Example1995"], ["Example.PDF", "Example"], ["Test.name.pdf", "Test.name"], ["a.pdf.pdf", "a.pdf"], ["My File.PdF", "My File"]]) assert.equal(stem(filename), expected);
+  const plain = new Uint8Array(await fixture([200]));
+  const locked = new TextEncoder().encode("%PDF-locked");
+  const isolated = vm.createContext({
+    self: {}, TextEncoder, Uint8Array, DataView, ArrayBuffer, importScripts() {},
+    PDFLib: { PDFDocument: { load: async (bytes, options) => {
+      if (new TextDecoder().decode(bytes) === "%PDF-locked") {
+        const error = new Error("encrypted"); error.name = "EncryptedPDFError"; throw error;
+      }
+      return PDFDocument.load(bytes, options);
+    } }, PDFDict, PDFArray, PDFName, PDFSignature, degrees },
+    mockQpdf: async (_bytes, args) => {
+      if (!args.includes("--password=Example1995")) throw new Error("processing");
+      return plain;
+    },
+  });
+  const run = vm.runInContext(source + "\nrunQpdf = mockQpdf; processPdf", isolated);
+  for (const tool of ["pdf-unlock", "pdf-protect", "pdf-compressor", "pdf-resizer", "pdf-merge", "pdf-split", "pdf-rotate", "pdf-remove-pages", "pdf-organizer"]) {
+    for (const [candidate, expected] of [[stem("Example1995.pdf"), true], ["wrong", false]]) {
+      const reply = await run({ tool, inspect: true, files: [locked.buffer], password: candidate, passwords: [candidate] });
+      const info = reply.items?.[0] ?? reply;
+      assert.equal(info.encrypted, true, tool);
+      assert.equal(info.passwordMatched, expected, tool);
+      assert.equal(info.count, expected ? 1 : null, tool);
+    }
+  }
 });

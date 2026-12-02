@@ -1,6 +1,6 @@
 /* File Location: shivanyams/src/components/tools/pdf/pdfWorker.test.mjs
  * Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2)
- * Repository Commit: dfe75e2c48629252e59b9e56ef64c853dffea9b4
+ * Repository Commit: b7e532ebd7396c0d28ddd836b1d8e2315af65f9c
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
  * Cleanup Info: Node VM tests exercise the actual classic worker helper code without starting browser WASM; integration cases use installed pdf-lib, with isolated worker scope. Password-change, compressor, JPEG stream guards and signed-copy consent tests use mocks where needed; browser WASM integration pending. UI/CSS: 0.
@@ -215,7 +215,7 @@ test("compressor never rewrites signed input without explicit consent", async ()
   assert.equal((await PDFDocument.load(signed)).catalog.has(PDFName.of("Perms")), true);
 });
 
-test("browser JPEG pass replaces only smaller simple RGB streams and preserves dimensions", async () => {
+test("browser JPEG pass preserves dimensions and skips unsupported color spaces and masks", async () => {
   class NumberValue {
     constructor(value) { this.value = value; }
     asNumber() { return this.value; }
@@ -232,7 +232,7 @@ test("browser JPEG pass replaces only smaller simple RGB streams and preserves d
   ]);
   const simple = new RawStream(makeDict([]), new Uint8Array(12000));
   const masked = new RawStream(makeDict([["SMask", "mask"]]), new Uint8Array(12000));
-  const gray = new RawStream(makeDict([["ColorSpace", "DeviceGray"]]), new Uint8Array(12000));
+  const cmyk = new RawStream(makeDict([["ColorSpace", "DeviceCMYK"]]), new Uint8Array(12000));
   const assigned = [], qualities = [];
   let closed = 0;
   class Canvas {
@@ -242,7 +242,7 @@ test("browser JPEG pass replaces only smaller simple RGB streams and preserves d
   }
   const fakeDoc = {
     context: {
-      enumerateIndirectObjects: () => [[1, simple], [2, masked], [3, gray]],
+      enumerateIndirectObjects: () => [[1, simple], [2, masked], [3, cmyk]],
       assign: (ref, value) => assigned.push([ref, value]),
     },
     save: async () => new Uint8Array(100),
@@ -334,4 +334,61 @@ test("custom mode retries stronger settings until target is reached; lossless sk
   attempts.length = 0;
   await compress({ ...input, compression: "lossless" });
   assert.equal(attempts.length, 0);
+});
+
+test("image predictor decoding handles raw, TIFF and PNG rows and rejects malformed data", () => {
+  const decode = vm.runInContext(source + "\nundoImagePredictor", context);
+  const bytes = values => new Uint8Array(values);
+  const list = value => value === null ? null : Array.from(value);
+  assert.deepEqual(list(decode(bytes([10, 20, 30, 40]), 2, 2, 1, 1)), [10, 20, 30, 40]);
+  assert.deepEqual(list(decode(bytes([10, 10, 30, 10]), 2, 2, 1, 2)), [10, 20, 30, 40]);
+  assert.deepEqual(list(decode(bytes([1, 10, 10, 2, 20, 20]), 2, 2, 1, 15)), [10, 20, 30, 40]);
+  assert.deepEqual(list(decode(bytes([0, 10, 20, 4, 20, 10]), 2, 2, 1, 15)), [10, 20, 30, 40]);
+  assert.equal(decode(bytes([5, 10, 20]), 2, 1, 1, 15), null);
+  assert.equal(decode(bytes([0, 10]), 2, 1, 1, 15), null);
+});
+
+test("grayscale JPEG and Flate images become smaller RGB JPEGs while retaining image dimensions", async () => {
+  class Num { constructor(v) { this.v = v; } asNumber() { return this.v; } static of(v) { return new Num(v); } }
+  class Dict extends Map { clone() { return new Dict(this); } }
+  class Raw {
+    constructor(dict, contents) { this.dict = dict; this.contents = contents; }
+    getContents() { return this.contents; }
+    static of(dict, contents) { return new Raw(dict, contents); }
+  }
+  const make = filter => new Raw(new Dict([
+    ["Subtype", "Image"], ["Filter", filter], ["ColorSpace", "DeviceGray"],
+    ["Width", Num.of(128)], ["Height", Num.of(128)], ["BitsPerComponent", Num.of(8)],
+  ]), new Uint8Array(12000));
+  const jpeg = make("DCTDecode"), flate = make("FlateDecode"), assigned = [];
+  class Canvas {
+    getContext() { return { drawImage() {} }; }
+    async convertToBlob() { return new Blob([new Uint8Array(2000)], { type: "image/jpeg" }); }
+  }
+  class Pixels { constructor(data, width, height) { this.data = data; this.width = width; this.height = height; } }
+  const doc = {
+    context: { enumerateIndirectObjects: () => [[1, jpeg], [2, flate]], assign: (ref, value) => assigned.push([ref, value]) },
+    save: async () => new Uint8Array(100),
+  };
+  const isolated = vm.createContext({
+    self: {}, Uint8Array, Uint8ClampedArray, Blob, OffscreenCanvas: Canvas, ImageData: Pixels,
+    createImageBitmap: async value => {
+      if (value instanceof Pixels) assert.deepEqual(Array.from(value.data.slice(0, 4)), [42, 42, 42, 255]);
+      return { width: 128, height: 128, close() {} };
+    },
+    PDFLib: { PDFRawStream: Raw, PDFName: { of: x => x }, PDFNumber: Num },
+    mockInflate: async () => new Uint8Array(128 * 128).fill(42),
+  });
+  const optimize = vm.runInContext(source + "\ninflateImageSamples = mockInflate; recompressJpegs", isolated);
+  assert.equal((await optimize(doc, 0.45)).length, 100);
+  assert.equal(assigned.length, 2);
+  for (const [, stream] of assigned) {
+    assert.equal(stream.dict.get("ColorSpace"), "DeviceRGB");
+    assert.equal(stream.dict.get("Filter"), "DCTDecode");
+    assert.equal(stream.dict.get("Width").asNumber(), 128);
+    assert.equal(stream.dict.get("Height").asNumber(), 128);
+    assert.equal(stream.contents.length, 2000);
+  }
+  assert.equal(flate.dict.get("Filter"), "FlateDecode");
+  assert.equal(jpeg.dict.get("ColorSpace"), "DeviceGray");
 });

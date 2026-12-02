@@ -1,6 +1,6 @@
 /* File Location: shivanyams/src/components/tools/pdf/pdfCopy.ts
  * Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2)
- * Repository Commit: 63b3744ddbfbcfb2afe2494abbc90b541a14bec3
+ * Repository Commit: a98c5d85e7e54acf66276f450a401671f9e5ea10
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
  * Cleanup Info: Localized PDF workspace labels, privacy and limitations, validation and operation-specific guidance. No UI components or CSS selectors (0); includes password-change and unsigned-copy consent labels in all three languages.
@@ -63,6 +63,13 @@ export const pdfCopy = {
     "structure": "Page operations may invalidate digital signatures or omit document-level bookmarks and interactive forms.",
     "compress": "Choose lossless or eligible-image optimization. Already optimized or JPEG-based PDFs may not become smaller.",
     "compressionLevel": "Compression level",
+    "measuring": "Measuring compression sizes…",
+    "previewUnavailable": "Size preview unavailable. You can still try Compress PDF.",
+    "reductionLabel": "reduction",
+    "increaseLabel": "increase",
+    "measuredSize": "Measured output size",
+    "previewPassword": "Enter the PDF password to measure output sizes.",
+    "previewConsent": "Allow an unsigned copy to measure output sizes.",
     "lossless": "Lossless — original image quality",
     "recommended": "Recommended — balanced image quality",
     "maximum": "Maximum — stronger image compression",
@@ -162,6 +169,13 @@ export const pdfCopy = {
     "structure": "पानांतील बदलांमुळे डिजिटल स्वाक्षऱ्या अमान्य होऊ शकतात किंवा फॉर्म व बुकमार्क हटू शकतात.",
     "compress": "गुणवत्ता न बदलणारा किंवा योग्य प्रतिमा ऑप्टिमाइझ करणारा पर्याय निवडा. आधीच ऑप्टिमाइझ केलेली किंवा JPEG असलेली PDF लहान होईलच असे नाही.",
     "compressionLevel": "कंप्रेशन पातळी",
+    "measuring": "कंप्रेशन आकार मोजत आहे…",
+    "previewUnavailable": "आकाराचा अंदाज उपलब्ध नाही. PDF कंप्रेस करण्याचा प्रयत्न करू शकता.",
+    "reductionLabel": "घट",
+    "increaseLabel": "वाढ",
+    "measuredSize": "मोजलेला नवीन आकार",
+    "previewPassword": "नवीन आकार मोजण्यासाठी PDF पासवर्ड द्या.",
+    "previewConsent": "आकार मोजण्यासाठी स्वाक्षरीविरहित प्रतीला परवानगी द्या.",
     "lossless": "गुणवत्ता कायम — मूळ प्रतिमा",
     "recommended": "शिफारस केलेले — संतुलित प्रतिमा गुणवत्ता",
     "maximum": "कमाल — अधिक प्रतिमा कंप्रेशन",
@@ -261,6 +275,13 @@ export const pdfCopy = {
     "structure": "पेज बदलने पर डिजिटल हस्ताक्षर अमान्य हो सकते हैं या फॉर्म और बुकमार्क हट सकते हैं।",
     "compress": "गुणवत्ता बनाए रखने वाला या उपयुक्त इमेज ऑप्टिमाइज़ेशन विकल्प चुनें। पहले से ऑप्टिमाइज़ या JPEG वाली PDF छोटी हो यह ज़रूरी नहीं।",
     "compressionLevel": "कंप्रेशन स्तर",
+    "measuring": "कंप्रेशन आकार मापा जा रहा है…",
+    "previewUnavailable": "आकार का पूर्वावलोकन उपलब्ध नहीं है। PDF कंप्रेस करने की कोशिश कर सकते हैं।",
+    "reductionLabel": "कमी",
+    "increaseLabel": "वृद्धि",
+    "measuredSize": "मापा गया नया आकार",
+    "previewPassword": "नया आकार मापने के लिए PDF पासवर्ड दें।",
+    "previewConsent": "आकार मापने के लिए हस्ताक्षर रहित कॉपी की अनुमति दें।",
     "lossless": "लॉसलेस — मूल इमेज गुणवत्ता",
     "recommended": "अनुशंसित — संतुलित इमेज गुणवत्ता",
     "maximum": "अधिकतम — अधिक इमेज कंप्रेशन",

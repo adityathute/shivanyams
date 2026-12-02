@@ -7,7 +7,7 @@
  * Repository Commit: 88166ef2e2e7f2c3e9855cc0ed76b10b1695517c
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Full-width most-viewed VideosSection before the footer on public post details; related video language labels and badges reuse VideoCard formatting in center and sidebar; consistent bold requirement names and regular-weight document details; localized singular/plural education vacancy badge; job summary and heading icons; post name and number share education scroll and a persistent in-memory destination selection highlighting the heading and border until another post is selected or the page is refreshed. Native table buttons retained to preserve compact table styling; SDK Button reviewed. Job-only balanced section shortcuts use SDK Button and the existing section icons, conditional targets, translated compact labels for every shortcut and one persistent Royal Purple selection per displayed job. Tool posts retain title/summary/taxonomy, then render the enabled registered calculator in a full-width bordered section and localized admin instructions with numbered steps, guidelines, legacy text and separate optional note using existing NotesIcon and InfoCircleIcon; utilities.css provides lighter scoped light-mode amber/peach styling, vertically centered step badges, and a title-only 32px note icon with full-width description. Job shortcut keys remain unchanged; Center and right-sidebar Related Video(s) headings reuse the same count-aware heading renderer and video category icon red (#df3d4d); job shortcut label remains count-aware. Related Tools rows before Documents reuse shared modal and tool icon; conditional tools shortcut shares existing scroll and selection logic. Mobile odd shortcut counts fill the last row; desktop uses one row when the available content width permits, otherwise balanced rows; source order and scroll targets unchanged. Removed obsolete qualification-specific layout attributes. Six detail sections use shared responsive section and heading spacing; no JSX or interaction changes. UI audit: 31 distinct rendered component types; SDK (17): Button, ArrowRightIcon, LinkIcon, VideoIcon, FileTextIcon, UsersIcon, MonitorIcon, MapPinIcon, UserIcon, CalendarIcon, InfoCircleIcon, WalletIcon, NotesIcon, TableIcon, GuideIcon, ClipboardIcon, ToolsIcon; app-local (12): RelatedTools, UtilityWorkspace, VideosSection, CategoryGrid, CategoryBadge, PortalFooter, PortalContentNotFound, PostEngagementActions, PostCommentsSection, PostFAQSection, NewsletterSubscribeButton, PortalSidebarSkeleton; Next.js (2): Link, Image. CSS mapping: PortalPostDetail.css (458 ordinary selector-list blocks, 364 distinct, 94 repeat occurrences); UpdatesSection.css (151 blocks, 122 distinct, 29 repeat occurrences). Shared VideosSection.css layout and video card/language styling in organized VideoCard.css. Includes responsive repeats; full cascade and legacy component cleanup remain pending. Existing SDK icons and Button reused; existing UtilityWorkspace and utilities.css reused. Post headers retain the localized category badge, including Tools; sidebar tool rows use registered ToolIcon, including non-interactive tools. Embedded tools retain their own individual icons.
+ * Cleanup Info: Full-width most-viewed VideosSection before the footer on public post details; related video language labels and badges reuse VideoCard formatting in center and sidebar; consistent bold requirement names and regular-weight document details; localized singular/plural education vacancy badge; job summary and heading icons; post name and number share education scroll and a persistent in-memory destination selection highlighting the heading and border until another post is selected or the page is refreshed. Native table buttons retained to preserve compact table styling; SDK Button reviewed. Job-only balanced section shortcuts use SDK Button and the existing section icons, conditional targets, translated compact labels for every shortcut and one persistent Royal Purple selection per displayed job. Tool posts retain title/summary/taxonomy, then render the enabled registered calculator in a full-width bordered section and localized admin instructions with numbered steps, guidelines, legacy text and separate optional note using existing NotesIcon and InfoCircleIcon; utilities.css provides lighter scoped light-mode amber/peach styling, vertically centered step badges, and a title-only 32px note icon with full-width description. Job shortcut keys remain unchanged; Center and right-sidebar Related Video(s) headings reuse the same count-aware heading renderer and video category icon red (#df3d4d); job shortcut label remains count-aware. Related Tools rows before Documents reuse shared modal and tool icon; conditional tools shortcut shares existing scroll and selection logic. Mobile odd shortcut counts fill the last row; desktop uses one row when the available content width permits, otherwise balanced rows; source order and scroll targets unchanged. Removed obsolete qualification-specific layout attributes. Six detail sections use shared responsive section and heading spacing; no JSX or interaction changes. UI audit: 31 distinct rendered component types; SDK (17): Button, ArrowRightIcon, LinkIcon, VideoIcon, FileTextIcon, UsersIcon, MonitorIcon, MapPinIcon, UserIcon, CalendarIcon, InfoCircleIcon, WalletIcon, NotesIcon, TableIcon, GuideIcon, ClipboardIcon, ToolsIcon; app-local (12): RelatedTools, UtilityWorkspace, VideosSection, CategoryGrid, CategoryBadge, PortalFooter, PortalContentNotFound, PostEngagementActions, PostCommentsSection, PostFAQSection, NewsletterSubscribeButton, PortalSidebarSkeleton; Next.js (2): Link, Image. CSS mapping: PortalPostDetail.css (458 ordinary selector-list blocks, 364 distinct, 94 repeat occurrences); UpdatesSection.css (151 blocks, 122 distinct, 29 repeat occurrences). Shared VideosSection.css layout and video card/language styling in organized VideoCard.css. Includes responsive repeats; full cascade and legacy component cleanup remain pending. Existing SDK icons and Button reused; existing UtilityWorkspace and utilities.css reused. Post headers retain the localized category badge, including Tools; sidebar tool rows use registered ToolIcon, including non-interactive tools. Embedded tools retain their own individual icons. Right-sidebar Tools lists show up to eight most-viewed eligible tools with localized total count; current-post exclusion, other categories and layouts retained.
  */
 "use client";
 
@@ -21,7 +21,7 @@ import { PortalFooter } from "../layout/footer/PortalFooter";
 import { PortalContentNotFound } from "./PortalContentNotFound";
 import { UtilityWorkspace } from "../../tools/UtilityWorkspace";
 import { RelatedTools } from "../../tools/RelatedTools";
-import { getInteractiveUtility, localizeToolInstructions } from "../../tools/utilities";
+import { getInteractiveUtility, localizeToolInstructions, getSidebarTools, getSidebarToolCountLabel } from "../../tools/utilities";
 import "./../../../styles/legacy/components/portal/post/PortalPostDetail.css";
 import {
   CategoryGrid,
@@ -1161,10 +1161,11 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
     const categoryOrder = POST_DETAIL_SIDEBAR_CATEGORY_ORDER[orderKey];
     return categoryOrder.filter((entry) => isPortalCategoryEnabled(entry)).map((entry) => {
       const type = categoryItemTypes[entry];
-      const posts = data.items
-        .filter((item) => item.type === type && String(item.id) !== String(post?.postId))
-        .sort((a, b) => (b.date || "").localeCompare(a.date || ""))
-        .slice(0, 5);
+      const matchingPosts = data.items.filter((item) => item.type === type);
+      const eligiblePosts = matchingPosts.filter((item) => String(item.id) !== String(post?.postId));
+      const posts = entry === "tools"
+        ? getSidebarTools(eligiblePosts)
+        : eligiblePosts.sort((a, b) => (b.date || "").localeCompare(a.date || "")).slice(0, 5);
       const categorySlug = entry;
       const categoryDefinition = STATIC_PORTAL_CATEGORIES.find(
         (item) => item.slug === categorySlug,
@@ -1176,7 +1177,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
           ? getCategoryTitle(categoryDefinition, language as CategoryLanguage)
           : entry,
         posts,
-        totalPosts: data.items.filter((item) => item.type === type).length,
+        totalPosts: matchingPosts.length,
       };
     }).filter((section) => section.posts.length > 0);
   }, [category, data.items, language, post?.postId]);
@@ -2612,7 +2613,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                     <div className="post-sidebar-category-heading">
                       <CategoryBadge category={section.slug} label={section.title} />
                       <span className="post-sidebar-category-count">
-                        {section.totalPosts} {language === "mr" ? "जागा" : language === "hi" ? "पोस्ट" : "Posts"}
+                        {section.slug === "tools" ? getSidebarToolCountLabel(section.totalPosts, language) : `${section.totalPosts} ${language === "mr" ? "जागा" : language === "hi" ? "पोस्ट" : "Posts"}`}
                       </span>
                     </div>
                     <div className="post-sidebar-category-list">

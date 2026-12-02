@@ -3,7 +3,7 @@
  * Repository Commit: 416268d73b58e4605be06c2ba7f2176f1dcf3c8f
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Age, image, QR and PDF tool registry, compatibility re-export of dedicated calendar calculation and shared Quick Use eligibility; admin/public tool validation. Structured multilingual instruction reader and public localization; legacy text remains separate. UI/CSS: 0; runtime checks pending.
+ * Cleanup Info: Age, image, QR and PDF tool registry, compatibility re-export of dedicated calendar calculation and shared Quick Use eligibility and eight-item most-viewed sidebar selection with localized count labels; admin/public tool validation. Structured multilingual instruction reader and public localization; legacy text remains separate. UI/CSS: 0; runtime checks pending.
  */
 export const titles = {
   age: ["Age Calculator", "वय कॅल्क्युलेटर", "आयु कैलकुलेटर"],
@@ -88,6 +88,19 @@ export function localizeToolInstructions(configuration: unknown, language: strin
     guidelines: source.guidelines.map(localize).filter(Boolean),
     note: localize(source.note),
   };
+}
+
+const SIDEBAR_TOOLS_LIMIT = 8;
+
+export function getSidebarTools<T extends { views_count?: number; date: string }>(items: readonly T[]): T[] {
+  const views = (item: T) => Math.max(0, Number(item.views_count) || 0);
+  return [...items].sort((a, b) => views(b) - views(a) || (b.date || "").localeCompare(a.date || "")).slice(0, SIDEBAR_TOOLS_LIMIT);
+}
+
+export function getSidebarToolCountLabel(count: number, language: string): string {
+  const singular = count === 1;
+  const label = language === "mr" ? (singular ? "साधन" : "साधने") : language === "hi" ? (singular ? "टूल" : "टूल्स") : (singular ? "Tool" : "Tools");
+  return count + " " + label;
 }
 
 export { calendarAge } from "./calculators/age/calculateAge";

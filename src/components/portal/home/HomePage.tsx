@@ -7,7 +7,7 @@
  * Repository Commit: a3e802f7ba90b45a1d57fd180d9672e768de93fd
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Cleanup Pending. Home page composes ticker, categories, updates, useful links, sidebar category lists and videos. Reuses shivanya-ui icons and shared portal utilities; deeper data-flow, navigation consistency and legacy CSS migration remain to audit. Sidebar post rows use individual ToolIcon for Tools via shared CategoryBadge; section heading badges retained.
+ * Cleanup Info: Cleanup Pending. Home page composes ticker, categories, updates, useful links, sidebar category lists and videos. Reuses shivanya-ui icons and shared portal utilities; deeper data-flow, navigation consistency and legacy CSS migration remain to audit. Sidebar post rows use individual ToolIcon for Tools via shared CategoryBadge; section heading badges retained. Tools sidebar shows up to eight posts ordered by views then date, with localized total tool count; other category lists unchanged.
  */
 "use client";
 
@@ -28,6 +28,7 @@ import { createPostSlug } from "../post/PortalPostDetail";
 import { PortalSidebarSkeleton } from "../post/PortalSidebarSkeleton";
 import { NewsletterSubscribeButton } from "../post/NewsletterSubscribeButton";
 import { POST_DETAIL_SIDEBAR_CATEGORY_ORDER } from "../post/post-sidebar-config";
+import { getSidebarTools, getSidebarToolCountLabel } from "../../tools/utilities";
 import { isPortalCategoryEnabled } from "../../../features/category-access";
 import { formatJobApplicationDeadline, getJobApplicationDeadline, getJobDeadlineStatus, isJobDeadlineRevised, getExtendedDeadlineLabel } from "../utils/job-deadline";
 import "./../../../styles/legacy/components/portal/post/PortalPostDetail.css";
@@ -56,10 +57,10 @@ export function HomePage() {
 
     return POST_DETAIL_SIDEBAR_CATEGORY_ORDER.jobs.map((slug) => {
       const type = categoryTypes[slug];
-      const posts = data.items
-        .filter((item) => item.type === type)
-        .sort((a, b) => (b.date || "").localeCompare(a.date || ""))
-        .slice(0, 5);
+      const matchingPosts = data.items.filter((item) => item.type === type);
+      const posts = slug === "tools"
+        ? getSidebarTools(matchingPosts)
+        : matchingPosts.sort((a, b) => (b.date || "").localeCompare(a.date || "")).slice(0, 5);
       const categorySlug = slug;
       const categoryDefinition = STATIC_PORTAL_CATEGORIES.find(
         (item) => item.slug === categorySlug,
@@ -71,7 +72,7 @@ export function HomePage() {
           ? getCategoryTitle(categoryDefinition, selectedLanguage as CategoryLanguage)
           : slug,
         posts,
-        totalPosts: data.items.filter((item) => item.type === type).length,
+        totalPosts: matchingPosts.length,
       };
     }).filter((section) => section.posts.length > 0 && isPortalCategoryEnabled(section.slug));
   }, [data.items, selectedLanguage]);
@@ -404,7 +405,7 @@ export function HomePage() {
                 <div className="post-sidebar-category-heading">
                   <CategoryBadge category={section.slug} label={section.title} />
                   <span className="post-sidebar-category-count">
-                    {section.totalPosts} {selectedLanguage === "mr" ? "जागा" : selectedLanguage === "hi" ? "पोस्ट" : "Posts"}
+                    {section.slug === "tools" ? getSidebarToolCountLabel(section.totalPosts, selectedLanguage) : `${section.totalPosts} ${selectedLanguage === "mr" ? "जागा" : selectedLanguage === "hi" ? "पोस्ट" : "Posts"}`}
                   </span>
                 </div>
                 <div className="post-sidebar-category-list">

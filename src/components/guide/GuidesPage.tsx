@@ -3,13 +3,13 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 7a89401e8694c07efdea10ca50bbf62b11fae94d
+ * Repository Commit: befcedf7f7c1d7bb85f4c5f2ff1438f85c0edacc
  * Both repositories are read-only references.
  */
 "use client";
 
 // Cleanup Status: Cleanup Pending
-// Cleanup Info: Shared CategoryListingHeader (SDK Select) and useCategoryListingFilter provide category-specific localized ordering/filtering. Existing card layout, hero tags, loading, error and empty states retained; runtime verification pending.
+// Cleanup Info: Shared CategoryListingHeader (SDK Select) and useCategoryListingFilter provide category-specific localized ordering/filtering. Guide-only search input removed; tag filtering, clearing tags, localized sorting, card layout and loading/error states retained. Runtime verification pending.
 
 import "./../../styles/legacy/components/portal/home/UpdatesSection.css";
 import "./../../styles/legacy/components/guide/GuidesPage.css";
@@ -50,25 +50,21 @@ export function GuidesPage() {
     [data.items],
   );
 
-  const [query, setQuery] = useState("");
   const [tagFilter, setTagFilter] = useState("");
   const copy = {
     en: {
-      search: "Search guides",
       clear: "Clear filters",
-      none: "No guides match your search.",
+      none: "No guides match the selected tag.",
       tags: "Popular tags",
     },
     mr: {
-      search: "मार्गदर्शिका शोधा",
       clear: "फिल्टर काढा",
-      none: "तुमच्या शोधाशी जुळणारी मार्गदर्शिका सापडली नाही.",
+      none: "निवडलेल्या टॅगशी जुळणारी मार्गदर्शिका सापडली नाही.",
       tags: "लोकप्रिय टॅग",
     },
     hi: {
-      search: "मार्गदर्शिकाएँ खोजें",
       clear: "फ़िल्टर हटाएँ",
-      none: "आपकी खोज से मेल खाती कोई मार्गदर्शिका नहीं मिली।",
+      none: "चुने गए टैग से मेल खाती कोई मार्गदर्शिका नहीं मिली।",
       tags: "लोकप्रिय टैग",
     },
   }[language];
@@ -76,18 +72,12 @@ export function GuidesPage() {
     data.error &&
     (!data.failedTypes?.length || data.failedTypes.includes("guide")),
   );
-  const term = query.trim().toLocaleLowerCase();
-  const matches = guides.filter((item) => {
-    const tags = item.tags.map((tag) => tag.trim().toLocaleLowerCase());
-    return (
-      (!tagFilter || tags.includes(tagFilter)) &&
-      [
-        getLocalizedPostTitle(item, language),
-        getLocalizedPostSummary(item, language),
-        ...tags,
-      ].some((value) => value.toLocaleLowerCase().includes(term))
-    );
-  });
+  const matches = useMemo(
+    () => tagFilter
+      ? guides.filter((item) => item.tags.some((tag) => tag.trim().toLocaleLowerCase() === tagFilter))
+      : guides,
+    [guides, tagFilter],
+  );
 
   const { filter, setFilter, visiblePosts } = useCategoryListingFilter(matches);
 
@@ -122,16 +112,6 @@ export function GuidesPage() {
               </h1>
 
               <p>{t("guidesHeroDescription")}</p>
-
-              <label className="guides-search">
-                <input
-                  type="search"
-                  value={query}
-                  aria-label={copy.search}
-                  placeholder={copy.search}
-                  onChange={(event) => setQuery(event.target.value)}
-                />
-              </label>
 
               {popularTags.length > 0 ? (
                 <div
@@ -169,12 +149,11 @@ export function GuidesPage() {
               onChange={setFilter}
             />
 
-            {(query || tagFilter) && (
+            {tagFilter && (
               <button
                 type="button"
                 className="guides-clear"
                 onClick={() => {
-                  setQuery("");
                   setTagFilter("");
                 }}
               >

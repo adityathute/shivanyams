@@ -3,7 +3,7 @@
  * Repository Commit: 77b35ddd8efc76d5f4d80ddd4002f82c6e5fb9c6
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Shared browser-only passport and signature image editor; one file up to 2 MB, extension and content validation, temporary object URLs released on download/reset/unmount. SDK FileUpload, ImageCropper, Button, Input, Select, IconButton, Alert and existing icons; shared ToolIcon and tool title. Responsive CSS local to feature. Runtime checks pending.
+ * Cleanup Info: Shared browser-only passport and signature image editor; one file up to 2 MB, extension and content validation, temporary object URLs released on download/reset/unmount. SDK FileUpload, ImageCropper, Button, Input, Select, IconButton, Alert and existing icons; shared ToolIcon and tool title. Responsive CSS local to feature, full-width upload and centered framed cropper for both modes. Runtime checks pending.
  */
 "use client";
 
@@ -202,7 +202,7 @@ export function ImageEditor({ tool, titleId, showTitle = true }: { tool: ImageTo
       {uploadError && alert}
       {downloaded && <p className="image-editor-success" role="status"><CheckCircleIcon size={18} decorative />{t.downloaded}</p>}
       {source && (
-        <section className="image-editor-crop" aria-label={signature ? t.cropSignature : t.crop}>
+        <section className={`image-editor-crop ${signature ? "image-editor-crop-signature" : "image-editor-crop-passport"}`} aria-label={signature ? t.cropSignature : t.crop}>
           <div className="image-editor-heading">
             <h3>{signature ? t.cropSignature : t.crop}</h3>
             <div className="image-editor-rotate">
@@ -210,7 +210,7 @@ export function ImageEditor({ tool, titleId, showTitle = true }: { tool: ImageTo
               <IconButton size="md" variant="outline" aria-label={t.rotateRight} title={t.rotateRight} disabled={busy} onClick={() => rotate(90)}><RefreshIcon size={18} decorative /></IconButton>
             </div>
           </div>
-          <div className={busy ? "image-editor-crop-busy" : undefined} inert={busy}>
+          <div className={`image-editor-crop-frame${busy ? " image-editor-crop-busy" : ""}`} inert={busy}>
             <ImageCropper image={source.url} crop={crop} zoom={zoom} rotation={rotation} aspectRatio={aspect} cropShape="rect" showGrid
               onCropChange={changeCrop} onZoomChange={changeZoom} onCropComplete={complete} />
           </div>

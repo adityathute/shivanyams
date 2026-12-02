@@ -3,10 +3,12 @@
  * Repository Commit: 77b35ddd8efc76d5f4d80ddd4002f82c6e5fb9c6
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Shared responsive passport/signature upload, crop controls, fields, preview and status. SDK styles/tokens reused; zero UI components.
+ * Cleanup Info: Shared responsive passport/signature upload, crop controls, fields, preview and status. Overrides SDK upload maximum width locally, centers and bounds crop workspace by tool mode, adds outer frame and visible selection border; adjustable output aspect remains controlled by ImageCropper. SDK styles/tokens reused; zero UI components.
  */
 .image-editor-maker { display: grid; gap: 14px; min-width: 0; }
 .image-editor-maker h3 { margin: 0; font-size: 14px; font-weight: 650; line-height: 1.4; }
+.image-editor-upload { width: 100%; min-width: 0; }
+.image-editor-maker .shivanya-file-upload { width: 100%; max-width: none; }
 .image-editor-maker .shivanya-file-upload,
 .image-editor-maker .shivanya-file-dropzone,
 .image-editor-maker .shivanya-file-item,
@@ -18,8 +20,43 @@
 .image-editor-rotate { display: flex; gap: 6px; flex: 0 0 auto; }
 .image-editor-rotate-left { display: inline-flex; transform: scaleX(-1); }
 .image-editor-crop { display: grid; gap: 10px; min-width: 0; }
-.image-editor-crop .shivanya-image-cropper { padding: 0; }
-.image-editor-crop .imageCropperArea { height: clamp(180px, 36vw, 300px); }
+.image-editor-crop-frame {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  margin-inline: auto;
+  padding: clamp(8px, 2vw, 12px);
+  border: 1px solid var(--border-color, var(--shivanya-color-border, #e5e7eb));
+  border-radius: 12px;
+  background: var(--shivanya-color-background, #f8fafc);
+}
+.image-editor-crop-passport .image-editor-crop-frame { max-width: 386px; }
+.image-editor-crop-signature .image-editor-crop-frame { max-width: 586px; }
+.image-editor-crop .shivanya-image-cropper {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+}
+.image-editor-crop .imageCropperArea {
+  box-sizing: border-box;
+  width: 100%;
+  height: auto;
+  min-height: 160px;
+  max-height: 380px;
+  border: 1px solid var(--border-color, var(--shivanya-color-border, #dbe2ea));
+  border-radius: 8px;
+  background: var(--shivanya-color-surface, #fff);
+  overflow: hidden;
+}
+.image-editor-crop-passport .imageCropperArea { aspect-ratio: 200 / 230; }
+.image-editor-crop-signature .imageCropperArea { aspect-ratio: 140 / 60; }
+.image-editor-crop .reactEasyCrop_CropArea {
+  border: 2px solid rgba(255, 255, 255, .95);
+  box-shadow: 0 0 0 9999px rgba(15, 23, 42, .38);
+}
+.image-editor-crop .imageCropperControls { padding-top: 12px; }
+.image-editor-crop .imageCropperSlider { min-width: 0; margin: 0; }
 .image-editor-crop-busy { pointer-events: none; opacity: .7; }
 .image-editor-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); gap: 10px; min-width: 0; align-items: end; }
 .image-editor-fields > * { min-width: 0; }

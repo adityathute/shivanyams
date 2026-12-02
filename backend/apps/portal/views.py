@@ -6,11 +6,11 @@
 # Repository Commit: 55d564bb0ef5a33912fe19f2270ac114767c93ce
 # Both repositories are read-only references.
 # Cleanup Status: Cleanup Pending
-# Cleanup Info: Tool relation snapshots enriched on admin version reads only; publication workflow and stored snapshots unchanged. UI/CSS: 0. Broader legacy audit/runtime checks pending.
+# Cleanup Info: Automatic post newsletter delivery disabled; compact version reads retain the active working snapshot and publish can omit history. Full history and contact email retained. UI/CSS: 0. Runtime checks pending.
 
 from django.db import transaction
 from django.core import signing
-from django.core.mail import send_mass_mail, send_mail
+from django.core.mail import send_mail
 import hashlib
 import uuid
 from django.shortcuts import get_object_or_404
@@ -625,26 +625,6 @@ class AdminContent(viewsets.ModelViewSet):
             published_by_auth_id="",
         )
 
-    def perform_update(self, serializer):
-        post = serializer.save()
-        if post.status != Post.Status.PUBLISHED or not post.is_active or not post.published_at:
-            return
-        subscriber_emails = set(
-            NewsletterSubscription.objects.filter(is_active=True).values_list("email", flat=True)
-        )
-        if subscriber_emails:
-            subject = f"Update: {post.title_en}"
-            message = (
-                f'The post "{post.title_en}" has been updated on SHIVANYAMS. '
-                "Open SHIVANYAMS to view the latest information."
-            )
-            email_messages = tuple(
-                (subject, message, None, [email])
-                for email in sorted(subscriber_emails)
-            )
-            transaction.on_commit(
-                lambda: send_mass_mail(email_messages, fail_silently=True)
-            )
 
 
 class AdminPostVersions(APIView):
@@ -652,7 +632,12 @@ class AdminPostVersions(APIView):
 
     def get(self, request, post_id):
         post = get_object_or_404(Post, pk=post_id)
-        versions = list(post.versions.all())
+        compact = request.query_params.get("compact") == "1"
+        queryset = post.versions.all()
+        versions = list(queryset.defer("payload") if compact else queryset)
+        published_number = max((item.version_number for item in versions if item.is_published), default=0)
+        pending = max((item for item in versions if not item.is_published and item.version_number > published_number), key=lambda item: item.version_number, default=None)
+        payload_versions = [pending] if compact and pending else ([] if compact else versions)
         # Saved drafts use target_post objects; pending revisions use target_post_id.
         # Enrich tool links for the editor and preview without modifying stored snapshots.
         def target_id(relation):
@@ -660,7 +645,7 @@ class AdminPostVersions(APIView):
 
         tool_ids = {
             target_id(relation)
-            for version in versions
+            for version in payload_versions
             for relation in (version.payload.get("related_posts") or [])
             if relation.get("relation_type") == PostRelation.RelationType.TOOL
         }
@@ -681,7 +666,7 @@ class AdminPostVersions(APIView):
         return Response([{"id": x.id, "version_number": x.version_number, "is_published": x.is_published,
             "created_at": x.created_at, "created_by_auth_id": x.created_by_auth_id,
             "published_at": x.published_at, "published_by_auth_id": x.published_by_auth_id,
-            "payload": preview_payload(x.payload)}
+            **({"payload": preview_payload(x.payload)} if not compact or x is pending else {})}
             for x in versions])
 
     def post(self, request, post_id):
@@ -774,19 +759,11 @@ class AdminPostVersionPublish(APIView):
                 post=post, previous_status=previous_status, new_status=Post.Status.PUBLISHED,
                 changed_by_auth_id=auth_id, note=f"Published content version {version.version_number}.",
             )
-            emails = set(NewsletterSubscription.objects.filter(is_active=True).values_list("email", flat=True))
-            if emails:
-                is_first_publication = previous_status != Post.Status.PUBLISHED
-                subject = f"New post: {post.title_en}" if is_first_publication else f"Update: {post.title_en}"
-                message = (
-                    f'A new post, "{post.title_en}", is now available on SHIVANYAMS. Visit SHIVANYAMS to read it.'
-                    if is_first_publication else
-                    f'The post "{post.title_en}" has been updated on SHIVANYAMS. Open SHIVANYAMS to view the latest information.'
-                )
-                messages = tuple((subject, message, None, [email]) for email in sorted(emails))
-                transaction.on_commit(lambda: send_mass_mail(messages, fail_silently=True))
-        return Response({"status": post.status, "published_version": version.version_number,
-            "versions": AdminPostVersions().get(request, post_id).data})
+
+        result = {"status": post.status, "published_version": version.version_number}
+        if request.query_params.get("compact") != "1":
+            result["versions"] = AdminPostVersions().get(request, post_id).data
+        return Response(result)
 
 
 class AdminPostReview(APIView):
@@ -867,15 +844,6 @@ class AdminPostReview(APIView):
                     note=note,
                 )
 
-            if new_status == Post.Status.PUBLISHED and previous_status != Post.Status.PUBLISHED:
-                newsletter_emails = list(
-                    NewsletterSubscription.objects.filter(is_active=True).values_list("email", flat=True)
-                )
-                if newsletter_emails:
-                    subject = f"New update: {post.title_en}"
-                    message = f'A new post, "{post.title_en}", is now available on SHIVANYAMS. Visit SHIVANYAMS to read the latest information.'
-                    email_messages = tuple((subject, message, None, [email]) for email in newsletter_emails)
-                    transaction.on_commit(lambda: send_mass_mail(email_messages, fail_silently=True))
 
         return Response(PostSerializer(post, context={"request": request}).data)
 

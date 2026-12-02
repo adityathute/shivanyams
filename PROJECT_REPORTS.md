@@ -4,7 +4,7 @@ Reference Repositories:
   shivanya-sdk v1.0.0 (branch sdk-v2)
   shivanya-auth v1.0.0 (branch auth-v2)
 
-Repository Commit: 22e12ffef68b727a6abbdefe33af636816dbca6e
+Repository Commit: 5fb52aaaf429b6593ba54e0b6963a4003cce7ec1
 Both repositories are read-only references.
 Cleanup Status: Clean
 Cleanup Info: Concise project identity, exact live inventory metrics, review-phase progress, reference versions, pending priorities and latest three implementation commits. Full file register is maintained in PROJECT_STRUCTURE.md.
@@ -74,7 +74,7 @@ All 231 eligible source, stylesheet, configuration and project-document files no
 
 ## Recent implementation update
 
-**Shared PDF page tools:** Resizer, Merge, Split, Rotate, Remove Pages and Page Organizer now inspect each uploaded PDF for size, page count, encryption and signature status. Filename-based password matching and explicit per-file password verification use local workers; credentials follow file identity during reordering. Single-source page edits preserve original encryption by default (including each PDF inside split ZIPs). Protected-file merge requires explicit consent to an unencrypted combined output, since passwords may differ; new protection can be added with Protect PDF. Signed page edits require unsigned-copy consent; original files stay unchanged. Red PDF file/result icons and consistent metadata shared across nine PDF tools. Input limits remain 2 MiB per page-tool file, 10 merge files, 100 total pages; existing security/compression tools retain 10 MiB. Regression cases added for page-tool credentials, output protection and signatures. Browser/WASM and manual acceptance remain pending; checklist stays 14/21.
+**Shared PDF page tools:** Resizer, Merge, Split, Rotate, Remove Pages and Page Organizer now inspect each uploaded PDF for size, page count, encryption and signature status. Filename-based password matching and explicit per-file password verification use local workers; credentials follow file identity during reordering. Single-source page edits preserve original encryption by default (including each PDF inside split ZIPs). Protected-file merge requires explicit consent to an unencrypted combined output, since passwords may differ; new protection can be added with Protect PDF. Signed page edits require unsigned-copy consent; original files stay unchanged. Red PDF file/result icons and consistent metadata shared across nine PDF tools. Input limits remain 2 MiB per page-tool file, 10 merge files, 100 total pages; existing security/compression tools retain 10 MiB. Regression cases added for page-tool credentials, output protection and signatures. Browser/WASM verification remains pending; Resizer and Merge PDF are owner-confirmed, bringing the manual checklist to 16/21.
 
 **Unlock PDF refinement:** Confirmed unencrypted PDFs show an already-unlocked success message, hide password/signature and submit controls, and retain reset. No copy is generated and the original signature, if any, is untouched. Encrypted PDF behavior remains unchanged. PDF Compressor marked Done on owner confirmation; six PDF tools plus the planned Document Generator remain in the manual checklist. Browser verification of this refinement is pending.
 
@@ -165,15 +165,15 @@ Owner-confirmed checklist is not an automated test result. Preserve completion s
 | 12 | Protect PDF | Done |
 | 13 | Unlock PDF | Done |
 | 14 | PDF Compressor | Done — owner confirmed |
-| 15 | PDF Resizer | Pending |
-| 16 | Merge PDF | Pending |
+| 15 | PDF Resizer | Done — owner confirmed |
+| 16 | Merge PDF | Done — owner confirmed |
 | 17 | Split PDF | Pending |
 | 18 | Rotate PDF | Pending |
 | 19 | Remove PDF Pages | Pending |
 | 20 | PDF Page Organizer | Pending |
 | 21 | Document Generator | Planned; not registered or implemented |
 
-Manual progress: 14/21 (66.7%), seven remain. Registry: 20/21 implemented. Release validation of all tools remains open.
+Manual progress: 16/21 (76.2%), five remain. Registry: 20/21 implemented. Release validation of all tools remains open.
 
 ### Document Generator — final tool proposal
 
@@ -197,14 +197,14 @@ Manual progress: 14/21 (66.7%), seven remain. Registry: 20/21 implemented. Relea
 | 07 | Results | Category-specific acceptance matrix passes. |
 | 08 | Guides | Category-specific acceptance matrix passes. |
 | 09 | Videos reference | Provider URL, thumbnails, Shorts, related links and publication tests pass. |
-| 10 | Existing Tools | Six remaining PDF tools manually checked; all 20 regression/browser checks pass. |
+| 10 | Existing Tools | Four remaining PDF tools manually checked; all 20 regression/browser checks pass. |
 | 11 | Document Generator | Implement from verified source fields; publish only after review; 21/21 tools. |
 | 12 | Admin/auth/engagement | Draft, preview, revision, review, publish, archive, permissions, comments, reports, saved posts and moderation. |
 | 13 | Shared UX and content quality | EN/MR/HI, light/dark, mobile/tablet/desktop, keyboard, focus, loading/error/empty, 404, link safety, SEO/sitemap and no fake content. |
 | 14 | Code/security/deployment | Finish relevant cleanup inventory; lint, typecheck, production build, Django tests, fresh/existing database migrations, dependency audit, backups/rollback, privacy and performance. |
 | 15 | Owner acceptance and release | Confirm all blocker fixes, category and tool acceptance, staging smoke test; version metadata/tag only after explicit sign-off. |
 
-Track each stage as Not Started, In Review, Fix Required, Awaiting Runtime Verification or Accepted. No stage is Accepted solely because its code exists. Review at most 10 files per cleanup batch per AGENTS.md; list inspected files, evidence, defects, fixes, tests and outstanding gates. Prioritize release blockers before cosmetic cleanup. Next proposed manual check: PDF Resizer; parallel code review only when it does not interrupt the owner checklist.
+Track each stage as Not Started, In Review, Fix Required, Awaiting Runtime Verification or Accepted. No stage is Accepted solely because its code exists. Review at most 10 files per cleanup batch per AGENTS.md; list inspected files, evidence, defects, fixes, tests and outstanding gates. Prioritize release blockers before cosmetic cleanup. Next proposed manual check: Split PDF, followed by Rotate PDF; parallel code review only when it does not interrupt the owner checklist.
 
 ### Current release blockers and evidence
 

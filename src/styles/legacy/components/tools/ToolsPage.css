@@ -4,12 +4,12 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 45e88a56ae164b802a064be8047a61e70116600f
+ * Repository Commit: 35ec46f0639665225c653d842823d4c0e3d6543d
  * Both repositories are read-only references.
  */
 /* Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2) */
 /* Cleanup Status: Cleanup Pending */
-/* Cleanup Info: Batch 30 CSS audit; approximately 30 rule blocks inspected against paired component imports and class usage. Full selector mapping, responsive/theme verification and runtime checks remain pending. */
+/* Cleanup Info: Batch 30 CSS audit; approximately 30 rule blocks inspected against paired component imports and class usage. Published tool row links and separate Quick Use buttons use existing update-list styles, Royal Purple tokens, responsive icon-only controls, and theme/focus styling. Full selector mapping, responsive/theme verification and runtime checks remain pending. */
 
 
 .tools-page {
@@ -328,4 +328,109 @@
 .tools-page + .portal-footer-area {
   margin-top: auto;
   flex-shrink: 0;
+}
+
+
+/* Published tool rows retain independent post navigation and optional Quick Use. */
+.tools-page #updates .update-list > .tools-post-row {
+  display: flex;
+  align-items: stretch;
+  gap: 10px;
+  padding: 0 16px 0 0;
+}
+
+.tools-post-link {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 53px;
+  padding: 8px 0 8px 16px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.tools-post-link .update-title {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.tools-page #updates .tools-post-row .tools-quick-use {
+  align-self: center;
+  flex: 0 0 auto;
+  gap: 5px;
+  height: 32px;
+  padding: 0 9px;
+  border: 1px solid color-mix(in srgb, var(--shivanya-color-royal0, #963BFF) 30%, var(--surface, #fff));
+  border-radius: 7px;
+  background: var(--surface, #fff);
+  color: var(--shivanya-color-royal2, #6725F2);
+  font-size: 12px;
+  line-height: 1;
+}
+
+.tools-page #updates .tools-post-row .tools-quick-use:hover:not(:disabled) {
+  border-color: var(--shivanya-color-royal1, #8235F5);
+  background: color-mix(in srgb, var(--shivanya-color-royal0, #963BFF) 8%, var(--surface, #fff));
+}
+
+.tools-post-link:focus-visible,
+.tools-page #updates .tools-post-row .tools-quick-use:focus-visible {
+  outline: 2px solid var(--shivanya-color-royal0, #963BFF);
+  outline-offset: -2px;
+}
+
+:root[data-theme="dark"] .tools-page #updates .tools-post-row .tools-quick-use {
+  border-color: color-mix(in srgb, var(--shivanya-color-royal0, #963BFF) 45%, var(--surface, #171c28));
+  background: var(--surface, #171c28);
+  color: color-mix(in srgb, var(--shivanya-color-royal0, #963BFF) 60%, white);
+}
+
+:root[data-theme="dark"] .tools-page #updates .tools-post-row .tools-quick-use:hover:not(:disabled) {
+  border-color: var(--shivanya-color-royal0, #963BFF);
+  background: color-mix(in srgb, var(--shivanya-color-royal0, #963BFF) 16%, var(--surface, #171c28));
+}
+
+.tools-quick-dialog {
+  box-sizing: border-box;
+  margin: auto;
+  overflow: auto;
+}
+
+@media (max-width: 760px) {
+  .tools-page #updates .update-list > .tools-post-row {
+    gap: 7px;
+    padding-right: 10px;
+  }
+
+  .tools-post-link {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 57px;
+    padding-left: 10px;
+  }
+
+  .tools-page #updates .tools-post-link > .portal-post-category-badge {
+    display: none;
+  }
+
+  .tools-page #updates .tools-post-link:not(:hover):not(:focus-visible):not(:active) > .update-title {
+    color: var(--blue, #075be8);
+  }
+
+  :root[data-theme="dark"] .tools-page #updates .tools-post-link:not(:hover):not(:focus-visible):not(:active) > .update-title {
+    color: #93c5fd;
+  }
+
+  .tools-page #updates .tools-post-row .tools-quick-use {
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .tools-quick-use .shivanya-button-content {
+    display: none;
+  }
 }

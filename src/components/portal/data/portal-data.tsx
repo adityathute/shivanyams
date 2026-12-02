@@ -4,10 +4,10 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 7a89401e8694c07efdea10ca50bbf62b11fae94d
+ * Repository Commit: 35ec46f0639665225c653d842823d4c0e3d6543d
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Public video data retains API update timestamps for homepage recency sorting; category items retain publication timestamps and structured admit-card dates/links for listing filters. Existing portal data loading, filtering and context behavior retained. Runtime regression checks pending.
+ * Cleanup Info: Public video data retains API update timestamps for homepage recency sorting; category items retain publication timestamps and structured admit-card dates/links for listing filters. Tool items retain typed tool_key, is_interactive and configuration metadata for published-list modal eligibility. Existing portal data loading, filtering and context behavior retained. Runtime regression checks pending.
  */
 "use client";
 
@@ -175,6 +175,7 @@ export type Item = {
   slug?: string;
   article_guide_details?: { source_url?: string; source_name?: string; reading_time_minutes?: number | null } | null;
   admit_card_details?: ApiPost["admit_card_details"];
+  tool_details?: ApiPost["tool_details"];
   body?: string;
   body_en?: string;
   body_mr?: string;
@@ -444,7 +445,11 @@ export type ApiPost = {
     thumbnail_url?: string;
     available_languages?: string[];
   } | null;
-  tool_details?: { tool_key?: string } | null;
+  tool_details?: {
+    tool_key?: string | null;
+    is_interactive?: boolean;
+    configuration?: Record<string, unknown> | null;
+  } | null;
 };
 
 export const STORAGE_KEY = "shivanyams-portal-data";

@@ -7,7 +7,7 @@
  * Repository Commit: bb0154b03728ef562d38d5f391bf083489f0c604
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Vacancy footer, education cards, persistent destination highlight and five shared section headings retained. Important Links and Documents & Upload Requirements retain responsive typography and weight. Related video language row reuses individual video-library-card-language badges from organized VideoCard.css; center and sidebar video cards share a blue hover/focus border. Homepage and post-detail sidebar rows use shared category-colored hover styles, with corrected exams slug and title inheritance. CSS audit: 458 ordinary selector-list blocks; 364 distinct; 70 repeated selector lists / 94 repeated occurrences (including responsive rules). No new UI or SDK components in this stylesheet. Mapped to PortalPostDetail.tsx; shared category badge styles in UpdatesSection.css. Taxonomy base and mobile selectors also support guide filter buttons carrying portal-custom-tag; existing links unchanged. Job-only shortcut navigation uses SDK Button, existing section icons, balanced container-based rows, neutral surface and text with Royal Purple icon, border, hover, focus and selected states, and scroll offsets; odd mobile shortcut count fills the last row without reordering; short labels allow one desktop row whenever the content width supports all buttons; otherwise balanced rows and narrow-container fallback are retained. Six post-detail sections share 24px desktop / 16px mobile separation, 12px / 8px heading gaps and a common heading inset; nested education spacing compensates for its parent's grid gap. Educational Qualification heading bottom border removed in both themes; qualification card borders retained. Existing content layouts retained. Legacy cascade consolidation remains pending. Sidebar title flex/color selectors exclude the individual tool icon.
+ * Cleanup Info: Vacancy footer, education cards, persistent destination highlight and five shared section headings retained. Important Links and Documents & Upload Requirements retain responsive typography and weight. Related video language row reuses individual video-library-card-language badges from organized VideoCard.css; center and sidebar video cards share a blue hover/focus border. Homepage and post-detail sidebar rows use shared category-colored hover styles, with corrected exams slug and title inheritance. CSS audit: 458 ordinary selector-list blocks; 364 distinct; 70 repeated selector lists / 94 repeated occurrences (including responsive rules). No new UI or SDK components in this stylesheet. Mapped to PortalPostDetail.tsx; shared category badge styles in UpdatesSection.css. Taxonomy base and mobile selectors also support guide filter buttons carrying portal-custom-tag; existing links unchanged. Job-only shortcut navigation uses SDK Button, existing section icons, balanced container-based rows, neutral surface and text with Royal Purple icon, border, hover, focus and selected states, and scroll offsets; odd mobile shortcut count fills the last row without reordering; short labels allow one desktop row whenever the content width supports all buttons; otherwise balanced rows and narrow-container fallback are retained. Six post-detail sections share 24px desktop / 16px mobile separation, 12px / 8px heading gaps and a common heading inset; nested education spacing compensates for its parent's grid gap. Educational Qualification heading bottom border removed in both themes; qualification card borders retained. Existing content layouts retained. Legacy cascade consolidation remains pending. Sidebar title flex/color selectors exclude the individual tool icon. Tools right-sidebar hover titles use the existing blue link colors in both themes; gray hover backgrounds and other categories remain unchanged.
  */
 .portal-post-detail {
   flex: 1 0 auto;
@@ -1868,7 +1868,7 @@
 }
 .right-column .post-sidebar-category-tools .post-sidebar-category-link:hover {
   background: #f3f4f6;
-  color: #4b5563;
+  color: #075be8;
 }
 
 
@@ -1909,7 +1909,7 @@
 }
 :root[data-theme="dark"] .right-column .post-sidebar-category-tools .post-sidebar-category-link:hover {
   background: rgba(107, 114, 128, 0.2);
-  color: #d1d5db;
+  color: #93c5fd;
 }
 
 

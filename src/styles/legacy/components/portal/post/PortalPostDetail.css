@@ -4,10 +4,10 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: ddaa4dbab7154b2b80e1b7d1a34e3a205cfafb97
+ * Repository Commit: 76609ba894671d16872d438facba50995753a3a0
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Vacancy footer, education cards, persistent destination highlight and five shared section headings retained. Important Links and Documents & Upload Requirements retain responsive typography and weight. Related video language row reuses individual video-library-card-language badges from organized VideoCard.css; center and sidebar video cards share a blue hover/focus border. Homepage and post-detail sidebar rows use shared category-colored hover styles, with corrected exams slug and title inheritance. CSS audit: 461 ordinary selector-list blocks; 361 distinct; 74 repeated selector lists / 100 repeated occurrences (including responsive rules). No new UI or SDK components in this stylesheet. Mapped to PortalPostDetail.tsx; shared category badge styles in UpdatesSection.css. Taxonomy base and mobile selectors also support guide filter buttons carrying portal-custom-tag; existing links unchanged. Job-only shortcut navigation uses SDK Button, existing section icons, balanced container-based rows, theme-aware active styling and scroll offsets; legacy cascade consolidation remains pending.
+ * Cleanup Info: Vacancy footer, education cards, persistent destination highlight and five shared section headings retained. Important Links and Documents & Upload Requirements retain responsive typography and weight. Related video language row reuses individual video-library-card-language badges from organized VideoCard.css; center and sidebar video cards share a blue hover/focus border. Homepage and post-detail sidebar rows use shared category-colored hover styles, with corrected exams slug and title inheritance. CSS audit: 462 ordinary selector-list blocks; 362 distinct; 74 repeated selector lists / 100 repeated occurrences (including responsive rules). No new UI or SDK components in this stylesheet. Mapped to PortalPostDetail.tsx; shared category badge styles in UpdatesSection.css. Taxonomy base and mobile selectors also support guide filter buttons carrying portal-custom-tag; existing links unchanged. Job-only shortcut navigation uses SDK Button, existing section icons, balanced container-based rows, neutral surface and text with Royal Purple icon, border, hover, focus and selected states, and scroll offsets; legacy cascade consolidation remains pending.
  */
 .portal-post-detail {
   flex: 1 0 auto;
@@ -2850,8 +2850,21 @@
   padding: 12px;
   border: 1px solid var(--border-color, var(--shivanya-color-border, #e2e8f0));
   border-radius: 12px;
-  --job-shortcut-accent: #2563eb;
-  --job-shortcut-active-bg: rgba(37, 99, 235, 0.08);
+  --job-shortcut-royal0: var(--shivanya-color-royal0, #963BFF);
+  --job-shortcut-royal1: var(--shivanya-color-royal1, #8235F5);
+  --job-shortcut-royal2: var(--shivanya-color-royal2, #6725F2);
+  --job-shortcut-royal3: var(--shivanya-color-royal3, #4C16D8);
+  --job-shortcut-royal4: var(--shivanya-color-royal4, #210078);
+  --job-shortcut-surface: var(--surface, var(--shivanya-color-surface, #fff));
+  --job-shortcut-text: var(--shivanya-color-text-primary, #111111);
+  --job-shortcut-border: color-mix(in srgb, var(--job-shortcut-royal0) 20%, var(--job-shortcut-surface));
+  --job-shortcut-icon: var(--job-shortcut-royal1);
+  --job-shortcut-hover-border: var(--job-shortcut-royal0);
+  --job-shortcut-hover-text: var(--job-shortcut-royal3);
+  --job-shortcut-hover-bg: color-mix(in srgb, var(--job-shortcut-royal0) 5%, var(--job-shortcut-surface));
+  --job-shortcut-accent: var(--job-shortcut-royal2);
+  --job-shortcut-active-bg: color-mix(in srgb, var(--job-shortcut-royal0) 10%, var(--job-shortcut-surface));
+  --job-shortcut-focus: var(--job-shortcut-royal4);
 }
 
 .portal-job-shortcut-grid {
@@ -2878,10 +2891,10 @@
   height: auto;
   gap: 6px;
   padding: 8px 10px;
-  border: 1px solid var(--border-color, var(--shivanya-color-border, #e2e8f0));
+  border: 1px solid var(--job-shortcut-border);
   border-radius: 8px;
-  background: var(--shivanya-color-surface, transparent);
-  color: var(--text, var(--shivanya-color-text-primary, #334155));
+  background: var(--job-shortcut-surface);
+  color: var(--job-shortcut-text);
   font-size: 12px;
   font-weight: 600;
   line-height: 1.35;
@@ -2893,6 +2906,7 @@
   flex: 0 0 auto;
   display: inline-flex;
   align-items: center;
+  color: var(--job-shortcut-icon);
 }
 
 .portal-job-shortcut-button .shivanya-button-content {
@@ -2902,8 +2916,17 @@
   text-align: center;
 }
 
-.portal-job-shortcut-grid .portal-job-shortcut-button:hover:not(:disabled),
+@media (hover: hover) {
+  .portal-job-shortcut-grid .portal-job-shortcut-button:hover:not(:disabled):not([aria-pressed="true"]) {
+    --job-shortcut-icon: var(--job-shortcut-accent);
+    border-color: var(--job-shortcut-hover-border);
+    color: var(--job-shortcut-hover-text);
+    background: var(--job-shortcut-hover-bg);
+  }
+}
+
 .portal-job-shortcut-grid .portal-job-shortcut-button[aria-pressed="true"] {
+  --job-shortcut-icon: var(--job-shortcut-accent);
   border-color: var(--job-shortcut-accent);
   color: var(--job-shortcut-accent);
   background: var(--job-shortcut-active-bg);
@@ -2912,13 +2935,19 @@
 }
 
 .portal-job-shortcut-grid .portal-job-shortcut-button:focus-visible {
-  outline: 2px solid var(--job-shortcut-accent);
+  outline: 2px solid var(--job-shortcut-focus);
   outline-offset: 2px;
 }
 
 :root[data-theme="dark"] .portal-job-shortcuts {
-  --job-shortcut-accent: #93c5fd;
-  --job-shortcut-active-bg: rgba(37, 99, 235, 0.16);
+  --job-shortcut-text: var(--shivanya-color-text-primary, #f8fafc);
+  --job-shortcut-border: color-mix(in srgb, var(--job-shortcut-royal0) 35%, var(--job-shortcut-surface));
+  --job-shortcut-icon: color-mix(in srgb, var(--job-shortcut-royal0) 65%, white);
+  --job-shortcut-hover-text: color-mix(in srgb, var(--job-shortcut-royal0) 55%, white);
+  --job-shortcut-hover-bg: color-mix(in srgb, var(--job-shortcut-royal0) 10%, var(--job-shortcut-surface));
+  --job-shortcut-accent: color-mix(in srgb, var(--job-shortcut-royal0) 60%, white);
+  --job-shortcut-active-bg: color-mix(in srgb, var(--job-shortcut-royal0) 18%, var(--job-shortcut-surface));
+  --job-shortcut-focus: var(--job-shortcut-accent);
 }
 
 @container job-shortcuts (max-width: 239px) {

@@ -4,10 +4,10 @@
  *   shivanya-sdk (branch sdk-v2; shivanya-ui 1.1.1; checked commit 2328d98f78c231958c06d45f5c19b747d467ef8d)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: ddaa4dbab7154b2b80e1b7d1a34e3a205cfafb97
+ * Repository Commit: 76609ba894671d16872d438facba50995753a3a0
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Full-width most-viewed VideosSection before the footer on public post details; related video language labels and badges reuse VideoCard formatting in center and sidebar; consistent bold requirement names and regular-weight document details; localized singular/plural education vacancy badge; job summary and heading icons; post name and number share education scroll and a persistent in-memory destination selection highlighting the heading and border until another post is selected or the page is refreshed. Native table buttons retained to preserve compact table styling; SDK Button reviewed. Job-only balanced section shortcuts use SDK Button and the existing section icons, conditional targets, translated shortcut labels and one persistent selection per displayed job. UI audit: 28 distinct rendered component types; SDK (16): Button, ArrowRightIcon, LinkIcon, VideoIcon, FileTextIcon, UsersIcon, MonitorIcon, MapPinIcon, UserIcon, CalendarIcon, InfoCircleIcon, WalletIcon, NotesIcon, TableIcon, GuideIcon, ClipboardIcon; app-local (10): VideosSection, CategoryGrid, CategoryBadge, PortalFooter, PortalContentNotFound, PostEngagementActions, PostCommentsSection, PostFAQSection, NewsletterSubscribeButton, PortalSidebarSkeleton; Next.js (2): Link, Image. CSS mapping: PortalPostDetail.css (461 ordinary selector-list blocks, 361 distinct, 100 repeat occurrences); UpdatesSection.css (151 blocks, 122 distinct, 29 repeat occurrences). Shared VideosSection.css layout and video card/language styling in organized VideoCard.css. Includes responsive repeats; full cascade and legacy component cleanup remain pending. Existing SDK icons and Button reused; no new app-local component or stylesheet.
+ * Cleanup Info: Full-width most-viewed VideosSection before the footer on public post details; related video language labels and badges reuse VideoCard formatting in center and sidebar; consistent bold requirement names and regular-weight document details; localized singular/plural education vacancy badge; job summary and heading icons; post name and number share education scroll and a persistent in-memory destination selection highlighting the heading and border until another post is selected or the page is refreshed. Native table buttons retained to preserve compact table styling; SDK Button reviewed. Job-only balanced section shortcuts use SDK Button and the existing section icons, conditional targets, translated short Post Details and Documents Details labels and one persistent Royal Purple selection per displayed job. UI audit: 28 distinct rendered component types; SDK (16): Button, ArrowRightIcon, LinkIcon, VideoIcon, FileTextIcon, UsersIcon, MonitorIcon, MapPinIcon, UserIcon, CalendarIcon, InfoCircleIcon, WalletIcon, NotesIcon, TableIcon, GuideIcon, ClipboardIcon; app-local (10): VideosSection, CategoryGrid, CategoryBadge, PortalFooter, PortalContentNotFound, PostEngagementActions, PostCommentsSection, PostFAQSection, NewsletterSubscribeButton, PortalSidebarSkeleton; Next.js (2): Link, Image. CSS mapping: PortalPostDetail.css (462 ordinary selector-list blocks, 362 distinct, 100 repeat occurrences); UpdatesSection.css (151 blocks, 122 distinct, 29 repeat occurrences). Shared VideosSection.css layout and video card/language styling in organized VideoCard.css. Includes responsive repeats; full cascade and legacy component cleanup remain pending. Existing SDK icons and Button reused; no new app-local component or stylesheet.
  */
 "use client";
 
@@ -1290,9 +1290,9 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
     if (!previewItem && post.relatedVideos?.length) jobShortcutKeys.push("relatedVideos");
   }
   const shortcutLabels = {
-    en: { nav: "Job section shortcuts", requirements: "Documents Details" },
-    mr: { nav: "नोकरीच्या विभागांच्या शॉर्टकट लिंक्स", requirements: "कागदपत्रांची माहिती" },
-    hi: { nav: "नौकरी के अनुभागों के शॉर्टकट लिंक", requirements: "दस्तावेज़ों का विवरण" },
+    en: { nav: "Job section shortcuts", postDetails: "Post Details", requirements: "Documents Details" },
+    mr: { nav: "नोकरीच्या विभागांच्या शॉर्टकट लिंक्स", postDetails: "पदाचा तपशील", requirements: "कागदपत्रांची माहिती" },
+    hi: { nav: "नौकरी के अनुभागों के शॉर्टकट लिंक", postDetails: "पद का विवरण", requirements: "दस्तावेज़ों का विवरण" },
   }[language];
 
   function scrollToJobSection(key: JobShortcutKey) {
@@ -1710,7 +1710,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                               startIcon={<Icon size={16} color="current" decorative />}
                               onClick={() => scrollToJobSection(key)}
                             >
-                              {key === "requirements" ? shortcutLabels.requirements : getDetailLabel(key, language)}
+                              {key === "postDetails" || key === "requirements" ? shortcutLabels[key] : getDetailLabel(key, language)}
                             </Button>
                           );
                         })}

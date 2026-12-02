@@ -732,7 +732,7 @@ export function PostEditorSkeleton() {
   const field = (height = 32) => (
     <div style={{ display: "grid", gap: 5, minWidth: 0 }}>
       <Skeleton width="42%" height={11} />
-      <Skeleton width="100%" height={height} borderRadius={6} />
+      <Skeleton variant="rounded" width="100%" height={height} borderRadius={6} />
     </div>
   );
   return (

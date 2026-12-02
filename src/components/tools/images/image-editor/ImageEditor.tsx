@@ -3,12 +3,12 @@
  * Repository Commit: 77b35ddd8efc76d5f4d80ddd4002f82c6e5fb9c6
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Shared browser-only passport and signature image editor; one file up to 2 MB, extension and content validation, temporary object URLs released on download/reset/unmount. SDK FileUpload, ImageCropper, Button, Input, Select, IconButton, Alert and existing icons; shared ToolIcon and tool title. Responsive CSS local to feature, full-width upload and centered framed cropper for both modes. Runtime checks pending.
+ * Cleanup Info: Shared browser-only passport and signature image editor; one file up to 2 MB, extension and content validation, temporary object URLs released on download/reset/unmount. SDK FileUpload, ImageCropper, Button, Input, Select, IconButton, Alert and existing icons; shared ToolIcon and tool title. Responsive bordered media/settings panels, adaptive crop frame, local wheel/touch scroll protection, separate editable example defaults, and original image dimensions. Runtime checks pending.
  */
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
-import { Alert, AlertCircleIcon, Button, CheckCircleIcon, DownloadIcon, FileUpload, IconButton, ImageCropper, Input, RefreshIcon, Select, UploadIcon, type CropArea, type CropPoint } from "shivanya-ui";
+import { useCallback, useEffect, useRef, useState, type FormEvent, type CSSProperties } from "react";
+import { Alert, AlertCircleIcon, Button, CheckCircleIcon, CropIcon, DownloadIcon, FileUpload, IconButton, ImageCropper, Input, RefreshIcon, Select, SettingsIcon, ShieldCheckIcon, UploadIcon, type CropArea, type CropPoint } from "shivanya-ui";
 import { usePortalLanguage } from "../../../portal/context/PortalLanguageContext";
 import { ToolIcon } from "../../icons";
 import { titles } from "../../utilities";
@@ -17,9 +17,9 @@ import { imageEditorCopy } from "./imageEditorCopy";
 import "../../utilities.css";
 import "./ImageEditor.css";
 
-type Source = { file: File; url: string };
+type Source = { file: File; url: string; width: number; height: number };
 export type ImageTool = "passport-photo" | "signature";
-const defaults = { "passport-photo": { width: "200", height: "230", min: "5", max: "20" }, signature: { width: "140", height: "60", min: "1", max: "20" } } as const;
+const defaults = { "passport-photo": { width: "200", height: "230", min: "5", max: "20" }, signature: { width: "140", height: "60", min: "1", max: "10" } } as const;
 type Result = { blob: Blob; url: string; settings: PhotoSettings };
 const initialCrop = { x: 0, y: 0 };
 const formatOptions = [{ value: "image/jpeg", label: "JPG" }, { value: "image/png", label: "PNG" }, { value: "image/webp", label: "WEBP" }];
@@ -52,12 +52,24 @@ export function ImageEditor({ tool, titleId, showTitle = true }: { tool: ImageTo
   const request = useRef(0);
   const sourceUrl = useRef<string | null>(null);
   const resultUrl = useRef<string | null>(null);
+  const cropFrame = useRef<HTMLDivElement>(null);
 
   useEffect(() => () => {
     request.current++;
     if (sourceUrl.current) URL.revokeObjectURL(sourceUrl.current);
     if (resultUrl.current) URL.revokeObjectURL(resultUrl.current);
   }, []);
+
+  // Keep wheel gestures inside the cropper; scrolling elsewhere remains normal.
+  useEffect(() => {
+    const frame = cropFrame.current;
+    if (!frame || !source) return;
+    const preventScroll = (event: WheelEvent) => {
+      if (event.cancelable) event.preventDefault();
+    };
+    frame.addEventListener("wheel", preventScroll, { passive: false });
+    return () => frame.removeEventListener("wheel", preventScroll);
+  }, [source]);
 
   const invalidate = useCallback(() => {
     if (resultUrl.current) URL.revokeObjectURL(resultUrl.current);
@@ -90,8 +102,8 @@ export function ImageEditor({ tool, titleId, showTitle = true }: { tool: ImageTo
       if (request.current !== id) return;
       const url = URL.createObjectURL(file);
       sourceUrl.current = url;
-      await loadPhoto(url);
-      if (request.current === id) setSource({ file, url });
+      const image = await loadPhoto(url);
+      if (request.current === id) setSource({ file, url, width: image.naturalWidth, height: image.naturalHeight });
     } catch (reason) {
       if (request.current === id) {
         if (sourceUrl.current) URL.revokeObjectURL(sourceUrl.current);
@@ -106,6 +118,7 @@ export function ImageEditor({ tool, titleId, showTitle = true }: { tool: ImageTo
   let pixels: { width: number; height: number } | null = null;
   try { pixels = pixelDimensions(Number(width), Number(height), unit, Number(dpi)); } catch { /* validate on submit */ }
   const aspect = pixels ? pixels.width / pixels.height : Number(preset.width) / Number(preset.height);
+  const cropStyle = { "--image-editor-workspace-aspect": Math.min(2.5, Math.max(0.85, aspect)) } as CSSProperties;
   const cropKey = (source?.url ?? "") + ":" + aspect + ":" + rotation;
   const complete = useCallback((_percent: CropArea, cropPixels: CropArea) => {
     setArea({ pixels: cropPixels, key: cropKey });
@@ -186,53 +199,67 @@ export function ImageEditor({ tool, titleId, showTitle = true }: { tool: ImageTo
   return (
     <section className="utility-work panel image-editor-maker" aria-busy={busy}>
       {showTitle && <h2 id={titleId} className="utility-work-title"><ToolIcon toolKey={tool} />{title}</h2>}
-      <div className="image-editor-upload" onDropCapture={event => {
-        if (event.dataTransfer.files.length > 1) {
-          event.preventDefault();
-          event.stopPropagation();
-          if (!busy) { clearSource(); setError("multiple"); }
-        }
-      }}>
-        <FileUpload key={uploadKey} accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" multiple={false} maxFiles={1} maxFileSize={MAX_SOURCE_BYTES} minFileSize={1} preview={false} disabled={busy}
-          files={source ? [source.file] : []} onChange={files => void choosePhoto(files)} onError={message => { clearSource(); setError(message === "File is too large." ? "fileSize" : "source"); }}>
-          <UploadIcon size={30} color="current" decorative />
-          <strong>{signature ? t.uploadSignature : t.upload}</strong><span>{t.drop}</span><span className="image-editor-choose">{t.choose}</span><small>{t.accepted}</small>
-        </FileUpload>
+      <div className="image-editor-media-grid">
+        <section className="image-editor-upload image-editor-panel" aria-label={signature ? t.uploadSignature : t.upload} onDropCapture={event => {
+          if (event.dataTransfer.files.length > 1) {
+            event.preventDefault();
+            event.stopPropagation();
+            if (!busy) { clearSource(); setError("multiple"); }
+          }
+        }}>
+          <h3 className="image-editor-panel-heading"><UploadIcon size={18} decorative />{signature ? t.uploadSignature : t.upload}</h3>
+          <FileUpload key={uploadKey} accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" multiple={false} maxFiles={1} maxFileSize={MAX_SOURCE_BYTES} minFileSize={1} preview={false} disabled={busy}
+            files={source ? [source.file] : []} onChange={files => void choosePhoto(files)} onError={message => { clearSource(); setError(message === "File is too large." ? "fileSize" : "source"); }}>
+            <UploadIcon size={30} color="current" decorative />
+            <strong>{signature ? t.uploadSignature : t.upload}</strong><span>{t.drop}</span><span className="image-editor-choose">{t.choose}</span><small>{t.accepted}</small>
+          </FileUpload>
+          {source && <p className="image-editor-hint image-editor-source-size">{t.originalDimensions}: {source.width} × {source.height} PX</p>}
+          {uploadError && alert}
+        </section>
+        {source && (
+          <section className="image-editor-crop image-editor-panel" aria-label={signature ? t.cropSignature : t.crop}>
+            <div className="image-editor-heading image-editor-panel-heading">
+              <h3><CropIcon size={18} decorative />{signature ? t.cropSignature : t.crop}</h3>
+              <div className="image-editor-rotate">
+                <IconButton size="md" variant="outline" aria-label={t.rotateLeft} title={t.rotateLeft} disabled={busy} onClick={() => rotate(-90)}><span className="image-editor-rotate-left"><RefreshIcon size={18} decorative /></span></IconButton>
+                <IconButton size="md" variant="outline" aria-label={t.rotateRight} title={t.rotateRight} disabled={busy} onClick={() => rotate(90)}><RefreshIcon size={18} decorative /></IconButton>
+              </div>
+            </div>
+            <div ref={cropFrame} style={cropStyle} className={`image-editor-crop-frame${busy ? " image-editor-crop-busy" : ""}`} inert={busy}>
+              <ImageCropper image={source.url} crop={crop} zoom={zoom} rotation={rotation} aspectRatio={aspect} cropShape="rect" showGrid
+                onCropChange={changeCrop} onZoomChange={changeZoom} onCropComplete={complete} />
+            </div>
+            <p className="image-editor-hint image-editor-crop-hint">{t.zoom}</p>
+          </section>
+        )}
       </div>
-      {uploadError && alert}
       {downloaded && <p className="image-editor-success" role="status"><CheckCircleIcon size={18} decorative />{t.downloaded}</p>}
-      {source && (
-        <section className={`image-editor-crop ${signature ? "image-editor-crop-signature" : "image-editor-crop-passport"}`} aria-label={signature ? t.cropSignature : t.crop}>
-          <div className="image-editor-heading">
-            <h3>{signature ? t.cropSignature : t.crop}</h3>
-            <div className="image-editor-rotate">
-              <IconButton size="md" variant="outline" aria-label={t.rotateLeft} title={t.rotateLeft} disabled={busy} onClick={() => rotate(-90)}><span className="image-editor-rotate-left"><RefreshIcon size={18} decorative /></span></IconButton>
-              <IconButton size="md" variant="outline" aria-label={t.rotateRight} title={t.rotateRight} disabled={busy} onClick={() => rotate(90)}><RefreshIcon size={18} decorative /></IconButton>
+      <form className="image-editor-settings image-editor-panel" onSubmit={calculate} noValidate>
+        <h3 className="image-editor-panel-heading"><SettingsIcon size={18} decorative />{t.settings}</h3>
+        <p className="image-editor-hint">{t.customSettings}</p>
+        <div className="image-editor-settings-grid">
+          <div className="image-editor-setting-group">
+            <div className="image-editor-heading image-editor-setting-heading"><h3>{t.dimensions}</h3><div className="image-editor-unit"><Select aria-label={t.unit} size="sm" fullWidth value={unit} options={unitOptions} disabled={busy} onChange={event => changeUnit(event.target.value as PhotoUnit)} /></div></div>
+            <div className="image-editor-fields">
+              <Input label={t.width + " (" + unit.toUpperCase() + ")"} type="number" min={unit === "px" ? "1" : "0.0001"} step={unit === "px" ? "1" : "any"} size="sm" fullWidth required disabled={busy} value={width} onChange={event => { setWidth(event.target.value); invalidate(); }} />
+              <Input label={t.height + " (" + unit.toUpperCase() + ")"} type="number" min={unit === "px" ? "1" : "0.0001"} step={unit === "px" ? "1" : "any"} size="sm" fullWidth required disabled={busy} value={height} onChange={event => { setHeight(event.target.value); invalidate(); }} />
+            </div>
+            {unit !== "px" && <><Input label={t.dpi} type="number" min="72" max="1200" step="1" size="sm" fullWidth required disabled={busy} value={dpi} onChange={event => { setDpi(event.target.value); invalidate(); }} />
+              {pixels && <p className="image-editor-hint">{pixels.width} × {pixels.height} PX</p>}<p className="image-editor-hint">{t.physical}</p></>}
+          </div>
+          <div className="image-editor-setting-group">
+            <div className="image-editor-setting-heading"><h3>{t.range}</h3></div>
+            <div className="image-editor-fields">
+              <Input label={t.min} type="number" min="1" max="10240" step="any" size="sm" fullWidth required disabled={busy} value={minimum} onChange={event => { setMinimum(event.target.value); invalidate(); }} />
+              <Input label={t.max} type="number" min="1" max="10240" step="any" size="sm" fullWidth required disabled={busy} value={maximum} onChange={event => { setMaximum(event.target.value); invalidate(); }} />
             </div>
           </div>
-          <div className={`image-editor-crop-frame${busy ? " image-editor-crop-busy" : ""}`} inert={busy}>
-            <ImageCropper image={source.url} crop={crop} zoom={zoom} rotation={rotation} aspectRatio={aspect} cropShape="rect" showGrid
-              onCropChange={changeCrop} onZoomChange={changeZoom} onCropComplete={complete} />
-          </div>
-          <p className="image-editor-hint">{t.zoom}</p>
-        </section>
-      )}
-      <form onSubmit={calculate} noValidate>
-        <div className="image-editor-heading"><h3>{t.dimensions}</h3><div className="image-editor-unit"><Select label={t.unit} size="sm" fullWidth value={unit} options={unitOptions} disabled={busy} onChange={event => changeUnit(event.target.value as PhotoUnit)} /></div></div>
-        <div className="image-editor-fields">
-          <Input label={t.width + " (" + unit.toUpperCase() + ")"} type="number" min={unit === "px" ? "1" : "0.0001"} step={unit === "px" ? "1" : "any"} size="sm" fullWidth required disabled={busy} value={width} onChange={event => { setWidth(event.target.value); invalidate(); }} />
-          <Input label={t.height + " (" + unit.toUpperCase() + ")"} type="number" min={unit === "px" ? "1" : "0.0001"} step={unit === "px" ? "1" : "any"} size="sm" fullWidth required disabled={busy} value={height} onChange={event => { setHeight(event.target.value); invalidate(); }} />
         </div>
-        {unit !== "px" && <><Input label={t.dpi} type="number" min="72" max="1200" step="1" size="sm" fullWidth required disabled={busy} value={dpi} onChange={event => { setDpi(event.target.value); invalidate(); }} />
-          {pixels && <p className="image-editor-hint">{pixels.width} × {pixels.height} PX</p>}<p className="image-editor-hint">{t.physical}</p></>}
-        <h3>{t.range}</h3>
-        <div className="image-editor-fields">
-          <Input label={t.min} type="number" min="1" max="10240" step="any" size="sm" fullWidth required disabled={busy} value={minimum} onChange={event => { setMinimum(event.target.value); invalidate(); }} />
-          <Input label={t.max} type="number" min="1" max="10240" step="any" size="sm" fullWidth required disabled={busy} value={maximum} onChange={event => { setMaximum(event.target.value); invalidate(); }} />
+        <div className="image-editor-output-row">
+          <div className="image-editor-format"><Select label={t.format} size="sm" fullWidth value={format} options={formatOptions} disabled={busy} onChange={event => { setFormat(event.target.value as PhotoFormat); invalidate(); }} /></div>
+          <div className="image-editor-submit"><Button type="submit" size="sm" fullWidth disabled={busy || !source}>{busy ? t.processing : signature ? t.resizeSignature : t.resize}</Button></div>
         </div>
         <p className="image-editor-hint">{t.kb}</p>
-        <Select label={t.format} size="sm" fullWidth value={format} options={formatOptions} disabled={busy} onChange={event => { setFormat(event.target.value as PhotoFormat); invalidate(); }} />
-        <Button type="submit" fullWidth disabled={busy || !source}>{busy ? t.processing : signature ? t.resizeSignature : t.resize}</Button>
       </form>
       {!uploadError && alert}
       {result && source && (
@@ -256,7 +283,7 @@ export function ImageEditor({ tool, titleId, showTitle = true }: { tool: ImageTo
         <Button variant="outline" fullWidth type="button" disabled={busy} onClick={reset}>{t.reset}</Button>
         <Button fullWidth type="button" disabled={!result || busy} onClick={download} startIcon={<DownloadIcon size={18} decorative />}>{t.download}</Button>
       </div>}
-      <p className="image-editor-hint">{t.privacy}</p>
+      <p className="image-editor-hint image-editor-privacy"><ShieldCheckIcon size={18} decorative />{t.privacy}</p>
     </section>
   );
 }

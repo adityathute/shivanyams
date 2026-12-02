@@ -3,11 +3,39 @@
  * Repository Commit: 77b35ddd8efc76d5f4d80ddd4002f82c6e5fb9c6
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Shared responsive passport/signature upload, crop controls, fields, preview and status. Overrides SDK upload maximum width locally, centers and bounds crop workspace by tool mode, adds outer frame and visible selection border; adjustable output aspect remains controlled by ImageCropper. SDK styles/tokens reused; zero UI components.
+ * Cleanup Info: Shared responsive passport/signature upload, crop controls, fields, preview and status. Container-width media and compact settings grids; upload spans the full row before selection. Bordered panels, centered dimension-aware crop frame, touch scroll protection and wider image-only modal. Adjustable output aspect remains controlled by ImageCropper. SDK styles/tokens reused; zero UI components.
  */
 .image-editor-maker { display: grid; gap: 14px; min-width: 0; }
 .image-editor-maker h3 { margin: 0; font-size: 14px; font-weight: 650; line-height: 1.4; }
-.image-editor-upload { width: 100%; min-width: 0; }
+.image-editor-media-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  align-items: stretch;
+  gap: 14px;
+  min-width: 0;
+}
+.image-editor-panel {
+  box-sizing: border-box;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--border-color, var(--shivanya-color-border, #e5e7eb));
+  border-radius: 10px;
+  background: var(--surface, Canvas);
+}
+.image-editor-panel-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border-color, var(--shivanya-color-border, #e5e7eb));
+}
+.image-editor-panel-heading h3 { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.image-editor-panel-heading svg { flex-shrink: 0; color: var(--text-secondary, #64748b); }
+.image-editor-upload { display: flex; flex-direction: column; gap: 10px; width: 100%; min-width: 0; }
+.image-editor-upload > .shivanya-file-upload { flex: 1; grid-template-rows: minmax(150px, 1fr) auto; }
+.image-editor-upload > .shivanya-file-upload:not(:has(.shivanya-file-list)) { grid-template-rows: minmax(150px, 1fr); }
+.image-editor-source-size { text-align: center; }
 .image-editor-maker .shivanya-file-upload { width: 100%; max-width: none; }
 .image-editor-maker .shivanya-file-upload,
 .image-editor-maker .shivanya-file-dropzone,
@@ -16,10 +44,10 @@
 .image-editor-maker .shivanya-file-dropzone { display: grid; justify-items: center; gap: 6px; padding: 18px 10px; }
 .image-editor-maker .image-editor-choose { display: inline-block; background: var(--shivanya-color-primary, #0866df); color: var(--shivanya-color-text-inverse, #fff); border-radius: 8px; padding: 8px 14px; font-weight: 600; }
 .image-editor-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.image-editor-unit { width: 100px; flex: 0 0 100px; }
+.image-editor-unit { width: 82px; flex: 0 0 82px; }
 .image-editor-rotate { display: flex; gap: 6px; flex: 0 0 auto; }
 .image-editor-rotate-left { display: inline-flex; transform: scaleX(-1); }
-.image-editor-crop { display: grid; gap: 10px; min-width: 0; }
+.image-editor-crop { display: grid; align-content: start; gap: 10px; min-width: 0; }
 .image-editor-crop-frame {
   box-sizing: border-box;
   width: 100%;
@@ -30,8 +58,7 @@
   border-radius: 12px;
   background: var(--shivanya-color-background, #f8fafc);
 }
-.image-editor-crop-passport .image-editor-crop-frame { max-width: 386px; }
-.image-editor-crop-signature .image-editor-crop-frame { max-width: 586px; }
+.image-editor-crop .image-editor-crop-frame { max-width: 420px; overscroll-behavior: contain; }
 .image-editor-crop .shivanya-image-cropper {
   box-sizing: border-box;
   width: 100%;
@@ -43,23 +70,49 @@
   width: 100%;
   height: auto;
   min-height: 160px;
-  max-height: 380px;
+  max-height: 320px;
+  aspect-ratio: var(--image-editor-workspace-aspect, 1);
+  touch-action: none;
+  overscroll-behavior: contain;
   border: 1px solid var(--border-color, var(--shivanya-color-border, #dbe2ea));
   border-radius: 8px;
   background: var(--shivanya-color-surface, #fff);
   overflow: hidden;
 }
-.image-editor-crop-passport .imageCropperArea { aspect-ratio: 200 / 230; }
-.image-editor-crop-signature .imageCropperArea { aspect-ratio: 140 / 60; }
+.image-editor-crop .reactEasyCrop_Container { touch-action: none; }
 .image-editor-crop .reactEasyCrop_CropArea {
   border: 2px solid rgba(255, 255, 255, .95);
   box-shadow: 0 0 0 9999px rgba(15, 23, 42, .38);
 }
 .image-editor-crop .imageCropperControls { padding-top: 12px; }
-.image-editor-crop .imageCropperSlider { min-width: 0; margin: 0; }
+.image-editor-crop .imageCropperSlider { min-width: 0; margin: 0; touch-action: none; }
+.image-editor-crop-hint { text-align: center; }
 .image-editor-crop-busy { pointer-events: none; opacity: .7; }
 .image-editor-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); gap: 10px; min-width: 0; align-items: end; }
 .image-editor-fields > * { min-width: 0; }
+.image-editor-maker .image-editor-settings { gap: 10px; }
+.image-editor-settings-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  gap: 16px;
+  align-items: start;
+  min-width: 0;
+}
+.image-editor-setting-group { display: grid; gap: 8px; min-width: 0; }
+.image-editor-setting-heading { display: flex; align-items: center; min-height: 32px; }
+.image-editor-setting-group .image-editor-fields { grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 1fr)); }
+.image-editor-output-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px;
+  border-top: 1px solid var(--border-color, var(--shivanya-color-border, #e5e7eb));
+  padding-top: 10px;
+}
+.image-editor-format { flex: 1 1 120px; min-width: 0; }
+.image-editor-submit { flex: 3 1 220px; min-width: 0; }
+.image-editor-privacy { display: flex; align-items: center; gap: 8px; }
+.image-editor-privacy svg { flex-shrink: 0; }
 .image-editor-hint { margin: 0; font-size: 12px; color: var(--text-secondary, #64748b); line-height: 1.5; overflow-wrap: anywhere; }
 .image-editor-result { display: grid; gap: 12px; padding: 12px; border: 1px solid var(--border-color, #e5e7eb); border-radius: 10px; min-width: 0; }
 .image-editor-preview { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
@@ -72,4 +125,5 @@
 .image-editor-success svg { flex: none; }
 :root[data-theme="dark"] .image-editor-success { color: #86efac; }
 /* Keep the cropper's available width stable when a result extends the dialog. */
+.tools-quick-dialog:has(.image-editor-maker) { width: min(54rem, calc(100% - 24px)); }
 .tools-quick-dialog:has(.image-editor-maker) .utility-dialog-body { scrollbar-gutter: stable; }

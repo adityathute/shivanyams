@@ -3,7 +3,7 @@
  * Repository Commit: 77b35ddd8efc76d5f4d80ddd4002f82c6e5fb9c6
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Shared browser-only validation (2 MB, extension, MIME and file header), rotated crop, physical-to-pixel conversion, solid edge-background removal, grayscale enhancement, photo sheet layout, single-image A4 PDF generation, density metadata for JPEG/PNG in all units, exact byte-range compression and validation. UI/CSS: 0; no dependencies.
+ * Cleanup Info: Shared browser-only validation (2 MB, extension, MIME and file header), rotated crop, physical-to-pixel conversion, solid edge-background removal, grayscale enhancement, four fixed print-sheet layouts at 300 DPI, single-image A4 PDF generation, density metadata for JPEG/PNG in all units, exact byte-range compression and validation. UI/CSS: 0; no dependencies.
  */
 export type PhotoUnit = "px" | "cm" | "mm";
 export type PhotoFormat = "image/jpeg" | "image/png" | "image/webp";
@@ -177,14 +177,26 @@ export async function findPhotoInRange(encode: (quality: number) => Promise<Blob
   throw new Error("rangeUnreachable");
 }
 
-export type ImageProcessOptions = { mode: "range" | "convert" | "sheet" | "background" | "scan"; threshold: number };
+export type SheetPreset = "4x6-8" | "4x6-12" | "a4-half" | "a4-full";
+export type ImageProcessOptions = { mode: "range" | "convert" | "sheet" | "background" | "scan"; threshold: number; sheetPreset?: SheetPreset };
 
-export function sheetLayout(photoWidth: number, photoHeight: number) {
-  const width = 1200, height = 1800, margin = 36, gap = 24;
-  const columns = Math.floor((width - 2 * margin + gap) / (photoWidth + gap));
-  const rows = Math.floor((height - 2 * margin + gap) / (photoHeight + gap));
-  if (columns < 1 || rows < 1 || columns * rows > 200) throw new Error("sheet");
-  return { width, height, columns, rows, gap, x: Math.floor((width - columns * photoWidth - (columns - 1) * gap) / 2), y: Math.floor((height - rows * photoHeight - (rows - 1) * gap) / 2) };
+export function sheetLayout(preset: SheetPreset) {
+  const a4 = preset === "a4-half" || preset === "a4-full";
+  const landscape = preset === "4x6-8";
+  const width = a4 ? 2480 : landscape ? 1800 : 1200;
+  const height = a4 ? 3508 : landscape ? 1200 : 1800;
+  const areaHeight = preset === "a4-half" ? height / 2 : height;
+  const columns = a4 ? 5 : landscape ? 4 : 3;
+  const rows = a4 ? (preset === "a4-half" ? 3 : 6) : landscape ? 2 : 4;
+  const margin = Math.ceil(3 * DEFAULT_DPI / 25.4);
+  const gap = Math.round(2 * DEFAULT_DPI / 25.4);
+  const maxWidth = Math.floor((width - 2 * margin - (columns - 1) * gap) / columns);
+  const maxHeight = Math.floor((areaHeight - 2 * margin - (rows - 1) * gap) / rows);
+  const photoWidth = a4 ? Math.round(35 * DEFAULT_DPI / 25.4) : Math.floor(Math.min(maxWidth, maxHeight * 35 / 45));
+  const photoHeight = a4 ? Math.round(45 * DEFAULT_DPI / 25.4) : Math.min(maxHeight, Math.round(photoWidth * 45 / 35));
+  const x = Math.floor((width - columns * photoWidth - (columns - 1) * gap) / 2);
+  const y = Math.floor((areaHeight - rows * photoHeight - (rows - 1) * gap) / 2);
+  return { width, height, areaHeight, columns, rows, gap, x, y, photoWidth, photoHeight, count: columns * rows, landscape };
 }
 
 // Flood only similarly colored pixels connected to the edges. Preserve interior
@@ -219,7 +231,9 @@ export async function processPhoto(src: string, crop: PhotoCrop, rotation: numbe
   let output = canvas;
   try {
     if (options.mode === "sheet") {
-      const layout = sheetLayout(canvas.width, canvas.height);
+      if (!options.sheetPreset) throw new Error("sheet");
+      const layout = sheetLayout(options.sheetPreset);
+      if (settings.dpi !== DEFAULT_DPI || canvas.width !== layout.photoWidth || canvas.height !== layout.photoHeight) throw new Error("sheet");
       output = document.createElement("canvas");
       output.width = layout.width; output.height = layout.height;
       const ctx = output.getContext("2d");

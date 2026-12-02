@@ -3,7 +3,7 @@
  * Repository Commit: 77b35ddd8efc76d5f4d80ddd4002f82c6e5fb9c6
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Shared browser-only image editor (passport, signature, compressor, converter, resizer, sheet, solid-background remover, basic scanner and single-image PDF); one file up to 2 MB, extension and content validation, temporary object URLs released on download/reset/unmount. SDK FileUpload, ImageCropper, Button, Input, Select, IconButton, Alert and existing icons including ImageIcon; shared ToolIcon and tool title. Responsive bordered media/settings/result panels with conditional equal-column layout, adaptive crop frame, capture-phase wheel zoom/scroll blocking scoped to cropper, separate editable example defaults, original image dimensions, segmented units, collapsible PX density settings and full-space aspect-preserving result preview. Runtime checks pending.
+ * Cleanup Info: Shared browser-only image editor (passport, signature, compressor, converter, resizer, sheet, solid-background remover, basic scanner and single-image PDF); fixed 4×6 landscape 8/portrait 12 and A4 half/full sheet presets with localized controls, preview and print metadata; one file up to 2 MB, extension and content validation, temporary object URLs released on download/reset/unmount. SDK FileUpload, ImageCropper, Button, Input, Select, IconButton, Alert and existing icons including ImageIcon; shared ToolIcon and tool title. Responsive bordered media/settings/result panels with conditional equal-column layout, adaptive crop frame, capture-phase wheel zoom/scroll blocking scoped to cropper, separate editable example defaults, original image dimensions, segmented units, collapsible PX density settings and full-space aspect-preserving result preview. Runtime checks pending.
  */
 "use client";
 
@@ -12,7 +12,7 @@ import { Alert, AlertCircleIcon, Button, CheckCircleIcon, ChevronDownIcon, CropI
 import { usePortalLanguage } from "../../../portal/context/PortalLanguageContext";
 import { ToolIcon } from "../../icons";
 import { titles } from "../../utilities";
-import { DEFAULT_DPI, jpegToPdf, MAX_SOURCE_BYTES, validateImageFile, loadPhoto, photoSettings, pixelDimensions, processPhoto, type PhotoFormat, type PhotoSettings, type PhotoUnit } from "./imageProcessing";
+import { DEFAULT_DPI, jpegToPdf, MAX_SOURCE_BYTES, validateImageFile, loadPhoto, photoSettings, pixelDimensions, processPhoto, sheetLayout, type SheetPreset, type PhotoFormat, type PhotoSettings, type PhotoUnit } from "./imageProcessing";
 import { imageEditorCopy } from "./imageEditorCopy";
 import "../../utilities.css";
 import "./ImageEditor.css";
@@ -48,7 +48,7 @@ export function ImageEditor({ tool, titleId, showTitle = true }: { tool: ImageTo
   const scanner = tool === "document-scanner";
   const sizeRange = !sheet && !background && !scanner && !pdf && tool !== "image-converter";
   const general = tool !== "passport-photo" && !signature;
-  const action = pdf ? t.createPdf : signature ? t.resizeSignature : general ? t.generate : t.resize;
+  const action = sheet ? t.sheetGenerate : pdf ? t.createPdf : signature ? t.resizeSignature : general ? t.generate : t.resize;
   const title = titles[tool][language === "mr" ? 1 : language === "hi" ? 2 : 0];
   const [source, setSource] = useState<Source | null>(null);
   const [result, setResult] = useState<Result | null>(null);
@@ -62,6 +62,12 @@ export function ImageEditor({ tool, titleId, showTitle = true }: { tool: ImageTo
   const [maximum, setMaximum] = useState<string>(preset.max);
   const [format, setFormat] = useState<PhotoFormat>(background ? "image/png" : "image/jpeg");
   const [threshold, setThreshold] = useState("45");
+  const [sheetPaper, setSheetPaper] = useState<"4x6" | "a4">("4x6");
+  const [smallSheet, setSmallSheet] = useState<"4x6-8" | "4x6-12">("4x6-8");
+  const [a4Sheet, setA4Sheet] = useState<"a4-half" | "a4-full">("a4-half");
+  const sheetPreset: SheetPreset = sheetPaper === "4x6" ? smallSheet : a4Sheet;
+  const printLayout = sheetLayout(sheetPreset);
+  const printSize = (value: number) => (value * 25.4 / DEFAULT_DPI).toFixed(1);
   const [crop, setCrop] = useState<CropPoint>(initialCrop);
   const [zoom, setZoom] = useState(1);
   const [rotation, setRotation] = useState(0);
@@ -145,7 +151,7 @@ export function ImageEditor({ tool, titleId, showTitle = true }: { tool: ImageTo
 
   let pixels: { width: number; height: number } | null = null;
   try { pixels = pixelDimensions(Number(width), Number(height), unit, Number(dpi)); } catch { /* validate on submit */ }
-  const aspect = pixels ? pixels.width / pixels.height : Number(preset.width) / Number(preset.height);
+  const aspect = sheet ? 35 / 45 : pixels ? pixels.width / pixels.height : Number(preset.width) / Number(preset.height);
   const cropStyle = { "--image-editor-workspace-aspect": Math.min(2.5, Math.max(0.85, aspect)) } as CSSProperties;
   const cropKey = (source?.url ?? "") + ":" + aspect + ":" + rotation;
   const complete = useCallback((_percent: CropArea, cropPixels: CropArea) => {
@@ -177,7 +183,9 @@ export function ImageEditor({ tool, titleId, showTitle = true }: { tool: ImageTo
     let settings: PhotoSettings;
     try {
       if (!fullImage && (!area || area.key !== cropKey)) throw new Error("crop");
-      settings = photoSettings(fullImage ? String(source.width) : width, fullImage ? String(source.height) : height, fullImage ? "px" : unit, dpi, sizeRange ? minimum : "1", sizeRange ? maximum : "10240", background ? "image/png" : sheet || pdf ? "image/jpeg" : format);
+      settings = sheet
+        ? photoSettings(String(printLayout.photoWidth), String(printLayout.photoHeight), "px", String(DEFAULT_DPI), "1", "10240", "image/jpeg")
+        : photoSettings(fullImage ? String(source.width) : width, fullImage ? String(source.height) : height, fullImage ? "px" : unit, dpi, sizeRange ? minimum : "1", sizeRange ? maximum : "10240", background ? "image/png" : pdf ? "image/jpeg" : format);
       if (background && (!threshold.trim() || !Number.isInteger(Number(threshold)) || Number(threshold) < 0 || Number(threshold) > 255)) throw new Error("threshold");
     } catch (reason) {
       const message = reason instanceof Error ? reason.message : "processing";
@@ -188,7 +196,7 @@ export function ImageEditor({ tool, titleId, showTitle = true }: { tool: ImageTo
     const id = ++request.current;
     setBusy(true);
     try {
-      const processed = await processPhoto(source.url, fullImage ? { x: 0, y: 0, width: source.width, height: source.height } : area!.pixels, fullImage ? 0 : rotation, settings, { mode: sheet ? "sheet" : background ? "background" : scanner ? "scan" : sizeRange ? "range" : "convert", threshold: Number(threshold) });
+      const processed = await processPhoto(source.url, fullImage ? { x: 0, y: 0, width: source.width, height: source.height } : area!.pixels, fullImage ? 0 : rotation, settings, { mode: sheet ? "sheet" : background ? "background" : scanner ? "scan" : sizeRange ? "range" : "convert", threshold: Number(threshold), ...(sheet ? { sheetPreset } : {}) });
       const previewBlob = processed.blob;
       const blob = pdf ? await jpegToPdf(previewBlob, processed.width, processed.height) : previewBlob;
       settings = { ...settings, width: processed.width, height: processed.height };
@@ -207,6 +215,7 @@ export function ImageEditor({ tool, titleId, showTitle = true }: { tool: ImageTo
     clearSource();
     setWidth(preset.width); setHeight(preset.height); setUnit("px"); setDpi(String(DEFAULT_DPI)); setAdvanced(false);
     setMinimum(preset.min); setMaximum(preset.max); setFormat(background ? "image/png" : "image/jpeg"); setThreshold("45");
+    setSheetPaper("4x6"); setSmallSheet("4x6-8"); setA4Sheet("a4-half");
   }
 
   function download() {
@@ -235,26 +244,26 @@ export function ImageEditor({ tool, titleId, showTitle = true }: { tool: ImageTo
     <section className="utility-work panel image-editor-maker" aria-busy={busy}>
       {showTitle && <h2 id={titleId} className="utility-work-title"><ToolIcon toolKey={tool} />{title}</h2>}
       <div className="image-editor-media-grid">
-        <section className="image-editor-upload image-editor-panel" aria-label={signature ? t.uploadSignature : general ? t.uploadImage : t.upload} onDropCapture={event => {
+        <section className="image-editor-upload image-editor-panel" aria-label={signature ? t.uploadSignature : general && !sheet ? t.uploadImage : t.upload} onDropCapture={event => {
           if (event.dataTransfer.files.length > 1) {
             event.preventDefault();
             event.stopPropagation();
             if (!busy) { clearSource(); setError("multiple"); }
           }
         }}>
-          <h3 className="image-editor-panel-heading"><UploadIcon size={18} decorative />{signature ? t.uploadSignature : general ? t.uploadImage : t.upload}</h3>
+          <h3 className="image-editor-panel-heading"><UploadIcon size={18} decorative />{signature ? t.uploadSignature : general && !sheet ? t.uploadImage : t.upload}</h3>
           <FileUpload key={uploadKey} accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" multiple={false} maxFiles={1} maxFileSize={MAX_SOURCE_BYTES} minFileSize={1} preview={false} disabled={busy}
             files={source ? [source.file] : []} onChange={files => void choosePhoto(files)} onError={message => { clearSource(); setError(message === "File is too large." ? "fileSize" : "source"); }}>
             <UploadIcon size={30} color="current" decorative />
-            <strong>{signature ? t.uploadSignature : general ? t.uploadImage : t.upload}</strong><span>{t.drop}</span><span className="image-editor-choose">{t.choose}</span><small>{t.accepted}</small>
+            <strong>{signature ? t.uploadSignature : general && !sheet ? t.uploadImage : t.upload}</strong><span>{t.drop}</span><span className="image-editor-choose">{t.choose}</span><small>{t.accepted}</small>
           </FileUpload>
           {source && <p className="image-editor-hint image-editor-source-size">{t.originalDimensions}: {source.width} × {source.height} PX</p>}
           {uploadError && alert}
         </section>
         {source && !fullImage && (
-          <section className="image-editor-crop image-editor-panel" aria-label={signature ? t.cropSignature : general ? t.cropImage : t.crop}>
+          <section className="image-editor-crop image-editor-panel" aria-label={signature ? t.cropSignature : general && !sheet ? t.cropImage : t.crop}>
             <div className="image-editor-heading image-editor-panel-heading">
-              <h3><CropIcon size={18} decorative />{signature ? t.cropSignature : general ? t.cropImage : t.crop}</h3>
+              <h3><CropIcon size={18} decorative />{signature ? t.cropSignature : general && !sheet ? t.cropImage : t.crop}</h3>
               <div className="image-editor-rotate">
                 <IconButton size="md" variant="outline" aria-label={t.rotateLeft} title={t.rotateLeft} disabled={busy} onClick={() => rotate(-90)}><span className="image-editor-rotate-left"><RefreshIcon size={18} decorative /></span></IconButton>
                 <IconButton size="md" variant="outline" aria-label={t.rotateRight} title={t.rotateRight} disabled={busy} onClick={() => rotate(90)}><RefreshIcon size={18} decorative /></IconButton>
@@ -274,13 +283,49 @@ export function ImageEditor({ tool, titleId, showTitle = true }: { tool: ImageTo
           <h3 className="image-editor-panel-heading"><SettingsIcon size={18} decorative />{t.settings}</h3>
           <p className="image-editor-hint">{sheet ? t.sheetNote : background ? t.backgroundNote : scanner ? t.scanNote : pdf ? t.pdfNote : fullImage ? t.keepDimensions : t.customSettings}</p>
           <div className="image-editor-settings-grid">
-            {!fullImage && <div className="image-editor-setting-group">
+            {sheet && <div className="image-editor-setting-group image-editor-sheet-settings">
+              <h3 className="image-editor-setting-heading">{t.sheetPaper}</h3>
+              <div className="image-editor-unit-switch image-editor-sheet-paper" role="group" aria-label={t.sheetPaper}>
+                <button type="button" aria-pressed={sheetPaper === "4x6"} disabled={busy} onClick={() => { setSheetPaper("4x6"); invalidate(); }}>4 × 6 {t.sheetInch}</button>
+                <button type="button" aria-pressed={sheetPaper === "a4"} disabled={busy} onClick={() => { setSheetPaper("a4"); invalidate(); }}>A4</button>
+              </div>
+              <h3 className="image-editor-setting-heading">{sheetPaper === "4x6" ? t.sheetPhotos : t.sheetArea}</h3>
+              <div className="image-editor-sheet-options" role="group" aria-label={sheetPaper === "4x6" ? t.sheetPhotos : t.sheetArea}>
+                {(sheetPaper === "4x6" ? ["4x6-8", "4x6-12"] as const : ["a4-half", "a4-full"] as const).map(option => {
+                  const layout = sheetLayout(option);
+                  const selected = sheetPreset === option;
+                  const heading = option === "a4-half" ? t.sheetHalf : option === "a4-full" ? t.sheetFull : `${layout.count} ${t.sheetPhotoLabel}`;
+                  const subheading = sheetPaper === "a4" ? `${layout.count} ${t.sheetPhotoLabel}` : layout.landscape ? t.sheetLandscape : t.sheetPortrait;
+                  return <button key={option} type="button" aria-pressed={selected} disabled={busy} onClick={() => {
+                    if (option === "4x6-8" || option === "4x6-12") setSmallSheet(option); else setA4Sheet(option);
+                    invalidate();
+                  }}>
+                    <svg viewBox={`0 0 ${layout.width} ${layout.height}`} aria-hidden="true" focusable="false">
+                      <rect width={layout.width} height={layout.height} fill="#fff" stroke="#94a3b8" strokeWidth="12" />
+                      {Array.from({ length: layout.count }, (_, index) => <rect key={index} x={layout.x + index % layout.columns * (layout.photoWidth + layout.gap)} y={layout.y + Math.floor(index / layout.columns) * (layout.photoHeight + layout.gap)} width={layout.photoWidth} height={layout.photoHeight} fill="#bfdbfe" stroke="#60a5fa" strokeWidth="8" />)}
+                    </svg>
+                    <strong>{heading}</strong><small>{subheading}</small>
+                    {selected && <CheckCircleIcon size={16} color="current" decorative />}
+                  </button>;
+                })}
+              </div>
+              <dl className="image-editor-sheet-details">
+                <div><dt>{t.sheetPhotos}</dt><dd>{printLayout.count}</dd></div>
+                <div><dt>{t.sheetOrientation}</dt><dd>{printLayout.landscape ? t.sheetLandscape : t.sheetPortrait}</dd></div>
+                <div><dt>{t.sheetPhotoSize}</dt><dd>{printSize(printLayout.photoWidth)} × {printSize(printLayout.photoHeight)} mm</dd></div>
+                <div><dt>{t.outputDimensions}</dt><dd>{printLayout.width} × {printLayout.height} PX</dd></div>
+                <div><dt>{t.dpi}</dt><dd>{DEFAULT_DPI} DPI</dd></div>
+                <div><dt>{t.format}</dt><dd>JPG</dd></div>
+              </dl>
+              <p className="image-editor-hint">{t.sheetPrintNote}</p>
+            </div>}
+            {!fullImage && !sheet && <div className="image-editor-setting-group">
               <h3 className="image-editor-setting-heading">{t.dimensions}</h3>
-              {!sheet && <div className="image-editor-unit-switch" role="group" aria-label={t.unit}>
+              <div className="image-editor-unit-switch" role="group" aria-label={t.unit}>
                 {unitOptions.map(option => (
                   <button key={option.value} type="button" aria-pressed={unit === option.value} disabled={busy} onClick={() => changeUnit(option.value as PhotoUnit)}>{option.label}</button>
                 ))}
-              </div>}
+              </div>
               <div className="image-editor-fields">
                 <Input label={t.width + " (" + unit.toUpperCase() + ")"} type="number" min={unit === "px" ? "1" : "0.0001"} step={unit === "px" ? "1" : "any"} size="sm" fullWidth required disabled={busy} value={width} onChange={event => { setWidth(event.target.value); invalidate(); }} />
                 <Input label={t.height + " (" + unit.toUpperCase() + ")"} type="number" min={unit === "px" ? "1" : "0.0001"} step={unit === "px" ? "1" : "any"} size="sm" fullWidth required disabled={busy} value={height} onChange={event => { setHeight(event.target.value); invalidate(); }} />
@@ -296,7 +341,7 @@ export function ImageEditor({ tool, titleId, showTitle = true }: { tool: ImageTo
             </div>}
           </div>
           {background && <Input label={t.threshold} type="number" min="0" max="255" step="1" size="sm" fullWidth value={threshold} disabled={busy} onChange={event => { setThreshold(event.target.value); invalidate(); }} />}
-          {!pdf && <div className="image-editor-resolution-grid">
+          {!pdf && !sheet && <div className="image-editor-resolution-grid">
             {showDpi && <Input label={t.dpi} type="number" min="72" max="1200" step="1" size="sm" fullWidth required disabled={busy} value={dpi} onChange={event => { setDpi(event.target.value); invalidate(); }} />}
             <Select label={t.format} size="sm" fullWidth value={format} options={background ? formatOptions.filter(option => option.value === "image/png") : sheet ? formatOptions.filter(option => option.value === "image/jpeg") : formatOptions} disabled={busy} onChange={event => { setFormat(event.target.value as PhotoFormat); invalidate(); }} />
           </div>}
@@ -326,7 +371,7 @@ export function ImageEditor({ tool, titleId, showTitle = true }: { tool: ImageTo
         </form>
         {result && source && (
           <section className="image-editor-result image-editor-panel" aria-label={t.result}>
-            <h3 className="image-editor-panel-heading"><ImageIcon size={18} decorative />{t.result}</h3>
+            <h3 className="image-editor-panel-heading"><ImageIcon size={18} decorative />{sheet ? t.sheetPreview : t.result}</h3>
             <div className="image-editor-preview">
               <div className="image-editor-result-frame">
                 {/* Local object URLs are not network images and cannot use Next Image optimization. */}
@@ -334,7 +379,12 @@ export function ImageEditor({ tool, titleId, showTitle = true }: { tool: ImageTo
                 <img className="image-editor-result-image" src={result.url} alt={signature ? t.previewSignature : general ? t.result : t.preview} width={result.settings.width} height={result.settings.height} />
               </div>
               <dl>
-                <div><dt>{t.dimensions}</dt><dd>{result.settings.width} × {result.settings.height} PX</dd></div>
+                <div><dt>{sheet ? t.outputDimensions : t.dimensions}</dt><dd>{result.settings.width} × {result.settings.height} PX</dd></div>
+                {sheet && <>
+                  <div><dt>{t.sheetPhotos}</dt><dd>{printLayout.count}</dd></div>
+                  <div><dt>{t.sheetPhotoSize}</dt><dd>{printSize(printLayout.photoWidth)} × {printSize(printLayout.photoHeight)} mm</dd></div>
+                  <div><dt>{t.dpi}</dt><dd>{DEFAULT_DPI} DPI</dd></div>
+                </>}
                 <div><dt>{t.original}</dt><dd>{fileSize(source.file.size)}</dd></div>
                 <div><dt>{t.final}</dt><dd className="image-editor-result-size">{fileSize(result.blob.size)}</dd></div>
                 <div><dt>{t.format}</dt><dd>{pdf ? "PDF" : formatOptions.find(option => option.value === result.settings.format)?.label}</dd></div>
@@ -343,7 +393,7 @@ export function ImageEditor({ tool, titleId, showTitle = true }: { tool: ImageTo
             <p className="image-editor-success image-editor-result-status" role="status"><CheckCircleIcon size={18} decorative />{sizeRange ? t.success : pdf ? t.pdfReady : t.ready}</p>
             <div className="image-editor-fields image-editor-result-actions">
               <Button variant="outline" size="sm" fullWidth type="button" disabled={busy} onClick={reset}>{t.reset}</Button>
-              <Button size="sm" fullWidth type="button" disabled={busy} onClick={download} startIcon={<DownloadIcon size={18} decorative />}>{t.download}</Button>
+              <Button size="sm" fullWidth type="button" disabled={busy} onClick={download} startIcon={<DownloadIcon size={18} decorative />}>{sheet ? t.sheetDownload : t.download}</Button>
             </div>
           </section>
         )}

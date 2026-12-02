@@ -235,3 +235,32 @@
 /* Keep the cropper's available width stable when a result extends the dialog. */
 .tools-quick-dialog:has(.image-editor-maker) { width: min(54rem, calc(100% - 24px)); }
 .tools-quick-dialog:has(.image-editor-maker) .utility-dialog-body { scrollbar-gutter: stable; }
+/* Passport-sheet layout choices are isolated from other image editors. */
+.image-editor-sheet-paper { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.image-editor-sheet-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.image-editor-sheet-options button {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 6px;
+  position: relative;
+  min-width: 0;
+  padding: 10px 6px;
+  border: 1px solid var(--shivanya-color-border, #e5e7eb);
+  border-radius: 8px;
+  background: var(--surface, Canvas);
+  color: inherit;
+  font: inherit;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.image-editor-sheet-options button[aria-pressed="true"] { border-color: var(--shivanya-color-primary, #0866df); background: color-mix(in srgb, var(--shivanya-color-primary, #0866df) 8%, var(--surface, Canvas)); }
+.image-editor-sheet-options button:focus-visible { outline: 2px solid var(--shivanya-color-focus, #2563eb); outline-offset: 2px; }
+.image-editor-sheet-options button:disabled { opacity: .6; cursor: not-allowed; }
+.image-editor-sheet-options button > svg:first-child { display: block; width: 100%; max-width: 100px; height: 94px; }
+.image-editor-sheet-options button > svg:last-child:not(:first-child) { color: var(--shivanya-color-primary, #0866df); }
+.image-editor-sheet-options small { color: var(--text-secondary, #64748b); font-size: 11px; }
+.image-editor-sheet-details { display: grid; gap: 6px; margin: 0; padding-top: 10px; border-top: 1px solid var(--shivanya-color-border, #e5e7eb); font-size: 12px; }
+.image-editor-sheet-details > div { display: flex; justify-content: space-between; gap: 4px 10px; flex-wrap: wrap; }
+.image-editor-sheet-details dt { color: var(--text-secondary, #64748b); }
+.image-editor-sheet-details dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }

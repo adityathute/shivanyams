@@ -73,10 +73,26 @@ test("rejects oversized files, unsupported extensions and disguised content", as
   await assert.rejects(validateImageFile(new File([], "empty.jpg", { type: "image/jpeg" })), /source/);
 });
 
-test("print sheet fits and centers individual photos", () => {
-  const result = sheetLayout(413, 531);
-  assert.deepEqual([result.width, result.height, result.columns, result.rows], [1200, 1800, 2, 3]);
-  assert.throws(() => sheetLayout(2000, 2000), /sheet/);
+test("all four print sheet presets fit, center photos and preserve the blank A4 half", () => {
+  const cases = [
+    ["4x6-8", 1800, 1200, 4, 2],
+    ["4x6-12", 1200, 1800, 3, 4],
+    ["a4-half", 2480, 3508, 5, 3],
+    ["a4-full", 2480, 3508, 5, 6],
+  ] as const;
+  for (const [preset, width, height, columns, rows] of cases) {
+    const layout = sheetLayout(preset);
+    assert.deepEqual([layout.width, layout.height, layout.columns, layout.rows], [width, height, columns, rows]);
+    assert.equal(layout.count, columns * rows);
+    const right = layout.x + columns * layout.photoWidth + (columns - 1) * layout.gap;
+    const bottom = layout.y + rows * layout.photoHeight + (rows - 1) * layout.gap;
+    assert.ok(layout.x >= 36 && layout.y >= 36);
+    assert.ok(right <= width - 36 && bottom <= layout.areaHeight - 36);
+    assert.ok(Math.abs(layout.x - (width - right)) <= 1 && Math.abs(layout.y - (layout.areaHeight - bottom)) <= 1);
+    assert.ok(Math.abs(layout.photoWidth / layout.photoHeight - 35 / 45) < 0.003);
+    if (preset.startsWith("a4")) assert.deepEqual([layout.photoWidth, layout.photoHeight], [413, 531]);
+    if (preset === "a4-half") assert.ok(bottom < height / 2);
+  }
 });
 
 test("edge background removal preserves an enclosed contrasting subject", () => {

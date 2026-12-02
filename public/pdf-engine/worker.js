@@ -1,6 +1,6 @@
 /* File Location: shivanyams/public/pdf-engine/worker.js
  * Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2)
- * Repository Commit: 23590898e2116c0b913092974e459cb3960a0a58
+ * Repository Commit: edd3d567a04af93943f121b6ffb7874af842b638
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
  * Cleanup Info: Dedicated local PDF worker. PDF-LIB handles page operations; QPDF WASM handles AES-256 passwords and lossless stream optimization. No file persistence or network calls except same-origin engine assets. One request per worker; password changes decrypt then re-encrypt PDFs; signed inputs require explicit consent and verified unsigned copies before protection. UI/CSS: 0; Compressor: original encryption copied, signature removal requires consent, lossless, QPDF image optimization and bounded RGB/gray JPEG and Flate recompression and strong-mode image downsampling; target is best effort. Page tools inspect each file, verify passwords and signature consent, preserve single-file encryption (including split parts) by default, and require explicit unprotected merge consent. WASM integration verification pending.
@@ -334,7 +334,7 @@ async function processPdf(request) {
     return { inspected: true, encrypted: true, count: null, signed: null, passwordMatched: false };
   }
   if (inspect) {
-    if (security) return inspectOne(inputs[0], password, tool === "pdf-unlock" || compress);
+    if (security) return inspectOne(inputs[0], password, Boolean(password));
     const items = [];
     for (let i = 0; i < inputs.length; i++) items.push(await inspectOne(inputs[i], passwords[i] ?? "", true));
     return { inspected: true, items };

@@ -1,9 +1,9 @@
 /* File Location: shivanyams/src/components/tools/utilities.ts
  * Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2)
- * Repository Commit: 416268d73b58e4605be06c2ba7f2176f1dcf3c8f
+ * Repository Commit: e2f311928be9838bd9ee99d81ca31f2c940bc335
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Age, image, QR and PDF tool registry, compatibility re-export of dedicated calendar calculation and shared Quick Use eligibility and eight-item most-viewed sidebar selection with localized count labels; admin/public tool validation. Structured multilingual instruction reader and public localization; legacy text remains separate. UI/CSS: 0; runtime checks pending.
+ * Cleanup Info: Age, image, QR and PDF tool registry, compatibility re-export of dedicated calendar calculation and shared Quick Use eligibility and eight-item most-viewed sidebar selection with localized count labels; admin/public tool validation. Structured multilingual instruction reader and public localization; legacy text remains separate. UI/CSS: 0; runtime checks pending. Document Generator registration; runtime verification pending.
  */
 export const titles = {
   age: ["Age Calculator", "वय कॅल्क्युलेटर", "आयु कैलकुलेटर"],
@@ -26,11 +26,12 @@ export const titles = {
   "pdf-rotate": ["Rotate PDF","PDF फिरवा","PDF घुमाएँ"],
   "pdf-remove-pages": ["Remove PDF Pages","PDF पाने काढा","PDF पेज हटाएँ"],
   "pdf-organizer": ["PDF Page Organizer","PDF पानांची मांडणी","PDF पेज व्यवस्थित करें"],
+  "document-generator": ["Document Generator","दस्तऐवज जनरेटर","दस्तावेज़ जनरेटर"],
 } as const;
 
 export type Utility = keyof typeof titles;
 export const isUtility = (key: string): key is Utility => Object.hasOwn(titles, key);
-export const toolTypes: Record<Utility, string> = { age: "calculator", "passport-photo": "generator", signature: "generator", "image-compressor": "converter", "image-converter": "converter", "image-resizer": "converter", "passport-sheet": "generator", "background-remover": "converter", "document-scanner": "converter", "image-to-pdf": "converter", "qr-code": "generator", "pdf-compressor": "converter", "pdf-resizer": "converter", "pdf-unlock": "converter", "pdf-protect": "converter", "pdf-merge": "converter", "pdf-split": "converter", "pdf-rotate": "converter", "pdf-remove-pages": "converter", "pdf-organizer": "converter" };
+export const toolTypes: Record<Utility, string> = { age: "calculator", "passport-photo": "generator", signature: "generator", "image-compressor": "converter", "image-converter": "converter", "image-resizer": "converter", "passport-sheet": "generator", "background-remover": "converter", "document-scanner": "converter", "image-to-pdf": "converter", "qr-code": "generator", "pdf-compressor": "converter", "pdf-resizer": "converter", "pdf-unlock": "converter", "pdf-protect": "converter", "pdf-merge": "converter", "pdf-split": "converter", "pdf-rotate": "converter", "pdf-remove-pages": "converter", "pdf-organizer": "converter", "document-generator": "generator" };
 
 type ToolMetadata = {
   tool_key?: string | null;

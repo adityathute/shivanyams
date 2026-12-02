@@ -90,7 +90,8 @@ test("all four print sheet presets fit, center photos and preserve the blank A4 
     assert.ok(right <= width - 36 && bottom <= layout.areaHeight - 36);
     assert.ok(Math.abs(layout.x - (width - right)) <= 1 && Math.abs(layout.y - (layout.areaHeight - bottom)) <= 1);
     assert.ok(Math.abs(layout.photoWidth / layout.photoHeight - 35 / 45) < 0.003);
-    if (preset.startsWith("a4")) assert.deepEqual([layout.photoWidth, layout.photoHeight], [413, 531]);
+    assert.equal(layout.gap, preset.startsWith("a4") ? 59 : 47);
+    if (preset.startsWith("a4")) assert.deepEqual([layout.photoWidth, layout.photoHeight], [405, 521]);
     if (preset === "a4-half") assert.ok(bottom < height / 2);
   }
 });
@@ -117,6 +118,8 @@ test("every printed photo has an inside cutting border without changing sheet ge
     photos.forEach(([x, y], i) => {
       assert.deepEqual(borders[i], [x + 1, y + 1, layout.photoWidth - 2, layout.photoHeight - 2]);
       assert.ok(y + layout.photoHeight <= layout.areaHeight);
+      if (i % layout.columns > 0) assert.equal(x - photos[i - 1][0] - layout.photoWidth, layout.gap);
+      if (i >= layout.columns) assert.equal(y - photos[i - layout.columns][1] - layout.photoHeight, layout.gap);
     });
   }
 });

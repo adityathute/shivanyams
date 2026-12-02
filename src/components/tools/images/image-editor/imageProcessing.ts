@@ -189,11 +189,14 @@ export function sheetLayout(preset: SheetPreset) {
   const columns = a4 ? 5 : landscape ? 4 : 3;
   const rows = a4 ? (preset === "a4-half" ? 3 : 6) : landscape ? 2 : 4;
   const margin = Math.ceil(3 * DEFAULT_DPI / 25.4);
-  const gap = Math.round(2 * DEFAULT_DPI / 25.4);
+  const gap = Math.round((a4 ? 5 : 4) * DEFAULT_DPI / 25.4);
   const maxWidth = Math.floor((width - 2 * margin - (columns - 1) * gap) / columns);
   const maxHeight = Math.floor((areaHeight - 2 * margin - (rows - 1) * gap) / rows);
-  const photoWidth = a4 ? Math.round(35 * DEFAULT_DPI / 25.4) : Math.floor(Math.min(maxWidth, maxHeight * 35 / 45));
-  const photoHeight = a4 ? Math.round(45 * DEFAULT_DPI / 25.4) : Math.min(maxHeight, Math.round(photoWidth * 45 / 35));
+  // Keep A4 photo sizes identical in both modes. A 5 mm cutting gap requires
+  // a slightly smaller photo than 35 × 45 mm to retain the 3 mm margins.
+  const fitHeight = a4 ? Math.min(maxHeight, Math.floor((height / 2 - 2 * margin - 2 * gap) / 3)) : maxHeight;
+  const photoWidth = Math.floor(Math.min(maxWidth, fitHeight * 35 / 45, a4 ? Math.round(35 * DEFAULT_DPI / 25.4) : Infinity));
+  const photoHeight = Math.min(fitHeight, Math.round(photoWidth * 45 / 35));
   const x = Math.floor((width - columns * photoWidth - (columns - 1) * gap) / 2);
   const y = Math.floor((areaHeight - rows * photoHeight - (rows - 1) * gap) / 2);
   return { width, height, areaHeight, columns, rows, gap, x, y, photoWidth, photoHeight, count: columns * rows, landscape };

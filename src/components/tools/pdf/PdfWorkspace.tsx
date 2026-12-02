@@ -1,9 +1,9 @@
 /* File Location: shivanyams/src/components/tools/pdf/PdfWorkspace.tsx
  * Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2)
- * Repository Commit: 1b1ffc6592fbdfae5e961345ec81a83068b72941
+ * Repository Commit: 9048222ea0c98ea7a98b753921df6db0f4a97160
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Shared PDF workspace for nine registered operations. SDK UI: Button, Input, Select, Alert (4), AlertCircleIcon, CheckCircleIcon, DownloadIcon, EyeIcon, EyeOffIcon, FileTextIcon, UploadIcon (7); app-local ToolIcon (1). SDK Input endAddon reuses eye icons; one native password toggle and existing native file/checkbox controls. CSS: PdfWorkspace.css and existing utilities/ImageEditor styles; Protect reuses the existing Alert and checkbox for explicit unsigned-copy consent; Compressor reuses SDK Select, Input, Alert and existing eye icons, adds native progress elements and protection checkbox; combined selector audit pending. Worker termination clears input, output and password memory; no document requests to server. Compressor measures actual candidate blobs sequentially with cancellable browser workers, reuses selected output, and displays size per option and actual percentage in label. No new SDK or CSS components. Runtime verification pending.
+ * Cleanup Info: Shared PDF workspace for nine registered operations. SDK UI: Button, Input, Select, Alert (4), AlertCircleIcon, CheckCircleIcon, DownloadIcon, EyeIcon, EyeOffIcon, FileTextIcon, UploadIcon (7); app-local ToolIcon (1). SDK Input endAddon reuses eye icons; one native password toggle and existing native file/checkbox controls. CSS: PdfWorkspace.css and existing utilities/ImageEditor styles; Protect reuses the existing Alert and checkbox for explicit unsigned-copy consent; Compressor reuses SDK Select, Input, Alert and existing eye icons, adds native progress elements and protection checkbox; combined selector audit pending. Worker termination clears input, output and password memory; no document requests to server. Compressor measures actual candidate blobs sequentially with cancellable browser workers, reuses selected output, and displays size per option and actual percentage in label. Result keeps the original-size summary, one compressed-size meter and the SDK danger-colored PDF icon/label; ZIP retains its normal color. No new SDK components. Runtime verification pending.
  */
 "use client";
 
@@ -394,7 +394,7 @@ export function PdfWorkspace({ tool, titleId, showTitle = true }: { tool: PdfToo
         </form>
         {result && <section className="image-editor-panel image-editor-result pdf-result-panel">
           <h3 className="image-editor-panel-heading"><FileTextIcon size={18} decorative />{t.result}</h3>
-          <div className="pdf-result-icon"><FileTextIcon size={54} decorative /><strong>{result.extension.toUpperCase()}</strong></div>
+          <div className={`pdf-result-icon${result.extension === "pdf" ? " pdf-result-icon-document" : ""}`}><FileTextIcon size={54} color={result.extension === "pdf" ? "danger" : "current"} decorative /><strong>{result.extension.toUpperCase()}</strong></div>
           {result.unsigned && <p className="image-editor-hint">{t.unsignedResult}</p>}
           <dl className="pdf-result-details">
             <div><dt>{t.pages}</dt><dd>{result.count}</dd></div>
@@ -404,7 +404,7 @@ export function PdfWorkspace({ tool, titleId, showTitle = true }: { tool: PdfToo
             {compress && <div><dt>{t.reduction}</dt><dd>{((1 - result.blob.size / result.original) * 100).toFixed(1)}%</dd></div>}
           </dl>
           {compress && <>
-            <div className="pdf-compression-meter"><span>{t.original}</span><progress aria-label={t.original} value={result.original} max={Math.max(result.original, result.blob.size)} /><span>{t.compressed}</span><progress aria-label={t.compressed} value={result.blob.size} max={Math.max(result.original, result.blob.size)} /></div>
+            <div className="pdf-compression-meter"><span>{t.compressed}</span><progress aria-label={t.compressed} value={result.blob.size} max={Math.max(result.original, result.blob.size)} /></div>
             <p className="image-editor-hint">{result.protectedOutput ? t.encrypted : t.unencrypted}</p>
             {result.targetMet !== undefined && <p className={result.targetMet ? "image-editor-success" : "image-editor-hint"} role="status">{result.targetMet ? t.targetMet : t.targetMissed}</p>}
           </>}

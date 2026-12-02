@@ -5,7 +5,7 @@
  * Cleanup Status: Cleanup Pending
  * Cleanup Info: Dedicated local PDF worker. PDF-LIB handles page operations; QPDF WASM handles AES-256 passwords and lossless stream optimization. No file persistence or network calls except same-origin engine assets. One request per worker.
  */
-/* global PDFLib */
+/* global PDFLib, Module, importScripts, self */
 const MAX_PAGES = 100;
 const MAX_OUTPUT = 40 * 1024 * 1024;
 const MAX_FILE = 2 * 1024 * 1024;
@@ -82,9 +82,11 @@ function zipStored(entries) {
 
 async function runQpdf(bytes, args) {
   let create;
+  // Prevent engine diagnostics containing filenames/password arguments from being logged.
+  console.log = console.info = console.warn = console.error = () => {};
   try {
     importScripts("/pdf-engine/vendor/qpdf.js");
-    create = self.Module;
+    create = self.Module || (typeof Module === "function" ? Module : undefined);
   } catch {
     // Some Emscripten releases publish an ES module rather than classic JS.
     create = (await import("/pdf-engine/vendor/qpdf.js")).default;
@@ -131,7 +133,7 @@ async function processPdf(request) {
   const finish = async doc => ensureOutput(await doc.save({ useObjectStreams: true, addDefaultPage: false }));
   const pack = (bytes, count, extension = "pdf", extra = {}) => ({ bytes: ensureOutput(bytes), count, extension, ...extra });
   if (tool === "pdf-unlock") {
-    if (!password || password.length > 127) fail("password");
+    if (!password || new TextEncoder().encode(password).length > 127) fail("password");
     let encrypted = false;
     try { await read(inputs[0]); } catch (e) { if (e.message !== "locked") throw e; encrypted = true; }
     if (!encrypted) fail("notLocked");
@@ -147,7 +149,7 @@ async function processPdf(request) {
   const source = docs[0];
   if (tool === "pdf-protect") {
     if (!password || password !== confirmation || new TextEncoder().encode(password).length > 127) fail("password");
-    const output = await runQpdf(inputs[0], ["--encrypt", password, password, "256", "--"]);
+    const output = await runQpdf(inputs[0], ["--encrypt", "--user-password=" + password, "--owner-password=" + password, "--bits=256", "--"]);
     // Re-open without credentials: a protected result must actually be encrypted.
     try { await read(output); } catch (e) { if (e.message === "locked") return pack(output, count); throw e; }
     fail("processing");
@@ -170,7 +172,7 @@ async function processPdf(request) {
   }
   if (tool === "pdf-split") {
     const groups = pages.trim() ? pages.split(";").map(group => pageList(group, count)) : source.getPageIndices().map(i => [i]);
-    if (groups.length > MAX_PAGES) fail("count");
+    if (groups.length > MAX_PAGES || groups.reduce((n, group) => n + group.length, 0) > MAX_PAGES) fail("count");
     if (groups.length === 1) return pack(await finish(await copy(source, groups[0])), groups[0].length);
     const entries = [];
     let total = 0;

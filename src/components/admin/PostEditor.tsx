@@ -6,7 +6,7 @@
  * Repository Commit: 69aed5f308da385a152e2d172ee6d347e73cb292
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Tools Details uses the same Jobs Details grid and SDK Select/Checkbox/Input/Textarea (4 distinct SDK types); registered calculator filtered by type, display mode stored in existing JSON, tool instructions use existing full-width translation group, independent default-language-aware expand/collapse controls for each step title, step description, guideline and separate optional translated note; row removal remaps expanded indices. Existing text retained for manual conversion; structured content stored in configuration.instructions. No admin CSS changes. Title/slug unchanged. All editor textareas reuse SDKTextarea via one local auto-sizing wrapper with existing row minima and 500px maximum; content, resize and translation reveal supported. Shared LinkedPostPicker reuses video selection design for multiple reusable tools; ToolIcon preview automatically follows registered tool. New app-local types: LinkedPostPicker, ToolIcon; existing SDK controls unchanged. PostEditor.css unchanged; utility styles in utilities.css; Editor loading now uses the SDK Skeleton (5 distinct SDK types total) with existing responsive layout; compact version requests retain preview history. Publish is disabled for unchanged published posts and remains available for drafts or active unpublished revisions; Tools-only editor hides Full Content, Important Dates, Linked Tools, Important Links, Photo Requirements, Signature Requirements and Required Documents without changing saved data or other categories; skeleton omits the Full Content placeholder. Wider legacy audit/runtime checks pending.
+ * Cleanup Info: Tools Details uses the same Jobs Details grid and SDK Select/Checkbox/Input/Textarea (4 distinct SDK types); registered calculator filtered by type, display mode stored in existing JSON, tool instructions use existing full-width translation group, independent default-language-aware expand/collapse controls for each step title, step description, guideline and separate optional translated note; row removal remaps expanded indices. Existing text retained for manual conversion; structured content stored in configuration.instructions. No admin CSS changes. Title/slug unchanged. All editor textareas reuse SDKTextarea via one local auto-sizing wrapper with existing row minima and 500px maximum; content, resize and translation reveal supported. Shared LinkedPostPicker reuses video selection design for multiple reusable tools; ToolIcon preview automatically follows registered tool. New app-local types: LinkedPostPicker, ToolIcon; existing SDK controls unchanged. Metadata grid updated in PostEditor.css; utility styles in utilities.css; Editor loading now uses the SDK Skeleton (5 distinct SDK types total) with existing responsive layout; compact version requests retain preview history. Publish is disabled for unchanged published posts and remains available for drafts or active unpublished revisions; Tools-only editor hides Full Content, Important Dates, Linked Tools, Important Links, Photo Requirements, Signature Requirements and Required Documents without changing saved data or other categories; skeleton omits the Full Content placeholder. Tools also hide Government Organization Type and Location; existing metadata grid and skeleton adapt to visible fields using PostEditor.css. Wider legacy audit/runtime checks pending.
  */
 "use client";
 
@@ -754,7 +754,7 @@ export function PostEditorSkeleton({ isTools = false }: { isTools?: boolean } = 
           <section>
             <Skeleton width={132} height={16} />
             <div className="post-editor-grid post-editor-meta-row">
-              {Array.from({ length: 4 }, (_, index) => <div key={index}>{field()}</div>)}
+              {Array.from({ length: isTools ? 2 : 4 }, (_, index) => <div key={index}>{field()}</div>)}
             </div>
             {(isTools ? [0, 1] : [0, 1, 2]).map((index) => (
               <div className="post-editor-translation-group" key={index}>
@@ -2092,24 +2092,28 @@ export default function PostEditor({
                   setExpandedToolNoteLanguages(false);
                 }}
               />
-              <Select
-                label="Government Organization Type"
-                value={organizationType}
-                fullWidth
-                size="sm"
-                options={[
-                  { value: "", label: "Select organization type (Optional)" },
-                  ...organizationTypes.map((type) => ({ value: type.value, label: type.label })),
-                ]}
-                onChange={(event) => setOrganizationType(event.target.value)}
-              />
-              <Input
-                label="Location"
-                value={form.location}
-                onChange={(event) => update("location", event.target.value)}
-                fullWidth
-                size="sm"
-              />
+              {!isTools && (
+                <>
+                  <Select
+                    label="Government Organization Type"
+                    value={organizationType}
+                    fullWidth
+                    size="sm"
+                    options={[
+                      { value: "", label: "Select organization type (Optional)" },
+                      ...organizationTypes.map((type) => ({ value: type.value, label: type.label })),
+                    ]}
+                    onChange={(event) => setOrganizationType(event.target.value)}
+                  />
+                  <Input
+                    label="Location"
+                    value={form.location}
+                    onChange={(event) => update("location", event.target.value)}
+                    fullWidth
+                    size="sm"
+                  />
+                </>
+              )}
             </div>
 
             <div className="post-editor-translation-group">

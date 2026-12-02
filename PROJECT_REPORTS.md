@@ -4,7 +4,7 @@ Reference Repositories:
   shivanya-sdk v1.0.0 (branch sdk-v2)
   shivanya-auth v1.0.0 (branch auth-v2)
 
-Repository Commit: ac83dbcbb2862881279001de77bac9693c882521
+Repository Commit: 3e37de440e7b936349241f9d065aa80030e246a9
 Both repositories are read-only references.
 Cleanup Status: Clean
 Cleanup Info: Concise project identity, exact live inventory metrics, review-phase progress, reference versions, pending priorities and latest three implementation commits. Full file register is maintained in PROJECT_STRUCTURE.md.
@@ -74,11 +74,13 @@ All 231 eligible source, stylesheet, configuration and project-document files no
 
 ## Recent implementation update
 
+**Document Generator post selector:** Replaced the long native select with category filtering (Jobs, Exams, Schemes, Guides, All), multilingual title search, unique post-ID selection, wrapped scrollable results and 20-result incremental loading. Checklist stays optional and uses public provider data. Existing document processing unchanged. Ten isolated filter cases passed; persistent regression added, browser/build tests pending. Owner confirmed all 21 tools before this refinement. Next review order: Exams, Admit Cards, Results, Schemes, Guides.
+
 **Document Generator:** Implemented mixed PDF/JPEG/PNG local processing and optional public requirement checklist; registered 21st tool. Remove PDF Pages and PDF Page Organizer accepted by owner. Twenty-two mock-worker checks passed; actual browser/WASM/build verification remains open. No public tool post fabricated.
 
 **Rotate PDF preview:** Three direction buttons now include orientation icons and a dedicated Rotate PDF action. A disposable local worker generates a one-page preview of the first selected page after password verification and signed-copy consent. Preview uses the browser's native PDF viewer with an open-in-new-tab fallback, not rasterized thumbnails. The preview excludes interactive annotations and is unencrypted; final download remains separately processed with selected protection settings. Preview object URLs and workers are released when settings change, reset or unmount. Twelve isolated mock-worker assertions and worker syntax/translation checks passed; two persistent pdf-lib regression tests added. Full Node suite, browser viewer, WASM, responsive visual checks and build remain pending. Single-page rotation omits the page range; preview appears only in the completed Result panel. Split PDF and Rotate PDF were owner-confirmed at 18/21; Remove PDF Pages and PDF Page Organizer are subsequently owner-confirmed at 20/21.
 
-**Shared PDF page tools:** Resizer, Merge, Split, Rotate, Remove Pages and Page Organizer now inspect each uploaded PDF for size, page count, encryption and signature status. Filename-based password matching and explicit per-file password verification use local workers; credentials follow file identity during reordering. Single-source page edits preserve original encryption by default (including each PDF inside split ZIPs). Protected-file merge requires explicit consent to an unencrypted combined output, since passwords may differ; new protection can be added with Protect PDF. Signed page edits require unsigned-copy consent; original files stay unchanged. Red PDF file/result icons and consistent metadata shared across nine PDF tools. Input limits remain 2 MiB per page-tool file, 10 merge files, 100 total pages; existing security/compression tools retain 10 MiB. Regression cases added for page-tool credentials, output protection and signatures. Browser/WASM verification remains pending; Resizer and Merge PDF are owner-confirmed, bringing the manual checklist to 16/21 at that stage; current checklist 20/21.
+**Shared PDF page tools:** Resizer, Merge, Split, Rotate, Remove Pages and Page Organizer now inspect each uploaded PDF for size, page count, encryption and signature status. Filename-based password matching and explicit per-file password verification use local workers; credentials follow file identity during reordering. Single-source page edits preserve original encryption by default (including each PDF inside split ZIPs). Protected-file merge requires explicit consent to an unencrypted combined output, since passwords may differ; new protection can be added with Protect PDF. Signed page edits require unsigned-copy consent; original files stay unchanged. Red PDF file/result icons and consistent metadata shared across nine PDF tools. Input limits remain 2 MiB per page-tool file, 10 merge files, 100 total pages; existing security/compression tools retain 10 MiB. Regression cases added for page-tool credentials, output protection and signatures. Browser/WASM verification remains pending; Resizer and Merge PDF are owner-confirmed, bringing the manual checklist to 16/21 at that stage; current checklist 21/21.
 
 **Unlock PDF refinement:** Confirmed unencrypted PDFs show an already-unlocked success message, hide password/signature and submit controls, and retain reset. No copy is generated and the original signature, if any, is untouched. Encrypted PDF behavior remains unchanged. PDF Compressor marked Done on owner confirmation; six PDF tools plus the planned Document Generator remain in the manual checklist. Browser verification of this refinement is pending.
 
@@ -175,9 +177,9 @@ Owner-confirmed checklist is not an automated test result. Preserve completion s
 | 18 | Rotate PDF | Done — owner confirmed |
 | 19 | Remove PDF Pages | Done — owner confirmed |
 | 20 | PDF Page Organizer | Done — owner confirmed |
-| 21 | Document Generator | Implemented; owner acceptance and runtime tests pending |
+| 21 | Document Generator | Done — owner confirmed; release tests pending |
 
-Manual progress: 20/21 (95.2%), one remains. Registry: 21/21 implemented in source. Release validation of all tools remains open.
+Manual progress: 21/21 (100%), none remain. Registry: 21/21 implemented in source. Release validation of all tools remains open.
 
 ### Document Generator — implemented scope and verification
 
@@ -185,7 +187,7 @@ Manual progress: 20/21 (95.2%), one remains. Registry: 21/21 implemented in sour
 - Local workspace: 10 source files, 10 MiB per file, 40 MiB total source/output limit, up to 100 selected pages. Per-file size, count, encryption/signature inspection, exact filename password matching and manual verification, file reorder, page selection/order, omission, rotation, paper presets/custom size and individual-page splitting.
 - Separate output supports independent compression (none/lossless/recommended/maximum/custom target), keep/remove/set password and actual per-output size and page count. Combined output uses one compression/protection policy with explicit consent for unencrypted output from protected inputs. AES-256 for new passwords; signed inputs require unsigned-copy consent; original documents remain unchanged. Multiple PDFs can be downloaded individually or together in a ZIP; ZIP itself is not encrypted.
 - Registered as document-generator (generator) in shared frontend registry, icon, dispatch and Django serializer, with category workflow regression entry. Admin must create/publish the tool post to expose the route. No migration or dependencies. EN/MR/HI labels. Optional checklist is local to the workspace; no checklist export, image thumbnail editor, group-range splitting or full standalone image-tool suite in this implementation.
-- Twenty-two isolated mock-engine assertions and worker syntax passed; three persistent PDF-LIB/credential regression cases added. Actual browser, TypeScript build, PDF-LIB, QPDF WASM, image orientation/quality and Django suite remain pending. Manual acceptance not claimed.
+- Twenty-two isolated mock-engine assertions and worker syntax passed; three persistent PDF-LIB/credential regression cases added. Actual browser, TypeScript build, PDF-LIB, QPDF WASM, image orientation/quality and Django suite remain pending. Manual acceptance subsequently confirmed by owner; searchable post-selector review and release tests remain open.
 
 ### 15 release review stages (execute in order, small batches)
 
@@ -207,7 +209,7 @@ Manual progress: 20/21 (95.2%), one remains. Registry: 21/21 implemented in sour
 | 14 | Code/security/deployment | Finish relevant cleanup inventory; lint, typecheck, production build, Django tests, fresh/existing database migrations, dependency audit, backups/rollback, privacy and performance. |
 | 15 | Owner acceptance and release | Confirm all blocker fixes, category and tool acceptance, staging smoke test; version metadata/tag only after explicit sign-off. |
 
-Track each stage as Not Started, In Review, Fix Required, Awaiting Runtime Verification or Accepted. No stage is Accepted solely because its code exists. Review at most 10 files per cleanup batch per AGENTS.md; list inspected files, evidence, defects, fixes, tests and outstanding gates. Prioritize release blockers before cosmetic cleanup. Next proposed manual check: Document Generator, including mixed files, output protection and ZIP downloads; parallel code review only when it does not interrupt the owner checklist.
+Track each stage as Not Started, In Review, Fix Required, Awaiting Runtime Verification or Accepted. No stage is Accepted solely because its code exists. Review at most 10 files per cleanup batch per AGENTS.md; list inspected files, evidence, defects, fixes, tests and outstanding gates. Prioritize release blockers before cosmetic cleanup. Next owner-directed category review: Exams, then Admit Cards, Results, Schemes and Guides; parallel code review only when it does not interrupt the owner checklist.
 
 ### Current release blockers and evidence
 

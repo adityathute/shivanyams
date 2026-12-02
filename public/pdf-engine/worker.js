@@ -1,9 +1,9 @@
 /* File Location: shivanyams/public/pdf-engine/worker.js
  * Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2)
- * Repository Commit: a01fe908e0275050d39d3bbe32bb385b72fc86ef
+ * Repository Commit: a28f30192ac7378de75eedb728e095a3726e2bf6
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Dedicated local PDF worker. PDF-LIB handles page operations; QPDF WASM handles AES-256 passwords and lossless stream optimization. No file persistence or network calls except same-origin engine assets. One request per worker; password changes decrypt then re-encrypt unsigned PDFs without page reconstruction. UI/CSS: 0; WASM integration verification pending.
+ * Cleanup Info: Dedicated local PDF worker. PDF-LIB handles page operations; QPDF WASM handles AES-256 passwords and lossless stream optimization. No file persistence or network calls except same-origin engine assets. One request per worker; password changes decrypt then re-encrypt PDFs; signed inputs require explicit consent and verified unsigned copies before protection. UI/CSS: 0; WASM integration verification pending.
  */
 /* global PDFLib, Module, importScripts, self */
 const MAX_PAGES = 100;
@@ -217,11 +217,17 @@ async function processPdf(request) {
       catch (error) { if (error.message === "engine") throw error; fail("unlock"); }
       doc = await read(source);
     }
-    if (hasDigitalSignatures(doc)) fail("signedProtect");
+    const signed = hasDigitalSignatures(doc);
     const count = doc.getPageCount();
+    if (signed && !removeSignatures) fail("signedProtect");
+    if (signed) {
+      source = await unsignedCopy(doc);
+      const verified = await read(source);
+      if (hasDigitalSignatures(verified) || verified.getPageCount() !== count) fail("processing");
+    }
     const output = await runQpdf(source, ["--encrypt", "--user-password=" + password, "--owner-password=" + password, "--bits=256", "--"]);
     // Re-open without credentials: a protected result must actually be encrypted.
-    try { await read(output); } catch (e) { if (e.message === "locked") return pack(output, count); throw e; }
+    try { await read(output); } catch (e) { if (e.message === "locked") return pack(output, count, "pdf", { unsigned: signed }); throw e; }
     fail("processing");
   }
   const docs = await Promise.all(inputs.map(read));

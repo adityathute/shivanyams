@@ -1,13 +1,13 @@
 /*
  * File Location: shivanyams/src/components/portal/post/PortalPostDetail.tsx
  * Reference Repositories:
- *   shivanya-sdk v1.0.0 (branch sdk-v2)
+ *   shivanya-sdk (branch sdk-v2; shivanya-ui 1.1.1; checked commit 2328d98f78c231958c06d45f5c19b747d467ef8d)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: a3e802f7ba90b45a1d57fd180d9672e768de93fd
+ * Repository Commit: 1c3b3ac9a22e713289729e23c7c607d6120f0cc1
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Batch 12 post-detail audit. UI Audit: 11 JSX UI components; SDK: LinkIcon, MailIcon (2); app-local/shared: CategoryGrid, CategoryBadge, PortalFooter, PortalContentNotFound, PostEngagementActions, PostCommentsSection, PostFAQSection, NewsletterSubscribeButton; Next.js Link (1). CSS mapping: PortalPostDetail.css + UpdatesSection.css (portal-post-category-badge/icon). Duplicate date formatter consolidated; remaining large component/data-flow and legacy CSS review pending.
+ * Cleanup Info: Job summary label icons only. UI audit: 23 distinct rendered component types; SDK (12): ArrowRightIcon, LinkIcon, VideoIcon, FileTextIcon, UsersIcon, MonitorIcon, MapPinIcon, UserIcon, CalendarIcon, InfoCircleIcon, WalletIcon, NotesIcon; app-local (9): CategoryGrid, CategoryBadge, PortalFooter, PortalContentNotFound, PostEngagementActions, PostCommentsSection, PostFAQSection, NewsletterSubscribeButton, PortalSidebarSkeleton; Next.js (2): Link, Image. CSS mapping unchanged: PortalPostDetail.css (435 ordinary selector-list blocks, 337 distinct, 98 repeat occurrences); UpdatesSection.css (151 blocks, 122 distinct, 29 repeat occurrences). Includes responsive repeats; full cascade and legacy component cleanup remain pending. Existing SDK icons reused; no new component or stylesheet.
  */
 "use client";
 
@@ -30,7 +30,20 @@ import {
 } from "../category/CategoryGrid";
 import { useImportantLinks } from "../utils/useImportantLinks";
 import { getBaseText } from "../../../i18n/dictionaries/base";
-import { ArrowRightIcon, LinkIcon, VideoIcon } from "shivanya-ui";
+import {
+  ArrowRightIcon,
+  CalendarIcon,
+  FileTextIcon,
+  InfoCircleIcon,
+  LinkIcon,
+  MapPinIcon,
+  MonitorIcon,
+  NotesIcon,
+  UserIcon,
+  UsersIcon,
+  VideoIcon,
+  WalletIcon,
+} from "shivanya-ui";
 import { getVideoProvider } from "../../videos/VideoCard";
 import { getYouTubeThumbnail, isPublicVideoAvailable, validVideoUrl } from "../../../lib/video-availability";
 import { POST_PAGE_USEFUL_LINKS_DISPLAY_LIMIT } from "../utils/important-links-config";
@@ -432,6 +445,35 @@ function getDetailLabel(key: keyof typeof detailLabels, language: string) {
   return labels[language as keyof typeof labels] || labels.en;
 }
 
+const jobInfoLabelIcons = [
+  ["advertisementNo", FileTextIcon],
+  ["total", UsersIcon],
+  ["applicationMode", MonitorIcon],
+  ["jobLocation", MapPinIcon],
+  ["ageLimit", UserIcon],
+  ["ageAsOn", CalendarIcon],
+  ["ageNote", InfoCircleIcon],
+  ["fee", WalletIcon],
+  ["feeNote", NotesIcon],
+] as const;
+
+function renderJobInfoLabel(name: string, language: string) {
+  const Icon = jobInfoLabelIcons.find(([key]) => getDetailLabel(key, language) === name)?.[1];
+  return (
+    <>
+      {Icon ? (
+        <Icon
+          size={12}
+          color="current"
+          decorative
+          style={{ marginInlineEnd: 5, verticalAlign: "-2px" }}
+        />
+      ) : null}
+      {name}
+    </>
+  );
+}
+
 function detailLabelFallback(value: string) {
   return value
     .replaceAll("_", " ")
@@ -762,6 +804,11 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
           if (context && label) {
             context.font = window.getComputedStyle(label).font;
             labelWidth = context.measureText(labelText).width;
+            const icon = label.querySelector("svg");
+            if (icon) {
+              labelWidth += icon.getBoundingClientRect().width +
+                (Number.parseFloat(window.getComputedStyle(icon).marginInlineEnd) || 0);
+            }
           }
           if (context && value) {
             context.font = window.getComputedStyle(value).font;
@@ -1588,7 +1635,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
 
                               return (
                                 <div className="portal-job-info-item" key={name}>
-                                  <span className="portal-job-info-label">{name}</span>
+                                  <span className="portal-job-info-label">{renderJobInfoLabel(name, language)}</span>
                                   <strong className="portal-job-info-value">
                                     {formattedValue}
                                   </strong>
@@ -1604,7 +1651,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
       const rowSpan = ageInfoRows.length === 1 ? "portal-job-info-item-age-full" : ageInfoRows.length === 2 ? "portal-job-info-item-age-half" : isAgeNote ? "portal-job-info-item-age-note" : "portal-job-info-item-age-quarter";
       return (
         <div className={`portal-job-info-item ${rowSpan}`} key={name}>
-          <span className="portal-job-info-label">{name}</span>
+          <span className="portal-job-info-label">{renderJobInfoLabel(name, language)}</span>
           <strong className="portal-job-info-value">{value}</strong>
         </div>
       );
@@ -1615,13 +1662,13 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
   <div className="portal-job-info-group portal-job-info-fee-grid">
     {jobDetails?.application_fee ? (
       <div className={`portal-job-info-item ${applicationFeeNote ? "portal-job-info-item-fee" : "portal-job-info-item-fee-full"}`}>
-        <span className="portal-job-info-label">{getDetailLabel("fee", language)}</span>
+        <span className="portal-job-info-label">{renderJobInfoLabel(getDetailLabel("fee", language), language)}</span>
         <strong className="portal-job-info-value">{formatApplicationFee(jobDetails.application_fee)}</strong>
       </div>
     ) : null}
     {applicationFeeNote ? (
       <div className={`portal-job-info-item ${jobDetails?.application_fee ? "portal-job-info-item-fee-note" : "portal-job-info-item-fee-full"}`}>
-        <span className="portal-job-info-label">{getDetailLabel("feeNote", language)}</span>
+        <span className="portal-job-info-label">{renderJobInfoLabel(getDetailLabel("feeNote", language), language)}</span>
         <strong className="portal-job-info-value">{applicationFeeNote}</strong>
       </div>
     ) : null}

@@ -1,6 +1,6 @@
 /* File Location: shivanyams/src/components/tools/pdf/PdfWorkspace.tsx
  * Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2)
- * Repository Commit: 45da4c3844ac024ca53e0bd699fa9bf73faaad95
+ * Repository Commit: 4df56839e023c4a4daabd170c1d968295ccce359
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
  * Cleanup Info: Shared PDF workspace for nine registered operations. SDK UI: Button, Input, Select, Alert (4), AlertCircleIcon, CheckCircleIcon, DownloadIcon, EyeIcon, EyeOffIcon, FileTextIcon, UploadIcon (7); app-local ToolIcon (1). SDK Input endAddon reuses eye icons; one native password toggle and existing native file/checkbox controls. CSS: PdfWorkspace.css and existing utilities/ImageEditor styles; Protect reuses the existing Alert and checkbox for explicit unsigned-copy consent; Compressor reuses SDK Select, Input, Alert and existing eye icons, adds native progress elements and protection checkbox; combined selector audit pending. Worker termination clears input, output and password memory; no document requests to server. Compressor measures actual candidate blobs sequentially with cancellable browser workers, reuses selected output, and displays size per option and actual percentage in label. Result keeps the original-size summary, one compressed-size meter and the SDK danger-colored PDF icon/label; ZIP retains its normal color. No new SDK components. Unlock PDF skips credentials, consent, and submit for confirmed unencrypted files; shows success alert and reset only, with no file modification. All six page tools reuse SDK password fields, inspection, explicit signed-copy and merge consent, and display per-file metadata; no new dependencies or CSS. Runtime verification pending.
@@ -286,6 +286,7 @@ export function PdfWorkspace({ tool, titleId, showTitle = true }: { tool: PdfToo
         current.postMessage({ tool, inspect: true, files: [buffer], password: candidate }, [buffer]);
       } else {
         setRemoveSignatures(false); setAllowUnprotectedMerge(false); setVisibleFilePassword(null); setKeepProtection(true);
+        setPageFiles(previous => new Map(selected.flatMap(file => { const item = previous.get(file); return item ? [[file, item] as const] : []; })));
         const fresh = selected.filter(file => !pageFiles.has(file));
         if (fresh.length) await inspectPageFiles(fresh, fresh.map(file => file.name.replace(/\\.pdf$/i, "")), id);
       }

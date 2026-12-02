@@ -1,9 +1,9 @@
 /* File Location: shivanyams/src/components/tools/pdf/PdfWorkspace.css
  * Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2)
- * Repository Commit: c2e1f2a502c87310a49c849a4e9edf76b9f5cf2f
+ * Repository Commit: 5fb52aaaf429b6593ba54e0b6963a4003cce7ec1
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Scoped PDF upload, file-order controls and result summary. Existing utility settings/result cards and validation styles reused; one scoped password-toggle button inside SDK Input. PDF label uses the SDK danger token; removed the original-size meter override. CSS selectors: 20 (including 3 responsive verification row selectors); no duplicate selectors; UI components: 0.
+ * Cleanup Info: Scoped PDF upload, file-order controls and result summary. Existing utility settings/result cards and validation styles reused; one scoped password-toggle button inside SDK Input. PDF label uses the SDK danger token; removed the original-size meter override. CSS selectors: 24 (including 3 verification row, 1 checkbox alignment and 3 rotation selectors); no duplicate selectors; UI components: 0.
  */
 .pdf-workspace .pdf-upload-panel { display: grid; gap: 10px; }
 .pdf-workspace .pdf-dropzone { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; text-align: center; min-width: 0; padding: 18px 10px; border: 1px dashed var(--shivanya-color-border, #cbd5e1); border-radius: 8px; background: var(--shivanya-color-background, Canvas); }
@@ -28,3 +28,8 @@
 .pdf-workspace .pdf-password-verify-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; min-width: 0; }
 .pdf-workspace .pdf-password-verify-row > .shivanya-input-wrapper { flex: 3 1 14rem; min-width: 0; }
 .pdf-workspace .pdf-password-verify-row > .shivanya-button { flex: 1 0 auto; max-width: 100%; white-space: normal; height: auto; min-height: var(--shivanya-control-height-md); }
+
+.pdf-workspace .shivanya-checkbox { align-items: center; }
+.pdf-workspace .pdf-rotation-field { display: grid; gap: var(--shivanya-space-2); min-width: 0; }
+.pdf-workspace .pdf-rotation-options { display: flex; flex-wrap: wrap; gap: var(--shivanya-space-2); }
+.pdf-workspace .pdf-rotation-options > .shivanya-button { flex: 1 1 9rem; min-width: 0; max-width: 100%; height: auto; min-height: var(--shivanya-control-height-md); white-space: normal; }

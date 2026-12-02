@@ -4,10 +4,10 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 777ce9d790aea7fba478fb1eb662478461459e49
+ * Repository Commit: 5a96864ed1cfb87023eb9ca82d9fc081a5a00c94
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Vacancy table footer matches header; post number/name use text-only hover and active states; education post heading weight 600, department weight 500, black light-mode qualification text, first-line aligned bullets, and text-only destination highlight. CSS audit: 438 ordinary selector-list blocks; 340 distinct; 73 repeated selector lists / 98 repeated occurrences (including responsive rules). No new UI or SDK components in this stylesheet. Mapped to PortalPostDetail.tsx; shared category badge styles in UpdatesSection.css. Legacy cascade consolidation remains pending.
+ * Cleanup Info: Vacancy table footer matches header; post number/name use text-only hover and active states; education typography, bullets and destination highlight retained. Five post section headings share the vacancy heading's responsive typography and color. CSS audit: 438 ordinary selector-list blocks; 341 distinct; 72 repeated selector lists / 97 repeated occurrences (including responsive rules). No new UI or SDK components in this stylesheet. Mapped to PortalPostDetail.tsx; shared category badge styles in UpdatesSection.css. Legacy cascade consolidation remains pending.
  */
 .portal-post-detail {
   flex: 1 0 auto;
@@ -616,9 +616,6 @@
 
 .portal-important-dates-heading h2 {
   margin: 0 0 12px;
-  color: var(--text-primary, #172033);
-  font-size: 16px;
-  font-weight: 650;
   margin-left: 6px;
 }
 
@@ -738,10 +735,6 @@
     margin: 16px 0;
   }
 
-  .portal-important-dates-heading h2 {
-    font-size: 16px;
-  }
-
   .portal-important-date-item {
     gap: 10px;
     padding: 12px 10px;
@@ -808,9 +801,6 @@
   margin: 0;
   padding-bottom: 9px;
   border-bottom: 1px solid var(--border-color, #e5e7eb);
-  color: var(--text-primary, #172033);
-  font-size: 16px;
-  font-weight: 650;
   line-height: 1.4;
   margin-left: 6px;
 }
@@ -887,6 +877,8 @@
   transform: translateY(-50%);
 }
 
+:root[data-theme="dark"] .portal-post-wise-details > h2,
+:root[data-theme="dark"] .portal-important-dates-heading h2,
 :root[data-theme="dark"] .portal-education-details h2,
 :root[data-theme="dark"] .portal-education-details h3,
 :root[data-theme="dark"] .portal-education-post-heading strong {
@@ -911,11 +903,6 @@
     margin: 16px 0 20px;
   }
 
-  .portal-education-details h2,
-  .portal-education-details h3 {
-    font-size: 16px;
-  }
-
   .portal-education-post-heading strong,
   .portal-education-post-card li,
   .portal-education-details > .portal-job-detail-row li,
@@ -938,11 +925,17 @@
   min-width: 0;
 }
 
-.portal-post-wise-details > h2 {
-  margin: 0;
+.portal-post-wise-details > h2,
+.portal-education-details h2,
+.portal-education-details h3,
+.portal-important-dates-heading h2 {
   color: var(--text-primary, #172033);
   font-size: 16px;
   font-weight: 650;
+}
+
+.portal-post-wise-details > h2 {
+  margin: 0;
   margin-left: 6px;
 }
 
@@ -1069,7 +1062,11 @@
   .portal-post-wise-details { gap: 8px; margin-top: 14px; }
   .portal-post-wise-vacancies-full { display: none; }
   .portal-post-wise-vacancies-short { display: inline; }
-  .portal-post-wise-details > h2 { margin-left: 2px; font-size: 14px; }
+  .portal-post-wise-details > h2,
+  .portal-education-details h2,
+  .portal-education-details h3,
+  .portal-important-dates-heading h2 { font-size: 14px; }
+  .portal-post-wise-details > h2 { margin-left: 2px; }
   .portal-post-wise-table-wrap { border-radius: 9px; overflow-x: auto; }
   .portal-post-wise-table { font-size: 11.5px; line-height: 1.3; }
   .portal-post-wise-table th,
@@ -1097,9 +1094,6 @@
 
 .portal-important-links .portal-important-dates-heading h2 {
   margin: 0 0 9px 4px;
-  color: var(--text-primary, #172033);
-  font-size: clamp(15px, 0.55vw + 12px, 18px);
-  font-weight: 650;
   line-height: 1.35;
 }
 

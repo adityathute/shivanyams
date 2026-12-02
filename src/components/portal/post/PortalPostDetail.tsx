@@ -4,10 +4,10 @@
  *   shivanya-sdk (branch sdk-v2; shivanya-ui 1.1.1; checked commit 2328d98f78c231958c06d45f5c19b747d467ef8d)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 76609ba894671d16872d438facba50995753a3a0
+ * Repository Commit: bef6193cde7c33c35629c475a4d4abaf3536fad2
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Full-width most-viewed VideosSection before the footer on public post details; related video language labels and badges reuse VideoCard formatting in center and sidebar; consistent bold requirement names and regular-weight document details; localized singular/plural education vacancy badge; job summary and heading icons; post name and number share education scroll and a persistent in-memory destination selection highlighting the heading and border until another post is selected or the page is refreshed. Native table buttons retained to preserve compact table styling; SDK Button reviewed. Job-only balanced section shortcuts use SDK Button and the existing section icons, conditional targets, translated short Post Details and Documents Details labels and one persistent Royal Purple selection per displayed job. UI audit: 28 distinct rendered component types; SDK (16): Button, ArrowRightIcon, LinkIcon, VideoIcon, FileTextIcon, UsersIcon, MonitorIcon, MapPinIcon, UserIcon, CalendarIcon, InfoCircleIcon, WalletIcon, NotesIcon, TableIcon, GuideIcon, ClipboardIcon; app-local (10): VideosSection, CategoryGrid, CategoryBadge, PortalFooter, PortalContentNotFound, PostEngagementActions, PostCommentsSection, PostFAQSection, NewsletterSubscribeButton, PortalSidebarSkeleton; Next.js (2): Link, Image. CSS mapping: PortalPostDetail.css (462 ordinary selector-list blocks, 362 distinct, 100 repeat occurrences); UpdatesSection.css (151 blocks, 122 distinct, 29 repeat occurrences). Shared VideosSection.css layout and video card/language styling in organized VideoCard.css. Includes responsive repeats; full cascade and legacy component cleanup remain pending. Existing SDK icons and Button reused; no new app-local component or stylesheet.
+ * Cleanup Info: Full-width most-viewed VideosSection before the footer on public post details; related video language labels and badges reuse VideoCard formatting in center and sidebar; consistent bold requirement names and regular-weight document details; localized singular/plural education vacancy badge; job summary and heading icons; post name and number share education scroll and a persistent in-memory destination selection highlighting the heading and border until another post is selected or the page is refreshed. Native table buttons retained to preserve compact table styling; SDK Button reviewed. Job-only balanced section shortcuts use SDK Button and the existing section icons, conditional targets, translated short Post Details and Documents Details labels and one persistent Royal Purple selection per displayed job. Tool posts render the enabled registered Age Calculator below the summary. UI audit: 29 distinct rendered component types; SDK (16): Button, ArrowRightIcon, LinkIcon, VideoIcon, FileTextIcon, UsersIcon, MonitorIcon, MapPinIcon, UserIcon, CalendarIcon, InfoCircleIcon, WalletIcon, NotesIcon, TableIcon, GuideIcon, ClipboardIcon; app-local (11): UtilityWorkspace, VideosSection, CategoryGrid, CategoryBadge, PortalFooter, PortalContentNotFound, PostEngagementActions, PostCommentsSection, PostFAQSection, NewsletterSubscribeButton, PortalSidebarSkeleton; Next.js (2): Link, Image. CSS mapping: PortalPostDetail.css (462 ordinary selector-list blocks, 362 distinct, 100 repeat occurrences); UpdatesSection.css (151 blocks, 122 distinct, 29 repeat occurrences). Shared VideosSection.css layout and video card/language styling in organized VideoCard.css. Includes responsive repeats; full cascade and legacy component cleanup remain pending. Existing SDK icons and Button reused; existing UtilityWorkspace and utilities.css reused.
  */
 "use client";
 
@@ -19,6 +19,8 @@ import { usePortalData, type ImportantDate, type Item, type JobPost, type JobDet
 import { usePortalLanguage } from "../context/PortalLanguageContext";
 import { PortalFooter } from "../layout/footer/PortalFooter";
 import { PortalContentNotFound } from "./PortalContentNotFound";
+import { UtilityWorkspace } from "../../tools/UtilityWorkspace";
+import { getInteractiveUtility } from "../../tools/utilities";
 import "./../../../styles/legacy/components/portal/post/PortalPostDetail.css";
 import {
   CategoryGrid,
@@ -984,6 +986,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
     return item
       ? {
           guide: item.article_guide_details,
+          tool: category === "tools" ? getInteractiveUtility(item.tool_details) : null,
           guideRelations: category === "guides" ? (item.related_posts || []).flatMap(({post: target, relation_type}) => {
             const path = target?.category?.slug;
             if (relation_type === "video" || !path || !target.slug || !(path in categoryTypes)) return [];
@@ -1667,6 +1670,10 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
 
                   {post.description ? (
                     <p className="portal-post-summary">{post.description}</p>
+                  ) : null}
+
+                  {category === "tools" && "tool" in post && post.tool ? (
+                    <UtilityWorkspace key={slug} tool={post.tool} />
                   ) : null}
 
                   {post.organization || post.tags.length > 0 ? (

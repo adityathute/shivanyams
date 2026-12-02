@@ -3,9 +3,10 @@
 #   shivanya-sdk v1.0.0 (branch sdk-v2)
 #   shivanya-auth v1.0.0 (branch auth-v2)
 #
-# Repository Commit: 312c7c24b5ab1211f534ce9c2f871004d0441398
+# Repository Commit: bef6193cde7c33c35629c475a4d4abaf3536fad2
 # Both repositories are read-only references.
-#
+# Cleanup Status: Cleanup Pending
+# Cleanup Info: Tool metadata validation limits new keys to age and validates display mode; no UI/CSS. Existing nested content contracts retained.
 
 from django.db import transaction
 from rest_framework import serializers
@@ -586,7 +587,21 @@ class ToolDetailsSerializer(serializers.ModelSerializer):
     )
 
     def validate_tool_key(self, value):
+        if value and value != "age":
+            raise serializers.ValidationError("Only registered tool implementations are accepted.")
         return value or None
+
+    def validate_configuration(self, value):
+        if not isinstance(value, dict):
+            raise serializers.ValidationError("Tool configuration must be an object.")
+        if value.get("display_mode", "page") not in ("page", "both"):
+            raise serializers.ValidationError("Select Page Only or Page + Modal.")
+        return value
+
+    def validate(self, attrs):
+        if attrs.get("tool_key") == "age" and attrs.get("tool_type", "calculator") != "calculator":
+            raise serializers.ValidationError({"tool_type": "Age Calculator requires Calculator type."})
+        return attrs
 
     class Meta:
         model = ToolDetails

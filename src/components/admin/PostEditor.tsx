@@ -3,14 +3,17 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 73e6818f3dbf916f0b5ecd3301c6df771fa88a6d
+ * Repository Commit: bef6193cde7c33c35629c475a4d4abaf3536fad2
  * Both repositories are read-only references.
+ * Cleanup Status: Cleanup Pending
+ * Cleanup Info: Tools Details uses the same Jobs Details grid and SDK Select/Checkbox/Input/Textarea (4 distinct SDK types); registered calculator filtered by type, display mode stored in existing JSON, existing instructions and title/slug unchanged. App-local DateInput/PostInfoFieldGroup helpers retained; PostEditor.css unchanged; broader legacy audit/runtime checks pending.
  */
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { Checkbox, Input, Select, Textarea } from "shivanya-ui";
+import { isUtility, titles, toolTypes } from "../tools/utilities";
 import { API_URL, type Category } from "../portal/category/CategoryGrid";
 import { adminFetch, formatCompactNumber, slugify } from "../../app/admin/admin-utils";
 import "./../../styles/legacy/components/admin/PostEditor.css";
@@ -602,12 +605,12 @@ function detailTemplate(api: string): Record<string, unknown> {
       available_languages: ["en"],
     };
   return {
+    tool_type: "calculator",
     tool_key: "",
-    tool_type: "other",
     instructions_en: "",
     instructions_mr: "",
     instructions_hi: "",
-    configuration: {},
+    configuration: { display_mode: "page" },
     is_interactive: true,
   };
 }
@@ -1450,7 +1453,12 @@ export default function PostEditor({
                   .filter((post) => post.post_number.trim() && post.post_name_en.trim())
                   .map(normalizeJobPost),
               }
-            : details,
+            : kind.api === "tools"
+              ? {
+                  ...details,
+                  tool_key: typeof details.tool_key === "string" && isUtility(details.tool_key) && toolTypes[details.tool_key] === details.tool_type ? details.tool_key : null,
+                }
+              : details,
 
         important_links: importantLinks
           .filter((item) => item.name_en.trim() && item.url.trim())
@@ -2519,8 +2527,53 @@ export default function PostEditor({
               </section>
             ) : null}
 
+            {kind.api === "tools" && (
+              <div className="post-editor-grid post-editor-job-primary-fields">
+                <Select
+                  label="Tool Type"
+                  value={String(details.tool_type ?? "calculator")}
+                  options={DETAIL_OPTIONS.tool_type.map((option) => ({ value: option, label: detailLabel(option) }))}
+                  onChange={(event) => {
+                    const type = event.target.value;
+                    setDetails((current) => ({
+                      ...current,
+                      tool_type: type,
+                      tool_key: typeof current.tool_key === "string" && isUtility(current.tool_key) && toolTypes[current.tool_key] === type ? current.tool_key : "",
+                    }));
+                  }}
+                  fullWidth size="sm"
+                />
+                <Select
+                  label="Select Tool"
+                  value={typeof details.tool_key === "string" && isUtility(details.tool_key) && toolTypes[details.tool_key] === details.tool_type ? details.tool_key : ""}
+                  options={[
+                    { value: "", label: "Select Tool" },
+                    ...Object.keys(titles).filter(isUtility).filter((key) => toolTypes[key] === details.tool_type).map((key) => ({ value: key, label: titles[key][0] })),
+                  ]}
+                  onChange={(event) => updateDetail("tool_key", event.target.value)}
+                  fullWidth size="sm"
+                />
+                <Select
+                  label="Display Mode"
+                  value={(details.configuration as Record<string, unknown> | null)?.display_mode === "both" ? "both" : "page"}
+                  options={[{ value: "page", label: "Page Only" }, { value: "both", label: "Page + Modal" }]}
+                  onChange={(event) => {
+                    const mode = event.target.value;
+                    setDetails((current) => ({
+                      ...current,
+                      configuration: { ...(current.configuration && typeof current.configuration === "object" && !Array.isArray(current.configuration) ? current.configuration : {}), display_mode: mode },
+                    }));
+                  }}
+                  fullWidth size="sm"
+                />
+                <Checkbox label="Is Interactive" checked={Boolean(details.is_interactive)}
+                  onChange={(event) => updateDetail("is_interactive", event.target.checked)} size="sm" />
+              </div>
+            )}
+
             <div className="post-editor-grid post-editor-detail-grid">
               {Object.entries(details).map(([key, value]) => {
+                if (kind.api === "tools" && ["tool_type", "tool_key", "configuration", "is_interactive"].includes(key)) return null;
                 if (kind.api === "jobs") {
                   const hiddenJobFields = [
                     "advertisement_no",

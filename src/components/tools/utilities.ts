@@ -1,23 +1,28 @@
+/* File Location: shivanyams/src/components/tools/utilities.ts
+ * Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2)
+ * Repository Commit: bef6193cde7c33c35629c475a4d4abaf3536fad2
+ * Both repositories are read-only references.
+ * Cleanup Status: Cleanup Pending
+ * Cleanup Info: Age-only registry and calendar calculation; shared admin/public tool validation. UI/CSS: 0; runtime checks pending.
+ */
 export const titles = {
-  "image-converter": ["Image converter", "प्रतिमा रूपांतर", "इमेज कन्वर्टर"],
-  "image-compressor": ["Image compressor", "प्रतिमा संक्षेपण", "इमेज कंप्रेसर"],
-  "image-resizer": ["Image resizer", "प्रतिमेचा आकार बदला", "इमेज का आकार बदलें"],
-  "passport-photo": ["Passport photo", "पासपोर्ट फोटो", "पासपोर्ट फोटो"],
-  signature: [
-    "Signature resizer",
-    "स्वाक्षरीचा आकार बदला",
-    "हस्ताक्षर का आकार बदलें",
-  ],
-  "pdf-split": ["Extract PDF pages", "PDF पाने वेगळी करा", "PDF पृष्ठ निकालें"],
-  "pdf-merge": ["Merge PDFs", "PDF एकत्र करा", "PDF जोड़ें"],
-  "pdf-rotate": ["Rotate PDF", "PDF फिरवा", "PDF घुमाएँ"],
-  age: ["Age calculator", "वय कॅल्क्युलेटर", "आयु कैलकुलेटर"],
+  age: ["Age Calculator", "वय कॅल्क्युलेटर", "आयु कैलकुलेटर"],
 } as const;
+
 export type Utility = keyof typeof titles;
-export const isUtility = (key: string): key is Utility =>
-  Object.hasOwn(titles, key);
-export const quick = (key: Utility) =>
-  ["age", "image-converter", "image-compressor"].includes(key);
+export const isUtility = (key: string): key is Utility => Object.hasOwn(titles, key);
+export const toolTypes: Record<Utility, string> = { age: "calculator" };
+
+type ToolMetadata = {
+  tool_key?: string | null;
+  is_interactive?: boolean;
+  configuration?: Record<string, unknown> | null;
+};
+
+export function getInteractiveUtility(details?: ToolMetadata | null): Utility | null {
+  const key = details?.tool_key;
+  return details?.is_interactive === true && typeof key === "string" && isUtility(key) ? key : null;
+}
 
 export function calendarAge(birth: string, asOf: string) {
   if (!birth || !asOf || birth > asOf) throw new Error("dates");

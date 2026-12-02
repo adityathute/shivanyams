@@ -4,7 +4,7 @@ Reference Repositories:
   shivanya-sdk v1.0.0 (branch sdk-v2)
   shivanya-auth v1.0.0 (branch auth-v2)
 
-Repository Commit: 7570d97a2478feb460239d5c07458cf9ca2db361
+Repository Commit: bef6193cde7c33c35629c475a4d4abaf3536fad2
 Both repositories are read-only references.
 Cleanup Status: Clean
 Cleanup Info: Concise project identity, exact live inventory metrics, review-phase progress, reference versions, pending priorities and latest three implementation commits. Full file register is maintained in PROJECT_STRUCTURE.md.
@@ -23,7 +23,7 @@ Cleanup Info: Concise project identity, exact live inventory metrics, review-pha
 | package.json version | `0.1.0` |
 | Framework | Next.js `16.3.8` |
 | React | `19.2.8` |
-| Last audited branch snapshot | `9c4a3ee182f9c640ab6ee2dc121824ebf5fc7a38` |
+| Last audited branch snapshot | `bef6193cde7c33c35629c475a4d4abaf3536fad2` (with age-only changes applied) |
 
 Product/repository identity is SHIVANYAMS V2. The npm package metadata remains `0.1.0`; it is not the product major version.
 
@@ -31,14 +31,14 @@ Product/repository identity is SHIVANYAMS V2. The npm package metadata remains `
 
 | Metric | Count |
 |---|---:|
-| Total tracked files | 313 |
+| Total tracked files | 384 |
 | Clean | 86 |
-| Cleanup Pending | 227 |
-| Not Reviewed | 0 |
-| Reviewed files | 313 |
-| Review completion | 100% |
+| Cleanup Pending | 228 |
+| Not Reviewed | 70 |
+| Reviewed files | 314 |
+| Review completion | 81.8% |
 | Organized | 86 |
-| Legacy | 227 |
+| Legacy | 298 |
 
 ## Reference metadata standardization
 
@@ -73,6 +73,9 @@ All 231 eligible source, stylesheet, configuration and project-document files no
 **Batch 43:** Audited Portal migrations `0024`–`0032`, including duplicate-number branches, merge points and guarded legacy-column cleanup. No further safe source edit was justified from static inspection alone. All ten files remain Cleanup Pending / Legacy.
 
 ## Recent implementation update
+
+**Age Calculator only:** Existing Tools Details uses Jobs Details CSS and SDK controls; only the registered age implementation is available. Page and Quick Use share the calculator. Retired image/PDF tools, standalone workspace route and PDF endpoint removed. Existing database posts are not deleted. Inventory reconciled against the current tree; previously unreviewed files remain Not Reviewed. Build and Django test execution pending.
+
 
 **Video listing consistency:** Added `src/components/videos/VideoCard.tsx` and `src/styles/organized/components/videos/VideoCard.css`, then reused the card on the homepage and `/videos`. Both pages now omit recognizable YouTube Shorts, show thumbnail images with a provider-specific icon instead of embedded iframes, and link the complete card to the internal video detail route. YouTube URLs (including embed URLs) show the SDK YouTube icon; all other or unrecognized providers show the Shivanya VideoIcon. The homepage still shows at most four videos. Existing localized titles, category labels, language labels, page hero, popular tags, loading/empty states, footer and View All link were retained. Thumbnail fallback supports standard YouTube watch, short-link, embed and live URL forms. The two new files are registered as Cleanup Pending / Legacy until full project cleanup and runtime verification.
 

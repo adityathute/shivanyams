@@ -1,3 +1,10 @@
+# File Location: shivanyams/backend/apps/portal/tests/test_category_workflows.py
+# Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2)
+# Repository Commit: bef6193cde7c33c35629c475a4d4abaf3536fad2
+# Both repositories are read-only references.
+# Cleanup Status: Cleanup Pending
+# Cleanup Info: Category workflow tests retained; age-only registry, display modes and invalid keys tested. UI/CSS: 0.
+
 from django.urls import reverse
 from rest_framework.test import APITestCase
 
@@ -28,10 +35,10 @@ CATEGORY_CASES = (
         "source_url": "https://example.com/guide",
     }, "reading_time_minutes", 8),
     ("tools", "tool_details", {
-        "tool_key": "fixture-calculator", "tool_type": "calculator",
+        "tool_key": "age", "tool_type": "calculator",
         "instructions_en": "Fixture instructions",
         "instructions_mr": "सूचना", "instructions_hi": "निर्देश",
-        "configuration": {"fixture": True}, "is_interactive": True,
+        "configuration": {"display_mode": "both", "fixture": True}, "is_interactive": True,
     }, "instructions_en", "Updated instructions"),
 )
 
@@ -139,3 +146,31 @@ class RemainingCategoryWorkflowTests(APITestCase):
                 self.assertEqual(response.status_code, 204)
                 self.assertFalse(Post.objects.filter(pk=post.pk).exists())
                 self.assertFalse(detail_model.objects.filter(post_id=post.pk).exists())
+
+    def test_tools_reject_retired_key_and_invalid_display_mode(self):
+        url = reverse("admin-content-list", kwargs={"kind": "tools"})
+        for details in (
+            {"tool_key": "pdf-merge", "tool_type": "other"},
+            {"tool_key": "age", "tool_type": "other"},
+            {"tool_key": "age", "tool_type": "calculator", "configuration": {"display_mode": "modal"}},
+        ):
+            with self.subTest(details=details):
+                response = self.client.post(url, {
+                    "slug": "invalid-tool", "title_en": "Invalid tool",
+                    "tool_details": details,
+                }, format="json")
+                self.assertEqual(response.status_code, 400, response.data)
+
+    def test_age_tool_display_mode_update(self):
+        post = self.create_post("tools", "tool_details", {
+            "tool_key": "age", "tool_type": "calculator",
+            "is_interactive": True, "configuration": {"display_mode": "page"},
+        })
+        response = self.client.patch(self.detail_url("tools", post), {
+            "tool_details": {"configuration": {"display_mode": "both"}},
+        }, format="json")
+        self.assertEqual(response.status_code, 200, response.data)
+        self.assert_details(self.client.get(self.detail_url("tools", post)), "tool_details", {
+            "tool_key": "age", "is_interactive": True,
+            "configuration": {"display_mode": "both"},
+        })

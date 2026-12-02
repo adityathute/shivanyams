@@ -3,14 +3,14 @@
 #   shivanya-sdk v1.0.0 (branch sdk-v2)
 #   shivanya-auth v1.0.0 (branch auth-v2)
 #
-# Repository Commit: 312c7c24b5ab1211f534ce9c2f871004d0441398
+# Repository Commit: bef6193cde7c33c35629c475a4d4abaf3536fad2
 # Both repositories are read-only references.
-#
+# Cleanup Status: Cleanup Pending
+# Cleanup Info: Removed retired PDF utility API; content and other endpoints retained. UI/CSS: 0.
 
 from django.urls import include, path
 from rest_framework.routers import DefaultRouter
 
-from .pdf_tools import pdf_export
 from .views import (
     Categories,
     SearchSuggestions,
@@ -66,7 +66,6 @@ admin_content_detail = AdminContent.as_view(
 )
 
 urlpatterns = [
-    path("utilities/<slug:operation>/", pdf_export, name="pdf-export"),
     path("", include(router.urls)),
     # Search suggestions and authenticated search history
     path("search/suggestions/", SearchSuggestions.as_view(), name="search-suggestions"),

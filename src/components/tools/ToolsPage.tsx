@@ -4,10 +4,10 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 35ec46f0639665225c653d842823d4c0e3d6543d
+ * Repository Commit: bef6193cde7c33c35629c475a4d4abaf3536fad2
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Shared CategoryListingHeader (SDK Select) and useCategoryListingFilter provide category-specific localized ordering/filtering. Published-only listing replaces hardcoded UtilityCatalog. Optional Quick Use uses validated registered tool keys and existing configuration.display_mode=both; native dialog hosts existing UtilityWorkspace, with SDK Button and BoltIcon. Independent post link and modal button; desktop text/mobile icon, hero/tags/filter/loading/error/empty/footer retained. UI audit: app-local (5): CategoryListingHeader, CategoryBadge, ToolsCharacters, PortalFooter, UtilityWorkspace; SDK (2): Button, BoltIcon. Shared UpdatesSection.css, ToolsPage.css and existing utilities.css (via UtilityWorkspace); runtime verification pending.
+ * Cleanup Info: Shared CategoryListingHeader (SDK Select) and useCategoryListingFilter provide category-specific localized ordering/filtering. Published-only listing replaces hardcoded UtilityCatalog. Optional Quick Use uses validated age-only registry and existing configuration.display_mode=both; native dialog hosts existing UtilityWorkspace, with SDK Button and BoltIcon. Independent post link and modal button; desktop text/mobile icon, hero/tags/filter/loading/error/empty/footer retained. UI audit: app-local (5): CategoryListingHeader, CategoryBadge, ToolsCharacters, PortalFooter, UtilityWorkspace; SDK (2): Button, BoltIcon. Shared UpdatesSection.css, ToolsPage.css and existing utilities.css (via UtilityWorkspace); runtime verification pending.
  */
 "use client";
 
@@ -24,7 +24,7 @@ import { PortalFooter } from "../portal/layout/footer/PortalFooter";
 import { usePortalLanguage } from "../portal/context/PortalLanguageContext";
 import { ToolsCharacters } from "./ToolsCharacters";
 import { UtilityWorkspace } from "./UtilityWorkspace";
-import { isUtility, type Utility } from "./utilities";
+import { getInteractiveUtility, type Utility } from "./utilities";
 
 const pageCopy = {
   en: {
@@ -72,12 +72,8 @@ const pageCopy = {
 // Tool Manager is introduced. Unconfigured, disabled or unknown tools fail closed.
 function getQuickUtility(item: Item): Utility | null {
   const details = item.tool_details;
-  const key = details?.tool_key;
-  return item.type === "tool" &&
-    details?.is_interactive === true &&
-    details.configuration?.display_mode === "both" &&
-    typeof key === "string" && isUtility(key)
-    ? key
+  return item.type === "tool" && details?.configuration?.display_mode === "both"
+    ? getInteractiveUtility(details)
     : null;
 }
 
@@ -252,7 +248,7 @@ export function ToolsPage() {
               {copy.close}
             </Button>
             {activeUtility && activePostId ? (
-              <UtilityWorkspace key={activePostId} tool={activeUtility} modal />
+              <UtilityWorkspace key={activePostId} tool={activeUtility} />
             ) : null}
           </dialog>
         </main>

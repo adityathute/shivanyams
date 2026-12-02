@@ -1,34 +1,10 @@
-.utility-grid,
-.utility-dimensions {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
-  gap: 0.75rem;
-}
-.utility-card,
-.utility-work input,
-.utility-work select,
-.utility-close {
-  font: inherit;
-  color: inherit;
-  background: var(--surface, Canvas);
-  border: 1px solid var(--border, #bcc5d1);
-  border-radius: 0.6rem;
-  padding: 0.75rem;
-}
-.utility-card {
-  display: flex;
-  align-items: center;
-  text-align: start;
-  min-height: 4rem;
-  text-decoration: none;
-  font-weight: 600;
-  cursor: pointer;
-}
-.utility-card:hover,
-.utility-card:focus-visible {
-  border-color: var(--shivanya-color-primary, #723fc4);
-  background: var(--shivanya-color-primary-soft, #ede6fa);
-}
+/* File Location: shivanyams/src/components/tools/utilities.css
+ * Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2)
+ * Repository Commit: bef6193cde7c33c35629c475a4d4abaf3536fad2
+ * Both repositories are read-only references.
+ * Cleanup Status: Cleanup Pending
+ * Cleanup Info: Age calculator and existing Quick Use dialog only; CSS audit: 10 ordinary selector-list blocks, 10 distinct. SDK Input/Button styling retained; no duplicate file upload or toolkit selectors.
+ */
 .utility-work,
 .utility-dialog {
   color: var(--text, CanvasText);
@@ -40,35 +16,10 @@
   max-width: 46rem;
   margin: 1rem auto;
 }
-.utility-work fieldset,
-.utility-work label,
-.utility-output {
+.utility-work form {
   display: grid;
-  gap: 0.7rem;
-}
-.utility-work fieldset {
-  border: 0;
-  padding: 0;
+  gap: 14px;
   min-width: 0;
-  gap: 1rem;
-}
-.utility-work input,
-.utility-work select {
-  min-width: 0;
-  width: 100%;
-  box-sizing: border-box;
-}
-.utility-work li {
-  overflow-wrap: anywhere;
-}
-.utility-primary {
-  background: var(--shivanya-color-primary, #6533ad);
-  color: white;
-  border: 0;
-  border-radius: 0.6rem;
-  padding: 0.85rem;
-  font: inherit;
-  cursor: pointer;
 }
 .utility-dialog {
   width: min(32rem, 94vw);
@@ -85,22 +36,22 @@
 .utility-close {
   display: block;
   margin-inline-start: auto;
-  cursor: pointer;
 }
-.utility-output {
+.utility-age-result {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
   margin-top: 1rem;
 }
-.utility-output img {
-  max-width: 100%;
-  max-height: 20rem;
-  object-fit: contain;
+.utility-age-result > div {
+  display: grid;
+  gap: 4px;
+  text-align: center;
+  padding: 10px 4px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--shivanya-color-royal0, #963BFF) 8%, var(--surface, Canvas));
 }
-.utility-card {
-  gap: 0.75rem;
-}
-.utility-card svg {
-  width: 1.65rem;
-  height: 1.65rem;
-  flex: none;
-  color: var(--shivanya-color-primary, #723fc4);
+.utility-age-result strong {
+  font-size: 1.5rem;
+  color: var(--shivanya-color-royal1, #8235F5);
 }

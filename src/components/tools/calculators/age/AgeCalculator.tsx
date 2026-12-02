@@ -3,7 +3,7 @@
  * Repository Commit: 66f38e0090ba0d074ab6777b1f66302d8555b167
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Age calculator extracted unchanged from UtilityWorkspace; SDK Input/Button (2), app-local ToolIcon (1); three result selectors in AgeCalculator.css, shared layout/title in ../../utilities.css; browser checks pending.
+ * Cleanup Info: Age calculator retains calculation and translations; optional embedded heading and adaptive date row; SDK Input/Button (2), app-local ToolIcon (1); AgeCalculator.css and shared utilities.css. Browser checks pending.
  */
 "use client";
 
@@ -16,7 +16,7 @@ import { ToolIcon } from "../../icons";
 import "../../utilities.css";
 import "./AgeCalculator.css";
 
-export function AgeCalculator({ titleId }: { titleId?: string }) {
+export function AgeCalculator({ titleId, showTitle = true }: { titleId?: string; showTitle?: boolean }) {
   const { language } = usePortalLanguage();
   const index = language === "mr" ? 1 : language === "hi" ? 2 : 0;
   const t = (...labels: string[]) => labels[index];
@@ -45,12 +45,14 @@ export function AgeCalculator({ titleId }: { titleId?: string }) {
 
   return (
     <section className="utility-work panel">
-      <h2 id={titleId} className="utility-work-title"><ToolIcon toolKey="age" />{titles.age[index]}</h2>
+      {showTitle && <h2 id={titleId} className="utility-work-title"><ToolIcon toolKey="age" />{titles.age[index]}</h2>}
       <form onSubmit={calculate}>
-        <Input type="date" label={t("Date of birth", "जन्मतारीख", "जन्मतिथि")}
-          required value={birth} onChange={(event) => { setBirth(event.target.value); clear(); }} fullWidth size="sm" />
-        <Input type="date" label={t("Calculate as of", "या तारखेपर्यंत", "इस तारीख तक")}
-          required value={asOf} onChange={(event) => { setAsOf(event.target.value); clear(); }} fullWidth size="sm" />
+        <div className="utility-age-date-grid">
+          <Input type="date" label={t("Date of birth", "जन्मतारीख", "जन्मतिथि")}
+            required value={birth} onChange={(event) => { setBirth(event.target.value); clear(); }} fullWidth size="sm" />
+          <Input type="date" label={t("Calculate as of", "या तारखेपर्यंत", "इस तारीख तक")}
+            required value={asOf} onChange={(event) => { setAsOf(event.target.value); clear(); }} fullWidth size="sm" />
+        </div>
         <Button type="submit" fullWidth>{t("Calculate age", "वय मोजा", "आयु निकालें")}</Button>
       </form>
       <div aria-live="polite">

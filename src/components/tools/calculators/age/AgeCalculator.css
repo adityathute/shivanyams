@@ -3,7 +3,7 @@
  * Repository Commit: 66f38e0090ba0d074ab6777b1f66302d8555b167
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Three age-result selectors moved unchanged from utilities.css. UI components: 0; SDK: 0; shared theme tokens retained; runtime checks pending.
+ * Cleanup Info: Age result selectors retained; responsive equal-width date grid wraps when available content width cannot fit two 12rem fields. UI/SDK: 0 direct. Runtime checks pending.
  */
 .utility-age-result {
   display: grid;
@@ -22,4 +22,16 @@
 .utility-age-result strong {
   font-size: 1.5rem;
   color: var(--shivanya-color-royal1, #8235F5);
+}
+
+/* Equal-width fields adapt to the actual calculator content width. */
+.utility-age-date-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  align-items: end;
+  gap: 14px;
+  min-width: 0;
+}
+.utility-age-date-grid > .shivanya-input-wrapper {
+  min-width: 0;
 }

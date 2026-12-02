@@ -3,17 +3,17 @@
  * Repository Commit: 66f38e0090ba0d074ab6777b1f66302d8555b167
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Shared workspace dispatches registered calculators; SDK direct: 0, app-local: AgeCalculator (1); no CSS selectors, layout stays shared in utilities.css. Runtime checks pending.
+ * Cleanup Info: Shared workspace dispatches registered calculators and forwards optional showTitle to avoid duplicate modal heading; SDK direct: 0; app-local AgeCalculator (1); runtime checks pending.
  */
 "use client";
 
 import { AgeCalculator } from "./calculators/age/AgeCalculator";
 import type { Utility } from "./utilities";
 
-export function UtilityWorkspace({ tool, titleId }: { tool: Utility; titleId?: string }) {
+export function UtilityWorkspace({ tool, titleId, showTitle = true }: { tool: Utility; titleId?: string; showTitle?: boolean }) {
   switch (tool) {
     case "age":
-      return <AgeCalculator titleId={titleId} />;
+      return <AgeCalculator titleId={titleId} showTitle={showTitle} />;
     default:
       return null;
   }

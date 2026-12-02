@@ -3,16 +3,16 @@
  * Repository Commit: 88166ef2e2e7f2c3e9855cc0ed76b10b1695517c
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Shared tool identity, embedded tool/instructions, Related Tools rows and both Quick Use dialogs/buttons. CSS audit: 62 ordinary selector-list blocks, 55 distinct, 7 repeats (responsive rules), based on existing audit minus three age result selectors moved to calculators/age/AgeCalculator.css. Structured instructions with vertically centered step badges, lighter light-mode backgrounds, and a 32px note icon beside its heading with full-width description; dark mode retains neutral tokens. SDK Button/Input styling reused; full runtime/theme checks pending. Shared tool-post icon/title grid and compact sidebar icon sizing; existing ToolIcon styles and theme tokens reused.
+ * Cleanup Info: Shared tool identity, embedded tool/instructions, Related Tools rows and both Quick Use dialogs/buttons. CSS audit: 62 ordinary selector-list blocks, 55 distinct, 7 repeats (responsive rules), based on existing audit minus three age result selectors moved to calculators/age/AgeCalculator.css. Structured instructions with vertically centered step badges, lighter light-mode backgrounds, and a 32px note icon beside its heading with full-width description; dark mode retains neutral tokens. SDK Button/Input styling reused; full runtime/theme checks pending. Shared tool-post icon/title grid and compact sidebar icon sizing; existing ToolIcon styles and theme tokens reused. Separate Quick Use header/body styling, content-sized responsive modal and internal scrolling; existing SDK close animation reused without custom override. Existing shared tool and post styles retained. Prior selector counts not refreshed; runtime/theme checks pending.
  */
 .utility-work,
 .utility-dialog {
   color: var(--text, CanvasText);
   background: var(--surface, Canvas);
-  padding: clamp(1rem, 3vw, 2rem);
   border-radius: 1rem;
 }
 .utility-work {
+  padding: clamp(1rem, 3vw, 2rem);
   max-width: 46rem;
   margin: 1rem auto;
 }
@@ -22,22 +22,63 @@
   min-width: 0;
 }
 .utility-dialog {
-  width: min(32rem, 94vw);
-  max-height: 90dvh;
+  width: min(36rem, calc(100% - 24px));
+  max-width: calc(100% - 24px);
+  max-height: calc(100dvh - 24px);
+  height: auto;
+  padding: 0;
   border: 1px solid var(--border, #bbc3d1);
+}
+.utility-dialog[open] {
+  display: flex;
+  flex-direction: column;
 }
 .utility-dialog::backdrop {
   background: #11182788;
 }
+.utility-dialog-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex: 0 0 auto;
+  padding: clamp(12px, 3vw, 20px);
+  border-bottom: 1px solid var(--border-color, var(--border, #e5e7eb));
+}
+.utility-dialog-header .utility-work-title {
+  flex: 1 1 auto;
+  margin: 0;
+  font-size: 16px;
+  font-weight: 650;
+  line-height: 1.4;
+}
+.utility-dialog-header .utility-work-title > span:last-child {
+  min-width: 0;
+}
+.utility-dialog-body {
+  flex: 0 1 auto;
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  padding: clamp(12px, 3vw, 20px);
+}
 .utility-dialog .utility-work {
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+  box-sizing: border-box;
   margin: 0;
   padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
 }
 .utility-close {
-  display: block;
+  flex: 0 0 auto;
   margin-inline-start: auto;
 }
-/* Embedded tools fit the post content column; Quick Use remains unchanged. */
+/* Embedded tools fit the post content column independently of Quick Use. */
 .portal-tool-section {
   min-width: 0;
   margin-top: 22px;
@@ -369,7 +410,7 @@
 .tools-quick-dialog {
   box-sizing: border-box;
   margin: auto;
-  overflow: auto;
+  overflow: hidden;
 }
 
 @media (max-width: 760px) {

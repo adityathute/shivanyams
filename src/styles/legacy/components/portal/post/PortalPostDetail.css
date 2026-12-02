@@ -4,10 +4,10 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 8c3ad77ac1c78f26a54e6c0ef92a0a6cd001378f
+ * Repository Commit: 7650a487fbb96066241b5e067c04480da9a43620
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Vacancy table footer matches header; post number/name use text-only hover and active states; education typography, bullets and destination highlight retained. Five section headings share responsive typography. Individual education posts have complete rounded borders, including the last post. CSS audit: 438 ordinary selector-list blocks; 340 distinct; 73 repeated selector lists / 98 repeated occurrences (including responsive rules). No new UI or SDK components in this stylesheet. Mapped to PortalPostDetail.tsx; shared category badge styles in UpdatesSection.css. Legacy cascade consolidation remains pending.
+ * Cleanup Info: Vacancy table footer matches header; post number/name use text-only hover and active states; education typography, bullets and destination highlight retained. Five section headings share responsive typography. Individual education posts have complete rounded borders, including the last post; the active destination border shares the existing three-second heading highlight. CSS audit: 439 ordinary selector-list blocks; 341 distinct; 73 repeated selector lists / 98 repeated occurrences (including responsive rules). No new UI or SDK components in this stylesheet. Mapped to PortalPostDetail.tsx; shared category badge styles in UpdatesSection.css. Legacy cascade consolidation remains pending.
  */
 .portal-post-detail {
   flex: 1 0 auto;
@@ -2043,6 +2043,10 @@
 .portal-education-post-card .portal-education-post-heading > .portal-education-post-highlight .portal-education-post-number,
 .portal-education-post-card .portal-education-post-heading > .portal-education-post-highlight .portal-education-post-name {
   color: var(--primary, #075be8);
+}
+
+.portal-education-post-card:has(> .portal-education-post-heading > .portal-education-post-highlight) {
+  border-color: var(--primary, #075be8);
 }
 
 

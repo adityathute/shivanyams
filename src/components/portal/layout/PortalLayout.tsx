@@ -7,7 +7,7 @@
  * Repository Commit: 0bf2f18fbb6f03a181fa328a772cbaec057fe6e7
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Cleanup Pending. Portal layout reuses SDK DashboardShell, AuthProvider and shared portal providers. Session refresh, language persistence, analytics tracking and nested auth-provider behavior require integration verification; legacy PortalShell CSS has extensive historical overrides. Adds one shared BackToTop component for public routes; admin excluded. Existing DashboardShell unchanged. New scoped CSS in BackToTop.css; browser verification pending.
+ * Cleanup Info: Cleanup Pending. Portal layout reuses SDK DashboardShell, AuthProvider and shared portal providers. Session refresh, language persistence, analytics tracking and nested auth-provider behavior require integration verification; legacy PortalShell CSS has extensive historical overrides. BackToTop now mounts only inside eligible public post details; shell no longer mounts it globally. Existing DashboardShell unchanged. New scoped CSS in BackToTop.css; browser verification pending.
  */
 "use client";
 
@@ -24,7 +24,6 @@ import type { Language } from "shivanya-i18n";
 
 import SiteMobileFooter from "./footer/SiteMobileFooter";
 import { PortalHeader } from "./header/PortalHeader";
-import { BackToTop } from "./BackToTop";
 import { getPortalNavigation } from "./sidebar/PortalSidebar";
 import { PortalDataProvider, type PortalData } from "../data/portal-data";
 import { getPortalApiUrl } from "../category/CategoryGrid";
@@ -174,7 +173,6 @@ function PortalShell({ children }: { children: ReactNode }) {
       contentPadding={0}
     >
       {disabledFeature ? null : children}
-      {!disabledFeature && !pathname?.startsWith("/admin") && <BackToTop key={pathname} language={language} />}
     </DashboardShell>
   );
 }

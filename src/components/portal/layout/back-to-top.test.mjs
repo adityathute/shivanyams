@@ -3,7 +3,7 @@
  * Repository Commit: 0bf2f18fbb6f03a181fa328a772cbaec057fe6e7
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Node regression tests for near-end threshold, short pages, invalid viewport and responsive footer clearance; UI/CSS: 0.
+ * Cleanup Info: Node regression tests for near-end threshold, short pages, invalid viewport, responsive footer clearance and six allowed post categories; UI/CSS: 0.
  */
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
@@ -14,7 +14,7 @@ const source = await readFile(new URL("./back-to-top.ts", import.meta.url), "utf
 const { outputText } = ts.transpileModule(source, {
   compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
 });
-const { shouldShowBackToTop, getBackToTopFooterOffset } = await import("data:text/javascript;base64," + Buffer.from(outputText).toString("base64"));
+const { shouldShowBackToTop, getBackToTopFooterOffset, isBackToTopPostCategory } = await import("data:text/javascript;base64," + Buffer.from(outputText).toString("base64"));
 
 test("appears only after 75 percent of the actual scrollable distance", () => {
   assert.equal(shouldShowBackToTop(1499, 2800, 800), false);
@@ -45,4 +45,13 @@ test("ignores offscreen footers and keeps the button within short viewports", ()
   assert.equal(getBackToTopFooterOffset(640, -80, 0), 0);
   assert.equal(getBackToTopFooterOffset(240, 0, 240), 184);
   assert.equal(getBackToTopFooterOffset(0, 0, 40), 0);
+});
+
+test("only the six supported public post categories are eligible", () => {
+  for (const category of ["jobs", "schemes", "exams", "admit-cards", "results", "guides"]) {
+    assert.equal(isBackToTopPostCategory(category), true, category);
+  }
+  for (const category of ["videos", "tools", "tags", "updates", "admin", "", "examination"]) {
+    assert.equal(isBackToTopPostCategory(category), false, category);
+  }
 });

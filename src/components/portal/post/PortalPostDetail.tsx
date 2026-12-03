@@ -4,10 +4,10 @@
  *   shivanya-sdk (branch sdk-v2; shivanya-ui 1.1.1; checked commit 2328d98f78c231958c06d45f5c19b747d467ef8d)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 79114d0d947982f39a2b8059a18080cf33313a35
+ * Repository Commit: 98653b502e4c2337984728ca2a5f72e8566d61d3
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Full-width most-viewed VideosSection before the footer on public post details; related video language labels and badges reuse VideoCard formatting in center and sidebar; consistent bold requirement names and regular-weight document details; localized singular/plural education vacancy badge; job summary and heading icons; post name and number share education scroll and a persistent in-memory destination selection highlighting the heading and border until another post is selected or the page is refreshed. Native table buttons retained to preserve compact table styling; SDK Button reviewed. Job-only balanced section shortcuts use SDK Button and the existing section icons, conditional targets, translated compact labels for every shortcut and one persistent Royal Purple selection per displayed job. Tool posts retain title/summary/taxonomy, then render the enabled registered calculator in a full-width bordered section and localized admin instructions with numbered steps, guidelines, legacy text and separate optional note using existing NotesIcon and InfoCircleIcon; utilities.css provides lighter scoped light-mode amber/peach styling, vertically centered step badges, and a title-only 32px note icon with full-width description. Job shortcut keys remain unchanged; Center and right-sidebar Related Video(s) headings reuse the same count-aware heading renderer and video category icon red (#df3d4d); job shortcut label remains count-aware. Related Tools rows before Documents reuse shared modal and tool icon; conditional tools shortcut shares existing scroll and selection logic. Mobile odd shortcut counts fill the last row; desktop uses one row when the available content width permits, otherwise balanced rows; source order and scroll targets unchanged. Removed obsolete qualification-specific layout attributes. Six detail sections use shared responsive section and heading spacing; no JSX or interaction changes. UI audit: 35 distinct rendered component types; SDK (21): AdmitCardIcon, ResultIcon, Button, ArrowRightIcon, ChevronRightIcon, ExaminationIcon, LinkIcon, VideoIcon, FileTextIcon, UsersIcon, MonitorIcon, MapPinIcon, UserIcon, CalendarIcon, InfoCircleIcon, WalletIcon, NotesIcon, TableIcon, GuideIcon, ClipboardIcon, ToolsIcon; app-local (12): RelatedTools, UtilityWorkspace, VideosSection, CategoryGrid, CategoryBadge, PortalFooter, PortalContentNotFound, PostEngagementActions, PostCommentsSection, PostFAQSection, NewsletterSubscribeButton, PortalSidebarSkeleton; Next.js (2): Link, Image. CSS mapping: PortalPostDetail.css (524 selector-list blocks, 412 distinct, 112 repeat occurrences; whitespace-normalized count); UpdatesSection.css (151 blocks, 122 distinct, 29 repeat occurrences). Shared VideosSection.css layout and video card/language styling in organized VideoCard.css. Includes responsive repeats; full cascade and legacy component cleanup remain pending. Existing SDK icons and Button reused; existing UtilityWorkspace and utilities.css reused. Post headers retain the localized category badge, including Tools; sidebar tool rows use registered ToolIcon, including non-interactive tools. Embedded tools retain their own individual icons. Public linked-tool section uses localized Suggested Tool/Tools labels without changing relationship metadata. Right-sidebar Tools lists show up to eight most-viewed eligible tools with localized total count; current-post exclusion, other categories and layouts retained. Tool detail H1 retains the admin-entered title; browser tab formatting is handled separately in SEO metadata. Extended deadline badge expires using the revised India deadline; historical dates retained. Render exam-specific metadata, translated optional sections and reciprocal related posts. Existing common sections retained; browser verification pending. Job linked exam cards use only published exam summary dates; all parent exam-related dates hidden when linked, retained otherwise. Existing Link and SDK ArrowRightIcon retained; SDK Card reviewed, existing table wrapper reused for compact date semantics. Runtime verification pending. Exam posts reuse job summary grid, existing card/table/heading/shortcut styles and existing shared dates, links, requirements, tools and videos. Conditional linked recruitment/admit/result cards and independent groups, fees, patterns and translated sections. Legacy official website merged into links without duplication. No new UI types or CSS selectors; browser verification pending. Workflow detail pages revalidate on window focus and accept newer public list snapshots by update timestamp; admin previews and unrelated categories retain existing selection. No new UI or CSS selectors. Runtime verification pending. Compact linked exam cards show clickable title, localized type and exam dates only; all exam-related titles link to their target. Exam-only shortcut packing reuses existing SDK Button and shared styles. Existing job shortcuts and date separation retained. Browser verification pending. Linked exam card consumes the full published examination schedule without a second date-type filter; original parent filtering, localized date rendering and all existing UI/CSS mappings retained. No new UI or CSS selectors. Runtime verification pending. Admit Card and Result reuse Exams summary grid, compact shortcuts, multilingual instruction cards, date format renderer and grouped links (deduplicated legacy URLs), requirements and clickable related cards. No new SDK UI types or CSS selectors. Runtime pending. Job linked examination cards and direct child cards display published admit-card/result dates and links; unambiguous superseded expected dates hidden, multi-session schedules retained. Shared table/date/links CSS, no new UI types. Runtime pending. Shared post quick links use stable English URL fragments, history pushState and hash/popstate restoration after delayed content. Existing Job/Exam buttons retained; other categories use conditional shared section shortcuts and existing styles. No new CSS or SDK component types. Runtime verification pending. All seven related-post header navigation links use a dedicated borderless text style with SDK ChevronRightIcon; external action buttons and title links retained. Responsive dark/light and reduced-motion styles; browser verification pending. All seven linked-post headers now use one full-width Link with blue title and SDK ChevronRightIcon, no translated View labels or nested links. Job exam/child cards separated by 12px within each exam group. External date/link actions unchanged; browser verification pending. Existing SDK ExaminationIcon now used for Examination Details and its shortcut; existing CategoryBadge and canonical localized category titles reused before linked titles in all seven workflow headers. No new UI component type apart from ExaminationIcon; compact wrapping layout only. Browser verification pending. Shared localized Full Details label precedes existing chevron at all seven related-post headers; single Link per header, existing category badge and external action links retained. No new SDK or custom component types. Runtime verification pending. Linked exam header removes redundant exam-type subtitle and wrapper; actual exam detail metadata remains unchanged. Related exam, admit card and result table labels match Important Dates typography through scoped CSS. No new UI component types. Runtime verification pending. Shared quick-link URL fragments retain their public and legacy names while internal IDs prevent native anchor jumps. Initial hash navigation resets shell scroll before paint and after load, then animates after two frames; history, late content and reduced-motion support retained. No UI or CSS selector changes; browser verification pending. Shared linked workflow table renders dates first then active HTTP(S) links grouped by group_key, with duplicate destinations within a group removed and distinct saved purposes retained. Job linked exams and related exams share admit/result renderer. Main sections, mobile header and SDK components unchanged. Runtime pending. Job sequence now places vacancies/qualification before age and fee groups, then Important Dates, Important Links, connected Examination Details, Documents and Suggested Tools. Existing responsive measurement covers both summary grids; Quick Links follow date/link/exam order. Other categories keep original section positions and all hashes remain unchanged. No new UI components or CSS selectors. Runtime verification pending. Exams-only sequence and seven conditional quick links; new stable admit-card-details/result-details targets use existing hash animation and SDK category icons. Related updates follow Important Links, documents precede instructions/guides/tools. Other categories keep existing placement; scoped typography only. Runtime pending. Exams-only Important Dates moved directly before Important Links; shared date section markup, conditional visibility, hashes, quick links and other categories unchanged. No new UI or CSS selectors. Browser verification pending. Exam-only syllabus prefixes bolded without rewriting text; numbered application instructions retain saved numbering and multiline content with plain-text fallback. Pattern totals semantic row heading, group duration title and summary alignment improved. Existing SDK controls reused; no new component types. Runtime pending.
+ * Cleanup Info: Full-width most-viewed VideosSection before the footer on public post details; related video language labels and badges reuse VideoCard formatting in center and sidebar; consistent bold requirement names and regular-weight document details; localized singular/plural education vacancy badge; job summary and heading icons; post name and number share education scroll and a persistent in-memory destination selection highlighting the heading and border until another post is selected or the page is refreshed. Native table buttons retained to preserve compact table styling; SDK Button reviewed. Job-only balanced section shortcuts use SDK Button and the existing section icons, conditional targets, translated compact labels for every shortcut and one persistent Royal Purple selection per displayed job. Tool posts retain title/summary/taxonomy, then render the enabled registered calculator in a full-width bordered section and localized admin instructions with numbered steps, guidelines, legacy text and separate optional note using existing NotesIcon and InfoCircleIcon; utilities.css provides lighter scoped light-mode amber/peach styling, vertically centered step badges, and a title-only 32px note icon with full-width description. Job shortcut keys remain unchanged; Center and right-sidebar Related Video(s) headings reuse the same count-aware heading renderer and video category icon red (#df3d4d); job shortcut label remains count-aware. Related Tools rows before Documents reuse shared modal and tool icon; conditional tools shortcut shares existing scroll and selection logic. Mobile odd shortcut counts fill the last row; desktop uses one row when the available content width permits, otherwise balanced rows; source order and scroll targets unchanged. Removed obsolete qualification-specific layout attributes. Six detail sections use shared responsive section and heading spacing; no JSX or interaction changes. UI audit: 35 distinct rendered component types; SDK (21): AdmitCardIcon, ResultIcon, Button, ArrowRightIcon, ChevronRightIcon, ExaminationIcon, LinkIcon, VideoIcon, FileTextIcon, UsersIcon, MonitorIcon, MapPinIcon, UserIcon, CalendarIcon, InfoCircleIcon, WalletIcon, NotesIcon, TableIcon, GuideIcon, ClipboardIcon, ToolsIcon; app-local (12): RelatedTools, UtilityWorkspace, VideosSection, CategoryGrid, CategoryBadge, PortalFooter, PortalContentNotFound, PostEngagementActions, PostCommentsSection, PostFAQSection, NewsletterSubscribeButton, PortalSidebarSkeleton; Next.js (2): Link, Image. CSS mapping: PortalPostDetail.css (524 selector-list blocks, 412 distinct, 112 repeat occurrences; whitespace-normalized count); UpdatesSection.css (151 blocks, 122 distinct, 29 repeat occurrences). Shared VideosSection.css layout and video card/language styling in organized VideoCard.css. Includes responsive repeats; full cascade and legacy component cleanup remain pending. Existing SDK icons and Button reused; existing UtilityWorkspace and utilities.css reused. Post headers retain the localized category badge, including Tools; sidebar tool rows use registered ToolIcon, including non-interactive tools. Embedded tools retain their own individual icons. Public linked-tool section uses localized Suggested Tool/Tools labels without changing relationship metadata. Right-sidebar Tools lists show up to eight most-viewed eligible tools with localized total count; current-post exclusion, other categories and layouts retained. Tool detail H1 retains the admin-entered title; browser tab formatting is handled separately in SEO metadata. Extended deadline badge expires using the revised India deadline; historical dates retained. Render exam-specific metadata, translated optional sections and reciprocal related posts. Existing common sections retained; browser verification pending. Job linked exam cards use only published exam summary dates; all parent exam-related dates hidden when linked, retained otherwise. Existing Link and SDK ArrowRightIcon retained; SDK Card reviewed, existing table wrapper reused for compact date semantics. Runtime verification pending. Exam posts reuse job summary grid, existing card/table/heading/shortcut styles and existing shared dates, links, requirements, tools and videos. Conditional linked recruitment/admit/result cards and independent groups, fees, patterns and translated sections. Legacy official website merged into links without duplication. No new UI types or CSS selectors; browser verification pending. Workflow detail pages revalidate on window focus and accept newer public list snapshots by update timestamp; admin previews and unrelated categories retain existing selection. No new UI or CSS selectors. Runtime verification pending. Compact linked exam cards show clickable title, localized type and exam dates only; all exam-related titles link to their target. Exam-only shortcut packing reuses existing SDK Button and shared styles. Existing job shortcuts and date separation retained. Browser verification pending. Linked exam card consumes the full published examination schedule without a second date-type filter; original parent filtering, localized date rendering and all existing UI/CSS mappings retained. No new UI or CSS selectors. Runtime verification pending. Admit Card and Result reuse Exams summary grid, compact shortcuts, multilingual instruction cards, date format renderer and grouped links (deduplicated legacy URLs), requirements and clickable related cards. No new SDK UI types or CSS selectors. Runtime pending. Job linked examination cards and direct child cards display published admit-card/result dates and links; unambiguous superseded expected dates hidden, multi-session schedules retained. Shared table/date/links CSS, no new UI types. Runtime pending. Shared post quick links use stable English URL fragments, history pushState and hash/popstate restoration after delayed content. Existing Job/Exam buttons retained; other categories use conditional shared section shortcuts and existing styles. No new CSS or SDK component types. Runtime verification pending. All seven related-post header navigation links use a dedicated borderless text style with SDK ChevronRightIcon; external action buttons and title links retained. Responsive dark/light and reduced-motion styles; browser verification pending. All seven linked-post headers now use one full-width Link with blue title and SDK ChevronRightIcon, no translated View labels or nested links. Job exam/child cards separated by 12px within each exam group. External date/link actions unchanged; browser verification pending. Existing SDK ExaminationIcon now used for Examination Details and its shortcut; existing CategoryBadge and canonical localized category titles reused before linked titles in all seven workflow headers. No new UI component type apart from ExaminationIcon; compact wrapping layout only. Browser verification pending. Shared localized Full Details label precedes existing chevron at all seven related-post headers; single Link per header, existing category badge and external action links retained. No new SDK or custom component types. Runtime verification pending. Linked exam header removes redundant exam-type subtitle and wrapper; actual exam detail metadata remains unchanged. Related exam, admit card and result table labels match Important Dates typography through scoped CSS. No new UI component types. Runtime verification pending. Shared quick-link URL fragments retain their public and legacy names while internal IDs prevent native anchor jumps. Initial hash navigation resets shell scroll before paint and after load, then animates after two frames; history, late content and reduced-motion support retained. No UI or CSS selector changes; browser verification pending. Shared linked workflow table renders dates first then active HTTP(S) links grouped by group_key, with duplicate destinations within a group removed and distinct saved purposes retained. Job linked exams and related exams share admit/result renderer. Main sections, mobile header and SDK components unchanged. Runtime pending. Job sequence now places vacancies/qualification before age and fee groups, then Important Dates, Important Links, connected Examination Details, Documents and Suggested Tools. Existing responsive measurement covers both summary grids; Quick Links follow date/link/exam order. Other categories keep original section positions and all hashes remain unchanged. No new UI components or CSS selectors. Runtime verification pending. Exams-only sequence and seven conditional quick links; new stable admit-card-details/result-details targets use existing hash animation and SDK category icons. Related updates follow Important Links, documents precede instructions/guides/tools. Other categories keep existing placement; scoped typography only. Runtime pending. Exams-only Important Dates moved directly before Important Links; shared date section markup, conditional visibility, hashes, quick links and other categories unchanged. No new UI or CSS selectors. Browser verification pending. Exam-only syllabus prefixes bolded without rewriting text; numbered application instructions retain saved numbering and multiline content with plain-text fallback. Pattern totals semantic row heading, group duration title and summary alignment improved. Existing SDK controls reused; no new component types. Runtime pending. Admit Cards only: related examination moved ahead of details, dates adjacent to links, published result after links, credentials/download then documents/instructions/guides/tools. Seven conditional shortcuts with existing SDK AdmitCardIcon and ResultIcon; hash targets retained. Reused examination typography and shared numbered instructions renderer; other category sequences retained. No new UI component types or CSS selectors; runtime verification pending.
  */
 "use client";
 
@@ -394,6 +394,20 @@ function getExamApplicationSteps(value: string) {
     else return [];
   }
   return steps;
+}
+
+function renderNumberedExamInstructions(value: string) {
+  const steps = getExamApplicationSteps(value);
+  return steps.length ? (
+    <ol className="portal-exam-application-steps" role="list">
+      {steps.map((step, index) => (
+        <li key={index}>
+          <span className="portal-exam-step-number">{step.number}</span>
+          <span className="portal-exam-step-text">{step.text}</span>
+        </li>
+      ))}
+    </ol>
+  ) : <p style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere", margin: 0 }}>{value}</p>;
 }
 
 function getVisibleJobDates(jobDates: ImportantDate[], hasLinkedExams: boolean): ImportantDate[] {
@@ -1589,8 +1603,9 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
     || getLocalizedText(language, result?.download_instructions, result?.download_instructions_mr, result?.download_instructions_hi);
   const examCentres = getLocalizedText(language, examination?.examination_centres, examination?.examination_centres_mr, examination?.examination_centres_hi);
   const examHowToApply = getLocalizedText(language, examination?.application_process, examination?.application_process_mr, examination?.application_process_hi);
-  const examApplicationSteps = getExamApplicationSteps(examHowToApply);
-  const examRelations = isExamWorkflow && post && "guideRelations" in post ? post.guideRelations || [] : [];
+  const examRelations = isExamWorkflow && post && "guideRelations" in post
+    ? (post.guideRelations || []).filter(item => category !== "admit-cards" || !item.href.startsWith("/results/") || Boolean(item.update))
+    : [];
   const examLabel = (en: string, mr: string, hi: string) => ({ en, mr, hi })[language];
   const examHasPattern = Boolean(examPattern || examGroups.some(group => group.subjects?.length || group.duration_minutes != null) || examination?.total_marks != null || examination?.exam_duration_minutes != null || examination?.passing_marks || examination?.passing_marks_mr || examination?.passing_marks_hi || examination?.negative_marking || examination?.negative_marking_mr || examination?.negative_marking_hi || examination?.question_type);
   const jobShortcutKeys: JobShortcutKey[] = [];
@@ -1610,7 +1625,16 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
     if (post.requiredDocuments?.length || post.photoRequirements?.length || post.signatureRequirements?.length) jobShortcutKeys.push("requirements");
     if (!previewItem && post.relatedVideos?.length) jobShortcutKeys.push("relatedVideos");
   }
-  if (isExamWorkflow && post) {
+  if (category === "admit-cards" && post) {
+    if (admitCard) jobShortcutKeys.push("examinationDetails");
+    if (visibleImportantDates.length) jobShortcutKeys.push("importantDates");
+    if (post.importantLinks.length) jobShortcutKeys.push("importantLinks");
+    if (examRelations.some(item => item.href.startsWith("/results/"))) jobShortcutKeys.push("resultDetails");
+    if (workflowCredentials) jobShortcutKeys.push("workflowCredentials");
+    if (workflowDownload) jobShortcutKeys.push("workflowDownload");
+    if (post.requiredDocuments?.length || post.photoRequirements?.length || post.signatureRequirements?.length) jobShortcutKeys.push("requirements");
+  }
+  if (isExamWorkflow && category !== "admit-cards" && post) {
     if (examination || admitCard || result) jobShortcutKeys.push("examinationDetails");
     if (examEligibility || examGroups.some(group => getLocalizedText(language, group.qualification_en, group.qualification_mr, group.qualification_hi))) jobShortcutKeys.push("qualification");
     if (visibleImportantDates.length) jobShortcutKeys.push("importantDates");
@@ -1774,7 +1798,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                     <nav className="portal-job-shortcuts" aria-label={shortcutLabels.nav}>
                       <div className={`portal-job-shortcut-grid${category !== "jobs" ? " portal-exam-shortcut-grid" : ""}`} data-count={jobShortcutKeys.length}>
                         {jobShortcutKeys.map((key) => {
-                          const Icon = postSectionHeadingIcons[key];
+                          const Icon = category === "admit-cards" && key === "examinationDetails" ? AdmitCardIcon : postSectionHeadingIcons[key];
                           const selected = jobShortcutSelection?.slug === slug && jobShortcutSelection.key === key;
                           return (
                             <Button
@@ -1900,6 +1924,12 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                     <section className="portal-post-wise-details portal-job-examinations" id={getShortcutTargetId("resultDetails")} data-job-shortcut-target>
                       <h2>{renderPostSectionHeading("resultDetails", language)}</h2>
                       {examRelations.filter(item => item.href.startsWith("/results/")).map(item => <div className="portal-post-wise-table-wrap" key={item.href}><Link className="portal-job-exam-header" href={item.href}>{renderRelatedPostTitle("results", item.title, language)}{renderRelatedPostAction(language)}</Link>{item.update && renderWorkflowUpdateRows(item.update, language)}</div>)}
+                    </section>
+                  );
+  const relatedExaminationsSection = examRelations.some(item => item.href.startsWith("/exams/")) && (
+                    <section className="portal-post-wise-details portal-job-examinations">
+                      <h2><LinkIcon size={16} color="current" decorative /> {examLabel("Related Examinations", "संबंधित परीक्षा", "संबंधित परीक्षाएँ")}</h2>
+                      {examRelations.filter(item => item.href.startsWith("/exams/")).map(item => <div className="portal-post-wise-table-wrap" key={item.href}><Link className="portal-job-exam-header" href={item.href}>{renderRelatedPostTitle("exams", item.title, language)}{renderRelatedPostAction(language)}</Link>{item.examination && renderLinkedWorkflowTable(item.title, item.examination.dates, item.examination.links, language)}</div>)}
                     </section>
                   );
   const relatedGuidesSection = examRelations.some(item => item.href.startsWith("/guides/")) && (
@@ -2227,7 +2257,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                 </div>
               ) : post ? (
                 <>
-                <article className={`portal-post-card${category === "exams" ? " portal-exam-post-card" : ""}`}>
+                <article className={`portal-post-card${category === "exams" || category === "admit-cards" ? " portal-exam-post-card" : ""}`}>
                   <div className="portal-post-compact-header">
                     <div className="portal-post-meta portal-post-meta-compact">
                       <CategoryBadge
@@ -2416,6 +2446,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                       {examRelations.filter(item => item.href.startsWith("/jobs/")).map(item => <div className="portal-post-wise-table-wrap" key={item.href}><Link className="portal-job-exam-header" href={item.href}>{renderRelatedPostTitle("jobs", item.title, language)}{renderRelatedPostAction(language)}</Link></div>)}
                     </section>
                   )}
+                  {category === "admit-cards" ? relatedExaminationsSection : null}
                   {(admitCard || result) && (() => {
                     const resultTypeLabels: Record<string, [string, string, string]> = {
                       written: ["Written Examination", "लेखी परीक्षा", "लिखित परीक्षा"],
@@ -2437,7 +2468,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                     ] as const;
                     const populated = rows.filter(([, value]) => Boolean(value?.trim()));
                     return <section className="portal-post-wise-details" id={getShortcutTargetId("examinationDetails")} data-job-shortcut-target>
-                      <h2><ClipboardIcon size={16} color="current" decorative /> {category === "admit-cards" ? examLabel("Admit Card Details", "प्रवेशपत्र तपशील", "प्रवेश पत्र विवरण") : examLabel("Result Details", "निकालाचा तपशील", "परिणाम विवरण")}</h2>
+                      <h2>{category === "admit-cards" ? renderPostSectionHeading("admitCardDetails", language) : <><ClipboardIcon size={16} color="current" decorative /> {examLabel("Result Details", "निकालाचा तपशील", "परिणाम विवरण")}</>}</h2>
                       {populated.length > 0 && <div className="portal-job-info-grid" ref={jobInfoGridRef}><div className="portal-job-info-group portal-job-info-primary-grid">
                         {populated.map(([label, value, Icon]) => <div className="portal-job-info-item" key={label}><span className="portal-job-info-label"><Icon size={12} color="current" decorative /> {label}</span><strong className="portal-job-info-value">{value}</strong></div>)}
                       </div></div>}
@@ -2780,7 +2811,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                     </section>
                   ) : null}
 
-                  {category !== "exams" ? importantDatesSection : null}
+                  {category !== "exams" && category !== "admit-cards" ? importantDatesSection : null}
 
                   {category !== "exams" ? relatedAdmitCardsSection : null}
 
@@ -2810,15 +2841,10 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                   </section>}
                   {examSyllabus && <section className="portal-post-wise-details" id={getShortcutTargetId("examSyllabus")} data-job-shortcut-target><h2>{renderPostSectionHeading("examSyllabus", language)}</h2><div className="portal-education-post-card"><p className="portal-exam-syllabus-text">{renderExamSyllabusText(examSyllabus)}</p></div></section>}
                   {examCentres && <section className="portal-post-wise-details"><h2><MapPinIcon size={16} color="current" decorative /> {examLabel("Examination Centres", "परीक्षा केंद्रे", "परीक्षा केंद्र")}</h2><div className="portal-education-post-card"><p style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere", margin: 0 }}>{examCentres}</p></div></section>}
-                  {category !== "exams" ? relatedResultsSection : null}
-                  {examRelations.some(item => item.href.startsWith("/exams/")) && (
-                    <section className="portal-post-wise-details portal-job-examinations">
-                      <h2><LinkIcon size={16} color="current" decorative /> {examLabel("Related Examinations", "संबंधित परीक्षा", "संबंधित परीक्षाएँ")}</h2>
-                      {examRelations.filter(item => item.href.startsWith("/exams/")).map(item => <div className="portal-post-wise-table-wrap" key={item.href}><Link className="portal-job-exam-header" href={item.href}>{renderRelatedPostTitle("exams", item.title, language)}{renderRelatedPostAction(language)}</Link>{item.examination && renderLinkedWorkflowTable(item.title, item.examination.dates, item.examination.links, language)}</div>)}
-                    </section>
-                  )}
-                  {category !== "exams" ? relatedGuidesSection : null}
-                  {category === "exams" ? importantDatesSection : null}
+                  {category !== "exams" && category !== "admit-cards" ? relatedResultsSection : null}
+                  {category !== "admit-cards" ? relatedExaminationsSection : null}
+                  {category !== "exams" && category !== "admit-cards" ? relatedGuidesSection : null}
+                  {category === "exams" || category === "admit-cards" ? importantDatesSection : null}
                   {post.importantLinks.length ? (
                     <section className="portal-important-links" id={getShortcutTargetId("importantLinks")} data-job-shortcut-target>
                       <div className="portal-important-dates-heading">
@@ -2868,7 +2894,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
 
 
                   {category === "exams" ? relatedAdmitCardsSection : null}
-                  {category === "exams" ? relatedResultsSection : null}
+                  {category === "exams" || category === "admit-cards" ? relatedResultsSection : null}
 
                   {linkedExams.length > 0 ? (
                     <section className="portal-post-wise-details portal-job-examinations" id={getShortcutTargetId("examinationDetails")} data-job-shortcut-target>
@@ -2899,20 +2925,11 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                     </section>
                   ) : null}
 
-                  {examHowToApply && <section className="portal-post-wise-details"><h2><GuideIcon size={16} color="current" decorative /> {examLabel("How to Apply", "अर्ज कसा करावा", "आवेदन कैसे करें")}</h2><div className="portal-education-post-card">{examApplicationSteps.length > 0 ? (
-                      <ol className="portal-exam-application-steps" role="list">
-                        {examApplicationSteps.map((step, index) => (
-                          <li key={index}>
-                            <span className="portal-exam-step-number">{step.number}</span>
-                            <span className="portal-exam-step-text">{step.text}</span>
-                          </li>
-                        ))}
-                      </ol>
-                    ) : <p style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere", margin: 0 }}>{examHowToApply}</p>}</div></section>}
+                  {examHowToApply && <section className="portal-post-wise-details"><h2><GuideIcon size={16} color="current" decorative /> {examLabel("How to Apply", "अर्ज कसा करावा", "आवेदन कैसे करें")}</h2><div className="portal-education-post-card">{renderNumberedExamInstructions(examHowToApply)}</div></section>}
                   {workflowCredentials && <section className="portal-post-wise-details" id={getShortcutTargetId("workflowCredentials")} data-job-shortcut-target><h2>{renderPostSectionHeading("workflowCredentials", language)}</h2><div className="portal-education-post-card"><p style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere", margin: 0 }}>{workflowCredentials}</p></div></section>}
-                  {workflowDownload && <section className="portal-post-wise-details" id={getShortcutTargetId("workflowDownload")} data-job-shortcut-target><h2><GuideIcon size={16} color="current" decorative /> {category === "results" ? examLabel("How to Check Result", "निकाल कसा पहावा", "परिणाम कैसे देखें") : renderPostSectionHeading("workflowDownload", language)}</h2><div className="portal-education-post-card"><p style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere", margin: 0 }}>{workflowDownload}</p></div></section>}
-                  {category !== "exams" ? examInstructionsSection : null}
-                  {category !== "jobs" && category !== "exams" ? suggestedToolsSection : null}
+                  {workflowDownload && <section className="portal-post-wise-details" id={getShortcutTargetId("workflowDownload")} data-job-shortcut-target><h2><GuideIcon size={16} color="current" decorative /> {category === "results" ? examLabel("How to Check Result", "निकाल कसा पहावा", "परिणाम कैसे देखें") : renderPostSectionHeading("workflowDownload", language)}</h2><div className="portal-education-post-card">{category === "admit-cards" ? renderNumberedExamInstructions(workflowDownload) : <p style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere", margin: 0 }}>{workflowDownload}</p>}</div></section>}
+                  {category !== "exams" && category !== "admit-cards" ? examInstructionsSection : null}
+                  {category !== "jobs" && category !== "exams" && category !== "admit-cards" ? suggestedToolsSection : null}
 
                   {post.requiredDocuments?.length || post.photoRequirements?.length || post.signatureRequirements?.length ? (
                     <section className="portal-post-wise-details portal-requirements-section" id={getShortcutTargetId("requirements")} data-job-shortcut-target>
@@ -3044,9 +3061,9 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                     </section>
                   ) : null}
 
-                  {category === "exams" ? examInstructionsSection : null}
-                  {category === "exams" ? relatedGuidesSection : null}
-                  {category === "jobs" || category === "exams" ? suggestedToolsSection : null}
+                  {category === "exams" || category === "admit-cards" ? examInstructionsSection : null}
+                  {category === "exams" || category === "admit-cards" ? relatedGuidesSection : null}
+                  {category === "jobs" || category === "exams" || category === "admit-cards" ? suggestedToolsSection : null}
 
                 {!previewItem ? (
                   <div className="portal-post-card-footer">

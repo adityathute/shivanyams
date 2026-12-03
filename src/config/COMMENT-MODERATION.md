@@ -7,14 +7,15 @@ Reference Repositories:
 Repository Commit: a3e802f7ba90b45a1d57fd180d9672e768de93fd
 Both repositories are read-only references.
 -->
-<!-- Reference Repositories: shivanya-sdk v1.0.0 (Master); shivanya-auth (private, version not verified) -->
+<!-- Cleanup Status: Cleanup Pending -->
+<!-- Cleanup Info: Updated V2 read-only reference branches and shared moderation guidance; runtime checks pending. -->
 # Comment moderation word list
 
 The shared dictionary is:
 
 `src/config/comment-moderation-words.json`
 
-Both the live comment/reply checker and the Django API read this same configuration. Do not add words inside the moderation TypeScript or Python files.
+Both the live comment/reply checker (`src/components/portal/post/comment-moderation.ts`) and the Django API (`backend/apps/portal/comment_moderation.py`) read this same configuration. Do not add words inside the moderation TypeScript or Python files.
 
 ## Add a blocked word
 

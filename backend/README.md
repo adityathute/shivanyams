@@ -7,11 +7,11 @@ Repository Commit: 312c7c24b5ab1211f534ce9c2f871004d0441398
 Both repositories are read-only references.
 -->
 <!-- Cleanup Status: Clean -->
-<!-- Cleanup Info: Batch 14 audit. Clarified migration workflow; apply existing migrations normally and create migrations only after intentional model changes. -->
+<!-- Cleanup Info: Batch 14 audit. Refreshed API kinds, versioned publishing, optional IndexNow, test commands and migration workflow; Auth remains separate. -->
 
-# SHIVANYAMS Job Portal API
+# ShivanyaMS V2 — Portal API
 
-Django REST API for Job Portal business logic only. This service has no login, registration, password reset, or local account/credential model. Shivanya Auth remains the single identity provider.
+Django REST API for public information, content publishing, linked workflows and Portal engagement. This service has no login, registration, password reset, or local account/credential model. Shivanya Auth remains the single identity provider.
 
 ## Setup (PowerShell)
 ```powershell
@@ -55,8 +55,23 @@ Set AUTH_ME_URL to the Auth service URL reachable from the Portal backend proces
 - The same Auth account can be used by other SHIVANYAMS services. Each service keeps its own domain data/database.
 
 ## API base: /api/v1/portal/
-- Public: GET jobs/, GET jobs/{slug}/, GET categories/, GET content/{kind}/, GET content/{kind}/{slug}/
-- Employer: companies CRUD, employer jobs CRUD, publish/, close/
-- Candidate: profile, apply to job, list applications, save/list/unsave jobs
+- Public: `GET categories/`, `GET content/{kind}/`, `GET content/{kind}/{slug}/`, search suggestions and important links. Public content filters for active, published posts; video posts require a public video/embed URL.
+- Admin: `admin/content/{kind}/`, `admin/content/{kind}/{slug}/`, `admin/content/{post_id}/versions/`, `admin/content/{post_id}/versions/{version_id}/publish/`, `admin/content/{post_id}/review/` and slug availability. Admin endpoints require Portal admin authorization.
+- Engagement and moderation: public/read or authenticated/write permissions according to each endpoint; see `apps/portal/urls.py`, `views.py` and `permissions.py`.
 
-Portal content kinds: scheme, result, admit_card, guide, video, update.
+Canonical content kinds: `jobs`, `schemes`, `exams`, `admit-cards`, `results`, `guides`, `videos`, `tools`. Older API aliases are retained where defined in the URL/category mapping.
+
+## Publishing and indexing
+
+Drafts and revisions are validated separately from the active published version. Publication refreshes linked published workflow ancestors (Jobs → Exams → Admit Cards → Results), without applying their unpublished versions. Optional IndexNow submissions occur after committed publish/review, direct admin update and delete operations, using old/new public URLs and affected ancestors. Local development makes no IndexNow request by default. Set `INDEXNOW_KEY` and `INDEXNOW_SITE_URL` only after hosting the key file at the canonical HTTPS origin; see [SEO and AI search](../docs/SEO-AND-AI-SEARCH.md). A bounded best-effort request logs failures without rolling back publication. No durable retry queue is included.
+
+## Verification
+
+```powershell
+python -m pip check
+python manage.py check
+python manage.py makemigrations --check --dry-run
+python manage.py test -v 2
+```
+
+Use a test database, never a production database. Backend CI uses Python 3.12 and PostgreSQL 16. Test IndexNow without a real key or real HTTP requests via `python manage.py test apps.portal.tests.test_indexnow`. See the full [production gates](../docs/PRODUCTION-LAUNCH.md).

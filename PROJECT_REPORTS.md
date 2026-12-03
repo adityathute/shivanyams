@@ -23,7 +23,7 @@ Cleanup Info: Concise project identity, exact live inventory metrics, review-pha
 | package.json version | `0.1.0` |
 | Framework | Next.js `16.4.6` |
 | React | `19.2.8` |
-| Last audited branch snapshot | `3261ed5416135b0783e66f8c6887970f8c837aaf` plus guide implementation (inventory reconciled; runtime pending) |
+| Last audited branch snapshot | `b9440b891b34ed0c0965666d0d31b4d85f8db7b8` plus documentation refresh; inventory reconciled, runtime pending |
 
 Product/repository identity is SHIVANYAMS V2. The npm package metadata remains `0.1.0`; it is not the product major version.
 
@@ -31,14 +31,14 @@ Product/repository identity is SHIVANYAMS V2. The npm package metadata remains `
 
 | Metric | Count |
 |---|---:|
-| Total tracked files | 429 |
-| Clean | 85 |
-| Cleanup Pending | 280 |
-| Not Reviewed | 64 |
-| Reviewed files | 365 |
-| Review completion | 85.1% |
-| Organized | 86 |
-| Legacy | 343 |
+| Total tracked files | 432 |
+| Clean | 86 |
+| Cleanup Pending | 285 |
+| Not Reviewed | 61 |
+| Reviewed files | 371 |
+| Review completion | 85.9% |
+| Organized | 88 |
+| Legacy | 344 |
 
 ## Reference metadata standardization
 
@@ -116,18 +116,20 @@ All 231 eligible source, stylesheet, configuration and project-document files no
 
 | Repository | Version / branch checked | Status |
 |---|---|---|
-| `shivanya-sdk` | Package version `1.0.0`, branch `sdk-v2`, commit `d6d510a30686efea6a19842d6f671d4949bcc646` | Read-only reference |
-| `shivanya-auth` | Version `1.0.0`, branch `auth-v2` (provided by project owner; commit not independently verified) | Read-only private reference |
+| `shivanya-sdk` | Branch `sdk-v2`, commit `2328d98f78c231958c06d45f5c19b747d467ef8d` (CI pin and last observed head) | Read-only reference |
+| `shivanya-auth` | Branch `auth-v2`, last observed head `72dd89a0d3d840a7d20cb9b5d011129ea66c52af` (read-only port review) | Read-only private reference |
 
 Local SDK package versions in `package.json`: `shivanya-core 1.1.0`, `shivanya-ai 0.1.2`, `shivanya-ui 1.1.1`, `shivanya-shell 1.1.1`, `shivanya-auth 1.0.2`, and `shivanya-i18n 1.0.0`. These are distinct from the checked SDK repository version.
 
 ## Latest three implementation commits before this report
 
-| Commit | Message | Changes |
-|---|---|---|
-| Guide builder (this implementation) | Structured guides, API validation, admin and public rendering | Runtime verification pending. |
-| `3261ed5416135b0783e66f8c6887970f8c837aaf` | Responsive scheme benefit grid | Existing scheme layout. |
-| `441d335608c8292a90999db7315930ae8bf6e751` | Scheme benefit editor and public sections | Empty requirements columns and scheme styling. |
+| Commit | Changes |
+|---|---|
+| `b9440b891b34ed0c0965666d0d31b4d85f8db7b8` | Schema eligibility safeguards, IndexNow regression cases, direct admin update coverage |
+| `5e287013b02145c1e9063e3c0ada9e6b6c3932b9` | Public crawler policy, sitemap consistency, JSON-LD and optional IndexNow |
+| `2ba117b036d7b4adfc1e74accb8c80624eadf98a` | Live admin SEO score and translated Guide metadata; preceding TypeScript fixes |
+
+**Latest owner evidence:** On the prior SEO editor revision, the owner confirmed ESLint and TypeScript are clean. Earlier 36 errors and the final worker unused-variable warning were resolved. Do not carry the historical lint failures forward as current blockers. The new crawler/schema/IndexNow changes need fresh lint, typecheck, build, Django tests and production checks; no deployment or live crawler test was performed. Five mocked IndexNow test methods were added; execution pending. Local port arrangement is unchanged (Portal 3000/8001, Auth 3001/8000, SDK playground 5173). All eight categories remain enabled. The updated [SEO guide](docs/SEO-AND-AI-SEARCH.md) records implementation limitations and optional production configuration.
 
 **Schemes implementation:** Additive multilingual scheme metadata and validated flexible benefit rows, admin editing and public details, related scheme/guide selection and listing filters. Existing scheme data preserved by migration 0061; no production fixture content. Static review only; migration, API tests, build and browser verification pending.
 
@@ -227,14 +229,14 @@ Track each stage as Not Started, In Review, Fix Required, Awaiting Runtime Verif
 
 ### Current release blockers and evidence
 
-- Targeted source audit and registry review completed, not a full codebase/runtime audit. Register count 418 (85 Clean, 267 Cleanup Pending, 66 Not Reviewed; 86 Organized, 332 Legacy) reconciled against earlier snapshot using GitHub compare; direct full-tree listing unavailable. Review metrics are not release completion percentages.
+- Latest Git-tree inventory reconciled: 432 tracked files. Prior review notes and counts are historical snapshots; current summary above is authoritative. Targeted SEO/source audit is not a full runtime audit.
 - The deadline checks executed in isolated JavaScript extracted from the actual source after removing TypeScript syntax; they are not the persistent Node suite, TypeScript build or browser verification.
 - No local SDK tarballs, installed application dependencies, running Django/PostgreSQL or browser environment were available for end-to-end tests. CI execution has not been confirmed. Verify on a real checkout; no version bump, migration, deployment, fake post or reference repo write made.
 - Existing repository cleanup priorities below remain open and must not be lost when release work proceeds.
 
 ## Pending priorities
 
-1. Run the portal build, lint/type checks and browser regression checks for the shared video cards, including mobile, dark theme, thumbnail fallback and Shorts filtering.
+1. Re-run lint/type checks and production build for the new crawler/indexing changes, run PDF/deadline tests and browser regression checks, including real HTML/metadata, video thumbnails, mobile, dark theme and Shorts filtering.
 2. Verify the complete Django migration chain against fresh and representative existing databases, including irreversible data operations and rollback expectations.
 3. Run `npm ci` against the committed lockfile and verify dependency installation in the supported environment.
 4. Complete CSS-to-component selector mapping, responsive checks and theme compatibility for pending Portal/admin/public stylesheets.
@@ -242,7 +244,7 @@ Track each stage as Not Started, In Review, Fix Required, Awaiting Runtime Verif
 6. Complete English, Marathi and Hindi dictionary parity and terminology review.
 7. Finish pending Admin, Ledger, Next.js configuration, Portal component and legacy stylesheet modernization.
 8. Inspect remaining public image/font assets for visual suitability, dimensions, licensing and optimization.
-9. Verify the private `shivanya-auth` reference version when repository access permits.
+9. Keep the read-only Auth/SDK references synchronized with the explicitly approved dependency versions; verify full local cross-service runtime and production configuration.
 
 ## Reporting rules
 

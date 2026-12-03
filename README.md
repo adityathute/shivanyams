@@ -1,94 +1,74 @@
-<!-- File Location: shivanyams/README.md
-Reference Repositories:
-  shivanya-sdk v1.0.0 (branch sdk-v2)
-  shivanya-auth v1.0.0 (branch auth-v2)
-
-Repository Commit: 312c7c24b5ab1211f534ce9c2f871004d0441398
+<!--
+File Location: shivanyams/README.md
+Reference Repositories: shivanya-sdk (sdk-v2); shivanya-auth (auth-v2)
+Repository Commit: b9440b891b34ed0c0965666d0d31b4d85f8db7b8
 Both repositories are read-only references.
+Cleanup Status: Clean
+Cleanup Info: Refreshed V2 setup, current features, documented SEO/AI search and production checks; deployment remains unverified.
 -->
-<!-- Cleanup Status: Clean -->
-<!-- Cleanup Info: Batch 14 audit. Replaced create-next-app boilerplate with accurate local setup for the Next.js Portal and separate Django API; documents sibling SDK tarball prerequisite and current branch workflow. -->
 
-# SHIVANYAMS V2 — Job Portal
+# ShivanyaMS V2 — Public Information Portal
 
-SHIVANYAMS is a Next.js frontend with a separate Django REST API. Authentication is delegated to the shared Shivanya Auth service; the Portal backend stores Portal business data only.
+ShivanyaMS is an independent public-information website for government jobs, schemes, examinations, admit cards, results, guides, videos and online utilities. It is not a government department or official recruitment authority. Always verify official notices and links before publishing.
 
-## Requirements
-- Node.js 24
-- npm (the repository uses package-lock.json)
-- pnpm 11.9.0 for building local Shivanya SDK packages
-- Python 3.10+ and PostgreSQL for the Django API
-- The read-only shivanya-sdk repository checked out beside this repository as ../shivanya-sdk
+The frontend is Next.js 16.4.6 with React 19.2.8; the separate Django REST API stores Portal content and engagement. Authentication is delegated to Shivanya Auth. SDK packages provide shared UI, authentication and other primitives. V2 is the repository/architecture identity; the intended first stable product release is V1.0.0. The npm package is still 0.1.0.
 
-## Frontend setup
+## Repositories and local services
 
-The frontend dependencies reference SDK package tarballs in the sibling shivanya-sdk directory. Build and pack the SDK packages first, using the pinned SDK revision from .github/workflows/ci.yml, then install the Portal dependencies.
+| Repository | Branch | Service | Local port |
+|---|---|---|---:|
+| shivanyams | shiv-v2 | Portal frontend | 3000 |
+| shivanyams | shiv-v2 | Portal API | 8001 |
+| shivanya-auth | auth-v2 | Auth frontend (owner's local setup) | 3001 |
+| shivanya-auth | auth-v2 | Auth API | 8000 |
+| shivanya-sdk | sdk-v2 | Vite playground | 5173 |
 
-```powershell
+The Auth frontend's committed default can differ from the owner's local override; run it explicitly on 3001 in the current local setup. Auth and SDK are read-only references for this repository. Do not swap ports. Production hostnames and internal container ports are independent of local development ports.
+
+## Features
+
+- Eight public categories controlled by `src/features/category-access/config.ts`; all are enabled in the audited snapshot.
+- English, Marathi and Hindi content, category-specific forms, important dates/links, documents, FAQs and related posts.
+- Admin add/edit, draft/autosave, preview, version history and publish; published parent workflow dates refresh when related Exams, Admit Cards and Results are published or withdrawn.
+- Browser-local image/PDF and calculation utilities, shared authentication, saved posts and engagement/moderation.
+- Admin SEO section: live 0–100 advisory checklist, effective metadata counters, focus keyword (first related tag), search preview and category-specific checks. Guides expose language-specific SEO metadata; other categories retain English metadata with multilingual content analysis.
+
+## Local development (PowerShell)
+
+Requirements: Node.js 24, npm, pnpm 11.9.0 for SDK builds, Python 3.12 recommended (backend CI uses 3.12), PostgreSQL. Keep sibling checkout `../shivanya-sdk` at the revision pinned by `.github/workflows/ci.yml` (2328d98f78c231958c06d45f5c19b747d467ef8d). Build and pack SDK packages as described in CI; use matching tarballs for Portal installs. Run the lock preparation script if needed by the packed SDK workflow.
+
+~~~powershell
+Copy-Item .env.local.example .env.local
 npm ci
 npm run dev
-```
+~~~
 
-Open http://localhost:3000.
+Open http://localhost:3000. Set `NEXT_PUBLIC_PORTAL_API_URL=http://localhost:8001/api/v1/portal` and `NEXT_PUBLIC_SITE_URL=http://localhost:3000` for local development. See [backend setup](backend/README.md) for database, Auth and API startup. Start Auth according to its own instructions, with frontend port 3001 in this local arrangement.
 
-Create .env.local from .env.local.example and set NEXT_PUBLIC_PORTAL_API_URL to the Portal API base URL reachable by the browser. The default local value is http://localhost:8001/api/v1/portal.
+## Verification
 
-Useful commands:
-```powershell
+~~~powershell
 npm run lint
+npx tsc --noEmit
+npm run test:pdf
+node --test src/components/portal/utils/job-deadline.test.mjs
 npm run build
-npm run start
-```
+~~~
 
+The owner confirmed zero ESLint errors/warnings and a clean TypeScript check after the previous SEO editor change (2ba117b). Re-run these checks after every subsequent change. The current crawl/indexing upgrade still requires its own full local/CI checks. Frontend CI builds the pinned SDK, installs dependencies, runs lint, PDF and deadline tests and builds. Backend CI checks dependencies, Django settings, migrations and runs tests against PostgreSQL. CI is not a deployment.
 
-See [the eight-day production launch plan](docs/PRODUCTION-LAUNCH.md) for the release order and category-by-category launch gates.
+## Search, AI discovery and production
 
-## SEO and Google Search
+See [SEO and AI search](docs/SEO-AND-AI-SEARCH.md) for crawler policy, sitemap, structured data, IndexNow setup, content standards and verification. See [production launch gates](docs/PRODUCTION-LAUNCH.md) for deployment, smoke tests, backup and rollback.
 
-The production site URL defaults to `https://www.shivanyams.com`. Set `NEXT_PUBLIC_SITE_URL` explicitly in each deployment environment. For local development, use `http://localhost:3000`.
+The canonical site defaults to `https://www.shivanyams.com`; select one production hostname and redirect the alternate hostname permanently. Set the matching `NEXT_PUBLIC_SITE_URL` and public `NEXT_PUBLIC_PORTAL_API_URL` before building. The server can use `PORTAL_API_URL` for its internal API address. Public environment changes require a rebuild. Configure `AI_TRAINING_CRAWL=deny` if the owner wants to opt out of GPTBot training crawling (search access remains allowed). Optional IndexNow configuration belongs in the backend runtime environment, not client JavaScript.
 
-The Next.js App Router generates:
-- `/robots.txt` from `src/app/robots.ts`.
-- `/sitemap.xml` from `src/app/sitemap.ts`, including public static pages, enabled category pages, and published content returned by the Portal API.
-- Site-wide title, description, canonical base, Open Graph and Twitter defaults from `src/app/layout.tsx`.
-- Category and published-post metadata from the shared `src/lib/seo.ts` helpers. Category visibility follows `src/features/category-access/config.ts`, so disabled categories are not added to the sitemap and their pages receive `noindex`.
-- The root server layout preloads the first 20 published posts for every enabled category. Shared portal pages render this content in the initial HTML; the client provider then refreshes the complete data set. Future categories automatically join this server preload when their feature switch is enabled.
-- Admin, saved-post, ledger and search sections receive `noindex, nofollow` metadata.
+Use HTTPS, trusted reverse-proxy settings, secure cookies, appropriate CORS/CSRF origins, monitoring, backups and rate limiting. Keep secrets out of source control. HSTS should be enabled only when the relevant hostnames are HTTPS-ready. Search rankings and AI citations cannot be guaranteed.
 
-Production environment variables required by the frontend:
-- `NEXT_PUBLIC_SITE_URL=https://www.shivanyams.com`
-- `NEXT_PUBLIC_PORTAL_API_URL=https://<your-portal-api-host>/api/v1/portal`
+## Project documentation
 
-Choose one primary hostname and configure the other hostname to permanently redirect (301) to it. The current default assumes `www.shivanyams.com`; override it if the apex domain is your chosen primary host. These `NEXT_PUBLIC_*` values must be present in the environment used to run `npm run build`, because Next.js embeds public environment values during the build. For self-hosted releases, rebuild the application when changing the public site or API URL.
+- [Repository rules](AGENTS.md) — owner-controlled rules; preserve.
+- [Project reports](PROJECT_REPORTS.md) and [file inventory](PROJECT_STRUCTURE.md) — historical review status and current evidence.
+- [CSS organization](src/styles/organized/AI-GUIDE.md) and [comment moderation](src/config/COMMENT-MODERATION.md).
 
-After deployment:
-1. Open `https://www.shivanyams.com/robots.txt` and `https://www.shivanyams.com/sitemap.xml` and confirm both return HTTP 200.
-2. Confirm the sitemap contains only enabled categories and currently published post URLs.
-3. Add and verify the domain property in Google Search Console.
-4. Submit `https://www.shivanyams.com/sitemap.xml` in Search Console.
-5. Inspect the homepage, Jobs listing and several published job detail URLs with URL Inspection; resolve any blocked resources, canonical mismatch, server errors or indexing exclusions.
-6. Re-submit the sitemap after category activation or major URL changes.
-7. Validate structured data with Google Rich Results Test. Public post pages emit Article structured data. A single-position Jobs page emits JobPosting structured data only when the title, hiring department, specific location, publication date and full description are present; multi-position notifications or incomplete records fall back to Article markup. Validate real published examples with Google Rich Results Test. Google recommends the Indexing API for job posting URL changes, which still needs separate Google API credentials and setup.
-
-Sitemap generation depends on the production Portal API being reachable from the Next.js server. If that API is unavailable, the sitemap still returns its static public URLs but cannot include dynamic posts. Search indexing and ranking are controlled by search engines; technical SEO does not guarantee immediate indexing, approval or a particular position.
-
-### Backend production environment
-
-Copy `backend/.env.example` to `backend/.env` and replace every placeholder. Never commit `backend/.env`. Configure the real database host and credentials, the API hostname in `DJANGO_ALLOWED_HOSTS`, all deployed frontend origins in `CORS_ALLOWED_ORIGINS` and `CSRF_TRUSTED_ORIGINS`, and the production auth-me endpoint in `AUTH_ME_URL`.
-
-The backend supports explicit HTTPS redirect, secure cookies, HSTS and trusted reverse-proxy settings. Set `DJANGO_USE_X_FORWARDED_PROTO=True` only when the trusted proxy overwrites the forwarded protocol header. Keep HSTS at `0` until HTTPS is verified on the API hostname; then enable a suitable max age. Do not enable HSTS for all subdomains until every affected subdomain is HTTPS-ready.
-
-The Next.js app adds baseline security response headers. These do not replace TLS, reverse-proxy hardening, database backups, monitoring, rate limiting, dependency updates or a tested rollback procedure.
-
-## Production release checks
-
-Before every release, run `npm run lint` and `npm run build`, verify the production environment variables, and smoke-test the public routes and API from the deployed environment. The current CI workflow runs lint and build on `shiv-v2`; lint currently reports existing repository-wide rule violations, and the build must be green before release. CI does not deploy the application. Deployment, hosting, TLS, database backups, monitoring and rollback must be configured and verified separately before calling the site production-ready.
-
-## Backend setup
-
-See backend/README.md for Django API setup, environment variables, database configuration and authentication flow.
-
-## Repository workflow
-- Active working branch: shiv-v2
-- CI runs on pushes and pull requests targeting shiv-v2.
-- shivanya-sdk and shivanya-auth are reference dependencies; do not modify them as part of this repository's work.
+Active branch: `shiv-v2`. Keep changes scoped, review diffs, and verify before release.

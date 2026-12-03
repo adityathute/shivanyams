@@ -7,7 +7,7 @@ Reference Repositories:
 Repository Commit: 45e88a56ae164b802a064be8047a61e70116600f
 Both repositories are read-only references.
 Cleanup Status: Cleanup Pending
-Cleanup Info: Batch 31 documentation audit; staged migration guidance updated. Verify guidance against actual root imports and CSS mode switching before marking Organized.
+Cleanup Info: Batch 31 documentation audit; staged migration guidance updated. Current mode and root import sequence checked against V2; component-local legacy styles remain, browser verification pending.
 -->
 # CSS Organization Guide (AI)
 
@@ -18,11 +18,11 @@ Read this file before creating or changing CSS.
 Use only `src/styles/css.config.ts`:
 
 - `USE_ORGANIZED_CSS = false` — legacy global styling is active.
-- `USE_ORGANIZED_CSS = true` — organized global styling is active.
+- `USE_ORGANIZED_CSS = true` — organized global styling is active (current committed setting).
 
 Do not add separate mode flags in components, pages, or stylesheets.
 
-The legacy and organized global stylesheets may both be imported by the root layout, but their visual rules must remain scoped to their matching `data-css-mode`. The shared `shivanya-ui/styles` stylesheet remains available in both modes because it belongs to the shared UI SDK.
+The root layout imports both legacy global entry points and `organized/index.css`, plus SDK styles. The intended global-mode boundaries are `data-css-mode`; feature-local legacy imports remain active in existing components and must be checked before migration. Do not assume organized mode means all legacy component CSS has been eliminated. The shared `shivanya-ui/styles` stylesheet remains available in both modes because it belongs to the shared UI SDK.
 
 ## Rules
 

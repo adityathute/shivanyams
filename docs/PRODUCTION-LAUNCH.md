@@ -1,6 +1,15 @@
+<!--
+File Location: shivanyams/docs/PRODUCTION-LAUNCH.md
+Reference Repositories: shivanya-sdk (sdk-v2); shivanya-auth (auth-v2)
+Repository Commit: b9440b891b34ed0c0965666d0d31b4d85f8db7b8
+Both repositories are read-only references.
+Cleanup Status: Clean
+Cleanup Info: Refreshed category gates, actual enabled state, current checks and optional indexing; no deployment claimed.
+-->
+
 # Eight-Day Production Launch Plan
 
-This plan releases the eight portal categories in the order used by the shared feature configuration. Keep each category disabled until its release gate passes.
+This is the original eight-category launch order, retained as a verification sequence. All eight frontend switches are currently true in the audited V2 source. Before production, confirm each gate and disable a category deliberately if it cannot safely launch. Do not treat the enabled switch as evidence of runtime acceptance.
 
 ## Release order
 
@@ -28,7 +37,7 @@ The single source of truth is `src/features/category-access/config.ts`. Set a ca
 - [ ] Save, share, reactions, comments and report actions work for signed-in and signed-out users as intended.
 - [ ] Admin can create, edit, preview, publish, unpublish and update a job; published content appears publicly.
 - [ ] Each published detail page has a unique title, description and canonical URL.
-- [ ] JobPosting JSON-LD appears only when one specific job has a title, hiring department, specific location, publication date and full description. Validate representative pages in Google's Rich Results Test.
+- [ ] JobPosting JSON-LD appears only when one specific job has a title, hiring department, specific location, publication date, full description and confirmed unexpired application deadline. Validate representative pages in Google's Rich Results Test.
 - [ ] No draft, private, admin, saved, ledger, search or disabled-category page appears in the sitemap.
 - [ ] Verify the deployed API, image host, authentication cookies, HTTPS and browser console.
 
@@ -45,12 +54,15 @@ For every category, verify:
 ## Shared launch gates
 
 - [ ] `npm run build` succeeds on the exact release commit.
-- [ ] Resolve the current repository-wide lint errors before making CI a required release gate.
+- [ ] Re-run `npm run lint` and `npx tsc --noEmit` on the exact release commit (owner confirmed both on the previous SEO editor revision).
+- [ ] Run `npm run test:pdf`, the shared deadline regression suite, Django checks/migration check and all backend tests.
 - [ ] Set `NEXT_PUBLIC_SITE_URL` and the Portal API URL in the build environment before building.
 - [ ] Confirm the primary hostname and a permanent 301 redirect from the alternate hostname.
 - [ ] Confirm HTTPS and trusted reverse-proxy settings for Django; enable HSTS only after every affected hostname is HTTPS-ready.
 - [ ] Confirm database backup and restore, media storage, email delivery, monitoring, rate limiting and rollback.
-- [ ] Confirm `/robots.txt` and `/sitemap.xml` return HTTP 200 after deployment.
+- [ ] Confirm `/robots.txt` and `/sitemap.xml` return HTTP 200 after deployment, public crawlers are allowed and noindex tag/private routes are absent from XML.
+- [ ] Test published, expired, missing and API-error detail routes; verify rendered HTML and HTTP status, canonical URLs and JSON-LD. Confirm admin and draft URLs are not discoverable or accessible without permission.
+- [ ] Review [SEO and AI search](SEO-AND-AI-SEARCH.md), confirm chatbot search crawler access at the CDN/WAF, and enable IndexNow only after its HTTPS verification key is hosted.
 - [ ] Verify the domain property in Google Search Console, submit the sitemap and inspect the homepage, Jobs listing and sample detail URLs.
 - [ ] For eligible JobPosting pages, configure Google's Indexing API with a verified Search Console property and a service account; notify Google on publish, update and removal.
 
@@ -69,7 +81,7 @@ docker build --build-context sdk=../shivanya-sdk --build-arg NEXT_PUBLIC_PORTAL_
 docker build -t shivanyams-api backend
 ```
 
-Provide the backend settings from backend/.env.example at runtime and run `python manage.py migrate` against the intended database before serving traffic. Route the web service to port 3000 and the API to port 8000 behind TLS. Check the API at /health/.
+Provide the backend settings from backend/.env.example at runtime and run `python manage.py migrate` against the intended database before serving traffic. Route the web container to port 3000 and the API container to its internal port 8000 behind TLS. This does not change local Portal API port 8001 or local Auth API port 8000. Check the API at /health/.
 
 Set PGHOST, PGPORT, PGUSER and PGDATABASE for the PostgreSQL client and use a protected password file if needed. Keep the archive outside the checkout. Restore to a new database and verify it before switching any application traffic.
 

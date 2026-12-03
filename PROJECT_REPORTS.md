@@ -4,7 +4,7 @@ Reference Repositories:
   shivanya-sdk v1.0.0 (branch sdk-v2)
   shivanya-auth v1.0.0 (branch auth-v2)
 
-Repository Commit: 917b15d8dd11bd9531b80abe39998c2a575a6073
+Repository Commit: 0bf2f18fbb6f03a181fa328a772cbaec057fe6e7
 Both repositories are read-only references.
 Cleanup Status: Clean
 Cleanup Info: Concise project identity, exact live inventory metrics, review-phase progress, reference versions, pending priorities and latest three implementation commits. Full file register is maintained in PROJECT_STRUCTURE.md.
@@ -23,7 +23,7 @@ Cleanup Info: Concise project identity, exact live inventory metrics, review-pha
 | package.json version | `0.1.0` |
 | Framework | Next.js `16.4.6` |
 | React | `19.2.8` |
-| Last audited branch snapshot | `917b15d8dd11bd9531b80abe39998c2a575a6073` (Admit Card/Result implementation and inventory reconciliation) |
+| Last audited branch snapshot | `0bf2f18fbb6f03a181fa328a772cbaec057fe6e7` (global Back to Top and inventory reconciliation) |
 
 Product/repository identity is SHIVANYAMS V2. The npm package metadata remains `0.1.0`; it is not the product major version.
 
@@ -31,14 +31,14 @@ Product/repository identity is SHIVANYAMS V2. The npm package metadata remains `
 
 | Metric | Count |
 |---|---:|
-| Total tracked files | 422 |
+| Total tracked files | 426 |
 | Clean | 85 |
-| Cleanup Pending | 272 |
+| Cleanup Pending | 276 |
 | Not Reviewed | 65 |
-| Reviewed files | 357 |
-| Review completion | 84.6% |
+| Reviewed files | 361 |
+| Review completion | 84.7% |
 | Organized | 86 |
-| Legacy | 336 |
+| Legacy | 340 |
 
 ## Reference metadata standardization
 
@@ -73,6 +73,8 @@ All 231 eligible source, stylesheet, configuration and project-document files no
 **Batch 43:** Audited Portal migrations `0024`–`0032`, including duplicate-number branches, merge points and guarded legacy-column cleanup. No further safe source edit was justified from static inspection alone. All ten files remain Cleanup Pending / Legacy.
 
 ## Recent implementation update
+
+**Back to Top:** Shared public DashboardShell control uses SDK IconButton and ArrowUpIcon, with 75% scroll progress and minimum scroll distance, fade/slide/scale transition, safe-area offsets, reduced-motion handling and localized labels. Scrolls the shell main element and clears the section fragment; excluded from admin. Regression tests added; browser/build execution pending.
 
 **Admit Card and Result:** Additive migration 0060 adds translated metadata, credentials and instructions, exam session/stage and optional result examination date. Admin uses the existing language toggles and SDK fields. Public details use shared exam shortcuts, date tables, linked-post cards and grouped official/download/result links. Published child dates and links are also included in exam and Job parent summaries; ambiguous multiple expected dates are retained. Tests extended; migration, build, Django suite and browser verification pending.
 
@@ -123,9 +125,9 @@ Local SDK package versions in `package.json`: `shivanya-core 1.1.0`, `shivanya-a
 
 | Commit | Message | Changes |
 |---|---|---|
+| `0bf2f18fbb6f03a181fa328a772cbaec057fe6e7` | Add shareable hash navigation to all post quick links | Previous branch implementation. |
+| `0290daa4e7ade9798c3b9af1c8a344444543e7a4` | Complete multilingual admit card and result post workflows | Previous branch implementation. |
 | `917b15d8dd11bd9531b80abe39998c2a575a6073` | Display all published examination dates on linked job cards | Previous branch implementation. |
-| `1eeb7771b87c037b6a16a151a804c1b6b889efbf` | Simplify linked exam cards and compact exam shortcuts | Previous branch implementation. |
-| `fc431edc245034d614427cb5cbce7a0472789ae3` | Propagate workflow publication to parents and refresh post details | Previous branch implementation. |
 
 **Age Calculator refactor:** Dedicated UI, result CSS, pure calculation and regression tests under `src/components/tools/calculators/age/`. All three isolated Node test groups passed (eight assertions), with local source copies verified against Git blob hashes. No database changes, full build or browser tests. Inventory reconciled against the prior Git snapshot; four new files remain Cleanup Pending / Legacy until integration audit is complete.
 

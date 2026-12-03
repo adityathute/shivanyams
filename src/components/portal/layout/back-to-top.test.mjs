@@ -1,0 +1,35 @@
+/* File Location: shivanyams/src/components/portal/layout/back-to-top.test.mjs
+ * Reference Repositories: shivanya-sdk v1.0.0 (sdk-v2); shivanya-auth v1.0.0 (auth-v2)
+ * Repository Commit: 0bf2f18fbb6f03a181fa328a772cbaec057fe6e7
+ * Both repositories are read-only references.
+ * Cleanup Status: Cleanup Pending
+ * Cleanup Info: Node regression tests for near-end threshold, short pages and invalid viewport; UI/CSS: 0.
+ */
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { test } from "node:test";
+import ts from "typescript";
+
+const source = await readFile(new URL("./back-to-top.ts", import.meta.url), "utf8");
+const { outputText } = ts.transpileModule(source, {
+  compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
+});
+const { shouldShowBackToTop } = await import("data:text/javascript;base64," + Buffer.from(outputText).toString("base64"));
+
+test("appears only after 75 percent of the actual scrollable distance", () => {
+  assert.equal(shouldShowBackToTop(1499, 2800, 800), false);
+  assert.equal(shouldShowBackToTop(1500, 2800, 800), true);
+  assert.equal(shouldShowBackToTop(2000, 2800, 800), true);
+  assert.equal(shouldShowBackToTop(0, 2800, 800), false);
+});
+
+test("short pages and unmeasured layouts stay hidden", () => {
+  assert.equal(shouldShowBackToTop(0, 800, 800), false);
+  assert.equal(shouldShowBackToTop(400, 1200, 800), false);
+  assert.equal(shouldShowBackToTop(500, 1000, 0), false);
+});
+
+test("mobile still requires meaningful scrolling", () => {
+  assert.equal(shouldShowBackToTop(479, 1000, 400), false);
+  assert.equal(shouldShowBackToTop(480, 1000, 400), true);
+});

@@ -3,10 +3,10 @@
 #   shivanya-sdk v1.0.0 (branch sdk-v2)
 #   shivanya-auth v1.0.0 (branch auth-v2)
 #
-# Repository Commit: 361f2f5f46fe7f2398d8660e5f45ef5b472ae170
+# Repository Commit: 917b15d8dd11bd9531b80abe39998c2a575a6073
 # Both repositories are read-only references.
 # Cleanup Status: Cleanup Pending
-# Cleanup Info: Add tool relation choice to the existing PostRelation model; migration-chain and runtime checks pending. UI/CSS: 0. Exams: expanded choices, optional metadata, translated text and tentative/unknown dates; migration execution pending. Structured exam groups, subjects, fees, stage, application mode and question type; legacy text preserved. Migration and runtime verification pending.
+# Cleanup Info: Add tool relation choice to the existing PostRelation model; migration-chain and runtime checks pending. UI/CSS: 0. Exams: expanded choices, optional metadata, translated text and tentative/unknown dates; migration execution pending. Structured exam groups, subjects, fees, stage, application mode and question type; legacy text preserved. Migration and runtime verification pending. Add optional multilingual admit-card/result names, authorities, credentials and instructions; session/stage and result examination date. Existing fields retained. UI/CSS: 0. Migration execution pending.
 
 # Validators can be added to individual fields when business rules require them.
 from django.db import models
@@ -867,6 +867,19 @@ class AdmitCardDetails(TimestampedModel):
     download_instructions = models.TextField(blank=True)
     important_instructions = models.TextField(blank=True)
 
+    academic_year = models.CharField(max_length=80, blank=True)
+    exam_stage = models.CharField(max_length=20, choices=[("single", "Single Stage"), ("preliminary", "Preliminary"), ("main", "Main"), ("practical", "Practical"), ("other", "Other")], blank=True, default="")
+    issuing_authority_mr = models.CharField(max_length=240, blank=True)
+    issuing_authority_hi = models.CharField(max_length=240, blank=True)
+    exam_name_mr = models.CharField(max_length=240, blank=True)
+    exam_name_hi = models.CharField(max_length=240, blank=True)
+    required_credentials_mr = models.TextField(blank=True)
+    required_credentials_hi = models.TextField(blank=True)
+    download_instructions_mr = models.TextField(blank=True)
+    download_instructions_hi = models.TextField(blank=True)
+    important_instructions_mr = models.TextField(blank=True)
+    important_instructions_hi = models.TextField(blank=True)
+
     class Meta:
         ordering = ("-created_at",)
 
@@ -908,6 +921,23 @@ class ResultDetails(TimestampedModel):
     official_website = models.URLField(max_length=1000, blank=True)
 
     instructions = models.TextField(blank=True)
+
+    academic_year = models.CharField(max_length=80, blank=True)
+    exam_stage = models.CharField(max_length=20, choices=[("single", "Single Stage"), ("preliminary", "Preliminary"), ("main", "Main"), ("practical", "Practical"), ("other", "Other")], blank=True, default="")
+    issuing_authority = models.CharField(max_length=240, blank=True)
+    examination_date = models.DateField(null=True, blank=True)
+    required_credentials = models.TextField(blank=True)
+    download_instructions = models.TextField(blank=True)
+    examination_name_mr = models.CharField(max_length=240, blank=True)
+    examination_name_hi = models.CharField(max_length=240, blank=True)
+    issuing_authority_mr = models.CharField(max_length=240, blank=True)
+    issuing_authority_hi = models.CharField(max_length=240, blank=True)
+    required_credentials_mr = models.TextField(blank=True)
+    required_credentials_hi = models.TextField(blank=True)
+    download_instructions_mr = models.TextField(blank=True)
+    download_instructions_hi = models.TextField(blank=True)
+    instructions_mr = models.TextField(blank=True)
+    instructions_hi = models.TextField(blank=True)
 
     class Meta:
         ordering = ("-created_at",)

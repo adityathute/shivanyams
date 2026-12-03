@@ -3,10 +3,10 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 361f2f5f46fe7f2398d8660e5f45ef5b472ae170
+ * Repository Commit: 917b15d8dd11bd9531b80abe39998c2a575a6073
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Tools Details uses the same Jobs Details grid and SDK Select/Checkbox/Input/Textarea (4 distinct SDK types); registered calculator filtered by type, display mode stored in existing JSON, tool instructions use existing full-width translation group, independent default-language-aware expand/collapse controls for each step title, step description, guideline and separate optional translated note; row removal remaps expanded indices. Existing text retained for manual conversion; structured content stored in configuration.instructions. No admin CSS changes. Title/slug unchanged. All editor textareas reuse SDKTextarea via one local auto-sizing wrapper with existing row minima and 500px maximum; content, resize and translation reveal supported. Shared LinkedPostPicker reuses video selection design for multiple reusable tools; ToolIcon preview automatically follows registered tool. New app-local types: LinkedPostPicker, ToolIcon; existing SDK controls unchanged. Metadata grid updated in PostEditor.css; utility styles in utilities.css; Editor loading now uses the SDK Skeleton (5 distinct SDK types total) with existing responsive layout; compact version requests retain preview history. Publish is disabled for unchanged published posts and remains available for drafts or active unpublished revisions; Tools-only editor hides Full Content, Important Dates, Linked Tools, Important Links, Photo Requirements, Signature Requirements and Required Documents without changing saved data or other categories; skeleton omits the Full Content placeholder. Tools also hide Government Organization Type and Location; existing metadata grid and skeleton adapt to visible fields using PostEditor.css. Wider legacy audit/runtime checks pending. Exams: dedicated translated field and structured group/subject/fee editors reuse SDK Input/Textarea/Select and existing admin cards, grid, add/remove and language-toggle classes. Default language shown first; translations remain saved when collapsed. Two local components added; no new SDK types or CSS selectors. Existing optional dates and workflow pickers retained. Browser verification pending.
+ * Cleanup Info: Tools Details uses the same Jobs Details grid and SDK Select/Checkbox/Input/Textarea (4 distinct SDK types); registered calculator filtered by type, display mode stored in existing JSON, tool instructions use existing full-width translation group, independent default-language-aware expand/collapse controls for each step title, step description, guideline and separate optional translated note; row removal remaps expanded indices. Existing text retained for manual conversion; structured content stored in configuration.instructions. No admin CSS changes. Title/slug unchanged. All editor textareas reuse SDKTextarea via one local auto-sizing wrapper with existing row minima and 500px maximum; content, resize and translation reveal supported. Shared LinkedPostPicker reuses video selection design for multiple reusable tools; ToolIcon preview automatically follows registered tool. New app-local types: LinkedPostPicker, ToolIcon; existing SDK controls unchanged. Metadata grid updated in PostEditor.css; utility styles in utilities.css; Editor loading now uses the SDK Skeleton (5 distinct SDK types total) with existing responsive layout; compact version requests retain preview history. Publish is disabled for unchanged published posts and remains available for drafts or active unpublished revisions; Tools-only editor hides Full Content, Important Dates, Linked Tools, Important Links, Photo Requirements, Signature Requirements and Required Documents without changing saved data or other categories; skeleton omits the Full Content placeholder. Tools also hide Government Organization Type and Location; existing metadata grid and skeleton adapt to visible fields using PostEditor.css. Wider legacy audit/runtime checks pending. Exams: dedicated translated field and structured group/subject/fee editors reuse SDK Input/Textarea/Select and existing admin cards, grid, add/remove and language-toggle classes. Default language shown first; translations remain saved when collapsed. Two local components added; no new SDK types or CSS selectors. Existing optional dates and workflow pickers retained. Browser verification pending. Admit Card and Result editors reuse existing SDK Input/Select/Textarea and ExamTranslatedField, including default-language-first expandable translations; optional dates clear to null. No new UI types or CSS. Runtime pending.
  */
 "use client";
 
@@ -516,6 +516,30 @@ const examTextFields = [
   ["instructions", "Important Instructions", true],
 ] as const;
 
+const admitTextFields = [
+  ["issuing_authority", "Issuing Authority", false],
+  ["exam_name", "Examination Name", false],
+  ["required_credentials", "Required Credentials", true],
+  ["download_instructions", "How to Download Admit Card", true],
+  ["important_instructions", "Important Instructions", true],
+] as const;
+
+const resultTextFields = [
+  ["issuing_authority", "Issuing Authority", false],
+  ["examination_name", "Examination Name", false],
+  ["required_credentials", "Required Credentials", true],
+  ["download_instructions", "How to Check Result", true],
+  ["instructions", "Important Instructions", true],
+] as const;
+
+function workflowTextFields(api: string) {
+  return api === "admit-cards" ? admitTextFields : api === "results" ? resultTextFields : [];
+}
+
+function workflowTranslations(api: string) {
+  return Object.fromEntries(workflowTextFields(api).flatMap(([field]) => [field, `${field}_mr`, `${field}_hi`].map(key => [key, ""])));
+}
+
 function examRows(value: unknown): ExamRow[] {
   return Array.isArray(value) ? value as ExamRow[] : [];
 }
@@ -731,28 +755,28 @@ function detailTemplate(api: string): Record<string, unknown> {
     };
   if (api === "admit-cards")
     return {
-      issuing_authority: "",
-      exam_name: "",
+      academic_year: "",
+      exam_stage: "",
       release_date: null,
       examination_date: null,
       download_url: "",
       login_url: "",
       official_website: "",
-      required_credentials: "",
-      download_instructions: "",
-      important_instructions: "",
+      ...workflowTranslations(api),
     };
   if (api === "results")
     return {
       result_type: "other",
-      examination_name: "",
+      academic_year: "",
+      exam_stage: "",
+      examination_date: null,
       result_date: null,
       result_url: "",
       merit_list_url: "",
       cut_off_url: "",
       scorecard_url: "",
       official_website: "",
-      instructions: "",
+      ...workflowTranslations(api),
     };
   if (api === "guides")
     return {
@@ -3157,6 +3181,7 @@ export default function PostEditor({
             <div className="post-editor-grid post-editor-detail-grid">
               {Object.entries(details).map(([key, value]) => {
                 if (kind.api === "exams" && (["groups", "fees"].includes(key) || examTextFields.some(([field]) => key === field || key === `${field}_mr` || key === `${field}_hi`))) return null;
+                if (workflowTextFields(kind.api).some(([field]) => key === field || key === `${field}_mr` || key === `${field}_hi`)) return null;
                 if (kind.api === "tools" && ["tool_type", "tool_key", "configuration", "is_interactive", "instructions_en", "instructions_mr", "instructions_hi"].includes(key)) return null;
                 if (kind.api === "jobs") {
                   const hiddenJobFields = [
@@ -3343,9 +3368,9 @@ export default function PostEditor({
                   <Input
                     key={key}
                     label={label}
-                    type={isDate ? "date" : isNumber ? "number" : /url/i.test(key) ? "url" : "text"}
+                    type={isDate ? "date" : isNumber ? "number" : /url/i.test(key) || (["admit-cards", "results"].includes(kind.api) && key === "official_website") ? "url" : "text"}
                     value={value === null ? "" : String(value)}
-                    onChange={(event) => updateDetail(key, isNumber ? (event.target.value === "" ? null : Number(event.target.value)) : event.target.value)}
+                    onChange={(event) => updateDetail(key, isNumber ? (event.target.value === "" ? null : Number(event.target.value)) : isDate && ["admit-cards", "results"].includes(kind.api) ? event.target.value || null : event.target.value)}
                     fullWidth
                     size="sm"
                   />
@@ -3353,6 +3378,7 @@ export default function PostEditor({
               })}
             </div>
             {kind.api === "exams" && <ExamStructuredFields details={details} language={form.default_language as ContentLanguage} update={updateDetail} />}
+            {workflowTextFields(kind.api).map(([field, label, long]) => <ExamTranslatedField key={`${kind.api}-${field}`} field={field} label={label} row={details} language={form.default_language as ContentLanguage} onChange={updateDetail} long={long} legacyEnglish />)}
           </section>
           {!isTools && (
           <section className="post-editor-important-dates">

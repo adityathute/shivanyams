@@ -3,10 +3,10 @@
 #   shivanya-sdk v1.0.0 (branch sdk-v2)
 #   shivanya-auth v1.0.0 (branch auth-v2)
 #
-# Repository Commit: 1eeb7771b87c037b6a16a151a804c1b6b889efbf
+# Repository Commit: 917b15d8dd11bd9531b80abe39998c2a575a6073
 # Both repositories are read-only references.
 # Cleanup Status: Cleanup Pending
-# Cleanup Info: Existing tool metadata validation retained; related tool metadata, active/public filtering and target/category/duplicate validation added. Validated structured instruction shapes within existing configuration JSON; no migration. UI/CSS: 0. Runtime checks pending. Document Generator registration; runtime verification pending. Validated exam relationships and reciprocal published links; admin edits only outgoing relationships. Job linked exam summary and date separation; runtime verification pending. Nested exam groups, subjects and fee serializers with name and nonnegative amount validation; omitted lists preserve existing records; explicit empty lists clear them. Runtime verification pending. Linked examination summary includes exam type and custom Other Important Date rows; recruitment application dates remain excluded. Runtime verification pending. Linked exam summary mirrors all saved examination dates in admin order, including notification and application schedule; parent job dates are independent. UI/CSS: 0. Runtime verification pending.
+# Cleanup Info: Existing tool metadata validation retained; related tool metadata, active/public filtering and target/category/duplicate validation added. Validated structured instruction shapes within existing configuration JSON; no migration. UI/CSS: 0. Runtime checks pending. Document Generator registration; runtime verification pending. Validated exam relationships and reciprocal published links; admin edits only outgoing relationships. Job linked exam summary and date separation; runtime verification pending. Nested exam groups, subjects and fee serializers with name and nonnegative amount validation; omitted lists preserve existing records; explicit empty lists clear them. Runtime verification pending. Linked examination summary includes exam type and custom Other Important Date rows; recruitment application dates remain excluded. Runtime verification pending. Linked exam summary mirrors all saved examination dates in admin order, including notification and application schedule; parent job dates are independent. UI/CSS: 0. Runtime verification pending. Published exam summaries include deduplicated admit-card/result descendants; child summaries expose all saved dates and active links plus detail-field fallbacks. Independent serializer fields included automatically. UI/CSS: 0. Runtime pending.
 
 from django.db import transaction
 from django.db.models import Q
@@ -226,10 +226,11 @@ class RelatedPostSerializer(serializers.ModelSerializer):
     video_details = serializers.SerializerMethodField()
     tool_details = serializers.SerializerMethodField()
     examination_summary = serializers.SerializerMethodField()
+    workflow_update = serializers.SerializerMethodField()
 
     class Meta:
         model = Post
-        fields = ("id", "title_en", "title_mr", "title_hi", "summary_en", "summary_mr", "summary_hi", "meta_keywords", "slug", "category", "featured_image_url", "video_details", "tool_details", "examination_summary")
+        fields = ("id", "title_en", "title_mr", "title_hi", "summary_en", "summary_mr", "summary_hi", "meta_keywords", "slug", "category", "featured_image_url", "video_details", "tool_details", "examination_summary", "workflow_update")
 
     def get_examination_summary(self, obj):
         # Do not expose an unpublished exam or its dates via a related post.
@@ -240,12 +241,87 @@ class RelatedPostSerializer(serializers.ModelSerializer):
         # Every date belongs to this published exam, including its notification
         # and application schedule. Never filter by the parent job's date types.
         dates = obj.important_dates.order_by("sort_order", "id")
+        updates = []
+        seen = set()
+        for child, direction, _ in PostSerializer._workflow_neighbours(obj):
+            if direction != "child":
+                continue
+            candidates = [child]
+            if child.category.slug == "admit-cards":
+                candidates.extend(target for target, child_direction, _ in PostSerializer._workflow_neighbours(child)
+                                  if child_direction == "child" and target.category.slug == "results")
+            for target in candidates:
+                if target.pk in seen:
+                    continue
+                update = self.get_workflow_update(target)
+                if update:
+                    seen.add(target.pk)
+                    updates.append(update)
+        updates.sort(key=lambda update: (update["category_slug"] != "admit-cards", update["id"]))
         return {
             "exam_type": detail.exam_type if detail else "",
             "exam_mode": detail.exam_mode if detail else "",
             "event_date": obj.event_date.isoformat() if obj.event_date else None,
             "important_dates": PostDateSerializer(dates, many=True).data,
+            "updates": updates,
         }
+
+    def get_workflow_update(self, obj):
+        """Small public child summary; never expose draft or inactive content."""
+        kind = obj.category.slug
+        if (kind not in ("admit-cards", "results") or obj.status != Post.Status.PUBLISHED
+                or not obj.published_at or not obj.is_active or not obj.category.is_active):
+            return None
+        dates = list(PostDateSerializer(obj.important_dates.order_by("sort_order", "id"), many=True).data)
+        admit = getattr(obj, "admit_card_details", None) if kind == "admit-cards" else None
+        result = getattr(obj, "result_details", None) if kind == "results" else None
+
+        def add_date(date_type, value, en, mr, hi, equivalent=None):
+            if not value:
+                return
+            matching = [index for index, row in enumerate(dates) if row["date_type"] in (equivalent or (date_type,))]
+            if matching:
+                # A single expected date can be replaced by the actual release.
+                # Never remove an ambiguous multi-session schedule.
+                if len(matching) == 1 and dates[matching[0]]["date_format"] in ("announced_later", "tentative", "month_year"):
+                    index = matching[0]
+                    dates[index] = {**dates[index], "date_type": date_type, "date_format": "single",
+                                    "date": value.isoformat(), "time": None}
+                return
+            dates.append({"date_type": date_type, "date_format": "single",
+                          "label_en": en, "label_mr": mr, "label_hi": hi, "date": value.isoformat()})
+
+        if admit:
+            add_date("admit_card", admit.release_date, "Admit Card Release", "प्रवेशपत्र प्रसिद्ध", "प्रवेश पत्र जारी")
+        if result:
+            if result.result_type == "answer_key":
+                add_date("answer_key", result.result_date, "Answer Key Release", "उत्तरतालिका प्रसिद्ध", "उत्तर कुंजी जारी")
+            else:
+                add_date("result", result.result_date, "Result Date", "निकालाची तारीख", "परिणाम की तिथि")
+        detail = admit or result
+        if detail:
+            add_date("exam_date", detail.examination_date, "Examination Date", "परीक्षेची तारीख", "परीक्षा की तिथि",
+                     ("exam_date", "preliminary_exam", "main_exam", "other_exam"))
+
+        links = list(PostLinkSerializer(obj.important_links.filter(is_active=True).order_by("sort_order", "id"), many=True).data)
+        def add_link(url, en, mr, hi):
+            if url and not any(row["url"] == url for row in links):
+                links.append({"url": url, "name_en": en, "name_mr": mr, "name_hi": hi,
+                              "action_text_en": "Click Here", "action_text_mr": "येथे क्लिक करा", "action_text_hi": "यहाँ क्लिक करें"})
+
+        if admit:
+            add_link(admit.download_url, "Download Admit Card", "प्रवेशपत्र डाउनलोड करा", "प्रवेश पत्र डाउनलोड करें")
+            add_link(admit.login_url, "Candidate Login", "उमेदवार लॉगिन", "उम्मीदवार लॉगिन")
+        if result:
+            add_link(result.result_url, "Check Result", "निकाल पहा", "परिणाम देखें")
+            add_link(result.scorecard_url, "Scorecard", "गुणपत्रक", "स्कोरकार्ड")
+            add_link(result.merit_list_url, "Merit List", "गुणवत्ता यादी", "मेरिट सूची")
+            add_link(result.cut_off_url, "Cut-off", "कट ऑफ", "कट ऑफ")
+        if detail:
+            add_link(detail.official_website, "Official Website", "अधिकृत संकेतस्थळ", "आधिकारिक वेबसाइट")
+        return {"id": obj.pk, "slug": obj.slug, "category_slug": kind,
+                "title_en": obj.title_en, "title_mr": obj.title_mr, "title_hi": obj.title_hi,
+                "important_dates": dates, "important_links": links}
 
     def get_tool_details(self, obj):
         if obj.category.slug != "tools":
@@ -1045,7 +1121,16 @@ class PostSerializer(serializers.ModelSerializer):
             return rows
         rows = [row for row in rows if row["post"]["category"]["slug"] not in reverse_types or row["post"]["category"].get("is_active", True)]
         seen = {row["post"]["id"] for row in rows}
-        for target, _, sort_order in self._workflow_neighbours(obj):
+        neighbours = self._workflow_neighbours(obj)
+        # A result may select its admit card as the only parent. Expose it on
+        # the examination as a public descendant, without writing another link.
+        if category == "exams":
+            for child, direction, _ in list(neighbours):
+                if direction == "child" and child.category.slug == "admit-cards":
+                    neighbours.extend((target, child_direction, order)
+                                      for target, child_direction, order in self._workflow_neighbours(child)
+                                      if child_direction == "child" and target.category.slug == "results")
+        for target, _, sort_order in neighbours:
             if target.pk in seen:
                 continue
             seen.add(target.pk)

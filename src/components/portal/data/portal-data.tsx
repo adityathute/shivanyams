@@ -4,10 +4,10 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: fc431edc245034d614427cb5cbce7a0472789ae3
+ * Repository Commit: 917b15d8dd11bd9531b80abe39998c2a575a6073
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Public video data retains API update timestamps for homepage recency sorting; category items retain publication timestamps and structured admit-card dates/links for listing filters. Tool items retain typed tool_key, is_interactive, configuration and all three instruction translations for published tool display; shared RelatedPortalPost carries linked tool metadata. Rejects malformed paginated list responses and identifies enabled categories after an overall load failure. UI/CSS: 0; context provider only. Runtime regression checks pending. Preserve typed examination detail data for listing and public details. Job linked exam summary and date separation; runtime verification pending. Examination API types include translated metadata, groups/subjects and category fees; no UI or CSS changes. Linked exam type available for the compact parent card; UI/CSS: 0.
+ * Cleanup Info: Public video data retains API update timestamps for homepage recency sorting; category items retain publication timestamps and structured admit-card dates/links for listing filters. Tool items retain typed tool_key, is_interactive, configuration and all three instruction translations for published tool display; shared RelatedPortalPost carries linked tool metadata. Rejects malformed paginated list responses and identifies enabled categories after an overall load failure. UI/CSS: 0; context provider only. Runtime regression checks pending. Preserve typed examination detail data for listing and public details. Job linked exam summary and date separation; runtime verification pending. Examination API types include translated metadata, groups/subjects and category fees; no UI or CSS changes. Linked exam type available for the compact parent card; UI/CSS: 0. Typed Admit Card and Result fields and both public Item mappings. UI/CSS: 0. Typed public child-update summary for linked admit-card and result dates and links. UI/CSS: 0.
  */
 "use client";
 
@@ -147,6 +147,17 @@ export type SignatureRequirement = {
   other_specifications?: string; instructions_en?: string; instructions_mr?: string; instructions_hi?: string;
 };
 
+export type WorkflowUpdate = {
+  id: number;
+  slug: string;
+  category_slug: "admit-cards" | "results";
+  title_en?: string;
+  title_mr?: string;
+  title_hi?: string;
+  important_dates: ImportantDate[];
+  important_links: { url: string; name_en?: string; name_mr?: string; name_hi?: string; action_text_en?: string; action_text_mr?: string; action_text_hi?: string }[];
+};
+
 export type RelatedPortalPost = {
   category?: { slug?: string };
   id: number;
@@ -160,7 +171,8 @@ export type RelatedPortalPost = {
   slug: string;
   featured_image_url?: string;
   video_thumbnail_url?: string;
-  examination_summary?: { exam_type?: string; exam_mode?: string; event_date?: string | null; important_dates: ImportantDate[] } | null;
+  examination_summary?: { exam_type?: string; exam_mode?: string; event_date?: string | null; important_dates: ImportantDate[]; updates?: WorkflowUpdate[] } | null;
+  workflow_update?: WorkflowUpdate | null;
   video_details?: { video_url?: string; embed_url?: string; thumbnail_url?: string; available_languages?: string[] } | null;
   tool_details?: ApiPost["tool_details"];
 };
@@ -194,6 +206,7 @@ export type Item = {
   article_guide_details?: { source_url?: string; source_name?: string; reading_time_minutes?: number | null } | null;
   examination_details?: ApiPost["examination_details"];
   admit_card_details?: ApiPost["admit_card_details"];
+  result_details?: ApiPost["result_details"];
   tool_details?: ApiPost["tool_details"];
   body?: string;
   body_en?: string;
@@ -480,16 +493,55 @@ export type ApiPost = {
     instructions_hi?: string;
   } | null;
   admit_card_details?: {
-    release_date?: string | null;
-    examination_date?: string | null;
+    issuing_authority?: string;
+    issuing_authority_mr?: string;
+    issuing_authority_hi?: string;
+    exam_name?: string;
+    exam_name_mr?: string;
+    exam_name_hi?: string;
+    required_credentials?: string;
+    required_credentials_mr?: string;
+    required_credentials_hi?: string;
+    download_instructions?: string;
+    download_instructions_mr?: string;
+    download_instructions_hi?: string;
+    important_instructions?: string;
+    important_instructions_mr?: string;
+    important_instructions_hi?: string;
+    academic_year?: string;
+    exam_stage?: string;
     download_url?: string;
     login_url?: string;
     official_website?: string;
+    examination_date?: string | null;
+    release_date?: string | null;
   } | null;
   result_details?: {
+    examination_name?: string;
+    examination_name_mr?: string;
+    examination_name_hi?: string;
+    issuing_authority?: string;
+    issuing_authority_mr?: string;
+    issuing_authority_hi?: string;
+    required_credentials?: string;
+    required_credentials_mr?: string;
+    required_credentials_hi?: string;
+    download_instructions?: string;
+    download_instructions_mr?: string;
+    download_instructions_hi?: string;
+    instructions?: string;
+    instructions_mr?: string;
+    instructions_hi?: string;
+    academic_year?: string;
+    exam_stage?: string;
+    result_type?: string;
     result_url?: string;
     merit_list_url?: string;
+    cut_off_url?: string;
+    scorecard_url?: string;
     official_website?: string;
+    examination_date?: string | null;
+    result_date?: string | null;
   } | null;
   article_guide_details?: Item["article_guide_details"];
   video_details?: {

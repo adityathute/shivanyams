@@ -1,9 +1,9 @@
 # File Location: shivanyams/backend/apps/portal/tests/test_category_workflows.py
 # Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2)
-# Repository Commit: 1eeb7771b87c037b6a16a151a804c1b6b889efbf
+# Repository Commit: 917b15d8dd11bd9531b80abe39998c2a575a6073
 # Both repositories are read-only references.
 # Cleanup Status: Cleanup Pending
-# Cleanup Info: Category workflow tests retained; added linked tools visibility, validation and version snapshot regression coverage. Added structured instruction translation persistence, public visibility and invalid payload tests. UI/CSS: 0. Compact version responses and disabled post newsletter regression coverage added. Registry key/type tests added for eight extra tools. Runtime execution pending. Document Generator registration; runtime verification pending. Board-exam metadata, unknown/tentative date and reciprocal relationship regression tests; runtime pending. Job linked exam summary and date separation; runtime verification pending. Independent exam nested data, translations, partial update preservation and invalid fees regression coverage; not executed. Regression coverage for recursive version publication, review publish/archive, draft protection and reparenting; runtime pending. Linked exam summary regression covers exam type, custom Other dates, range and exclusion of recruitment application dates; not executed. Regression reproduces notification/application-only exam schedule and compares parent summary to public exam dates; mixed schedule, localization, revised dates and archive coverage retained. UI/CSS: 0. Not executed.
+# Cleanup Info: Category workflow tests retained; added linked tools visibility, validation and version snapshot regression coverage. Added structured instruction translation persistence, public visibility and invalid payload tests. UI/CSS: 0. Compact version responses and disabled post newsletter regression coverage added. Registry key/type tests added for eight extra tools. Runtime execution pending. Document Generator registration; runtime verification pending. Board-exam metadata, unknown/tentative date and reciprocal relationship regression tests; runtime pending. Job linked exam summary and date separation; runtime verification pending. Independent exam nested data, translations, partial update preservation and invalid fees regression coverage; not executed. Regression coverage for recursive version publication, review publish/archive, draft protection and reparenting; runtime pending. Linked exam summary regression covers exam type, custom Other dates, range and exclusion of recruitment application dates; not executed. Regression reproduces notification/application-only exam schedule and compares parent summary to public exam dates; mixed schedule, localization, revised dates and archive coverage retained. UI/CSS: 0. Not executed. Admit Card and Result multilingual fixture coverage plus published-only nested workflow summary, fallback dates/links and archive regression. UI/CSS: 0. Runtime pending.
 
 from django.core import mail
 from django.utils import timezone
@@ -31,11 +31,20 @@ CATEGORY_CASES = (
         "official_website": "https://example.com/exam",
     }, "exam_duration_minutes", 90),
     ("admit-cards", "admit_card_details", {
-        "exam_name": "Fixture examination", "release_date": "2026-12-01",
+        "exam_name": "Fixture examination", "exam_name_mr": "परीक्षा",
+        "exam_name_hi": "परीक्षा", "release_date": "2026-12-01",
+        "academic_year": "2026-27", "exam_stage": "preliminary",
+        "issuing_authority_mr": "परीक्षा कक्ष", "required_credentials_hi": "पंजीकरण संख्या",
+        "download_instructions_mr": "प्रवेशपत्र डाउनलोड करा", "important_instructions_hi": "पहचान पत्र लाएं",
         "download_url": "https://example.com/admit",
     }, "download_url", "https://example.com/updated-admit"),
     ("results", "result_details", {
         "result_type": "final", "examination_name": "Fixture examination",
+        "examination_name_mr": "परीक्षा", "examination_name_hi": "परीक्षा",
+        "academic_year": "2026-27", "exam_stage": "main", "examination_date": "2026-12-01",
+        "issuing_authority": "Fixture authority", "issuing_authority_hi": "परीक्षा कक्ष",
+        "required_credentials_mr": "नोंदणी क्रमांक", "download_instructions_hi": "परिणाम देखें",
+        "instructions_mr": "गुणपत्रक जतन करा",
         "result_url": "https://example.com/result",
     }, "result_url", "https://example.com/updated-result"),
     ("guides", "article_guide_details", {
@@ -286,6 +295,39 @@ class RemainingCategoryWorkflowTests(APITestCase):
             self.assertGreater(parent.published_at, past)
         self.assertEqual(self.client.get(self.detail_url("jobs", old, public=True)).data["related_posts"], [])
         self.assertEqual(self.client.get(self.detail_url("jobs", new, public=True)).data["related_posts"][0]["post"]["id"], exam.pk)
+
+    def test_job_exam_summary_includes_only_published_child_updates(self):
+        category, _ = Category.objects.get_or_create(slug="jobs", defaults={"name_en": "Jobs"})
+        job = Post.objects.create(category=category, title_en="Job", slug="linked-child-summary-job")
+        self.review(job, Post.Status.PUBLISHED)
+        exam = self.create_post("exams", "examination_details", {"exam_type": "recruitment"}, "linked-child-summary-exam")
+        PostRelation.objects.create(source_post=exam, target_post=job, relation_type="job")
+        self.review(exam, Post.Status.PUBLISHED)
+        admit = self.create_post("admit-cards", "admit_card_details", {
+            "release_date": "2027-01-10", "download_url": "https://example.com/admit",
+        }, "linked-child-summary-admit")
+        PostRelation.objects.create(source_post=admit, target_post=exam, relation_type="examination")
+        result = self.create_post("results", "result_details", {
+            "result_type": "final", "result_date": "2027-02-10",
+            "scorecard_url": "https://example.com/scorecard",
+        }, "linked-child-summary-result")
+        PostRelation.objects.create(source_post=result, target_post=admit, relation_type="admit_card")
+        url = self.detail_url("jobs", job, public=True)
+        def updates():
+            return self.client.get(url).data["related_posts"][0]["post"]["examination_summary"]["updates"]
+        self.assertEqual(updates(), [])
+        self.review(admit, Post.Status.PUBLISHED)
+        rows = updates()
+        self.assertEqual([row["id"] for row in rows], [admit.pk])
+        self.assertEqual(rows[0]["important_dates"][0]["date"], "2027-01-10")
+        self.assertEqual(rows[0]["important_links"][0]["url"], "https://example.com/admit")
+        self.review(result, Post.Status.PUBLISHED)
+        rows = updates()
+        self.assertEqual([row["id"] for row in rows], [admit.pk, result.pk])
+        self.assertEqual(rows[1]["important_dates"][0]["date"], "2027-02-10")
+        self.assertEqual(rows[1]["important_links"][0]["url"], "https://example.com/scorecard")
+        self.review(admit, Post.Status.ARCHIVED)
+        self.assertEqual(updates(), [])
 
     def test_independent_exam_structured_groups_fees_and_translations(self):
         details = {

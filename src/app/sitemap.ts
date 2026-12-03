@@ -1,3 +1,10 @@
+/* File Location: shivanyams/src/app/sitemap.ts
+ * Reference Repositories: shivanya-sdk (sdk-v2); shivanya-auth (auth-v2)
+ * Repository Commit: 2ba117b036d7b4adfc1e74accb8c80624eadf98a
+ * Both repositories are read-only references.
+ * Cleanup Status: Cleanup Pending
+ * Cleanup Info: Exclude noindex tag routes; retain public category pagination and production failure behavior. Runtime pending.
+ */
 import type { MetadataRoute } from "next";
 import { isPublicVideoAvailable } from "../lib/video-availability";
 import { getPortalFeatureConfig } from "../features/category-access";
@@ -19,7 +26,7 @@ const categories = [
   { feature: "tools", kind: "tools", path: "/tools" },
 ] as const;
 
-type ApiPost = { featured_image_url?: string; video_details?: { video_url?: string; embed_url?: string; thumbnail_url?: string } | null; slug?: string; updated_at?: string; published_at?: string; meta_keywords?: string[] };
+type ApiPost = { featured_image_url?: string; video_details?: { video_url?: string; embed_url?: string; thumbnail_url?: string } | null; slug?: string; updated_at?: string; published_at?: string };
 type ApiPage = { results?: ApiPost[]; next?: string | null };
 
 async function getPublishedPosts(kind: string): Promise<ApiPost[]> {
@@ -83,14 +90,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${SITE_URL}/feedback` },
     { url: `${SITE_URL}/updates` },
     { url: `${SITE_URL}/sitemap` },
-    { url: `${SITE_URL}/tags` },
   ];
 
   const enabled = getPortalFeatureConfig();
   const activeCategories = categories.filter((category) => enabled[category.feature]);
 
   const seen = new Set(entries.map(entry => entry.url));
-  const tags = new Set<string>();
   const results = await Promise.allSettled(activeCategories.map(async category => ({ category, posts: await getPublishedPosts(category.kind) })));
   const failures = results.filter(result => result.status === "rejected");
   if (failures.length) {
@@ -110,11 +115,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       const url = `${SITE_URL}${category.path}/${encodeURIComponent(post.slug)}`;
       if (seen.has(url)) continue;
       seen.add(url);
-      for (const tag of Array.isArray(post.meta_keywords) ? post.meta_keywords : []) {
-        if (typeof tag !== "string") continue;
-        const slug = tag.normalize("NFKD").toLowerCase().trim().replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "");
-        if (slug) tags.add(slug);
-      }
       const lastModifiedValue = post.updated_at || post.published_at;
       const lastModified = lastModifiedValue
         ? new Date(lastModifiedValue)
@@ -129,10 +129,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     }
   }
 
-  for (const tag of tags) {
-    if (entries.length >= 49990) break;
-    const url = `${SITE_URL}/tags/${encodeURIComponent(tag)}`;
-    if (!seen.has(url)) { seen.add(url); entries.push({ url }); }
-  }
   return entries;
 }

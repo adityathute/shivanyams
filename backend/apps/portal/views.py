@@ -6,7 +6,7 @@
 # Repository Commit: d8496b2e728be1ffb342756f3c8c6e07d84348f7
 # Both repositories are read-only references.
 # Cleanup Status: Cleanup Pending
-# Cleanup Info: Automatic post newsletter delivery disabled; compact version reads retain the active working snapshot and publish can omit history. Full history and contact email retained. UI/CSS: 0. Runtime checks pending. Workflow publication refreshes active published ancestors in both endpoints, including former parents when a revision moves/removes a link and parents when a child is unpublished. Strict category direction; no pending parent version applied. UI/CSS: 0. Runtime verification pending.
+# Cleanup Info: Automatic post newsletter delivery disabled; compact version reads retain the active working snapshot and publish can omit history. Full history and contact email retained. UI/CSS: 0. Runtime checks pending. Workflow publication refreshes active published ancestors in both endpoints, including former parents when a revision moves/removes a link and parents when a child is unpublished. Strict category direction; no pending parent version applied. Optional IndexNow notification after successful publication/status transitions and deletion, including old/new public paths and linked ancestors. UI/CSS: 0. Runtime verification pending.
 
 from django.db import transaction
 from django.core import signing
@@ -60,6 +60,7 @@ from .models import (
 )
 from .permissions import IsPortalAdmin, IsPortalIdentity
 from .comment_moderation import contains_abusive_language, validate_comment_content
+from .indexnow import public_post_path, queue_indexnow
 from .serializers import (
     CategorySerializer,
     CommentSerializer,
@@ -686,6 +687,13 @@ class AdminContent(viewsets.ModelViewSet):
         )
 
 
+    def perform_destroy(self, instance):
+        previous_path = public_post_path(instance)
+        parents = published_workflow_parent_ids(instance) if is_public_workflow_post(instance) else set()
+        with transaction.atomic():
+            instance.delete()
+            queue_indexnow(instance, previous_path, parents, removed=True)
+
 
 class AdminPostVersions(APIView):
     permission_classes = [IsPortalAdmin]
@@ -798,6 +806,7 @@ class AdminPostVersionPublish(APIView):
             ).order_by("-version_number").first()
             if version.version_number <= published_number or not latest_pending or latest_pending.pk != version.pk:
                 raise ValidationError({"detail": "This version is no longer the active unpublished revision."})
+            previous_path = public_post_path(post)
             previous_parents = published_workflow_parent_ids(post) if is_public_workflow_post(post) else set()
             # A first publication is already represented by the canonical Post
             # record: AdminPostVersions.post() validates and saves the draft
@@ -822,6 +831,7 @@ class AdminPostVersionPublish(APIView):
             )
             current_parents = published_workflow_parent_ids(post) if is_public_workflow_post(post) else set()
             propagate_parent_publication(previous_parents | current_parents, now)
+            queue_indexnow(post, previous_path, previous_parents | current_parents)
 
         result = {"status": post.status, "published_version": version.version_number}
         if request.query_params.get("compact") != "1":
@@ -855,6 +865,7 @@ class AdminPostReview(APIView):
                 pk=post_id,
             )
             previous_status = post.status
+            previous_path = public_post_path(post)
             previous_parents = published_workflow_parent_ids(post) if is_public_workflow_post(post) else set()
             now = timezone.now()
             auth_id = str(request.user.id)
@@ -910,6 +921,7 @@ class AdminPostReview(APIView):
 
             current_parents = published_workflow_parent_ids(post) if is_public_workflow_post(post) else set()
             propagate_parent_publication(previous_parents | current_parents, now)
+            queue_indexnow(post, previous_path, previous_parents | current_parents)
 
         return Response(PostSerializer(post, context={"request": request}).data)
 

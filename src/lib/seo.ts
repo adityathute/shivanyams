@@ -3,7 +3,7 @@
  * Repository Commit: e78ef0ec4994182c03c1c4b9b016331879addbb9
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Public detail requests bypass persistent Next.js data cache while retaining request-scoped React deduplication; category listing caching unchanged. Utility file, UI/SDK/CSS: 0. Tool detail browser titles capitalize word initials while preserving existing acronyms, admin headings and social metadata. Public post title metadata now prefers saved SEO Title over the normal English title, preserving localized guide precedence and tool casing. Runtime verification pending.
+ * Cleanup Info: Public detail requests bypass persistent Next.js data cache while retaining request-scoped React deduplication; category listing caching unchanged. Utility file, UI/SDK/CSS: 0. Tool detail browser titles capitalize word initials while preserving existing acronyms, admin headings and social metadata. Public post title metadata now prefers saved SEO Title over the normal English title, preserving localized guide precedence and tool casing. Public detail 404 and API failure are distinguished across all categories; video thumbnails feed social metadata. Runtime verification pending.
  */
 import type { Metadata } from "next";
 import { isPublicVideoAvailable, getVideoThumbnail, validVideoUrl } from "./video-availability";
@@ -206,8 +206,8 @@ export async function getPublicPostItem(
   slug: string,
 ): Promise<Item | null> {
   const post = await fetchPublicPost(kind, slug);
-  if (kind === "guides" && post === null) notFound();
-  if (kind === "guides" && post === undefined) throw new Error("Guide API unavailable");
+  if (post === null) notFound();
+  if (post === undefined) throw new Error("Public post API unavailable");
   return post ? mapPost(post, itemTypes[kind]) : null;
 }
 
@@ -379,9 +379,11 @@ export async function getPostPageMetadata(
   ) || categoryDetails[kind].description;
   const keywords = getKeywords(post.meta_keywords);
   let image: string | undefined;
-  if (post.featured_image_url) {
+  const imageSource = kind === "videos" ? getVideoThumbnail(post) : post.featured_image_url;
+  if (imageSource) {
     try {
-      image = new URL(post.featured_image_url, SITE_URL).toString();
+      const parsedImage = new URL(imageSource, SITE_URL);
+      image = ["http:", "https:"].includes(parsedImage.protocol) ? parsedImage.toString() : undefined;
     } catch {
       image = undefined;
     }

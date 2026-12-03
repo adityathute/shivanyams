@@ -3,7 +3,7 @@
 #   shivanya-sdk v1.0.0 (branch sdk-v2)
 #   shivanya-auth v1.0.0 (branch auth-v2)
 #
-# Repository Commit: af4308d1d922b460488ea1456b1af883848b2fa2
+# Repository Commit: cf9db03e722b686ee2219119d9757fc92eb2cd5a
 # Both repositories are read-only references.
 # Cleanup Status: Cleanup Pending
 # Cleanup Info: Existing tool metadata validation retained; related tool metadata, active/public filtering and target/category/duplicate validation added. Validated structured instruction shapes within existing configuration JSON; no migration. UI/CSS: 0. Runtime checks pending. Document Generator registration; runtime verification pending. Validated exam relationships and reciprocal published links; admin edits only outgoing relationships.
@@ -699,6 +699,7 @@ class PostSerializer(serializers.ModelSerializer):
     important_dates = PostDateSerializer(many=True, read_only=True)
     resources = PostResourceSerializer(many=True, read_only=True)
     related_posts = serializers.SerializerMethodField()
+    workflow_connections = serializers.SerializerMethodField()
     users_count = serializers.IntegerField(read_only=True, default=0)
     has_unpublished_changes = serializers.BooleanField(read_only=True, default=False)
     latest_version_number = serializers.IntegerField(read_only=True, allow_null=True)
@@ -775,6 +776,7 @@ class PostSerializer(serializers.ModelSerializer):
             "important_dates",
             "resources",
             "related_posts",
+            "workflow_connections",
             "job_details",
             "scheme_details",
             "examination_details",
@@ -901,6 +903,46 @@ class PostSerializer(serializers.ModelSerializer):
         # Community questions and answers appear before editor-authored FAQs.
         return question_rows + static_rows
 
+    def get_workflow_connections(self, obj):
+        # Reverse links are read-only and excluded from writable draft snapshots.
+        if not self.context.get("include_unpublished_relations", False):
+            return []
+        return [{"direction": direction, "post": {
+            "id": target.pk, "title_en": target.title_en, "slug": target.slug,
+            "category": {"slug": target.category.slug}, "status": target.status,
+        }} for target, direction, _ in self._workflow_neighbours(obj, public=False)]
+
+    @staticmethod
+    def _workflow_neighbours(obj, public=True):
+        allowed = {("jobs", "exams"), ("exams", "admit-cards"),
+                   ("admit-cards", "results"), ("exams", "results")}
+        ranks = {"jobs": 0, "exams": 1, "admit-cards": 2, "results": 3}
+        category = obj.category.slug
+        if category not in ranks:
+            return []
+        seen = set()
+        neighbours = []
+        for manager, endpoint in ((obj.outgoing_relations, "target_post"), (obj.incoming_relations, "source_post")):
+            links = manager.filter(relation_type__in=("job", "examination", "admit_card", "result", "related"))
+            if public:
+                links = links.filter(**{
+                    f"{endpoint}__is_active": True,
+                    f"{endpoint}__status": Post.Status.PUBLISHED,
+                    f"{endpoint}__published_at__isnull": False,
+                    f"{endpoint}__category__is_active": True,
+                })
+            links = links.select_related(endpoint, f"{endpoint}__category", f"{endpoint}__tool_details", f"{endpoint}__video_details")
+            for relation in links:
+                target = getattr(relation, endpoint)
+                target_category = target.category.slug
+                if (category, target_category) not in allowed and (target_category, category) not in allowed:
+                    continue
+                if target.pk == obj.pk or target.pk in seen:
+                    continue
+                seen.add(target.pk)
+                neighbours.append((target, "parent" if ranks[target_category] < ranks[category] else "child", relation.sort_order))
+        return neighbours
+
     def get_related_posts(self, obj):
         relations = obj.outgoing_relations.select_related(
             "target_post", "target_post__category", "target_post__tool_details", "target_post__video_details"
@@ -931,21 +973,12 @@ class PostSerializer(serializers.ModelSerializer):
         if category not in reverse_types:
             return rows
         rows = [row for row in rows if row["post"]["category"]["slug"] not in reverse_types or row["post"]["category"].get("is_active", True)]
-        incoming = obj.incoming_relations.filter(
-            source_post__is_active=True, source_post__status=Post.Status.PUBLISHED,
-            source_post__published_at__isnull=False, source_post__category__is_active=True,
-            source_post__category__slug__in=list(reverse_types),
-            relation_type__in=("job", "examination", "admit_card", "result", "related"),
-        ).select_related("source_post", "source_post__category", "source_post__tool_details", "source_post__video_details")
-        if category != "exams":
-            incoming = incoming.filter(source_post__category__slug="exams")
         seen = {row["post"]["id"] for row in rows}
-        for relation in incoming:
-            target = relation.source_post
-            if target.pk in seen or target.pk == obj.pk:
+        for target, _, sort_order in self._workflow_neighbours(obj):
+            if target.pk in seen:
                 continue
             seen.add(target.pk)
-            rows.append({"relation_type": reverse_types[target.category.slug], "sort_order": relation.sort_order,
+            rows.append({"relation_type": reverse_types[target.category.slug], "sort_order": sort_order,
                          "post": RelatedPostSerializer(target, context=self.context).data})
         return rows
 
@@ -1068,6 +1101,33 @@ class PostWriteSerializer(serializers.ModelSerializer):
             if target.pk in tool_ids:
                 raise serializers.ValidationError({"related_posts": "The same tool cannot be linked twice."})
             tool_ids.add(target.pk)
+
+        if "outgoing_relations" in attrs:
+            kind = self.instance.category.slug if self.instance else None
+            if not kind:
+                view = self.context.get("view")
+                kind = getattr(view, "kwargs", {}).get("kind")
+                kind = {"examination": "exams", "admit-card": "admit-cards"}.get(kind, kind)
+            if not kind:
+                kind = next((category for detail, category in (
+                    ("examination_details", "exams"), ("admit_card_details", "admit-cards"),
+                    ("result_details", "results"), ("job_details", "jobs"),
+                ) if detail in attrs), None)
+            parent_types = {"exams": {"job"}, "admit-cards": {"examination"},
+                            "results": {"admit_card", "examination"}}.get(kind, set())
+            if parent_types:
+                selected = [row for row in attrs["outgoing_relations"] if row.get("relation_type") in parent_types]
+                existing = set(self.instance.outgoing_relations.filter(relation_type__in=parent_types).values_list("target_post_id", "relation_type")) if self.instance else set()
+                current = {(row["target_post"].pk, row["relation_type"]) for row in selected}
+                if current != existing and len(current) > 1:
+                    raise serializers.ValidationError({"related_posts": "Select only one parent post."})
+                for row in selected:
+                    target = row["target_post"]
+                    if (target.pk, row["relation_type"]) not in existing and (
+                        target.status != Post.Status.PUBLISHED or not target.published_at
+                        or not target.is_active or not target.category.is_active
+                    ):
+                        raise serializers.ValidationError({"related_posts": "Select an active published parent post."})
 
         detail_keys = {
             "job_details",

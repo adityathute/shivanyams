@@ -3,7 +3,7 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: af4308d1d922b460488ea1456b1af883848b2fa2
+ * Repository Commit: cf9db03e722b686ee2219119d9757fc92eb2cd5a
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
  * Cleanup Info: Tools Details uses the same Jobs Details grid and SDK Select/Checkbox/Input/Textarea (4 distinct SDK types); registered calculator filtered by type, display mode stored in existing JSON, tool instructions use existing full-width translation group, independent default-language-aware expand/collapse controls for each step title, step description, guideline and separate optional translated note; row removal remaps expanded indices. Existing text retained for manual conversion; structured content stored in configuration.instructions. No admin CSS changes. Title/slug unchanged. All editor textareas reuse SDKTextarea via one local auto-sizing wrapper with existing row minima and 500px maximum; content, resize and translation reveal supported. Shared LinkedPostPicker reuses video selection design for multiple reusable tools; ToolIcon preview automatically follows registered tool. New app-local types: LinkedPostPicker, ToolIcon; existing SDK controls unchanged. Metadata grid updated in PostEditor.css; utility styles in utilities.css; Editor loading now uses the SDK Skeleton (5 distinct SDK types total) with existing responsive layout; compact version requests retain preview history. Publish is disabled for unchanged published posts and remains available for drafts or active unpublished revisions; Tools-only editor hides Full Content, Important Dates, Linked Tools, Important Links, Photo Requirements, Signature Requirements and Required Documents without changing saved data or other categories; skeleton omits the Full Content placeholder. Tools also hide Government Organization Type and Location; existing metadata grid and skeleton adapt to visible fields using PostEditor.css. Wider legacy audit/runtime checks pending. Exams: existing SDK fields, optional multilingual metadata, tentative/unknown dates and paginated linked-post pickers reused. Browser verification pending.
@@ -343,6 +343,7 @@ type PostRecord = {
   category?: Category;
   important_links?: LinkInput[];
   related_posts?: { relation_type: string; sort_order?: number; target_post_id?: number; post?: { id: number; title_en?: string; slug?: string } | null; target_post?: { id: number } }[];
+  workflow_connections?: { direction: "parent" | "child"; post: { id: number; title_en: string; slug: string; category: { slug: string }; status: string } }[];
   faqs?: FAQInput[];
   required_documents?: RequiredDocumentInput[];
   photo_requirements?: PhotoRequirementInput[];
@@ -693,13 +694,14 @@ function Textarea(props: ComponentPropsWithoutRef<typeof SDKTextarea>) {
 
 type LinkedPostOption = { id: number; title_en: string; toolKey?: string | null; isActive?: boolean };
 
-function LinkedPostPicker({ kind, options, selectedIds, setSelectedIds, error, loading = false }: {
+function LinkedPostPicker({ kind, options, selectedIds, setSelectedIds, error, loading = false, parent = false }: {
   kind: "video" | "tool" | "job" | "admit_card" | "result" | "examination";
   options: LinkedPostOption[];
   selectedIds: number[];
   setSelectedIds: Dispatch<SetStateAction<number[]>>;
   error?: string;
   loading?: boolean;
+  parent?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
@@ -713,8 +715,8 @@ function LinkedPostPicker({ kind, options, selectedIds, setSelectedIds, error, l
     <section className="post-editor-videos">
       <div className="post-editor-section-heading">
         <div>
-          <h2>{kind === "video" ? "Videos" : `Linked ${names[kind]}`}</h2>
-          <p className="post-editor-section-description">Link existing {kind} posts to this post. The same {kind} can be reused on multiple posts.</p>
+          <h2>{parent ? `Parent ${{job:"Job", examination:"Exam", admit_card:"Admit Card", result:"Result", tool:"Tool", video:"Video"}[kind]} (Optional)` : kind === "video" ? "Videos" : `Linked ${names[kind]}`}</h2>
+          <p className="post-editor-section-description">{parent ? "Select an existing published parent. Leave empty for an independent post." : `Link existing ${kind} posts to this post. The same ${kind} can be reused on multiple posts.`}</p>
         </div>
         <span className="post-editor-video-count">{selectedIds.length} selected</span>
       </div>
@@ -732,7 +734,7 @@ function LinkedPostPicker({ kind, options, selectedIds, setSelectedIds, error, l
       </div>
       <div className="post-editor-video-picker">
         <button type="button" className="post-editor-video-picker-toggle" aria-expanded={open} onClick={() => { setOpen(current => !current); setSearch(""); }}>
-          <span>{open ? `Close ${kind} selector` : `＋ Add ${plural}`}</span><span aria-hidden="true">{open ? "⌃" : "⌄"}</span>
+          <span>{open ? `Close ${kind} selector` : parent ? `Select parent ${kind === "job" ? "Job" : kind === "admit_card" ? "Admit Card" : "Exam"}` : `＋ Add ${plural}`}</span><span aria-hidden="true">{open ? "⌃" : "⌄"}</span>
         </button>
         {open && (
           <div className="post-editor-video-dropdown">
@@ -743,7 +745,7 @@ function LinkedPostPicker({ kind, options, selectedIds, setSelectedIds, error, l
                   {matches.map(item => {
                     const selected = selectedIds.includes(item.id);
                     return (
-                      <button type="button" className={`post-editor-video-option${selected ? " is-selected" : ""}`} key={item.id} aria-pressed={selected} onClick={() => setSelectedIds(current => current.includes(item.id) ? current.filter(id => id !== item.id) : [...current, item.id])}>
+                      <button type="button" className={`post-editor-video-option${selected ? " is-selected" : ""}`} key={item.id} aria-pressed={selected} onClick={() => { setSelectedIds(current => current.includes(item.id) ? current.filter(id => id !== item.id) : parent ? [item.id] : [...current, item.id]); if (parent) setOpen(false); }}>
                         <span className="post-editor-video-option-check" aria-hidden="true">{selected ? "✓" : ""}</span>
                         {isTool && <ToolIcon toolKey={item.toolKey} />}
                         <span className="post-editor-video-option-title">{item.title_en}</span>
@@ -838,12 +840,15 @@ export default function PostEditor({
   const [toolLibraryError, setToolLibraryError] = useState("");
   const [toolLibraryLoading, setToolLibraryLoading] = useState(true);
   const [otherRelations, setOtherRelations] = useState<{ target_post_id: number; relation_type: string; sort_order: number }[]>([]);
+  const [workflowConnections, setWorkflowConnections] = useState<NonNullable<PostRecord["workflow_connections"]>>([]);
+  const parentKinds: ("job" | "examination" | "admit_card")[] = kind.api === "exams" ? ["job"] : kind.api === "admit-cards" ? ["examination"] : kind.api === "results" ? ["admit_card", "examination"] : [];
   const [examLibraries, setExamLibraries] = useState<Partial<Record<"job" | "admit_card" | "result" | "examination", LinkedPostOption[]>>>({});
   const [examLibraryLoading, setExamLibraryLoading] = useState(false);
   const [examLibraryError, setExamLibraryError] = useState("");
   useEffect(() => {
-    const categories = kind.api === "exams" ? [["job", "jobs"], ["admit_card", "admit-cards"], ["result", "results"]] as const
-      : ["jobs", "admit-cards", "results"].includes(kind.api) ? [["examination", "exams"]] as const : [];
+    const categories = kind.api === "exams" ? [["job", "jobs"]] as const
+      : kind.api === "admit-cards" ? [["examination", "exams"]] as const
+      : kind.api === "results" ? [["admit_card", "admit-cards"], ["examination", "exams"]] as const : [];
     if (!categories.length) return;
     const controller = new AbortController();
     setExamLibraryLoading(true); setExamLibraryError(""); setExamLibraries({});
@@ -859,7 +864,7 @@ export default function PostEditor({
           if (!Array.isArray(rows)) throw new Error("Invalid post list.");
           for (const item of rows) {
             const id = Number(item.id);
-            if (Number.isSafeInteger(id) && id > 0) options.set(id, { id, title_en: String(item.title_en || item.slug || id), isActive: item.is_active !== false });
+            if (Number.isSafeInteger(id) && id > 0) options.set(id, { id, title_en: String(item.title_en || item.slug || id), isActive: item.is_active !== false && item.status === "published" && Boolean(item.published_at) });
           }
           if (Array.isArray(payload) || !payload.next) break;
           if (page >= 1000) throw new Error("Post library pagination limit exceeded.");
@@ -875,7 +880,9 @@ export default function PostEditor({
     setOtherRelations(current => {
       const old = current.filter(row => row.relation_type === type).map(row => row.target_post_id);
       const ids = typeof action === "function" ? action(old) : action;
-      return [...current.filter(row => row.relation_type !== type), ...[...new Set(ids)].map((id, index) => ({target_post_id:id, relation_type:type, sort_order:index}))];
+      // Selecting either result parent clears the other parent type.
+      const replacedTypes = ids.length && kind.api === "results" ? ["admit_card", "examination"] : [type];
+      return [...current.filter(row => !replacedTypes.includes(row.relation_type)), ...[...new Set(ids)].map((id, index) => ({target_post_id:id, relation_type:type, sort_order:index}))];
     });
   }
   const [faqs, setFaqs] = useState<FAQInput[]>([]);
@@ -1082,6 +1089,7 @@ export default function PostEditor({
             payload.detail || `Unable to load post (${response.status}).`,
           );
         let record = payload as PostRecord;
+        setWorkflowConnections(record.workflow_connections || []);
         postIdRef.current = record.id;
         currentSlugRef.current = record.slug;
         const versionsResponse = await adminFetch(`${API_URL}/admin/content/${record.id}/versions/?compact=1`, { signal: controller.signal });
@@ -1349,6 +1357,7 @@ export default function PostEditor({
     const next = KINDS.find((item) => item.api === api);
     if (!next || editing) return;
     setKind(next);
+    setWorkflowConnections([]);
     setOtherRelations(current => current.filter(row => !["job", "examination", "admit_card", "result"].includes(row.relation_type)));
     const template = detailTemplate(next.api);
     setDetails(template);
@@ -3449,7 +3458,21 @@ export default function PostEditor({
             })}
           </section>
           )}
-{(kind.api === "exams" ? ["job", "admit_card", "result"] as const : ["jobs", "admit-cards", "results"].includes(kind.api) ? ["examination"] as const : []).map(type => <LinkedPostPicker key={type} kind={type} options={(examLibraries[type] || []).filter(item=>item.id !== postIdRef.current)} selectedIds={otherRelations.filter(row=>row.relation_type===type).map(row=>row.target_post_id)} setSelectedIds={action=>updateExamRelations(type, action)} loading={examLibraryLoading} error={examLibraryError} />)}
+{parentKinds.map(type => <LinkedPostPicker key={type} parent kind={type} options={(examLibraries[type] || []).filter(item=>item.id !== postIdRef.current)} selectedIds={otherRelations.filter(row=>row.relation_type===type).map(row=>row.target_post_id)} setSelectedIds={action=>updateExamRelations(type, action)} loading={examLibraryLoading} error={examLibraryError} />)}
+          {kind.api === "results" && <p className="post-editor-section-description">Select either a parent admit card or a parent exam, not both.</p>}
+          {["jobs", "exams", "admit-cards", "results"].includes(kind.api) && (
+            <section className="post-editor-videos">
+              <div className="post-editor-section-heading"><div><h2>Connected Posts</h2><p className="post-editor-section-description">Saved connections are shown automatically. Manage a child from its own post editor.</p></div></div>
+              <div className="post-editor-video-selected">
+                {workflowConnections.length ? workflowConnections.map(({direction, post}) => (
+                  <div key={post.id} className="post-editor-video-selected-row">
+                    <span className="post-editor-video-selected-title">{direction === "parent" ? "Parent" : "Child"} · {post.category.slug} · {post.title_en} ({post.status})</span>
+                    <button type="button" className="post-editor-video-remove" onClick={() => router.push(`/admin/edit-post/${post.category.slug}/${encodeURIComponent(post.slug)}`)}>Edit</button>
+                  </div>
+                )) : <p className="post-editor-video-empty">No saved workflow connections yet.</p>}
+              </div>
+            </section>
+          )}
 {kind.api !== "videos" && (
           <LinkedPostPicker kind="video" options={availableVideos} selectedIds={selectedVideoIds} setSelectedIds={setSelectedVideoIds} />
         )}

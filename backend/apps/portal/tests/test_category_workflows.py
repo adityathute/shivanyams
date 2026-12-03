@@ -1,6 +1,6 @@
 # File Location: shivanyams/backend/apps/portal/tests/test_category_workflows.py
 # Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2)
-# Repository Commit: af4308d1d922b460488ea1456b1af883848b2fa2
+# Repository Commit: cf9db03e722b686ee2219119d9757fc92eb2cd5a
 # Both repositories are read-only references.
 # Cleanup Status: Cleanup Pending
 # Cleanup Info: Category workflow tests retained; added linked tools visibility, validation and version snapshot regression coverage. Added structured instruction translation persistence, public visibility and invalid payload tests. UI/CSS: 0. Compact version responses and disabled post newsletter regression coverage added. Registry key/type tests added for eight extra tools. Runtime execution pending. Document Generator registration; runtime verification pending. Board-exam metadata, unknown/tentative date and reciprocal relationship regression tests; runtime pending.
@@ -120,6 +120,35 @@ class RemainingCategoryWorkflowTests(APITestCase):
         self.client.force_authenticate(user=None)
         self.assertEqual(self.client.get(self.detail_url("exams", exam, public=True)).data["related_posts"][0]["post"]["id"], admit.pk)
         self.assertEqual(self.client.get(self.detail_url("admit-cards", admit, public=True)).data["related_posts"][0]["post"]["id"], exam.pk)
+
+    def test_admit_card_result_connections_are_read_only_in_admin(self):
+        admit = self.create_post("admit-cards", "admit_card_details", {"exam_name": "Fixture"}, "parent-admit-fixture")
+        self.review(admit, Post.Status.PUBLISHED)
+        result = self.create_post("results", "result_details", {"result_type": "final"}, "child-result-fixture")
+        response = self.client.patch(self.detail_url("results", result), {"related_posts": [{"target_post_id": admit.pk, "relation_type": "admit_card", "sort_order": 0}]}, format="json")
+        self.assertEqual(response.status_code, 200, response.data)
+        admin = self.client.get(self.detail_url("admit-cards", admit)).data
+        self.assertEqual(admin["related_posts"], [])
+        self.assertEqual(admin["workflow_connections"][0]["direction"], "child")
+        self.assertEqual(admin["workflow_connections"][0]["post"]["id"], result.pk)
+        self.assertEqual(self.client.get(self.detail_url("admit-cards", admit, public=True)).data["related_posts"], [])
+        self.review(result, Post.Status.PUBLISHED)
+        self.client.force_authenticate(user=None)
+        public = self.client.get(self.detail_url("admit-cards", admit, public=True)).data
+        self.assertEqual(public["related_posts"][0]["post"]["id"], result.pk)
+        self.assertEqual(public["workflow_connections"], [])
+
+    def test_new_result_parent_must_be_published_and_unique(self):
+        exam = self.create_post("exams", "examination_details", {"exam_type": "entrance"}, "parent-exam-choice-fixture")
+        admit = self.create_post("admit-cards", "admit_card_details", {"exam_name": "Fixture"}, "parent-admit-choice-fixture")
+        result = self.create_post("results", "result_details", {"result_type": "final"}, "result-parent-choice-fixture")
+        url = self.detail_url("results", result)
+        parents = [{"target_post_id": exam.pk, "relation_type": "examination"}, {"target_post_id": admit.pk, "relation_type": "admit_card"}]
+        self.assertEqual(self.client.patch(url, {"related_posts": parents[:1]}, format="json").status_code, 400)
+        self.review(exam, Post.Status.PUBLISHED)
+        self.review(admit, Post.Status.PUBLISHED)
+        self.assertEqual(self.client.patch(url, {"related_posts": parents}, format="json").status_code, 400)
+        self.assertEqual(self.client.patch(url, {"related_posts": parents[1:]}, format="json").status_code, 200)
 
     def test_create_draft_and_read_structured_metadata(self):
         for kind, key, details, *_ in CATEGORY_CASES:

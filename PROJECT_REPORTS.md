@@ -4,7 +4,7 @@ Reference Repositories:
   shivanya-sdk v1.0.0 (branch sdk-v2)
   shivanya-auth v1.0.0 (branch auth-v2)
 
-Repository Commit: af4308d1d922b460488ea1456b1af883848b2fa2
+Repository Commit: cf9db03e722b686ee2219119d9757fc92eb2cd5a
 Both repositories are read-only references.
 Cleanup Status: Clean
 Cleanup Info: Concise project identity, exact live inventory metrics, review-phase progress, reference versions, pending priorities and latest three implementation commits. Full file register is maintained in PROJECT_STRUCTURE.md.
@@ -73,6 +73,8 @@ All 231 eligible source, stylesheet, configuration and project-document files no
 **Batch 43:** Audited Portal migrations `0024`–`0032`, including duplicate-number branches, merge points and guarded legacy-column cleanup. No further safe source edit was justified from static inspection alone. All ten files remain Cleanup Pending / Legacy.
 
 ## Recent implementation update
+
+**Workflow linking — first step:** Parent-only Admin pickers for Exams → Job, Admit Cards → Exam and Results → Admit Card or Exam. Jobs are roots. New canonical parent selections are validated on the API; existing connections are retained and displayed separately as read-only Admin connection information; public direct reciprocal links include Admit Cards ↔ Results. Existing video/tool selectors retained. No migration required. Parent date replacement, recursive publication synchronization, stage matching, transitive display, and browser/API verification remain pending. Do not mark Exams accepted.
 
 **Exams workflow:** Expanded 10 exam types, optional multilingual metadata, repeatable dates (including tentative/unknown), confirmed status filters, Admin linked-post selectors and reciprocal published links. Public exam details now retain and render the structured API data. Migration 0058 and regression tests added. Dedicated stage entities, subject-wise timetable editor, configurable exam taxonomy, database migration, full build and browser/manual acceptance remain pending. No fabricated public posts. Tools remain owner-confirmed 21/21.
 

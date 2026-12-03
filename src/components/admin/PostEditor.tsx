@@ -6,7 +6,7 @@
  * Repository Commit: 1fd4d5eb6a766ba9383139a0d9b764b8926c1711
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Tools Details uses the same Jobs Details grid and SDK Select/Checkbox/Input/Textarea (4 distinct SDK types); registered calculator filtered by type, display mode stored in existing JSON, tool instructions use existing full-width translation group, independent default-language-aware expand/collapse controls for each step title, step description, guideline and separate optional translated note; row removal remaps expanded indices. Existing text retained for manual conversion; structured content stored in configuration.instructions. No admin CSS changes. Title/slug unchanged. All editor textareas reuse SDKTextarea via one local auto-sizing wrapper with existing row minima and 500px maximum; content, resize and translation reveal supported. Shared LinkedPostPicker reuses video selection design for multiple reusable tools; ToolIcon preview automatically follows registered tool. New app-local types: LinkedPostPicker, ToolIcon; existing SDK controls unchanged. Metadata grid updated in PostEditor.css; utility styles in utilities.css; Editor loading now uses the SDK Skeleton (5 distinct SDK types total) with existing responsive layout; compact version requests retain preview history. Publish is disabled for unchanged published posts and remains available for drafts or active unpublished revisions; Tools-only editor hides Full Content, Important Dates, Linked Tools, Important Links, Photo Requirements, Signature Requirements and Required Documents without changing saved data or other categories; skeleton omits the Full Content placeholder. Tools also hide Government Organization Type and Location; existing metadata grid and skeleton adapt to visible fields using PostEditor.css. Wider legacy audit/runtime checks pending. Exams: dedicated translated field and structured group/subject/fee editors reuse SDK Input/Textarea/Select and existing admin cards, grid, add/remove and language-toggle classes. Default language shown first; translations remain saved when collapsed. Two local components added; no new SDK types or CSS selectors. Existing optional dates and workflow pickers retained. Browser verification pending. Admit Card and Result editors reuse existing SDK Input/Select/Textarea and ExamTranslatedField, including default-language-first expandable translations; optional dates clear to null. No new UI types or CSS. Runtime pending. Scheme form uses existing SDK Select/Input/Textarea, translated fields and related picker. Flexible benefit rows normalized before save; existing shared post fields retained. No new UI types or CSS selectors. Runtime pending. Scheme metadata includes editable state and district/location; uses existing Post geography fields. Scheme benefit rows now sit beside the benefit description, show a count and clearer add action; only fully empty rows are omitted, so incomplete rows reach existing serializer validation. Reused SDK Input/Textarea and existing admin classes; no new UI types or CSS selectors. Runtime pending. GuideSectionEditor: 12 section types, 5 starter templates, stable IDs, section reorder, localized text/items/table cells, HTTPS image URLs; shared SDK Input/Select/Textarea and existing repeat-card/buttons/translation classes. Related picker extended to guide targets. One new app-local editor; no new admin CSS or SDK types. Runtime pending. Guide builder standalone card, compact bottom-aligned controls, template labels, empty state, controlled collapsible sections with auto-open additions and sibling reorder/remove controls, typed item labels. Existing SDK Select/Input/Textarea and native details/buttons reused; no new UI component types. Runtime pending. Lint fixes: initialize and reset linked-library loading in state initialization/category event; fetch updates remain abort-aware. Render uses state for self-link exclusion, while the existing ref remains available for immediate save/autosave identity. No UI/CSS changes. Runtime pending. SEO: upgraded existing Search Engine Information to live ten-check advisory analysis, score, effective search preview, length counters, focus as first saved related tag and Guide language preview. SDK Input, Textarea, Select and Search/CheckCircle/AlertCircle icons reused. Scoped PostEditor.css only; no new dependencies or data fields. Runtime pending.
+ * Cleanup Info: Tools Details uses the same Jobs Details grid and SDK Select/Checkbox/Input/Textarea (4 distinct SDK types); registered calculator filtered by type, display mode stored in existing JSON, tool instructions use existing full-width translation group, independent default-language-aware expand/collapse controls for each step title, step description, guideline and separate optional translated note; row removal remaps expanded indices. Existing text retained for manual conversion; structured content stored in configuration.instructions. No admin CSS changes. Title/slug unchanged. All editor textareas reuse SDKTextarea via one local auto-sizing wrapper with existing row minima and 500px maximum; content, resize and translation reveal supported. Shared LinkedPostPicker reuses video selection design for multiple reusable tools; ToolIcon preview automatically follows registered tool. New app-local types: LinkedPostPicker, ToolIcon; existing SDK controls unchanged. Metadata grid updated in PostEditor.css; utility styles in utilities.css; Editor loading now uses the SDK Skeleton (5 distinct SDK types total) with existing responsive layout; compact version requests retain preview history. Publish is disabled for unchanged published posts and remains available for drafts or active unpublished revisions; Tools-only editor hides Full Content, Important Dates, Linked Tools, Important Links, Photo Requirements, Signature Requirements and Required Documents without changing saved data or other categories; skeleton omits the Full Content placeholder. Tools also hide Government Organization Type and Location; existing metadata grid and skeleton adapt to visible fields using PostEditor.css. Wider legacy audit/runtime checks pending. Exams: dedicated translated field and structured group/subject/fee editors reuse SDK Input/Textarea/Select and existing admin cards, grid, add/remove and language-toggle classes. Default language shown first; translations remain saved when collapsed. Two local components added; no new SDK types or CSS selectors. Existing optional dates and workflow pickers retained. Browser verification pending. Admit Card and Result editors reuse existing SDK Input/Select/Textarea and ExamTranslatedField, including default-language-first expandable translations; optional dates clear to null. No new UI types or CSS. Runtime pending. Scheme form uses existing SDK Select/Input/Textarea, translated fields and related picker. Flexible benefit rows normalized before save; existing shared post fields retained. No new UI types or CSS selectors. Runtime pending. Scheme metadata includes editable state and district/location; uses existing Post geography fields. Scheme benefit rows now sit beside the benefit description, show a count and clearer add action; only fully empty rows are omitted, so incomplete rows reach existing serializer validation. Reused SDK Input/Textarea and existing admin classes; no new UI types or CSS selectors. Runtime pending. GuideSectionEditor: 12 section types, 5 starter templates, stable IDs, section reorder, localized text/items/table cells, HTTPS image URLs; shared SDK Input/Select/Textarea and existing repeat-card/buttons/translation classes. Related picker extended to guide targets. One new app-local editor; no new admin CSS or SDK types. Runtime pending. Guide builder standalone card, compact bottom-aligned controls, template labels, empty state, controlled collapsible sections with auto-open additions and sibling reorder/remove controls, typed item labels. Existing SDK Select/Input/Textarea and native details/buttons reused; no new UI component types. Runtime pending. Lint fixes: initialize and reset linked-library loading in state initialization/category event; fetch updates remain abort-aware. Render uses state for self-link exclusion, while the existing ref remains available for immediate save/autosave identity. No UI/CSS changes. Runtime pending. SEO: upgraded existing Search Engine Information to live ten-check advisory analysis, score, effective search preview, length counters, focus as first saved related tag and Guide language-specific editable SEO metadata and preview using existing API fields. SDK Input, Textarea, Select and Search/CheckCircle/AlertCircle icons reused. Scoped PostEditor.css only; no new dependencies or data fields. Runtime pending.
  */
 "use client";
 
@@ -337,7 +337,11 @@ type PostRecord = {
   featured_image_url?: string;
   default_language?: string;
   meta_title_en?: string;
+  meta_title_mr?: string;
+  meta_title_hi?: string;
   meta_description_en?: string;
+  meta_description_mr?: string;
+  meta_description_hi?: string;
   meta_keywords?: string[];
   comments_enabled?: boolean;
   reactions_enabled?: boolean;
@@ -498,7 +502,11 @@ const EMPTY = {
   featured_image_url: "",
   default_language: "en",
   meta_title_en: "",
+  meta_title_mr: "",
+  meta_title_hi: "",
   meta_description_en: "",
+  meta_description_mr: "",
+  meta_description_hi: "",
   meta_keywords: "",
   comments_enabled: true,
   reactions_enabled: true,
@@ -530,17 +538,17 @@ function seoEditorialText(value: unknown): string {
   if (typeof value === "string") return /^https?:\/\//i.test(value.trim()) ? "" : value.trim();
   if (Array.isArray(value)) return value.map(seoEditorialText).filter(Boolean).join(" ");
   if (!value || typeof value !== "object") return "";
-  return Object.entries(value).filter(([key]) => /^(?:title|body|text|description|name|post_name|value|note|answer|question|caption|alt|step|instructions?|educational_qualification)(?:_|$)|^(?:items|rows|columns|cells|steps|guidelines|subjects|education|qualifications)$/.test(key))
+  return Object.entries(value).filter(([key]) => /^(?:title|body|text|description|name|post_name|value|note|answer|question|caption|alt|step|instructions?|educational_qualification)(?:_|$)|^(?:en|mr|hi|items|rows|columns|cells|steps|guidelines|subjects|education|qualifications)$/.test(key))
     .map(([, item]) => seoEditorialText(item)).filter(Boolean).join(" ");
 }
 
 function analyzePostSeo(form: FormState, kind: string, details: Record<string, unknown>, tags: string[], links: LinkInput[], relatedCount: number, language: ContentLanguage, slugAvailable: boolean | null) {
   const first = (...values: string[]) => values.find(value => value.trim())?.trim() || "";
   const localized = kind === "guides" && language !== "en";
-  const rawTitle = first(localized ? form[`title_${language}`] : "", form.meta_title_en, form.title_en, form.title_mr, form.title_hi);
+  const rawTitle = first(localized ? form[`meta_title_${language}`] : "", localized ? form[`title_${language}`] : "", form.meta_title_en, form.title_en, form.title_mr, form.title_hi);
   const title = rawTitle.replace(/\s*\|\s*SHIVANYAMS\s*$/i, "");
   const previewTitle = kind === "tools" ? title.replace(/(^|[\s\-–—/(:])([a-z])/g, (_, prefix: string, initial: string) => prefix + initial.toUpperCase()) : title;
-  const description = first(localized ? form[`summary_${language}`] : "", form.meta_description_en, form.summary_en, form.summary_mr, form.summary_hi);
+  const description = first(localized ? form[`meta_description_${language}`] : "", localized ? form[`summary_${language}`] : "", form.meta_description_en, form.summary_en, form.summary_mr, form.summary_hi);
   const slug = form.slug || slugify(form.title_en);
   const keyword = seoNormalize(tags[0] || "");
   const contains = (value: string) => Boolean(keyword && (" " + seoNormalize(value) + " ").includes(" " + keyword + " "));
@@ -556,7 +564,7 @@ function analyzePostSeo(form: FormState, kind: string, details: Record<string, u
     videos: [],
     tools: ["instructions"],
   };
-  const extra = Object.entries(details).filter(([key]) => (fieldGroups[kind] || []).includes(key.replace(/_(en|mr|hi)$/, ""))).map(([, value]) => seoEditorialText(value)).join(" ");
+  const extra = Object.entries(details).filter(([key]) => (fieldGroups[kind] || []).includes(key.replace(/_(en|mr|hi)$/, ""))).map(([key, value]) => key === "sections" ? examRows(value).map(section => seoEditorialText(Object.fromEntries(Object.entries(section).filter(([field]) => !/^title_(en|mr|hi)$/.test(field))))).join(" ") : seoEditorialText(value)).join(" ");
   const toolInstructions = kind === "tools" ? seoEditorialText(readToolInstructions(details.configuration)) : "";
   const body = [form.body_en, form.body_mr, form.body_hi, extra, toolInstructions].join(" ").trim();
   const summary = [form.summary_en, form.summary_mr, form.summary_hi].join(" ");
@@ -1514,7 +1522,11 @@ export default function PostEditor({
           featured_image_url: record.featured_image_url || "",
           default_language: record.default_language || "en",
           meta_title_en: record.meta_title_en || "",
+          meta_title_mr: record.meta_title_mr || "",
+          meta_title_hi: record.meta_title_hi || "",
           meta_description_en: record.meta_description_en || "",
+          meta_description_mr: record.meta_description_mr || "",
+          meta_description_hi: record.meta_description_hi || "",
           meta_keywords: "",
           comments_enabled: record.comments_enabled !== false,
           reactions_enabled: record.reactions_enabled !== false,
@@ -2499,7 +2511,9 @@ export default function PostEditor({
 
   if (loading) return <PostEditorSkeleton isTools={isTools} />;
 
-  const seo = analyzePostSeo(form, kind.api, details, tags, importantLinks, otherRelations.length + selectedVideoIds.length + selectedToolIds.length, seoPreviewLanguage, slugAvailable);
+  const seoLanguage = kind.api === "guides" ? seoPreviewLanguage : "en";
+  const seoLanguageLabel = { en: "English", mr: "Marathi", hi: "Hindi" }[seoLanguage];
+  const seo = analyzePostSeo(form, kind.api, details, tags, importantLinks, otherRelations.length + selectedVideoIds.length + selectedToolIds.length, seoLanguage, slugAvailable);
   const seoLevel = seo.score >= 90 ? "Excellent" : seo.score >= 70 ? "Good" : seo.score >= 40 ? "Needs improvement" : "Poor";
   const seoTone = seo.score >= 70 ? "good" : seo.score >= 40 ? "warning" : "poor";
 
@@ -4158,6 +4172,8 @@ export default function PostEditor({
                 <p className="post-editor-section-description">Improve how this post appears in search results. Suggestions are advisory and never block publishing.</p>
               </div>
             </div>
+            {kind.api === "guides" && <Select label="SEO language" value={seoPreviewLanguage} onChange={event => setSeoPreviewLanguage(event.target.value as ContentLanguage)} options={[{ value: "en", label: "English" }, { value: "mr", label: "Marathi" }, { value: "hi", label: "Hindi" }]} size="sm" />}
+            {kind.api === "guides" && <small>Each language uses its own saved SEO title and description, with post content and English metadata as fallbacks.</small>}
             <div className="post-editor-seo-score" data-tone={seoTone} role="status">
               <svg viewBox="0 0 110 110" width="100" height="100" aria-hidden="true">
                 <circle cx="55" cy="55" r="46" fill="none" stroke="currentColor" opacity=".14" strokeWidth="8" />
@@ -4172,11 +4188,11 @@ export default function PostEditor({
               </div>
             </div>
             <div className="post-editor-seo-field">
-              <Input label="SEO Title (English)" maxLength={240} value={form.meta_title_en} placeholder="Uses post title when empty" onChange={event => update("meta_title_en", event.target.value)} fullWidth size="sm" />
+              <Input label={`SEO Title (${seoLanguageLabel})`} maxLength={240} value={form[`meta_title_${seoLanguage}`]} placeholder="Uses post title when empty" onChange={event => update(`meta_title_${seoLanguage}`, event.target.value)} fullWidth size="sm" />
               <div className="post-editor-seo-counter"><small>Recommended: 30–60 characters</small><small data-pass={seo.titleLength >= 30 && seo.titleLength <= 60}>{seo.titleLength} / 60</small></div>
             </div>
             <div className="post-editor-seo-field">
-              <Textarea label="SEO Description (English)" maxLength={320} rows={3} value={form.meta_description_en} placeholder="Uses post summary when empty" onChange={event => update("meta_description_en", event.target.value)} fullWidth />
+              <Textarea label={`SEO Description (${seoLanguageLabel})`} maxLength={320} rows={3} value={form[`meta_description_${seoLanguage}`]} placeholder="Uses post summary when empty" onChange={event => update(`meta_description_${seoLanguage}`, event.target.value)} fullWidth />
               <div className="post-editor-seo-counter"><small>Recommended: 120–160 characters</small><small data-pass={seo.descriptionLength >= 120 && seo.descriptionLength <= 160}>{seo.descriptionLength} / 160</small></div>
             </div>
             <div className="post-editor-seo-field">
@@ -4210,9 +4226,7 @@ export default function PostEditor({
             <div className="post-editor-seo-preview">
               <div className="post-editor-seo-heading">
                 <h3>Google Search Preview</h3>
-                {kind.api === "guides" && <Select label="Preview language" value={seoPreviewLanguage} onChange={event => setSeoPreviewLanguage(event.target.value as ContentLanguage)} options={[{ value: "en", label: "English" }, { value: "mr", label: "Marathi" }, { value: "hi", label: "Hindi" }]} size="sm" />}
               </div>
-              {kind.api === "guides" && seoPreviewLanguage !== "en" && <small>Translated guides use their localized title and summary first. English SEO fields remain the fallback.</small>}
               <div className="post-editor-seo-snippet">
                 <strong>ShivanyaMS</strong>
                 <small>{seoSiteUrl} › {kind.slug} › {seo.slug || "post-slug"}</small>

@@ -4,10 +4,10 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 917b15d8dd11bd9531b80abe39998c2a575a6073
+ * Repository Commit: 2a76b3ee85adf7fd7f7e367415f17de5281c3971
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Public video data retains API update timestamps for homepage recency sorting; category items retain publication timestamps and structured admit-card dates/links for listing filters. Tool items retain typed tool_key, is_interactive, configuration and all three instruction translations for published tool display; shared RelatedPortalPost carries linked tool metadata. Rejects malformed paginated list responses and identifies enabled categories after an overall load failure. UI/CSS: 0; context provider only. Runtime regression checks pending. Preserve typed examination detail data for listing and public details. Job linked exam summary and date separation; runtime verification pending. Examination API types include translated metadata, groups/subjects and category fees; no UI or CSS changes. Linked exam type available for the compact parent card; UI/CSS: 0. Typed Admit Card and Result fields and both public Item mappings. UI/CSS: 0. Typed public child-update summary for linked admit-card and result dates and links. UI/CSS: 0.
+ * Cleanup Info: Public video data retains API update timestamps for homepage recency sorting; category items retain publication timestamps and structured admit-card dates/links for listing filters. Tool items retain typed tool_key, is_interactive, configuration and all three instruction translations for published tool display; shared RelatedPortalPost carries linked tool metadata. Rejects malformed paginated list responses and identifies enabled categories after an overall load failure. UI/CSS: 0; context provider only. Runtime regression checks pending. Preserve typed examination detail data for listing and public details. Job linked exam summary and date separation; runtime verification pending. Examination API types include translated metadata, groups/subjects and category fees; no UI or CSS changes. Linked exam type available for the compact parent card; UI/CSS: 0. Typed Admit Card and Result fields and both public Item mappings. UI/CSS: 0. Typed public child-update summary for linked admit-card and result dates and links. UI/CSS: 0. Related examination and workflow child summaries share existing ApiLink fields including group_key and active flag. UI/CSS: 0.
  */
 "use client";
 
@@ -155,7 +155,7 @@ export type WorkflowUpdate = {
   title_mr?: string;
   title_hi?: string;
   important_dates: ImportantDate[];
-  important_links: { url: string; name_en?: string; name_mr?: string; name_hi?: string; action_text_en?: string; action_text_mr?: string; action_text_hi?: string }[];
+  important_links: ApiLink[];
 };
 
 export type RelatedPortalPost = {
@@ -171,7 +171,7 @@ export type RelatedPortalPost = {
   slug: string;
   featured_image_url?: string;
   video_thumbnail_url?: string;
-  examination_summary?: { exam_type?: string; exam_mode?: string; event_date?: string | null; important_dates: ImportantDate[]; updates?: WorkflowUpdate[] } | null;
+  examination_summary?: { exam_type?: string; exam_mode?: string; event_date?: string | null; important_dates: ImportantDate[]; important_links?: ApiLink[]; updates?: WorkflowUpdate[] } | null;
   workflow_update?: WorkflowUpdate | null;
   video_details?: { video_url?: string; embed_url?: string; thumbnail_url?: string; available_languages?: string[] } | null;
   tool_details?: ApiPost["tool_details"];

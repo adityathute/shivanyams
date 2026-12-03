@@ -3,10 +3,10 @@
 #   shivanya-sdk v1.0.0 (branch sdk-v2)
 #   shivanya-auth v1.0.0 (branch auth-v2)
 #
-# Repository Commit: 917b15d8dd11bd9531b80abe39998c2a575a6073
+# Repository Commit: 2a76b3ee85adf7fd7f7e367415f17de5281c3971
 # Both repositories are read-only references.
 # Cleanup Status: Cleanup Pending
-# Cleanup Info: Existing tool metadata validation retained; related tool metadata, active/public filtering and target/category/duplicate validation added. Validated structured instruction shapes within existing configuration JSON; no migration. UI/CSS: 0. Runtime checks pending. Document Generator registration; runtime verification pending. Validated exam relationships and reciprocal published links; admin edits only outgoing relationships. Job linked exam summary and date separation; runtime verification pending. Nested exam groups, subjects and fee serializers with name and nonnegative amount validation; omitted lists preserve existing records; explicit empty lists clear them. Runtime verification pending. Linked examination summary includes exam type and custom Other Important Date rows; recruitment application dates remain excluded. Runtime verification pending. Linked exam summary mirrors all saved examination dates in admin order, including notification and application schedule; parent job dates are independent. UI/CSS: 0. Runtime verification pending. Published exam summaries include deduplicated admit-card/result descendants; child summaries expose all saved dates and active links plus detail-field fallbacks. Independent serializer fields included automatically. UI/CSS: 0. Runtime pending.
+# Cleanup Info: Existing tool metadata validation retained; related tool metadata, active/public filtering and target/category/duplicate validation added. Validated structured instruction shapes within existing configuration JSON; no migration. UI/CSS: 0. Runtime checks pending. Document Generator registration; runtime verification pending. Validated exam relationships and reciprocal published links; admin edits only outgoing relationships. Job linked exam summary and date separation; runtime verification pending. Nested exam groups, subjects and fee serializers with name and nonnegative amount validation; omitted lists preserve existing records; explicit empty lists clear them. Runtime verification pending. Linked examination summary includes exam type and custom Other Important Date rows; recruitment application dates remain excluded. Runtime verification pending. Linked exam summary mirrors all saved examination dates in admin order, including notification and application schedule; parent job dates are independent. UI/CSS: 0. Runtime verification pending. Published exam summaries include deduplicated admit-card/result descendants; child summaries expose all saved dates and active links plus detail-field fallbacks. Independent serializer fields included automatically. UI/CSS: 0. Runtime pending. Published examination summaries include active important links and official website fallback through the same workflow link helper as admit cards/results. Group keys, translations and ordering preserved. UI/CSS: 0; runtime pending.
 
 from django.db import transaction
 from django.db.models import Q
@@ -263,6 +263,7 @@ class RelatedPostSerializer(serializers.ModelSerializer):
             "exam_mode": detail.exam_mode if detail else "",
             "event_date": obj.event_date.isoformat() if obj.event_date else None,
             "important_dates": PostDateSerializer(dates, many=True).data,
+            "important_links": self._workflow_links(obj, detail),
             "updates": updates,
         }
 
@@ -303,25 +304,30 @@ class RelatedPostSerializer(serializers.ModelSerializer):
             add_date("exam_date", detail.examination_date, "Examination Date", "परीक्षेची तारीख", "परीक्षा की तिथि",
                      ("exam_date", "preliminary_exam", "main_exam", "other_exam"))
 
+        return {"id": obj.pk, "slug": obj.slug, "category_slug": kind,
+                "title_en": obj.title_en, "title_mr": obj.title_mr, "title_hi": obj.title_hi,
+                "important_dates": dates, "important_links": self._workflow_links(obj, detail)}
+
+    @staticmethod
+    def _workflow_links(obj, detail):
+        # Preserve saved groups and translations; detail URLs are fallbacks.
         links = list(PostLinkSerializer(obj.important_links.filter(is_active=True).order_by("sort_order", "id"), many=True).data)
         def add_link(url, en, mr, hi):
             if url and not any(row["url"] == url for row in links):
                 links.append({"url": url, "name_en": en, "name_mr": mr, "name_hi": hi,
                               "action_text_en": "Click Here", "action_text_mr": "येथे क्लिक करा", "action_text_hi": "यहाँ क्लिक करें"})
 
-        if admit:
-            add_link(admit.download_url, "Download Admit Card", "प्रवेशपत्र डाउनलोड करा", "प्रवेश पत्र डाउनलोड करें")
-            add_link(admit.login_url, "Candidate Login", "उमेदवार लॉगिन", "उम्मीदवार लॉगिन")
-        if result:
-            add_link(result.result_url, "Check Result", "निकाल पहा", "परिणाम देखें")
-            add_link(result.scorecard_url, "Scorecard", "गुणपत्रक", "स्कोरकार्ड")
-            add_link(result.merit_list_url, "Merit List", "गुणवत्ता यादी", "मेरिट सूची")
-            add_link(result.cut_off_url, "Cut-off", "कट ऑफ", "कट ऑफ")
+        if obj.category.slug == "admit-cards" and detail:
+            add_link(detail.download_url, "Download Admit Card", "प्रवेशपत्र डाउनलोड करा", "प्रवेश पत्र डाउनलोड करें")
+            add_link(detail.login_url, "Candidate Login", "उमेदवार लॉगिन", "उम्मीदवार लॉगिन")
+        if obj.category.slug == "results" and detail:
+            add_link(detail.result_url, "Check Result", "निकाल पहा", "परिणाम देखें")
+            add_link(detail.scorecard_url, "Scorecard", "गुणपत्रक", "स्कोरकार्ड")
+            add_link(detail.merit_list_url, "Merit List", "गुणवत्ता यादी", "मेरिट सूची")
+            add_link(detail.cut_off_url, "Cut-off", "कट ऑफ", "कट ऑफ")
         if detail:
             add_link(detail.official_website, "Official Website", "अधिकृत संकेतस्थळ", "आधिकारिक वेबसाइट")
-        return {"id": obj.pk, "slug": obj.slug, "category_slug": kind,
-                "title_en": obj.title_en, "title_mr": obj.title_mr, "title_hi": obj.title_hi,
-                "important_dates": dates, "important_links": links}
+        return links
 
     def get_tool_details(self, obj):
         if obj.category.slug != "tools":

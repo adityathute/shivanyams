@@ -1,9 +1,9 @@
 # File Location: shivanyams/backend/apps/portal/tests/test_category_workflows.py
 # Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2)
-# Repository Commit: 917b15d8dd11bd9531b80abe39998c2a575a6073
+# Repository Commit: 2a76b3ee85adf7fd7f7e367415f17de5281c3971
 # Both repositories are read-only references.
 # Cleanup Status: Cleanup Pending
-# Cleanup Info: Category workflow tests retained; added linked tools visibility, validation and version snapshot regression coverage. Added structured instruction translation persistence, public visibility and invalid payload tests. UI/CSS: 0. Compact version responses and disabled post newsletter regression coverage added. Registry key/type tests added for eight extra tools. Runtime execution pending. Document Generator registration; runtime verification pending. Board-exam metadata, unknown/tentative date and reciprocal relationship regression tests; runtime pending. Job linked exam summary and date separation; runtime verification pending. Independent exam nested data, translations, partial update preservation and invalid fees regression coverage; not executed. Regression coverage for recursive version publication, review publish/archive, draft protection and reparenting; runtime pending. Linked exam summary regression covers exam type, custom Other dates, range and exclusion of recruitment application dates; not executed. Regression reproduces notification/application-only exam schedule and compares parent summary to public exam dates; mixed schedule, localization, revised dates and archive coverage retained. UI/CSS: 0. Not executed. Admit Card and Result multilingual fixture coverage plus published-only nested workflow summary, fallback dates/links and archive regression. UI/CSS: 0. Runtime pending.
+# Cleanup Info: Category workflow tests retained; added linked tools visibility, validation and version snapshot regression coverage. Added structured instruction translation persistence, public visibility and invalid payload tests. UI/CSS: 0. Compact version responses and disabled post newsletter regression coverage added. Registry key/type tests added for eight extra tools. Runtime execution pending. Document Generator registration; runtime verification pending. Board-exam metadata, unknown/tentative date and reciprocal relationship regression tests; runtime pending. Job linked exam summary and date separation; runtime verification pending. Independent exam nested data, translations, partial update preservation and invalid fees regression coverage; not executed. Regression coverage for recursive version publication, review publish/archive, draft protection and reparenting; runtime pending. Linked exam summary regression covers exam type, custom Other dates, range and exclusion of recruitment application dates; not executed. Regression reproduces notification/application-only exam schedule and compares parent summary to public exam dates; mixed schedule, localization, revised dates and archive coverage retained. UI/CSS: 0. Not executed. Admit Card and Result multilingual fixture coverage plus published-only nested workflow summary, fallback dates/links and archive regression. UI/CSS: 0. Runtime pending. Extended linked exam regression for active links, saved group/action translations, fallback website and URL deduplication against detail fields. Existing publication and child regressions retained. UI/CSS: 0. Not executed.
 
 from django.core import mail
 from django.utils import timezone
@@ -13,7 +13,7 @@ from django.urls import reverse
 from rest_framework.test import APITestCase
 
 from apps.portal.authentication import ExternalAuthUser
-from apps.portal.models import Category, NewsletterSubscription, Post, PostRelation, PostVersion
+from apps.portal.models import Category, NewsletterSubscription, Post, PostLink, PostRelation, PostVersion
 from apps.portal.serializers import PostDateSerializer
 
 
@@ -165,7 +165,7 @@ class RemainingCategoryWorkflowTests(APITestCase):
         category, _ = Category.objects.get_or_create(slug="jobs", defaults={"name_en": "Jobs"})
         job = Post.objects.create(category=category, title_en="Job fixture", slug="job-exam-summary-fixture")
         self.review(job, Post.Status.PUBLISHED)
-        exam = self.create_post("exams", "examination_details", {"exam_type": "recruitment", "exam_mode": "offline"}, "job-linked-exam-summary-fixture")
+        exam = self.create_post("exams", "examination_details", {"exam_type": "recruitment", "exam_mode": "offline", "official_website": "https://example.com/exam"}, "job-linked-exam-summary-fixture")
         response = self.client.patch(self.detail_url("exams", exam), {
             "related_posts": [{"target_post_id": job.pk, "relation_type": "job"}],
             "important_dates": [
@@ -190,6 +190,21 @@ class RemainingCategoryWorkflowTests(APITestCase):
         self.assertEqual(summary["important_dates"][2]["label_mr"], "अर्जाची अंतिम तारीख")
         public_exam = self.client.get(self.detail_url("exams", exam, public=True)).data
         self.assertEqual(summary["important_dates"], public_exam["important_dates"])
+        self.assertEqual([row["url"] for row in summary["important_links"]], ["https://example.com/exam"])
+        PostLink.objects.create(post=exam, name_en="Notification", name_mr="जाहिरात",
+                                group_key="notice", action_text_en="New",
+                                url="https://example.com/new.pdf", sort_order=0)
+        PostLink.objects.create(post=exam, name_en="Notification", group_key="notice",
+                                action_text_en="Old", url="https://example.com/old.pdf", sort_order=1)
+        PostLink.objects.create(post=exam, name_en="Website", url="https://example.com/exam", sort_order=2)
+        PostLink.objects.create(post=exam, name_en="Hidden", url="https://example.com/hidden", is_active=False)
+        links = self.client.get(url).data["related_posts"][0]["post"]["examination_summary"]["important_links"]
+        self.assertEqual([row["url"] for row in links], [
+            "https://example.com/new.pdf", "https://example.com/old.pdf", "https://example.com/exam",
+        ])
+        self.assertEqual([row["group_key"] for row in links[:2]], ["notice", "notice"])
+        self.assertEqual([row["action_text_en"] for row in links[:2]], ["New", "Old"])
+        self.assertEqual(links[0]["name_mr"], "जाहिरात")
         # A republished exam with a mixed schedule must also expose all dates.
         response = self.client.patch(self.detail_url("exams", exam), {
             "important_dates": [

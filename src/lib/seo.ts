@@ -205,6 +205,7 @@ export async function getPublicPostItem(
   kind: ContentKind,
   slug: string,
 ): Promise<Item | null> {
+  if (!isPortalCategoryEnabled(featureKey[kind])) return null;
   const post = await fetchPublicPost(kind, slug);
   if (post === null) notFound();
   if (post === undefined) throw new Error("Public post API unavailable");

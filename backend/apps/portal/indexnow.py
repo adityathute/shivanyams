@@ -49,12 +49,13 @@ def submit_indexnow(paths):
         urls = sorted({site + path for path in paths if path and re.fullmatch(r"/(?:jobs|schemes|exams|admit-cards|results|guides|videos|tools)/[^/?#]+", path)})
         if not urls:
             return
-        payload = {"host": origin.hostname, "key": key, "keyLocation": site + "/" + key + ".txt", "urlList": urls}
-        request = Request("https://api.indexnow.org/indexnow", data=json.dumps(payload).encode("utf-8"),
-                          headers={"Content-Type": "application/json; charset=utf-8"}, method="POST")
-        with urlopen(request, timeout=3) as response:
-            if response.status not in (200, 202):
-                logger.warning("IndexNow returned status %s", response.status)
+        for offset in range(0, len(urls), 10000):
+            payload = {"host": origin.hostname, "key": key, "keyLocation": site + "/" + key + ".txt", "urlList": urls[offset:offset + 10000]}
+            request = Request("https://api.indexnow.org/indexnow", data=json.dumps(payload).encode("utf-8"),
+                              headers={"Content-Type": "application/json; charset=utf-8"}, method="POST")
+            with urlopen(request, timeout=3) as response:
+                if response.status not in (200, 202):
+                    logger.warning("IndexNow returned status %s", response.status)
     except Exception as exc:
         logger.warning("IndexNow submission failed: %s", type(exc).__name__)
 

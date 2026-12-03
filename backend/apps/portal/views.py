@@ -687,6 +687,14 @@ class AdminContent(viewsets.ModelViewSet):
         )
 
 
+    def perform_update(self, serializer):
+        with transaction.atomic():
+            previous_path = public_post_path(serializer.instance)
+            previous_parents = published_workflow_parent_ids(serializer.instance) if is_public_workflow_post(serializer.instance) else set()
+            post = serializer.save()
+            current_parents = published_workflow_parent_ids(post) if is_public_workflow_post(post) else set()
+            queue_indexnow(post, previous_path, previous_parents | current_parents)
+
     def perform_destroy(self, instance):
         previous_path = public_post_path(instance)
         parents = published_workflow_parent_ids(instance) if is_public_workflow_post(instance) else set()

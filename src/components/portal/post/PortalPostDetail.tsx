@@ -2456,13 +2456,15 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
 
   const schemaDeadline = category === "jobs" && initialItem ? getJobApplicationDeadline(initialItem) : "";
   const schemaDeadlineEntry = initialItem?.important_dates?.find(entry => entry.date_type === "application_end");
-  const schemaDeadlineTime = schemaDeadlineEntry?.date_format === "revised_with_time" ? schemaDeadlineEntry.new_time : schemaDeadlineEntry?.date_format === "date_time" ? schemaDeadlineEntry.time : null;
-  const schemaCutoff = schemaDeadline ? schemaDeadline.slice(0, 10) + "T" + (schemaDeadlineTime ? schemaDeadlineTime.slice(0, 5) + ":00" : "23:59:59") + "+05:30" : "";
+  const schemaDateConfirmed = !schemaDeadlineEntry || ["single", "range", "revised", "revised_with_time"].includes(schemaDeadlineEntry.date_format);
+  const schemaDeadlineTime = schemaDeadlineEntry?.date_format === "revised_with_time" ? schemaDeadlineEntry.new_time : null;
+  const schemaCutoff = schemaDeadline ? schemaDeadline.slice(0, 10) + "T" + (schemaDeadlineTime ? schemaDeadlineTime.length === 5 ? schemaDeadlineTime + ":00" : schemaDeadlineTime : "23:59:59") + "+05:30" : "";
   const jobPostingData =
     post &&
     schemaDeadline &&
+    schemaDateConfirmed &&
     getJobDeadlineStatus(schemaDeadline) !== "expired" &&
-    (!schemaDeadlineTime || !schemaDeadlineEntry || (schemaDeadlineEntry.date_format !== "revised_with_time" || (initialItem && hasActiveExtendedDeadline(initialItem)))) &&
+    (schemaDeadlineEntry?.date_format !== "revised_with_time" || Boolean(initialItem && schemaDeadlineTime && hasActiveExtendedDeadline(initialItem))) &&
     jobPosition &&
     jobTitle &&
     hiringOrganization &&
@@ -2506,7 +2508,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
       : null;
 
   const structuredData =
-    post && !previewItem && category !== "videos"
+    post && initialItem && !previewItem && category !== "videos"
       ? jobPostingData || {
           "@context": "https://schema.org",
           "@type": category === "tools" ? "WebPage" : "Article",
@@ -2540,13 +2542,13 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
     "@type": "BreadcrumbList",
     itemListElement: [
       { "@type": "ListItem", position: 1, name: "Home", item: siteUrl + "/" },
-      { "@type": "ListItem", position: 2, name: breadcrumbLabels[category], item: siteUrl + "/" + category },
+      { "@type": "ListItem", position: 2, name: label || breadcrumbLabels[category], item: siteUrl + "/" + category },
       { "@type": "ListItem", position: 3, name: post.title, item: canonicalPostUrl },
     ],
   } : null;
   // The video model does not store the original upload date. Do not invent one from the post date.
   const videoEmbed = category === "videos" && post ? getYouTubeEmbedUrl(post.embedUrl) || getYouTubeEmbedUrl(post.link) || validVideoUrl(post.embedUrl) : "";
-  const videoData = post && initialItem && !previewItem && videoEmbed && structuredImage ? {
+  const videoData = post && initialItem && !previewItem && videoEmbed && structuredImage && post.description.trim() ? {
     "@context": "https://schema.org",
     "@type": "VideoObject",
     name: post.title,

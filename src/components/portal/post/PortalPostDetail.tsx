@@ -4,10 +4,10 @@
  *   shivanya-sdk (branch sdk-v2; shivanya-ui 1.1.1; checked commit 2328d98f78c231958c06d45f5c19b747d467ef8d)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 917b15d8dd11bd9531b80abe39998c2a575a6073
+ * Repository Commit: 0290daa4e7ade9798c3b9af1c8a344444543e7a4
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Full-width most-viewed VideosSection before the footer on public post details; related video language labels and badges reuse VideoCard formatting in center and sidebar; consistent bold requirement names and regular-weight document details; localized singular/plural education vacancy badge; job summary and heading icons; post name and number share education scroll and a persistent in-memory destination selection highlighting the heading and border until another post is selected or the page is refreshed. Native table buttons retained to preserve compact table styling; SDK Button reviewed. Job-only balanced section shortcuts use SDK Button and the existing section icons, conditional targets, translated compact labels for every shortcut and one persistent Royal Purple selection per displayed job. Tool posts retain title/summary/taxonomy, then render the enabled registered calculator in a full-width bordered section and localized admin instructions with numbered steps, guidelines, legacy text and separate optional note using existing NotesIcon and InfoCircleIcon; utilities.css provides lighter scoped light-mode amber/peach styling, vertically centered step badges, and a title-only 32px note icon with full-width description. Job shortcut keys remain unchanged; Center and right-sidebar Related Video(s) headings reuse the same count-aware heading renderer and video category icon red (#df3d4d); job shortcut label remains count-aware. Related Tools rows before Documents reuse shared modal and tool icon; conditional tools shortcut shares existing scroll and selection logic. Mobile odd shortcut counts fill the last row; desktop uses one row when the available content width permits, otherwise balanced rows; source order and scroll targets unchanged. Removed obsolete qualification-specific layout attributes. Six detail sections use shared responsive section and heading spacing; no JSX or interaction changes. UI audit: 31 distinct rendered component types; SDK (17): Button, ArrowRightIcon, LinkIcon, VideoIcon, FileTextIcon, UsersIcon, MonitorIcon, MapPinIcon, UserIcon, CalendarIcon, InfoCircleIcon, WalletIcon, NotesIcon, TableIcon, GuideIcon, ClipboardIcon, ToolsIcon; app-local (12): RelatedTools, UtilityWorkspace, VideosSection, CategoryGrid, CategoryBadge, PortalFooter, PortalContentNotFound, PostEngagementActions, PostCommentsSection, PostFAQSection, NewsletterSubscribeButton, PortalSidebarSkeleton; Next.js (2): Link, Image. CSS mapping: PortalPostDetail.css (473 selector-list blocks, 371 distinct, 102 repeat occurrences; whitespace-normalized count); UpdatesSection.css (151 blocks, 122 distinct, 29 repeat occurrences). Shared VideosSection.css layout and video card/language styling in organized VideoCard.css. Includes responsive repeats; full cascade and legacy component cleanup remain pending. Existing SDK icons and Button reused; existing UtilityWorkspace and utilities.css reused. Post headers retain the localized category badge, including Tools; sidebar tool rows use registered ToolIcon, including non-interactive tools. Embedded tools retain their own individual icons. Public linked-tool section uses localized Suggested Tool/Tools labels without changing relationship metadata. Right-sidebar Tools lists show up to eight most-viewed eligible tools with localized total count; current-post exclusion, other categories and layouts retained. Tool detail H1 retains the admin-entered title; browser tab formatting is handled separately in SEO metadata. Extended deadline badge expires using the revised India deadline; historical dates retained. Render exam-specific metadata, translated optional sections and reciprocal related posts. Existing common sections retained; browser verification pending. Job linked exam cards use only published exam summary dates; all parent exam-related dates hidden when linked, retained otherwise. Existing Link and SDK ArrowRightIcon retained; SDK Card reviewed, existing table wrapper reused for compact date semantics. Runtime verification pending. Exam posts reuse job summary grid, existing card/table/heading/shortcut styles and existing shared dates, links, requirements, tools and videos. Conditional linked recruitment/admit/result cards and independent groups, fees, patterns and translated sections. Legacy official website merged into links without duplication. No new UI types or CSS selectors; browser verification pending. Workflow detail pages revalidate on window focus and accept newer public list snapshots by update timestamp; admin previews and unrelated categories retain existing selection. No new UI or CSS selectors. Runtime verification pending. Compact linked exam cards show clickable title, localized type and exam dates only; all exam-related titles link to their target. Exam-only shortcut packing reuses existing SDK Button and shared styles. Existing job shortcuts and date separation retained. Browser verification pending. Linked exam card consumes the full published examination schedule without a second date-type filter; original parent filtering, localized date rendering and all existing UI/CSS mappings retained. No new UI or CSS selectors. Runtime verification pending. Admit Card and Result reuse Exams summary grid, compact shortcuts, multilingual instruction cards, date format renderer and grouped links (deduplicated legacy URLs), requirements and clickable related cards. No new SDK UI types or CSS selectors. Runtime pending. Job linked examination cards and direct child cards display published admit-card/result dates and links; unambiguous superseded expected dates hidden, multi-session schedules retained. Shared table/date/links CSS, no new UI types. Runtime pending.
+ * Cleanup Info: Full-width most-viewed VideosSection before the footer on public post details; related video language labels and badges reuse VideoCard formatting in center and sidebar; consistent bold requirement names and regular-weight document details; localized singular/plural education vacancy badge; job summary and heading icons; post name and number share education scroll and a persistent in-memory destination selection highlighting the heading and border until another post is selected or the page is refreshed. Native table buttons retained to preserve compact table styling; SDK Button reviewed. Job-only balanced section shortcuts use SDK Button and the existing section icons, conditional targets, translated compact labels for every shortcut and one persistent Royal Purple selection per displayed job. Tool posts retain title/summary/taxonomy, then render the enabled registered calculator in a full-width bordered section and localized admin instructions with numbered steps, guidelines, legacy text and separate optional note using existing NotesIcon and InfoCircleIcon; utilities.css provides lighter scoped light-mode amber/peach styling, vertically centered step badges, and a title-only 32px note icon with full-width description. Job shortcut keys remain unchanged; Center and right-sidebar Related Video(s) headings reuse the same count-aware heading renderer and video category icon red (#df3d4d); job shortcut label remains count-aware. Related Tools rows before Documents reuse shared modal and tool icon; conditional tools shortcut shares existing scroll and selection logic. Mobile odd shortcut counts fill the last row; desktop uses one row when the available content width permits, otherwise balanced rows; source order and scroll targets unchanged. Removed obsolete qualification-specific layout attributes. Six detail sections use shared responsive section and heading spacing; no JSX or interaction changes. UI audit: 31 distinct rendered component types; SDK (17): Button, ArrowRightIcon, LinkIcon, VideoIcon, FileTextIcon, UsersIcon, MonitorIcon, MapPinIcon, UserIcon, CalendarIcon, InfoCircleIcon, WalletIcon, NotesIcon, TableIcon, GuideIcon, ClipboardIcon, ToolsIcon; app-local (12): RelatedTools, UtilityWorkspace, VideosSection, CategoryGrid, CategoryBadge, PortalFooter, PortalContentNotFound, PostEngagementActions, PostCommentsSection, PostFAQSection, NewsletterSubscribeButton, PortalSidebarSkeleton; Next.js (2): Link, Image. CSS mapping: PortalPostDetail.css (473 selector-list blocks, 371 distinct, 102 repeat occurrences; whitespace-normalized count); UpdatesSection.css (151 blocks, 122 distinct, 29 repeat occurrences). Shared VideosSection.css layout and video card/language styling in organized VideoCard.css. Includes responsive repeats; full cascade and legacy component cleanup remain pending. Existing SDK icons and Button reused; existing UtilityWorkspace and utilities.css reused. Post headers retain the localized category badge, including Tools; sidebar tool rows use registered ToolIcon, including non-interactive tools. Embedded tools retain their own individual icons. Public linked-tool section uses localized Suggested Tool/Tools labels without changing relationship metadata. Right-sidebar Tools lists show up to eight most-viewed eligible tools with localized total count; current-post exclusion, other categories and layouts retained. Tool detail H1 retains the admin-entered title; browser tab formatting is handled separately in SEO metadata. Extended deadline badge expires using the revised India deadline; historical dates retained. Render exam-specific metadata, translated optional sections and reciprocal related posts. Existing common sections retained; browser verification pending. Job linked exam cards use only published exam summary dates; all parent exam-related dates hidden when linked, retained otherwise. Existing Link and SDK ArrowRightIcon retained; SDK Card reviewed, existing table wrapper reused for compact date semantics. Runtime verification pending. Exam posts reuse job summary grid, existing card/table/heading/shortcut styles and existing shared dates, links, requirements, tools and videos. Conditional linked recruitment/admit/result cards and independent groups, fees, patterns and translated sections. Legacy official website merged into links without duplication. No new UI types or CSS selectors; browser verification pending. Workflow detail pages revalidate on window focus and accept newer public list snapshots by update timestamp; admin previews and unrelated categories retain existing selection. No new UI or CSS selectors. Runtime verification pending. Compact linked exam cards show clickable title, localized type and exam dates only; all exam-related titles link to their target. Exam-only shortcut packing reuses existing SDK Button and shared styles. Existing job shortcuts and date separation retained. Browser verification pending. Linked exam card consumes the full published examination schedule without a second date-type filter; original parent filtering, localized date rendering and all existing UI/CSS mappings retained. No new UI or CSS selectors. Runtime verification pending. Admit Card and Result reuse Exams summary grid, compact shortcuts, multilingual instruction cards, date format renderer and grouped links (deduplicated legacy URLs), requirements and clickable related cards. No new SDK UI types or CSS selectors. Runtime pending. Job linked examination cards and direct child cards display published admit-card/result dates and links; unambiguous superseded expected dates hidden, multi-session schedules retained. Shared table/date/links CSS, no new UI types. Runtime pending. Shared post quick links use stable English URL fragments, history pushState and hash/popstate restoration after delayed content. Existing Job/Exam buttons retained; other categories use conditional shared section shortcuts and existing styles. No new CSS or SDK component types. Runtime verification pending.
  */
 "use client";
 
@@ -382,6 +382,9 @@ const detailLabels = {
   examInstructions: { en: "Important Instructions", mr: "महत्त्वाच्या सूचना", hi: "महत्वपूर्ण निर्देश" },
   workflowDownload: { en: "How to Download", mr: "डाउनलोड कसे करावे", hi: "डाउनलोड कैसे करें" },
   workflowCredentials: { en: "Required Credentials", mr: "आवश्यक माहिती", hi: "आवश्यक जानकारी" },
+  content: { en: "Content", mr: "माहिती", hi: "जानकारी" },
+  toolWorkspace: { en: "Tool", mr: "साधन", hi: "टूल" },
+  faqs: { en: "FAQs", mr: "प्रश्नोत्तरे", hi: "सामान्य प्रश्न" },
   totalPostsUnit: {
     en: "Posts",
     mr: "जागा",
@@ -576,17 +579,42 @@ const postSectionHeadingIcons = {
   examInstructions: NotesIcon,
   workflowDownload: GuideIcon,
   workflowCredentials: ClipboardIcon,
+  content: FileTextIcon,
+  toolWorkspace: ToolsIcon,
+  watchVideo: VideoIcon,
+  faqs: InfoCircleIcon,
 } as const;
 
-type JobShortcutKey = Exclude<keyof typeof postSectionHeadingIcons, "instructions" | "relatedTools">;
+const jobShortcutTargets = {
+  postDetails: "post-details",
+  qualification: "qualification",
+  examinationDetails: "examination-details",
+  importantDates: "important-dates",
+  importantLinks: "important-links",
+  requirements: "documents",
+  relatedVideos: "related-videos",
+  examPattern: "examination-pattern",
+  examSyllabus: "syllabus",
+  examInstructions: "important-instructions",
+  workflowDownload: "how-to-download",
+  workflowCredentials: "required-credentials",
+  instructions: "instructions",
+  relatedTools: "related-tools",
+  content: "content",
+  toolWorkspace: "tool",
+  watchVideo: "watch-video",
+  faqs: "faqs",
+} as const;
 
-const jobShortcutTargets: Record<JobShortcutKey, string> = {
+type JobShortcutKey = keyof typeof jobShortcutTargets;
+
+const legacyShortcutTargets: Partial<Record<JobShortcutKey, string>> = {
   postDetails: "portal-job-post-details",
   qualification: "portal-education-details",
   examinationDetails: "portal-job-examination-details",
   importantDates: "portal-job-important-dates",
   importantLinks: "portal-job-important-links",
-   requirements: "portal-job-documents",
+  requirements: "portal-job-documents",
   relatedVideos: "portal-job-related-videos",
   examPattern: "portal-exam-pattern",
   examSyllabus: "portal-exam-syllabus",
@@ -594,6 +622,15 @@ const jobShortcutTargets: Record<JobShortcutKey, string> = {
   workflowDownload: "portal-workflow-download",
   workflowCredentials: "portal-workflow-credentials",
 };
+
+function getShortcutKey(hash: string): JobShortcutKey | undefined {
+  let fragment: string;
+  try { fragment = decodeURIComponent(hash.replace(/^#/, "")); }
+  catch { return undefined; }
+  return (Object.keys(jobShortcutTargets) as JobShortcutKey[]).find(key =>
+    jobShortcutTargets[key] === fragment || legacyShortcutTargets[key] === fragment
+  );
+}
 
 function getJobPostEducationItems(entry: JobPost, language: string) {
   const educations = Array.isArray(entry.educations)
@@ -1497,15 +1534,81 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
     if (examInstructions) jobShortcutKeys.push("examInstructions");
     if (!previewItem && post.relatedVideos?.length) jobShortcutKeys.push("relatedVideos");
   }
+  if (post && category !== "jobs" && !isExamWorkflow) {
+    if (category === "videos" && (post.embedUrl || post.link)) jobShortcutKeys.push("watchVideo");
+    if (category === "tools" && "tool" in post && post.tool) jobShortcutKeys.push("toolWorkspace");
+    if (category === "tools" && "toolInstructionSections" in post && post.toolInstructionSections &&
+        (post.toolInstructionSections.steps.length || post.toolInstructionSections.guidelines.length || post.toolInstructions)) jobShortcutKeys.push("instructions");
+    if (post.body) jobShortcutKeys.push("content");
+    if (visibleImportantDates.length) jobShortcutKeys.push("importantDates");
+    if (post.importantLinks.length) jobShortcutKeys.push("importantLinks");
+    if (post.requiredDocuments?.length || post.photoRequirements?.length || post.signatureRequirements?.length) jobShortcutKeys.push("requirements");
+    if (post.relatedTools.length && isPortalCategoryEnabled("tools")) jobShortcutKeys.push("relatedTools");
+    if (!previewItem && post.relatedVideos?.length) jobShortcutKeys.push("relatedVideos");
+    if (!previewItem) jobShortcutKeys.push("faqs");
+  }
   const shortcutLabels = {
-    en: { nav: isExamWorkflow ? "Post section shortcuts" : "Job section shortcuts", workflowCredentials: "Credentials", workflowDownload: category === "results" ? "Check Result" : "Download", examPattern: "Pattern", examSyllabus: "Syllabus", examInstructions: "Instructions", postDetails: "Post Details", qualification: "Qualification", examinationDetails: "Exams", importantDates: "Dates", importantLinks: "Links", requirements: "Documents", relatedVideo: "Video", relatedVideos: "Videos" },
-    mr: { nav: isExamWorkflow ? "पोस्ट विभागांच्या शॉर्टकट लिंक्स" : "नोकरीच्या विभागांच्या शॉर्टकट लिंक्स", workflowCredentials: "आवश्यक माहिती", workflowDownload: category === "results" ? "निकाल पहा" : "डाउनलोड", examPattern: "स्वरूप", examSyllabus: "अभ्यासक्रम", examInstructions: "सूचना", postDetails: "पदांचा तपशील", qualification: "पात्रता", examinationDetails: "परीक्षा", importantDates: "तारखा", importantLinks: "लिंक्स", requirements: "कागदपत्रे", relatedVideo: "व्हिडिओ", relatedVideos: "व्हिडिओ" },
-    hi: { nav: isExamWorkflow ? "पोस्ट अनुभागों के शॉर्टकट लिंक" : "नौकरी के अनुभागों के शॉर्टकट लिंक", workflowCredentials: "आवश्यक जानकारी", workflowDownload: category === "results" ? "परिणाम देखें" : "डाउनलोड", examPattern: "प्रारूप", examSyllabus: "पाठ्यक्रम", examInstructions: "निर्देश", postDetails: "पदों का विवरण", qualification: "योग्यता", examinationDetails: "परीक्षाएँ", importantDates: "तिथियाँ", importantLinks: "लिंक", requirements: "दस्तावेज़", relatedVideo: "वीडियो", relatedVideos: "वीडियो" },
+    en: { content: "Content", toolWorkspace: "Tool", watchVideo: "Watch", faqs: "FAQs", instructions: "Instructions", relatedTools: "Tools", nav: category !== "jobs" ? "Post section shortcuts" : "Job section shortcuts", workflowCredentials: "Credentials", workflowDownload: category === "results" ? "Check Result" : "Download", examPattern: "Pattern", examSyllabus: "Syllabus", examInstructions: "Instructions", postDetails: "Post Details", qualification: "Qualification", examinationDetails: "Exams", importantDates: "Dates", importantLinks: "Links", requirements: "Documents", relatedVideo: "Video", relatedVideos: "Videos" },
+    mr: { content: "माहिती", toolWorkspace: "साधन", watchVideo: "व्हिडिओ पहा", faqs: "प्रश्नोत्तरे", instructions: "सूचना", relatedTools: "साधने", nav: category !== "jobs" ? "पोस्ट विभागांच्या शॉर्टकट लिंक्स" : "नोकरीच्या विभागांच्या शॉर्टकट लिंक्स", workflowCredentials: "आवश्यक माहिती", workflowDownload: category === "results" ? "निकाल पहा" : "डाउनलोड", examPattern: "स्वरूप", examSyllabus: "अभ्यासक्रम", examInstructions: "सूचना", postDetails: "पदांचा तपशील", qualification: "पात्रता", examinationDetails: "परीक्षा", importantDates: "तारखा", importantLinks: "लिंक्स", requirements: "कागदपत्रे", relatedVideo: "व्हिडिओ", relatedVideos: "व्हिडिओ" },
+    hi: { content: "जानकारी", toolWorkspace: "टूल", watchVideo: "वीडियो देखें", faqs: "सामान्य प्रश्न", instructions: "निर्देश", relatedTools: "टूल्स", nav: category !== "jobs" ? "पोस्ट अनुभागों के शॉर्टकट लिंक" : "नौकरी के अनुभागों के शॉर्टकट लिंक", workflowCredentials: "आवश्यक जानकारी", workflowDownload: category === "results" ? "परिणाम देखें" : "डाउनलोड", examPattern: "प्रारूप", examSyllabus: "पाठ्यक्रम", examInstructions: "निर्देश", postDetails: "पदों का विवरण", qualification: "योग्यता", examinationDetails: "परीक्षाएँ", importantDates: "तिथियाँ", importantLinks: "लिंक", requirements: "दस्तावेज़", relatedVideo: "वीडियो", relatedVideos: "वीडियो" },
   }[language];
+
+  // The URL is the source of truth for shareable shortcuts. Retry after
+  // async content mounts; never reset the scroll position on data refresh.
+  const shortcutSignature = jobShortcutKeys.join(",");
+  const lastShortcutLocation = useRef("");
+  useEffect(() => {
+    let frame = 0;
+    let observer: MutationObserver | undefined;
+    const sync = () => {
+      window.cancelAnimationFrame(frame);
+      observer?.disconnect();
+      const key = getShortcutKey(window.location.hash);
+      if (!key) {
+        lastShortcutLocation.current = "";
+        setJobShortcutSelection(null);
+        return;
+      }
+      const location = window.location.pathname + window.location.search + window.location.hash;
+      const scroll = () => {
+        const target = document.getElementById(jobShortcutTargets[key]);
+        if (!target || !postLayoutRef.current?.contains(target)) return false;
+        observer?.disconnect();
+        if (lastShortcutLocation.current === location) return true;
+        lastShortcutLocation.current = location;
+        setJobShortcutSelection({ slug, key });
+        target.scrollIntoView({ behavior: "instant", block: "start", inline: "nearest" });
+        return true;
+      };
+      frame = window.requestAnimationFrame(() => {
+        if (scroll()) return;
+        // Wait for delayed content, not a fixed timeout. Stop on navigation.
+        if (postLayoutRef.current) {
+          observer = new MutationObserver(scroll);
+          observer.observe(postLayoutRef.current, { childList: true, subtree: true });
+        }
+      });
+    };
+    const onHistory = () => { lastShortcutLocation.current = ""; sync(); };
+    sync();
+    window.addEventListener("hashchange", onHistory);
+    window.addEventListener("popstate", onHistory);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      observer?.disconnect();
+      window.removeEventListener("hashchange", onHistory);
+      window.removeEventListener("popstate", onHistory);
+    };
+  }, [category, slug, shortcutSignature]);
 
   function scrollToJobSection(key: JobShortcutKey) {
     const target = document.getElementById(jobShortcutTargets[key]);
     if (!target) return;
+    const hash = `#${jobShortcutTargets[key]}`;
+    if (window.location.hash !== hash) {
+      window.history.pushState(null, "", window.location.pathname + window.location.search + hash);
+    }
+    lastShortcutLocation.current = window.location.pathname + window.location.search + hash;
     setJobShortcutSelection({ slug, key });
     target.scrollIntoView({
       behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
@@ -1513,6 +1616,32 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
       inline: "nearest",
     });
   }
+
+  const shortcutNavigation = post && (jobShortcutKeys.length > 0 ? (
+                    <nav className="portal-job-shortcuts" aria-label={shortcutLabels.nav}>
+                      <div className={`portal-job-shortcut-grid${category !== "jobs" ? " portal-exam-shortcut-grid" : ""}`} data-count={jobShortcutKeys.length}>
+                        {jobShortcutKeys.map((key) => {
+                          const Icon = postSectionHeadingIcons[key];
+                          const selected = jobShortcutSelection?.slug === slug && jobShortcutSelection.key === key;
+                          return (
+                            <Button
+                              key={key}
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              className="portal-job-shortcut-button"
+                              aria-controls={jobShortcutTargets[key]}
+                              aria-pressed={selected}
+                              startIcon={<Icon size={16} color="current" decorative />}
+                              onClick={() => scrollToJobSection(key)}
+                            >
+                              {isExamWorkflow && key === "examinationDetails" ? examLabel("Details", "तपशील", "विवरण") : shortcutLabels[key === "relatedVideos" && post.relatedVideos.length === 1 ? "relatedVideo" : key]}
+                            </Button>
+                          );
+                        })}
+                      </div>
+                    </nav>
+                  ) : null);
 
   const isTextOnlyAgeCriteria =
     jobAgeDetails?.age_criteria_type === "text_only";
@@ -1812,8 +1941,10 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
 
                   <h1>{post.title}</h1>
 
+                  {["tools", "videos"].includes(category) ? shortcutNavigation : null}
+
                   {category === "videos" && (post.embedUrl || post.link) ? (
-                    <section className="portal-post-detail-video" aria-label={post.title}>
+                    <section className="portal-post-detail-video" id={jobShortcutTargets.watchVideo} data-job-shortcut-target aria-label={post.title}>
                       {(getYouTubeEmbedUrl(post.embedUrl) || getYouTubeEmbedUrl(post.link)) ? (
                         videoStarted ? (
                           <iframe
@@ -1901,7 +2032,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                   ) : null}
 
                   {category === "tools" && "tool" in post && post.tool ? (
-                    <div className="portal-tool-section">
+                    <div className="portal-tool-section" id={jobShortcutTargets.toolWorkspace} data-job-shortcut-target>
                       <UtilityWorkspace key={slug} tool={post.tool} />
                     </div>
                   ) : null}
@@ -1911,7 +2042,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                     return (
                       <>
                         {steps.length || guidelines.length || post.toolInstructions ? (
-                          <section className="portal-post-wise-details portal-tool-instructions" aria-labelledby="portal-tool-instructions-title">
+                          <section className="portal-post-wise-details portal-tool-instructions" id={jobShortcutTargets.instructions} data-job-shortcut-target aria-labelledby="portal-tool-instructions-title">
                             <h2 id="portal-tool-instructions-title">{renderPostSectionHeading("instructions", language)}</h2>
                             <div className="portal-tool-instructions-content">
                               {steps.length > 0 && (
@@ -1955,31 +2086,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                     );
                   })() : null}
 
-                  {(category === "jobs" || isExamWorkflow) && jobShortcutKeys.length > 0 ? (
-                    <nav className="portal-job-shortcuts" aria-label={shortcutLabels.nav}>
-                      <div className={`portal-job-shortcut-grid${isExamWorkflow ? " portal-exam-shortcut-grid" : ""}`} data-count={jobShortcutKeys.length}>
-                        {jobShortcutKeys.map((key) => {
-                          const Icon = postSectionHeadingIcons[key];
-                          const selected = jobShortcutSelection?.slug === slug && jobShortcutSelection.key === key;
-                          return (
-                            <Button
-                              key={key}
-                              type="button"
-                              variant="outline"
-                              size="sm"
-                              className="portal-job-shortcut-button"
-                              aria-controls={jobShortcutTargets[key]}
-                              aria-pressed={selected}
-                              startIcon={<Icon size={16} color="current" decorative />}
-                              onClick={() => scrollToJobSection(key)}
-                            >
-                              {isExamWorkflow && key === "examinationDetails" ? examLabel("Details", "तपशील", "विवरण") : shortcutLabels[key === "relatedVideos" && post.relatedVideos.length === 1 ? "relatedVideo" : key]}
-                            </Button>
-                          );
-                        })}
-                      </div>
-                    </nav>
-                  ) : null}
+                  {!["tools", "videos"].includes(category) ? shortcutNavigation : null}
 
                   {category === "guides" && "guide" in post && post.guide && (
                     <div className="portal-post-summary">
@@ -1990,7 +2097,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                     </div>
                   )}
                   {post.body && category !== "jobs" ? (
-                    <div className="portal-post-summary" style={category === "guides" ? { whiteSpace: "pre-wrap", overflowWrap: "anywhere" } : undefined}>{post.body}</div>
+                    <div className="portal-post-summary" id={jobShortcutTargets.content} data-job-shortcut-target style={category === "guides" ? { whiteSpace: "pre-wrap", overflowWrap: "anywhere" } : undefined}>{post.body}</div>
                   ) : null}
 
                   {examRelations.some(item => item.href.startsWith("/jobs/")) && (
@@ -2252,7 +2359,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
 
                             const scrollToEducation = (index: number) => {
                               const targetId = jobDetails.education_mode === "common"
-                                ? "portal-education-details"
+                                ? jobShortcutTargets.qualification
                                 : `portal-education-post-${index}`;
                               const target = document.getElementById(targetId);
                               target?.scrollIntoView({
@@ -2325,7 +2432,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                                 </table>
                               </div>
                               {jobDetails.education_mode === "common" && commonEducationItems.length ? (
-                                <div id="portal-education-details" className="portal-job-detail-group portal-education-details" data-job-shortcut-target={category === "jobs" || undefined}>
+                                <div id={jobShortcutTargets.qualification} className="portal-job-detail-group portal-education-details" data-job-shortcut-target={category === "jobs" || undefined}>
                                   <h2>{renderPostSectionHeading("qualification", language)}</h2>
                                   <div className="portal-job-detail-row">
                                     <ul>
@@ -2337,7 +2444,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                                 </div>
                               ) : null}
                               {jobDetails.education_mode === "per_post" && rows.some((row) => row.educationItems.length) ? (
-                                <div id="portal-education-details" className="portal-job-detail-group portal-education-details" data-job-shortcut-target={category === "jobs" || undefined}>
+                                <div id={jobShortcutTargets.qualification} className="portal-job-detail-group portal-education-details" data-job-shortcut-target={category === "jobs" || undefined}>
                                   <h3>{renderPostSectionHeading("qualification", language)}</h3>
                                   {rows.map((row, rowIndex) => row.educationItems.length ? (
                                     <div
@@ -2426,7 +2533,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                   ) : null}
 
                   {visibleImportantDates.length ? (
-                    <section className="portal-job-details portal-important-dates" id={(category === "jobs" || isExamWorkflow) ? jobShortcutTargets.importantDates : undefined} data-job-shortcut-target={(category === "jobs" || isExamWorkflow) || undefined}>
+                    <section className="portal-job-details portal-important-dates" id={jobShortcutTargets.importantDates} data-job-shortcut-target>
                       <div className="portal-important-dates-heading">
                         <h2>{renderPostSectionHeading("importantDates", language)}</h2>
                       </div>
@@ -2571,7 +2678,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                     </section>
                   )}
                   {post.importantLinks.length ? (
-                    <section className="portal-important-links" id={(category === "jobs" || isExamWorkflow) ? jobShortcutTargets.importantLinks : undefined} data-job-shortcut-target={(category === "jobs" || isExamWorkflow) || undefined}>
+                    <section className="portal-important-links" id={jobShortcutTargets.importantLinks} data-job-shortcut-target>
                       <div className="portal-important-dates-heading">
                         <h2>{renderPostSectionHeading("importantLinks", language)}</h2>
                       </div>
@@ -2623,14 +2730,14 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                   {workflowDownload && <section className="portal-post-wise-details" id={jobShortcutTargets.workflowDownload} data-job-shortcut-target><h2><GuideIcon size={16} color="current" decorative /> {category === "results" ? examLabel("How to Check Result", "निकाल कसा पहावा", "परिणाम कैसे देखें") : renderPostSectionHeading("workflowDownload", language)}</h2><div className="portal-education-post-card"><p style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere", margin: 0 }}>{workflowDownload}</p></div></section>}
                   {examInstructions && <section className="portal-post-wise-details" id={jobShortcutTargets.examInstructions} data-job-shortcut-target><h2>{renderPostSectionHeading("examInstructions", language)}</h2><div className="portal-education-post-card"><p style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere", margin: 0 }}>{examInstructions}</p></div></section>}
                   {post.relatedTools.length > 0 && isPortalCategoryEnabled("tools") ? (
-                    <section className="portal-post-wise-details portal-related-tools">
+                    <section className="portal-post-wise-details portal-related-tools" id={jobShortcutTargets.relatedTools} data-job-shortcut-target>
                       <h2>{renderPostSectionHeading("relatedTools", language, post.relatedTools.length)}</h2>
                       <RelatedTools key={slug} tools={post.relatedTools} />
                     </section>
                   ) : null}
 
                   {post.requiredDocuments?.length || post.photoRequirements?.length || post.signatureRequirements?.length ? (
-                    <section className="portal-post-wise-details portal-requirements-section" id={(category === "jobs" || isExamWorkflow) ? jobShortcutTargets.requirements : undefined} data-job-shortcut-target={(category === "jobs" || isExamWorkflow) || undefined}>
+                    <section className="portal-post-wise-details portal-requirements-section" id={jobShortcutTargets.requirements} data-job-shortcut-target>
                       <h2>{renderPostSectionHeading("requirements", language)}</h2>
                       <div className="portal-post-wise-table-wrap">
                         <table className="portal-post-wise-table">
@@ -2768,7 +2875,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                 {!previewItem ? (
                   <>
                     {post.relatedVideos?.length ? (
-                      <section className="portal-post-related-videos" id={(category === "jobs" || isExamWorkflow) ? jobShortcutTargets.relatedVideos : undefined} data-job-shortcut-target={(category === "jobs" || isExamWorkflow) || undefined}>
+                      <section className="portal-post-related-videos" id={jobShortcutTargets.relatedVideos} data-job-shortcut-target>
                         <h2>{renderPostSectionHeading("relatedVideos", language, post.relatedVideos.length)}</h2>
                         <div className="portal-post-related-videos-list">
                           {post.relatedVideos.map((video) => {
@@ -2836,7 +2943,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                       </section>
                     ) : null}
                     {post.comments_enabled !== false ? <PostCommentsSection postId={post.postId} language={language} /> : null}
-<PostFAQSection postId={post.postId} faqs={post.faqs} language={language} />
+                    <div id={jobShortcutTargets.faqs} data-job-shortcut-target><PostFAQSection postId={post.postId} faqs={post.faqs} language={language} /></div>
                   </>
                 ) : null}
                 </>

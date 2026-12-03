@@ -4,10 +4,10 @@ Reference Repositories:
   shivanya-sdk v1.0.0 (branch sdk-v2)
   shivanya-auth v1.0.0 (branch auth-v2)
 
-Repository Commit: 1fd4d5eb6a766ba9383139a0d9b764b8926c1711
+Repository Commit: 0679dd39aab9b6dae3af3b1018988429f5dbe400
 Both repositories are read-only references.
 Cleanup Status: Clean
-Cleanup Info: Concise project identity, exact live inventory metrics, review-phase progress, reference versions, pending priorities and latest three implementation commits. Full file register is maintained in PROJECT_STRUCTURE.md.
+Cleanup Info: Registry migration evidence, latest dependency configuration and exact inventory; CI and container checks pending. UI/CSS: 0.
 -->
 # SHIVANYAMS V2 — Project Reports
 
@@ -23,7 +23,7 @@ Cleanup Info: Concise project identity, exact live inventory metrics, review-pha
 | package.json version | `0.1.0` |
 | Framework | Next.js `16.4.6` |
 | React | `19.2.8` |
-| Last audited branch snapshot | `b9440b891b34ed0c0965666d0d31b4d85f8db7b8` plus documentation refresh; inventory reconciled, runtime pending |
+| Last audited branch snapshot | `0679dd39aab9b6dae3af3b1018988429f5dbe400` plus registry-only CI/Docker/documentation update |
 
 Product/repository identity is SHIVANYAMS V2. The npm package metadata remains `0.1.0`; it is not the product major version.
 
@@ -31,14 +31,14 @@ Product/repository identity is SHIVANYAMS V2. The npm package metadata remains `
 
 | Metric | Count |
 |---|---:|
-| Total tracked files | 432 |
-| Clean | 86 |
+| Total tracked files | 431 |
+| Clean | 87 |
 | Cleanup Pending | 285 |
-| Not Reviewed | 61 |
-| Reviewed files | 371 |
-| Review completion | 85.9% |
-| Organized | 88 |
-| Legacy | 344 |
+| Not Reviewed | 59 |
+| Reviewed files | 372 |
+| Review completion | 86.3% |
+| Organized | 90 |
+| Legacy | 341 |
 
 ## Reference metadata standardization
 
@@ -98,7 +98,7 @@ All 231 eligible source, stylesheet, configuration and project-document files no
 
 **PDF Compressor upgrade:** Single-file limit increased from 2 MiB to 10 MiB (100 pages). Upload inspection detects encryption, attempts filename-based password verification and reports signature status when readable. Explicit unsigned-copy consent is required for digitally signed PDFs. Password protection is retained by default using QPDF copy-encryption with the original settings, or removed only on user request. Lossless, recommended, maximum and custom target modes use QPDF stream/image optimization and bounded RGB/grayscale JPEG and Flate image optimization, with progressive downsampling for maximum/custom modes; page dimensions stay unchanged, originals are not overwritten, unsupported image variants are skipped and a smaller candidate is preferred. Actual measured candidate sizes and reduction percentages appear in the compression selector; a missed target shows a warning. The result reports original/output sizes, reduction, encryption and target achievement. English, Marathi and Hindi copy updated. Worker syntax check and 14 isolated mocked assertions passed (seven compression/encryption/target and seven JPEG eligibility checks); persistent Node regression tests added. Full Node suite, browser JPEG encoding, actual QPDF WASM, SDK UI and production build remain unverified here. Manual compressor acceptance subsequently confirmed by the owner; release-wide regression and runtime gates remain open. No dependencies, database schema, public posts or file inventory changes.
 
-**Remaining nine PDF tools:** Registered PDF Compressor (lossless QPDF optimization), PDF Resizer (content fit to paper size), Unlock PDF (existing password required), Protect PDF (AES-256), Merge PDF, Split PDF (individual pages or groups, ZIP for multiple), Rotate PDF, Remove PDF Pages and PDF Page Organizer. Shared PDF workspace, existing SDK form/alert components and multilingual guidance; dedicated same-origin worker with per-operation termination, 2 MiB input/file, 10-file merge and 100-page limits, 40 MiB output limit, no document uploads or database storage. Added pinned pdf-lib 1.17.1 and @neslinesli93/qpdf-wasm 0.3.1 with dependency integrity entries, predev/prebuild asset copy, ignored generated vendor assets. Install using npm install (local SDK tarballs must exist); use npm run dev/build and deploy generated public assets with standalone output. Static worker syntax, page range and ZIP helper tests passed in isolated execution. Node integration tests added but not executed: registry DNS unavailable, packages not installed; QPDF WASM encryption, PDF page operation integration, browser/UI and Django tests remain pending. PDF-to-image conversion was not requested as one of the nine outstanding tools and remains separate. Page editing can invalidate signatures or lose forms/bookmarks; compression may not shrink already optimized PDFs. No migrations or public posts added.
+**Remaining nine PDF tools:** Registered PDF Compressor (lossless QPDF optimization), PDF Resizer (content fit to paper size), Unlock PDF (existing password required), Protect PDF (AES-256), Merge PDF, Split PDF (individual pages or groups, ZIP for multiple), Rotate PDF, Remove PDF Pages and PDF Page Organizer. Shared PDF workspace, existing SDK form/alert components and multilingual guidance; dedicated same-origin worker with per-operation termination, 2 MiB input/file, 10-file merge and 100-page limits, 40 MiB output limit, no document uploads or database storage. Added pinned pdf-lib 1.17.1 and @neslinesli93/qpdf-wasm 0.3.1 with dependency integrity entries, predev/prebuild asset copy, ignored generated vendor assets. Historical installation used local SDK tarballs (superseded by registry-only npm ci); use npm run dev/build and deploy generated public assets with standalone output. Static worker syntax, page range and ZIP helper tests passed in isolated execution. Node integration tests added but not executed: registry DNS unavailable, packages not installed; QPDF WASM encryption, PDF page operation integration, browser/UI and Django tests remain pending. PDF-to-image conversion was not requested as one of the nine outstanding tools and remains separate. Page editing can invalidate signatures or lose forms/bookmarks; compression may not shrink already optimized PDFs. No migrations or public posts added.
 
 **Expanded browser utilities (partial requested 20-tool scope):** Added Image Compressor, Image Converter, Image Resizer, Passport Photo Sheet Maker, basic solid-color Background Remover, manual-crop/grayscale Document Scanner, single-image A4 Image to PDF and QR Code Generator. All use local browser processing and existing upload/validation/cleanup policies. QR version 4-L supports 78 ASCII or 77 UTF-8 bytes, not unrestricted text. PDF import/rendering, general PDF compression, resize, merge, split, rotate, remove/reorder pages, password protect/unlock and PDF-to-image remain unimplemented because no installed PDF engine is present and npm installation could not be verified. No packages, migrations or production posts added. Ten isolated image/PDF byte-layout checks passed with simulated file/blob/encoders; three QR matrices matched independently generated references. Full TypeScript build, actual canvas integration and Django workflow tests remain pending.
 
@@ -117,7 +117,7 @@ All 231 eligible source, stylesheet, configuration and project-document files no
 | Repository | Version / branch checked | Status |
 |---|---|---|
 | `shivanya-sdk` | Branch `sdk-v2`, commit `2328d98f78c231958c06d45f5c19b747d467ef8d` (CI pin and last observed head) | Read-only reference |
-| `shivanya-auth` | Branch `auth-v2`, last observed head `72dd89a0d3d840a7d20cb9b5d011129ea66c52af` (read-only port review) | Read-only private reference |
+| `shivanya-auth` | Branch `auth-v2`, last observed head `331f538f581567b8922fc5a6c50ddc37146663dd` (registry-only CI/docs; owner confirmed 32 backend tests) | Read-only reference |
 
 Local SDK package versions in `package.json`: `shivanya-core 1.1.0`, `shivanya-ai 0.1.2`, `shivanya-ui 1.1.1`, `shivanya-shell 1.1.1`, `shivanya-auth 1.0.2`, and `shivanya-i18n 1.0.0`. These are distinct from the checked SDK repository version.
 
@@ -129,7 +129,7 @@ Local SDK package versions in `package.json`: `shivanya-core 1.1.0`, `shivanya-a
 | `5e287013b02145c1e9063e3c0ada9e6b6c3932b9` | Public crawler policy, sitemap consistency, JSON-LD and optional IndexNow |
 | `2ba117b036d7b4adfc1e74accb8c80624eadf98a` | Live admin SEO score and translated Guide metadata; preceding TypeScript fixes |
 
-**Latest owner evidence:** On the prior SEO editor revision, the owner confirmed ESLint and TypeScript are clean. Earlier 36 errors and the final worker unused-variable warning were resolved. Do not carry the historical lint failures forward as current blockers. The new crawler/schema/IndexNow changes need fresh lint, typecheck, build, Django tests and production checks; no deployment or live crawler test was performed. Five mocked IndexNow test methods were added; execution pending. Local port arrangement is unchanged (Portal 3000/8001, Auth 3001/8000, SDK playground 5173). All eight categories remain enabled. The updated [SEO guide](docs/SEO-AND-AI-SEARCH.md) records implementation limitations and optional production configuration.
+**Latest owner evidence:** Portal registry migration commit `0679dd39aab9b6dae3af3b1018988429f5dbe400`: clean npm install (360 packages), both QPDF assets present, ESLint and TypeScript passed, production build and dev server succeeded (admin edit route HTTP 200). Previous crawler revision passed Django check and 5/5 IndexNow tests. Auth registry install/build and 32/32 backend tests passed per owner. All six SDK versions are published; no local SDK build or tarball lock rewriting is necessary. ESLint 9 emitted an install-time deprecation warning, not a lint failure. New CI and Docker configuration need runtime verification; no deployment performed. Ports and dependency versions unchanged.
 
 **Schemes implementation:** Additive multilingual scheme metadata and validated flexible benefit rows, admin editing and public details, related scheme/guide selection and listing filters. Existing scheme data preserved by migration 0061; no production fixture content. Static review only; migration, API tests, build and browser verification pending.
 
@@ -229,9 +229,9 @@ Track each stage as Not Started, In Review, Fix Required, Awaiting Runtime Verif
 
 ### Current release blockers and evidence
 
-- Latest Git-tree inventory reconciled: 432 tracked files. Prior review notes and counts are historical snapshots; current summary above is authoritative. Targeted SEO/source audit is not a full runtime audit.
+- Latest Git-tree inventory reconciled: 431 tracked files. Prior review notes and counts are historical snapshots; current summary above is authoritative. Targeted SEO/source audit is not a full runtime audit.
 - The deadline checks executed in isolated JavaScript extracted from the actual source after removing TypeScript syntax; they are not the persistent Node suite, TypeScript build or browser verification.
-- No local SDK tarballs, installed application dependencies, running Django/PostgreSQL or browser environment were available for end-to-end tests. CI execution has not been confirmed. Verify on a real checkout; no version bump, migration, deployment, fake post or reference repo write made.
+- No installed application dependencies, running Django/PostgreSQL or browser environment were available to the agent for end-to-end tests; the owner's local verification above is recorded separately. CI execution has not been confirmed. Verify on a real checkout; no version bump, migration, deployment, fake post or reference repo write made.
 - Existing repository cleanup priorities below remain open and must not be lost when release work proceeds.
 
 ## Pending priorities

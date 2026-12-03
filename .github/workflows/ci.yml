@@ -3,11 +3,11 @@
 #   shivanya-sdk v1.0.0 (branch sdk-v2)
 #   shivanya-auth v1.0.0 (branch auth-v2)
 #
-# Repository Commit: 0d32c6be8dd42b70b9a893c59adc98d6e0f6e65c
+# Repository Commit: 0679dd39aab9b6dae3af3b1018988429f5dbe400
 # Both repositories are read-only references.
 #
 # Cleanup Status: Cleanup Pending
-# Cleanup Info: Batch 14 audit. CI targets the maintained shiv-v2 branch; pinned SDK checkout and generated local tarball workflow retained. PDF worker and job deadline regression tests now run on push and pull requests; workflow execution pending. UI/CSS: 0.
+# Cleanup Info: Direct registry npm ci using the owner-tested committed lockfile; lint, TypeScript, PDF/deadline regression tests and build retained or added. CI execution pending. UI/CSS: 0.
 
 name: Application CI
 
@@ -27,47 +27,11 @@ jobs:
       - name: Checkout portal
         uses: actions/checkout@v5
 
-      - name: Checkout Shivanya SDK
-        uses: actions/checkout@v5
-        with:
-          repository: adityathute/shivanya-sdk
-          ref: 2328d98f78c231958c06d45f5c19b747d467ef8d
-          path: .ci/shivanya-sdk
-
       - name: Setup Node.js
         uses: actions/setup-node@v5
         with:
           node-version: 24
           cache: npm
-
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v5
-        with:
-          version: 11.9.0
-
-      - name: Build local SDK packages
-        shell: bash
-        run: |
-          set -euo pipefail
-          sdk_dir="$GITHUB_WORKSPACE/.ci/shivanya-sdk"
-          package_dir="$GITHUB_WORKSPACE/../shivanya-sdk"
-          mkdir -p "$package_dir"
-          cd "$sdk_dir"
-          pnpm install --frozen-lockfile
-          pnpm -r build
-          for package in packages/ai packages/auth packages/core packages/i18n packages/shell packages/ui; do
-            (cd "$package" && pnpm pack --pack-destination "$package_dir")
-          done
-          test -f "$package_dir/shivanya-ai-0.1.2.tgz"
-          test -f "$package_dir/shivanya-auth-1.0.2.tgz"
-          test -f "$package_dir/shivanya-core-1.1.0.tgz"
-          test -f "$package_dir/shivanya-i18n-1.0.0.tgz"
-          test -f "$package_dir/shivanya-shell-1.1.1.tgz"
-          test -f "$package_dir/shivanya-ui-1.1.1.tgz"
-
-      - name: Prepare generated SDK package lock entries
-        run: |
-          node scripts/prepare-sdk-lock.mjs
 
       - name: Install portal dependencies
         id: install
@@ -75,6 +39,10 @@ jobs:
 
       - name: Lint
         run: npm run lint
+
+      - name: TypeScript
+        if: always() && steps.install.outcome == 'success'
+        run: npx tsc --noEmit
 
       - name: PDF regression tests
         if: always() && steps.install.outcome == 'success'

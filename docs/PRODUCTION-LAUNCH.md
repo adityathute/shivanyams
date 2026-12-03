@@ -1,10 +1,10 @@
 <!--
 File Location: shivanyams/docs/PRODUCTION-LAUNCH.md
 Reference Repositories: shivanya-sdk (sdk-v2); shivanya-auth (auth-v2)
-Repository Commit: b9440b891b34ed0c0965666d0d31b4d85f8db7b8
+Repository Commit: 0679dd39aab9b6dae3af3b1018988429f5dbe400
 Both repositories are read-only references.
 Cleanup Status: Clean
-Cleanup Info: Refreshed category gates, actual enabled state, current checks and optional indexing; no deployment claimed.
+Cleanup Info: Registry-only container build instructions and unchanged release gates; container runtime pending. UI/CSS: 0.
 -->
 
 # Eight-Day Production Launch Plan
@@ -74,10 +74,10 @@ Google does not provide guaranteed immediate indexing or rankings. A successful 
 
 ### Container builds and database recovery
 
-Use a clean SDK source checkout at the commit pinned in Application CI. Supply the public HTTPS site URL and portal API URL at frontend build time.
+Build directly from the Portal checkout using the committed npm registry lockfile; a separate SDK checkout or Docker build context is no longer required. Supply the public HTTPS site URL and portal API URL at frontend build time. Validate the new image before deploying.
 
 ```sh
-docker build --build-context sdk=../shivanya-sdk --build-arg NEXT_PUBLIC_PORTAL_API_URL --build-arg NEXT_PUBLIC_SITE_URL -t shivanyams-web .
+docker build --build-arg NEXT_PUBLIC_PORTAL_API_URL --build-arg NEXT_PUBLIC_SITE_URL -t shivanyams-web .
 docker build -t shivanyams-api backend
 ```
 

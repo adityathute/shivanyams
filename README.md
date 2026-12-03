@@ -1,10 +1,10 @@
 <!--
 File Location: shivanyams/README.md
 Reference Repositories: shivanya-sdk (sdk-v2); shivanya-auth (auth-v2)
-Repository Commit: b9440b891b34ed0c0965666d0d31b4d85f8db7b8
+Repository Commit: 0679dd39aab9b6dae3af3b1018988429f5dbe400
 Both repositories are read-only references.
 Cleanup Status: Clean
-Cleanup Info: Refreshed V2 setup, current features, documented SEO/AI search and production checks; deployment remains unverified.
+Cleanup Info: Published npm installation and owner-confirmed checks; production validation pending. UI/CSS: 0.
 -->
 
 # ShivanyaMS V2 — Public Information Portal
@@ -35,7 +35,7 @@ The Auth frontend's committed default can differ from the owner's local override
 
 ## Local development (PowerShell)
 
-Requirements: Node.js 24, npm, pnpm 11.9.0 for SDK builds, Python 3.12 recommended (backend CI uses 3.12), PostgreSQL. Keep sibling checkout `../shivanya-sdk` at the revision pinned by `.github/workflows/ci.yml` (2328d98f78c231958c06d45f5c19b747d467ef8d). Build and pack SDK packages as described in CI; use matching tarballs for Portal installs. Run the lock preparation script if needed by the packed SDK workflow.
+Requirements: Node.js 24, npm, Python 3.12 recommended (backend CI uses 3.12), PostgreSQL. All six SDK packages are installed from npm at the exact versions in `package.json` (ai 0.1.2, auth 1.0.2, core 1.1.0, i18n 1.0.0, shell 1.1.1, ui 1.1.1). No sibling SDK checkout, pnpm, local tarballs or SDK build is required. Keep `package-lock.json` committed and use `npm ci` for clean installs. Update the manifest and lockfile together for intentional dependency upgrades.
 
 ~~~powershell
 Copy-Item .env.local.example .env.local
@@ -55,7 +55,7 @@ node --test src/components/portal/utils/job-deadline.test.mjs
 npm run build
 ~~~
 
-The owner confirmed zero ESLint errors/warnings and a clean TypeScript check after the previous SEO editor change (2ba117b). Re-run these checks after every subsequent change. The current crawl/indexing upgrade still requires its own full local/CI checks. Frontend CI builds the pinned SDK, installs dependencies, runs lint, PDF and deadline tests and builds. Backend CI checks dependencies, Django settings, migrations and runs tests against PostgreSQL. CI is not a deployment.
+The owner confirmed a clean registry-based `npm install` (360 packages), QPDF JavaScript/WASM assets present, zero ESLint errors/warnings, TypeScript and production build passed, and the development server returned HTTP 200 for an admin edit route on the configuration committed as 0679dd39. The prior crawler/IndexNow revision also passed Django system checks and all five IndexNow tests. Frontend CI now uses direct `npm ci` with the committed lockfile, lint, TypeScript, PDF/deadline tests and build. Backend CI checks dependencies, Django settings, migrations and tests against PostgreSQL. Fresh CI, Docker build, full regression suite and production verification remain pending. An ESLint 9 support/deprecation warning during install is tracked separately; do not change dependency versions without compatibility checks. CI is not a deployment.
 
 ## Search, AI discovery and production
 

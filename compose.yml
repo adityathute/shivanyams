@@ -1,0 +1,53 @@
+# File Location: shivanyams/compose.yml
+# References: shivanya-sdk (sdk-v2); shivanya-auth (auth-v2), read-only.
+# Repository Commit: 242c8dc67ae4fe9bee727b883d9a0100b808eed7
+# Cleanup Status: Cleanup Pending
+# Cleanup Info: Manual Docker deployment integration; runtime validation pending. UI/CSS: 0.
+
+name: shivanyams
+services:
+  api:
+    build: ./backend
+    restart: unless-stopped
+    env_file: ${SHIV_ENV_FILE:-.env.production}
+    ports: ['127.0.0.1:8001:8000']
+    networks:
+      shared:
+        aliases: [portal-api]
+    volumes:
+      - ${SHIV_DATA_ROOT:-/opt/shivanya/data}/portal/static:/app/staticfiles
+    command: [gunicorn, '--bind', '0.0.0.0:8000', '--workers', '1', '--threads', '2', '--timeout', '60', '--access-logfile', '-', 'config.wsgi:application']
+    healthcheck:
+      test: [CMD, python, '-c', 'import urllib.request; urllib.request.urlopen(urllib.request.Request("http://127.0.0.1:8000/health/", headers={"X-Forwarded-Proto":"https"}), timeout=5).close()']
+      interval: 15s
+      timeout: 7s
+      retries: 8
+      start_period: 20s
+    logging: &logs
+      driver: json-file
+      options: {max-size: '10m', max-file: '3'}
+  web:
+    build:
+      context: .
+      args:
+        NEXT_PUBLIC_PORTAL_API_URL: ${NEXT_PUBLIC_PORTAL_API_URL:?Set public Portal API URL}
+        NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL:?Set public site URL}
+        NEXT_PUBLIC_AUTH_BASE_URL: ${NEXT_PUBLIC_AUTH_BASE_URL:?Set public Auth API URL}
+    restart: unless-stopped
+    ports: ['127.0.0.1:3000:3000']
+    environment:
+      PORTAL_API_URL: ${PORTAL_API_URL:-${NEXT_PUBLIC_PORTAL_API_URL}}
+    networks:
+      shared:
+        aliases: [portal-web]
+    healthcheck:
+      test: [CMD, node, '-e', 'fetch("http://127.0.0.1:3000/robots.txt").then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))']
+      interval: 15s
+      timeout: 7s
+      retries: 8
+      start_period: 20s
+    logging: *logs
+networks:
+  shared:
+    external: true
+    name: ${SHIV_NETWORK:-shivanya}

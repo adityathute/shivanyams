@@ -1,11 +1,8 @@
 # File Location: shivanyams/backend/config/settings.py
-# References:
-#   shivanya-sdk v1.0.0 (branch sdk-v2)
-#   shivanya-auth v1.0.0 (branch auth-v2)
-#
-# Repository Commit: 312c7c24b5ab1211f534ce9c2f871004d0441398
-# Both repositories are read-only references.
-#
+# References: shivanya-sdk (sdk-v2); shivanya-auth (auth-v2), read-only.
+# Repository Commit: 242c8dc67ae4fe9bee727b883d9a0100b808eed7
+# Cleanup Status: Cleanup Pending
+# Cleanup Info: Added STATIC_ROOT for collectstatic; existing database, auth and security settings retained. Runtime validation pending. UI/CSS: 0. Explicit static URL and optional CSRF cookie domain; local host-only default; UI/CSS: 0.
 
 from pathlib import Path
 from decouple import Csv, config
@@ -73,9 +70,11 @@ EMAIL_USE_TLS = config("EMAIL_USE_TLS", default=True, cast=bool)
 EMAIL_HOST_USER = config("EMAIL_HOST_USER", default="")
 EMAIL_HOST_PASSWORD = config("EMAIL_HOST_PASSWORD", default="")
 DEFAULT_FROM_EMAIL = config("DEFAULT_FROM_EMAIL", default=EMAIL_HOST_USER)
-STATIC_URL = "static/"
+STATIC_URL = "/static/"
+STATIC_ROOT = BASE_DIR / "staticfiles"
 CORS_ALLOWED_ORIGINS = config("CORS_ALLOWED_ORIGINS", default="", cast=Csv())
 CORS_ALLOW_CREDENTIALS = True
+CSRF_COOKIE_DOMAIN = config("CSRF_COOKIE_DOMAIN", default=None)
 CSRF_TRUSTED_ORIGINS = config(
     "CSRF_TRUSTED_ORIGINS",
     default=",".join(CORS_ALLOWED_ORIGINS),

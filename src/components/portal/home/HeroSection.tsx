@@ -47,15 +47,19 @@ export function HeroSection() {
   const t = (key: keyof typeof baseDictionary) =>
     getBaseText(key, language as Language);
 
-  const [sceneTime, setSceneTime] = useState<SceneTime>(getSceneTime);
+  const [sceneTime, setSceneTime] = useState<SceneTime>("day");
   const [preview, setPreview] = useState<PreviewTime>("auto");
 
   const activeScene = preview === "auto" ? sceneTime : preview;
 
   useEffect(() => {
-    const interval = window.setInterval(() => {
+    const updateScene = () => {
       setSceneTime(getSceneTime());
-    }, 60_000);
+    };
+
+    updateScene();
+
+    const interval = window.setInterval(updateScene, 60_000);
 
     return () => window.clearInterval(interval);
   }, []);

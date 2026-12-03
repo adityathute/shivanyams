@@ -1,0 +1,39 @@
+<!-- File Location: shivanyams/deploy/README.md
+References: shivanya-sdk (sdk-v2); shivanya-auth (auth-v2), read-only.
+Repository Commit: 242c8dc67ae4fe9bee727b883d9a0100b808eed7
+Cleanup Status: Cleanup Pending
+Cleanup Info: Manual deployment instructions; runtime verification pending. UI/CSS: 0. -->
+# Manual Docker deployment
+
+Use the Portal `shiv-v2` and Auth `auth-v2` checkouts. Auth must have the companion Docker files. The SDK is installed from the committed registry lockfiles. Existing CI checks are unchanged; there is no automatic deploy.
+
+## Production prerequisites (Linux VPS only)
+
+- Verify the local Docker build, migrations, database isolation, backup and recovery before production. Confirm actual public domains and DNS before TLS.
+- Install Docker Engine with Compose, Git, Nginx, Certbot, and standard Linux utilities (`flock`, `tar`, `sha256sum`). Keep the repository checkouts under `/opt/shivanya/shivanyams` and `/opt/shivanya/shivanya-auth` unless setting `SHIV_ROOT` explicitly.
+- Copy `.env.db.example` to `.env.db` in Portal, and `.env.production.example` to `.env.production` in each repository. Set distinct randomly generated database passwords; each app's password must match its role's DB bootstrap password. Set unique Django secrets. Restrict actual env files to mode 600. Verify public URLs, cookie domain, Google callbacks, SMTP, and actual SSO clients. Never commit production secrets.
+- Use the proposed domains only after confirmation: `www.shivanyams.com`, `auth.shivanyams.com`, `api.shivanyams.com`, `auth-api.shivanyams.com`. The production API URLs use HTTPS through Nginx to respect Django's SSL redirect. Nginx must overwrite forwarded headers, route only through loopback ports, serve API static files and Auth media from the directories below, and have valid certificates before public traffic is allowed. Do not open API or PostgreSQL container ports to the Internet.
+
+On the VPS, after the above settings are confirmed:
+
+```bash
+docker network create shivanya
+sudo install -d -o 10001 -g 10001 -m 0755 /opt/shivanya/data/portal/static /opt/shivanya/data/auth/static /opt/shivanya/data/auth/media
+cd /opt/shivanya/shivanyams
+docker compose -f deploy/compose.db.yml up -d --wait
+sudo install -m 0755 deploy/manage.sh /usr/local/bin/shivanya-manage
+```
+
+Database initialization creates two separate non-superuser login roles and independent databases. The initialization script only executes on an empty volume; changing `.env.db` does not rotate existing database passwords. Never run `down -v` against production.
+
+First deployment uses `shivanya-manage deploy-all` after Nginx/TLS and env configuration are ready. Each deployment verifies the branch and clean tree, pulls with `--ff-only`, builds sequentially, stops that API, makes and validates a pre-migration backup, migrates, seeds Auth roles or initializes Portal categories only if the category table is empty, collects static files and waits for container health. Old containers remain during build; a short service interruption can occur during migrations. Failed backups/migrations require investigation; there is no unsafe automatic rollback. Reinstall the wrapper when `deploy/manage.sh` itself changes.
+
+## Daily commands
+
+Use `shivanya-manage deploy-shiv`, `shivanya-manage deploy-auth` or `shivanya-manage deploy-all`. For shorter command names, install aliases/wrappers after VPS setup. Other subcommands: `shiv-status`, `shiv-logs`, `auth-logs`, `shiv-restart`, `auth-restart`, `shiv-backup`, `auth-backup`, `shiv-restore ARCHIVE NEW_DATABASE`, `auth-restore ARCHIVE NEW_DATABASE`.
+
+Backups are local timestamped directories under `/opt/shivanya/backups` with PostgreSQL custom archives and checksums. Auth additionally includes media. Manual online Auth backups are not a transactionally consistent DB+media snapshot; quiesce writes for a consistent recovery point. Restore creates a new database, never overwrites live databases, and does not restore media automatically. Verify checksums and restored data before cutover. Hostinger weekly backups are separate; no additional backup timer is installed. Monitor disk use. Keep critical backups outside the VPS as needed.
+
+## Local Docker testing
+
+Use separate local env files, project names and network, not production credentials or volumes. Local APIs must allow HTTP and use the Auth development settings module; production keeps secure cookies/HTTPS. Do not use the production deployment wrapper on Windows. The separate local preparation helper accompanying this change can create disposable env files, a local network and test directories. Stop existing local development servers before starting containers on ports 3000, 3001, 8000 and 8001. Verify registration/login, cookies, token validation, existing migrations, static assets and backup/restore before claiming production readiness. Auth uses one Gunicorn worker as a temporary small-server configuration; the existing OAuth cache/state/security review remains separate.

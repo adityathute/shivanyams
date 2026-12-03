@@ -1,0 +1,6 @@
+# File Location: shivanyams/.gitattributes
+# References: shivanya-sdk (sdk-v2); shivanya-auth (auth-v2), read-only.
+# Repository Commit: 242c8dc67ae4fe9bee727b883d9a0100b808eed7
+# Cleanup Status: Cleanup Pending
+# Cleanup Info: Keep Linux deployment scripts LF on Windows checkouts. UI/CSS: 0.
+deploy/*.sh text eol=lf

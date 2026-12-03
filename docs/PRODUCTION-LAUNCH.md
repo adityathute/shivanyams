@@ -1,10 +1,10 @@
 <!--
 File Location: shivanyams/docs/PRODUCTION-LAUNCH.md
 Reference Repositories: shivanya-sdk (sdk-v2); shivanya-auth (auth-v2)
-Repository Commit: 0679dd39aab9b6dae3af3b1018988429f5dbe400
+Repository Commit: 242c8dc67ae4fe9bee727b883d9a0100b808eed7
 Both repositories are read-only references.
-Cleanup Status: Clean
-Cleanup Info: Registry-only container build instructions and unchanged release gates; container runtime pending. UI/CSS: 0.
+Cleanup Status: Cleanup Pending
+Cleanup Info: Updated manual Docker build arguments and deployment instructions; runtime pending. UI/CSS: 0.
 -->
 
 # Eight-Day Production Launch Plan
@@ -74,10 +74,10 @@ Google does not provide guaranteed immediate indexing or rankings. A successful 
 
 ### Container builds and database recovery
 
-Build directly from the Portal checkout using the committed npm registry lockfile; a separate SDK checkout or Docker build context is no longer required. Supply the public HTTPS site URL and portal API URL at frontend build time. Validate the new image before deploying.
+Build directly from the Portal checkout using the committed npm registry lockfile; a separate SDK checkout or Docker build context is no longer required. Supply the public HTTPS site, Portal API and Auth API URLs at frontend build time. See [manual Docker deployment](../deploy/README.md) for both applications and the shared database. Validate the new image before deploying.
 
 ```sh
-docker build --build-arg NEXT_PUBLIC_PORTAL_API_URL --build-arg NEXT_PUBLIC_SITE_URL -t shivanyams-web .
+docker build --build-arg NEXT_PUBLIC_PORTAL_API_URL --build-arg NEXT_PUBLIC_SITE_URL --build-arg NEXT_PUBLIC_AUTH_BASE_URL -t shivanyams-web .
 docker build -t shivanyams-api backend
 ```
 

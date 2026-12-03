@@ -3,12 +3,14 @@
 #   shivanya-sdk v1.0.0 (branch sdk-v2)
 #   shivanya-auth v1.0.0 (branch auth-v2)
 #
-# Repository Commit: 312c7c24b5ab1211f534ce9c2f871004d0441398
+# Repository Commit: 242c8dc67ae4fe9bee727b883d9a0100b808eed7
 # Both repositories are read-only references.
 #
-# Cleanup Status: Clean
-# Cleanup Info: Audited root health/admin/Portal route registration; clarified health view and preserved endpoint paths and permissions. No UI/CSS applies.
+# Cleanup Status: Cleanup Pending
+# Cleanup Info: Audited root health/admin/Portal route registration; clarified health view and preserved endpoint paths and permissions. No UI/CSS applies. DEBUG-only static route for local Gunicorn; API routes unchanged; UI/CSS: 0; runtime verification pending.
 
+from django.conf import settings
+from django.conf.urls.static import static
 from django.contrib import admin
 from django.urls import include, path
 from rest_framework.decorators import api_view, permission_classes
@@ -28,3 +30,7 @@ urlpatterns = [
     path("health/", health),
     path("api/v1/portal/", include("apps.portal.urls")),
 ]
+
+# Local Gunicorn testing only. Production static files are served by Nginx.
+if settings.DEBUG:
+    urlpatterns += static(settings.STATIC_URL, document_root=settings.STATIC_ROOT)

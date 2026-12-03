@@ -1,0 +1,32 @@
+# File Location: shivanyams/deploy/compose.db.yml
+# References: shivanya-sdk (sdk-v2); shivanya-auth (auth-v2), read-only.
+# Repository Commit: 242c8dc67ae4fe9bee727b883d9a0100b808eed7
+# Cleanup Status: Cleanup Pending
+# Cleanup Info: Manual Docker deployment integration; runtime validation pending. UI/CSS: 0.
+
+name: shivanya-db
+services:
+  postgres:
+    image: postgres:16-bookworm
+    restart: unless-stopped
+    env_file: ${SHIV_DB_ENV_FILE:-../.env.db}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./init-db.sh:/docker-entrypoint-initdb.d/10-app-databases.sh:ro
+    networks: [shared]
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -h 127.0.0.1 -U postgres -d postgres']
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    shm_size: 128mb
+    command: [postgres, '-c', 'shared_buffers=128MB', '-c', 'max_connections=40']
+    logging:
+      driver: json-file
+      options: {max-size: '10m', max-file: '3'}
+volumes:
+  postgres_data:
+networks:
+  shared:
+    external: true
+    name: ${SHIV_NETWORK:-shivanya}

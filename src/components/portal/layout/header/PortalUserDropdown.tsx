@@ -1,15 +1,28 @@
+
 /*
  * File Location: shivanyams/src/components/portal/layout/header/PortalUserDropdown.tsx
  * Reference Repositories:
- *   shivanya-sdk v1.0.0 (branch sdk-v2)
+ *   shivanya-sdk v1.0.3 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
  * Repository Commit: a3e802f7ba90b45a1d57fd180d9672e768de93fd
  * Both repositories are read-only references.
+ *
+ * Cleanup Status: Cleanup Pending
+ * Cleanup Info: Corrected dropdown focus management,
+ * keyboard navigation and hidden menu accessibility.
+ * Existing authentication, UI and CSS preserved.
+ * Browser verification pending.
  */
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
+
 import {
   Avatar,
   LoginIcon,
@@ -20,10 +33,14 @@ import {
   UserIcon,
   UserPlusIcon,
 } from "shivanya-ui";
+
 import { capitalizeWords } from "shivanya-core";
 import { useAuth } from "shivanya-auth";
 
-type UserDropdownView = "profile" | "sessions" | "settings";
+type UserDropdownView =
+  | "profile"
+  | "sessions"
+  | "settings";
 
 interface PortalUserDropdownProps {
   onNavigate?: (view: UserDropdownView) => void;
@@ -36,65 +53,168 @@ export function PortalUserDropdown({
   onLogin,
   onRegister,
 }: PortalUserDropdownProps) {
-  const { user, loading, isAuthenticated, logout } = useAuth();
+  const {
+    user,
+    loading,
+    isAuthenticated,
+    logout,
+  } = useAuth();
+
   const [open, setOpen] = useState(false);
+
   const dropdownRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  const isOpen = !loading && open;
+  const authenticated = !loading && isAuthenticated;
+
+  const closeMenu = useCallback(() => {
+    const focusedElement = document.activeElement;
+
+    if (menuRef.current?.contains(focusedElement)) {
+      const trigger = triggerRef.current;
+
+      if (trigger && !trigger.disabled) {
+        trigger.focus({ preventScroll: true });
+      } else if (focusedElement instanceof HTMLElement) {
+        focusedElement.blur();
+      }
+    }
+
+    setOpen(false);
+  }, []);
 
   useEffect(() => {
+    if (!isOpen) return;
+
     function handleClickOutside(event: MouseEvent) {
       if (
         dropdownRef.current &&
         !dropdownRef.current.contains(event.target as Node)
       ) {
-        setOpen(false);
+        closeMenu();
       }
     }
 
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, []);
+    function handleKeyDown(event: KeyboardEvent) {
+      if (
+        event.key === "Escape" &&
+        dropdownRef.current?.contains(document.activeElement)
+      ) {
+        event.preventDefault();
+        closeMenu();
+        triggerRef.current?.focus({ preventScroll: true });
+      }
+    }
 
-  const firstName = capitalizeWords(user?.first_name ?? "");
-  const lastName = capitalizeWords(user?.last_name ?? "");
+    document.addEventListener(
+      "mousedown",
+      handleClickOutside,
+    );
+
+    document.addEventListener(
+      "keydown",
+      handleKeyDown,
+    );
+
+    return () => {
+      document.removeEventListener(
+        "mousedown",
+        handleClickOutside,
+      );
+
+      document.removeEventListener(
+        "keydown",
+        handleKeyDown,
+      );
+    };
+  }, [isOpen, closeMenu]);
+
+  const firstName = capitalizeWords(
+    user?.first_name ?? "",
+  );
+
+  const lastName = capitalizeWords(
+    user?.last_name ?? "",
+  );
+
   const fullName =
     `${firstName} ${lastName}`.trim() ||
     capitalizeWords(user?.username ?? "") ||
     user?.email?.trim() ||
     "User";
+
+  const handleToggle = () => {
+    if (loading) return;
+
+    if (open) {
+      closeMenu();
+    } else {
+      setOpen(true);
+    }
+  };
+
   const navigate = (view: UserDropdownView) => {
-    setOpen(false);
+    closeMenu();
     onNavigate?.(view);
   };
 
-  const handleLogout = async () => {
-    setOpen(false);
-    await logout();
+  const handleLogin = () => {
+    closeMenu();
+    onLogin?.();
   };
 
-  const authenticated = !loading && isAuthenticated;
+  const handleRegister = () => {
+    closeMenu();
+    onRegister?.();
+  };
+
+  const handleLogout = async () => {
+    closeMenu();
+    await logout();
+  };
 
   return (
     <div
       ref={dropdownRef}
       className="shivanya-user-dropdown"
       aria-busy={loading}
+      onBlur={(event) => {
+        if (
+          isOpen &&
+          event.relatedTarget &&
+          !event.currentTarget.contains(
+            event.relatedTarget as Node,
+          )
+        ) {
+          setOpen(false);
+        }
+      }}
     >
       <button
+        ref={triggerRef}
         type="button"
         className={`shivanya-user-dropdown-trigger ${
-          open ? "shivanya-user-dropdown-trigger-open" : ""
+          isOpen
+            ? "shivanya-user-dropdown-trigger-open"
+            : ""
         }`}
-        onClick={() => {
-          if (!loading) setOpen((value) => !value);
-        }}
+        onClick={handleToggle}
         disabled={loading}
-        aria-disabled={loading}
-        aria-expanded={!loading && open}
-        aria-haspopup="menu"
-        aria-label="Open account menu"
+        aria-expanded={isOpen}
+        aria-label={
+          isOpen
+            ? "Close account menu"
+            : "Open account menu"
+        }
       >
         {authenticated ? (
-          <Avatar src={user?.avatar ?? undefined} name={fullName} size="sm" />
+          <Avatar
+            src={user?.avatar ?? undefined}
+            name={fullName}
+            size="sm"
+          />
         ) : (
           <span className="shivanya-user-dropdown-trigger-guest">
             <UserIcon size="sm" />
@@ -103,14 +223,18 @@ export function PortalUserDropdown({
       </button>
 
       <div
+        ref={menuRef}
         className={`shivanya-user-dropdown-menu ${
-          !loading && open ? "shivanya-user-dropdown-menu-open" : ""
+          isOpen
+            ? "shivanya-user-dropdown-menu-open"
+            : ""
         }`}
-        role="menu"
-        aria-hidden={loading || !open}
-        inert={loading || !open}
+        inert={!isOpen}
       >
-        <span className="shivanya-user-dropdown-arrow" />
+        <span
+          className="shivanya-user-dropdown-arrow"
+          aria-hidden="true"
+        />
 
         {authenticated ? (
           <>
@@ -119,11 +243,17 @@ export function PortalUserDropdown({
               className="shivanya-user-dropdown-profile"
               onClick={() => navigate("profile")}
             >
-              <Avatar src={user?.avatar ?? undefined} name={fullName} size="md" />
+              <Avatar
+                src={user?.avatar ?? undefined}
+                name={fullName}
+                size="md"
+              />
+
               <span className="shivanya-user-dropdown-profile-info">
                 <span className="shivanya-user-dropdown-profile-name">
                   {fullName}
                 </span>
+
                 {user?.email && (
                   <span className="shivanya-user-dropdown-profile-email">
                     {user.email}
@@ -133,50 +263,56 @@ export function PortalUserDropdown({
             </button>
 
             <div className="shivanya-user-dropdown-divider" />
+
             <button
               type="button"
               className="shivanya-user-dropdown-item"
               onClick={() => navigate("profile")}
-              role="menuitem"
             >
               <span className="shivanya-user-dropdown-item-icon profile">
                 <UserCheckIcon size="sm" />
               </span>
+
               <span>Profile</span>
             </button>
+
             <button
               type="button"
               className="shivanya-user-dropdown-item"
               onClick={() => navigate("sessions")}
-              role="menuitem"
             >
               <span className="shivanya-user-dropdown-item-icon sessions">
                 <MonitorIcon size="sm" />
               </span>
+
               <span>Sessions</span>
             </button>
+
             <div className="shivanya-user-dropdown-divider" />
+
             <button
               type="button"
               className="shivanya-user-dropdown-item"
               onClick={() => navigate("settings")}
-              role="menuitem"
             >
               <span className="shivanya-user-dropdown-item-icon settings">
                 <SettingsIcon size="sm" />
               </span>
+
               <span>Account Settings</span>
             </button>
+
             <div className="shivanya-user-dropdown-divider" />
+
             <button
               type="button"
               className="shivanya-user-dropdown-item shivanya-user-dropdown-logout"
               onClick={handleLogout}
-              role="menuitem"
             >
               <span className="shivanya-user-dropdown-item-icon logout">
                 <LogoutIcon size="sm" />
               </span>
+
               <span>Logout</span>
             </button>
           </>
@@ -185,31 +321,24 @@ export function PortalUserDropdown({
             <button
               type="button"
               className="shivanya-user-dropdown-item"
-              onClick={() => {
-                setOpen(false);
-                onLogin?.();
-              }}
-              role="menuitem"
-              tabIndex={loading ? -1 : 0}
+              onClick={handleLogin}
             >
               <span className="shivanya-user-dropdown-item-icon profile">
                 <LoginIcon size="sm" />
               </span>
+
               <span>Login</span>
             </button>
+
             <button
               type="button"
               className="shivanya-user-dropdown-item"
-              onClick={() => {
-                setOpen(false);
-                onRegister?.();
-              }}
-              role="menuitem"
-              tabIndex={loading ? -1 : 0}
+              onClick={handleRegister}
             >
               <span className="shivanya-user-dropdown-item-icon settings">
                 <UserPlusIcon size="sm" />
               </span>
+
               <span>Register</span>
             </button>
           </>

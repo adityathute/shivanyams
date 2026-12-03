@@ -1,12 +1,9 @@
 # File Location: shivanyams/.gitignore
-# References:
-#   shivanya-sdk v1.0.0 (branch sdk-v2)
-#   shivanya-auth v1.0.0 (branch auth-v2)
-#
-# Repository Commit: 73e6818f3dbf916f0b5ecd3301c6df771fa88a6d
-# Both repositories are read-only references.
-# Cleanup Status: Clean
-# Cleanup Info: Batch 14 audit. Covers Node/Next output, local env files, editor/OS files, caches, tests and temporary files.
+# References: shivanya-sdk (sdk-v2); shivanya-auth (auth-v2), read-only.
+# Repository Commit: 242c8dc67ae4fe9bee727b883d9a0100b808eed7
+# Cleanup Status: Cleanup Pending
+# Cleanup Info: Allow tracked placeholder examples; real environment files stay ignored. Runtime validation pending. UI/CSS: 0.
+
 node_modules/
 
 .next/
@@ -19,6 +16,8 @@ dist/
 .env.*
 !.env.example
 !.env.local.example
+!.env.production.example
+!.env.db.example
 
 # Logs
 *.log

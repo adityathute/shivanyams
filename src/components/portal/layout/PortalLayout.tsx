@@ -4,10 +4,10 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 0bf2f18fbb6f03a181fa328a772cbaec057fe6e7
+ * Repository Commit: 242c8dc67ae4fe9bee727b883d9a0100b808eed7
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Cleanup Pending. Portal layout reuses SDK DashboardShell, AuthProvider and shared portal providers. Session refresh, language persistence, analytics tracking and nested auth-provider behavior require integration verification; legacy PortalShell CSS has extensive historical overrides. BackToTop now mounts only inside eligible public post details; shell no longer mounts it globally. Existing DashboardShell unchanged. New scoped CSS in BackToTop.css; browser verification pending.
+ * Cleanup Info: Cleanup Pending. Portal layout reuses SDK DashboardShell, AuthProvider and shared portal providers. Session refresh, language persistence, analytics tracking and nested auth-provider behavior require integration verification; legacy PortalShell CSS has extensive historical overrides. BackToTop now mounts only inside eligible public post details; shell no longer mounts it globally. Existing DashboardShell unchanged. New scoped CSS in BackToTop.css; browser verification pending. Revalidate both anonymous and signed-in browser states on activation; no new UI/CSS; browser verification pending.
  */
 "use client";
 
@@ -27,7 +27,7 @@ import { PortalHeader } from "./header/PortalHeader";
 import { getPortalNavigation } from "./sidebar/PortalSidebar";
 import { PortalDataProvider, type PortalData } from "../data/portal-data";
 import { getPortalApiUrl } from "../category/CategoryGrid";
-import { trackPublicView, refreshAuthSession, setAuthRefreshHandler } from "../../../lib/authenticated-fetch";
+import { trackPublicView, setAuthRefreshHandler } from "../../../lib/authenticated-fetch";
 import { PortalAuthProvider } from "../context/PortalAuthContext";
 import {
   PortalLanguageProvider,
@@ -52,36 +52,33 @@ function PortalShell({ children }: { children: ReactNode }) {
   }, [client]);
   const { language, setLanguage } = usePortalLanguage();
   const lastTrackedPath = useRef<string | null>(null);
-  const lastSessionCheck = useRef<number | null>(null);
 
-  // Refresh the HttpOnly session after the tab has been idle. This prevents
-  // the first interaction after returning from failing with an expired token.
+  // Revalidate the shared cookie session when this application becomes active.
+  // Avoid duplicate focus/visibility events and do not rotate tokens eagerly.
   useEffect(() => {
-    let active = true;
-    if (lastSessionCheck.current === null) lastSessionCheck.current = Date.now();
-
+    if (loading) return;
+    let pending = false;
+    let lastCheck = 0;
     const resumeSession = async () => {
-      if (document.visibilityState !== "visible" || !user) return;
-
+      if (document.visibilityState !== "visible" || pending) return;
       const now = Date.now();
-      if (now - (lastSessionCheck.current ?? now) < 60_000) return;
-      lastSessionCheck.current = now;
-
-      const refreshed = await refreshAuthSession();
-      if (active && refreshed) {
+      if (now - lastCheck < 1000) return;
+      lastCheck = now;
+      pending = true;
+      try {
         await refreshUser();
+      } finally {
+        pending = false;
       }
     };
-
-    document.addEventListener("visibilitychange", resumeSession);
-    window.addEventListener("focus", resumeSession);
-
+    const onResume = () => { void resumeSession(); };
+    document.addEventListener("visibilitychange", onResume);
+    window.addEventListener("focus", onResume);
     return () => {
-      active = false;
-      document.removeEventListener("visibilitychange", resumeSession);
-      window.removeEventListener("focus", resumeSession);
+      document.removeEventListener("visibilitychange", onResume);
+      window.removeEventListener("focus", onResume);
     };
-  }, [user, refreshUser]);
+  }, [loading, refreshUser]);
 
   // A saved account preference takes precedence once authentication is loaded.
   useEffect(() => {

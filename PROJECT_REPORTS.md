@@ -4,10 +4,10 @@ Reference Repositories:
   shivanya-sdk v1.0.0 (branch sdk-v2)
   shivanya-auth v1.0.0 (branch auth-v2)
 
-Repository Commit: 0679dd39aab9b6dae3af3b1018988429f5dbe400
+Repository Commit: 242c8dc67ae4fe9bee727b883d9a0100b808eed7
 Both repositories are read-only references.
 Cleanup Status: Clean
-Cleanup Info: Registry migration evidence, latest dependency configuration and exact inventory; CI and container checks pending. UI/CSS: 0.
+Cleanup Info: Base inventory and intended Docker integration reconciled; actual Git commit and runtime pending. UI/CSS: 0.
 -->
 # SHIVANYAMS V2 — Project Reports
 
@@ -23,7 +23,7 @@ Cleanup Info: Registry migration evidence, latest dependency configuration and e
 | package.json version | `0.1.0` |
 | Framework | Next.js `16.4.6` |
 | React | `19.2.8` |
-| Last audited branch snapshot | `0679dd39aab9b6dae3af3b1018988429f5dbe400` plus registry-only CI/Docker/documentation update |
+| Last audited branch snapshot | `242c8dc67ae4fe9bee727b883d9a0100b808eed7` plus uncommitted Docker integration |
 
 Product/repository identity is SHIVANYAMS V2. The npm package metadata remains `0.1.0`; it is not the product major version.
 
@@ -31,14 +31,14 @@ Product/repository identity is SHIVANYAMS V2. The npm package metadata remains `
 
 | Metric | Count |
 |---|---:|
-| Total tracked files | 431 |
-| Clean | 87 |
-| Cleanup Pending | 285 |
-| Not Reviewed | 59 |
-| Reviewed files | 372 |
-| Review completion | 86.3% |
+| Total tracked files | 439 |
+| Clean | 83 |
+| Cleanup Pending | 298 |
+| Not Reviewed | 58 |
+| Reviewed files | 381 |
+| Review completion | 86.8% |
 | Organized | 90 |
-| Legacy | 341 |
+| Legacy | 349 |
 
 ## Reference metadata standardization
 
@@ -73,6 +73,10 @@ All 231 eligible source, stylesheet, configuration and project-document files no
 **Batch 43:** Audited Portal migrations `0024`–`0032`, including duplicate-number branches, merge points and guarded legacy-column cleanup. No further safe source edit was justified from static inspection alone. All ten files remain Cleanup Pending / Legacy.
 
 ## Recent implementation update
+
+**Local Docker follow-up:** Owner confirmed shared login/logout after switching Auth frontend to cookie mode, Portal administrator access after assigning the admin role, and successful creation of eight categories. Added tab-activation session revalidation in both apps, DEBUG-only Django static routes, production CSRF domain templates and empty-category initialization. Runtime verification of these follow-up changes, production HTTPS and backup/restore remain pending. SDK source unchanged.
+
+**Manual Docker deployment:** Shared PostgreSQL with separate non-superuser roles and databases; Portal/Auth Compose, protected environment templates, persistent storage, manual fast-forward deploy and backup/restore wrapper, and isolated local testing. No automatic deploy, SDK dependency or application-feature change. Syntax checks only; actual builds, migrations, browser auth, TLS and recovery remain pending.
 
 **Back to Top:** Shared public DashboardShell control uses SDK IconButton and ArrowUpIcon, with 75% scroll progress and minimum scroll distance, fade/slide/scale transition, safe-area offsets, reduced-motion handling and localized labels. Scrolls the shell main element and clears the section fragment; excluded from admin. Regression tests added; browser/build execution pending.
 
@@ -229,7 +233,7 @@ Track each stage as Not Started, In Review, Fix Required, Awaiting Runtime Verif
 
 ### Current release blockers and evidence
 
-- Latest Git-tree inventory reconciled: 431 tracked files. Prior review notes and counts are historical snapshots; current summary above is authoritative. Targeted SEO/source audit is not a full runtime audit.
+- Base Git tree plus planned Docker integration reconciled: 439 intended tracked files (commit pending). Prior review notes and counts are historical snapshots; current summary above is authoritative. Targeted SEO/source audit is not a full runtime audit.
 - The deadline checks executed in isolated JavaScript extracted from the actual source after removing TypeScript syntax; they are not the persistent Node suite, TypeScript build or browser verification.
 - No installed application dependencies, running Django/PostgreSQL or browser environment were available to the agent for end-to-end tests; the owner's local verification above is recorded separately. CI execution has not been confirmed. Verify on a real checkout; no version bump, migration, deployment, fake post or reference repo write made.
 - Existing repository cleanup priorities below remain open and must not be lost when release work proceeds.

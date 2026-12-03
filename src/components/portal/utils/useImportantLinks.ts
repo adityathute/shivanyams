@@ -106,7 +106,7 @@ function fetchImportantLinks(): Promise<ImportantLink[]> {
 }
 
 export function useImportantLinks() {
-  const [links, setLinks] = useState<ImportantLink[]>(() => memoryCache?.links ?? []);
+  const [links, setLinks] = useState<ImportantLink[]>([]);
 
   useEffect(() => {
     let mounted = true;

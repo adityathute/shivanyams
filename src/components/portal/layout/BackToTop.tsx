@@ -3,13 +3,13 @@
  * Repository Commit: 0bf2f18fbb6f03a181fa328a772cbaec057fe6e7
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: One SDK IconButton with ArrowUpIcon, no custom button or dependency. CSS: src/styles/organized/components/portal/layout/BackToTop.css (7 selector-list blocks; 7 distinct, no duplicates; base, visible, hover, focus, icon, reduced motion). Browser verification pending.
+ * Cleanup Info: One SDK IconButton with ArrowUpIcon, no custom button or dependency. CSS: src/styles/organized/components/portal/layout/BackToTop.css (7 selector-list blocks; 7 distinct, no duplicates; base, visible, hover, focus, icon, reduced motion). Browser verification pending. Keep the button higher on all screen sizes; adjust its offset above the visible footer without changing the scroll threshold, SDK button or footer markup.
  */
 "use client";
 
 import { useEffect, useRef, useState } from "react";
 import { ArrowUpIcon, IconButton } from "shivanya-ui";
-import { shouldShowBackToTop } from "./back-to-top";
+import { getBackToTopFooterOffset, shouldShowBackToTop } from "./back-to-top";
 import "../../../styles/organized/components/portal/layout/BackToTop.css";
 
 const labels = {
@@ -31,7 +31,11 @@ export function BackToTop({ language }: { language: keyof typeof labels }) {
     let frame = 0;
     const update = () => {
       frame = 0;
-      setVisible(shouldShowBackToTop(root.scrollTop, root.scrollHeight, root.clientHeight));
+      const show = shouldShowBackToTop(root.scrollTop, root.scrollHeight, root.clientHeight);
+      setVisible(show);
+      const footer = show ? root.querySelector<HTMLElement>(".footer-bottom, .site-mobile-footer")?.getBoundingClientRect() : undefined;
+      const offset = footer ? getBackToTopFooterOffset(window.innerHeight, footer.top, footer.bottom) : 0;
+      buttonRef.current?.style.setProperty("--portal-back-to-top-footer-offset", `${offset}px`);
     };
     const schedule = () => {
       if (!frame) frame = window.requestAnimationFrame(update);

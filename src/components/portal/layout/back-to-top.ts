@@ -3,11 +3,17 @@
  * Repository Commit: 0bf2f18fbb6f03a181fa328a772cbaec057fe6e7
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Pure scroll visibility rule. UI/CSS: 0.
+ * Cleanup Info: Pure scroll visibility and footer clearance rules. UI/CSS: 0.
  */
 // Progress is measured against the scrollable distance, not total document height.
 export function shouldShowBackToTop(scrollTop: number, scrollHeight: number, clientHeight: number): boolean {
   const distance = scrollHeight - clientHeight;
   return clientHeight > 0 && distance >= Math.max(480, clientHeight * 0.75)
     && scrollTop >= Math.max(480, distance * 0.75);
+}
+
+/** Reserve a gap above the visible policy/copyright footer, including wrapped mobile rows. */
+export function getBackToTopFooterOffset(viewportHeight: number, footerTop: number, footerBottom: number): number {
+  if (viewportHeight <= 0 || footerBottom <= 0 || footerTop >= viewportHeight) return 0;
+  return Math.max(0, Math.min(Math.ceil(viewportHeight - footerTop + 12), viewportHeight - 56));
 }

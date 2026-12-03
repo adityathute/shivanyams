@@ -3,12 +3,12 @@
  * Repository Commit: 0bf2f18fbb6f03a181fa328a772cbaec057fe6e7
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: 7 selector-list blocks, 7 distinct, no repeated selector lists; fixed wrapper, visible state, button base/hover/focus, icon motion and reduced motion. SDK IconButton override. Browser verification pending.
+ * Cleanup Info: 7 selector-list blocks, 7 distinct, no repeated selector lists; fixed wrapper, visible state, button base/hover/focus, icon motion and reduced motion. SDK IconButton override. Browser verification pending. Raised base bottom clearance to 88px and honors measured footer offset; selector count unchanged.
  */
 .portal-back-to-top {
   position: fixed;
   right: calc(18px + env(safe-area-inset-right, 0px));
-  bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+  bottom: max(calc(88px + env(safe-area-inset-bottom, 0px)), var(--portal-back-to-top-footer-offset, 0px));
   z-index: 19;
   opacity: 0;
   visibility: hidden;

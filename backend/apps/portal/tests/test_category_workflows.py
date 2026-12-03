@@ -1,9 +1,9 @@
 # File Location: shivanyams/backend/apps/portal/tests/test_category_workflows.py
 # Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2)
-# Repository Commit: fc431edc245034d614427cb5cbce7a0472789ae3
+# Repository Commit: 1eeb7771b87c037b6a16a151a804c1b6b889efbf
 # Both repositories are read-only references.
 # Cleanup Status: Cleanup Pending
-# Cleanup Info: Category workflow tests retained; added linked tools visibility, validation and version snapshot regression coverage. Added structured instruction translation persistence, public visibility and invalid payload tests. UI/CSS: 0. Compact version responses and disabled post newsletter regression coverage added. Registry key/type tests added for eight extra tools. Runtime execution pending. Document Generator registration; runtime verification pending. Board-exam metadata, unknown/tentative date and reciprocal relationship regression tests; runtime pending. Job linked exam summary and date separation; runtime verification pending. Independent exam nested data, translations, partial update preservation and invalid fees regression coverage; not executed. Regression coverage for recursive version publication, review publish/archive, draft protection and reparenting; runtime pending. Linked exam summary regression covers exam type, custom Other dates, range and exclusion of recruitment application dates; not executed.
+# Cleanup Info: Category workflow tests retained; added linked tools visibility, validation and version snapshot regression coverage. Added structured instruction translation persistence, public visibility and invalid payload tests. UI/CSS: 0. Compact version responses and disabled post newsletter regression coverage added. Registry key/type tests added for eight extra tools. Runtime execution pending. Document Generator registration; runtime verification pending. Board-exam metadata, unknown/tentative date and reciprocal relationship regression tests; runtime pending. Job linked exam summary and date separation; runtime verification pending. Independent exam nested data, translations, partial update preservation and invalid fees regression coverage; not executed. Regression coverage for recursive version publication, review publish/archive, draft protection and reparenting; runtime pending. Linked exam summary regression covers exam type, custom Other dates, range and exclusion of recruitment application dates; not executed. Regression reproduces notification/application-only exam schedule and compares parent summary to public exam dates; mixed schedule, localization, revised dates and archive coverage retained. UI/CSS: 0. Not executed.
 
 from django.core import mail
 from django.utils import timezone
@@ -152,7 +152,7 @@ class RemainingCategoryWorkflowTests(APITestCase):
         self.assertEqual(self.client.patch(url, {"related_posts": parents}, format="json").status_code, 400)
         self.assertEqual(self.client.patch(url, {"related_posts": parents[1:]}, format="json").status_code, 200)
 
-    def test_job_related_exam_summary_contains_only_published_exam_dates(self):
+    def test_job_related_exam_summary_matches_all_published_exam_dates(self):
         category, _ = Category.objects.get_or_create(slug="jobs", defaults={"name_en": "Jobs"})
         job = Post.objects.create(category=category, title_en="Job fixture", slug="job-exam-summary-fixture")
         self.review(job, Post.Status.PUBLISHED)
@@ -160,10 +160,9 @@ class RemainingCategoryWorkflowTests(APITestCase):
         response = self.client.patch(self.detail_url("exams", exam), {
             "related_posts": [{"target_post_id": job.pk, "relation_type": "job"}],
             "important_dates": [
-                {"date_type": "application_end", "date_format": "single", "label_en": "Application deadline", "date": "2026-12-31"},
-                {"date_type": "preliminary_exam", "date_format": "revised", "label_en": "Preliminary exam", "old_date": "2027-01-01", "new_date": "2027-01-24"},
-                {"date_type": "admit_card", "date_format": "announced_later", "label_en": "Admit card"},
-                {"date_type": "other", "date_format": "range", "label_en": "PCM group", "start_date": "2027-04-15", "end_date": "2027-04-20"},
+                {"date_type": "notification", "date_format": "single", "label_en": "Notification", "date": "2027-01-10", "sort_order": 0},
+                {"date_type": "application_start", "date_format": "single", "label_en": "Application Start Date", "date": "2027-01-12", "sort_order": 1},
+                {"date_type": "application_end", "date_format": "revised", "label_en": "Application Last Date", "label_mr": "अर्जाची अंतिम तारीख", "label_hi": "आवेदन की अंतिम तिथि", "old_date": "2027-02-15", "new_date": "2027-02-25", "sort_order": 2},
             ],
         }, format="json")
         self.assertEqual(response.status_code, 200, response.data)
@@ -175,6 +174,24 @@ class RemainingCategoryWorkflowTests(APITestCase):
         summary = rows[0]["post"]["examination_summary"]
         self.assertEqual(summary["exam_mode"], "offline")
         self.assertEqual(summary["exam_type"], "recruitment")
+        self.assertEqual([row["date_type"] for row in summary["important_dates"]], ["notification", "application_start", "application_end"])
+        self.assertEqual(summary["important_dates"][0]["date"], "2027-01-10")
+        self.assertEqual(summary["important_dates"][2]["old_date"], "2027-02-15")
+        self.assertEqual(summary["important_dates"][2]["new_date"], "2027-02-25")
+        self.assertEqual(summary["important_dates"][2]["label_mr"], "अर्जाची अंतिम तारीख")
+        public_exam = self.client.get(self.detail_url("exams", exam, public=True)).data
+        self.assertEqual(summary["important_dates"], public_exam["important_dates"])
+        # A republished exam with a mixed schedule must also expose all dates.
+        response = self.client.patch(self.detail_url("exams", exam), {
+            "important_dates": [
+                {"date_type": "preliminary_exam", "date_format": "revised", "label_en": "Preliminary exam", "old_date": "2027-01-01", "new_date": "2027-01-24", "sort_order": 0},
+                {"date_type": "admit_card", "date_format": "announced_later", "label_en": "Admit card", "sort_order": 1},
+                {"date_type": "other", "date_format": "range", "label_en": "PCM group", "start_date": "2027-04-15", "end_date": "2027-04-20", "sort_order": 2},
+            ],
+        }, format="json")
+        self.assertEqual(response.status_code, 200, response.data)
+        self.review(exam, Post.Status.PUBLISHED)
+        summary = self.client.get(url).data["related_posts"][0]["post"]["examination_summary"]
         self.assertEqual([row["date_type"] for row in summary["important_dates"]], ["preliminary_exam", "admit_card", "other"])
         self.assertEqual(summary["important_dates"][0]["new_date"], "2027-01-24")
         self.assertEqual(summary["important_dates"][1]["date_format"], "announced_later")

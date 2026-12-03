@@ -3,10 +3,10 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: af4308d1d922b460488ea1456b1af883848b2fa2
+ * Repository Commit: c27cf4f75de53b5380e53e49f9d72529d78a7f21
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Shared CategoryListingHeader (SDK Select) and useCategoryListingFilter provide category-specific localized ordering/filtering. Existing card layout, hero tags, loading, error and empty states retained; runtime verification pending. SDK Select reused for localized examination type filter; existing listing layout retained.
+ * Cleanup Info: Shared CategoryListingHeader (SDK Select) and useCategoryListingFilter provide category-specific localized ordering/filtering. Existing card layout, hero tags, loading, error and empty states retained; runtime verification pending. SDK Select reused for localized examination type filter; existing listing layout retained. Exam type and sort controls share CategoryListingHeader; existing filtering, options and localized labels retained. Rendered UI: SDK Select (1); app-local ExaminationCharacters, CategoryListingHeader, CategoryBadge, PortalFooter (4). CSS mapping: UpdatesSection.css (168 selector-list blocks, 130 distinct, 38 repeat occurrences); existing JobsPage.css retained. Runtime verification pending.
  */
 "use client";
 
@@ -113,9 +113,21 @@ export function ExaminationPage() {
               language={language}
               filter={filter}
               onChange={setFilter}
+              additionalFilter={
+                <Select
+                  className="category-listing-select"
+                  size="sm"
+                  aria-label={{ en: "Exam type", mr: "परीक्षेचा प्रकार", hi: "परीक्षा का प्रकार" }[language]}
+                  value={examType}
+                  options={[
+                    { value: "all", label: { en: "All exam types", mr: "सर्व परीक्षा प्रकार", hi: "सभी परीक्षा प्रकार" }[language] },
+                    ...Object.entries(examTypeLabels).map(([value, labels]) => ({ value, label: labels[language] })),
+                  ]}
+                  onChange={(event) => setExamType(event.target.value)}
+                />
+              }
             />
 
-            <Select fullWidth size="sm" aria-label={{en:"Exam type", mr:"परीक्षेचा प्रकार", hi:"परीक्षा का प्रकार"}[language]} value={examType} options={[{value:"all", label:{en:"All exam types",mr:"सर्व परीक्षा प्रकार",hi:"सभी परीक्षा प्रकार"}[language]}, ...Object.entries(examTypeLabels).map(([value, labels])=>({value,label:labels[language]}))]} onChange={event=>setExamType(event.target.value)} />
             <div className="update-list">
               {data.loading && examinations.length === 0 ? (
                 <div className="update-skeleton-list" aria-label="Loading examination updates" aria-busy="true">

@@ -3,10 +3,10 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: af4308d1d922b460488ea1456b1af883848b2fa2
+ * Repository Commit: c27cf4f75de53b5380e53e49f9d72529d78a7f21
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Existing category navigation and badges retained. Shared CategoryListingHeader uses SDK Select and category-specific localized filter options; shared filter helpers use public timestamps, actual view counts and structured dates. UI audit: SDK (9): Select and 8 existing category icons; app-local CategoryGrid, CategoryBadge, CategoryListingHeader. SDK Select inspected at 2328d98f78c231958c06d45f5c19b747d467ef8d (shivanya-ui 1.1.1). Mixed legacy module and runtime verification remain pending. Post-level CategoryBadge accepts toolKey and returns the shared individual tool icon for tool posts; category navigation/heading badges unchanged. App-local ToolIcon reused; utilities.css supplies responsive sizing. Exam application and confirmed-status filters; tentative and unknown dates excluded from definitive calculations.
+ * Cleanup Info: Existing category navigation and badges retained. Shared CategoryListingHeader uses SDK Select and category-specific localized filter options; shared filter helpers use public timestamps, actual view counts and structured dates. UI audit: SDK (9): Select and 8 existing category icons; app-local CategoryGrid, CategoryBadge, CategoryListingHeader. SDK Select inspected at 2328d98f78c231958c06d45f5c19b747d467ef8d (shivanya-ui 1.1.1). Mixed legacy module and runtime verification remain pending. Post-level CategoryBadge accepts toolKey and returns the shared individual tool icon for tool posts; category navigation/heading badges unchanged. App-local ToolIcon reused; utilities.css supplies responsive sizing. Exam application and confirmed-status filters; tentative and unknown dates excluded from definitive calculations. Optional additionalFilter ReactNode slot groups existing SDK Select controls only when supplied. Single-filter callers retain original markup and layout. Existing UI types unchanged; SDK Select inspected at 2328d98f78c231958c06d45f5c19b747d467ef8d. Runtime pending.
  */
 "use client";
 
@@ -343,7 +343,7 @@ export function useCategoryListingFilter(items: Item[]) {
   return { filter, setFilter, visiblePosts };
 }
 
-export function CategoryListingHeader({ title, count, countLabel, type, language, filter, onChange }: {
+export function CategoryListingHeader({ title, count, countLabel, type, language, filter, onChange, additionalFilter }: {
   title: string;
   count: number;
   countLabel: string;
@@ -351,6 +351,7 @@ export function CategoryListingHeader({ title, count, countLabel, type, language
   language: Language;
   filter: CategoryFilter;
   onChange: (filter: CategoryFilter) => void;
+  additionalFilter?: ReactNode;
 }) {
   const oldest = oldestFilterLabels[type];
   const options: { value: CategoryFilter; label: FilterLabels }[] = [
@@ -360,12 +361,7 @@ export function CategoryListingHeader({ title, count, countLabel, type, language
     ...(oldest ? [{ value: "oldest" as const, label: oldest }] : []),
   ];
   const label = { en: "Filter posts", mr: "पोस्ट फिल्टर", hi: "पोस्ट फ़िल्टर" }[language];
-  return (
-    <div className="section-heading category-listing-heading">
-      <div className="category-listing-copy">
-        <h2>{title}</h2>
-        <span>{count} {countLabel}</span>
-      </div>
+  const sortSelect = (
       <Select
         className="category-listing-select"
         size="sm"
@@ -374,6 +370,19 @@ export function CategoryListingHeader({ title, count, countLabel, type, language
         options={options.map((option) => ({ value: option.value, label: option.label[language] }))}
         onChange={(event) => onChange(event.target.value as CategoryFilter)}
       />
+  );
+  return (
+    <div className={`section-heading category-listing-heading${additionalFilter ? " category-listing-heading-multiple" : ""}`}>
+      <div className="category-listing-copy">
+        <h2>{title}</h2>
+        <span>{count} {countLabel}</span>
+      </div>
+      {additionalFilter ? (
+        <div className="category-listing-controls">
+          {additionalFilter}
+          {sortSelect}
+        </div>
+      ) : sortSelect}
     </div>
   );
 }

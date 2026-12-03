@@ -4,12 +4,12 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 7a89401e8694c07efdea10ca50bbf62b11fae94d
+ * Repository Commit: c27cf4f75de53b5380e53e49f9d72529d78a7f21
  * Both repositories are read-only references.
  */
 /* Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2) */
 /* Cleanup Status: Cleanup Pending */
-/* Cleanup Info: Shared category listing header and compact SDK Select styles added; existing updates styles retained. CSS audit: 159 ordinary selector-list blocks, 127 distinct, 32 repeat occurrences. Full legacy mapping and runtime verification pending. Mobile row rules no longer collapse the icon column for tools; other categories retain existing layout. */
+/* Cleanup Info: Shared category listing header and compact SDK Select styles added; existing updates styles retained. CSS audit: 168 selector-list blocks, 130 distinct, 38 repeat occurrences. Full legacy mapping and runtime verification pending. Mobile row rules no longer collapse the icon column for tools; other categories retain existing layout. */ Optional multiple-filter header groups two compact SDK Select fields at right, wraps with content width, uses full-width controls row on mobile and stacks on very narrow screens. Existing single-filter layout unchanged. Runtime pending.
 
 .content-layout {
   display: grid;
@@ -961,5 +961,45 @@
   .category-listing-heading .category-listing-select {
     padding-inline: 7px 24px;
     font-size: 12px;
+  }
+}
+
+/* Additional category filters share the existing listing header and SDK Select. */
+.section-heading.category-listing-heading-multiple {
+  flex-wrap: wrap;
+}
+
+.category-listing-heading-multiple > .category-listing-copy {
+  flex: 1 1 220px;
+}
+
+.category-listing-controls {
+  display: flex;
+  flex: 0 1 408px;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.category-listing-controls > .shivanya-select-field {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+@media (max-width: 760px) {
+  .category-listing-heading-multiple > .category-listing-copy,
+  .category-listing-controls {
+    flex: 1 1 100%;
+  }
+}
+
+@media (max-width: 360px) {
+  .category-listing-controls {
+    flex-wrap: wrap;
+  }
+
+  .category-listing-controls > .shivanya-select-field {
+    flex-basis: 100%;
   }
 }

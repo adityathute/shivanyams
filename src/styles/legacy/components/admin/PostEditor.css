@@ -9,7 +9,7 @@
  */
 /* Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2) */
 /* Cleanup Status: Cleanup Pending */
-/* Cleanup Info: Batch 27 audit; obsolete text-only loading selector removed; shared editor skeleton uses existing responsive grids. Metadata grid uses equal-width implicit columns on desktop, two on tablet and one on mobile, without duplicate metadata breakpoints. Selector-to-component mapping and full runtime/theme compatibility verification remain pending. */
+/* Cleanup Info: Batch 27 audit; obsolete text-only loading selector removed; shared editor skeleton uses existing responsive grids. Metadata grid uses equal-width implicit columns on desktop, two on tablet and one on mobile, without duplicate metadata breakpoints. Selector-to-component mapping and full runtime/theme compatibility verification remain pending. */ Guide editor standalone layout and compact toolbar, empty state, shared collapsible headers and responsive action positioning. Added 23 scoped selector-list rules; no new component types. Runtime verification pending.
 
 .post-editor-page {
   background: #f4f7fc;
@@ -2289,4 +2289,116 @@ padding-right: 24px;
 @media (max-width: 520px) {
   .post-editor-videos { padding: 13px; }
   .post-editor-video-selected-row { gap: 7px; padding: 8px; }
+}
+
+/* Guide editor: existing admin cards and controls, scoped layout. */
+.post-editor-guide-builder {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.post-editor-guide-heading {
+  align-items: center;
+}
+.post-editor-guide-heading > small {
+  color: #78879b;
+  white-space: nowrap;
+  font-size: 11px;
+}
+.post-editor-guide-controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 10px;
+  min-width: 0;
+}
+.post-editor-guide-controls > .post-editor-add-button {
+  min-width: 110px;
+  white-space: nowrap;
+}
+.post-editor-guide-controls > .post-editor-guide-primary {
+  background: #2563eb;
+  border-color: #2563eb;
+  color: #fff;
+}
+.post-editor-guide-controls > .post-editor-guide-primary:hover:not(:disabled) {
+  background: #1d4ed8;
+  border-color: #1d4ed8;
+}
+.post-editor-guide-builder button:disabled {
+  opacity: .45;
+  cursor: not-allowed;
+}
+.post-editor-guide-empty {
+  display: grid;
+  place-items: center;
+  gap: 6px;
+  padding: 24px 12px;
+  text-align: center;
+  border: 1px dashed #dce4ee;
+  border-radius: 8px;
+  background: #fafbfd;
+  color: #30435d;
+}
+.post-editor-guide-empty > small {
+  font-size: 11px;
+  color: #78879b;
+}
+.post-editor-guide-card {
+  position: relative;
+  min-width: 0;
+}
+.post-editor-guide-card > .post-editor-collapsible > .post-editor-card-summary {
+  min-height: 56px;
+  padding-right: 160px;
+}
+.post-editor-guide-card-actions {
+  position: absolute;
+  top: 12px;
+  right: 36px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.post-editor-guide-card-actions > button {
+  min-height: 28px;
+  min-width: 28px;
+  padding: 4px 7px;
+  margin: 0;
+}
+.post-editor-guide-fields {
+  display: grid;
+  gap: 10px;
+  padding-block: 2px 4px;
+  min-width: 0;
+}
+.post-editor-guide-fields > .post-editor-add-button,
+.post-editor-guide-fields > .post-editor-repeat-card > .post-editor-remove {
+  justify-self: start;
+}
+.post-editor-guide-fields .post-editor-subsection-heading {
+  margin-top: 0;
+}
+.post-editor-guide-builder > .post-editor-guide-add-more {
+  border-style: dashed;
+  min-height: 40px;
+}
+@media (max-width: 480px) {
+  .post-editor-guide-controls {
+    gap: 8px;
+  }
+  .post-editor-guide-controls > .post-editor-add-button {
+    min-width: 0;
+    padding-inline: 8px;
+  }
+  .post-editor-guide-card > .post-editor-collapsible > .post-editor-card-summary {
+    padding-right: 145px;
+  }
+  .post-editor-guide-card-actions {
+    right: 32px;
+  }
+  .post-editor-guide-card-actions > button {
+    min-width: 24px;
+    padding-inline: 5px;
+  }
 }

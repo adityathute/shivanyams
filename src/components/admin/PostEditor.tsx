@@ -6,7 +6,7 @@
  * Repository Commit: 1fd4d5eb6a766ba9383139a0d9b764b8926c1711
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Tools Details uses the same Jobs Details grid and SDK Select/Checkbox/Input/Textarea (4 distinct SDK types); registered calculator filtered by type, display mode stored in existing JSON, tool instructions use existing full-width translation group, independent default-language-aware expand/collapse controls for each step title, step description, guideline and separate optional translated note; row removal remaps expanded indices. Existing text retained for manual conversion; structured content stored in configuration.instructions. No admin CSS changes. Title/slug unchanged. All editor textareas reuse SDKTextarea via one local auto-sizing wrapper with existing row minima and 500px maximum; content, resize and translation reveal supported. Shared LinkedPostPicker reuses video selection design for multiple reusable tools; ToolIcon preview automatically follows registered tool. New app-local types: LinkedPostPicker, ToolIcon; existing SDK controls unchanged. Metadata grid updated in PostEditor.css; utility styles in utilities.css; Editor loading now uses the SDK Skeleton (5 distinct SDK types total) with existing responsive layout; compact version requests retain preview history. Publish is disabled for unchanged published posts and remains available for drafts or active unpublished revisions; Tools-only editor hides Full Content, Important Dates, Linked Tools, Important Links, Photo Requirements, Signature Requirements and Required Documents without changing saved data or other categories; skeleton omits the Full Content placeholder. Tools also hide Government Organization Type and Location; existing metadata grid and skeleton adapt to visible fields using PostEditor.css. Wider legacy audit/runtime checks pending. Exams: dedicated translated field and structured group/subject/fee editors reuse SDK Input/Textarea/Select and existing admin cards, grid, add/remove and language-toggle classes. Default language shown first; translations remain saved when collapsed. Two local components added; no new SDK types or CSS selectors. Existing optional dates and workflow pickers retained. Browser verification pending. Admit Card and Result editors reuse existing SDK Input/Select/Textarea and ExamTranslatedField, including default-language-first expandable translations; optional dates clear to null. No new UI types or CSS. Runtime pending. Scheme form uses existing SDK Select/Input/Textarea, translated fields and related picker. Flexible benefit rows normalized before save; existing shared post fields retained. No new UI types or CSS selectors. Runtime pending. Scheme metadata includes editable state and district/location; uses existing Post geography fields. Scheme benefit rows now sit beside the benefit description, show a count and clearer add action; only fully empty rows are omitted, so incomplete rows reach existing serializer validation. Reused SDK Input/Textarea and existing admin classes; no new UI types or CSS selectors. Runtime pending. GuideSectionEditor: 12 section types, 5 starter templates, stable IDs, section reorder, localized text/items/table cells, HTTPS image URLs; shared SDK Input/Select/Textarea and existing repeat-card/buttons/translation classes. Related picker extended to guide targets. One new app-local editor; no new admin CSS or SDK types. Runtime pending.
+ * Cleanup Info: Tools Details uses the same Jobs Details grid and SDK Select/Checkbox/Input/Textarea (4 distinct SDK types); registered calculator filtered by type, display mode stored in existing JSON, tool instructions use existing full-width translation group, independent default-language-aware expand/collapse controls for each step title, step description, guideline and separate optional translated note; row removal remaps expanded indices. Existing text retained for manual conversion; structured content stored in configuration.instructions. No admin CSS changes. Title/slug unchanged. All editor textareas reuse SDKTextarea via one local auto-sizing wrapper with existing row minima and 500px maximum; content, resize and translation reveal supported. Shared LinkedPostPicker reuses video selection design for multiple reusable tools; ToolIcon preview automatically follows registered tool. New app-local types: LinkedPostPicker, ToolIcon; existing SDK controls unchanged. Metadata grid updated in PostEditor.css; utility styles in utilities.css; Editor loading now uses the SDK Skeleton (5 distinct SDK types total) with existing responsive layout; compact version requests retain preview history. Publish is disabled for unchanged published posts and remains available for drafts or active unpublished revisions; Tools-only editor hides Full Content, Important Dates, Linked Tools, Important Links, Photo Requirements, Signature Requirements and Required Documents without changing saved data or other categories; skeleton omits the Full Content placeholder. Tools also hide Government Organization Type and Location; existing metadata grid and skeleton adapt to visible fields using PostEditor.css. Wider legacy audit/runtime checks pending. Exams: dedicated translated field and structured group/subject/fee editors reuse SDK Input/Textarea/Select and existing admin cards, grid, add/remove and language-toggle classes. Default language shown first; translations remain saved when collapsed. Two local components added; no new SDK types or CSS selectors. Existing optional dates and workflow pickers retained. Browser verification pending. Admit Card and Result editors reuse existing SDK Input/Select/Textarea and ExamTranslatedField, including default-language-first expandable translations; optional dates clear to null. No new UI types or CSS. Runtime pending. Scheme form uses existing SDK Select/Input/Textarea, translated fields and related picker. Flexible benefit rows normalized before save; existing shared post fields retained. No new UI types or CSS selectors. Runtime pending. Scheme metadata includes editable state and district/location; uses existing Post geography fields. Scheme benefit rows now sit beside the benefit description, show a count and clearer add action; only fully empty rows are omitted, so incomplete rows reach existing serializer validation. Reused SDK Input/Textarea and existing admin classes; no new UI types or CSS selectors. Runtime pending. GuideSectionEditor: 12 section types, 5 starter templates, stable IDs, section reorder, localized text/items/table cells, HTTPS image URLs; shared SDK Input/Select/Textarea and existing repeat-card/buttons/translation classes. Related picker extended to guide targets. One new app-local editor; no new admin CSS or SDK types. Runtime pending. Guide builder standalone card, compact bottom-aligned controls, template labels, empty state, controlled collapsible sections with auto-open additions and sibling reorder/remove controls, typed item labels. Existing SDK Select/Input/Textarea and native details/buttons reused; no new UI component types. Runtime pending.
  */
 "use client";
 
@@ -570,6 +570,15 @@ function normalizeExamDetails(details: ExamRow) {
 
 const guideTableTypes = new Set<GuideSectionType>(["table", "comparison"]);
 const guideItemTypes = new Set<GuideSectionType>(["steps", "bullets", "checklist", "image", "gallery", "troubleshooting"]);
+const guideTypeLabels: Record<string, string> = {
+  article: "Article", how_to: "How-to Guide", career: "Career Guidance",
+  preparation: "Exam Preparation", information: "Informational Guide",
+  document: "Document Guide", application: "Application Guide",
+  problem_solution: "Problem & Solution", comparison: "Comparison Guide", other: "Other",
+};
+const guideItemLabels: Partial<Record<GuideSectionType, string>> = {
+  steps: "Step", bullets: "Point", checklist: "Checklist Item", image: "Image", gallery: "Image", troubleshooting: "Problem",
+};
 const guideTemplates: Record<string, [GuideSectionType, string][]> = {
   how_to: [["text", "Overview"], ["checklist", "Before You Start"], ["steps", "How to Apply"], ["warning", "Important Guidelines"]],
   document: [["text", "Overview"], ["checklist", "Required Documents"], ["table", "Document Details"], ["tips", "Useful Tips"]],
@@ -594,6 +603,17 @@ function GuideSectionEditor({ sections, language, onChange }: {
 }) {
   const [sectionType, setSectionType] = useState<GuideSectionType>("text");
   const [template, setTemplate] = useState("how_to");
+  const [expandedSections, setExpandedSections] = useState<string[]>([]);
+  const addSections = (added: GuideSection[]) => {
+    if (sections.length + added.length > 40) return;
+    setExpandedSections(current => [...current, ...added.map(section => section.id)]);
+    onChange([...sections, ...added]);
+  };
+  const addSection = () => addSections([newGuideSection(sectionType)]);
+  const removeSection = (id: string) => {
+    setExpandedSections(current => current.filter(value => value !== id));
+    onChange(sections.filter(section => section.id !== id));
+  };
   const update = (index: number, patch: Partial<GuideSection>) => onChange(sections.map((section, i) => i === index ? {...section, ...patch} : section));
   const move = (index: number, direction: number) => {
     const target = index + direction;
@@ -606,14 +626,18 @@ function GuideSectionEditor({ sections, language, onChange }: {
     <ExamTranslatedField field={field} label={label} row={row} language={language} long={long} onChange={(key, value) => change({...row, [key]: value})} />
   );
   return (
-    <section className="post-editor-post-detail-section">
-      <div className="post-editor-subsection-heading"><div><h4>Guide Content Sections ({sections.length}/40)</h4><small>Add only the sections this guide needs. Reorder them with the arrow buttons. Existing Full Content is preserved.</small></div></div>
-      <div className="post-editor-grid post-editor-detail-grid">
-        <Select label="Section Type" value={sectionType} size="sm" fullWidth options={Object.entries(guideSectionTypes).map(([value, label]) => ({value, label: label.en}))} onChange={event => setSectionType(event.target.value as GuideSectionType)} />
-        <button type="button" className="post-editor-add-button" disabled={sections.length >= 40} onClick={() => onChange([...sections, newGuideSection(sectionType)])}>＋ Add Section</button>
-        <Select label="Optional Guide Template" value={template} size="sm" fullWidth options={Object.keys(guideTemplates).map(value => ({value, label: value.replaceAll("_", " ").replace(/^./, char => char.toUpperCase())}))} onChange={event => setTemplate(event.target.value)} />
-        <button type="button" className="post-editor-add-button" disabled={sections.length + guideTemplates[template].length > 40} onClick={() => onChange([...sections, ...guideTemplates[template].map(([type, title]) => newGuideSection(type, language === "en" ? title : "", language))])}>＋ Add Template Sections</button>
+    <section className="post-editor-guide-builder">
+      <div className="post-editor-section-heading post-editor-guide-heading">
+        <div><h2>Guide Content Sections</h2><p className="post-editor-section-description">Create and organize sections according to your guide.</p></div>
+        <small>{sections.length} / 40 sections</small>
       </div>
+      <div className="post-editor-guide-controls">
+        <Select label="Section Type" value={sectionType} size="sm" fullWidth options={Object.entries(guideSectionTypes).map(([value, label]) => ({value, label: label.en}))} onChange={event => setSectionType(event.target.value as GuideSectionType)} />
+        <button type="button" className="post-editor-add-button post-editor-guide-primary" disabled={sections.length >= 40} onClick={addSection}>＋ Add Section</button>
+        <Select label="Guide Template (Optional)" value={template} size="sm" fullWidth options={Object.keys(guideTemplates).map(value => ({value, label: guideTypeLabels[value]}))} onChange={event => setTemplate(event.target.value)} />
+        <button type="button" className="post-editor-add-button" disabled={sections.length + guideTemplates[template].length > 40} onClick={() => addSections(guideTemplates[template].map(([type, title]) => newGuideSection(type, language === "en" ? title : "", language)))}>Apply Template</button>
+      </div>
+      {sections.length === 0 && <div className="post-editor-guide-empty"><strong>No sections added yet</strong><small>Add your first section or choose a guide template.</small></div>}
       {sections.map((section, index) => {
         const items = section.items || [];
         const columns = section.columns || [];
@@ -621,29 +645,33 @@ function GuideSectionEditor({ sections, language, onChange }: {
         const changeItems = (next: GuideSectionItem[]) => update(index, {items: next});
         const changeItem = (itemIndex: number, patch: Partial<GuideSectionItem>) => changeItems(items.map((item, i) => i === itemIndex ? {...item, ...patch} : item));
         const changeCell = (rowIndex: number, columnIndex: number, value: GuideText) => update(index, {rows: rows.map((row, i) => i === rowIndex ? {cells: row.cells.map((cell, j) => j === columnIndex ? value : cell)} : row)});
+        const itemLabel = guideItemLabels[section.type] || "Item";
         return (
-          <div key={section.id} className="post-editor-repeat-card post-editor-nested-card">
-            <div className="post-editor-subsection-heading">
-              <h4>{index + 1}. {section[`title_${language}`] || guideSectionTypes[section.type]?.en || section.type}</h4>
-              <div className="post-editor-card-actions">
-                <button type="button" className="post-editor-add-button" disabled={index === 0} onClick={() => move(index, -1)} aria-label={`Move section ${index + 1} up`}>↑</button>
-                <button type="button" className="post-editor-add-button" disabled={index === sections.length - 1} onClick={() => move(index, 1)} aria-label={`Move section ${index + 1} down`}>↓</button>
-                <button type="button" className="post-editor-remove" onClick={() => onChange(sections.filter((_, i) => i !== index))}>Remove Section</button>
-              </div>
-            </div>
-            <details>
-              <summary>{guideSectionTypes[section.type]?.en || section.type} · Edit section</summary>
+          <div key={section.id} className="post-editor-guide-card">
+            <details className="post-editor-repeat-card post-editor-collapsible" open={expandedSections.includes(section.id)} onToggle={event => {
+              const open = event.currentTarget.open;
+              setExpandedSections(current => open === current.includes(section.id) ? current : open ? [...current, section.id] : current.filter(id => id !== section.id));
+            }}>
+              <summary className="post-editor-card-summary">
+                <span><strong>{index + 1}. {section[`title_${language}`] || section.title_en || section.title_mr || section.title_hi || guideSectionTypes[section.type]?.en || section.type}</strong><small>{guideSectionTypes[section.type]?.en || section.type}</small></span>
+              </summary>
+              <div className="post-editor-guide-fields">
               {textField(section, "title", "Section Heading (optional)", value => update(index, value))}
               {textField(section, "body", guideTableTypes.has(section.type) || guideItemTypes.has(section.type) ? "Introduction / Description (optional)" : "Section Content", value => update(index, value), true)}
               {guideItemTypes.has(section.type) && <>
+                <div className="post-editor-subsection-heading">
+                  <h4>{section.type === "checklist" ? "Checklist Items" : itemLabel + "s"} ({items.length})</h4>
+                  <button type="button" className="post-editor-add-button" disabled={items.length >= (section.type === "image" ? 1 : 50)} onClick={() => changeItems([...items, {}])}>＋ Add {itemLabel}</button>
+                </div>
                 {items.map((item, itemIndex) => <div className="post-editor-repeat-card post-editor-nested-card" key={itemIndex}>
-                  <h4>Item {itemIndex + 1}</h4>
-                  {textField(item, "title", section.type === "troubleshooting" ? "Problem" : section.type === "image" || section.type === "gallery" ? "Image Alt Text / Title" : "Item Title", value => changeItem(itemIndex, value))}
-                  {textField(item, "body", section.type === "troubleshooting" ? "Solution" : "Description", value => changeItem(itemIndex, value), true)}
-                  {["steps", "image", "gallery"].includes(section.type) && <Input label="Image URL (HTTPS)" type="url" value={item.image_url || ""} onChange={event => changeItem(itemIndex, {image_url: event.target.value})} fullWidth size="sm" />}
-                  <div className="post-editor-card-actions"><button type="button" className="post-editor-remove" onClick={() => changeItems(items.filter((_, i) => i !== itemIndex))}>Remove Item</button></div>
+                  <div className="post-editor-subsection-heading">
+                    <h4>{itemLabel} {itemIndex + 1}</h4>
+                    <button type="button" className="post-editor-remove" onClick={() => changeItems(items.filter((_, i) => i !== itemIndex))}>Remove {itemLabel}</button>
+                  </div>
+                  {textField(item, "title", section.type === "troubleshooting" ? "Problem" : section.type === "image" || section.type === "gallery" ? "Image Alt Text / Title" : itemLabel + " Title", value => changeItem(itemIndex, value))}
+                  {textField(item, "body", section.type === "troubleshooting" ? "Solution" : itemLabel + " Description", value => changeItem(itemIndex, value), true)}
+                  {["steps", "image", "gallery"].includes(section.type) && <Input label={section.type === "steps" ? "Image URL (Optional, HTTPS)" : "Image URL (HTTPS)"} type="url" value={item.image_url || ""} onChange={event => changeItem(itemIndex, {image_url: event.target.value})} fullWidth size="sm" />}
                 </div>)}
-                <button type="button" className="post-editor-add-button" disabled={items.length >= (section.type === "image" ? 1 : 50)} onClick={() => changeItems([...items, {}])}>＋ Add Item</button>
               </>}
               {guideTableTypes.has(section.type) && <>
                 <h4>Table Columns ({columns.length}/8)</h4>
@@ -660,10 +688,17 @@ function GuideSectionEditor({ sections, language, onChange }: {
                 </div>)}
                 <button type="button" className="post-editor-add-button" disabled={rows.length >= 50} onClick={() => update(index, {rows: [...rows, {cells: columns.map(() => ({}))}]})}>＋ Add Row</button>
               </>}
+              </div>
             </details>
+            <div className="post-editor-guide-card-actions">
+              <button type="button" className="post-editor-add-button" disabled={index === 0} onClick={() => move(index, -1)} aria-label={`Move section ${index + 1} up`}>↑</button>
+              <button type="button" className="post-editor-add-button" disabled={index === sections.length - 1} onClick={() => move(index, 1)} aria-label={`Move section ${index + 1} down`}>↓</button>
+              <button type="button" className="post-editor-remove" onClick={() => removeSection(section.id)} aria-label={`Remove section ${index + 1}`}>Remove</button>
+            </div>
           </div>
         );
       })}
+      {sections.length > 0 && <button type="button" className="post-editor-add-button post-editor-guide-add-more" disabled={sections.length >= 40} onClick={addSection}>＋ Add Another Section ({guideSectionTypes[sectionType].en})</button>}
     </section>
   );
 }
@@ -2607,7 +2642,7 @@ export default function PostEditor({
             </div>
           </section>
           <section>
-            <h2>{kind.label} Details</h2>
+            <h2>{kind.api === "guides" ? "Guide Details" : kind.label + " Details"}</h2>
  
             {kind.api === "jobs" && (
               <>
@@ -3371,7 +3406,7 @@ export default function PostEditor({
                   return null;
                 }
 
-                const label = detailLabel(key);
+                const label = kind.api === "guides" ? ({article_type: "Guide Type", reading_time_minutes: "Reading Time (Minutes)", source_url: "Source URL"} as Record<string, string>)[key] || detailLabel(key) : detailLabel(key);
                 const isBoolean = typeof value === "boolean";
                 const isArray = Array.isArray(value);
                 const isObject =
@@ -3437,7 +3472,7 @@ export default function PostEditor({
                       key={key}
                       label={label}
                       value={String(value ?? "")}
-                      options={(kind.api === "schemes" && key === "application_mode" ? Object.keys(schemeModeLabels) : kind.api === "exams" && key === "application_mode" ? ["", "online", "offline", "both", "not_required"] : DETAIL_OPTIONS[key]).map((option) => ({ value: option, label: option === "" ? "Not specified" : option === "mcq" ? "Multiple Choice (MCQ)" : kind.api === "schemes" ? (({ ...schemeGovernmentLabels, ...schemeCategoryLabels, ...schemeStatusLabels, ...schemeModeLabels } as Record<string, {en: string}>)[option]?.en || detailLabel(option)) : detailLabel(option) }))}
+                      options={(kind.api === "schemes" && key === "application_mode" ? Object.keys(schemeModeLabels) : kind.api === "exams" && key === "application_mode" ? ["", "online", "offline", "both", "not_required"] : DETAIL_OPTIONS[key]).map((option) => ({ value: option, label: option === "" ? "Not specified" : option === "mcq" ? "Multiple Choice (MCQ)" : key === "article_type" ? guideTypeLabels[option] || detailLabel(option) : kind.api === "schemes" ? (({ ...schemeGovernmentLabels, ...schemeCategoryLabels, ...schemeStatusLabels, ...schemeModeLabels } as Record<string, {en: string}>)[option]?.en || detailLabel(option)) : detailLabel(option) }))}
                       onChange={(event) => updateDetail(key, event.target.value)}
                       fullWidth
                       size="sm"
@@ -3514,10 +3549,10 @@ export default function PostEditor({
               </section>
               {schemeTextFields.slice(6).map(([field, label, , , long]) => <ExamTranslatedField key={field} field={field} label={label} row={details} language={form.default_language as ContentLanguage} onChange={updateDetail} long={long} legacyEnglish />)}
             </>}
-            {kind.api === "guides" && <GuideSectionEditor sections={Array.isArray(details.sections) ? details.sections as GuideSection[] : []} language={form.default_language as ContentLanguage} onChange={sections => updateDetail("sections", sections)} />}
             {kind.api === "exams" && <ExamStructuredFields details={details} language={form.default_language as ContentLanguage} update={updateDetail} />}
             {workflowTextFields(kind.api).map(([field, label, long]) => <ExamTranslatedField key={`${kind.api}-${field}`} field={field} label={label} row={details} language={form.default_language as ContentLanguage} onChange={updateDetail} long={long} legacyEnglish />)}
           </section>
+          {kind.api === "guides" && <GuideSectionEditor sections={Array.isArray(details.sections) ? details.sections as GuideSection[] : []} language={form.default_language as ContentLanguage} onChange={sections => updateDetail("sections", sections)} />}
           {!isTools && (
           <section className="post-editor-important-dates">
             <div className="post-editor-section-heading">

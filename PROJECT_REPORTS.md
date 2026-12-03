@@ -4,7 +4,7 @@ Reference Repositories:
   shivanya-sdk v1.0.0 (branch sdk-v2)
   shivanya-auth v1.0.0 (branch auth-v2)
 
-Repository Commit: cf9db03e722b686ee2219119d9757fc92eb2cd5a
+Repository Commit: 9188d13c84f230f5b3b7f300c59f183edb1dcac3
 Both repositories are read-only references.
 Cleanup Status: Clean
 Cleanup Info: Concise project identity, exact live inventory metrics, review-phase progress, reference versions, pending priorities and latest three implementation commits. Full file register is maintained in PROJECT_STRUCTURE.md.
@@ -73,6 +73,8 @@ All 231 eligible source, stylesheet, configuration and project-document files no
 **Batch 43:** Audited Portal migrations `0024`–`0032`, including duplicate-number branches, merge points and guarded legacy-column cleanup. No further safe source edit was justified from static inspection alone. All ten files remain Cleanup Pending / Legacy.
 
 ## Recent implementation update
+
+**Job examination details:** Published linked exam summaries include mode and structured lifecycle dates. The Job detail renders one existing-style table per linked exam before Important Dates, with an internal View Exam link. Matching legacy job exam dates are hidden from Important Dates without deleting data; unmatched or ambiguous dates remain separately visible within Examination Details. No linked exam retains the existing dates layout. Exams quick shortcut is conditional; Tools shortcut removed, Suggested Tools unchanged. EN/MR/HI labels and existing table styles retained; regression coverage added. Recursive parent publication and full runtime checks remain pending.
 
 **Workflow linking — first step:** Parent-only Admin pickers for Exams → Job, Admit Cards → Exam and Results → Admit Card or Exam. Jobs are roots. New canonical parent selections are validated on the API; existing connections are retained and displayed separately as read-only Admin connection information; public direct reciprocal links include Admit Cards ↔ Results. Existing video/tool selectors retained. No migration required. Parent date replacement, recursive publication synchronization, stage matching, transitive display, and browser/API verification remain pending. Do not mark Exams accepted.
 

@@ -3,10 +3,10 @@
 #   shivanya-sdk v1.0.0 (branch sdk-v2)
 #   shivanya-auth v1.0.0 (branch auth-v2)
 #
-# Repository Commit: cf9db03e722b686ee2219119d9757fc92eb2cd5a
+# Repository Commit: 9188d13c84f230f5b3b7f300c59f183edb1dcac3
 # Both repositories are read-only references.
 # Cleanup Status: Cleanup Pending
-# Cleanup Info: Existing tool metadata validation retained; related tool metadata, active/public filtering and target/category/duplicate validation added. Validated structured instruction shapes within existing configuration JSON; no migration. UI/CSS: 0. Runtime checks pending. Document Generator registration; runtime verification pending. Validated exam relationships and reciprocal published links; admin edits only outgoing relationships.
+# Cleanup Info: Existing tool metadata validation retained; related tool metadata, active/public filtering and target/category/duplicate validation added. Validated structured instruction shapes within existing configuration JSON; no migration. UI/CSS: 0. Runtime checks pending. Document Generator registration; runtime verification pending. Validated exam relationships and reciprocal published links; admin edits only outgoing relationships. Job linked exam summary and date separation; runtime verification pending.
 
 from django.db import transaction
 from django.db.models import Q
@@ -222,10 +222,27 @@ class RelatedPostSerializer(serializers.ModelSerializer):
     category = CategorySerializer(read_only=True)
     video_details = serializers.SerializerMethodField()
     tool_details = serializers.SerializerMethodField()
+    examination_summary = serializers.SerializerMethodField()
 
     class Meta:
         model = Post
-        fields = ("id", "title_en", "title_mr", "title_hi", "summary_en", "summary_mr", "summary_hi", "meta_keywords", "slug", "category", "featured_image_url", "video_details", "tool_details")
+        fields = ("id", "title_en", "title_mr", "title_hi", "summary_en", "summary_mr", "summary_hi", "meta_keywords", "slug", "category", "featured_image_url", "video_details", "tool_details", "examination_summary")
+
+    def get_examination_summary(self, obj):
+        # Do not expose an unpublished exam or its dates via a related post.
+        if (obj.category.slug != "exams" or obj.status != Post.Status.PUBLISHED
+                or not obj.published_at or not obj.is_active or not obj.category.is_active):
+            return None
+        detail = getattr(obj, "examination_details", None)
+        date_types = ("preliminary_exam", "main_exam", "other_exam", "exam_date",
+                      "admit_card", "answer_key", "objection_window", "result", "interview",
+                      "physical_test", "document_verification", "exam_city", "skill_test", "counselling")
+        dates = obj.important_dates.filter(date_type__in=date_types).order_by("sort_order", "id")
+        return {
+            "exam_mode": detail.exam_mode if detail else "",
+            "event_date": obj.event_date.isoformat() if obj.event_date else None,
+            "important_dates": PostDateSerializer(dates, many=True).data,
+        }
 
     def get_tool_details(self, obj):
         if obj.category.slug != "tools":

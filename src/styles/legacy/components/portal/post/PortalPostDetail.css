@@ -4,10 +4,10 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: bb0154b03728ef562d38d5f391bf083489f0c604
+ * Repository Commit: 9188d13c84f230f5b3b7f300c59f183edb1dcac3
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Vacancy footer, education cards, persistent destination highlight and five shared section headings retained. Important Links and Documents & Upload Requirements retain responsive typography and weight. Related video language row reuses individual video-library-card-language badges from organized VideoCard.css; center and sidebar video cards share a blue hover/focus border. Homepage and post-detail sidebar rows use shared category-colored hover styles, with corrected exams slug and title inheritance. CSS audit: 458 ordinary selector-list blocks; 364 distinct; 70 repeated selector lists / 94 repeated occurrences (including responsive rules). No new UI or SDK components in this stylesheet. Mapped to PortalPostDetail.tsx; shared category badge styles in UpdatesSection.css. Taxonomy base and mobile selectors also support guide filter buttons carrying portal-custom-tag; existing links unchanged. Job-only shortcut navigation uses SDK Button, existing section icons, balanced container-based rows, neutral surface and text with Royal Purple icon, border, hover, focus and selected states, and scroll offsets; odd mobile shortcut count fills the last row without reordering; short labels allow one desktop row whenever the content width supports all buttons; otherwise balanced rows and narrow-container fallback are retained. Six post-detail sections share 24px desktop / 16px mobile separation, 12px / 8px heading gaps and a common heading inset; nested education spacing compensates for its parent's grid gap. Educational Qualification heading bottom border removed in both themes; qualification card borders retained. Existing content layouts retained. Legacy cascade consolidation remains pending. Sidebar title flex/color selectors exclude the individual tool icon. Tools right-sidebar hover titles use the existing blue link colors in both themes; gray hover backgrounds and other categories remain unchanged.
+ * Cleanup Info: Vacancy footer, education cards, persistent destination highlight and five shared section headings retained. Important Links and Documents & Upload Requirements retain responsive typography and weight. Related video language row reuses individual video-library-card-language badges from organized VideoCard.css; center and sidebar video cards share a blue hover/focus border. Homepage and post-detail sidebar rows use shared category-colored hover styles, with corrected exams slug and title inheritance. CSS audit: 458 ordinary selector-list blocks; 364 distinct; 70 repeated selector lists / 94 repeated occurrences (including responsive rules). No new UI or SDK components in this stylesheet. Mapped to PortalPostDetail.tsx; shared category badge styles in UpdatesSection.css. Taxonomy base and mobile selectors also support guide filter buttons carrying portal-custom-tag; existing links unchanged. Job-only shortcut navigation uses SDK Button, existing section icons, balanced container-based rows, neutral surface and text with Royal Purple icon, border, hover, focus and selected states, and scroll offsets; odd mobile shortcut count fills the last row without reordering; short labels allow one desktop row whenever the content width supports all buttons; otherwise balanced rows and narrow-container fallback are retained. Six post-detail sections share 24px desktop / 16px mobile separation, 12px / 8px heading gaps and a common heading inset; nested education spacing compensates for its parent's grid gap. Educational Qualification heading bottom border removed in both themes; qualification card borders retained. Existing content layouts retained. Legacy cascade consolidation remains pending. Sidebar title flex/color selectors exclude the individual tool icon. Tools right-sidebar hover titles use the existing blue link colors in both themes; gray hover backgrounds and other categories remain unchanged. Job linked exam summary and date separation; runtime verification pending.
  */
 .portal-post-detail {
   flex: 1 0 auto;
@@ -1060,6 +1060,30 @@
 :root[data-theme="dark"] .portal-post-wise-table tfoot th,
 :root[data-theme="dark"] .portal-post-wise-table tfoot td {
   background: var(--surface-muted, #202838);
+}
+
+.portal-job-examinations .portal-post-wise-table .portal-important-date-value {
+  max-width: 100%;
+  align-items: center;
+  text-align: center;
+}
+
+.portal-job-examinations .portal-important-date-description {
+  margin: 4px 0 0;
+  font-weight: 400;
+}
+
+.portal-job-examinations .is-revised .portal-important-date-value strong {
+  color: #dc2626;
+  font-weight: 900;
+}
+
+:root[data-theme="dark"] .portal-job-examinations .is-revised .portal-important-date-value strong {
+  color: #f87171;
+}
+
+.portal-job-examinations .portal-post-wise-table tbody tr:last-child > :is(th, td) {
+  border-bottom: 0;
 }
 
 .portal-post-wise-vacancies-short { display: none; }

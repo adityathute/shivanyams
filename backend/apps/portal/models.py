@@ -6,7 +6,7 @@
 # Repository Commit: 1fd4d5eb6a766ba9383139a0d9b764b8926c1711
 # Both repositories are read-only references.
 # Cleanup Status: Cleanup Pending
-# Cleanup Info: Add tool relation choice to the existing PostRelation model; migration-chain and runtime checks pending. UI/CSS: 0. Exams: expanded choices, optional metadata, translated text and tentative/unknown dates; migration execution pending. Structured exam groups, subjects, fees, stage, application mode and question type; legacy text preserved. Migration and runtime verification pending. Add optional multilingual admit-card/result names, authorities, credentials and instructions; session/stage and result examination date. Existing fields retained. UI/CSS: 0. Migration execution pending. Additive scheme classification, status, translated text, flexible benefit rows and support fields. Existing data retained. UI/CSS: 0.
+# Cleanup Info: Add tool relation choice to the existing PostRelation model; migration-chain and runtime checks pending. UI/CSS: 0. Exams: expanded choices, optional metadata, translated text and tentative/unknown dates; migration execution pending. Structured exam groups, subjects, fees, stage, application mode and question type; legacy text preserved. Migration and runtime verification pending. Add optional multilingual admit-card/result names, authorities, credentials and instructions; session/stage and result examination date. Existing fields retained. UI/CSS: 0. Migration execution pending. Additive scheme classification, status, translated text, flexible benefit rows and support fields. Existing data retained. UI/CSS: 0. Guide type choices and additive ordered sections JSON; existing data preserved. UI/CSS: 0; migration/runtime pending.
 
 # Validators can be added to individual fields when business rules require them.
 from django.db import models
@@ -1017,6 +1017,10 @@ class ArticleGuideDetails(TimestampedModel):
         CAREER = "career", "Career Guidance"
         PREPARATION = "preparation", "Exam Preparation"
         INFORMATION = "information", "Informational Guide"
+        DOCUMENT = "document", "Document Guide"
+        APPLICATION = "application", "Application Guide"
+        PROBLEM_SOLUTION = "problem_solution", "Problem & Solution"
+        COMPARISON = "comparison", "Comparison Guide"
         OTHER = "other", "Other"
 
     post = models.OneToOneField(
@@ -1036,6 +1040,7 @@ class ArticleGuideDetails(TimestampedModel):
     )
     source_name = models.CharField(max_length=240, blank=True)
     source_url = models.URLField(max_length=1000, blank=True)
+    sections = models.JSONField(default=list, blank=True)
 
     class Meta:
         ordering = ("-created_at",)

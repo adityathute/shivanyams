@@ -7,7 +7,7 @@
  * Repository Commit: 1fd4d5eb6a766ba9383139a0d9b764b8926c1711
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Public video data retains API update timestamps for homepage recency sorting; category items retain publication timestamps and structured admit-card dates/links for listing filters. Tool items retain typed tool_key, is_interactive, configuration and all three instruction translations for published tool display; shared RelatedPortalPost carries linked tool metadata. Rejects malformed paginated list responses and identifies enabled categories after an overall load failure. UI/CSS: 0; context provider only. Runtime regression checks pending. Preserve typed examination detail data for listing and public details. Job linked exam summary and date separation; runtime verification pending. Examination API types include translated metadata, groups/subjects and category fees; no UI or CSS changes. Linked exam type available for the compact parent card; UI/CSS: 0. Typed Admit Card and Result fields and both public Item mappings. UI/CSS: 0. Typed public child-update summary for linked admit-card and result dates and links. UI/CSS: 0. Related examination and workflow child summaries share existing ApiLink fields including group_key and active flag. UI/CSS: 0. Typed all structured scheme fields and benefit rows on API and public Item. UI/CSS: 0.
+ * Cleanup Info: Public video data retains API update timestamps for homepage recency sorting; category items retain publication timestamps and structured admit-card dates/links for listing filters. Tool items retain typed tool_key, is_interactive, configuration and all three instruction translations for published tool display; shared RelatedPortalPost carries linked tool metadata. Rejects malformed paginated list responses and identifies enabled categories after an overall load failure. UI/CSS: 0; context provider only. Runtime regression checks pending. Preserve typed examination detail data for listing and public details. Job linked exam summary and date separation; runtime verification pending. Examination API types include translated metadata, groups/subjects and category fees; no UI or CSS changes. Linked exam type available for the compact parent card; UI/CSS: 0. Typed Admit Card and Result fields and both public Item mappings. UI/CSS: 0. Typed public child-update summary for linked admit-card and result dates and links. UI/CSS: 0. Related examination and workflow child summaries share existing ApiLink fields including group_key and active flag. UI/CSS: 0. Typed all structured scheme fields and benefit rows on API and public Item. UI/CSS: 0. Shared typed ordered guide sections and section labels; existing Item/API mapping retained. UI/CSS: 0.
  */
 "use client";
 
@@ -27,6 +27,18 @@ import { authenticatedFetch } from "../../../lib/authenticated-fetch";
 import { mapPost } from "../../../lib/portal-content";
 export { mapPost };
 import { getPortalCategoryForType, isPortalCategoryEnabled } from "../../../features/category-access";
+
+export const guideSectionTypes = {"text":{"en":"Text Section","mr":"माहिती","hi":"जानकारी"},"steps":{"en":"Step-by-Step","mr":"टप्प्याटप्प्याने प्रक्रिया","hi":"चरणबद्ध प्रक्रिया"},"bullets":{"en":"Bullet Points","mr":"मुद्दे","hi":"मुख्य बिंदु"},"table":{"en":"Custom Table","mr":"तक्ता","hi":"तालिका"},"image":{"en":"Image","mr":"चित्र","hi":"चित्र"},"gallery":{"en":"Image Gallery","mr":"चित्रसंग्रह","hi":"चित्र संग्रह"},"info":{"en":"Information","mr":"माहिती","hi":"जानकारी"},"tips":{"en":"Tips","mr":"उपयुक्त सूचना","hi":"उपयोगी सुझाव"},"warning":{"en":"Warning","mr":"महत्त्वाची सूचना","hi":"महत्वपूर्ण सूचना"},"checklist":{"en":"Checklist","mr":"तपासणी सूची","hi":"जाँच सूची"},"comparison":{"en":"Comparison","mr":"तुलना","hi":"तुलना"},"troubleshooting":{"en":"Troubleshooting","mr":"समस्या व उपाय","hi":"समस्या और समाधान"}} as const;
+export type GuideSectionType = keyof typeof guideSectionTypes;
+export type GuideText = Partial<Record<`title_${"en" | "mr" | "hi"}` | `body_${"en" | "mr" | "hi"}`, string>>;
+export type GuideSectionItem = GuideText & { image_url?: string };
+export type GuideSection = GuideText & {
+  id: string;
+  type: GuideSectionType;
+  items?: GuideSectionItem[];
+  columns?: GuideText[];
+  rows?: { cells: GuideText[] }[];
+};
 
 export type ItemType =
   | "job"
@@ -278,7 +290,7 @@ export type Item = {
   embedUrl?: string;
   type: ItemType;
   slug?: string;
-  article_guide_details?: { source_url?: string; source_name?: string; reading_time_minutes?: number | null } | null;
+  article_guide_details?: { article_type?: string; source_url?: string; source_name?: string; reading_time_minutes?: number | null; sections?: GuideSection[] } | null;
   scheme_details?: ApiPost["scheme_details"];
   examination_details?: ApiPost["examination_details"];
   admit_card_details?: ApiPost["admit_card_details"];

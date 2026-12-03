@@ -6,7 +6,7 @@
 # Repository Commit: 1fd4d5eb6a766ba9383139a0d9b764b8926c1711
 # Both repositories are read-only references.
 # Cleanup Status: Cleanup Pending
-# Cleanup Info: Existing tool metadata validation retained; related tool metadata, active/public filtering and target/category/duplicate validation added. Validated structured instruction shapes within existing configuration JSON; no migration. UI/CSS: 0. Runtime checks pending. Document Generator registration; runtime verification pending. Validated exam relationships and reciprocal published links; admin edits only outgoing relationships. Job linked exam summary and date separation; runtime verification pending. Nested exam groups, subjects and fee serializers with name and nonnegative amount validation; omitted lists preserve existing records; explicit empty lists clear them. Runtime verification pending. Linked examination summary includes exam type and custom Other Important Date rows; recruitment application dates remain excluded. Runtime verification pending. Linked exam summary mirrors all saved examination dates in admin order, including notification and application schedule; parent job dates are independent. UI/CSS: 0. Runtime verification pending. Published exam summaries include deduplicated admit-card/result descendants; child summaries expose all saved dates and active links plus detail-field fallbacks. Independent serializer fields included automatically. UI/CSS: 0. Runtime pending. Published examination summaries include active important links and official website fallback through the same workflow link helper as admit cards/results. Group keys, translations and ordering preserved. UI/CSS: 0; runtime pending. Validated localized benefit rows; existing generic nested save and public serialization handle all scheme fields. UI/CSS: 0. Runtime pending.
+# Cleanup Info: Existing tool metadata validation retained; related tool metadata, active/public filtering and target/category/duplicate validation added. Validated structured instruction shapes within existing configuration JSON; no migration. UI/CSS: 0. Runtime checks pending. Document Generator registration; runtime verification pending. Validated exam relationships and reciprocal published links; admin edits only outgoing relationships. Job linked exam summary and date separation; runtime verification pending. Nested exam groups, subjects and fee serializers with name and nonnegative amount validation; omitted lists preserve existing records; explicit empty lists clear them. Runtime verification pending. Linked examination summary includes exam type and custom Other Important Date rows; recruitment application dates remain excluded. Runtime verification pending. Linked exam summary mirrors all saved examination dates in admin order, including notification and application schedule; parent job dates are independent. UI/CSS: 0. Runtime verification pending. Published exam summaries include deduplicated admit-card/result descendants; child summaries expose all saved dates and active links plus detail-field fallbacks. Independent serializer fields included automatically. UI/CSS: 0. Runtime pending. Published examination summaries include active important links and official website fallback through the same workflow link helper as admit cards/results. Group keys, translations and ordering preserved. UI/CSS: 0; runtime pending. Validated localized benefit rows; existing generic nested save and public serialization handle all scheme fields. UI/CSS: 0. Runtime pending. Validated guide section types, localized text, stable unique IDs, HTTPS images, table shapes and bounded nesting. Generic detail save/public serializer reused. UI/CSS: 0. Runtime pending.
 
 from django.db import transaction
 from django.db.models import Q
@@ -751,7 +751,78 @@ class ResultDetailsSerializer(serializers.ModelSerializer):
         exclude = ("id", "post", "created_at", "updated_at")
 
 
+class GuideSectionTextSerializer(serializers.Serializer):
+    title_en = serializers.CharField(max_length=240, required=False, allow_blank=True)
+    title_mr = serializers.CharField(max_length=240, required=False, allow_blank=True)
+    title_hi = serializers.CharField(max_length=240, required=False, allow_blank=True)
+    body_en = serializers.CharField(max_length=12000, required=False, allow_blank=True)
+    body_mr = serializers.CharField(max_length=12000, required=False, allow_blank=True)
+    body_hi = serializers.CharField(max_length=12000, required=False, allow_blank=True)
+
+
+class GuideSectionItemSerializer(GuideSectionTextSerializer):
+    image_url = serializers.URLField(max_length=1000, required=False, allow_blank=True)
+
+    def validate_image_url(self, value):
+        if value and not value.lower().startswith("https://"):
+            raise serializers.ValidationError("Use an HTTPS image URL.")
+        return value
+
+
+class GuideTableRowSerializer(serializers.Serializer):
+    cells = GuideSectionTextSerializer(many=True, max_length=8)
+
+
+def guide_has_text(data, fields=("title", "body")):
+    return any(data.get(f"{field}_{language}", "").strip()
+               for field in fields for language in ("en", "mr", "hi"))
+
+
+class GuideSectionSerializer(GuideSectionTextSerializer):
+    id = serializers.RegexField(r"^[a-zA-Z0-9_-]{1,64}$")
+    type = serializers.ChoiceField(choices=["text","steps","bullets","table","image","gallery","info","tips","warning","checklist","comparison","troubleshooting"])
+    items = GuideSectionItemSerializer(many=True, required=False, max_length=50)
+    columns = GuideSectionTextSerializer(many=True, required=False, max_length=8)
+    rows = GuideTableRowSerializer(many=True, required=False, max_length=50)
+
+    def validate(self, attrs):
+        kind = attrs["type"]
+        items = attrs.get("items", [])
+        columns = attrs.get("columns", [])
+        rows = attrs.get("rows", [])
+        if kind in ("table", "comparison"):
+            if not columns or not rows or any(len(row["cells"]) != len(columns) for row in rows):
+                raise serializers.ValidationError("Add table columns and rows with matching cell counts.")
+            if not any(guide_has_text(cell, ("body",)) for row in rows for cell in row["cells"]):
+                raise serializers.ValidationError("Enter at least one table cell value.")
+        elif kind in ("steps", "bullets", "checklist", "troubleshooting", "image", "gallery"):
+            if not items:
+                raise serializers.ValidationError("Add at least one section item.")
+            if kind == "image" and len(items) != 1:
+                raise serializers.ValidationError("An image section accepts one image.")
+            for item in items:
+                if kind in ("image", "gallery"):
+                    if not item.get("image_url") or not guide_has_text(item, ("title",)):
+                        raise serializers.ValidationError("Each image needs an HTTPS URL and an accessible title.")
+                elif kind == "troubleshooting":
+                    if not guide_has_text(item, ("title",)) or not guide_has_text(item, ("body",)):
+                        raise serializers.ValidationError("Enter both the problem and its solution.")
+                elif not guide_has_text(item):
+                    raise serializers.ValidationError("Enter a title or description for every item.")
+        elif not guide_has_text(attrs, ("body",)):
+            raise serializers.ValidationError("Enter section text in at least one language.")
+        return attrs
+
+
 class ArticleGuideDetailsSerializer(serializers.ModelSerializer):
+    sections = GuideSectionSerializer(many=True, required=False, max_length=40)
+
+    def validate_sections(self, sections):
+        ids = [section["id"] for section in sections]
+        if len(ids) != len(set(ids)):
+            raise serializers.ValidationError("Guide section IDs must be unique.")
+        return sections
+
     class Meta:
         model = ArticleGuideDetails
         exclude = ("id", "post", "created_at", "updated_at")

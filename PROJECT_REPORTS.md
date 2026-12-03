@@ -23,7 +23,7 @@ Cleanup Info: Concise project identity, exact live inventory metrics, review-pha
 | package.json version | `0.1.0` |
 | Framework | Next.js `16.4.6` |
 | React | `19.2.8` |
-| Last audited branch snapshot | `1fd4d5eb6a766ba9383139a0d9b764b8926c1711` (scheme implementation and exact inventory reconciliation) |
+| Last audited branch snapshot | `3261ed5416135b0783e66f8c6887970f8c837aaf` plus guide implementation (inventory reconciled; runtime pending) |
 
 Product/repository identity is SHIVANYAMS V2. The npm package metadata remains `0.1.0`; it is not the product major version.
 
@@ -31,14 +31,14 @@ Product/repository identity is SHIVANYAMS V2. The npm package metadata remains `
 
 | Metric | Count |
 |---|---:|
-| Total tracked files | 428 |
+| Total tracked files | 429 |
 | Clean | 85 |
-| Cleanup Pending | 278 |
-| Not Reviewed | 65 |
-| Reviewed files | 363 |
-| Review completion | 84.8% |
+| Cleanup Pending | 280 |
+| Not Reviewed | 64 |
+| Reviewed files | 365 |
+| Review completion | 85.1% |
 | Organized | 86 |
-| Legacy | 342 |
+| Legacy | 343 |
 
 ## Reference metadata standardization
 
@@ -125,9 +125,9 @@ Local SDK package versions in `package.json`: `shivanya-core 1.1.0`, `shivanya-a
 
 | Commit | Message | Changes |
 |---|---|---|
-| `1fd4d5eb6a766ba9383139a0d9b764b8926c1711` | Fix stray metadata text breaking updates stylesheet parsing | Restored valid CSS comment syntax. |
-| `ca3be2718c702d8c84fb02cc811cf5592d9ac1c8` | Align exam type and sort filters in listing header | Shared responsive multi-filter layout. |
-| `c27cf4f75de53b5380e53e49f9d72529d78a7f21` | Align result post sequence and shared examination design | Results shortcuts, sections and styling. |
+| Guide builder (this implementation) | Structured guides, API validation, admin and public rendering | Runtime verification pending. |
+| `3261ed5416135b0783e66f8c6887970f8c837aaf` | Responsive scheme benefit grid | Existing scheme layout. |
+| `441d335608c8292a90999db7315930ae8bf6e751` | Scheme benefit editor and public sections | Empty requirements columns and scheme styling. |
 
 **Schemes implementation:** Additive multilingual scheme metadata and validated flexible benefit rows, admin editing and public details, related scheme/guide selection and listing filters. Existing scheme data preserved by migration 0061; no production fixture content. Static review only; migration, API tests, build and browser verification pending.
 

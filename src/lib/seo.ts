@@ -3,7 +3,7 @@
  * Repository Commit: e78ef0ec4994182c03c1c4b9b016331879addbb9
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Public detail requests bypass persistent Next.js data cache while retaining request-scoped React deduplication; category listing caching unchanged. Utility file, UI/SDK/CSS: 0. Tool detail browser titles capitalize word initials while preserving existing acronyms, admin headings and social metadata. Runtime verification pending.
+ * Cleanup Info: Public detail requests bypass persistent Next.js data cache while retaining request-scoped React deduplication; category listing caching unchanged. Utility file, UI/SDK/CSS: 0. Tool detail browser titles capitalize word initials while preserving existing acronyms, admin headings and social metadata. Public post title metadata now prefers saved SEO Title over the normal English title, preserving localized guide precedence and tool casing. Runtime verification pending.
  */
 import type { Metadata } from "next";
 import { isPublicVideoAvailable, getVideoThumbnail, validVideoUrl } from "./video-availability";
@@ -363,8 +363,8 @@ export async function getPostPageMetadata(
   const title = getText(
     lang ? post[`meta_title_${lang}`] : undefined,
     lang ? post[`title_${lang}`] : undefined,
-    post.title_en,
     post.meta_title_en,
+    post.title_en,
     post.title_mr,
     post.title_hi,
     "SHIVANYAMS",

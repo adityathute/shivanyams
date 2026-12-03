@@ -9,7 +9,7 @@
  */
 /* Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2) */
 /* Cleanup Status: Cleanup Pending */
-/* Cleanup Info: Batch 27 audit; obsolete text-only loading selector removed; shared editor skeleton uses existing responsive grids. Metadata grid uses equal-width implicit columns on desktop, two on tablet and one on mobile, without duplicate metadata breakpoints. Selector-to-component mapping and full runtime/theme compatibility verification remain pending. Guide editor standalone layout and compact toolbar, empty state, shared collapsible headers and responsive action positioning. Added 23 scoped selector-list rules; no new component types. Runtime verification pending. */
+/* Cleanup Info: Batch 27 audit; obsolete text-only loading selector removed; shared editor skeleton uses existing responsive grids. Metadata grid uses equal-width implicit columns on desktop, two on tablet and one on mobile, without duplicate metadata breakpoints. Selector-to-component mapping and full runtime/theme compatibility verification remain pending. Guide editor standalone layout and compact toolbar, empty state, shared collapsible headers and responsive action positioning. Added 23 scoped selector-list rules; no new component types. SEO editor: scoped live score ring, counters, preview and analysis rows; responsive wrapping, existing editor controls and tags retained. Runtime verification pending. */
 
 .post-editor-page {
   background: #f4f7fc;
@@ -2401,4 +2401,92 @@ padding-right: 24px;
     min-width: 24px;
     padding-inline: 5px;
   }
+}
+
+/* SEO analysis: responsive, scoped to the existing editor card. */
+.post-editor-seo {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+.post-editor-seo h2,
+.post-editor-seo-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.post-editor-seo-heading {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.post-editor-seo-heading h3,
+.post-editor-seo-score h3 {
+  margin: 0;
+}
+.post-editor-seo-score {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 14px;
+  border: 1px solid #dce4ee;
+  border-radius: 8px;
+  color: #15803d;
+  background: #f8fafc;
+}
+.post-editor-seo-score[data-tone="warning"] { color: #a16207; }
+.post-editor-seo-score[data-tone="poor"] { color: #b91c1c; }
+.post-editor-seo-score svg { flex: 0 0 auto; max-width: 100%; }
+.post-editor-seo-score p,
+.post-editor-seo-snippet p { margin: 4px 0; line-height: 1.55; }
+.post-editor-seo-field,
+.post-editor-seo-preview,
+.post-editor-seo-analysis {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.post-editor-seo small { font-size: 11px; color: #64748b; overflow-wrap: anywhere; }
+.post-editor-seo-counter {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+.post-editor-seo-counter [data-pass="true"] { color: #15803d; }
+.post-editor-seo-counter [data-pass="false"] { color: #a16207; }
+.post-editor-seo-preview,
+.post-editor-seo-analysis {
+  border-top: 1px solid #e3e9f2;
+  padding-top: 14px;
+}
+.post-editor-seo-snippet {
+  display: grid;
+  gap: 4px;
+  border: 1px solid #dce4ee;
+  border-radius: 8px;
+  background: #fff;
+  padding: 14px;
+  color: #334155;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.post-editor-seo-snippet-title { font-size: 18px; font-weight: 600; color: #1a0dab; }
+.post-editor-seo-analysis ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
+.post-editor-seo-analysis li {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 0;
+  border-bottom: 1px solid #edf1f6;
+  color: #334155;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.post-editor-seo-analysis li[data-pass="true"] svg { color: #15803d; }
+.post-editor-seo-analysis li[data-pass="false"] svg { color: #a16207; }
+@media (max-width: 480px) {
+  .post-editor-seo-score { gap: 10px; padding: 10px; }
+  .post-editor-seo-score svg { width: 76px; height: 76px; }
+  .post-editor-seo-snippet { padding: 10px; }
 }

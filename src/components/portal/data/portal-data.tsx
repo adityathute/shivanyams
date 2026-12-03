@@ -4,10 +4,10 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 9188d13c84f230f5b3b7f300c59f183edb1dcac3
+ * Repository Commit: 361f2f5f46fe7f2398d8660e5f45ef5b472ae170
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Public video data retains API update timestamps for homepage recency sorting; category items retain publication timestamps and structured admit-card dates/links for listing filters. Tool items retain typed tool_key, is_interactive, configuration and all three instruction translations for published tool display; shared RelatedPortalPost carries linked tool metadata. Rejects malformed paginated list responses and identifies enabled categories after an overall load failure. UI/CSS: 0; context provider only. Runtime regression checks pending. Preserve typed examination detail data for listing and public details. Job linked exam summary and date separation; runtime verification pending.
+ * Cleanup Info: Public video data retains API update timestamps for homepage recency sorting; category items retain publication timestamps and structured admit-card dates/links for listing filters. Tool items retain typed tool_key, is_interactive, configuration and all three instruction translations for published tool display; shared RelatedPortalPost carries linked tool metadata. Rejects malformed paginated list responses and identifies enabled categories after an overall load failure. UI/CSS: 0; context provider only. Runtime regression checks pending. Preserve typed examination detail data for listing and public details. Job linked exam summary and date separation; runtime verification pending. Examination API types include translated metadata, groups/subjects and category fees; no UI or CSS changes.
  */
 "use client";
 
@@ -445,7 +445,18 @@ export type ApiPost = {
     official_website?: string;
   } | null;
   examination_details?: {
-    exam_type?: string; exam_mode?: string; exam_status?: string;
+    exam_type?: string; exam_mode?: string; exam_status?: string; exam_stage?: string;
+    application_mode?: string; question_type?: string;
+    exam_name_mr?: string; exam_name_hi?: string; conducting_authority_mr?: string; conducting_authority_hi?: string;
+    exam_languages_mr?: string; exam_languages_hi?: string; passing_marks_mr?: string; passing_marks_hi?: string;
+    negative_marking_mr?: string; negative_marking_hi?: string;
+    groups?: {
+      name_en?: string; name_mr?: string; name_hi?: string;
+      qualification_en?: string; qualification_mr?: string; qualification_hi?: string;
+      duration_minutes?: number | null;
+      subjects?: { name_en?: string; name_mr?: string; name_hi?: string; questions?: number | null; marks?: string | number | null }[];
+    }[];
+    fees?: { name_en?: string; name_mr?: string; name_hi?: string; amount?: string | number | null; description_en?: string; description_mr?: string; description_hi?: string }[];
     exam_name?: string; conducting_authority?: string; academic_year?: string; exam_languages?: string;
     exam_duration_minutes?: number | null; total_marks?: number | null; passing_marks?: string; negative_marking?: string;
     official_website?: string; exam_pattern?: string; syllabus?: string; instructions?: string;

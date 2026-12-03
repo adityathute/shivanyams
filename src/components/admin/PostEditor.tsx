@@ -3,10 +3,10 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: cf9db03e722b686ee2219119d9757fc92eb2cd5a
+ * Repository Commit: 361f2f5f46fe7f2398d8660e5f45ef5b472ae170
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Tools Details uses the same Jobs Details grid and SDK Select/Checkbox/Input/Textarea (4 distinct SDK types); registered calculator filtered by type, display mode stored in existing JSON, tool instructions use existing full-width translation group, independent default-language-aware expand/collapse controls for each step title, step description, guideline and separate optional translated note; row removal remaps expanded indices. Existing text retained for manual conversion; structured content stored in configuration.instructions. No admin CSS changes. Title/slug unchanged. All editor textareas reuse SDKTextarea via one local auto-sizing wrapper with existing row minima and 500px maximum; content, resize and translation reveal supported. Shared LinkedPostPicker reuses video selection design for multiple reusable tools; ToolIcon preview automatically follows registered tool. New app-local types: LinkedPostPicker, ToolIcon; existing SDK controls unchanged. Metadata grid updated in PostEditor.css; utility styles in utilities.css; Editor loading now uses the SDK Skeleton (5 distinct SDK types total) with existing responsive layout; compact version requests retain preview history. Publish is disabled for unchanged published posts and remains available for drafts or active unpublished revisions; Tools-only editor hides Full Content, Important Dates, Linked Tools, Important Links, Photo Requirements, Signature Requirements and Required Documents without changing saved data or other categories; skeleton omits the Full Content placeholder. Tools also hide Government Organization Type and Location; existing metadata grid and skeleton adapt to visible fields using PostEditor.css. Wider legacy audit/runtime checks pending. Exams: existing SDK fields, optional multilingual metadata, tentative/unknown dates and paginated linked-post pickers reused. Browser verification pending.
+ * Cleanup Info: Tools Details uses the same Jobs Details grid and SDK Select/Checkbox/Input/Textarea (4 distinct SDK types); registered calculator filtered by type, display mode stored in existing JSON, tool instructions use existing full-width translation group, independent default-language-aware expand/collapse controls for each step title, step description, guideline and separate optional translated note; row removal remaps expanded indices. Existing text retained for manual conversion; structured content stored in configuration.instructions. No admin CSS changes. Title/slug unchanged. All editor textareas reuse SDKTextarea via one local auto-sizing wrapper with existing row minima and 500px maximum; content, resize and translation reveal supported. Shared LinkedPostPicker reuses video selection design for multiple reusable tools; ToolIcon preview automatically follows registered tool. New app-local types: LinkedPostPicker, ToolIcon; existing SDK controls unchanged. Metadata grid updated in PostEditor.css; utility styles in utilities.css; Editor loading now uses the SDK Skeleton (5 distinct SDK types total) with existing responsive layout; compact version requests retain preview history. Publish is disabled for unchanged published posts and remains available for drafts or active unpublished revisions; Tools-only editor hides Full Content, Important Dates, Linked Tools, Important Links, Photo Requirements, Signature Requirements and Required Documents without changing saved data or other categories; skeleton omits the Full Content placeholder. Tools also hide Government Organization Type and Location; existing metadata grid and skeleton adapt to visible fields using PostEditor.css. Wider legacy audit/runtime checks pending. Exams: dedicated translated field and structured group/subject/fee editors reuse SDK Input/Textarea/Select and existing admin cards, grid, add/remove and language-toggle classes. Default language shown first; translations remain saved when collapsed. Two local components added; no new SDK types or CSS selectors. Existing optional dates and workflow pickers retained. Browser verification pending.
  */
 "use client";
 
@@ -446,7 +446,9 @@ const DETAIL_OPTIONS: Record<string, string[]> = {
     "professional",
     "other",
   ],
-  exam_status: ["normal","postponed","cancelled","admit_card_released","result_declared"],
+  exam_status: ["normal", "scheduled", "postponed", "rescheduled", "cancelled", "admit_card_released", "completed", "result_declared"],
+  exam_stage: ["", "single", "preliminary", "main", "practical", "other"],
+  question_type: ["", "mcq", "descriptive", "mixed", "practical", "other"],
   exam_mode: ["online", "offline", "both", "other"],
   result_type: [
     "written",
@@ -496,6 +498,128 @@ const EMPTY = {
 
 type FormState = typeof EMPTY;
 type ContentLanguage = "en" | "mr" | "hi";
+
+type ExamRow = Record<string, unknown>;
+const examLanguages: ContentLanguage[] = ["en", "mr", "hi"];
+const examTextFields = [
+  ["exam_name", "Examination Name", false],
+  ["conducting_authority", "Conducting Authority", false],
+  ["exam_languages", "Examination Languages", false],
+  ["passing_marks", "Passing Marks", false],
+  ["negative_marking", "Negative Marking", false],
+  ["eligibility", "Eligibility", true],
+  ["application_fees", "Application Fee Notes", true],
+  ["exam_pattern", "Examination Pattern Notes", true],
+  ["syllabus", "Syllabus", true],
+  ["examination_centres", "Examination Centres", true],
+  ["application_process", "How to Apply", true],
+  ["instructions", "Important Instructions", true],
+] as const;
+
+function examRows(value: unknown): ExamRow[] {
+  return Array.isArray(value) ? value as ExamRow[] : [];
+}
+
+function examNamed(row: ExamRow) {
+  return examLanguages.some(language => String(row[`name_${language}`] ?? "").trim());
+}
+
+function normalizeExamDetails(details: ExamRow) {
+  return {
+    ...details,
+    groups: examRows(details.groups).filter(examNamed).map((row, sort_order) => ({
+      ...row, sort_order,
+      subjects: examRows(row.subjects).filter(examNamed).map((subject, index) => ({ ...subject, sort_order: index })),
+    })),
+    fees: examRows(details.fees).filter(examNamed).map((row, sort_order) => ({ ...row, sort_order })),
+  };
+}
+
+function ExamTranslatedField({ label, field, row, onChange, language, long = false, legacyEnglish = false }: {
+  label: string; field: string; row: ExamRow; onChange: (key: string, value: string) => void;
+  language: ContentLanguage; long?: boolean; legacyEnglish?: boolean;
+}) {
+  const [expanded, setExpanded] = useState(false);
+  const languages = expanded ? [language, ...examLanguages.filter(item => item !== language)] : [language];
+  return (
+    <div className="post-editor-translation-group">
+      <div className="post-editor-translation-heading">
+        <span>{label}</span>
+        <button type="button" className="post-editor-show-translations" aria-expanded={expanded} onClick={() => setExpanded(value => !value)}>
+          {expanded ? "− Hide other languages" : "+ Show other languages"}
+        </button>
+      </div>
+      <div className="post-editor-grid post-editor-single-column">
+        {languages.map(item => {
+          const key = legacyEnglish && item === "en" ? field : `${field}_${item}`;
+          const props = { label: `${label} (${item.toUpperCase()})`, value: String(row[key] ?? ""), fullWidth: true, size: "sm" as const,
+            onChange: (event: { target: { value: string } }) => onChange(key, event.target.value) };
+          return long ? <Textarea key={key} {...props} rows={3} /> : <Input key={key} {...props} />;
+        })}
+      </div>
+    </div>
+  );
+}
+
+function ExamStructuredFields({ details, language, update }: { details: ExamRow; language: ContentLanguage; update: (key: string, value: unknown) => void }) {
+  const groups = examRows(details.groups);
+  const fees = examRows(details.fees);
+  const updateGroup = (index: number, change: ExamRow) => update("groups", groups.map((row, i) => i === index ? { ...row, ...change } : row));
+  const updateFee = (index: number, change: ExamRow) => update("fees", fees.map((row, i) => i === index ? { ...row, ...change } : row));
+  const numberValue = (value: string) => value === "" ? null : Number(value);
+  const newName = { name_en: "", name_mr: "", name_hi: "" };
+  return (
+    <>
+      {examTextFields.map(([field, label, long]) => <ExamTranslatedField key={field} field={field} label={label} row={details} onChange={update} language={language} long={long} legacyEnglish />)}
+      <section className="post-editor-post-detail-section">
+        <div className="post-editor-subsection-heading">
+          <div><h4>Examination Groups / Papers</h4><small>Optional groups, such as PCM, PCB or Paper 1; add subjects and qualification for each.</small></div>
+          <button type="button" className="post-editor-add-button" onClick={() => update("groups", [...groups, { ...newName, duration_minutes: null, subjects: [] }])}>＋ Add group</button>
+        </div>
+        <div className="post-editor-grid post-editor-single-column">
+          {groups.map((group, index) => {
+            const subjects = examRows(group.subjects);
+            const changeSubjects = (rows: ExamRow[]) => updateGroup(index, { subjects: rows });
+            return <div className="post-editor-repeat-card post-editor-nested-card" key={index}>
+              <div className="post-editor-translation-heading"><span>Group / Paper {index + 1}</span></div>
+              <ExamTranslatedField label="Group Name" field="name" row={group} language={language} onChange={(key, value) => updateGroup(index, { [key]: value })} />
+              <ExamTranslatedField label="Educational Qualification" field="qualification" row={group} language={language} long onChange={(key, value) => updateGroup(index, { [key]: value })} />
+              <Input label="Duration (minutes)" type="number" min={0} value={String(group.duration_minutes ?? "")} onChange={event => updateGroup(index, { duration_minutes: numberValue(event.target.value) })} fullWidth size="sm" />
+              <div className="post-editor-subsection-heading"><h4>Subjects</h4><button type="button" className="post-editor-add-button" onClick={() => changeSubjects([...subjects, { ...newName, questions: null, marks: null }])}>＋ Add subject</button></div>
+              {subjects.map((subject, subjectIndex) => {
+                const change = (value: ExamRow) => changeSubjects(subjects.map((row, i) => i === subjectIndex ? { ...row, ...value } : row));
+                return <div className="post-editor-repeat-card post-editor-nested-card" key={subjectIndex}>
+                  <ExamTranslatedField label="Subject Name" field="name" row={subject} language={language} onChange={(key, value) => change({ [key]: value })} />
+                  <div className="post-editor-grid post-editor-detail-grid">
+                    <Input label="Questions" type="number" min={0} value={String(subject.questions ?? "")} onChange={event => change({ questions: numberValue(event.target.value) })} fullWidth size="sm" />
+                    <Input label="Marks" type="number" min={0} step="0.01" value={String(subject.marks ?? "")} onChange={event => change({ marks: event.target.value || null })} fullWidth size="sm" />
+                  </div>
+                  <div className="post-editor-card-actions"><button type="button" className="post-editor-remove" onClick={() => changeSubjects(subjects.filter((_, i) => i !== subjectIndex))}>Remove subject</button></div>
+                </div>;
+              })}
+              <div className="post-editor-card-actions"><button type="button" className="post-editor-remove" onClick={() => update("groups", groups.filter((_, i) => i !== index))}>Remove group</button></div>
+            </div>;
+          })}
+        </div>
+      </section>
+      <section className="post-editor-post-detail-section post-editor-fees-section">
+        <div className="post-editor-subsection-heading">
+          <div><h4>Application Fees</h4><small>Optional category-wise fees. Leave amount blank if not announced; enter 0 for free.</small></div>
+          <button type="button" className="post-editor-add-button" onClick={() => update("fees", [...fees, { ...newName, amount: null }])}>＋ Add fee</button>
+        </div>
+        <div className="post-editor-grid post-editor-single-column">
+          {fees.map((fee, index) => <div className="post-editor-repeat-card post-editor-nested-card" key={index}>
+            <ExamTranslatedField label="Fee Category" field="name" row={fee} language={language} onChange={(key, value) => updateFee(index, { [key]: value })} />
+            <Input label="Amount (₹)" type="number" min={0} step="0.01" value={String(fee.amount ?? "")} onChange={event => updateFee(index, { amount: event.target.value || null })} fullWidth size="sm" />
+            <ExamTranslatedField label="Fee Description" field="description" row={fee} language={language} long onChange={(key, value) => updateFee(index, { [key]: value })} />
+            <div className="post-editor-card-actions"><button type="button" className="post-editor-remove" onClick={() => update("fees", fees.filter((_, i) => i !== index))}>Remove fee</button></div>
+          </div>)}
+        </div>
+      </section>
+    </>
+  );
+}
+
 type PostInfoFieldGroup = "title" | "summary" | "body";
 
 function normalizeAdminCategorySlug(slug: string) {
@@ -566,7 +690,13 @@ function detailTemplate(api: string): Record<string, unknown> {
   if (api === "exams")
     return {
       exam_type: "recruitment",
+      exam_stage: "",
+      application_mode: "",
+      question_type: "",
       exam_status: "normal",
+      groups: [],
+      fees: [],
+      ...Object.fromEntries(["exam_name", "conducting_authority", "exam_languages", "passing_marks", "negative_marking"].flatMap(key => ["mr", "hi"].map(language => [`${key}_${language}`, ""]))),
       academic_year: "",
       exam_languages: "",
       eligibility: "",
@@ -1771,7 +1901,7 @@ export default function PostEditor({
                   ...details,
                   tool_key: typeof details.tool_key === "string" && isUtility(details.tool_key) && toolTypes[details.tool_key] === details.tool_type ? details.tool_key : null,
                 }
-              : details,
+              : kind.api === "exams" ? normalizeExamDetails(details) : details,
 
         important_links: importantLinks
           .filter((item) => item.name_en.trim() && item.url.trim())
@@ -3026,6 +3156,7 @@ export default function PostEditor({
 
             <div className="post-editor-grid post-editor-detail-grid">
               {Object.entries(details).map(([key, value]) => {
+                if (kind.api === "exams" && (["groups", "fees"].includes(key) || examTextFields.some(([field]) => key === field || key === `${field}_mr` || key === `${field}_hi`))) return null;
                 if (kind.api === "tools" && ["tool_type", "tool_key", "configuration", "is_interactive", "instructions_en", "instructions_mr", "instructions_hi"].includes(key)) return null;
                 if (kind.api === "jobs") {
                   const hiddenJobFields = [
@@ -3162,7 +3293,7 @@ export default function PostEditor({
                       key={key}
                       label={label}
                       value={String(value ?? "")}
-                      options={DETAIL_OPTIONS[key].map((option) => ({ value: option, label: detailLabel(option) }))}
+                      options={(kind.api === "exams" && key === "application_mode" ? ["", "online", "offline", "both", "not_required"] : DETAIL_OPTIONS[key]).map((option) => ({ value: option, label: option === "" ? "Not specified" : option === "mcq" ? "Multiple Choice (MCQ)" : detailLabel(option) }))}
                       onChange={(event) => updateDetail(key, event.target.value)}
                       fullWidth
                       size="sm"
@@ -3221,6 +3352,7 @@ export default function PostEditor({
                 );
               })}
             </div>
+            {kind.api === "exams" && <ExamStructuredFields details={details} language={form.default_language as ContentLanguage} update={updateDetail} />}
           </section>
           {!isTools && (
           <section className="post-editor-important-dates">

@@ -1,9 +1,9 @@
 # File Location: shivanyams/backend/apps/portal/tests/test_category_workflows.py
 # Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2)
-# Repository Commit: 9188d13c84f230f5b3b7f300c59f183edb1dcac3
+# Repository Commit: 361f2f5f46fe7f2398d8660e5f45ef5b472ae170
 # Both repositories are read-only references.
 # Cleanup Status: Cleanup Pending
-# Cleanup Info: Category workflow tests retained; added linked tools visibility, validation and version snapshot regression coverage. Added structured instruction translation persistence, public visibility and invalid payload tests. UI/CSS: 0. Compact version responses and disabled post newsletter regression coverage added. Registry key/type tests added for eight extra tools. Runtime execution pending. Document Generator registration; runtime verification pending. Board-exam metadata, unknown/tentative date and reciprocal relationship regression tests; runtime pending. Job linked exam summary and date separation; runtime verification pending.
+# Cleanup Info: Category workflow tests retained; added linked tools visibility, validation and version snapshot regression coverage. Added structured instruction translation persistence, public visibility and invalid payload tests. UI/CSS: 0. Compact version responses and disabled post newsletter regression coverage added. Registry key/type tests added for eight extra tools. Runtime execution pending. Document Generator registration; runtime verification pending. Board-exam metadata, unknown/tentative date and reciprocal relationship regression tests; runtime pending. Job linked exam summary and date separation; runtime verification pending. Independent exam nested data, translations, partial update preservation and invalid fees regression coverage; not executed.
 
 from django.core import mail
 from django.test import override_settings
@@ -176,6 +176,32 @@ class RemainingCategoryWorkflowTests(APITestCase):
         self.assertEqual(summary["important_dates"][1]["date_format"], "announced_later")
         self.review(exam, Post.Status.ARCHIVED)
         self.assertEqual(self.client.get(url).data["related_posts"], [])
+
+    def test_independent_exam_structured_groups_fees_and_translations(self):
+        details = {
+            "exam_type": "entrance", "exam_status": "scheduled",
+            "exam_name": "Entrance fixture", "exam_name_mr": "प्रवेश परीक्षा",
+            "application_mode": "online", "question_type": "mcq",
+            "groups": [{"name_en": "PCM", "name_hi": "पीसीएम",
+                        "qualification_mr": "बारावी", "duration_minutes": 180,
+                        "subjects": [{"name_en": "Mathematics", "name_mr": "गणित", "questions": 50, "marks": "100.00"}]}],
+            "fees": [{"name_en": "General", "name_hi": "सामान्य", "amount": "500.00"}],
+        }
+        post = self.create_post("exams", "examination_details", details, "independent-structured-exam")
+        url = self.detail_url("exams", post)
+        saved = self.client.get(url).data["examination_details"]
+        self.assertEqual(saved["groups"][0]["subjects"][0]["marks"], "100.00")
+        self.assertEqual(saved["groups"][0]["qualification_mr"], "बारावी")
+        self.assertEqual(saved["fees"][0]["amount"], "500.00")
+        response = self.client.patch(url, {"examination_details": {"exam_stage": "single"}}, format="json")
+        self.assertEqual(response.status_code, 200, response.data)
+        self.assertEqual(len(self.client.get(url).data["examination_details"]["groups"]), 1)
+        response = self.client.patch(url, {"examination_details": {"fees": [{"name_en": "Invalid", "amount": "-1.00"}]}}, format="json")
+        self.assertEqual(response.status_code, 400)
+        self.review(post, Post.Status.PUBLISHED)
+        public = self.client.get(self.detail_url("exams", post, public=True)).data
+        self.assertEqual(public["examination_details"]["fees"][0]["name_hi"], "सामान्य")
+        self.assertEqual(public["related_posts"], [])
 
     def test_create_draft_and_read_structured_metadata(self):
         for kind, key, details, *_ in CATEGORY_CASES:

@@ -3,10 +3,10 @@
 #   shivanya-sdk v1.0.0 (branch sdk-v2)
 #   shivanya-auth v1.0.0 (branch auth-v2)
 #
-# Repository Commit: 9188d13c84f230f5b3b7f300c59f183edb1dcac3
+# Repository Commit: 361f2f5f46fe7f2398d8660e5f45ef5b472ae170
 # Both repositories are read-only references.
 # Cleanup Status: Cleanup Pending
-# Cleanup Info: Existing tool metadata validation retained; related tool metadata, active/public filtering and target/category/duplicate validation added. Validated structured instruction shapes within existing configuration JSON; no migration. UI/CSS: 0. Runtime checks pending. Document Generator registration; runtime verification pending. Validated exam relationships and reciprocal published links; admin edits only outgoing relationships. Job linked exam summary and date separation; runtime verification pending.
+# Cleanup Info: Existing tool metadata validation retained; related tool metadata, active/public filtering and target/category/duplicate validation added. Validated structured instruction shapes within existing configuration JSON; no migration. UI/CSS: 0. Runtime checks pending. Document Generator registration; runtime verification pending. Validated exam relationships and reciprocal published links; admin edits only outgoing relationships. Job linked exam summary and date separation; runtime verification pending. Nested exam groups, subjects and fee serializers with name and nonnegative amount validation; omitted lists preserve existing records; explicit empty lists clear them. Runtime verification pending.
 
 from django.db import transaction
 from django.db.models import Q
@@ -19,6 +19,9 @@ from .models import (
     Category,
     Comment,
     ExaminationDetails,
+    ExaminationGroup,
+    ExaminationSubject,
+    ExaminationFee,
     JobDetails,
     JobPost,
     JobPostEducation,
@@ -580,10 +583,61 @@ class SchemeDetailsSerializer(serializers.ModelSerializer):
         exclude = ("id", "post", "created_at", "updated_at")
 
 
+class ExaminationNamedRowSerializer(serializers.ModelSerializer):
+    def validate(self, attrs):
+        if not any(attrs.get(f"name_{language}", "").strip() for language in ("en", "mr", "hi")):
+            raise serializers.ValidationError({"name_en": "Enter a name in at least one language."})
+        return attrs
+
+
+class ExaminationSubjectSerializer(ExaminationNamedRowSerializer):
+    marks = serializers.DecimalField(max_digits=8, decimal_places=2, min_value=0, allow_null=True, required=False)
+
+    class Meta:
+        model = ExaminationSubject
+        fields = ("name_en", "name_mr", "name_hi", "questions", "marks", "sort_order")
+
+
+class ExaminationGroupSerializer(ExaminationNamedRowSerializer):
+    subjects = ExaminationSubjectSerializer(many=True, required=False)
+
+    class Meta:
+        model = ExaminationGroup
+        fields = ("name_en", "name_mr", "name_hi", "qualification_en", "qualification_mr", "qualification_hi", "duration_minutes", "sort_order", "subjects")
+
+
+class ExaminationFeeSerializer(ExaminationNamedRowSerializer):
+    amount = serializers.DecimalField(max_digits=10, decimal_places=2, min_value=0, allow_null=True, required=False)
+
+    class Meta:
+        model = ExaminationFee
+        fields = ("name_en", "name_mr", "name_hi", "amount", "description_en", "description_mr", "description_hi", "sort_order")
+
+
 class ExaminationDetailsSerializer(serializers.ModelSerializer):
+    groups = ExaminationGroupSerializer(many=True, required=False)
+    fees = ExaminationFeeSerializer(many=True, required=False)
+
     class Meta:
         model = ExaminationDetails
         exclude = ("id", "post", "created_at", "updated_at")
+
+    @staticmethod
+    def replace_groups(examination, groups):
+        examination.groups.all().delete()
+        for row in groups:
+            subjects = row.pop("subjects", [])
+            group = ExaminationGroup.objects.create(examination=examination, **row)
+            ExaminationSubject.objects.bulk_create([
+                ExaminationSubject(group=group, **subject) for subject in subjects
+            ])
+
+    @staticmethod
+    def replace_fees(examination, fees):
+        examination.fees.all().delete()
+        ExaminationFee.objects.bulk_create([
+            ExaminationFee(examination=examination, **row) for row in fees
+        ])
 
 
 class AdmitCardDetailsSerializer(serializers.ModelSerializer):
@@ -1271,6 +1325,9 @@ class PostWriteSerializer(serializers.ModelSerializer):
             detail_data.pop("id", None)
             detail_data.pop("post", None)
 
+            groups = detail_data.pop("groups", None) if related_name == "examination_details" else None
+            fees = detail_data.pop("fees", None) if related_name == "examination_details" else None
+
             # Job-specific nested data.
             if related_name == "job_details":
                 breakdowns = detail_data.pop("vacancy_breakdowns", None)
@@ -1284,6 +1341,11 @@ class PostWriteSerializer(serializers.ModelSerializer):
                 post=post,
                 defaults=detail_data,
             )
+
+            if groups is not None:
+                ExaminationDetailsSerializer.replace_groups(detail, groups)
+            if fees is not None:
+                ExaminationDetailsSerializer.replace_fees(detail, fees)
 
             # Save vacancy breakdowns.
             if breakdowns is not None:

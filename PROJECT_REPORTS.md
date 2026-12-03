@@ -4,7 +4,7 @@ Reference Repositories:
   shivanya-sdk v1.0.0 (branch sdk-v2)
   shivanya-auth v1.0.0 (branch auth-v2)
 
-Repository Commit: 9188d13c84f230f5b3b7f300c59f183edb1dcac3
+Repository Commit: 361f2f5f46fe7f2398d8660e5f45ef5b472ae170
 Both repositories are read-only references.
 Cleanup Status: Clean
 Cleanup Info: Concise project identity, exact live inventory metrics, review-phase progress, reference versions, pending priorities and latest three implementation commits. Full file register is maintained in PROJECT_STRUCTURE.md.
@@ -23,7 +23,7 @@ Cleanup Info: Concise project identity, exact live inventory metrics, review-pha
 | package.json version | `0.1.0` |
 | Framework | Next.js `16.4.6` |
 | React | `19.2.8` |
-| Last audited branch snapshot | `af4308d1d922b460488ea1456b1af883848b2fa2` (Exams integration and complete Git-tree reconciliation) |
+| Last audited branch snapshot | `361f2f5f46fe7f2398d8660e5f45ef5b472ae170` (structured Exams implementation and inventory reconciliation) |
 
 Product/repository identity is SHIVANYAMS V2. The npm package metadata remains `0.1.0`; it is not the product major version.
 
@@ -31,14 +31,14 @@ Product/repository identity is SHIVANYAMS V2. The npm package metadata remains `
 
 | Metric | Count |
 |---|---:|
-| Total tracked files | 420 |
+| Total tracked files | 421 |
 | Clean | 85 |
-| Cleanup Pending | 270 |
+| Cleanup Pending | 271 |
 | Not Reviewed | 65 |
-| Reviewed files | 355 |
-| Review completion | 84.5% |
+| Reviewed files | 356 |
+| Review completion | 84.6% |
 | Organized | 86 |
-| Legacy | 334 |
+| Legacy | 335 |
 
 ## Reference metadata standardization
 
@@ -73,6 +73,8 @@ All 231 eligible source, stylesheet, configuration and project-document files no
 **Batch 43:** Audited Portal migrations `0024`–`0032`, including duplicate-number branches, merge points and guarded legacy-column cleanup. No further safe source edit was justified from static inspection alone. All ten files remain Cleanup Pending / Legacy.
 
 ## Recent implementation update
+
+**Structured Examination details:** Additive migration 0059 introduces optional exam stage, application mode, question type, translated metadata and three child models for examination groups, subjects and category fees. Admin uses existing SDK controls and collapsible language groups. Public Exams reuse existing Job cards, shortcuts, dates and links, with independent and linked exam sections. Existing plain text and published content retained. API regression test added; local build, Django migrations/tests and browser verification pending.
 
 **Job examination details:** Published linked exam summaries include mode and structured lifecycle dates. The Job detail renders one existing-style table per linked exam before Important Dates, with an internal View Exam link. Matching legacy job exam dates are hidden from Important Dates without deleting data; unmatched or ambiguous dates remain separately visible within Examination Details. No linked exam retains the existing dates layout. Exams quick shortcut is conditional; Tools shortcut removed, Suggested Tools unchanged. EN/MR/HI labels and existing table styles retained; regression coverage added. Recursive parent publication and full runtime checks remain pending.
 
@@ -119,9 +121,9 @@ Local SDK package versions in `package.json`: `shivanya-core 1.1.0`, `shivanya-a
 
 | Commit | Message | Changes |
 |---|---|---|
-| `ac83dbcbb2862881279001de77bac9693c882521` | Register Document Generator file and reconcile project inventory | One new source file. |
-| `0f295f5255e9cd585d2f3ca1355b73e6bc4f984e` | Use valid-length encrypted fixture markers | Correct test inputs. |
-| `87810a91b95b5e30e2034525f41b0ae0ca698a38` | Clarify per-PDF protection in ZIP | Validation and privacy copy. |
+| `361f2f5f46fe7f2398d8660e5f45ef5b472ae170` | Use linked exam dates only and refine examination cards | Previous branch implementation. |
+| `baa0ca4afd7bb13c65aba0cbede265f447aca544` | Show linked examination tables before job dates and replace Tools shortcut | Previous branch implementation. |
+| `9188d13c84f230f5b3b7f300c59f183edb1dcac3` | Simplify workflow admin to optional parent links and reciprocal connections | Previous branch implementation. |
 
 **Age Calculator refactor:** Dedicated UI, result CSS, pure calculation and regression tests under `src/components/tools/calculators/age/`. All three isolated Node test groups passed (eight assertions), with local source copies verified against Git blob hashes. No database changes, full build or browser tests. Inventory reconciled against the prior Git snapshot; four new files remain Cleanup Pending / Legacy until integration audit is complete.
 

@@ -3,10 +3,10 @@
 #   shivanya-sdk v1.0.0 (branch sdk-v2)
 #   shivanya-auth v1.0.0 (branch auth-v2)
 #
-# Repository Commit: af4308d1d922b460488ea1456b1af883848b2fa2
+# Repository Commit: 361f2f5f46fe7f2398d8660e5f45ef5b472ae170
 # Both repositories are read-only references.
 # Cleanup Status: Cleanup Pending
-# Cleanup Info: Add tool relation choice to the existing PostRelation model; migration-chain and runtime checks pending. UI/CSS: 0. Exams: expanded choices, optional metadata, translated text and tentative/unknown dates; migration execution pending.
+# Cleanup Info: Add tool relation choice to the existing PostRelation model; migration-chain and runtime checks pending. UI/CSS: 0. Exams: expanded choices, optional metadata, translated text and tentative/unknown dates; migration execution pending. Structured exam groups, subjects, fees, stage, application mode and question type; legacy text preserved. Migration and runtime verification pending.
 
 # Validators can be added to individual fields when business rules require them.
 from django.db import models
@@ -744,7 +744,20 @@ class ExaminationDetails(TimestampedModel):
     conducting_authority = models.CharField(max_length=240, blank=True)
     academic_year = models.CharField(max_length=80, blank=True)
     exam_languages = models.CharField(max_length=240, blank=True)
-    exam_status = models.CharField(max_length=24, choices=[("normal", "Normal"), ("postponed", "Postponed"), ("cancelled", "Cancelled"), ("admit_card_released", "Admit Card Released"), ("result_declared", "Result Declared")], default="normal")
+    exam_status = models.CharField(max_length=24, choices=[("normal", "Normal"), ("scheduled", "Scheduled"), ("postponed", "Postponed"), ("rescheduled", "Rescheduled"), ("cancelled", "Cancelled"), ("admit_card_released", "Admit Card Released"), ("completed", "Completed"), ("result_declared", "Result Declared")], default="normal")
+    application_mode = models.CharField(max_length=20, choices=[("online", "Online"), ("offline", "Offline"), ("both", "Online and Offline"), ("not_required", "Not Required")], blank=True, default="")
+    question_type = models.CharField(max_length=20, choices=[("mcq", "Multiple Choice"), ("descriptive", "Descriptive"), ("mixed", "Mixed"), ("practical", "Practical"), ("other", "Other")], blank=True, default="")
+    exam_stage = models.CharField(max_length=20, choices=[("single", "Single Stage"), ("preliminary", "Preliminary"), ("main", "Main"), ("practical", "Practical"), ("other", "Other")], blank=True, default="")
+    exam_name_mr = models.CharField(max_length=240, blank=True)
+    exam_name_hi = models.CharField(max_length=240, blank=True)
+    conducting_authority_mr = models.CharField(max_length=240, blank=True)
+    conducting_authority_hi = models.CharField(max_length=240, blank=True)
+    exam_languages_mr = models.CharField(max_length=240, blank=True)
+    exam_languages_hi = models.CharField(max_length=240, blank=True)
+    passing_marks_mr = models.CharField(max_length=120, blank=True)
+    passing_marks_hi = models.CharField(max_length=120, blank=True)
+    negative_marking_mr = models.CharField(max_length=120, blank=True)
+    negative_marking_hi = models.CharField(max_length=120, blank=True)
     eligibility = models.TextField(blank=True)
     application_fees = models.TextField(blank=True)
     application_process = models.TextField(blank=True)
@@ -778,6 +791,58 @@ class ExaminationDetails(TimestampedModel):
 
     def __str__(self):
         return self.post.title_en
+
+
+class ExaminationGroup(TimestampedModel):
+    examination = models.ForeignKey(ExaminationDetails, on_delete=models.CASCADE, related_name="groups")
+    name_en = models.CharField(max_length=180, blank=True)
+    name_mr = models.CharField(max_length=180, blank=True)
+    name_hi = models.CharField(max_length=180, blank=True)
+    qualification_en = models.TextField(blank=True)
+    qualification_mr = models.TextField(blank=True)
+    qualification_hi = models.TextField(blank=True)
+    duration_minutes = models.PositiveSmallIntegerField(null=True, blank=True)
+    sort_order = models.PositiveSmallIntegerField(default=0)
+
+    class Meta:
+        ordering = ("sort_order", "id")
+
+    def __str__(self):
+        return self.name_en or self.name_mr or self.name_hi
+
+
+class ExaminationSubject(TimestampedModel):
+    group = models.ForeignKey(ExaminationGroup, on_delete=models.CASCADE, related_name="subjects")
+    name_en = models.CharField(max_length=180, blank=True)
+    name_mr = models.CharField(max_length=180, blank=True)
+    name_hi = models.CharField(max_length=180, blank=True)
+    questions = models.PositiveIntegerField(null=True, blank=True)
+    marks = models.DecimalField(max_digits=8, decimal_places=2, null=True, blank=True)
+    sort_order = models.PositiveSmallIntegerField(default=0)
+
+    class Meta:
+        ordering = ("sort_order", "id")
+
+    def __str__(self):
+        return self.name_en or self.name_mr or self.name_hi
+
+
+class ExaminationFee(TimestampedModel):
+    examination = models.ForeignKey(ExaminationDetails, on_delete=models.CASCADE, related_name="fees")
+    name_en = models.CharField(max_length=180, blank=True)
+    name_mr = models.CharField(max_length=180, blank=True)
+    name_hi = models.CharField(max_length=180, blank=True)
+    amount = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
+    description_en = models.TextField(blank=True)
+    description_mr = models.TextField(blank=True)
+    description_hi = models.TextField(blank=True)
+    sort_order = models.PositiveSmallIntegerField(default=0)
+
+    class Meta:
+        ordering = ("sort_order", "id")
+
+    def __str__(self):
+        return self.name_en or self.name_mr or self.name_hi
 
 
 class AdmitCardDetails(TimestampedModel):

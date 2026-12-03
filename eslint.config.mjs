@@ -7,7 +7,7 @@
  * Both repositories are read-only references.
  */
 // Cleanup Status: Clean
-// Cleanup Info: Audited Next.js Core Web Vitals and TypeScript flat-config composition; preserved generated/build output ignores and project CI exclusions.
+// Cleanup Info: Audited Next.js Core Web Vitals and TypeScript flat-config composition; preserved generated/build output ignores and project CI exclusions. Excluded only generated PDF and portrait vendor distributions; first-party workers and source remain linted.
 
 import { defineConfig, globalIgnores } from "eslint/config";
 import nextVitals from "eslint-config-next/core-web-vitals";
@@ -24,6 +24,9 @@ const eslintConfig = defineConfig([
     "build/**",
     "next-env.d.ts",
     "**/.venv/**",
+    // Runtime distributions copied from dependencies by prepare-pdf-assets.mjs.
+    "public/pdf-engine/vendor/**",
+    "public/portrait-engine/vendor/**",
   ]),
 ]);
 

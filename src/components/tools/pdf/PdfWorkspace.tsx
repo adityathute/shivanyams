@@ -3,7 +3,7 @@
  * Repository Commit: 2f64dd4c63c46fca5d85ed67628a291637aad067
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Shared PDF workspace for nine registered operations. SDK UI: Button, Checkbox, Input, Select, Alert (5), AlertCircleIcon, CheckCircleIcon, DownloadIcon, EyeIcon, EyeOffIcon, FileTextIcon, UploadIcon (7); app-local ToolIcon (1). SDK Input endAddon reuses eye icons; native password toggle and file input; SDK Checkbox replaces all five native checkbox render sites. CSS: PdfWorkspace.css and existing utilities/ImageEditor styles; Protect reuses the existing Alert and checkbox for explicit unsigned-copy consent; Compressor reuses SDK Select, Input, Alert and existing eye icons, adds native progress elements and protection checkbox; combined selector audit pending. Worker termination clears input, output and password memory; no document requests to server. Compressor measures actual candidate blobs sequentially with cancellable browser workers, reuses selected output, and displays size per option and actual percentage in label. Result keeps the original-size summary, one compressed-size meter and the SDK danger-colored PDF icon/label; ZIP retains its normal color. Existing SDK Checkbox reused; no new custom UI components. Unlock PDF skips credentials, consent, and submit for confirmed unencrypted files; shows success alert and reset only, with no file modification. All six page tools reuse SDK password fields, inspection, explicit signed-copy and merge consent, and display per-file metadata; responsive verification row wraps to fit the panel with the SDK primary button. No new dependencies. All nine PDF tools share exact filename-stem extraction; verified filename passwords populate the current credential, never the new protection password. Rotate PDF uses direction icons and a disposable one-page browser PDF viewer, with localized fallback and consent gating. Rotate page-range controls appear only for confirmed multi-page PDFs; a single page always rotates without a range. Rotation preview is mounted only inside the completed result. Single-page Remove PDF Pages hides inapplicable settings and blocks submission after inspection; reset and replacement remain available. Runtime verification pending.
+ * Cleanup Info: Shared PDF workspace for nine registered operations. SDK UI: Button, Checkbox, Input, Select, Alert (5), AlertCircleIcon, CheckCircleIcon, DownloadIcon, EyeIcon, EyeOffIcon, FileTextIcon, UploadIcon (7); app-local ToolIcon (1). SDK Input endAddon reuses eye icons; native password toggle and file input; SDK Checkbox replaces all five native checkbox render sites. CSS: PdfWorkspace.css and existing utilities/ImageEditor styles; Protect reuses the existing Alert and checkbox for explicit unsigned-copy consent; Compressor reuses SDK Select, Input, Alert and existing eye icons, adds native progress elements and protection checkbox; combined selector audit pending. Worker termination clears input, output and password memory; no document requests to server. Compressor measures actual candidate blobs sequentially with cancellable browser workers, reuses selected output, and displays size per option and actual percentage in label. Result keeps the original-size summary, one compressed-size meter and the SDK danger-colored PDF icon/label; ZIP retains its normal color. Existing SDK Checkbox reused; no new custom UI components. Unlock PDF skips credentials, consent, and submit for confirmed unencrypted files; shows success alert and reset only, with no file modification. All six page tools reuse SDK password fields, inspection, explicit signed-copy and merge consent, and display per-file metadata; responsive verification row wraps to fit the panel with the SDK primary button. No new dependencies. All nine PDF tools share exact filename-stem extraction; verified filename passwords populate the current credential, never the new protection password. Rotate PDF uses direction icons and a disposable one-page browser PDF viewer, with localized fallback and consent gating. Rotate page-range controls appear only for confirmed multi-page PDFs; a single page always rotates without a range. Rotation preview is mounted only inside the completed result. Single-page Remove PDF Pages hides inapplicable settings and blocks submission after inspection; reset and replacement remain available. Runtime verification pending. Lint fixes: single-assignment compression debounce timer is const; password-field change logic runs in the native SDK Input event handler, not through a render-helper callback that captures worker refs. Existing verification, cancellation and invalidation retained. Runtime pending.
  */
 "use client";
 
@@ -170,7 +170,6 @@ export function PdfWorkspace({ tool, titleId, showTitle = true }: { tool: PdfToo
     let cancelled = false;
     const previewWorker: { current: Worker | null } = { current: null };
     let timeout: number | undefined;
-    let delay: number | undefined;
     let rejectPending: ((reason: Error) => void) | null = null;
     const cancel = () => {
       cancelled = true;
@@ -187,7 +186,7 @@ export function PdfWorkspace({ tool, titleId, showTitle = true }: { tool: PdfToo
       previewCache.current = next;
       setCompressionPreview(next);
     };
-    delay = window.setTimeout(async () => {
+    const delay = window.setTimeout(async () => {
       if (cancelled) return;
       const previous = previewCache.current;
       const same = matchesPreview(previous, sourceFile, password, keepProtection, removeSignatures);
@@ -443,9 +442,22 @@ export function PdfWorkspace({ tool, titleId, showTitle = true }: { tool: PdfToo
     try { link.click(); reset(); setDownloaded(true); }
     finally { link.remove(); window.setTimeout(() => URL.revokeObjectURL(url), 30_000); }
   }
-  function passwordField(field: "password" | "current" | "confirmation", label: string, value: string, change: (value: string) => void) {
+  function passwordField(field: "password" | "current" | "confirmation", label: string, value: string) {
     const shown = visiblePassword === field;
-    return <Input label={label} type={shown ? "text" : "password"} autoComplete={field === "current" || unlock || compress ? "current-password" : "new-password"} fullWidth disabled={busy} value={value} onChange={event => { change(event.target.value); invalidate(); }} endAddon={<button type="button" className="pdf-password-toggle" disabled={busy} aria-label={shown ? t.hidePassword : t.showPassword} aria-pressed={shown} onClick={() => setVisiblePassword(shown ? null : field)}>{shown ? <EyeOffIcon size={18} decorative /> : <EyeIcon size={18} decorative />}</button>} />;
+    return <Input label={label} type={shown ? "text" : "password"} autoComplete={field === "current" || unlock || compress ? "current-password" : "new-password"} fullWidth disabled={busy} value={value} onChange={event => {
+      const next = event.target.value;
+      if (field === "current") {
+        setCurrentPassword(next);
+        if (info) setInfo({ ...info, passwordMatched: false });
+      } else if (field === "confirmation") {
+        setConfirmation(next);
+      } else {
+        if (compress) clearPreview();
+        setPassword(next);
+        if ((unlock || compress) && info) setInfo({ ...info, passwordMatched: false });
+      }
+      invalidate();
+    }} endAddon={<button type="button" className="pdf-password-toggle" disabled={busy} aria-label={shown ? t.hidePassword : t.showPassword} aria-pressed={shown} onClick={() => setVisiblePassword(shown ? null : field)}>{shown ? <EyeOffIcon size={18} decorative /> : <EyeIcon size={18} decorative />}</button>} />;
   }
   const errors: Record<string, string> = { verifyRequired: t.verifyRequired, mergeProtectionConsent: t.mergeProtectionConsent, file: security ? t.securityFile : t.file, signatureConsent: compress ? t.signedCompress : t.signatureConsent, compressionSettings: t.compressionSettings, signatureUnsupported: t.signatureUnsupported, signedProtect: t.signedProtect, files: t.files, count: t.count, pages: t.pagesError, output: t.output, password: t.passwordError, notLocked: t.notLocked, unlock: t.unlock, locked: t.locked, dimensions: t.dimensions, engine: t.engine, processing: t.failed, failed: t.failed, timeout: t.timeout };
   const selectedSize = (selectedPreview ?? (compress ? result : null))?.blob.size;
@@ -538,10 +550,10 @@ export function PdfWorkspace({ tool, titleId, showTitle = true }: { tool: PdfToo
           {security && !alreadyUnlocked && (!unlock || info?.encrypted) && <>
             {info?.encrypted && info.passwordMatched && <p className="image-editor-success" role="status">{t.filenameMatched}</p>}
             {info?.encrypted && !info.passwordMatched && <p className="image-editor-hint">{t.filenameNotMatched}</p>}
-            {protect && info?.encrypted && passwordField("current", t.currentPassword, currentPassword, value => { setCurrentPassword(value); if (info) setInfo({ ...info, passwordMatched: false }); })}
-            {(!compress || info?.encrypted) && passwordField("password", compress ? t.currentPassword : unlock ? t.existing : info?.encrypted ? t.newPassword : t.password, password, value => { if (compress) clearPreview(); setPassword(value); if ((unlock || compress) && info) setInfo({ ...info, passwordMatched: false }); })}
+            {protect && info?.encrypted && passwordField("current", t.currentPassword, currentPassword)}
+            {(!compress || info?.encrypted) && passwordField("password", compress ? t.currentPassword : unlock ? t.existing : info?.encrypted ? t.newPassword : t.password, password)}
             {compress && info?.encrypted && <Checkbox size="sm" label={t.keepProtection} checked={keepProtection} disabled={busy} onChange={event => { clearPreview(); setKeepProtection(event.target.checked); invalidate(); }} />}
-            {protect && passwordField("confirmation", t.confirm, confirmation, setConfirmation)}
+            {protect && passwordField("confirmation", t.confirm, confirmation)}
             {(protect || compress) && info?.signed && <Alert className="utility-validation-alert" color="danger" size="sm" icon={<AlertCircleIcon size={20} color="current" decorative />}>{compress ? t.signedCompress : t.signedProtect}</Alert>}
             {(unlock || ((protect || compress) && info?.signed)) && <Checkbox size="sm" label={t.removeSignatures} checked={removeSignatures} disabled={busy} onChange={event => { if (compress) clearPreview(); setRemoveSignatures(event.target.checked); invalidate(); }} />}
             {!compress && <p className="image-editor-hint">{unlock ? t.signatureWarning : t.protectWarning}</p>}

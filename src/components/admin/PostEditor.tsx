@@ -6,7 +6,7 @@
  * Repository Commit: 1fd4d5eb6a766ba9383139a0d9b764b8926c1711
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Tools Details uses the same Jobs Details grid and SDK Select/Checkbox/Input/Textarea (4 distinct SDK types); registered calculator filtered by type, display mode stored in existing JSON, tool instructions use existing full-width translation group, independent default-language-aware expand/collapse controls for each step title, step description, guideline and separate optional translated note; row removal remaps expanded indices. Existing text retained for manual conversion; structured content stored in configuration.instructions. No admin CSS changes. Title/slug unchanged. All editor textareas reuse SDKTextarea via one local auto-sizing wrapper with existing row minima and 500px maximum; content, resize and translation reveal supported. Shared LinkedPostPicker reuses video selection design for multiple reusable tools; ToolIcon preview automatically follows registered tool. New app-local types: LinkedPostPicker, ToolIcon; existing SDK controls unchanged. Metadata grid updated in PostEditor.css; utility styles in utilities.css; Editor loading now uses the SDK Skeleton (5 distinct SDK types total) with existing responsive layout; compact version requests retain preview history. Publish is disabled for unchanged published posts and remains available for drafts or active unpublished revisions; Tools-only editor hides Full Content, Important Dates, Linked Tools, Important Links, Photo Requirements, Signature Requirements and Required Documents without changing saved data or other categories; skeleton omits the Full Content placeholder. Tools also hide Government Organization Type and Location; existing metadata grid and skeleton adapt to visible fields using PostEditor.css. Wider legacy audit/runtime checks pending. Exams: dedicated translated field and structured group/subject/fee editors reuse SDK Input/Textarea/Select and existing admin cards, grid, add/remove and language-toggle classes. Default language shown first; translations remain saved when collapsed. Two local components added; no new SDK types or CSS selectors. Existing optional dates and workflow pickers retained. Browser verification pending. Admit Card and Result editors reuse existing SDK Input/Select/Textarea and ExamTranslatedField, including default-language-first expandable translations; optional dates clear to null. No new UI types or CSS. Runtime pending. Scheme form uses existing SDK Select/Input/Textarea, translated fields and related picker. Flexible benefit rows normalized before save; existing shared post fields retained. No new UI types or CSS selectors. Runtime pending. Scheme metadata includes editable state and district/location; uses existing Post geography fields. Scheme benefit rows now sit beside the benefit description, show a count and clearer add action; only fully empty rows are omitted, so incomplete rows reach existing serializer validation. Reused SDK Input/Textarea and existing admin classes; no new UI types or CSS selectors. Runtime pending. GuideSectionEditor: 12 section types, 5 starter templates, stable IDs, section reorder, localized text/items/table cells, HTTPS image URLs; shared SDK Input/Select/Textarea and existing repeat-card/buttons/translation classes. Related picker extended to guide targets. One new app-local editor; no new admin CSS or SDK types. Runtime pending. Guide builder standalone card, compact bottom-aligned controls, template labels, empty state, controlled collapsible sections with auto-open additions and sibling reorder/remove controls, typed item labels. Existing SDK Select/Input/Textarea and native details/buttons reused; no new UI component types. Runtime pending.
+ * Cleanup Info: Tools Details uses the same Jobs Details grid and SDK Select/Checkbox/Input/Textarea (4 distinct SDK types); registered calculator filtered by type, display mode stored in existing JSON, tool instructions use existing full-width translation group, independent default-language-aware expand/collapse controls for each step title, step description, guideline and separate optional translated note; row removal remaps expanded indices. Existing text retained for manual conversion; structured content stored in configuration.instructions. No admin CSS changes. Title/slug unchanged. All editor textareas reuse SDKTextarea via one local auto-sizing wrapper with existing row minima and 500px maximum; content, resize and translation reveal supported. Shared LinkedPostPicker reuses video selection design for multiple reusable tools; ToolIcon preview automatically follows registered tool. New app-local types: LinkedPostPicker, ToolIcon; existing SDK controls unchanged. Metadata grid updated in PostEditor.css; utility styles in utilities.css; Editor loading now uses the SDK Skeleton (5 distinct SDK types total) with existing responsive layout; compact version requests retain preview history. Publish is disabled for unchanged published posts and remains available for drafts or active unpublished revisions; Tools-only editor hides Full Content, Important Dates, Linked Tools, Important Links, Photo Requirements, Signature Requirements and Required Documents without changing saved data or other categories; skeleton omits the Full Content placeholder. Tools also hide Government Organization Type and Location; existing metadata grid and skeleton adapt to visible fields using PostEditor.css. Wider legacy audit/runtime checks pending. Exams: dedicated translated field and structured group/subject/fee editors reuse SDK Input/Textarea/Select and existing admin cards, grid, add/remove and language-toggle classes. Default language shown first; translations remain saved when collapsed. Two local components added; no new SDK types or CSS selectors. Existing optional dates and workflow pickers retained. Browser verification pending. Admit Card and Result editors reuse existing SDK Input/Select/Textarea and ExamTranslatedField, including default-language-first expandable translations; optional dates clear to null. No new UI types or CSS. Runtime pending. Scheme form uses existing SDK Select/Input/Textarea, translated fields and related picker. Flexible benefit rows normalized before save; existing shared post fields retained. No new UI types or CSS selectors. Runtime pending. Scheme metadata includes editable state and district/location; uses existing Post geography fields. Scheme benefit rows now sit beside the benefit description, show a count and clearer add action; only fully empty rows are omitted, so incomplete rows reach existing serializer validation. Reused SDK Input/Textarea and existing admin classes; no new UI types or CSS selectors. Runtime pending. GuideSectionEditor: 12 section types, 5 starter templates, stable IDs, section reorder, localized text/items/table cells, HTTPS image URLs; shared SDK Input/Select/Textarea and existing repeat-card/buttons/translation classes. Related picker extended to guide targets. One new app-local editor; no new admin CSS or SDK types. Runtime pending. Guide builder standalone card, compact bottom-aligned controls, template labels, empty state, controlled collapsible sections with auto-open additions and sibling reorder/remove controls, typed item labels. Existing SDK Select/Input/Textarea and native details/buttons reused; no new UI component types. Runtime pending. Lint fixes: initialize and reset linked-library loading in state initialization/category event; fetch updates remain abort-aware. Render uses state for self-link exclusion, while the existing ref remains available for immediate save/autosave identity. No UI/CSS changes. Runtime pending.
  */
 "use client";
 
@@ -1145,7 +1145,7 @@ export default function PostEditor({
   const [workflowConnections, setWorkflowConnections] = useState<NonNullable<PostRecord["workflow_connections"]>>([]);
   const parentKinds: ("job" | "examination" | "admit_card")[] = kind.api === "exams" ? ["job"] : kind.api === "admit-cards" ? ["examination"] : kind.api === "results" ? ["admit_card", "examination"] : [];
   const [examLibraries, setExamLibraries] = useState<Partial<Record<"job" | "admit_card" | "result" | "examination" | "related", LinkedPostOption[]>>>({});
-  const [examLibraryLoading, setExamLibraryLoading] = useState(false);
+  const [examLibraryLoading, setExamLibraryLoading] = useState(() => ["exams", "admit-cards", "results", "schemes", "guides"].includes(kind.api));
   const [examLibraryError, setExamLibraryError] = useState("");
   useEffect(() => {
     const categories = kind.api === "exams" ? [["job", "jobs"]] as const
@@ -1153,7 +1153,6 @@ export default function PostEditor({
       : kind.api === "results" ? [["admit_card", "admit-cards"], ["examination", "exams"]] as const : kind.api === "schemes" ? [["related", "schemes"], ["related", "guides"]] as const : kind.api === "guides" ? [["related", "guides"], ["related", "schemes"], ["related", "jobs"], ["related", "exams"], ["related", "admit-cards"], ["related", "results"]] as const : [];
     if (!categories.length) return;
     const controller = new AbortController();
-    setExamLibraryLoading(true); setExamLibraryError(""); setExamLibraries({});
     async function load() {
       const result: Partial<Record<"job" | "admit_card" | "result" | "examination" | "related", LinkedPostOption[]>> = {};
       for (const [type, endpoint] of categories) {
@@ -1205,6 +1204,7 @@ export default function PostEditor({
   const [postCreated, setPostCreated] = useState(false);
   const [postVersions, setPostVersions] = useState<PostVersionInfo[]>([]);
   const postIdRef = useRef<number | null>(null);
+  const [renderedPostId, setRenderedPostId] = useState<number | null>(null);
   const currentSlugRef = useRef(editSlug || "");
   const versionHistoryRef = useRef<HTMLDetailsElement | null>(null);
   const lastSavedSnapshotRef = useRef("");
@@ -1393,6 +1393,7 @@ export default function PostEditor({
         let record = payload as PostRecord;
         setWorkflowConnections(record.workflow_connections || []);
         postIdRef.current = record.id;
+        setRenderedPostId(record.id);
         currentSlugRef.current = record.slug;
         const versionsResponse = await adminFetch(`${API_URL}/admin/content/${record.id}/versions/?compact=1`, { signal: controller.signal });
         if (versionsResponse.ok) {
@@ -1658,6 +1659,11 @@ export default function PostEditor({
   function changeKind(api: string) {
     const next = KINDS.find((item) => item.api === api);
     if (!next || editing) return;
+    if (next.api !== kind.api) {
+      setExamLibraryLoading(["exams", "admit-cards", "results", "schemes", "guides"].includes(next.api));
+      setExamLibraryError("");
+      setExamLibraries({});
+    }
     setKind(next);
     setWorkflowConnections([]);
     setOtherRelations(current => current.filter(row => !["job", "examination", "admit_card", "result"].includes(row.relation_type)));
@@ -2264,6 +2270,7 @@ export default function PostEditor({
     }
     if (typeof result.id === "number") {
       postIdRef.current = result.id;
+      setRenderedPostId(result.id);
       setPostCreated(true);
       if (typeof result.slug === "string") currentSlugRef.current = result.slug;
       if (typeof result.status === "string") setPostStatus(result.status);
@@ -3789,8 +3796,8 @@ export default function PostEditor({
             })}
           </section>
           )}
-{parentKinds.map(type => <LinkedPostPicker key={type} parent kind={type} options={(examLibraries[type] || []).filter(item=>item.id !== postIdRef.current)} selectedIds={otherRelations.filter(row=>row.relation_type===type).map(row=>row.target_post_id)} setSelectedIds={action=>updateExamRelations(type, action)} loading={examLibraryLoading} error={examLibraryError} />)}
-          {["schemes", "guides"].includes(kind.api) && <LinkedPostPicker kind="related" options={(examLibraries.related || []).filter(item => item.id !== postIdRef.current)} selectedIds={otherRelations.filter(row => row.relation_type === "related").map(row => row.target_post_id)} setSelectedIds={action => updateExamRelations("related", action)} loading={examLibraryLoading} error={examLibraryError} />}
+{parentKinds.map(type => <LinkedPostPicker key={type} parent kind={type} options={(examLibraries[type] || []).filter(item=>item.id !== renderedPostId)} selectedIds={otherRelations.filter(row=>row.relation_type===type).map(row=>row.target_post_id)} setSelectedIds={action=>updateExamRelations(type, action)} loading={examLibraryLoading} error={examLibraryError} />)}
+          {["schemes", "guides"].includes(kind.api) && <LinkedPostPicker kind="related" options={(examLibraries.related || []).filter(item => item.id !== renderedPostId)} selectedIds={otherRelations.filter(row => row.relation_type === "related").map(row => row.target_post_id)} setSelectedIds={action => updateExamRelations("related", action)} loading={examLibraryLoading} error={examLibraryError} />}
           {kind.api === "results" && <p className="post-editor-section-description">Select either a parent admit card or a parent exam, not both.</p>}
           {["jobs", "exams", "admit-cards", "results"].includes(kind.api) && (
             <section className="post-editor-videos">
@@ -3810,7 +3817,7 @@ export default function PostEditor({
         )}
           {!isTools && (
           <>
-          <LinkedPostPicker kind="tool" options={availableTools.filter(item => item.id !== postIdRef.current)} selectedIds={selectedToolIds} setSelectedIds={setSelectedToolIds} error={toolLibraryError} loading={toolLibraryLoading} />
+          <LinkedPostPicker kind="tool" options={availableTools.filter(item => item.id !== renderedPostId)} selectedIds={selectedToolIds} setSelectedIds={setSelectedToolIds} error={toolLibraryError} loading={toolLibraryLoading} />
           <section className="post-editor-important-links">
             <div className="post-editor-section-heading">
               <div>

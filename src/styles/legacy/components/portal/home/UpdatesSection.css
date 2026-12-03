@@ -4,12 +4,12 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: c27cf4f75de53b5380e53e49f9d72529d78a7f21
+ * Repository Commit: ca3be2718c702d8c84fb02cc811cf5592d9ac1c8
  * Both repositories are read-only references.
  */
 /* Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2) */
 /* Cleanup Status: Cleanup Pending */
-/* Cleanup Info: Shared category listing header and compact SDK Select styles added; existing updates styles retained. CSS audit: 168 selector-list blocks, 130 distinct, 38 repeat occurrences. Full legacy mapping and runtime verification pending. Mobile row rules no longer collapse the icon column for tools; other categories retain existing layout. */ Optional multiple-filter header groups two compact SDK Select fields at right, wraps with content width, uses full-width controls row on mobile and stacks on very narrow screens. Existing single-filter layout unchanged. Runtime pending.
+/* Cleanup Info: Shared category listing header and compact SDK Select styles added; existing updates styles retained. CSS audit: 168 selector-list blocks, 130 distinct, 38 repeat occurrences. Full legacy mapping and runtime verification pending. Mobile row rules no longer collapse the icon column for tools; other categories retain existing layout. Optional multiple-filter header groups two compact SDK Select fields at right, wraps with content width, uses full-width controls row on mobile and stacks on very narrow screens. Existing single-filter layout unchanged. Runtime pending. */
 
 .content-layout {
   display: grid;

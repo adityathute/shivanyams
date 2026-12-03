@@ -4,10 +4,10 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: d374300e120200023eaf782d39c6c77e67a019c4
+ * Repository Commit: 79114d0d947982f39a2b8059a18080cf33313a35
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Vacancy footer, education cards, persistent destination highlight and five shared section headings retained. Important Links and Documents & Upload Requirements retain responsive typography and weight. Related video language row reuses individual video-library-card-language badges from organized VideoCard.css; center and sidebar video cards share a blue hover/focus border. Homepage and post-detail sidebar rows use shared category-colored hover styles, with corrected exams slug and title inheritance. CSS audit: 506 selector-list blocks; 397 distinct; 82 repeated selector lists / 109 repeated occurrences (including responsive rules; whitespace-normalized count). No new UI or SDK components in this stylesheet. Mapped to PortalPostDetail.tsx; shared category badge styles in UpdatesSection.css. Taxonomy base and mobile selectors also support guide filter buttons carrying portal-custom-tag; existing links unchanged. Job-only shortcut navigation uses SDK Button, existing section icons, balanced container-based rows, neutral surface and text with Royal Purple icon, border, hover, focus and selected states, and scroll offsets; odd mobile shortcut count fills the last row without reordering; short labels allow one desktop row whenever the content width supports all buttons; otherwise balanced rows and narrow-container fallback are retained. Six post-detail sections share 24px desktop / 16px mobile separation, 12px / 8px heading gaps and a common heading inset; nested education spacing compensates for its parent's grid gap. Educational Qualification heading bottom border removed in both themes; qualification card borders retained. Existing content layouts retained. Legacy cascade consolidation remains pending. Sidebar title flex/color selectors exclude the individual tool icon. Tools right-sidebar hover titles use the existing blue link colors in both themes; gray hover backgrounds and other categories remain unchanged. Job linked exam cards use a wrapping title/action header, left-aligned labels and right-aligned dates; removed centered exam table styling. Scoped light/dark and narrow-screen rules; runtime verification pending. Linked exam title/type and hover-only blue title styling in both themes; exam shortcut flex packing independent of Job shortcut counts. No additional SDK controls. Browser verification pending. Dedicated linked-post navigation text/chevron styling for every workflow header; external action styles unchanged. Focus, mobile wrap, dark mode and reduced-motion supported; runtime pending. Full-width related post headers have persistent blue text, animated hover chevron, subtle hover surface, visible focus and dark/reduced-motion support. Separate rounded exam and child wrappers with 12px gap; obsolete title/view-link selectors removed. Runtime pending. Compact canonical category badges before linked post titles with wrapping layout; category colors inherited from CategoryBadge.css and full header navigation retained. Runtime pending. Related-post Full Details text shares inherited blue link color and existing chevron-only transform; narrow headers wrap while maintaining right-aligned action. Runtime verification pending. Connected workflow left row labels match Important Dates at 14px/600 desktop and 12px/600 mobile; descriptions retain regular weight. Removed obsolete linked exam subtitle and wrapper selectors; right-side values and external action styles unchanged. Runtime verification pending. Mobile linked headers (max-width 600px) hide category badges and Full Details text, retain wrapping titles and a single far-right vertically centered chevron. Existing SDK ChevronRightIcon and shared CategoryBadge markup reused; desktop styles, table rows, external links, focus and animation unchanged. CSS-only change; browser verification pending. Existing grouped Important Links flex layout reused inside linked workflow table cells, right aligned without extra padding or border. Mobile header and main Important Links styles unchanged. Runtime pending. Exams-only typography increases heading, summary and table text sizes and weights; paragraph weight remains regular. Responsive overrides preserve existing colors and shared mobile header. No new UI controls; runtime pending.
+ * Cleanup Info: Vacancy footer, education cards, persistent destination highlight and five shared section headings retained. Important Links and Documents & Upload Requirements retain responsive typography and weight. Related video language row reuses individual video-library-card-language badges from organized VideoCard.css; center and sidebar video cards share a blue hover/focus border. Homepage and post-detail sidebar rows use shared category-colored hover styles, with corrected exams slug and title inheritance. CSS audit: 524 selector-list blocks; 412 distinct; 85 repeated selector lists / 112 repeated occurrences (including responsive rules; whitespace-normalized count). No new UI or SDK components in this stylesheet. Mapped to PortalPostDetail.tsx; shared category badge styles in UpdatesSection.css. Taxonomy base and mobile selectors also support guide filter buttons carrying portal-custom-tag; existing links unchanged. Job-only shortcut navigation uses SDK Button, existing section icons, balanced container-based rows, neutral surface and text with Royal Purple icon, border, hover, focus and selected states, and scroll offsets; odd mobile shortcut count fills the last row without reordering; short labels allow one desktop row whenever the content width supports all buttons; otherwise balanced rows and narrow-container fallback are retained. Six post-detail sections share 24px desktop / 16px mobile separation, 12px / 8px heading gaps and a common heading inset; nested education spacing compensates for its parent's grid gap. Educational Qualification heading bottom border removed in both themes; qualification card borders retained. Existing content layouts retained. Legacy cascade consolidation remains pending. Sidebar title flex/color selectors exclude the individual tool icon. Tools right-sidebar hover titles use the existing blue link colors in both themes; gray hover backgrounds and other categories remain unchanged. Job linked exam cards use a wrapping title/action header, left-aligned labels and right-aligned dates; removed centered exam table styling. Scoped light/dark and narrow-screen rules; runtime verification pending. Linked exam title/type and hover-only blue title styling in both themes; exam shortcut flex packing independent of Job shortcut counts. No additional SDK controls. Browser verification pending. Dedicated linked-post navigation text/chevron styling for every workflow header; external action styles unchanged. Focus, mobile wrap, dark mode and reduced-motion supported; runtime pending. Full-width related post headers have persistent blue text, animated hover chevron, subtle hover surface, visible focus and dark/reduced-motion support. Separate rounded exam and child wrappers with 12px gap; obsolete title/view-link selectors removed. Runtime pending. Compact canonical category badges before linked post titles with wrapping layout; category colors inherited from CategoryBadge.css and full header navigation retained. Runtime pending. Related-post Full Details text shares inherited blue link color and existing chevron-only transform; narrow headers wrap while maintaining right-aligned action. Runtime verification pending. Connected workflow left row labels match Important Dates at 14px/600 desktop and 12px/600 mobile; descriptions retain regular weight. Removed obsolete linked exam subtitle and wrapper selectors; right-side values and external action styles unchanged. Runtime verification pending. Mobile linked headers (max-width 600px) hide category badges and Full Details text, retain wrapping titles and a single far-right vertically centered chevron. Existing SDK ChevronRightIcon and shared CategoryBadge markup reused; desktop styles, table rows, external links, focus and animation unchanged. CSS-only change; browser verification pending. Existing grouped Important Links flex layout reused inside linked workflow table cells, right aligned without extra padding or border. Mobile header and main Important Links styles unchanged. Runtime pending. Exams-only typography increases heading, summary and table text sizes and weights; paragraph weight remains regular. Responsive overrides preserve existing colors and shared mobile header. No new UI controls; runtime pending. Scoped exam heading 16/14px, table headers and totals bold, 14/12px row labels, 14/13px values, English-only label capitalization with description reset, pattern summary left/right alignment, syllabus emphasis and responsive neutral numbered steps. Existing palette and shared styles preserved. Browser verification pending.
  */
 .portal-post-detail {
   flex: 1 0 auto;
@@ -3215,7 +3215,7 @@
 /* Examination content typography; shared Job and child-post layouts are unchanged. */
 .portal-exam-post-card .portal-post-wise-details > h2,
 .portal-exam-post-card .portal-important-dates-heading h2 {
-  font-size: 18px;
+  font-size: 16px;
   font-weight: 700;
 }
 
@@ -3229,7 +3229,8 @@
   font-weight: 650;
 }
 
-.portal-exam-post-card .portal-education-post-card > p {
+.portal-exam-post-card .portal-education-post-card > p,
+.portal-exam-post-card .portal-exam-application-steps {
   font-size: 15px;
   line-height: 1.65;
   font-weight: 400;
@@ -3237,7 +3238,7 @@
 
 .portal-exam-post-card .portal-education-post-card > h3 {
   font-size: 15px;
-  font-weight: 700;
+  font-weight: 600;
   margin: 0 0 6px;
   overflow-wrap: anywhere;
 }
@@ -3247,14 +3248,104 @@
   line-height: 1.5;
 }
 
+.portal-exam-post-card .portal-post-wise-table thead th,
+.portal-exam-post-card .portal-post-wise-table tfoot :is(th, td) {
+  font-weight: 700;
+}
+
 .portal-exam-post-card .portal-post-wise-table tbody th {
-  font-weight: 650;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.portal-exam-post-card .portal-post-wise-table tbody td {
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.portal-exam-post-card .portal-post-wise-table:not(.portal-job-examinations .portal-post-wise-table) :is(th, td) {
+  padding: 9px 12px;
+}
+
+.portal-exam-post-card .portal-exam-pattern-summary tbody th {
+  text-align: start;
+}
+
+.portal-exam-post-card .portal-exam-pattern-summary tbody td {
+  text-align: end;
+}
+
+.portal-exam-post-card:lang(en) .portal-post-wise-table th,
+.portal-exam-post-card:lang(en) .portal-important-date-title strong,
+.portal-exam-post-card:lang(en) .portal-important-link-label,
+.portal-exam-post-card:lang(en) .portal-important-link-item > strong,
+.portal-exam-post-card:lang(en) .portal-important-link-action {
+  text-transform: capitalize;
+}
+
+.portal-exam-post-card .portal-post-wise-table th .portal-important-date-description {
+  text-transform: none;
+  font-weight: 400;
+}
+
+.portal-exam-post-card .portal-exam-syllabus-text {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.portal-exam-post-card .portal-exam-syllabus-text strong {
+  font-weight: 600;
+}
+
+.portal-exam-post-card .portal-education-post-card .portal-exam-application-steps {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.portal-exam-post-card .portal-exam-application-steps > li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 0;
+  font: inherit;
+  white-space: normal;
+}
+
+.portal-exam-post-card .portal-exam-application-steps > li::before {
+  content: none;
+}
+
+.portal-exam-post-card .portal-exam-step-number {
+  display: inline-flex;
+  flex: 0 0 auto;
+  min-width: 28px;
+  min-height: 28px;
+  padding: 2px 5px;
+  box-sizing: border-box;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--surface-muted, #f5f7fa);
+  color: var(--text-primary, #172033);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.portal-exam-post-card .portal-exam-step-text {
+  min-width: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 @media (max-width: 600px) {
   .portal-exam-post-card .portal-post-wise-details > h2,
   .portal-exam-post-card .portal-important-dates-heading h2 {
-    font-size: 16px;
+    font-size: 14px;
   }
 
   .portal-exam-post-card .portal-job-info-label {
@@ -3263,11 +3354,31 @@
 
   .portal-exam-post-card .portal-job-info-value,
   .portal-exam-post-card .portal-education-post-card > p,
-  .portal-exam-post-card .portal-education-post-card > h3 {
+  .portal-exam-post-card .portal-education-post-card > h3,
+  .portal-exam-post-card .portal-exam-application-steps {
     font-size: 14px;
   }
 
-  .portal-exam-post-card .portal-post-wise-table {
+  .portal-exam-post-card .portal-post-wise-table,
+  .portal-exam-post-card .portal-post-wise-table tbody td {
     font-size: 13px;
+  }
+
+  .portal-exam-post-card .portal-post-wise-table tbody th {
+    font-size: 12px;
+  }
+
+  .portal-exam-post-card .portal-post-wise-table:not(.portal-job-examinations .portal-post-wise-table) :is(th, td) {
+    padding: 8px;
+  }
+
+  .portal-exam-post-card .portal-exam-application-steps > li {
+    gap: 8px;
+  }
+
+  .portal-exam-post-card .portal-exam-step-number {
+    min-width: 26px;
+    min-height: 26px;
+    font-size: 12px;
   }
 }

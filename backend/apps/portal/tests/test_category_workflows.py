@@ -1,9 +1,9 @@
 # File Location: shivanyams/backend/apps/portal/tests/test_category_workflows.py
 # Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2)
-# Repository Commit: 2a76b3ee85adf7fd7f7e367415f17de5281c3971
+# Repository Commit: 1fd4d5eb6a766ba9383139a0d9b764b8926c1711
 # Both repositories are read-only references.
 # Cleanup Status: Cleanup Pending
-# Cleanup Info: Category workflow tests retained; added linked tools visibility, validation and version snapshot regression coverage. Added structured instruction translation persistence, public visibility and invalid payload tests. UI/CSS: 0. Compact version responses and disabled post newsletter regression coverage added. Registry key/type tests added for eight extra tools. Runtime execution pending. Document Generator registration; runtime verification pending. Board-exam metadata, unknown/tentative date and reciprocal relationship regression tests; runtime pending. Job linked exam summary and date separation; runtime verification pending. Independent exam nested data, translations, partial update preservation and invalid fees regression coverage; not executed. Regression coverage for recursive version publication, review publish/archive, draft protection and reparenting; runtime pending. Linked exam summary regression covers exam type, custom Other dates, range and exclusion of recruitment application dates; not executed. Regression reproduces notification/application-only exam schedule and compares parent summary to public exam dates; mixed schedule, localization, revised dates and archive coverage retained. UI/CSS: 0. Not executed. Admit Card and Result multilingual fixture coverage plus published-only nested workflow summary, fallback dates/links and archive regression. UI/CSS: 0. Runtime pending. Extended linked exam regression for active links, saved group/action translations, fallback website and URL deduplication against detail fields. Existing publication and child regressions retained. UI/CSS: 0. Not executed.
+# Cleanup Info: Category workflow tests retained; added linked tools visibility, validation and version snapshot regression coverage. Added structured instruction translation persistence, public visibility and invalid payload tests. UI/CSS: 0. Compact version responses and disabled post newsletter regression coverage added. Registry key/type tests added for eight extra tools. Runtime execution pending. Document Generator registration; runtime verification pending. Board-exam metadata, unknown/tentative date and reciprocal relationship regression tests; runtime pending. Job linked exam summary and date separation; runtime verification pending. Independent exam nested data, translations, partial update preservation and invalid fees regression coverage; not executed. Regression coverage for recursive version publication, review publish/archive, draft protection and reparenting; runtime pending. Linked exam summary regression covers exam type, custom Other dates, range and exclusion of recruitment application dates; not executed. Regression reproduces notification/application-only exam schedule and compares parent summary to public exam dates; mixed schedule, localization, revised dates and archive coverage retained. UI/CSS: 0. Not executed. Admit Card and Result multilingual fixture coverage plus published-only nested workflow summary, fallback dates/links and archive regression. UI/CSS: 0. Runtime pending. Extended linked exam regression for active links, saved group/action translations, fallback website and URL deduplication against detail fields. Existing publication and child regressions retained. UI/CSS: 0. Not executed. Added scheme public round-trip, invalid benefit row and partial update preservation regression. UI/CSS: 0. Not run.
 
 from django.core import mail
 from django.utils import timezone
@@ -131,6 +131,26 @@ class RemainingCategoryWorkflowTests(APITestCase):
         self.client.force_authenticate(user=None)
         self.assertEqual(self.client.get(self.detail_url("exams", exam, public=True)).data["related_posts"][0]["post"]["id"], admit.pk)
         self.assertEqual(self.client.get(self.detail_url("admit-cards", admit, public=True)).data["related_posts"][0]["post"]["id"], exam.pk)
+
+    def test_structured_scheme_round_trip_and_validation(self):
+        detail = {"government_level": "central", "scheme_category": "farmer", "scheme_status": "ongoing",
+                  "benefits": "Legacy description", "benefits_mr": "लाभ", "eligibility_hi": "पात्रता",
+                  "benefit_rows": [{"name_en": "Annual Benefit", "value_en": "Fixture amount", "value_mr": "रक्कम"}],
+                  "application_process_mr": "१. अर्ज करा", "required_documents": "Legacy documents"}
+        post = self.create_post("schemes", "scheme_details", detail, "structured-scheme-fixture")
+        url = self.detail_url("schemes", post)
+        self.assertEqual(self.client.patch(url, {"scheme_details": {"benefit_rows": [{"name_en": "Invalid"}]}}, format="json").status_code, 400)
+        response = self.client.patch(url, {"scheme_details": {"scheme_status": "closed"}}, format="json")
+        self.assertEqual(response.status_code, 200, response.data)
+        self.review(post, Post.Status.PUBLISHED)
+        self.client.force_authenticate(user=None)
+        public = self.client.get(self.detail_url("schemes", post, public=True)).data["scheme_details"]
+        self.assertEqual(public["government_level"], "central")
+        self.assertEqual(public["scheme_category"], "farmer")
+        self.assertEqual(public["scheme_status"], "closed")
+        self.assertEqual(public["benefit_rows"][0]["value_mr"], "रक्कम")
+        self.assertEqual(public["required_documents"], "Legacy documents")
+        self.assertEqual(public["eligibility_hi"], "पात्रता")
 
     def test_admit_card_result_connections_are_read_only_in_admin(self):
         admit = self.create_post("admit-cards", "admit_card_details", {"exam_name": "Fixture"}, "parent-admit-fixture")

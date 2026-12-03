@@ -4,7 +4,7 @@ Reference Repositories:
   shivanya-sdk v1.0.0 (branch sdk-v2)
   shivanya-auth v1.0.0 (branch auth-v2)
 
-Repository Commit: 0bf2f18fbb6f03a181fa328a772cbaec057fe6e7
+Repository Commit: 1fd4d5eb6a766ba9383139a0d9b764b8926c1711
 Both repositories are read-only references.
 Cleanup Status: Clean
 Cleanup Info: Concise project identity, exact live inventory metrics, review-phase progress, reference versions, pending priorities and latest three implementation commits. Full file register is maintained in PROJECT_STRUCTURE.md.
@@ -23,7 +23,7 @@ Cleanup Info: Concise project identity, exact live inventory metrics, review-pha
 | package.json version | `0.1.0` |
 | Framework | Next.js `16.4.6` |
 | React | `19.2.8` |
-| Last audited branch snapshot | `0bf2f18fbb6f03a181fa328a772cbaec057fe6e7` (global Back to Top and inventory reconciliation) |
+| Last audited branch snapshot | `1fd4d5eb6a766ba9383139a0d9b764b8926c1711` (scheme implementation and exact inventory reconciliation) |
 
 Product/repository identity is SHIVANYAMS V2. The npm package metadata remains `0.1.0`; it is not the product major version.
 
@@ -31,14 +31,14 @@ Product/repository identity is SHIVANYAMS V2. The npm package metadata remains `
 
 | Metric | Count |
 |---|---:|
-| Total tracked files | 426 |
+| Total tracked files | 428 |
 | Clean | 85 |
-| Cleanup Pending | 276 |
+| Cleanup Pending | 278 |
 | Not Reviewed | 65 |
-| Reviewed files | 361 |
-| Review completion | 84.7% |
+| Reviewed files | 363 |
+| Review completion | 84.8% |
 | Organized | 86 |
-| Legacy | 340 |
+| Legacy | 342 |
 
 ## Reference metadata standardization
 
@@ -125,9 +125,11 @@ Local SDK package versions in `package.json`: `shivanya-core 1.1.0`, `shivanya-a
 
 | Commit | Message | Changes |
 |---|---|---|
-| `0bf2f18fbb6f03a181fa328a772cbaec057fe6e7` | Add shareable hash navigation to all post quick links | Previous branch implementation. |
-| `0290daa4e7ade9798c3b9af1c8a344444543e7a4` | Complete multilingual admit card and result post workflows | Previous branch implementation. |
-| `917b15d8dd11bd9531b80abe39998c2a575a6073` | Display all published examination dates on linked job cards | Previous branch implementation. |
+| `1fd4d5eb6a766ba9383139a0d9b764b8926c1711` | Fix stray metadata text breaking updates stylesheet parsing | Restored valid CSS comment syntax. |
+| `ca3be2718c702d8c84fb02cc811cf5592d9ac1c8` | Align exam type and sort filters in listing header | Shared responsive multi-filter layout. |
+| `c27cf4f75de53b5380e53e49f9d72529d78a7f21` | Align result post sequence and shared examination design | Results shortcuts, sections and styling. |
+
+**Schemes implementation:** Additive multilingual scheme metadata and validated flexible benefit rows, admin editing and public details, related scheme/guide selection and listing filters. Existing scheme data preserved by migration 0061; no production fixture content. Static review only; migration, API tests, build and browser verification pending.
 
 **Age Calculator refactor:** Dedicated UI, result CSS, pure calculation and regression tests under `src/components/tools/calculators/age/`. All three isolated Node test groups passed (eight assertions), with local source copies verified against Git blob hashes. No database changes, full build or browser tests. Inventory reconciled against the prior Git snapshot; four new files remain Cleanup Pending / Legacy until integration audit is complete.
 

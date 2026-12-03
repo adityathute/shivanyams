@@ -4,10 +4,10 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 2a76b3ee85adf7fd7f7e367415f17de5281c3971
+ * Repository Commit: 1fd4d5eb6a766ba9383139a0d9b764b8926c1711
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Public video data retains API update timestamps for homepage recency sorting; category items retain publication timestamps and structured admit-card dates/links for listing filters. Tool items retain typed tool_key, is_interactive, configuration and all three instruction translations for published tool display; shared RelatedPortalPost carries linked tool metadata. Rejects malformed paginated list responses and identifies enabled categories after an overall load failure. UI/CSS: 0; context provider only. Runtime regression checks pending. Preserve typed examination detail data for listing and public details. Job linked exam summary and date separation; runtime verification pending. Examination API types include translated metadata, groups/subjects and category fees; no UI or CSS changes. Linked exam type available for the compact parent card; UI/CSS: 0. Typed Admit Card and Result fields and both public Item mappings. UI/CSS: 0. Typed public child-update summary for linked admit-card and result dates and links. UI/CSS: 0. Related examination and workflow child summaries share existing ApiLink fields including group_key and active flag. UI/CSS: 0.
+ * Cleanup Info: Public video data retains API update timestamps for homepage recency sorting; category items retain publication timestamps and structured admit-card dates/links for listing filters. Tool items retain typed tool_key, is_interactive, configuration and all three instruction translations for published tool display; shared RelatedPortalPost carries linked tool metadata. Rejects malformed paginated list responses and identifies enabled categories after an overall load failure. UI/CSS: 0; context provider only. Runtime regression checks pending. Preserve typed examination detail data for listing and public details. Job linked exam summary and date separation; runtime verification pending. Examination API types include translated metadata, groups/subjects and category fees; no UI or CSS changes. Linked exam type available for the compact parent card; UI/CSS: 0. Typed Admit Card and Result fields and both public Item mappings. UI/CSS: 0. Typed public child-update summary for linked admit-card and result dates and links. UI/CSS: 0. Related examination and workflow child summaries share existing ApiLink fields including group_key and active flag. UI/CSS: 0. Typed all structured scheme fields and benefit rows on API and public Item. UI/CSS: 0.
  */
 "use client";
 
@@ -177,6 +177,81 @@ export type RelatedPortalPost = {
   tool_details?: ApiPost["tool_details"];
 };
 
+export type SchemeBenefitRow = Partial<Record<"name_en" | "name_mr" | "name_hi" | "value_en" | "value_mr" | "value_hi", string>>;
+export type SchemeDetails = {
+  scheme_name?: string;
+  scheme_name_mr?: string;
+  scheme_name_hi?: string;
+  department?: string;
+  department_mr?: string;
+  department_hi?: string;
+  applicable_area?: string;
+  applicable_area_mr?: string;
+  applicable_area_hi?: string;
+  beneficiaries?: string;
+  beneficiaries_mr?: string;
+  beneficiaries_hi?: string;
+  benefit_type?: string;
+  benefit_type_mr?: string;
+  benefit_type_hi?: string;
+  benefits?: string;
+  benefits_mr?: string;
+  benefits_hi?: string;
+  eligibility?: string;
+  eligibility_mr?: string;
+  eligibility_hi?: string;
+  age_limit?: string;
+  age_limit_mr?: string;
+  age_limit_hi?: string;
+  gender?: string;
+  gender_mr?: string;
+  gender_hi?: string;
+  income_limit?: string;
+  income_limit_mr?: string;
+  income_limit_hi?: string;
+  residence_requirements?: string;
+  residence_requirements_mr?: string;
+  residence_requirements_hi?: string;
+  exclusions?: string;
+  exclusions_mr?: string;
+  exclusions_hi?: string;
+  application_fees?: string;
+  application_fees_mr?: string;
+  application_fees_hi?: string;
+  required_documents?: string;
+  required_documents_mr?: string;
+  required_documents_hi?: string;
+  application_process?: string;
+  application_process_mr?: string;
+  application_process_hi?: string;
+  selection_process?: string;
+  selection_process_mr?: string;
+  selection_process_hi?: string;
+  disbursement?: string;
+  disbursement_mr?: string;
+  disbursement_hi?: string;
+  renewal_process?: string;
+  renewal_process_mr?: string;
+  renewal_process_hi?: string;
+  instructions?: string;
+  instructions_mr?: string;
+  instructions_hi?: string;
+  office_details?: string;
+  office_details_mr?: string;
+  office_details_hi?: string;
+  government_level?: string;
+  scheme_category?: string;
+  scheme_status?: string;
+  scheme_type?: string;
+  application_mode?: string;
+  application_url?: string;
+  official_website?: string;
+  helpline_number?: string;
+  support_email?: string;
+  guidelines_url?: string;
+  benefit_rows?: SchemeBenefitRow[];
+};
+
 export type Item = {
   id: string;
   title: string;
@@ -204,6 +279,7 @@ export type Item = {
   type: ItemType;
   slug?: string;
   article_guide_details?: { source_url?: string; source_name?: string; reading_time_minutes?: number | null } | null;
+  scheme_details?: ApiPost["scheme_details"];
   examination_details?: ApiPost["examination_details"];
   admit_card_details?: ApiPost["admit_card_details"];
   result_details?: ApiPost["result_details"];
@@ -453,10 +529,7 @@ export type ApiPost = {
     interview_details?: string;
     posts?: ApiJobPost[];
   } | null;
-  scheme_details?: {
-    application_url?: string;
-    official_website?: string;
-  } | null;
+  scheme_details?: SchemeDetails | null;
   examination_details?: {
     exam_type?: string; exam_mode?: string; exam_status?: string; exam_stage?: string;
     application_mode?: string; question_type?: string;

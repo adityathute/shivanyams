@@ -3,15 +3,16 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 917b15d8dd11bd9531b80abe39998c2a575a6073
+ * Repository Commit: 1fd4d5eb6a766ba9383139a0d9b764b8926c1711
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Tools Details uses the same Jobs Details grid and SDK Select/Checkbox/Input/Textarea (4 distinct SDK types); registered calculator filtered by type, display mode stored in existing JSON, tool instructions use existing full-width translation group, independent default-language-aware expand/collapse controls for each step title, step description, guideline and separate optional translated note; row removal remaps expanded indices. Existing text retained for manual conversion; structured content stored in configuration.instructions. No admin CSS changes. Title/slug unchanged. All editor textareas reuse SDKTextarea via one local auto-sizing wrapper with existing row minima and 500px maximum; content, resize and translation reveal supported. Shared LinkedPostPicker reuses video selection design for multiple reusable tools; ToolIcon preview automatically follows registered tool. New app-local types: LinkedPostPicker, ToolIcon; existing SDK controls unchanged. Metadata grid updated in PostEditor.css; utility styles in utilities.css; Editor loading now uses the SDK Skeleton (5 distinct SDK types total) with existing responsive layout; compact version requests retain preview history. Publish is disabled for unchanged published posts and remains available for drafts or active unpublished revisions; Tools-only editor hides Full Content, Important Dates, Linked Tools, Important Links, Photo Requirements, Signature Requirements and Required Documents without changing saved data or other categories; skeleton omits the Full Content placeholder. Tools also hide Government Organization Type and Location; existing metadata grid and skeleton adapt to visible fields using PostEditor.css. Wider legacy audit/runtime checks pending. Exams: dedicated translated field and structured group/subject/fee editors reuse SDK Input/Textarea/Select and existing admin cards, grid, add/remove and language-toggle classes. Default language shown first; translations remain saved when collapsed. Two local components added; no new SDK types or CSS selectors. Existing optional dates and workflow pickers retained. Browser verification pending. Admit Card and Result editors reuse existing SDK Input/Select/Textarea and ExamTranslatedField, including default-language-first expandable translations; optional dates clear to null. No new UI types or CSS. Runtime pending.
+ * Cleanup Info: Tools Details uses the same Jobs Details grid and SDK Select/Checkbox/Input/Textarea (4 distinct SDK types); registered calculator filtered by type, display mode stored in existing JSON, tool instructions use existing full-width translation group, independent default-language-aware expand/collapse controls for each step title, step description, guideline and separate optional translated note; row removal remaps expanded indices. Existing text retained for manual conversion; structured content stored in configuration.instructions. No admin CSS changes. Title/slug unchanged. All editor textareas reuse SDKTextarea via one local auto-sizing wrapper with existing row minima and 500px maximum; content, resize and translation reveal supported. Shared LinkedPostPicker reuses video selection design for multiple reusable tools; ToolIcon preview automatically follows registered tool. New app-local types: LinkedPostPicker, ToolIcon; existing SDK controls unchanged. Metadata grid updated in PostEditor.css; utility styles in utilities.css; Editor loading now uses the SDK Skeleton (5 distinct SDK types total) with existing responsive layout; compact version requests retain preview history. Publish is disabled for unchanged published posts and remains available for drafts or active unpublished revisions; Tools-only editor hides Full Content, Important Dates, Linked Tools, Important Links, Photo Requirements, Signature Requirements and Required Documents without changing saved data or other categories; skeleton omits the Full Content placeholder. Tools also hide Government Organization Type and Location; existing metadata grid and skeleton adapt to visible fields using PostEditor.css. Wider legacy audit/runtime checks pending. Exams: dedicated translated field and structured group/subject/fee editors reuse SDK Input/Textarea/Select and existing admin cards, grid, add/remove and language-toggle classes. Default language shown first; translations remain saved when collapsed. Two local components added; no new SDK types or CSS selectors. Existing optional dates and workflow pickers retained. Browser verification pending. Admit Card and Result editors reuse existing SDK Input/Select/Textarea and ExamTranslatedField, including default-language-first expandable translations; optional dates clear to null. No new UI types or CSS. Runtime pending. Scheme form uses existing SDK Select/Input/Textarea, translated fields and related picker. Flexible benefit rows normalized before save; existing shared post fields retained. No new UI types or CSS selectors. Runtime pending. Scheme metadata includes editable state and district/location; uses existing Post geography fields.
  */
 "use client";
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentPropsWithoutRef, type Dispatch, type SetStateAction, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import { schemeGovernmentLabels, schemeCategoryLabels, schemeStatusLabels, schemeModeLabels, schemeTextFields } from "../scheme/scheme-copy";
 import { Checkbox, Input, Select, Skeleton, Textarea as SDKTextarea } from "shivanya-ui";
 import { emptyInstructionText, isUtility, readToolInstructions, titles, toolTypes, type ToolInstructions } from "../tools/utilities";
 import { ToolIcon } from "../tools/icons";
@@ -423,6 +424,9 @@ const DETAIL_OPTIONS: Record<string, string[]> = {
     "not_applicable",
     "not_required",
   ],
+  government_level: ["", ...Object.keys(schemeGovernmentLabels)],
+  scheme_category: ["", ...Object.keys(schemeCategoryLabels)],
+  scheme_status: ["", ...Object.keys(schemeStatusLabels)],
   scheme_type: [
     "central",
     "state",
@@ -702,14 +706,17 @@ function detailTemplate(api: string): Record<string, unknown> {
   if (api === "schemes")
     return {
       scheme_type: "other",
-      beneficiaries: "",
-      eligibility: "",
-      benefits: "",
-      required_documents: "",
+      government_level: "",
+      scheme_category: "",
+      scheme_status: "",
+      ...Object.fromEntries(schemeTextFields.flatMap(([field]) => [field, field + "_mr", field + "_hi"].map(key => [key, ""]))),
+      benefit_rows: [],
       application_mode: "online",
       application_url: "",
       official_website: "",
       helpline_number: "",
+      support_email: "",
+      guidelines_url: "",
     };
   if (api === "exams")
     return {
@@ -849,7 +856,7 @@ function Textarea(props: ComponentPropsWithoutRef<typeof SDKTextarea>) {
 type LinkedPostOption = { id: number; title_en: string; toolKey?: string | null; isActive?: boolean };
 
 function LinkedPostPicker({ kind, options, selectedIds, setSelectedIds, error, loading = false, parent = false }: {
-  kind: "video" | "tool" | "job" | "admit_card" | "result" | "examination";
+  kind: "video" | "tool" | "job" | "admit_card" | "result" | "examination" | "related";
   options: LinkedPostOption[];
   selectedIds: number[];
   setSelectedIds: Dispatch<SetStateAction<number[]>>;
@@ -860,7 +867,7 @@ function LinkedPostPicker({ kind, options, selectedIds, setSelectedIds, error, l
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
   const isTool = kind === "tool";
-  const names = { video: "Videos", tool: "Tools", job: "Jobs", admit_card: "Admit Cards", result: "Results", examination: "Exams" };
+  const names = { video: "Videos", tool: "Tools", job: "Jobs", admit_card: "Admit Cards", result: "Results", examination: "Exams", related: "Schemes & Guides" };
   const plural = names[kind].toLowerCase();
   const available = options.filter(item => item.isActive !== false);
   const matches = available.filter(item => item.title_en.toLowerCase().includes(search.trim().toLowerCase()));
@@ -869,7 +876,7 @@ function LinkedPostPicker({ kind, options, selectedIds, setSelectedIds, error, l
     <section className="post-editor-videos">
       <div className="post-editor-section-heading">
         <div>
-          <h2>{parent ? `Parent ${{job:"Job", examination:"Exam", admit_card:"Admit Card", result:"Result", tool:"Tool", video:"Video"}[kind]} (Optional)` : kind === "video" ? "Videos" : `Linked ${names[kind]}`}</h2>
+          <h2>{parent ? `Parent ${{job:"Job", examination:"Exam", admit_card:"Admit Card", result:"Result", tool:"Tool", video:"Video", related:"Post"}[kind]} (Optional)` : kind === "video" ? "Videos" : `Linked ${names[kind]}`}</h2>
           <p className="post-editor-section-description">{parent ? "Select an existing published parent. Leave empty for an independent post." : `Link existing ${kind} posts to this post. The same ${kind} can be reused on multiple posts.`}</p>
         </div>
         <span className="post-editor-video-count">{selectedIds.length} selected</span>
@@ -996,18 +1003,18 @@ export default function PostEditor({
   const [otherRelations, setOtherRelations] = useState<{ target_post_id: number; relation_type: string; sort_order: number }[]>([]);
   const [workflowConnections, setWorkflowConnections] = useState<NonNullable<PostRecord["workflow_connections"]>>([]);
   const parentKinds: ("job" | "examination" | "admit_card")[] = kind.api === "exams" ? ["job"] : kind.api === "admit-cards" ? ["examination"] : kind.api === "results" ? ["admit_card", "examination"] : [];
-  const [examLibraries, setExamLibraries] = useState<Partial<Record<"job" | "admit_card" | "result" | "examination", LinkedPostOption[]>>>({});
+  const [examLibraries, setExamLibraries] = useState<Partial<Record<"job" | "admit_card" | "result" | "examination" | "related", LinkedPostOption[]>>>({});
   const [examLibraryLoading, setExamLibraryLoading] = useState(false);
   const [examLibraryError, setExamLibraryError] = useState("");
   useEffect(() => {
     const categories = kind.api === "exams" ? [["job", "jobs"]] as const
       : kind.api === "admit-cards" ? [["examination", "exams"]] as const
-      : kind.api === "results" ? [["admit_card", "admit-cards"], ["examination", "exams"]] as const : [];
+      : kind.api === "results" ? [["admit_card", "admit-cards"], ["examination", "exams"]] as const : kind.api === "schemes" ? [["related", "schemes"], ["related", "guides"]] as const : [];
     if (!categories.length) return;
     const controller = new AbortController();
     setExamLibraryLoading(true); setExamLibraryError(""); setExamLibraries({});
     async function load() {
-      const result: Partial<Record<"job" | "admit_card" | "result" | "examination", LinkedPostOption[]>> = {};
+      const result: Partial<Record<"job" | "admit_card" | "result" | "examination" | "related", LinkedPostOption[]>> = {};
       for (const [type, endpoint] of categories) {
         const options = new Map<number, LinkedPostOption>();
         for (let page = 1; ; page++) {
@@ -1023,7 +1030,7 @@ export default function PostEditor({
           if (Array.isArray(payload) || !payload.next) break;
           if (page >= 1000) throw new Error("Post library pagination limit exceeded.");
         }
-        result[type] = [...options.values()];
+        result[type] = [...(result[type] || []), ...options.values()];
       }
       if (!controller.signal.aborted) setExamLibraries(result);
     }
@@ -1925,7 +1932,10 @@ export default function PostEditor({
                   ...details,
                   tool_key: typeof details.tool_key === "string" && isUtility(details.tool_key) && toolTypes[details.tool_key] === details.tool_type ? details.tool_key : null,
                 }
-              : kind.api === "exams" ? normalizeExamDetails(details) : details,
+              : kind.api === "exams" ? normalizeExamDetails(details) : kind.api === "schemes" ? {
+                ...details,
+                benefit_rows: examRows(details.benefit_rows).filter(row => examNamed(row) && examLanguages.some(lang => String(row["value_" + lang] ?? "").trim())),
+              } : details,
 
         important_links: importantLinks
           .filter((item) => item.name_en.trim() && item.url.trim())
@@ -2344,12 +2354,13 @@ export default function PostEditor({
                     onChange={(event) => setOrganizationType(event.target.value)}
                   />
                   <Input
-                    label="Location"
+                    label={kind.api === "schemes" ? "District / Location" : "Location"}
                     value={form.location}
                     onChange={(event) => update("location", event.target.value)}
                     fullWidth
                     size="sm"
                   />
+                  {kind.api === "schemes" && <Input label="State" value={form.state} onChange={(event) => update("state", event.target.value)} fullWidth size="sm" />}
                 </>
               )}
             </div>
@@ -3180,6 +3191,7 @@ export default function PostEditor({
 
             <div className="post-editor-grid post-editor-detail-grid">
               {Object.entries(details).map(([key, value]) => {
+                if (kind.api === "schemes" && (["scheme_type", "benefit_rows"].includes(key) || schemeTextFields.some(([field]) => key === field || key === field + "_mr" || key === field + "_hi"))) return null;
                 if (kind.api === "exams" && (["groups", "fees"].includes(key) || examTextFields.some(([field]) => key === field || key === `${field}_mr` || key === `${field}_hi`))) return null;
                 if (workflowTextFields(kind.api).some(([field]) => key === field || key === `${field}_mr` || key === `${field}_hi`)) return null;
                 if (kind.api === "tools" && ["tool_type", "tool_key", "configuration", "is_interactive", "instructions_en", "instructions_mr", "instructions_hi"].includes(key)) return null;
@@ -3318,7 +3330,7 @@ export default function PostEditor({
                       key={key}
                       label={label}
                       value={String(value ?? "")}
-                      options={(kind.api === "exams" && key === "application_mode" ? ["", "online", "offline", "both", "not_required"] : DETAIL_OPTIONS[key]).map((option) => ({ value: option, label: option === "" ? "Not specified" : option === "mcq" ? "Multiple Choice (MCQ)" : detailLabel(option) }))}
+                      options={(kind.api === "schemes" && key === "application_mode" ? Object.keys(schemeModeLabels) : kind.api === "exams" && key === "application_mode" ? ["", "online", "offline", "both", "not_required"] : DETAIL_OPTIONS[key]).map((option) => ({ value: option, label: option === "" ? "Not specified" : option === "mcq" ? "Multiple Choice (MCQ)" : kind.api === "schemes" ? (({ ...schemeGovernmentLabels, ...schemeCategoryLabels, ...schemeStatusLabels, ...schemeModeLabels } as Record<string, {en: string}>)[option]?.en || detailLabel(option)) : detailLabel(option) }))}
                       onChange={(event) => updateDetail(key, event.target.value)}
                       fullWidth
                       size="sm"
@@ -3368,7 +3380,7 @@ export default function PostEditor({
                   <Input
                     key={key}
                     label={label}
-                    type={isDate ? "date" : isNumber ? "number" : /url/i.test(key) || (["admit-cards", "results"].includes(kind.api) && key === "official_website") ? "url" : "text"}
+                    type={isDate ? "date" : isNumber ? "number" : /url/i.test(key) || (["admit-cards", "results", "schemes"].includes(kind.api) && key === "official_website") ? "url" : "text"}
                     value={value === null ? "" : String(value)}
                     onChange={(event) => updateDetail(key, isNumber ? (event.target.value === "" ? null : Number(event.target.value)) : isDate && ["admit-cards", "results"].includes(kind.api) ? event.target.value || null : event.target.value)}
                     fullWidth
@@ -3377,6 +3389,23 @@ export default function PostEditor({
                 );
               })}
             </div>
+            {kind.api === "schemes" && <>
+              {schemeTextFields.map(([field, label, , , long]) => <ExamTranslatedField key={field} field={field} label={label} row={details} language={form.default_language as ContentLanguage} onChange={updateDetail} long={long} legacyEnglish />)}
+              <section className="post-editor-post-detail-section">
+                <div className="post-editor-subsection-heading">
+                  <div><h4>Benefit Rows</h4><small>Optional flexible amounts, frequency, subsidy percentages, coverage or services. Leave blank if not applicable.</small></div>
+                  <button type="button" className="post-editor-add-button" onClick={() => updateDetail("benefit_rows", [...examRows(details.benefit_rows), {name_en:"", name_mr:"", name_hi:"", value_en:"", value_mr:"", value_hi:""}])}>＋ Add benefit</button>
+                </div>
+                <div className="post-editor-grid post-editor-single-column">
+                  {examRows(details.benefit_rows).map((row, index) => (
+                    <div key={index} className="post-editor-repeat-card post-editor-nested-card">
+                      {(["name", "value"] as const).map(field => <ExamTranslatedField key={field} field={field} label={field === "name" ? "Benefit Name" : "Benefit Value / Description"} row={row} language={form.default_language as ContentLanguage} long={field === "value"} onChange={(key, value) => updateDetail("benefit_rows", examRows(details.benefit_rows).map((entry, i) => i === index ? {...entry, [key]: value} : entry))} />)}
+                      <div className="post-editor-card-actions"><button type="button" className="post-editor-remove" onClick={() => updateDetail("benefit_rows", examRows(details.benefit_rows).filter((_, i) => i !== index))}>Remove benefit</button></div>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            </>}
             {kind.api === "exams" && <ExamStructuredFields details={details} language={form.default_language as ContentLanguage} update={updateDetail} />}
             {workflowTextFields(kind.api).map(([field, label, long]) => <ExamTranslatedField key={`${kind.api}-${field}`} field={field} label={label} row={details} language={form.default_language as ContentLanguage} onChange={updateDetail} long={long} legacyEnglish />)}
           </section>
@@ -3617,6 +3646,7 @@ export default function PostEditor({
           </section>
           )}
 {parentKinds.map(type => <LinkedPostPicker key={type} parent kind={type} options={(examLibraries[type] || []).filter(item=>item.id !== postIdRef.current)} selectedIds={otherRelations.filter(row=>row.relation_type===type).map(row=>row.target_post_id)} setSelectedIds={action=>updateExamRelations(type, action)} loading={examLibraryLoading} error={examLibraryError} />)}
+          {kind.api === "schemes" && <LinkedPostPicker kind="related" options={(examLibraries.related || []).filter(item => item.id !== postIdRef.current)} selectedIds={otherRelations.filter(row => row.relation_type === "related").map(row => row.target_post_id)} setSelectedIds={action => updateExamRelations("related", action)} loading={examLibraryLoading} error={examLibraryError} />}
           {kind.api === "results" && <p className="post-editor-section-description">Select either a parent admit card or a parent exam, not both.</p>}
           {["jobs", "exams", "admit-cards", "results"].includes(kind.api) && (
             <section className="post-editor-videos">

@@ -4,17 +4,19 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 7a89401e8694c07efdea10ca50bbf62b11fae94d
+ * Repository Commit: 1fd4d5eb6a766ba9383139a0d9b764b8926c1711
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Shared CategoryListingHeader (SDK Select) and useCategoryListingFilter provide category-specific localized ordering/filtering. Existing card layout, hero tags, loading, error and empty states retained; runtime verification pending.
+ * Cleanup Info: Shared CategoryListingHeader (SDK Select) and useCategoryListingFilter provide category-specific localized ordering/filtering. Existing card layout, hero tags, loading, error and empty states retained; runtime verification pending. Two localized SDK Select filters for government level and scheme category compose with existing sort. Shared CategoryListingHeader layout reused. Runtime pending.
  */
 "use client";
 
 import "./../../styles/legacy/components/portal/home/UpdatesSection.css";
 import "./../../styles/legacy/components/scheme/SchemesPage.css";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
+import { Select } from "shivanya-ui";
+import { schemeGovernmentLabels, schemeCategoryLabels, schemeGovernment, schemeCategory } from "./scheme-copy";
 import type { Language } from "shivanya-i18n";
 import { SchemesCharacters } from "./SchemesCharacters";
 import { getLocalizedPostSummary, getLocalizedPostTitle, usePortalData, useRefreshPortalDataOnMount } from "../portal/data/portal-data";
@@ -43,7 +45,13 @@ export function SchemesPage() {
     [data.items],
   );
 
-  const { filter, setFilter, visiblePosts } = useCategoryListingFilter(schemes);
+  const [government, setGovernment] = useState("all");
+  const [schemeKind, setSchemeKind] = useState("all");
+  const filteredSchemes = useMemo(() => schemes.filter(item =>
+    (government === "all" || schemeGovernment(item.scheme_details) === government) &&
+    (schemeKind === "all" || schemeCategory(item.scheme_details) === schemeKind)
+  ), [schemes, government, schemeKind]);
+  const { filter, setFilter, visiblePosts } = useCategoryListingFilter(filteredSchemes);
 
   const popularTags = useMemo(() => {
     const counts = new Map<string, number>();
@@ -104,6 +112,10 @@ export function SchemesPage() {
               language={language}
               filter={filter}
               onChange={setFilter}
+              additionalFilter={<>
+                <Select size="sm" className="category-listing-select" aria-label={{en:"Government level",mr:"सरकारचा स्तर",hi:"सरकार का स्तर"}[language]} value={government} options={[{value:"all",label:{en:"All Governments",mr:"सर्व सरकारे",hi:"सभी सरकारें"}[language]}, ...Object.entries(schemeGovernmentLabels).map(([value, labels]) => ({value,label:labels[language]}))]} onChange={event => setGovernment(event.target.value)} />
+                <Select size="sm" className="category-listing-select" aria-label={{en:"Scheme category",mr:"योजनेचा प्रकार",hi:"योजना श्रेणी"}[language]} value={schemeKind} options={[{value:"all",label:{en:"All Categories",mr:"सर्व प्रकार",hi:"सभी श्रेणियाँ"}[language]}, ...Object.entries(schemeCategoryLabels).map(([value, labels]) => ({value,label:labels[language]}))]} onChange={event => setSchemeKind(event.target.value)} />
+              </>}
             />
 
             <div className="update-list">
@@ -141,7 +153,7 @@ export function SchemesPage() {
                 <div className="empty-state empty-scheme">{data.error}</div>
               ) : (
                 <div className="empty-state empty-scheme">
-                   {filter !== "latest" ? getCategoryFilterEmptyText(language) : t("noSchemesAvailable")}
+                   {filter !== "latest" || government !== "all" || schemeKind !== "all" ? getCategoryFilterEmptyText(language) : t("noSchemesAvailable")}
                 </div>
               )}
             </div>

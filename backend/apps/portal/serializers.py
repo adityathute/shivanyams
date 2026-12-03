@@ -3,10 +3,10 @@
 #   shivanya-sdk v1.0.0 (branch sdk-v2)
 #   shivanya-auth v1.0.0 (branch auth-v2)
 #
-# Repository Commit: 361f2f5f46fe7f2398d8660e5f45ef5b472ae170
+# Repository Commit: fc431edc245034d614427cb5cbce7a0472789ae3
 # Both repositories are read-only references.
 # Cleanup Status: Cleanup Pending
-# Cleanup Info: Existing tool metadata validation retained; related tool metadata, active/public filtering and target/category/duplicate validation added. Validated structured instruction shapes within existing configuration JSON; no migration. UI/CSS: 0. Runtime checks pending. Document Generator registration; runtime verification pending. Validated exam relationships and reciprocal published links; admin edits only outgoing relationships. Job linked exam summary and date separation; runtime verification pending. Nested exam groups, subjects and fee serializers with name and nonnegative amount validation; omitted lists preserve existing records; explicit empty lists clear them. Runtime verification pending.
+# Cleanup Info: Existing tool metadata validation retained; related tool metadata, active/public filtering and target/category/duplicate validation added. Validated structured instruction shapes within existing configuration JSON; no migration. UI/CSS: 0. Runtime checks pending. Document Generator registration; runtime verification pending. Validated exam relationships and reciprocal published links; admin edits only outgoing relationships. Job linked exam summary and date separation; runtime verification pending. Nested exam groups, subjects and fee serializers with name and nonnegative amount validation; omitted lists preserve existing records; explicit empty lists clear them. Runtime verification pending. Linked examination summary includes exam type and custom Other Important Date rows; recruitment application dates remain excluded. Runtime verification pending.
 
 from django.db import transaction
 from django.db.models import Q
@@ -239,9 +239,10 @@ class RelatedPostSerializer(serializers.ModelSerializer):
         detail = getattr(obj, "examination_details", None)
         date_types = ("preliminary_exam", "main_exam", "other_exam", "exam_date",
                       "admit_card", "answer_key", "objection_window", "result", "interview",
-                      "physical_test", "document_verification", "exam_city", "skill_test", "counselling")
+                      "physical_test", "document_verification", "exam_city", "skill_test", "counselling", "other")
         dates = obj.important_dates.filter(date_type__in=date_types).order_by("sort_order", "id")
         return {
+            "exam_type": detail.exam_type if detail else "",
             "exam_mode": detail.exam_mode if detail else "",
             "event_date": obj.event_date.isoformat() if obj.event_date else None,
             "important_dates": PostDateSerializer(dates, many=True).data,

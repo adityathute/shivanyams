@@ -1,9 +1,9 @@
 # File Location: shivanyams/backend/apps/portal/tests/test_category_workflows.py
 # Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2)
-# Repository Commit: d8496b2e728be1ffb342756f3c8c6e07d84348f7
+# Repository Commit: fc431edc245034d614427cb5cbce7a0472789ae3
 # Both repositories are read-only references.
 # Cleanup Status: Cleanup Pending
-# Cleanup Info: Category workflow tests retained; added linked tools visibility, validation and version snapshot regression coverage. Added structured instruction translation persistence, public visibility and invalid payload tests. UI/CSS: 0. Compact version responses and disabled post newsletter regression coverage added. Registry key/type tests added for eight extra tools. Runtime execution pending. Document Generator registration; runtime verification pending. Board-exam metadata, unknown/tentative date and reciprocal relationship regression tests; runtime pending. Job linked exam summary and date separation; runtime verification pending. Independent exam nested data, translations, partial update preservation and invalid fees regression coverage; not executed. Regression coverage for recursive version publication, review publish/archive, draft protection and reparenting; runtime pending.
+# Cleanup Info: Category workflow tests retained; added linked tools visibility, validation and version snapshot regression coverage. Added structured instruction translation persistence, public visibility and invalid payload tests. UI/CSS: 0. Compact version responses and disabled post newsletter regression coverage added. Registry key/type tests added for eight extra tools. Runtime execution pending. Document Generator registration; runtime verification pending. Board-exam metadata, unknown/tentative date and reciprocal relationship regression tests; runtime pending. Job linked exam summary and date separation; runtime verification pending. Independent exam nested data, translations, partial update preservation and invalid fees regression coverage; not executed. Regression coverage for recursive version publication, review publish/archive, draft protection and reparenting; runtime pending. Linked exam summary regression covers exam type, custom Other dates, range and exclusion of recruitment application dates; not executed.
 
 from django.core import mail
 from django.utils import timezone
@@ -163,6 +163,7 @@ class RemainingCategoryWorkflowTests(APITestCase):
                 {"date_type": "application_end", "date_format": "single", "label_en": "Application deadline", "date": "2026-12-31"},
                 {"date_type": "preliminary_exam", "date_format": "revised", "label_en": "Preliminary exam", "old_date": "2027-01-01", "new_date": "2027-01-24"},
                 {"date_type": "admit_card", "date_format": "announced_later", "label_en": "Admit card"},
+                {"date_type": "other", "date_format": "range", "label_en": "PCM group", "start_date": "2027-04-15", "end_date": "2027-04-20"},
             ],
         }, format="json")
         self.assertEqual(response.status_code, 200, response.data)
@@ -173,9 +174,12 @@ class RemainingCategoryWorkflowTests(APITestCase):
         self.assertEqual(len(rows), 1)
         summary = rows[0]["post"]["examination_summary"]
         self.assertEqual(summary["exam_mode"], "offline")
-        self.assertEqual([row["date_type"] for row in summary["important_dates"]], ["preliminary_exam", "admit_card"])
+        self.assertEqual(summary["exam_type"], "recruitment")
+        self.assertEqual([row["date_type"] for row in summary["important_dates"]], ["preliminary_exam", "admit_card", "other"])
         self.assertEqual(summary["important_dates"][0]["new_date"], "2027-01-24")
         self.assertEqual(summary["important_dates"][1]["date_format"], "announced_later")
+        self.assertEqual(summary["important_dates"][2]["start_date"], "2027-04-15")
+        self.assertEqual(summary["important_dates"][2]["label_en"], "PCM group")
         self.review(exam, Post.Status.ARCHIVED)
         self.assertEqual(self.client.get(url).data["related_posts"], [])
 

@@ -4,10 +4,10 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 361f2f5f46fe7f2398d8660e5f45ef5b472ae170
+ * Repository Commit: fc431edc245034d614427cb5cbce7a0472789ae3
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Public video data retains API update timestamps for homepage recency sorting; category items retain publication timestamps and structured admit-card dates/links for listing filters. Tool items retain typed tool_key, is_interactive, configuration and all three instruction translations for published tool display; shared RelatedPortalPost carries linked tool metadata. Rejects malformed paginated list responses and identifies enabled categories after an overall load failure. UI/CSS: 0; context provider only. Runtime regression checks pending. Preserve typed examination detail data for listing and public details. Job linked exam summary and date separation; runtime verification pending. Examination API types include translated metadata, groups/subjects and category fees; no UI or CSS changes.
+ * Cleanup Info: Public video data retains API update timestamps for homepage recency sorting; category items retain publication timestamps and structured admit-card dates/links for listing filters. Tool items retain typed tool_key, is_interactive, configuration and all three instruction translations for published tool display; shared RelatedPortalPost carries linked tool metadata. Rejects malformed paginated list responses and identifies enabled categories after an overall load failure. UI/CSS: 0; context provider only. Runtime regression checks pending. Preserve typed examination detail data for listing and public details. Job linked exam summary and date separation; runtime verification pending. Examination API types include translated metadata, groups/subjects and category fees; no UI or CSS changes. Linked exam type available for the compact parent card; UI/CSS: 0.
  */
 "use client";
 
@@ -160,7 +160,7 @@ export type RelatedPortalPost = {
   slug: string;
   featured_image_url?: string;
   video_thumbnail_url?: string;
-  examination_summary?: { exam_mode?: string; event_date?: string | null; important_dates: ImportantDate[] } | null;
+  examination_summary?: { exam_type?: string; exam_mode?: string; event_date?: string | null; important_dates: ImportantDate[] } | null;
   video_details?: { video_url?: string; embed_url?: string; thumbnail_url?: string; available_languages?: string[] } | null;
   tool_details?: ApiPost["tool_details"];
 };

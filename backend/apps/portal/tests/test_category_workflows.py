@@ -1,17 +1,19 @@
 # File Location: shivanyams/backend/apps/portal/tests/test_category_workflows.py
 # Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2)
-# Repository Commit: 361f2f5f46fe7f2398d8660e5f45ef5b472ae170
+# Repository Commit: d8496b2e728be1ffb342756f3c8c6e07d84348f7
 # Both repositories are read-only references.
 # Cleanup Status: Cleanup Pending
-# Cleanup Info: Category workflow tests retained; added linked tools visibility, validation and version snapshot regression coverage. Added structured instruction translation persistence, public visibility and invalid payload tests. UI/CSS: 0. Compact version responses and disabled post newsletter regression coverage added. Registry key/type tests added for eight extra tools. Runtime execution pending. Document Generator registration; runtime verification pending. Board-exam metadata, unknown/tentative date and reciprocal relationship regression tests; runtime pending. Job linked exam summary and date separation; runtime verification pending. Independent exam nested data, translations, partial update preservation and invalid fees regression coverage; not executed.
+# Cleanup Info: Category workflow tests retained; added linked tools visibility, validation and version snapshot regression coverage. Added structured instruction translation persistence, public visibility and invalid payload tests. UI/CSS: 0. Compact version responses and disabled post newsletter regression coverage added. Registry key/type tests added for eight extra tools. Runtime execution pending. Document Generator registration; runtime verification pending. Board-exam metadata, unknown/tentative date and reciprocal relationship regression tests; runtime pending. Job linked exam summary and date separation; runtime verification pending. Independent exam nested data, translations, partial update preservation and invalid fees regression coverage; not executed. Regression coverage for recursive version publication, review publish/archive, draft protection and reparenting; runtime pending.
 
 from django.core import mail
+from django.utils import timezone
+from datetime import timedelta
 from django.test import override_settings
 from django.urls import reverse
 from rest_framework.test import APITestCase
 
 from apps.portal.authentication import ExternalAuthUser
-from apps.portal.models import Category, NewsletterSubscription, Post
+from apps.portal.models import Category, NewsletterSubscription, Post, PostRelation, PostVersion
 from apps.portal.serializers import PostDateSerializer
 
 
@@ -176,6 +178,93 @@ class RemainingCategoryWorkflowTests(APITestCase):
         self.assertEqual(summary["important_dates"][1]["date_format"], "announced_later")
         self.review(exam, Post.Status.ARCHIVED)
         self.assertEqual(self.client.get(url).data["related_posts"], [])
+
+    def test_workflow_publication_refreshes_all_published_ancestors(self):
+        job_category = Category.objects.create(slug="jobs", name_en="Jobs")
+        job = Post.objects.create(category=job_category, title_en="Job", slug="workflow-parent-job")
+        self.review(job, Post.Status.PUBLISHED)
+        exam = self.create_post("exams", "examination_details", {"exam_type": "recruitment"}, "workflow-child-exam")
+        admit = self.create_post("admit-cards", "admit_card_details", {}, "workflow-child-admit")
+        result = self.create_post("results", "result_details", {}, "workflow-child-result")
+        for child, kind, parent, relation_type in (
+            (exam, "exams", job, "job"),
+            (admit, "admit-cards", exam, "examination"),
+            (result, "results", admit, "admit_card"),
+        ):
+            response = self.client.patch(self.detail_url(kind, child), {
+                "related_posts": [{"target_post_id": parent.pk, "relation_type": relation_type}],
+            }, format="json")
+            self.assertEqual(response.status_code, 200, response.data)
+            if child != result:
+                self.review(child, Post.Status.PUBLISHED)
+        past = timezone.now() - timedelta(days=1)
+        Post.objects.filter(pk__in=[job.pk, exam.pk, admit.pk]).update(published_at=past, updated_at=past)
+        pending = PostVersion.objects.create(post=job, version_number=1, payload={"title_en": "Unpublished job edit"}, is_published=False)
+        # The editor publishes through the version endpoint.
+        payload = {"title_en": result.title_en, "slug": result.slug,
+                   "result_details": {"result_type": "final"},
+                   "related_posts": [{"target_post_id": admit.pk, "relation_type": "admit_card"}]}
+        revision = self.client.post(reverse("admin-post-versions", kwargs={"post_id": result.pk}), payload, format="json")
+        self.assertEqual(revision.status_code, 200, revision.data)
+        published = self.client.post(reverse("admin-post-version-publish", kwargs={"post_id": result.pk, "version_id": revision.data["id"]}), {}, format="json")
+        self.assertEqual(published.status_code, 200, published.data)
+        result.refresh_from_db()
+        for parent in (job, exam, admit):
+            parent.refresh_from_db()
+            self.assertEqual(parent.published_at, result.published_at)
+            self.assertGreater(parent.updated_at, past)
+            self.assertEqual(parent.status, Post.Status.PUBLISHED)
+        pending.refresh_from_db()
+        self.assertFalse(pending.is_published)
+        self.assertEqual(job.title_en, "Job")
+        self.assertEqual(self.client.get(self.detail_url("jobs", job, public=True)).data["related_posts"][0]["post"]["id"], exam.pk)
+
+    def test_workflow_republish_and_unpublish_refresh_parent_not_draft(self):
+        category = Category.objects.create(slug="jobs", name_en="Jobs")
+        job = Post.objects.create(category=category, title_en="Published job", slug="workflow-review-parent")
+        draft = Post.objects.create(category=category, title_en="Draft job", slug="workflow-draft-parent")
+        self.review(job, Post.Status.PUBLISHED)
+        exam = self.create_post("exams", "examination_details", {"exam_type": "recruitment"}, "workflow-review-child")
+        PostRelation.objects.create(source_post=exam, target_post=job, relation_type="job")
+        PostRelation.objects.create(source_post=exam, target_post=draft, relation_type="job")
+        past = timezone.now() - timedelta(days=1)
+        Post.objects.filter(pk=job.pk).update(published_at=past, updated_at=past)
+        self.review(exam, Post.Status.PUBLISHED)
+        job.refresh_from_db()
+        self.assertGreater(job.published_at, past)
+        draft.refresh_from_db()
+        self.assertEqual(draft.status, Post.Status.DRAFT)
+        self.assertIsNone(draft.published_at)
+        Post.objects.filter(pk=job.pk).update(published_at=past, updated_at=past)
+        self.review(exam, Post.Status.ARCHIVED)
+        job.refresh_from_db()
+        self.assertGreater(job.published_at, past)
+        self.assertEqual(self.client.get(self.detail_url("jobs", job, public=True)).data["related_posts"], [])
+
+    def test_workflow_reparent_revision_refreshes_old_and_new_job(self):
+        category = Category.objects.create(slug="jobs", name_en="Jobs")
+        old = Post.objects.create(category=category, title_en="Old job", slug="workflow-old-parent")
+        new = Post.objects.create(category=category, title_en="New job", slug="workflow-new-parent")
+        for job in (old, new):
+            self.review(job, Post.Status.PUBLISHED)
+        exam = self.create_post("exams", "examination_details", {"exam_type": "recruitment"}, "workflow-moving-exam")
+        PostRelation.objects.create(source_post=exam, target_post=old, relation_type="job")
+        self.review(exam, Post.Status.PUBLISHED)
+        past = timezone.now() - timedelta(days=1)
+        Post.objects.filter(pk__in=[old.pk, new.pk]).update(published_at=past, updated_at=past)
+        payload = {"title_en": exam.title_en, "slug": exam.slug, "examination_details": {"exam_type": "recruitment"},
+                   "related_posts": [{"target_post_id": new.pk, "relation_type": "job"}]}
+        revision = self.client.post(reverse("admin-post-versions", kwargs={"post_id": exam.pk}), payload, format="json")
+        self.assertEqual(revision.status_code, 200, revision.data)
+        old.refresh_from_db()
+        self.assertEqual(old.published_at, past)
+        response = self.client.post(reverse("admin-post-version-publish", kwargs={"post_id": exam.pk, "version_id": revision.data["id"]}), {}, format="json")
+        self.assertEqual(response.status_code, 200, response.data)
+        for parent in (old, new):
+            parent.refresh_from_db()
+            self.assertGreater(parent.published_at, past)
+        self.assertEqual(self.client.get(self.detail_url("jobs", old, public=True)).data["related_posts"], [])
+        self.assertEqual(self.client.get(self.detail_url("jobs", new, public=True)).data["related_posts"][0]["post"]["id"], exam.pk)
 
     def test_independent_exam_structured_groups_fees_and_translations(self):
         details = {

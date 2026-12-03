@@ -3,7 +3,7 @@
  * Repository Commit: 94391d7415bd30b7218efa751e18aab78d614be3
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Dedicated local PDF worker. PDF-LIB handles page operations; QPDF WASM handles AES-256 passwords and lossless stream optimization. No file persistence or network calls except same-origin engine assets. One request per worker; password changes decrypt then re-encrypt PDFs; signed inputs require explicit consent and verified unsigned copies before protection. UI/CSS: 0; Compressor: original encryption copied, signature removal requires consent, lossless, QPDF image optimization and bounded RGB/gray JPEG and Flate recompression and strong-mode image downsampling; target is best effort. Page tools inspect each file, verify passwords and signature consent, preserve single-file encryption (including split parts) by default, and require explicit unprotected merge consent. Rotate preview generates only the first selected page after credential and signature-consent checks; local unencrypted preview is separate from the final protected output. Mixed document generator accepts PDF/JPEG/PNG, bounded selection/rotation/resizing/splitting, compression, per-output encryption and ZIP entries. WASM integration verification pending.
+ * Cleanup Info: Dedicated local PDF worker. PDF-LIB handles page operations; QPDF WASM handles AES-256 passwords and lossless stream optimization. No file persistence or network calls except same-origin engine assets. One request per worker; password changes decrypt then re-encrypt PDFs; signed inputs require explicit consent and verified unsigned copies before protection. UI/CSS: 0; Compressor: original encryption copied, signature removal requires consent, lossless, QPDF image optimization and bounded RGB/gray JPEG and Flate recompression and strong-mode image downsampling; target is best effort. Page tools inspect each file, verify passwords and signature consent, preserve single-file encryption (including split parts) by default, and require explicit unprotected merge consent. Rotate preview generates only the first selected page after credential and signature-consent checks; local unencrypted preview is separate from the final protected output. Mixed document generator accepts PDF/JPEG/PNG, bounded selection/rotation/resizing/splitting, compression, per-output encryption and ZIP entries. WASM integration verification pending. Worker response omits bytes from a shallow metadata copy without an unused destructuring binding; transfer behavior unchanged.
  */
 /* global PDFLib, Module, importScripts, self */
 const MAX_PAGES = 100;
@@ -722,7 +722,8 @@ self.onmessage = async event => {
     if (result.inspected) { self.postMessage({ ok: true, ...result }); return; }
     // Transfer a standalone buffer; drop WASM and all source data when caller terminates.
     const buffer = result.bytes.slice().buffer;
-    const { bytes: _, ...metadata } = result;
+    const metadata = { ...result };
+    delete metadata.bytes;
     const transfers = [buffer, ...(metadata.documents ?? []).flatMap(item => item.buffer ? [item.buffer] : [])];
     self.postMessage({ ok: true, buffer, ...metadata }, transfers);
   } catch (error) {

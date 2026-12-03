@@ -4,10 +4,10 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: fcfe09e6da9d501d48b6ab1091df6be46d54898e
+ * Repository Commit: 33bfd099d031ec25118817c54b47cd44474b3435
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Vacancy footer, education cards, persistent destination highlight and five shared section headings retained. Important Links and Documents & Upload Requirements retain responsive typography and weight. Related video language row reuses individual video-library-card-language badges from organized VideoCard.css; center and sidebar video cards share a blue hover/focus border. Homepage and post-detail sidebar rows use shared category-colored hover styles, with corrected exams slug and title inheritance. CSS audit: 493 selector-list blocks; 389 distinct; 77 repeated selector lists / 104 repeated occurrences (including responsive rules; whitespace-normalized count). No new UI or SDK components in this stylesheet. Mapped to PortalPostDetail.tsx; shared category badge styles in UpdatesSection.css. Taxonomy base and mobile selectors also support guide filter buttons carrying portal-custom-tag; existing links unchanged. Job-only shortcut navigation uses SDK Button, existing section icons, balanced container-based rows, neutral surface and text with Royal Purple icon, border, hover, focus and selected states, and scroll offsets; odd mobile shortcut count fills the last row without reordering; short labels allow one desktop row whenever the content width supports all buttons; otherwise balanced rows and narrow-container fallback are retained. Six post-detail sections share 24px desktop / 16px mobile separation, 12px / 8px heading gaps and a common heading inset; nested education spacing compensates for its parent's grid gap. Educational Qualification heading bottom border removed in both themes; qualification card borders retained. Existing content layouts retained. Legacy cascade consolidation remains pending. Sidebar title flex/color selectors exclude the individual tool icon. Tools right-sidebar hover titles use the existing blue link colors in both themes; gray hover backgrounds and other categories remain unchanged. Job linked exam cards use a wrapping title/action header, left-aligned labels and right-aligned dates; removed centered exam table styling. Scoped light/dark and narrow-screen rules; runtime verification pending. Linked exam title/type and hover-only blue title styling in both themes; exam shortcut flex packing independent of Job shortcut counts. No additional SDK controls. Browser verification pending. Dedicated linked-post navigation text/chevron styling for every workflow header; external action styles unchanged. Focus, mobile wrap, dark mode and reduced-motion supported; runtime pending.
+ * Cleanup Info: Vacancy footer, education cards, persistent destination highlight and five shared section headings retained. Important Links and Documents & Upload Requirements retain responsive typography and weight. Related video language row reuses individual video-library-card-language badges from organized VideoCard.css; center and sidebar video cards share a blue hover/focus border. Homepage and post-detail sidebar rows use shared category-colored hover styles, with corrected exams slug and title inheritance. CSS audit: 488 selector-list blocks; 385 distinct; 76 repeated selector lists / 103 repeated occurrences (including responsive rules; whitespace-normalized count). No new UI or SDK components in this stylesheet. Mapped to PortalPostDetail.tsx; shared category badge styles in UpdatesSection.css. Taxonomy base and mobile selectors also support guide filter buttons carrying portal-custom-tag; existing links unchanged. Job-only shortcut navigation uses SDK Button, existing section icons, balanced container-based rows, neutral surface and text with Royal Purple icon, border, hover, focus and selected states, and scroll offsets; odd mobile shortcut count fills the last row without reordering; short labels allow one desktop row whenever the content width supports all buttons; otherwise balanced rows and narrow-container fallback are retained. Six post-detail sections share 24px desktop / 16px mobile separation, 12px / 8px heading gaps and a common heading inset; nested education spacing compensates for its parent's grid gap. Educational Qualification heading bottom border removed in both themes; qualification card borders retained. Existing content layouts retained. Legacy cascade consolidation remains pending. Sidebar title flex/color selectors exclude the individual tool icon. Tools right-sidebar hover titles use the existing blue link colors in both themes; gray hover backgrounds and other categories remain unchanged. Job linked exam cards use a wrapping title/action header, left-aligned labels and right-aligned dates; removed centered exam table styling. Scoped light/dark and narrow-screen rules; runtime verification pending. Linked exam title/type and hover-only blue title styling in both themes; exam shortcut flex packing independent of Job shortcut counts. No additional SDK controls. Browser verification pending. Dedicated linked-post navigation text/chevron styling for every workflow header; external action styles unchanged. Focus, mobile wrap, dark mode and reduced-motion supported; runtime pending. Full-width related post headers have persistent blue text, animated hover chevron, subtle hover surface, visible focus and dark/reduced-motion support. Separate rounded exam and child wrappers with 12px gap; obsolete title/view-link selectors removed. Runtime pending.
  */
 .portal-post-detail {
   flex: 1 0 auto;
@@ -1062,25 +1062,33 @@
   background: var(--surface-muted, #202838);
 }
 
-.portal-job-exam-header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 16px;
-  padding: 12px 16px;
-  background: var(--surface-muted, #f5f7fa);
+.portal-job-exam-group {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
 }
 
-:root[data-theme="dark"] .portal-job-exam-header {
-  background: var(--surface-muted, #202838);
+.portal-job-exam-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+  min-height: 44px;
+  box-sizing: border-box;
+  padding: 12px 16px;
+  background: var(--surface-muted, #f5f7fa);
+  color: #2563eb;
+  text-decoration: none;
+  cursor: pointer;
+  transition: color 150ms ease, background-color 180ms ease;
 }
 
 .portal-job-exam-header h3 {
-  flex: 1 1 180px;
+  flex: 1 1 0;
   min-width: 0;
   margin: 0;
-  color: var(--text-primary, #172033);
+  color: inherit;
   font-size: 14px;
   font-weight: 650;
   line-height: 1.5;
@@ -1088,7 +1096,7 @@
 }
 
 .portal-job-exam-title {
-  flex: 1 1 180px;
+  flex: 1 1 0;
   min-width: 0;
 }
 
@@ -1100,41 +1108,6 @@
   line-height: 1.4;
 }
 
-.portal-job-exam-header .portal-job-exam-title-link {
-  color: inherit;
-  text-decoration: none;
-  cursor: pointer;
-}
-
-.portal-job-exam-header .portal-job-exam-title-link:hover,
-.portal-job-exam-header .portal-job-exam-title-link:focus-visible {
-  color: #2563eb;
-  text-decoration: none;
-}
-
-:root[data-theme="dark"] .portal-job-exam-header .portal-job-exam-title-link:hover,
-:root[data-theme="dark"] .portal-job-exam-header .portal-job-exam-title-link:focus-visible {
-  color: #60a5fa;
-}
-
-.portal-job-exam-header .portal-related-post-view-link {
-  display: inline-flex;
-  flex: 0 0 auto;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 3px;
-  max-width: 100%;
-  min-height: 34px;
-  padding: 3px 4px 3px 0;
-  color: #2563eb;
-  font-size: 14px;
-  font-weight: 600;
-  line-height: 1.4;
-  text-decoration: none;
-  overflow-wrap: anywhere;
-  transition: color 150ms ease;
-}
-
 .portal-related-post-view-chevron {
   display: inline-flex;
   flex: 0 0 auto;
@@ -1142,49 +1115,43 @@
   transition: transform 180ms ease;
 }
 
-.portal-job-exam-header .portal-related-post-view-link:hover,
-.portal-job-exam-header .portal-related-post-view-link:focus-visible {
+.portal-job-exam-header:hover,
+.portal-job-exam-header:focus-visible {
+  background: color-mix(in srgb, var(--surface-muted, #f5f7fa) 92%, #2563eb);
   color: #1d4ed8;
   text-decoration: none;
 }
 
-.portal-related-post-view-link:hover .portal-related-post-view-chevron,
-.portal-related-post-view-link:focus-visible .portal-related-post-view-chevron {
+.portal-job-exam-header:hover .portal-related-post-view-chevron,
+.portal-job-exam-header:focus-visible .portal-related-post-view-chevron {
   transform: translateX(4px);
 }
 
-.portal-related-post-view-link:focus-visible {
+.portal-job-exam-header:focus-visible {
   outline: 2px solid currentColor;
-  outline-offset: 2px;
-  border-radius: 4px;
+  outline-offset: -2px;
+  border-radius: 8px;
 }
 
-:root[data-theme="dark"] .portal-job-exam-header .portal-related-post-view-link {
+:root[data-theme="dark"] .portal-job-exam-header {
+  background: var(--surface-muted, #202838);
   color: #93c5fd;
 }
 
-:root[data-theme="dark"] .portal-job-exam-header .portal-related-post-view-link:hover,
-:root[data-theme="dark"] .portal-job-exam-header .portal-related-post-view-link:focus-visible {
+:root[data-theme="dark"] .portal-job-exam-header:hover,
+:root[data-theme="dark"] .portal-job-exam-header:focus-visible {
+  background: color-mix(in srgb, var(--surface-muted, #202838) 90%, #60a5fa);
   color: #bfdbfe;
 }
 
-@media (max-width: 600px) {
-  .portal-job-exam-header .portal-related-post-view-link {
-    font-size: 13px;
-    min-height: 32px;
-    flex-shrink: 1;
-    margin-inline-start: auto;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .portal-related-post-view-chevron,
-  .portal-job-exam-header .portal-related-post-view-link {
+  .portal-job-exam-header,
+  .portal-related-post-view-chevron {
     transition: none;
   }
 
-  .portal-related-post-view-link:hover .portal-related-post-view-chevron,
-  .portal-related-post-view-link:focus-visible .portal-related-post-view-chevron {
+  .portal-job-exam-header:hover .portal-related-post-view-chevron,
+  .portal-job-exam-header:focus-visible .portal-related-post-view-chevron {
     transform: none;
   }
 }

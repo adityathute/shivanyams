@@ -9,7 +9,7 @@
  */
 /* Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2) */
 /* Cleanup Status: Cleanup Pending */
-/* Cleanup Info: Batch 27 audit; obsolete text-only loading selector removed; shared editor skeleton uses existing responsive grids. Metadata grid uses equal-width implicit columns on desktop, two on tablet and one on mobile, without duplicate metadata breakpoints. Selector-to-component mapping and full runtime/theme compatibility verification remain pending. */ Guide editor standalone layout and compact toolbar, empty state, shared collapsible headers and responsive action positioning. Added 23 scoped selector-list rules; no new component types. Runtime verification pending.
+/* Cleanup Info: Batch 27 audit; obsolete text-only loading selector removed; shared editor skeleton uses existing responsive grids. Metadata grid uses equal-width implicit columns on desktop, two on tablet and one on mobile, without duplicate metadata breakpoints. Selector-to-component mapping and full runtime/theme compatibility verification remain pending. Guide editor standalone layout and compact toolbar, empty state, shared collapsible headers and responsive action positioning. Added 23 scoped selector-list rules; no new component types. Runtime verification pending. */
 
 .post-editor-page {
   background: #f4f7fc;

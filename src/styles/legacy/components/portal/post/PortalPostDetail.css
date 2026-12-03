@@ -7,7 +7,7 @@
  * Repository Commit: 1fd4d5eb6a766ba9383139a0d9b764b8926c1711
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Vacancy footer, education cards, persistent destination highlight and five shared section headings retained. Important Links and Documents & Upload Requirements retain responsive typography and weight. Related video language row reuses individual video-library-card-language badges from organized VideoCard.css; center and sidebar video cards share a blue hover/focus border. Homepage and post-detail sidebar rows use shared category-colored hover styles, with corrected exams slug and title inheritance. CSS audit: 535 selector-list blocks; 421 distinct; 87 repeated selector lists / 114 repeated occurrences (including responsive rules; whitespace-normalized count). No new UI or SDK components in this stylesheet. Mapped to PortalPostDetail.tsx; shared category badge styles in UpdatesSection.css. Taxonomy base and mobile selectors also support guide filter buttons carrying portal-custom-tag; existing links unchanged. Job-only shortcut navigation uses SDK Button, existing section icons, balanced container-based rows, neutral surface and text with Royal Purple icon, border, hover, focus and selected states, and scroll offsets; odd mobile shortcut count fills the last row without reordering; short labels allow one desktop row whenever the content width supports all buttons; otherwise balanced rows and narrow-container fallback are retained. Six post-detail sections share 24px desktop / 16px mobile separation, 12px / 8px heading gaps and a common heading inset; nested education spacing compensates for its parent's grid gap. Educational Qualification heading bottom border removed in both themes; qualification card borders retained. Existing content layouts retained. Legacy cascade consolidation remains pending. Sidebar title flex/color selectors exclude the individual tool icon. Tools right-sidebar hover titles use the existing blue link colors in both themes; gray hover backgrounds and other categories remain unchanged. Job linked exam cards use a wrapping title/action header, left-aligned labels and right-aligned dates; removed centered exam table styling. Scoped light/dark and narrow-screen rules; runtime verification pending. Linked exam title/type and hover-only blue title styling in both themes; exam shortcut flex packing independent of Job shortcut counts. No additional SDK controls. Browser verification pending. Dedicated linked-post navigation text/chevron styling for every workflow header; external action styles unchanged. Focus, mobile wrap, dark mode and reduced-motion supported; runtime pending. Full-width related post headers have persistent blue text, animated hover chevron, subtle hover surface, visible focus and dark/reduced-motion support. Separate rounded exam and child wrappers with 12px gap; obsolete title/view-link selectors removed. Runtime pending. Compact canonical category badges before linked post titles with wrapping layout; category colors inherited from CategoryBadge.css and full header navigation retained. Runtime pending. Related-post Full Details text shares inherited blue link color and existing chevron-only transform; narrow headers wrap while maintaining right-aligned action. Runtime verification pending. Connected workflow left row labels match Important Dates at 14px/600 desktop and 12px/600 mobile; descriptions retain regular weight. Removed obsolete linked exam subtitle and wrapper selectors; right-side values and external action styles unchanged. Runtime verification pending. Mobile linked headers (max-width 600px) hide category badges and Full Details text, retain wrapping titles and a single far-right vertically centered chevron. Existing SDK ChevronRightIcon and shared CategoryBadge markup reused; desktop styles, table rows, external links, focus and animation unchanged. CSS-only change; browser verification pending. Existing grouped Important Links flex layout reused inside linked workflow table cells, right aligned without extra padding or border. Mobile header and main Important Links styles unchanged. Runtime pending. Exams-only typography increases heading, summary and table text sizes and weights; paragraph weight remains regular. Responsive overrides preserve existing colors and shared mobile header. No new UI controls; runtime pending. Scoped exam heading 16/14px, table headers and totals bold, 14/12px row labels, 14/13px values, English-only label capitalization with description reset, pattern summary left/right alignment, syllabus emphasis and responsive neutral numbered steps. Existing palette and shared styles preserved. Browser verification pending. Existing exam post card typography and numbered instruction styles now reused by Admit Cards; no selector changes or additional CSS. Runtime verification pending. Results reuse existing exam/admit typography, English label capitalization and responsive numbered instruction styles without new selectors. Runtime pending. Scheme benefit emphasis and eligibility/exclusion list markers are feature-scoped; existing responsive table and typography styles reused. Scheme-only flex benefit cards, monetary emphasis, light application/notice/support surfaces and process separators; shared compact requirements widths. Selector-list block scan 479 before / 494 after; legacy cascade audit and browser verification pending. No SDK UI types added. Scheme Benefits replaces flex with six-track container-responsive CSS Grid; five rows display 2+3 at wide widths, narrow widths 2+2+1, very narrow widths one per row. Dynamic other row counts fill remaining space. Existing monetary class retained. Grid-specific selector-rule blocks: 8 replaced by 14 (+6), including responsive rules; no new SDK or app-local components. Isolated PostCSS and Chromium layout checks passed; full app build/runtime pending. Guide-scoped content navigation, accessible images/gallery, notices, paragraphs and numbered lists; existing table/card markup retained. New guide block adds 20 selector-list rules (including mobile rule); legacy cascade audit and browser verification pending.
+ * Cleanup Info: Vacancy footer, education cards, persistent destination highlight and five shared section headings retained. Important Links and Documents & Upload Requirements retain responsive typography and weight. Related video language row reuses individual video-library-card-language badges from organized VideoCard.css; center and sidebar video cards share a blue hover/focus border. Homepage and post-detail sidebar rows use shared category-colored hover styles, with corrected exams slug and title inheritance. CSS audit: 535 selector-list blocks; 421 distinct; 87 repeated selector lists / 114 repeated occurrences (including responsive rules; whitespace-normalized count). No new UI or SDK components in this stylesheet. Mapped to PortalPostDetail.tsx; shared category badge styles in UpdatesSection.css. Taxonomy base and mobile selectors also support guide filter buttons carrying portal-custom-tag; existing links unchanged. Job-only shortcut navigation uses SDK Button, existing section icons, balanced container-based rows, neutral surface and text with Royal Purple icon, border, hover, focus and selected states, and scroll offsets; odd mobile shortcut count fills the last row without reordering; short labels allow one desktop row whenever the content width supports all buttons; otherwise balanced rows and narrow-container fallback are retained. Six post-detail sections share 24px desktop / 16px mobile separation, 12px / 8px heading gaps and a common heading inset; nested education spacing compensates for its parent's grid gap. Educational Qualification heading bottom border removed in both themes; qualification card borders retained. Existing content layouts retained. Legacy cascade consolidation remains pending. Sidebar title flex/color selectors exclude the individual tool icon. Tools right-sidebar hover titles use the existing blue link colors in both themes; gray hover backgrounds and other categories remain unchanged. Job linked exam cards use a wrapping title/action header, left-aligned labels and right-aligned dates; removed centered exam table styling. Scoped light/dark and narrow-screen rules; runtime verification pending. Linked exam title/type and hover-only blue title styling in both themes; exam shortcut flex packing independent of Job shortcut counts. No additional SDK controls. Browser verification pending. Dedicated linked-post navigation text/chevron styling for every workflow header; external action styles unchanged. Focus, mobile wrap, dark mode and reduced-motion supported; runtime pending. Full-width related post headers have persistent blue text, animated hover chevron, subtle hover surface, visible focus and dark/reduced-motion support. Separate rounded exam and child wrappers with 12px gap; obsolete title/view-link selectors removed. Runtime pending. Compact canonical category badges before linked post titles with wrapping layout; category colors inherited from CategoryBadge.css and full header navigation retained. Runtime pending. Related-post Full Details text shares inherited blue link color and existing chevron-only transform; narrow headers wrap while maintaining right-aligned action. Runtime verification pending. Connected workflow left row labels match Important Dates at 14px/600 desktop and 12px/600 mobile; descriptions retain regular weight. Removed obsolete linked exam subtitle and wrapper selectors; right-side values and external action styles unchanged. Runtime verification pending. Mobile linked headers (max-width 600px) hide category badges and Full Details text, retain wrapping titles and a single far-right vertically centered chevron. Existing SDK ChevronRightIcon and shared CategoryBadge markup reused; desktop styles, table rows, external links, focus and animation unchanged. CSS-only change; browser verification pending. Existing grouped Important Links flex layout reused inside linked workflow table cells, right aligned without extra padding or border. Mobile header and main Important Links styles unchanged. Runtime pending. Exams-only typography increases heading, summary and table text sizes and weights; paragraph weight remains regular. Responsive overrides preserve existing colors and shared mobile header. No new UI controls; runtime pending. Scoped exam heading 16/14px, table headers and totals bold, 14/12px row labels, 14/13px values, English-only label capitalization with description reset, pattern summary left/right alignment, syllabus emphasis and responsive neutral numbered steps. Existing palette and shared styles preserved. Browser verification pending. Existing exam post card typography and numbered instruction styles now reused by Admit Cards; no selector changes or additional CSS. Runtime verification pending. Results reuse existing exam/admit typography, English label capitalization and responsive numbered instruction styles without new selectors. Runtime pending. Scheme benefit emphasis and eligibility/exclusion list markers are feature-scoped; existing responsive table and typography styles reused. Scheme-only flex benefit cards, monetary emphasis, light application/notice/support surfaces and process separators; shared compact requirements widths. Selector-list block scan 479 before / 494 after; legacy cascade audit and browser verification pending. No SDK UI types added. Scheme Benefits replaces flex with six-track container-responsive CSS Grid; five rows display 2+3 at wide widths, narrow widths 2+2+1, very narrow widths one per row. Dynamic other row counts fill remaining space. Existing monetary class retained. Grid-specific selector-rule blocks: 8 replaced by 14 (+6), including responsive rules; no new SDK or app-local components. Isolated PostCSS and Chromium layout checks passed; full app build/runtime pending. Guide-scoped content navigation, accessible images/gallery, notices, paragraphs and numbered lists; existing table/card markup retained. New guide block adds 20 selector-list rules (including mobile rule); legacy cascade audit and browser verification pending. Replaced guide-only stylesheet block with compact contents, metadata, aligned steps, separated points, pale notices and graceful image fallback. Shared post rules retained; no new UI component types. Guide selector blocks: 55 including responsive rules. Runtime verification pending.
  */
 .portal-post-detail {
   flex: 1 0 auto;
@@ -3556,27 +3556,107 @@
   }
 }
 
-/* Guide builder: shared post tables, cards, and numbered steps. */
-.portal-guide-section-nav {
+/* Guide content: reuse shared post tables, cards and heading spacing. */
+.portal-guide-meta {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  margin-block: 12px;
-}
-.portal-guide-section-nav > a {
-  border: 1px solid var(--border-color, #e5e7eb);
-  border-radius: 8px;
-  color: var(--text-primary, #172033);
-  padding: 7px 12px;
-  overflow-wrap: anywhere;
-  text-decoration: none;
+  align-items: center;
+  gap: 8px 20px;
+  margin: 12px 0;
+  color: var(--text-secondary, #64748b);
   font-size: 13px;
-  font-weight: 500;
+  line-height: 1.5;
 }
-.portal-guide-section-nav > a:hover,
-.portal-guide-section-nav > a:focus-visible {
+.portal-guide-meta > span {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.portal-guide-meta a {
   color: #2563eb;
-  border-color: #93c5fd;
+  text-decoration: none;
+}
+.portal-guide-meta a:hover {
+  text-decoration: underline;
+}
+.portal-guide-intro {
+  color: var(--text-primary, #172033);
+  overflow-wrap: anywhere;
+}
+.portal-guide-section-nav {
+  min-width: 0;
+  margin: 16px 0;
+  border: 1px solid var(--border-color, #e5e7eb);
+  border-radius: 12px;
+  background: #fafbfc;
+}
+.portal-guide-section-nav > summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 14px;
+  cursor: pointer;
+  list-style: none;
+  color: var(--text-primary, #172033);
+  font-size: 14px;
+}
+.portal-guide-section-nav > summary::-webkit-details-marker {
+  display: none;
+}
+.portal-guide-section-nav > summary > small {
+  margin-inline-start: auto;
+  color: var(--text-secondary, #64748b);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.portal-guide-section-nav[open] > summary > svg:last-child {
+  transform: rotate(90deg);
+}
+.portal-guide-section-nav > nav {
+  border-top: 1px solid var(--border-color, #e5e7eb);
+  padding: 8px 14px 12px;
+}
+.portal-guide-section-nav ol {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr));
+  gap: 2px 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.portal-guide-section-nav li {
+  min-width: 0;
+}
+.portal-guide-section-nav a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  padding: 5px 6px;
+  border-radius: 6px;
+  color: #334155;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.portal-guide-section-nav a > span {
+  flex: 0 0 20px;
+  color: #64748b;
+  font-variant-numeric: tabular-nums;
+}
+.portal-guide-section-nav a > svg {
+  flex: 0 0 auto;
+  margin-inline-start: auto;
+  color: #64748b;
+}
+.portal-guide-section-nav a:hover,
+.portal-guide-section-nav a:focus-visible {
+  background: #eff4ff;
+  color: #2563eb;
 }
 .portal-guide-content-section {
   scroll-margin-top: 24px;
@@ -3585,55 +3665,123 @@
   margin: 0;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  line-height: 1.65;
+  line-height: 1.7;
+}
+.portal-guide-content-section > h2 {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.portal-guide-content-section > h2 > svg {
+  flex: 0 0 auto;
 }
 .portal-guide-content-section .portal-guide-list {
-  background: #f8faff;
+  background: #fcfdff;
+  padding: 14px;
 }
-.portal-guide-list .portal-exam-application-steps {
+.portal-guide-content-section .portal-guide-list :is(.portal-exam-application-steps, .portal-guide-point-list) {
   display: grid;
-  gap: 12px;
+  gap: 0;
   padding: 0;
   margin: 0;
   list-style: none;
+  color: var(--text-primary, #172033);
 }
-.portal-guide-list .portal-exam-application-steps > li {
+.portal-guide-content-section .portal-guide-list :is(.portal-exam-application-steps, .portal-guide-point-list) > li {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 12px;
-  padding: 0;
+  min-width: 0;
+  padding: 12px 0;
+  margin: 0;
+  white-space: normal;
+  border-bottom: 1px solid #edf0f4;
 }
-.portal-guide-list .portal-exam-application-steps > li::before {
+.portal-guide-content-section .portal-guide-list :is(.portal-exam-application-steps, .portal-guide-point-list) > li:first-child {
+  padding-top: 0;
+}
+.portal-guide-content-section .portal-guide-list :is(.portal-exam-application-steps, .portal-guide-point-list) > li:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+.portal-guide-content-section .portal-guide-list :is(.portal-exam-application-steps, .portal-guide-point-list) > li::before {
   content: none;
 }
 .portal-guide-list .portal-exam-step-number {
-  flex: 0 0 auto;
+  flex: 0 0 30px;
   display: grid;
   place-items: center;
-  min-width: 28px;
-  min-height: 28px;
+  min-height: 30px;
   border-radius: 50%;
-  background: #e8efff;
+  background: #eaf1ff;
+  color: #2563eb;
+  font-size: 13px;
+  font-weight: 700;
+  margin-top: 1px;
+}
+.portal-guide-list .portal-exam-step-text,
+.portal-guide-point-list > li > div {
+  display: grid;
+  flex: 1;
+  gap: 3px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.portal-guide-list strong {
+  font-size: 14px;
+  font-weight: 650;
+  line-height: 1.5;
+}
+.portal-guide-list .portal-guide-text {
+  font-size: 14px;
+}
+.portal-guide-point-marker {
+  display: grid;
+  place-items: center;
+  flex: 0 0 20px;
+  min-height: 21px;
   color: #2563eb;
   font-weight: 700;
 }
-.portal-guide-list .portal-exam-step-text {
-  flex: 1;
-  min-width: 0;
+.portal-guide-checklist .portal-guide-point-marker {
+  color: #15803d;
 }
-.portal-guide-notice {
+.portal-guide-troubleshooting .portal-guide-point-marker {
+  color: #b45309;
+}
+.portal-guide-content-section.portal-guide-notice {
   padding: 14px;
-  border: 1px solid #dbeafe;
-  background: #f7faff;
+  border: 1px solid #e4ebf7;
+  background: #fbfcff;
   border-radius: 12px;
+  --guide-notice-accent: #2563eb;
 }
 .portal-guide-notice.portal-guide-tips {
-  background: #f4fcf6;
-  border-color: #d9ede0;
+  background: #fbfefb;
+  border-color: #e1eee4;
+  --guide-notice-accent: #15803d;
 }
 .portal-guide-notice.portal-guide-warning {
-  background: #fffcf5;
-  border-color: #f5e5c8;
+  background: #fffdf8;
+  border-color: #f3e8d0;
+  --guide-notice-accent: #b45309;
+}
+.portal-post-card .portal-guide-notice > h2 {
+  margin-inline-start: 0;
+}
+.portal-guide-notice > h2 > svg {
+  color: var(--guide-notice-accent);
+}
+.portal-guide-notice-list {
+  display: grid;
+  gap: 7px;
+  margin: 0;
+  padding-inline-start: 20px;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+.portal-guide-notice-list > li::marker {
+  color: var(--guide-notice-accent);
 }
 .portal-guide-images {
   display: grid;
@@ -3643,9 +3791,16 @@
 .portal-guide-images.is-gallery {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
 }
-.portal-guide-image {
-  margin: 0;
+.portal-guide-images > div {
+  display: grid;
+  align-content: start;
+  gap: 6px;
   min-width: 0;
+}
+.portal-guide-image {
+  margin: 4px 0 0;
+  min-width: 0;
+  max-width: 100%;
 }
 .portal-guide-image > img {
   display: block;
@@ -3653,7 +3808,9 @@
   height: auto;
   max-height: 600px;
   object-fit: contain;
+  border: 1px solid var(--border-color, #e5e7eb);
   border-radius: 10px;
+  box-sizing: border-box;
 }
 .portal-guide-image > figcaption {
   margin-top: 6px;
@@ -3661,9 +3818,44 @@
   color: var(--text-secondary, #64748b);
   overflow-wrap: anywhere;
 }
+.portal-guide-image-unavailable {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 20px 12px;
+  border: 1px dashed var(--border-color, #e5e7eb);
+  border-radius: 10px;
+  background: #fafbfc;
+  color: var(--text-secondary, #64748b);
+  text-align: center;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+}
 @media (max-width: 600px) {
-  .portal-guide-section-nav > a {
+  .portal-guide-meta {
     font-size: 12px;
-    padding: 6px 9px;
+    gap: 6px 12px;
+  }
+  .portal-guide-section-nav > nav {
+    padding: 6px 10px 10px;
+  }
+  .portal-guide-section-nav a {
+    font-size: 12px;
+  }
+  .portal-guide-content-section .portal-guide-list {
+    padding: 11px;
+  }
+  .portal-guide-content-section .portal-guide-list :is(.portal-exam-application-steps, .portal-guide-point-list) > li {
+    gap: 8px;
+    padding-block: 10px;
+  }
+  .portal-guide-list .portal-exam-step-number {
+    flex-basis: 26px;
+    min-height: 26px;
+    font-size: 12px;
+  }
+  .portal-guide-list strong,
+  .portal-guide-list .portal-guide-text {
+    font-size: 13px;
   }
 }

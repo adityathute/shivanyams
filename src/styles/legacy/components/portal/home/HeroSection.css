@@ -4,7 +4,7 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 8bb4a389431055e243c36059734fc38e967e1b73
+ * Repository Commit: 685abc3c77dc84b6ec2863de0130bcb1a7ecf1be
  * Both repositories are read-only references.
  */
 /* Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2) */
@@ -963,13 +963,27 @@
 }
 
 .life-hero .hero-copy {
-  width: 53%;
+  width: 51%;
   max-width: 685px;
   min-width: 0;
+  padding-top: 12px;
   overflow-wrap: anywhere;
 }
+.life-hero .hero-copy .life-heading {
+  font-size: clamp(28px, 4.4cqw, 36px);
+  line-height: 1.25;
+  min-height: 2.5em;
+  margin: 0 0 10px;
+  text-wrap: balance;
+}
+.life-hero .hero-copy .life-description {
+  font-size: 14px;
+  line-height: 1.5;
+  margin: 0 0 20px;
+}
+.life-hero .portal-clock-time { font-size: 40px; }
+.life-hero .portal-clock-date { font-size: 15px; }
 
-.life-hero .hero-copy .eyebrow { color: var(--life-eyebrow); }
 .life-hero .hero-copy p { transition: none; }
 .life-hero .portal-clock-time { white-space: nowrap; min-height: 1.2em; }
 .life-hero .portal-clock-date { min-height: 1.5em; }
@@ -997,7 +1011,7 @@
 }
 
 .life-sky-layer { z-index: 0; }
-.life-foreground-layer { z-index: 2; }
+.life-foreground-layer { z-index: 2; width: 49%; overflow: visible; }
 
 .life-stars { opacity: var(--life-star-opacity); }
 .life-celestial-layer {
@@ -1052,7 +1066,7 @@
   opacity: var(--life-moon-opacity);
 }
 .life-hero .hero-copy { position: relative; z-index: 5; }
-.life-hero .hero-copy :is(h1,p,.eyebrow,.portal-clock,.life-message) {
+.life-hero .hero-copy :is(h1,p,.portal-clock) {
   text-shadow: 0 0 6px var(--life-sky), 0 0 12px var(--life-sky);
 }
 .life-clouds { fill: var(--life-cloud); opacity: var(--life-cloud-opacity); }
@@ -1105,20 +1119,29 @@
 
 /* Container width, rather than viewport alone, accounts for the desktop sidebar. */
 @container (max-width: 850px) {
-  .life-hero .hero-copy { width: 62%; }
-  .life-artwork { width: 42%; height: 85%; }
+  .life-hero .hero-copy { width: 52%; }
+  .life-hero .hero-copy .life-heading { font-size: clamp(24px, 4.5cqw, 30px); }
+  .life-hero .hero-copy .life-description { font-size: 13px; }
+  .life-hero .portal-clock-time { font-size: 36px; }
+  .life-hero .portal-clock-date { font-size: 14px; }
+  .life-artwork { width: 47%; height: 85%; }
   .life-terrain { height: 42%; }
 }
 @container (max-width: 620px) {
   .life-hero .life-celestial-layer { --life-disc-size: clamp(64px, 22cqw, 104px); }
-  .life-hero .hero-copy { width: 100%; max-width: none; padding-top: 22px; padding-bottom: 160px; }
+  .life-hero .hero-copy { width: 100%; max-width: none; padding-top: 28px; padding-bottom: 190px; }
+  .life-hero .hero-copy .life-heading { font-size: 24px; }
+  .life-hero .hero-copy .life-description { font-size: 12px; margin-bottom: 14px; }
+  .life-hero .portal-clock-time { font-size: 32px; }
+  .life-hero .portal-clock-date { font-size: 13px; }
   .life-artwork { width: 100%; height: 190px; }
   .life-terrain { height: 96px; }
   .life-cloud-third, .life-fireflies circle:nth-child(n+6), .life-flowers > g:nth-child(n+7) { display: none; }
 }
 @container (max-width: 350px) {
   .life-hero .life-celestial-layer { --life-disc-size: clamp(60px, 22cqw, 76px); }
-  .life-hero .hero-copy { padding-bottom: 135px; }
+  .life-hero .hero-copy { padding-bottom: 165px; }
+  .life-hero .hero-copy .life-heading { font-size: 22px; }
   .life-artwork { height: 165px; }
   .life-terrain { height: 84px; }
   .life-hero .portal-clock-time { font-size: 28px; }
@@ -1127,14 +1150,4 @@
   .life-hero *, .life-hero *::before, .life-hero *::after { animation: none !important; transition: none !important; }
 }
 
-/* One translated reflection below the real clock; no separate panel. */
-.life-hero .life-message {
-  min-height: 2.8em;
-  margin-top: 10px;
-  color: var(--text-color);
-  font-size: clamp(12px, 1.1vw, 15px);
-  line-height: 1.4;
-  font-weight: 500;
-}
-.life-hero.life-fast-preview .life-message { transition: none; }
 .life-hero .scene-tester input[type="range"] { width: 78px; max-width: 22vw; }

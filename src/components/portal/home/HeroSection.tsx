@@ -4,10 +4,10 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 8bb4a389431055e243c36059734fc38e967e1b73
+ * Repository Commit: 685abc3c77dc84b6ec2863de0130bcb1a7ecf1be
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Legacy hero retained as opt-out fallback. LifeHero and LifeArtwork remain 2 app-local components, reusing the original BanyanTree illustration (third app-local component in the active hero); foreground SVG fits without cropping, separate terrain SVG fills the same background. Raw render-time scripts removed; clock and scene DOM updates occur after hydration in layout effect. No new SDK components. Foreground tree painted last; sky uses illustrative opposed solar/full-moon arcs with twilight star visibility. Sky and foreground share fitted viewports with terrain between them; celestial arcs travel below terrain before visibility switches. Approximate local analytical celestial coordinates, procedural solar/lunar detail, 24 translated reflections and accelerated/manual tester added. Corrected fitted sky projection, event previews, IST clock consistency and React-owned message rendering; accelerated previews use frame scheduling. Full-width celestial layer, terrain-relative projection and tilted elliptical lunar terminator. Independent date-driven lunar illumination, earthshine, crater detail and three synodic-month previews added. Square celestial wrappers and explicit circular texture clips; movement and phases unchanged. Celestial orbit uses a single smooth semi-ellipse instead of tracking individual hill slopes. Unique body data selectors isolate active artwork from legacy scene CSS. Continuous cubic lunar terminator, muted lunar surface and minimal night-only halo/earthshine; larger mobile celestial discs. Runtime/browser verification and legacy migration pending.
+ * Cleanup Info: Legacy hero retained as opt-out fallback. LifeHero and LifeArtwork remain 2 app-local components, reusing the original BanyanTree illustration (third app-local component in the active hero); foreground SVG fits without cropping, separate terrain SVG fills the same background. Raw render-time scripts removed; clock and scene DOM updates occur after hydration in layout effect. No new SDK components. Foreground tree painted last; sky uses illustrative opposed solar/full-moon arcs with twilight star visibility. Sky and foreground share fitted viewports with terrain between them; celestial arcs travel below terrain before visibility switches. Approximate local analytical celestial coordinates, procedural solar/lunar detail, 24 translated reflections and accelerated/manual tester added. Corrected fitted sky projection, event previews, IST clock consistency and React-owned message rendering; accelerated previews use frame scheduling. Full-width celestial layer, terrain-relative projection and tilted elliptical lunar terminator. Independent date-driven lunar illumination, earthshine, crater detail and three synodic-month previews added. Square celestial wrappers and explicit circular texture clips; movement and phases unchanged. Celestial orbit uses a single smooth semi-ellipse instead of tracking individual hill slopes. Unique body data selectors isolate active artwork from legacy scene CSS. Continuous cubic lunar terminator, muted lunar surface and minimal night-only halo/earthshine; larger mobile celestial discs. Simplified live hero to hourly translated heading, compact portal description and clock; aligned activity windows; original tree retained. Runtime/browser verification and legacy migration pending.
  */
 "use client";
 
@@ -183,21 +183,22 @@ const LIFE_STORAGE_KEY = "shivanyams-life-preview-v1";
 const LIFE_PREVIEWS = ["auto", "dawn", "day", "sunset", "night", "slow", "medium", "preview", "fast", "instant", "manual", "lunarSlow", "lunarMinute", "lunarFast"] as const;
 const LIFE_SPEEDS: Partial<Record<LifePreview, number>> = { slow: 600000, medium: 300000, preview: 60000, fast: 10000, instant: 1000, lunarSlow: 300000, lunarMinute: 60000, lunarFast: 10000 };
 const LIFE_LUNAR_DAYS = 29.530588853; // mean synodic month; actual elongation is calculated below
+// Hourly headings are grouped by rest, meditation, learning, care and reflection.
 const LIFE_MESSAGES = [
   [
-    "Let silence settle your mind.",
-    "शांततेत मन स्थिर होऊ द्या.",
-    "मौन में मन को स्थिर होने दें।"
+    "Let silence bring peace.",
+    "शांततेत सुख शोधा.",
+    "मौन में शांति खोजें।"
   ],
   [
-    "Rest is part of growth.",
-    "विश्रांती हाही प्रगतीचा भाग आहे.",
-    "विश्राम भी विकास का हिस्सा है।"
+    "Rest and renew.",
+    "विश्रांती घ्या, ताजेतवाने व्हा.",
+    "विश्राम करें, तरोताज़ा हों।"
   ],
   [
-    "Release what you cannot change.",
-    "जे बदलू शकत नाही ते सोडून द्या.",
-    "जिसे बदल नहीं सकते, उसे छोड़ दें।"
+    "Let your mind rest.",
+    "मनाला विश्रांती द्या.",
+    "मन को विश्राम दें।"
   ],
   [
     "Find peace within.",
@@ -205,29 +206,29 @@ const LIFE_MESSAGES = [
     "अपने भीतर शांति खोजें।"
   ],
   [
-    "Begin with a quiet breath.",
-    "शांत श्वासाने सुरुवात करा.",
-    "एक शांत श्वास से शुरुआत करें।"
+    "Begin with calm.",
+    "शांततेने सुरुवात करा.",
+    "शांति से शुरुआत करें।"
   ],
   [
-    "Welcome a new beginning.",
-    "नवीन सुरुवातीचे स्वागत करा.",
-    "नई शुरुआत का स्वागत करें।"
+    "Welcome a new day.",
+    "नव्या दिवसाचे स्वागत करा.",
+    "नए दिन का स्वागत करें।"
   ],
   [
-    "Every day brings an opportunity.",
-    "प्रत्येक दिवस नवीन संधी घेऊन येतो.",
-    "हर दिन एक नया अवसर लाता है।"
+    "Every day is a new beginning.",
+    "प्रत्येक दिवस नवी सुरुवात आहे.",
+    "हर दिन एक नई शुरुआत है।"
   ],
   [
     "A calm mind sees clearly.",
     "शांत मनाला स्पष्टता मिळते.",
-    "शांत मन स्पष्टता से सोचता है।"
+    "शांत मन स्पष्ट सोचता है।"
   ],
   [
-    "Small steps create progress.",
-    "छोटी पावले प्रगती घडवतात.",
-    "छोटे कदम प्रगति लाते हैं।"
+    "Small steps, steady growth.",
+    "छोटी पावले, निरंतर प्रगती.",
+    "छोटे कदम, निरंतर प्रगति।"
   ],
   [
     "Stay curious, keep learning.",
@@ -245,24 +246,24 @@ const LIFE_MESSAGES = [
     "ज्ञान बाँटने से बढ़ता है।"
   ],
   [
-    "Give your best with patience.",
-    "संयमाने सर्वोत्तम प्रयत्न करा.",
-    "धैर्य के साथ अपना सर्वश्रेष्ठ दें।"
+    "Knowledge leads to growth.",
+    "ज्ञानातून प्रगती होते.",
+    "ज्ञान से प्रगति होती है।"
   ],
   [
-    "Make time for what matters.",
-    "महत्त्वाच्या गोष्टींसाठी वेळ द्या.",
-    "महत्त्वपूर्ण बातों के लिए समय निकालें।"
+    "Learn with patience.",
+    "संयमाने शिका.",
+    "धैर्य से सीखें।"
   ],
   [
-    "Let your actions reflect kindness.",
-    "तुमच्या कृतीतून दयाळूपणा दिसू द्या.",
-    "अपने कार्यों में दयालुता दिखाएँ।"
+    "Care for nature.",
+    "निसर्गाची काळजी घ्या.",
+    "प्रकृति का ध्यान रखें।"
   ],
   [
-    "Care for the world around you.",
-    "आपल्या सभोवतालच्या जगाची काळजी घ्या.",
-    "अपने आसपास की दुनिया का ध्यान रखें।"
+    "Let kindness grow.",
+    "दयाळूपणा वाढवा.",
+    "दयालुता बढ़ाएँ।"
   ],
   [
     "Nurture life, nurture hope.",
@@ -271,28 +272,28 @@ const LIFE_MESSAGES = [
   ],
   [
     "Small acts of kindness matter.",
-    "दयाळूपणाची छोटी कृतीही महत्त्वाची असते.",
-    "दयालुता के छोटे कार्य भी महत्त्वपूर्ण हैं।"
+    "छोटी मदतही महत्त्वाची असते.",
+    "छोटी मदद भी मायने रखती है।"
   ],
   [
     "Reflect, learn and grow.",
-    "चिंतन करा, शिका आणि पुढे जा.",
-    "चिंतन करें, सीखें और आगे बढ़ें।"
+    "चिंतन करा, शिका आणि वाढा.",
+    "चिंतन करें, सीखें और बढ़ें।"
   ],
   [
     "Be grateful for today.",
     "आजच्या दिवसाबद्दल कृतज्ञ राहा.",
-    "आज के दिन के लिए आभारी रहें।"
+    "आज के लिए आभारी रहें।"
   ],
   [
-    "Listen with an open heart.",
-    "मन मोकळे ठेवून ऐका.",
-    "खुले मन से सुनें।"
+    "Enjoy the evening calm.",
+    "संध्याकाळची शांतता अनुभवा.",
+    "शाम की शांति का आनंद लें।"
   ],
   [
-    "Let go of the day's worries.",
-    "दिवसभराच्या चिंता सोडून द्या.",
-    "दिनभर की चिंताओं को छोड़ दें।"
+    "Let go of today's worries.",
+    "आजच्या चिंता सोडून द्या.",
+    "आज की चिंताएँ छोड़ दें।"
   ],
   [
     "Rest your mind.",
@@ -300,11 +301,12 @@ const LIFE_MESSAGES = [
     "मन को विश्राम दें।"
   ],
   [
-    "Tomorrow is another beginning.",
-    "उद्या पुन्हा एक नवीन सुरुवात आहे.",
-    "कल फिर एक नई शुरुआत है।"
+    "Tomorrow brings new hope.",
+    "उद्या नवी आशा घेऊन येईल.",
+    "कल नई आशा लेकर आएगा।"
   ]
 ] as const;
+const LIFE_DESCRIPTION = ["Jobs, Schemes, Exams & More.","नोकरी, योजना, परीक्षा व इतर.","नौकरी, योजनाएँ, परीक्षाएँ व अन्य।"] as const;
 
 // Configurable central Maharashtra reference, no geolocation permission.
 const LIFE_OBSERVER = { latitude: 19.75, longitude: 75.71, utcOffsetHours: 5.5 } as const;
@@ -498,9 +500,9 @@ function paintLife(
     "--life-sun-y": sunPosition.y + "%",
     "--life-moon-x": moonPosition.x + "%",
     "--life-moon-y": moonPosition.y + "%",
-    "--life-person": String(smooth((hour - 4.5) / 1.5) * smooth((21 - hour) / 1.5)),
-    "--life-book": String(smooth((hour - 8.5) / 1.5) * smooth((14 - hour) / 1.5)),
-    "--life-care": String(smooth((hour - 13) / 1.5) * smooth((17.5 - hour) / 1.5)),
+    "--life-person": String(smooth((hour - 3.5) / .5) * smooth((21 - hour) / 1)),
+    "--life-book": String(smooth((hour - 8.5) / .5) * smooth((14 - hour) / .5)),
+    "--life-care": String(smooth((hour - 13.5) / .5) * smooth((18 - hour) / .5)),
     "--text-color": dark ? "#ffffff" : "#173543",
     "--muted-color": dark ? "#e0eaf5" : "#355361",
     "--life-eyebrow": dark ? "#c1dcff" : "#215b89",
@@ -670,7 +672,7 @@ function LifeArtwork() {
 function LifeHero() {
   const { language } = usePortalLanguage();
   const locale = language === "mr" ? "mr-IN" : language === "hi" ? "hi-IN" : "en-IN";
-  const t = (key: keyof typeof baseDictionary) => getBaseText(key, language as Language);
+  const languageIndex = language === "mr" ? 1 : language === "hi" ? 2 : 0;
   const heroRef = useRef<HTMLElement>(null);
   const modeRef = useRef<LifePreview>("auto");
   const previewStart = useRef(0);
@@ -732,15 +734,13 @@ function LifeHero() {
   return (
     <section ref={heroRef} className={`hero life-hero${preview === "fast" || preview === "instant" ? " life-fast-preview" : ""}`}>
       <div className="hero-copy">
-        <span className="eyebrow">{t("heroEyebrow")}</span>
-        <h1>{t("heroTitleLine1")}<br />{t("heroTitleLine2")}</h1>
-        <p>{t("heroDescription")}</p>
+        <h1 className="life-heading">{messageIndex !== null ? LIFE_MESSAGES[messageIndex][languageIndex] : LIFE_MESSAGES[6][languageIndex]}</h1>
+        <p className="life-description">{LIFE_DESCRIPTION[languageIndex]}</p>
         <div className="portal-clock">
           <time className="portal-clock-time" />
           <div className="portal-clock-date portal-clock-date-desktop" />
           <div className="portal-clock-date portal-clock-date-mobile" />
         </div>
-        <div className="life-message">{messageIndex !== null && LIFE_MESSAGES[messageIndex][locale === "mr-IN" ? 1 : locale === "hi-IN" ? 2 : 0]}</div>
       </div>
       {LIFE_ENGINE_CONFIG.enableTester && (
         <div className="scene-tester">

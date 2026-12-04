@@ -4,10 +4,10 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 59b04da0b0b0a13a764e789c1e579990475c1000
+ * Repository Commit: 1932d88e026ffee49270b60e52d50acd2cc035a9
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Legacy hero retained as opt-out fallback. LifeHero and LifeArtwork remain 2 app-local components, reusing the original BanyanTree illustration (third app-local component in the active hero); foreground SVG fits without cropping, separate terrain SVG fills the same background. Raw render-time scripts removed; clock and scene DOM updates occur after hydration in layout effect. No new SDK components. Foreground tree painted last; sky uses illustrative opposed solar/full-moon arcs with twilight star visibility. Sky and foreground share fitted viewports with terrain between them; celestial arcs travel below terrain before visibility switches. Approximate local analytical celestial coordinates, procedural solar/lunar detail, 24 translated reflections and accelerated/manual tester added. Corrected fitted sky projection, event previews, IST clock consistency and React-owned message rendering; accelerated previews use frame scheduling. Full-width celestial layer, terrain-relative projection and tilted elliptical lunar terminator. Independent date-driven lunar illumination, earthshine, crater detail and three synodic-month previews added. Square celestial wrappers and explicit circular texture clips; movement and phases unchanged. Celestial orbit uses a single smooth semi-ellipse instead of tracking individual hill slopes. Unique body data selectors isolate active artwork from legacy scene CSS. Continuous cubic lunar terminator, muted lunar surface and minimal night-only halo/earthshine; larger mobile celestial discs. Simplified live hero to hourly translated heading, compact portal description and clock; aligned activity windows; original tree retained. Seeded starfield with independent twinkle timings and randomized night-only meteors selected from visible stars. Layered mountain silhouettes, clipped flowing water and larger fitted responsive artwork; human illustration removed. Altitude-driven solar limb colors and compact circular atmospheric halo; removed artificial surface speckles. Refined solar limb darkening and low-altitude atmospheric tint; circular geometry retained. Solar two-layer luminous bloom with brighter limb, independent of the Moon. Distinct rising/setting solar palettes driven by hour angle, with twilight sky scattering. Natural pale solar palettes with restrained chroma, smooth limb shading and retained luminous bloom. Solar SVG surface replaced with isolated CSS radial gradients, fixed near-white center and independent bloom. Elevation-driven twelve-stop atmosphere, directional terrain lighting, moon-phase illumination and river reflections. Step 1: isolated full-bleed scene stage, container-responsive content grid, smaller right-side tree placement; original astronomy and artwork retained. Step 2: detailed layered left mountain range, seeded rock and woodland detail, shared ridge/horizon geometry and reserved waterfall cliff. Step 3: layered waterfall on existing cliff, animated stream highlights, river-clipped ripples, mist and spray with scene-dependent colors. Step 4: river depth gradients, reflected mountain silhouettes, seamless perspective wave bands and moving celestial shimmer; retained waterfall outlet. Step 5: reuse BanyanTree with living-scene foliage detail, rooted aerial supports and twilight treehouse lighting. Step 6: seeded island ground, grass, stones and flowering plants with stable rounded positions and gentle sway. Step 7: eighteen elevation reference palettes with six vertical bands, sixteen continuous sky stops, localized twilight illumination and rounded lunar texture coordinates. Step 8: independent solar ellipse with seasonal culmination, smooth sub-horizon fading, near-horizon previews and layered pale solar bloom. Step 9: independent lunar ellipse, continuous phase clipping, lunar maria and altitude-dependent lighting, earthshine and halo. Step 10: panoramic layered cloud formations, independent drift, scene-dependent cloud shading and sunrise-enhanced valley mist between terrain layers. Runtime/browser verification and legacy migration pending.
+ * Cleanup Info: Legacy hero retained as opt-out fallback. LifeHero and LifeArtwork remain 2 app-local components, reusing the original BanyanTree illustration (third app-local component in the active hero); foreground SVG fits without cropping, separate terrain SVG fills the same background. Raw render-time scripts removed; clock and scene DOM updates occur after hydration in layout effect. No new SDK components. Foreground tree painted last; sky uses illustrative opposed solar/full-moon arcs with twilight star visibility. Sky and foreground share fitted viewports with terrain between them; celestial arcs travel below terrain before visibility switches. Approximate local analytical celestial coordinates, procedural solar/lunar detail, 24 translated reflections and accelerated/manual tester added. Corrected fitted sky projection, event previews, IST clock consistency and React-owned message rendering; accelerated previews use frame scheduling. Full-width celestial layer, terrain-relative projection and tilted elliptical lunar terminator. Independent date-driven lunar illumination, earthshine, crater detail and three synodic-month previews added. Square celestial wrappers and explicit circular texture clips; movement and phases unchanged. Celestial orbit uses a single smooth semi-ellipse instead of tracking individual hill slopes. Unique body data selectors isolate active artwork from legacy scene CSS. Continuous cubic lunar terminator, muted lunar surface and minimal night-only halo/earthshine; larger mobile celestial discs. Simplified live hero to hourly translated heading, compact portal description and clock; aligned activity windows; original tree retained. Seeded starfield with independent twinkle timings and randomized night-only meteors selected from visible stars. Layered mountain silhouettes, clipped flowing water and larger fitted responsive artwork; human illustration removed. Altitude-driven solar limb colors and compact circular atmospheric halo; removed artificial surface speckles. Refined solar limb darkening and low-altitude atmospheric tint; circular geometry retained. Solar two-layer luminous bloom with brighter limb, independent of the Moon. Distinct rising/setting solar palettes driven by hour angle, with twilight sky scattering. Natural pale solar palettes with restrained chroma, smooth limb shading and retained luminous bloom. Solar SVG surface replaced with isolated CSS radial gradients, fixed near-white center and independent bloom. Elevation-driven twelve-stop atmosphere, directional terrain lighting, moon-phase illumination and river reflections. Step 1: isolated full-bleed scene stage, container-responsive content grid, smaller right-side tree placement; original astronomy and artwork retained. Step 2: detailed layered left mountain range, seeded rock and woodland detail, shared ridge/horizon geometry and reserved waterfall cliff. Step 3: layered waterfall on existing cliff, animated stream highlights, river-clipped ripples, mist and spray with scene-dependent colors. Step 4: river depth gradients, reflected mountain silhouettes, seamless perspective wave bands and moving celestial shimmer; retained waterfall outlet. Step 5: reuse BanyanTree with living-scene foliage detail, rooted aerial supports and twilight treehouse lighting. Step 6: seeded island ground, grass, stones and flowering plants with stable rounded positions and gentle sway. Step 7: eighteen elevation reference palettes with six vertical bands, sixteen continuous sky stops, localized twilight illumination and rounded lunar texture coordinates. Step 8: independent solar ellipse with seasonal culmination, smooth sub-horizon fading, near-horizon previews and layered pale solar bloom. Step 9: independent lunar ellipse, continuous phase clipping, lunar maria and altitude-dependent lighting, earthshine and halo. Step 10: panoramic layered cloud formations, independent drift, scene-dependent cloud shading and sunrise-enhanced valley mist between terrain layers. Step 11: seeded rounded starfield, varied stellar colors and magnitudes, moonlight-dependent visibility and randomized meteor launches with source restoration. Runtime/browser verification and legacy migration pending.
  */
 "use client";
 
@@ -620,7 +620,7 @@ function paintLife(
     "--life-moon-scale": String(lunarLight.scale),
     "--life-moon-highland": lifeRgb(lifeBlend([228,233,234],[240,226,196],lunarLight.warmth*.42)),
     "--life-moon-edge": lifeRgb(lifeBlend([156,168,176],[175,157,131],lunarLight.warmth*.38)),
-    "--life-star-opacity": String(1-smooth((sunAltitude+16)/10)),
+    "--life-star-opacity": String(lifeStarVisibility(sunAltitude,atmosphere.moonlight)),
     "--life-sun-core": "#fffffe",
     "--life-sun-body": solarColor([255,252,234], [255,249,226], [255,254,244], [255,252,238], [255,255,252]),
     "--life-sun-limb": solarColor([255,247,215], [255,242,202], [255,250,229], [255,247,218], [255,253,241]),
@@ -676,22 +676,27 @@ function paintLife(
 }
 
 function createLifeStars() {
-  let seed = 872341;
-  const random = () => {
-    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
-    return seed / 4294967296;
-  };
-  const stars: { x: number; y: number; size: number; brightness: number; duration: number; delay: number }[] = [];
-  for (let i = 0; i < 3000 && stars.length < 96; i++) {
-    const x = 2 + random() * 96, y = 3 + random() * 58;
-    if (stars.some(star => Math.hypot(star.x - x, (star.y - y)*1.6) < 2.4)) continue;
-    const size = .85 + Math.pow(random(), 3) * 2.35;
-    stars.push({ x, y, size, brightness: .36 + random()*.64, duration: 1.6 + random()*5.4, delay: -random()*7 });
+  let seed=872341;
+  const random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
+  const round=(v: number)=>Number(v.toFixed(3));
+  const stars: {x:number;y:number;size:number;brightness:number;duration:number;delay:number;color:string;bright:boolean}[]=[];
+  for(let i=0;i<6000&&stars.length<132;i++){
+    const x=round(2+random()*96),y=round(3+random()*58);
+    if(stars.some(star=>(star.x-x)**2+((star.y-y)*1.6)**2<2.1**2))continue;
+    const magnitude=random(),bright=magnitude>.91;
+    const size=round(.65+magnitude**3*2.05);
+    const brightness=round(.20+magnitude*.78);
+    const tone=random();
+    stars.push({x,y,size,brightness,duration:round(2.3+random()*8.2),delay:round(-random()*11),color:tone<.19?"#d9e8ff":tone>.84?"#fff0d6":"#f5f7ff",bright});
   }
   return stars;
 }
 
-const LIFE_STARS = createLifeStars();
+const LIFE_STARS=createLifeStars();
+
+function lifeStarVisibility(solarAltitude: number, moonlight: number) {
+  return (1-lifeSmooth((solarAltitude+18)/12))*(1-.32*lifeClamp(moonlight));
+}
 
 // Shared terrain geometry in the existing 1200 × 212 landscape coordinates.
 // Fixed seeds keep rock and vegetation detail stable on hydration and refresh.
@@ -782,9 +787,9 @@ function LifeArtwork() {
       <div className="life-atmosphere-horizon" />
       <div className="life-night-sky" aria-hidden="true">
         {LIFE_STARS.map((star, i) => (
-          <span key={i} className="life-star-point" style={{
+          <span key={i} className={`life-star-point${star.bright?" life-star-bright":""}`} style={{
             left: `${star.x}%`, top: `${star.y}%`,
-            width: star.size, height: star.size, opacity: star.brightness,
+            width: star.size, height: star.size, opacity: star.brightness, backgroundColor:star.color,
             animationDuration: `${star.duration}s`, animationDelay: `${star.delay}s`,
           }} />
         ))}
@@ -1093,7 +1098,7 @@ function LifeArtwork() {
   );
 }
 
-type LifeMeteorState = { next: number; animation: Animation | null };
+type LifeMeteorState = { next: number; animation: Animation | null; source: HTMLElement | null };
 const LIFE_METEORS = new WeakMap<HTMLElement, LifeMeteorState>();
 
 function updateLifeMeteor(hero: HTMLElement, now: number, dark: boolean, mode: LifePreview) {
@@ -1101,12 +1106,14 @@ function updateLifeMeteor(hero: HTMLElement, now: number, dark: boolean, mode: L
   if (!meteor) return;
   let state = LIFE_METEORS.get(hero);
   if (!state) {
-    state = { next: 0, animation: null };
+    state = { next: 0, animation: null, source: null };
     LIFE_METEORS.set(hero, state);
   }
   const allowed = dark && !document.hidden && !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (!allowed) {
     state.animation?.cancel();
+    state.source?.classList.remove("life-star-launching");
+    state.source = null;
     state.animation = null;
     state.next = 0;
     return;
@@ -1134,17 +1141,29 @@ function updateLifeMeteor(hero: HTMLElement, now: number, dark: boolean, mode: L
   const dx = direction * Math.min(random(80,220),width*.21);
   const dy = Math.min(random(40,105),height*.23);
   const angle = Math.atan2(dy,dx)*180/Math.PI;
-  const length = Math.min(random(34,82),width*.17);
+  const length = Math.min(random(28,90),width*.17);
   meteor.style.left = (x-length)+"px";
   meteor.style.top = y+"px";
   meteor.style.width = length+"px";
-  const duration = previewDuration && previewDuration < 15000 ? Math.min(750,previewDuration*.06) : random(550,1150);
+  const duration = previewDuration && previewDuration < 15000 ? Math.max(120,Math.min(750,previewDuration*.06)) : random(550,1150);
   state.animation?.cancel();
-  state.animation = meteor.animate([
+  state.source?.classList.remove("life-star-launching");
+  state.source=star;
+  star.classList.add("life-star-launching");
+  const animation = meteor.animate([
     { opacity: 0, transform: `translate(0px,0px) rotate(${angle}deg) scaleX(.15)`, offset: 0 },
     { opacity: .95, transform: `translate(${dx*.12}px,${dy*.12}px) rotate(${angle}deg) scaleX(.8)`, offset: .12 },
     { opacity: 0, transform: `translate(${dx}px,${dy}px) rotate(${angle}deg) scaleX(1)`, offset: 1 },
   ], { duration, easing: "linear" });
+  state.animation=animation;
+  const restore=()=>{
+    if(state.animation!==animation)return;
+    state.source?.classList.remove("life-star-launching");
+    state.source=null;
+    state.animation=null;
+  };
+  animation.onfinish=restore;
+  animation.oncancel=restore;
 }
 
 function LifeHero() {

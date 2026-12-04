@@ -4,7 +4,7 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 59b04da0b0b0a13a764e789c1e579990475c1000
+ * Repository Commit: 1932d88e026ffee49270b60e52d50acd2cc035a9
  * Both repositories are read-only references.
  */
 /* Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2) */
@@ -1113,21 +1113,22 @@
   position: absolute;
   border-radius: 50%;
   background: #f9f9ee;
-  box-shadow: 0 0 3px rgba(226, 237, 255, .25);
   animation-name: life-star-twinkle;
   animation-timing-function: ease-in-out;
   animation-iteration-count: infinite;
   animation-direction: alternate;
 }
+.life-star-point.life-star-bright { box-shadow: 0 0 5px rgba(226,237,255,.46); }
+.life-star-point.life-star-launching { opacity: 0 !important; }
 .life-wishing-star {
   position: absolute;
   left: 0;
   top: 0;
   width: 0;
-  height: 1.5px;
+  height: 1.25px;
   opacity: 0;
   border-radius: 50%;
-  background: linear-gradient(90deg, transparent, rgba(211, 228, 255, .4) 65%, #fff9e9);
+  background: linear-gradient(90deg, transparent, rgba(186,211,246,.16) 30%, rgba(225,239,255,.58) 78%, #fffdf3);
   transform-origin: right center;
 }
 .life-wishing-star::after {
@@ -1142,10 +1143,10 @@
   box-shadow: 0 0 5px rgba(217,234,255,.55);
 }
 @keyframes life-star-twinkle {
-  0%, 100% { filter: brightness(.55); transform: scale(.8); }
-  38% { filter: brightness(1.2); transform: scale(1.05); }
-  62% { filter: brightness(.8); transform: scale(.92); }
-  82% { filter: brightness(1.35); transform: scale(1.12); }
+  0%, 100% { transform: scale(.82); }
+  38% { transform: scale(1.06); }
+  62% { transform: scale(.91); }
+  82% { transform: scale(1.16); }
 }
 .life-celestial-layer {
   position: absolute;
@@ -1367,7 +1368,7 @@
   .life-hero .life-scene-stage > .life-foreground-layer { width: 63%; height: 48%; }
   .life-hero .life-scene-stage > .life-terrain { height: 46%; }
   .life-hero .life-cloud-distant, .life-hero .life-flowers > g:nth-child(n+7) { display: none; }
-  .life-hero .life-star-point:nth-child(n+56), .life-hero .life-grasses > g:nth-child(n+35) { display: none; }
+  .life-hero .life-star-point:nth-child(n+66), .life-hero .life-grasses > g:nth-child(n+35) { display: none; }
 }
 @container life-hero (max-width: 350px) {
   .life-hero > .life-content-layout { min-height: 330px; padding: 14px; }

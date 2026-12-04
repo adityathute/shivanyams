@@ -4,12 +4,12 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 45e88a56ae164b802a064be8047a61e70116600f
+ * Repository Commit: b36e8aefafe6402daff4093db9ad13db43ca75fe
  * Both repositories are read-only references.
  */
 /* Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2) */
 /* Cleanup Status: Cleanup Pending */
-/* Cleanup Info: Batch 28 audit; selector-to-component mapping and full theme/runtime verification remain pending. */
+/* Cleanup Info: Batch 28 audit; 42 homepage-scoped selector occurrences added for actual container width, neutral initial scene and stable artwork positioning. No new UI components; existing shared ticker, category hero and animation styles retained. Full legacy selector mapping and browser/theme verification remain pending. */
 
 
 /* =========================================
@@ -839,4 +839,262 @@
   .hero {
     margin-bottom: 20px;
   }
+}
+
+/* Homepage-only layout: keep the existing shared hero and animation styles intact. */
+.home-hero-container {
+  container: home-hero / inline-size;
+  min-width: 0;
+}
+
+.hero.home-hero {
+  --home-hero-padding: clamp(14px, 2.4cqw, 36px);
+  display: block;
+  min-height: 390px;
+  padding: var(--home-hero-padding);
+  padding-bottom: max(var(--home-hero-padding), 70px);
+  box-sizing: border-box;
+  transition: none;
+}
+
+.home-hero .hero-copy {
+  width: 48%;
+  max-width: 685px;
+  min-width: 0;
+}
+
+.home-hero .eyebrow {
+  display: block;
+  max-width: 100%;
+  line-height: 1.5;
+  letter-spacing: clamp(0.5px, 0.11cqw, 1.7px);
+  overflow-wrap: anywhere;
+}
+
+.home-hero h1 {
+  font-size: clamp(24px, 3cqw, 40px);
+  line-height: 1.3;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.home-hero p {
+  max-width: 100%;
+  font-size: clamp(12px, 1.45cqw, 14px);
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+  transition: none;
+}
+
+.home-hero .home-hero-clock {
+  min-height: 68px;
+}
+
+.home-hero .portal-clock-time {
+  font-size: clamp(26px, 4.2cqw, 38px);
+  white-space: nowrap;
+}
+
+.home-hero .portal-clock-date {
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.home-hero .scene-tester {
+  top: var(--home-hero-padding);
+  right: var(--home-hero-padding);
+}
+
+.home-hero .hero-art {
+  opacity: 1;
+}
+
+.home-hero .landscape .banyan-tree {
+  left: 49%;
+  right: auto;
+  bottom: 8px;
+  width: min(25%, 390px);
+  height: auto;
+  aspect-ratio: 640 / 500;
+}
+
+.home-hero .landscape .building-realistic {
+  display: block;
+  right: 2%;
+  bottom: 0;
+  width: min(20%, 320px);
+  height: auto;
+  aspect-ratio: 800 / 480;
+  transform: none;
+}
+
+.home-hero .sun-orbit {
+  width: 48%;
+}
+
+.home-hero .sun-rays {
+  top: 20px;
+  right: 15%;
+  width: clamp(100px, 14cqw, 220px);
+  height: auto;
+  aspect-ratio: 1;
+}
+
+.home-hero .sun {
+  width: 50%;
+  height: auto;
+  aspect-ratio: 1;
+  top: 25%;
+  left: 25%;
+  right: auto;
+}
+
+.home-hero .moon {
+  top: 14%;
+  right: 24%;
+  width: clamp(45px, 6cqw, 75px);
+  height: auto;
+  aspect-ratio: 1;
+}
+
+.home-hero .scene-label {
+  display: none;
+}
+
+/* Preserve local time on hydration without showing the wrong daytime scene. */
+.hero.home-hero.scene-pending {
+  background: var(--shivanya-color-surface, #f4f7fb);
+  --text-color: var(--shivanya-color-text-primary, #142c49);
+  --muted-color: var(--shivanya-color-text-secondary, #526982);
+}
+
+.home-hero.scene-pending .eyebrow {
+  color: var(--shivanya-color-primary, #075be8);
+}
+
+/* At intermediate widths, let translated headings wrap naturally. */
+@container home-hero (max-width: 1050px) {
+  .home-hero .home-hero-title-break {
+    display: none;
+  }
+}
+
+/* Small containers: artwork gets a real row below the clock, never behind copy. */
+@container home-hero (max-width: 759px) {
+  .hero.home-hero {
+    min-height: 0;
+    padding-bottom: var(--home-hero-padding);
+  }
+
+  .home-hero .scene-tester {
+    position: relative;
+    top: auto;
+    right: auto;
+    left: auto;
+    width: max-content;
+    max-width: 100%;
+    margin: 0 0 12px auto;
+  }
+
+  .home-hero .hero-copy {
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .home-hero h1 {
+    font-size: clamp(23px, 5.9cqw, 31px);
+  }
+
+  .home-hero .home-hero-clock {
+    min-height: 62px;
+  }
+
+  .home-hero .portal-clock-time {
+    font-size: clamp(25px, 8cqw, 34px);
+  }
+
+  .home-hero .hero-art {
+    position: relative;
+    inset: auto;
+    width: calc(100% + 2 * var(--home-hero-padding));
+    height: clamp(155px, 52cqw, 230px);
+    margin: 6px calc(-1 * var(--home-hero-padding)) calc(-1 * var(--home-hero-padding));
+  }
+
+  .home-hero .landscape {
+    height: 100%;
+  }
+
+  .home-hero .landscape .banyan-tree {
+    left: auto;
+    right: 8%;
+    bottom: 4px;
+    width: min(66%, 270px, 60cqw);
+  }
+
+  .home-hero .landscape .building-realistic {
+    display: none;
+  }
+
+  .home-hero .sun-orbit {
+    width: 100%;
+  }
+
+  .home-hero .sun-rays {
+    top: 0;
+    right: 8%;
+    width: clamp(84px, 28cqw, 120px);
+    height: auto;
+    aspect-ratio: 1;
+  }
+
+  .home-hero .sun {
+    top: 25%;
+    left: 25%;
+    right: auto;
+    width: 50%;
+    height: auto;
+  }
+
+  .home-hero .moon {
+    top: 8%;
+    right: 9%;
+    width: clamp(40px, 13cqw, 55px);
+  }
+}
+
+/* Keep both landmarks on medium stacked layouts with enough artwork space. */
+@container home-hero (min-width: 520px) and (max-width: 759px) {
+  .home-hero .landscape .banyan-tree {
+    left: 19%;
+    right: auto;
+    width: min(42%, 270px);
+  }
+
+  .home-hero .landscape .building-realistic {
+    display: block;
+    right: 5%;
+    width: min(27%, 205px);
+  }
+}
+
+/* Text and sky change together; retain the existing decorative animations. */
+.home-hero :is(.sun, .moon, .stars, .cloud, .hill, .sky-glow, .building-realistic) {
+  transition-duration: 700ms;
+}
+
+.home-hero.scene-dawn .sun {
+  transform: translate(-12%, 55%) scale(0.8);
+}
+
+.home-hero.scene-day .sun {
+  transform: translate(0, 0);
+}
+
+.home-hero.scene-sunset .sun {
+  transform: translate(45%, 55%) scale(0.85);
+}
+
+.home-hero.scene-night .sun {
+  transform: translate(65%, 100%) scale(0.5);
 }

@@ -4,10 +4,10 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: a3e802f7ba90b45a1d57fd180d9672e768de93fd
+ * Repository Commit: b36e8aefafe6402daff4093db9ad13db43ca75fe
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Cleanup Pending. Hero scene animation composes existing animation components and PortalClock. A developer scene tester is enabled in production-facing UI; decide intended exposure, accessibility and legacy stylesheet migration before marking clean.
+ * Cleanup Info: Cleanup Pending. Homepage-only container layout and neutral initial scene preserve all eight custom components (PortalClock, LandscapeTerrain, BanyanTree, GovernmentBuilding, Stars, Sun, Moon, Clouds) and the existing native scene selector. No SDK UI additions. Existing animation artwork, time thresholds and translations unchanged. Paired HeroSection.css retains legacy shared styles; runtime and responsive browser verification pending.
  */
 "use client";
 
@@ -47,7 +47,7 @@ export function HeroSection() {
   const t = (key: keyof typeof baseDictionary) =>
     getBaseText(key, language as Language);
 
-  const [sceneTime, setSceneTime] = useState<SceneTime>("day");
+  const [sceneTime, setSceneTime] = useState<SceneTime | null>(null);
   const [preview, setPreview] = useState<PreviewTime>("auto");
 
   const activeScene = preview === "auto" ? sceneTime : preview;
@@ -65,63 +65,69 @@ export function HeroSection() {
   }, []);
 
   return (
-    <section className={`hero scene-${activeScene}`}>
-      {ENABLE_SCENE_TESTER && (
-        <div className="scene-tester">
-          <select
-            value={preview}
-            onChange={(event) => setPreview(event.target.value as PreviewTime)}
-            aria-label="Preview scene"
-          >
-            <option value="auto">Auto</option>
-            <option value="dawn">Sunrise</option>
-            <option value="day">Day</option>
-            <option value="sunset">Sunset</option>
-            <option value="night">Night</option>
-          </select>
-        </div>
-      )}
+    <div className="home-hero-container">
+      <section className={`hero home-hero scene-${activeScene ?? "pending"}`}>
+        {ENABLE_SCENE_TESTER && (
+          <div className="scene-tester">
+            <select
+              value={preview}
+              onChange={(event) => setPreview(event.target.value as PreviewTime)}
+              aria-label="Preview scene"
+            >
+              <option value="auto">Auto</option>
+              <option value="dawn">Sunrise</option>
+              <option value="day">Day</option>
+              <option value="sunset">Sunset</option>
+              <option value="night">Night</option>
+            </select>
+          </div>
+        )}
 
-      <div className="hero-copy">
-        <span className="eyebrow">{t("heroEyebrow")}</span>
+        <div className="hero-copy">
+          <span className="eyebrow">{t("heroEyebrow")}</span>
 
-        <h1>
-          {t("heroTitleLine1")}
-          <br />
-          {t("heroTitleLine2")}
-        </h1>
+          <h1>
+            {t("heroTitleLine1")}
+            <br className="home-hero-title-break" />{" "}
+            {t("heroTitleLine2")}
+          </h1>
 
-        <p>{t("heroDescription")}</p>
-        <PortalClock />
-      </div>
-
-      <div className="hero-art" aria-hidden="true">
-        <div className="sky-glow" />
-        <div className="sky-horizon" />
-
-        <Sun />
-        <Moon />
-        <Stars />
-        <Clouds />
-
-        <div className="landscape">
-          <LandscapeTerrain />
-
-          <GovernmentBuilding />
-
-          <div className="banyan-tree">
-            <BanyanTree />
+          <p>{t("heroDescription")}</p>
+          <div className="home-hero-clock">
+            <PortalClock />
           </div>
         </div>
 
-        <div className="scene-label">
-          <span className="scene-label-dot" />
-          {activeScene === "dawn" && "Good morning"}
-          {activeScene === "day" && "Have a great day"}
-          {activeScene === "sunset" && "Good evening"}
-          {activeScene === "night" && "Good night"}
+        <div className="hero-art" aria-hidden="true">
+          {activeScene && <>
+            <div className="sky-glow" />
+            <div className="sky-horizon" />
+
+            <Sun />
+            <Moon />
+            <Stars />
+            <Clouds />
+
+            <div className="landscape">
+              <LandscapeTerrain />
+
+              <GovernmentBuilding />
+
+              <div className="banyan-tree">
+                <BanyanTree />
+              </div>
+            </div>
+
+            <div className="scene-label">
+              <span className="scene-label-dot" />
+              {activeScene === "dawn" && "Good morning"}
+              {activeScene === "day" && "Have a great day"}
+              {activeScene === "sunset" && "Good evening"}
+              {activeScene === "night" && "Good night"}
+            </div>
+          </>}
         </div>
-      </div>
-    </section>
+      </section>
+    </div>
   );
 }

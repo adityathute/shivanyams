@@ -4,7 +4,7 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 65ac07d905b8d649cbe3b02bc6091c9081a0cf29
+ * Repository Commit: 3b42c90175bb31c557ac99e65803f9984a006164
  * Both repositories are read-only references.
  */
 /* Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2) */
@@ -1485,4 +1485,10 @@
 @container life-hero (max-width:620px) {
   .life-hero > .life-advanced-tester { inset: auto 8px 8px auto; flex-direction:column-reverse; }
   .life-hero .life-tester-panel { max-height:250px; }
+}
+
+/* Realistic mountain artwork is isolated from all other scene layers. */
+.life-hero .life-realistic-mountains {
+  filter: brightness(var(--life-mountain-image-light, 1)) saturate(var(--life-mountain-image-saturation, 1)) sepia(var(--life-mountain-image-warmth, 0)) hue-rotate(var(--life-mountain-image-hue, 0deg));
+  pointer-events: none;
 }

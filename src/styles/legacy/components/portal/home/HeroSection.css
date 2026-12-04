@@ -4,12 +4,12 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 772468a5589e91378dfef30c23ec4dbf59404c6d
+ * Repository Commit: 40b4e407097bdecf18a5211f701dbfbafe94cf43
  * Both repositories are read-only references.
  */
 /* Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2) */
 /* Cleanup Status: Cleanup Pending */
-/* Cleanup Info: Step 1: existing hero background updated with layered atmospheric gradients; no new UI components. Batch 28 audit; consolidated native scene select styling and replaced the blue focus ring with a neutral inset keyboard-focus indicator. No new components, artwork or layout changes outside the selector. Homepage-only scene transitions and CSS-controlled server-rendered greeting; neutral loading background removed. No geometry changes. Life Engine scoped styles appended; new rule-line count 45 (includes nested media/container rules, excludes keyframes); maps to LifeHero and LifeArtwork, no SDK component styles added. Existing legacy rules retained for fallback. Original BanyanTree reused inside a 305 by 246 SVG coordinate box with scoped sizing and scene-dependent brightness; simplified canopy rules removed. Full legacy selector mapping and runtime verification remain pending. */
+/* Cleanup Info: Step 1 V2: existing hero background uses 24 seasonal gradient stops and directional glow; no new UI components. Batch 28 audit; consolidated native scene select styling and replaced the blue focus ring with a neutral inset keyboard-focus indicator. No new components, artwork or layout changes outside the selector. Homepage-only scene transitions and CSS-controlled server-rendered greeting; neutral loading background removed. No geometry changes. Life Engine scoped styles appended; new rule-line count 45 (includes nested media/container rules, excludes keyframes); maps to LifeHero and LifeArtwork, no SDK component styles added. Existing legacy rules retained for fallback. Original BanyanTree reused inside a 305 by 246 SVG coordinate box with scoped sizing and scene-dependent brightness; simplified canopy rules removed. Full legacy selector mapping and runtime verification remain pending. */
 
 
 /* =========================================
@@ -1012,7 +1012,7 @@
   min-height: 0;
   box-sizing: border-box;
   padding: 0;
-  background: radial-gradient(ellipse 62% 48% at var(--life-atmosphere-glow-x) 100%, var(--life-sky-glow, transparent), transparent 100%), linear-gradient(180deg, var(--life-sky-0, var(--life-sky)) 0%, var(--life-sky-1, var(--life-sky)) 6.67%, var(--life-sky-2, var(--life-sky)) 13.33%, var(--life-sky-3, var(--life-sky)) 20%, var(--life-sky-4, var(--life-sky)) 26.67%, var(--life-sky-5, var(--life-sky)) 33.33%, var(--life-sky-6, var(--life-sky)) 40%, var(--life-sky-7, var(--life-sky)) 46.67%, var(--life-sky-8, var(--life-horizon)) 53.33%, var(--life-sky-9, var(--life-horizon)) 60%, var(--life-sky-10, var(--life-horizon)) 66.67%, var(--life-sky-11, var(--life-horizon)) 73.33%, var(--life-sky-12, var(--life-horizon)) 80%, var(--life-sky-13, var(--life-horizon)) 86.67%, var(--life-sky-14, var(--life-horizon)) 93.33%, var(--life-sky-15, var(--life-horizon)) 100%);
+  background: radial-gradient(ellipse 62% 48% at var(--life-atmosphere-glow-x) 100%, var(--life-sky-glow, transparent), transparent 100%), linear-gradient(180deg, var(--life-sky-0, var(--life-sky)) 0%, var(--life-sky-1, var(--life-sky)) 4.348%, var(--life-sky-2, var(--life-sky)) 8.696%, var(--life-sky-3, var(--life-sky)) 13.043%, var(--life-sky-4, var(--life-sky)) 17.391%, var(--life-sky-5, var(--life-sky)) 21.739%, var(--life-sky-6, var(--life-sky)) 26.087%, var(--life-sky-7, var(--life-sky)) 30.435%, var(--life-sky-8, var(--life-sky)) 34.783%, var(--life-sky-9, var(--life-sky)) 39.13%, var(--life-sky-10, var(--life-sky)) 43.478%, var(--life-sky-11, var(--life-sky)) 47.826%, var(--life-sky-12, var(--life-horizon)) 52.174%, var(--life-sky-13, var(--life-horizon)) 56.522%, var(--life-sky-14, var(--life-horizon)) 60.87%, var(--life-sky-15, var(--life-horizon)) 65.217%, var(--life-sky-16, var(--life-horizon)) 69.565%, var(--life-sky-17, var(--life-horizon)) 73.913%, var(--life-sky-18, var(--life-horizon)) 78.261%, var(--life-sky-19, var(--life-horizon)) 82.609%, var(--life-sky-20, var(--life-horizon)) 86.957%, var(--life-sky-21, var(--life-horizon)) 91.304%, var(--life-sky-22, var(--life-horizon)) 95.652%, var(--life-sky-23, var(--life-horizon)) 100%);
   transition: none;
 }
 

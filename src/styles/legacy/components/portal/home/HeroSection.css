@@ -4,7 +4,7 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: dd7429763822a89e345d740a3135707d075b1cac
+ * Repository Commit: f35c1808fe57875716ab8ac40ca36a8075f7a366
  * Both repositories are read-only references.
  */
 /* Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2) */
@@ -936,6 +936,8 @@
   --life-cloud-opacity: .64;
   --life-light: 1;
   --life-night: 0;
+  --life-star-opacity: 0;
+  --life-sun-color: #fff8cf;
   --life-sun-opacity: 1;
   --life-moon-opacity: 0;
   --life-sun-x: 950px;
@@ -991,7 +993,7 @@
   height: 100%;
 }
 
-.life-stars { opacity: var(--life-night); }
+.life-stars { opacity: var(--life-star-opacity); }
 .life-sun {
   opacity: var(--life-sun-opacity);
   transform: translate(var(--life-sun-x), var(--life-sun-y));

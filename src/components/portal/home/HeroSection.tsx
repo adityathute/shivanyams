@@ -4,10 +4,10 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: dd7429763822a89e345d740a3135707d075b1cac
+ * Repository Commit: f35c1808fe57875716ab8ac40ca36a8075f7a366
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Legacy hero retained as opt-out fallback. LifeHero and LifeArtwork remain 2 app-local components, reusing the original BanyanTree illustration (third app-local component in the active hero); foreground SVG fits without cropping, separate terrain SVG fills the same background. Raw render-time scripts removed; clock and scene DOM updates occur after hydration in layout effect. No new SDK components. Runtime/browser verification and legacy migration pending.
+ * Cleanup Info: Legacy hero retained as opt-out fallback. LifeHero and LifeArtwork remain 2 app-local components, reusing the original BanyanTree illustration (third app-local component in the active hero); foreground SVG fits without cropping, separate terrain SVG fills the same background. Raw render-time scripts removed; clock and scene DOM updates occur after hydration in layout effect. No new SDK components. Foreground tree painted last; sky uses illustrative opposed solar/full-moon arcs with twilight star visibility. Runtime/browser verification and legacy migration pending.
  */
 "use client";
 
@@ -228,10 +228,15 @@ function paintLife(
   const f = smooth((hour - a[0]) / (b[0] - a[0]));
   const light = smooth((hour - 4.5) / 3) * smooth((20 - hour) / 3);
   const night = 1 - light;
-  const sunT = clamp((hour - 5.5) / 13);
-  const moonT = ((hour + 5) % 24) / 12;
-  const sunOpacity = smooth((hour - 5) / 1.5) * smooth((19.5 - hour) / 1.5);
-  const moonOpacity = night * smooth(moonT * 8) * smooth((1 - moonT) * 8);
+  // Illustrative equinoctial sky, not a location-specific ephemeris.
+  // Sunrise at 06:00, sunset at 18:00; the full-moon reference orbit
+  // rises opposite the Sun and crosses midnight without resetting.
+  const sunT = clamp((hour - 6) / 12);
+  const moonT = ((hour + 6) % 24) / 12;
+  const sunOpacity = smooth((hour - 6) * 4) * smooth((18 - hour) * 4);
+  const moonOpacity = smooth(moonT * 48) * smooth((1 - moonT) * 48);
+  const sunAltitude = Math.sin(sunT * Math.PI);
+  const moonAltitude = Math.sin(clamp(moonT) * Math.PI);
   const brightness = a[1][0] + (b[1][0] - a[1][0]) * f;
   // Keep the copy readable rather than interpolating through low-contrast gray.
   const dark = brightness < 125;
@@ -251,10 +256,12 @@ function paintLife(
     "--life-night": String(night),
     "--life-sun-opacity": String(sunOpacity),
     "--life-moon-opacity": String(moonOpacity),
+    "--life-star-opacity": String(smooth((6 - hour) / 1.5) + smooth((hour - 18) / 1.5)),
+    "--life-sun-color": mix([255, 175, 103], [255, 248, 207], smooth(sunAltitude * 3)),
     "--life-sun-x": (666 + sunT * 468) + "px",
-    "--life-sun-y": (270 - 205 * Math.sin(sunT * Math.PI)) + "px",
+    "--life-sun-y": (218 - 158 * sunAltitude) + "px",
     "--life-moon-x": (660 + clamp(moonT) * 480) + "px",
-    "--life-moon-y": (245 - 170 * Math.sin(clamp(moonT) * Math.PI)) + "px",
+    "--life-moon-y": (218 - 158 * moonAltitude) + "px",
     "--life-person": String(smooth((hour - 4.5) / 1.5) * smooth((21 - hour) / 1.5)),
     "--life-book": String(smooth((hour - 8.5) / 1.5) * smooth((14 - hour) / 1.5)),
     "--life-care": String(smooth((hour - 13) / 1.5) * smooth((17.5 - hour) / 1.5)),
@@ -303,19 +310,32 @@ function LifeArtwork() {
       </g>
       </svg>
       <svg className="life-artwork" viewBox="600 0 600 420" preserveAspectRatio="xMaxYMax meet" aria-hidden="true" focusable="false">
+      <defs>
+        <radialGradient id="life-solar-halo">
+          <stop stopColor="var(--life-sun-color)" stopOpacity=".5" />
+          <stop offset="1" stopColor="var(--life-sun-color)" stopOpacity="0" />
+        </radialGradient>
+        <radialGradient id="life-lunar-halo">
+          <stop stopColor="#e7eefc" stopOpacity=".17" />
+          <stop offset="1" stopColor="#e7eefc" stopOpacity="0" />
+        </radialGradient>
+      </defs>
       <g className="life-stars" fill="#fff6e3">
         {Array.from({ length: 28 }, (_, i) => <circle key={i} cx={620 + (i * 173) % 560} cy={24 + (i * 71) % 146} r={i % 4 === 0 ? 1.8 : 1} />)}
       </g>
       <g className="life-sun">
-        <circle r="52" fill="#fff0b4" opacity=".15" />
-        <circle r="37" fill="#fff0b4" opacity=".28" />
-        <circle r="25" fill="#fff3c8" />
+        <circle r="32" fill="url(#life-solar-halo)" />
+        <circle r="17" fill="var(--life-sun-color)" />
       </g>
       <g className="life-moon">
-        <circle r="34" fill="#e7eefc" opacity=".13" />
-        <circle r="20" fill="#f4f4e8" />
-        <circle cx="-6" cy="-5" r="4" fill="#d6dce0" />
-        <circle cx="7" cy="8" r="5" fill="#dfe3e4" />
+        <circle r="26" fill="url(#life-lunar-halo)" />
+        <circle r="16" fill="#e7e9e5" />
+        <g fill="#aeb8bc" opacity=".48">
+          <path d="M-9-9 Q-2-14 4-8 L2-3 Q-5 2-10-3Z" />
+          <path d="M6-5 Q14-5 13 3 L8 7 Q3 4 6-5Z" />
+          <path d="M-8 5 Q-2 1 1 8 L-2 13 Q-9 12-8 5Z" />
+        </g>
+        <circle cx="6" cy="10" r="2.5" fill="#f5f5ef" opacity=".8" />
       </g>
       <g className="life-clouds">
         <path className="life-cloud life-cloud-first" d="M666 71 C637 71 634 48 659 43 C660 18 698 12 717 37 C741 23 773 39 769 55 C796 74 731 80 666 71Z" />
@@ -324,9 +344,6 @@ function LifeArtwork() {
       </g>
       <g className="life-focus">
         <path className="life-ground" d="M610 420 Q680 361 800 362 Q950 350 1088 420Z" />
-        <foreignObject x="658" y="132" width="305" height="246" className="life-banyan">
-          <BanyanTree />
-        </foreignObject>
         <g className="life-person">
           <ellipse cx="940" cy="376" rx="32" ry="6" fill="#344f48" opacity=".25" />
           <path d="M936 360 Q909 348 913 370 Q925 381 940 370 Q958 382 970 369 Q973 350 944 360Z" fill="#526d70" />
@@ -361,6 +378,9 @@ function LifeArtwork() {
       <g className="life-birds" fill="none" stroke="#48666d" strokeWidth="2.2" strokeLinecap="round">
         <path d="M788 91 Q795 82 802 91 Q809 82 816 91 M831 76 Q837 69 843 76 Q849 69 855 76 M867 100 Q872 94 877 100 Q882 94 887 100" />
       </g>
+        <foreignObject x="658" y="132" width="305" height="246" className="life-banyan">
+          <BanyanTree />
+        </foreignObject>
       </svg>
     </>
   );

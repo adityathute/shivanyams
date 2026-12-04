@@ -4,7 +4,7 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 5911dddaa2a4baa3f781f4d792a25252c0fb8b1a
+ * Repository Commit: 91990403e03c157bb9b1e9971490197050c24e5a
  * Both repositories are read-only references.
  */
 /* Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2) */
@@ -1163,6 +1163,7 @@
   animation-iteration-count: infinite;
   animation-direction: alternate;
 }
+.life-hero[data-life-stars="false"] .life-star-point { animation-play-state: paused; }
 .life-star-point.life-star-bright { box-shadow: 0 0 5px rgba(226,237,255,.46); }
 .life-star-point.life-star-launching { opacity: 0 !important; }
 .life-wishing-star {
@@ -1380,7 +1381,7 @@
   50% { transform: rotate(calc(8deg * var(--life-wind-strength))); }
 }
 .life-flowers { opacity: var(--life-flower-opacity); }
-.life-waterfall { opacity: var(--life-falls-opacity); }
+.life-waterfall .life-falls-current { stroke-opacity: var(--life-falls-opacity); }
 .life-hero .life-bird-sky {
   position: absolute;
   inset: 0;

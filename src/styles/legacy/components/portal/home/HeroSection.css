@@ -4,7 +4,7 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 91990403e03c157bb9b1e9971490197050c24e5a
+ * Repository Commit: 9c34161e6338e9e24425422b429e7a466ce5638b
  * Both repositories are read-only references.
  */
 /* Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2) */
@@ -1004,7 +1004,6 @@
   --life-moon-x: 65%;
   --life-moon-y: 22%;
   --life-eyebrow: #215b89;
-  --life-text-backing: #b9e0f0;
   --text-color: #173543;
   --muted-color: #355361;
   container: life-hero / inline-size;
@@ -1053,14 +1052,7 @@
   isolation: isolate;
   font-family: "Outfit", "Hind", sans-serif;
 }
-.life-hero .life-content-copy::before {
-  content: "";
-  position: absolute;
-  inset: -12px -18px -12px -12px;
-  z-index: -1;
-  pointer-events: none;
-  background: radial-gradient(ellipse at 22% 42%, var(--life-text-backing) 0%, var(--life-text-backing) 52%, transparent 100%);
-}
+
 .life-hero .life-content-copy .life-heading {
   font-size: clamp(28px, 3cqw, 36px);
   line-height: 1.28;
@@ -1303,7 +1295,7 @@
 }
 .life-hero .hero-copy { position: relative; z-index: 5; }
 .life-hero .hero-copy :is(h1,p,.portal-clock) {
-  text-shadow: 0 0 4px var(--life-text-backing), 0 0 10px var(--life-text-backing);
+  text-shadow: none;
 }
 .life-clouds { opacity: var(--life-cloud-opacity); }
 .life-cloud { animation: life-cloud-drift 94s ease-in-out infinite alternate; }
@@ -1443,7 +1435,6 @@
     padding: clamp(16px, 5cqw, 24px);
   }
   .life-hero .life-content-copy { max-width: none; }
-  .life-hero .life-content-copy::before { inset: -8px; }
   .life-hero .portal-clock-date-desktop { display: none; }
   .life-hero .portal-clock-date-mobile { display: block; }
   .life-hero .life-content-copy .life-heading { font-size: clamp(22px, 6cqw, 27px); }
@@ -1469,3 +1460,33 @@
 }
 
 .life-hero .scene-tester input[type="range"] { width: 78px; max-width: 22vw; }
+
+.life-hero[data-life-layer]:not([data-life-layer="all"]):not([data-life-layer="sun"]) :is([data-life-body="solar"], .life-solar-scatter) { visibility:hidden; }
+.life-hero[data-life-layer]:not([data-life-layer="all"]):not([data-life-layer="moon"]) :is([data-life-body="lunar"], .life-lunar-scatter) { visibility:hidden; }
+.life-hero[data-life-layer]:not([data-life-layer="all"]):not([data-life-layer="clouds"]) :is(.life-sky-layer) { visibility:hidden; }
+.life-hero[data-life-layer]:not([data-life-layer="all"]):not([data-life-layer="mountains"]) :is(.life-mountain-art) { visibility:hidden; }
+.life-hero[data-life-layer]:not([data-life-layer="all"]):not([data-life-layer="waterfall"]) :is(.life-waterfall) { visibility:hidden; }
+.life-hero[data-life-layer]:not([data-life-layer="all"]):not([data-life-layer="ground"]) :is(.life-focus) { visibility:hidden; }
+.life-hero[data-life-layer]:not([data-life-layer="all"]):not([data-life-layer="tree"]) :is(.life-banyan) { visibility:hidden; }
+.life-hero[data-life-layer]:not([data-life-layer="all"]):not([data-life-layer="river"]) :is(.life-river, .life-river-bank) { visibility:hidden; }
+.life-hero[data-life-layer]:not([data-life-layer="all"]):not([data-life-layer="birds"]) :is(.life-bird-sky) { visibility:hidden; }
+.life-hero[data-life-layer]:not([data-life-layer="all"]):not([data-life-layer="stars"]) :is(.life-star-point) { visibility:hidden; }
+.life-hero[data-life-layer]:not([data-life-layer="all"]):not([data-life-layer="meteor"]) :is(.life-wishing-star) { visibility:hidden; }
+.life-hero[data-life-layer="meteor"] .life-night-sky { opacity:1; }
+.life-hero[data-life-layer="meteor"] .life-star-point { visibility:hidden; }
+.life-hero[data-life-layer="sun"] [data-life-body="solar"],
+.life-hero[data-life-layer="moon"] [data-life-body="lunar"],
+.life-hero[data-life-layer="stars"] .life-night-sky,
+.life-hero[data-life-layer="birds"] .life-birds { opacity:1; }
+.life-hero .life-advanced-tester { display:flex; flex-direction:column; align-items:flex-end; gap:6px; }
+.life-hero .life-advanced-tester button { cursor:pointer; border:1px solid #aebdca; border-radius:6px; background:#fff; color:#233746; padding:6px 10px; font-size:12px; }
+.life-hero .life-tester-panel { width:min(250px, calc(100cqw - 24px)); max-height: 310px; overflow:auto; box-sizing:border-box; padding:10px; background:#fff; color:#233746; border:1px solid #bdcbd5; border-radius:8px; display:grid; gap:8px; font-size:12px; }
+.life-hero .life-tester-panel label { display:grid; gap:3px; }
+.life-hero .life-tester-panel :is(select,input) { box-sizing:border-box; width:100%; max-width:100%; min-width:0; color:#233746; background:#fff; }
+.life-hero .life-tester-panel select { font-size:12px; }
+.life-hero .life-tester-actions { display:flex; gap:6px; }
+.life-hero .life-tester-actions button { flex:1; }
+@container life-hero (max-width:620px) {
+  .life-hero > .life-advanced-tester { inset: auto 8px 8px auto; flex-direction:column-reverse; }
+  .life-hero .life-tester-panel { max-height:250px; }
+}

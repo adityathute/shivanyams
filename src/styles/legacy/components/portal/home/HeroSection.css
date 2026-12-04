@@ -4,12 +4,12 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 45e88a56ae164b802a064be8047a61e70116600f
+ * Repository Commit: 5cce6748cc2f8f678c4dead78ab7ae225437203a
  * Both repositories are read-only references.
  */
 /* Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2) */
 /* Cleanup Status: Cleanup Pending */
-/* Cleanup Info: Batch 28 audit; selector-to-component mapping and full theme/runtime verification remain pending. */
+/* Cleanup Info: Batch 28 audit; scene tester focus selectors adjusted to preserve keyboard focus without a blue rectangular pointer-selection outline. No new UI components or artwork changes. Full legacy selector mapping and runtime verification remain pending. */
 
 
 /* =========================================
@@ -828,10 +828,19 @@
 
 /* Keyboard focus for the interactive scene controls. */
 .scene-tester button:focus-visible,
-.scene-tester select:focus-visible,
 .scene-tester input:focus-visible {
   outline: 2px solid var(--shivanya-color-primary, #2563eb);
   outline-offset: 3px;
+}
+
+.scene-tester select:focus {
+  outline: none;
+  box-shadow: none;
+}
+
+.scene-tester:focus-within:has(select:focus-visible) {
+  outline: 2px solid var(--shivanya-color-primary, #2563eb);
+  outline-offset: 2px;
 }
 
 /* Keep clear spacing below the homepage hero on desktop. */

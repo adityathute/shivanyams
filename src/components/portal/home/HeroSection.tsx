@@ -4,10 +4,10 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: a3e802f7ba90b45a1d57fd180d9672e768de93fd
+ * Repository Commit: 5cce6748cc2f8f678c4dead78ab7ae225437203a
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Cleanup Pending. Hero scene animation composes existing animation components and PortalClock. A developer scene tester is enabled in production-facing UI; decide intended exposure, accessibility and legacy stylesheet migration before marking clean.
+ * Cleanup Info: Cleanup Pending. Existing eight custom animation/clock components and native scene select retained, no SDK UI additions. Testing preference persisted with guarded localStorage; disabled tester always follows current time. Shared HeroSection.css focus styling updated. Browser verification and legacy migration pending.
  */
 "use client";
 
@@ -39,7 +39,22 @@ function getSceneTime(): SceneTime {
   return "night";
 }
 
-const ENABLE_SCENE_TESTER = true; // Set to true to enable the scene tester dropdown for testing different scenes
+const ENABLE_SCENE_TESTER = true; // Set to false to use current local time only.
+const SCENE_PREVIEW_STORAGE_KEY = "shivanyams-hero-scene-preview";
+
+function isPreviewTime(value: string | null): value is PreviewTime {
+  return value === "auto" || value === "dawn" || value === "day" || value === "sunset" || value === "night";
+}
+
+function getSavedPreview(): PreviewTime {
+  if (!ENABLE_SCENE_TESTER) return "auto";
+  try {
+    const value = window.localStorage.getItem(SCENE_PREVIEW_STORAGE_KEY);
+    return isPreviewTime(value) ? value : "auto";
+  } catch {
+    return "auto";
+  }
+}
 
 export function HeroSection() {
   const { language } = usePortalLanguage();
@@ -50,7 +65,17 @@ export function HeroSection() {
   const [sceneTime, setSceneTime] = useState<SceneTime>("day");
   const [preview, setPreview] = useState<PreviewTime>("auto");
 
-  const activeScene = preview === "auto" ? sceneTime : preview;
+  const activeScene = !ENABLE_SCENE_TESTER || preview === "auto" ? sceneTime : preview;
+
+  const handlePreviewChange = (value: string) => {
+    if (!ENABLE_SCENE_TESTER || !isPreviewTime(value)) return;
+    setPreview(value);
+    try {
+      window.localStorage.setItem(SCENE_PREVIEW_STORAGE_KEY, value);
+    } catch {
+      // Scene testing remains usable when storage is blocked.
+    }
+  };
 
   useEffect(() => {
     const updateScene = () => {
@@ -58,6 +83,7 @@ export function HeroSection() {
     };
 
     updateScene();
+    setPreview(getSavedPreview());
 
     const interval = window.setInterval(updateScene, 60_000);
 
@@ -70,7 +96,7 @@ export function HeroSection() {
         <div className="scene-tester">
           <select
             value={preview}
-            onChange={(event) => setPreview(event.target.value as PreviewTime)}
+            onChange={(event) => handlePreviewChange(event.target.value)}
             aria-label="Preview scene"
           >
             <option value="auto">Auto</option>

@@ -4,7 +4,7 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 1932d88e026ffee49270b60e52d50acd2cc035a9
+ * Repository Commit: 03faf73c5d11a887acb5c2787dbfb9a29f9cc2e1
  * Both repositories are read-only references.
  */
 /* Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2) */
@@ -973,6 +973,9 @@
   --life-mist-color: #e0eae4;
   --life-mist-opacity: .10;
   --life-light: 1;
+  --life-bird-color: #344f58;
+  --life-bird-opacity: .65;
+  --life-wind-strength: .6;
   --life-night: 0;
   --life-star-opacity: 0;
   --life-sun-core: #fffffe;
@@ -1331,14 +1334,51 @@
 }
 .life-plant-sway { animation-duration: 7.4s; }
 @keyframes life-vegetation-sway {
-  0%, 100% { transform: rotate(-3deg); }
-  50% { transform: rotate(5deg); }
+  0%, 100% { transform: rotate(calc(-4deg * var(--life-wind-strength))); }
+  50% { transform: rotate(calc(8deg * var(--life-wind-strength))); }
 }
 .life-flowers { opacity: var(--life-light); }
-.life-birds { opacity: var(--life-light); animation: life-bird-flight 22s ease-in-out infinite alternate; }
+.life-hero .life-bird-sky {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 68%;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+}
+.life-birds { opacity: var(--life-bird-opacity); }
+.life-bird-flight { animation: life-bird-flight 84s linear infinite; }
+.life-bird-glide { animation: life-bird-glide 4.8s ease-in-out infinite; }
+.life-bird-wing {
+  transform-box: view-box;
+  transform-origin: 0 0;
+  animation: life-bird-flap .76s ease-in-out infinite;
+}
+.life-bird-wing-lower { animation-name: life-bird-flap-lower; }
+@keyframes life-bird-glide {
+  0%,100% { transform: translateY(0) rotate(-2deg); }
+  50% { transform: translateY(-5px) rotate(3deg); }
+}
+@keyframes life-bird-flap {
+  0%, 100% { transform: scaleY(1); }
+  25% { transform: scaleY(.45); }
+  50% { transform: scaleY(.12); }
+  75% { transform: scaleY(.65); }
+}
+@keyframes life-bird-flap-lower {
+  0%, 100% { transform: scaleY(.35); }
+  50% { transform: scaleY(1); }
+}
 
 @keyframes life-cloud-drift { from { transform: translateX(-24px); } to { transform: translateX(36px); } }
-@keyframes life-bird-flight { from { transform: translate(-70px, 12px); } to { transform: translate(120px, -18px); } }
+@keyframes life-bird-flight {
+  0% { transform: translate(-100px, 8px); opacity: 0; }
+  5% { opacity: 1; }
+  22% { transform: translate(480px, -18px); opacity: 1; }
+  47% { transform: translate(1340px, 9px); opacity: 1; }
+  52%,100% { transform: translate(1450px, 12px); opacity: 0; }
+}
 
 .life-hero.life-paused * { animation-play-state: paused !important; }
 
@@ -1367,7 +1407,7 @@
   .life-hero .life-scene-stage > .life-sky-layer { width: 100%; height: 82%; }
   .life-hero .life-scene-stage > .life-foreground-layer { width: 63%; height: 48%; }
   .life-hero .life-scene-stage > .life-terrain { height: 46%; }
-  .life-hero .life-cloud-distant, .life-hero .life-flowers > g:nth-child(n+7) { display: none; }
+  .life-hero .life-cloud-distant, .life-hero .life-bird-distant, .life-hero .life-flowers > g:nth-child(n+7) { display: none; }
   .life-hero .life-star-point:nth-child(n+66), .life-hero .life-grasses > g:nth-child(n+35) { display: none; }
 }
 @container life-hero (max-width: 350px) {
@@ -1378,7 +1418,7 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .life-hero *, .life-hero *::before, .life-hero *::after { animation: none !important; transition: none !important; }
-  .life-wishing-star { display: none; }
+  .life-wishing-star, .life-hero .life-bird-sky { display: none; }
 }
 
 .life-hero .scene-tester input[type="range"] { width: 78px; max-width: 22vw; }

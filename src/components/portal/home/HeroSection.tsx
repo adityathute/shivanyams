@@ -4,10 +4,10 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 1932d88e026ffee49270b60e52d50acd2cc035a9
+ * Repository Commit: 03faf73c5d11a887acb5c2787dbfb9a29f9cc2e1
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Legacy hero retained as opt-out fallback. LifeHero and LifeArtwork remain 2 app-local components, reusing the original BanyanTree illustration (third app-local component in the active hero); foreground SVG fits without cropping, separate terrain SVG fills the same background. Raw render-time scripts removed; clock and scene DOM updates occur after hydration in layout effect. No new SDK components. Foreground tree painted last; sky uses illustrative opposed solar/full-moon arcs with twilight star visibility. Sky and foreground share fitted viewports with terrain between them; celestial arcs travel below terrain before visibility switches. Approximate local analytical celestial coordinates, procedural solar/lunar detail, 24 translated reflections and accelerated/manual tester added. Corrected fitted sky projection, event previews, IST clock consistency and React-owned message rendering; accelerated previews use frame scheduling. Full-width celestial layer, terrain-relative projection and tilted elliptical lunar terminator. Independent date-driven lunar illumination, earthshine, crater detail and three synodic-month previews added. Square celestial wrappers and explicit circular texture clips; movement and phases unchanged. Celestial orbit uses a single smooth semi-ellipse instead of tracking individual hill slopes. Unique body data selectors isolate active artwork from legacy scene CSS. Continuous cubic lunar terminator, muted lunar surface and minimal night-only halo/earthshine; larger mobile celestial discs. Simplified live hero to hourly translated heading, compact portal description and clock; aligned activity windows; original tree retained. Seeded starfield with independent twinkle timings and randomized night-only meteors selected from visible stars. Layered mountain silhouettes, clipped flowing water and larger fitted responsive artwork; human illustration removed. Altitude-driven solar limb colors and compact circular atmospheric halo; removed artificial surface speckles. Refined solar limb darkening and low-altitude atmospheric tint; circular geometry retained. Solar two-layer luminous bloom with brighter limb, independent of the Moon. Distinct rising/setting solar palettes driven by hour angle, with twilight sky scattering. Natural pale solar palettes with restrained chroma, smooth limb shading and retained luminous bloom. Solar SVG surface replaced with isolated CSS radial gradients, fixed near-white center and independent bloom. Elevation-driven twelve-stop atmosphere, directional terrain lighting, moon-phase illumination and river reflections. Step 1: isolated full-bleed scene stage, container-responsive content grid, smaller right-side tree placement; original astronomy and artwork retained. Step 2: detailed layered left mountain range, seeded rock and woodland detail, shared ridge/horizon geometry and reserved waterfall cliff. Step 3: layered waterfall on existing cliff, animated stream highlights, river-clipped ripples, mist and spray with scene-dependent colors. Step 4: river depth gradients, reflected mountain silhouettes, seamless perspective wave bands and moving celestial shimmer; retained waterfall outlet. Step 5: reuse BanyanTree with living-scene foliage detail, rooted aerial supports and twilight treehouse lighting. Step 6: seeded island ground, grass, stones and flowering plants with stable rounded positions and gentle sway. Step 7: eighteen elevation reference palettes with six vertical bands, sixteen continuous sky stops, localized twilight illumination and rounded lunar texture coordinates. Step 8: independent solar ellipse with seasonal culmination, smooth sub-horizon fading, near-horizon previews and layered pale solar bloom. Step 9: independent lunar ellipse, continuous phase clipping, lunar maria and altitude-dependent lighting, earthshine and halo. Step 10: panoramic layered cloud formations, independent drift, scene-dependent cloud shading and sunrise-enhanced valley mist between terrain layers. Step 11: seeded rounded starfield, varied stellar colors and magnitudes, moonlight-dependent visibility and randomized meteor launches with source restoration. Runtime/browser verification and legacy migration pending.
+ * Cleanup Info: Legacy hero retained as opt-out fallback. LifeHero and LifeArtwork remain 2 app-local components, reusing the original BanyanTree illustration (third app-local component in the active hero); foreground SVG fits without cropping, separate terrain SVG fills the same background. Raw render-time scripts removed; clock and scene DOM updates occur after hydration in layout effect. No new SDK components. Foreground tree painted last; sky uses illustrative opposed solar/full-moon arcs with twilight star visibility. Sky and foreground share fitted viewports with terrain between them; celestial arcs travel below terrain before visibility switches. Approximate local analytical celestial coordinates, procedural solar/lunar detail, 24 translated reflections and accelerated/manual tester added. Corrected fitted sky projection, event previews, IST clock consistency and React-owned message rendering; accelerated previews use frame scheduling. Full-width celestial layer, terrain-relative projection and tilted elliptical lunar terminator. Independent date-driven lunar illumination, earthshine, crater detail and three synodic-month previews added. Square celestial wrappers and explicit circular texture clips; movement and phases unchanged. Celestial orbit uses a single smooth semi-ellipse instead of tracking individual hill slopes. Unique body data selectors isolate active artwork from legacy scene CSS. Continuous cubic lunar terminator, muted lunar surface and minimal night-only halo/earthshine; larger mobile celestial discs. Simplified live hero to hourly translated heading, compact portal description and clock; aligned activity windows; original tree retained. Seeded starfield with independent twinkle timings and randomized night-only meteors selected from visible stars. Layered mountain silhouettes, clipped flowing water and larger fitted responsive artwork; human illustration removed. Altitude-driven solar limb colors and compact circular atmospheric halo; removed artificial surface speckles. Refined solar limb darkening and low-altitude atmospheric tint; circular geometry retained. Solar two-layer luminous bloom with brighter limb, independent of the Moon. Distinct rising/setting solar palettes driven by hour angle, with twilight sky scattering. Natural pale solar palettes with restrained chroma, smooth limb shading and retained luminous bloom. Solar SVG surface replaced with isolated CSS radial gradients, fixed near-white center and independent bloom. Elevation-driven twelve-stop atmosphere, directional terrain lighting, moon-phase illumination and river reflections. Step 1: isolated full-bleed scene stage, container-responsive content grid, smaller right-side tree placement; original astronomy and artwork retained. Step 2: detailed layered left mountain range, seeded rock and woodland detail, shared ridge/horizon geometry and reserved waterfall cliff. Step 3: layered waterfall on existing cliff, animated stream highlights, river-clipped ripples, mist and spray with scene-dependent colors. Step 4: river depth gradients, reflected mountain silhouettes, seamless perspective wave bands and moving celestial shimmer; retained waterfall outlet. Step 5: reuse BanyanTree with living-scene foliage detail, rooted aerial supports and twilight treehouse lighting. Step 6: seeded island ground, grass, stones and flowering plants with stable rounded positions and gentle sway. Step 7: eighteen elevation reference palettes with six vertical bands, sixteen continuous sky stops, localized twilight illumination and rounded lunar texture coordinates. Step 8: independent solar ellipse with seasonal culmination, smooth sub-horizon fading, near-horizon previews and layered pale solar bloom. Step 9: independent lunar ellipse, continuous phase clipping, lunar maria and altitude-dependent lighting, earthshine and halo. Step 10: panoramic layered cloud formations, independent drift, scene-dependent cloud shading and sunrise-enhanced valley mist between terrain layers. Step 11: seeded rounded starfield, varied stellar colors and magnitudes, moonlight-dependent visibility and randomized meteor launches with source restoration. Step 12: intermittent independent bird flights, wing and glide motion, daylight activity and shared vegetation wind strength. Runtime/browser verification and legacy migration pending.
  */
 "use client";
 
@@ -611,6 +611,9 @@ function paintLife(
     "--life-tree-root-tone": surface([53,45,39],[122,88,53],.10,.10),
     "--life-tree-window": lifeRgb(lifeBlend([255,222,141],[157,154,136],lifeSmooth((sunAltitude+6)/15))),
     "--life-tree-lamp-opacity": String(1-lifeSmooth((sunAltitude+6)/15)),
+    "--life-bird-color": surface([30,43,56],[52,79,88],.12,.12),
+    "--life-bird-opacity": String(lifeNatureActivity(sunAltitude,astro.sun.hourAngle).birds),
+    "--life-wind-strength": String(lifeNatureActivity(sunAltitude,astro.sun.hourAngle).wind),
     "--life-light": String(light),
     "--life-night": String(night),
     "--life-sun-opacity": String(sunOpacity),
@@ -781,6 +784,20 @@ function lifeMistStrength(altitude: number, hourAngle: number, moonlight: number
   return lifeClamp(.10+.22*dawn*morning+.12*dawn+.07*lifeClamp(moonlight)-.055*daylight);
 }
 
+// Two occasional flocks and a solitary gliding bird, with independent timing.
+const LIFE_BIRD_FLIGHTS = [
+  {y:116,duration:84,delay:-17,direction:1,birds:3,scale:.88},
+  {y:160,duration:113,delay:-64,direction:-1,birds:4,scale:.64},
+  {y:83,duration:139,delay:-99,direction:1,birds:1,scale:1.05},
+] as const;
+function lifeNatureActivity(altitude: number, hourAngle: number) {
+  const daylight=lifeSmooth((altitude+5)/13);
+  const evening=lifeSmooth((hourAngle+15)/30);
+  const feeding=1-lifeSmooth((altitude-8)/48);
+  const wind=.35+.34*lifeSmooth((altitude+4)/40)+.13*evening*daylight;
+  return {birds:daylight*(.52+.48*feeding),wind};
+}
+
 function LifeArtwork() {
   return (
     <div className="life-scene-stage" aria-hidden="true">
@@ -867,6 +884,25 @@ function LifeArtwork() {
                 })}
                 <ellipse cx="-5" cy="9" rx="93" ry="17" fill="url(#life-cloud-body)" />
                 <ellipse cx="39" cy="19" rx="83" ry="8" fill="url(#life-cloud-wisp)" opacity=".65" />
+              </g>
+            </g>
+          ))}
+        </g>
+      </svg>
+      <svg className="life-bird-sky" viewBox="0 0 1200 420" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+        <g className="life-birds" fill="var(--life-bird-color)">
+          {LIFE_BIRD_FLIGHTS.map((flight,i)=>(
+            <g key={i} className={i===1?"life-bird-distant":undefined} transform={`translate(${flight.direction===1?0:1200} ${flight.y}) scale(${flight.direction} 1)`}>
+              <g className="life-bird-flight" style={{animationDuration:`${flight.duration}s`,animationDelay:`${flight.delay}s`}}>
+                {Array.from({length:flight.birds},(_,j)=>(
+                  <g key={j} transform={`translate(${-j*32} ${(j%2?1:-1)*j*9}) scale(${(flight.scale*(1-j*.065)).toFixed(3)})`}>
+                    <g className="life-bird-glide" style={{animationDelay:`${-j*.41-i*.7}s`}}>
+                      <path d="M-5 1 Q-3 -2 2 -1 Q5 -2 7 0 L3 2 L-3 2 L-8 4 L-6 1Z" />
+                      <path className="life-bird-wing life-bird-wing-upper" style={{animationDelay:`${-j*.13-i*.19}s`}} d="M0 0 Q-7 -8 -16 -6 Q-10 -1 -4 2Z" />
+                      <path className="life-bird-wing life-bird-wing-lower" style={{animationDelay:`${-j*.13-i*.19}s`}} d="M0 1 Q-7 7 -15 5 Q-9 2 -4 -1Z" />
+                    </g>
+                  </g>
+                ))}
               </g>
             </g>
           ))}
@@ -1086,9 +1122,6 @@ function LifeArtwork() {
             </g>
           ))}
         </g>
-      </g>
-      <g className="life-birds" fill="none" stroke="#48666d" strokeWidth="2.2" strokeLinecap="round">
-        <path d="M788 91 Q795 82 802 91 Q809 82 816 91 M831 76 Q837 69 843 76 Q849 69 855 76 M867 100 Q872 94 877 100 Q882 94 887 100" />
       </g>
         <foreignObject x="855" y="191" width="245" height="190" className="life-banyan">
           <BanyanTree living />

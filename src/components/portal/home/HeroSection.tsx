@@ -7,7 +7,7 @@
  * Repository Commit: 395677e0c56fa7299d27e3c14a3932e181cdb83a
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Meteor V2 replaces wall-clock random animation with single deterministic playback-relative meteor, approximate seasonal shower windows and cloud/moon visibility; Stars V2 enables independent deterministic shared star field, sidereal drift and seasonal visibility; Moon V2 extracts shared procedural lunar component and enables independent sky-space orbit with seasonal visibility; Solar V2 adds independent CSS Sun layer, reuses existing celestial spans and shared astronomy; Step 2 V2: sharper aligned WebP assets, contrast and calibrated lighting; dedicated three-image mountain stage with continuous snow and vegetation blending; Step 1 V2: five independent sky palettes, 90 precomputed solar profiles and 24 gradient stops; existing tester and unmounted artwork retained. Legacy hero retained as opt-out fallback. LifeHero and LifeArtwork remain 2 app-local components, reusing the original BanyanTree illustration (third app-local component in the active hero); foreground SVG fits without cropping, separate terrain SVG fills the same background. Raw render-time scripts removed; clock and scene DOM updates occur after hydration in layout effect. No new SDK components. Foreground tree painted last; sky uses illustrative opposed solar/full-moon arcs with twilight star visibility. Sky and foreground share fitted viewports with terrain between them; celestial arcs travel below terrain before visibility switches. Approximate local analytical celestial coordinates, procedural solar/lunar detail, 24 translated reflections and accelerated/manual tester added. Corrected fitted sky projection, event previews, IST clock consistency and React-owned message rendering; accelerated previews use frame scheduling. Full-width celestial layer, terrain-relative projection and tilted elliptical lunar terminator. Independent date-driven lunar illumination, earthshine, crater detail and three synodic-month previews added. Square celestial wrappers and explicit circular texture clips; movement and phases unchanged. Celestial orbit uses a single smooth semi-ellipse instead of tracking individual hill slopes. Unique body data selectors isolate active artwork from legacy scene CSS. Continuous cubic lunar terminator, muted lunar surface and minimal night-only halo/earthshine; larger mobile celestial discs. Simplified live hero to hourly translated heading, compact portal description and clock; aligned activity windows; original tree retained. Seeded starfield with independent twinkle timings and randomized night-only meteors selected from visible stars. Layered mountain silhouettes, clipped flowing water and larger fitted responsive artwork; human illustration removed. Altitude-driven solar limb colors and compact circular atmospheric halo; removed artificial surface speckles. Refined solar limb darkening and low-altitude atmospheric tint; circular geometry retained. Solar two-layer luminous bloom with brighter limb, independent of the Moon. Distinct rising/setting solar palettes driven by hour angle, with twilight sky scattering. Natural pale solar palettes with restrained chroma, smooth limb shading and retained luminous bloom. Solar SVG surface replaced with isolated CSS radial gradients, fixed near-white center and independent bloom. Elevation-driven twelve-stop atmosphere, directional terrain lighting, moon-phase illumination and river reflections. Step 1: isolated full-bleed scene stage, container-responsive content grid, smaller right-side tree placement; original astronomy and artwork retained. Step 2: detailed layered left mountain range, seeded rock and woodland detail, shared ridge/horizon geometry and reserved waterfall cliff. Step 3: layered waterfall on existing cliff, animated stream highlights, river-clipped ripples, mist and spray with scene-dependent colors. Step 4: river depth gradients, reflected mountain silhouettes, seamless perspective wave bands and moving celestial shimmer; retained waterfall outlet. Step 5: reuse BanyanTree with living-scene foliage detail, rooted aerial supports and twilight treehouse lighting. Step 6: seeded island ground, grass, stones and flowering plants with stable rounded positions and gentle sway. Step 7: eighteen elevation reference palettes with six vertical bands, sixteen continuous sky stops, localized twilight illumination and rounded lunar texture coordinates. Step 8: independent solar ellipse with seasonal culmination, smooth sub-horizon fading, near-horizon previews and layered pale solar bloom. Step 9: independent lunar ellipse, continuous phase clipping, lunar maria and altitude-dependent lighting, earthshine and halo. Step 10: panoramic layered cloud formations, independent drift, scene-dependent cloud shading and sunrise-enhanced valley mist between terrain layers. Step 11: seeded rounded starfield, varied stellar colors and magnitudes, moonlight-dependent visibility and randomized meteor launches with source restoration. Step 12: intermittent independent bird flights, wing and glide motion, daylight activity and shared vegetation wind strength. Step 13: cyclic regional seasonal palettes and seeded daily variation, including leap years, with vegetation, cloud, mist, flower and flow adjustments. Step 14: scoped multilingual typography, tabular clock with separate period, container-based date switching and adaptive text contrast backing. Step 15: memoized artwork, reused river tiles, cached geometry and horizon presets, rounded terrain positions, reduced redundant DOM writes, corrected reflection visibility and preview cleanup. Visual correction Step 1: shared simulated clock, annual/date/season previews, playback and layer isolation, no text backing. Full runtime/build verification and legacy migration pending.
+ * Cleanup Info: Cloud V2 adds one memoized app-local SVG component (15 seeded formations, 3 altitude bands, no SDK equivalent), one native mode select, four native ranges and one lighting select using existing Scene Tester styles. No new stylesheet selectors or image assets. Full legacy UI/CSS audit and runtime verification remain pending. Meteor V2 replaces wall-clock random animation with single deterministic playback-relative meteor, approximate seasonal shower windows and cloud/moon visibility; Stars V2 enables independent deterministic shared star field, sidereal drift and seasonal visibility; Moon V2 extracts shared procedural lunar component and enables independent sky-space orbit with seasonal visibility; Solar V2 adds independent CSS Sun layer, reuses existing celestial spans and shared astronomy; Step 2 V2: sharper aligned WebP assets, contrast and calibrated lighting; dedicated three-image mountain stage with continuous snow and vegetation blending; Step 1 V2: five independent sky palettes, 90 precomputed solar profiles and 24 gradient stops; existing tester and unmounted artwork retained. Legacy hero retained as opt-out fallback. LifeHero and LifeArtwork remain 2 app-local components, reusing the original BanyanTree illustration (third app-local component in the active hero); foreground SVG fits without cropping, separate terrain SVG fills the same background. Raw render-time scripts removed; clock and scene DOM updates occur after hydration in layout effect. No new SDK components. Foreground tree painted last; sky uses illustrative opposed solar/full-moon arcs with twilight star visibility. Sky and foreground share fitted viewports with terrain between them; celestial arcs travel below terrain before visibility switches. Approximate local analytical celestial coordinates, procedural solar/lunar detail, 24 translated reflections and accelerated/manual tester added. Corrected fitted sky projection, event previews, IST clock consistency and React-owned message rendering; accelerated previews use frame scheduling. Full-width celestial layer, terrain-relative projection and tilted elliptical lunar terminator. Independent date-driven lunar illumination, earthshine, crater detail and three synodic-month previews added. Square celestial wrappers and explicit circular texture clips; movement and phases unchanged. Celestial orbit uses a single smooth semi-ellipse instead of tracking individual hill slopes. Unique body data selectors isolate active artwork from legacy scene CSS. Continuous cubic lunar terminator, muted lunar surface and minimal night-only halo/earthshine; larger mobile celestial discs. Simplified live hero to hourly translated heading, compact portal description and clock; aligned activity windows; original tree retained. Seeded starfield with independent twinkle timings and randomized night-only meteors selected from visible stars. Layered mountain silhouettes, clipped flowing water and larger fitted responsive artwork; human illustration removed. Altitude-driven solar limb colors and compact circular atmospheric halo; removed artificial surface speckles. Refined solar limb darkening and low-altitude atmospheric tint; circular geometry retained. Solar two-layer luminous bloom with brighter limb, independent of the Moon. Distinct rising/setting solar palettes driven by hour angle, with twilight sky scattering. Natural pale solar palettes with restrained chroma, smooth limb shading and retained luminous bloom. Solar SVG surface replaced with isolated CSS radial gradients, fixed near-white center and independent bloom. Elevation-driven twelve-stop atmosphere, directional terrain lighting, moon-phase illumination and river reflections. Step 1: isolated full-bleed scene stage, container-responsive content grid, smaller right-side tree placement; original astronomy and artwork retained. Step 2: detailed layered left mountain range, seeded rock and woodland detail, shared ridge/horizon geometry and reserved waterfall cliff. Step 3: layered waterfall on existing cliff, animated stream highlights, river-clipped ripples, mist and spray with scene-dependent colors. Step 4: river depth gradients, reflected mountain silhouettes, seamless perspective wave bands and moving celestial shimmer; retained waterfall outlet. Step 5: reuse BanyanTree with living-scene foliage detail, rooted aerial supports and twilight treehouse lighting. Step 6: seeded island ground, grass, stones and flowering plants with stable rounded positions and gentle sway. Step 7: eighteen elevation reference palettes with six vertical bands, sixteen continuous sky stops, localized twilight illumination and rounded lunar texture coordinates. Step 8: independent solar ellipse with seasonal culmination, smooth sub-horizon fading, near-horizon previews and layered pale solar bloom. Step 9: independent lunar ellipse, continuous phase clipping, lunar maria and altitude-dependent lighting, earthshine and halo. Step 10: panoramic layered cloud formations, independent drift, scene-dependent cloud shading and sunrise-enhanced valley mist between terrain layers. Step 11: seeded rounded starfield, varied stellar colors and magnitudes, moonlight-dependent visibility and randomized meteor launches with source restoration. Step 12: intermittent independent bird flights, wing and glide motion, daylight activity and shared vegetation wind strength. Step 13: cyclic regional seasonal palettes and seeded daily variation, including leap years, with vegetation, cloud, mist, flower and flow adjustments. Step 14: scoped multilingual typography, tabular clock with separate period, container-based date switching and adaptive text contrast backing. Step 15: memoized artwork, reused river tiles, cached geometry and horizon presets, rounded terrain positions, reduced redundant DOM writes, corrected reflection visibility and preview cleanup. Visual correction Step 1: shared simulated clock, annual/date/season previews, playback and layer isolation, no text backing. Full runtime/build verification and legacy migration pending.
  */
 "use client";
 
@@ -184,6 +184,7 @@ const LIFE_ENGINE_CONFIG = {
   showMoon: true,
   showStars: true,
   showMeteor: true,
+  showClouds: true,
   showArtwork: false,
   showText: false,
 } as const;
@@ -607,6 +608,106 @@ const LIFE_GEOMETRY = new WeakMap<HTMLElement,LifeGeometry>();
 const LIFE_HORIZON_PRESETS = new Map<string,number>();
 
 
+
+type LifeCloudOptions = {custom:boolean;coverage:number;wind:number;altitude:number;opacity:number;lighting:"auto"|"day"|"twilight"|"night"};
+const LIFE_CLOUD_OPTIONS:LifeCloudOptions={custom:false,coverage:.45,wind:.5,altitude:0,opacity:1,lighting:"auto"};
+type LifeCloudWeather=Pick<LifeCloudOptions,"coverage"|"wind"|"altitude"|"opacity">&{mist:number};
+
+function createLifeClouds() {
+  let seed=2371941;
+  const random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
+  return Array.from({length:15},(_,i)=>{
+    const band=Math.floor(i/5),slot=i%5;
+    const radius=(band===0?94:band===1?105:135)*(0.7+random()*0.6);
+    const depth=band===0?0.105:band===1?0.22:0.30;
+    return {band,slot,radius,x:((slot+0.25+random()*0.5)*240+band*91)%1200,
+      y:35+band*58+random()*26,threshold:0.035+slot*0.19+band*0.015,
+      speed:(1.0+band*1.6)*(0.8+random()*0.4)*(band===1?-1:1),phase:random()*Math.PI*2,
+      lobes:Array.from({length:8},(_,j)=>({
+        x:radius*(-0.77+j*0.22+(random()-0.5)*0.15),y:-radius*depth*(0.35+random()*0.65),
+        rx:radius*(0.25+random()*0.18),ry:radius*depth*(0.55+random()*0.65),
+      }))};
+  });
+}
+const LIFE_CLOUDS_V2=createLifeClouds();
+type LifeCloud=typeof LIFE_CLOUDS_V2[number];
+
+function lifeCloudPose(cloud:LifeCloud,elapsed:number,weather:LifeCloudWeather,width:number,height:number,reduced:boolean) {
+  const clamp=(v:number)=>Math.max(0,Math.min(1,v));
+  const smooth=(v:number)=>{const t=clamp(v);return t*t*(3-2*t);};
+  const aspect=Math.max(0.85,Math.min(2.8,1200*height/(420*Math.max(1,width))));
+  const padding=cloud.radius*1.55*aspect,period=1200+2*padding;
+  const seconds=reduced?0:Math.max(0,elapsed)/1000;
+  const drift=seconds*cloud.speed*weather.wind;
+  const x=((cloud.x+padding+drift)%period+period)%period-padding;
+  const y=cloud.y+weather.altitude*45+Math.sin(seconds/42+cloud.phase)*2.5;
+  const stretch=1+Math.sin(seconds/36+cloud.phase)*0.055;
+  const threshold=Math.max(0.025,cloud.threshold-(cloud.band===2?weather.mist*0.13:0));
+  const density=smooth((weather.coverage-threshold)/0.16)*smooth(weather.coverage/0.12);
+  const opacity=(width<620&&cloud.slot>=3?0:density*weather.opacity*(cloud.band===0?0.57:cloud.band===1?0.83:0.98));
+  return {x,y,sx:aspect*stretch,sy:1+(1-stretch)*0.65,opacity};
+}
+
+type LifeCloudState={stage:HTMLElement;nodes:SVGGElement[];weather:LifeCloudWeather;width:number;height:number;reduced:boolean};
+const LIFE_CLOUD_STATES=new WeakMap<HTMLElement,LifeCloudState>();
+function configureLifeClouds(hero:HTMLElement,weather:LifeCloudWeather,lightX:number) {
+  const stage=hero.querySelector<HTMLElement>(".life-cloud-stage");
+  if(!stage){LIFE_CLOUD_STATES.delete(hero);return;}
+  let state=LIFE_CLOUD_STATES.get(hero);
+  if(!state||state.stage!==stage){
+    state={stage,nodes:Array.from(stage.querySelectorAll<SVGGElement>("[data-life-cloud-v2]")),weather,width:0,height:0,reduced:false};
+    LIFE_CLOUD_STATES.set(hero,state);
+  }
+  state.weather=weather;
+  state.width=hero.clientWidth;
+  state.height=hero.clientHeight;
+  state.reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const gradient=stage.querySelector("#life-cloud-v2-puff");
+  const cx=(.25+.5*lifeClamp(lightX/100)).toFixed(3);
+  if(gradient?.getAttribute("cx")!==cx)gradient?.setAttribute("cx",cx);
+}
+function renderLifeClouds(hero:HTMLElement,elapsed:number) {
+  const state=LIFE_CLOUD_STATES.get(hero);
+  if(!state)return;
+  for(let i=0;i<state.nodes.length;i++){
+    const node=state.nodes[i];
+    const pose=lifeCloudPose(LIFE_CLOUDS_V2[i],elapsed,state.weather,state.width,state.height,state.reduced);
+    const opacity=pose.opacity.toFixed(3);
+    if(node.getAttribute("opacity")!==opacity)node.setAttribute("opacity",opacity);
+    if(pose.opacity<.001)continue;
+    const transform=`translate(${pose.x.toFixed(2)} ${pose.y.toFixed(2)}) scale(${pose.sx.toFixed(3)} ${pose.sy.toFixed(3)})`;
+    if(node.getAttribute("transform")!==transform)node.setAttribute("transform",transform);
+  }
+}
+const LifeCloudField=memo(function LifeCloudField(){
+  return (
+    <div className="life-celestial-layer life-cloud-stage" aria-hidden="true">
+      <svg width="100%" height="100%" viewBox="0 0 1200 420" preserveAspectRatio="none" focusable="false">
+        <defs>
+          <radialGradient id="life-cloud-v2-puff" cx=".4" cy=".27" r=".72">
+            <stop stopColor="var(--life-cloud-v2-light,#f7f8fb)" stopOpacity=".98"/>
+            <stop offset=".36" stopColor="var(--life-cloud-v2-light,#f7f8fb)" stopOpacity=".96"/>
+            <stop offset=".70" stopColor="var(--life-cloud-v2-shadow,#aebdcc)" stopOpacity=".78"/>
+            <stop offset="1" stopColor="var(--life-cloud-v2-shadow,#aebdcc)" stopOpacity="0"/>
+          </radialGradient>
+          <radialGradient id="life-cloud-v2-base" cx=".5" cy=".40" r=".65">
+            <stop stopColor="var(--life-cloud-v2-shadow,#aebdcc)" stopOpacity=".93"/>
+            <stop offset=".55" stopColor="var(--life-cloud-v2-shadow,#aebdcc)" stopOpacity=".60"/>
+            <stop offset="1" stopColor="var(--life-cloud-v2-shadow,#aebdcc)" stopOpacity="0"/>
+          </radialGradient>
+        </defs>
+        {LIFE_CLOUDS_V2.map((cloud,i)=>(
+          <g key={i} data-life-cloud-v2={i} opacity="0">
+            <ellipse cx="0" cy="4" rx={cloud.radius} ry={cloud.radius*(cloud.band===0?.085:.16)} fill="url(#life-cloud-v2-base)"/>
+            {cloud.lobes.map((lobe,j)=><ellipse key={j} cx={lobe.x} cy={lobe.y} rx={lobe.rx} ry={lobe.ry} fill="url(#life-cloud-v2-puff)"/>)}
+            <ellipse cx={cloud.radius*.12} cy={cloud.radius*.04} rx={cloud.radius*.83} ry={cloud.radius*(cloud.band===0?.07:.12)} fill="url(#life-cloud-v2-base)" opacity=".55"/>
+          </g>
+        ))}
+      </svg>
+    </div>
+  );
+});
+
 function paintLife(
   hero: HTMLElement,
   now: Date,
@@ -619,6 +720,7 @@ function paintLife(
   selectedDate = "",
   seasonChoice: LifeSeasonChoice = "spring",
   paused = false,
+  cloudOptions:LifeCloudOptions=LIFE_CLOUD_OPTIONS,
 ) {
   const clamp = (v: number) => Math.max(0, Math.min(1, v));
   const smooth = (v: number) => { const a = clamp(v); return a * a * (3 - 2 * a); };
@@ -632,7 +734,9 @@ function paintLife(
   const night = 1-light;
   const sunAltitude = astro.sun.altitude;
   const moonAltitude = astro.moon.altitude;
-  const solarHumidity=smooth((atmosphere.season.cloud-.25)/.70);
+  const cloudWeather:LifeCloudWeather=cloudOptions.custom?{...cloudOptions,mist:atmosphere.season.mist}:{coverage:atmosphere.season.cloud,wind:atmosphere.season.wind,altitude:0,opacity:1,mist:atmosphere.season.mist};
+  const effectiveCloud=cloudWeather.coverage*cloudWeather.opacity;
+  const solarHumidity=smooth((effectiveCloud-.25)/.70);
   const sunOpacity = smooth((sunAltitude+1.1)/1.8)*(1-.48*solarHumidity);
   // Art-directed atmospheric scattering: use the actual solar hour angle
   // to distinguish rising and setting, with a continuous transition at noon.
@@ -646,7 +750,7 @@ function paintLife(
     return mix(low.map((v,i)=>v+(mid[i]-v)*solarGold), high, solarClear);
   };
   const solarTwilight = smooth((sunAltitude+8)/7)*(1-smooth((sunAltitude-6)/28));
-  const lunarLight = lifeLunarLighting(moonAltitude,(1-astro.phaseCos)/2,light,atmosphere.season.cloud);
+  const lunarLight = lifeLunarLighting(moonAltitude,(1-astro.phaseCos)/2,light,effectiveCloud);
   // East-to-west semi-ellipse, with independent hour-angle clocks.
   // The terrain only determines the two horizon endpoints, never the arc.
   const rad = Math.PI / 180;
@@ -679,7 +783,16 @@ function paintLife(
   const mountainGreen=.12+.70*season.green;
   const foliage=(dry:LifeRGB,wet:LifeRGB)=>lifeBlend(dry,wet,season.green);
   const nature=lifeNatureActivity(sunAltitude,astro.sun.hourAngle);
+  const cloudStorm=smooth((cloudWeather.coverage-.45)/.50);
+  const cloudLighting=cloudOptions.custom?cloudOptions.lighting:"auto";
+  const cloudDay=cloudLighting==="day"?1:cloudLighting==="twilight"?.50:cloudLighting==="night"?0:light;
+  const cloudWarm=cloudLighting==="twilight"?.85:cloudLighting==="auto"?atmosphere.twilight:0;
+  const cloudMoon=cloudLighting==="night"?.60:cloudLighting==="auto"?atmosphere.moonlight:0;
+  const cloudTint=(day:LifeRGB,storm:LifeRGB,dark:LifeRGB,warmth:number,lunar:number)=>
+    lifeRgb(lifeBlend(lifeBlend(lifeBlend(dark,lifeBlend(day,storm,cloudStorm),cloudDay),atmosphere.warm,cloudWarm*warmth),[137,158,188],cloudMoon*lunar));
   const vars: Record<string, string> = {
+    "--life-cloud-v2-light":cloudTint([255,254,250],[162,177,193],[28,40,60],.78,.52),
+    "--life-cloud-v2-shadow":cloudTint([169,192,210],[75,91,111],[14,23,40],.28,.24),
     ...Object.fromEntries(atmosphere.sky.map((color,i)=>["--life-sky-"+i,lifeRgb(color)])),
     "--life-sky": lifeRgb(atmosphere.sky[0]),
     "--life-horizon": lifeRgb(atmosphere.sky[LIFE_SKY_STOPS-1]),
@@ -754,7 +867,7 @@ function paintLife(
     "--life-moon-scale": String(lunarLight.scale),
     "--life-moon-highland": lifeRgb(lifeBlend([228,233,234],[240,226,196],lunarLight.warmth*.42)),
     "--life-moon-edge": lifeRgb(lifeBlend([156,168,176],[175,157,131],lunarLight.warmth*.38)),
-    "--life-star-opacity": String(lifeStarVisibility(sunAltitude,atmosphere.moonlight,season.cloud)),
+    "--life-star-opacity": String(lifeStarVisibility(sunAltitude,atmosphere.moonlight,effectiveCloud)),
     "--life-star-rotation": ((sceneTime.getTime()/86164090%1+1)%1*360).toFixed(4)+"deg",
     "--life-sun-core": solarColor([255,230,178], [255,186,113], [255,252,236], [255,249,225], [255,255,252]),
     "--life-sun-body": solarColor([255,252,234], [255,249,226], [255,254,244], [255,252,238], [255,255,252]),
@@ -782,7 +895,9 @@ function paintLife(
   reflection?.setAttribute("cx",vars["--life-reflection-x"]);
   hero.querySelector(".life-river-shimmer")?.setAttribute("transform",`translate(${Number(vars["--life-reflection-x"])} 0)`);
   const meteorDay=(Date.UTC(2000,sceneDate.getUTCMonth(),sceneDate.getUTCDate())-Date.UTC(2000,0,1))/86400000;
-  const meteorExposure=lifeMeteorVisibility(sunAltitude,atmosphere.moonlight,season.cloud);
+  const meteorExposure=lifeMeteorVisibility(sunAltitude,atmosphere.moonlight,effectiveCloud);
+  configureLifeClouds(hero,cloudWeather,cloudDay>.12?sunPosition.x:moonPosition.x);
+  renderLifeClouds(hero,now.getTime()-previewStart);
   configureLifeMeteor(hero,meteorDay,meteorExposure,mode,now.getTime()-previewStart);
   renderLifeMeteor(hero,now.getTime()-previewStart);
 
@@ -1055,7 +1170,7 @@ const LifeArtwork = memo(function LifeArtwork() {
         </div>
         <LifeMoonDisc />
       </div>
-      <svg className="life-artwork life-sky-layer" viewBox="0 0 1200 420" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+      {!LIFE_ENGINE_CONFIG.showClouds&&<svg className="life-artwork life-sky-layer" viewBox="0 0 1200 420" preserveAspectRatio="none" aria-hidden="true" focusable="false">
         <defs>
           <radialGradient id="life-cloud-body" cx=".40" cy=".27" r=".73">
             <stop stopColor="var(--life-cloud)" stopOpacity=".96" />
@@ -1083,7 +1198,7 @@ const LifeArtwork = memo(function LifeArtwork() {
             </g>
           ))}
         </g>
-      </svg>
+      </svg>}
       <svg className="life-bird-sky" viewBox="0 0 1200 420" preserveAspectRatio="none" aria-hidden="true" focusable="false">
         <g className="life-birds" fill="var(--life-bird-color)">
           {LIFE_BIRD_FLIGHTS.map((flight,i)=>(
@@ -1416,6 +1531,7 @@ function LifeHero() {
   const [season,setSeason]=useState<LifeSeasonChoice>("spring");
   const [dailySeason,setDailySeason]=useState<LifeSeasonChoice|"auto">("auto");
   const [layer,setLayer]=useState<LifeLayer>("all");
+  const [cloudOptions,setCloudOptions]=useState<LifeCloudOptions>(LIFE_CLOUD_OPTIONS);
   const [paused,setPaused]=useState(false);
   const [testerOpen,setTesterOpen]=useState(false);
   const [revision,setRevision]=useState(0);
@@ -1424,7 +1540,7 @@ function LifeHero() {
   const seasonChoice=mode==="seasonal"?season:dailySeason;
   const anchoredSeason=(mode==="daily"||mode==="seasonal")&&seasonChoice!=="auto"?seasonChoice:null;
   const playingCycle=Boolean(LIFE_SPEEDS[preview]);
-  const layerAvailable=(value:LifeLayer)=>value==="all"||(value==="sky"?LIFE_ENGINE_CONFIG.showSky:value==="mountains"?LIFE_ENGINE_CONFIG.showMountains:value==="sun"?LIFE_ENGINE_CONFIG.showSun:value==="moon"?LIFE_ENGINE_CONFIG.showMoon:value==="stars"?LIFE_ENGINE_CONFIG.showStars:value==="meteor"?LIFE_ENGINE_CONFIG.showMeteor:LIFE_ENGINE_CONFIG.showArtwork);
+  const layerAvailable=(value:LifeLayer)=>value==="all"||(value==="sky"?LIFE_ENGINE_CONFIG.showSky:value==="mountains"?LIFE_ENGINE_CONFIG.showMountains:value==="sun"?LIFE_ENGINE_CONFIG.showSun:value==="moon"?LIFE_ENGINE_CONFIG.showMoon:value==="stars"?LIFE_ENGINE_CONFIG.showStars:value==="meteor"?LIFE_ENGINE_CONFIG.showMeteor:value==="clouds"?LIFE_ENGINE_CONFIG.showClouds||LIFE_ENGINE_CONFIG.showArtwork:LIFE_ENGINE_CONFIG.showArtwork);
   const restart=()=>{
     const now=Date.now();
     timeline.current={started:now,anchor:now,pausedAt:0};
@@ -1442,8 +1558,8 @@ function LifeHero() {
     const t=timeline.current;
     const year=new Date(t.anchor+LIFE_OBSERVER.utcOffsetHours*3600000).getUTCFullYear();
     const anchor=anchoredSeason?Date.parse(year+"-"+LIFE_SEASON_DATES[anchoredSeason]+"T00:00:00+05:30"):t.anchor;
-    paintLife(hero,new Date(t.pausedAt||Date.now()),preview,t.started,anchor,locale,manualMinute/60,LIFE_ENGINE_CONFIG.showText?setMessageIndex:undefined,selectedDate,season,paused);
-  },[preview,locale,manualMinute,selectedDate,season,paused,layer,anchoredSeason,revision,testerOpen]);
+    paintLife(hero,new Date(t.pausedAt||Date.now()),preview,t.started,anchor,locale,manualMinute/60,LIFE_ENGINE_CONFIG.showText?setMessageIndex:undefined,selectedDate,season,paused,cloudOptions);
+  },[preview,locale,manualMinute,selectedDate,season,paused,layer,anchoredSeason,revision,testerOpen,cloudOptions]);
 
   useEffect(()=>{
     const hero=heroRef.current;
@@ -1453,7 +1569,7 @@ function LifeHero() {
       const t=timeline.current;
       const year=new Date(t.anchor+LIFE_OBSERVER.utcOffsetHours*3600000).getUTCFullYear();
       const anchor=anchoredSeason?Date.parse(year+"-"+LIFE_SEASON_DATES[anchoredSeason]+"T00:00:00+05:30"):t.anchor;
-      paintLife(hero,new Date(t.pausedAt||Date.now()),preview,t.started,anchor,locale,manualMinute/60,LIFE_ENGINE_CONFIG.showText?setMessageIndex:undefined,selectedDate,season,paused);
+      paintLife(hero,new Date(t.pausedAt||Date.now()),preview,t.started,anchor,locale,manualMinute/60,LIFE_ENGINE_CONFIG.showText?setMessageIndex:undefined,selectedDate,season,paused,cloudOptions);
     };
     const animate=(time:number)=>{
       if(time-last>=32){update();last=time;}
@@ -1463,6 +1579,7 @@ function LifeHero() {
       if(time-meteorLast>=32){
         const t=timeline.current;
         renderLifeMeteor(hero,(t.pausedAt||Date.now())-t.started);
+        renderLifeClouds(hero,(t.pausedAt||Date.now())-t.started);
         meteorLast=time;
       }
       meteorFrame=window.requestAnimationFrame(meteorTick);
@@ -1475,7 +1592,7 @@ function LifeHero() {
       update();
       if(LIFE_SPEEDS[preview])frame=window.requestAnimationFrame(animate);
       else if(preview==="auto"||LIFE_ENGINE_CONFIG.showArtwork)timer=window.setInterval(update,LIFE_ENGINE_CONFIG.updateIntervalMs);
-      if(!LIFE_SPEEDS[preview]&&(layer==="all"||layer==="meteor")&&LIFE_ENGINE_CONFIG.showMeteor&&!window.matchMedia("(prefers-reduced-motion: reduce)").matches)meteorFrame=window.requestAnimationFrame(meteorTick);
+      if(!LIFE_SPEEDS[preview]&&((LIFE_ENGINE_CONFIG.showMeteor&&(layer==="all"||layer==="meteor"))||(LIFE_ENGINE_CONFIG.showClouds&&(layer==="all"||layer==="clouds")))&&!window.matchMedia("(prefers-reduced-motion: reduce)").matches)meteorFrame=window.requestAnimationFrame(meteorTick);
     };
     const resize=()=>{LIFE_GEOMETRY.delete(hero);if(!document.hidden)update();};
     const observer=typeof ResizeObserver==="undefined"?null:new ResizeObserver(resize);
@@ -1491,7 +1608,7 @@ function LifeHero() {
       document.removeEventListener("visibilitychange",sync);
 
     };
-  },[preview,locale,manualMinute,selectedDate,season,paused,layer,anchoredSeason,revision,testerOpen]);
+  },[preview,locale,manualMinute,selectedDate,season,paused,layer,anchoredSeason,revision,testerOpen,cloudOptions]);
 
   const togglePause=()=>{
     const t=timeline.current,now=Date.now();
@@ -1501,13 +1618,13 @@ function LifeHero() {
   };
   const reset=()=>{
     setMode("auto");setDailyPreset("cycle");setDailySpeed("preview");setAnnualSpeed("year10");setLunarSpeed("lunarMinute");
-    setLayer("all");setManualMinute(720);setSeason("spring");setDailySeason("auto");
+    setLayer("all");setCloudOptions(LIFE_CLOUD_OPTIONS);setManualMinute(720);setSeason("spring");setDailySeason("auto");
     setSelectedDate(new Date(Date.now()+LIFE_OBSERVER.utcOffsetHours*3600000).toISOString().slice(0,10));
     restart();
   };
 
   return (
-    <section ref={heroRef} className="hero life-hero" lang={language} data-life-layer={layer} data-life-sky={LIFE_ENGINE_CONFIG.showSky && (layer==="all"||layer==="sky"||layer==="sun"||layer==="moon"||layer==="stars"||layer==="meteor") ? "on" : "off"}>
+    <section ref={heroRef} className="hero life-hero" lang={language} data-life-layer={layer} data-life-sky={LIFE_ENGINE_CONFIG.showSky && (layer==="all"||layer==="sky"||layer==="sun"||layer==="moon"||layer==="stars"||layer==="meteor"||layer==="clouds") ? "on" : "off"}>
       <div className="life-content-layout" aria-hidden={!LIFE_ENGINE_CONFIG.showText}>
         {LIFE_ENGINE_CONFIG.showText && <div className="hero-copy life-content-copy">
           <h1 className="life-heading">{messageIndex !== null ? LIFE_MESSAGES[messageIndex][languageIndex] : LIFE_MESSAGES[6][languageIndex]}</h1>
@@ -1557,7 +1674,17 @@ function LifeHero() {
               }}>{(mode==="annual"?LIFE_TESTER_SPEEDS.annual:mode==="lunar"?LIFE_TESTER_SPEEDS.lunar:LIFE_TESTER_SPEEDS.daily).map(([value,label])=><option key={value} value={value}>{label}</option>)}</select>
             </label>}
             <label>Scene Layer<select value={layer} onChange={e=>setLayer(e.target.value as LifeLayer)}>{LIFE_LAYERS.map((value,i)=><option key={value} value={value} disabled={!layerAvailable(value)}>{LIFE_TESTER_LAYER_LABELS[i]}{layerAvailable(value)?"":" — Pending"}</option>)}</select></label>
-            {!LIFE_ENGINE_CONFIG.showArtwork&&<p className="life-tester-note">{LIFE_ENGINE_CONFIG.showMountains?"Sky, Mountains, Sun, Moon, Stars & Shooting Star · Remaining artwork layers are pending.":LIFE_ENGINE_CONFIG.showSky?"Sky only · Remaining artwork layers are pending.":"Clean scene · Artwork layers will unlock as they are rebuilt."}</p>}
+            {LIFE_ENGINE_CONFIG.showClouds&&(layer==="all"||layer==="clouds")&&<>
+              <label>Cloud Weather<select value={cloudOptions.custom?"custom":"auto"} onChange={e=>setCloudOptions(current=>({...current,custom:e.target.value==="custom"}))}><option value="auto">Auto — Seasonal</option><option value="custom">Custom</option></select></label>
+              {cloudOptions.custom&&<>
+                <label>Cloud Coverage — {Math.round(cloudOptions.coverage*100)}%<input type="range" min="0" max="100" value={Math.round(cloudOptions.coverage*100)} onChange={e=>setCloudOptions(current=>({...current,coverage:Number(e.target.value)/100}))}/></label>
+                <label>Wind Speed — {Math.round(cloudOptions.wind*100)}%<input type="range" min="0" max="100" value={Math.round(cloudOptions.wind*100)} onChange={e=>setCloudOptions(current=>({...current,wind:Number(e.target.value)/100}))}/></label>
+                <label>Cloud Altitude — {cloudOptions.altitude<0?"Higher":cloudOptions.altitude>0?"Lower":"Normal"}<input type="range" min="-100" max="100" value={Math.round(cloudOptions.altitude*100)} onChange={e=>setCloudOptions(current=>({...current,altitude:Number(e.target.value)/100}))}/></label>
+                <label>Cloud Opacity — {Math.round(cloudOptions.opacity*100)}%<input type="range" min="0" max="100" value={Math.round(cloudOptions.opacity*100)} onChange={e=>setCloudOptions(current=>({...current,opacity:Number(e.target.value)/100}))}/></label>
+                <label>Cloud Lighting<select value={cloudOptions.lighting} onChange={e=>setCloudOptions(current=>({...current,lighting:e.target.value as LifeCloudOptions["lighting"]}))}><option value="auto">Auto — Astronomical</option><option value="day">Daylight</option><option value="twilight">Twilight</option><option value="night">Moonlit Night</option></select></label>
+              </>}
+            </>}
+            {!LIFE_ENGINE_CONFIG.showArtwork&&<p className="life-tester-note">{LIFE_ENGINE_CONFIG.showMountains?"Sky, Mountains, Sun, Moon, Stars, Shooting Star & Clouds · Remaining artwork layers are pending.":LIFE_ENGINE_CONFIG.showSky?"Sky only · Remaining artwork layers are pending.":"Clean scene · Artwork layers will unlock as they are rebuilt."}</p>}
             <div className="life-tester-actions">
               <button type="button" className="life-tester-primary" onClick={togglePause}>{paused?"Resume":"Pause"}</button>
               <button type="button" onClick={restart}>Restart</button>
@@ -1593,6 +1720,7 @@ function LifeHero() {
           <LifeMoonDisc />
         </div>
       )}
+      {LIFE_ENGINE_CONFIG.showClouds && (layer==="all"||layer==="clouds") && <LifeCloudField />}
       {LIFE_ENGINE_CONFIG.showMountains && (layer==="all"||layer==="mountains") && (
         <div className="life-mountains-stage" aria-hidden="true">
           <div className="life-mountains-composite">

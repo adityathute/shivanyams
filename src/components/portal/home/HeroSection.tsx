@@ -4,10 +4,10 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: da451f76ccc18f4c77b76f55dc555e8a2d78dab4
+ * Repository Commit: 8bb8af06441696dc4ebcf82b6f2ebf9530356526
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Legacy hero retained as opt-out fallback. LifeHero and LifeArtwork remain 2 app-local components, reusing the original BanyanTree illustration (third app-local component in the active hero); foreground SVG fits without cropping, separate terrain SVG fills the same background. Raw render-time scripts removed; clock and scene DOM updates occur after hydration in layout effect. No new SDK components. Foreground tree painted last; sky uses illustrative opposed solar/full-moon arcs with twilight star visibility. Sky and foreground share fitted viewports with terrain between them; celestial arcs travel below terrain before visibility switches. Approximate local analytical celestial coordinates, procedural solar/lunar detail, 24 translated reflections and accelerated/manual tester added. Corrected fitted sky projection, event previews, IST clock consistency and React-owned message rendering; accelerated previews use frame scheduling. Full-width celestial layer, terrain-relative projection and tilted elliptical lunar terminator. Independent date-driven lunar illumination, earthshine, crater detail and three synodic-month previews added. Square celestial wrappers and explicit circular texture clips; movement and phases unchanged. Runtime/browser verification and legacy migration pending.
+ * Cleanup Info: Legacy hero retained as opt-out fallback. LifeHero and LifeArtwork remain 2 app-local components, reusing the original BanyanTree illustration (third app-local component in the active hero); foreground SVG fits without cropping, separate terrain SVG fills the same background. Raw render-time scripts removed; clock and scene DOM updates occur after hydration in layout effect. No new SDK components. Foreground tree painted last; sky uses illustrative opposed solar/full-moon arcs with twilight star visibility. Sky and foreground share fitted viewports with terrain between them; celestial arcs travel below terrain before visibility switches. Approximate local analytical celestial coordinates, procedural solar/lunar detail, 24 translated reflections and accelerated/manual tester added. Corrected fitted sky projection, event previews, IST clock consistency and React-owned message rendering; accelerated previews use frame scheduling. Full-width celestial layer, terrain-relative projection and tilted elliptical lunar terminator. Independent date-driven lunar illumination, earthshine, crater detail and three synodic-month previews added. Square celestial wrappers and explicit circular texture clips; movement and phases unchanged. Celestial orbit uses a single smooth semi-ellipse instead of tracking individual hill slopes. Unique body data selectors isolate active artwork from legacy scene CSS. Runtime/browser verification and legacy migration pending.
  */
 "use client";
 
@@ -417,32 +417,36 @@ function paintLife(
   const moonAltitude = astro.moon.altitude;
   const sunOpacity = sunAltitude > -8 ? 1 : 0;
   const moonOpacity = moonAltitude > -8 ? (1-light*.42) : 0;
-  // East-to-west illustrative projection. Normalize the hour angle against
-  // each body's own rise/set angle, preserving independent lunar timing.
+  // East-to-west semi-ellipse, with independent hour-angle clocks.
+  // The terrain only determines the two horizon endpoints, never the arc.
   const rad = Math.PI / 180;
-  const skyX = (body: typeof astro.sun) => {
-    const limit = Math.acos(Math.max(-1,Math.min(1,-Math.tan(LIFE_OBSERVER.latitude*rad)*Math.tan(body.declination*rad))))/rad;
-    return 8 + 84*clamp((body.hourAngle+limit)/(2*Math.max(1,limit)));
-  };
-  // Map the celestial arc to the actual full hero height and the terrain
-  // silhouette at its current horizontal coordinate. Below the horizon
-  // travel behind that silhouette, rather than fading in open sky.
   const terrain = hero.querySelector(".life-terrain");
   const height = Math.max(1,hero.clientHeight);
   const terrainHeight = terrain?.getBoundingClientRect().height || height*.5;
   const ridge = [[0,366],[235,361],[390,306],[520,350],[680,235],[805,324],[970,208],[1100,308],[1200,251]];
-  const skyY = (body: typeof astro.sun) => {
-    const x=skyX(body)*12;
+  const horizonAt = (percent: number) => {
+    const x = percent*12;
     let i=0;
     while(i<ridge.length-2 && x>ridge[i+1][0]) i++;
     const [x0,y0]=ridge[i], [x1,y1]=ridge[i+1];
-    const ridgeY=y0+(y1-y0)*clamp((x-x0)/(x1-x0));
-    const horizon=height-terrainHeight*(420-ridgeY)/212;
-    const margin=Math.min(46,height*.15);
-    return body.altitude>=0
-      ? (horizon+(margin-horizon)*clamp(body.altitude/90))/height*100
-      : (horizon+(height+60-horizon)*clamp(-body.altitude/8))/height*100;
+    const y=y0+(y1-y0)*clamp((x-x0)/(x1-x0));
+    return height-terrainHeight*(420-y)/212;
   };
+  const east = horizonAt(8), west = horizonAt(92);
+  const orbit = (body: typeof astro.sun) => {
+    const limit = Math.acos(Math.max(-1,Math.min(1,-Math.tan(LIFE_OBSERVER.latitude*rad)*Math.tan(body.declination*rad))))/rad;
+    const t=clamp((body.hourAngle+limit)/(2*Math.max(1,limit)));
+    const x=8+84*t;
+    const baseline=east+(west-east)*t;
+    const amplitude=Math.max(0,Math.min(east,west)-Math.min(60,height*.16));
+    // x is the horizontal ellipse coordinate; sqrt gives the upper arc.
+    const arc=Math.sqrt(Math.max(0,1-(2*t-1)**2));
+    const y=body.altitude>=0
+      ? baseline-amplitude*arc
+      : baseline+(height+60-baseline)*clamp(-body.altitude/8);
+    return { x, y:y/height*100 };
+  };
+  const sunPosition=orbit(astro.sun), moonPosition=orbit(astro.moon);
   // A true elliptical terminator: lit area is (1-cos(elongation))/2.
   // Rotate the illuminated limb toward the projected solar direction.
   const phaseCos = astro.phaseCos;
@@ -487,10 +491,10 @@ function paintLife(
     "--life-earthshine": String((1-light)*.16*(1-illuminated)),
     "--life-star-opacity": String(1-smooth((sunAltitude+16)/10)),
     "--life-sun-color": mix([255, 175, 103], [255, 248, 207], smooth(sunAltitude / 18)),
-    "--life-sun-x": skyX(astro.sun) + "%",
-    "--life-sun-y": skyY(astro.sun) + "%",
-    "--life-moon-x": skyX(astro.moon) + "%",
-    "--life-moon-y": skyY(astro.moon) + "%",
+    "--life-sun-x": sunPosition.x + "%",
+    "--life-sun-y": sunPosition.y + "%",
+    "--life-moon-x": moonPosition.x + "%",
+    "--life-moon-y": moonPosition.y + "%",
     "--life-person": String(smooth((hour - 4.5) / 1.5) * smooth((21 - hour) / 1.5)),
     "--life-book": String(smooth((hour - 8.5) / 1.5) * smooth((14 - hour) / 1.5)),
     "--life-care": String(smooth((hour - 13) / 1.5) * smooth((17.5 - hour) / 1.5)),
@@ -534,7 +538,7 @@ function LifeArtwork() {
   return (
     <>
       <div className="life-celestial-layer" aria-hidden="true">
-        <div className="life-celestial-disc life-sun">
+        <div className="life-celestial-disc" data-life-body="solar">
         <svg width="68" height="68" viewBox="-34 -34 68 68" preserveAspectRatio="xMidYMid meet" focusable="false">
           <defs>
         <radialGradient id="life-solar-halo">
@@ -557,7 +561,7 @@ function LifeArtwork() {
       </g>
         </svg>
         </div>
-        <div className="life-celestial-disc life-moon">
+        <div className="life-celestial-disc" data-life-body="lunar">
         <svg width="68" height="68" viewBox="-34 -34 68 68" preserveAspectRatio="xMidYMid meet" focusable="false">
           <defs>
         <clipPath id="life-moon-lit"><path className="life-moon-phase" d="M0 -16 A16 16 0 1 1 0 16 A16 16 0 1 1 0 -16Z" /></clipPath>

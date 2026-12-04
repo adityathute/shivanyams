@@ -4,7 +4,7 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: da451f76ccc18f4c77b76f55dc555e8a2d78dab4
+ * Repository Commit: 8bb8af06441696dc4ebcf82b6f2ebf9530356526
  * Both repositories are read-only references.
  */
 /* Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2) */
@@ -1020,6 +1020,12 @@
   padding: 0;
   margin: 0;
   border: 0;
+  right: auto;
+  bottom: auto;
+  background: none;
+  box-shadow: none;
+  animation: none;
+  transition: none;
   transform: translate(-50%, -50%);
 }
 .life-hero .life-celestial-disc > svg {
@@ -1035,12 +1041,12 @@
   aspect-ratio: 1 / 1;
   overflow: hidden;
 }
-.life-sun {
+.life-hero .life-celestial-layer > [data-life-body="solar"] {
   left: var(--life-sun-x);
   top: var(--life-sun-y);
   opacity: var(--life-sun-opacity);
 }
-.life-moon {
+.life-hero .life-celestial-layer > [data-life-body="lunar"] {
   left: var(--life-moon-x);
   top: var(--life-moon-y);
   opacity: var(--life-moon-opacity);

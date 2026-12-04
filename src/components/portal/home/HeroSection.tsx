@@ -4,10 +4,10 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 9542c9fad51df64d15d8a136d5b400ede351103d
+ * Repository Commit: 8f039d8657fb274b4bef3439061a874fff67f934
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Legacy hero retained as opt-out fallback. LifeHero and LifeArtwork remain 2 app-local components, reusing the original BanyanTree illustration (third app-local component in the active hero); foreground SVG fits without cropping, separate terrain SVG fills the same background. Raw render-time scripts removed; clock and scene DOM updates occur after hydration in layout effect. No new SDK components. Foreground tree painted last; sky uses illustrative opposed solar/full-moon arcs with twilight star visibility. Sky and foreground share fitted viewports with terrain between them; celestial arcs travel below terrain before visibility switches. Approximate local analytical celestial coordinates, procedural solar/lunar detail, 24 translated reflections and accelerated/manual tester added. Corrected fitted sky projection, event previews, IST clock consistency and React-owned message rendering; accelerated previews use frame scheduling. Full-width celestial layer, terrain-relative projection and tilted elliptical lunar terminator. Independent date-driven lunar illumination, earthshine, crater detail and three synodic-month previews added. Square celestial wrappers and explicit circular texture clips; movement and phases unchanged. Celestial orbit uses a single smooth semi-ellipse instead of tracking individual hill slopes. Unique body data selectors isolate active artwork from legacy scene CSS. Continuous cubic lunar terminator, muted lunar surface and minimal night-only halo/earthshine; larger mobile celestial discs. Simplified live hero to hourly translated heading, compact portal description and clock; aligned activity windows; original tree retained. Seeded starfield with independent twinkle timings and randomized night-only meteors selected from visible stars. Layered mountain silhouettes, clipped flowing water and larger fitted responsive artwork; human illustration removed. Altitude-driven solar limb colors and compact circular atmospheric halo; removed artificial surface speckles. Refined solar limb darkening and low-altitude atmospheric tint; circular geometry retained. Solar two-layer luminous bloom with brighter limb, independent of the Moon. Distinct rising/setting solar palettes driven by hour angle, with twilight sky scattering. Natural pale solar palettes with restrained chroma, smooth limb shading and retained luminous bloom. Solar SVG surface replaced with isolated CSS radial gradients, fixed near-white center and independent bloom. Runtime/browser verification and legacy migration pending.
+ * Cleanup Info: Legacy hero retained as opt-out fallback. LifeHero and LifeArtwork remain 2 app-local components, reusing the original BanyanTree illustration (third app-local component in the active hero); foreground SVG fits without cropping, separate terrain SVG fills the same background. Raw render-time scripts removed; clock and scene DOM updates occur after hydration in layout effect. No new SDK components. Foreground tree painted last; sky uses illustrative opposed solar/full-moon arcs with twilight star visibility. Sky and foreground share fitted viewports with terrain between them; celestial arcs travel below terrain before visibility switches. Approximate local analytical celestial coordinates, procedural solar/lunar detail, 24 translated reflections and accelerated/manual tester added. Corrected fitted sky projection, event previews, IST clock consistency and React-owned message rendering; accelerated previews use frame scheduling. Full-width celestial layer, terrain-relative projection and tilted elliptical lunar terminator. Independent date-driven lunar illumination, earthshine, crater detail and three synodic-month previews added. Square celestial wrappers and explicit circular texture clips; movement and phases unchanged. Celestial orbit uses a single smooth semi-ellipse instead of tracking individual hill slopes. Unique body data selectors isolate active artwork from legacy scene CSS. Continuous cubic lunar terminator, muted lunar surface and minimal night-only halo/earthshine; larger mobile celestial discs. Simplified live hero to hourly translated heading, compact portal description and clock; aligned activity windows; original tree retained. Seeded starfield with independent twinkle timings and randomized night-only meteors selected from visible stars. Layered mountain silhouettes, clipped flowing water and larger fitted responsive artwork; human illustration removed. Altitude-driven solar limb colors and compact circular atmospheric halo; removed artificial surface speckles. Refined solar limb darkening and low-altitude atmospheric tint; circular geometry retained. Solar two-layer luminous bloom with brighter limb, independent of the Moon. Distinct rising/setting solar palettes driven by hour angle, with twilight sky scattering. Natural pale solar palettes with restrained chroma, smooth limb shading and retained luminous bloom. Solar SVG surface replaced with isolated CSS radial gradients, fixed near-white center and independent bloom. Elevation-driven twelve-stop atmosphere, directional terrain lighting, moon-phase illumination and river reflections. Runtime/browser verification and legacy migration pending.
  */
 "use client";
 
@@ -348,17 +348,52 @@ function lifeAstronomy(date: Date) {
 }
 
 type LifePreview = (typeof LIFE_PREVIEWS)[number];
-const LIFE_PALETTE = [
-  [0, [25, 43, 69], [57, 81, 106]],
-  [4, [34, 49, 78], [78, 92, 119]],
-  [6, [247, 193, 164], [255, 231, 196]],
-  [9, [185, 224, 240], [230, 244, 230]],
-  [12, [173, 219, 242], [229, 246, 236]],
-  [16, [199, 225, 233], [244, 238, 204]],
-  [18, [229, 163, 155], [255, 219, 176]],
-  [20, [37, 54, 83], [75, 91, 120]],
-  [24, [25, 43, 69], [57, 81, 106]],
-] as const;
+type LifeRGB = readonly [number, number, number];
+type LifeAtmosphereAnchor = readonly [number, LifeRGB, LifeRGB, LifeRGB];
+const LIFE_ATMOSPHERE: readonly LifeAtmosphereAnchor[] = [
+  [-90, [7,15,29], [17,31,50], [38,55,76]],
+  [-18, [10,19,37], [24,39,64], [48,64,86]],
+  [-12, [17,34,64], [49,65,100], [107,108,142]],
+  [-6, [37,66,108], [102,127,166], [199,166,172]],
+  [0, [76,115,162], [150,177,207], [248,220,187]],
+  [6, [92,148,195], [174,205,226], [255,237,205]],
+  [15, [91,156,205], [168,210,235], [235,242,228]],
+  [30, [76,148,204], [153,202,234], [227,243,246]],
+  [60, [62,135,196], [139,193,230], [218,239,249]],
+  [90, [58,130,192], [134,190,229], [213,237,249]],
+];
+const lifeClamp = (value: number) => Math.max(0,Math.min(1,value));
+const lifeSmooth = (value: number) => { const t=lifeClamp(value); return t*t*(3-2*t); };
+function lifeBlend(a: LifeRGB,b: LifeRGB,t: number): LifeRGB {
+  return [a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t];
+}
+function lifeRgb(value: LifeRGB) {
+  return "rgb("+value.map(channel=>Math.round(Math.max(0,Math.min(255,channel)))).join(",")+")";
+}
+function lifeAtmosphere(altitude: number, hourAngle: number, moonAltitude: number, illuminated: number, date: Date) {
+  let index=0;
+  while(index<LIFE_ATMOSPHERE.length-2 && altitude>LIFE_ATMOSPHERE[index+1][0]) index++;
+  const a=LIFE_ATMOSPHERE[index],b=LIFE_ATMOSPHERE[index+1];
+  const blend=lifeSmooth((altitude-a[0])/(b[0]-a[0]));
+  const evening=lifeSmooth((hourAngle+12)/24);
+  const twilight=lifeSmooth((altitude+18)/15)*(1-lifeSmooth((altitude-3)/25));
+  const moonlight=lifeSmooth((moonAltitude+2)/35)*illuminated*(1-lifeSmooth((altitude+15)/12));
+  const season=(1+Math.cos(2*Math.PI*(date.getTime()/86400000-172)/365.2422))/2;
+  const zenith=lifeBlend(lifeBlend(a[1],b[1],blend),[37,45,83],twilight*evening*.13);
+  const middle=lifeBlend(lifeBlend(a[2],b[2],blend),[162,139,174],twilight*evening*.25);
+  const horizon=lifeBlend(lifeBlend(a[3],b[3],blend),[246,180,163],twilight*evening*.32);
+  const warm=lifeBlend([255,230,188],[255,195,167],evening);
+  const sky=Array.from({length:12},(_,i)=>{
+    const y=i/11;
+    const base=y<.55?lifeBlend(zenith,middle,lifeSmooth(y/.55)):lifeBlend(middle,horizon,lifeSmooth((y-.55)/.45));
+    const seasonal=lifeBlend(base,[195,210,227],season*.06*lifeSmooth((altitude+5)/25));
+    return lifeBlend(seasonal,[104,132,166],moonlight*(.07+.18*y));
+  });
+  const light=lifeSmooth((altitude+8)/25);
+  const surface=(night: LifeRGB, day: LifeRGB, warmth: number, lunar: number)=>
+    lifeRgb(lifeBlend(lifeBlend(lifeBlend(night,day,light),warm,twilight*warmth),[115,144,172],moonlight*lunar));
+  return {sky,twilight,moonlight,warm,light,surface,evening};
+}
 
 function isLifePreview(value: string | null): value is LifePreview {
   return LIFE_PREVIEWS.some(mode => mode === value);
@@ -371,7 +406,6 @@ function paintLife(
   mode: LifePreview,
   previewStart: number,
   days: number,
-  palette: typeof LIFE_PALETTE,
   locale: string,
   manualHour = 12,
   onMessage?: (index: number) => void,
@@ -408,11 +442,8 @@ function paintLife(
   }
   const sceneTime = mode==="auto" && cycleDays===1 ? now : new Date(midnight+(lunarPreview ? simulatedDays*24 : hour)*3600000);
   const astro = lifeAstronomy(sceneTime);
-  let index = 0;
-  while (index < palette.length - 2 && hour > palette[index + 1][0]) index++;
-  const a = palette[index], b = palette[index + 1];
-  const f = smooth((hour - a[0]) / (b[0] - a[0]));
-  const light = smooth((astro.sun.altitude+8)/20);
+  const atmosphere = lifeAtmosphere(astro.sun.altitude,astro.sun.hourAngle,astro.moon.altitude,(1-astro.phaseCos)/2,sceneTime);
+  const light = atmosphere.light;
   const night = 1-light;
   const sunAltitude = astro.sun.altitude;
   const moonAltitude = astro.moon.altitude;
@@ -484,25 +515,34 @@ function paintLife(
   const tilt=Math.atan2(-up,right)/rad;
   moonPhase?.setAttribute("transform","rotate("+tilt+")");
   const illuminated = (1-phaseCos)/2;
-  const brightness = 35 + 190*light;
-  // Keep the copy readable rather than interpolating through low-contrast gray.
-  const dark = brightness < 125;
+  const topColor=atmosphere.sky[0];
+  const luminance=topColor.map(v=>{const x=v/255;return x<=.04045?x/12.92:Math.pow((x+.055)/1.055,2.4);});
+  const dark = luminance[0]*.2126+luminance[1]*.7152+luminance[2]*.0722 < .18;
+  const surface=atmosphere.surface;
   const vars: Record<string, string> = {
-    "--life-sky": mix([25,43,69], a[1].map((v,i)=>v+(b[1][i]-v)*f), light),
-    "--life-horizon": mix([57,81,106], a[2].map((v,i)=>v+(b[2][i]-v)*f), light),
-    "--life-far": mix([52, 72, 92], [154, 181, 182], light),
-    "--life-near": mix([43, 69, 76], [117, 155, 142], light),
-    "--life-water": mix([34, 58, 78], [124, 175, 180], light),
-    "--life-water-deep": mix([20, 39, 56], [68, 132, 146], light),
-    "--life-water-glint": mix([111, 143, 167], [231, 245, 238], light),
-    "--life-rock-light": mix([73, 91, 110], [192, 202, 188], light),
-    "--life-rock-shadow": mix([27, 44, 59], [92, 124, 120], light),
-    "--life-ground": mix([35, 62, 59], [132, 165, 111], light),
-    "--life-leaf": mix([30, 61, 57], [78, 133, 88], light),
-    "--life-leaf-light": mix([42, 77, 69], [114, 161, 107], light),
-    "--life-bark": mix([58, 53, 50], [119, 91, 64], light),
-    "--life-cloud": mix([148, 163, 185], [255, 249, 238], light),
-    "--life-cloud-opacity": String(.16 + light * .48),
+    ...Object.fromEntries(atmosphere.sky.map((color,i)=>["--life-sky-"+i,lifeRgb(color)])),
+    "--life-sky": lifeRgb(atmosphere.sky[0]),
+    "--life-horizon": lifeRgb(atmosphere.sky[11]),
+    "--life-far": surface([29,43,63],[145,173,181],.20,.20),
+    "--life-near": surface([23,42,49],[105,146,130],.12,.13),
+    "--life-water": surface([17,32,52],[121,175,187],.25,.22),
+    "--life-water-deep": surface([9,20,36],[65,127,147],.09,.15),
+    "--life-water-glint": surface([55,76,108],[224,244,242],.40,.62),
+    "--life-rock-light": surface([39,55,77],[190,203,192],.31,.33),
+    "--life-rock-shadow": surface([19,31,47],[84,116,116],.07,.10),
+    "--life-ground": surface([22,38,43],[126,159,106],.10,.12),
+    "--life-leaf": surface([18,37,40],[78,133,88],.08,.12),
+    "--life-leaf-light": surface([27,49,54],[114,161,107],.13,.18),
+    "--life-bark": surface([37,36,39],[119,91,64],.13,.12),
+    "--life-cloud": surface([101,122,153],[255,252,242],.42,.28),
+    "--life-cloud-opacity": String(.17 + light*.48 + atmosphere.moonlight*.08),
+    "--life-moon-sky-opacity": String(atmosphere.moonlight*.20),
+    "--life-reflection-color": lifeRgb(light>.1?atmosphere.warm:[192,214,239]),
+    "--life-reflection-x": String((light>.1?sunPosition.x:moonPosition.x)*12),
+    "--life-reflection-opacity": String(.16*atmosphere.twilight+.31*atmosphere.moonlight+.10*light),
+    "--life-rock-east-opacity": String(.22+.36*(1-atmosphere.evening)*light),
+    "--life-rock-west-opacity": String(.22+.36*atmosphere.evening*light),
+    "--life-tree-light": String(.36+.64*light+.13*atmosphere.moonlight),
     "--life-light": String(light),
     "--life-night": String(night),
     "--life-sun-opacity": String(sunOpacity),
@@ -528,6 +568,8 @@ function paintLife(
     "--life-eyebrow": dark ? "#c1dcff" : "#215b89",
   };
   for (const key of Object.keys(vars)) hero.style.setProperty(key, vars[key]);
+  const reflection=hero.querySelector("#life-water-reflection");
+  reflection?.setAttribute("cx",vars["--life-reflection-x"]);
   updateLifeMeteor(hero, now.getTime(), sunAltitude < -12, mode);
 
   const messageIndex = Math.max(0,Math.min(23,Math.floor(mode === "instant" || lunarPreview ? localHour : hour)));
@@ -593,6 +635,7 @@ function LifeArtwork() {
       </div>
       <div className="life-celestial-layer" aria-hidden="true">
         <div className="life-solar-scatter" />
+        <div className="life-lunar-scatter" />
         <div className="life-celestial-disc" data-life-body="solar">
           <span className="life-solar-light-halo" />
           <span className="life-solar-light-bloom" />
@@ -653,22 +696,29 @@ function LifeArtwork() {
           <stop offset=".32" stopColor="var(--life-water)" />
           <stop offset="1" stopColor="var(--life-water-deep)" />
         </linearGradient>
+        <radialGradient id="life-water-reflection" gradientUnits="userSpaceOnUse" cx="600" cy="401" r="250" gradientTransform="translate(0 360) scale(1 .10)">
+          <stop stopColor="var(--life-reflection-color)" stopOpacity=".85" />
+          <stop offset=".42" stopColor="var(--life-reflection-color)" stopOpacity=".32" />
+          <stop offset="1" stopColor="var(--life-reflection-color)" stopOpacity="0" />
+        </radialGradient>
         <clipPath id="life-river-clip" clipPathUnits="userSpaceOnUse">
           <path d="M0 382 C170 378 242 390 380 381 S620 366 760 374 S1040 357 1200 365 V420 H0Z" />
         </clipPath>
       </defs>
       <g className="life-landscape">
         <path fill="url(#life-mountain-depth)" d="M0 366 L75 344 L126 350 L175 329 L235 361 L278 337 L330 320 L390 306 L427 326 L461 323 L520 350 L560 305 L603 289 L640 253 L680 235 L710 265 L737 263 L772 301 L805 324 L852 293 L884 277 L925 239 L970 208 L1002 238 L1028 247 L1064 286 L1100 308 L1146 279 L1175 265 L1200 251 V420 H0Z" />
-        <g fill="var(--life-rock-light)" opacity=".45">
+        <g fill="var(--life-rock-light)" opacity="var(--life-rock-east-opacity)">
           <path d="M235 361 L330 320 L390 306 L356 343 L310 355 L280 380Z M520 350 L603 289 L680 235 L655 286 L612 315 L595 359Z M805 324 L925 239 L970 208 L943 267 L902 290 L872 346Z M1100 308 L1175 265 L1200 251 L1170 305 L1140 342Z" />
         </g>
         <g fill="var(--life-rock-shadow)" opacity=".38">
           <path d="M390 306 L427 326 L461 323 L520 350 L463 363 L424 345Z M680 235 L737 263 L805 324 L748 340 L707 294Z M970 208 L1028 247 L1100 308 L1050 325 L1013 280Z" />
         </g>
+        <path fill="var(--life-rock-light)" opacity="var(--life-rock-west-opacity)" d="M390 306 L427 326 L461 323 L520 350 L463 363 L424 345Z M680 235 L737 263 L805 324 L748 340 L707 294Z M970 208 L1028 247 L1100 308 L1050 325 L1013 280Z" />
         <path className="life-near" d="M0 371 Q80 351 146 365 T285 359 Q360 348 420 368 Q495 350 545 358 Q615 327 685 354 Q745 334 803 350 Q890 310 950 340 Q1040 322 1110 350 L1200 338 V420 H0Z" />
         <path fill="var(--life-ground)" opacity=".72" d="M0 379 Q120 362 230 380 T455 371 Q560 352 674 370 T902 359 Q1070 347 1200 359 V420 H0Z" />
         <g clipPath="url(#life-river-clip)">
           <rect x="0" y="350" width="1200" height="70" fill="url(#life-river-depth)" />
+          <rect x="0" y="350" width="1200" height="70" fill="url(#life-water-reflection)" opacity="var(--life-reflection-opacity)" />
           {Array.from({length: 4}, (_, band) => (
             <g key={band} className="life-water-current" style={{animationDuration: `${7+band*3}s`,animationDelay: `${-band*2.1}s`}} fill="none" stroke="var(--life-water-glint)" strokeWidth={.65+band*.35} opacity={.34+band*.07}>
               {Array.from({length: 20}, (_, i) => {
@@ -781,7 +831,7 @@ function LifeHero() {
     modeRef.current = mode;
     if (!previewStart.current) previewStart.current = Date.now();
     setPreview(mode);
-    paintLife(hero, new Date(), mode, previewStart.current, LIFE_ENGINE_CONFIG.cycleDurationDays, LIFE_PALETTE, locale, manualHour.current, setMessageIndex);
+    paintLife(hero, new Date(), mode, previewStart.current, LIFE_ENGINE_CONFIG.cycleDurationDays, locale, manualHour.current, setMessageIndex);
   }, [locale]);
 
   useEffect(() => {
@@ -790,7 +840,7 @@ function LifeHero() {
     let timer: number | undefined;
     let frame = 0;
     let last = 0;
-    const update = () => paintLife(hero, new Date(), modeRef.current, previewStart.current, LIFE_ENGINE_CONFIG.cycleDurationDays, LIFE_PALETTE, locale, manualHour.current, setMessageIndex);
+    const update = () => paintLife(hero, new Date(), modeRef.current, previewStart.current, LIFE_ENGINE_CONFIG.cycleDurationDays, locale, manualHour.current, setMessageIndex);
     const animate = (time: number) => {
       if (time-last >= 32) { update(); last = time; }
       frame = window.requestAnimationFrame(animate);
@@ -815,7 +865,7 @@ function LifeHero() {
     previewStart.current = Date.now();
     setPreview(value);
     try { window.localStorage.setItem(LIFE_STORAGE_KEY, LIFE_SPEEDS[value] ? "auto" : value); } catch { /* Storage is optional. */ }
-    if (heroRef.current) paintLife(heroRef.current, new Date(), value, previewStart.current, LIFE_ENGINE_CONFIG.cycleDurationDays, LIFE_PALETTE, locale, manualHour.current, setMessageIndex);
+    if (heroRef.current) paintLife(heroRef.current, new Date(), value, previewStart.current, LIFE_ENGINE_CONFIG.cycleDurationDays, locale, manualHour.current, setMessageIndex);
   };
 
   return (
@@ -846,7 +896,7 @@ function LifeHero() {
             <option value="lunarMinute">Moon / 1 min</option>
             <option value="lunarFast">Moon / 10 sec</option>
           </select>
-          {preview === "manual" && <input type="range" min="0" max="1439" value={manualMinute} aria-label="Scene time in minutes" onChange={event => { const minute=Number(event.target.value); setManualMinute(minute); manualHour.current = minute/60; if (heroRef.current) paintLife(heroRef.current,new Date(),modeRef.current,previewStart.current,LIFE_ENGINE_CONFIG.cycleDurationDays,LIFE_PALETTE,locale,manualHour.current,setMessageIndex); }} />}
+          {preview === "manual" && <input type="range" min="0" max="1439" value={manualMinute} aria-label="Scene time in minutes" onChange={event => { const minute=Number(event.target.value); setManualMinute(minute); manualHour.current = minute/60; if (heroRef.current) paintLife(heroRef.current,new Date(),modeRef.current,previewStart.current,LIFE_ENGINE_CONFIG.cycleDurationDays,locale,manualHour.current,setMessageIndex); }} />}
         </div>
       )}
       <LifeArtwork />

@@ -4,10 +4,10 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: b195a215dcc34c33a8908bd01528581d53abe493
+ * Repository Commit: 457759b0f1f9f9f27211f6efaf30cdc291b829dc
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Legacy hero retained as opt-out fallback. LifeHero and LifeArtwork remain 2 app-local components, reusing the original BanyanTree illustration (third app-local component in the active hero); foreground SVG fits without cropping, separate terrain SVG fills the same background. Raw render-time scripts removed; clock and scene DOM updates occur after hydration in layout effect. No new SDK components. Foreground tree painted last; sky uses illustrative opposed solar/full-moon arcs with twilight star visibility. Sky and foreground share fitted viewports with terrain between them; celestial arcs travel below terrain before visibility switches. Approximate local analytical celestial coordinates, procedural solar/lunar detail, 24 translated reflections and accelerated/manual tester added. Corrected fitted sky projection, event previews, IST clock consistency and React-owned message rendering; accelerated previews use frame scheduling. Full-width celestial layer, terrain-relative projection and tilted elliptical lunar terminator. Independent date-driven lunar illumination, earthshine, crater detail and three synodic-month previews added. Square celestial wrappers and explicit circular texture clips; movement and phases unchanged. Celestial orbit uses a single smooth semi-ellipse instead of tracking individual hill slopes. Unique body data selectors isolate active artwork from legacy scene CSS. Continuous cubic lunar terminator, muted lunar surface and minimal night-only halo/earthshine; larger mobile celestial discs. Simplified live hero to hourly translated heading, compact portal description and clock; aligned activity windows; original tree retained. Seeded starfield with independent twinkle timings and randomized night-only meteors selected from visible stars. Layered mountain silhouettes, clipped flowing water and larger fitted responsive artwork; human illustration removed. Altitude-driven solar limb colors and compact circular atmospheric halo; removed artificial surface speckles. Refined solar limb darkening and low-altitude atmospheric tint; circular geometry retained. Solar two-layer luminous bloom with brighter limb, independent of the Moon. Distinct rising/setting solar palettes driven by hour angle, with twilight sky scattering. Natural pale solar palettes with restrained chroma, smooth limb shading and retained luminous bloom. Solar SVG surface replaced with isolated CSS radial gradients, fixed near-white center and independent bloom. Elevation-driven twelve-stop atmosphere, directional terrain lighting, moon-phase illumination and river reflections. Step 1: isolated full-bleed scene stage, container-responsive content grid, smaller right-side tree placement; original astronomy and artwork retained. Step 2: detailed layered left mountain range, seeded rock and woodland detail, shared ridge/horizon geometry and reserved waterfall cliff. Step 3: layered waterfall on existing cliff, animated stream highlights, river-clipped ripples, mist and spray with scene-dependent colors. Step 4: river depth gradients, reflected mountain silhouettes, seamless perspective wave bands and moving celestial shimmer; retained waterfall outlet. Step 5: reuse BanyanTree with living-scene foliage detail, rooted aerial supports and twilight treehouse lighting. Runtime/browser verification and legacy migration pending.
+ * Cleanup Info: Legacy hero retained as opt-out fallback. LifeHero and LifeArtwork remain 2 app-local components, reusing the original BanyanTree illustration (third app-local component in the active hero); foreground SVG fits without cropping, separate terrain SVG fills the same background. Raw render-time scripts removed; clock and scene DOM updates occur after hydration in layout effect. No new SDK components. Foreground tree painted last; sky uses illustrative opposed solar/full-moon arcs with twilight star visibility. Sky and foreground share fitted viewports with terrain between them; celestial arcs travel below terrain before visibility switches. Approximate local analytical celestial coordinates, procedural solar/lunar detail, 24 translated reflections and accelerated/manual tester added. Corrected fitted sky projection, event previews, IST clock consistency and React-owned message rendering; accelerated previews use frame scheduling. Full-width celestial layer, terrain-relative projection and tilted elliptical lunar terminator. Independent date-driven lunar illumination, earthshine, crater detail and three synodic-month previews added. Square celestial wrappers and explicit circular texture clips; movement and phases unchanged. Celestial orbit uses a single smooth semi-ellipse instead of tracking individual hill slopes. Unique body data selectors isolate active artwork from legacy scene CSS. Continuous cubic lunar terminator, muted lunar surface and minimal night-only halo/earthshine; larger mobile celestial discs. Simplified live hero to hourly translated heading, compact portal description and clock; aligned activity windows; original tree retained. Seeded starfield with independent twinkle timings and randomized night-only meteors selected from visible stars. Layered mountain silhouettes, clipped flowing water and larger fitted responsive artwork; human illustration removed. Altitude-driven solar limb colors and compact circular atmospheric halo; removed artificial surface speckles. Refined solar limb darkening and low-altitude atmospheric tint; circular geometry retained. Solar two-layer luminous bloom with brighter limb, independent of the Moon. Distinct rising/setting solar palettes driven by hour angle, with twilight sky scattering. Natural pale solar palettes with restrained chroma, smooth limb shading and retained luminous bloom. Solar SVG surface replaced with isolated CSS radial gradients, fixed near-white center and independent bloom. Elevation-driven twelve-stop atmosphere, directional terrain lighting, moon-phase illumination and river reflections. Step 1: isolated full-bleed scene stage, container-responsive content grid, smaller right-side tree placement; original astronomy and artwork retained. Step 2: detailed layered left mountain range, seeded rock and woodland detail, shared ridge/horizon geometry and reserved waterfall cliff. Step 3: layered waterfall on existing cliff, animated stream highlights, river-clipped ripples, mist and spray with scene-dependent colors. Step 4: river depth gradients, reflected mountain silhouettes, seamless perspective wave bands and moving celestial shimmer; retained waterfall outlet. Step 5: reuse BanyanTree with living-scene foliage detail, rooted aerial supports and twilight treehouse lighting. Step 6: seeded island ground, grass, stones and flowering plants with stable rounded positions and gentle sway. Runtime/browser verification and legacy migration pending.
  */
 "use client";
 
@@ -539,6 +539,9 @@ function paintLife(
     "--life-rock-light": surface([39,55,77],[190,203,192],.31,.33),
     "--life-rock-shadow": surface([19,31,47],[84,116,116],.07,.10),
     "--life-ground": surface([22,38,43],[126,159,106],.10,.12),
+    "--life-grass-light": surface([38,56,56],[155,181,100],.14,.20),
+    "--life-grass-deep": surface([13,28,32],[50,91,54],.08,.13),
+    "--life-stone-light": surface([49,61,76],[178,182,161],.20,.28),
     "--life-leaf": surface([18,37,40],[78,133,88],.08,.12),
     "--life-leaf-light": surface([27,49,54],[114,161,107],.13,.18),
     "--life-bark": surface([37,36,39],[119,91,64],.13,.12),
@@ -685,6 +688,24 @@ function lifeRiverWaves() {
   });
 }
 const LIFE_RIVER_WAVES=lifeRiverWaves();
+
+const LIFE_ISLAND_TOP: LifeRidge = [[605,420],[630,405],[655,393],[690,381],[735,374],[780,369],[825,368],[865,371],[900,368],[940,367],[980,371],[1025,380],[1060,385],[1095,400],[1150,420]];
+const LIFE_ISLAND_SHAPE=lifeRidgePath(LIFE_ISLAND_TOP).replace(" V420 H0Z"," V420 H605Z");
+function lifeForegroundDetails() {
+  let seed=829731;
+  const random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
+  const round=(v:number)=>Number(v.toFixed(2));
+  const point=(min:number,max:number)=>{
+    const x=round(min+random()*(max-min)),top=lifeRidgeY(LIFE_ISLAND_TOP,x);
+    return {x,y:round(top+6+random()*Math.max(0,411-top-6))};
+  };
+  return {
+    grass:Array.from({length:58},(_,i)=>({...point(650,1100),size:round(3+random()*8),tone:i%3,delay:round(-random()*6)})),
+    stones:Array.from({length:22},()=>({...point(665,1090),w:round(3+random()*8),h:round(1.5+random()*3)})),
+    flowers:Array.from({length:16},(_,i)=>({...point(690,1055),size:round(3+random()*3),tone:i%3})),
+  };
+}
+const LIFE_FOREGROUND=lifeForegroundDetails();
 
 function LifeArtwork() {
   return (
@@ -898,14 +919,60 @@ function LifeArtwork() {
       </g>
       </svg>
       <svg className="life-artwork life-foreground-layer" viewBox="600 88 600 332" preserveAspectRatio="xMaxYMax meet" aria-hidden="true" focusable="false">
+      <defs>
+        <linearGradient id="life-island-soil" gradientUnits="userSpaceOnUse" x1="0" y1="365" x2="0" y2="420">
+          <stop stopColor="var(--life-grass-light)" />
+          <stop offset=".38" stopColor="var(--life-ground)" />
+          <stop offset=".82" stopColor="var(--life-grass-deep)" />
+          <stop offset="1" stopColor="var(--life-bank-earth)" />
+        </linearGradient>
+        <linearGradient id="life-island-stone" x1="0" y1="0" x2="0" y2="1">
+          <stop stopColor="var(--life-stone-light)" />
+          <stop offset="1" stopColor="var(--life-rock-shadow)" />
+        </linearGradient>
+        <clipPath id="life-island-clip"><path d={LIFE_ISLAND_SHAPE} /></clipPath>
+      </defs>
       <g className="life-focus">
-        <path className="life-ground" d="M605 420 Q635 394 690 381 Q795 358 890 366 Q1030 358 1150 420Z" />
+        <path d={LIFE_ISLAND_SHAPE} fill="url(#life-island-soil)" />
+        <g clipPath="url(#life-island-clip)">
+          <path fill="var(--life-grass-deep)" opacity=".34" d="M600 414 Q705 392 762 398 T870 391 T990 400 T1150 413 V420 H600Z" />
+          <path fill="var(--life-grass-light)" opacity=".38" d="M625 409 Q690 383 758 383 T889 381 T1010 386 L1060 396 Q932 393 857 395 T705 399Z" />
+          {LIFE_FOREGROUND.stones.map((stone,i)=>(
+            <g key={i} transform={`translate(${stone.x} ${stone.y}) scale(${stone.w} ${stone.h})`}>
+              <ellipse rx="1.12" ry=".65" cy=".5" fill="var(--life-rock-shadow)" opacity=".30" />
+              <path d="M-1 0 L-.62 -1 L.24 -1.3 L.85 -.4 L1 .3 Q0 1 -1 0Z" fill="url(#life-island-stone)" />
+            </g>
+          ))}
+        </g>
+        <g className="life-grasses">
+          {LIFE_FOREGROUND.grass.map((grass,i)=>(
+            <g key={i} transform={`translate(${grass.x} ${grass.y}) scale(${grass.size})`}>
+              <path className="life-grass-blades" d="M0 0 Q-.2 -.65 -.62 -.85 Q-.1 -.4 0 0 M0 0 Q.1 -.65 0 -1 Q.4 -.55 0 0 M0 0 Q.3 -.5 .65 -.72 Q.4 -.3 0 0Z" fill={["var(--life-grass-deep)","var(--life-leaf)","var(--life-grass-light)"][grass.tone]} style={{animationDelay:`${grass.delay}s`}} />
+            </g>
+          ))}
+        </g>
         <g className="life-plant">
-          <path d="M1012 377 Q1007 366 1013 349" className="life-branches" strokeWidth="2.5" fill="none" />
-          <path className="life-leaf-light" d="M1011 362 Q997 348 994 358 Q1003 369 1011 362 M1011 354 Q1026 340 1028 350 Q1021 360 1011 354" />
+          {[{x:737,y:389,s:.70},{x:805,y:393,s:.48},{x:1035,y:397,s:.62}].map((plant,i)=>(
+            <g key={i} transform={`translate(${plant.x} ${plant.y}) scale(${plant.s})`}>
+              <g className="life-plant-sway" style={{animationDelay:`${-i*1.4}s`}}>
+                <path d="M0 0 Q-5 -13 1 -36 M-1 -12 L-16 -21 M0 -21 L16 -30" className="life-branches" strokeWidth="1.8" fill="none" />
+                <path className="life-leaf" d="M-1 -12 Q-22 -30 -25 -19 Q-16 -7 -1 -12 M0 -21 Q19 -39 24 -30 Q15 -18 0 -21" />
+                <path className="life-leaf-light" d="M1 -29 Q-9 -44 -12 -38 Q-11 -27 1 -29 M1 -36 Q9 -49 13 -41 Q10 -34 1 -36" />
+              </g>
+            </g>
+          ))}
         </g>
         <g className="life-flowers">
-          {Array.from({ length: 12 }, (_, i) => <g key={i} transform={`translate(${670 + i * 29} ${386 + (i * 11) % 22})`}><path d="M0 10V0" stroke="#63845c" strokeWidth="1.5"/><circle r="2.6" fill={i % 2 ? "#f7d49e" : "#f4dfda"}/></g>)}
+          {LIFE_FOREGROUND.flowers.map((flower,i)=>(
+            <g key={i} transform={`translate(${flower.x} ${flower.y}) scale(${flower.size})`}>
+              <g className="life-plant-sway">
+                <path d="M0 0 Q-.2 -.8 0 -1.8" stroke="var(--life-grass-deep)" strokeWidth=".22" fill="none" />
+                <g transform="translate(0 -1.8)" fill={["#f5e3b1","#e8bec4","#e5e7d9"][flower.tone]}>
+                  <ellipse cy="-.36" rx=".25" ry=".43"/><ellipse cy=".36" rx=".25" ry=".43"/><ellipse cx="-.36" rx=".43" ry=".25"/><ellipse cx=".36" rx=".43" ry=".25"/><circle r=".20" fill="#c9a461"/>
+                </g>
+              </g>
+            </g>
+          ))}
         </g>
       </g>
       <g className="life-birds" fill="none" stroke="#48666d" strokeWidth="2.2" strokeLinecap="round">

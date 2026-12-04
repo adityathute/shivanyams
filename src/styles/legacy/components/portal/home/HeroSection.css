@@ -4,7 +4,7 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: b195a215dcc34c33a8908bd01528581d53abe493
+ * Repository Commit: 457759b0f1f9f9f27211f6efaf30cdc291b829dc
  * Both repositories are read-only references.
  */
 /* Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2) */
@@ -958,6 +958,9 @@
   --life-rock-light: #c0cabc;
   --life-rock-shadow: #5c7c78;
   --life-ground: #84a56f;
+  --life-grass-light: #9bb564;
+  --life-grass-deep: #325b36;
+  --life-stone-light: #b2b6a1;
   --life-leaf: #4e8558;
   --life-leaf-light: #72a16b;
   --life-bark: #775b40;
@@ -1290,6 +1293,16 @@
 .life-river-shimmer path:nth-child(3n) { animation-delay: -1.3s; animation-duration: 3.7s; }
 .life-river-shimmer path:nth-child(3n+1) { animation-delay: -.7s; animation-duration: 2.1s; }
 @keyframes life-river-glimmer { from { stroke-opacity: .35; } to { stroke-opacity: 1; } }
+.life-grass-blades, .life-plant-sway {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  animation: life-vegetation-sway 5.8s ease-in-out infinite;
+}
+.life-plant-sway { animation-duration: 7.4s; }
+@keyframes life-vegetation-sway {
+  0%, 100% { transform: rotate(-3deg); }
+  50% { transform: rotate(5deg); }
+}
 .life-flowers { opacity: var(--life-light); }
 .life-birds { opacity: var(--life-light); animation: life-bird-flight 22s ease-in-out infinite alternate; }
 
@@ -1324,7 +1337,7 @@
   .life-hero .life-scene-stage > .life-foreground-layer { width: 63%; height: 48%; }
   .life-hero .life-scene-stage > .life-terrain { height: 46%; }
   .life-hero .life-cloud-third, .life-hero .life-flowers > g:nth-child(n+7) { display: none; }
-  .life-hero .life-star-point:nth-child(n+56) { display: none; }
+  .life-hero .life-star-point:nth-child(n+56), .life-hero .life-grasses > g:nth-child(n+35) { display: none; }
 }
 @container life-hero (max-width: 350px) {
   .life-hero > .life-content-layout { min-height: 330px; padding: 14px; }

@@ -3,11 +3,11 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: b195a215dcc34c33a8908bd01528581d53abe493
+ * Repository Commit: 457759b0f1f9f9f27211f6efaf30cdc291b829dc
  * Both repositories are read-only references.
  */
 // Cleanup Status: Cleanup Pending
-// Cleanup Info: UI audit: one custom labelled SVG illustration; no suitable SDK illustration component. Paired legacy CSS includes canopy/root/lantern/chick animations and reduced-motion handling. Living landscape variant adds seeded leaf detail, grounded aerial roots and scene-dependent window/lantern lighting. SVG and stylesheet migration remain pending.
+// Cleanup Info: UI audit: one custom labelled SVG illustration; no suitable SDK illustration component. Paired legacy CSS includes canopy/root/lantern/chick animations and reduced-motion handling. Living landscape variant adds seeded leaf detail, grounded aerial roots and scene-dependent window/lantern lighting. Rounded generated leaf coordinates to two decimals to avoid cross-engine SSR hydration differences. SVG and stylesheet migration remain pending.
 
 "use client";
 
@@ -23,8 +23,8 @@ const BANYAN_LEAF_DETAIL = BANYAN_CROWNS.map(([cx,cy,rx,ry],cluster)=>{
   const random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
   return Array.from({length:38},()=>{
     const angle=random()*Math.PI*2, radius=Math.sqrt(random());
-    return {x:cx+Math.cos(angle)*rx*radius,y:cy+Math.sin(angle)*ry*radius,
-      angle:random()*180-90,size:2.8+random()*5.4,tone:Math.floor(random()*4)};
+    return {x:Number((cx+Math.cos(angle)*rx*radius).toFixed(2)),y:Number((cy+Math.sin(angle)*ry*radius).toFixed(2)),
+      angle:Number((random()*180-90).toFixed(2)),size:Number((2.8+random()*5.4).toFixed(2)),tone:Math.floor(random()*4)};
   });
 });
 

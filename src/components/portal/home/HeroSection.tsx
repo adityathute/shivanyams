@@ -4,10 +4,10 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 8d9263c821dcaa3adb991ff876baec79309b64bb
+ * Repository Commit: 793edd9b361612c34fec5ff39b125e9173772874
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Existing legacy hero (8 custom animation/clock components) retained as opt-out fallback. New LifeHero and LifeArtwork are 2 app-local components; native preview select and semantic clock reused in design, no suitable SDK scene renderer. Scoped CSS in existing HeroSection.css. Runtime/browser verification and legacy migration pending.
+ * Cleanup Info: Legacy hero retained as opt-out fallback. LifeHero and LifeArtwork remain 2 app-local components; foreground SVG fits without cropping, separate terrain SVG fills the same background. Raw render-time scripts removed; clock and scene DOM updates occur after hydration in layout effect. No new SDK components. Runtime/browser verification and legacy migration pending.
  */
 "use client";
 
@@ -49,25 +49,6 @@ const SCENE_PREVIEWS: readonly PreviewTime[] = ["auto", "dawn", "day", "sunset",
 function isPreviewTime(value: string | null): value is PreviewTime {
   return SCENE_PREVIEWS.some(preview => preview === value);
 }
-
-// Static, trusted configuration only. The parser runs this before the hero artwork
-// is parsed, without waiting for the React bundle or mutating the surrounding page.
-const INITIAL_SCENE_SCRIPT = `(function(){
-  var hero = document.currentScript && document.currentScript.parentElement;
-  if (!hero) return;
-  var hour = new Date().getHours();
-  var bounds = ${JSON.stringify(SCENE_BOUNDARIES)};
-  var scene = hour >= bounds[0] && hour < bounds[1] ? "dawn" :
-    hour >= bounds[1] && hour < bounds[2] ? "day" :
-    hour >= bounds[2] && hour < bounds[3] ? "sunset" : "night";
-  if (${ENABLE_SCENE_TESTER}) {
-    try {
-      var saved = localStorage.getItem(${JSON.stringify(SCENE_PREVIEW_STORAGE_KEY)});
-      if (saved !== "auto" && ${JSON.stringify(SCENE_PREVIEWS)}.indexOf(saved) !== -1) scene = saved;
-    } catch (_) {}
-  }
-  hero.classList.replace("scene-day", "scene-" + scene);
-})();`;
 
 function getSavedPreview(): PreviewTime {
   if (!ENABLE_SCENE_TESTER) return "auto";
@@ -128,7 +109,6 @@ function LegacyHeroSection() {
 
   return (
     <section className={`hero home-scene-hero scene-${activeScene}${sceneTransitionsReady ? " scene-transitions-ready" : ""}`} suppressHydrationWarning>
-      <script dangerouslySetInnerHTML={{ __html: INITIAL_SCENE_SCRIPT }} />
       {ENABLE_SCENE_TESTER && (
         <div className="scene-tester">
           <select
@@ -218,8 +198,7 @@ function isLifePreview(value: string | null): value is LifePreview {
   return LIFE_PREVIEWS.some(mode => mode === value);
 }
 
-// Keep this function self-contained: it is also serialized into the parser-time
-// bootstrap. All configuration and DOM targets are explicit arguments.
+// Paint the scene and isolated clock nodes only after React hydration.
 function paintLife(
   hero: HTMLElement,
   now: Date,
@@ -272,9 +251,9 @@ function paintLife(
     "--life-night": String(night),
     "--life-sun-opacity": String(sunOpacity),
     "--life-moon-opacity": String(moonOpacity),
-    "--life-sun-x": (660 + sunT * 490) + "px",
+    "--life-sun-x": (666 + sunT * 468) + "px",
     "--life-sun-y": (270 - 205 * Math.sin(sunT * Math.PI)) + "px",
-    "--life-moon-x": (670 + clamp(moonT) * 460) + "px",
+    "--life-moon-x": (660 + clamp(moonT) * 480) + "px",
     "--life-moon-y": (245 - 170 * Math.sin(clamp(moonT) * Math.PI)) + "px",
     "--life-person": String(smooth((hour - 4.5) / 1.5) * smooth((21 - hour) / 1.5)),
     "--life-book": String(smooth((hour - 8.5) / 1.5) * smooth((14 - hour) / 1.5)),
@@ -311,9 +290,21 @@ function paintLife(
 
 function LifeArtwork() {
   return (
-    <svg className="life-artwork" viewBox="0 0 1200 420" preserveAspectRatio="xMaxYMax slice" aria-hidden="true" focusable="false">
+    <>
+      <svg className="life-terrain" viewBox="0 208 1200 212" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+      <g className="life-landscape">
+        <path className="life-far" d="M0 366 Q110 335 235 361 L390 306 L520 350 L680 235 L805 324 L970 208 L1100 308 L1200 251 V420 H0Z" />
+        <path className="life-near" d="M0 388 Q220 348 420 383 Q580 330 730 362 Q920 289 1200 344 V420 H0Z" />
+        <path className="life-water" d="M0 398 Q240 373 480 396 Q720 355 1200 367 V420 H0Z" />
+        <g className="life-ripples" fill="none" stroke="#f7f7eb" strokeWidth="1.5" strokeLinecap="round">
+          <path d="M520 405h60 M695 383h48 M1080 390h66 M1122 407h48 M780 404h37 M310 408h52" />
+          <path d="M645 398h27 M1010 378h45 M1150 377h30" opacity=".5" />
+        </g>
+      </g>
+      </svg>
+      <svg className="life-artwork" viewBox="600 0 600 420" preserveAspectRatio="xMaxYMax meet" aria-hidden="true" focusable="false">
       <g className="life-stars" fill="#fff6e3">
-        {Array.from({ length: 28 }, (_, i) => <circle key={i} cx={45 + (i * 173) % 1120} cy={18 + (i * 71) % 170} r={i % 4 === 0 ? 1.8 : 1} />)}
+        {Array.from({ length: 28 }, (_, i) => <circle key={i} cx={620 + (i * 173) % 560} cy={24 + (i * 71) % 146} r={i % 4 === 0 ? 1.8 : 1} />)}
       </g>
       <g className="life-sun">
         <circle r="52" fill="#fff0b4" opacity=".15" />
@@ -329,16 +320,7 @@ function LifeArtwork() {
       <g className="life-clouds">
         <path className="life-cloud life-cloud-first" d="M666 71 C637 71 634 48 659 43 C660 18 698 12 717 37 C741 23 773 39 769 55 C796 74 731 80 666 71Z" />
         <path className="life-cloud life-cloud-second" d="M953 123 C931 121 928 102 951 99 C956 78 984 75 999 95 C1025 83 1046 100 1040 116 C1060 132 995 132 953 123Z" />
-        <path className="life-cloud life-cloud-third" d="M1092 58 C1071 56 1072 40 1092 36 C1099 15 1129 18 1140 34 C1165 24 1184 44 1170 56Z" />
-      </g>
-      <g className="life-landscape">
-        <path className="life-far" d="M0 366 Q110 335 235 361 L390 306 L520 350 L680 235 L805 324 L970 208 L1100 308 L1200 251 V420 H0Z" />
-        <path className="life-near" d="M0 388 Q220 348 420 383 Q580 330 730 362 Q920 289 1200 344 V420 H0Z" />
-        <path className="life-water" d="M0 398 Q240 373 480 396 Q720 355 1200 367 V420 H0Z" />
-        <g className="life-ripples" fill="none" stroke="#f7f7eb" strokeWidth="1.5" strokeLinecap="round">
-          <path d="M520 405h60 M695 383h48 M1080 390h66 M1122 407h48 M780 404h37 M310 408h52" />
-          <path d="M645 398h27 M1010 378h45 M1150 377h30" opacity=".5" />
-        </g>
+        <path className="life-cloud life-cloud-third" d="M1052 58 C1031 56 1032 40 1052 36 C1059 15 1089 18 1100 34 C1125 24 1144 44 1130 56Z" />
       </g>
       <g className="life-focus">
         <path className="life-ground" d="M610 420 Q680 361 800 362 Q950 350 1088 420Z" />
@@ -383,7 +365,8 @@ function LifeArtwork() {
       <g className="life-birds" fill="none" stroke="#48666d" strokeWidth="2.2" strokeLinecap="round">
         <path d="M788 91 Q795 82 802 91 Q809 82 816 91 M831 76 Q837 69 843 76 Q849 69 855 76 M867 100 Q872 94 877 100 Q882 94 887 100" />
       </g>
-    </svg>
+      </svg>
+    </>
   );
 }
 
@@ -396,24 +379,6 @@ function LifeHero() {
   const previewStart = useRef(0);
   const [preview, setPreview] = useState<LifePreview>("auto");
 
-  // Only trusted static config and a fixed locale are embedded. Suppression is
-  // narrowly limited to DOM values intentionally initialized before hydration.
-  const bootstrap = `(function(){
-    var hero = document.currentScript && document.currentScript.parentElement;
-    if (!hero) return;
-    var mode = "auto";
-    if (${LIFE_ENGINE_CONFIG.enableTester}) {
-      try {
-        var saved = localStorage.getItem(${JSON.stringify(LIFE_STORAGE_KEY)});
-        if (${JSON.stringify(LIFE_PREVIEWS)}.indexOf(saved) !== -1) mode = saved;
-      } catch (_) {}
-    }
-    var now = new Date();
-    hero.dataset.lifeStart = String(now.getTime());
-    hero.dataset.lifeMode = mode;
-    (${paintLife.toString()})(hero, now, mode, now.getTime(), ${LIFE_ENGINE_CONFIG.cycleDurationDays}, ${JSON.stringify(LIFE_PALETTE)}, ${JSON.stringify(locale)});
-  })();`;
-
   useLayoutEffect(() => {
     const hero = heroRef.current;
     if (!hero) return;
@@ -425,7 +390,7 @@ function LifeHero() {
       } catch { /* Storage is optional. */ }
     }
     modeRef.current = mode;
-    previewStart.current = Number(hero.dataset.lifeStart) || Date.now();
+    if (!previewStart.current) previewStart.current = Date.now();
     setPreview(mode);
     paintLife(hero, new Date(), mode, previewStart.current, LIFE_ENGINE_CONFIG.cycleDurationDays, LIFE_PALETTE, locale);
   }, [locale]);
@@ -461,15 +426,15 @@ function LifeHero() {
   };
 
   return (
-    <section ref={heroRef} className="hero life-hero" suppressHydrationWarning>
+    <section ref={heroRef} className="hero life-hero">
       <div className="hero-copy">
         <span className="eyebrow">{t("heroEyebrow")}</span>
         <h1>{t("heroTitleLine1")}<br />{t("heroTitleLine2")}</h1>
         <p>{t("heroDescription")}</p>
         <div className="portal-clock">
-          <time className="portal-clock-time" suppressHydrationWarning>--:--:--</time>
-          <div className="portal-clock-date portal-clock-date-desktop" suppressHydrationWarning />
-          <div className="portal-clock-date portal-clock-date-mobile" suppressHydrationWarning />
+          <time className="portal-clock-time" />
+          <div className="portal-clock-date portal-clock-date-desktop" />
+          <div className="portal-clock-date portal-clock-date-mobile" />
         </div>
       </div>
       {LIFE_ENGINE_CONFIG.enableTester && (
@@ -485,7 +450,6 @@ function LifeHero() {
         </div>
       )}
       <LifeArtwork />
-      <script suppressHydrationWarning dangerouslySetInnerHTML={{ __html: bootstrap }} />
     </section>
   );
 }

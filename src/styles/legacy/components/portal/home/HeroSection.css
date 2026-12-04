@@ -4,7 +4,7 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 7d77e2dca9efb663db5bf781ffb9c4c54b94c9f2
+ * Repository Commit: 4c658cdeeecf2abb5793103b878b2ea74529a5ce
  * Both repositories are read-only references.
  */
 /* Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2) */
@@ -986,6 +986,9 @@
   --life-moon-opacity: 0;
   --life-moon-glow: 0;
   --life-earthshine: 0;
+  --life-moon-scale: 1;
+  --life-moon-highland: #e4e9ea;
+  --life-moon-edge: #9ca8b0;
   --life-disc-size: clamp(48px, 8cqw, 108px);
   --life-sun-x: 50%;
   --life-sun-y: 22%;
@@ -1246,6 +1249,7 @@
   left: var(--life-moon-x);
   top: var(--life-moon-y);
   opacity: var(--life-moon-opacity);
+  transform: translate(-50%, -50%) scale(var(--life-moon-scale));
 }
 .life-hero .hero-copy { position: relative; z-index: 5; }
 .life-hero .hero-copy :is(h1,p,.portal-clock) {

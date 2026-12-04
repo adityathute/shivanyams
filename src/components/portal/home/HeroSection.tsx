@@ -4,10 +4,10 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 7d77e2dca9efb663db5bf781ffb9c4c54b94c9f2
+ * Repository Commit: 4c658cdeeecf2abb5793103b878b2ea74529a5ce
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Legacy hero retained as opt-out fallback. LifeHero and LifeArtwork remain 2 app-local components, reusing the original BanyanTree illustration (third app-local component in the active hero); foreground SVG fits without cropping, separate terrain SVG fills the same background. Raw render-time scripts removed; clock and scene DOM updates occur after hydration in layout effect. No new SDK components. Foreground tree painted last; sky uses illustrative opposed solar/full-moon arcs with twilight star visibility. Sky and foreground share fitted viewports with terrain between them; celestial arcs travel below terrain before visibility switches. Approximate local analytical celestial coordinates, procedural solar/lunar detail, 24 translated reflections and accelerated/manual tester added. Corrected fitted sky projection, event previews, IST clock consistency and React-owned message rendering; accelerated previews use frame scheduling. Full-width celestial layer, terrain-relative projection and tilted elliptical lunar terminator. Independent date-driven lunar illumination, earthshine, crater detail and three synodic-month previews added. Square celestial wrappers and explicit circular texture clips; movement and phases unchanged. Celestial orbit uses a single smooth semi-ellipse instead of tracking individual hill slopes. Unique body data selectors isolate active artwork from legacy scene CSS. Continuous cubic lunar terminator, muted lunar surface and minimal night-only halo/earthshine; larger mobile celestial discs. Simplified live hero to hourly translated heading, compact portal description and clock; aligned activity windows; original tree retained. Seeded starfield with independent twinkle timings and randomized night-only meteors selected from visible stars. Layered mountain silhouettes, clipped flowing water and larger fitted responsive artwork; human illustration removed. Altitude-driven solar limb colors and compact circular atmospheric halo; removed artificial surface speckles. Refined solar limb darkening and low-altitude atmospheric tint; circular geometry retained. Solar two-layer luminous bloom with brighter limb, independent of the Moon. Distinct rising/setting solar palettes driven by hour angle, with twilight sky scattering. Natural pale solar palettes with restrained chroma, smooth limb shading and retained luminous bloom. Solar SVG surface replaced with isolated CSS radial gradients, fixed near-white center and independent bloom. Elevation-driven twelve-stop atmosphere, directional terrain lighting, moon-phase illumination and river reflections. Step 1: isolated full-bleed scene stage, container-responsive content grid, smaller right-side tree placement; original astronomy and artwork retained. Step 2: detailed layered left mountain range, seeded rock and woodland detail, shared ridge/horizon geometry and reserved waterfall cliff. Step 3: layered waterfall on existing cliff, animated stream highlights, river-clipped ripples, mist and spray with scene-dependent colors. Step 4: river depth gradients, reflected mountain silhouettes, seamless perspective wave bands and moving celestial shimmer; retained waterfall outlet. Step 5: reuse BanyanTree with living-scene foliage detail, rooted aerial supports and twilight treehouse lighting. Step 6: seeded island ground, grass, stones and flowering plants with stable rounded positions and gentle sway. Step 7: eighteen elevation reference palettes with six vertical bands, sixteen continuous sky stops, localized twilight illumination and rounded lunar texture coordinates. Step 8: independent solar ellipse with seasonal culmination, smooth sub-horizon fading, near-horizon previews and layered pale solar bloom. Runtime/browser verification and legacy migration pending.
+ * Cleanup Info: Legacy hero retained as opt-out fallback. LifeHero and LifeArtwork remain 2 app-local components, reusing the original BanyanTree illustration (third app-local component in the active hero); foreground SVG fits without cropping, separate terrain SVG fills the same background. Raw render-time scripts removed; clock and scene DOM updates occur after hydration in layout effect. No new SDK components. Foreground tree painted last; sky uses illustrative opposed solar/full-moon arcs with twilight star visibility. Sky and foreground share fitted viewports with terrain between them; celestial arcs travel below terrain before visibility switches. Approximate local analytical celestial coordinates, procedural solar/lunar detail, 24 translated reflections and accelerated/manual tester added. Corrected fitted sky projection, event previews, IST clock consistency and React-owned message rendering; accelerated previews use frame scheduling. Full-width celestial layer, terrain-relative projection and tilted elliptical lunar terminator. Independent date-driven lunar illumination, earthshine, crater detail and three synodic-month previews added. Square celestial wrappers and explicit circular texture clips; movement and phases unchanged. Celestial orbit uses a single smooth semi-ellipse instead of tracking individual hill slopes. Unique body data selectors isolate active artwork from legacy scene CSS. Continuous cubic lunar terminator, muted lunar surface and minimal night-only halo/earthshine; larger mobile celestial discs. Simplified live hero to hourly translated heading, compact portal description and clock; aligned activity windows; original tree retained. Seeded starfield with independent twinkle timings and randomized night-only meteors selected from visible stars. Layered mountain silhouettes, clipped flowing water and larger fitted responsive artwork; human illustration removed. Altitude-driven solar limb colors and compact circular atmospheric halo; removed artificial surface speckles. Refined solar limb darkening and low-altitude atmospheric tint; circular geometry retained. Solar two-layer luminous bloom with brighter limb, independent of the Moon. Distinct rising/setting solar palettes driven by hour angle, with twilight sky scattering. Natural pale solar palettes with restrained chroma, smooth limb shading and retained luminous bloom. Solar SVG surface replaced with isolated CSS radial gradients, fixed near-white center and independent bloom. Elevation-driven twelve-stop atmosphere, directional terrain lighting, moon-phase illumination and river reflections. Step 1: isolated full-bleed scene stage, container-responsive content grid, smaller right-side tree placement; original astronomy and artwork retained. Step 2: detailed layered left mountain range, seeded rock and woodland detail, shared ridge/horizon geometry and reserved waterfall cliff. Step 3: layered waterfall on existing cliff, animated stream highlights, river-clipped ripples, mist and spray with scene-dependent colors. Step 4: river depth gradients, reflected mountain silhouettes, seamless perspective wave bands and moving celestial shimmer; retained waterfall outlet. Step 5: reuse BanyanTree with living-scene foliage detail, rooted aerial supports and twilight treehouse lighting. Step 6: seeded island ground, grass, stones and flowering plants with stable rounded positions and gentle sway. Step 7: eighteen elevation reference palettes with six vertical bands, sixteen continuous sky stops, localized twilight illumination and rounded lunar texture coordinates. Step 8: independent solar ellipse with seasonal culmination, smooth sub-horizon fading, near-horizon previews and layered pale solar bloom. Step 9: independent lunar ellipse, continuous phase clipping, lunar maria and altitude-dependent lighting, earthshine and halo. Runtime/browser verification and legacy migration pending.
  */
 "use client";
 
@@ -433,6 +433,37 @@ function lifeSolarPosition(hourAngle: number, declination: number, latitude: num
 }
 function lifeClampSigned(value: number) { return Math.max(-1,Math.min(1,value)); }
 
+function lifeLunarPhasePath(phaseCos: number, r = 16) {
+  const phase=lifeClampSigned(phaseCos);
+  const k=r*.5522847498307936,q=k*phase;
+  return `M0 -${r} C${k} -${r} ${r} -${k} ${r} 0 C${r} ${k} ${k} ${r} 0 ${r} C${q} ${r} ${r*phase} ${k} ${r*phase} 0 C${r*phase} -${k} ${q} -${r} 0 -${r} Z`;
+}
+function lifeLunarPosition(hourAngle: number, declination: number, latitude: number, height: number, east: number, west: number) {
+  const rad=Math.PI/180;
+  const limit=Math.acos(lifeClampSigned(-Math.tan(latitude*rad)*Math.tan(declination*rad)))/rad;
+  const t=lifeClamp((hourAngle+limit)/(2*Math.max(1,limit)));
+  const baseline=east+(west-east)*t;
+  const culmination=90-Math.abs(latitude-declination);
+  const clearance=Math.min(height*.20,Math.max(height*.10,44));
+  const amplitude=Math.max(0,Math.min(east,west)-clearance)*(.68+.32*lifeClamp(culmination/90));
+  const arc=Math.sqrt(Math.max(0,1-(2*t-1)**2));
+  const below=Math.max(0,Math.abs(hourAngle)-limit);
+  return {x:8+84*t,y:(baseline-amplitude*arc+(height+clearance-baseline)*lifeSmooth(below/9))/height*100};
+}
+function lifeLunarLighting(altitude: number, illuminated: number, daylight: number) {
+  const visibility=lifeSmooth((altitude+6)/5);
+  const night=1-lifeClamp(daylight);
+  const phase=lifeClamp(illuminated);
+  const elevation=lifeSmooth((altitude+1)/35);
+  return {
+    opacity:visibility*(.60+.40*night),
+    glow:night*Math.pow(phase,1.5)*elevation*.42,
+    earthshine:night*(1-phase)*(.025+.065*phase),
+    scale:1+.06*(1-lifeSmooth(altitude/25)),
+    warmth:1-lifeSmooth((altitude+2)/22),
+  };
+}
+
 function paintLife(
   hero: HTMLElement,
   now: Date,
@@ -493,7 +524,7 @@ function paintLife(
     return mix(low.map((v,i)=>v+(mid[i]-v)*solarGold), high, solarClear);
   };
   const solarTwilight = smooth((sunAltitude+8)/7)*(1-smooth((sunAltitude-6)/28));
-  const moonOpacity = moonAltitude > -8 ? (1-light*.48) : 0;
+  const lunarLight = lifeLunarLighting(moonAltitude,(1-astro.phaseCos)/2,light);
   // East-to-west semi-ellipse, with independent hour-angle clocks.
   // The terrain only determines the two horizon endpoints, never the arc.
   const rad = Math.PI / 180;
@@ -506,29 +537,10 @@ function paintLife(
     return height-terrainHeight*(420-y)/212;
   };
   const east = horizonAt(8), west = horizonAt(92);
-  const orbit = (body: typeof astro.sun) => {
-    const limit = Math.acos(Math.max(-1,Math.min(1,-Math.tan(LIFE_OBSERVER.latitude*rad)*Math.tan(body.declination*rad))))/rad;
-    const t=clamp((body.hourAngle+limit)/(2*Math.max(1,limit)));
-    const x=8+84*t;
-    const baseline=east+(west-east)*t;
-    const amplitude=Math.max(0,Math.min(east,west)-Math.min(60,height*.16));
-    // x is the horizontal ellipse coordinate; sqrt gives the upper arc.
-    const arc=Math.sqrt(Math.max(0,1-(2*t-1)**2));
-    const y=body.altitude>=0
-      ? baseline-amplitude*arc
-      : baseline+(height+60-baseline)*clamp(-body.altitude/8);
-    return { x, y:y/height*100 };
-  };
-  const sunPosition=lifeSolarPosition(astro.sun.hourAngle,astro.sun.declination,LIFE_OBSERVER.latitude,height,east,west), moonPosition=orbit(astro.moon);
-  // A true elliptical terminator: lit area is (1-cos(elongation))/2.
-  // Rotate the illuminated limb toward the projected solar direction.
+  const sunPosition=lifeSolarPosition(astro.sun.hourAngle,astro.sun.declination,LIFE_OBSERVER.latitude,height,east,west);
+  const moonPosition=lifeLunarPosition(astro.moon.hourAngle,astro.moon.declination,LIFE_OBSERVER.latitude,height,east,west);
   const phaseCos = astro.phaseCos;
-  const r=16;
-  // Two cubic semicircles describe the illuminated region without an
-  // ambiguous SVG arc sweep or zero-radius terminator at quarter phase.
-  const k=r*0.5522847498307936;
-  const q=k*phaseCos;
-  const phasePath = `M0 -${r} C${k} -${r} ${r} -${k} ${r} 0 C${r} ${k} ${k} ${r} 0 ${r} C${q} ${r} ${r*phaseCos} ${k} ${r*phaseCos} 0 C${r*phaseCos} -${k} ${q} -${r} 0 -${r} Z`;
+  const phasePath = lifeLunarPhasePath(phaseCos);
   const moonPhase = hero.querySelector(".life-moon-phase");
   moonPhase?.setAttribute("d",phasePath);
   // Use local horizontal tangent coordinates for the bright limb angle,
@@ -543,7 +555,6 @@ function paintLife(
   const up=-se*Math.sin(alt)*Math.sin(az)-sn*Math.sin(alt)*Math.cos(az)+su*Math.cos(alt);
   const tilt=Math.atan2(-up,right)/rad;
   moonPhase?.setAttribute("transform","rotate("+tilt+")");
-  const illuminated = (1-phaseCos)/2;
   const topColor=atmosphere.sky[0];
   const luminance=topColor.map(v=>{const x=v/255;return x<=.04045?x/12.92:Math.pow((x+.055)/1.055,2.4);});
   const dark = luminance[0]*.2126+luminance[1]*.7152+luminance[2]*.0722 < .18;
@@ -583,7 +594,7 @@ function paintLife(
     "--life-bark": surface([37,36,39],[119,91,64],.13,.12),
     "--life-cloud": surface([101,122,153],[255,252,242],.42,.28),
     "--life-cloud-opacity": String(.17 + light*.48 + atmosphere.moonlight*.08),
-    "--life-moon-sky-opacity": String(atmosphere.moonlight*.20),
+    "--life-moon-sky-opacity": String(atmosphere.moonlight*.26),
     "--life-reflection-color": lifeRgb(lifeBlend([192,214,239],lifeBlend([236,249,255],atmosphere.warm,atmosphere.twilight),light)),
     "--life-reflection-x": String((moonPosition.x+(sunPosition.x-moonPosition.x)*light)*12),
     "--life-reflection-opacity": String(.22*atmosphere.twilight+.39*atmosphere.moonlight+.18*light),
@@ -600,9 +611,12 @@ function paintLife(
     "--life-light": String(light),
     "--life-night": String(night),
     "--life-sun-opacity": String(sunOpacity),
-    "--life-moon-opacity": String(moonOpacity),
-    "--life-moon-glow": String((1-light)*illuminated*.12),
-    "--life-earthshine": String((1-light)*.055*(1-illuminated)),
+    "--life-moon-opacity": String(lunarLight.opacity),
+    "--life-moon-glow": String(lunarLight.glow),
+    "--life-earthshine": String(lunarLight.earthshine),
+    "--life-moon-scale": String(lunarLight.scale),
+    "--life-moon-highland": lifeRgb(lifeBlend([228,233,234],[240,226,196],lunarLight.warmth*.42)),
+    "--life-moon-edge": lifeRgb(lifeBlend([156,168,176],[175,157,131],lunarLight.warmth*.38)),
     "--life-star-opacity": String(1-smooth((sunAltitude+16)/10)),
     "--life-sun-core": "#fffffe",
     "--life-sun-body": solarColor([255,252,234], [255,249,226], [255,254,244], [255,252,238], [255,255,252]),
@@ -772,24 +786,26 @@ function LifeArtwork() {
           <defs>
         <clipPath id="life-moon-lit" clipPathUnits="userSpaceOnUse"><path className="life-moon-phase" d="M0 -16 L0 -16Z" /></clipPath>
         <clipPath id="life-moon-disc-clip" clipPathUnits="userSpaceOnUse"><circle cx="0" cy="0" r="16" /></clipPath>
-        <radialGradient id="life-moon-surface" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="16"><stop stopColor="#d9d9d1" /><stop offset=".74" stopColor="#c9c9c1" /><stop offset=".96" stopColor="#a6aaa7" /><stop offset="1" stopColor="#8b9495" /></radialGradient>
+        <radialGradient id="life-moon-surface" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="16"><stop stopColor="var(--life-moon-highland)" /><stop offset=".68" stopColor="var(--life-moon-highland)" /><stop offset="1" stopColor="var(--life-moon-edge)" /></radialGradient>
+        <radialGradient id="life-moon-maria"><stop stopColor="#687780" stopOpacity=".72" /><stop offset=".68" stopColor="#85939c" stopOpacity=".6" /><stop offset="1" stopColor="#929ea6" stopOpacity="0" /></radialGradient>
         <radialGradient id="life-crater"><stop offset=".55" stopColor="#747e81" stopOpacity=".42" /><stop offset=".78" stopColor="#a8adaa" stopOpacity=".55" /><stop offset=".9" stopColor="#f8f8ed" stopOpacity=".7" /><stop offset="1" stopColor="#b0b6b3" stopOpacity=".1" /></radialGradient>
-        <radialGradient id="life-lunar-halo" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="21">
-          <stop offset=".76" stopColor="#c9d6e7" stopOpacity=".2" />
+        <radialGradient id="life-lunar-halo" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="30">
+          <stop offset=".42" stopColor="#dce8f6" stopOpacity=".42" />
           <stop offset="1" stopColor="#c9d6e7" stopOpacity="0" />
         </radialGradient>
           </defs>
       <g>
-        <circle r="21" fill="url(#life-lunar-halo)" opacity="var(--life-moon-glow)" />
+        <circle r="30" fill="url(#life-lunar-halo)" opacity="var(--life-moon-glow)" />
         <circle r="16" fill="url(#life-moon-surface)" opacity="var(--life-earthshine)" />
         <g clipPath="url(#life-moon-disc-clip)">
         <g clipPath="url(#life-moon-lit)">
         <circle r="16" fill="url(#life-moon-surface)" />
         {Array.from({length: 46},(_,i)=><circle key={i} cx={-15+(i*43%300)/10} cy={-15+(i*67%300)/10} r={.4+(i%6)*.28} fill={i%3?"#a8afb0":"#f9faf2"} opacity=".38" />)}
-        <g fill="#aeb8bc" opacity=".48">
-          <path d="M-9-9 Q-2-14 4-8 L2-3 Q-5 2-10-3Z" />
-          <path d="M6-5 Q14-5 13 3 L8 7 Q3 4 6-5Z" />
-          <path d="M-8 5 Q-2 1 1 8 L-2 13 Q-9 12-8 5Z" />
+        <g fill="url(#life-moon-maria)">
+          <path d="M-12-8 Q-9-13 -3-12 Q2-10 3-6 Q0-2 -5-2 Q-11-2 -12-8Z" />
+          <path d="M1-11 Q8-12 11-6 Q13-1 8 3 Q3 4 1-1 Q-2-5 1-11Z" />
+          <path d="M-7-3 Q-3-6 1-2 Q4 3 0 7 Q-4 10 -8 5Z" />
+          <path d="M7 3 Q13 2 14 7 Q11 12 7 10 Q3 8 7 3Z" />
         </g>
         <g opacity=".55">
           {Array.from({length: 38},(_,i)=>{const angle=i*2.3999632297; const distance=13*Math.sqrt((i+.5)/38); return <circle key={i} cx={(Math.cos(angle)*distance).toFixed(2)} cy={(Math.sin(angle)*distance).toFixed(2)} r={.35+(i%7)*.22} fill="url(#life-crater)" />;})}

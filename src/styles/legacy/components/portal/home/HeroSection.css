@@ -4,7 +4,7 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: f65bf7becfad18ab70276cec287e27f5ed544648
+ * Repository Commit: 7d77e2dca9efb663db5bf781ffb9c4c54b94c9f2
  * Both repositories are read-only references.
  */
 /* Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2) */
@@ -982,6 +982,7 @@
   --life-sun-bloom-opacity: .84;
   --life-solar-sky-opacity: 0;
   --life-sun-opacity: 1;
+  --life-sun-scale: 1;
   --life-moon-opacity: 0;
   --life-moon-glow: 0;
   --life-earthshine: 0;
@@ -1199,6 +1200,7 @@
   left: var(--life-sun-x);
   top: var(--life-sun-y);
   opacity: var(--life-sun-opacity);
+  transform: translate(-50%, -50%) scale(var(--life-sun-scale));
 }
 /* Isolated CSS solar surface: a truly circular, continuously shaded disc.
  * Never inherit the legacy .sun background or SVG circle/stop styles. */
@@ -1216,8 +1218,13 @@
 }
 .life-hero .life-celestial-layer > [data-life-body="solar"] > .life-solar-light-halo {
   inset: 0;
-  background: radial-gradient(circle closest-side, var(--life-sun-halo) 0%, var(--life-sun-halo) 40%, transparent 100%);
+  background: radial-gradient(circle closest-side, var(--life-sun-halo) 0%, var(--life-sun-halo) 25%, transparent 100%);
   opacity: var(--life-sun-halo-opacity);
+}
+.life-hero .life-celestial-layer > [data-life-body="solar"] > .life-solar-light-corona {
+  inset: 9%;
+  background: radial-gradient(circle closest-side, var(--life-sun-bloom-color) 0%, var(--life-sun-bloom-color) 42%, transparent 100%);
+  opacity: calc(var(--life-sun-halo-opacity) * .8);
 }
 .life-hero .life-celestial-layer > [data-life-body="solar"] > .life-solar-light-bloom {
   inset: 12%;
@@ -1229,10 +1236,11 @@
   background-color: #fffdf0;
   background-image: radial-gradient(circle closest-side at 50% 50%,
     var(--life-sun-core) 0%,
-    var(--life-sun-core) 20%,
-    var(--life-sun-body) 52%,
-    var(--life-sun-limb) 82%,
+    var(--life-sun-core) 38%,
+    var(--life-sun-body) 68%,
+    var(--life-sun-limb) 91%,
     var(--life-sun-rim) 100%);
+  box-shadow: 0 0 3px var(--life-sun-bloom-color);
 }
 .life-hero .life-celestial-layer > [data-life-body="lunar"] {
   left: var(--life-moon-x);

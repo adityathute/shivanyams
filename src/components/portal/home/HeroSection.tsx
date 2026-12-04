@@ -4,7 +4,7 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 738c8b318afb6ff499368d82ff91b62bb109b2a3
+ * Repository Commit: 129cf229aed52e904b945c362a29750605f0f928
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
  * Cleanup Info: Legacy hero retained as opt-out fallback. LifeHero and LifeArtwork remain 2 app-local components, reusing the original BanyanTree illustration (third app-local component in the active hero); foreground SVG fits without cropping, separate terrain SVG fills the same background. Raw render-time scripts removed; clock and scene DOM updates occur after hydration in layout effect. No new SDK components. Foreground tree painted last; sky uses illustrative opposed solar/full-moon arcs with twilight star visibility. Sky and foreground share fitted viewports with terrain between them; celestial arcs travel below terrain before visibility switches. Approximate local analytical celestial coordinates, procedural solar/lunar detail, 24 translated reflections and accelerated/manual tester added. Corrected fitted sky projection, event previews, IST clock consistency and React-owned message rendering; accelerated previews use frame scheduling. Full-width celestial layer, terrain-relative projection and tilted elliptical lunar terminator. Independent date-driven lunar illumination, earthshine, crater detail and three synodic-month previews added. Square celestial wrappers and explicit circular texture clips; movement and phases unchanged. Celestial orbit uses a single smooth semi-ellipse instead of tracking individual hill slopes. Unique body data selectors isolate active artwork from legacy scene CSS. Continuous cubic lunar terminator, muted lunar surface and minimal night-only halo/earthshine; larger mobile celestial discs. Simplified live hero to hourly translated heading, compact portal description and clock; aligned activity windows; original tree retained. Seeded starfield with independent twinkle timings and randomized night-only meteors selected from visible stars. Layered mountain silhouettes, clipped flowing water and larger fitted responsive artwork; human illustration removed. Altitude-driven solar limb colors and compact circular atmospheric halo; removed artificial surface speckles. Refined solar limb darkening and low-altitude atmospheric tint; circular geometry retained. Solar two-layer luminous bloom with brighter limb, independent of the Moon. Distinct rising/setting solar palettes driven by hour angle, with twilight sky scattering. Natural pale solar palettes with restrained chroma, smooth limb shading and retained luminous bloom. Solar SVG surface replaced with isolated CSS radial gradients, fixed near-white center and independent bloom. Elevation-driven twelve-stop atmosphere, directional terrain lighting, moon-phase illumination and river reflections. Step 1: isolated full-bleed scene stage, container-responsive content grid, smaller right-side tree placement; original astronomy and artwork retained. Step 2: detailed layered left mountain range, seeded rock and woodland detail, shared ridge/horizon geometry and reserved waterfall cliff. Step 3: layered waterfall on existing cliff, animated stream highlights, river-clipped ripples, mist and spray with scene-dependent colors. Step 4: river depth gradients, reflected mountain silhouettes, seamless perspective wave bands and moving celestial shimmer; retained waterfall outlet. Step 5: reuse BanyanTree with living-scene foliage detail, rooted aerial supports and twilight treehouse lighting. Step 6: seeded island ground, grass, stones and flowering plants with stable rounded positions and gentle sway. Step 7: eighteen elevation reference palettes with six vertical bands, sixteen continuous sky stops, localized twilight illumination and rounded lunar texture coordinates. Step 8: independent solar ellipse with seasonal culmination, smooth sub-horizon fading, near-horizon previews and layered pale solar bloom. Step 9: independent lunar ellipse, continuous phase clipping, lunar maria and altitude-dependent lighting, earthshine and halo. Step 10: panoramic layered cloud formations, independent drift, scene-dependent cloud shading and sunrise-enhanced valley mist between terrain layers. Step 11: seeded rounded starfield, varied stellar colors and magnitudes, moonlight-dependent visibility and randomized meteor launches with source restoration. Step 12: intermittent independent bird flights, wing and glide motion, daylight activity and shared vegetation wind strength. Step 13: cyclic regional seasonal palettes and seeded daily variation, including leap years, with vegetation, cloud, mist, flower and flow adjustments. Step 14: scoped multilingual typography, tabular clock with separate period, container-based date switching and adaptive text contrast backing. Step 15: memoized artwork, reused river tiles, cached geometry and horizon presets, rounded terrain positions, reduced redundant DOM writes, corrected reflection visibility and preview cleanup. Visual correction Step 1: shared simulated clock, annual/date/season previews, playback and layer isolation, no text backing. Full runtime/build verification and legacy migration pending.
@@ -183,8 +183,8 @@ const LIFE_ENGINE_CONFIG = {
   showText: false,
 } as const;
 
-const LIFE_PREVIEWS = ["auto", "dawn", "day", "sunset", "night", "slow", "medium", "preview", "fast", "instant", "manual", "lunarSlow", "lunarMinute", "lunarFast", "year60", "year30", "year10", "year5", "year1", "date", "season"] as const;
-const LIFE_SPEEDS: Partial<Record<LifePreview, number>> = { slow: 600000, medium: 300000, preview: 60000, fast: 10000, instant: 1000, lunarSlow: 300000, lunarMinute: 60000, lunarFast: 10000, year60:3600000, year30:1800000, year10:600000, year5:300000, year1:60000 };
+const LIFE_PREVIEWS = ["auto", "dawn", "sunrise", "morning", "day", "afternoon", "evening", "sunset", "night", "slow", "medium", "preview", "daily30", "fast", "instant", "manual", "lunar10", "lunarSlow", "lunarMinute", "lunarFast", "year60", "year30", "year10", "year5", "year1", "date", "season"] as const;
+const LIFE_SPEEDS: Partial<Record<LifePreview, number>> = { slow: 600000, medium: 300000, preview: 60000, daily30: 30000, fast: 10000, instant: 1000, lunar10: 600000, lunarSlow: 300000, lunarMinute: 60000, lunarFast: 10000, year60:3600000, year30:1800000, year10:600000, year5:300000, year1:60000 };
 const LIFE_LUNAR_DAYS = 29.530588853; // mean synodic month; actual elongation is calculated below
 // Hourly headings are grouped by rest, meditation, learning, care and reflection.
 const LIFE_MESSAGES = [
@@ -514,6 +514,17 @@ function lifeTextPalette(sky: LifeRGB) {
 const LIFE_LAYERS=["all","sky","sun","moon","clouds","mountains","waterfall","ground","tree","river","birds","stars","meteor"] as const;
 type LifeLayer=(typeof LIFE_LAYERS)[number];
 const LIFE_SEASON_DATES={spring:"03-15",summer:"05-15",monsoon:"08-01",autumn:"10-20",winter:"01-15"} as const;
+const LIFE_SEASON_LABELS={spring:"Spring",summer:"Summer",monsoon:"Monsoon",autumn:"Post-monsoon",winter:"Winter"} as const;
+const LIFE_TESTER_MODES=["auto","daily","seasonal","annual","lunar","manual"] as const;
+type LifeTesterMode=(typeof LIFE_TESTER_MODES)[number];
+const LIFE_DAILY_PRESETS=[["cycle","Full Day"],["dawn","Dawn"],["sunrise","Sunrise"],["morning","Morning"],["day","Midday"],["afternoon","Afternoon"],["evening","Evening"],["sunset","Sunset"],["night","Night"],["manual","Custom Time"]] as const;
+type LifeDailyPreset=(typeof LIFE_DAILY_PRESETS)[number][0];
+const LIFE_TESTER_SPEEDS={
+  daily:[["slow","10 Minutes"],["medium","5 Minutes"],["preview","1 Minute"],["daily30","30 Seconds"],["fast","10 Seconds"],["instant","1 Second"]],
+  annual:[["year60","60 Minutes"],["year30","30 Minutes"],["year10","10 Minutes"],["year5","5 Minutes"],["year1","1 Minute"]],
+  lunar:[["lunar10","10 Minutes"],["lunarSlow","5 Minutes"],["lunarMinute","1 Minute"],["lunarFast","10 Seconds"]],
+} as const;
+const LIFE_TESTER_LAYER_LABELS=["All Available Layers","Sky","Sun","Moon","Clouds","Main Mountains","Waterfall","Landscape & Grass","Banyan Tree","River / Water","Birds","Stars","Shooting Star"] as const;
 type LifeSeasonChoice=keyof typeof LIFE_SEASON_DATES;
 function lifeLocalMidnight(timestamp:number) {
   const offset=LIFE_OBSERVER.utcOffsetHours*3600000;
@@ -538,13 +549,14 @@ function lifePreviewTime(now:number,mode:LifePreview,started:number,anchor:numbe
     const parsed=Date.parse(date+"T00:00:00+05:30");
     return (Number.isFinite(parsed)?parsed:midnight)+manualHour*3600000;
   }
-  if(mode==="dawn"||mode==="sunset"){
+  if(mode==="dawn"||mode==="sunrise"||mode==="sunset"){
     const key=midnight+":"+mode;
     let hour=LIFE_HORIZON_PRESETS.get(key);
     if(hour===undefined){
-      let best=Infinity;hour=mode==="dawn"?7:17;
-      for(let minute=mode==="dawn"?240:720;minute<=(mode==="dawn"?720:1260);minute+=5){
-        const error=Math.abs(lifeAstronomy(new Date(midnight+minute*60000)).sun.altitude-5);
+      let best=Infinity;const morning=mode!=="sunset";hour=morning?7:17;
+      const target=mode==="dawn"?-6:0;
+      for(let minute=morning?180:720;minute<=(morning?720:1380);minute+=5){
+        const error=Math.abs(lifeAstronomy(new Date(midnight+minute*60000)).sun.altitude-target);
         if(error<best){best=error;hour=minute/60;}
       }
       if(LIFE_HORIZON_PRESETS.size>=8)LIFE_HORIZON_PRESETS.clear();
@@ -552,7 +564,7 @@ function lifePreviewTime(now:number,mode:LifePreview,started:number,anchor:numbe
     }
     return midnight+hour*3600000;
   }
-  return midnight+(mode==="day"?12:mode==="night"?23:manualHour)*3600000;
+  return midnight+(mode==="day"?12:mode==="morning"?9:mode==="afternoon"?15:mode==="evening"?17:mode==="night"?23:manualHour)*3600000;
 }
 
 type LifeGeometry = {height:number;terrainHeight:number};
@@ -764,6 +776,20 @@ function paintLife(
       clock.setAttribute("aria-label",label);
     }
   }
+  const testerTime=hero.querySelector(".life-tester-time");
+  if(testerTime&&testerTime.textContent!==time)testerTime.textContent=time;
+  const testerDate=hero.querySelector(".life-tester-date");
+  const dateLabel=sceneDate.toISOString().slice(0,10);
+  if(testerDate&&testerDate.textContent!==dateLabel)testerDate.textContent=dateLabel;
+  const testerSeason=hero.querySelector(".life-tester-season");
+  const seasonLabel=season.name==="post-monsoon"?"Post-monsoon":season.name[0].toUpperCase()+season.name.slice(1);
+  if(testerSeason&&testerSeason.textContent!==seasonLabel)testerSeason.textContent=seasonLabel;
+  const yearStart=Date.UTC(sceneDate.getUTCFullYear(),0,1);
+  const yearEnd=Date.UTC(sceneDate.getUTCFullYear()+1,0,1);
+  const dayNumber=Math.floor((sceneDate.getTime()-yearStart)/86400000)+1;
+  const progressLabel="Day "+dayNumber+" / "+((yearEnd-yearStart)/86400000);
+  const testerProgress=hero.querySelector(".life-tester-progress");
+  if(testerProgress&&testerProgress.textContent!==progressLabel)testerProgress.textContent=progressLabel;
   const dateKey = sceneDate.getUTCFullYear() + "-" + sceneDate.getUTCMonth() + "-" + sceneDate.getUTCDate() + ":" + locale;
   if (hero.dataset.lifeDate !== dateKey) {
     const options: Intl.DateTimeFormatOptions = { day: "numeric", year: "numeric", weekday: "long", month: "long", timeZone: "UTC" };
@@ -1338,27 +1364,44 @@ function LifeHero() {
   const languageIndex=language==="mr"?1:language==="hi"?2:0;
   const heroRef=useRef<HTMLElement>(null);
   const timeline=useRef({started:0,anchor:0,pausedAt:0});
-  const [preview,setPreview]=useState<LifePreview>("auto");
+  const [mode,setMode]=useState<LifeTesterMode>("auto");
+  const [dailyPreset,setDailyPreset]=useState<LifeDailyPreset>("cycle");
+  const [dailySpeed,setDailySpeed]=useState<LifePreview>("preview");
+  const [annualSpeed,setAnnualSpeed]=useState<LifePreview>("year10");
+  const [lunarSpeed,setLunarSpeed]=useState<LifePreview>("lunarMinute");
   const [messageIndex,setMessageIndex]=useState<number|null>(null);
   const [manualMinute,setManualMinute]=useState(720);
   const [selectedDate,setSelectedDate]=useState("");
   const [season,setSeason]=useState<LifeSeasonChoice>("spring");
+  const [dailySeason,setDailySeason]=useState<LifeSeasonChoice|"auto">("auto");
   const [layer,setLayer]=useState<LifeLayer>("all");
   const [paused,setPaused]=useState(false);
   const [testerOpen,setTesterOpen]=useState(false);
-
+  const [revision,setRevision]=useState(0);
+  const preview:LifePreview=mode==="daily"?(dailyPreset==="cycle"?dailySpeed:dailyPreset):
+    mode==="seasonal"?(dailyPreset==="cycle"?dailySpeed:dailyPreset):mode==="annual"?annualSpeed:mode==="lunar"?lunarSpeed:mode==="manual"?"date":"auto";
+  const seasonChoice=mode==="seasonal"?season:dailySeason;
+  const anchoredSeason=(mode==="daily"||mode==="seasonal")&&seasonChoice!=="auto"?seasonChoice:null;
+  const playingCycle=Boolean(LIFE_SPEEDS[preview]);
+  const layerAvailable=(value:LifeLayer)=>value==="all"||(value==="sky"?LIFE_ENGINE_CONFIG.showSky:LIFE_ENGINE_CONFIG.showArtwork);
+  const restart=()=>{
+    const now=Date.now();
+    timeline.current={started:now,anchor:now,pausedAt:0};
+    setPaused(false);setRevision(v=>v+1);
+  };
   useLayoutEffect(()=>{
     const hero=heroRef.current;
     if(!hero)return;
     if(!timeline.current.started){
       const now=Date.now();
       timeline.current={started:now,anchor:now,pausedAt:0};
-      const date=new Date(now+LIFE_OBSERVER.utcOffsetHours*3600000).toISOString().slice(0,10);
-      setSelectedDate(date);
+      setSelectedDate(new Date(now+LIFE_OBSERVER.utcOffsetHours*3600000).toISOString().slice(0,10));
     }
     const t=timeline.current;
-    paintLife(hero,new Date(t.pausedAt||Date.now()),preview,t.started,t.anchor,locale,manualMinute/60,LIFE_ENGINE_CONFIG.showText ? setMessageIndex : undefined,selectedDate,season,paused);
-  },[preview,locale,manualMinute,selectedDate,season,paused,layer]);
+    const year=new Date(t.anchor+LIFE_OBSERVER.utcOffsetHours*3600000).getUTCFullYear();
+    const anchor=anchoredSeason?Date.parse(year+"-"+LIFE_SEASON_DATES[anchoredSeason]+"T00:00:00+05:30"):t.anchor;
+    paintLife(hero,new Date(t.pausedAt||Date.now()),preview,t.started,anchor,locale,manualMinute/60,LIFE_ENGINE_CONFIG.showText?setMessageIndex:undefined,selectedDate,season,paused);
+  },[preview,locale,manualMinute,selectedDate,season,paused,layer,anchoredSeason,revision,testerOpen]);
 
   useEffect(()=>{
     const hero=heroRef.current;
@@ -1366,7 +1409,9 @@ function LifeHero() {
     let timer:number|undefined,frame=0,last=0;
     const update=()=>{
       const t=timeline.current;
-      paintLife(hero,new Date(t.pausedAt||Date.now()),preview,t.started,t.anchor,locale,manualMinute/60,LIFE_ENGINE_CONFIG.showText ? setMessageIndex : undefined,selectedDate,season,paused);
+      const year=new Date(t.anchor+LIFE_OBSERVER.utcOffsetHours*3600000).getUTCFullYear();
+      const anchor=anchoredSeason?Date.parse(year+"-"+LIFE_SEASON_DATES[anchoredSeason]+"T00:00:00+05:30"):t.anchor;
+      paintLife(hero,new Date(t.pausedAt||Date.now()),preview,t.started,anchor,locale,manualMinute/60,LIFE_ENGINE_CONFIG.showText?setMessageIndex:undefined,selectedDate,season,paused);
     };
     const animate=(time:number)=>{
       if(time-last>=32){update();last=time;}
@@ -1379,7 +1424,7 @@ function LifeHero() {
       if(document.hidden||paused){updateLifeMeteor(hero,Date.now(),false,preview);return;}
       update();
       if(LIFE_SPEEDS[preview])frame=window.requestAnimationFrame(animate);
-      else timer=window.setInterval(update,LIFE_ENGINE_CONFIG.updateIntervalMs);
+      else if(preview==="auto"||LIFE_ENGINE_CONFIG.showArtwork)timer=window.setInterval(update,LIFE_ENGINE_CONFIG.updateIntervalMs);
     };
     const resize=()=>{LIFE_GEOMETRY.delete(hero);if(!document.hidden)update();};
     const observer=typeof ResizeObserver==="undefined"?null:new ResizeObserver(resize);
@@ -1395,14 +1440,8 @@ function LifeHero() {
       document.removeEventListener("visibilitychange",sync);
       updateLifeMeteor(hero,Date.now(),false,preview);
     };
-  },[preview,locale,manualMinute,selectedDate,season,paused,layer]);
+  },[preview,locale,manualMinute,selectedDate,season,paused,layer,anchoredSeason,revision,testerOpen]);
 
-  const changePreview=(value:string)=>{
-    if(!LIFE_ENGINE_CONFIG.enableTester||!isLifePreview(value))return;
-    const now=Date.now();
-    timeline.current={started:now,anchor:now,pausedAt:0};
-    setPaused(false);setPreview(value);
-  };
   const togglePause=()=>{
     const t=timeline.current,now=Date.now();
     if(paused){t.started+=now-t.pausedAt;t.pausedAt=0;}
@@ -1410,8 +1449,10 @@ function LifeHero() {
     setPaused(!paused);
   };
   const reset=()=>{
-    changePreview("auto");setLayer("all");setManualMinute(720);setSeason("spring");
+    setMode("auto");setDailyPreset("cycle");setDailySpeed("preview");setAnnualSpeed("year10");setLunarSpeed("lunarMinute");
+    setLayer("all");setManualMinute(720);setSeason("spring");setDailySeason("auto");
     setSelectedDate(new Date(Date.now()+LIFE_OBSERVER.utcOffsetHours*3600000).toISOString().slice(0,10));
+    restart();
   };
 
   return (
@@ -1428,21 +1469,49 @@ function LifeHero() {
       </div>
       {LIFE_ENGINE_CONFIG.enableTester && (
         <div className="scene-tester life-preview-overlay life-advanced-tester">
-          <button type="button" aria-expanded={testerOpen} onClick={()=>setTesterOpen(!testerOpen)}>Scene Tester {testerOpen?"▴":"▾"}</button>
+          <button className="life-tester-toggle" type="button" aria-expanded={testerOpen} onClick={()=>setTesterOpen(!testerOpen)}>Scene Tester <span aria-hidden="true">{testerOpen?"▴":"▾"}</span></button>
           {testerOpen && <div className="life-tester-panel">
-            <label>Preview mode
-              <select value={preview} onChange={event=>changePreview(event.target.value)}>
-                <optgroup label="Live and fixed"><option value="auto">Auto — Real IST</option><option value="dawn">Sunrise</option><option value="day">Day</option><option value="sunset">Sunset</option><option value="night">Night</option><option value="manual">Manual Time</option><option value="date">Specific Date</option><option value="season">Season Preview</option></optgroup>
-                <optgroup label="Daily cycle"><option value="slow">24 Hours / 10 Minutes</option><option value="medium">24 Hours / 5 Minutes</option><option value="preview">24 Hours / 1 Minute</option><option value="fast">24 Hours / 10 Seconds</option><option value="instant">24 Hours / 1 Second</option></optgroup>
-                <optgroup label="Lunar cycle"><option value="lunarSlow">Lunar Month / 5 Minutes</option><option value="lunarMinute">Lunar Month / 1 Minute</option><option value="lunarFast">Lunar Month / 10 Seconds</option></optgroup>
-                <optgroup label="Annual cycle"><option value="year60">365 Days / 60 Minutes</option><option value="year30">365 Days / 30 Minutes</option><option value="year10">365 Days / 10 Minutes</option><option value="year5">365 Days / 5 Minutes</option><option value="year1">365 Days / 1 Minute</option></optgroup>
+            <div className="life-tester-status" aria-label="Simulated IST date, time and season">
+              <div className="life-tester-status-top"><strong className="life-tester-time">--:--:--</strong><span>{paused?"Paused":mode==="auto"?"Live IST":playingCycle?"Simulating":"Fixed time"}</span></div>
+              <div className="life-tester-status-meta"><span className="life-tester-date"/><span className="life-tester-season"/><span className="life-tester-progress"/></div>
+            </div>
+            <label>Simulation Mode
+              <select value={mode} onChange={event=>{setMode(event.target.value as LifeTesterMode);restart();}}>
+                {LIFE_TESTER_MODES.map((value,i)=><option key={value} value={value}>{["Auto — Real IST","Daily — 24 Hours","Seasonal Preview","Annual — Full Calendar Year","Lunar — Moon Cycle","Manual Date & Time"][i]}</option>)}
               </select>
             </label>
-            {preview==="date"&&<label>Date<input type="date" value={selectedDate} onChange={e=>setSelectedDate(e.target.value)}/></label>}
-            {preview==="season"&&<label>Season<select value={season} onChange={e=>setSeason(e.target.value as LifeSeasonChoice)}><option value="spring">Spring</option><option value="summer">Summer</option><option value="monsoon">Monsoon</option><option value="autumn">Post-monsoon</option><option value="winter">Winter</option></select></label>}
-            {["manual","date","season"].includes(preview)&&<label>Time — {String(Math.floor(manualMinute/60)).padStart(2,"0")}:{String(manualMinute%60).padStart(2,"0")}<input type="range" min="0" max="1439" value={manualMinute} onChange={e=>setManualMinute(Number(e.target.value))}/></label>}
-            <label>Scene element<select value={layer} onChange={e=>setLayer(e.target.value as LifeLayer)}>{LIFE_LAYERS.map((value,i)=><option key={value} value={value}>{["All Layers","Sky","Sun","Moon","Clouds","Mountains","Waterfall","Landscape & Grass","Banyan Tree","River / Water","Birds","Stars","Shooting Star"][i]}</option>)}</select></label>
-            <div className="life-tester-actions"><button type="button" onClick={togglePause}>{paused?"Resume":"Pause"}</button><button type="button" onClick={reset}>Reset</button></div>
+            {(mode==="daily"||mode==="seasonal")&&<>
+              <label>Season<select value={mode==="seasonal"?season:dailySeason} onChange={e=>{
+                const value=e.target.value as LifeSeasonChoice|"auto";
+                if(mode==="seasonal"&&value!=="auto")setSeason(value);else setDailySeason(value);
+                restart();
+              }}>
+                {mode==="daily"&&<option value="auto">Auto — Current Season</option>}
+                {Object.entries(LIFE_SEASON_LABELS).map(([value,label])=><option key={value} value={value}>{label}</option>)}
+              </select></label>
+              <fieldset className="life-tester-presets"><legend>Time of Day</legend>
+                {LIFE_DAILY_PRESETS.map(([value,label])=><button type="button" key={value} aria-pressed={dailyPreset===value} onClick={()=>{setDailyPreset(value);restart();}}>{label}</button>)}
+              </fieldset>
+            </>}
+            {mode==="manual"&&<label>Date<input type="date" value={selectedDate} onChange={e=>{setSelectedDate(e.target.value);restart();}}/></label>}
+            {(mode==="manual"||((mode==="daily"||mode==="seasonal")&&dailyPreset==="manual"))&&<label>Time — {String(Math.floor(manualMinute/60)).padStart(2,"0")}:{String(manualMinute%60).padStart(2,"0")}<input type="range" min="0" max="1439" value={manualMinute} onChange={e=>setManualMinute(Number(e.target.value))}/></label>}
+            {mode==="annual"&&<p className="life-tester-note">January 1 – December 31 · Full 24-hour cycles · 365 or 366 days</p>}
+            {mode==="lunar"&&<p className="life-tester-note">29.53 days · Sun and Moon follow the same simulation clock.</p>}
+            {playingCycle&&<label>Cycle Duration
+              <select value={preview} onChange={e=>{
+                const value=e.target.value;
+                if(!isLifePreview(value))return;
+                if(mode==="annual")setAnnualSpeed(value);else if(mode==="lunar")setLunarSpeed(value);else setDailySpeed(value);
+                restart();
+              }}>{(mode==="annual"?LIFE_TESTER_SPEEDS.annual:mode==="lunar"?LIFE_TESTER_SPEEDS.lunar:LIFE_TESTER_SPEEDS.daily).map(([value,label])=><option key={value} value={value}>{label}</option>)}</select>
+            </label>}
+            <label>Scene Layer<select value={layer} onChange={e=>setLayer(e.target.value as LifeLayer)}>{LIFE_LAYERS.map((value,i)=><option key={value} value={value} disabled={!layerAvailable(value)}>{LIFE_TESTER_LAYER_LABELS[i]}{layerAvailable(value)?"":" — Pending"}</option>)}</select></label>
+            {!LIFE_ENGINE_CONFIG.showArtwork&&!LIFE_ENGINE_CONFIG.showSky&&<p className="life-tester-note">Clean scene · Artwork layers will unlock as they are rebuilt.</p>}
+            <div className="life-tester-actions">
+              <button type="button" className="life-tester-primary" onClick={togglePause}>{paused?"Resume":"Pause"}</button>
+              <button type="button" onClick={restart}>Restart</button>
+              <button type="button" onClick={reset}>Reset</button>
+            </div>
           </div>}
         </div>
       )}

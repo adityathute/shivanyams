@@ -4,7 +4,7 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 738c8b318afb6ff499368d82ff91b62bb109b2a3
+ * Repository Commit: 129cf229aed52e904b945c362a29750605f0f928
  * Both repositories are read-only references.
  */
 /* Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2) */
@@ -1479,17 +1479,64 @@
 .life-hero[data-life-layer="moon"] [data-life-body="lunar"],
 .life-hero[data-life-layer="stars"] .life-night-sky,
 .life-hero[data-life-layer="birds"] .life-birds { opacity:1; }
-.life-hero .life-advanced-tester { display:flex; flex-direction:column; align-items:flex-end; gap:6px; }
-.life-hero .life-advanced-tester button { cursor:pointer; border:1px solid #aebdca; border-radius:6px; background:#fff; color:#233746; padding:6px 10px; font-size:12px; }
-.life-hero .life-tester-panel { width:min(250px, calc(100cqw - 24px)); max-height: 310px; overflow:auto; box-sizing:border-box; padding:10px; background:#fff; color:#233746; border:1px solid #bdcbd5; border-radius:8px; display:grid; gap:8px; font-size:12px; }
-.life-hero .life-tester-panel label { display:grid; gap:3px; }
-.life-hero .life-tester-panel :is(select,input) { box-sizing:border-box; width:100%; max-width:100%; min-width:0; color:#233746; background:#fff; }
-.life-hero .life-tester-panel select { font-size:12px; }
+.life-hero .life-advanced-tester {
+  display:flex;
+  flex-direction:column;
+  align-items:flex-end;
+  gap:8px;
+  background:transparent;
+  border:0;
+  padding:0;
+}
+.life-hero .life-advanced-tester::after { content:none; }
+.life-hero .life-advanced-tester button {
+  cursor:pointer;
+  border:1px solid #d5dce6;
+  border-radius:7px;
+  background:#fff;
+  color:#25354b;
+  padding:7px 10px;
+  line-height:1.4;
+  font-family:inherit;
+  font-size:12px;
+  font-weight:600;
+}
+.life-hero .life-tester-toggle { display:flex; align-items:center; gap:8px; box-shadow:0 2px 8px #182b4214; }
+.life-hero .life-tester-panel {
+  width:min(320px,calc(100cqw - 24px));
+  max-height:310px;
+  overflow:auto;
+  box-sizing:border-box;
+  padding:12px;
+  background:#fff;
+  color:#25354b;
+  border:1px solid #d5dce6;
+  border-radius:10px;
+  display:grid;
+  gap:10px;
+  font-size:12px;
+  box-shadow:0 4px 16px #182b421a;
+  color-scheme:light;
+}
+.life-hero .life-tester-panel label { display:grid; gap:5px; font-weight:600; }
+.life-hero .life-tester-panel :is(select,input) { box-sizing:border-box; width:100%; max-width:100%; min-width:0; color:#25354b; background:#fff; }
+.life-hero .life-tester-panel :is(select,input[type="date"]) { appearance:auto; border:1px solid #d5dce6; border-radius:6px; padding:7px 9px; font-size:12px; min-height:34px; }
+.life-hero .life-tester-panel input[type="range"] { accent-color:#6745b8; }
+.life-hero .life-tester-status { border-radius:8px; padding:10px; background:#f3f5f9; color:#25354b; }
+.life-hero .life-tester-status-top { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.life-hero .life-tester-time { font-size:24px; line-height:1.15; font-variant-numeric:tabular-nums; font-weight:800; }
+.life-hero .life-tester-status-meta { display:flex; flex-wrap:wrap; gap:4px 9px; margin-top:5px; font-size:11px; color:#526279; }
+.life-hero .life-tester-presets { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:5px; border:0; padding:0; margin:0; min-width:0; }
+.life-hero .life-tester-presets legend { font-weight:600; margin-bottom:5px; }
+.life-hero .life-tester-presets button { padding:6px 3px; font-size:11px; }
+.life-hero .life-tester-presets button[aria-pressed="true"], .life-hero .life-tester-actions .life-tester-primary { background:#6745b8; color:#fff; border-color:#6745b8; }
+.life-hero .life-tester-note { margin:0; font-size:11px; line-height:1.5; color:#526279; }
 .life-hero .life-tester-actions { display:flex; gap:6px; }
-.life-hero .life-tester-actions button { flex:1; }
+.life-hero .life-tester-actions button { flex:1; min-width:0; padding-inline:5px; }
+.life-hero .life-tester-panel :is(button,select,input):focus-visible { outline:2px solid #6745b8; outline-offset:2px; }
 @container life-hero (max-width:620px) {
-  .life-hero > .life-advanced-tester { inset: auto 8px 8px auto; flex-direction:column-reverse; }
-  .life-hero .life-tester-panel { max-height:250px; }
+  .life-hero > .life-advanced-tester { inset: 8px 8px auto auto; }
+  .life-hero .life-tester-panel { width:min(320px,calc(100cqw - 16px)); max-height:280px; }
 }
 
 /* Realistic mountain artwork is isolated from all other scene layers. */

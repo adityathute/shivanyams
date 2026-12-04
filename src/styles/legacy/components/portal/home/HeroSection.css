@@ -4,7 +4,7 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 4c658cdeeecf2abb5793103b878b2ea74529a5ce
+ * Repository Commit: 59b04da0b0b0a13a764e789c1e579990475c1000
  * Both repositories are read-only references.
  */
 /* Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2) */
@@ -968,7 +968,10 @@
   --life-leaf-light: #72a16b;
   --life-bark: #775b40;
   --life-cloud: #fff9ee;
-  --life-cloud-opacity: .64;
+  --life-cloud-opacity: .78;
+  --life-cloud-shadow: #9bb4c9;
+  --life-mist-color: #e0eae4;
+  --life-mist-opacity: .10;
   --life-light: 1;
   --life-night: 0;
   --life-star-opacity: 0;
@@ -1086,7 +1089,7 @@
 }
 .life-hero .life-scene-stage > .life-sky-layer {
   left: auto;
-  width: 52%;
+  width: 100%;
   height: 100%;
   z-index: 0;
 }
@@ -1255,10 +1258,14 @@
 .life-hero .hero-copy :is(h1,p,.portal-clock) {
   text-shadow: 0 0 6px var(--life-sky), 0 0 12px var(--life-sky);
 }
-.life-clouds { fill: var(--life-cloud); opacity: var(--life-cloud-opacity); }
-.life-cloud { animation: life-cloud-drift 58s ease-in-out infinite alternate; }
-.life-cloud-second { animation-duration: 76s; animation-delay: -25s; }
-.life-cloud-third { animation-duration: 92s; animation-delay: -37s; }
+.life-clouds { opacity: var(--life-cloud-opacity); }
+.life-cloud { animation: life-cloud-drift 94s ease-in-out infinite alternate; }
+.life-cloud-distant { opacity: .65; }
+.life-mist-drift { animation: life-mist-drift 72s ease-in-out infinite alternate; }
+@keyframes life-mist-drift {
+  from { transform: translateX(-34px); }
+  to { transform: translateX(48px); }
+}
 .life-far { fill: var(--life-far); }
 .life-near { fill: var(--life-near); }
 .life-water { fill: var(--life-water); }
@@ -1356,10 +1363,10 @@
   .life-hero .portal-clock-date { font-size: 13px; }
   .life-hero > .life-preview-overlay { inset: auto 8px 8px auto; }
   .life-hero .life-celestial-layer { --life-disc-size: clamp(64px, 20cqw, 104px); }
-  .life-hero .life-scene-stage > .life-sky-layer { width: 100%; height: 72%; }
+  .life-hero .life-scene-stage > .life-sky-layer { width: 100%; height: 82%; }
   .life-hero .life-scene-stage > .life-foreground-layer { width: 63%; height: 48%; }
   .life-hero .life-scene-stage > .life-terrain { height: 46%; }
-  .life-hero .life-cloud-third, .life-hero .life-flowers > g:nth-child(n+7) { display: none; }
+  .life-hero .life-cloud-distant, .life-hero .life-flowers > g:nth-child(n+7) { display: none; }
   .life-hero .life-star-point:nth-child(n+56), .life-hero .life-grasses > g:nth-child(n+35) { display: none; }
 }
 @container life-hero (max-width: 350px) {

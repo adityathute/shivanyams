@@ -929,7 +929,8 @@ function paintLife(
   const season=atmosphere.season;
   const autoFog=lifeFogDensity(season.mist,effectiveCloud,sunAltitude,astro.sun.hourAngle);
   const fogWeather:LifeFogWeather=fogOptions.custom?fogOptions:{density:autoFog,altitude:0,wind:season.wind*.72,visibility:lifeFogVisibility(autoFog,1),opacity:1};
-  const fogAttenuation=1-fogWeather.density*fogWeather.opacity*(.10+.36*(1-fogWeather.visibility));
+  const mountainFog=LIFE_ENGINE_CONFIG.showFog&&hero.dataset.lifeLayer==="all"?fogWeather.density*fogWeather.opacity:0;
+  const fogAttenuation=1-mountainFog*(.10+.36*(1-fogWeather.visibility));
   const mountainSnowWeights={winter:.90,spring:.55,summer:.12,monsoon:.34,"post-monsoon":.48};
   const mountainSnow=mountainSnowWeights[season.skyFrom]+(mountainSnowWeights[season.skyTo]-mountainSnowWeights[season.skyFrom])*season.skyBlend;
   const mountainGreen=.12+.70*season.green;
@@ -958,7 +959,7 @@ function paintLife(
     "--life-mountain-green-opacity": mountainGreen.toFixed(3),
     "--life-mountain-image-light": (.14+.86*light+.15*atmosphere.moonlight).toFixed(3),
     "--life-mountain-image-contrast": ((1.02+.10*light-.04*season.cloud*light)*fogAttenuation).toFixed(3),
-    "--life-mountain-image-saturation": ((.55+.38*season.green+.23*light)*(1-.16*fogWeather.density*fogWeather.opacity)).toFixed(3),
+    "--life-mountain-image-saturation": ((.55+.38*season.green+.23*light)*(1-.16*mountainFog)).toFixed(3),
     "--life-mountain-image-warmth": ((.10*(1-season.green)*light+.16*atmosphere.twilight)).toFixed(3),
     "--life-mountain-image-hue": ((season.green-.5)*8-3*atmosphere.twilight).toFixed(2)+"deg",
     "--life-mountain-distant": surface([28,42,63],[118,158,182],.22,.22),

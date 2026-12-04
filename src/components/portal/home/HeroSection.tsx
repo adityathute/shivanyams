@@ -4,10 +4,10 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 1f9181f5d13240bba47869a431bd4336ce62191b
+ * Repository Commit: c4ea5d4f21eb21f877f2113b635b10d0c272c989
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Legacy hero retained as opt-out fallback. LifeHero and LifeArtwork remain 2 app-local components, reusing the original BanyanTree illustration (third app-local component in the active hero); foreground SVG fits without cropping, separate terrain SVG fills the same background. Raw render-time scripts removed; clock and scene DOM updates occur after hydration in layout effect. No new SDK components. Foreground tree painted last; sky uses illustrative opposed solar/full-moon arcs with twilight star visibility. Sky and foreground share fitted viewports with terrain between them; celestial arcs travel below terrain before visibility switches. Approximate local analytical celestial coordinates, procedural solar/lunar detail, 24 translated reflections and accelerated/manual tester added. Runtime/browser verification and legacy migration pending.
+ * Cleanup Info: Legacy hero retained as opt-out fallback. LifeHero and LifeArtwork remain 2 app-local components, reusing the original BanyanTree illustration (third app-local component in the active hero); foreground SVG fits without cropping, separate terrain SVG fills the same background. Raw render-time scripts removed; clock and scene DOM updates occur after hydration in layout effect. No new SDK components. Foreground tree painted last; sky uses illustrative opposed solar/full-moon arcs with twilight star visibility. Sky and foreground share fitted viewports with terrain between them; celestial arcs travel below terrain before visibility switches. Approximate local analytical celestial coordinates, procedural solar/lunar detail, 24 translated reflections and accelerated/manual tester added. Corrected fitted sky projection, event previews, IST clock consistency and React-owned message rendering; accelerated previews use frame scheduling. Runtime/browser verification and legacy migration pending.
  */
 "use client";
 
@@ -372,28 +372,36 @@ function paintLife(
   palette: typeof LIFE_PALETTE,
   locale: string,
   manualHour = 12,
+  onMessage?: (index: number) => void,
 ) {
   const clamp = (v: number) => Math.max(0, Math.min(1, v));
   const smooth = (v: number) => { const a = clamp(v); return a * a * (3 - 2 * a); };
   const mix = (a: readonly number[], b: readonly number[], f: number) =>
     "rgb(" + a.map((v, i) => Math.round(v + (b[i] - v) * f)).join(",") + ")";
-  const localSeconds = now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds();
-  const ordinal = Math.floor(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 86400000);
-  const cycleDays = Math.max(1, Math.floor(days));
-  const offset = ((ordinal % cycleDays + cycleDays) % cycleDays) * 86400;
-  let hour = (offset + localSeconds) / (3600 * cycleDays);
-  if (mode === "dawn") hour = 7.5;
-  else if (mode === "day") hour = 11;
-  else if (mode === "sunset") hour = 16.5;
-  else if (mode === "night") hour = 23;
-  else if (mode === "manual") hour = manualHour;
-  else {
-    const duration = LIFE_SPEEDS[mode];
-    if (duration) hour = ((now.getTime() - previewStart) % duration + duration) % duration / duration * 24;
-  }
   const sceneDate = new Date(now.getTime() + LIFE_OBSERVER.utcOffsetHours * 3600000);
-  if (mode === "auto" && days === 1) hour = sceneDate.getUTCHours() + sceneDate.getUTCMinutes()/60 + sceneDate.getUTCSeconds()/3600;
-  const sceneTime = mode === "auto" && days === 1 ? now : new Date(Date.UTC(sceneDate.getUTCFullYear(),sceneDate.getUTCMonth(),sceneDate.getUTCDate()) + (hour-LIFE_OBSERVER.utcOffsetHours)*3600000);
+  const midnight = Date.UTC(sceneDate.getUTCFullYear(),sceneDate.getUTCMonth(),sceneDate.getUTCDate()) - LIFE_OBSERVER.utcOffsetHours*3600000;
+  const localHour = (now.getTime()-midnight)/3600000;
+  const cycleDays = Math.max(1,Math.floor(days));
+  const ordinal = Math.floor((midnight+LIFE_OBSERVER.utcOffsetHours*3600000)/86400000);
+  let hour = (((ordinal%cycleDays+cycleDays)%cycleDays)*24+localHour)/cycleDays;
+  const duration = LIFE_SPEEDS[mode];
+  if (duration) hour = ((now.getTime()-previewStart)%duration+duration)%duration/duration*24;
+  else if (mode === "manual") hour = Math.max(0,Math.min(23.9999,manualHour));
+  else if (mode === "day") hour = 12;
+  else if (mode === "night") hour = 23;
+  else if (mode === "dawn" || mode === "sunset") {
+    // Choose a moment just above the geometric horizon, allowing the hills
+    // to obscure part of the disk. Search only the requested half of the day.
+    const morning = mode === "dawn";
+    let best = Infinity;
+    hour = morning ? 7 : 17;
+    for(let minute=morning?240:720;minute<=(morning?720:1260);minute+=5){
+      const altitude=lifeAstronomy(new Date(midnight+minute*60000)).sun.altitude;
+      const error=Math.abs(altitude-12);
+      if(error<best){best=error;hour=minute/60;}
+    }
+  }
+  const sceneTime = mode==="auto" && cycleDays===1 ? now : new Date(midnight+hour*3600000);
   const astro = lifeAstronomy(sceneTime);
   let index = 0;
   while (index < palette.length - 2 && hour > palette[index + 1][0]) index++;
@@ -403,11 +411,11 @@ function paintLife(
   const night = 1-light;
   const sunAltitude = astro.sun.altitude;
   const moonAltitude = astro.moon.altitude;
-  const sunOpacity = 1;
-  const moonOpacity = (1-light*.65)*smooth(Math.abs(Math.sin(astro.phase*Math.PI/360))*4);
+  const sunOpacity = sunAltitude > -8 ? 1 : 0;
+  const moonOpacity = moonAltitude > -8 ? (1-light*.42)*smooth(Math.abs(Math.sin(astro.phase*Math.PI/360))*4) : 0;
   // Project hour angle onto the existing scene; negative altitude is below terrain.
   const skyX = (angle: number) => 900 + 230*Math.sin(angle*Math.PI/180);
-  const skyY = (altitude: number) => 365 - 305*Math.max(-.4,Math.min(1,altitude/75));
+  const skyY = (altitude: number) => altitude >= 0 ? 245-185*clamp(altitude/80) : 245+215*clamp(-altitude/8);
   const phaseCos = Math.cos(astro.phase*Math.PI/180);
   const waxing = astro.phase < 180;
   const limb = waxing ? 1 : 0;
@@ -448,30 +456,32 @@ function paintLife(
   };
   for (const key of Object.keys(vars)) hero.style.setProperty(key, vars[key]);
 
-  const message = hero.querySelector(".life-message");
-  const messageIndex = Math.min(23, Math.floor(hour));
-  const messageText = LIFE_MESSAGES[messageIndex][locale === "mr-IN" ? 1 : locale === "hi-IN" ? 2 : 0];
-  if (message && message.textContent !== messageText) message.textContent = messageText;
+  const messageIndex = Math.max(0,Math.min(23,Math.floor(mode === "instant" ? localHour : hour)));
+  const messageKey = String(messageIndex);
+  if (hero.dataset.lifeMessage !== messageKey) {
+    hero.dataset.lifeMessage = messageKey;
+    onMessage?.(messageIndex);
+  }
   // The real clock is independent of the animation preview. Update just these
   // nodes, not the translated hero or the SVG tree, once per second.
   const clock = hero.querySelector("time");
   const fullDate = hero.querySelector(".portal-clock-date-desktop");
   const shortDate = hero.querySelector(".portal-clock-date-mobile");
   const pad = (v: number) => String(v).padStart(2, "0");
-  const time = pad(now.getHours() % 12 || 12) + ":" + pad(now.getMinutes()) + ":" +
-    pad(now.getSeconds()) + (now.getHours() >= 12 ? " pm" : " am");
+  const time = pad(sceneDate.getUTCHours() % 12 || 12) + ":" + pad(sceneDate.getUTCMinutes()) + ":" +
+    pad(sceneDate.getUTCSeconds()) + (sceneDate.getUTCHours() >= 12 ? " pm" : " am");
   if (clock) {
     clock.textContent = time;
     clock.dateTime = now.toISOString();
     clock.setAttribute("aria-label", time);
   }
-  const dateKey = now.getFullYear() + "-" + now.getMonth() + "-" + now.getDate() + ":" + locale;
+  const dateKey = sceneDate.getUTCFullYear() + "-" + sceneDate.getUTCMonth() + "-" + sceneDate.getUTCDate() + ":" + locale;
   if (hero.dataset.lifeDate !== dateKey) {
-    const options: Intl.DateTimeFormatOptions = { day: "numeric", year: "numeric", weekday: "long", month: "long" };
-    if (fullDate) fullDate.textContent = new Intl.DateTimeFormat(locale, options).format(now);
+    const options: Intl.DateTimeFormatOptions = { day: "numeric", year: "numeric", weekday: "long", month: "long", timeZone: "UTC" };
+    if (fullDate) fullDate.textContent = new Intl.DateTimeFormat(locale, options).format(sceneDate);
     if (shortDate) shortDate.textContent = new Intl.DateTimeFormat(locale, {
       ...options, weekday: locale === "en-IN" ? "short" : "long", month: locale === "en-IN" ? "short" : "long",
-    }).format(now);
+    }).format(sceneDate);
     hero.dataset.lifeDate = dateKey;
   }
 }
@@ -591,6 +601,8 @@ function LifeHero() {
   const previewStart = useRef(0);
   const manualHour = useRef(12);
   const [preview, setPreview] = useState<LifePreview>("auto");
+  const [messageIndex,setMessageIndex] = useState<number | null>(null);
+  const [manualMinute,setManualMinute] = useState(720);
 
   useLayoutEffect(() => {
     const hero = heroRef.current;
@@ -605,7 +617,7 @@ function LifeHero() {
     modeRef.current = mode;
     if (!previewStart.current) previewStart.current = Date.now();
     setPreview(mode);
-    paintLife(hero, new Date(), mode, previewStart.current, LIFE_ENGINE_CONFIG.cycleDurationDays, LIFE_PALETTE, locale, manualHour.current);
+    paintLife(hero, new Date(), mode, previewStart.current, LIFE_ENGINE_CONFIG.cycleDurationDays, LIFE_PALETTE, locale, manualHour.current, setMessageIndex);
   }, [locale]);
 
   useEffect(() => {
@@ -614,7 +626,7 @@ function LifeHero() {
     let timer: number | undefined;
     let frame = 0;
     let last = 0;
-    const update = () => paintLife(hero, new Date(), modeRef.current, previewStart.current, LIFE_ENGINE_CONFIG.cycleDurationDays, LIFE_PALETTE, locale, manualHour.current);
+    const update = () => paintLife(hero, new Date(), modeRef.current, previewStart.current, LIFE_ENGINE_CONFIG.cycleDurationDays, LIFE_PALETTE, locale, manualHour.current, setMessageIndex);
     const animate = (time: number) => {
       if (time-last >= 32) { update(); last = time; }
       frame = window.requestAnimationFrame(animate);
@@ -625,7 +637,7 @@ function LifeHero() {
       hero.classList.toggle("life-paused", document.hidden);
       if (document.hidden) return;
       update();
-      if (LIFE_SPEEDS[preview] && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) frame = window.requestAnimationFrame(animate);
+      if (LIFE_SPEEDS[preview]) frame = window.requestAnimationFrame(animate);
       else timer = window.setInterval(update, LIFE_ENGINE_CONFIG.updateIntervalMs);
     };
     syncVisibility();
@@ -638,8 +650,8 @@ function LifeHero() {
     modeRef.current = value;
     previewStart.current = Date.now();
     setPreview(value);
-    try { window.localStorage.setItem(LIFE_STORAGE_KEY, value); } catch { /* Storage is optional. */ }
-    if (heroRef.current) paintLife(heroRef.current, new Date(), value, previewStart.current, LIFE_ENGINE_CONFIG.cycleDurationDays, LIFE_PALETTE, locale, manualHour.current);
+    try { window.localStorage.setItem(LIFE_STORAGE_KEY, LIFE_SPEEDS[value] ? "auto" : value); } catch { /* Storage is optional. */ }
+    if (heroRef.current) paintLife(heroRef.current, new Date(), value, previewStart.current, LIFE_ENGINE_CONFIG.cycleDurationDays, LIFE_PALETTE, locale, manualHour.current, setMessageIndex);
   };
 
   return (
@@ -653,7 +665,7 @@ function LifeHero() {
           <div className="portal-clock-date portal-clock-date-desktop" />
           <div className="portal-clock-date portal-clock-date-mobile" />
         </div>
-        <div className="life-message" />
+        <div className="life-message">{messageIndex !== null && LIFE_MESSAGES[messageIndex][locale === "mr-IN" ? 1 : locale === "hi-IN" ? 2 : 0]}</div>
       </div>
       {LIFE_ENGINE_CONFIG.enableTester && (
         <div className="scene-tester">
@@ -670,7 +682,7 @@ function LifeHero() {
             <option value="instant">24h / 1 sec</option>
             <option value="manual">Manual</option>
           </select>
-          {preview === "manual" && <input type="range" min="0" max="1439" defaultValue="720" aria-label="Scene time in minutes" onChange={event => { manualHour.current = Number(event.target.value)/60; if (heroRef.current) paintLife(heroRef.current,new Date(),modeRef.current,previewStart.current,LIFE_ENGINE_CONFIG.cycleDurationDays,LIFE_PALETTE,locale,manualHour.current); }} />}
+          {preview === "manual" && <input type="range" min="0" max="1439" value={manualMinute} aria-label="Scene time in minutes" onChange={event => { const minute=Number(event.target.value); setManualMinute(minute); manualHour.current = minute/60; if (heroRef.current) paintLife(heroRef.current,new Date(),modeRef.current,previewStart.current,LIFE_ENGINE_CONFIG.cycleDurationDays,LIFE_PALETTE,locale,manualHour.current,setMessageIndex); }} />}
         </div>
       )}
       <LifeArtwork />

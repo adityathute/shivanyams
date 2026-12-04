@@ -4,10 +4,10 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: a384930cf375fba0b953339bd25bdd0f5c4c17e2
+ * Repository Commit: 86f25f11d628515453ad5a8a3ec0d10533ff6476
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Legacy hero retained as opt-out fallback. LifeHero and LifeArtwork remain 2 app-local components, reusing the original BanyanTree illustration (third app-local component in the active hero); foreground SVG fits without cropping, separate terrain SVG fills the same background. Raw render-time scripts removed; clock and scene DOM updates occur after hydration in layout effect. No new SDK components. Foreground tree painted last; sky uses illustrative opposed solar/full-moon arcs with twilight star visibility. Sky and foreground share fitted viewports with terrain between them; celestial arcs travel below terrain before visibility switches. Approximate local analytical celestial coordinates, procedural solar/lunar detail, 24 translated reflections and accelerated/manual tester added. Corrected fitted sky projection, event previews, IST clock consistency and React-owned message rendering; accelerated previews use frame scheduling. Full-width celestial layer, terrain-relative projection and tilted elliptical lunar terminator. Independent date-driven lunar illumination, earthshine, crater detail and three synodic-month previews added. Square celestial wrappers and explicit circular texture clips; movement and phases unchanged. Celestial orbit uses a single smooth semi-ellipse instead of tracking individual hill slopes. Unique body data selectors isolate active artwork from legacy scene CSS. Continuous cubic lunar terminator, muted lunar surface and minimal night-only halo/earthshine; larger mobile celestial discs. Simplified live hero to hourly translated heading, compact portal description and clock; aligned activity windows; original tree retained. Seeded starfield with independent twinkle timings and randomized night-only meteors selected from visible stars. Layered mountain silhouettes, clipped flowing water and larger fitted responsive artwork; human illustration removed. Altitude-driven solar limb colors and compact circular atmospheric halo; removed artificial surface speckles. Refined solar limb darkening and low-altitude atmospheric tint; circular geometry retained. Solar two-layer luminous bloom with brighter limb, independent of the Moon. Distinct rising/setting solar palettes driven by hour angle, with twilight sky scattering. Natural pale solar palettes with restrained chroma, smooth limb shading and retained luminous bloom. Solar SVG surface replaced with isolated CSS radial gradients, fixed near-white center and independent bloom. Elevation-driven twelve-stop atmosphere, directional terrain lighting, moon-phase illumination and river reflections. Step 1: isolated full-bleed scene stage, container-responsive content grid, smaller right-side tree placement; original astronomy and artwork retained. Step 2: detailed layered left mountain range, seeded rock and woodland detail, shared ridge/horizon geometry and reserved waterfall cliff. Step 3: layered waterfall on existing cliff, animated stream highlights, river-clipped ripples, mist and spray with scene-dependent colors. Runtime/browser verification and legacy migration pending.
+ * Cleanup Info: Legacy hero retained as opt-out fallback. LifeHero and LifeArtwork remain 2 app-local components, reusing the original BanyanTree illustration (third app-local component in the active hero); foreground SVG fits without cropping, separate terrain SVG fills the same background. Raw render-time scripts removed; clock and scene DOM updates occur after hydration in layout effect. No new SDK components. Foreground tree painted last; sky uses illustrative opposed solar/full-moon arcs with twilight star visibility. Sky and foreground share fitted viewports with terrain between them; celestial arcs travel below terrain before visibility switches. Approximate local analytical celestial coordinates, procedural solar/lunar detail, 24 translated reflections and accelerated/manual tester added. Corrected fitted sky projection, event previews, IST clock consistency and React-owned message rendering; accelerated previews use frame scheduling. Full-width celestial layer, terrain-relative projection and tilted elliptical lunar terminator. Independent date-driven lunar illumination, earthshine, crater detail and three synodic-month previews added. Square celestial wrappers and explicit circular texture clips; movement and phases unchanged. Celestial orbit uses a single smooth semi-ellipse instead of tracking individual hill slopes. Unique body data selectors isolate active artwork from legacy scene CSS. Continuous cubic lunar terminator, muted lunar surface and minimal night-only halo/earthshine; larger mobile celestial discs. Simplified live hero to hourly translated heading, compact portal description and clock; aligned activity windows; original tree retained. Seeded starfield with independent twinkle timings and randomized night-only meteors selected from visible stars. Layered mountain silhouettes, clipped flowing water and larger fitted responsive artwork; human illustration removed. Altitude-driven solar limb colors and compact circular atmospheric halo; removed artificial surface speckles. Refined solar limb darkening and low-altitude atmospheric tint; circular geometry retained. Solar two-layer luminous bloom with brighter limb, independent of the Moon. Distinct rising/setting solar palettes driven by hour angle, with twilight sky scattering. Natural pale solar palettes with restrained chroma, smooth limb shading and retained luminous bloom. Solar SVG surface replaced with isolated CSS radial gradients, fixed near-white center and independent bloom. Elevation-driven twelve-stop atmosphere, directional terrain lighting, moon-phase illumination and river reflections. Step 1: isolated full-bleed scene stage, container-responsive content grid, smaller right-side tree placement; original astronomy and artwork retained. Step 2: detailed layered left mountain range, seeded rock and woodland detail, shared ridge/horizon geometry and reserved waterfall cliff. Step 3: layered waterfall on existing cliff, animated stream highlights, river-clipped ripples, mist and spray with scene-dependent colors. Step 4: river depth gradients, reflected mountain silhouettes, seamless perspective wave bands and moving celestial shimmer; retained waterfall outlet. Runtime/browser verification and legacy migration pending.
  */
 "use client";
 
@@ -526,7 +526,12 @@ function paintLife(
     "--life-mountain-forest": surface([15,30,36],[47,92,61],.10,.12),
     "--life-near": surface([23,42,49],[105,146,130],.12,.13),
     "--life-water": surface([17,32,52],[121,175,187],.25,.22),
-    "--life-water-deep": surface([9,20,36],[65,127,147],.09,.15),
+    "--life-water-deep": surface([9,20,36],[48,114,134],.09,.15),
+    "--life-water-far": surface([24,40,61],[148,190,198],.28,.24),
+    "--life-water-shallow": surface([19,37,51],[108,166,156],.19,.24),
+    "--life-water-near": surface([7,17,30],[33,91,112],.07,.12),
+    "--life-bank-earth": surface([25,37,39],[111,129,94],.17,.12),
+    "--life-river-land-reflection": String(.34+.24*light+.13*atmosphere.moonlight),
     "--life-water-glint": surface([55,76,108],[224,244,242],.40,.62),
     "--life-falls-core": surface([75,102,129],[250,253,247],.20,.55),
     "--life-falls-light": surface([52,80,109],[210,240,240],.18,.48),
@@ -540,9 +545,9 @@ function paintLife(
     "--life-cloud": surface([101,122,153],[255,252,242],.42,.28),
     "--life-cloud-opacity": String(.17 + light*.48 + atmosphere.moonlight*.08),
     "--life-moon-sky-opacity": String(atmosphere.moonlight*.20),
-    "--life-reflection-color": lifeRgb(light>.1?atmosphere.warm:[192,214,239]),
-    "--life-reflection-x": String((light>.1?sunPosition.x:moonPosition.x)*12),
-    "--life-reflection-opacity": String(.16*atmosphere.twilight+.31*atmosphere.moonlight+.10*light),
+    "--life-reflection-color": lifeRgb(lifeBlend([192,214,239],lifeBlend([236,249,255],atmosphere.warm,atmosphere.twilight),light)),
+    "--life-reflection-x": String((moonPosition.x+(sunPosition.x-moonPosition.x)*light)*12),
+    "--life-reflection-opacity": String(.22*atmosphere.twilight+.39*atmosphere.moonlight+.18*light),
     "--life-rock-east-opacity": String(.22+.36*(1-atmosphere.evening)*light),
     "--life-rock-west-opacity": String(.22+.36*atmosphere.evening*light),
     "--life-tree-light": String(.36+.64*light+.13*atmosphere.moonlight),
@@ -573,6 +578,7 @@ function paintLife(
   for (const key of Object.keys(vars)) hero.style.setProperty(key, vars[key]);
   const reflection=hero.querySelector("#life-water-reflection");
   reflection?.setAttribute("cx",vars["--life-reflection-x"]);
+  hero.querySelector(".life-river-shimmer")?.setAttribute("transform",`translate(${Number(vars["--life-reflection-x"])} 0)`);
   updateLifeMeteor(hero, now.getTime(), sunAltitude < -12, mode);
 
   const messageIndex = Math.max(0,Math.min(23,Math.floor(mode === "instant" || lunarPreview ? localHour : hour)));
@@ -653,6 +659,25 @@ function lifeMountainDetail() {
   return {strata,patches};
 }
 const LIFE_MOUNTAIN_DETAIL=lifeMountainDetail();
+
+const LIFE_RIVER_EDGE = "M0 382 C170 378 242 390 380 381 S620 366 760 374 S1040 357 1200 365";
+const LIFE_RIVER_SHAPE = LIFE_RIVER_EDGE + " V420 H0Z";
+function lifeRiverWaves() {
+  let seed=731921;
+  const random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
+  return Array.from({length:7},(_,band)=>{
+    const depth=band/6;
+    const period=200;
+    const lines=Array.from({length:7},(_,i)=>{
+      const x=i*period/7+random()*8, y=370+depth*47+random()*4;
+      const width=8+depth*20+random()*12;
+      const height=.35+depth*.8;
+      return {d:`M${x.toFixed(2)} ${y.toFixed(2)} q${(width*.5).toFixed(2)} -${height.toFixed(2)} ${width.toFixed(2)} 0`,opacity:.22+random()*.52,shade:i%3===0};
+    });
+    return {period,lines,duration:8+band*2.6,width:.45+depth*.8};
+  });
+}
+const LIFE_RIVER_WAVES=lifeRiverWaves();
 
 function LifeArtwork() {
   return (
@@ -736,12 +761,26 @@ function LifeArtwork() {
           <stop offset="1" stopColor="var(--life-mountain-forest)" />
         </linearGradient>
         <clipPath id="life-main-mountain-clip"><path d={lifeRidgePath(LIFE_MAIN_RIDGE)} /></clipPath>
-        <linearGradient id="life-river-depth" x1="0" y1="0" x2="0" y2="1">
-          <stop stopColor="var(--life-horizon)" stopOpacity=".62" />
-          <stop offset=".32" stopColor="var(--life-water)" />
-          <stop offset="1" stopColor="var(--life-water-deep)" />
+        <linearGradient id="life-river-depth" gradientUnits="userSpaceOnUse" x1="0" y1="360" x2="0" y2="420">
+          <stop stopColor="var(--life-water-far)" />
+          <stop offset=".23" stopColor="var(--life-water-shallow)" />
+          <stop offset=".48" stopColor="var(--life-water)" />
+          <stop offset=".82" stopColor="var(--life-water-deep)" />
+          <stop offset="1" stopColor="var(--life-water-near)" />
         </linearGradient>
-        <radialGradient id="life-water-reflection" gradientUnits="userSpaceOnUse" cx="600" cy="401" r="250" gradientTransform="translate(0 360) scale(1 .10)">
+        <linearGradient id="life-river-bank" gradientUnits="userSpaceOnUse" x1="0" y1="350" x2="0" y2="388">
+          <stop stopColor="var(--life-mountain-forest)" />
+          <stop offset=".62" stopColor="var(--life-bank-earth)" />
+          <stop offset="1" stopColor="var(--life-water-shallow)" />
+        </linearGradient>
+        <linearGradient id="life-river-reflect-fade" gradientUnits="userSpaceOnUse" x1="0" y1="365" x2="0" y2="420">
+          <stop stopColor="white" stopOpacity=".55" />
+          <stop offset="1" stopColor="white" stopOpacity="0" />
+        </linearGradient>
+        <mask id="life-river-reflect-mask" maskUnits="userSpaceOnUse" x="0" y="350" width="1200" height="70">
+          <rect x="0" y="350" width="1200" height="70" fill="url(#life-river-reflect-fade)" />
+        </mask>
+        <radialGradient id="life-water-reflection" gradientUnits="userSpaceOnUse" cx="600" cy="401" r="250" gradientTransform="translate(0 303) scale(1 .25)">
           <stop stopColor="var(--life-reflection-color)" stopOpacity=".85" />
           <stop offset=".42" stopColor="var(--life-reflection-color)" stopOpacity=".32" />
           <stop offset="1" stopColor="var(--life-reflection-color)" stopOpacity="0" />
@@ -762,7 +801,7 @@ function LifeArtwork() {
           <path d="M268 288 Q278 284 291 289 L296 299 C287 310 292 324 289 336 S294 352 302 363 Q307 372 325 384 L282 386 Q272 376 273 363 C276 349 268 339 271 326 S270 302 264 298Z" />
         </clipPath>
         <clipPath id="life-river-clip" clipPathUnits="userSpaceOnUse">
-          <path d="M0 382 C170 378 242 390 380 381 S620 366 760 374 S1040 357 1200 365 V420 H0Z" />
+          <path d={LIFE_RIVER_SHAPE} />
         </clipPath>
       </defs>
       <g className="life-landscape">
@@ -799,17 +838,34 @@ function LifeArtwork() {
           })}
         </g>
         <path fill="var(--life-ground)" opacity=".72" d="M0 379 Q120 362 230 380 T455 371 Q560 352 674 370 T902 359 Q1070 347 1200 359 V420 H0Z" />
-        <g clipPath="url(#life-river-clip)">
+        <g className="life-river-bank">
+          <path d={LIFE_RIVER_EDGE} fill="none" stroke="url(#life-river-bank)" strokeWidth="12" />
+          <path d={LIFE_RIVER_EDGE} fill="none" stroke="var(--life-bank-earth)" strokeWidth="2.5" opacity=".8" />
+        </g>
+        <g className="life-river" clipPath="url(#life-river-clip)">
           <rect x="0" y="350" width="1200" height="70" fill="url(#life-river-depth)" />
-          <rect x="0" y="350" width="1200" height="70" fill="url(#life-water-reflection)" opacity="var(--life-reflection-opacity)" />
-          {Array.from({length: 4}, (_, band) => (
-            <g key={band} className="life-water-current" style={{animationDuration: `${7+band*3}s`,animationDelay: `${-band*2.1}s`}} fill="none" stroke="var(--life-water-glint)" strokeWidth={.65+band*.35} opacity={.34+band*.07}>
-              {Array.from({length: 20}, (_, i) => {
-                const x=-180+i*82+(band*37+i*19)%43, y=374+band*12+(i*7%5), w=18+band*13+(i*17%27);
-                return <path key={i} d={`M${x} ${y} q${w*.5} -${1+band*.25} ${w} 0`} />;
-              })}
+          <g mask="url(#life-river-reflect-mask)" opacity="var(--life-river-land-reflection)">
+            <g transform="translate(0 451) scale(1 -.20)">
+              <path d={lifeRidgePath(LIFE_DISTANT_RIDGE)} fill="var(--life-mountain-distant)" opacity=".46" />
+              <path d={lifeRidgePath(LIFE_MAIN_RIDGE)} fill="var(--life-mountain-forest)" opacity=".64" />
             </g>
-          ))}
+          </g>
+          <rect x="0" y="350" width="1200" height="70" fill="url(#life-water-reflection)" opacity="var(--life-reflection-opacity)" />
+          <g fill="none" strokeLinecap="round">
+            {LIFE_RIVER_WAVES.map((band,i)=>(
+              <g key={i} className="life-water-current" style={{animationDuration:`${band.duration}s`,animationDelay:`${-i*1.7}s`}} strokeWidth={band.width}>
+                {Array.from({length:8},(_,tile)=>(
+                  <g key={tile} transform={`translate(${(tile-1)*band.period} 0)`}>
+                    {band.lines.map((line,j)=><path key={j} d={line.d} stroke={line.shade?"var(--life-water-near)":"var(--life-water-glint)"} opacity={line.opacity} />)}
+                  </g>
+                ))}
+              </g>
+            ))}
+          </g>
+          <g className="life-river-shimmer" fill="none" stroke="var(--life-reflection-color)" strokeLinecap="round" opacity="var(--life-reflection-opacity)">
+            {Array.from({length:14},(_,i)=><path key={i} d={`M${-15-(i*11%37)} ${376+i*3} q${18+i*2} -.65 ${36+i*4} 0`} strokeWidth={.6+i*.04} opacity={.27+(i%4)*.13} />)}
+          </g>
+          <path d={LIFE_RIVER_EDGE} fill="none" stroke="var(--life-water-glint)" strokeWidth="1.2" opacity=".43" />
         </g>
         <g className="life-waterfall">
           {/* Small feeder stream, steep face, and a shallow run into the river. */}

@@ -4,7 +4,7 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: a384930cf375fba0b953339bd25bdd0f5c4c17e2
+ * Repository Commit: 86f25f11d628515453ad5a8a3ec0d10533ff6476
  * Both repositories are read-only references.
  */
 /* Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2) */
@@ -940,6 +940,11 @@
   --life-water: #7cafb4;
   --life-water-deep: #448492;
   --life-water-glint: #e7f5ee;
+  --life-water-far: #94bec6;
+  --life-water-shallow: #6ca69c;
+  --life-water-near: #215b70;
+  --life-bank-earth: #6f815e;
+  --life-river-land-reflection: .58;
   --life-falls-core: #fafdf7;
   --life-falls-light: #d2f0f0;
   --life-falls-shadow: #66a1b4;
@@ -1273,7 +1278,11 @@
   48% { transform: translateY(-7px); opacity: .65; }
   100% { transform: translateY(1px); opacity: 0; }
 }
-@keyframes life-water-flow { from { transform: translateX(0); } to { transform: translateX(82px); } }
+@keyframes life-water-flow { from { transform: translateX(0); } to { transform: translateX(200px); } }
+.life-river-shimmer path { animation: life-river-glimmer 2.8s ease-in-out infinite alternate; }
+.life-river-shimmer path:nth-child(3n) { animation-delay: -1.3s; animation-duration: 3.7s; }
+.life-river-shimmer path:nth-child(3n+1) { animation-delay: -.7s; animation-duration: 2.1s; }
+@keyframes life-river-glimmer { from { stroke-opacity: .35; } to { stroke-opacity: 1; } }
 .life-flowers { opacity: var(--life-light); }
 .life-birds { opacity: var(--life-light); animation: life-bird-flight 22s ease-in-out infinite alternate; }
 

@@ -4,10 +4,10 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 9125027a181777f2a256d4cb2a30db6cc1188445
+ * Repository Commit: c37c7448aae64004c2197663ec92b475eabb9731
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Cleanup Pending. Ticker allocates each page's measured width to truncated titles first, hides empty rows and unnecessary arrows, and retains existing UI components. Browser/build verification pending. Home page composes ticker, categories, updates, useful links, sidebar category lists and videos. Reuses shivanya-ui icons and shared portal utilities; deeper data-flow, navigation consistency and legacy CSS migration remain to audit. Sidebar post rows use individual ToolIcon for Tools via shared CategoryBadge; section heading badges retained. Tools sidebar shows up to eight posts ordered by views then date, with localized total tool count; other category lists unchanged. Extended deadline badge expires using the revised India deadline; historical dates retained.
+ * Cleanup Info: Cleanup Pending. Ticker allocates each page's measured width to truncated titles first, retains the ticker and disabled arrow for empty or single-page states, and retains existing UI components. Browser/build verification pending. Home page composes ticker, categories, updates, useful links, sidebar category lists and videos. Reuses shivanya-ui icons and shared portal utilities; deeper data-flow, navigation consistency and legacy CSS migration remain to audit. Sidebar post rows use individual ToolIcon for Tools via shared CategoryBadge; section heading badges retained. Tools sidebar shows up to eight posts ordered by views then date, with localized total tool count; other category lists unchanged. Extended deadline badge expires using the revised India deadline; historical dates retained.
  */
 "use client";
 
@@ -208,7 +208,6 @@ export function HomePage() {
   const [tickerPage, setTickerPage] = useState(0);
   const [tickerWidths, setTickerWidths] = useState<number[][]>([]);
   const [tickerMeasured, setTickerMeasured] = useState<{ items: typeof tickerItems; language: typeof selectedLanguage } | null>(null);
-  const tickerVisible = data.loading || tickerItems.length > 0;
   const tickerReady = tickerMeasured?.items === tickerItems && tickerMeasured?.language === selectedLanguage && tickerPages.length > 0;
 
   const advanceTicker = useCallback(() => {
@@ -221,11 +220,8 @@ export function HomePage() {
     let active = true;
     const measure = () => {
       if (!active) return;
-      const arrow = track.parentElement?.querySelector<HTMLButtonElement>(".ticker-arrow");
-      const arrowSpace = (arrow?.offsetWidth || 0) + (track.parentElement ? parseFloat(getComputedStyle(track.parentElement).columnGap) || 0 : 0);
-      // Reconstruct the arrow-free width so toggling the arrow cannot oscillate.
-      const fullWidth = track.clientWidth + (arrow?.dataset.tickerHidden === "false" ? arrowSpace : 0);
-      if (!fullWidth) return;
+      const available = track.clientWidth;
+      if (!available) return;
       const items = Array.from(track.querySelectorAll<HTMLAnchorElement>("a.ticker-item"));
       const limit = window.matchMedia("(max-width: 760px)").matches ? 2 : window.matchMedia("(max-width: 1100px)").matches ? 4 : 6;
       const natural = items.map(item => {
@@ -238,10 +234,8 @@ export function HomePage() {
         if (title) range.selectNodeContents(title);
         return Math.ceil((title ? range.getBoundingClientRect().width : 0) + overhead + 2);
       });
-      const withoutArrow = layoutTicker(natural, fullWidth, limit);
-      const available = Math.max(1, fullWidth - (withoutArrow.pages.length > 1 ? arrowSpace : 0));
       track.style.setProperty("--ticker-available-width", `${available}px`);
-      const { pages, widths } = available === fullWidth ? withoutArrow : layoutTicker(natural, available, limit);
+      const { pages, widths } = layoutTicker(natural, available, limit);
       setTickerWidths(previous => JSON.stringify(previous) === JSON.stringify(widths) ? previous : widths);
       setTickerPages(previous => JSON.stringify(previous) === JSON.stringify(pages) ? previous : pages);
       setTickerPage(current => Math.min(current, Math.max(0, pages.length - 1)));
@@ -253,7 +247,7 @@ export function HomePage() {
     window.addEventListener("resize", measure);
     void document.fonts.ready.then(measure);
     return () => { active = false; observer.disconnect(); window.removeEventListener("resize", measure); };
-  }, [tickerItems, selectedLanguage, tickerVisible]);
+  }, [tickerItems, selectedLanguage]);
 
   useEffect(() => {
     if (!tickerReady || !tickerCanScroll || tickerPaused || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -287,7 +281,7 @@ export function HomePage() {
 
   return (
     <div className="portal">
-      {tickerVisible && <div className="ticker" aria-label="Latest updates">
+      <div className="ticker" aria-label="Latest updates">
         <span className="ticker-label">
           <span className="ticker-label-icon">⚑</span>
           Latest Updates
@@ -323,6 +317,8 @@ export function HomePage() {
                   </a>
                 );
             }
+            ) : !data.loading ? (
+              <span className="ticker-empty-state">No updates available</span>
             ) : null}
             {(data.loading && !tickerItems.length || tickerItems.length > 0 && !tickerReady) ? (
               Array.from({ length: 3 }, (_, index) => (
@@ -345,12 +341,10 @@ export function HomePage() {
           aria-label="Show next update"
           onClick={handleNextTicker}
           disabled={!tickerReady || !tickerCanScroll}
-          data-ticker-hidden={!tickerReady || !tickerCanScroll ? "true" : "false"}
-          aria-hidden={!tickerReady || !tickerCanScroll}
         >
           ›
         </button>
-      </div>}
+      </div>
 
       <main>
         <HeroSection />

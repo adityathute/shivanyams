@@ -4,10 +4,10 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 9125027a181777f2a256d4cb2a30db6cc1188445
+ * Repository Commit: c37c7448aae64004c2197663ec92b475eabb9731
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: CSS-only ticker selectors: 26 occurrences including responsive rules; UI components: 0. Consolidated measured widths, hidden arrow and skeleton styles. Browser and inherited SDK style verification pending.
+ * Cleanup Info: CSS-only ticker selectors: 26 occurrences including responsive rules; UI components: 0. Consolidated measured widths, padded empty state, permanent arrow and skeleton styles. Browser and inherited SDK style verification pending.
  */
 /* Homepage latest updates ticker refinements (light mode). */
 .portal .ticker .ticker-item .ticker-dot,
@@ -133,11 +133,14 @@
   width: 40px;
   box-sizing: border-box;
 }
-.portal .ticker .ticker-arrow[data-ticker-hidden="true"] {
-  position: absolute;
-  right: 0;
-  visibility: hidden;
-  pointer-events: none;
+.portal .ticker .ticker-empty-state {
+  display: flex;
+  align-items: center;
+  flex: 1 1 auto;
+  min-width: 0;
+  padding-inline: 12px;
+  white-space: nowrap;
+  overflow: hidden;
 }
 @media (max-width: 760px) {
   .portal .ticker .ticker-arrow {

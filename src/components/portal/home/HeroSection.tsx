@@ -4,10 +4,10 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 935031f04c7c6711c610a17b53e23ead70fcf62a
+ * Repository Commit: 2550d3649b3918d7e51916b56e2603c16d9a688a
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Legacy hero retained as opt-out fallback. LifeHero and LifeArtwork remain 2 app-local components, reusing the original BanyanTree illustration (third app-local component in the active hero); foreground SVG fits without cropping, separate terrain SVG fills the same background. Raw render-time scripts removed; clock and scene DOM updates occur after hydration in layout effect. No new SDK components. Foreground tree painted last; sky uses illustrative opposed solar/full-moon arcs with twilight star visibility. Sky and foreground share fitted viewports with terrain between them; celestial arcs travel below terrain before visibility switches. Approximate local analytical celestial coordinates, procedural solar/lunar detail, 24 translated reflections and accelerated/manual tester added. Corrected fitted sky projection, event previews, IST clock consistency and React-owned message rendering; accelerated previews use frame scheduling. Full-width celestial layer, terrain-relative projection and tilted elliptical lunar terminator. Independent date-driven lunar illumination, earthshine, crater detail and three synodic-month previews added. Square celestial wrappers and explicit circular texture clips; movement and phases unchanged. Celestial orbit uses a single smooth semi-ellipse instead of tracking individual hill slopes. Unique body data selectors isolate active artwork from legacy scene CSS. Continuous cubic lunar terminator, muted lunar surface and minimal night-only halo/earthshine; larger mobile celestial discs. Simplified live hero to hourly translated heading, compact portal description and clock; aligned activity windows; original tree retained. Seeded starfield with independent twinkle timings and randomized night-only meteors selected from visible stars. Layered mountain silhouettes, clipped flowing water and larger fitted responsive artwork; human illustration removed. Altitude-driven solar limb colors and compact circular atmospheric halo; removed artificial surface speckles. Refined solar limb darkening and low-altitude atmospheric tint; circular geometry retained. Solar two-layer luminous bloom with brighter limb, independent of the Moon. Distinct rising/setting solar palettes driven by hour angle, with twilight sky scattering. Natural pale solar palettes with restrained chroma, smooth limb shading and retained luminous bloom. Runtime/browser verification and legacy migration pending.
+ * Cleanup Info: Legacy hero retained as opt-out fallback. LifeHero and LifeArtwork remain 2 app-local components, reusing the original BanyanTree illustration (third app-local component in the active hero); foreground SVG fits without cropping, separate terrain SVG fills the same background. Raw render-time scripts removed; clock and scene DOM updates occur after hydration in layout effect. No new SDK components. Foreground tree painted last; sky uses illustrative opposed solar/full-moon arcs with twilight star visibility. Sky and foreground share fitted viewports with terrain between them; celestial arcs travel below terrain before visibility switches. Approximate local analytical celestial coordinates, procedural solar/lunar detail, 24 translated reflections and accelerated/manual tester added. Corrected fitted sky projection, event previews, IST clock consistency and React-owned message rendering; accelerated previews use frame scheduling. Full-width celestial layer, terrain-relative projection and tilted elliptical lunar terminator. Independent date-driven lunar illumination, earthshine, crater detail and three synodic-month previews added. Square celestial wrappers and explicit circular texture clips; movement and phases unchanged. Celestial orbit uses a single smooth semi-ellipse instead of tracking individual hill slopes. Unique body data selectors isolate active artwork from legacy scene CSS. Continuous cubic lunar terminator, muted lunar surface and minimal night-only halo/earthshine; larger mobile celestial discs. Simplified live hero to hourly translated heading, compact portal description and clock; aligned activity windows; original tree retained. Seeded starfield with independent twinkle timings and randomized night-only meteors selected from visible stars. Layered mountain silhouettes, clipped flowing water and larger fitted responsive artwork; human illustration removed. Altitude-driven solar limb colors and compact circular atmospheric halo; removed artificial surface speckles. Refined solar limb darkening and low-altitude atmospheric tint; circular geometry retained. Solar two-layer luminous bloom with brighter limb, independent of the Moon. Distinct rising/setting solar palettes driven by hour angle, with twilight sky scattering. Natural pale solar palettes with restrained chroma, smooth limb shading and retained luminous bloom. Solar SVG surface replaced with isolated CSS radial gradients, fixed near-white center and independent bloom. Runtime/browser verification and legacy migration pending.
  */
 "use client";
 
@@ -510,17 +510,15 @@ function paintLife(
     "--life-moon-glow": String((1-light)*illuminated*.12),
     "--life-earthshine": String((1-light)*.055*(1-illuminated)),
     "--life-star-opacity": String(1-smooth((sunAltitude+16)/10)),
-    "--life-sun-core": solarColor([255,242,207], [255,225,178], [255,252,232], [255,247,220], [255,255,252]),
-    "--life-sun-body": solarColor([255,230,182], [255,210,151], [255,247,214], [255,239,196], [255,254,244]),
-    "--life-sun-limb": solarColor([254,219,158], [254,195,129], [255,239,192], [255,229,174], [255,251,232]),
-    "--life-sun-rim": solarColor([251,207,137], [250,182,114], [253,231,177], [253,218,154], [254,247,220]),
-    "--life-sun-halo": solarColor([255,223,164], [255,207,152], [255,240,192], [255,229,177], [255,249,220]),
-    "--life-sun-bloom-color": solarColor([255,242,199], [255,227,182], [255,250,223], [255,244,211], [255,255,242]),
-    "--life-sun-haze-color": solarColor([246,211,153], [239,187,127], [255,231,183], [250,218,162], [255,245,216]),
-    "--life-sun-halo-opacity": String(.52+.06*solarTwilight),
-    "--life-sun-bloom-opacity": String(.73+.11*solarClear),
-    "--life-sun-haze": String(.52*(1-smooth((sunAltitude+1)/22))),
-    "--life-solar-sky-opacity": String(.19*solarTwilight),
+    "--life-sun-core": "#fffffa",
+    "--life-sun-body": solarColor([255,247,215], [255,239,194], [255,252,229], [255,249,216], [255,255,244]),
+    "--life-sun-limb": solarColor([255,226,153], [255,213,130], [255,239,176], [255,231,161], [255,247,208]),
+    "--life-sun-rim": solarColor([255,206,112], [255,191,91], [255,226,140], [255,215,122], [255,235,171]),
+    "--life-sun-halo": solarColor([255,228,158], [255,215,141], [255,240,186], [255,231,163], [255,249,217]),
+    "--life-sun-bloom-color": solarColor([255,245,204], [255,237,183], [255,252,225], [255,247,210], [255,255,244]),
+    "--life-sun-halo-opacity": String(.48+.08*solarTwilight),
+    "--life-sun-bloom-opacity": String(.76+.08*solarClear),
+    "--life-solar-sky-opacity": String(.15*solarTwilight),
     "--life-sun-x": sunPosition.x + "%",
     "--life-sun-y": sunPosition.y + "%",
     "--life-moon-x": moonPosition.x + "%",
@@ -596,42 +594,9 @@ function LifeArtwork() {
       <div className="life-celestial-layer" aria-hidden="true">
         <div className="life-solar-scatter" />
         <div className="life-celestial-disc" data-life-body="solar">
-        <svg width="68" height="68" viewBox="-34 -34 68 68" preserveAspectRatio="xMidYMid meet" focusable="false">
-          <defs>
-        <radialGradient id="life-solar-halo" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="34">
-          <stop offset="0" stopColor="var(--life-sun-halo)" stopOpacity=".85" />
-          <stop offset=".5" stopColor="var(--life-sun-halo)" stopOpacity=".62" />
-          <stop offset=".62" stopColor="var(--life-sun-halo)" stopOpacity=".36" />
-          <stop offset=".78" stopColor="var(--life-sun-halo)" stopOpacity=".13" />
-          <stop offset=".9" stopColor="var(--life-sun-halo)" stopOpacity=".035" />
-          <stop offset="1" stopColor="var(--life-sun-halo)" stopOpacity="0" />
-        </radialGradient>
-        <radialGradient id="life-solar-bloom" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="25">
-          <stop offset="0" stopColor="var(--life-sun-bloom-color)" stopOpacity="1" />
-          <stop offset=".62" stopColor="var(--life-sun-bloom-color)" stopOpacity=".92" />
-          <stop offset=".68" stopColor="var(--life-sun-bloom-color)" stopOpacity=".76" />
-          <stop offset=".76" stopColor="var(--life-sun-bloom-color)" stopOpacity=".45" />
-          <stop offset=".88" stopColor="var(--life-sun-bloom-color)" stopOpacity=".12" />
-          <stop offset="1" stopColor="var(--life-sun-bloom-color)" stopOpacity="0" />
-        </radialGradient>
-        <radialGradient id="life-solar-disc" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="17">
-          <stop offset="0" stopColor="var(--life-sun-core)" />
-          <stop offset=".46" stopColor="var(--life-sun-core)" />
-          <stop offset=".79" stopColor="var(--life-sun-body)" />
-          <stop offset=".94" stopColor="var(--life-sun-limb)" />
-          <stop offset="1" stopColor="var(--life-sun-rim)" />
-        </radialGradient>
-        <linearGradient id="life-solar-atmosphere" gradientUnits="userSpaceOnUse" x1="0" y1="-17" x2="0" y2="17">
-          <stop offset="0" stopColor="#fff5cf" stopOpacity=".08" />
-          <stop offset=".42" stopColor="#fff5cf" stopOpacity="0" />
-          <stop offset="1" stopColor="var(--life-sun-haze-color)" stopOpacity=".22" />
-        </linearGradient>
-          </defs>
-          <circle cx="0" cy="0" r="34" fill="url(#life-solar-halo)" opacity="var(--life-sun-halo-opacity)" />
-          <circle cx="0" cy="0" r="25" fill="url(#life-solar-bloom)" opacity="var(--life-sun-bloom-opacity)" />
-          <circle cx="0" cy="0" r="17" fill="url(#life-solar-disc)" />
-          <circle cx="0" cy="0" r="17" fill="url(#life-solar-atmosphere)" opacity="var(--life-sun-haze)" />
-        </svg>
+          <span className="life-solar-light-halo" />
+          <span className="life-solar-light-bloom" />
+          <span className="life-solar-photosphere" />
         </div>
         <div className="life-celestial-disc" data-life-body="lunar">
         <svg width="68" height="68" viewBox="-34 -34 68 68" preserveAspectRatio="xMidYMid meet" focusable="false">

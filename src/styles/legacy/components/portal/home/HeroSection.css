@@ -4,12 +4,12 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 4b7670843194733a0aa3f0be50fa7f6a9789e397
+ * Repository Commit: fcf5a0f3747c1dbc039f8dc005003e2dc06e5f29
  * Both repositories are read-only references.
  */
 /* Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2) */
 /* Cleanup Status: Cleanup Pending */
-/* Cleanup Info: Solar V2 adds 3 scoped solar selectors and one responsive override; Step 2 V2: five scoped mountain selectors and one responsive override, common aspect ratio and no overlay offsets; no new interactive UI. Step 1 V2: existing hero background uses 24 seasonal gradient stops and directional glow; no new UI components. Batch 28 audit; consolidated native scene select styling and replaced the blue focus ring with a neutral inset keyboard-focus indicator. No new components, artwork or layout changes outside the selector. Homepage-only scene transitions and CSS-controlled server-rendered greeting; neutral loading background removed. No geometry changes. Life Engine scoped styles appended; new rule-line count 45 (includes nested media/container rules, excludes keyframes); maps to LifeHero and LifeArtwork, no SDK component styles added. Existing legacy rules retained for fallback. Original BanyanTree reused inside a 305 by 246 SVG coordinate box with scoped sizing and scene-dependent brightness; simplified canopy rules removed. Full legacy selector mapping and runtime verification remain pending. */
+/* Cleanup Info: Moon V2 adds one scoped lunar size selector and responsive override; Solar V2 adds 3 scoped solar selectors and one responsive override; Step 2 V2: five scoped mountain selectors and one responsive override, common aspect ratio and no overlay offsets; no new interactive UI. Step 1 V2: existing hero background uses 24 seasonal gradient stops and directional glow; no new UI components. Batch 28 audit; consolidated native scene select styling and replaced the blue focus ring with a neutral inset keyboard-focus indicator. No new components, artwork or layout changes outside the selector. Homepage-only scene transitions and CSS-controlled server-rendered greeting; neutral loading background removed. No geometry changes. Life Engine scoped styles appended; new rule-line count 45 (includes nested media/container rules, excludes keyframes); maps to LifeHero and LifeArtwork, no SDK component styles added. Existing legacy rules retained for fallback. Original BanyanTree reused inside a 305 by 246 SVG coordinate box with scoped sizing and scene-dependent brightness; simplified canopy rules removed. Full legacy selector mapping and runtime verification remain pending. */
 
 
 /* =========================================
@@ -1475,7 +1475,6 @@
 .life-hero[data-life-layer]:not([data-life-layer="all"]):not([data-life-layer="meteor"]) :is(.life-wishing-star) { visibility:hidden; }
 .life-hero[data-life-layer="meteor"] .life-night-sky { opacity:1; }
 .life-hero[data-life-layer="meteor"] .life-star-point { visibility:hidden; }
-.life-hero[data-life-layer="moon"] [data-life-body="lunar"],
 .life-hero[data-life-layer="stars"] .life-night-sky,
 .life-hero[data-life-layer="birds"] .life-birds { opacity:1; }
 .life-hero .life-advanced-tester {
@@ -1593,4 +1592,10 @@
 .life-hero > .life-sun-stage > [data-life-body="solar"] > .life-solar-light-corona { inset:-8%; }
 @container life-hero (max-width:620px) {
   .life-hero > .life-sun-stage { --life-disc-size:clamp(48px,17cqw,88px); }
+}
+
+/* Moon V2: independent lunar phase surface in the shared sky projection. */
+.life-hero > .life-moon-stage { --life-disc-size:clamp(60px,9cqw,132px); }
+@container life-hero (max-width:620px) {
+  .life-hero > .life-moon-stage { --life-disc-size:clamp(44px,16cqw,82px); }
 }

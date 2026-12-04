@@ -4,7 +4,7 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 37dfeceec5717fc62a4b9d6970cf6194a77c0105
+ * Repository Commit: 61f16b01ffad73df558cd9026e4b368249c37174
  * Both repositories are read-only references.
  */
 /* Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2) */
@@ -932,6 +932,10 @@
   --life-rock-west-opacity: .22;
   --life-tree-light: 1;
   --life-far: #9ab5b6;
+  --life-mountain-distant: #769eb6;
+  --life-mountain-haze: #b7d1d9;
+  --life-mountain-slope: #6f9464;
+  --life-mountain-forest: #2f5c3d;
   --life-near: #759b8e;
   --life-water: #7cafb4;
   --life-water-deep: #448492;

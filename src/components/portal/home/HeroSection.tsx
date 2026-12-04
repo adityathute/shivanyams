@@ -4,10 +4,10 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 37dfeceec5717fc62a4b9d6970cf6194a77c0105
+ * Repository Commit: 61f16b01ffad73df558cd9026e4b368249c37174
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Legacy hero retained as opt-out fallback. LifeHero and LifeArtwork remain 2 app-local components, reusing the original BanyanTree illustration (third app-local component in the active hero); foreground SVG fits without cropping, separate terrain SVG fills the same background. Raw render-time scripts removed; clock and scene DOM updates occur after hydration in layout effect. No new SDK components. Foreground tree painted last; sky uses illustrative opposed solar/full-moon arcs with twilight star visibility. Sky and foreground share fitted viewports with terrain between them; celestial arcs travel below terrain before visibility switches. Approximate local analytical celestial coordinates, procedural solar/lunar detail, 24 translated reflections and accelerated/manual tester added. Corrected fitted sky projection, event previews, IST clock consistency and React-owned message rendering; accelerated previews use frame scheduling. Full-width celestial layer, terrain-relative projection and tilted elliptical lunar terminator. Independent date-driven lunar illumination, earthshine, crater detail and three synodic-month previews added. Square celestial wrappers and explicit circular texture clips; movement and phases unchanged. Celestial orbit uses a single smooth semi-ellipse instead of tracking individual hill slopes. Unique body data selectors isolate active artwork from legacy scene CSS. Continuous cubic lunar terminator, muted lunar surface and minimal night-only halo/earthshine; larger mobile celestial discs. Simplified live hero to hourly translated heading, compact portal description and clock; aligned activity windows; original tree retained. Seeded starfield with independent twinkle timings and randomized night-only meteors selected from visible stars. Layered mountain silhouettes, clipped flowing water and larger fitted responsive artwork; human illustration removed. Altitude-driven solar limb colors and compact circular atmospheric halo; removed artificial surface speckles. Refined solar limb darkening and low-altitude atmospheric tint; circular geometry retained. Solar two-layer luminous bloom with brighter limb, independent of the Moon. Distinct rising/setting solar palettes driven by hour angle, with twilight sky scattering. Natural pale solar palettes with restrained chroma, smooth limb shading and retained luminous bloom. Solar SVG surface replaced with isolated CSS radial gradients, fixed near-white center and independent bloom. Elevation-driven twelve-stop atmosphere, directional terrain lighting, moon-phase illumination and river reflections. Step 1: isolated full-bleed scene stage, container-responsive content grid, smaller right-side tree placement; original astronomy and artwork retained. Runtime/browser verification and legacy migration pending.
+ * Cleanup Info: Legacy hero retained as opt-out fallback. LifeHero and LifeArtwork remain 2 app-local components, reusing the original BanyanTree illustration (third app-local component in the active hero); foreground SVG fits without cropping, separate terrain SVG fills the same background. Raw render-time scripts removed; clock and scene DOM updates occur after hydration in layout effect. No new SDK components. Foreground tree painted last; sky uses illustrative opposed solar/full-moon arcs with twilight star visibility. Sky and foreground share fitted viewports with terrain between them; celestial arcs travel below terrain before visibility switches. Approximate local analytical celestial coordinates, procedural solar/lunar detail, 24 translated reflections and accelerated/manual tester added. Corrected fitted sky projection, event previews, IST clock consistency and React-owned message rendering; accelerated previews use frame scheduling. Full-width celestial layer, terrain-relative projection and tilted elliptical lunar terminator. Independent date-driven lunar illumination, earthshine, crater detail and three synodic-month previews added. Square celestial wrappers and explicit circular texture clips; movement and phases unchanged. Celestial orbit uses a single smooth semi-ellipse instead of tracking individual hill slopes. Unique body data selectors isolate active artwork from legacy scene CSS. Continuous cubic lunar terminator, muted lunar surface and minimal night-only halo/earthshine; larger mobile celestial discs. Simplified live hero to hourly translated heading, compact portal description and clock; aligned activity windows; original tree retained. Seeded starfield with independent twinkle timings and randomized night-only meteors selected from visible stars. Layered mountain silhouettes, clipped flowing water and larger fitted responsive artwork; human illustration removed. Altitude-driven solar limb colors and compact circular atmospheric halo; removed artificial surface speckles. Refined solar limb darkening and low-altitude atmospheric tint; circular geometry retained. Solar two-layer luminous bloom with brighter limb, independent of the Moon. Distinct rising/setting solar palettes driven by hour angle, with twilight sky scattering. Natural pale solar palettes with restrained chroma, smooth limb shading and retained luminous bloom. Solar SVG surface replaced with isolated CSS radial gradients, fixed near-white center and independent bloom. Elevation-driven twelve-stop atmosphere, directional terrain lighting, moon-phase illumination and river reflections. Step 1: isolated full-bleed scene stage, container-responsive content grid, smaller right-side tree placement; original astronomy and artwork retained. Step 2: detailed layered left mountain range, seeded rock and woodland detail, shared ridge/horizon geometry and reserved waterfall cliff. Runtime/browser verification and legacy migration pending.
  */
 "use client";
 
@@ -467,13 +467,9 @@ function paintLife(
   const terrain = hero.querySelector(".life-terrain");
   const height = Math.max(1,hero.querySelector(".life-scene-stage")?.clientHeight || hero.clientHeight);
   const terrainHeight = terrain?.getBoundingClientRect().height || height*.5;
-  const ridge = [[0,366],[75,344],[126,350],[175,329],[235,361],[278,337],[330,320],[390,306],[427,326],[461,323],[520,350],[560,305],[603,289],[640,253],[680,235],[710,265],[737,263],[772,301],[805,324],[852,293],[884,277],[925,239],[970,208],[1002,238],[1028,247],[1064,286],[1100,308],[1146,279],[1175,265],[1200,251]];
   const horizonAt = (percent: number) => {
-    const x = percent*12;
-    let i=0;
-    while(i<ridge.length-2 && x>ridge[i+1][0]) i++;
-    const [x0,y0]=ridge[i], [x1,y1]=ridge[i+1];
-    const y=y0+(y1-y0)*clamp((x-x0)/(x1-x0));
+    const x=percent*12;
+    const y=Math.min(lifeRidgeY(LIFE_DISTANT_RIDGE,x),lifeRidgeY(LIFE_MAIN_RIDGE,x),lifeRidgeY(LIFE_HILL_RIDGE,x));
     return height-terrainHeight*(420-y)/212;
   };
   const east = horizonAt(8), west = horizonAt(92);
@@ -524,6 +520,10 @@ function paintLife(
     "--life-sky": lifeRgb(atmosphere.sky[0]),
     "--life-horizon": lifeRgb(atmosphere.sky[11]),
     "--life-far": surface([29,43,63],[145,173,181],.20,.20),
+    "--life-mountain-distant": surface([28,42,63],[118,158,182],.22,.22),
+    "--life-mountain-haze": surface([40,55,75],[183,209,217],.20,.24),
+    "--life-mountain-slope": surface([24,45,46],[111,148,100],.17,.15),
+    "--life-mountain-forest": surface([15,30,36],[47,92,61],.10,.12),
     "--life-near": surface([23,42,49],[105,146,130],.12,.13),
     "--life-water": surface([17,32,52],[121,175,187],.25,.22),
     "--life-water-deep": surface([9,20,36],[65,127,147],.09,.15),
@@ -620,6 +620,37 @@ function createLifeStars() {
 
 const LIFE_STARS = createLifeStars();
 
+// Shared terrain geometry in the existing 1200 × 212 landscape coordinates.
+// Fixed seeds keep rock and vegetation detail stable on hydration and refresh.
+type LifeRidge = readonly (readonly [number, number])[];
+const LIFE_DISTANT_RIDGE: LifeRidge = [[0,302],[58,283],[100,292],[151,257],[191,274],[236,250],[291,280],[339,268],[391,298],[445,281],[497,305],[551,287],[608,263],[653,280],[705,253],[762,287],[813,272],[875,294],[936,259],[987,274],[1047,250],[1100,282],[1153,264],[1200,278]];
+const LIFE_MAIN_RIDGE: LifeRidge = [[0,301],[35,284],[63,277],[95,249],[118,253],[139,233],[162,241],[181,219],[207,227],[230,215],[248,233],[275,238],[296,258],[321,265],[340,260],[365,283],[391,292],[414,311],[446,320],[478,306],[510,319],[546,331],[579,317],[610,327],[644,304],[680,291],[708,303],[736,287],[767,303],[797,316],[832,308],[863,325],[893,310],[926,283],[950,290],[978,272],[1007,288],[1035,303],[1065,298],[1090,315],[1120,292],[1152,281],[1177,293],[1200,286]];
+const LIFE_HILL_RIDGE: LifeRidge = [[0,350],[65,340],[122,346],[186,329],[236,338],[286,323],[344,337],[398,347],[457,331],[510,342],[571,352],[632,339],[690,348],[752,331],[813,344],[879,338],[942,349],[1006,332],[1070,343],[1138,330],[1200,345]];
+function lifeRidgeY(ridge: LifeRidge,x: number) {
+  let i=0;
+  while(i<ridge.length-2 && x>ridge[i+1][0]) i++;
+  const [x0,y0]=ridge[i],[x1,y1]=ridge[i+1];
+  return y0+(y1-y0)*Math.max(0,Math.min(1,(x-x0)/(x1-x0)));
+}
+function lifeRidgePath(ridge: LifeRidge) {
+  return ridge.map(([x,y],i)=>(i?"L":"M")+x+" "+y).join(" ")+" V420 H0Z";
+}
+function lifeMountainDetail() {
+  let seed=438157;
+  const random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
+  const strata=Array.from({length:112},()=>{
+    const x=8+random()*1184,y=lifeRidgeY(LIFE_MAIN_RIDGE,x)+5+random()*64;
+    const dx=(random()-.48)*34,dy=9+random()*34;
+    return {d:`M${x.toFixed(1)} ${y.toFixed(1)} q${(dx*.35).toFixed(1)} ${(dy*.35).toFixed(1)} ${dx.toFixed(1)} ${dy.toFixed(1)}`,width:.35+random()*1.05,opacity:.12+random()*.32};
+  });
+  const patches=Array.from({length:190},()=>{
+    const x=random()*1200,y=lifeRidgeY(LIFE_MAIN_RIDGE,x)+14+random()*110;
+    return {x,y,rx:2+random()*11,ry:1+random()*4,shade:random()>.6,opacity:.13+random()*.31};
+  }).filter(p=>p.y<374);
+  return {strata,patches};
+}
+const LIFE_MOUNTAIN_DETAIL=lifeMountainDetail();
+
 function LifeArtwork() {
   return (
     <div className="life-scene-stage" aria-hidden="true">
@@ -687,10 +718,21 @@ function LifeArtwork() {
       </svg>
       <svg className="life-terrain" viewBox="0 208 1200 212" preserveAspectRatio="none" aria-hidden="true" focusable="false">
       <defs>
-        <linearGradient id="life-mountain-depth" x1="0" y1="0" x2="0" y2="1">
-          <stop stopColor="var(--life-far)" />
-          <stop offset="1" stopColor="var(--life-near)" />
+        <linearGradient id="life-mountain-distance" x1="0" y1="0" x2="0" y2="1">
+          <stop stopColor="var(--life-mountain-distant)" />
+          <stop offset="1" stopColor="var(--life-mountain-haze)" />
         </linearGradient>
+        <linearGradient id="life-mountain-depth" x1="0" y1="0" x2="0" y2="1">
+          <stop stopColor="var(--life-rock-light)" />
+          <stop offset=".35" stopColor="var(--life-mountain-slope)" />
+          <stop offset=".76" stopColor="var(--life-near)" />
+          <stop offset="1" stopColor="var(--life-mountain-forest)" />
+        </linearGradient>
+        <linearGradient id="life-mountain-woodland" x1="0" y1="0" x2="0" y2="1">
+          <stop stopColor="var(--life-mountain-slope)" />
+          <stop offset="1" stopColor="var(--life-mountain-forest)" />
+        </linearGradient>
+        <clipPath id="life-main-mountain-clip"><path d={lifeRidgePath(LIFE_MAIN_RIDGE)} /></clipPath>
         <linearGradient id="life-river-depth" x1="0" y1="0" x2="0" y2="1">
           <stop stopColor="var(--life-horizon)" stopOpacity=".62" />
           <stop offset=".32" stopColor="var(--life-water)" />
@@ -706,15 +748,38 @@ function LifeArtwork() {
         </clipPath>
       </defs>
       <g className="life-landscape">
-        <path fill="url(#life-mountain-depth)" d="M0 366 L75 344 L126 350 L175 329 L235 361 L278 337 L330 320 L390 306 L427 326 L461 323 L520 350 L560 305 L603 289 L640 253 L680 235 L710 265 L737 263 L772 301 L805 324 L852 293 L884 277 L925 239 L970 208 L1002 238 L1028 247 L1064 286 L1100 308 L1146 279 L1175 265 L1200 251 V420 H0Z" />
-        <g fill="var(--life-rock-light)" opacity="var(--life-rock-east-opacity)">
-          <path d="M235 361 L330 320 L390 306 L356 343 L310 355 L280 380Z M520 350 L603 289 L680 235 L655 286 L612 315 L595 359Z M805 324 L925 239 L970 208 L943 267 L902 290 L872 346Z M1100 308 L1175 265 L1200 251 L1170 305 L1140 342Z" />
+        <path fill="url(#life-mountain-distance)" d={lifeRidgePath(LIFE_DISTANT_RIDGE)} />
+        <path fill="var(--life-mountain-haze)" opacity=".24" d="M0 320 Q120 301 235 319 T480 324 T720 315 T960 321 T1200 313 V420 H0Z" />
+        <path fill="url(#life-mountain-depth)" d={lifeRidgePath(LIFE_MAIN_RIDGE)} />
+        <g clipPath="url(#life-main-mountain-clip)">
+          <g fill="var(--life-rock-light)" opacity="var(--life-rock-east-opacity)">
+            <path d="M0 313 L95 249 L88 278 L63 302 L44 326 L12 347Z M139 233 L162 241 L147 264 L132 272 L112 306 L82 326Z M181 219 L207 227 L185 254 L170 264 L158 296 L123 324Z M230 215 L248 233 L231 258 L216 268 L201 296 L174 329Z M296 258 L340 260 L319 285 L302 291 L286 326 L256 341Z M680 291 L708 303 L687 317 L667 339 L642 352Z M978 272 L1007 288 L990 307 L961 327 L936 350Z" />
+          </g>
+          <g fill="var(--life-rock-shadow)" opacity=".44">
+            <path d="M95 249 L118 253 L139 233 L121 277 L105 297 L126 327 L85 347 L91 302Z M181 219 L207 227 L230 215 L211 253 L204 281 L233 323 L209 352 L185 300Z M248 233 L275 238 L296 258 L278 279 L268 302 L296 341 L265 361 L248 314Z M340 260 L365 283 L391 292 L371 314 L399 353 L362 367 L334 320Z M736 287 L767 303 L797 316 L771 342 L741 357 L719 326Z M978 272 L1007 288 L1035 303 L1010 319 L1047 348 L1001 365 L969 321Z" />
+          </g>
+          <g fill="var(--life-rock-light)" opacity="var(--life-rock-west-opacity)">
+            <path d="M230 215 L248 233 L275 238 L263 252 L270 270 L254 290 L238 267Z M340 260 L365 283 L391 292 L379 303 L390 325 L359 310Z M978 272 L1007 288 L1035 303 L1021 320 L995 305Z" />
+          </g>
+          <g fill="none" strokeLinecap="round">
+            {LIFE_MOUNTAIN_DETAIL.strata.map((line,i)=><path key={i} d={line.d} stroke={i%3===0?"var(--life-rock-light)":"var(--life-rock-shadow)"} strokeWidth={line.width} opacity={line.opacity} />)}
+          </g>
+          <g>
+            {LIFE_MOUNTAIN_DETAIL.patches.map((patch,i)=><ellipse key={i} cx={patch.x} cy={patch.y} rx={patch.rx} ry={patch.ry} fill={patch.shade?"var(--life-mountain-forest)":"var(--life-mountain-slope)"} opacity={patch.opacity} />)}
+          </g>
+          {/* Stable left cliff and ledge reserved for the next waterfall stage. */}
+          <path fill="var(--life-rock-shadow)" opacity=".64" d="M252 288 L270 281 L293 286 L311 302 L308 326 L323 351 L296 368 L250 357 L259 335 L248 314Z" />
+          <path fill="var(--life-rock-light)" opacity=".66" d="M252 288 L270 281 L293 286 L311 302 L297 306 L278 298 L260 301Z M259 305 L269 304 L265 331 L272 353 L259 356 L253 333Z M292 304 L300 308 L298 332 L310 350 L302 357 L290 336Z" />
+          <path fill="none" stroke="var(--life-rock-shadow)" strokeWidth="1.4" opacity=".6" d="M280 304 L277 324 L284 346 M290 307 L285 326 L292 351 M269 311 L271 332 L266 348" />
         </g>
-        <g fill="var(--life-rock-shadow)" opacity=".38">
-          <path d="M390 306 L427 326 L461 323 L520 350 L463 363 L424 345Z M680 235 L737 263 L805 324 L748 340 L707 294Z M970 208 L1028 247 L1100 308 L1050 325 L1013 280Z" />
+        <path fill="url(#life-mountain-woodland)" d={lifeRidgePath(LIFE_HILL_RIDGE)} />
+        <g fill="var(--life-mountain-forest)" opacity=".72">
+          {Array.from({length:76},(_,i)=>{
+            const x=i*16.1,y=lifeRidgeY(LIFE_HILL_RIDGE,x)+5+(i*13%10);
+            const r=2+(i*7%5)*.55;
+            return <path key={i} d={`M${x-r*1.8} ${y+3} q-${r*.5} -${r} ${r*.8} -${r*1.5} q${r} -${r*2} ${r*2} 0 q${r*1.5} ${r*.6} ${r*.8} ${r*1.5}Z`} />;
+          })}
         </g>
-        <path fill="var(--life-rock-light)" opacity="var(--life-rock-west-opacity)" d="M390 306 L427 326 L461 323 L520 350 L463 363 L424 345Z M680 235 L737 263 L805 324 L748 340 L707 294Z M970 208 L1028 247 L1100 308 L1050 325 L1013 280Z" />
-        <path className="life-near" d="M0 371 Q80 351 146 365 T285 359 Q360 348 420 368 Q495 350 545 358 Q615 327 685 354 Q745 334 803 350 Q890 310 950 340 Q1040 322 1110 350 L1200 338 V420 H0Z" />
         <path fill="var(--life-ground)" opacity=".72" d="M0 379 Q120 362 230 380 T455 371 Q560 352 674 370 T902 359 Q1070 347 1200 359 V420 H0Z" />
         <g clipPath="url(#life-river-clip)">
           <rect x="0" y="350" width="1200" height="70" fill="url(#life-river-depth)" />

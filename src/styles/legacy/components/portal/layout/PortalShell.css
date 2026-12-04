@@ -4,12 +4,12 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 45e88a56ae164b802a064be8047a61e70116600f
+ * Repository Commit: 90db38ce5f5cdda35100c5fd7fd950a6ce06e4a9
  * Both repositories are read-only references.
  */
 /* Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2) */
 /* Cleanup Status: Cleanup Pending */
-/* Cleanup Info: Batch 29 audit; approximately 196 CSS rule blocks reviewed. Component mapping, responsive/theme compatibility and runtime verification remain pending. */
+/* Cleanup Info: Batch 29 audit; approximately 196 CSS rule blocks reviewed. Guest/loading avatar uses the existing SDK primary-soft and primary tokens (SDK Master 2ffc61f884077a8d50af5e5de5d9c045190c0010); one scoped selector added, no image or initials selectors changed. Component mapping, full selector audit, responsive/theme compatibility and runtime verification remain pending. */
 
 .portal {
   margin-top: 12px;
@@ -1001,6 +1001,12 @@
   .portal-topbar-search {
     transition: none;
   }
+}
+
+/* Match the SDK initials avatar in guest and authentication-loading states. */
+.portal-header-search-actions .shivanya-user-dropdown-trigger-guest {
+  background: var(--shivanya-color-primary-soft);
+  color: var(--shivanya-color-primary);
 }
 
 /* Keep the account action visually stable while authentication resolves. */

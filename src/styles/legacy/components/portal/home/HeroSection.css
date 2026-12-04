@@ -4,7 +4,7 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 457759b0f1f9f9f27211f6efaf30cdc291b829dc
+ * Repository Commit: f65bf7becfad18ab70276cec287e27f5ed544648
  * Both repositories are read-only references.
  */
 /* Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2) */
@@ -925,6 +925,9 @@
 .hero.life-hero {
   --life-sky: #b9e0f0;
   --life-horizon: #e6f4e6;
+  --life-atmosphere-glow: #ffefd0;
+  --life-atmosphere-glow-x: 50%;
+  --life-atmosphere-glow-opacity: 0;
   --life-moon-sky-opacity: 0;
   --life-reflection-color: #fff3c9;
   --life-reflection-opacity: .1;
@@ -996,7 +999,7 @@
   min-height: 0;
   box-sizing: border-box;
   padding: 0;
-  background: linear-gradient(180deg, var(--life-sky-0, var(--life-sky)) 0%, var(--life-sky-1, var(--life-sky)) 9%, var(--life-sky-2, var(--life-sky)) 18%, var(--life-sky-3, var(--life-sky)) 27%, var(--life-sky-4, var(--life-sky)) 36%, var(--life-sky-5, var(--life-sky)) 45%, var(--life-sky-6, var(--life-horizon)) 55%, var(--life-sky-7, var(--life-horizon)) 64%, var(--life-sky-8, var(--life-horizon)) 73%, var(--life-sky-9, var(--life-horizon)) 82%, var(--life-sky-10, var(--life-horizon)) 91%, var(--life-sky-11, var(--life-horizon)) 100%);
+  background: linear-gradient(180deg, var(--life-sky-0, var(--life-sky)) 0%, var(--life-sky-1, var(--life-sky)) 6.67%, var(--life-sky-2, var(--life-sky)) 13.33%, var(--life-sky-3, var(--life-sky)) 20%, var(--life-sky-4, var(--life-sky)) 26.67%, var(--life-sky-5, var(--life-sky)) 33.33%, var(--life-sky-6, var(--life-sky)) 40%, var(--life-sky-7, var(--life-sky)) 46.67%, var(--life-sky-8, var(--life-horizon)) 53.33%, var(--life-sky-9, var(--life-horizon)) 60%, var(--life-sky-10, var(--life-horizon)) 66.67%, var(--life-sky-11, var(--life-horizon)) 73.33%, var(--life-sky-12, var(--life-horizon)) 80%, var(--life-sky-13, var(--life-horizon)) 86.67%, var(--life-sky-14, var(--life-horizon)) 93.33%, var(--life-sky-15, var(--life-horizon)) 100%);
   transition: none;
 }
 
@@ -1005,6 +1008,14 @@
   inset: 0;
   overflow: hidden;
   isolation: isolate;
+  pointer-events: none;
+  z-index: 0;
+}
+.life-hero .life-atmosphere-horizon {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 64% 48% at var(--life-atmosphere-glow-x) 69%, var(--life-atmosphere-glow) 0%, transparent 100%);
+  opacity: var(--life-atmosphere-glow-opacity);
   pointer-events: none;
   z-index: 0;
 }

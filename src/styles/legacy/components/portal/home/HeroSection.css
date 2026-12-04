@@ -4,7 +4,7 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 03faf73c5d11a887acb5c2787dbfb9a29f9cc2e1
+ * Repository Commit: 93bdcf9eef2064ff8eb994ab806ea445e73101b2
  * Both repositories are read-only references.
  */
 /* Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2) */
@@ -976,6 +976,9 @@
   --life-bird-color: #344f58;
   --life-bird-opacity: .65;
   --life-wind-strength: .6;
+  --life-flower-opacity: 1;
+  --life-flow-duration: 1;
+  --life-falls-opacity: 1;
   --life-night: 0;
   --life-star-opacity: 0;
   --life-sun-core: #fffffe;
@@ -1337,7 +1340,8 @@
   0%, 100% { transform: rotate(calc(-4deg * var(--life-wind-strength))); }
   50% { transform: rotate(calc(8deg * var(--life-wind-strength))); }
 }
-.life-flowers { opacity: var(--life-light); }
+.life-flowers { opacity: var(--life-flower-opacity); }
+.life-waterfall { opacity: var(--life-falls-opacity); }
 .life-hero .life-bird-sky {
   position: absolute;
   inset: 0;

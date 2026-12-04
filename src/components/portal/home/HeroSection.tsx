@@ -4,10 +4,10 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 03faf73c5d11a887acb5c2787dbfb9a29f9cc2e1
+ * Repository Commit: 93bdcf9eef2064ff8eb994ab806ea445e73101b2
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Legacy hero retained as opt-out fallback. LifeHero and LifeArtwork remain 2 app-local components, reusing the original BanyanTree illustration (third app-local component in the active hero); foreground SVG fits without cropping, separate terrain SVG fills the same background. Raw render-time scripts removed; clock and scene DOM updates occur after hydration in layout effect. No new SDK components. Foreground tree painted last; sky uses illustrative opposed solar/full-moon arcs with twilight star visibility. Sky and foreground share fitted viewports with terrain between them; celestial arcs travel below terrain before visibility switches. Approximate local analytical celestial coordinates, procedural solar/lunar detail, 24 translated reflections and accelerated/manual tester added. Corrected fitted sky projection, event previews, IST clock consistency and React-owned message rendering; accelerated previews use frame scheduling. Full-width celestial layer, terrain-relative projection and tilted elliptical lunar terminator. Independent date-driven lunar illumination, earthshine, crater detail and three synodic-month previews added. Square celestial wrappers and explicit circular texture clips; movement and phases unchanged. Celestial orbit uses a single smooth semi-ellipse instead of tracking individual hill slopes. Unique body data selectors isolate active artwork from legacy scene CSS. Continuous cubic lunar terminator, muted lunar surface and minimal night-only halo/earthshine; larger mobile celestial discs. Simplified live hero to hourly translated heading, compact portal description and clock; aligned activity windows; original tree retained. Seeded starfield with independent twinkle timings and randomized night-only meteors selected from visible stars. Layered mountain silhouettes, clipped flowing water and larger fitted responsive artwork; human illustration removed. Altitude-driven solar limb colors and compact circular atmospheric halo; removed artificial surface speckles. Refined solar limb darkening and low-altitude atmospheric tint; circular geometry retained. Solar two-layer luminous bloom with brighter limb, independent of the Moon. Distinct rising/setting solar palettes driven by hour angle, with twilight sky scattering. Natural pale solar palettes with restrained chroma, smooth limb shading and retained luminous bloom. Solar SVG surface replaced with isolated CSS radial gradients, fixed near-white center and independent bloom. Elevation-driven twelve-stop atmosphere, directional terrain lighting, moon-phase illumination and river reflections. Step 1: isolated full-bleed scene stage, container-responsive content grid, smaller right-side tree placement; original astronomy and artwork retained. Step 2: detailed layered left mountain range, seeded rock and woodland detail, shared ridge/horizon geometry and reserved waterfall cliff. Step 3: layered waterfall on existing cliff, animated stream highlights, river-clipped ripples, mist and spray with scene-dependent colors. Step 4: river depth gradients, reflected mountain silhouettes, seamless perspective wave bands and moving celestial shimmer; retained waterfall outlet. Step 5: reuse BanyanTree with living-scene foliage detail, rooted aerial supports and twilight treehouse lighting. Step 6: seeded island ground, grass, stones and flowering plants with stable rounded positions and gentle sway. Step 7: eighteen elevation reference palettes with six vertical bands, sixteen continuous sky stops, localized twilight illumination and rounded lunar texture coordinates. Step 8: independent solar ellipse with seasonal culmination, smooth sub-horizon fading, near-horizon previews and layered pale solar bloom. Step 9: independent lunar ellipse, continuous phase clipping, lunar maria and altitude-dependent lighting, earthshine and halo. Step 10: panoramic layered cloud formations, independent drift, scene-dependent cloud shading and sunrise-enhanced valley mist between terrain layers. Step 11: seeded rounded starfield, varied stellar colors and magnitudes, moonlight-dependent visibility and randomized meteor launches with source restoration. Step 12: intermittent independent bird flights, wing and glide motion, daylight activity and shared vegetation wind strength. Runtime/browser verification and legacy migration pending.
+ * Cleanup Info: Legacy hero retained as opt-out fallback. LifeHero and LifeArtwork remain 2 app-local components, reusing the original BanyanTree illustration (third app-local component in the active hero); foreground SVG fits without cropping, separate terrain SVG fills the same background. Raw render-time scripts removed; clock and scene DOM updates occur after hydration in layout effect. No new SDK components. Foreground tree painted last; sky uses illustrative opposed solar/full-moon arcs with twilight star visibility. Sky and foreground share fitted viewports with terrain between them; celestial arcs travel below terrain before visibility switches. Approximate local analytical celestial coordinates, procedural solar/lunar detail, 24 translated reflections and accelerated/manual tester added. Corrected fitted sky projection, event previews, IST clock consistency and React-owned message rendering; accelerated previews use frame scheduling. Full-width celestial layer, terrain-relative projection and tilted elliptical lunar terminator. Independent date-driven lunar illumination, earthshine, crater detail and three synodic-month previews added. Square celestial wrappers and explicit circular texture clips; movement and phases unchanged. Celestial orbit uses a single smooth semi-ellipse instead of tracking individual hill slopes. Unique body data selectors isolate active artwork from legacy scene CSS. Continuous cubic lunar terminator, muted lunar surface and minimal night-only halo/earthshine; larger mobile celestial discs. Simplified live hero to hourly translated heading, compact portal description and clock; aligned activity windows; original tree retained. Seeded starfield with independent twinkle timings and randomized night-only meteors selected from visible stars. Layered mountain silhouettes, clipped flowing water and larger fitted responsive artwork; human illustration removed. Altitude-driven solar limb colors and compact circular atmospheric halo; removed artificial surface speckles. Refined solar limb darkening and low-altitude atmospheric tint; circular geometry retained. Solar two-layer luminous bloom with brighter limb, independent of the Moon. Distinct rising/setting solar palettes driven by hour angle, with twilight sky scattering. Natural pale solar palettes with restrained chroma, smooth limb shading and retained luminous bloom. Solar SVG surface replaced with isolated CSS radial gradients, fixed near-white center and independent bloom. Elevation-driven twelve-stop atmosphere, directional terrain lighting, moon-phase illumination and river reflections. Step 1: isolated full-bleed scene stage, container-responsive content grid, smaller right-side tree placement; original astronomy and artwork retained. Step 2: detailed layered left mountain range, seeded rock and woodland detail, shared ridge/horizon geometry and reserved waterfall cliff. Step 3: layered waterfall on existing cliff, animated stream highlights, river-clipped ripples, mist and spray with scene-dependent colors. Step 4: river depth gradients, reflected mountain silhouettes, seamless perspective wave bands and moving celestial shimmer; retained waterfall outlet. Step 5: reuse BanyanTree with living-scene foliage detail, rooted aerial supports and twilight treehouse lighting. Step 6: seeded island ground, grass, stones and flowering plants with stable rounded positions and gentle sway. Step 7: eighteen elevation reference palettes with six vertical bands, sixteen continuous sky stops, localized twilight illumination and rounded lunar texture coordinates. Step 8: independent solar ellipse with seasonal culmination, smooth sub-horizon fading, near-horizon previews and layered pale solar bloom. Step 9: independent lunar ellipse, continuous phase clipping, lunar maria and altitude-dependent lighting, earthshine and halo. Step 10: panoramic layered cloud formations, independent drift, scene-dependent cloud shading and sunrise-enhanced valley mist between terrain layers. Step 11: seeded rounded starfield, varied stellar colors and magnitudes, moonlight-dependent visibility and randomized meteor launches with source restoration. Step 12: intermittent independent bird flights, wing and glide motion, daylight activity and shared vegetation wind strength. Step 13: cyclic regional seasonal palettes and seeded daily variation, including leap years, with vegetation, cloud, mist, flower and flow adjustments. Runtime/browser verification and legacy migration pending.
  */
 "use client";
 
@@ -380,6 +380,45 @@ function lifeBlend(a: LifeRGB,b: LifeRGB,t: number): LifeRGB {
 function lifeRgb(value: LifeRGB) {
   return "rgb("+value.map(channel=>Math.round(Math.max(0,Math.min(255,channel)))).join(",")+")";
 }
+// Illustrative central Maharashtra seasons, not a live weather forecast.
+// Cyclic interpolation uses a normalized calendar year, including leap years.
+// Daily seeded variation is interpolated at midnight to avoid abrupt changes.
+const LIFE_SEASONS = [
+  {day:14,name:"winter",green:.48,water:.46,cloud:.25,mist:.78,wind:.30,flowers:.36},
+  {day:75,name:"spring",green:.72,water:.40,cloud:.22,mist:.25,wind:.46,flowers:.94},
+  {day:135,name:"summer",green:.22,water:.19,cloud:.18,mist:.12,wind:.52,flowers:.20},
+  {day:215,name:"monsoon",green:1,water:1,cloud:.94,mist:.85,wind:.90,flowers:.55},
+  {day:290,name:"post-monsoon",green:.87,water:.73,cloud:.39,mist:.46,wind:.40,flowers:.78},
+] as const;
+function lifeSeason(date: Date) {
+  const local=new Date(date.getTime()+LIFE_OBSERVER.utcOffsetHours*3600000);
+  const year=local.getUTCFullYear();
+  const start=Date.UTC(year,0,1),end=Date.UTC(year+1,0,1);
+  const day=(local.getTime()-start)/(end-start)*365;
+  const nextIndex=LIFE_SEASONS.findIndex(s=>s.day>day);
+  const next=nextIndex<0?0:nextIndex;
+  const previous=(next+LIFE_SEASONS.length-1)%LIFE_SEASONS.length;
+  const a=LIFE_SEASONS[previous],b=LIFE_SEASONS[next];
+  const left=a.day-(day<a.day?365:0),right=b.day+(b.day<=left?365:0);
+  const t=lifeSmooth((day-left)/(right-left));
+  const ordinal=local.getTime()/86400000;
+  const integer=Math.floor(ordinal);
+  const hash=(n:number,salt:number)=>{
+    let v=Math.imul(n^salt,0x45d9f3b);
+    v=Math.imul(v^(v>>>16),0x45d9f3b);
+    return ((v^(v>>>16))>>>0)/4294967295;
+  };
+  const daily=(salt:number)=>hash(integer,salt)+(hash(integer+1,salt)-hash(integer,salt))*lifeSmooth(ordinal-integer);
+  const value=(key:"green"|"water"|"cloud"|"mist"|"wind"|"flowers",salt:number,spread:number)=>
+    lifeClamp(a[key]+(b[key]-a[key])*t+(daily(salt)-.5)*spread);
+  return {
+    name:t<.5?a.name:b.name,
+    green:value("green",173,.14),water:value("water",283,.15),
+    cloud:value("cloud",391,.18),mist:value("mist",487,.17),
+    wind:value("wind",593,.20),flowers:value("flowers",691,.12),
+  };
+}
+
 function lifeAtmosphere(altitude: number, hourAngle: number, moonAltitude: number, illuminated: number, date: Date) {
   let index=0;
   while(index<LIFE_ATMOSPHERE.length-2 && altitude>LIFE_ATMOSPHERE[index+1][0]) index++;
@@ -388,7 +427,7 @@ function lifeAtmosphere(altitude: number, hourAngle: number, moonAltitude: numbe
   const evening=lifeSmooth((hourAngle+12)/24);
   const twilight=lifeSmooth((altitude+18)/15)*(1-lifeSmooth((altitude-3)/25));
   const moonlight=lifeSmooth((moonAltitude+2)/35)*lifeClamp(illuminated)*(1-lifeSmooth((altitude+15)/12));
-  const season=(1+Math.cos(2*Math.PI*(date.getTime()/86400000-172)/365.2422))/2;
+  const season=lifeSeason(date);
   const warm=lifeBlend([255,235,201],[255,203,180],evening);
   const belt=lifeBlend([184,186,215],[209,161,186],evening);
   const sky=Array.from({length:LIFE_SKY_STOPS},(_,i)=>{
@@ -400,7 +439,7 @@ function lifeAtmosphere(altitude: number, hourAngle: number, moonAltitude: numbe
     const base=lifeBlend(lower,upper,(y-LIFE_SKY_BANDS[band])/(LIFE_SKY_BANDS[band+1]-LIFE_SKY_BANDS[band]));
     const duskBelt=Math.exp(-Math.pow((y-.66)/.24,2))*twilight*(.04+.08*evening);
     const colored=lifeBlend(base,belt,duskBelt);
-    const seasonal=lifeBlend(colored,[195,210,227],season*.035*lifeSmooth((altitude+5)/25));
+    const seasonal=lifeBlend(colored,[166,184,198],season.cloud*.23*lifeSmooth((altitude+5)/25));
     return lifeBlend(seasonal,[104,132,166],moonlight*(.035+.14*y));
   });
   const light=lifeSmooth((altitude+8)/25);
@@ -409,7 +448,7 @@ function lifeAtmosphere(altitude: number, hourAngle: number, moonAltitude: numbe
   const horizonGlow=twilight*.34;
   const horizonColor=lifeBlend([255,239,208],[255,203,182],evening);
   const horizonX=50+46*Math.sin(hourAngle*Math.PI/180);
-  return {sky,twilight,moonlight,warm,light,surface,evening,horizonGlow,horizonColor,horizonX};
+  return {sky,twilight,moonlight,warm,light,surface,evening,horizonGlow,horizonColor,horizonX,season};
 }
 
 function isLifePreview(value: string | null): value is LifePreview {
@@ -559,6 +598,9 @@ function paintLife(
   const luminance=topColor.map(v=>{const x=v/255;return x<=.04045?x/12.92:Math.pow((x+.055)/1.055,2.4);});
   const dark = luminance[0]*.2126+luminance[1]*.7152+luminance[2]*.0722 < .18;
   const surface=atmosphere.surface;
+  const season=atmosphere.season;
+  const foliage=(dry:LifeRGB,wet:LifeRGB)=>lifeBlend(dry,wet,season.green);
+  const nature=lifeNatureActivity(sunAltitude,astro.sun.hourAngle);
   const vars: Record<string, string> = {
     ...Object.fromEntries(atmosphere.sky.map((color,i)=>["--life-sky-"+i,lifeRgb(color)])),
     "--life-sky": lifeRgb(atmosphere.sky[0]),
@@ -569,10 +611,10 @@ function paintLife(
     "--life-far": surface([29,43,63],[145,173,181],.20,.20),
     "--life-mountain-distant": surface([28,42,63],[118,158,182],.22,.22),
     "--life-mountain-haze": surface([40,55,75],[183,209,217],.20,.24),
-    "--life-mountain-slope": surface([24,45,46],[111,148,100],.17,.15),
-    "--life-mountain-forest": surface([15,30,36],[47,92,61],.10,.12),
+    "--life-mountain-slope": surface([24,45,46],foliage([153,139,85],[78,143,86]),.17,.15),
+    "--life-mountain-forest": surface([15,30,36],foliage([92,100,57],[32,91,53]),.10,.12),
     "--life-near": surface([23,42,49],[105,146,130],.12,.13),
-    "--life-water": surface([17,32,52],[121,175,187],.25,.22),
+    "--life-water": surface([17,32,52],lifeBlend([119,178,185],[105,143,139],season.water),.25,.22),
     "--life-water-deep": surface([9,20,36],[48,114,134],.09,.15),
     "--life-water-far": surface([24,40,61],[148,190,198],.28,.24),
     "--life-water-shallow": surface([19,37,51],[108,166,156],.19,.24),
@@ -585,18 +627,18 @@ function paintLife(
     "--life-falls-shadow": surface([25,48,72],[102,161,180],.12,.26),
     "--life-rock-light": surface([39,55,77],[190,203,192],.31,.33),
     "--life-rock-shadow": surface([19,31,47],[84,116,116],.07,.10),
-    "--life-ground": surface([22,38,43],[126,159,106],.10,.12),
-    "--life-grass-light": surface([38,56,56],[155,181,100],.14,.20),
-    "--life-grass-deep": surface([13,28,32],[50,91,54],.08,.13),
+    "--life-ground": surface([22,38,43],foliage([169,147,85],[98,159,83]),.10,.12),
+    "--life-grass-light": surface([38,56,56],foliage([189,169,98],[142,193,92]),.14,.20),
+    "--life-grass-deep": surface([13,28,32],foliage([108,112,60],[38,100,47]),.08,.13),
     "--life-stone-light": surface([49,61,76],[178,182,161],.20,.28),
-    "--life-leaf": surface([18,37,40],[78,133,88],.08,.12),
-    "--life-leaf-light": surface([27,49,54],[114,161,107],.13,.18),
+    "--life-leaf": surface([18,37,40],foliage([131,134,69],[55,142,74]),.08,.12),
+    "--life-leaf-light": surface([27,49,54],foliage([166,155,91],[102,172,91]),.13,.18),
     "--life-bark": surface([37,36,39],[119,91,64],.13,.12),
     "--life-cloud": surface([101,122,153],[255,252,242],.42,.28),
-    "--life-cloud-opacity": String(.30 + light*.48 + atmosphere.moonlight*.10),
+    "--life-cloud-opacity": String(lifeClamp((.25+.65*season.cloud)*(.42+.58*light)+atmosphere.moonlight*.10)),
     "--life-cloud-shadow": surface([47,63,87],[155,180,201],.25,.32),
     "--life-mist-color": surface([69,91,116],[224,234,228],.27,.42),
-    "--life-mist-opacity": String(lifeMistStrength(sunAltitude,astro.sun.hourAngle,atmosphere.moonlight)),
+    "--life-mist-opacity": String(lifeClamp(lifeMistStrength(sunAltitude,astro.sun.hourAngle,atmosphere.moonlight)*(.45+season.mist*1.35))),
     "--life-moon-sky-opacity": String(atmosphere.moonlight*.26),
     "--life-reflection-color": lifeRgb(lifeBlend([192,214,239],lifeBlend([236,249,255],atmosphere.warm,atmosphere.twilight),light)),
     "--life-reflection-x": String((moonPosition.x+(sunPosition.x-moonPosition.x)*light)*12),
@@ -604,16 +646,19 @@ function paintLife(
     "--life-rock-east-opacity": String(.22+.36*(1-atmosphere.evening)*light),
     "--life-rock-west-opacity": String(.22+.36*atmosphere.evening*light),
     "--life-tree-light": String(.36+.64*light+.13*atmosphere.moonlight),
-    "--life-tree-foliage-deep": surface([29,61,48],[49,91,44],.09,.13),
-    "--life-tree-foliage-mid": surface([43,79,61],[91,136,58],.12,.15),
-    "--life-tree-foliage-light": surface([63,98,75],[151,179,93],.19,.18),
-    "--life-tree-foliage-shadow": surface([18,38,33],[35,65,37],.06,.09),
+    "--life-tree-foliage-deep": surface([29,61,48],foliage([97,107,48],[39,99,43]),.09,.13),
+    "--life-tree-foliage-mid": surface([43,79,61],foliage([145,137,62],[75,147,61]),.12,.15),
+    "--life-tree-foliage-light": surface([63,98,75],foliage([183,166,87],[139,190,94]),.19,.18),
+    "--life-tree-foliage-shadow": surface([18,38,33],foliage([69,78,38],[29,70,35]),.06,.09),
     "--life-tree-root-tone": surface([53,45,39],[122,88,53],.10,.10),
     "--life-tree-window": lifeRgb(lifeBlend([255,222,141],[157,154,136],lifeSmooth((sunAltitude+6)/15))),
     "--life-tree-lamp-opacity": String(1-lifeSmooth((sunAltitude+6)/15)),
     "--life-bird-color": surface([30,43,56],[52,79,88],.12,.12),
-    "--life-bird-opacity": String(lifeNatureActivity(sunAltitude,astro.sun.hourAngle).birds),
-    "--life-wind-strength": String(lifeNatureActivity(sunAltitude,astro.sun.hourAngle).wind),
+    "--life-bird-opacity": String(nature.birds*(1-.35*season.cloud)),
+    "--life-wind-strength": String(lifeClamp(nature.wind*(.55+season.wind*.85))),
+    "--life-flower-opacity": String(light*(.18+.82*season.flowers)),
+    "--life-flow-duration": String(1.6-season.water*.85),
+    "--life-falls-opacity": String(.48+.52*season.water),
     "--life-light": String(light),
     "--life-night": String(night),
     "--life-sun-opacity": String(sunOpacity),
@@ -643,6 +688,7 @@ function paintLife(
     "--life-eyebrow": dark ? "#c1dcff" : "#215b89",
   };
   for (const key of Object.keys(vars)) hero.style.setProperty(key, vars[key]);
+  hero.dataset.lifeSeason=season.name;
   const reflection=hero.querySelector("#life-water-reflection");
   reflection?.setAttribute("cx",vars["--life-reflection-x"]);
   hero.querySelector(".life-river-shimmer")?.setAttribute("transform",`translate(${Number(vars["--life-reflection-x"])} 0)`);
@@ -1029,7 +1075,7 @@ function LifeArtwork() {
           <rect x="0" y="350" width="1200" height="70" fill="url(#life-water-reflection)" opacity="var(--life-reflection-opacity)" />
           <g fill="none" strokeLinecap="round">
             {LIFE_RIVER_WAVES.map((band,i)=>(
-              <g key={i} className="life-water-current" style={{animationDuration:`${band.duration}s`,animationDelay:`${-i*1.7}s`}} strokeWidth={band.width}>
+              <g key={i} className="life-water-current" style={{animationDuration:`calc(${band.duration}s * var(--life-flow-duration))`,animationDelay:`${-i*1.7}s`}} strokeWidth={band.width}>
                 {Array.from({length:8},(_,tile)=>(
                   <g key={tile} transform={`translate(${(tile-1)*band.period} 0)`}>
                     {band.lines.map((line,j)=><path key={j} d={line.d} stroke={line.shade?"var(--life-water-near)":"var(--life-water-glint)"} opacity={line.opacity} />)}
@@ -1050,7 +1096,7 @@ function LifeArtwork() {
           <g clipPath="url(#life-falls-stream-clip)" fill="none" strokeLinecap="round">
             {Array.from({length:11},(_,i)=>{
               const x=265+i*2.9;
-              return <path key={i} className="life-falls-current" d={`M${x} 285 Q${x+5} 301 ${x+2} 317 T${x+5} 349 Q${x+9} 371 ${x+29} 390`} stroke={i%3===0?"var(--life-falls-shadow)":"var(--life-falls-core)"} strokeWidth={.75+(i%4)*.32} strokeDasharray={`${5+i%5*3} ${27-i%5*3}`} opacity={.36+(i%3)*.18} style={{animationDuration:`${.68+(i%5)*.13}s`,animationDelay:`${-i*.17}s`,strokeDashoffset:0}} />;
+              return <path key={i} className="life-falls-current" d={`M${x} 285 Q${x+5} 301 ${x+2} 317 T${x+5} 349 Q${x+9} 371 ${x+29} 390`} stroke={i%3===0?"var(--life-falls-shadow)":"var(--life-falls-core)"} strokeWidth={.75+(i%4)*.32} strokeDasharray={`${5+i%5*3} ${27-i%5*3}`} opacity={.36+(i%3)*.18} style={{animationDuration:`calc(${.68+(i%5)*.13}s * var(--life-flow-duration))`,animationDelay:`${-i*.17}s`,strokeDashoffset:0}} />;
             })}
           </g>
           <path fill="none" stroke="var(--life-falls-light)" strokeWidth="2.2" opacity=".75" d="M265 291 Q279 284 294 291" strokeLinecap="round" />

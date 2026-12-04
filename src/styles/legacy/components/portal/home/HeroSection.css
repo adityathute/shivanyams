@@ -4,7 +4,7 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 9ac92df7011297b63e509fe038b1808cd1f35500
+ * Repository Commit: 2bf281f86f7814366056c4dbdf14c347fdfeccf4
  * Both repositories are read-only references.
  */
 /* Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2) */
@@ -950,6 +950,8 @@
   --life-sun-bloom-color: #ffffeb;
   --life-sun-bloom-opacity: .86;
   --life-sun-haze: 0;
+  --life-sun-haze-color: #fff5d8;
+  --life-solar-sky-opacity: 0;
   --life-sun-opacity: 1;
   --life-moon-opacity: 0;
   --life-moon-glow: 0;
@@ -1076,6 +1078,13 @@
   overflow: hidden;
   pointer-events: none;
   z-index: 0;
+}
+.life-hero .life-solar-scatter {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 36% 42% at var(--life-sun-x) var(--life-sun-y), var(--life-sun-halo) 0%, transparent 100%);
+  opacity: var(--life-solar-sky-opacity);
+  pointer-events: none;
 }
 .life-hero .life-celestial-layer > .life-celestial-disc {
   position: absolute;

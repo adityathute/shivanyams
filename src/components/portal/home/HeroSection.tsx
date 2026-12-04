@@ -4,10 +4,10 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 63301448e7c4d43fe04affc8d58bed72eea53556
+ * Repository Commit: 980b558eb9d0dffaebdf71ff385f056f99bdf07d
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Legacy hero retained as opt-out fallback. LifeHero and LifeArtwork remain 2 app-local components, reusing the original BanyanTree illustration (third app-local component in the active hero); foreground SVG fits without cropping, separate terrain SVG fills the same background. Raw render-time scripts removed; clock and scene DOM updates occur after hydration in layout effect. No new SDK components. Foreground tree painted last; sky uses illustrative opposed solar/full-moon arcs with twilight star visibility. Sky and foreground share fitted viewports with terrain between them; celestial arcs travel below terrain before visibility switches. Approximate local analytical celestial coordinates, procedural solar/lunar detail, 24 translated reflections and accelerated/manual tester added. Corrected fitted sky projection, event previews, IST clock consistency and React-owned message rendering; accelerated previews use frame scheduling. Full-width celestial layer, terrain-relative projection and tilted elliptical lunar terminator. Independent date-driven lunar illumination, earthshine, crater detail and three synodic-month previews added. Square celestial wrappers and explicit circular texture clips; movement and phases unchanged. Celestial orbit uses a single smooth semi-ellipse instead of tracking individual hill slopes. Unique body data selectors isolate active artwork from legacy scene CSS. Continuous cubic lunar terminator, muted lunar surface and minimal night-only halo/earthshine; larger mobile celestial discs. Simplified live hero to hourly translated heading, compact portal description and clock; aligned activity windows; original tree retained. Runtime/browser verification and legacy migration pending.
+ * Cleanup Info: Legacy hero retained as opt-out fallback. LifeHero and LifeArtwork remain 2 app-local components, reusing the original BanyanTree illustration (third app-local component in the active hero); foreground SVG fits without cropping, separate terrain SVG fills the same background. Raw render-time scripts removed; clock and scene DOM updates occur after hydration in layout effect. No new SDK components. Foreground tree painted last; sky uses illustrative opposed solar/full-moon arcs with twilight star visibility. Sky and foreground share fitted viewports with terrain between them; celestial arcs travel below terrain before visibility switches. Approximate local analytical celestial coordinates, procedural solar/lunar detail, 24 translated reflections and accelerated/manual tester added. Corrected fitted sky projection, event previews, IST clock consistency and React-owned message rendering; accelerated previews use frame scheduling. Full-width celestial layer, terrain-relative projection and tilted elliptical lunar terminator. Independent date-driven lunar illumination, earthshine, crater detail and three synodic-month previews added. Square celestial wrappers and explicit circular texture clips; movement and phases unchanged. Celestial orbit uses a single smooth semi-ellipse instead of tracking individual hill slopes. Unique body data selectors isolate active artwork from legacy scene CSS. Continuous cubic lunar terminator, muted lunar surface and minimal night-only halo/earthshine; larger mobile celestial discs. Simplified live hero to hourly translated heading, compact portal description and clock; aligned activity windows; original tree retained. Seeded starfield with independent twinkle timings and randomized night-only meteors selected from visible stars. Runtime/browser verification and legacy migration pending.
  */
 "use client";
 
@@ -507,6 +507,7 @@ function paintLife(
     "--life-eyebrow": dark ? "#c1dcff" : "#215b89",
   };
   for (const key of Object.keys(vars)) hero.style.setProperty(key, vars[key]);
+  updateLifeMeteor(hero, now.getTime(), sunAltitude < -12, mode);
 
   const messageIndex = Math.max(0,Math.min(23,Math.floor(mode === "instant" || lunarPreview ? localHour : hour)));
   const messageKey = String(messageIndex);
@@ -538,9 +539,37 @@ function paintLife(
   }
 }
 
+function createLifeStars() {
+  let seed = 872341;
+  const random = () => {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+  const stars: { x: number; y: number; size: number; brightness: number; duration: number; delay: number }[] = [];
+  for (let i = 0; i < 3000 && stars.length < 96; i++) {
+    const x = 2 + random() * 96, y = 3 + random() * 58;
+    if (stars.some(star => Math.hypot(star.x - x, (star.y - y)*1.6) < 2.4)) continue;
+    const size = .85 + Math.pow(random(), 3) * 2.35;
+    stars.push({ x, y, size, brightness: .36 + random()*.64, duration: 1.6 + random()*5.4, delay: -random()*7 });
+  }
+  return stars;
+}
+
+const LIFE_STARS = createLifeStars();
+
 function LifeArtwork() {
   return (
     <>
+      <div className="life-night-sky" aria-hidden="true">
+        {LIFE_STARS.map((star, i) => (
+          <span key={i} className="life-star-point" style={{
+            left: `${star.x}%`, top: `${star.y}%`,
+            width: star.size, height: star.size, opacity: star.brightness,
+            animationDuration: `${star.duration}s`, animationDelay: `${star.delay}s`,
+          }} />
+        ))}
+        <span className="life-wishing-star" />
+      </div>
       <div className="life-celestial-layer" aria-hidden="true">
         <div className="life-celestial-disc" data-life-body="solar">
         <svg width="68" height="68" viewBox="-34 -34 68 68" preserveAspectRatio="xMidYMid meet" focusable="false">
@@ -600,20 +629,6 @@ function LifeArtwork() {
         </g>
       </g>
         </svg>
-        </div>
-      </div>
-      <div className="life-night-sky" aria-hidden="true">
-        {Array.from({ length: 76 }, (_, i) => (
-          <span key={i} className="life-star-point" style={{
-            left: `${3 + (i * 173 % 940) / 10}%`,
-            top: `${4 + (i * 71 % 650) / 10}%`,
-            width: i % 9 === 0 ? 3 : i % 3 === 0 ? 2 : 1.5,
-            height: i % 9 === 0 ? 3 : i % 3 === 0 ? 2 : 1.5,
-            animationDelay: `${-(i % 13) * .47}s`,
-          }} />
-        ))}
-        <div className="life-wishing-star-track">
-          <span className="life-wishing-star" />
         </div>
       </div>
       <svg className="life-artwork life-sky-layer" viewBox="600 0 600 420" preserveAspectRatio="xMaxYMax meet" aria-hidden="true" focusable="false">
@@ -679,6 +694,60 @@ function LifeArtwork() {
   );
 }
 
+type LifeMeteorState = { next: number; animation: Animation | null };
+const LIFE_METEORS = new WeakMap<HTMLElement, LifeMeteorState>();
+
+function updateLifeMeteor(hero: HTMLElement, now: number, dark: boolean, mode: LifePreview) {
+  const meteor = hero.querySelector<HTMLElement>(".life-wishing-star");
+  if (!meteor) return;
+  let state = LIFE_METEORS.get(hero);
+  if (!state) {
+    state = { next: 0, animation: null };
+    LIFE_METEORS.set(hero, state);
+  }
+  const allowed = dark && !document.hidden && !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (!allowed) {
+    state.animation?.cancel();
+    state.animation = null;
+    state.next = 0;
+    return;
+  }
+  const random = (min: number, max: number) => min + Math.random()*(max-min);
+  const previewDuration = LIFE_SPEEDS[mode];
+  const wait = () => previewDuration ? random(Math.min(1800,previewDuration*.045), Math.min(8500,previewDuration*.16)) : random(16000,65000);
+  if (!state.next) {
+    state.next = now + wait();
+    return;
+  }
+  if (now < state.next || state.animation?.playState === "running") return;
+  state.next = now + wait() + 1400;
+  const sky = meteor.parentElement;
+  if (!sky || typeof meteor.animate !== "function") return;
+  const width = sky.clientWidth, height = sky.clientHeight;
+  const candidates = Array.from(sky.querySelectorAll<HTMLElement>(".life-star-point")).filter(star => {
+    const x = star.offsetLeft, y = star.offsetTop;
+    return star.offsetWidth > 0 && x > width*.14 && x < width*.86 && y < height*.28;
+  });
+  if (!candidates.length) return;
+  const star = candidates[Math.floor(Math.random()*candidates.length)];
+  const x = star.offsetLeft + star.offsetWidth/2, y = star.offsetTop + star.offsetHeight/2;
+  const direction = x < width*.35 ? 1 : x > width*.65 ? -1 : Math.random() < .5 ? -1 : 1;
+  const dx = direction * Math.min(random(80,220),width*.21);
+  const dy = Math.min(random(40,105),height*.23);
+  const angle = Math.atan2(dy,dx)*180/Math.PI;
+  const length = Math.min(random(34,82),width*.17);
+  meteor.style.left = (x-length)+"px";
+  meteor.style.top = y+"px";
+  meteor.style.width = length+"px";
+  const duration = previewDuration && previewDuration < 15000 ? Math.min(750,previewDuration*.06) : random(550,1150);
+  state.animation?.cancel();
+  state.animation = meteor.animate([
+    { opacity: 0, transform: `translate(0px,0px) rotate(${angle}deg) scaleX(.15)`, offset: 0 },
+    { opacity: .95, transform: `translate(${dx*.12}px,${dy*.12}px) rotate(${angle}deg) scaleX(.8)`, offset: .12 },
+    { opacity: 0, transform: `translate(${dx}px,${dy}px) rotate(${angle}deg) scaleX(1)`, offset: 1 },
+  ], { duration, easing: "linear" });
+}
+
 function LifeHero() {
   const { language } = usePortalLanguage();
   const locale = language === "mr" ? "mr-IN" : language === "hi" ? "hi-IN" : "en-IN";
@@ -722,14 +791,14 @@ function LifeHero() {
     const syncVisibility = () => {
       stop();
       hero.classList.toggle("life-paused", document.hidden);
-      if (document.hidden) return;
+      if (document.hidden) { updateLifeMeteor(hero, Date.now(), false, modeRef.current); return; }
       update();
       if (LIFE_SPEEDS[preview]) frame = window.requestAnimationFrame(animate);
       else timer = window.setInterval(update, LIFE_ENGINE_CONFIG.updateIntervalMs);
     };
     syncVisibility();
     document.addEventListener("visibilitychange", syncVisibility);
-    return () => { stop(); document.removeEventListener("visibilitychange", syncVisibility); };
+    return () => { stop(); updateLifeMeteor(hero, Date.now(), false, modeRef.current); document.removeEventListener("visibilitychange", syncVisibility); };
   }, [locale, preview]);
 
   const changePreview = (value: string) => {

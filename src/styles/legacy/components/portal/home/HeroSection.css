@@ -4,7 +4,7 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 63301448e7c4d43fe04affc8d58bed72eea53556
+ * Repository Commit: 980b558eb9d0dffaebdf71ff385f056f99bdf07d
  * Both repositories are read-only references.
  */
 /* Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2) */
@@ -1019,46 +1019,40 @@
 .life-star-point {
   position: absolute;
   border-radius: 50%;
-  background: #fff9e9;
-  box-shadow: 0 0 4px rgba(226, 237, 255, .36);
-  animation: life-star-twinkle 4.8s ease-in-out infinite alternate;
-}
-.life-wishing-star-track {
-  position: absolute;
-  inset: 0;
-  animation: life-wishing-flight 12s linear infinite;
+  background: #f9f9ee;
+  box-shadow: 0 0 3px rgba(226, 237, 255, .25);
+  animation-name: life-star-twinkle;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+  animation-direction: alternate;
 }
 .life-wishing-star {
   position: absolute;
-  left: 72%;
-  top: 12%;
-  width: clamp(45px, 7cqw, 100px);
-  height: 2px;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 1.5px;
+  opacity: 0;
   border-radius: 50%;
-  background: linear-gradient(90deg, transparent, rgba(211, 228, 255, .65) 78%, #fff9e9);
-  transform: rotate(28deg);
+  background: linear-gradient(90deg, transparent, rgba(211, 228, 255, .4) 65%, #fff9e9);
   transform-origin: right center;
 }
 .life-wishing-star::after {
   content: "";
   position: absolute;
-  right: 0;
+  right: -1px;
   top: -1px;
-  width: 4px;
-  height: 4px;
+  width: 3px;
+  height: 3px;
   border-radius: 50%;
   background: #fff9ed;
-  box-shadow: 0 0 7px #d9eaff;
+  box-shadow: 0 0 5px rgba(217,234,255,.55);
 }
 @keyframes life-star-twinkle {
-  from { opacity: .45; }
-  to { opacity: 1; }
-}
-@keyframes life-wishing-flight {
-  0% { opacity: 0; transform: translate(-32%, -8%); }
-  3% { opacity: 1; }
-  15% { opacity: .9; }
-  20%, 100% { opacity: 0; transform: translate(12%, 28%); }
+  0%, 100% { filter: brightness(.55); transform: scale(.8); }
+  38% { filter: brightness(1.2); transform: scale(1.05); }
+  62% { filter: brightness(.8); transform: scale(.92); }
+  82% { filter: brightness(1.35); transform: scale(1.12); }
 }
 .life-celestial-layer {
   position: absolute;
@@ -1181,7 +1175,7 @@
   .life-artwork { width: 100%; height: 190px; }
   .life-terrain { height: 96px; }
   .life-cloud-third, .life-fireflies circle:nth-child(n+6), .life-flowers > g:nth-child(n+7) { display: none; }
-  .life-star-point:nth-child(n+49) { display: none; }
+  .life-star-point:nth-child(n+56) { display: none; }
 }
 @container (max-width: 350px) {
   .life-hero .life-celestial-layer { --life-disc-size: clamp(60px, 22cqw, 76px); }
@@ -1193,7 +1187,7 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .life-hero *, .life-hero *::before, .life-hero *::after { animation: none !important; transition: none !important; }
-  .life-wishing-star-track { display: none; }
+  .life-wishing-star { display: none; }
 }
 
 .life-hero .scene-tester input[type="range"] { width: 78px; max-width: 22vw; }

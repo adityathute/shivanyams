@@ -4,7 +4,7 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: c4ea5d4f21eb21f877f2113b635b10d0c272c989
+ * Repository Commit: b3b43ecb86d40e037b5c9c4e156a82cee000d8bf
  * Both repositories are read-only references.
  */
 /* Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2) */
@@ -940,10 +940,10 @@
   --life-sun-color: #fff8cf;
   --life-sun-opacity: 1;
   --life-moon-opacity: 0;
-  --life-sun-x: 950px;
-  --life-sun-y: 70px;
-  --life-moon-x: 920px;
-  --life-moon-y: 70px;
+  --life-sun-x: 50%;
+  --life-sun-y: 22%;
+  --life-moon-x: 65%;
+  --life-moon-y: 22%;
   --life-person: 1;
   --life-book: 1;
   --life-care: 0;
@@ -997,13 +997,34 @@
 .life-foreground-layer { z-index: 2; }
 
 .life-stars { opacity: var(--life-star-opacity); }
+.life-celestial-layer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+}
+.life-celestial-disc {
+  position: absolute;
+  display: block;
+  width: clamp(48px, 8cqw, 108px);
+  height: auto;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+}
 .life-sun {
+  left: var(--life-sun-x);
+  top: var(--life-sun-y);
   opacity: var(--life-sun-opacity);
-  transform: translate(var(--life-sun-x), var(--life-sun-y));
 }
 .life-moon {
+  left: var(--life-moon-x);
+  top: var(--life-moon-y);
   opacity: var(--life-moon-opacity);
-  transform: translate(var(--life-moon-x), var(--life-moon-y));
+}
+.life-hero .hero-copy { position: relative; z-index: 5; }
+.life-hero .hero-copy :is(h1,p,.eyebrow,.portal-clock,.life-message) {
+  text-shadow: 0 0 6px var(--life-sky), 0 0 12px var(--life-sky);
 }
 .life-clouds { fill: var(--life-cloud); opacity: var(--life-cloud-opacity); }
 .life-cloud { animation: life-cloud-drift 58s ease-in-out infinite alternate; }

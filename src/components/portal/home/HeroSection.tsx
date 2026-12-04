@@ -4,10 +4,10 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 0a7d84e4badccc7e9ebe0e25b609ad7cd010e28d
+ * Repository Commit: da451f76ccc18f4c77b76f55dc555e8a2d78dab4
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Legacy hero retained as opt-out fallback. LifeHero and LifeArtwork remain 2 app-local components, reusing the original BanyanTree illustration (third app-local component in the active hero); foreground SVG fits without cropping, separate terrain SVG fills the same background. Raw render-time scripts removed; clock and scene DOM updates occur after hydration in layout effect. No new SDK components. Foreground tree painted last; sky uses illustrative opposed solar/full-moon arcs with twilight star visibility. Sky and foreground share fitted viewports with terrain between them; celestial arcs travel below terrain before visibility switches. Approximate local analytical celestial coordinates, procedural solar/lunar detail, 24 translated reflections and accelerated/manual tester added. Corrected fitted sky projection, event previews, IST clock consistency and React-owned message rendering; accelerated previews use frame scheduling. Full-width celestial layer, terrain-relative projection and tilted elliptical lunar terminator. Independent date-driven lunar illumination, earthshine, crater detail and three synodic-month previews added. Runtime/browser verification and legacy migration pending.
+ * Cleanup Info: Legacy hero retained as opt-out fallback. LifeHero and LifeArtwork remain 2 app-local components, reusing the original BanyanTree illustration (third app-local component in the active hero); foreground SVG fits without cropping, separate terrain SVG fills the same background. Raw render-time scripts removed; clock and scene DOM updates occur after hydration in layout effect. No new SDK components. Foreground tree painted last; sky uses illustrative opposed solar/full-moon arcs with twilight star visibility. Sky and foreground share fitted viewports with terrain between them; celestial arcs travel below terrain before visibility switches. Approximate local analytical celestial coordinates, procedural solar/lunar detail, 24 translated reflections and accelerated/manual tester added. Corrected fitted sky projection, event previews, IST clock consistency and React-owned message rendering; accelerated previews use frame scheduling. Full-width celestial layer, terrain-relative projection and tilted elliptical lunar terminator. Independent date-driven lunar illumination, earthshine, crater detail and three synodic-month previews added. Square celestial wrappers and explicit circular texture clips; movement and phases unchanged. Runtime/browser verification and legacy migration pending.
  */
 "use client";
 
@@ -534,18 +534,19 @@ function LifeArtwork() {
   return (
     <>
       <div className="life-celestial-layer" aria-hidden="true">
-        <svg className="life-celestial-disc life-sun" viewBox="-34 -34 68 68" preserveAspectRatio="xMidYMid meet" focusable="false">
+        <div className="life-celestial-disc life-sun">
+        <svg width="68" height="68" viewBox="-34 -34 68 68" preserveAspectRatio="xMidYMid meet" focusable="false">
           <defs>
         <radialGradient id="life-solar-halo">
           <stop stopColor="var(--life-sun-color)" stopOpacity=".5" />
           <stop offset="1" stopColor="var(--life-sun-color)" stopOpacity="0" />
         </radialGradient>
-        <radialGradient id="life-solar-disc">
+        <radialGradient id="life-solar-disc" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="17">
           <stop stopColor="#fffad4" />
           <stop offset=".72" stopColor="var(--life-sun-color)" />
           <stop offset="1" stopColor="#e69749" />
         </radialGradient>
-        <clipPath id="life-solar-disc-clip"><circle r="17" /></clipPath>
+        <clipPath id="life-solar-disc-clip" clipPathUnits="userSpaceOnUse"><circle cx="0" cy="0" r="17" /></clipPath>
           </defs>
       <g>
         <circle r="32" fill="url(#life-solar-halo)" />
@@ -555,10 +556,13 @@ function LifeArtwork() {
         </g>
       </g>
         </svg>
-        <svg className="life-celestial-disc life-moon" viewBox="-34 -34 68 68" preserveAspectRatio="xMidYMid meet" focusable="false">
+        </div>
+        <div className="life-celestial-disc life-moon">
+        <svg width="68" height="68" viewBox="-34 -34 68 68" preserveAspectRatio="xMidYMid meet" focusable="false">
           <defs>
         <clipPath id="life-moon-lit"><path className="life-moon-phase" d="M0 -16 A16 16 0 1 1 0 16 A16 16 0 1 1 0 -16Z" /></clipPath>
-        <radialGradient id="life-moon-surface" cx=".38" cy=".34" r=".72"><stop stopColor="#faf9f2" /><stop offset=".68" stopColor="#d9d9d0" /><stop offset=".94" stopColor="#b8bcb8" /><stop offset="1" stopColor="#9ca5a7" /></radialGradient>
+        <clipPath id="life-moon-disc-clip" clipPathUnits="userSpaceOnUse"><circle cx="0" cy="0" r="16" /></clipPath>
+        <radialGradient id="life-moon-surface" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="16"><stop stopColor="#faf9f2" /><stop offset=".68" stopColor="#d9d9d0" /><stop offset=".94" stopColor="#b8bcb8" /><stop offset="1" stopColor="#9ca5a7" /></radialGradient>
         <radialGradient id="life-crater"><stop offset=".55" stopColor="#747e81" stopOpacity=".42" /><stop offset=".78" stopColor="#a8adaa" stopOpacity=".55" /><stop offset=".9" stopColor="#f8f8ed" stopOpacity=".7" /><stop offset="1" stopColor="#b0b6b3" stopOpacity=".1" /></radialGradient>
         <radialGradient id="life-lunar-halo">
           <stop stopColor="#e7eefc" stopOpacity=".17" />
@@ -568,6 +572,7 @@ function LifeArtwork() {
       <g>
         <circle r="26" fill="url(#life-lunar-halo)" opacity="var(--life-moon-glow)" />
         <circle r="16" fill="url(#life-moon-surface)" opacity="var(--life-earthshine)" />
+        <g clipPath="url(#life-moon-disc-clip)">
         <g clipPath="url(#life-moon-lit)">
         <circle r="16" fill="url(#life-moon-surface)" />
         {Array.from({length: 46},(_,i)=><circle key={i} cx={-15+(i*43%300)/10} cy={-15+(i*67%300)/10} r={.4+(i%6)*.28} fill={i%3?"#a8afb0":"#f9faf2"} opacity=".38" />)}
@@ -584,8 +589,10 @@ function LifeArtwork() {
         </g>
         <circle cx="6" cy="10" r="1.35" fill="url(#life-crater)" />
         </g>
+        </g>
       </g>
         </svg>
+        </div>
       </div>
       <svg className="life-artwork life-sky-layer" viewBox="600 0 600 420" preserveAspectRatio="xMaxYMax meet" aria-hidden="true" focusable="false">
       <g className="life-stars" fill="#fff6e3">

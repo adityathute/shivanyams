@@ -4,7 +4,7 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 9c34161e6338e9e24425422b429e7a466ce5638b
+ * Repository Commit: 65ac07d905b8d649cbe3b02bc6091c9081a0cf29
  * Both repositories are read-only references.
  */
 /* Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2) */
@@ -1074,9 +1074,7 @@
 }
 .life-hero .portal-clock { gap: 2px; min-width: 0; max-width: 100%; }
 .life-hero .portal-clock-time {
-  display: flex;
-  align-items: baseline;
-  gap: .23em;
+  display: block;
   font-family: "Outfit", sans-serif;
   font-size: clamp(30px, 3.3cqw, 40px);
   font-weight: 700;
@@ -1086,8 +1084,6 @@
   min-height: 1.2em;
   font-variant-numeric: tabular-nums;
 }
-.life-clock-digits { min-width: 4.6em; }
-.life-clock-period { font-size: .46em; font-weight: 600; letter-spacing: 0; }
 .life-hero .portal-clock-date {
   font-family: inherit;
   font-size: 15px;

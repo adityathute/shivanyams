@@ -4,7 +4,7 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 8f039d8657fb274b4bef3439061a874fff67f934
+ * Repository Commit: 37dfeceec5717fc62a4b9d6970cf6194a77c0105
  * Both repositories are read-only references.
  */
 /* Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2) */
@@ -968,30 +968,57 @@
   --life-eyebrow: #215b89;
   --text-color: #173543;
   --muted-color: #355361;
-  container-type: inline-size;
+  container: life-hero / inline-size;
+  display: block;
   min-width: 0;
-  min-height: clamp(390px, 25vw, 510px);
+  min-height: 0;
   box-sizing: border-box;
-  padding: clamp(24px, 2.5vw, 48px);
+  padding: 0;
   background: linear-gradient(180deg, var(--life-sky-0, var(--life-sky)) 0%, var(--life-sky-1, var(--life-sky)) 9%, var(--life-sky-2, var(--life-sky)) 18%, var(--life-sky-3, var(--life-sky)) 27%, var(--life-sky-4, var(--life-sky)) 36%, var(--life-sky-5, var(--life-sky)) 45%, var(--life-sky-6, var(--life-horizon)) 55%, var(--life-sky-7, var(--life-horizon)) 64%, var(--life-sky-8, var(--life-horizon)) 73%, var(--life-sky-9, var(--life-horizon)) 82%, var(--life-sky-10, var(--life-horizon)) 91%, var(--life-sky-11, var(--life-horizon)) 100%);
   transition: none;
 }
 
-.life-hero .hero-copy {
-  width: 51%;
+.life-hero > .life-scene-stage {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  isolation: isolate;
+  pointer-events: none;
+  z-index: 0;
+}
+.life-hero > .life-content-layout {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-content: start;
+  min-height: clamp(380px, 29cqw, 520px);
+  box-sizing: border-box;
+  padding: clamp(24px, 3cqw, 48px);
+  z-index: 5;
+  pointer-events: none;
+}
+.life-hero .life-content-copy {
+  width: 100%;
   max-width: 685px;
   min-width: 0;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
+  pointer-events: auto;
 }
-.life-hero .hero-copy .life-heading {
-  font-size: clamp(28px, 4.4cqw, 36px);
-  line-height: 1.25;
+.life-hero .life-content-copy .life-heading {
+  font-size: clamp(28px, 3cqw, 36px);
+  line-height: 1.28;
   margin: 0 0 8px;
-  text-wrap: balance;
+  max-width: none;
+  text-wrap: pretty;
 }
-.life-hero .portal-clock { gap: 2px; }
-.life-hero .portal-clock-time { font-size: 40px; }
-.life-hero .portal-clock-date { font-size: 15px; }
+.life-hero:lang(mr) .life-heading,
+.life-hero:lang(hi) .life-heading {
+  line-height: 1.45;
+  letter-spacing: normal;
+}
+.life-hero .portal-clock { gap: 2px; min-width: 0; }
+.life-hero .portal-clock-time { font-size: clamp(30px, 3.3cqw, 40px); }
+.life-hero .portal-clock-date { font-size: 15px; overflow-wrap: break-word; }
 
 .life-hero .hero-copy p { transition: none; }
 .life-hero .portal-clock-time { white-space: nowrap; min-height: 1.2em; }
@@ -1007,8 +1034,8 @@
 }
 .life-hero .scene-tester select { width: 94px; max-width: 94px; font-size: 11px; }
 
-.life-terrain,
-.life-artwork {
+.life-hero .life-scene-stage > .life-terrain,
+.life-hero .life-scene-stage > .life-artwork {
   position: absolute;
   inset: auto 0 0;
   display: block;
@@ -1016,19 +1043,23 @@
   z-index: 1;
 }
 
-.life-terrain {
+.life-hero .life-scene-stage > .life-terrain {
   width: 100%;
-  height: 62%;
+  height: 56%;
 }
-
-.life-artwork {
+.life-hero .life-scene-stage > .life-sky-layer {
   left: auto;
-  width: 48%;
+  width: 52%;
   height: 100%;
+  z-index: 0;
 }
-
-.life-sky-layer { z-index: 0; }
-.life-foreground-layer { z-index: 2; width: 56%; height: 88%; overflow: visible; }
+.life-hero .life-scene-stage > .life-foreground-layer {
+  left: auto;
+  width: 56%;
+  height: 83%;
+  z-index: 2;
+  overflow: visible;
+}
 
 .life-hero .life-night-sky {
   position: absolute;
@@ -1218,36 +1249,39 @@
 
 .life-hero.life-paused * { animation-play-state: paused !important; }
 
-/* Container width, rather than viewport alone, accounts for the desktop sidebar. */
-@container (max-width: 850px) {
-  .life-hero .hero-copy { width: 52%; }
-  .life-hero .hero-copy .life-heading { font-size: clamp(24px, 4.5cqw, 30px); }
-  .life-hero .portal-clock-time { font-size: 36px; }
+/* All breakpoints use the actual hero width (including sidebar effects).
+ * The stage and text share the same bounds, with no preview-control padding. */
+@container life-hero (max-width: 1050px) {
+  .life-hero > .life-content-layout { min-height: clamp(340px, 39cqw, 410px); padding: clamp(20px, 3cqw, 32px); }
+  .life-hero .life-content-copy .life-heading { font-size: clamp(26px, 3.2cqw, 32px); }
+  .life-hero .portal-clock-time { font-size: clamp(30px, 3.5cqw, 36px); }
   .life-hero .portal-clock-date { font-size: 14px; }
-  .life-artwork { width: 47%; height: 85%; }
-  .life-foreground-layer { width: 51%; height: 88%; }
-  .life-terrain { height: 56%; }
+  .life-hero .life-scene-stage > .life-foreground-layer { width: 55%; height: 80%; }
 }
-@container (max-width: 620px) {
-  .life-hero .life-celestial-layer { --life-disc-size: clamp(64px, 22cqw, 104px); }
-  .life-hero .hero-copy { width: 100%; max-width: none; padding-bottom: clamp(200px, 60cqw, 340px); }
-  .life-hero .hero-copy .life-heading { font-size: 24px; }
-  .life-hero > .life-preview-overlay { inset: auto 12px 12px auto; }
-  .life-hero .portal-clock-time { font-size: 32px; }
+@container life-hero (max-width: 620px) {
+  .life-hero > .life-content-layout {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(clamp(185px, 51cqw, 290px), 1fr);
+    min-height: clamp(350px, 92cqw, 445px);
+    padding: clamp(16px, 5cqw, 24px);
+  }
+  .life-hero .life-content-copy { max-width: none; }
+  .life-hero .life-content-copy .life-heading { font-size: clamp(22px, 6cqw, 27px); }
+  .life-hero .portal-clock-time { font-size: clamp(28px, 8cqw, 34px); }
   .life-hero .portal-clock-date { font-size: 13px; }
-  .life-artwork { width: 100%; height: clamp(200px, 60cqw, 340px); }
-  .life-foreground-layer { width: 100%; height: clamp(200px, 60cqw, 340px); }
-  .life-terrain { height: clamp(130px, 43cqw, 240px); }
-  .life-cloud-third, .life-flowers > g:nth-child(n+7) { display: none; }
-  .life-star-point:nth-child(n+56) { display: none; }
+  .life-hero > .life-preview-overlay { inset: auto 8px 8px auto; }
+  .life-hero .life-celestial-layer { --life-disc-size: clamp(64px, 20cqw, 104px); }
+  .life-hero .life-scene-stage > .life-sky-layer { width: 100%; height: 72%; }
+  .life-hero .life-scene-stage > .life-foreground-layer { width: 63%; height: 48%; }
+  .life-hero .life-scene-stage > .life-terrain { height: 46%; }
+  .life-hero .life-cloud-third, .life-hero .life-flowers > g:nth-child(n+7) { display: none; }
+  .life-hero .life-star-point:nth-child(n+56) { display: none; }
 }
-@container (max-width: 350px) {
-  .life-hero .life-celestial-layer { --life-disc-size: clamp(60px, 22cqw, 76px); }
-  .life-hero .hero-copy { padding-bottom: 190px; }
-  .life-hero .hero-copy .life-heading { font-size: 22px; }
-  .life-artwork, .life-foreground-layer { height: 190px; }
-  .life-terrain { height: 130px; }
-  .life-hero .portal-clock-time { font-size: 28px; }
+@container life-hero (max-width: 350px) {
+  .life-hero > .life-content-layout { min-height: 330px; padding: 14px; }
+  .life-hero .life-content-copy .life-heading { font-size: 22px; }
+  .life-hero .portal-clock-time { font-size: 27px; }
+  .life-hero .life-celestial-layer { --life-disc-size: clamp(60px, 20cqw, 76px); }
 }
 @media (prefers-reduced-motion: reduce) {
   .life-hero *, .life-hero *::before, .life-hero *::after { animation: none !important; transition: none !important; }

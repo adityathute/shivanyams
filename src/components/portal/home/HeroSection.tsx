@@ -4,7 +4,7 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 9571755330d7211fc38f64796865d5c1314ce798
+ * Repository Commit: 63301448e7c4d43fe04affc8d58bed72eea53556
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
  * Cleanup Info: Legacy hero retained as opt-out fallback. LifeHero and LifeArtwork remain 2 app-local components, reusing the original BanyanTree illustration (third app-local component in the active hero); foreground SVG fits without cropping, separate terrain SVG fills the same background. Raw render-time scripts removed; clock and scene DOM updates occur after hydration in layout effect. No new SDK components. Foreground tree painted last; sky uses illustrative opposed solar/full-moon arcs with twilight star visibility. Sky and foreground share fitted viewports with terrain between them; celestial arcs travel below terrain before visibility switches. Approximate local analytical celestial coordinates, procedural solar/lunar detail, 24 translated reflections and accelerated/manual tester added. Corrected fitted sky projection, event previews, IST clock consistency and React-owned message rendering; accelerated previews use frame scheduling. Full-width celestial layer, terrain-relative projection and tilted elliptical lunar terminator. Independent date-driven lunar illumination, earthshine, crater detail and three synodic-month previews added. Square celestial wrappers and explicit circular texture clips; movement and phases unchanged. Celestial orbit uses a single smooth semi-ellipse instead of tracking individual hill slopes. Unique body data selectors isolate active artwork from legacy scene CSS. Continuous cubic lunar terminator, muted lunar surface and minimal night-only halo/earthshine; larger mobile celestial discs. Simplified live hero to hourly translated heading, compact portal description and clock; aligned activity windows; original tree retained. Runtime/browser verification and legacy migration pending.
@@ -602,10 +602,21 @@ function LifeArtwork() {
         </svg>
         </div>
       </div>
+      <div className="life-night-sky" aria-hidden="true">
+        {Array.from({ length: 76 }, (_, i) => (
+          <span key={i} className="life-star-point" style={{
+            left: `${3 + (i * 173 % 940) / 10}%`,
+            top: `${4 + (i * 71 % 650) / 10}%`,
+            width: i % 9 === 0 ? 3 : i % 3 === 0 ? 2 : 1.5,
+            height: i % 9 === 0 ? 3 : i % 3 === 0 ? 2 : 1.5,
+            animationDelay: `${-(i % 13) * .47}s`,
+          }} />
+        ))}
+        <div className="life-wishing-star-track">
+          <span className="life-wishing-star" />
+        </div>
+      </div>
       <svg className="life-artwork life-sky-layer" viewBox="600 0 600 420" preserveAspectRatio="xMaxYMax meet" aria-hidden="true" focusable="false">
-      <g className="life-stars" fill="#fff6e3">
-        {Array.from({ length: 28 }, (_, i) => <circle key={i} cx={620 + (i * 173) % 560} cy={24 + (i * 71) % 146} r={i % 4 === 0 ? 1.8 : 1} />)}
-      </g>
       <g className="life-clouds">
         <path className="life-cloud life-cloud-first" d="M666 71 C637 71 634 48 659 43 C660 18 698 12 717 37 C741 23 773 39 769 55 C796 74 731 80 666 71Z" />
         <path className="life-cloud life-cloud-second" d="M953 123 C931 121 928 102 951 99 C956 78 984 75 999 95 C1025 83 1046 100 1040 116 C1060 132 995 132 953 123Z" />

@@ -4,12 +4,12 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 793edd9b361612c34fec5ff39b125e9173772874
+ * Repository Commit: dd7429763822a89e345d740a3135707d075b1cac
  * Both repositories are read-only references.
  */
 /* Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2) */
 /* Cleanup Status: Cleanup Pending */
-/* Cleanup Info: Batch 28 audit; consolidated native scene select styling and replaced the blue focus ring with a neutral inset keyboard-focus indicator. No new components, artwork or layout changes outside the selector. Homepage-only scene transitions and CSS-controlled server-rendered greeting; neutral loading background removed. No geometry changes. Life Engine scoped styles appended; new rule-line count 45 (includes nested media/container rules, excludes keyframes); maps to LifeHero and LifeArtwork, no SDK component styles added. Existing legacy rules retained for fallback. Full legacy selector mapping and runtime verification remain pending. */
+/* Cleanup Info: Batch 28 audit; consolidated native scene select styling and replaced the blue focus ring with a neutral inset keyboard-focus indicator. No new components, artwork or layout changes outside the selector. Homepage-only scene transitions and CSS-controlled server-rendered greeting; neutral loading background removed. No geometry changes. Life Engine scoped styles appended; new rule-line count 45 (includes nested media/container rules, excludes keyframes); maps to LifeHero and LifeArtwork, no SDK component styles added. Existing legacy rules retained for fallback. Original BanyanTree reused inside a 305 by 246 SVG coordinate box with scoped sizing and scene-dependent brightness; simplified canopy rules removed. Full legacy selector mapping and runtime verification remain pending. */
 
 
 /* =========================================
@@ -1012,11 +1012,23 @@
 .life-branches { stroke: var(--life-bark); }
 .life-leaf { fill: var(--life-leaf); }
 .life-leaf-light { fill: var(--life-leaf-light); }
-.life-canopy {
-  transform-box: fill-box;
-  transform-origin: 50% 90%;
-  animation: life-canopy-sway 7s ease-in-out infinite alternate;
+.life-banyan {
+  overflow: visible;
+  filter: brightness(calc(.48 + var(--life-light) * .52));
 }
+
+.life-banyan > .banyan-tree {
+  position: relative;
+  inset: auto;
+  width: 100%;
+  height: 100%;
+}
+
+.life-banyan .banyan-tree svg {
+  width: 100%;
+  height: 100%;
+}
+
 .life-ripples { opacity: .45; animation: life-ripple-drift 8s ease-in-out infinite alternate; }
 .life-person { opacity: var(--life-person); }
 .life-book { opacity: var(--life-book); }
@@ -1029,7 +1041,6 @@
 .life-birds { opacity: var(--life-light); animation: life-bird-flight 22s ease-in-out infinite alternate; }
 
 @keyframes life-cloud-drift { from { transform: translateX(-24px); } to { transform: translateX(36px); } }
-@keyframes life-canopy-sway { from { transform: rotate(-1deg); } to { transform: rotate(1deg); } }
 @keyframes life-ripple-drift { from { transform: translateX(-8px); opacity: .25; } to { transform: translateX(8px); opacity: .55; } }
 @keyframes life-bird-flight { from { transform: translate(-70px, 12px); } to { transform: translate(120px, -18px); } }
 @keyframes life-firefly-glow { from { opacity: .15; transform: translateY(2px); } to { opacity: .9; transform: translateY(-4px); } }

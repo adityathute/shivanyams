@@ -4,10 +4,10 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 793edd9b361612c34fec5ff39b125e9173772874
+ * Repository Commit: dd7429763822a89e345d740a3135707d075b1cac
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Legacy hero retained as opt-out fallback. LifeHero and LifeArtwork remain 2 app-local components; foreground SVG fits without cropping, separate terrain SVG fills the same background. Raw render-time scripts removed; clock and scene DOM updates occur after hydration in layout effect. No new SDK components. Runtime/browser verification and legacy migration pending.
+ * Cleanup Info: Legacy hero retained as opt-out fallback. LifeHero and LifeArtwork remain 2 app-local components, reusing the original BanyanTree illustration (third app-local component in the active hero); foreground SVG fits without cropping, separate terrain SVG fills the same background. Raw render-time scripts removed; clock and scene DOM updates occur after hydration in layout effect. No new SDK components. Runtime/browser verification and legacy migration pending.
  */
 "use client";
 
@@ -324,13 +324,9 @@ function LifeArtwork() {
       </g>
       <g className="life-focus">
         <path className="life-ground" d="M610 420 Q680 361 800 362 Q950 350 1088 420Z" />
-        <path className="life-bark" d="M783 371 Q804 313 792 222 L812 209 Q807 292 829 365 L850 378 L764 378Z" />
-        <path className="life-branches" d="M802 290 Q779 245 732 222 M806 266 Q838 220 878 217" fill="none" strokeWidth="11" strokeLinecap="round" />
-        <g className="life-canopy">
-          <path className="life-leaf" d="M691 246 C658 220 686 185 723 184 C720 148 766 130 799 153 C831 115 883 136 893 174 C940 174 963 212 932 239 C920 268 863 267 835 253 C794 278 724 272 691 246Z" />
-          <path className="life-leaf-light" d="M708 211 C696 187 736 167 755 183 C769 146 808 153 822 178 C854 148 886 177 880 200 C918 192 938 220 905 233 C850 220 800 242 758 229Z" />
-          <path className="life-leaf" d="M720 238 Q762 213 802 242 Q842 219 880 244 Q834 268 790 251 Q756 264 720 238Z" />
-        </g>
+        <foreignObject x="658" y="132" width="305" height="246" className="life-banyan">
+          <BanyanTree />
+        </foreignObject>
         <g className="life-person">
           <ellipse cx="940" cy="376" rx="32" ry="6" fill="#344f48" opacity=".25" />
           <path d="M936 360 Q909 348 913 370 Q925 381 940 370 Q958 382 970 369 Q973 350 944 360Z" fill="#526d70" />

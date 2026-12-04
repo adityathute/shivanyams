@@ -4,7 +4,7 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 685abc3c77dc84b6ec2863de0130bcb1a7ecf1be
+ * Repository Commit: 9571755330d7211fc38f64796865d5c1314ce798
  * Both repositories are read-only references.
  */
 /* Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2) */
@@ -976,11 +976,6 @@
   margin: 0 0 10px;
   text-wrap: balance;
 }
-.life-hero .hero-copy .life-description {
-  font-size: 14px;
-  line-height: 1.5;
-  margin: 0 0 20px;
-}
 .life-hero .portal-clock-time { font-size: 40px; }
 .life-hero .portal-clock-date { font-size: 15px; }
 
@@ -1121,7 +1116,6 @@
 @container (max-width: 850px) {
   .life-hero .hero-copy { width: 52%; }
   .life-hero .hero-copy .life-heading { font-size: clamp(24px, 4.5cqw, 30px); }
-  .life-hero .hero-copy .life-description { font-size: 13px; }
   .life-hero .portal-clock-time { font-size: 36px; }
   .life-hero .portal-clock-date { font-size: 14px; }
   .life-artwork { width: 47%; height: 85%; }
@@ -1131,7 +1125,6 @@
   .life-hero .life-celestial-layer { --life-disc-size: clamp(64px, 22cqw, 104px); }
   .life-hero .hero-copy { width: 100%; max-width: none; padding-top: 28px; padding-bottom: 190px; }
   .life-hero .hero-copy .life-heading { font-size: 24px; }
-  .life-hero .hero-copy .life-description { font-size: 12px; margin-bottom: 14px; }
   .life-hero .portal-clock-time { font-size: 32px; }
   .life-hero .portal-clock-date { font-size: 13px; }
   .life-artwork { width: 100%; height: 190px; }

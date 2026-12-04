@@ -4,7 +4,7 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 685abc3c77dc84b6ec2863de0130bcb1a7ecf1be
+ * Repository Commit: 9571755330d7211fc38f64796865d5c1314ce798
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
  * Cleanup Info: Legacy hero retained as opt-out fallback. LifeHero and LifeArtwork remain 2 app-local components, reusing the original BanyanTree illustration (third app-local component in the active hero); foreground SVG fits without cropping, separate terrain SVG fills the same background. Raw render-time scripts removed; clock and scene DOM updates occur after hydration in layout effect. No new SDK components. Foreground tree painted last; sky uses illustrative opposed solar/full-moon arcs with twilight star visibility. Sky and foreground share fitted viewports with terrain between them; celestial arcs travel below terrain before visibility switches. Approximate local analytical celestial coordinates, procedural solar/lunar detail, 24 translated reflections and accelerated/manual tester added. Corrected fitted sky projection, event previews, IST clock consistency and React-owned message rendering; accelerated previews use frame scheduling. Full-width celestial layer, terrain-relative projection and tilted elliptical lunar terminator. Independent date-driven lunar illumination, earthshine, crater detail and three synodic-month previews added. Square celestial wrappers and explicit circular texture clips; movement and phases unchanged. Celestial orbit uses a single smooth semi-ellipse instead of tracking individual hill slopes. Unique body data selectors isolate active artwork from legacy scene CSS. Continuous cubic lunar terminator, muted lunar surface and minimal night-only halo/earthshine; larger mobile celestial discs. Simplified live hero to hourly translated heading, compact portal description and clock; aligned activity windows; original tree retained. Runtime/browser verification and legacy migration pending.
@@ -306,7 +306,6 @@ const LIFE_MESSAGES = [
     "कल नई आशा लेकर आएगा।"
   ]
 ] as const;
-const LIFE_DESCRIPTION = ["Jobs, Schemes, Exams & More.","नोकरी, योजना, परीक्षा व इतर.","नौकरी, योजनाएँ, परीक्षाएँ व अन्य।"] as const;
 
 // Configurable central Maharashtra reference, no geolocation permission.
 const LIFE_OBSERVER = { latitude: 19.75, longitude: 75.71, utcOffsetHours: 5.5 } as const;
@@ -735,7 +734,6 @@ function LifeHero() {
     <section ref={heroRef} className={`hero life-hero${preview === "fast" || preview === "instant" ? " life-fast-preview" : ""}`}>
       <div className="hero-copy">
         <h1 className="life-heading">{messageIndex !== null ? LIFE_MESSAGES[messageIndex][languageIndex] : LIFE_MESSAGES[6][languageIndex]}</h1>
-        <p className="life-description">{LIFE_DESCRIPTION[languageIndex]}</p>
         <div className="portal-clock">
           <time className="portal-clock-time" />
           <div className="portal-clock-date portal-clock-date-desktop" />

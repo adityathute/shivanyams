@@ -4,7 +4,7 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 142a2dc48bd01d953f6b0d028ea40d9069fc372b
+ * Repository Commit: 2962b9dd7a02b40fd2561773cb080000782f8917
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
  * Cleanup Info: Legacy hero retained as opt-out fallback. LifeHero and LifeArtwork remain 2 app-local components, reusing the original BanyanTree illustration (third app-local component in the active hero); foreground SVG fits without cropping, separate terrain SVG fills the same background. Raw render-time scripts removed; clock and scene DOM updates occur after hydration in layout effect. No new SDK components. Foreground tree painted last; sky uses illustrative opposed solar/full-moon arcs with twilight star visibility. Sky and foreground share fitted viewports with terrain between them; celestial arcs travel below terrain before visibility switches. Approximate local analytical celestial coordinates, procedural solar/lunar detail, 24 translated reflections and accelerated/manual tester added. Corrected fitted sky projection, event previews, IST clock consistency and React-owned message rendering; accelerated previews use frame scheduling. Full-width celestial layer, terrain-relative projection and tilted elliptical lunar terminator. Independent date-driven lunar illumination, earthshine, crater detail and three synodic-month previews added. Square celestial wrappers and explicit circular texture clips; movement and phases unchanged. Celestial orbit uses a single smooth semi-ellipse instead of tracking individual hill slopes. Unique body data selectors isolate active artwork from legacy scene CSS. Continuous cubic lunar terminator, muted lunar surface and minimal night-only halo/earthshine; larger mobile celestial discs. Simplified live hero to hourly translated heading, compact portal description and clock; aligned activity windows; original tree retained. Seeded starfield with independent twinkle timings and randomized night-only meteors selected from visible stars. Runtime/browser verification and legacy migration pending.
@@ -678,9 +678,6 @@ function LifeArtwork() {
         </g>
         <g className="life-flowers">
           {Array.from({ length: 12 }, (_, i) => <g key={i} transform={`translate(${670 + i * 29} ${386 + (i * 11) % 22})`}><path d="M0 10V0" stroke="#63845c" strokeWidth="1.5"/><circle r="2.6" fill={i % 2 ? "#f7d49e" : "#f4dfda"}/></g>)}
-        </g>
-        <g className="life-fireflies" fill="#fff0a1">
-          {Array.from({ length: 10 }, (_, i) => <circle key={i} cx={690 + (i * 79) % 390} cy={300 + (i * 29) % 98} r="2" style={{ animationDelay: `${-i * 0.8}s` }} />)}
         </g>
       </g>
       <g className="life-birds" fill="none" stroke="#48666d" strokeWidth="2.2" strokeLinecap="round">

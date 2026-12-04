@@ -4,7 +4,7 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: d990d07056374ac5d95601bf34aa6f7aedb4b057
+ * Repository Commit: 738c8b318afb6ff499368d82ff91b62bb109b2a3
  * Both repositories are read-only references.
  */
 /* Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2) */
@@ -1014,6 +1014,10 @@
   padding: 0;
   background: linear-gradient(180deg, var(--life-sky-0, var(--life-sky)) 0%, var(--life-sky-1, var(--life-sky)) 6.67%, var(--life-sky-2, var(--life-sky)) 13.33%, var(--life-sky-3, var(--life-sky)) 20%, var(--life-sky-4, var(--life-sky)) 26.67%, var(--life-sky-5, var(--life-sky)) 33.33%, var(--life-sky-6, var(--life-sky)) 40%, var(--life-sky-7, var(--life-sky)) 46.67%, var(--life-sky-8, var(--life-horizon)) 53.33%, var(--life-sky-9, var(--life-horizon)) 60%, var(--life-sky-10, var(--life-horizon)) 66.67%, var(--life-sky-11, var(--life-horizon)) 73.33%, var(--life-sky-12, var(--life-horizon)) 80%, var(--life-sky-13, var(--life-horizon)) 86.67%, var(--life-sky-14, var(--life-horizon)) 93.33%, var(--life-sky-15, var(--life-horizon)) 100%);
   transition: none;
+}
+
+.hero.life-hero[data-life-sky="off"] {
+  background: #ffffff;
 }
 
 .life-hero > .life-scene-stage {

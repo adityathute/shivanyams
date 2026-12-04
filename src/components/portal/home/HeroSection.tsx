@@ -4,7 +4,7 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: d990d07056374ac5d95601bf34aa6f7aedb4b057
+ * Repository Commit: 738c8b318afb6ff499368d82ff91b62bb109b2a3
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
  * Cleanup Info: Legacy hero retained as opt-out fallback. LifeHero and LifeArtwork remain 2 app-local components, reusing the original BanyanTree illustration (third app-local component in the active hero); foreground SVG fits without cropping, separate terrain SVG fills the same background. Raw render-time scripts removed; clock and scene DOM updates occur after hydration in layout effect. No new SDK components. Foreground tree painted last; sky uses illustrative opposed solar/full-moon arcs with twilight star visibility. Sky and foreground share fitted viewports with terrain between them; celestial arcs travel below terrain before visibility switches. Approximate local analytical celestial coordinates, procedural solar/lunar detail, 24 translated reflections and accelerated/manual tester added. Corrected fitted sky projection, event previews, IST clock consistency and React-owned message rendering; accelerated previews use frame scheduling. Full-width celestial layer, terrain-relative projection and tilted elliptical lunar terminator. Independent date-driven lunar illumination, earthshine, crater detail and three synodic-month previews added. Square celestial wrappers and explicit circular texture clips; movement and phases unchanged. Celestial orbit uses a single smooth semi-ellipse instead of tracking individual hill slopes. Unique body data selectors isolate active artwork from legacy scene CSS. Continuous cubic lunar terminator, muted lunar surface and minimal night-only halo/earthshine; larger mobile celestial discs. Simplified live hero to hourly translated heading, compact portal description and clock; aligned activity windows; original tree retained. Seeded starfield with independent twinkle timings and randomized night-only meteors selected from visible stars. Layered mountain silhouettes, clipped flowing water and larger fitted responsive artwork; human illustration removed. Altitude-driven solar limb colors and compact circular atmospheric halo; removed artificial surface speckles. Refined solar limb darkening and low-altitude atmospheric tint; circular geometry retained. Solar two-layer luminous bloom with brighter limb, independent of the Moon. Distinct rising/setting solar palettes driven by hour angle, with twilight sky scattering. Natural pale solar palettes with restrained chroma, smooth limb shading and retained luminous bloom. Solar SVG surface replaced with isolated CSS radial gradients, fixed near-white center and independent bloom. Elevation-driven twelve-stop atmosphere, directional terrain lighting, moon-phase illumination and river reflections. Step 1: isolated full-bleed scene stage, container-responsive content grid, smaller right-side tree placement; original astronomy and artwork retained. Step 2: detailed layered left mountain range, seeded rock and woodland detail, shared ridge/horizon geometry and reserved waterfall cliff. Step 3: layered waterfall on existing cliff, animated stream highlights, river-clipped ripples, mist and spray with scene-dependent colors. Step 4: river depth gradients, reflected mountain silhouettes, seamless perspective wave bands and moving celestial shimmer; retained waterfall outlet. Step 5: reuse BanyanTree with living-scene foliage detail, rooted aerial supports and twilight treehouse lighting. Step 6: seeded island ground, grass, stones and flowering plants with stable rounded positions and gentle sway. Step 7: eighteen elevation reference palettes with six vertical bands, sixteen continuous sky stops, localized twilight illumination and rounded lunar texture coordinates. Step 8: independent solar ellipse with seasonal culmination, smooth sub-horizon fading, near-horizon previews and layered pale solar bloom. Step 9: independent lunar ellipse, continuous phase clipping, lunar maria and altitude-dependent lighting, earthshine and halo. Step 10: panoramic layered cloud formations, independent drift, scene-dependent cloud shading and sunrise-enhanced valley mist between terrain layers. Step 11: seeded rounded starfield, varied stellar colors and magnitudes, moonlight-dependent visibility and randomized meteor launches with source restoration. Step 12: intermittent independent bird flights, wing and glide motion, daylight activity and shared vegetation wind strength. Step 13: cyclic regional seasonal palettes and seeded daily variation, including leap years, with vegetation, cloud, mist, flower and flow adjustments. Step 14: scoped multilingual typography, tabular clock with separate period, container-based date switching and adaptive text contrast backing. Step 15: memoized artwork, reused river tiles, cached geometry and horizon presets, rounded terrain positions, reduced redundant DOM writes, corrected reflection visibility and preview cleanup. Visual correction Step 1: shared simulated clock, annual/date/season previews, playback and layer isolation, no text backing. Full runtime/build verification and legacy migration pending.
@@ -177,6 +177,10 @@ const LIFE_ENGINE_CONFIG = {
   cycleDurationDays: 1,
   updateIntervalMs: 1000,
   enableTester: ENABLE_SCENE_TESTER,
+  // Rebuild the visual scene incrementally without removing the simulation.
+  showSky: false,
+  showArtwork: false,
+  showText: false,
 } as const;
 
 const LIFE_PREVIEWS = ["auto", "dawn", "day", "sunset", "night", "slow", "medium", "preview", "fast", "instant", "manual", "lunarSlow", "lunarMinute", "lunarFast", "year60", "year30", "year10", "year5", "year1", "date", "season"] as const;
@@ -1353,7 +1357,7 @@ function LifeHero() {
       setSelectedDate(date);
     }
     const t=timeline.current;
-    paintLife(hero,new Date(t.pausedAt||Date.now()),preview,t.started,t.anchor,locale,manualMinute/60,setMessageIndex,selectedDate,season,paused);
+    paintLife(hero,new Date(t.pausedAt||Date.now()),preview,t.started,t.anchor,locale,manualMinute/60,LIFE_ENGINE_CONFIG.showText ? setMessageIndex : undefined,selectedDate,season,paused);
   },[preview,locale,manualMinute,selectedDate,season,paused,layer]);
 
   useEffect(()=>{
@@ -1362,7 +1366,7 @@ function LifeHero() {
     let timer:number|undefined,frame=0,last=0;
     const update=()=>{
       const t=timeline.current;
-      paintLife(hero,new Date(t.pausedAt||Date.now()),preview,t.started,t.anchor,locale,manualMinute/60,setMessageIndex,selectedDate,season,paused);
+      paintLife(hero,new Date(t.pausedAt||Date.now()),preview,t.started,t.anchor,locale,manualMinute/60,LIFE_ENGINE_CONFIG.showText ? setMessageIndex : undefined,selectedDate,season,paused);
     };
     const animate=(time:number)=>{
       if(time-last>=32){update();last=time;}
@@ -1411,16 +1415,16 @@ function LifeHero() {
   };
 
   return (
-    <section ref={heroRef} className="hero life-hero" lang={language} data-life-layer={layer}>
-      <div className="life-content-layout">
-        <div className="hero-copy life-content-copy">
+    <section ref={heroRef} className="hero life-hero" lang={language} data-life-layer={layer} data-life-sky={LIFE_ENGINE_CONFIG.showSky ? "on" : "off"}>
+      <div className="life-content-layout" aria-hidden={!LIFE_ENGINE_CONFIG.showText}>
+        {LIFE_ENGINE_CONFIG.showText && <div className="hero-copy life-content-copy">
           <h1 className="life-heading">{messageIndex !== null ? LIFE_MESSAGES[messageIndex][languageIndex] : LIFE_MESSAGES[6][languageIndex]}</h1>
           <div className="portal-clock">
             <time className="portal-clock-time" lang="en" aria-live="off" />
             <div className="portal-clock-date portal-clock-date-desktop" />
             <div className="portal-clock-date portal-clock-date-mobile" />
           </div>
-        </div>
+        </div>}
       </div>
       {LIFE_ENGINE_CONFIG.enableTester && (
         <div className="scene-tester life-preview-overlay life-advanced-tester">
@@ -1442,7 +1446,7 @@ function LifeHero() {
           </div>}
         </div>
       )}
-      <LifeArtwork />
+      {LIFE_ENGINE_CONFIG.showArtwork && <LifeArtwork />}
     </section>
   );
 }

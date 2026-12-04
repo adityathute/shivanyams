@@ -4,10 +4,10 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 120be15d891a8db8eac7163b17e1c5c465b68aa9
+ * Repository Commit: 1f9181f5d13240bba47869a431bd4336ce62191b
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Legacy hero retained as opt-out fallback. LifeHero and LifeArtwork remain 2 app-local components, reusing the original BanyanTree illustration (third app-local component in the active hero); foreground SVG fits without cropping, separate terrain SVG fills the same background. Raw render-time scripts removed; clock and scene DOM updates occur after hydration in layout effect. No new SDK components. Foreground tree painted last; sky uses illustrative opposed solar/full-moon arcs with twilight star visibility. Sky and foreground share fitted viewports with terrain between them; celestial arcs travel below terrain before visibility switches. Runtime/browser verification and legacy migration pending.
+ * Cleanup Info: Legacy hero retained as opt-out fallback. LifeHero and LifeArtwork remain 2 app-local components, reusing the original BanyanTree illustration (third app-local component in the active hero); foreground SVG fits without cropping, separate terrain SVG fills the same background. Raw render-time scripts removed; clock and scene DOM updates occur after hydration in layout effect. No new SDK components. Foreground tree painted last; sky uses illustrative opposed solar/full-moon arcs with twilight star visibility. Sky and foreground share fitted viewports with terrain between them; celestial arcs travel below terrain before visibility switches. Approximate local analytical celestial coordinates, procedural solar/lunar detail, 24 translated reflections and accelerated/manual tester added. Runtime/browser verification and legacy migration pending.
  */
 "use client";
 
@@ -180,7 +180,171 @@ const LIFE_ENGINE_CONFIG = {
 } as const;
 
 const LIFE_STORAGE_KEY = "shivanyams-life-preview-v1";
-const LIFE_PREVIEWS = ["auto", "dawn", "day", "sunset", "night", "preview"] as const;
+const LIFE_PREVIEWS = ["auto", "dawn", "day", "sunset", "night", "slow", "medium", "preview", "fast", "instant", "manual"] as const;
+const LIFE_SPEEDS: Partial<Record<LifePreview, number>> = { slow: 600000, medium: 300000, preview: 60000, fast: 10000, instant: 1000 };
+const LIFE_MESSAGES = [
+  [
+    "Let silence settle your mind.",
+    "शांततेत मन स्थिर होऊ द्या.",
+    "मौन में मन को स्थिर होने दें।"
+  ],
+  [
+    "Rest is part of growth.",
+    "विश्रांती हाही प्रगतीचा भाग आहे.",
+    "विश्राम भी विकास का हिस्सा है।"
+  ],
+  [
+    "Release what you cannot change.",
+    "जे बदलू शकत नाही ते सोडून द्या.",
+    "जिसे बदल नहीं सकते, उसे छोड़ दें।"
+  ],
+  [
+    "Find peace within.",
+    "स्वतःमध्ये शांतता शोधा.",
+    "अपने भीतर शांति खोजें।"
+  ],
+  [
+    "Begin with a quiet breath.",
+    "शांत श्वासाने सुरुवात करा.",
+    "एक शांत श्वास से शुरुआत करें।"
+  ],
+  [
+    "Welcome a new beginning.",
+    "नवीन सुरुवातीचे स्वागत करा.",
+    "नई शुरुआत का स्वागत करें।"
+  ],
+  [
+    "Every day brings an opportunity.",
+    "प्रत्येक दिवस नवीन संधी घेऊन येतो.",
+    "हर दिन एक नया अवसर लाता है।"
+  ],
+  [
+    "A calm mind sees clearly.",
+    "शांत मनाला स्पष्टता मिळते.",
+    "शांत मन स्पष्टता से सोचता है।"
+  ],
+  [
+    "Small steps create progress.",
+    "छोटी पावले प्रगती घडवतात.",
+    "छोटे कदम प्रगति लाते हैं।"
+  ],
+  [
+    "Stay curious, keep learning.",
+    "जिज्ञासू राहा, शिकत राहा.",
+    "जिज्ञासु रहें, सीखते रहें।"
+  ],
+  [
+    "Learn something new today.",
+    "आज काहीतरी नवीन शिका.",
+    "आज कुछ नया सीखें।"
+  ],
+  [
+    "Knowledge grows when shared.",
+    "ज्ञान वाटल्याने वाढते.",
+    "ज्ञान बाँटने से बढ़ता है।"
+  ],
+  [
+    "Give your best with patience.",
+    "संयमाने सर्वोत्तम प्रयत्न करा.",
+    "धैर्य के साथ अपना सर्वश्रेष्ठ दें।"
+  ],
+  [
+    "Make time for what matters.",
+    "महत्त्वाच्या गोष्टींसाठी वेळ द्या.",
+    "महत्त्वपूर्ण बातों के लिए समय निकालें।"
+  ],
+  [
+    "Let your actions reflect kindness.",
+    "तुमच्या कृतीतून दयाळूपणा दिसू द्या.",
+    "अपने कार्यों में दयालुता दिखाएँ।"
+  ],
+  [
+    "Care for the world around you.",
+    "आपल्या सभोवतालच्या जगाची काळजी घ्या.",
+    "अपने आसपास की दुनिया का ध्यान रखें।"
+  ],
+  [
+    "Nurture life, nurture hope.",
+    "जीवन जपा, आशा वाढवा.",
+    "जीवन सँवारें, आशा बढ़ाएँ।"
+  ],
+  [
+    "Small acts of kindness matter.",
+    "दयाळूपणाची छोटी कृतीही महत्त्वाची असते.",
+    "दयालुता के छोटे कार्य भी महत्त्वपूर्ण हैं।"
+  ],
+  [
+    "Reflect, learn and grow.",
+    "चिंतन करा, शिका आणि पुढे जा.",
+    "चिंतन करें, सीखें और आगे बढ़ें।"
+  ],
+  [
+    "Be grateful for today.",
+    "आजच्या दिवसाबद्दल कृतज्ञ राहा.",
+    "आज के दिन के लिए आभारी रहें।"
+  ],
+  [
+    "Listen with an open heart.",
+    "मन मोकळे ठेवून ऐका.",
+    "खुले मन से सुनें।"
+  ],
+  [
+    "Let go of the day's worries.",
+    "दिवसभराच्या चिंता सोडून द्या.",
+    "दिनभर की चिंताओं को छोड़ दें।"
+  ],
+  [
+    "Rest your mind.",
+    "मनाला विश्रांती द्या.",
+    "मन को विश्राम दें।"
+  ],
+  [
+    "Tomorrow is another beginning.",
+    "उद्या पुन्हा एक नवीन सुरुवात आहे.",
+    "कल फिर एक नई शुरुआत है।"
+  ]
+] as const;
+
+// Configurable central Maharashtra reference, no geolocation permission.
+const LIFE_OBSERVER = { latitude: 19.75, longitude: 75.71, utcOffsetHours: 5.5 } as const;
+
+// Low-precision analytical solar/lunar orbit. Coordinates are approximate,
+// with major lunar perturbations; intended for illustration, not navigation.
+function lifeAstronomy(date: Date) {
+  const d = date.getTime() / 86400000 - 10956;
+  const rad = Math.PI / 180;
+  const sin = (v: number) => Math.sin(v * rad);
+  const cos = (v: number) => Math.cos(v * rad);
+  const norm = (v: number) => ((v % 360) + 360) % 360;
+  const atan = (y: number, x: number) => Math.atan2(y, x) / rad;
+  const eps = 23.4393 - 3.563e-7 * d;
+  const sm = norm(356.0470 + .9856002585 * d);
+  const sw = 282.9404 + 4.70935e-5 * d;
+  const sl = norm(sm + sw + 1.915 * sin(sm) + .020 * sin(2 * sm));
+  const node = norm(125.1228 - .0529538083 * d);
+  const peri = norm(318.0634 + .1643573223 * d);
+  const mm = norm(115.3654 + 13.0649929509 * d);
+  const eccentric = .0549;
+  const e = mm + eccentric / rad * sin(mm) * (1 + eccentric * cos(mm));
+  const v = atan(Math.sqrt(1-eccentric*eccentric)*sin(e), cos(e)-eccentric);
+  const u = v + peri;
+  let lon = norm(atan(sin(node)*cos(u)+cos(node)*sin(u)*cos(5.1454),cos(node)*cos(u)-sin(node)*sin(u)*cos(5.1454)));
+  let lat = Math.asin(sin(u)*sin(5.1454))/rad;
+  const lm = norm(node + peri + mm), elong = norm(lm - (sm + sw)), f = norm(lm - node);
+  lon += -1.274*sin(mm-2*elong)+.658*sin(2*elong)-.186*sin(sm)-.059*sin(2*mm-2*elong)-.057*sin(mm-2*elong+sm)+.053*sin(mm+2*elong)+.046*sin(2*elong-sm)+.041*sin(mm-sm)-.035*sin(elong)-.031*sin(mm+sm)-.015*sin(2*f-2*elong)+.011*sin(mm-4*elong);
+  lat += -.173*sin(f-2*elong)-.055*sin(mm-f-2*elong)-.046*sin(mm+f-2*elong)+.033*sin(f+2*elong)+.017*sin(2*mm+f);
+  const lst = norm(280.46061837 + 360.98564736629*(d-1.5) + LIFE_OBSERVER.longitude);
+  const horizontal = (l: number, b: number) => {
+    const x=cos(l)*cos(b), y=sin(l)*cos(b)*cos(eps)-sin(b)*sin(eps), z=sin(l)*cos(b)*sin(eps)+sin(b)*cos(eps);
+    const ra=atan(y,x), dec=Math.asin(z)/rad, ha=norm(lst-ra+180)-180;
+    const p=LIFE_OBSERVER.latitude;
+    const altitude=Math.asin(sin(p)*sin(dec)+cos(p)*cos(dec)*cos(ha))/rad;
+    return { altitude, hourAngle: ha };
+  };
+  const sun=horizontal(sl,0), moon=horizontal(lon,lat);
+  return { sun, moon, phase: norm(lon-sl) };
+}
+
 type LifePreview = (typeof LIFE_PREVIEWS)[number];
 const LIFE_PALETTE = [
   [0, [25, 43, 69], [57, 81, 106]],
@@ -207,6 +371,7 @@ function paintLife(
   days: number,
   palette: typeof LIFE_PALETTE,
   locale: string,
+  manualHour = 12,
 ) {
   const clamp = (v: number) => Math.max(0, Math.min(1, v));
   const smooth = (v: number) => { const a = clamp(v); return a * a * (3 - 2 * a); };
@@ -221,29 +386,40 @@ function paintLife(
   else if (mode === "day") hour = 11;
   else if (mode === "sunset") hour = 16.5;
   else if (mode === "night") hour = 23;
-  else if (mode === "preview") hour = ((now.getTime() - previewStart) % 60000 + 60000) % 60000 / 2500;
+  else if (mode === "manual") hour = manualHour;
+  else {
+    const duration = LIFE_SPEEDS[mode];
+    if (duration) hour = ((now.getTime() - previewStart) % duration + duration) % duration / duration * 24;
+  }
+  const sceneDate = new Date(now.getTime() + LIFE_OBSERVER.utcOffsetHours * 3600000);
+  if (mode === "auto" && days === 1) hour = sceneDate.getUTCHours() + sceneDate.getUTCMinutes()/60 + sceneDate.getUTCSeconds()/3600;
+  const sceneTime = mode === "auto" && days === 1 ? now : new Date(Date.UTC(sceneDate.getUTCFullYear(),sceneDate.getUTCMonth(),sceneDate.getUTCDate()) + (hour-LIFE_OBSERVER.utcOffsetHours)*3600000);
+  const astro = lifeAstronomy(sceneTime);
   let index = 0;
   while (index < palette.length - 2 && hour > palette[index + 1][0]) index++;
   const a = palette[index], b = palette[index + 1];
   const f = smooth((hour - a[0]) / (b[0] - a[0]));
-  const light = smooth((hour - 4.5) / 3) * smooth((20 - hour) / 3);
-  const night = 1 - light;
-  // Illustrative equinoctial sky, not a location-specific ephemeris.
-  // Sunrise at 06:00, sunset at 18:00; the full-moon reference orbit
-  // rises opposite the Sun and crosses midnight without resetting.
-  const sunT = clamp((hour - 6) / 12);
-  const moonT = ((hour + 6) % 24) / 12;
-  // The entire disc and halo descend below the terrain before switching visibility.
-  const sunOpacity = hour >= 6 && hour < 18 ? 1 : 0;
-  const moonOpacity = moonT < 1 ? 1 : 0;
-  const sunAltitude = Math.sin(sunT * Math.PI);
-  const moonAltitude = Math.sin(clamp(moonT) * Math.PI);
-  const brightness = a[1][0] + (b[1][0] - a[1][0]) * f;
+  const light = smooth((astro.sun.altitude+8)/20);
+  const night = 1-light;
+  const sunAltitude = astro.sun.altitude;
+  const moonAltitude = astro.moon.altitude;
+  const sunOpacity = 1;
+  const moonOpacity = (1-light*.65)*smooth(Math.abs(Math.sin(astro.phase*Math.PI/360))*4);
+  // Project hour angle onto the existing scene; negative altitude is below terrain.
+  const skyX = (angle: number) => 900 + 230*Math.sin(angle*Math.PI/180);
+  const skyY = (altitude: number) => 365 - 305*Math.max(-.4,Math.min(1,altitude/75));
+  const phaseCos = Math.cos(astro.phase*Math.PI/180);
+  const waxing = astro.phase < 180;
+  const limb = waxing ? 1 : 0;
+  const terminator = waxing ? (phaseCos > 0 ? 0 : 1) : (phaseCos > 0 ? 1 : 0);
+  const phasePath = "M0 -16 A16 16 0 0 "+limb+" 0 16 A"+Math.max(.001,16*Math.abs(phaseCos))+" 16 0 0 "+terminator+" 0 -16 Z";
+  hero.querySelector(".life-moon-phase")?.setAttribute("d",phasePath);
+  const brightness = 35 + 190*light;
   // Keep the copy readable rather than interpolating through low-contrast gray.
   const dark = brightness < 125;
   const vars: Record<string, string> = {
-    "--life-sky": mix(a[1], b[1], f),
-    "--life-horizon": mix(a[2], b[2], f),
+    "--life-sky": mix([25,43,69], a[1].map((v,i)=>v+(b[1][i]-v)*f), light),
+    "--life-horizon": mix([57,81,106], a[2].map((v,i)=>v+(b[2][i]-v)*f), light),
     "--life-far": mix([52, 72, 92], [154, 181, 182], light),
     "--life-near": mix([43, 69, 76], [117, 155, 142], light),
     "--life-water": mix([34, 58, 78], [150, 191, 183], light),
@@ -257,12 +433,12 @@ function paintLife(
     "--life-night": String(night),
     "--life-sun-opacity": String(sunOpacity),
     "--life-moon-opacity": String(moonOpacity),
-    "--life-star-opacity": String(smooth((6 - hour) / 1.5) + smooth((hour - 18) / 1.5)),
-    "--life-sun-color": mix([255, 175, 103], [255, 248, 207], smooth(sunAltitude * 3)),
-    "--life-sun-x": (666 + sunT * 468) + "px",
-    "--life-sun-y": (455 - 395 * sunAltitude) + "px",
-    "--life-moon-x": (660 + clamp(moonT) * 480) + "px",
-    "--life-moon-y": (455 - 395 * moonAltitude) + "px",
+    "--life-star-opacity": String(1-smooth((sunAltitude+16)/10)),
+    "--life-sun-color": mix([255, 175, 103], [255, 248, 207], smooth(sunAltitude / 18)),
+    "--life-sun-x": skyX(astro.sun.hourAngle) + "px",
+    "--life-sun-y": skyY(sunAltitude) + "px",
+    "--life-moon-x": skyX(astro.moon.hourAngle) + "px",
+    "--life-moon-y": skyY(moonAltitude) + "px",
     "--life-person": String(smooth((hour - 4.5) / 1.5) * smooth((21 - hour) / 1.5)),
     "--life-book": String(smooth((hour - 8.5) / 1.5) * smooth((14 - hour) / 1.5)),
     "--life-care": String(smooth((hour - 13) / 1.5) * smooth((17.5 - hour) / 1.5)),
@@ -272,6 +448,10 @@ function paintLife(
   };
   for (const key of Object.keys(vars)) hero.style.setProperty(key, vars[key]);
 
+  const message = hero.querySelector(".life-message");
+  const messageIndex = Math.min(23, Math.floor(hour));
+  const messageText = LIFE_MESSAGES[messageIndex][locale === "mr-IN" ? 1 : locale === "hi-IN" ? 2 : 0];
+  if (message && message.textContent !== messageText) message.textContent = messageText;
   // The real clock is independent of the animation preview. Update just these
   // nodes, not the translated hero or the SVG tree, once per second.
   const clock = hero.querySelector("time");
@@ -305,6 +485,13 @@ function LifeArtwork() {
           <stop stopColor="var(--life-sun-color)" stopOpacity=".5" />
           <stop offset="1" stopColor="var(--life-sun-color)" stopOpacity="0" />
         </radialGradient>
+        <radialGradient id="life-solar-disc">
+          <stop stopColor="#fffad4" />
+          <stop offset=".72" stopColor="var(--life-sun-color)" />
+          <stop offset="1" stopColor="#e69749" />
+        </radialGradient>
+        <clipPath id="life-solar-disc-clip"><circle r="17" /></clipPath>
+        <clipPath id="life-moon-lit"><path className="life-moon-phase" d="M0 -16 A16 16 0 1 1 0 16 A16 16 0 1 1 0 -16Z" /></clipPath>
         <radialGradient id="life-lunar-halo">
           <stop stopColor="#e7eefc" stopOpacity=".17" />
           <stop offset="1" stopColor="#e7eefc" stopOpacity="0" />
@@ -315,17 +502,23 @@ function LifeArtwork() {
       </g>
       <g className="life-sun">
         <circle r="32" fill="url(#life-solar-halo)" />
-        <circle r="17" fill="var(--life-sun-color)" />
+        <circle r="17" fill="url(#life-solar-disc)" />
+        <g clipPath="url(#life-solar-disc-clip)" opacity=".37">
+          {Array.from({length: 70}, (_,i) => <circle key={i} cx={-17+(i*37%340)/10} cy={-17+(i*59%340)/10} r={.25+(i%7)*.12} fill={i%3?"#fff4b0":"#c65e24"} />)}
+        </g>
       </g>
       <g className="life-moon">
         <circle r="26" fill="url(#life-lunar-halo)" />
+        <g clipPath="url(#life-moon-lit)">
         <circle r="16" fill="#e7e9e5" />
+        {Array.from({length: 46},(_,i)=><circle key={i} cx={-15+(i*43%300)/10} cy={-15+(i*67%300)/10} r={.4+(i%6)*.28} fill={i%3?"#a8afb0":"#f9faf2"} opacity=".38" />)}
         <g fill="#aeb8bc" opacity=".48">
           <path d="M-9-9 Q-2-14 4-8 L2-3 Q-5 2-10-3Z" />
           <path d="M6-5 Q14-5 13 3 L8 7 Q3 4 6-5Z" />
           <path d="M-8 5 Q-2 1 1 8 L-2 13 Q-9 12-8 5Z" />
         </g>
         <circle cx="6" cy="10" r="2.5" fill="#f5f5ef" opacity=".8" />
+        </g>
       </g>
       <g className="life-clouds">
         <path className="life-cloud life-cloud-first" d="M666 71 C637 71 634 48 659 43 C660 18 698 12 717 37 C741 23 773 39 769 55 C796 74 731 80 666 71Z" />
@@ -396,6 +589,7 @@ function LifeHero() {
   const heroRef = useRef<HTMLElement>(null);
   const modeRef = useRef<LifePreview>("auto");
   const previewStart = useRef(0);
+  const manualHour = useRef(12);
   const [preview, setPreview] = useState<LifePreview>("auto");
 
   useLayoutEffect(() => {
@@ -411,29 +605,33 @@ function LifeHero() {
     modeRef.current = mode;
     if (!previewStart.current) previewStart.current = Date.now();
     setPreview(mode);
-    paintLife(hero, new Date(), mode, previewStart.current, LIFE_ENGINE_CONFIG.cycleDurationDays, LIFE_PALETTE, locale);
+    paintLife(hero, new Date(), mode, previewStart.current, LIFE_ENGINE_CONFIG.cycleDurationDays, LIFE_PALETTE, locale, manualHour.current);
   }, [locale]);
 
   useEffect(() => {
     const hero = heroRef.current;
     if (!hero) return;
     let timer: number | undefined;
-    const update = () => paintLife(hero, new Date(), modeRef.current, previewStart.current, LIFE_ENGINE_CONFIG.cycleDurationDays, LIFE_PALETTE, locale);
+    let frame = 0;
+    let last = 0;
+    const update = () => paintLife(hero, new Date(), modeRef.current, previewStart.current, LIFE_ENGINE_CONFIG.cycleDurationDays, LIFE_PALETTE, locale, manualHour.current);
+    const animate = (time: number) => {
+      if (time-last >= 32) { update(); last = time; }
+      frame = window.requestAnimationFrame(animate);
+    };
+    const stop = () => { window.clearInterval(timer); window.cancelAnimationFrame(frame); };
     const syncVisibility = () => {
-      window.clearInterval(timer);
+      stop();
       hero.classList.toggle("life-paused", document.hidden);
-      if (!document.hidden) {
-        update();
-        timer = window.setInterval(update, LIFE_ENGINE_CONFIG.updateIntervalMs);
-      }
+      if (document.hidden) return;
+      update();
+      if (LIFE_SPEEDS[preview] && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) frame = window.requestAnimationFrame(animate);
+      else timer = window.setInterval(update, LIFE_ENGINE_CONFIG.updateIntervalMs);
     };
     syncVisibility();
     document.addEventListener("visibilitychange", syncVisibility);
-    return () => {
-      window.clearInterval(timer);
-      document.removeEventListener("visibilitychange", syncVisibility);
-    };
-  }, [locale]);
+    return () => { stop(); document.removeEventListener("visibilitychange", syncVisibility); };
+  }, [locale, preview]);
 
   const changePreview = (value: string) => {
     if (!LIFE_ENGINE_CONFIG.enableTester || !isLifePreview(value)) return;
@@ -441,11 +639,11 @@ function LifeHero() {
     previewStart.current = Date.now();
     setPreview(value);
     try { window.localStorage.setItem(LIFE_STORAGE_KEY, value); } catch { /* Storage is optional. */ }
-    if (heroRef.current) paintLife(heroRef.current, new Date(), value, previewStart.current, LIFE_ENGINE_CONFIG.cycleDurationDays, LIFE_PALETTE, locale);
+    if (heroRef.current) paintLife(heroRef.current, new Date(), value, previewStart.current, LIFE_ENGINE_CONFIG.cycleDurationDays, LIFE_PALETTE, locale, manualHour.current);
   };
 
   return (
-    <section ref={heroRef} className="hero life-hero">
+    <section ref={heroRef} className={`hero life-hero${preview === "fast" || preview === "instant" ? " life-fast-preview" : ""}`}>
       <div className="hero-copy">
         <span className="eyebrow">{t("heroEyebrow")}</span>
         <h1>{t("heroTitleLine1")}<br />{t("heroTitleLine2")}</h1>
@@ -455,6 +653,7 @@ function LifeHero() {
           <div className="portal-clock-date portal-clock-date-desktop" />
           <div className="portal-clock-date portal-clock-date-mobile" />
         </div>
+        <div className="life-message" />
       </div>
       {LIFE_ENGINE_CONFIG.enableTester && (
         <div className="scene-tester">
@@ -464,8 +663,14 @@ function LifeHero() {
             <option value="day">Day</option>
             <option value="sunset">Sunset</option>
             <option value="night">Night</option>
+            <option value="slow">24h / 10 min</option>
+            <option value="medium">24h / 5 min</option>
             <option value="preview">24h / 1 min</option>
+            <option value="fast">24h / 10 sec</option>
+            <option value="instant">24h / 1 sec</option>
+            <option value="manual">Manual</option>
           </select>
+          {preview === "manual" && <input type="range" min="0" max="1439" defaultValue="720" aria-label="Scene time in minutes" onChange={event => { manualHour.current = Number(event.target.value)/60; if (heroRef.current) paintLife(heroRef.current,new Date(),modeRef.current,previewStart.current,LIFE_ENGINE_CONFIG.cycleDurationDays,LIFE_PALETTE,locale,manualHour.current); }} />}
         </div>
       )}
       <LifeArtwork />

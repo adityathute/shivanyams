@@ -4,7 +4,7 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 120be15d891a8db8eac7163b17e1c5c465b68aa9
+ * Repository Commit: 1f9181f5d13240bba47869a431bd4336ce62191b
  * Both repositories are read-only references.
  */
 /* Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2) */
@@ -1074,3 +1074,15 @@
 @media (prefers-reduced-motion: reduce) {
   .life-hero *, .life-hero *::before, .life-hero *::after { animation: none !important; transition: none !important; }
 }
+
+/* One translated reflection below the real clock; no separate panel. */
+.life-hero .life-message {
+  min-height: 2.8em;
+  margin-top: 10px;
+  color: var(--text-color);
+  font-size: clamp(12px, 1.1vw, 15px);
+  line-height: 1.4;
+  font-weight: 500;
+}
+.life-hero.life-fast-preview .life-message { visibility: hidden; }
+.life-hero .scene-tester input[type="range"] { width: 78px; max-width: 22vw; }

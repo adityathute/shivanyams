@@ -4,10 +4,10 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 60fb64e2ccadf5a866f2b46404537cf3b97f4c54
+ * Repository Commit: e13e450a82118e700a367ef8d9e6fd83239b82bd
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Cleanup Pending. Existing eight custom animation/clock components and native scene select retained, no SDK UI additions. Testing preference persisted with guarded localStorage; disabled tester always follows current time. Shared HeroSection.css focus styling updated. Initial scene resolved atomically from local time and saved preview after hydration; no default day artwork while pending. Existing artwork, layout and eight custom components retained. Browser verification and legacy migration pending.
+ * Cleanup Info: Cleanup Pending. Existing eight custom animation/clock components and native scene select retained, no SDK UI additions. Testing preference persisted with guarded localStorage; disabled tester always follows current time. Shared HeroSection.css focus styling updated. Initial artwork is server-rendered; a parser-executed inline bootstrap selects the local-time or saved preview scene before the artwork markup, with a deterministic SSR day fallback and suppressed class-only hydration mismatch. React takes over after hydration. Existing artwork, layout and eight custom components retained. Browser verification and legacy migration pending.
  */
 "use client";
 
@@ -29,22 +29,45 @@ import { Clouds } from "../../animation/Clouds/Clouds";
 type SceneTime = "dawn" | "day" | "sunset" | "night";
 type PreviewTime = SceneTime | "auto";
 
+const SCENE_BOUNDARIES = [5, 7, 18, 19] as const;
+
 function getSceneTime(): SceneTime {
   const hour = new Date().getHours();
+  const [dawn, day, sunset, night] = SCENE_BOUNDARIES;
 
-  if (hour >= 5 && hour < 7) return "dawn";
-  if (hour >= 7 && hour < 18) return "day";
-  if (hour >= 18 && hour < 19) return "sunset";
+  if (hour >= dawn && hour < day) return "dawn";
+  if (hour >= day && hour < sunset) return "day";
+  if (hour >= sunset && hour < night) return "sunset";
 
   return "night";
 }
 
 const ENABLE_SCENE_TESTER = true; // Set to false to use current local time only.
 const SCENE_PREVIEW_STORAGE_KEY = "shivanyams-hero-scene-preview";
+const SCENE_PREVIEWS: readonly PreviewTime[] = ["auto", "dawn", "day", "sunset", "night"];
 
 function isPreviewTime(value: string | null): value is PreviewTime {
-  return value === "auto" || value === "dawn" || value === "day" || value === "sunset" || value === "night";
+  return SCENE_PREVIEWS.some(preview => preview === value);
 }
+
+// Static, trusted configuration only. The parser runs this before the hero artwork
+// is parsed, without waiting for the React bundle or mutating the surrounding page.
+const INITIAL_SCENE_SCRIPT = `(function(){
+  var hero = document.currentScript && document.currentScript.parentElement;
+  if (!hero) return;
+  var hour = new Date().getHours();
+  var bounds = ${JSON.stringify(SCENE_BOUNDARIES)};
+  var scene = hour >= bounds[0] && hour < bounds[1] ? "dawn" :
+    hour >= bounds[1] && hour < bounds[2] ? "day" :
+    hour >= bounds[2] && hour < bounds[3] ? "sunset" : "night";
+  if (${ENABLE_SCENE_TESTER}) {
+    try {
+      var saved = localStorage.getItem(${JSON.stringify(SCENE_PREVIEW_STORAGE_KEY)});
+      if (saved !== "auto" && ${JSON.stringify(SCENE_PREVIEWS)}.indexOf(saved) !== -1) scene = saved;
+    } catch (_) {}
+  }
+  hero.classList.replace("scene-day", "scene-" + scene);
+})();`;
 
 function getSavedPreview(): PreviewTime {
   if (!ENABLE_SCENE_TESTER) return "auto";
@@ -66,7 +89,7 @@ export function HeroSection() {
   const preview = scene?.preview ?? "auto";
   const [sceneTransitionsReady, setSceneTransitionsReady] = useState(false);
 
-  const activeScene = scene ? (!ENABLE_SCENE_TESTER || preview === "auto" ? scene.time : preview) : null;
+  const activeScene = scene ? (!ENABLE_SCENE_TESTER || preview === "auto" ? scene.time : preview) : "day";
 
   const handlePreviewChange = (value: string) => {
     if (!ENABLE_SCENE_TESTER || !isPreviewTime(value)) return;
@@ -104,7 +127,8 @@ export function HeroSection() {
   }, [scene, sceneTransitionsReady]);
 
   return (
-    <section className={`hero home-scene-hero scene-${activeScene ?? "pending"}${sceneTransitionsReady ? " scene-transitions-ready" : ""}`}>
+    <section className={`hero home-scene-hero scene-${activeScene}${sceneTransitionsReady ? " scene-transitions-ready" : ""}`} suppressHydrationWarning>
+      <script dangerouslySetInnerHTML={{ __html: INITIAL_SCENE_SCRIPT }} />
       {ENABLE_SCENE_TESTER && (
         <div className="scene-tester">
           <select
@@ -134,7 +158,7 @@ export function HeroSection() {
         <PortalClock />
       </div>
 
-      {activeScene && <div className="hero-art" aria-hidden="true">
+      <div className="hero-art" aria-hidden="true">
         <div className="sky-glow" />
         <div className="sky-horizon" />
 
@@ -155,12 +179,12 @@ export function HeroSection() {
 
         <div className="scene-label">
           <span className="scene-label-dot" />
-          {activeScene === "dawn" && "Good morning"}
-          {activeScene === "day" && "Have a great day"}
-          {activeScene === "sunset" && "Good evening"}
-          {activeScene === "night" && "Good night"}
+          <span className="home-scene-greeting home-scene-greeting-dawn">Good morning</span>
+          <span className="home-scene-greeting home-scene-greeting-day">Have a great day</span>
+          <span className="home-scene-greeting home-scene-greeting-sunset">Good evening</span>
+          <span className="home-scene-greeting home-scene-greeting-night">Good night</span>
         </div>
-      </div>}
+      </div>
     </section>
   );
 }

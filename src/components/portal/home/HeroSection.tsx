@@ -4,10 +4,10 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: f35c1808fe57875716ab8ac40ca36a8075f7a366
+ * Repository Commit: 120be15d891a8db8eac7163b17e1c5c465b68aa9
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Legacy hero retained as opt-out fallback. LifeHero and LifeArtwork remain 2 app-local components, reusing the original BanyanTree illustration (third app-local component in the active hero); foreground SVG fits without cropping, separate terrain SVG fills the same background. Raw render-time scripts removed; clock and scene DOM updates occur after hydration in layout effect. No new SDK components. Foreground tree painted last; sky uses illustrative opposed solar/full-moon arcs with twilight star visibility. Runtime/browser verification and legacy migration pending.
+ * Cleanup Info: Legacy hero retained as opt-out fallback. LifeHero and LifeArtwork remain 2 app-local components, reusing the original BanyanTree illustration (third app-local component in the active hero); foreground SVG fits without cropping, separate terrain SVG fills the same background. Raw render-time scripts removed; clock and scene DOM updates occur after hydration in layout effect. No new SDK components. Foreground tree painted last; sky uses illustrative opposed solar/full-moon arcs with twilight star visibility. Sky and foreground share fitted viewports with terrain between them; celestial arcs travel below terrain before visibility switches. Runtime/browser verification and legacy migration pending.
  */
 "use client";
 
@@ -217,9 +217,9 @@ function paintLife(
   const cycleDays = Math.max(1, Math.floor(days));
   const offset = ((ordinal % cycleDays + cycleDays) % cycleDays) * 86400;
   let hour = (offset + localSeconds) / (3600 * cycleDays);
-  if (mode === "dawn") hour = 6;
+  if (mode === "dawn") hour = 7.5;
   else if (mode === "day") hour = 11;
-  else if (mode === "sunset") hour = 18;
+  else if (mode === "sunset") hour = 16.5;
   else if (mode === "night") hour = 23;
   else if (mode === "preview") hour = ((now.getTime() - previewStart) % 60000 + 60000) % 60000 / 2500;
   let index = 0;
@@ -233,8 +233,9 @@ function paintLife(
   // rises opposite the Sun and crosses midnight without resetting.
   const sunT = clamp((hour - 6) / 12);
   const moonT = ((hour + 6) % 24) / 12;
-  const sunOpacity = smooth((hour - 6) * 4) * smooth((18 - hour) * 4);
-  const moonOpacity = smooth(moonT * 48) * smooth((1 - moonT) * 48);
+  // The entire disc and halo descend below the terrain before switching visibility.
+  const sunOpacity = hour >= 6 && hour < 18 ? 1 : 0;
+  const moonOpacity = moonT < 1 ? 1 : 0;
   const sunAltitude = Math.sin(sunT * Math.PI);
   const moonAltitude = Math.sin(clamp(moonT) * Math.PI);
   const brightness = a[1][0] + (b[1][0] - a[1][0]) * f;
@@ -259,9 +260,9 @@ function paintLife(
     "--life-star-opacity": String(smooth((6 - hour) / 1.5) + smooth((hour - 18) / 1.5)),
     "--life-sun-color": mix([255, 175, 103], [255, 248, 207], smooth(sunAltitude * 3)),
     "--life-sun-x": (666 + sunT * 468) + "px",
-    "--life-sun-y": (218 - 158 * sunAltitude) + "px",
+    "--life-sun-y": (455 - 395 * sunAltitude) + "px",
     "--life-moon-x": (660 + clamp(moonT) * 480) + "px",
-    "--life-moon-y": (218 - 158 * moonAltitude) + "px",
+    "--life-moon-y": (455 - 395 * moonAltitude) + "px",
     "--life-person": String(smooth((hour - 4.5) / 1.5) * smooth((21 - hour) / 1.5)),
     "--life-book": String(smooth((hour - 8.5) / 1.5) * smooth((14 - hour) / 1.5)),
     "--life-care": String(smooth((hour - 13) / 1.5) * smooth((17.5 - hour) / 1.5)),
@@ -298,18 +299,7 @@ function paintLife(
 function LifeArtwork() {
   return (
     <>
-      <svg className="life-terrain" viewBox="0 208 1200 212" preserveAspectRatio="none" aria-hidden="true" focusable="false">
-      <g className="life-landscape">
-        <path className="life-far" d="M0 366 Q110 335 235 361 L390 306 L520 350 L680 235 L805 324 L970 208 L1100 308 L1200 251 V420 H0Z" />
-        <path className="life-near" d="M0 388 Q220 348 420 383 Q580 330 730 362 Q920 289 1200 344 V420 H0Z" />
-        <path className="life-water" d="M0 398 Q240 373 480 396 Q720 355 1200 367 V420 H0Z" />
-        <g className="life-ripples" fill="none" stroke="#f7f7eb" strokeWidth="1.5" strokeLinecap="round">
-          <path d="M520 405h60 M695 383h48 M1080 390h66 M1122 407h48 M780 404h37 M310 408h52" />
-          <path d="M645 398h27 M1010 378h45 M1150 377h30" opacity=".5" />
-        </g>
-      </g>
-      </svg>
-      <svg className="life-artwork" viewBox="600 0 600 420" preserveAspectRatio="xMaxYMax meet" aria-hidden="true" focusable="false">
+      <svg className="life-artwork life-sky-layer" viewBox="600 0 600 420" preserveAspectRatio="xMaxYMax meet" aria-hidden="true" focusable="false">
       <defs>
         <radialGradient id="life-solar-halo">
           <stop stopColor="var(--life-sun-color)" stopOpacity=".5" />
@@ -342,6 +332,19 @@ function LifeArtwork() {
         <path className="life-cloud life-cloud-second" d="M953 123 C931 121 928 102 951 99 C956 78 984 75 999 95 C1025 83 1046 100 1040 116 C1060 132 995 132 953 123Z" />
         <path className="life-cloud life-cloud-third" d="M1052 58 C1031 56 1032 40 1052 36 C1059 15 1089 18 1100 34 C1125 24 1144 44 1130 56Z" />
       </g>
+      </svg>
+      <svg className="life-terrain" viewBox="0 208 1200 212" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+      <g className="life-landscape">
+        <path className="life-far" d="M0 366 Q110 335 235 361 L390 306 L520 350 L680 235 L805 324 L970 208 L1100 308 L1200 251 V420 H0Z" />
+        <path className="life-near" d="M0 388 Q220 348 420 383 Q580 330 730 362 Q920 289 1200 344 V420 H0Z" />
+        <path className="life-water" d="M0 398 Q240 373 480 396 Q720 355 1200 367 V420 H0Z" />
+        <g className="life-ripples" fill="none" stroke="#f7f7eb" strokeWidth="1.5" strokeLinecap="round">
+          <path d="M520 405h60 M695 383h48 M1080 390h66 M1122 407h48 M780 404h37 M310 408h52" />
+          <path d="M645 398h27 M1010 378h45 M1150 377h30" opacity=".5" />
+        </g>
+      </g>
+      </svg>
+      <svg className="life-artwork life-foreground-layer" viewBox="600 0 600 420" preserveAspectRatio="xMaxYMax meet" aria-hidden="true" focusable="false">
       <g className="life-focus">
         <path className="life-ground" d="M610 420 Q680 361 800 362 Q950 350 1088 420Z" />
         <g className="life-person">

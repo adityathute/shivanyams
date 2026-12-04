@@ -4,7 +4,7 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: f35c1808fe57875716ab8ac40ca36a8075f7a366
+ * Repository Commit: 120be15d891a8db8eac7163b17e1c5c465b68aa9
  * Both repositories are read-only references.
  */
 /* Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2) */
@@ -992,6 +992,9 @@
   width: 48%;
   height: 100%;
 }
+
+.life-sky-layer { z-index: 0; }
+.life-foreground-layer { z-index: 2; }
 
 .life-stars { opacity: var(--life-star-opacity); }
 .life-sun {

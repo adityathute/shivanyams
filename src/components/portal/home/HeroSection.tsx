@@ -4,7 +4,7 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 2550d3649b3918d7e51916b56e2603c16d9a688a
+ * Repository Commit: 9542c9fad51df64d15d8a136d5b400ede351103d
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
  * Cleanup Info: Legacy hero retained as opt-out fallback. LifeHero and LifeArtwork remain 2 app-local components, reusing the original BanyanTree illustration (third app-local component in the active hero); foreground SVG fits without cropping, separate terrain SVG fills the same background. Raw render-time scripts removed; clock and scene DOM updates occur after hydration in layout effect. No new SDK components. Foreground tree painted last; sky uses illustrative opposed solar/full-moon arcs with twilight star visibility. Sky and foreground share fitted viewports with terrain between them; celestial arcs travel below terrain before visibility switches. Approximate local analytical celestial coordinates, procedural solar/lunar detail, 24 translated reflections and accelerated/manual tester added. Corrected fitted sky projection, event previews, IST clock consistency and React-owned message rendering; accelerated previews use frame scheduling. Full-width celestial layer, terrain-relative projection and tilted elliptical lunar terminator. Independent date-driven lunar illumination, earthshine, crater detail and three synodic-month previews added. Square celestial wrappers and explicit circular texture clips; movement and phases unchanged. Celestial orbit uses a single smooth semi-ellipse instead of tracking individual hill slopes. Unique body data selectors isolate active artwork from legacy scene CSS. Continuous cubic lunar terminator, muted lunar surface and minimal night-only halo/earthshine; larger mobile celestial discs. Simplified live hero to hourly translated heading, compact portal description and clock; aligned activity windows; original tree retained. Seeded starfield with independent twinkle timings and randomized night-only meteors selected from visible stars. Layered mountain silhouettes, clipped flowing water and larger fitted responsive artwork; human illustration removed. Altitude-driven solar limb colors and compact circular atmospheric halo; removed artificial surface speckles. Refined solar limb darkening and low-altitude atmospheric tint; circular geometry retained. Solar two-layer luminous bloom with brighter limb, independent of the Moon. Distinct rising/setting solar palettes driven by hour angle, with twilight sky scattering. Natural pale solar palettes with restrained chroma, smooth limb shading and retained luminous bloom. Solar SVG surface replaced with isolated CSS radial gradients, fixed near-white center and independent bloom. Runtime/browser verification and legacy migration pending.
@@ -510,15 +510,15 @@ function paintLife(
     "--life-moon-glow": String((1-light)*illuminated*.12),
     "--life-earthshine": String((1-light)*.055*(1-illuminated)),
     "--life-star-opacity": String(1-smooth((sunAltitude+16)/10)),
-    "--life-sun-core": "#fffffa",
-    "--life-sun-body": solarColor([255,247,215], [255,239,194], [255,252,229], [255,249,216], [255,255,244]),
-    "--life-sun-limb": solarColor([255,226,153], [255,213,130], [255,239,176], [255,231,161], [255,247,208]),
-    "--life-sun-rim": solarColor([255,206,112], [255,191,91], [255,226,140], [255,215,122], [255,235,171]),
-    "--life-sun-halo": solarColor([255,228,158], [255,215,141], [255,240,186], [255,231,163], [255,249,217]),
-    "--life-sun-bloom-color": solarColor([255,245,204], [255,237,183], [255,252,225], [255,247,210], [255,255,244]),
+    "--life-sun-core": "#fffffe",
+    "--life-sun-body": solarColor([255,252,234], [255,249,226], [255,254,244], [255,252,238], [255,255,252]),
+    "--life-sun-limb": solarColor([255,247,215], [255,242,202], [255,250,229], [255,247,218], [255,253,241]),
+    "--life-sun-rim": solarColor([255,240,190], [255,234,175], [255,246,211], [255,241,197], [255,250,226]),
+    "--life-sun-halo": solarColor([255,241,199], [255,235,189], [255,248,218], [255,243,205], [255,253,235]),
+    "--life-sun-bloom-color": solarColor([255,251,230], [255,247,220], [255,254,240], [255,251,233], [255,255,249]),
     "--life-sun-halo-opacity": String(.48+.08*solarTwilight),
     "--life-sun-bloom-opacity": String(.76+.08*solarClear),
-    "--life-solar-sky-opacity": String(.15*solarTwilight),
+    "--life-solar-sky-opacity": String(.12*solarTwilight),
     "--life-sun-x": sunPosition.x + "%",
     "--life-sun-y": sunPosition.y + "%",
     "--life-moon-x": moonPosition.x + "%",

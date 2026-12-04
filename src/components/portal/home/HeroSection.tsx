@@ -4,10 +4,10 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 2962b9dd7a02b40fd2561773cb080000782f8917
+ * Repository Commit: d869c5c290c53300d5e67c4ca303b2ab9502c806
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Legacy hero retained as opt-out fallback. LifeHero and LifeArtwork remain 2 app-local components, reusing the original BanyanTree illustration (third app-local component in the active hero); foreground SVG fits without cropping, separate terrain SVG fills the same background. Raw render-time scripts removed; clock and scene DOM updates occur after hydration in layout effect. No new SDK components. Foreground tree painted last; sky uses illustrative opposed solar/full-moon arcs with twilight star visibility. Sky and foreground share fitted viewports with terrain between them; celestial arcs travel below terrain before visibility switches. Approximate local analytical celestial coordinates, procedural solar/lunar detail, 24 translated reflections and accelerated/manual tester added. Corrected fitted sky projection, event previews, IST clock consistency and React-owned message rendering; accelerated previews use frame scheduling. Full-width celestial layer, terrain-relative projection and tilted elliptical lunar terminator. Independent date-driven lunar illumination, earthshine, crater detail and three synodic-month previews added. Square celestial wrappers and explicit circular texture clips; movement and phases unchanged. Celestial orbit uses a single smooth semi-ellipse instead of tracking individual hill slopes. Unique body data selectors isolate active artwork from legacy scene CSS. Continuous cubic lunar terminator, muted lunar surface and minimal night-only halo/earthshine; larger mobile celestial discs. Simplified live hero to hourly translated heading, compact portal description and clock; aligned activity windows; original tree retained. Seeded starfield with independent twinkle timings and randomized night-only meteors selected from visible stars. Runtime/browser verification and legacy migration pending.
+ * Cleanup Info: Legacy hero retained as opt-out fallback. LifeHero and LifeArtwork remain 2 app-local components, reusing the original BanyanTree illustration (third app-local component in the active hero); foreground SVG fits without cropping, separate terrain SVG fills the same background. Raw render-time scripts removed; clock and scene DOM updates occur after hydration in layout effect. No new SDK components. Foreground tree painted last; sky uses illustrative opposed solar/full-moon arcs with twilight star visibility. Sky and foreground share fitted viewports with terrain between them; celestial arcs travel below terrain before visibility switches. Approximate local analytical celestial coordinates, procedural solar/lunar detail, 24 translated reflections and accelerated/manual tester added. Corrected fitted sky projection, event previews, IST clock consistency and React-owned message rendering; accelerated previews use frame scheduling. Full-width celestial layer, terrain-relative projection and tilted elliptical lunar terminator. Independent date-driven lunar illumination, earthshine, crater detail and three synodic-month previews added. Square celestial wrappers and explicit circular texture clips; movement and phases unchanged. Celestial orbit uses a single smooth semi-ellipse instead of tracking individual hill slopes. Unique body data selectors isolate active artwork from legacy scene CSS. Continuous cubic lunar terminator, muted lunar surface and minimal night-only halo/earthshine; larger mobile celestial discs. Simplified live hero to hourly translated heading, compact portal description and clock; aligned activity windows; original tree retained. Seeded starfield with independent twinkle timings and randomized night-only meteors selected from visible stars. Layered mountain silhouettes, clipped flowing water and larger fitted responsive artwork; human illustration removed. Runtime/browser verification and legacy migration pending.
  */
 "use client";
 
@@ -424,7 +424,7 @@ function paintLife(
   const terrain = hero.querySelector(".life-terrain");
   const height = Math.max(1,hero.clientHeight);
   const terrainHeight = terrain?.getBoundingClientRect().height || height*.5;
-  const ridge = [[0,366],[235,361],[390,306],[520,350],[680,235],[805,324],[970,208],[1100,308],[1200,251]];
+  const ridge = [[0,366],[75,344],[126,350],[175,329],[235,361],[278,337],[330,320],[390,306],[427,326],[461,323],[520,350],[560,305],[603,289],[640,253],[680,235],[710,265],[737,263],[772,301],[805,324],[852,293],[884,277],[925,239],[970,208],[1002,238],[1028,247],[1064,286],[1100,308],[1146,279],[1175,265],[1200,251]];
   const horizonAt = (percent: number) => {
     const x = percent*12;
     let i=0;
@@ -480,7 +480,11 @@ function paintLife(
     "--life-horizon": mix([57,81,106], a[2].map((v,i)=>v+(b[2][i]-v)*f), light),
     "--life-far": mix([52, 72, 92], [154, 181, 182], light),
     "--life-near": mix([43, 69, 76], [117, 155, 142], light),
-    "--life-water": mix([34, 58, 78], [150, 191, 183], light),
+    "--life-water": mix([34, 58, 78], [124, 175, 180], light),
+    "--life-water-deep": mix([20, 39, 56], [68, 132, 146], light),
+    "--life-water-glint": mix([111, 143, 167], [231, 245, 238], light),
+    "--life-rock-light": mix([73, 91, 110], [192, 202, 188], light),
+    "--life-rock-shadow": mix([27, 44, 59], [92, 124, 120], light),
     "--life-ground": mix([35, 62, 59], [132, 165, 111], light),
     "--life-leaf": mix([30, 61, 57], [78, 133, 88], light),
     "--life-leaf-light": mix([42, 77, 69], [114, 161, 107], light),
@@ -499,9 +503,6 @@ function paintLife(
     "--life-sun-y": sunPosition.y + "%",
     "--life-moon-x": moonPosition.x + "%",
     "--life-moon-y": moonPosition.y + "%",
-    "--life-person": String(smooth((hour - 3.5) / .5) * smooth((21 - hour) / 1)),
-    "--life-book": String(smooth((hour - 8.5) / .5) * smooth((14 - hour) / .5)),
-    "--life-care": String(smooth((hour - 13.5) / .5) * smooth((18 - hour) / .5)),
     "--text-color": dark ? "#ffffff" : "#173543",
     "--muted-color": dark ? "#e0eaf5" : "#355361",
     "--life-eyebrow": dark ? "#c1dcff" : "#215b89",
@@ -639,39 +640,46 @@ function LifeArtwork() {
       </g>
       </svg>
       <svg className="life-terrain" viewBox="0 208 1200 212" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+      <defs>
+        <linearGradient id="life-mountain-depth" x1="0" y1="0" x2="0" y2="1">
+          <stop stopColor="var(--life-far)" />
+          <stop offset="1" stopColor="var(--life-near)" />
+        </linearGradient>
+        <linearGradient id="life-river-depth" x1="0" y1="0" x2="0" y2="1">
+          <stop stopColor="var(--life-horizon)" stopOpacity=".62" />
+          <stop offset=".32" stopColor="var(--life-water)" />
+          <stop offset="1" stopColor="var(--life-water-deep)" />
+        </linearGradient>
+        <clipPath id="life-river-clip" clipPathUnits="userSpaceOnUse">
+          <path d="M0 382 C170 378 242 390 380 381 S620 366 760 374 S1040 357 1200 365 V420 H0Z" />
+        </clipPath>
+      </defs>
       <g className="life-landscape">
-        <path className="life-far" d="M0 366 Q110 335 235 361 L390 306 L520 350 L680 235 L805 324 L970 208 L1100 308 L1200 251 V420 H0Z" />
-        <path className="life-near" d="M0 388 Q220 348 420 383 Q580 330 730 362 Q920 289 1200 344 V420 H0Z" />
-        <path className="life-water" d="M0 398 Q240 373 480 396 Q720 355 1200 367 V420 H0Z" />
-        <g className="life-ripples" fill="none" stroke="#f7f7eb" strokeWidth="1.5" strokeLinecap="round">
-          <path d="M520 405h60 M695 383h48 M1080 390h66 M1122 407h48 M780 404h37 M310 408h52" />
-          <path d="M645 398h27 M1010 378h45 M1150 377h30" opacity=".5" />
+        <path fill="url(#life-mountain-depth)" d="M0 366 L75 344 L126 350 L175 329 L235 361 L278 337 L330 320 L390 306 L427 326 L461 323 L520 350 L560 305 L603 289 L640 253 L680 235 L710 265 L737 263 L772 301 L805 324 L852 293 L884 277 L925 239 L970 208 L1002 238 L1028 247 L1064 286 L1100 308 L1146 279 L1175 265 L1200 251 V420 H0Z" />
+        <g fill="var(--life-rock-light)" opacity=".45">
+          <path d="M235 361 L330 320 L390 306 L356 343 L310 355 L280 380Z M520 350 L603 289 L680 235 L655 286 L612 315 L595 359Z M805 324 L925 239 L970 208 L943 267 L902 290 L872 346Z M1100 308 L1175 265 L1200 251 L1170 305 L1140 342Z" />
+        </g>
+        <g fill="var(--life-rock-shadow)" opacity=".38">
+          <path d="M390 306 L427 326 L461 323 L520 350 L463 363 L424 345Z M680 235 L737 263 L805 324 L748 340 L707 294Z M970 208 L1028 247 L1100 308 L1050 325 L1013 280Z" />
+        </g>
+        <path className="life-near" d="M0 371 Q80 351 146 365 T285 359 Q360 348 420 368 Q495 350 545 358 Q615 327 685 354 Q745 334 803 350 Q890 310 950 340 Q1040 322 1110 350 L1200 338 V420 H0Z" />
+        <path fill="var(--life-ground)" opacity=".72" d="M0 379 Q120 362 230 380 T455 371 Q560 352 674 370 T902 359 Q1070 347 1200 359 V420 H0Z" />
+        <g clipPath="url(#life-river-clip)">
+          <rect x="0" y="350" width="1200" height="70" fill="url(#life-river-depth)" />
+          {Array.from({length: 4}, (_, band) => (
+            <g key={band} className="life-water-current" style={{animationDuration: `${7+band*3}s`,animationDelay: `${-band*2.1}s`}} fill="none" stroke="var(--life-water-glint)" strokeWidth={.65+band*.35} opacity={.34+band*.07}>
+              {Array.from({length: 20}, (_, i) => {
+                const x=-180+i*82+(band*37+i*19)%43, y=374+band*12+(i*7%5), w=18+band*13+(i*17%27);
+                return <path key={i} d={`M${x} ${y} q${w*.5} -${1+band*.25} ${w} 0`} />;
+              })}
+            </g>
+          ))}
         </g>
       </g>
       </svg>
-      <svg className="life-artwork life-foreground-layer" viewBox="600 0 600 420" preserveAspectRatio="xMaxYMax meet" aria-hidden="true" focusable="false">
+      <svg className="life-artwork life-foreground-layer" viewBox="600 88 600 332" preserveAspectRatio="xMaxYMax meet" aria-hidden="true" focusable="false">
       <g className="life-focus">
-        <path className="life-ground" d="M610 420 Q680 361 800 362 Q950 350 1088 420Z" />
-        <g className="life-person">
-          <ellipse cx="940" cy="376" rx="32" ry="6" fill="#344f48" opacity=".25" />
-          <path d="M936 360 Q909 348 913 370 Q925 381 940 370 Q958 382 970 369 Q973 350 944 360Z" fill="#526d70" />
-          <path d="M929 330 Q940 323 951 330 L958 360 H922Z" fill="#c4a47e" />
-          <circle cx="940" cy="316" r="10" fill="#b88e70" />
-          <path d="M930 316 Q925 302 941 304 Q953 304 950 317 L945 310 Q936 315 930 316Z" fill="#4e443c" />
-          <g className="life-rest-arms" fill="none" stroke="#b88e70" strokeWidth="5.5" strokeLinecap="round">
-            <path d="M929 335 Q918 346 913 357 M951 335 Q962 346 967 357" />
-          </g>
-          <g className="life-book">
-            <path d="M929 337 L934 351 M951 337 L946 351" fill="none" stroke="#b88e70" strokeWidth="5" strokeLinecap="round" />
-            <path d="M921 341 L940 346 L959 341 L956 355 L940 360 L924 355Z" fill="#f6ead2" />
-            <path d="M940 346v14" stroke="#a99a86" fill="none" />
-          </g>
-          <g className="life-care">
-            <path d="M950 335 Q960 340 977 348" stroke="#b88e70" strokeWidth="5" fill="none" strokeLinecap="round" />
-            <path d="M973 344h16v13h-16Z M988 347l13-6" fill="#8ca8a4" stroke="#8ca8a4" strokeWidth="4" strokeLinejoin="round" />
-            <path className="life-drops" d="M1003 346l-2 5 M1007 349l-2 5 M1009 355l-2 5" stroke="#c7eff3" strokeWidth="2" strokeLinecap="round" />
-          </g>
-        </g>
+        <path className="life-ground" d="M605 420 Q635 394 690 381 Q795 358 890 366 Q1030 358 1150 420Z" />
         <g className="life-plant">
           <path d="M1012 377 Q1007 366 1013 349" className="life-branches" strokeWidth="2.5" fill="none" />
           <path className="life-leaf-light" d="M1011 362 Q997 348 994 358 Q1003 369 1011 362 M1011 354 Q1026 340 1028 350 Q1021 360 1011 354" />
@@ -683,7 +691,7 @@ function LifeArtwork() {
       <g className="life-birds" fill="none" stroke="#48666d" strokeWidth="2.2" strokeLinecap="round">
         <path d="M788 91 Q795 82 802 91 Q809 82 816 91 M831 76 Q837 69 843 76 Q849 69 855 76 M867 100 Q872 94 877 100 Q882 94 887 100" />
       </g>
-        <foreignObject x="658" y="132" width="305" height="246" className="life-banyan">
+        <foreignObject x="675" y="96" width="355" height="282" className="life-banyan">
           <BanyanTree />
         </foreignObject>
       </svg>

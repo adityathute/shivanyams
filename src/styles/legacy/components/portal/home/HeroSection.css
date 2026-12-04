@@ -4,7 +4,7 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 93bdcf9eef2064ff8eb994ab806ea445e73101b2
+ * Repository Commit: 5911dddaa2a4baa3f781f4d792a25252c0fb8b1a
  * Both repositories are read-only references.
  */
 /* Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2) */
@@ -1004,6 +1004,7 @@
   --life-moon-x: 65%;
   --life-moon-y: 22%;
   --life-eyebrow: #215b89;
+  --life-text-backing: #b9e0f0;
   --text-color: #173543;
   --muted-color: #355361;
   container: life-hero / inline-size;
@@ -1035,7 +1036,7 @@
 .life-hero > .life-content-layout {
   position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
   align-content: start;
   min-height: clamp(380px, 29cqw, 520px);
   box-sizing: border-box;
@@ -1049,26 +1050,64 @@
   min-width: 0;
   overflow-wrap: break-word;
   pointer-events: auto;
+  isolation: isolate;
+  font-family: "Outfit", "Hind", sans-serif;
+}
+.life-hero .life-content-copy::before {
+  content: "";
+  position: absolute;
+  inset: -12px -18px -12px -12px;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 22% 42%, var(--life-text-backing) 0%, var(--life-text-backing) 52%, transparent 100%);
 }
 .life-hero .life-content-copy .life-heading {
   font-size: clamp(28px, 3cqw, 36px);
   line-height: 1.28;
   margin: 0 0 8px;
   max-width: none;
-  text-wrap: pretty;
+  text-wrap: balance;
+  font-family: inherit;
+  font-weight: 700;
+  color: inherit;
+}
+.life-hero:lang(mr) .life-content-copy,
+.life-hero:lang(hi) .life-content-copy {
+  font-family: "Hind", "Outfit", sans-serif;
 }
 .life-hero:lang(mr) .life-heading,
 .life-hero:lang(hi) .life-heading {
   line-height: 1.45;
   letter-spacing: normal;
 }
-.life-hero .portal-clock { gap: 2px; min-width: 0; }
-.life-hero .portal-clock-time { font-size: clamp(30px, 3.3cqw, 40px); }
-.life-hero .portal-clock-date { font-size: 15px; overflow-wrap: break-word; }
+.life-hero .portal-clock { gap: 2px; min-width: 0; max-width: 100%; }
+.life-hero .portal-clock-time {
+  display: flex;
+  align-items: baseline;
+  gap: .23em;
+  font-family: "Outfit", sans-serif;
+  font-size: clamp(30px, 3.3cqw, 40px);
+  font-weight: 700;
+  letter-spacing: -.025em;
+  line-height: 1.2;
+  white-space: nowrap;
+  min-height: 1.2em;
+  font-variant-numeric: tabular-nums;
+}
+.life-clock-digits { min-width: 4.6em; }
+.life-clock-period { font-size: .46em; font-weight: 600; letter-spacing: 0; }
+.life-hero .portal-clock-date {
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.5;
+  min-height: 1.5em;
+  overflow-wrap: break-word;
+}
+.life-hero .portal-clock-date-desktop { display: block; }
+.life-hero .portal-clock-date-mobile { display: none; }
 
 .life-hero .hero-copy p { transition: none; }
-.life-hero .portal-clock-time { white-space: nowrap; min-height: 1.2em; }
-.life-hero .portal-clock-date { min-height: 1.5em; }
 .life-hero > .life-preview-overlay {
   position: absolute;
   inset: 12px 12px auto auto;
@@ -1263,7 +1302,7 @@
 }
 .life-hero .hero-copy { position: relative; z-index: 5; }
 .life-hero .hero-copy :is(h1,p,.portal-clock) {
-  text-shadow: 0 0 6px var(--life-sky), 0 0 12px var(--life-sky);
+  text-shadow: 0 0 4px var(--life-text-backing), 0 0 10px var(--life-text-backing);
 }
 .life-clouds { opacity: var(--life-cloud-opacity); }
 .life-cloud { animation: life-cloud-drift 94s ease-in-out infinite alternate; }
@@ -1403,6 +1442,9 @@
     padding: clamp(16px, 5cqw, 24px);
   }
   .life-hero .life-content-copy { max-width: none; }
+  .life-hero .life-content-copy::before { inset: -8px; }
+  .life-hero .portal-clock-date-desktop { display: none; }
+  .life-hero .portal-clock-date-mobile { display: block; }
   .life-hero .life-content-copy .life-heading { font-size: clamp(22px, 6cqw, 27px); }
   .life-hero .portal-clock-time { font-size: clamp(28px, 8cqw, 34px); }
   .life-hero .portal-clock-date { font-size: 13px; }
@@ -1417,7 +1459,7 @@
 @container life-hero (max-width: 350px) {
   .life-hero > .life-content-layout { min-height: 330px; padding: 14px; }
   .life-hero .life-content-copy .life-heading { font-size: 22px; }
-  .life-hero .portal-clock-time { font-size: 27px; }
+  .life-hero .portal-clock-time { font-size: clamp(22px, 8cqw, 27px); }
   .life-hero .life-celestial-layer { --life-disc-size: clamp(60px, 20cqw, 76px); }
 }
 @media (prefers-reduced-motion: reduce) {

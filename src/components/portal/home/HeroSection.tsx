@@ -4,10 +4,10 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 93bdcf9eef2064ff8eb994ab806ea445e73101b2
+ * Repository Commit: 5911dddaa2a4baa3f781f4d792a25252c0fb8b1a
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Legacy hero retained as opt-out fallback. LifeHero and LifeArtwork remain 2 app-local components, reusing the original BanyanTree illustration (third app-local component in the active hero); foreground SVG fits without cropping, separate terrain SVG fills the same background. Raw render-time scripts removed; clock and scene DOM updates occur after hydration in layout effect. No new SDK components. Foreground tree painted last; sky uses illustrative opposed solar/full-moon arcs with twilight star visibility. Sky and foreground share fitted viewports with terrain between them; celestial arcs travel below terrain before visibility switches. Approximate local analytical celestial coordinates, procedural solar/lunar detail, 24 translated reflections and accelerated/manual tester added. Corrected fitted sky projection, event previews, IST clock consistency and React-owned message rendering; accelerated previews use frame scheduling. Full-width celestial layer, terrain-relative projection and tilted elliptical lunar terminator. Independent date-driven lunar illumination, earthshine, crater detail and three synodic-month previews added. Square celestial wrappers and explicit circular texture clips; movement and phases unchanged. Celestial orbit uses a single smooth semi-ellipse instead of tracking individual hill slopes. Unique body data selectors isolate active artwork from legacy scene CSS. Continuous cubic lunar terminator, muted lunar surface and minimal night-only halo/earthshine; larger mobile celestial discs. Simplified live hero to hourly translated heading, compact portal description and clock; aligned activity windows; original tree retained. Seeded starfield with independent twinkle timings and randomized night-only meteors selected from visible stars. Layered mountain silhouettes, clipped flowing water and larger fitted responsive artwork; human illustration removed. Altitude-driven solar limb colors and compact circular atmospheric halo; removed artificial surface speckles. Refined solar limb darkening and low-altitude atmospheric tint; circular geometry retained. Solar two-layer luminous bloom with brighter limb, independent of the Moon. Distinct rising/setting solar palettes driven by hour angle, with twilight sky scattering. Natural pale solar palettes with restrained chroma, smooth limb shading and retained luminous bloom. Solar SVG surface replaced with isolated CSS radial gradients, fixed near-white center and independent bloom. Elevation-driven twelve-stop atmosphere, directional terrain lighting, moon-phase illumination and river reflections. Step 1: isolated full-bleed scene stage, container-responsive content grid, smaller right-side tree placement; original astronomy and artwork retained. Step 2: detailed layered left mountain range, seeded rock and woodland detail, shared ridge/horizon geometry and reserved waterfall cliff. Step 3: layered waterfall on existing cliff, animated stream highlights, river-clipped ripples, mist and spray with scene-dependent colors. Step 4: river depth gradients, reflected mountain silhouettes, seamless perspective wave bands and moving celestial shimmer; retained waterfall outlet. Step 5: reuse BanyanTree with living-scene foliage detail, rooted aerial supports and twilight treehouse lighting. Step 6: seeded island ground, grass, stones and flowering plants with stable rounded positions and gentle sway. Step 7: eighteen elevation reference palettes with six vertical bands, sixteen continuous sky stops, localized twilight illumination and rounded lunar texture coordinates. Step 8: independent solar ellipse with seasonal culmination, smooth sub-horizon fading, near-horizon previews and layered pale solar bloom. Step 9: independent lunar ellipse, continuous phase clipping, lunar maria and altitude-dependent lighting, earthshine and halo. Step 10: panoramic layered cloud formations, independent drift, scene-dependent cloud shading and sunrise-enhanced valley mist between terrain layers. Step 11: seeded rounded starfield, varied stellar colors and magnitudes, moonlight-dependent visibility and randomized meteor launches with source restoration. Step 12: intermittent independent bird flights, wing and glide motion, daylight activity and shared vegetation wind strength. Step 13: cyclic regional seasonal palettes and seeded daily variation, including leap years, with vegetation, cloud, mist, flower and flow adjustments. Runtime/browser verification and legacy migration pending.
+ * Cleanup Info: Legacy hero retained as opt-out fallback. LifeHero and LifeArtwork remain 2 app-local components, reusing the original BanyanTree illustration (third app-local component in the active hero); foreground SVG fits without cropping, separate terrain SVG fills the same background. Raw render-time scripts removed; clock and scene DOM updates occur after hydration in layout effect. No new SDK components. Foreground tree painted last; sky uses illustrative opposed solar/full-moon arcs with twilight star visibility. Sky and foreground share fitted viewports with terrain between them; celestial arcs travel below terrain before visibility switches. Approximate local analytical celestial coordinates, procedural solar/lunar detail, 24 translated reflections and accelerated/manual tester added. Corrected fitted sky projection, event previews, IST clock consistency and React-owned message rendering; accelerated previews use frame scheduling. Full-width celestial layer, terrain-relative projection and tilted elliptical lunar terminator. Independent date-driven lunar illumination, earthshine, crater detail and three synodic-month previews added. Square celestial wrappers and explicit circular texture clips; movement and phases unchanged. Celestial orbit uses a single smooth semi-ellipse instead of tracking individual hill slopes. Unique body data selectors isolate active artwork from legacy scene CSS. Continuous cubic lunar terminator, muted lunar surface and minimal night-only halo/earthshine; larger mobile celestial discs. Simplified live hero to hourly translated heading, compact portal description and clock; aligned activity windows; original tree retained. Seeded starfield with independent twinkle timings and randomized night-only meteors selected from visible stars. Layered mountain silhouettes, clipped flowing water and larger fitted responsive artwork; human illustration removed. Altitude-driven solar limb colors and compact circular atmospheric halo; removed artificial surface speckles. Refined solar limb darkening and low-altitude atmospheric tint; circular geometry retained. Solar two-layer luminous bloom with brighter limb, independent of the Moon. Distinct rising/setting solar palettes driven by hour angle, with twilight sky scattering. Natural pale solar palettes with restrained chroma, smooth limb shading and retained luminous bloom. Solar SVG surface replaced with isolated CSS radial gradients, fixed near-white center and independent bloom. Elevation-driven twelve-stop atmosphere, directional terrain lighting, moon-phase illumination and river reflections. Step 1: isolated full-bleed scene stage, container-responsive content grid, smaller right-side tree placement; original astronomy and artwork retained. Step 2: detailed layered left mountain range, seeded rock and woodland detail, shared ridge/horizon geometry and reserved waterfall cliff. Step 3: layered waterfall on existing cliff, animated stream highlights, river-clipped ripples, mist and spray with scene-dependent colors. Step 4: river depth gradients, reflected mountain silhouettes, seamless perspective wave bands and moving celestial shimmer; retained waterfall outlet. Step 5: reuse BanyanTree with living-scene foliage detail, rooted aerial supports and twilight treehouse lighting. Step 6: seeded island ground, grass, stones and flowering plants with stable rounded positions and gentle sway. Step 7: eighteen elevation reference palettes with six vertical bands, sixteen continuous sky stops, localized twilight illumination and rounded lunar texture coordinates. Step 8: independent solar ellipse with seasonal culmination, smooth sub-horizon fading, near-horizon previews and layered pale solar bloom. Step 9: independent lunar ellipse, continuous phase clipping, lunar maria and altitude-dependent lighting, earthshine and halo. Step 10: panoramic layered cloud formations, independent drift, scene-dependent cloud shading and sunrise-enhanced valley mist between terrain layers. Step 11: seeded rounded starfield, varied stellar colors and magnitudes, moonlight-dependent visibility and randomized meteor launches with source restoration. Step 12: intermittent independent bird flights, wing and glide motion, daylight activity and shared vegetation wind strength. Step 13: cyclic regional seasonal palettes and seeded daily variation, including leap years, with vegetation, cloud, mist, flower and flow adjustments. Step 14: scoped multilingual typography, tabular clock with separate period, container-based date switching and adaptive text contrast backing. Runtime/browser verification and legacy migration pending.
  */
 "use client";
 
@@ -503,6 +503,16 @@ function lifeLunarLighting(altitude: number, illuminated: number, daylight: numb
   };
 }
 
+function lifeTextPalette(sky: LifeRGB) {
+  const luminance=(color:LifeRGB)=>color.map(v=>{const x=v/255;return x<=.04045?x/12.92:Math.pow((x+.055)/1.055,2.4);}).reduce((sum,v,i)=>sum+v*[.2126,.7152,.0722][i],0);
+  const darkInk:LifeRGB=[15,34,47], lightInk:LifeRGB=[255,255,255];
+  const darkBacking=lifeBlend(sky,[235,246,252],.32);
+  const lightBacking=lifeBlend(sky,[5,12,24],.32);
+  const contrast=(ink:LifeRGB,background:LifeRGB)=>{const f=luminance(ink),l=luminance(background);return (Math.max(l,f)+.05)/(Math.min(l,f)+.05);};
+  const light=contrast(lightInk,lightBacking)>contrast(darkInk,darkBacking);
+  return {ink:lifeRgb(light?lightInk:darkInk),backing:lifeRgb(light?lightBacking:darkBacking)};
+}
+
 function paintLife(
   hero: HTMLElement,
   now: Date,
@@ -594,9 +604,7 @@ function paintLife(
   const up=-se*Math.sin(alt)*Math.sin(az)-sn*Math.sin(alt)*Math.cos(az)+su*Math.cos(alt);
   const tilt=Math.atan2(-up,right)/rad;
   moonPhase?.setAttribute("transform","rotate("+tilt+")");
-  const topColor=atmosphere.sky[0];
-  const luminance=topColor.map(v=>{const x=v/255;return x<=.04045?x/12.92:Math.pow((x+.055)/1.055,2.4);});
-  const dark = luminance[0]*.2126+luminance[1]*.7152+luminance[2]*.0722 < .18;
+  const textPalette=lifeTextPalette(atmosphere.sky[1]);
   const surface=atmosphere.surface;
   const season=atmosphere.season;
   const foliage=(dry:LifeRGB,wet:LifeRGB)=>lifeBlend(dry,wet,season.green);
@@ -683,9 +691,10 @@ function paintLife(
     "--life-sun-y": sunPosition.y + "%",
     "--life-moon-x": moonPosition.x + "%",
     "--life-moon-y": moonPosition.y + "%",
-    "--text-color": dark ? "#ffffff" : "#173543",
-    "--muted-color": dark ? "#e0eaf5" : "#355361",
-    "--life-eyebrow": dark ? "#c1dcff" : "#215b89",
+    "--text-color": textPalette.ink,
+    "--muted-color": textPalette.ink,
+    "--life-text-backing": textPalette.backing,
+    "--life-eyebrow": textPalette.ink,
   };
   for (const key of Object.keys(vars)) hero.style.setProperty(key, vars[key]);
   hero.dataset.lifeSeason=season.name;
@@ -702,23 +711,27 @@ function paintLife(
   }
   // The real clock is independent of the animation preview. Update just these
   // nodes, not the translated hero or the SVG tree, once per second.
-  const clock = hero.querySelector("time");
+  const clock = hero.querySelector<HTMLTimeElement>(".life-content-copy .portal-clock-time");
   const fullDate = hero.querySelector(".portal-clock-date-desktop");
   const shortDate = hero.querySelector(".portal-clock-date-mobile");
   const pad = (v: number) => String(v).padStart(2, "0");
   const time = pad(sceneDate.getUTCHours() % 12 || 12) + ":" + pad(sceneDate.getUTCMinutes()) + ":" +
     pad(sceneDate.getUTCSeconds()) + (sceneDate.getUTCHours() >= 12 ? " pm" : " am");
   if (clock) {
-    clock.textContent = time;
-    clock.dateTime = now.toISOString();
-    clock.setAttribute("aria-label", time);
+    const digits=clock.querySelector(".life-clock-digits");
+    const period=clock.querySelector(".life-clock-period");
+    const [value,suffix]=time.split(" ");
+    if(digits && digits.textContent!==value)digits.textContent=value;
+    if(period && period.textContent!==suffix)period.textContent=suffix;
+    clock.dateTime=now.toISOString();
+    clock.setAttribute("aria-label",time+" IST");
   }
   const dateKey = sceneDate.getUTCFullYear() + "-" + sceneDate.getUTCMonth() + "-" + sceneDate.getUTCDate() + ":" + locale;
   if (hero.dataset.lifeDate !== dateKey) {
     const options: Intl.DateTimeFormatOptions = { day: "numeric", year: "numeric", weekday: "long", month: "long", timeZone: "UTC" };
     if (fullDate) fullDate.textContent = new Intl.DateTimeFormat(locale, options).format(sceneDate);
     if (shortDate) shortDate.textContent = new Intl.DateTimeFormat(locale, {
-      ...options, weekday: locale === "en-IN" ? "short" : "long", month: locale === "en-IN" ? "short" : "long",
+      ...options, weekday: "short", month: "short",
     }).format(sceneDate);
     hero.dataset.lifeDate = dateKey;
   }
@@ -1310,14 +1323,17 @@ function LifeHero() {
   return (
     <section ref={heroRef} className="hero life-hero" lang={language}>
       <div className="life-content-layout">
-      <div className="hero-copy life-content-copy">
-        <h1 className="life-heading">{messageIndex !== null ? LIFE_MESSAGES[messageIndex][languageIndex] : LIFE_MESSAGES[6][languageIndex]}</h1>
-        <div className="portal-clock">
-          <time className="portal-clock-time" />
-          <div className="portal-clock-date portal-clock-date-desktop" />
-          <div className="portal-clock-date portal-clock-date-mobile" />
+        <div className="hero-copy life-content-copy">
+          <h1 className="life-heading">{messageIndex !== null ? LIFE_MESSAGES[messageIndex][languageIndex] : LIFE_MESSAGES[6][languageIndex]}</h1>
+          <div className="portal-clock">
+            <time className="portal-clock-time" lang="en" aria-live="off">
+              <span className="life-clock-digits" />
+              <span className="life-clock-period" />
+            </time>
+            <div className="portal-clock-date portal-clock-date-desktop" />
+            <div className="portal-clock-date portal-clock-date-mobile" />
+          </div>
         </div>
-      </div>
       </div>
       {LIFE_ENGINE_CONFIG.enableTester && (
         <div className="scene-tester life-preview-overlay">

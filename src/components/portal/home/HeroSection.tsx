@@ -4,10 +4,10 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 61f16b01ffad73df558cd9026e4b368249c37174
+ * Repository Commit: a384930cf375fba0b953339bd25bdd0f5c4c17e2
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Legacy hero retained as opt-out fallback. LifeHero and LifeArtwork remain 2 app-local components, reusing the original BanyanTree illustration (third app-local component in the active hero); foreground SVG fits without cropping, separate terrain SVG fills the same background. Raw render-time scripts removed; clock and scene DOM updates occur after hydration in layout effect. No new SDK components. Foreground tree painted last; sky uses illustrative opposed solar/full-moon arcs with twilight star visibility. Sky and foreground share fitted viewports with terrain between them; celestial arcs travel below terrain before visibility switches. Approximate local analytical celestial coordinates, procedural solar/lunar detail, 24 translated reflections and accelerated/manual tester added. Corrected fitted sky projection, event previews, IST clock consistency and React-owned message rendering; accelerated previews use frame scheduling. Full-width celestial layer, terrain-relative projection and tilted elliptical lunar terminator. Independent date-driven lunar illumination, earthshine, crater detail and three synodic-month previews added. Square celestial wrappers and explicit circular texture clips; movement and phases unchanged. Celestial orbit uses a single smooth semi-ellipse instead of tracking individual hill slopes. Unique body data selectors isolate active artwork from legacy scene CSS. Continuous cubic lunar terminator, muted lunar surface and minimal night-only halo/earthshine; larger mobile celestial discs. Simplified live hero to hourly translated heading, compact portal description and clock; aligned activity windows; original tree retained. Seeded starfield with independent twinkle timings and randomized night-only meteors selected from visible stars. Layered mountain silhouettes, clipped flowing water and larger fitted responsive artwork; human illustration removed. Altitude-driven solar limb colors and compact circular atmospheric halo; removed artificial surface speckles. Refined solar limb darkening and low-altitude atmospheric tint; circular geometry retained. Solar two-layer luminous bloom with brighter limb, independent of the Moon. Distinct rising/setting solar palettes driven by hour angle, with twilight sky scattering. Natural pale solar palettes with restrained chroma, smooth limb shading and retained luminous bloom. Solar SVG surface replaced with isolated CSS radial gradients, fixed near-white center and independent bloom. Elevation-driven twelve-stop atmosphere, directional terrain lighting, moon-phase illumination and river reflections. Step 1: isolated full-bleed scene stage, container-responsive content grid, smaller right-side tree placement; original astronomy and artwork retained. Step 2: detailed layered left mountain range, seeded rock and woodland detail, shared ridge/horizon geometry and reserved waterfall cliff. Runtime/browser verification and legacy migration pending.
+ * Cleanup Info: Legacy hero retained as opt-out fallback. LifeHero and LifeArtwork remain 2 app-local components, reusing the original BanyanTree illustration (third app-local component in the active hero); foreground SVG fits without cropping, separate terrain SVG fills the same background. Raw render-time scripts removed; clock and scene DOM updates occur after hydration in layout effect. No new SDK components. Foreground tree painted last; sky uses illustrative opposed solar/full-moon arcs with twilight star visibility. Sky and foreground share fitted viewports with terrain between them; celestial arcs travel below terrain before visibility switches. Approximate local analytical celestial coordinates, procedural solar/lunar detail, 24 translated reflections and accelerated/manual tester added. Corrected fitted sky projection, event previews, IST clock consistency and React-owned message rendering; accelerated previews use frame scheduling. Full-width celestial layer, terrain-relative projection and tilted elliptical lunar terminator. Independent date-driven lunar illumination, earthshine, crater detail and three synodic-month previews added. Square celestial wrappers and explicit circular texture clips; movement and phases unchanged. Celestial orbit uses a single smooth semi-ellipse instead of tracking individual hill slopes. Unique body data selectors isolate active artwork from legacy scene CSS. Continuous cubic lunar terminator, muted lunar surface and minimal night-only halo/earthshine; larger mobile celestial discs. Simplified live hero to hourly translated heading, compact portal description and clock; aligned activity windows; original tree retained. Seeded starfield with independent twinkle timings and randomized night-only meteors selected from visible stars. Layered mountain silhouettes, clipped flowing water and larger fitted responsive artwork; human illustration removed. Altitude-driven solar limb colors and compact circular atmospheric halo; removed artificial surface speckles. Refined solar limb darkening and low-altitude atmospheric tint; circular geometry retained. Solar two-layer luminous bloom with brighter limb, independent of the Moon. Distinct rising/setting solar palettes driven by hour angle, with twilight sky scattering. Natural pale solar palettes with restrained chroma, smooth limb shading and retained luminous bloom. Solar SVG surface replaced with isolated CSS radial gradients, fixed near-white center and independent bloom. Elevation-driven twelve-stop atmosphere, directional terrain lighting, moon-phase illumination and river reflections. Step 1: isolated full-bleed scene stage, container-responsive content grid, smaller right-side tree placement; original astronomy and artwork retained. Step 2: detailed layered left mountain range, seeded rock and woodland detail, shared ridge/horizon geometry and reserved waterfall cliff. Step 3: layered waterfall on existing cliff, animated stream highlights, river-clipped ripples, mist and spray with scene-dependent colors. Runtime/browser verification and legacy migration pending.
  */
 "use client";
 
@@ -528,6 +528,9 @@ function paintLife(
     "--life-water": surface([17,32,52],[121,175,187],.25,.22),
     "--life-water-deep": surface([9,20,36],[65,127,147],.09,.15),
     "--life-water-glint": surface([55,76,108],[224,244,242],.40,.62),
+    "--life-falls-core": surface([75,102,129],[250,253,247],.20,.55),
+    "--life-falls-light": surface([52,80,109],[210,240,240],.18,.48),
+    "--life-falls-shadow": surface([25,48,72],[102,161,180],.12,.26),
     "--life-rock-light": surface([39,55,77],[190,203,192],.31,.33),
     "--life-rock-shadow": surface([19,31,47],[84,116,116],.07,.10),
     "--life-ground": surface([22,38,43],[126,159,106],.10,.12),
@@ -743,6 +746,21 @@ function LifeArtwork() {
           <stop offset=".42" stopColor="var(--life-reflection-color)" stopOpacity=".32" />
           <stop offset="1" stopColor="var(--life-reflection-color)" stopOpacity="0" />
         </radialGradient>
+        <linearGradient id="life-falls-water" x1="0" y1="0" x2="1" y2="0">
+          <stop stopColor="var(--life-falls-shadow)" stopOpacity=".72" />
+          <stop offset=".23" stopColor="var(--life-falls-light)" stopOpacity=".92" />
+          <stop offset=".48" stopColor="var(--life-falls-core)" />
+          <stop offset=".76" stopColor="var(--life-falls-light)" />
+          <stop offset="1" stopColor="var(--life-falls-shadow)" stopOpacity=".55" />
+        </linearGradient>
+        <radialGradient id="life-falls-mist">
+          <stop stopColor="var(--life-falls-core)" stopOpacity=".62" />
+          <stop offset=".45" stopColor="var(--life-falls-light)" stopOpacity=".28" />
+          <stop offset="1" stopColor="var(--life-falls-light)" stopOpacity="0" />
+        </radialGradient>
+        <clipPath id="life-falls-stream-clip" clipPathUnits="userSpaceOnUse">
+          <path d="M268 288 Q278 284 291 289 L296 299 C287 310 292 324 289 336 S294 352 302 363 Q307 372 325 384 L282 386 Q272 376 273 363 C276 349 268 339 271 326 S270 302 264 298Z" />
+        </clipPath>
         <clipPath id="life-river-clip" clipPathUnits="userSpaceOnUse">
           <path d="M0 382 C170 378 242 390 380 381 S620 366 760 374 S1040 357 1200 365 V420 H0Z" />
         </clipPath>
@@ -767,7 +785,7 @@ function LifeArtwork() {
           <g>
             {LIFE_MOUNTAIN_DETAIL.patches.map((patch,i)=><ellipse key={i} cx={patch.x} cy={patch.y} rx={patch.rx} ry={patch.ry} fill={patch.shade?"var(--life-mountain-forest)":"var(--life-mountain-slope)"} opacity={patch.opacity} />)}
           </g>
-          {/* Stable left cliff and ledge reserved for the next waterfall stage. */}
+          {/* The waterfall follows this cliff and its lower rocky ledge. */}
           <path fill="var(--life-rock-shadow)" opacity=".64" d="M252 288 L270 281 L293 286 L311 302 L308 326 L323 351 L296 368 L250 357 L259 335 L248 314Z" />
           <path fill="var(--life-rock-light)" opacity=".66" d="M252 288 L270 281 L293 286 L311 302 L297 306 L278 298 L260 301Z M259 305 L269 304 L265 331 L272 353 L259 356 L253 333Z M292 304 L300 308 L298 332 L310 350 L302 357 L290 336Z" />
           <path fill="none" stroke="var(--life-rock-shadow)" strokeWidth="1.4" opacity=".6" d="M280 304 L277 324 L284 346 M290 307 L285 326 L292 351 M269 311 L271 332 L266 348" />
@@ -792,6 +810,27 @@ function LifeArtwork() {
               })}
             </g>
           ))}
+        </g>
+        <g className="life-waterfall">
+          {/* Small feeder stream, steep face, and a shallow run into the river. */}
+          <path fill="var(--life-falls-shadow)" opacity=".86" d="M257 285 Q274 281 291 288 L299 298 C290 317 293 339 299 354 Q307 372 332 384 L277 389 Q263 376 268 357 L265 331 Q270 311 260 299Z" />
+          <path fill="url(#life-falls-water)" d="M268 288 Q278 284 291 289 L296 299 C287 310 292 324 289 336 S294 352 302 363 Q307 372 325 384 L282 386 Q272 376 273 363 C276 349 268 339 271 326 S270 302 264 298Z" />
+          <g clipPath="url(#life-falls-stream-clip)" fill="none" strokeLinecap="round">
+            {Array.from({length:11},(_,i)=>{
+              const x=265+i*2.9;
+              return <path key={i} className="life-falls-current" d={`M${x} 285 Q${x+5} 301 ${x+2} 317 T${x+5} 349 Q${x+9} 371 ${x+29} 390`} stroke={i%3===0?"var(--life-falls-shadow)":"var(--life-falls-core)"} strokeWidth={.75+(i%4)*.32} strokeDasharray={`${5+i%5*3} ${27-i%5*3}`} opacity={.36+(i%3)*.18} style={{animationDuration:`${.68+(i%5)*.13}s`,animationDelay:`${-i*.17}s`,strokeDashoffset:0}} />;
+            })}
+          </g>
+          <path fill="none" stroke="var(--life-falls-light)" strokeWidth="2.2" opacity=".75" d="M265 291 Q279 284 294 291" strokeLinecap="round" />
+          <g className="life-falls-pool" clipPath="url(#life-river-clip)" fill="none" stroke="var(--life-falls-light)">
+            {Array.from({length:3},(_,i)=><ellipse key={i} className="life-falls-ring" cx="307" cy="387" rx={18+i*8} ry={2.2+i*.9} strokeWidth=".8" style={{animationDelay:`${-i*.7}s`}} />)}
+          </g>
+          <g>
+            {Array.from({length:5},(_,i)=><ellipse key={i} className="life-falls-spray" cx={282+i*11} cy={379+(i%2)*4} rx={14+i%3*5} ry={5+i%3*2} fill="url(#life-falls-mist)" style={{animationDelay:`${-i*.53}s`,animationDuration:`${2.4+i*.35}s`}} />)}
+          </g>
+          <g fill="var(--life-falls-core)">
+            {Array.from({length:12},(_,i)=><circle key={i} className="life-falls-droplet" cx={281+(i*17)%43} cy={380+(i*7)%6} r={.45+(i%3)*.27} style={{animationDelay:`${-i*.11}s`,animationDuration:`${.7+(i%4)*.14}s`}} />)}
+          </g>
         </g>
       </g>
       </svg>

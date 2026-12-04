@@ -4,7 +4,7 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 61f16b01ffad73df558cd9026e4b368249c37174
+ * Repository Commit: a384930cf375fba0b953339bd25bdd0f5c4c17e2
  * Both repositories are read-only references.
  */
 /* Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2) */
@@ -940,6 +940,9 @@
   --life-water: #7cafb4;
   --life-water-deep: #448492;
   --life-water-glint: #e7f5ee;
+  --life-falls-core: #fafdf7;
+  --life-falls-light: #d2f0f0;
+  --life-falls-shadow: #66a1b4;
   --life-rock-light: #c0cabc;
   --life-rock-shadow: #5c7c78;
   --life-ground: #84a56f;
@@ -1244,6 +1247,32 @@
 }
 
 .life-water-current { animation: life-water-flow 10s linear infinite; }
+.life-falls-current { animation: life-falls-flow 1s linear infinite; }
+.life-falls-ring {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: life-falls-ripple 2.1s ease-out infinite;
+}
+.life-falls-spray { animation: life-falls-mist-drift 3s ease-in-out infinite; }
+.life-falls-droplet { animation: life-falls-splash 1s ease-out infinite; }
+@keyframes life-falls-flow {
+  from { stroke-dashoffset: 0; }
+  to { stroke-dashoffset: -64; }
+}
+@keyframes life-falls-ripple {
+  from { transform: scale(.7); opacity: .65; }
+  to { transform: scale(1.65); opacity: 0; }
+}
+@keyframes life-falls-mist-drift {
+  0%, 100% { transform: translate(-2px, 2px); opacity: .38; }
+  50% { transform: translate(4px, -5px); opacity: .88; }
+}
+@keyframes life-falls-splash {
+  0% { transform: translateY(0); opacity: 0; }
+  18% { opacity: .85; }
+  48% { transform: translateY(-7px); opacity: .65; }
+  100% { transform: translateY(1px); opacity: 0; }
+}
 @keyframes life-water-flow { from { transform: translateX(0); } to { transform: translateX(82px); } }
 .life-flowers { opacity: var(--life-light); }
 .life-birds { opacity: var(--life-light); animation: life-bird-flight 22s ease-in-out infinite alternate; }

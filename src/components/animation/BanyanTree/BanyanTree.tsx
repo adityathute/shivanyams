@@ -3,19 +3,34 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 73e6818f3dbf916f0b5ecd3301c6df771fa88a6d
+ * Repository Commit: b195a215dcc34c33a8908bd01528581d53abe493
  * Both repositories are read-only references.
  */
 // Cleanup Status: Cleanup Pending
-// Cleanup Info: UI audit: one custom labelled SVG illustration; no suitable SDK illustration component. Paired legacy CSS includes canopy/root/lantern/chick animations and reduced-motion handling. SVG and stylesheet migration remain pending.
+// Cleanup Info: UI audit: one custom labelled SVG illustration; no suitable SDK illustration component. Paired legacy CSS includes canopy/root/lantern/chick animations and reduced-motion handling. Living landscape variant adds seeded leaf detail, grounded aerial roots and scene-dependent window/lantern lighting. SVG and stylesheet migration remain pending.
 
 "use client";
 
 import "./../../../styles/legacy/components/animation/BanyanTree/BanyanTree.css";
 
-export function BanyanTree() {
+const BANYAN_CROWNS = [
+  [100,125,72,53],[200,76,76,49],[315,66,81,47],[450,82,76,49],
+  [548,151,65,51],[130,202,76,40],[295,197,90,45],[468,201,81,42],
+] as const;
+
+const BANYAN_LEAF_DETAIL = BANYAN_CROWNS.map(([cx,cy,rx,ry],cluster)=>{
+  let seed=73571+cluster*197;
+  const random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
+  return Array.from({length:38},()=>{
+    const angle=random()*Math.PI*2, radius=Math.sqrt(random());
+    return {x:cx+Math.cos(angle)*rx*radius,y:cy+Math.sin(angle)*ry*radius,
+      angle:random()*180-90,size:2.8+random()*5.4,tone:Math.floor(random()*4)};
+  });
+});
+
+export function BanyanTree({ living = false }: { living?: boolean }) {
   return (
-    <div className="banyan-tree">
+    <div className={living ? "banyan-tree banyan-living" : "banyan-tree"}>
       <svg
         viewBox="0 0 640 500"
         xmlns="http://www.w3.org/2000/svg"
@@ -82,6 +97,11 @@ export function BanyanTree() {
             <stop offset="1" stopColor="#d18b3e" />
           </linearGradient>
 
+          {living && <radialGradient id="banyan-living-window-glow">
+            <stop stopColor="#fff4c3" stopOpacity=".9" />
+            <stop offset=".45" stopColor="#ffe2a1" stopOpacity=".35" />
+            <stop offset="1" stopColor="#ffd58c" stopOpacity="0" />
+          </radialGradient>}
           <filter id="tree-shadow" x="-30%" y="-30%" width="160%" height="170%">
             <feGaussianBlur stdDeviation="6" />
           </filter>
@@ -308,6 +328,19 @@ export function BanyanTree() {
           </g>
         </g>
 
+        {living && (
+          <g className="banyan-living-foliage">
+            {BANYAN_LEAF_DETAIL.map((leaves,i)=>(
+              <g key={i} className="banyan-living-leaves" style={{animationDuration:`${8+i*.7}s`,animationDelay:`${-i*1.1}s`}}>
+                {leaves.map((leaf,j)=>(
+                  <path key={j} d={`M0 0 Q${-leaf.size} ${-leaf.size*.7} 0 ${-leaf.size*1.9} Q${leaf.size} ${-leaf.size*.7} 0 0Z`}
+                    transform={`translate(${leaf.x} ${leaf.y}) rotate(${leaf.angle})`}
+                    fill={["var(--life-tree-foliage-deep)","var(--life-tree-foliage-mid)","var(--life-tree-foliage-light)","var(--life-tree-foliage-shadow)"][leaf.tone]} opacity={leaf.tone===2?.72:.85} />
+                ))}
+              </g>
+            ))}
+          </g>
+        )}
         {/* Individual leaf highlights */}
         <g fill="none" stroke="#c0d18a" strokeLinecap="round" opacity=".32">
           <path d="M64 103 Q92 81 119 85" strokeWidth="2" />
@@ -394,6 +427,25 @@ export function BanyanTree() {
           <path d="M432 176 Q428 231 435 290" strokeWidth="3.5" />
         </g>
 
+        {living && (
+          <g fill="none" strokeLinecap="round">
+            <g stroke="url(#bark-root)">
+              <path d="M90 168 Q102 253 94 329 T84 456 Q72 465 61 469" strokeWidth="5.5" />
+              <path d="M151 193 Q158 270 151 352 T146 461 Q131 472 120 474" strokeWidth="8" />
+              <path d="M489 192 Q479 276 489 354 T484 461 Q500 469 512 474" strokeWidth="6.5" />
+              <path d="M548 191 Q559 276 548 356 T554 453 Q568 467 585 470" strokeWidth="5" />
+            </g>
+            <g className="banyan-aerial-roots" stroke="var(--life-tree-root-tone)">
+              {Array.from({length:12},(_,i)=>{
+                const x=78+i*43, y=174+(i*23)%44, length=68+(i*37)%122;
+                return <path key={i} d={`M${x} ${y} q${i%2?9:-7} ${length*.48} ${i%2?3:-4} ${length}`} strokeWidth={1.1+i%3*.7} opacity=".76" />;
+              })}
+            </g>
+            <g stroke="#d6a572" strokeWidth="1.3" opacity=".34">
+              <path d="M151 246 Q154 350 146 443 M489 248 Q485 343 484 445 M548 249 Q551 345 554 438 M284 305 Q272 364 281 423 M325 299 Q337 352 328 429" />
+            </g>
+          </g>
+        )}
         {/* Treehouse supporting branch */}
         <g fill="none" stroke="url(#bark-branch)" strokeLinecap="round">
           <path d="M245 290 Q318 248 409 285" strokeWidth="22" />
@@ -434,13 +486,14 @@ export function BanyanTree() {
           </g>
 
           {/* Window */}
+          {living && <ellipse className="banyan-living-light" cx="307" cy="270" rx="55" ry="57" fill="url(#banyan-living-window-glow)" />}
           <rect
             x="290"
             y="250"
             width="35"
             height="40"
             rx="2"
-            fill="url(#house-window)"
+            fill={living ? "var(--life-tree-window, #c6b795)" : "url(#house-window)"}
             stroke="#2c1b12"
             strokeWidth="5"
           />
@@ -474,6 +527,7 @@ export function BanyanTree() {
 
           {/* Lantern */}
           <g className="banyan-lantern">
+            {living && <ellipse className="banyan-living-light" cx="400" cy="275" rx="32" ry="37" fill="url(#banyan-living-window-glow)" />}
             <path d="M400 250 V265" stroke="#27180f" strokeWidth="3" />
 
             <rect
@@ -487,7 +541,7 @@ export function BanyanTree() {
               strokeWidth="3"
             />
 
-            <rect x="398" y="269" width="5" height="12" fill="#ffe4a0" />
+            <rect x="398" y="269" width="5" height="12" fill={living ? "var(--life-tree-window, #c6b795)" : "#ffe4a0"} />
           </g>
         </g>
 

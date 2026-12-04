@@ -4,12 +4,12 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 7d0eeb0d8dd53096182582cd30521741857c802d
+ * Repository Commit: 60fb64e2ccadf5a866f2b46404537cf3b97f4c54
  * Both repositories are read-only references.
  */
 /* Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2) */
 /* Cleanup Status: Cleanup Pending */
-/* Cleanup Info: Batch 28 audit; consolidated native scene select styling and replaced the blue focus ring with a neutral inset keyboard-focus indicator. No new components, artwork or layout changes outside the selector. Full legacy selector mapping and runtime verification remain pending. */
+/* Cleanup Info: Batch 28 audit; consolidated native scene select styling and replaced the blue focus ring with a neutral inset keyboard-focus indicator. No new components, artwork or layout changes outside the selector. Homepage-only initial scene and transition styling added; no geometry changes. Full legacy selector mapping and runtime verification remain pending. */
 
 
 /* =========================================
@@ -861,4 +861,58 @@
   .hero {
     margin-bottom: 20px;
   }
+}
+
+/* Resolve local time before painting the decorative scene; retain readable SSR copy. */
+.hero.home-scene-hero.scene-pending {
+  background: var(--shivanya-color-surface, #f4f7fb);
+  --text-color: var(--shivanya-color-text-primary, #142c49);
+  --muted-color: var(--shivanya-color-text-secondary, #526982);
+  transition: none;
+}
+
+/* Typed sky colors let the existing gradient interpolate rather than jump. */
+@property --home-scene-sky-top {
+  syntax: "<color>";
+  inherits: false;
+  initial-value: #b7d9ff;
+}
+@property --home-scene-sky-middle {
+  syntax: "<color>";
+  inherits: false;
+  initial-value: #dcecff;
+}
+@property --home-scene-sky-bottom {
+  syntax: "<color>";
+  inherits: false;
+  initial-value: #f4f7fb;
+}
+
+.hero.home-scene-hero:not(.scene-pending) {
+  --home-scene-sky-top: var(--sky-top);
+  --home-scene-sky-middle: var(--sky-middle);
+  --home-scene-sky-bottom: var(--sky-bottom);
+  background: linear-gradient(115deg, var(--home-scene-sky-top), var(--home-scene-sky-middle) 55%, var(--home-scene-sky-bottom));
+  transition: --home-scene-sky-top 800ms ease, --home-scene-sky-middle 800ms ease, --home-scene-sky-bottom 800ms ease, color 800ms ease;
+}
+
+.home-scene-hero :is(.hero-copy, .hero-copy p, .eyebrow, .portal-clock, .portal-clock-date, .scene-tester select) {
+  transition: color 800ms ease;
+}
+
+.home-scene-hero :is(.sun, .sun-orbit, .moon, .stars, .cloud, .hill, .sky-glow, .building-realistic, .scene-label) {
+  transition-duration: 800ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero.home-scene-hero,
+  .home-scene-hero * {
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Initial resolved scene must be painted at its final colors before transitions start. */
+.hero.home-scene-hero:not(.scene-transitions-ready),
+.home-scene-hero:not(.scene-transitions-ready) * {
+  transition: none !important;
 }

@@ -4,10 +4,10 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 5cce6748cc2f8f678c4dead78ab7ae225437203a
+ * Repository Commit: 60fb64e2ccadf5a866f2b46404537cf3b97f4c54
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Cleanup Pending. Existing eight custom animation/clock components and native scene select retained, no SDK UI additions. Testing preference persisted with guarded localStorage; disabled tester always follows current time. Shared HeroSection.css focus styling updated. Browser verification and legacy migration pending.
+ * Cleanup Info: Cleanup Pending. Existing eight custom animation/clock components and native scene select retained, no SDK UI additions. Testing preference persisted with guarded localStorage; disabled tester always follows current time. Shared HeroSection.css focus styling updated. Initial scene resolved atomically from local time and saved preview after hydration; no default day artwork while pending. Existing artwork, layout and eight custom components retained. Browser verification and legacy migration pending.
  */
 "use client";
 
@@ -62,14 +62,15 @@ export function HeroSection() {
   const t = (key: keyof typeof baseDictionary) =>
     getBaseText(key, language as Language);
 
-  const [sceneTime, setSceneTime] = useState<SceneTime>("day");
-  const [preview, setPreview] = useState<PreviewTime>("auto");
+  const [scene, setScene] = useState<{ time: SceneTime; preview: PreviewTime } | null>(null);
+  const preview = scene?.preview ?? "auto";
+  const [sceneTransitionsReady, setSceneTransitionsReady] = useState(false);
 
-  const activeScene = !ENABLE_SCENE_TESTER || preview === "auto" ? sceneTime : preview;
+  const activeScene = scene ? (!ENABLE_SCENE_TESTER || preview === "auto" ? scene.time : preview) : null;
 
   const handlePreviewChange = (value: string) => {
     if (!ENABLE_SCENE_TESTER || !isPreviewTime(value)) return;
-    setPreview(value);
+    setScene(current => ({ time: current?.time ?? getSceneTime(), preview: value }));
     try {
       window.localStorage.setItem(SCENE_PREVIEW_STORAGE_KEY, value);
     } catch {
@@ -79,19 +80,31 @@ export function HeroSection() {
 
   useEffect(() => {
     const updateScene = () => {
-      setSceneTime(getSceneTime());
+      const time = getSceneTime();
+      setScene(current => current?.time === time ? current : { time, preview: current?.preview ?? getSavedPreview() });
     };
 
     updateScene();
-    setPreview(getSavedPreview());
 
     const interval = window.setInterval(updateScene, 60_000);
 
     return () => window.clearInterval(interval);
   }, []);
 
+  useEffect(() => {
+    if (!scene || sceneTransitionsReady) return;
+    let secondFrame = 0;
+    const firstFrame = window.requestAnimationFrame(() => {
+      secondFrame = window.requestAnimationFrame(() => setSceneTransitionsReady(true));
+    });
+    return () => {
+      window.cancelAnimationFrame(firstFrame);
+      window.cancelAnimationFrame(secondFrame);
+    };
+  }, [scene, sceneTransitionsReady]);
+
   return (
-    <section className={`hero scene-${activeScene}`}>
+    <section className={`hero home-scene-hero scene-${activeScene ?? "pending"}${sceneTransitionsReady ? " scene-transitions-ready" : ""}`}>
       {ENABLE_SCENE_TESTER && (
         <div className="scene-tester">
           <select
@@ -121,7 +134,7 @@ export function HeroSection() {
         <PortalClock />
       </div>
 
-      <div className="hero-art" aria-hidden="true">
+      {activeScene && <div className="hero-art" aria-hidden="true">
         <div className="sky-glow" />
         <div className="sky-horizon" />
 
@@ -147,7 +160,7 @@ export function HeroSection() {
           {activeScene === "sunset" && "Good evening"}
           {activeScene === "night" && "Good night"}
         </div>
-      </div>
+      </div>}
     </section>
   );
 }

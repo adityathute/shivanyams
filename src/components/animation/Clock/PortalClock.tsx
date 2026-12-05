@@ -7,74 +7,62 @@
  * Both repositories are read-only references.
  */
 // Cleanup Status: Cleanup Pending
-// Cleanup Info: One custom semantic live clock, no suitable SDK clock component; 24-hour time and stable calendar labels; memoized clock isolates unrelated sky renders. Hidden server placeholder reserves clock layout and layout effect resolves local time before client paint. No new CSS selectors. Browser/locale regression pending.
+// Cleanup Info: Stable clock DOM; only changed text is updated, with no timer-driven React renders. Browser verification pending.
 
 "use client";
 
 import "./../../../styles/legacy/components/animation/Clock/PortalClock.css";
 
-import { memo, useLayoutEffect, useMemo, useState } from "react";
+import { memo, useLayoutEffect, useRef } from "react";
 import { usePortalLanguage } from "../../portal/context/PortalLanguageContext";
 
-type ClockLanguage = "en" | "mr" | "hi";
-
-const LOCALES: Record<ClockLanguage, string> = {
-  en: "en-IN",
-  mr: "mr-IN",
-  hi: "hi-IN",
-};
+const LOCALES: Record<string, string> = { en: "en-IN", mr: "mr-IN", hi: "hi-IN" };
 
 export const PortalClock = memo(function PortalClock({ previewDate = "" }: { previewDate?: string }) {
   const { language } = usePortalLanguage();
-  const [now, setNow] = useState<Date | null>(null);
+  const timeRef = useRef<HTMLTimeElement>(null);
+  const desktopRef = useRef<HTMLDivElement>(null);
+  const mobileRef = useRef<HTMLDivElement>(null);
 
   useLayoutEffect(() => {
+    const locale = LOCALES[language] ?? LOCALES.en;
+    const full = new Intl.DateTimeFormat(locale, { day: "numeric", month: "long", year: "numeric", weekday: "long" });
+    const short = new Intl.DateTimeFormat(locale, { day: "numeric", month: language === "en" ? "short" : "long", year: "numeric", weekday: language === "en" ? "short" : "long" });
+    const simulated = previewDate ? new Date(previewDate) : null;
+    const preview = simulated && Number.isFinite(simulated.getTime()) ? simulated : null;
+    let lastDay = "";
     const update = () => {
-      const next = new Date();
-      setNow(previous => previous && Math.floor(previous.getTime() / 1000) === Math.floor(next.getTime() / 1000) ? previous : next);
+      const date = preview ?? new Date();
+      const time = [date.getHours(), date.getMinutes(), date.getSeconds()].map(value => String(value).padStart(2, "0")).join(":");
+      if (timeRef.current && timeRef.current.textContent !== time) {
+        timeRef.current.textContent = time;
+        timeRef.current.dateTime = date.toISOString();
+      }
+      const key = `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
+      if (key === lastDay) return;
+      lastDay = key;
+      const year = date.getFullYear();
+      const day = 1 + (Date.UTC(year, date.getMonth(), date.getDate()) - Date.UTC(year, 0, 1)) / 86400000;
+      const total = (Date.UTC(year + 1, 0, 1) - Date.UTC(year, 0, 1)) / 86400000;
+      const label = `Day ${day} / ${total} · ${year}`;
+      if (desktopRef.current) desktopRef.current.textContent = preview ? label : full.format(date);
+      if (mobileRef.current) mobileRef.current.textContent = preview ? label : short.format(date);
     };
-
     update();
-
+    if (preview) return;
     const interval = window.setInterval(update, 1000);
-
-    return () => window.clearInterval(interval);
-  }, []);
-
-  // Keep both clock rows in the initial layout without displaying a fake time.
-  const simulated = previewDate ? new Date(previewDate) : null;
-  const preview = simulated && Number.isFinite(simulated.getTime()) ? simulated : null;
-  const displayDate = preview ?? now ?? new Date(2000, 8, 30);
-  const year = displayDate.getFullYear();
-  const day = 1 + Math.round((Date.UTC(year, displayDate.getMonth(), displayDate.getDate()) - Date.UTC(year, 0, 1)) / 86400000);
-  const daysInYear = (Date.UTC(year + 1, 0, 1) - Date.UTC(year, 0, 1)) / 86400000;
-  const previewLabel = `Day ${day} / ${daysInYear} · ${year}`;
-
-  const locale = LOCALES[language as ClockLanguage] ?? LOCALES.en;
-
-  const hours = displayDate.getHours();
-  const hoursText = String(hours).padStart(2, "0");
-  const minutesText = String(displayDate.getMinutes()).padStart(2, "0");
-  const secondsText = String(displayDate.getSeconds()).padStart(2, "0");
-
-  const time = `${hoursText}:${minutesText}:${secondsText}`;
-
-  const dateKey = `${year}-${displayDate.getMonth()}-${displayDate.getDate()}`;
-  const { fullDate, shortDate } = useMemo(() => {
-    const [y, m, d] = dateKey.split("-").map(Number);
-    const calendarDate = new Date(y, m, d);
-    const dateOptions: Intl.DateTimeFormatOptions = { day: "numeric", year: "numeric" };
-    return {
-      fullDate: new Intl.DateTimeFormat(locale, { ...dateOptions, weekday: "long", month: "long" }).format(calendarDate),
-      shortDate: new Intl.DateTimeFormat(locale, { ...dateOptions, weekday: language === "en" ? "short" : "long", month: language === "en" ? "short" : "long" }).format(calendarDate),
+    document.addEventListener("visibilitychange", update);
+    return () => {
+      window.clearInterval(interval);
+      document.removeEventListener("visibilitychange", update);
     };
-  }, [dateKey, locale, language]);
+  }, [language, previewDate]);
 
   return (
-    <div className="portal-clock" aria-hidden={!now || undefined} style={now ? undefined : { visibility: "hidden" }}>
-      <time className="portal-clock-time" dateTime={now ? displayDate.toISOString() : undefined} aria-label={now ? time : undefined}>{time}</time>
-      <div className="portal-clock-date portal-clock-date-desktop">{preview ? previewLabel : fullDate}</div>
-      <div className="portal-clock-date portal-clock-date-mobile">{preview ? previewLabel : shortDate}</div>
+    <div className="portal-clock">
+      <time ref={timeRef} className="portal-clock-time" />
+      <div ref={desktopRef} className="portal-clock-date portal-clock-date-desktop" />
+      <div ref={mobileRef} className="portal-clock-date portal-clock-date-mobile" />
     </div>
   );
 });

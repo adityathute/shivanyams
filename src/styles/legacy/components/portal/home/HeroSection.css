@@ -1246,42 +1246,47 @@
   transition: opacity 800ms ease;
 }
 
-/* Reversible static landscape preview: keep a compact hero independent of image width.
-   The 3:1 transparent artwork has a low landscape and a smaller right-hand tree. */
+/* Illustration mode only. The PNG has approximately 8.5% transparent padding
+   below its ground; offset that padding so the artwork meets the hero edge. */
 .hero.home-scene-hero.hero-illustration-mode {
+  --illustration-height: clamp(250px, 24vw, 360px);
   min-height: 350px;
   aspect-ratio: auto;
-  padding-bottom: 28px;
+  padding-bottom: calc(var(--illustration-height) * .25 + 12px);
 }
 .home-scene-hero.hero-illustration-mode > .hero-art {
+  inset: 0;
   opacity: 1;
 }
 .home-scene-hero.hero-illustration-mode > .hero-art::after {
   display: none;
 }
-.home-scene-hero .hero-landscape-illustration {
+.home-scene-hero.hero-illustration-mode .hero-landscape-illustration {
   position: absolute;
-  inset: 0;
-  background: url("/images/hero-landscape-v2.png") center bottom / 100% auto no-repeat;
+  inset: auto -2px calc(var(--illustration-height) * -.085);
+  height: var(--illustration-height);
+  background: url("/images/hero-landscape-v2.png") right bottom / max(100%, calc(var(--illustration-height) * 3)) 100% no-repeat;
   pointer-events: none;
 }
 .home-scene-hero.hero-illustration-mode > .hero-copy {
   position: relative;
+  min-width: 0;
 }
-@media (min-width: 761px) {
+@media (min-width: 761px) and (max-width: 1100px) {
   .hero.home-scene-hero.hero-illustration-mode {
-    min-height: clamp(320px, 24vw, 390px);
-    padding-bottom: 36px;
-  }
-  .home-scene-hero.hero-illustration-mode .hero-landscape-illustration {
-    /* Crop only the transparent upper area on wide screens; preserve the ground. */
-    background-size: 100% auto;
+    --illustration-height: 270px;
+    min-height: 320px;
   }
 }
 @media (max-width: 760px) {
   .hero.home-scene-hero.hero-illustration-mode {
+    --illustration-height: clamp(235px, 58vw, 320px);
     min-height: 0;
-    padding-bottom: clamp(90px, 22vw, 165px);
+    padding-bottom: calc(var(--illustration-height) * .58 + 10px);
+  }
+  .home-scene-hero.hero-illustration-mode > .hero-copy {
+    width: 100%;
+    max-width: 100%;
   }
   .home-scene-hero.hero-illustration-mode .portal-clock {
     width: 100%;

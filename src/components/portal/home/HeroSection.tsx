@@ -118,6 +118,10 @@ export function HeroSection() {
     "--sky-v2-glow": palette.glow,
     "--sky-v2-glow-x": `${palette.glowX}%`,
     "--landscape-light-x": `${palette.glowX}%`,
+    "--cloud-highlight": palette.clouds.highlight,
+    "--cloud-middle": palette.clouds.middle,
+    "--cloud-shadow": palette.clouds.shadow,
+    "--cloud-opacity": palette.clouds.opacity,
   } as CSSProperties : undefined;
   const eclipseStyle = { "--solar-darkening": (sky?.solar?.coverage ?? 0) * .62 } as CSSProperties;
 
@@ -292,6 +296,7 @@ export function HeroSection() {
             <Stars meteorActive={activeScene === "night"} />
             <Sun sun={sky?.sun} eclipse={sky?.solar} />
             <Moon moon={sky?.moon} eclipse={sky?.lunar} />
+            {palette && <Clouds coverage={palette.clouds.coverage} daySeed={palette.clouds.daySeed} />}
             <div className="hero-landscape-illustration"><div className="hero-landscape-lighting" /><div className="hero-treehouse-light" /></div>
           </>
         ) : (
@@ -302,7 +307,7 @@ export function HeroSection() {
             <Stars meteorActive={activeScene === "night"} />
             <Sun sun={sky?.sun} eclipse={sky?.solar} />
             <Moon moon={sky?.moon} eclipse={sky?.lunar} />
-            <Clouds />
+            {palette && <Clouds coverage={palette.clouds.coverage} daySeed={palette.clouds.daySeed} />}
     
             <div className="landscape">
               <LandscapeTerrain />

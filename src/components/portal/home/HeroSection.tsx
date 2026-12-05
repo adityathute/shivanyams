@@ -14,7 +14,7 @@
 import "./../../../styles/legacy/components/portal/home/HeroSection.css";
 
 import { PortalClock } from "../../animation/Clock/PortalClock";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Language } from "shivanya-i18n";
 import { usePortalLanguage } from "../context/PortalLanguageContext";
 import { baseDictionary, getBaseText } from "../../../i18n/dictionaries/base";
@@ -88,6 +88,28 @@ export function HeroSection() {
   const [timelapse, setTimelapse] = useState(0);
   const [eclipseDemo, setEclipseDemo] = useState("");
   const [demoProgress, setDemoProgress] = useState(.5);
+  const [testerRestored, setTesterRestored] = useState(false);
+  useLayoutEffect(() => {
+    if (ENABLE_SCENE_TESTER) {
+      try {
+        const saved = JSON.parse(localStorage.getItem("shivanyams-sky-tester-v2") || "{}");
+        if (typeof saved.date === "string" && Number.isFinite(new Date(saved.date).getTime())) setMoonPreviewDate(saved.date);
+        if (typeof saved.phase === "string" && Object.keys(SKY_PHASE_HOURS).includes(saved.phase)) setSkyPhase(saved.phase as SkyPhase);
+        if (["spring","summer","monsoon","autumn","winter"].includes(saved.season)) setSkySeason(saved.season as SkySeason);
+        if (["0","45","90","135","180","225","270","315"].includes(saved.moon)) setMoonPreviewPhase(saved.moon);
+        if (["solar","annular","lunar","penumbral"].includes(saved.eclipse)) setEclipseDemo(saved.eclipse);
+        if (typeof saved.progress === "number" && Number.isFinite(saved.progress)) setDemoProgress(Math.max(0, Math.min(1, saved.progress)));
+      } catch { /* Storage is optional. */ }
+    }
+    setTesterRestored(true);
+  }, []);
+  useEffect(() => {
+    if (!ENABLE_SCENE_TESTER || !testerRestored) return;
+    try {
+      localStorage.setItem("shivanyams-sky-tester-v2", JSON.stringify({ date: moonPreviewDate, phase: skyPhase, season: skySeason, moon: moonPreviewPhase, eclipse: eclipseDemo, progress: demoProgress }));
+    } catch { /* Storage is optional. */ }
+  }, [testerRestored, moonPreviewDate, skyPhase, skySeason, moonPreviewPhase, eclipseDemo, demoProgress]);
+
 
   useEffect(() => {
     if (!ENABLE_SCENE_TESTER || !timelapse) return;
@@ -108,13 +130,17 @@ export function HeroSection() {
   })() : "");
   const sky = useSky(ENABLE_SCENE_TESTER ? moonPreviewDate : "", ENABLE_SCENE_TESTER ? moonPreviewPhase : "", ENABLE_SCENE_TESTER ? preview : "auto", ENABLE_SCENE_TESTER ? eclipseDemo : "", demoProgress);
   const activeScene = scene ? (!ENABLE_SCENE_TESTER || (preview === "auto" || eclipseDemo) ? (sky?.scene ?? scene.time) : preview) : null;
-  const paletteDate = sceneDate ? new Date(sceneDate) : new Date();
-  const palette = scene ? buildSkyPalette(
+  const paletteMinute = sceneDate || (sky ? Math.floor(Date.now() / 60000) : 0);
+  const palette = useMemo(() => {
+    if (!scene) return null;
+    const paletteDate = typeof paletteMinute === "string" ? new Date(paletteMinute) : new Date(paletteMinute * 60000);
+    return buildSkyPalette(
     Number.isFinite(paletteDate.getTime()) ? paletteDate : new Date(),
     skyPhase || (preview === "dawn" ? "sunrise" : preview === "day" ? "noon" : preview === "sunset" ? "sunset" : preview === "night" ? "night" : undefined),
     skySeason || undefined,
-  ) : null;
-  const skyStyle = palette ? {
+    );
+  }, [scene, paletteMinute, skyPhase, preview, skySeason]);
+  const skyStyle = useMemo(() => palette ? {
     ...Object.fromEntries(palette.colors.map((color, index) => [`--sky-v2-${index}`, color])),
     ...Object.fromEntries(Object.entries(palette.landscape).map(([name, value]) => [`--landscape-${name}`, value])),
     "--sky-v2-glow": palette.glow,
@@ -124,7 +150,7 @@ export function HeroSection() {
     "--cloud-middle": palette.clouds.middle,
     "--cloud-shadow": palette.clouds.shadow,
     "--cloud-opacity": palette.clouds.opacity,
-  } as CSSProperties : undefined;
+  } as CSSProperties : undefined, [palette]);
   const eclipseStyle = { "--solar-darkening": (sky?.solar?.coverage ?? 0) * .62 } as CSSProperties;
 
   const handlePreviewChange = (value: string) => {

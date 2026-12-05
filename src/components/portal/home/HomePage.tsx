@@ -77,7 +77,7 @@ export function HomePage() {
   const [search, setSearch] = useState("");
   const { data } = usePortalData();
   const tickerItems = useMemo(() => data.items.filter((item) => isPortalCategoryEnabled(getCategorySlugForType(item.type))).slice(0, 20), [data.items]);
-  const { links, getLinkTitle } = useImportantLinks();
+  const { links, getLinkTitle } = useImportantLinks(true);
   const enabledCategoryCount = STATIC_PORTAL_CATEGORIES.filter((category) => isPortalCategoryEnabled(category.slug)).length;
   const sidebarCategories = enabledCategoryCount > 0 && enabledCategoryCount <= 2;
 
@@ -402,6 +402,7 @@ export function HomePage() {
                   <a
                     className="important-link"
                     href={link.url}
+                     data-useful-link-id={link.id}
                     key={link.id}
                     target="_blank"
                     rel="noopener noreferrer"

@@ -16,6 +16,7 @@ from .views import (
     SearchSuggestions,
     SearchHistoryView,
     ImportantLinks,
+    TrackOutboundLink,
     PublicContent,
     AdminContent,
     AdminTags,
@@ -78,6 +79,7 @@ urlpatterns = [
     path("content/<int:post_id>/reports/", PostReports.as_view(), name="post-reports"),
     # Important links
     path("important-links/", ImportantLinks.as_view(), name="important-links"),
+    path("outbound-clicks/", TrackOutboundLink.as_view(), name="track-outbound-link"),
     # Public content: jobs, schemes, exams, admit cards,
     # results, guides, videos and tools.
     path("content/<str:kind>/", content_list, name="content-list"),

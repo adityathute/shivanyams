@@ -71,6 +71,15 @@ class ImportantLink(TimestampedModel):
         return self.name_en
 
 
+class OutboundLinkClick(models.Model):
+    """A click on an external HTTP(S) link, not a website page view."""
+    useful_link = models.ForeignKey(ImportantLink, null=True, blank=True, on_delete=models.SET_NULL, related_name="click_events")
+    target_url = models.CharField(max_length=1000, db_index=True)
+    source_path = models.CharField(max_length=1000)
+    attribution = models.JSONField(default=dict, blank=True)
+    clicked_at = models.DateTimeField(auto_now_add=True)
+
+
 class PostOrganizationType(models.TextChoices):
     """Simple government organization type choices used directly by posts."""
 
@@ -1990,6 +1999,7 @@ class PostView(models.Model):
     )
 
     referrer_url = models.URLField(max_length=1000, blank=True)
+    attribution = models.JSONField(default=dict, blank=True)
     viewed_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -2040,6 +2050,7 @@ class WebsiteView(models.Model):
         default=LanguageChoices.ENGLISH,
     )
     device = models.CharField(max_length=12, default="unknown")
+    attribution = models.JSONField(default=dict, blank=True)
     viewed_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

@@ -57,7 +57,9 @@ type WebsiteAnalyticsPage = {
   last_viewed: string | null;
 };
 type PostAnalyticsPage = { id: number; title: string; slug: string; category?: string; views: number; unique_visitors: number; last_viewed: string | null; };
-type PostViewEvent = { view_type?: "page" | "quick_use"; viewed_at: string; visitor_type: "user" | "anonymous"; full_name: string; visitor_id: string; browser: string; device: string; language: string; referrer_url: string; };
+type Attribution = Record<string, string>;
+type OutboundClickRow = { target_url: string; clicks: number; last_clicked: string };
+type PostViewEvent = { attribution?: Attribution; view_type?: "page" | "quick_use"; viewed_at: string; visitor_type: "user" | "anonymous"; full_name: string; visitor_id: string; browser: string; device: string; language: string; referrer_url: string; };
 type SavedPostAnalyticsRow = { post_id: number; post_title: string; post_slug: string; saves: number; users: number; };
 type SubscriberAnalyticsRow = { id: number; full_name: string; email: string; subscribed_at: string; visitor_id?: string; event_type?: "subscribed" | "unsubscribed"; };
 type QuestionAnalyticsRow = { id: number; post: number; post_title: string; post_slug: string; author_name: string; user_auth_id: string; question: string; language: string; answer: string; answer_visibility: "public" | "private" | "hidden"; answered: boolean; status: "active" | "deleted"; created_at: string; answered_at: string | null; };
@@ -131,6 +133,7 @@ type WebsiteViewEvent = {
   browser: string;
   language: string;
   referrer_url: string;
+  attribution?: Attribution;
 };
 
 type AnalyticsPaginationProps = {
@@ -349,6 +352,9 @@ export default function AdminPage() {
   const [analyticsPages, setAnalyticsPages] = useState<WebsiteAnalyticsPage[]>(
     [],
   );
+  const [outboundClicks, setOutboundClicks] = useState<OutboundClickRow[]>([]);
+  const [outboundClicksCount, setOutboundClicksCount] = useState(0);
+  const [outboundPage, setOutboundPage] = useState(1);
   const [postAnalyticsPages, setPostAnalyticsPages] = useState<PostAnalyticsPage[]>([]);
   const [selectedPost, setSelectedPost] = useState<PostAnalyticsPage | null>(null);
   const [postAnalyticsEvents, setPostAnalyticsEvents] = useState<PostViewEvent[]>([]);
@@ -916,8 +922,13 @@ export default function AdminPage() {
         (payload: {
           pages?: WebsiteAnalyticsPage[];
           visitors?: WebsiteVisitorRow[];
+          outbound_clicks?: OutboundClickRow[];
+          outbound_clicks_count?: number;
         }) => {
           setAnalyticsPages(payload.pages ?? []);
+          setOutboundClicks(payload.outbound_clicks ?? []);
+          setOutboundClicksCount(payload.outbound_clicks_count ?? 0);
+          setOutboundPage(1);
           setAnalyticsVisitors(payload.visitors ?? []);
         },
       )
@@ -2742,7 +2753,7 @@ export default function AdminPage() {
                           </td>
                           <td>{event.browser || "Unknown"}</td><td>{event.device}</td><td>{event.language || "—"}</td>
                           {selectedPost.category === "tools" && <td>{event.view_type === "quick_use" ? "Quick Use" : "Page View"}</td>}
-                          <td className="admin-analytics-referrer"><span>{event.referrer_url || "Direct"}</span></td>
+                          <td className="admin-analytics-referrer"><span>{event.referrer_url || "Direct"}</span>{event.attribution && Object.entries(event.attribution).map(([key, value]) => <div key={key}><small>{key}: {value}</small></div>)}</td>
                           <td>{formatAdminDateTime(event.viewed_at)}</td>
                         </tr>
                       ))}
@@ -2785,7 +2796,7 @@ export default function AdminPage() {
                         <td>{event.device}</td>
                         <td>{event.language || "—"}</td>
                         <td className="admin-analytics-referrer">
-                          <span>{event.referrer_url || "Direct"}</span>
+                          <span>{event.referrer_url || "Direct"}</span>{event.attribution && Object.entries(event.attribution).map(([key, value]) => <div key={key}><small>{key}: {value}</small></div>)}
                         </td>
                         <td>{formatAdminDateTime(event.viewed_at)}</td>
                       </tr>
@@ -2871,7 +2882,8 @@ export default function AdminPage() {
                 </>
               )
             ) : analyticsType === "views" ? (
-              analyticsPages.length === 0 ? (
+              <>
+              {analyticsPages.length === 0 ? (
                 <div className="admin-empty">
                   No website views recorded yet.
                 </div>
@@ -2926,7 +2938,17 @@ export default function AdminPage() {
                   }}
                 />
                 </>
-              )
+              )}
+              <div className="admin-analytics-table-wrap">
+                <h3>External Link Clicks ({formatCompactNumber(outboundClicksCount)})</h3>
+                <table className="admin-analytics-table">
+                  <thead><tr><th>External link</th><th>Total clicks</th><th>Last clicked</th></tr></thead>
+                  <tbody>{outboundClicks.slice((outboundPage - 1) * analyticsPageSize, outboundPage * analyticsPageSize).map(item => <tr key={item.target_url}><td className="admin-analytics-referrer"><span>{item.target_url}</span></td><td>{formatCompactNumber(item.clicks)}</td><td>{formatAdminDateTime(item.last_clicked)}</td></tr>)}</tbody>
+                </table>
+                {outboundClicks.length === 0 && <div className="admin-empty">No external link clicks recorded yet.</div>}
+              </div>
+              <AnalyticsPagination total={outboundClicks.length} page={outboundPage} pageSize={analyticsPageSize} onPageChange={setOutboundPage} onPageSizeChange={size => { setAnalyticsPageSize(size); setOutboundPage(1); setAnalyticsPagesPage(1); }} />
+              </>
             ) : analyticsVisitors.length === 0 ? (
               <div className="admin-empty">{postVisitorsMode ? "No post visitors recorded yet." : "No visitors recorded yet."}</div>
             ) : (

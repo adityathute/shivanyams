@@ -1090,7 +1090,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
     return () => window.removeEventListener("focus", onFocus);
   }, [category, slug, previewItem, router]);
   const { language } = usePortalLanguage();
-  const { links, getLinkTitle } = useImportantLinks();
+  const { links, getLinkTitle } = useImportantLinks(true);
   const postLayoutRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const currentLayout = postLayoutRef.current;
@@ -3449,6 +3449,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                       <a
                         className="important-link"
                         href={link.url}
+                         data-useful-link-id={link.id}
                         key={link.id}
                         target="_blank"
                         rel="noopener noreferrer"

@@ -13,6 +13,7 @@ from django.core import signing
 from django.core.mail import send_mail
 import hashlib
 import uuid
+from urllib.parse import urlsplit, urlunsplit
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from django.utils.text import slugify
@@ -35,6 +36,7 @@ from .models import (
     PostReport,
     PostShare,
     ImportantLink,
+    OutboundLinkClick,
     JobDetails,
     JobPost,
     JobPostFee,
@@ -444,9 +446,56 @@ class ImportantLinks(generics.ListAPIView):
     pagination_class = None
 
     def get_queryset(self):
-        return ImportantLink.objects.filter(active=True).order_by(
+        return ImportantLink.objects.filter(active=True).annotate(click_count=Count("click_events")).order_by(
             "sort_order", "name_en"
         )
+
+
+ATTRIBUTION_KEYS = ("utm_source", "utm_medium", "utm_campaign", "utm_term", "utm_content", "utm_id", "utm_source_platform", "utm_creative_format", "utm_marketing_tactic")
+
+
+def clean_analytics_url(value):
+    if not isinstance(value, str) or len(value) > 8192:
+        return ""
+    try:
+        url = urlsplit(value)
+        if url.scheme not in ("http", "https") or not url.hostname or url.username or url.password:
+            return ""
+        return urlunsplit((url.scheme, url.netloc, url.path, "", ""))[:1000]
+    except ValueError:
+        return ""
+
+
+def clean_attribution(value):
+    if not isinstance(value, dict):
+        return {}
+    result = {key: value[key].strip()[:200] for key in ATTRIBUTION_KEYS
+              if isinstance(value.get(key), str) and value[key].strip()}
+    landing_referrer = clean_analytics_url(value.get("landing_referrer"))
+    if landing_referrer:
+        result["landing_referrer"] = landing_referrer
+    return result
+
+
+class TrackOutboundLink(APIView):
+    permission_classes = [permissions.AllowAny]
+
+    def post(self, request):
+        target = clean_analytics_url(request.data.get("target_url"))
+        source = request.data.get("source_path", "")
+        if not target or not isinstance(source, str) or not source.startswith("/") or source.startswith(("//", "/admin", "/api/")) or len(source) > 1000:
+            raise ValidationError({"detail": "Invalid outbound link or source path."})
+        useful_link = None
+        link_id = request.data.get("useful_link_id")
+        if isinstance(link_id, int) and not isinstance(link_id, bool) and link_id > 0:
+            candidate = ImportantLink.objects.filter(pk=link_id, active=True).first()
+            if candidate and clean_analytics_url(candidate.url) == target:
+                useful_link = candidate
+        OutboundLinkClick.objects.create(
+            useful_link=useful_link, target_url=target, source_path=source.split("?")[0].split("#")[0],
+            attribution=clean_attribution(request.data.get("attribution")),
+        )
+        return Response({"tracked": True}, status=status.HTTP_201_CREATED)
 
 
 class PublicContent(viewsets.ReadOnlyModelViewSet):
@@ -2208,7 +2257,8 @@ class TrackPostView(APIView):
                 auth_user_id=auth_user_id,
                 language=language,
                 device=device,
-                referrer_url=referrer_url[:1000],
+                referrer_url=clean_analytics_url(referrer_url),
+                attribution=clean_attribution(request.data.get("attribution")),
                 view_type=view_type,
             )
 
@@ -2321,7 +2371,8 @@ class TrackWebsiteView(APIView):
             WebsiteView.objects.create(
                 visitor=visitor,
                 path=path,
-                referrer_url=referrer_url[:1000],
+                referrer_url=clean_analytics_url(referrer_url),
+                attribution=clean_attribution(request.data.get("attribution")),
                 auth_user_id=auth_user_id,
                 full_name=full_name[:240],
                 ip_address=ip_address,
@@ -2389,6 +2440,7 @@ class AdminWebsiteAnalytics(APIView):
                         "device": event.device,
                         "language": event.language,
                         "referrer_url": event.referrer_url,
+                        "attribution": event.attribution,
                         "view_type": event.view_type,
                     } for event in events],
                 })
@@ -2631,6 +2683,7 @@ class AdminWebsiteAnalytics(APIView):
                     "device": event.device,
                     "language": event.language,
                     "referrer_url": event.referrer_url,
+                        "attribution": event.attribution,
                 } for event in events],
             })
 
@@ -2647,6 +2700,8 @@ class AdminWebsiteAnalytics(APIView):
             "views_count": WebsiteView.objects.count(),
             "visitors_count": WebsiteVisitor.objects.count(),
             "pages": list(page_rows),
+            "outbound_clicks": list(OutboundLinkClick.objects.values("target_url").annotate(clicks=Count("id"), last_clicked=Max("clicked_at")).order_by("-clicks", "target_url")[:500]),
+            "outbound_clicks_count": OutboundLinkClick.objects.count(),
         })
 
 class AdminSharesAnalytics(APIView):

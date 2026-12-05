@@ -65,9 +65,11 @@ class CategorySerializer(serializers.ModelSerializer):
 
 
 class ImportantLinkSerializer(serializers.ModelSerializer):
+    click_count = serializers.IntegerField(read_only=True, default=0)
+
     class Meta:
         model = ImportantLink
-        fields = ["id", "name_en", "name_mr", "name_hi", "url", "sort_order", "active"]
+        fields = ["id", "name_en", "name_mr", "name_hi", "url", "sort_order", "active", "click_count"]
 
 
 class PostLinkSerializer(serializers.ModelSerializer):

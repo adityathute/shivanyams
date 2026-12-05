@@ -4,12 +4,12 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: fbac1f6c67c28fe11b3f3c06e702868926acecde
+ * Repository Commit: 57e66b06146a6a16884bfadfba5e6c5bd218d2fc
  * Both repositories are read-only references.
  */
 /* Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2) */
 /* Cleanup Status: Cleanup Pending */
-/* Cleanup Info: Existing pre-paint scene colors and narrow-phone artwork band retained; heading uses container-width font sizing and two nowrap dictionary spans with measured fit fallback. Narrow moon moved into open sky on the left, with inset and softer halo to prevent clipping at the artwork boundary. Browser/build pending. Narrow-phone tester is an absolute bottom-left overlay, independent of the layout flow. At <=320px both celestial discs share a responsive open-sky center, with centered sunlight, bounded halos and proportional moon craters. Existing hero dimensions, title fit, tree and production tester gate retained. At <=320px, a 210px artwork band reserves sky above the unchanged 150px landscape; both celestial discs share a right-hand center above the tree. No new UI or dependencies; browser/build verification pending. Consolidated narrow phone rules into a single <=360px breakpoint; removed left-side Moon and conflicting <=320px overrides. Responsive tree, celestial discs and clock enlarged. No new UI or dependencies. Browser/build verification pending. */
+/* Cleanup Info: Existing pre-paint scene colors and narrow-phone artwork band retained; heading uses container-width font sizing and two nowrap dictionary spans with measured fit fallback. Narrow moon moved into open sky on the left, with inset and softer halo to prevent clipping at the artwork boundary. Browser/build pending. Narrow-phone tester is an absolute bottom-left overlay, independent of the layout flow. At <=320px both celestial discs share a responsive open-sky center, with centered sunlight, bounded halos and proportional moon craters. Existing hero dimensions, title fit, tree and production tester gate retained. At <=320px, a 210px artwork band reserves sky above the unchanged 150px landscape; both celestial discs share a right-hand center above the tree. No new UI or dependencies; browser/build verification pending. Consolidated narrow phone rules into a single <=360px breakpoint; removed left-side Moon and conflicting <=320px overrides. Responsive tree, celestial discs and clock enlarged. No new UI or dependencies. Browser/build verification pending. Intermediate mobile (361–760px) uses a shared right-hand celestial anchor and a width-constrained clock; tablet (761–1100px) adjusts ground composition and text only, preserving orbit rules. Existing <=360px and >1100px geometry unchanged. No new UI or dependencies. Browser/build and full legacy audit pending. */
 
 
 /* =========================================
@@ -1054,6 +1054,137 @@
     height: 22%;
     top: 27%;
     left: 55%;
+  }
+}
+
+/* Intermediate phones: one right-side anchor keeps fixed celestial discs
+   above the tree while the clock occupies the remaining horizontal space. */
+@media (min-width: 361px) and (max-width: 760px) {
+  .hero.home-scene-hero {
+    --mid-tree-width: clamp(195px, 52vw, 270px);
+    --mid-tree-height: calc(var(--mid-tree-width) * 500 / 640);
+    --mid-tree-right: clamp(8px, 2vw, 16px);
+    --mid-disc: clamp(54px, 14vw, 64px);
+    --mid-disc-right: calc(var(--mid-tree-right) + var(--mid-tree-width) * 0.31);
+    --mid-disc-bottom: calc(var(--mid-tree-height) + 12px);
+    --mid-halo: calc(var(--mid-disc) * 2);
+    padding-bottom: var(--mid-disc-bottom);
+  }
+
+  .home-scene-hero > .scene-tester {
+    inset: auto auto 10px 12px;
+  }
+
+  .home-scene-hero .landscape {
+    height: var(--mid-disc-bottom);
+  }
+
+  .home-scene-hero .landscape > .banyan-tree {
+    left: auto;
+    right: var(--mid-tree-right);
+    bottom: 4px;
+    width: var(--mid-tree-width);
+    height: var(--mid-tree-height);
+  }
+
+  .home-scene-hero .landscape > .banyan-tree > .banyan-tree {
+    position: static;
+    width: 100%;
+    height: 100%;
+  }
+
+  .home-scene-hero .sun-orbit {
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  .home-scene-hero .sun-rays {
+    top: auto;
+    left: auto;
+    right: calc(var(--mid-disc-right) - var(--mid-halo) / 2);
+    bottom: calc(var(--mid-disc-bottom) - var(--mid-disc) / 2);
+    width: var(--mid-halo);
+    height: var(--mid-halo);
+  }
+
+  .home-scene-hero .sun,
+  .home-scene-hero .moon {
+    width: var(--mid-disc);
+    height: var(--mid-disc);
+  }
+
+  .home-scene-hero .sun {
+    top: calc((100% - var(--mid-disc)) / 2);
+    left: calc((100% - var(--mid-disc)) / 2);
+    right: auto;
+    box-shadow: 0 0 12px var(--sun-glow), 0 0 24px var(--sun-glow);
+    transform: none !important;
+  }
+
+  .home-scene-hero .moon {
+    top: auto;
+    left: auto;
+    right: calc(var(--mid-disc-right) - var(--mid-disc) / 2);
+    bottom: var(--mid-disc-bottom);
+    box-shadow: 0 0 12px rgba(210, 225, 255, 0.25),
+      0 0 24px rgba(210, 225, 255, 0.16);
+    transform: none !important;
+  }
+
+  .home-scene-hero .portal-clock {
+    width: calc(100% - var(--mid-disc-right) - var(--mid-disc) / 2);
+    min-height: calc(var(--mid-disc) + 8px);
+    container-type: inline-size;
+  }
+
+  .home-scene-hero .portal-clock-time {
+    font-size: min(34px, 15cqi);
+    white-space: nowrap;
+  }
+
+  .home-scene-hero .portal-clock-date-mobile {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+}
+
+/* Tablet: adjust only the ground composition and text space. Existing
+   Sun and Moon movement, orbit positions, transforms and glow stay intact. */
+@media (min-width: 761px) and (max-width: 1100px) {
+  .hero.home-scene-hero {
+    --tablet-tree-width: clamp(195px, 25vw, 270px);
+    --tablet-tree-height: calc(var(--tablet-tree-width) * 500 / 640);
+    --tablet-building-width: clamp(148px, 19vw, 210px);
+    padding-bottom: calc(var(--tablet-tree-height) + 16px);
+  }
+
+  .home-scene-hero > .hero-copy {
+    width: 55%;
+    min-width: 0;
+  }
+
+  .home-scene-hero .landscape > .banyan-tree {
+    left: auto;
+    right: calc(var(--tablet-building-width) + 12px);
+    bottom: 4px;
+    width: var(--tablet-tree-width);
+    height: var(--tablet-tree-height);
+  }
+
+  .home-scene-hero .landscape > .banyan-tree > .banyan-tree {
+    position: static;
+    width: 100%;
+    height: 100%;
+  }
+
+  .home-scene-hero .building-realistic {
+    display: block;
+    right: 8px;
+    bottom: 4px;
+    width: var(--tablet-building-width);
+    height: calc(var(--tablet-building-width) * 480 / 800);
+    transform: none;
   }
 }
 

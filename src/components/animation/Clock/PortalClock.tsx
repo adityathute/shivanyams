@@ -24,7 +24,7 @@ const LOCALES: Record<ClockLanguage, string> = {
   hi: "hi-IN",
 };
 
-export function PortalClock() {
+export function PortalClock({ previewDate = "" }: { previewDate?: string }) {
   const { language } = usePortalLanguage();
   const [now, setNow] = useState<Date | null>(null);
 
@@ -39,7 +39,13 @@ export function PortalClock() {
   }, []);
 
   // Keep both clock rows in the initial layout without displaying a fake time.
-  const displayDate = now ?? new Date(2000, 8, 30);
+  const simulated = previewDate ? new Date(previewDate) : null;
+  const preview = simulated && Number.isFinite(simulated.getTime()) ? simulated : null;
+  const displayDate = preview ?? now ?? new Date(2000, 8, 30);
+  const year = displayDate.getFullYear();
+  const day = 1 + Math.round((Date.UTC(year, displayDate.getMonth(), displayDate.getDate()) - Date.UTC(year, 0, 1)) / 86400000);
+  const daysInYear = (Date.UTC(year + 1, 0, 1) - Date.UTC(year, 0, 1)) / 86400000;
+  const previewLabel = `Day ${day} / ${daysInYear} · ${year}`;
 
   const locale = LOCALES[language as ClockLanguage] ?? LOCALES.en;
 
@@ -71,9 +77,9 @@ export function PortalClock() {
 
   return (
     <div className="portal-clock" aria-hidden={!now || undefined} style={now ? undefined : { visibility: "hidden" }}>
-      <time className="portal-clock-time" dateTime={now?.toISOString()} aria-label={now ? time : undefined}>{time}</time>
-      <div className="portal-clock-date portal-clock-date-desktop">{fullDate}</div>
-      <div className="portal-clock-date portal-clock-date-mobile">{shortDate}</div>
+      <time className="portal-clock-time" dateTime={now ? displayDate.toISOString() : undefined} aria-label={now ? time : undefined}>{time}</time>
+      <div className="portal-clock-date portal-clock-date-desktop">{preview ? previewLabel : fullDate}</div>
+      <div className="portal-clock-date portal-clock-date-mobile">{preview ? previewLabel : shortDate}</div>
     </div>
   );
 }

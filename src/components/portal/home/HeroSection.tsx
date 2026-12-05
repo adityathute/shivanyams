@@ -7,7 +7,7 @@
  * Repository Commit: c78adaa1aaac9ed1c3a0e1343961a666fc8e424f
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Shared observer sky clock drives Sun and Moon; auto scene follows solar altitude, development-only date and phase preview retained. Solar eclipse dimming limited to artwork; development eclipse date presets, unified dismissible tester and synchronized accelerated preview clock. Existing content and other scene layers retained.
+ * Cleanup Info: Shared observer sky clock drives Sun and Moon; auto scene follows solar altitude, development-only date and phase preview retained. Solar eclipse dimming limited to artwork; development eclipse date presets, unified dismissible tester and synchronized accelerated preview clock. Temporary illustrated landscape mode hides legacy artwork without removing its implementation; sky colors and clock retained.
  */
 "use client";
 
@@ -40,6 +40,9 @@ function getSavedPreview(): PreviewTime {
     return "auto";
   }
 }
+
+// Temporary illustrated landscape preview; false restores the existing animated artwork.
+const USE_ILLUSTRATED_LANDSCAPE = true;
 
 const ECLIPSE_PRESETS = [
   { label: "Surya Grahan — 6 Feb 2027 (global)", time: "2027-02-06T16:00:00Z" },
@@ -171,7 +174,7 @@ export function HeroSection() {
   }, [scene, sceneTransitionsReady]);
 
   return (
-    <section className={`hero home-scene-hero ${activeScene ? `scene-${activeScene}` : "scene-pending"}${sceneTransitionsReady ? " scene-transitions-ready" : ""}`}>
+    <section className={`hero home-scene-hero${USE_ILLUSTRATED_LANDSCAPE ? " hero-illustration-mode" : ""} ${activeScene ? `scene-${activeScene}` : "scene-pending"}${sceneTransitionsReady ? " scene-transitions-ready" : ""}`}>
       {ENABLE_SCENE_TESTER && (
         <div className="scene-tester" ref={testerRef}>
           <button type="button" className="scene-tester-toggle" aria-expanded={testerOpen} onClick={() => setTesterOpen(open => !open)}>Sky Tester {testerOpen ? "▴" : "▾"}</button>
@@ -247,29 +250,35 @@ export function HeroSection() {
       </div>
 
       <div className="hero-art" aria-hidden="true" style={eclipseStyle}>
-        <div className="sky-glow" />
-        <div className="sky-horizon" />
-
-        <Stars />
-        <Sun sun={sky?.sun} eclipse={sky?.solar} />
-        <Moon moon={sky?.moon} eclipse={sky?.lunar} />
-        <Clouds />
-
-        <div className="landscape">
-          <LandscapeTerrain />
-
-          <div className="banyan-tree">
-            <BanyanTree />
-          </div>
-        </div>
-
-        <div className="scene-label">
-          <span className="scene-label-dot" />
-          <span className="home-scene-greeting home-scene-greeting-dawn">Good morning</span>
-          <span className="home-scene-greeting home-scene-greeting-day">Have a great day</span>
-          <span className="home-scene-greeting home-scene-greeting-sunset">Good evening</span>
-          <span className="home-scene-greeting home-scene-greeting-night">Good night</span>
-        </div>
+        {USE_ILLUSTRATED_LANDSCAPE ? (
+          <div className="hero-landscape-illustration" />
+        ) : (
+          <>
+            <div className="sky-glow" />
+            <div className="sky-horizon" />
+    
+            <Stars />
+            <Sun sun={sky?.sun} eclipse={sky?.solar} />
+            <Moon moon={sky?.moon} eclipse={sky?.lunar} />
+            <Clouds />
+    
+            <div className="landscape">
+              <LandscapeTerrain />
+    
+              <div className="banyan-tree">
+                <BanyanTree />
+              </div>
+            </div>
+    
+            <div className="scene-label">
+              <span className="scene-label-dot" />
+              <span className="home-scene-greeting home-scene-greeting-dawn">Good morning</span>
+              <span className="home-scene-greeting home-scene-greeting-day">Have a great day</span>
+              <span className="home-scene-greeting home-scene-greeting-sunset">Good evening</span>
+              <span className="home-scene-greeting home-scene-greeting-night">Good night</span>
+            </div>
+          </>
+        )}
       </div>
     </section>
   );

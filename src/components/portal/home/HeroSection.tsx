@@ -288,6 +288,7 @@ export function HeroSection() {
         {USE_ILLUSTRATED_LANDSCAPE ? (
           <>
             <Sun sun={sky?.sun} eclipse={sky?.solar} />
+            <Moon moon={sky?.moon} eclipse={sky?.lunar} />
             <div className="hero-landscape-illustration" />
           </>
         ) : (

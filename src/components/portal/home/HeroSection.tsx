@@ -287,7 +287,7 @@ export function HeroSection() {
       <div className="hero-art" aria-hidden="true" style={eclipseStyle}>
         {USE_ILLUSTRATED_LANDSCAPE ? (
           <>
-            <Stars showMeteor={false} />
+            <Stars meteorActive={activeScene === "night"} />
             <Sun sun={sky?.sun} eclipse={sky?.solar} />
             <Moon moon={sky?.moon} eclipse={sky?.lunar} />
             <div className="hero-landscape-illustration" />
@@ -297,7 +297,7 @@ export function HeroSection() {
             <div className="sky-glow" />
             <div className="sky-horizon" />
     
-            <Stars />
+            <Stars meteorActive={activeScene === "night"} />
             <Sun sun={sky?.sun} eclipse={sky?.solar} />
             <Moon moon={sky?.moon} eclipse={sky?.lunar} />
             <Clouds />

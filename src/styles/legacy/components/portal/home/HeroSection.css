@@ -1541,6 +1541,18 @@
   }
 }
 
+/* Illustrated scene: update calculated values directly, without competing legacy
+   transitions. Independent star twinkling, meteor flights and cloud drift stay active. */
+.hero.home-scene-hero.hero-illustration-mode,
+.hero.home-scene-hero.hero-illustration-mode :is(.hero-copy, .hero-copy *, .hero-art, .hero-art *, .hero-art::after) {
+  transition: none !important;
+}
+.hero.home-scene-hero.hero-illustration-mode .sun-orbit[data-visible="false"],
+.hero.home-scene-hero.hero-illustration-mode .moon.moon-astronomical[data-visible="false"] {
+  opacity: 0;
+  visibility: hidden;
+}
+
 /* Initial resolved scene must be painted at its final colors before transitions start. */
 .hero.home-scene-hero:not(.scene-transitions-ready),
 .home-scene-hero:not(.scene-transitions-ready) * {

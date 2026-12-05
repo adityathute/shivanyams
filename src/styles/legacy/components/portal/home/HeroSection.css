@@ -9,7 +9,7 @@
  */
 /* Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2) */
 /* Cleanup Status: Cleanup Pending */
-/* Cleanup Info: Preserves fixed mobile celestial anchors, uses a responsive larger desktop tree centered in the right artwork area and shared tree-clearing orbit projection for both celestial bodies and eclipse states. Eclipse dimming scoped to artwork. Old scene orbit scaling and stale CSS craters removed. Geometry checked; browser/build pending. */
+/* Cleanup Info: Preserves fixed mobile celestial anchors, uses a responsive larger desktop tree centered in the right artwork area and shared tree-clearing orbit projection for both celestial bodies and eclipse states. Eclipse dimming scoped to artwork. Old scene orbit scaling and stale CSS craters removed. Geometry checked; browser/build pending. Reversible illustration mode renders a transparent public image over the live sky. */
 
 
 /* =========================================
@@ -1244,6 +1244,42 @@
   background: #111b32;
   opacity: var(--solar-darkening, 0);
   transition: opacity 800ms ease;
+}
+
+/* Reversible static landscape preview: the transparent PNG sits over the live sky. */
+.hero.home-scene-hero.hero-illustration-mode {
+  min-height: 390px;
+  aspect-ratio: 3 / 1;
+  padding-bottom: 28px;
+}
+.home-scene-hero.hero-illustration-mode > .hero-art {
+  opacity: 1;
+}
+.home-scene-hero.hero-illustration-mode > .hero-art::after {
+  display: none;
+}
+.home-scene-hero .hero-landscape-illustration {
+  position: absolute;
+  inset: 0;
+  background: url("/images/hero-landscape-v2.png") center bottom / 100% auto no-repeat;
+  pointer-events: none;
+}
+.home-scene-hero.hero-illustration-mode > .hero-copy {
+  position: relative;
+}
+@media (max-width: 760px) {
+  .hero.home-scene-hero.hero-illustration-mode {
+    aspect-ratio: auto;
+    min-height: 390px;
+    padding-bottom: calc(33.333vw + 24px);
+  }
+  .home-scene-hero.hero-illustration-mode .portal-clock {
+    width: 100%;
+    min-height: 0;
+  }
+  .home-scene-hero.hero-illustration-mode > .scene-tester {
+    inset: auto auto 10px 12px;
+  }
 }
 
 /* Initial resolved scene must be painted at its final colors before transitions start. */

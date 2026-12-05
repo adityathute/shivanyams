@@ -1273,8 +1273,38 @@
   width: var(--illustration-width);
   height: var(--illustration-height);
   z-index: 3;
-  background: url("/images/hero-landscape-v2.png") right bottom / 100% auto no-repeat;
   pointer-events: none;
+  isolation: isolate;
+  --landscape-image: url("/images/hero-landscape-v2.png");
+}
+.home-scene-hero.hero-illustration-mode .hero-landscape-lighting {
+  position: absolute;
+  inset: 0;
+  background: var(--landscape-image) right bottom / 100% auto no-repeat;
+  filter: brightness(var(--landscape-brightness, var(--initial-landscape-brightness, 1)))
+    saturate(var(--landscape-saturation, var(--initial-landscape-saturation, 1)))
+    contrast(var(--landscape-contrast, var(--initial-landscape-contrast, 1)))
+    sepia(var(--landscape-sepia, var(--initial-landscape-sepia, 0)));
+}
+.home-scene-hero.hero-illustration-mode .hero-landscape-lighting::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse at var(--landscape-light-x, var(--initial-sky-v2-glow-x, 50%)) 48%, rgb(255 181 96 / var(--landscape-warm, var(--initial-landscape-warm, 0))), transparent 72%),
+    linear-gradient(180deg, rgb(112 151 219 / var(--landscape-cool, var(--initial-landscape-cool, 0))), rgb(39 64 108 / var(--landscape-cool, var(--initial-landscape-cool, 0))));
+  mask: var(--landscape-image) right bottom / 100% auto no-repeat;
+  mix-blend-mode: soft-light;
+}
+.home-scene-hero.hero-illustration-mode .hero-treehouse-light {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 2.2% 7% at 85.4% 64%, rgb(255 205 115 / .45), transparent 100%),
+    radial-gradient(ellipse 4% 13% at 85.4% 66%, rgb(255 170 68 / .19), transparent 100%);
+  mask: var(--landscape-image) right bottom / 100% auto no-repeat;
+  mix-blend-mode: screen;
+  opacity: var(--landscape-house, var(--initial-landscape-house, 0));
 }
 .home-scene-hero.hero-illustration-mode > .hero-copy {
   position: relative;

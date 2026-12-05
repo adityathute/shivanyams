@@ -4,12 +4,12 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 6c606fca7317ee39aa48c5dfd8ede0023c8d60fa
+ * Repository Commit: 1699ac370b89eb53273a8bd19456abf346636e3e
  * Both repositories are read-only references.
  */
 /* Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2) */
 /* Cleanup Status: Cleanup Pending */
-/* Cleanup Info: Astronomical Moon visibility replaces night-only selector; SVG phase texture and fraction-dependent glow replace old CSS craters. Existing responsive geometry and desktop translateY movement retained. Scoped development preview menu; browser/build pending. */
+/* Cleanup Info: Astronomical Moon visibility, illumination and mobile fixed positioning retained. Smooth independent desktop position transitions enabled only when motion is allowed. Existing scene bootstrap and reduced-motion behavior retained. Browser/build pending. */
 
 .moon {
   position: absolute;
@@ -41,6 +41,12 @@
   overflow: visible;
   filter: drop-shadow(0 0 8px rgba(210, 225, 255, calc(var(--moon-illumination, 0) * .4)))
     drop-shadow(0 0 16px rgba(210, 225, 255, calc(var(--moon-illumination, 0) * .2)));
+}
+
+@media (min-width: 761px) and (prefers-reduced-motion: no-preference) {
+  .home-scene-hero.scene-transitions-ready .moon.moon-astronomical {
+    transition: opacity 800ms ease, transform 800ms ease, top 8s linear, right 8s linear;
+  }
 }
 
 @media (max-width: 760px) {

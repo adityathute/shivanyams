@@ -1,8 +1,8 @@
 /* File Location: shivanyams/src/components/animation/Moon/Moon.tsx
  * Reference Repositories: shivanya-sdk and shivanya-auth (read-only).
- * Repository Commit: 6c606fca7317ee39aa48c5dfd8ede0023c8d60fa
+ * Repository Commit: 1699ac370b89eb53273a8bd19456abf346636e3e
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: One procedural SVG Moon with clipped crater texture; shared astronomical helper, minute refresh, optional already-granted geolocation, development preview props. Existing CSS placement and transitions retained. Runtime/build pending.
+ * Cleanup Info: Procedural Moon retains real phase, horizon visibility and observer calculations; altitude and azimuth now drive responsive desktop orbit coordinates. Mobile fixed positioning preserved. Geometry checked; browser/build pending.
  */
 "use client";
 
@@ -55,7 +55,13 @@ export function Moon({ previewDate = "", previewPhase = "" }: { previewDate?: st
     };
   }, [location, previewDate, previewPhase]);
 
-  const style = { "--moon-illumination": moon?.fraction ?? 0 } as CSSProperties;
+  const altitude = Math.max(0, Math.min(90, moon?.altitude ?? 0));
+  const azimuth = (moon?.azimuth ?? 180) * Math.PI / 180;
+  const style = {
+    "--moon-illumination": moon?.fraction ?? 0,
+    "--moon-orbit-x": 0.5 + 0.25 * Math.sin(azimuth),
+    "--moon-orbit-y": 1 - altitude / 90,
+  } as CSSProperties;
   return (
     <div className="moon moon-astronomical" data-visible={moon?.visible ? "true" : "false"} style={style}>
       <svg viewBox="0 0 100 100" aria-hidden="true">

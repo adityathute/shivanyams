@@ -4,12 +4,12 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 408504ff1dad8450f047e03392154e3c309a1c1e
+ * Repository Commit: 1699ac370b89eb53273a8bd19456abf346636e3e
  * Both repositories are read-only references.
  */
 /* Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2) */
 /* Cleanup Status: Cleanup Pending */
-/* Cleanup Info: Mobile scene layout and two-line title fit retained. Shared >=761px scene uses hero container units for tree/building widths, separate text and artwork lanes, scaled original Sun orbit, and clear Moon positions; replaces tablet-only padding and nested tree offsets. Astronomical calculations untouched. Isolated Chromium geometry fixture verified 24 viewport widths in four scenes; full portal/browser build and legacy audit pending. */
+/* Cleanup Info: Mobile layout, text, landscape and existing Sun orbit retained. Desktop Moon position now follows calculated altitude and azimuth in a bounded sky lane. Mathematical geometry checks passed; browser/build pending. */
 
 
 /* =========================================
@@ -1196,14 +1196,10 @@
     transform-origin: top right;
   }
   .home-scene-hero .moon {
-    top: 16px;
-    right: calc(var(--scene-tree-right) + var(--scene-tree-width) * .25 - var(--scene-moon-size) / 2);
+    top: calc(16px + max(0px, 100% - var(--scene-tree-height) - var(--scene-moon-size) - 30px) * var(--moon-orbit-y, .5));
+    right: calc(var(--scene-tree-right) + var(--scene-tree-width) * var(--moon-orbit-x, .5) - var(--scene-moon-size) / 2);
     width: var(--scene-moon-size);
     height: var(--scene-moon-size);
-  }
-  .home-scene-hero:is(.scene-night, html[data-home-scene="night"] .home-scene-hero.scene-pending) .moon {
-    top: 76px;
-    right: calc(var(--scene-orbit-right) + 196.4px * var(--scene-orbit-scale) - var(--scene-moon-size) / 2);
   }
 }
 

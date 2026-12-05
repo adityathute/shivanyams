@@ -7,7 +7,7 @@
  * Repository Commit: c78adaa1aaac9ed1c3a0e1343961a666fc8e424f
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Shared observer sky clock drives Sun and Moon; auto scene follows solar altitude, development-only date and phase preview retained. Solar eclipse dimming limited to artwork. Existing content and other scene layers retained.
+ * Cleanup Info: Shared observer sky clock drives Sun and Moon; auto scene follows solar altitude, development-only date and phase preview retained. Solar eclipse dimming limited to artwork; development eclipse date presets and accelerated preview clock. Existing content and other scene layers retained.
  */
 "use client";
 
@@ -42,6 +42,18 @@ function getSavedPreview(): PreviewTime {
   }
 }
 
+const ECLIPSE_PRESETS = [
+  { label: "Surya Grahan — 6 Feb 2027 (global)", time: "2027-02-06T16:00:00Z" },
+  { label: "Chandra Grahan — 21 Feb 2027", time: "2027-02-20T23:12:00Z" },
+  { label: "Surya Grahan — 2 Aug 2027 (India partial preview)", time: "2027-08-02T10:45:00Z" },
+  { label: "Chandra Grahan — 18 Jul 2027 (global)", time: "2027-07-18T16:02:00Z" },
+  { label: "Chandra Grahan — 17 Aug 2027 (global)", time: "2027-08-17T07:13:00Z" },
+] as const;
+
+function localPreviewDate(date: Date) {
+  return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+}
+
 export function HeroSection() {
   const { language } = usePortalLanguage();
   const titleRef = useRef<HTMLHeadingElement>(null);
@@ -54,6 +66,19 @@ export function HeroSection() {
   const [sceneTransitionsReady, setSceneTransitionsReady] = useState(false);
   const [moonPreviewDate, setMoonPreviewDate] = useState("");
   const [moonPreviewPhase, setMoonPreviewPhase] = useState("");
+
+  const [timelapse, setTimelapse] = useState(0);
+
+  useEffect(() => {
+    if (!ENABLE_SCENE_TESTER || !timelapse) return;
+    const timer = window.setInterval(() => {
+      setMoonPreviewDate(current => {
+        const date = current ? new Date(current) : new Date();
+        return localPreviewDate(new Date(date.getTime() + timelapse * 60000));
+      });
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [timelapse]);
 
   const sky = useSky(ENABLE_SCENE_TESTER ? moonPreviewDate : "", ENABLE_SCENE_TESTER ? moonPreviewPhase : "", ENABLE_SCENE_TESTER ? preview : "auto");
   const activeScene = scene ? (!ENABLE_SCENE_TESTER || preview === "auto" ? (sky?.scene ?? scene.time) : preview) : null;
@@ -146,6 +171,27 @@ export function HeroSection() {
           <details className="moon-preview-controls">
             <summary>Sky</summary>
             <div className="moon-preview-menu">
+              <label>Eclipse preset<select value="" onChange={event => {
+                if (!event.target.value) return;
+                setTimelapse(0);
+                setMoonPreviewPhase("");
+                handlePreviewChange("auto");
+                setMoonPreviewDate(localPreviewDate(new Date(event.target.value)));
+              }}>
+                <option value="">Choose eclipse</option>
+                {ECLIPSE_PRESETS.map(event => <option key={event.time} value={event.time}>{event.label}</option>)}
+              </select></label>
+              <label>Timelapse<select value={timelapse} onChange={event => {
+                handlePreviewChange("auto");
+                setMoonPreviewPhase("");
+                setTimelapse(Number(event.target.value));
+              }}>
+                <option value={0}>Paused</option>
+                <option value={1}>60× (1 minute/sec)</option>
+                <option value={5}>300× (5 minutes/sec)</option>
+                <option value={15}>900× (15 minutes/sec)</option>
+                <option value={60}>3600× (1 hour/sec)</option>
+              </select></label>
               <label>Sky / eclipse date and time<input type="datetime-local" value={moonPreviewDate} onChange={event => setMoonPreviewDate(event.target.value)} /></label>
               <label>Phase preview<select value={moonPreviewPhase} onChange={event => setMoonPreviewPhase(event.target.value)}>
                 <option value="">Actual sky</option>
@@ -158,7 +204,7 @@ export function HeroSection() {
                 <option value="270">Last Quarter</option>
                 <option value="315">Waning Crescent</option>
               </select></label>
-              <button type="button" onClick={() => { setMoonPreviewDate(""); setMoonPreviewPhase(""); }}>Reset</button>
+              <button type="button" onClick={() => { setTimelapse(0); setMoonPreviewDate(""); setMoonPreviewPhase(""); handlePreviewChange("auto"); }}>Reset</button>
             </div>
           </details>
         </div>

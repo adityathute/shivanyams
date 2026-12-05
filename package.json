@@ -14,8 +14,6 @@
   "dependencies": {
     "@mediapipe/tasks-vision": "0.10.21",
     "@neslinesli93/qpdf-wasm": "0.3.1",
-    "@react-three/drei": "^10.7.9",
-    "@react-three/fiber": "^9.8.2",
     "next": "16.4.6",
     "pdf-lib": "1.17.1",
     "react": "19.2.8",
@@ -25,14 +23,12 @@
     "shivanya-core": "1.1.0",
     "shivanya-i18n": "1.0.0",
     "shivanya-shell": "1.1.1",
-    "shivanya-ui": "1.1.1",
-    "three": "^0.187.0"
+    "shivanya-ui": "1.1.1"
   },
   "devDependencies": {
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
-    "@types/three": "^0.187.0",
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
     "typescript": "^5"

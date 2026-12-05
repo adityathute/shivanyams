@@ -2,7 +2,7 @@
  * Reference Repositories: shivanya-sdk and shivanya-auth (read-only).
  * Repository Commit: c78adaa1aaac9ed1c3a0e1343961a666fc8e424f
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Shared observer and five-second sky refresh; procedural Moon phases, lunar eclipse stage shading, independent coordinates and existing preview controls. Original normal Moon artwork restored; textured copper surface restricted to lunar eclipses. No SDK UI needed for decorative SVG.
+ * Cleanup Info: Shared observer and five-second sky refresh; procedural Moon phases, lunar eclipse stage shading, independent coordinates and existing preview controls. Normal Moon artwork uses a clean disc without crater spots; textured copper surface restricted to lunar eclipses. No SDK UI needed for decorative SVG.
  */
 "use client";
 
@@ -118,12 +118,6 @@ export function Moon({ moon, eclipse }: { moon?: MoonState; eclipse?: SkyState["
           {!eclipse || (!eclipse.penumbra && !eclipse.coverage) ? (
             <>
               <circle cx="50" cy="50" r="50" fill="#f3f5ff" />
-              <g fill="#b4c2de" opacity=".35">
-                <circle cx="27" cy="32" r="11" />
-                <circle cx="62" cy="68" r="8" />
-                <circle cx="72" cy="25" r="6" />
-                <circle cx="34" cy="73" r="4" />
-              </g>
             </>
           ) : (
             <>

@@ -33,9 +33,12 @@ const Meteor = memo(function Meteor({ active }: { active: boolean }) {
   const ref = useRef<HTMLSpanElement>(null);
   useEffect(() => {
     if (!active) return;
-    const node = ref.current;
-    const sky = node?.parentElement;
-    if (!node || !sky) return;
+    const element = ref.current;
+    const parent = element?.parentElement;
+    if (!element || !parent) return;
+    // Preserve the non-null DOM types inside the scheduled function declaration.
+    const node: HTMLSpanElement = element;
+    const sky: HTMLElement = parent;
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
     let timer = 0;
     let flight: Animation | undefined;

@@ -4,10 +4,10 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 0de7a9675e0dfb0b520db997e03f807a1fcba94e
+ * Repository Commit: 22d2f4ae30e6fb0b00add3e75577b8be8d501344
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Original hero only. Eight app-local animation components (PortalClock, LandscapeTerrain, BanyanTree, GovernmentBuilding, Stars, Sun, Moon, Clouds), native select, zero new SDK/custom UI. Parser-time scene bootstrap and layout-effect fallback prevent displaying the daytime placeholder; visibility/pageshow resync preserves current-time behavior. Browser/build and legacy audit pending.
+ * Cleanup Info: Original hero with eight app-local animation components and existing native select. Removed client-rendered inline script; existing pending visibility and layout effect resolve scene without showing an incorrect daytime frame. No new UI or CSS. Actual browser/build pending.
  */
 "use client";
 
@@ -60,30 +60,6 @@ function getSavedPreview(): PreviewTime {
   }
 }
 
-// Executed by the HTML parser on a full page load, before revealing the scene.
-// All interpolated values are static app constants, never user-supplied code.
-const SCENE_BOOTSTRAP = `(() => {
-  const hero = document.currentScript?.closest(".home-scene-hero");
-  if (!hero || !hero.classList.contains("scene-pending")) return;
-  const [dawn, day, sunset, night] = ${JSON.stringify(SCENE_BOUNDARIES)};
-  const hour = new Date().getHours();
-  const time = hour >= dawn && hour < day ? "dawn"
-    : hour >= day && hour < sunset ? "day"
-    : hour >= sunset && hour < night ? "sunset" : "night";
-  let preview = "auto";
-  if (${ENABLE_SCENE_TESTER}) {
-    try {
-      const saved = window.localStorage.getItem(${JSON.stringify(SCENE_PREVIEW_STORAGE_KEY)});
-      if (${JSON.stringify(SCENE_PREVIEWS)}.includes(saved)) preview = saved;
-    } catch {}
-  }
-  const active = preview === "auto" ? time : preview;
-  const select = hero.querySelector(".scene-tester select");
-  if (select) select.value = preview;
-  hero.classList.remove("scene-day", "scene-pending");
-  hero.classList.add("scene-" + active);
-})();`;
-
 export function HeroSection() {
   const { language } = usePortalLanguage();
 
@@ -106,7 +82,7 @@ export function HeroSection() {
     }
   };
 
-  // Layout effect also resolves client navigation or a blocked inline script before paint.
+  // Keep unresolved markup hidden until local time and the saved preference are ready.
   useLayoutEffect(() => {
     const updateScene = () => {
       const time = getSceneTime();
@@ -140,7 +116,7 @@ export function HeroSection() {
   }, [scene, sceneTransitionsReady]);
 
   return (
-    <section className={`hero home-scene-hero scene-${activeScene}${scene ? "" : " scene-pending"}${sceneTransitionsReady ? " scene-transitions-ready" : ""}`} suppressHydrationWarning>
+    <section className={`hero home-scene-hero scene-${activeScene}${scene ? "" : " scene-pending"}${sceneTransitionsReady ? " scene-transitions-ready" : ""}`}>
       {ENABLE_SCENE_TESTER && (
         <div className="scene-tester">
           <select
@@ -197,7 +173,6 @@ export function HeroSection() {
           <span className="home-scene-greeting home-scene-greeting-night">Good night</span>
         </div>
       </div>
-      <script dangerouslySetInnerHTML={{ __html: SCENE_BOOTSTRAP }} />
     </section>
   );
 }

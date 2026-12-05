@@ -4,10 +4,10 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 6bae2abeab5be93529c3ff88e9b597fc1790517a
+ * Repository Commit: 22d2f4ae30e6fb0b00add3e75577b8be8d501344
  * Both repositories are read-only references.
  * Cleanup Status: Clean
- * Cleanup Info: Clean. Removed duplicate job-deadline extraction, status and date-format helpers; now reuses shared ../utils/job-deadline utilities. Reuses shared revision history and active badge logic. Uses shared PortalEmptyState and CategoryBadge; legacy CSS migration remains separately tracked in stylesheet inventory. Tool post rows pass the registered tool key to the shared badge/ToolIcon renderer; home, search and updates reuse this path. Extended deadline badges expire using the revised India deadline; historical dates retained. Empty-state title/description now distinguish search results from an empty feed using shared translations. Existing PortalEmptyState, CategoryBadge, Link and ArrowRightIcon retained; no new UI or CSS selectors. Browser/build verification pending.
+ * Cleanup Info: Clean. Removed duplicate job-deadline extraction, status and date-format helpers; now reuses shared ../utils/job-deadline utilities. Reuses shared revision history and active badge logic. Uses shared PortalEmptyState and CategoryBadge; legacy CSS migration remains separately tracked in stylesheet inventory. Tool post rows pass the registered tool key to the shared badge/ToolIcon renderer; home, search and updates reuse this path. Extended deadline badges expire using the revised India deadline; historical dates retained. Empty-state title/description now distinguish search results from an empty feed using shared translations. Existing PortalEmptyState, CategoryBadge, Link and ArrowRightIcon retained; no new UI or CSS selectors. Browser/build verification pending. Availability-based filters are limited to homepage and explicitly opted-in listings; count before pagination/selected type, retain search filters and reset unavailable selection. Existing UI unchanged; no new CSS. Browser/build pending.
  */
 "use client";
 
@@ -55,6 +55,7 @@ type Props = {
   viewAllHref?: string;
   paginate?: boolean;
   homePagination?: boolean;
+  hideEmptyCategories?: boolean;
   searchAllFields?: boolean;
   showJobDeadlines?: boolean;
   showExtendedJobDeadlinesOnly?: boolean;
@@ -182,6 +183,7 @@ export function UpdatesSection({
   viewAllHref = "/updates",
   paginate = false,
   homePagination = false,
+  hideEmptyCategories = false,
   searchAllFields = false,
   showJobDeadlines = false,
   showExtendedJobDeadlinesOnly = false,
@@ -256,14 +258,12 @@ export function UpdatesSection({
     return () => controller.abort();
   }, []);
 
-  // Localized database content and search
-  const filtered = useMemo(() => {
+  // Count matching posts before the selected category and pagination are applied.
+  const matchingItems = useMemo(() => {
     const term = query.trim().toLocaleLowerCase();
 
-    const sorted = data.items
-      .filter((item) => {
+    return data.items.filter((item) => {
         if (!isPortalCategoryEnabled(getCategorySlugForType(item.type))) return false;
-        const matchesType = type === "all" || item.type === type;
 
         const title = getItemTitle(item, language);
         const description = getItemDescription(item, language);
@@ -276,28 +276,38 @@ export function UpdatesSection({
               value.toLocaleLowerCase().includes(term),
             );
 
-        return matchesType && matchesQuery;
-      })
-      .sort((a, b) => {
-        return (
-          new Date(b.date || "").getTime() - new Date(a.date || "").getTime()
-        );
+        return matchesQuery;
       });
+  }, [data.items, query, language, searchAllFields]);
 
-    return limit == null ? sorted : sorted.slice(0, limit);
-  }, [data.items, query, type, language, limit, searchAllFields]);
-
-  const searchFilterCounts = useMemo(() => {
-    const counts = { all: 0, byType: new Map<string, number>() };
-    if (searchAllFields) {
-      for (const item of data.items) {
-        if (!isPortalCategoryEnabled(getCategorySlugForType(item.type)) || !matchesPostSearch(item, query)) continue;
-        counts.all += 1;
-        counts.byType.set(item.type, (counts.byType.get(item.type) ?? 0) + 1);
-      }
+  const filterCounts = useMemo(() => {
+    const byType = new Map<ItemType, number>();
+    for (const item of matchingItems) {
+      byType.set(item.type, (byType.get(item.type) ?? 0) + 1);
     }
-    return counts;
-  }, [data.items, query, searchAllFields]);
+    return { all: matchingItems.length, byType };
+  }, [matchingItems]);
+
+  const restrictCategories = !searchAllFields && (homePagination || hideEmptyCategories);
+  const visibleCategories = categories.filter((category) => {
+    const slug = normalizeCategorySlug(category.slug);
+    const config = categoryConfig[slug];
+    return Boolean(config && (!restrictCategories ||
+      (isPortalCategoryEnabled(slug) && (filterCounts.byType.get(config.type) ?? 0) > 0)));
+  });
+  const activeType = restrictCategories && !data.loading && type !== "all" &&
+    !visibleCategories.some(category => categoryConfig[normalizeCategorySlug(category.slug)]?.type === type)
+    ? "all" : type;
+
+  useEffect(() => {
+    if (activeType !== type) onTypeChange?.("all");
+  }, [activeType, type, onTypeChange]);
+
+  const filtered = useMemo(() => {
+    const sorted = matchingItems.filter(item => activeType === "all" || item.type === activeType)
+      .sort((a, b) => new Date(b.date || "").getTime() - new Date(a.date || "").getTime());
+    return limit == null ? sorted : sorted.slice(0, limit);
+  }, [matchingItems, activeType, limit]);
 
   const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize));
   const visibleItems = (paginate || homePagination)
@@ -315,9 +325,9 @@ export function UpdatesSection({
     setPage(1);
   }
 
-  const [previousTypeQuery, setPreviousTypeQuery] = useState(() => [type, query] as const);
-  if (previousTypeQuery[0] !== type || previousTypeQuery[1] !== query) {
-    setPreviousTypeQuery([type, query]);
+  const [previousTypeQuery, setPreviousTypeQuery] = useState(() => [activeType, query] as const);
+  if (previousTypeQuery[0] !== activeType || previousTypeQuery[1] !== query) {
+    setPreviousTypeQuery([activeType, query]);
     setPage(1);
   }
 
@@ -349,19 +359,19 @@ export function UpdatesSection({
         ) : null}
       </div>
 
-      {showFilters && (
+      {showFilters && (!restrictCategories || visibleCategories.length > 0) && (
         <div className="filter-row">
           <button
             type="button"
-            className={type === "all" ? "selected" : ""}
+            className={activeType === "all" ? "selected" : ""}
             onClick={() => onTypeChange?.("all")}
           >
             {(homePagination || searchAllFields) && <span className="update-filter-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><rect x="3" y="3" width="7" height="7" rx="1" /><rect x="14" y="3" width="7" height="7" rx="1" /><rect x="3" y="14" width="7" height="7" rx="1" /><rect x="14" y="14" width="7" height="7" rx="1" /></svg></span>}
             {getPortalText("all", language)}
-            {searchAllFields && <span className="update-filter-count">{formatCompactCount(searchFilterCounts.all)}</span>}
+            {searchAllFields && <span className="update-filter-count">{formatCompactCount(filterCounts.all)}</span>}
           </button>
 
-          {categories.map((category) => {
+          {visibleCategories.map((category) => {
             const slug = normalizeCategorySlug(category.slug);
             const config = categoryConfig[slug];
 
@@ -371,12 +381,12 @@ export function UpdatesSection({
               <button
                 type="button"
                 key={category.id}
-                className={type === config.type ? "selected" : ""}
+                className={activeType === config.type ? "selected" : ""}
                 onClick={() => onTypeChange?.(config.type)}
               >
                 {(homePagination || searchAllFields) && <span className="update-filter-icon" aria-hidden="true">{config.icon}</span>}
                 {getCategoryTitle(category, language)}
-                {searchAllFields && <span className="update-filter-count">{formatCompactCount(searchFilterCounts.byType.get(config.type) ?? 0)}</span>}
+                {searchAllFields && <span className="update-filter-count">{formatCompactCount(filterCounts.byType.get(config.type) ?? 0)}</span>}
               </button>
             );
           })}

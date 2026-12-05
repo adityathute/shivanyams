@@ -4,10 +4,10 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 8d6b14ef073b428ace2be18bba4267e56e97e577
+ * Repository Commit: 22d2f4ae30e6fb0b00add3e75577b8be8d501344
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Shared deadline badge expires after revised India cutoff; existing UI and CSS unchanged. Full audit pending.
+ * Cleanup Info: Shared deadline badge expires after revised India cutoff; existing UI and CSS unchanged. Full audit pending. Filters derive from saved items before pagination; omit zero-count tabs and reset missing selection. Existing BookmarkIcon, LoginIcon, CategoryBadge, Link, auth state and loading skeleton retained. No CSS added; browser/build pending.
  */
 "use client";
 
@@ -146,9 +146,6 @@ export function SavedPostsPage() {
   const text = copy[language];
 
   const [items, setItems] = useState<Item[]>([]);
-  const categories = STATIC_PORTAL_CATEGORIES.filter((category) =>
-    isPortalCategoryEnabled(category.slug),
-  );
   const [selectedType, setSelectedType] = useState<ItemType | "all">("all");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -211,11 +208,24 @@ export function SavedPostsPage() {
   }, [authLoading, loadSavedPosts]);
 
 
+  const availableCategories = STATIC_PORTAL_CATEGORIES.flatMap(category => {
+    const config = categoryConfig[category.slug];
+    if (!config || !isPortalCategoryEnabled(category.slug)) return [];
+    const count = items.filter(item => item.type === config.type).length;
+    return count > 0 ? [{ category, config, count }] : [];
+  });
+  const activeType = selectedType !== "all" && !availableCategories.some(({ config }) => config.type === selectedType)
+    ? "all" : selectedType;
+  if (!loading && !authLoading && activeType !== selectedType) {
+    setSelectedType("all");
+    setPage(1);
+  }
+
   const filteredItems = useMemo(
-    () => (selectedType === "all" ? items : items.filter((item) => item.type === selectedType))
+    () => (activeType === "all" ? items : items.filter((item) => item.type === activeType))
       .slice()
       .sort((a, b) => new Date(b.date || "").getTime() - new Date(a.date || "").getTime()),
-    [items, selectedType],
+    [items, activeType],
   );
   const showPagination = filteredItems.length > 15;
   const effectivePageSize = showPagination ? pageSize : 15;
@@ -309,27 +319,23 @@ export function SavedPostsPage() {
           <span>{items.length} {text.posts}</span>
         </div>
 
-        <div className="saved-category-tabs" aria-label="Filter saved posts by category">
+        {availableCategories.length > 0 && <div className="saved-category-tabs" aria-label="Filter saved posts by category">
           <button
             type="button"
-            className={selectedType === "all" ? "selected" : ""}
+            className={activeType === "all" ? "selected" : ""}
             onClick={() => setSelectedType("all")}
           >
             <span className="update-filter-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><rect x="3" y="3" width="7" height="7" rx="1" /><rect x="14" y="3" width="7" height="7" rx="1" /><rect x="3" y="14" width="7" height="7" rx="1" /><rect x="14" y="14" width="7" height="7" rx="1" /></svg></span>
             {text.all}
             <span>{items.length}</span>
           </button>
-          {categories.map((category) => {
-            const config = categoryConfig[category.slug];
-            if (!config) return null;
-
-            const count = items.filter((item) => item.type === config.type).length;
+          {availableCategories.map(({ category, config, count }) => {
 
             return (
               <button
                 type="button"
                 key={category.id}
-                className={selectedType === config.type ? "selected" : ""}
+                className={activeType === config.type ? "selected" : ""}
                 onClick={() => setSelectedType(config.type)}
               >
                 <span className="update-filter-icon" aria-hidden="true">{config.icon}</span>
@@ -338,7 +344,7 @@ export function SavedPostsPage() {
               </button>
             );
           })}
-        </div>
+        </div>}
 
         {error && <p className="saved-error" role="alert">{error}</p>}
 

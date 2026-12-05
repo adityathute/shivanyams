@@ -3,7 +3,7 @@ from django.utils import timezone
 from rest_framework.test import APITestCase
 
 from apps.portal.authentication import ExternalAuthUser
-from apps.portal.models import Category, Post, SavedPost, NewsletterSubscription
+from apps.portal.models import Category, Post, SavedPost, NewsletterSubscription, PostView, ToolDetails, WebsiteView, ImportantLink, OutboundLinkClick
 
 
 class SharedInteractionTests(APITestCase):
@@ -167,3 +167,57 @@ class SharedInteractionTests(APITestCase):
         self.assertTrue(NewsletterSubscription.objects.get().is_active)
         self.assertEqual(self.client.delete(url, {**payload, "unsubscribe_token": token}, format="json").status_code, 200)
         self.assertFalse(NewsletterSubscription.objects.get().is_active)
+
+
+class ToolViewTests(APITestCase):
+    def test_quick_use_and_page_share_post_counter(self):
+        category = Category.objects.create(name_en="Tools", slug="tools")
+        post = Post.objects.create(category=category, owner_auth_id="admin", title_en="Age Calculator", slug="age-calculator", status=Post.Status.PUBLISHED, published_at=timezone.now(), is_active=True)
+        ToolDetails.objects.create(post=post, tool_key="age", is_interactive=True, configuration={"display_mode": "both"})
+        url = reverse("track-post-view", kwargs={"post_id": post.pk})
+        for source in ("page", "quick_use", "quick_use"):
+            response = self.client.post(url, {"visitor_id": "same-browser", "view_type": source}, format="json")
+            self.assertEqual(response.status_code, 201, response.data)
+        post.refresh_from_db()
+        self.assertEqual(post.views_count, 3)
+        self.assertEqual(post.unique_visitors_count, 1)
+        self.assertEqual(PostView.objects.filter(post=post, view_type="quick_use").count(), 2)
+        self.assertEqual(WebsiteView.objects.count(), 0)
+        self.client.force_authenticate(user=ExternalAuthUser("admin", {"roles": ["admin"]}))
+        analytics = reverse("admin-website-analytics")
+        result = self.client.get(analytics, {"type": "posts"}).data
+        self.assertEqual(result["posts"][0]["views"], 3)
+        self.assertEqual(result["posts"][0]["category"], "tools")
+        events = self.client.get(analytics, {"type": "posts", "post_id": post.pk}).data["events"]
+        self.assertEqual([event["view_type"] for event in events].count("quick_use"), 2)
+
+    def test_quick_use_rejected_for_non_tools(self):
+        category = Category.objects.create(name_en="Jobs", slug="jobs")
+        post = Post.objects.create(category=category, owner_auth_id="admin", title_en="Job", slug="job", status=Post.Status.PUBLISHED, published_at=timezone.now(), is_active=True)
+        url = reverse("track-post-view", kwargs={"post_id": post.pk})
+        self.assertEqual(self.client.post(url, {"visitor_id": "browser", "view_type": "quick_use"}, format="json").status_code, 400)
+        self.assertEqual(self.client.post(url, {"visitor_id": "browser", "view_type": "invalid"}, format="json").status_code, 400)
+        self.assertEqual(self.client.post(url, {"visitor_id": "browser"}, format="json").status_code, 201)
+        self.assertEqual(PostView.objects.get(post=post).view_type, "page")
+
+
+class OutboundAnalyticsTests(APITestCase):
+    def test_link_clicks_are_separate_and_rankable(self):
+        link = ImportantLink.objects.create(name_en="Official site", name_mr="Official site", name_hi="Official site", url="https://example.org/apply", sort_order=2)
+        url = reverse("track-outbound-link")
+        response = self.client.post(url, {"target_url": link.url + "?token=private", "source_path": "/tools", "useful_link_id": link.pk, "attribution": {"utm_source": "test", "secret": "ignored"}}, format="json")
+        self.assertEqual(response.status_code, 201, response.data)
+        click = OutboundLinkClick.objects.get()
+        self.assertEqual(click.useful_link, link)
+        self.assertEqual(click.target_url, link.url)
+        self.assertEqual(click.attribution, {"utm_source": "test"})
+        self.assertEqual(WebsiteView.objects.count(), 0)
+        self.assertEqual(self.client.get(reverse("important-links")).data[0]["click_count"], 1)
+        self.assertEqual(self.client.post(url, {"target_url": "javascript:alert(1)", "source_path": "/"}, format="json").status_code, 400)
+
+    def test_website_attribution_allowlist(self):
+        response = self.client.post(reverse("track-website-view"), {"visitor_id": "browser", "path": "/", "referrer_url": "https://example.org/?secret=1", "attribution": {"utm_campaign": "launch", "private": "ignore"}}, format="json")
+        self.assertEqual(response.status_code, 201, response.data)
+        event = WebsiteView.objects.get()
+        self.assertEqual(event.referrer_url, "https://example.org/")
+        self.assertEqual(event.attribution, {"utm_campaign": "launch"})

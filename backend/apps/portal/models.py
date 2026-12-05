@@ -6,7 +6,7 @@
 # Repository Commit: 1fd4d5eb6a766ba9383139a0d9b764b8926c1711
 # Both repositories are read-only references.
 # Cleanup Status: Cleanup Pending
-# Cleanup Info: Add tool relation choice to the existing PostRelation model; migration-chain and runtime checks pending. UI/CSS: 0. Exams: expanded choices, optional metadata, translated text and tentative/unknown dates; migration execution pending. Structured exam groups, subjects, fees, stage, application mode and question type; legacy text preserved. Migration and runtime verification pending. Add optional multilingual admit-card/result names, authorities, credentials and instructions; session/stage and result examination date. Existing fields retained. UI/CSS: 0. Migration execution pending. Additive scheme classification, status, translated text, flexible benefit rows and support fields. Existing data retained. UI/CSS: 0. Guide type choices and additive ordered sections JSON; existing data preserved. UI/CSS: 0; migration/runtime pending.
+# Cleanup Info: Add tool relation choice to the existing PostRelation model; migration-chain and runtime checks pending. UI/CSS: 0. Exams: expanded choices, optional metadata, translated text and tentative/unknown dates; migration execution pending. Structured exam groups, subjects, fees, stage, application mode and question type; legacy text preserved. Migration and runtime verification pending. Add optional multilingual admit-card/result names, authorities, credentials and instructions; session/stage and result examination date. Existing fields retained. UI/CSS: 0. Migration execution pending. Additive scheme classification, status, translated text, flexible benefit rows and support fields. Existing data retained. UI/CSS: 0. Guide type choices and additive ordered sections JSON; existing data preserved. UI/CSS: 0; migration/runtime pending. Quick Use post analytics source tracking; runtime checks pending.
 
 # Validators can be added to individual fields when business rules require them.
 from django.db import models
@@ -69,6 +69,15 @@ class ImportantLink(TimestampedModel):
 
     def __str__(self):
         return self.name_en
+
+
+class OutboundLinkClick(models.Model):
+    """A click on an external HTTP(S) link, not a website page view."""
+    useful_link = models.ForeignKey(ImportantLink, null=True, blank=True, on_delete=models.SET_NULL, related_name="click_events")
+    target_url = models.CharField(max_length=1000, db_index=True)
+    source_path = models.CharField(max_length=1000)
+    attribution = models.JSONField(default=dict, blank=True)
+    clicked_at = models.DateTimeField(auto_now_add=True)
 
 
 class PostOrganizationType(models.TextChoices):
@@ -1952,6 +1961,12 @@ class PostVisitor(TimestampedModel):
 class PostView(models.Model):
     """Individual post-view events for post-level analytics."""
 
+    class ViewType(models.TextChoices):
+        PAGE = "page", "Page View"
+        QUICK_USE = "quick_use", "Quick Use"
+
+    view_type = models.CharField(max_length=12, choices=ViewType.choices, default=ViewType.PAGE)
+
     class DeviceType(models.TextChoices):
         DESKTOP = "desktop", "Desktop"
         MOBILE = "mobile", "Mobile"
@@ -1984,6 +1999,7 @@ class PostView(models.Model):
     )
 
     referrer_url = models.URLField(max_length=1000, blank=True)
+    attribution = models.JSONField(default=dict, blank=True)
     viewed_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -2034,6 +2050,7 @@ class WebsiteView(models.Model):
         default=LanguageChoices.ENGLISH,
     )
     device = models.CharField(max_length=12, default="unknown")
+    attribution = models.JSONField(default=dict, blank=True)
     viewed_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

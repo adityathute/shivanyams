@@ -168,6 +168,7 @@ export function PortalFooter() {
               <a
                 key={link.id}
                 href={link.url}
+                 data-useful-link-id={link.id}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="footer-useful-link"

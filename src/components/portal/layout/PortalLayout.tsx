@@ -27,7 +27,7 @@ import { PortalHeader } from "./header/PortalHeader";
 import { getPortalNavigation } from "./sidebar/PortalSidebar";
 import { PortalDataProvider, type PortalData } from "../data/portal-data";
 import { getPortalApiUrl } from "../category/CategoryGrid";
-import { trackPublicView, setAuthRefreshHandler } from "../../../lib/authenticated-fetch";
+import { trackPublicView, setAuthRefreshHandler, getRouteAttribution, trackOutboundClick } from "../../../lib/authenticated-fetch";
 import { PortalAuthProvider } from "../context/PortalAuthContext";
 import {
   PortalLanguageProvider,
@@ -138,7 +138,7 @@ function PortalShell({ children }: { children: ReactNode }) {
       body: JSON.stringify({
         visitor_id: visitorId,
         path: pathname,
-        referrer_url: document.referrer,
+        ...getRouteAttribution(),
         language: document.documentElement.lang || "en",
         device,
       }),
@@ -148,6 +148,22 @@ function PortalShell({ children }: { children: ReactNode }) {
       if (lastTrackedPath.current === pathname) lastTrackedPath.current = null;
       console.warn("Website view tracking failed:", error);
     });
+  }, [pathname]);
+
+  useEffect(() => {
+    if (!pathname || pathname.startsWith("/admin")) return;
+    const onOutbound = (event: MouseEvent) => {
+      if (event.defaultPrevented || (event.type === "auxclick" ? event.button !== 1 : event.button !== 0)) return;
+      const anchor = event.target instanceof Element ? event.target.closest("a[href]") : null;
+      if (!(anchor instanceof HTMLAnchorElement) || anchor.hasAttribute("download")) return;
+      trackOutboundClick(getPortalApiUrl("outbound-clicks/"), anchor);
+    };
+    document.addEventListener("click", onOutbound);
+    document.addEventListener("auxclick", onOutbound);
+    return () => {
+      document.removeEventListener("click", onOutbound);
+      document.removeEventListener("auxclick", onOutbound);
+    };
   }, [pathname]);
 
   const navigation = getPortalNavigation(language, loading ? null : user);

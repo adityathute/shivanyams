@@ -23,7 +23,7 @@ Cleanup Info: Reconciled exact post-cleanup inventory against current Git tree; 
 | package.json version | `0.1.0` |
 | Framework | Next.js `16.4.6` |
 | React | `19.2.8` |
-| Last audited branch snapshot | `a1142df668ebb5e55fc814f122d1fa72849f959c` plus scoped hero cleanup (439 tracked files) |
+| Last audited branch snapshot | `a1142df668ebb5e55fc814f122d1fa72849f959c` plus scoped hero cleanup (446 tracked files) |
 
 Product/repository identity is SHIVANYAMS V2. The npm package metadata remains `0.1.0`; it is not the product major version.
 
@@ -31,14 +31,14 @@ Product/repository identity is SHIVANYAMS V2. The npm package metadata remains `
 
 | Metric | Count |
 |---|---:|
-| Total tracked files | 439 |
+| Total tracked files | 446 |
 | Clean | 83 |
-| Cleanup Pending | 298 |
+| Cleanup Pending | 305 |
 | Not Reviewed | 58 |
-| Reviewed files | 381 |
-| Review completion | 86.8% |
+| Reviewed files | 388 |
+| Review completion | 87.0% |
 | Organized | 90 |
-| Legacy | 349 |
+| Legacy | 356 |
 
 ## Reference metadata standardization
 
@@ -263,3 +263,9 @@ Track each stage as Not Started, In Review, Fix Required, Awaiting Runtime Verif
 - Keep review-phase batches separate from later implementation/cleanup batches.
 - Never claim tests, builds, browser checks, dependency installation or migrations unless actually performed.
 - Modify only `adityathute/shivanyams` on `shiv-v2`; reference repositories remain read-only.
+
+
+**Quick Use analytics:** Shared post tracking, source migration and tool-only history column; integration tests added, execution pending. Existing website analytics unchanged.
+
+
+**Outbound analytics:** Added allowlisted campaign attribution, external click events and popularity-ranked sidebar links; footer ordering preserved. Regression tests added; runtime pending.

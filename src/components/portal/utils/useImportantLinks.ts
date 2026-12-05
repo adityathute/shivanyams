@@ -21,6 +21,7 @@ export interface ImportantLink {
   name_hi: string;
   url: string;
   sort_order: number;
+  click_count?: number;
   is_active?: boolean;
   active?: boolean;
 }
@@ -34,9 +35,9 @@ interface ImportantLinksCache {
   cachedAt: number;
 }
 
-const CACHE_KEY = "shivanyams:important-links:v2";
-// Keep links cached for 24 hours across route changes and page reloads.
-const CACHE_TTL = 24 * 60 * 60 * 1000;
+const CACHE_KEY = "shivanyams:important-links:v3";
+// Refresh popularity frequently while preserving cached display.
+const CACHE_TTL = 60 * 1000;
 
 let memoryCache: ImportantLinksCache | null = null;
 let requestInFlight: Promise<ImportantLink[]> | null = null;
@@ -105,7 +106,7 @@ function fetchImportantLinks(): Promise<ImportantLink[]> {
   return requestInFlight;
 }
 
-export function useImportantLinks() {
+export function useImportantLinks(rankByClicks = false) {
   const [links, setLinks] = useState<ImportantLink[]>([]);
 
   useEffect(() => {
@@ -116,25 +117,23 @@ export function useImportantLinks() {
       queueMicrotask(() => { if (mounted) setLinks(cached.links); });
     }
 
-    const isFresh = cached && Date.now() - cached.cachedAt < CACHE_TTL;
-    if (isFresh) {
-      return () => {
-        mounted = false;
-      };
-    }
-
-    fetchImportantLinks()
-      .then((nextLinks) => {
-        if (mounted) setLinks(nextLinks);
-      })
-      .catch((error) => {
-        console.error("Important links loading failed:", error);
-      });
-
+    const refresh = () => {
+      void fetchImportantLinks()
+        .then(nextLinks => { if (mounted) setLinks(nextLinks); })
+        .catch(error => console.error("Important links loading failed:", error));
+    };
+    if (!cached || Date.now() - cached.cachedAt >= CACHE_TTL) refresh();
+    const onFocus = () => { if (!memoryCache || Date.now() - memoryCache.cachedAt >= CACHE_TTL) refresh(); };
+    window.addEventListener("focus", onFocus);
+    window.addEventListener("shivanyams:outbound-click", refresh);
+    const timer = rankByClicks ? window.setInterval(onFocus, CACHE_TTL) : undefined;
     return () => {
       mounted = false;
+      window.removeEventListener("focus", onFocus);
+      window.removeEventListener("shivanyams:outbound-click", refresh);
+      if (timer !== undefined) window.clearInterval(timer);
     };
-  }, []);
+  }, [rankByClicks]);
 
   function getLinkTitle(link: ImportantLink, language: Language) {
     return {
@@ -144,5 +143,6 @@ export function useImportantLinks() {
     }[language];
   }
 
-  return { links, getLinkTitle };
+  const sorted = [...links].sort((a, b) => (rankByClicks ? (b.click_count ?? 0) - (a.click_count ?? 0) : 0) || a.sort_order - b.sort_order || a.name_en.localeCompare(b.name_en));
+  return { links: sorted, getLinkTitle };
 }

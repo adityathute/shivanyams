@@ -7,7 +7,7 @@
  * Repository Commit: 5a354990683953fa2834f70ff3f1b57b56d60452
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Cookie-based fetch utility; all refresh requests now delegate
+ * Cleanup Info: Cookie-based fetch utility; all refresh requests now delegate Quick Use post analytics source tracking; runtime checks pending.
  * to the shared SDK AuthClient refresh lock to prevent competing rotations.
  */
 let refreshInFlight: Promise<boolean> | null = null;
@@ -171,4 +171,100 @@ export async function trackPublicView(
 /** Refresh through the root SDK AuthClient when the user returns to the tab. */
 export function refreshAuthSession(): Promise<boolean> {
   return refreshSessionOnce();
+}
+
+
+function getAnalyticsVisitorId() {
+  const storageKey = "shivanyams_visitor_id";
+
+  try {
+    const existing = window.localStorage.getItem(storageKey);
+    if (existing) return existing;
+
+    const visitorId =
+      typeof window.crypto?.randomUUID === "function"
+        ? window.crypto.randomUUID()
+        : `visitor-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+
+    window.localStorage.setItem(storageKey, visitorId);
+    return visitorId;
+  } catch {
+    return `visitor-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+  }
+}
+
+/** Shared post analytics payload; website route analytics remain independent. */
+export async function recordPostView(url: string, language: string, viewType: "page" | "quick_use"): Promise<void> {
+  const userAgent = navigator.userAgent;
+  const device = /ipad|tablet/i.test(userAgent) ? "tablet" : /mobile|android|iphone|ipod/i.test(userAgent) ? "mobile" : "desktop";
+  const response = await trackPublicView(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ visitor_id: getAnalyticsVisitorId(), language, device,
+      ...getRouteAttribution(),
+      ...(viewType === "quick_use" ? { referrer_url: window.location.origin + window.location.pathname } : {}),
+      view_type: viewType }),
+    keepalive: true,
+  });
+  if (!response.ok) throw new Error(`View tracking failed (${response.status}).`);
+}
+
+
+// Capture route referrers even when the Next.js document does not reload.
+// Only allowlisted campaign parameters are retained, not arbitrary query data.
+const campaignKeys = ["utm_source", "utm_medium", "utm_campaign", "utm_term", "utm_content", "utm_id", "utm_source_platform", "utm_creative_format", "utm_marketing_tactic"];
+let analyticsPath = "";
+let analyticsReferrer = "";
+let campaign: Record<string, string> = {};
+
+function cleanAnalyticsUrl(value: string): string {
+  try {
+    const url = new URL(value);
+    return /^https?:$/.test(url.protocol) && !url.username && !url.password ? url.origin + url.pathname : "";
+  } catch { return ""; }
+}
+
+export function getRouteAttribution() {
+  const current = window.location.origin + window.location.pathname;
+  if (analyticsPath !== current) {
+    analyticsReferrer = analyticsPath || cleanAnalyticsUrl(document.referrer);
+    analyticsPath = current;
+  }
+  const params = new URLSearchParams(window.location.search);
+  const incoming: Record<string, string> = {};
+  for (const key of campaignKeys) {
+    const value = params.get(key)?.trim();
+    if (value) incoming[key] = value.slice(0, 200);
+  }
+  try {
+    if (!Object.keys(campaign).length) {
+      const saved = JSON.parse(sessionStorage.getItem("shivanyams:campaign:v1") || "{}");
+      if (saved && typeof saved === "object") {
+        for (const key of [...campaignKeys, "landing_referrer"]) {
+          if (typeof saved[key] === "string") campaign[key] = saved[key].slice(0, key === "landing_referrer" ? 1000 : 200);
+        }
+      }
+    }
+  } catch { /* storage may be unavailable */ }
+  if (Object.keys(incoming).length) campaign = { ...incoming, landing_referrer: analyticsReferrer };
+  else if (!Object.keys(campaign).length && analyticsReferrer) campaign = { landing_referrer: analyticsReferrer };
+  try { sessionStorage.setItem("shivanyams:campaign:v1", JSON.stringify(campaign)); } catch { /* memory fallback */ }
+  return { referrer_url: analyticsReferrer, attribution: { ...campaign } };
+}
+
+export function trackOutboundClick(endpoint: string, anchor: HTMLAnchorElement): void {
+  const target = cleanAnalyticsUrl(anchor.href);
+  if (!target || new URL(target).origin === window.location.origin) return;
+  const linkId = Number(anchor.dataset.usefulLinkId);
+  const { attribution } = getRouteAttribution();
+  // Keep navigation independent of analytics; avoid delaying the external link.
+  void fetch(endpoint, {
+    method: "POST", credentials: "omit", keepalive: true,
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ target_url: target, source_path: window.location.pathname,
+      useful_link_id: Number.isSafeInteger(linkId) && linkId > 0 ? linkId : null, attribution }),
+  }).then(response => {
+    if (!response.ok) throw new Error(`Outbound click tracking failed (${response.status}).`);
+    window.dispatchEvent(new Event("shivanyams:outbound-click"));
+  }).catch(error => console.warn("Outbound click tracking failed:", error));
 }

@@ -6,13 +6,14 @@
 # Repository Commit: d8496b2e728be1ffb342756f3c8c6e07d84348f7
 # Both repositories are read-only references.
 # Cleanup Status: Cleanup Pending
-# Cleanup Info: Automatic post newsletter delivery disabled; compact version reads retain the active working snapshot and publish can omit history. Full history and contact email retained. UI/CSS: 0. Runtime checks pending. Workflow publication refreshes active published ancestors in both endpoints, including former parents when a revision moves/removes a link and parents when a child is unpublished. Strict category direction; no pending parent version applied. Optional IndexNow notification after successful publication/status transitions and deletion, including old/new public paths and linked ancestors. UI/CSS: 0. Runtime verification pending.
+# Cleanup Info: Automatic post newsletter delivery disabled; compact version reads retain the active working snapshot and publish can omit history. Full history and contact email retained. UI/CSS: 0. Runtime checks pending. Workflow publication refreshes active published ancestors in both endpoints, including former parents when a revision moves/removes a link and parents when a child is unpublished. Strict category direction; no pending parent version applied. Optional IndexNow notification after successful publication/status transitions and deletion, including old/new public paths and linked ancestors. UI/CSS: 0. Runtime verification pending. Quick Use post analytics source tracking; runtime checks pending.
 
 from django.db import transaction
 from django.core import signing
 from django.core.mail import send_mail
 import hashlib
 import uuid
+from urllib.parse import urlsplit, urlunsplit
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from django.utils.text import slugify
@@ -35,6 +36,7 @@ from .models import (
     PostReport,
     PostShare,
     ImportantLink,
+    OutboundLinkClick,
     JobDetails,
     JobPost,
     JobPostFee,
@@ -50,6 +52,7 @@ from .models import (
     PostStatusHistory,
     PostVersion,
     PostView,
+    ToolDetails,
     PostVisitor,
     WebsiteVisitor,
     WebsiteView,
@@ -443,9 +446,56 @@ class ImportantLinks(generics.ListAPIView):
     pagination_class = None
 
     def get_queryset(self):
-        return ImportantLink.objects.filter(active=True).order_by(
+        return ImportantLink.objects.filter(active=True).annotate(click_count=Count("click_events")).order_by(
             "sort_order", "name_en"
         )
+
+
+ATTRIBUTION_KEYS = ("utm_source", "utm_medium", "utm_campaign", "utm_term", "utm_content", "utm_id", "utm_source_platform", "utm_creative_format", "utm_marketing_tactic")
+
+
+def clean_analytics_url(value):
+    if not isinstance(value, str) or len(value) > 8192:
+        return ""
+    try:
+        url = urlsplit(value)
+        if url.scheme not in ("http", "https") or not url.hostname or url.username or url.password:
+            return ""
+        return urlunsplit((url.scheme, url.netloc, url.path, "", ""))[:1000]
+    except ValueError:
+        return ""
+
+
+def clean_attribution(value):
+    if not isinstance(value, dict):
+        return {}
+    result = {key: value[key].strip()[:200] for key in ATTRIBUTION_KEYS
+              if isinstance(value.get(key), str) and value[key].strip()}
+    landing_referrer = clean_analytics_url(value.get("landing_referrer"))
+    if landing_referrer:
+        result["landing_referrer"] = landing_referrer
+    return result
+
+
+class TrackOutboundLink(APIView):
+    permission_classes = [permissions.AllowAny]
+
+    def post(self, request):
+        target = clean_analytics_url(request.data.get("target_url"))
+        source = request.data.get("source_path", "")
+        if not target or not isinstance(source, str) or not source.startswith("/") or source.startswith(("//", "/admin", "/api/")) or len(source) > 1000:
+            raise ValidationError({"detail": "Invalid outbound link or source path."})
+        useful_link = None
+        link_id = request.data.get("useful_link_id")
+        if isinstance(link_id, int) and not isinstance(link_id, bool) and link_id > 0:
+            candidate = ImportantLink.objects.filter(pk=link_id, active=True).first()
+            if candidate and clean_analytics_url(candidate.url) == target:
+                useful_link = candidate
+        OutboundLinkClick.objects.create(
+            useful_link=useful_link, target_url=target, source_path=source.split("?")[0].split("#")[0],
+            attribution=clean_attribution(request.data.get("attribution")),
+        )
+        return Response({"tracked": True}, status=status.HTTP_201_CREATED)
 
 
 class PublicContent(viewsets.ReadOnlyModelViewSet):
@@ -2142,6 +2192,15 @@ class TrackPostView(APIView):
             published_at__isnull=False,
         )
 
+        view_type = request.data.get("view_type", PostView.ViewType.PAGE)
+        if view_type not in PostView.ViewType.values:
+            raise ValidationError({"view_type": "Invalid view type."})
+        if view_type == PostView.ViewType.QUICK_USE:
+            if post.category.slug != "tools" or not ToolDetails.objects.filter(
+                post=post, is_interactive=True, configuration__display_mode="both",
+            ).exclude(tool_key__isnull=True).exclude(tool_key="").exists():
+                raise ValidationError({"view_type": "Quick Use requires an interactive tool with modal enabled."})
+
         visitor_id = request.data.get("visitor_id")
         if not isinstance(visitor_id, str) or not visitor_id.strip():
             raise ValidationError({"visitor_id": "A visitor identifier is required."})
@@ -2198,7 +2257,9 @@ class TrackPostView(APIView):
                 auth_user_id=auth_user_id,
                 language=language,
                 device=device,
-                referrer_url=referrer_url[:1000],
+                referrer_url=clean_analytics_url(referrer_url),
+                attribution=clean_attribution(request.data.get("attribution")),
+                view_type=view_type,
             )
 
             updates = {"views_count": F("views_count") + 1}
@@ -2310,7 +2371,8 @@ class TrackWebsiteView(APIView):
             WebsiteView.objects.create(
                 visitor=visitor,
                 path=path,
-                referrer_url=referrer_url[:1000],
+                referrer_url=clean_analytics_url(referrer_url),
+                attribution=clean_attribution(request.data.get("attribution")),
                 auth_user_id=auth_user_id,
                 full_name=full_name[:240],
                 ip_address=ip_address,
@@ -2367,7 +2429,7 @@ class AdminWebsiteAnalytics(APIView):
                             user_browsers.setdefault(visit["auth_user_id"], visit["browser"])
 
                 return Response({
-                    "post": {"id": post.id, "title": post.title_en, "slug": post.slug},
+                    "post": {"id": post.id, "title": post.title_en, "slug": post.slug, "category": post.category.slug},
                     "views": post.view_events.count(),
                     "events": [{
                         "viewed_at": event.viewed_at,
@@ -2378,11 +2440,13 @@ class AdminWebsiteAnalytics(APIView):
                         "device": event.device,
                         "language": event.language,
                         "referrer_url": event.referrer_url,
+                        "attribution": event.attribution,
+                        "view_type": event.view_type,
                     } for event in events],
                 })
 
             posts = (
-                Post.objects.annotate(
+                Post.objects.select_related("category").annotate(
                     total_views=Count("view_events"),
                     unique_visitors=Count("view_events__visitor", distinct=True),
                     last_viewed=Max("view_events__viewed_at"),
@@ -2391,7 +2455,7 @@ class AdminWebsiteAnalytics(APIView):
             return Response({
                 "views_count": PostView.objects.count(),
                 "posts": [{
-                    "id": post.id, "title": post.title_en, "slug": post.slug,
+                    "id": post.id, "title": post.title_en, "slug": post.slug, "category": post.category.slug,
                     "views": post.total_views, "unique_visitors": post.unique_visitors,
                     "last_viewed": post.last_viewed,
                 } for post in posts],
@@ -2619,6 +2683,7 @@ class AdminWebsiteAnalytics(APIView):
                     "device": event.device,
                     "language": event.language,
                     "referrer_url": event.referrer_url,
+                        "attribution": event.attribution,
                 } for event in events],
             })
 
@@ -2635,6 +2700,8 @@ class AdminWebsiteAnalytics(APIView):
             "views_count": WebsiteView.objects.count(),
             "visitors_count": WebsiteVisitor.objects.count(),
             "pages": list(page_rows),
+            "outbound_clicks": list(OutboundLinkClick.objects.values("target_url").annotate(clicks=Count("id"), last_clicked=Max("clicked_at")).order_by("-clicks", "target_url")[:500]),
+            "outbound_clicks_count": OutboundLinkClick.objects.count(),
         })
 
 class AdminSharesAnalytics(APIView):

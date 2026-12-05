@@ -1310,6 +1310,77 @@
   }
 }
 
+/* Atmospheric sky V2: typed stops animate individually, keeping the vertical gradient continuous. */
+@property --sky-v2-0 {
+  syntax: "<color>";
+  inherits: false;
+  initial-value: #b7d9ff;
+}
+@property --sky-v2-1 {
+  syntax: "<color>";
+  inherits: false;
+  initial-value: #b7d9ff;
+}
+@property --sky-v2-2 {
+  syntax: "<color>";
+  inherits: false;
+  initial-value: #b7d9ff;
+}
+@property --sky-v2-3 {
+  syntax: "<color>";
+  inherits: false;
+  initial-value: #b7d9ff;
+}
+@property --sky-v2-4 {
+  syntax: "<color>";
+  inherits: false;
+  initial-value: #b7d9ff;
+}
+@property --sky-v2-5 {
+  syntax: "<color>";
+  inherits: false;
+  initial-value: #b7d9ff;
+}
+@property --sky-v2-6 {
+  syntax: "<color>";
+  inherits: false;
+  initial-value: #b7d9ff;
+}
+@property --sky-v2-7 {
+  syntax: "<color>";
+  inherits: false;
+  initial-value: #b7d9ff;
+}
+@property --sky-v2-glow {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
+@property --sky-v2-glow-x {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 50%;
+}
+.hero.home-scene-hero.hero-illustration-mode.sky-v2-ready {
+  background:
+    radial-gradient(ellipse 72% 58% at var(--sky-v2-glow-x) 88%, rgb(255 193 122 / var(--sky-v2-glow)), transparent 78%),
+    linear-gradient(180deg,
+      var(--sky-v2-0) 0%,
+      var(--sky-v2-1) 12%,
+      var(--sky-v2-2) 25%,
+      var(--sky-v2-3) 39%,
+      var(--sky-v2-4) 53%,
+      var(--sky-v2-5) 67%,
+      var(--sky-v2-6) 80%,
+      var(--sky-v2-7) 100%);
+  transition: --sky-v2-0 800ms linear, --sky-v2-1 800ms linear, --sky-v2-2 800ms linear, --sky-v2-3 800ms linear, --sky-v2-4 800ms linear, --sky-v2-5 800ms linear, --sky-v2-6 800ms linear, --sky-v2-7 800ms linear, --sky-v2-glow 800ms linear, --sky-v2-glow-x 800ms linear, color 800ms ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero.home-scene-hero.hero-illustration-mode.sky-v2-ready {
+    transition: none;
+  }
+}
+
 /* Initial resolved scene must be painted at its final colors before transitions start. */
 .hero.home-scene-hero:not(.scene-transitions-ready),
 .home-scene-hero:not(.scene-transitions-ready) * {

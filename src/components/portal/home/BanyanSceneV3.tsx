@@ -3,7 +3,7 @@
  * Reference Repositories: shivanya-sdk (sdk-v2, v1.0.0 reference); shivanya-auth (auth-v2, v1.0.0 reference). Read-only.
  * Repository Commit: 5ce706950f915edc07459a95127ed6eb2cd5bb7e
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Isolated procedural Three.js preview. Four app-local React components (BanyanSceneV3, TreeModel, SceneCamera, PreviewLights), R3F Canvas and mesh/light primitives; native tester controls reuse existing hero selectors. No new CSS selectors, SDK components or image assets. Browser, SDK inventory and full lint/build audit pending.
+ * Cleanup Info: Restore existing in-flow responsive life-content-layout height, absolute canvas host with explicit dimensions and pixel-based orthographic frustum; verify camera framing and preserve isolated tree-only rendering. Isolated procedural Three.js preview. Four app-local React components (BanyanSceneV3, TreeModel, SceneCamera, PreviewLights), R3F Canvas and mesh/light primitives; native tester controls reuse existing hero selectors. No new CSS selectors, SDK components or image assets. Browser, SDK inventory and full lint/build audit pending.
  */
 "use client";
 
@@ -211,11 +211,19 @@ function SceneCamera({ scale }: { scale: number }) {
   const { camera, size, invalidate } = useThree();
   useLayoutEffect(() => {
     if (!(camera instanceof THREE.OrthographicCamera)) return;
-    camera.zoom = Math.max(.1, Math.min(size.width / 10.8, size.height / 7.4) * scale);
+    if (size.width <= 0 || size.height <= 0) return;
+    // Use the measured canvas dimensions, not a fixed aspect ratio.
+    camera.left = -size.width / 2;
+    camera.right = size.width / 2;
+    camera.top = size.height / 2;
+    camera.bottom = -size.height / 2;
+    camera.zoom = Math.min(size.width / 10.8, size.height / 7.4) * scale;
     const centerY = size.height / (2 * camera.zoom) - .12;
     camera.position.set(0, centerY, 18);
     camera.lookAt(0, centerY, 0);
-    camera.updateProjectionMatrix(); invalidate();
+    camera.updateProjectionMatrix();
+    camera.updateMatrixWorld(true);
+    invalidate();
   }, [camera, size.width, size.height, scale, invalidate]);
   return null;
 }
@@ -259,9 +267,11 @@ export default function BanyanSceneV3({ environmentAt, testerEnabled }: Props) {
     resize.observe(node);
     return () => { observer.disconnect(); resize.disconnect(); };
   }, []);
-  return <section ref={hero} className="hero life-hero" data-life-sky="off" data-life-layer="tree" style={{ background: "#fff" }}>
-    <div aria-hidden="true" style={{ position: "absolute", right: "1.5%", bottom: "1%", width: "clamp(180px, 46%, 520px)", maxWidth: "75%", height: "82%", pointerEvents: "none", zIndex: 3 }}>
-      <Canvas orthographic camera={{ position: [0, 3.25, 18], near: .1, far: 60 }} dpr={[.75, 1.5]} frameloop={stopped ? "demand" : "always"} gl={{ alpha: true, antialias: true, powerPreference: "low-power" }} fallback={<span>WebGL is unavailable on this device.</span>}>
+  return <section ref={hero} className="hero life-hero" data-life-sky="off" data-life-layer="tree" style={{ background: "#fff", position: "relative" }}>
+    {/* Keep the original hero's responsive in-flow sizing, even with its content hidden. */}
+    <div className="life-content-layout" aria-hidden="true" />
+    <div data-banyan-v3-stage aria-hidden="true" style={{ position: "absolute", right: "1.5%", bottom: "1%", width: "clamp(180px, 46%, 520px)", maxWidth: "75%", height: "82%", pointerEvents: "none", zIndex: 3 }}>
+      <Canvas orthographic style={{ width: "100%", height: "100%", display: "block" }} camera={{ position: [0, 3.25, 18], near: .1, far: 60 }} dpr={[.75, 1.5]} frameloop={stopped ? "demand" : "always"} gl={{ alpha: true, antialias: true, powerPreference: "low-power" }} fallback={<span style={{ display: "block", padding: 12, color: "#25354b" }}>WebGL is unavailable on this device.</span>}>
         <SceneCamera scale={scale} />
         <PreviewLights />
         <TreeModel environment={environment} wind={wind} detail={detail} paused={stopped} />

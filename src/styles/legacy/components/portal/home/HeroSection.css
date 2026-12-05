@@ -497,17 +497,37 @@
   cursor: pointer;
 }
 
-.scene-tester::after {
-  content: "";
-  position: absolute;
-  right: 11px;
-  top: 50%;
-  width: 5px;
-  height: 5px;
-  border-right: 1.5px solid var(--text-color);
-  border-bottom: 1.5px solid var(--text-color);
-  transform: translateY(-70%) rotate(45deg);
-  pointer-events: none;
+.scene-tester-toggle {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  padding: 5px 8px;
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+.home-scene-hero .scene-tester .moon-preview-menu {
+  width: min(245px, 78vw);
+  max-height: min(300px, 65vh);
+  overflow-y: auto;
+  z-index: 21;
+  box-shadow: 0 6px 20px #142c4922;
+}
+.home-scene-hero .scene-tester .moon-preview-menu select {
+  appearance: auto;
+  width: 100%;
+  max-width: none;
+  font-size: 11px;
+  color: #142c49;
+  background: #fff;
+}
+@media (max-width: 760px) {
+  .home-scene-hero .scene-tester .moon-preview-menu {
+    top: auto;
+    bottom: calc(100% + 4px);
+    left: 0;
+    right: auto;
+  }
 }
 
 .scene-tester select option {
@@ -1184,9 +1204,9 @@
      leaving the east and west endpoints open on either side. */
   .home-scene-hero :is(.sun-rays, .moon) {
     --orbit-center-x: calc(var(--scene-sky-left) + var(--scene-sky-span) * var(--orbit-x));
-    --orbit-side-room: max(0px, calc(abs(var(--orbit-center-x) - var(--scene-tree-center)) - var(--scene-tree-width) / 2 - var(--scene-orbit-gap)));
+    --orbit-side-room: max(0px, calc(var(--scene-tree-center) - var(--orbit-center-x) - var(--scene-tree-width) / 2 - var(--scene-orbit-gap)), calc(var(--orbit-center-x) - var(--scene-tree-center) - var(--scene-tree-width) / 2 - var(--scene-orbit-gap)));
     --orbit-canopy-limit: calc(100% - 4px - var(--scene-tree-height) - var(--scene-orbit-gap) + var(--orbit-side-room) * 5);
-    --orbit-natural-y: calc(var(--scene-orbit-top) + (82% - var(--scene-orbit-top)) * var(--orbit-y));
+    --orbit-natural-y: calc(var(--scene-orbit-top) + (44% - var(--scene-orbit-top)) * var(--orbit-y));
     left: calc(var(--orbit-center-x) - var(--orbit-size) / 2);
     top: calc(max(var(--scene-orbit-top), min(var(--orbit-natural-y), var(--orbit-canopy-limit))) - var(--orbit-size) / 2);
     right: auto;

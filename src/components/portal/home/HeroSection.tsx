@@ -109,8 +109,6 @@ export function HeroSection() {
   const paletteDate = sceneDate ? new Date(sceneDate) : new Date();
   const palette = scene ? buildSkyPalette(
     Number.isFinite(paletteDate.getTime()) ? paletteDate : new Date(),
-    sky?.sun.altitude,
-    sky?.sun.hourAngle,
     skyPhase || (preview === "dawn" ? "sunrise" : preview === "day" ? "noon" : preview === "sunset" ? "sunset" : preview === "night" ? "night" : undefined),
     skySeason || undefined,
   ) : null;
@@ -191,7 +189,7 @@ export function HeroSection() {
   }, [scene, sceneTransitionsReady]);
 
   return (
-    <section className={`hero home-scene-hero${USE_ILLUSTRATED_LANDSCAPE ? " hero-illustration-mode" : ""} ${activeScene ? `scene-${activeScene}` : "scene-pending"}${sceneTransitionsReady ? " scene-transitions-ready" : ""}${palette && USE_ILLUSTRATED_LANDSCAPE ? " sky-v2-ready" : ""}`} style={USE_ILLUSTRATED_LANDSCAPE ? skyStyle : undefined}>
+    <section className={`hero home-scene-hero${USE_ILLUSTRATED_LANDSCAPE ? " hero-illustration-mode" : ""} ${activeScene ? `scene-${activeScene}` : "scene-pending"}${sceneTransitionsReady ? " scene-transitions-ready" : ""}${USE_ILLUSTRATED_LANDSCAPE ? " sky-v2-ready" : ""}`} style={USE_ILLUSTRATED_LANDSCAPE ? skyStyle : undefined}>
       {ENABLE_SCENE_TESTER && (
         <div className="scene-tester" ref={testerRef}>
           <button type="button" className="scene-tester-toggle" aria-expanded={testerOpen} onClick={() => setTesterOpen(open => !open)}>Sky Tester {testerOpen ? "▴" : "▾"}</button>

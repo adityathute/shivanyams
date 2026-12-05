@@ -4,10 +4,10 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 6c606fca7317ee39aa48c5dfd8ede0023c8d60fa
+ * Repository Commit: b01831bcaa06f6d83355c2728f9c0e3dcd2569a0
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Existing eight artwork components and clock retained. Development-only native Moon preview date/phase controls in existing overlay; production always passes empty preview values. No change to Sun or desktop layout. Browser/build pending.
+ * Cleanup Info: Existing eight artwork components and clock retained. Development-only native Moon preview date/phase controls in existing overlay; production always passes empty preview values. No change to Sun or desktop layout. Browser/build pending. Star layer placed behind the celestial discs; no layout or astronomy changes.
  */
 "use client";
 
@@ -177,9 +177,9 @@ export function HeroSection() {
         <div className="sky-glow" />
         <div className="sky-horizon" />
 
+        <Stars />
         <Sun />
         <Moon previewDate={ENABLE_SCENE_TESTER ? moonPreviewDate : ""} previewPhase={ENABLE_SCENE_TESTER ? moonPreviewPhase : ""} />
-        <Stars />
         <Clouds />
 
         <div className="landscape">

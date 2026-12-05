@@ -1583,3 +1583,67 @@
 .home-scene-hero:not(.scene-transitions-ready) * {
   transition: none !important;
 }
+
+
+/* Initial scene skeleton uses the real hero box and copy layout. No shimmer,
+   pulse, opacity animation or extra height; never re-enter on live updates. */
+.hero.home-scene-hero[data-scene-loading="true"] {
+  --hero-skeleton-bg: #f1f4f8;
+  --hero-skeleton-block: #dce3eb;
+  background: var(--hero-skeleton-bg);
+  transition: none !important;
+}
+[data-theme="dark"] .hero.home-scene-hero[data-scene-loading="true"] {
+  --hero-skeleton-bg: #182335;
+  --hero-skeleton-block: #2c3b4e;
+}
+.home-scene-hero[data-scene-loading="true"] > :is(.hero-art, .scene-tester) {
+  visibility: hidden !important;
+}
+.home-scene-hero[data-scene-loading="true"] .hero-art *,
+.home-scene-hero[data-scene-loading="true"] .hero-art *::before,
+.home-scene-hero[data-scene-loading="true"] .hero-art *::after {
+  animation-play-state: paused !important;
+}
+.home-scene-hero[data-scene-loading="true"] > .hero-copy {
+  color: transparent !important;
+}
+.home-scene-hero[data-scene-loading="true"] .hero-copy :is(.eyebrow, h1, p, .portal-clock, .portal-clock *) {
+  color: transparent !important;
+  text-shadow: none !important;
+}
+.home-scene-hero[data-scene-loading="true"] .hero-copy :is(.eyebrow, .home-hero-title > span, p, .portal-clock-time, .portal-clock-date) {
+  position: relative;
+}
+.home-scene-hero[data-scene-loading="true"] .hero-copy :is(.eyebrow, .home-hero-title > span, p, .portal-clock-time, .portal-clock-date)::after {
+  content: "";
+  position: absolute;
+  inset: 16% 0;
+  max-width: 100%;
+  background: var(--hero-skeleton-block);
+  border-radius: 5px;
+  pointer-events: none;
+}
+.home-scene-hero[data-scene-loading="true"] .hero-copy .home-hero-title > span::after {
+  max-width: 100%;
+  right: auto;
+  width: min(100%, 100cqi);
+}
+.home-scene-hero[data-scene-loading="true"] .hero-copy p::after {
+  inset: 12% 6% 12% 0;
+  background: repeating-linear-gradient(
+    to bottom,
+    var(--hero-skeleton-block) 0 58%,
+    transparent 58% 100%
+  );
+  background-size: 100% 1.7em;
+}
+.hero-scene-loading-status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

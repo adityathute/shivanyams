@@ -9,7 +9,7 @@
  */
 /* Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2) */
 /* Cleanup Status: Cleanup Pending */
-/* Cleanup Info: Preserves fixed mobile celestial anchors, uses a responsive larger desktop tree near the right foreground and container-relative open sky band for independent paths. Eclipse dimming scoped to artwork. Old scene orbit scaling and stale CSS craters removed. Geometry checked; browser/build pending. */
+/* Cleanup Info: Preserves fixed mobile celestial anchors, uses a responsive larger desktop tree centered in the right artwork area and container-relative open sky band for independent paths. Eclipse dimming scoped to artwork. Old scene orbit scaling and stale CSS craters removed. Geometry checked; browser/build pending. */
 
 
 /* =========================================
@@ -1144,7 +1144,7 @@
     container-type: inline-size;
     --scene-tree-width: clamp(215px, 23cqi, 345px);
     --scene-tree-height: calc(var(--scene-tree-width) * 500 / 640);
-    --scene-tree-right: clamp(16px, 5cqi, 80px);
+    --scene-tree-right: clamp(60px, calc(25% - var(--scene-tree-width) / 2), 300px);
     --scene-sun-size: clamp(44px, 4.5cqi, 78px);
     --scene-moon-size: clamp(36px, 3.5cqi, 58px);
     --scene-sky-left: 51%;

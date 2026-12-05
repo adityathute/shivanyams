@@ -61,6 +61,8 @@ function localPreviewDate(date: Date) {
 export function HeroSection() {
   const { language } = usePortalLanguage();
   const titleRef = useRef<HTMLHeadingElement>(null);
+  const heroRef = useRef<HTMLElement>(null);
+  const copyRef = useRef<HTMLDivElement>(null);
   const testerRef = useRef<HTMLDivElement>(null);
   const [testerOpen, setTesterOpen] = useState(false);
   useEffect(() => {
@@ -161,6 +163,38 @@ export function HeroSection() {
     };
   }, [language]);
 
+  // Measure the whole text block, including the live clock, rather than guessing its width.
+  useLayoutEffect(() => {
+    const hero = heroRef.current, copy = copyRef.current;
+    if (!hero || !copy) return;
+    const media = window.matchMedia("(max-width: 760px)");
+    const update = () => {
+      const bounds = hero.getBoundingClientRect();
+      const text = copy.getBoundingClientRect();
+      if (bounds.width <= 0 || bounds.height <= 0) return;
+      const mobile = media.matches;
+      const left = mobile ? 8 : Math.max(0, text.right - bounds.left + 12);
+      const top = mobile ? Math.max(0, text.bottom - bounds.top + 8) : 10;
+      const bottom = mobile ? Math.max(45, bounds.width * .12) : Math.max(55, bounds.width * .075);
+      const room = bounds.width - left - 12 >= 80 && bounds.height - top - bottom >= 36;
+      const values = {
+        "--cloud-safe-left": `${Math.round(left)}px`,
+        "--cloud-safe-top": `${Math.round(top)}px`,
+        "--cloud-safe-bottom": `${Math.round(bottom)}px`,
+        "--cloud-safe-visibility": room ? "visible" : "hidden",
+      };
+      Object.entries(values).forEach(([key, value]) => {
+        if (hero.style.getPropertyValue(key) !== value) hero.style.setProperty(key, value);
+      });
+    };
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(hero);
+    observer.observe(copy);
+    media.addEventListener("change", update);
+    return () => { observer.disconnect(); media.removeEventListener("change", update); };
+  }, []);
+
   // The root head selects the initial scene before paint; hydration takes over here.
   useLayoutEffect(() => {
     const updateScene = () => {
@@ -195,7 +229,7 @@ export function HeroSection() {
   }, [scene, sceneTransitionsReady]);
 
   return (
-    <section className={`hero home-scene-hero${USE_ILLUSTRATED_LANDSCAPE ? " hero-illustration-mode" : ""} ${activeScene ? `scene-${activeScene}` : "scene-pending"}${sceneTransitionsReady ? " scene-transitions-ready" : ""}${USE_ILLUSTRATED_LANDSCAPE ? " sky-v2-ready" : ""}`} style={USE_ILLUSTRATED_LANDSCAPE ? skyStyle : undefined}>
+    <section ref={heroRef} className={`hero home-scene-hero${USE_ILLUSTRATED_LANDSCAPE ? " hero-illustration-mode" : ""} ${activeScene ? `scene-${activeScene}` : "scene-pending"}${sceneTransitionsReady ? " scene-transitions-ready" : ""}${USE_ILLUSTRATED_LANDSCAPE ? " sky-v2-ready" : ""}`} style={USE_ILLUSTRATED_LANDSCAPE ? skyStyle : undefined}>
       {ENABLE_SCENE_TESTER && (
         <div className="scene-tester" ref={testerRef}>
           <button type="button" className="scene-tester-toggle" aria-expanded={testerOpen} onClick={() => setTesterOpen(open => !open)}>Sky Tester {testerOpen ? "▴" : "▾"}</button>
@@ -278,7 +312,7 @@ export function HeroSection() {
         </div>
       )}
 
-      <div className="hero-copy">
+      <div ref={copyRef} className="hero-copy">
         <span className="eyebrow">{t("heroEyebrow")}</span>
 
         <h1 ref={titleRef} className="home-hero-title">

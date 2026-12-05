@@ -92,11 +92,13 @@ function resolvePalette(date: Date, palettes: typeof PALETTES, seasons: typeof S
     const x = rgb(hex), y = rgb(cloudColors[second][i]);
     return "rgb("+x.map((n,j) => {
       const value = n+(y[j]-n)*t;
-      return Math.round(value*(season === "monsoon" ? .76 : 1));
+      const seasonalTint = { spring:[1.01,1,.99], summer:[1.02,1,.97], monsoon:[.73,.79,.85], autumn:[1.03,.99,.94], winter:[.94,.98,1.03] };
+      return Math.round(Math.max(0, Math.min(255, value * seasonalTint[season][j])));
     }).join(",")+")";
   });
-  const cover = { spring:.43, summer:.26, monsoon:.91, autumn:.40, winter:.30 };
-  const coverage = Math.max(.13, Math.min(.99, cover[season] + seed*.045));
+  const cover = { spring:.53, summer:.34, monsoon:.91, autumn:.48, winter:.39 };
+  const dailyWave = Math.sin(day*.13 + date.getFullYear())*.08 + Math.cos(day*.37)*.07;
+  const coverage = Math.max(.13, Math.min(.99, cover[season] + dailyWave));
   const cloudOpacity = Math.round((.28 + landscape.brightness*.47)*1000)/1000;
   return { clouds: { coverage, daySeed: date.getFullYear()*366+day, highlight:cloudLight[0], middle:cloudLight[1], shadow:cloudLight[2], opacity:cloudOpacity }, landscape, colors, season, phase: phaseOverride ?? (t < .5 ? first : second), glow: Math.round(glow*1000)/1000, glowX: Math.round(glowX*10)/10 };
 }

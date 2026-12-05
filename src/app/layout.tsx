@@ -17,6 +17,7 @@ import type { Language } from "shivanya-i18n";
 import { PortalLayout } from "../components/portal/layout/PortalLayout";
 import { getPublicPortalData } from "../lib/seo";
 import { CSS_MODE } from "../styles/css.config";
+import { SKY_PALETTE_BOOTSTRAP } from "../components/portal/home/hero-sky-palette";
 import { HOME_SCENE_BOOTSTRAP } from "../components/portal/home/hero-scene-config";
 import "./../styles/legacy/app/globals.css";
 import "shivanya-ui/styles";
@@ -103,7 +104,7 @@ export default async function RootLayout({
       suppressHydrationWarning
     >
       <head>
-        <script id="shivanyams-home-scene-bootstrap" dangerouslySetInnerHTML={{ __html: HOME_SCENE_BOOTSTRAP }} />
+        <script id="shivanyams-home-scene-bootstrap" dangerouslySetInnerHTML={{ __html: HOME_SCENE_BOOTSTRAP + SKY_PALETTE_BOOTSTRAP }} />
         <link rel="preload" href="/fonts/Hind-Regular.ttf" as="font" type="font/ttf" crossOrigin="anonymous" />
         <link rel="preload" href="/fonts/Hind-Bold.ttf" as="font" type="font/ttf" crossOrigin="anonymous" />
       </head>

@@ -2,7 +2,7 @@
  * Reference Repositories: shivanya-sdk and shivanya-auth (read-only).
  * Repository Commit: c78adaa1aaac9ed1c3a0e1343961a666fc8e424f
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Shared observer and five-second sky refresh; procedural Moon phases, lunar eclipse stage shading, independent coordinates and existing preview controls. Original Moon artwork shared by normal and eclipse states; translucent copper eclipse tint preserves original surface markings. No SDK UI needed for decorative SVG.
+ * Cleanup Info: Shared observer and minute-aligned visual refresh; procedural Moon phases, lunar eclipse stage shading, independent coordinates and existing preview controls. Original Moon artwork shared by normal and eclipse states; translucent copper eclipse tint preserves original surface markings. No SDK UI needed for decorative SVG.
  */
 "use client";
 
@@ -70,15 +70,16 @@ export function useSky(previewDate = "", previewPhase = "", previewScene = "auto
         result.solar = null;
         result.lunar = { kind: (eclipseDemo === "lunar" ? "total" : "penumbral") as NonNullable<SkyState["lunar"]>["kind"], stage: total ? "total" : eclipseDemo === "lunar" && strength > .2 ? "partial" : "penumbral", coverage: eclipseDemo === "lunar" ? strength : 0, penumbra: strength, side: demoProgress < .5 ? -1 : 1 };
       }
-      setSky(result);
+      setSky(previous => previous && JSON.stringify(previous) === JSON.stringify(result) ? previous : result);
     };
     update();
-    const timer = window.setInterval(() => { if (!document.hidden && !previewDate) update(); }, 5000);
+    const live = !previewDate && previewScene === "auto" && !previewPhase && !eclipseDemo;
+    const timer = live ? window.setInterval(() => { if (!document.hidden) update(); }, 60000) : undefined;
     const visible = () => { if (!document.hidden) update(); };
     document.addEventListener("visibilitychange", visible);
     window.addEventListener("pageshow", update);
     return () => {
-      window.clearInterval(timer);
+      if (timer !== undefined) window.clearInterval(timer);
       document.removeEventListener("visibilitychange", visible);
       window.removeEventListener("pageshow", update);
     };

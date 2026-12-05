@@ -41,11 +41,29 @@
 }
 
 .sun-orbit:not([data-eclipse="none"]) .sun-rays {
-  opacity: 1;
   background: transparent;
+  opacity: 1;
 }
-.sun-orbit:not([data-eclipse="none"]) .sun {
-  box-shadow: 0 0 18px rgba(255, 230, 190, .65);
+.home-scene-hero .sun-orbit:not([data-eclipse="none"]) .sun {
+  box-shadow: 0 0 12px rgba(255, 207, 140, var(--solar-glow-factor)), 0 0 30px rgba(255, 194, 110, calc(var(--solar-glow-factor) * .5));
+}
+.home-scene-hero .sun-orbit[data-eclipse="total"] .sun {
+  background: #090d17;
+  box-shadow: 0 0 2px 1px #fff4dc, 0 0 7px 3px #e6e9ef, 0 0 18px 5px #c9d4e288, 0 0 40px 10px #becce344;
+}
+.sun-orbit[data-eclipse="total"] .sun::before {
+  content: "";
+  position: absolute;
+  inset: -45%;
+  border-radius: 50%;
+  background: radial-gradient(circle, transparent 36%, #e7edf34d 39%, transparent 68%),
+    conic-gradient(from 15deg, transparent, #d9e4f13b 18deg, transparent 43deg, transparent 95deg, #e6edf64d 115deg, transparent 145deg, transparent 190deg, #cbd9eb44 220deg, transparent 255deg, #e1e9f244 285deg, transparent 320deg);
+  mask-image: radial-gradient(circle, transparent 36%, black 39%, transparent 70%);
+  pointer-events: none;
+}
+.home-scene-hero .sun-orbit[data-eclipse="annular"] .sun {
+  background: radial-gradient(circle, #fff7ce 45%, #ffcd66 80%, #fff2c0 100%);
+  box-shadow: 0 0 7px #ffcf77aa, 0 0 20px #ffb04c55;
 }
 .solar-eclipse-disc {
   position: absolute;

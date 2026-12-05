@@ -1310,7 +1310,7 @@
   }
 }
 
-/* Atmospheric sky V2: typed stops animate individually, keeping the vertical gradient continuous. */
+/* Atmospheric sky V2: stable gradient updates without animating the entire painted background. */
 @property --sky-v2-0 {
   syntax: "<color>";
   inherits: false;
@@ -1373,7 +1373,7 @@
       var(--sky-v2-5) 67%,
       var(--sky-v2-6) 80%,
       var(--sky-v2-7) 100%);
-  transition: --sky-v2-0 800ms linear, --sky-v2-1 800ms linear, --sky-v2-2 800ms linear, --sky-v2-3 800ms linear, --sky-v2-4 800ms linear, --sky-v2-5 800ms linear, --sky-v2-6 800ms linear, --sky-v2-7 800ms linear, --sky-v2-glow 800ms linear, --sky-v2-glow-x 800ms linear, color 800ms ease;
+  transition: none;
 }
 @media (prefers-reduced-motion: reduce) {
   .hero.home-scene-hero.hero-illustration-mode.sky-v2-ready {

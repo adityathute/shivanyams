@@ -1362,6 +1362,16 @@
   initial-value: 50%;
 }
 .hero.home-scene-hero.hero-illustration-mode.sky-v2-ready {
+  --sky-v2-0: var(--initial-sky-v2-0, var(--sky-top));
+  --sky-v2-1: var(--initial-sky-v2-1, var(--sky-top));
+  --sky-v2-2: var(--initial-sky-v2-2, var(--sky-top));
+  --sky-v2-3: var(--initial-sky-v2-3, var(--sky-top));
+  --sky-v2-4: var(--initial-sky-v2-4, var(--sky-top));
+  --sky-v2-5: var(--initial-sky-v2-5, var(--sky-top));
+  --sky-v2-6: var(--initial-sky-v2-6, var(--sky-top));
+  --sky-v2-7: var(--initial-sky-v2-7, var(--sky-top));
+  --sky-v2-glow: var(--initial-sky-v2-glow, 0);
+  --sky-v2-glow-x: var(--initial-sky-v2-glow-x, 50%);
   background:
     radial-gradient(ellipse 72% 58% at var(--sky-v2-glow-x) 88%, rgb(255 193 122 / var(--sky-v2-glow)), transparent 78%),
     linear-gradient(180deg,

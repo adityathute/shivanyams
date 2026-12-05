@@ -11,10 +11,12 @@
  */
 .hero-cloud-layer {
   position: absolute;
-  inset: 0 0 18%;
+  inset: var(--cloud-safe-top, 4%) 3% var(--cloud-safe-bottom, 36%) var(--cloud-safe-left, 52%);
+  visibility: var(--cloud-safe-visibility, hidden);
   z-index: 2;
   pointer-events: none;
   overflow: hidden;
+  mask-image: linear-gradient(to right, transparent, black 6%, black 94%, transparent);
   container-type: inline-size;
   --cloud-play: running;
 }
@@ -22,11 +24,12 @@
   position: absolute;
   top: var(--cloud-y);
   left: var(--cloud-x);
-  width: calc(clamp(125px, 23cqi, 360px) * var(--cloud-scale));
+  width: calc(clamp(55px, 32cqi, 300px) * var(--cloud-scale));
   height: auto;
   overflow: visible;
   opacity: calc(var(--cloud-strength) * var(--cloud-opacity, .62));
-  filter: blur(.65px);
+  filter: blur(.8px);
+  transition: none;
   transform: translateX(-50%);
   animation: hero-cloud-drift-v2 var(--cloud-speed) ease-in-out var(--cloud-delay) infinite alternate;
   animation-play-state: var(--cloud-play);
@@ -36,9 +39,8 @@
   to { transform: translateX(calc(-50% + var(--cloud-distance) / 2)); }
 }
 @media (max-width: 760px) {
-  .hero-cloud-layer { bottom: 35%; }
   .hero-cloud {
-    width: calc(clamp(95px, 32cqi, 220px) * var(--cloud-scale));
+    width: calc(clamp(45px, 36cqi, 160px) * var(--cloud-scale));
     filter: blur(.5px);
   }
   .hero-cloud:nth-child(n + 6) { display: none; }

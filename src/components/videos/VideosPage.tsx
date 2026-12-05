@@ -4,10 +4,10 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 8e709b47d48545624ffc4f93b781961bdf0b55d2
+ * Repository Commit: 2ba5ec0880bc126fc9b26502159998aa0ecad54a
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Video library reuses SDK Select (checked shivanya-ui 1.1.1 at 2328d98f78c231958c06d45f5c19b747d467ef8d) for localized latest/most viewed/oldest ordering before pagination, resetting page on selection. Shared VideoCard keywords and responsive layout retained. UI audit: SDK (1): Select; app-local (4): VideosCharacters, PortalFooter, PortalEmptyState, VideoCard; Next.js (1): Link. CSS mapping: VideosPage.css (108 blocks, 74 distinct), organized VideoCard.css (36 blocks, 32 distinct). Browser/build regression checks pending.
+ * Cleanup Info: Video library reuses SDK Select (checked shivanya-ui 1.1.1 at 2328d98f78c231958c06d45f5c19b747d467ef8d) for localized latest/most viewed/oldest ordering before pagination, resetting page on selection. Shared VideoCard keywords and responsive layout retained. UI audit: SDK (1): Select; app-local (4): VideosCharacters, PortalFooter, PortalEmptyState, VideoCard; Next.js (1): Link. CSS mapping: VideosPage.css (108 blocks, 74 distinct), organized VideoCard.css (36 blocks, 32 distinct). Browser/build regression checks pending. Retains four thumbnail skeleton cards with compact two-column mobile loading only; shared video category icon and empty/error state. Existing video validation, actual card grid, sorting and 12-per-page pagination unchanged. Browser/build pending.
  */
 "use client";
 
@@ -22,6 +22,7 @@ import { usePortalLanguage } from "../portal/context/PortalLanguageContext";
 import { PortalFooter } from "../portal/layout/footer/PortalFooter";
 import { baseDictionary, getBaseText } from "../../i18n/dictionaries/base";
 import { PortalEmptyState } from "../portal/category/PortalEmptyState";
+import { categoryConfig } from "../portal/category/CategoryGrid";
 import {
   createVideoPostSlug,
   getRegularVideos,
@@ -54,6 +55,8 @@ export function VideosPage() {
     });
   }, [data.videos, sort]);
 
+  const isLoading = data.loading && videos.length === 0;
+  const hasLoadError = !data.loading && data.failedTypes?.includes("video") && Boolean(data.error);
   const [requestedPage, setRequestedPage] = useState(1);
   const panelRef = useRef<HTMLElement>(null);
   const pageSize = 12;
@@ -127,7 +130,7 @@ export function VideosPage() {
           </div>
         </section>
 
-        <section className="videos-panel" ref={panelRef}>
+        <section className="videos-panel" ref={panelRef} aria-busy={isLoading}>
           <header className="videos-panel-header">
             <div className="videos-panel-heading">
               <h2>{t("latestVideosGuides")}</h2>
@@ -150,7 +153,7 @@ export function VideosPage() {
             />
           </header>
 
-          {data.loading && videos.length === 0 && (
+          {isLoading && (
             <div className="videos-grid videos-skeleton-grid" aria-label="Loading videos" aria-busy="true">
               {Array.from({ length: 4 }, (_, index) => (
                 <div className="videos-skeleton-card" key={index} aria-hidden="true">
@@ -163,10 +166,8 @@ export function VideosPage() {
             </div>
           )}
 
-          {!data.loading && data.failedTypes?.includes("video") && data.error && (
-            <div className="videos-empty">
-              {data.error}
-            </div>
+          {hasLoadError && (
+            <PortalEmptyState title={data.error || (language === "mr" ? "व्हिडिओ लोड करता आले नाहीत." : language === "hi" ? "वीडियो लोड नहीं हो सके।" : "Videos could not be loaded.")} icon={categoryConfig.videos.icon} />
           )}
 
           {videos.length > 0 && (
@@ -199,8 +200,8 @@ export function VideosPage() {
             </nav>
           )}
 
-          {!data.loading && videos.length === 0 && !data.failedTypes?.includes("video") && (
-            <PortalEmptyState title={language === "mr" ? "व्हिडिओ उपलब्ध नाहीत" : language === "hi" ? "अभी वीडियो उपलब्ध नहीं हैं" : "No videos available"} description={language === "mr" ? "नवीन व्हिडिओ प्रकाशित झाल्यावर येथे दिसतील." : language === "hi" ? "नए वीडियो प्रकाशित होते ही यहाँ दिखाई देंगे।" : "New videos will appear here as soon as they are published."} icon="▶" />
+          {!data.loading && videos.length === 0 && !hasLoadError && (
+            <PortalEmptyState title={language === "mr" ? "व्हिडिओ उपलब्ध नाहीत" : language === "hi" ? "अभी वीडियो उपलब्ध नहीं हैं" : "No videos available"} description={language === "mr" ? "नवीन व्हिडिओ प्रकाशित झाल्यावर येथे दिसतील." : language === "hi" ? "नए वीडियो प्रकाशित होते ही यहाँ दिखाई देंगे।" : "New videos will appear here as soon as they are published."} icon={categoryConfig.videos.icon} />
           )}
         </section>
       </main>

@@ -3,13 +3,13 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 7a89401e8694c07efdea10ca50bbf62b11fae94d
+ * Repository Commit: 2ba5ec0880bc126fc9b26502159998aa0ecad54a
  * Both repositories are read-only references.
  */
 "use client";
 
 // Cleanup Status: Cleanup Pending
-// Cleanup Info: Shared CategoryListingHeader (SDK Select) and useCategoryListingFilter provide category-specific localized ordering/filtering. Existing card layout, hero tags, loading, error and empty states retained; runtime verification pending.
+// Cleanup Info: Shared CategoryListingHeader (SDK Select) and useCategoryListingFilter provide category-specific localized ordering/filtering. Existing card layout, hero tags, loading, error and empty states retained; runtime verification pending. Four loading rows and shared PortalEmptyState with existing SDK category icon; localized empty description and scoped shared CSS for available-height alignment. Existing populated rows, filters, hero and actions preserved. Browser/build verification pending.
 
 
 
@@ -22,10 +22,11 @@ import { AdmitCardsCharacters } from "./AdmitCardsCharacters";
 import { getLocalizedPostSummary, getLocalizedPostTitle, usePortalData, useRefreshPortalDataOnMount } from "../portal/data/portal-data";
 import { createPostSlug } from "../portal/post/PortalPostDetail";
 import { CategoryBadge, getCategorySlugForType, getLocalizedCategoryLabel } from "../portal/category/CategoryGrid";
-import { CategoryListingHeader, useCategoryListingFilter, getCategoryFilterEmptyText } from "../portal/category/CategoryGrid";
+import { categoryConfig, CategoryListingHeader, useCategoryListingFilter, getCategoryFilterEmptyText } from "../portal/category/CategoryGrid";
 import { usePortalLanguage } from "../portal/context/PortalLanguageContext";
 
 import { PortalFooter } from "../portal/layout/footer/PortalFooter";
+import { PortalEmptyState } from "../portal/category/PortalEmptyState";
 
 import { baseDictionary, getBaseText } from "../../i18n/dictionaries/base";
 
@@ -65,7 +66,7 @@ export function AdmitCardsPage() {
 
   return (
     <>
-      <div className="admit-page">
+      <div className="admit-page category-listing-page">
         <main>
           <section className="admit-hero">
             <div className="admit-hero-content">
@@ -125,7 +126,7 @@ export function AdmitCardsPage() {
                 ))
                ) : data.loading ? (
                 <div className="update-skeleton-list" aria-label="Loading admit cards" aria-busy="true">
-                  {Array.from({ length: 2 }, (_, index) => (
+                  {Array.from({ length: 4 }, (_, index) => (
                     <div className="update-skeleton-row" key={index} aria-hidden="true">
                       <span className="update-skeleton-badge" />
                       <span className="update-skeleton-copy">
@@ -136,11 +137,9 @@ export function AdmitCardsPage() {
                   ))}
                 </div>
               ) : data.failedTypes?.includes("admit") && data.error ? (
-                <div className="empty-state empty-admit">{data.error}</div>
+                <PortalEmptyState title={data.error || "Unable to load content right now."} icon={categoryConfig["admit-cards"].icon} />
               ) : (
-                <div className="empty-state empty-admit">
-                   {filter !== "latest" ? getCategoryFilterEmptyText(language) : t("noAdmitCardsAvailable")}
-                </div>
+                <PortalEmptyState title={filter !== "latest" ? getCategoryFilterEmptyText(language) : t("noAdmitCardsAvailable")} description={language === "en" ? "New admit cards will appear here as soon as they are published." : language === "mr" ? "नवीन हॉल तिकीट प्रकाशित झाल्यावर येथे दिसतील." : "नए एडमिट कार्ड प्रकाशित होते ही यहाँ दिखाई देंगे।"} icon={categoryConfig["admit-cards"].icon} />
               )}
             </div>
           </section>

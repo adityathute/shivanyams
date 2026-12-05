@@ -4,10 +4,10 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 1fd4d5eb6a766ba9383139a0d9b764b8926c1711
+ * Repository Commit: 2ba5ec0880bc126fc9b26502159998aa0ecad54a
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Shared CategoryListingHeader (SDK Select) and useCategoryListingFilter provide category-specific localized ordering/filtering. Existing card layout, hero tags, loading, error and empty states retained; runtime verification pending. Two localized SDK Select filters for government level and scheme category compose with existing sort. Shared CategoryListingHeader layout reused. Runtime pending.
+ * Cleanup Info: Shared CategoryListingHeader (SDK Select) and useCategoryListingFilter provide category-specific localized ordering/filtering. Existing card layout, hero tags, loading, error and empty states retained; runtime verification pending. Two localized SDK Select filters for government level and scheme category compose with existing sort. Shared CategoryListingHeader layout reused. Runtime pending. Four loading rows and shared PortalEmptyState with existing SDK category icon; localized empty description and scoped shared CSS for available-height alignment. Existing populated rows, filters, hero and actions preserved. Browser/build verification pending.
  */
 "use client";
 
@@ -22,10 +22,11 @@ import { SchemesCharacters } from "./SchemesCharacters";
 import { getLocalizedPostSummary, getLocalizedPostTitle, usePortalData, useRefreshPortalDataOnMount } from "../portal/data/portal-data";
 import { createPostSlug } from "../portal/post/PortalPostDetail";
 import { CategoryBadge, getCategorySlugForType, getLocalizedCategoryLabel } from "../portal/category/CategoryGrid";
-import { CategoryListingHeader, useCategoryListingFilter, getCategoryFilterEmptyText } from "../portal/category/CategoryGrid";
+import { categoryConfig, CategoryListingHeader, useCategoryListingFilter, getCategoryFilterEmptyText } from "../portal/category/CategoryGrid";
 import { usePortalLanguage } from "../portal/context/PortalLanguageContext";
 
 import { PortalFooter } from "../portal/layout/footer/PortalFooter";
+import { PortalEmptyState } from "../portal/category/PortalEmptyState";
 
 import {
   baseDictionary,
@@ -72,7 +73,7 @@ export function SchemesPage() {
 
   return (
     <>
-      <div className="schemes-page">
+      <div className="schemes-page category-listing-page">
         <main>
           <section className="schemes-hero">
             <div className="schemes-hero-content">
@@ -119,9 +120,9 @@ export function SchemesPage() {
             />
 
             <div className="update-list">
-              {data.loading && schemes.length === 0 ? (
+              {data.loading && visiblePosts.length === 0 ? (
                 <div className="update-skeleton-list" aria-label="Loading schemes" aria-busy="true">
-                  {Array.from({ length: 2 }, (_, index) => (
+                  {Array.from({ length: 4 }, (_, index) => (
                     <div className="update-skeleton-row" key={index} aria-hidden="true">
                       <span className="update-skeleton-badge" />
                       <span className="update-skeleton-copy">
@@ -150,11 +151,9 @@ export function SchemesPage() {
                   </a>
                 ))
               ) : data.failedTypes?.includes("scheme") && data.error ? (
-                <div className="empty-state empty-scheme">{data.error}</div>
+                <PortalEmptyState title={data.error || "Unable to load content right now."} icon={categoryConfig["schemes"].icon} />
               ) : (
-                <div className="empty-state empty-scheme">
-                   {filter !== "latest" || government !== "all" || schemeKind !== "all" ? getCategoryFilterEmptyText(language) : t("noSchemesAvailable")}
-                </div>
+                <PortalEmptyState title={filter !== "latest" || government !== "all" || schemeKind !== "all" ? getCategoryFilterEmptyText(language) : t("noSchemesAvailable")} description={language === "en" ? "New schemes will appear here as soon as they are published." : language === "mr" ? "नवीन योजना प्रकाशित झाल्यावर येथे दिसतील." : "नई योजनाएँ प्रकाशित होते ही यहाँ दिखाई देंगी।"} icon={categoryConfig["schemes"].icon} />
               )}
             </div>
           </section>

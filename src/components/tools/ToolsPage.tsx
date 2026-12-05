@@ -4,10 +4,10 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 55d564bb0ef5a33912fe19f2270ac114767c93ce
+ * Repository Commit: 2ba5ec0880bc126fc9b26502159998aa0ecad54a
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Shared CategoryListingHeader (SDK Select) and useCategoryListingFilter provide category-specific localized ordering/filtering. Published-only listing replaces hardcoded UtilityCatalog. Optional Quick Use uses validated age-only registry and existing configuration.display_mode=both; shared ToolQuickUseDialog hosts existing UtilityWorkspace, with SDK Button and BoltIcon. Independent post link and modal button; desktop text/mobile icon, hero/tags/filter/loading/error/empty/footer retained. UI audit: app-local (5): CategoryListingHeader, ToolsCharacters, PortalFooter, ToolIcon, ToolQuickUseDialog; SDK (2): Button, BoltIcon. Shared UpdatesSection.css, ToolsPage.css and existing utilities.css (via UtilityWorkspace); runtime verification pending. Removed redundant generic category badge and redundant nested wrapper; individual ToolIcon and independent Quick Use retained; app-local component count reduced to five.
+ * Cleanup Info: Shared CategoryListingHeader (SDK Select) and useCategoryListingFilter provide category-specific localized ordering/filtering. Published-only listing replaces hardcoded UtilityCatalog. Optional Quick Use uses validated age-only registry and existing configuration.display_mode=both; shared ToolQuickUseDialog hosts existing UtilityWorkspace, with SDK Button and BoltIcon. Independent post link and modal button; desktop text/mobile icon, hero/tags/filter/loading/error/empty/footer retained. UI audit: app-local (5): CategoryListingHeader, ToolsCharacters, PortalFooter, ToolIcon, ToolQuickUseDialog; SDK (2): Button, BoltIcon. Shared UpdatesSection.css, ToolsPage.css and existing utilities.css (via UtilityWorkspace); runtime verification pending. Removed redundant generic category badge and redundant nested wrapper; individual ToolIcon and independent Quick Use retained; app-local component count reduced to five. Four loading rows and shared PortalEmptyState with existing SDK category icon; localized empty description and scoped shared CSS for available-height alignment. Existing populated rows, filters, hero and actions preserved. Browser/build verification pending.
  */
 "use client";
 
@@ -18,8 +18,9 @@ import { useMemo, useState } from "react";
 import { BoltIcon, Button } from "shivanya-ui";
 import { getLocalizedPostSummary, getLocalizedPostTitle, usePortalData, useRefreshPortalDataOnMount } from "../portal/data/portal-data";
 import { createPostSlug } from "../portal/post/PortalPostDetail";
-import { CategoryListingHeader, useCategoryListingFilter, getCategoryFilterEmptyText } from "../portal/category/CategoryGrid";
+import { categoryConfig, CategoryListingHeader, useCategoryListingFilter, getCategoryFilterEmptyText } from "../portal/category/CategoryGrid";
 import { PortalFooter } from "../portal/layout/footer/PortalFooter";
+import { PortalEmptyState } from "../portal/category/PortalEmptyState";
 import { usePortalLanguage } from "../portal/context/PortalLanguageContext";
 import { ToolsCharacters } from "./ToolsCharacters";
 import { ToolQuickUseDialog } from "./ToolQuickUseDialog";
@@ -108,7 +109,7 @@ export function ToolsPage() {
 
   return (
     <>
-      <div className="tools-page">
+      <div className="tools-page category-listing-page">
         <main>
           <section className="tools-hero">
             <div className="tools-hero-content">
@@ -153,7 +154,7 @@ export function ToolsPage() {
             <div className="update-list">
               {data.loading ? (
                 <div className="update-skeleton-list" aria-label="Loading tools" aria-busy="true">
-                  {Array.from({ length: 2 }, (_, index) => (
+                  {Array.from({ length: 4 }, (_, index) => (
                     <div className="update-skeleton-row" key={index} aria-hidden="true">
                       <span className="update-skeleton-badge" />
                       <span className="update-skeleton-copy">
@@ -164,9 +165,7 @@ export function ToolsPage() {
                   ))}
                 </div>
               ) : data.failedTypes?.includes("tool") && data.error ? (
-                <div className="empty-state empty-tool">
-                  {data.error}
-                </div>
+                <PortalEmptyState title={data.error || "Unable to load content right now."} icon={categoryConfig["tools"].icon} />
               ) : visiblePosts.length > 0 ? (
                 visiblePosts.map((item) => {
                   const utility = getQuickUtility(item.tool_details);
@@ -201,9 +200,7 @@ export function ToolsPage() {
                   );
                 })
               ) : (
-                <div className="empty-state empty-tool">
-                  {filter !== "latest" ? getCategoryFilterEmptyText(language) : copy.empty}
-                </div>
+                <PortalEmptyState title={filter !== "latest" ? getCategoryFilterEmptyText(language) : copy.empty} description={language === "en" ? "New tools will appear here as soon as they are published." : language === "mr" ? "नवीन टूल्स प्रकाशित झाल्यावर येथे दिसतील." : "नए टूल्स प्रकाशित होते ही यहाँ दिखाई देंगे।"} icon={categoryConfig["tools"].icon} />
               )}
             </div>
           </section>

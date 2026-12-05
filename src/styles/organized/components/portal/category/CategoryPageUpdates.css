@@ -4,10 +4,10 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 45e88a56ae164b802a064be8047a61e70116600f
+ * Repository Commit: 2ba5ec0880bc126fc9b26502159998aa0ecad54a
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: CSS selectors: 107 selector groups counted as individual selectors; UI components: 0 (stylesheet only). Update rows, skeletons, empty states and deadline states; many selectors share global names and require consumer/cascade mapping before completion.
+ * Cleanup Info: CSS selectors: 107 selector groups counted as individual selectors; UI components: 0 (stylesheet only). Update rows, skeletons, empty states and deadline states; many selectors share global names and require consumer/cascade mapping before completion. Ten scoped opt-in selector groups, including mobile overrides, share four-row grid and viewport-height empty layout across six category listings. Existing Jobs, search, home and tool-specific skeleton icon sizes retained. Browser/build pending.
  */
 /* Shared category update rows — fit badges to their labels on home and category pages. */
 /* Homepage and category listings: size the badge column from its localized label. */
@@ -394,5 +394,51 @@
   .updates-panel:not(.updates-panel-home) .update-row.update-row-no-published-date {
     grid-template-columns: max-content minmax(0, 1fr) max-content;
     gap: 5px;
+  }
+}
+
+/* Opt-in category listings: fit the remaining viewport without changing real rows. */
+.category-listing-page,
+.category-listing-page > main,
+.category-listing-page > main > #updates {
+  display: flex;
+  flex-direction: column;
+  flex: 1 0 auto;
+  min-width: 0;
+}
+.category-listing-page > main > #updates > .update-list {
+  flex: 1 0 auto;
+}
+.category-listing-page > main > #updates > .update-list:has(> :is(.update-skeleton-list, .portal-empty-state)) {
+  --category-skeleton-row-min: 53px;
+  display: flex;
+  flex-direction: column;
+  min-height: calc(4 * var(--category-skeleton-row-min) + 24px);
+}
+.category-listing-page > main > #updates > .update-list > .portal-empty-state {
+  flex: 1 0 auto;
+}
+.category-listing-page > main > #updates > .update-list > .update-skeleton-list {
+  display: grid;
+  flex: 1 0 auto;
+  grid-template-rows: repeat(4, minmax(var(--category-skeleton-row-min), 1fr));
+  align-content: stretch;
+}
+.category-listing-page:not(.tools-page) .update-skeleton-row {
+  grid-template-columns: 76px minmax(0, 1fr);
+}
+.category-listing-page:not(.tools-page) .update-skeleton-row > .update-skeleton-badge {
+  width: 76px;
+}
+@media (max-width: 760px) {
+  .category-listing-page > main > #updates > .update-list:has(> :is(.update-skeleton-list, .portal-empty-state)) {
+    --category-skeleton-row-min: 57px;
+  }
+  .category-listing-page:not(.tools-page) .update-skeleton-row {
+    grid-template-columns: 30px minmax(0, 1fr);
+    gap: 7px;
+  }
+  .category-listing-page:not(.tools-page) .update-skeleton-row > .update-skeleton-badge {
+    width: 30px;
   }
 }

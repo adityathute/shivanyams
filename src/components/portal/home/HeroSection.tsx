@@ -20,7 +20,6 @@ import { usePortalLanguage } from "../context/PortalLanguageContext";
 import { baseDictionary, getBaseText } from "../../../i18n/dictionaries/base";
 import { LandscapeTerrain } from "../../animation/LandscapeTerrain/LandscapeTerrain";
 import { BanyanTree } from "../../animation/BanyanTree/BanyanTree";
-import { GovernmentBuilding } from "../../animation/GovernmentBuilding/GovernmentBuilding";
 import { Stars } from "../../animation/Stars/Stars";
 import { Sun } from "../../animation/Sun/Sun";
 import { Moon, useSky } from "../../animation/Moon/Moon";
@@ -68,20 +67,23 @@ export function HeroSection() {
   const [moonPreviewPhase, setMoonPreviewPhase] = useState("");
 
   const [timelapse, setTimelapse] = useState(0);
+  const [eclipseDemo, setEclipseDemo] = useState("");
+  const [demoProgress, setDemoProgress] = useState(.5);
 
   useEffect(() => {
     if (!ENABLE_SCENE_TESTER || !timelapse) return;
     const timer = window.setInterval(() => {
+      if (eclipseDemo) { setDemoProgress(current => (current + timelapse / 120) % 1); return; }
       setMoonPreviewDate(current => {
         const date = current ? new Date(current) : new Date();
         return localPreviewDate(new Date(date.getTime() + timelapse * 60000));
       });
     }, 1000);
     return () => window.clearInterval(timer);
-  }, [timelapse]);
+  }, [timelapse, eclipseDemo]);
 
-  const sky = useSky(ENABLE_SCENE_TESTER ? moonPreviewDate : "", ENABLE_SCENE_TESTER ? moonPreviewPhase : "", ENABLE_SCENE_TESTER ? preview : "auto");
-  const activeScene = scene ? (!ENABLE_SCENE_TESTER || preview === "auto" ? (sky?.scene ?? scene.time) : preview) : null;
+  const sky = useSky(ENABLE_SCENE_TESTER ? moonPreviewDate : "", ENABLE_SCENE_TESTER ? moonPreviewPhase : "", ENABLE_SCENE_TESTER ? preview : "auto", ENABLE_SCENE_TESTER ? eclipseDemo : "", demoProgress);
+  const activeScene = scene ? (!ENABLE_SCENE_TESTER || (preview === "auto" || eclipseDemo) ? (sky?.scene ?? scene.time) : preview) : null;
   const eclipseStyle = { "--solar-darkening": (sky?.solar?.coverage ?? 0) * .62 } as CSSProperties;
 
   const handlePreviewChange = (value: string) => {
@@ -159,7 +161,7 @@ export function HeroSection() {
         <div className="scene-tester">
           <select
             value={preview}
-            onChange={(event) => handlePreviewChange(event.target.value)}
+            onChange={(event) => { setEclipseDemo(""); setTimelapse(0); setMoonPreviewDate(""); setMoonPreviewPhase(""); handlePreviewChange(event.target.value); }}
             aria-label="Preview scene"
           >
             <option value="auto">Auto</option>
@@ -169,10 +171,19 @@ export function HeroSection() {
             <option value="night">Night</option>
           </select>
           <details className="moon-preview-controls">
-            <summary>Sky</summary>
+            <summary>Sky Tester</summary>
             <div className="moon-preview-menu">
+              <label>Eclipse demonstration<select value={eclipseDemo} onChange={event => { setEclipseDemo(event.target.value); setDemoProgress(.5); setTimelapse(0); setMoonPreviewDate(""); setMoonPreviewPhase(""); handlePreviewChange("auto"); }}>
+                <option value="">Actual sky</option>
+                <option value="solar">Surya Grahan — Total</option>
+                <option value="annular">Surya Grahan — Annular</option>
+                <option value="lunar">Chandra Grahan — Total</option>
+                <option value="penumbral">Chandra Grahan — Penumbral</option>
+              </select></label>
+              {eclipseDemo && <label>Eclipse progress<input type="range" min="0" max="1" step=".01" value={demoProgress} onChange={event => setDemoProgress(Number(event.target.value))} /></label>}
               <label>Eclipse preset<select value="" onChange={event => {
                 if (!event.target.value) return;
+                setEclipseDemo("");
                 setTimelapse(0);
                 setMoonPreviewPhase("");
                 handlePreviewChange("auto");
@@ -192,8 +203,8 @@ export function HeroSection() {
                 <option value={15}>900× (15 minutes/sec)</option>
                 <option value={60}>3600× (1 hour/sec)</option>
               </select></label>
-              <label>Sky / eclipse date and time<input type="datetime-local" value={moonPreviewDate} onChange={event => setMoonPreviewDate(event.target.value)} /></label>
-              <label>Phase preview<select value={moonPreviewPhase} onChange={event => setMoonPreviewPhase(event.target.value)}>
+              <label>Sky / eclipse date and time<input type="datetime-local" value={moonPreviewDate} onChange={event => { setEclipseDemo(""); setTimelapse(0); setMoonPreviewPhase(""); handlePreviewChange("auto"); setMoonPreviewDate(event.target.value); }} /></label>
+              <label>Phase preview<select value={moonPreviewPhase} onChange={event => { setEclipseDemo(""); setTimelapse(0); setMoonPreviewPhase(event.target.value); }}>
                 <option value="">Actual sky</option>
                 <option value="0">New Moon</option>
                 <option value="45">Waxing Crescent</option>
@@ -204,7 +215,7 @@ export function HeroSection() {
                 <option value="270">Last Quarter</option>
                 <option value="315">Waning Crescent</option>
               </select></label>
-              <button type="button" onClick={() => { setTimelapse(0); setMoonPreviewDate(""); setMoonPreviewPhase(""); handlePreviewChange("auto"); }}>Reset</button>
+              <button type="button" onClick={() => { setEclipseDemo(""); setTimelapse(0); setMoonPreviewDate(""); setMoonPreviewPhase(""); handlePreviewChange("auto"); }}>Reset</button>
             </div>
           </details>
         </div>
@@ -233,8 +244,6 @@ export function HeroSection() {
 
         <div className="landscape">
           <LandscapeTerrain />
-
-          <GovernmentBuilding />
 
           <div className="banyan-tree">
             <BanyanTree />

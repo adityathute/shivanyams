@@ -9,7 +9,7 @@
  */
 /* Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2) */
 /* Cleanup Status: Cleanup Pending */
-/* Cleanup Info: Preserves fixed mobile celestial anchors, uses a responsive larger desktop tree centered in the right artwork area and container-relative open sky band for independent paths. Eclipse dimming scoped to artwork. Old scene orbit scaling and stale CSS craters removed. Geometry checked; browser/build pending. */
+/* Cleanup Info: Preserves fixed mobile celestial anchors, uses a responsive larger desktop tree centered in the right artwork area and shared tree-clearing orbit projection for both celestial bodies and eclipse states. Eclipse dimming scoped to artwork. Old scene orbit scaling and stale CSS craters removed. Geometry checked; browser/build pending. */
 
 
 /* =========================================
@@ -1144,12 +1144,14 @@
     container-type: inline-size;
     --scene-tree-width: clamp(215px, 23cqi, 345px);
     --scene-tree-height: calc(var(--scene-tree-width) * 500 / 640);
-    --scene-tree-right: clamp(60px, calc(25% - var(--scene-tree-width) / 2), 300px);
+    --scene-tree-right: clamp(60px, calc(25cqi - var(--scene-tree-width) / 2), 300px);
     --scene-sun-size: clamp(44px, 4.5cqi, 78px);
     --scene-moon-size: clamp(36px, 3.5cqi, 58px);
-    --scene-sky-left: 51%;
-    --scene-sky-span: calc(49% - 28px - var(--scene-sun-size));
-    --scene-sky-travel: calc(78% - 20px - var(--scene-sun-size) / 2);
+    --scene-sky-left: calc(50cqi + var(--scene-sun-size) / 2 + 8px);
+    --scene-sky-span: calc(50cqi - var(--scene-sun-size) - 16px);
+    --scene-tree-center: calc(100cqi - var(--scene-tree-right) - var(--scene-tree-width) / 2);
+    --scene-orbit-top: calc(var(--scene-sun-size) / 2 + 14px);
+    --scene-orbit-gap: calc(var(--scene-sun-size) / 2 + 10px);
   }
   .home-scene-hero .landscape > .banyan-tree {
     left: auto;
@@ -1163,23 +1165,39 @@
     width: 100%;
     height: 100%;
   }
-  .home-scene-hero .sun-rays {
-    left: calc(var(--scene-sky-left) + var(--scene-sky-span) * var(--sun-orbit-x, .5) - var(--scene-sun-size) / 2);
-    top: calc(20px + var(--scene-sky-travel) * var(--sun-orbit-y, .5) - var(--scene-sun-size) / 2);
-    right: auto;
-    width: calc(var(--scene-sun-size) * 2);
-    height: calc(var(--scene-sun-size) * 2);
+  .home-scene-hero .sun-orbit {
+    z-index: 2;
   }
-  .home-scene-hero .sun {
-    width: var(--scene-sun-size);
-    height: var(--scene-sun-size);
+  .home-scene-hero .sun-rays {
+    --orbit-x: var(--sun-orbit-x, .5);
+    --orbit-y: var(--sun-orbit-y, .5);
+    --orbit-size: calc(var(--scene-sun-size) * 2);
   }
   .home-scene-hero .moon {
-    left: calc(var(--scene-sky-left) + var(--scene-sky-span) * var(--moon-orbit-x, .5) + (var(--scene-sun-size) - var(--scene-moon-size)) / 2);
-    top: calc(20px + var(--scene-sky-travel) * var(--moon-orbit-y, .5) + (var(--scene-sun-size) - var(--scene-moon-size)) / 2);
+    --orbit-x: var(--moon-orbit-x, .5);
+    --orbit-y: var(--moon-orbit-y, .5);
+    --orbit-size: var(--scene-moon-size);
+    z-index: 2;
+  }
+  /* Both discs use the same tree-clearing projection, including eclipse states.
+     The canopy envelope bends low-altitude positions upward near the tree,
+     leaving the east and west endpoints open on either side. */
+  .home-scene-hero :is(.sun-rays, .moon) {
+    --orbit-center-x: calc(var(--scene-sky-left) + var(--scene-sky-span) * var(--orbit-x));
+    --orbit-side-room: max(0px, calc(abs(var(--orbit-center-x) - var(--scene-tree-center)) - var(--scene-tree-width) / 2 - var(--scene-orbit-gap)));
+    --orbit-canopy-limit: calc(100% - 4px - var(--scene-tree-height) - var(--scene-orbit-gap) + var(--orbit-side-room) * 5);
+    --orbit-natural-y: calc(var(--scene-orbit-top) + (82% - var(--scene-orbit-top)) * var(--orbit-y));
+    left: calc(var(--orbit-center-x) - var(--orbit-size) / 2);
+    top: calc(max(var(--scene-orbit-top), min(var(--orbit-natural-y), var(--orbit-canopy-limit))) - var(--orbit-size) / 2);
     right: auto;
-    width: var(--scene-moon-size);
-    height: var(--scene-moon-size);
+    width: var(--orbit-size);
+    height: var(--orbit-size);
+  }
+  .home-scene-hero .sun {
+    top: 25%;
+    left: 25%;
+    width: var(--scene-sun-size);
+    height: var(--scene-sun-size);
   }
 }
 

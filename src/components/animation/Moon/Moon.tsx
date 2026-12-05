@@ -89,8 +89,12 @@ export function useSky(previewDate = "", previewPhase = "", previewScene = "auto
 
 export function Moon({ moon, eclipse }: { moon?: MoonState; eclipse?: SkyState["lunar"] }) {
   const clipId = useId();
+  const surfaceId = `${clipId}-surface`;
+  const copperId = `${clipId}-copper`;
+  const noiseId = `${clipId}-noise`;
+  const total = eclipse?.stage === "total";
   const style = {
-    "--moon-illumination": moon?.fraction ?? 0,
+    "--moon-illumination": (moon?.fraction ?? 0) * (total ? .03 : eclipse ? 1 - eclipse.penumbra * .55 : 1),
     "--moon-orbit-x": moon?.x ?? .5,
     "--moon-orbit-y": moon?.y ?? .5,
   } as CSSProperties;
@@ -99,23 +103,30 @@ export function Moon({ moon, eclipse }: { moon?: MoonState; eclipse?: SkyState["
       <svg viewBox="0 0 100 100" aria-hidden="true">
         <defs>
           <clipPath id={clipId}><path d={moon?.path ?? ""} transform={`rotate(${moon?.rotation ?? 0} 50 50)`} /></clipPath>
+          <radialGradient id={surfaceId} cx="38%" cy="30%" r="75%">
+            <stop stopColor="#eae8df" /><stop offset=".72" stopColor="#b9b9b4" /><stop offset="1" stopColor="#71777c" />
+          </radialGradient>
+          <radialGradient id={copperId} cx="24%" cy="19%" r="86%">
+            <stop stopColor="#d79a60" /><stop offset=".45" stopColor="#99502f" /><stop offset="1" stopColor="#30151c" />
+          </radialGradient>
+          <filter id={noiseId}>
+            <feTurbulence type="fractalNoise" baseFrequency=".09" numOctaves="4" seed="19" />
+            <feColorMatrix type="saturate" values="0" />
+          </filter>
         </defs>
         <g clipPath={`url(#${clipId})`}>
-          <circle cx="50" cy="50" r="50" fill="#f3f5ff" />
-          <g fill="#b4c2de" opacity=".35">
-            <circle cx="27" cy="32" r="11" />
-            <circle cx="62" cy="68" r="8" />
-            <circle cx="72" cy="25" r="6" />
-            <circle cx="34" cy="73" r="4" />
+          <circle cx="50" cy="50" r="50" fill={`url(#${total ? copperId : surfaceId})`} />
+          <g fill={total ? "#391c1b" : "#656970"} opacity=".48">
+            <path d="M17 19 Q27 9 39 17 L43 28 35 37 22 35 13 29Z M42 24 Q55 15 66 25 L69 37 57 44 43 39 37 32Z M59 42 Q73 33 82 45 L83 58 70 64 57 55Z M16 48 Q29 37 38 48 L43 59 32 70 19 65 12 57Z M40 68 Q51 58 61 66 L65 77 52 86 39 79Z" />
           </g>
-          {eclipse && (
+          <g fill={total ? "#d08a56" : "#dddcd4"} stroke={total ? "#57291e" : "#777b7e"} strokeWidth=".7" opacity=".55">
+            {[[29,72,4.5],[58,58,3.8],[76,26,3],[45,82,2.7],[18,39,2.1],[68,79,2.4],[38,13,2]].map(([x,y,r]) => <circle key={x} cx={x} cy={y} r={r} />)}
+          </g>
+          <rect width="100" height="100" filter={`url(#${noiseId})`} opacity=".18" style={{ mixBlendMode: "multiply" }} />
+          {eclipse && !total && (
             <g>
-              <circle cx="50" cy="50" r="50" fill="#624e59" opacity={eclipse.penumbra * .32} />
-              {eclipse.stage === "total" ? (
-                <circle cx="50" cy="50" r="50" fill="#a43c23" opacity=".92" />
-              ) : eclipse.stage === "partial" ? (
-                <circle cx={50 + eclipse.side * (116 - 112 * eclipse.coverage)} cy="50" r="66" fill="#512c2a" opacity=".91" />
-              ) : null}
+              <circle cx="50" cy="50" r="50" fill="#62515a" opacity={eclipse.penumbra * .32} />
+              {eclipse.stage === "partial" && <circle cx={50 + eclipse.side * (116 - 112 * eclipse.coverage)} cy="50" r="66" fill="#4e2520" opacity=".82" style={{ mixBlendMode: "multiply" }} />}
             </g>
           )}
         </g>

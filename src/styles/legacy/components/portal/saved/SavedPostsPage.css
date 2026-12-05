@@ -4,12 +4,12 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 45e88a56ae164b802a064be8047a61e70116600f
+ * Repository Commit: c87bbeb129090e52aa887ecf5ad735b7fb8816c9
  * Both repositories are read-only references.
  */
 /* Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2) */
 /* Cleanup Status: Cleanup Pending */
-/* Cleanup Info: Batch 28 audit; selector-to-component mapping and full theme/runtime verification remain pending. Tag and saved tool rows preserve icon column on mobile; existing non-tool badge behavior retained. */
+/* Cleanup Info: Batch 28 audit; selector-to-component mapping and full theme/runtime verification remain pending. Tag and saved tool rows preserve icon column on mobile; existing non-tool badge behavior retained. Saved and tag-detail empty states reuse existing viewport flex layout; guest-only card rules removed and five existing login selectors retargeted. Seven scoped empty-state selectors (six rule groups) added; populated rows and organization route unchanged. Browser/build pending. */
 
 @import "../home/UpdatesSection.css";
 
@@ -2181,7 +2181,7 @@
 }
 
 /* Guest saved-page login uses the topbar account action styling. */
-.saved-empty-state .saved-login-action {
+.saved-posts-page .portal-empty-state .saved-login-action {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -2197,50 +2197,23 @@
   font-weight: 700;
   cursor: pointer;
 }
-.saved-empty-state .saved-login-action:hover {
+.saved-posts-page .portal-empty-state .saved-login-action:hover {
   background: var(--blue, #075be8);
   color: #fff;
   filter: brightness(0.92);
 }
-.saved-empty-state .saved-login-action .shivanya-user-dropdown-item-icon.profile {
+.saved-posts-page .portal-empty-state .saved-login-action .shivanya-user-dropdown-item-icon.profile {
   background: transparent;
   color: inherit;
 }
-.saved-empty-state .saved-login-action svg {
+.saved-posts-page .portal-empty-state .saved-login-action svg {
   color: inherit;
 }
-.saved-empty-state .saved-login-action:focus-visible {
+.saved-posts-page .portal-empty-state .saved-login-action:focus-visible {
   outline: 2px solid var(--blue, #075be8);
   outline-offset: 3px;
 }
 
-
-/* Match the existing saved panel card for the signed-out prompt only. */
-.saved-posts-page > .saved-empty-state {
-  box-sizing: border-box;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: #fff;
-  box-shadow: 0 2px 8px #1e3c6409;
-}
-[data-theme="dark"] .saved-posts-page > .saved-empty-state {
-  border-color: #293544;
-  background: #151b23;
-  color: #a9b7c8;
-}
-
-/* Fill the available page height only for the signed-out saved card. */
-.saved-posts-page:has(> .saved-empty-state) {
-  display: flex;
-  flex-direction: column;
-  flex: 1 0 auto;
-}
-.saved-posts-page:has(> .saved-empty-state) > .saved-page-heading {
-  flex-shrink: 0;
-}
-.saved-posts-page > .saved-empty-state {
-  flex: 1 0 auto;
-}
 
 /* Fill unused viewport space with Explore more tags on tag detail routes. */
 .tag-detail-page:has(> .related-tag-suggestions) {
@@ -2282,8 +2255,35 @@
   flex: 1 0 auto;
   align-content: start;
 }
+.saved-posts-page > .saved-panel > .saved-post-list:has(> .portal-empty-state) {
+  display: flex;
+  flex-direction: column;
+}
+.saved-posts-page > .saved-panel > .portal-empty-state,
+.saved-posts-page > .saved-panel > .saved-post-list > .portal-empty-state {
+  flex: 1 0 auto;
+}
 .saved-posts-page > .saved-panel > .saved-pagination {
   flex-shrink: 0;
+}
+
+/* An empty tag result fills spare space; related tag suggestions remain natural. */
+.tag-detail-page:has(> .jobs-updates > .portal-empty-state) {
+  display: flex;
+  flex-direction: column;
+  flex: 1 0 auto;
+  min-height: 0;
+}
+.tag-detail-page:has(> .jobs-updates > .portal-empty-state) > .jobs-updates {
+  display: flex;
+  flex-direction: column;
+  flex: 1 0 auto;
+}
+.tag-detail-page > .jobs-updates > .portal-empty-state {
+  flex: 1 0 auto;
+}
+.tag-detail-page:has(> .jobs-updates > .portal-empty-state) > .related-tag-suggestions {
+  flex: 0 0 auto;
 }
 
 /* Tool rows retain the individual icon even where generic badges are hidden. */

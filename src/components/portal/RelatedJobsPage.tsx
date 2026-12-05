@@ -4,16 +4,17 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 22d2f4ae30e6fb0b00add3e75577b8be8d501344
+ * Repository Commit: c87bbeb129090e52aa887ecf5ad735b7fb8816c9
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Batch 13 audit. UI Audit: Next.js Link plus semantic/UI elements; 0 shivanya-ui imports. Reuses shared portal data/language contexts; CSS mapping reuses SavedPostsPage.css. Responsive pagination and tag recommendations reviewed; shared slugify extraction and legacy CSS migration pending. Tag/related tool rows use registered ToolIcon; generic badges retained for other post types. Extended deadline badges expire using the revised India deadline; historical dates retained. Tag-specific nonzero counts determine filter visibility before pagination; reset removed selection. Existing category icons, badge, Link and ArrowRightIcon retained; organization route unchanged. No CSS added; browser/build pending.
+ * Cleanup Info: Batch 13 audit. UI Audit: Next.js Link plus semantic/UI elements; 2 shivanya-ui icons (ArrowRightIcon, TagIcon). Reuses shared portal data/language contexts; CSS mapping reuses SavedPostsPage.css. Responsive pagination and tag recommendations reviewed; shared slugify extraction and legacy CSS migration pending. Tag/related tool rows use registered ToolIcon; generic badges retained for other post types. Extended deadline badges expire using the revised India deadline; historical dates retained. Tag-specific nonzero counts determine filter visibility before pagination; reset removed selection. Existing category icons, badge, Link and ArrowRightIcon retained; organization route unchanged. No CSS added; browser/build pending. Tag detail only reuses shared PortalEmptyState and sidebar TagIcon. Organization empty state unchanged. Existing pagination and related tags retained; browser/build pending.
  */
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowRightIcon } from "shivanya-ui";
+import { ArrowRightIcon, TagIcon } from "shivanya-ui";
+import { PortalEmptyState } from "./category/PortalEmptyState";
 import { useParams } from "next/navigation";
 import { usePortalData } from "./data/portal-data";
 import { formatCompactCount } from "./search/search-utils";
@@ -265,7 +266,7 @@ export function RelatedJobsPage() {
             })}
           </div>
         ) : (
-          <div className="saved-empty-state saved-list-empty">{labels.empty}</div>
+          filterType === "tag" ? <PortalEmptyState title={labels.empty} icon={<TagIcon />} /> : <div className="saved-empty-state saved-list-empty">{labels.empty}</div>
         )}
 
         {visibleItems.length > pageSize && (

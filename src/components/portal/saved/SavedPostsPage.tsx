@@ -4,10 +4,10 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 22d2f4ae30e6fb0b00add3e75577b8be8d501344
+ * Repository Commit: c87bbeb129090e52aa887ecf5ad735b7fb8816c9
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Shared deadline badge expires after revised India cutoff; existing UI and CSS unchanged. Full audit pending. Filters derive from saved items before pagination; omit zero-count tabs and reset missing selection. Existing BookmarkIcon, LoginIcon, CategoryBadge, Link, auth state and loading skeleton retained. No CSS added; browser/build pending.
+ * Cleanup Info: Shared deadline badge expires after revised India cutoff; existing UI and CSS unchanged. Full audit pending. Filters derive from saved items before pagination; omit zero-count tabs and reset missing selection. Existing BookmarkIcon, LoginIcon, CategoryBadge, Link, auth state and loading skeleton retained. No CSS added; browser/build pending. Reuses shared PortalEmptyState for guest and empty feed with sidebar BookmarkIcon, localized description and unchanged LoginIcon/action. Existing filters, auth and pagination retained; browser/build pending.
  */
 "use client";
 
@@ -17,6 +17,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useAuth } from "shivanya-auth";
 import { BookmarkIcon, LoginIcon } from "shivanya-ui";
+import { PortalEmptyState } from "../category/PortalEmptyState";
 
 import {
   categoryConfig,
@@ -51,6 +52,7 @@ const copy: Record<
     description: string;
     all: string;
     empty: string;
+    emptyDescription: string;
     emptyFiltered: string;
     loading: string;
     loginTitle: string;
@@ -65,6 +67,7 @@ const copy: Record<
     description: "Keep important jobs, schemes and updates in one place.",
     all: "All",
     empty: "You have not saved any posts yet.",
+    emptyDescription: "Posts you save will appear here for easy access.",
     emptyFiltered: "There are no saved posts in this category.",
     loading: "Loading your saved posts...",
     loginTitle: "Sign in to view your saved posts",
@@ -78,6 +81,7 @@ const copy: Record<
     description: "महत्त्वाच्या नोकऱ्या, योजना आणि अपडेट्स एकाच ठिकाणी ठेवा.",
     all: "सर्व",
     empty: "तुम्ही अजून कोणतीही पोस्ट जतन केलेली नाही.",
+    emptyDescription: "तुम्ही जतन केलेल्या पोस्ट येथे दिसतील.",
     emptyFiltered: "या विभागात जतन केलेल्या पोस्ट नाहीत.",
     loading: "जतन केलेल्या पोस्ट लोड होत आहेत...",
     loginTitle: "जतन केलेल्या पोस्ट पाहण्यासाठी लॉगिन करा",
@@ -91,6 +95,7 @@ const copy: Record<
     description: "महत्वपूर्ण नौकरियाँ, योजनाएँ और अपडेट एक जगह रखें।",
     all: "सभी",
     empty: "आपने अभी तक कोई पोस्ट सेव नहीं की है।",
+    emptyDescription: "आपकी सहेजी गई पोस्ट यहाँ दिखाई देंगी।",
     emptyFiltered: "इस श्रेणी में कोई सेव की गई पोस्ट नहीं है।",
     loading: "आपकी सेव की गई पोस्ट लोड हो रही हैं...",
     loginTitle: "सेव की गई पोस्ट देखने के लिए लॉगिन करें",
@@ -292,14 +297,13 @@ export function SavedPostsPage() {
           <h1>{text.title}</h1>
           <p>{text.description}</p>
         </header>
-        <section className="saved-empty-state">
-          <div className="saved-empty-icon" aria-hidden="true"><BookmarkIcon size={30} /></div>
-          <h2>{text.loginTitle}</h2>
-          <p>{text.loginDescription}</p>
-          <button type="button" className="shivanya-user-dropdown-item saved-login-action" onClick={() => openLogin()}>
-            <span className="shivanya-user-dropdown-item-icon profile"><LoginIcon size="sm" /></span>
-            <span>{text.login}</span>
-          </button>
+        <section className="saved-panel">
+          <PortalEmptyState title={text.loginTitle} description={text.loginDescription} icon={<BookmarkIcon size={24} />}>
+            <button type="button" className="shivanya-user-dropdown-item saved-login-action" onClick={() => openLogin()}>
+              <span className="shivanya-user-dropdown-item-icon profile"><LoginIcon size="sm" /></span>
+              <span>{text.login}</span>
+            </button>
+          </PortalEmptyState>
         </section>
       </div>
     );
@@ -397,9 +401,7 @@ export function SavedPostsPage() {
               );
             })
           ) : (
-            <div className="saved-empty-state saved-list-empty">
-              {items.length === 0 ? text.empty : text.emptyFiltered}
-            </div>
+            <PortalEmptyState title={items.length === 0 ? text.empty : text.emptyFiltered} description={items.length === 0 ? text.emptyDescription : undefined} icon={<BookmarkIcon size={24} />} />
           )}
         </div>
 

@@ -1,3 +1,13 @@
+/*
+ * File Location: shivanyams/src/styles/legacy/components/portal/tags/TagsPage.css
+ * Reference Repositories:
+ *   shivanya-sdk v1.0.0 (branch sdk-v2)
+ *   shivanya-auth v1.0.0 (branch auth-v2)
+ * Repository Commit: c87bbeb129090e52aa887ecf5ad735b7fb8816c9
+ * Both repositories are read-only references.
+ * Cleanup Status: Cleanup Pending
+ * Cleanup Info: One scoped empty-state flex selector added to existing tags directory viewport layout; chip sizes, pagination and skeleton rules retained. UI components: 0. Full selector mapping and browser verification pending.
+ */
 /* Loading placeholders for the public tags directory. */
 .tags-directory-skeleton {
   display: flex;
@@ -109,6 +119,9 @@
 .tags-directory-page > .related-tag-suggestions > .related-tag-list {
   align-content: flex-start;
   align-items: flex-start;
+}
+.tags-directory-page > .related-tag-suggestions > .portal-empty-state {
+  flex: 1 0 auto;
 }
 .tags-directory-page > .related-tag-suggestions > .tags-auto-pagination {
   margin-top: auto;

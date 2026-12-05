@@ -4,15 +4,17 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: a3e802f7ba90b45a1d57fd180d9672e768de93fd
+ * Repository Commit: c87bbeb129090e52aa887ecf5ad735b7fb8816c9
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Batch 13 audit. UI Audit: Next.js Link plus semantic/UI elements; 0 shivanya-ui imports. Reuses shared portal data/language contexts; CSS mapping reuses SavedPostsPage.css. Tag aggregation/pagination reviewed; duplicate slugify helper with RelatedJobsPage and legacy CSS migration pending.
+ * Cleanup Info: Batch 13 audit. UI Audit: Next.js Link plus semantic/UI elements; 1 shivanya-ui icon import (TagIcon). Reuses shared portal data/language contexts; CSS mapping reuses SavedPostsPage.css. Tag aggregation/pagination reviewed; duplicate slugify helper with RelatedJobsPage and legacy CSS migration pending. Reuses one app-local PortalEmptyState and one SDK TagIcon (same as sidebar). Adds localized descriptions; existing tag aggregation, pagination and loading retained. Browser/build pending.
  */
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { TagIcon } from "shivanya-ui";
+import { PortalEmptyState } from "./category/PortalEmptyState";
 import { usePortalData } from "./data/portal-data";
 import { usePortalLanguage } from "./context/PortalLanguageContext";
 import { isPortalCategoryEnabled, getPortalCategoryForType } from "../../features/category-access";
@@ -32,6 +34,7 @@ const copy = {
     count: "tags",
     loading: "Loading tags...",
     empty: "No tags are available yet.",
+    emptyDescription: "Tags will appear here when they are added to published posts.",
   },
   mr: {
     eyebrow: "SHIVANYAMS • शोधा",
@@ -41,6 +44,7 @@ const copy = {
     count: "टॅग",
     loading: "टॅग लोड होत आहेत...",
     empty: "अद्याप कोणतेही टॅग उपलब्ध नाहीत.",
+    emptyDescription: "प्रकाशित पोस्टमध्ये जोडलेले टॅग येथे दिसतील.",
   },
   hi: {
     eyebrow: "SHIVANYAMS • खोजें",
@@ -50,6 +54,7 @@ const copy = {
     count: "टैग",
     loading: "टैग लोड हो रहे हैं...",
     empty: "अभी कोई टैग उपलब्ध नहीं है।",
+    emptyDescription: "प्रकाशित पोस्ट में जोड़े गए टैग यहाँ दिखाई देंगे।",
   },
 };
 
@@ -147,7 +152,7 @@ export function TagsPage() {
             ))}
           </div>
         ) : (
-          <div className="saved-empty-state saved-list-empty">{text.empty}</div>
+          <PortalEmptyState title={text.empty} description={text.emptyDescription} icon={<TagIcon />} />
         )}
 
         {tags.length > pageSize && (

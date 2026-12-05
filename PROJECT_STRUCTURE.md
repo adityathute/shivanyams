@@ -4,16 +4,16 @@ Reference Repositories:
   shivanya-sdk v1.0.0 (branch sdk-v2)
   shivanya-auth v1.0.0 (branch auth-v2)
 
-Repository Commit: 242c8dc67ae4fe9bee727b883d9a0100b808eed7
+Repository Commit: a1142df668ebb5e55fc814f122d1fa72849f959c
 Both repositories are read-only references.
 Cleanup Status: Clean
-Cleanup Info: Base inventory and intended Docker integration reconciled; actual Git commit and runtime pending. UI/CSS: 0.
+Cleanup Info: Reconciled exact 439-file inventory after scoped hero experiment removal; existing review classifications retained. Runtime pending. UI/CSS: 0.
 -->
 # SHIVANYAMS V2 — Complete Project Structure
 
 **Repository:** `adityathute/shivanyams`  
 **Branch:** `shiv-v2`  
-**Source snapshot:** `242c8dc67ae4fe9bee727b883d9a0100b808eed7` plus uncommitted Docker integration (439 intended tracked files; local runtime pending).
+**Source snapshot:** `a1142df668ebb5e55fc814f122d1fa72849f959c` plus scoped hero experiment removal (439 tracked files; local runtime pending).
 **Inventory rule:** Every tracked file in the source snapshot plus this inventory file itself is listed below. New or moved files must be added/updated in the next report refresh.
 
 ## Summary

@@ -4,10 +4,10 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: b195a215dcc34c33a8908bd01528581d53abe493
+ * Repository Commit: a1142df668ebb5e55fc814f122d1fa72849f959c
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Paired component: shivanyams/src/components/animation/BanyanTree/BanyanTree.tsx. CSS audit: 46 selector/rule blocks; custom feature stylesheet, no SDK stylesheet match. Legacy migration and visual regression checks remain pending.
+ * Cleanup Info: Restored original BanyanTree stylesheet (46 selector/rule blocks); removed experimental living variant. Custom feature stylesheet, no SDK stylesheet match. Legacy migration and visual regression pending.
  */
 /* =========================================
    BANYAN TREE
@@ -242,23 +242,12 @@
   }
 }
 
-.banyan-living .banyan-living-leaves {
-  transform-box: fill-box;
-  transform-origin: center bottom;
-  animation: banyan-leaf-sway 9s ease-in-out infinite;
-}
-.banyan-living .banyan-living-light {
-  opacity: var(--life-tree-lamp-opacity, 0);
-}
-.banyan-living .banyan-lantern { animation: none; }
-
 /* =========================================
    REDUCED MOTION
 ========================================= */
 
 @media (prefers-reduced-motion: reduce) {
   .banyan-leaf-cluster,
-  .banyan-living-leaves,
   .banyan-aerial-roots,
   .banyan-lantern,
   .nest-chick,

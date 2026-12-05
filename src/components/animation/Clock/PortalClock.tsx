@@ -7,7 +7,7 @@
  * Both repositories are read-only references.
  */
 // Cleanup Status: Cleanup Pending
-// Cleanup Info: Stable clock DOM; only changed text is updated, with no timer-driven React renders. Browser verification pending.
+// Cleanup Info: Stable clock DOM and reserved initial rows; only individual changed digits are updated. Browser verification pending.
 
 "use client";
 
@@ -21,6 +21,7 @@ const LOCALES: Record<string, string> = { en: "en-IN", mr: "mr-IN", hi: "hi-IN" 
 export const PortalClock = memo(function PortalClock({ previewDate = "" }: { previewDate?: string }) {
   const { language } = usePortalLanguage();
   const timeRef = useRef<HTMLTimeElement>(null);
+  const digitsRef = useRef<HTMLSpanElement[]>([]);
   const desktopRef = useRef<HTMLDivElement>(null);
   const mobileRef = useRef<HTMLDivElement>(null);
 
@@ -34,9 +35,13 @@ export const PortalClock = memo(function PortalClock({ previewDate = "" }: { pre
     const update = () => {
       const date = preview ?? new Date();
       const time = [date.getHours(), date.getMinutes(), date.getSeconds()].map(value => String(value).padStart(2, "0")).join(":");
-      if (timeRef.current && timeRef.current.textContent !== time) {
-        timeRef.current.textContent = time;
+      if (timeRef.current && timeRef.current.dateTime !== date.toISOString()) {
+        for (let i = 0; i < time.length; i++) {
+          const digit = digitsRef.current[i];
+          if (digit && digit.textContent !== time[i]) digit.textContent = time[i];
+        }
         timeRef.current.dateTime = date.toISOString();
+        timeRef.current.setAttribute("aria-label", time);
       }
       const key = `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
       if (key === lastDay) return;
@@ -60,9 +65,13 @@ export const PortalClock = memo(function PortalClock({ previewDate = "" }: { pre
 
   return (
     <div className="portal-clock">
-      <time ref={timeRef} className="portal-clock-time" />
-      <div ref={desktopRef} className="portal-clock-date portal-clock-date-desktop" />
-      <div ref={mobileRef} className="portal-clock-date portal-clock-date-mobile" />
+      <time ref={timeRef} className="portal-clock-time">
+        {"--:--:--".split("").map((character, index) => (
+          <span key={index} className={character === ":" ? "portal-clock-colon" : "portal-clock-digit"} aria-hidden="true" ref={node => { if (node) digitsRef.current[index] = node; }}>{character}</span>
+        ))}
+      </time>
+      <div ref={desktopRef} className="portal-clock-date portal-clock-date-desktop">{"\u00a0"}</div>
+      <div ref={mobileRef} className="portal-clock-date portal-clock-date-mobile">{"\u00a0"}</div>
     </div>
   );
 });

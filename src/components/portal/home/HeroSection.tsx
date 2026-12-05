@@ -286,7 +286,10 @@ export function HeroSection() {
 
       <div className="hero-art" aria-hidden="true" style={eclipseStyle}>
         {USE_ILLUSTRATED_LANDSCAPE ? (
-          <div className="hero-landscape-illustration" />
+          <>
+            <Sun sun={sky?.sun} eclipse={sky?.solar} />
+            <div className="hero-landscape-illustration" />
+          </>
         ) : (
           <>
             <div className="sky-glow" />

@@ -57,9 +57,28 @@ function resolvePalette(date: Date, palettes: typeof PALETTES, seasons: typeof S
   const warmth = (phase: SkyPhase) => ["sunrise","golden","sunset"].includes(phase) ? .35 : phase === "predawn" || phase === "bluehour" ? .12 : .03;
   const glow = (warmth(first)*(1-t)+warmth(second)*t)*(season === "monsoon"?.55:1);
   const glowX = phaseOverride ? (["predawn","sunrise","morning"].includes(phaseOverride)?18:82) : 18+64*Math.max(0,Math.min(1,(hour-6)/12));
-  return { colors, season, phase: phaseOverride ?? (t < .5 ? first : second), glow: Math.round(glow*1000)/1000, glowX: Math.round(glowX*10)/10 };
+  // Brightness, saturation, contrast, sepia, cool tint, warm tint, house light.
+  const lighting: Record<SkyPhase, readonly number[]> = {
+    predawn: [.48,.70,.94,.12,.32,.02,.80],
+    sunrise: [.83,.92,.98,.19,.05,.20,.22],
+    morning: [.97,1,1,.04,0,.07,0],
+    noon: [1,1,1,0,0,0,0],
+    afternoon: [.98,.98,1,.05,0,.05,0],
+    golden: [.91,1,1,.23,0,.22,.08],
+    sunset: [.75,.88,.99,.25,.06,.24,.45],
+    bluehour: [.49,.72,.94,.08,.28,.03,.82],
+    night: [.34,.65,.96,.08,.44,0,1],
+  };
+  const names = ["brightness","saturation","contrast","sepia","cool","warm","house"];
+  const landscape = Object.fromEntries(names.map((name,i) => {
+    let value = lighting[first][i]*(1-t)+lighting[second][i]*t;
+    if (name === "brightness" && season === "monsoon") value *= .93;
+    if (name === "saturation" && season === "monsoon") value *= .92;
+    return [name, Math.round(value*1000)/1000];
+  }));
+  return { landscape, colors, season, phase: phaseOverride ?? (t < .5 ? first : second), glow: Math.round(glow*1000)/1000, glowX: Math.round(glowX*10)/10 };
 }
 export function buildSkyPalette(date: Date, phaseOverride?: SkyPhase, seasonOverride?: SkySeason) {
   return resolvePalette(date, PALETTES, SEASONS, SKY_PHASE_HOURS, phaseOverride, seasonOverride);
 }
-export const SKY_PALETTE_BOOTSTRAP = `(function(){var d=new Date(),p=document.documentElement.getAttribute("data-home-scene"),o=null;if(${process.env.NODE_ENV === "development"}){try{var v=localStorage.getItem("shivanyams-hero-scene-preview");o={dawn:"sunrise",day:"noon",sunset:"sunset",night:"night"}[v]||null;}catch{}}var a=(${resolvePalette.toString()})(d,${JSON.stringify(PALETTES)},${JSON.stringify(SEASONS)},${JSON.stringify(SKY_PHASE_HOURS)},o);a.colors.forEach(function(c,i){document.documentElement.style.setProperty("--initial-sky-v2-"+i,c)});document.documentElement.style.setProperty("--initial-sky-v2-glow",a.glow);document.documentElement.style.setProperty("--initial-sky-v2-glow-x",a.glowX+"%");})();`;
+export const SKY_PALETTE_BOOTSTRAP = `(function(){var d=new Date(),p=document.documentElement.getAttribute("data-home-scene"),o=null;if(${process.env.NODE_ENV === "development"}){try{var v=localStorage.getItem("shivanyams-hero-scene-preview");o={dawn:"sunrise",day:"noon",sunset:"sunset",night:"night"}[v]||null;}catch{}}var a=(${resolvePalette.toString()})(d,${JSON.stringify(PALETTES)},${JSON.stringify(SEASONS)},${JSON.stringify(SKY_PHASE_HOURS)},o);a.colors.forEach(function(c,i){document.documentElement.style.setProperty("--initial-sky-v2-"+i,c)});document.documentElement.style.setProperty("--initial-sky-v2-glow",a.glow);document.documentElement.style.setProperty("--initial-sky-v2-glow-x",a.glowX+"%");Object.keys(a.landscape).forEach(function(k){document.documentElement.style.setProperty("--initial-landscape-"+k,a.landscape[k])});})();`;

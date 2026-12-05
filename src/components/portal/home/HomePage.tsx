@@ -4,14 +4,14 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: c37c7448aae64004c2197663ec92b475eabb9731
+ * Repository Commit: 6bae2abeab5be93529c3ff88e9b597fc1790517a
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Cleanup Pending. Ticker allocates each page's measured width to truncated titles first, retains the ticker and disabled arrow for empty or single-page states, and retains existing UI components. Browser/build verification pending. Home page composes ticker, categories, updates, useful links, sidebar category lists and videos. Reuses shivanya-ui icons and shared portal utilities; deeper data-flow, navigation consistency and legacy CSS migration remain to audit. Sidebar post rows use individual ToolIcon for Tools via shared CategoryBadge; section heading badges retained. Tools sidebar shows up to eight posts ordered by views then date, with localized total tool count; other category lists unchanged. Extended deadline badge expires using the revised India deadline; historical dates retained.
+ * Cleanup Info: Cleanup Pending. Ticker allocates each page's measured width to truncated titles first, retains the ticker and disabled arrow for empty or single-page states, and retains existing UI components. Browser/build verification pending. Home page composes ticker, categories, updates, useful links, sidebar category lists and videos. Reuses shivanya-ui icons and shared portal utilities; deeper data-flow, navigation consistency and legacy CSS migration remain to audit. Sidebar post rows use individual ToolIcon for Tools via shared CategoryBadge; section heading badges retained. Tools sidebar shows up to eight posts ordered by views then date, with localized total tool count; other category lists unchanged. Extended deadline badge expires using the revised India deadline; historical dates retained. Reuses the existing homepage layout observer to set a desktop minimum-height floor based on the sidebar, capped at 500px; no extra observers, components or API requests. Browser/build verification pending.
  */
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { HeroSection } from "./HeroSection";
 import { CategoryGrid, CategoryBadge, categoryConfig, getCategorySlugForType, getCategoryTitle, STATIC_PORTAL_CATEGORIES, type Language as CategoryLanguage } from "../category/CategoryGrid";
 import { UpdatesSection } from "./UpdatesSection";
@@ -118,13 +118,16 @@ export function HomePage() {
     getBaseText(key, selectedLanguage);
 
   const homeLayoutRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const layout = homeLayoutRef.current;
     if (!layout) return;
     const columns = Array.from(layout.children).filter((child): child is HTMLElement => child instanceof HTMLElement);
     const media = window.matchMedia("(min-width: 1101px)");
     const offsets = columns.map(() => 0);
     const heights = columns.map(() => 0);
+    const updatesColumn = columns.find(column => column.classList.contains("home-updates-stretch"));
+    const sidebar = columns.find(column => column.classList.contains("right-column"));
+    let updatesMinimumHeight = 0;
     let scrollParent: HTMLElement | null = layout.parentElement;
     while (scrollParent && scrollParent !== document.body && !/(auto|scroll|hidden|overlay)/.test(getComputedStyle(scrollParent).overflowY)) {
       scrollParent = scrollParent.parentElement;
@@ -139,6 +142,13 @@ export function HomePage() {
       const y = readScroll();
       const delta = y - lastY;
       lastY = y;
+      // Stretch short feeds to the independent sidebar height, without capping long feeds.
+      const nextMinimumHeight = media.matches && sidebar ? Math.min(500, sidebar.offsetHeight) : 0;
+      if (updatesColumn && nextMinimumHeight !== updatesMinimumHeight) {
+        updatesMinimumHeight = nextMinimumHeight;
+        if (nextMinimumHeight > 0) updatesColumn.style.setProperty("--home-updates-min-height", `${nextMinimumHeight}px`);
+        else updatesColumn.style.removeProperty("--home-updates-min-height");
+      }
       const rect = layout.getBoundingClientRect();
       const viewport = scrollRoot ? scrollRoot.clientHeight : document.documentElement.clientHeight;
       const viewportTop = scrollRoot ? scrollRoot.getBoundingClientRect().top + scrollRoot.clientTop : 0;
@@ -194,6 +204,7 @@ export function HomePage() {
       window.removeEventListener("resize", schedule);
       media.removeEventListener("change", schedule);
       if (frame) window.cancelAnimationFrame(frame);
+      updatesColumn?.style.removeProperty("--home-updates-min-height");
       columns.forEach(column => {
         column.style.removeProperty("--home-column-offset");
         column.removeAttribute("data-home-native-sticky");

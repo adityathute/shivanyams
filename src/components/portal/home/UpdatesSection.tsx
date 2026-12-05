@@ -4,10 +4,10 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 4775cd3348874e926728b065b4ff968e83cf2e5d
+ * Repository Commit: 6bae2abeab5be93529c3ff88e9b597fc1790517a
  * Both repositories are read-only references.
  * Cleanup Status: Clean
- * Cleanup Info: Clean. Removed duplicate job-deadline extraction, status and date-format helpers; now reuses shared ../utils/job-deadline utilities. Reuses shared revision history and active badge logic. Uses shared PortalEmptyState and CategoryBadge; legacy CSS migration remains separately tracked in stylesheet inventory. Tool post rows pass the registered tool key to the shared badge/ToolIcon renderer; home, search and updates reuse this path. Extended deadline badges expire using the revised India deadline; historical dates retained.
+ * Cleanup Info: Clean. Removed duplicate job-deadline extraction, status and date-format helpers; now reuses shared ../utils/job-deadline utilities. Reuses shared revision history and active badge logic. Uses shared PortalEmptyState and CategoryBadge; legacy CSS migration remains separately tracked in stylesheet inventory. Tool post rows pass the registered tool key to the shared badge/ToolIcon renderer; home, search and updates reuse this path. Extended deadline badges expire using the revised India deadline; historical dates retained. Empty-state title/description now distinguish search results from an empty feed using shared translations. Existing PortalEmptyState, CategoryBadge, Link and ArrowRightIcon retained; no new UI or CSS selectors. Browser/build verification pending.
  */
 "use client";
 
@@ -194,6 +194,7 @@ export function UpdatesSection({
   const [pageSize, setPageSize] = useState(15);
 
   const sectionTitle = title ?? getPortalText("updatesTitle", language);
+  const isSearching = searchAllFields || query.trim().length > 0;
 
   // Load actual categories from Django API
   useEffect(() => {
@@ -474,7 +475,7 @@ export function UpdatesSection({
             );
           })
         ) : (
-          <PortalEmptyState title={getPortalText("emptyUpdates", language)} description={language === "en" ? "Fresh announcements and updates will appear here." : language === "mr" ? "नवीन घोषणा आणि अपडेट्स येथे दिसतील." : "नई घोषणाएँ और अपडेट यहाँ दिखाई देंगे।"} icon="✦" />
+          <PortalEmptyState title={getPortalText(isSearching ? "emptyUpdates" : "noUpdatesYet", language)} description={getPortalText(isSearching ? "emptyUpdatesDescription" : "noUpdatesYetDescription", language)} icon="✦" />
         )}
       </div>
 

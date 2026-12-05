@@ -9,11 +9,13 @@
     "lint": "eslint",
     "predev": "node scripts/prepare-pdf-assets.mjs",
     "prebuild": "node scripts/prepare-pdf-assets.mjs",
-    "test:pdf": "node --test src/components/tools/pdf/pdfWorker.test.mjs"
+    "test:pdf": "node --test src/components/tools/pdf/pdfWorker.test.mjs",
+    "test:moon": "node --test src/components/animation/Moon/moon-astronomy.test.mjs"
   },
   "dependencies": {
     "@mediapipe/tasks-vision": "0.10.21",
     "@neslinesli93/qpdf-wasm": "0.3.1",
+    "astronomy-engine": "2.1.19",
     "next": "16.4.6",
     "pdf-lib": "1.17.1",
     "react": "19.2.8",

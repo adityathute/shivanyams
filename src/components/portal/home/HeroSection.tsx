@@ -4,10 +4,10 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 23c0ce777e3814093c9f66bd3412e869f360adbc
+ * Repository Commit: 6c606fca7317ee39aa48c5dfd8ede0023c8d60fa
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Existing eight animation components, clock and development-only tester retained. Pre-paint scene configuration unchanged. Two dictionary-backed title spans use container-responsive sizing with an observer to fit both lines after font/language/width changes. No truncation or new UI types/dependencies. Browser/build pending.
+ * Cleanup Info: Existing eight artwork components and clock retained. Development-only native Moon preview date/phase controls in existing overlay; production always passes empty preview values. No change to Sun or desktop layout. Browser/build pending.
  */
 "use client";
 
@@ -51,6 +51,8 @@ export function HeroSection() {
   const [scene, setScene] = useState<{ time: SceneTime; preview: PreviewTime } | null>(null);
   const preview = scene?.preview ?? "auto";
   const [sceneTransitionsReady, setSceneTransitionsReady] = useState(false);
+  const [moonPreviewDate, setMoonPreviewDate] = useState("");
+  const [moonPreviewPhase, setMoonPreviewPhase] = useState("");
 
   const activeScene = scene ? (!ENABLE_SCENE_TESTER || preview === "auto" ? scene.time : preview) : null;
 
@@ -138,6 +140,24 @@ export function HeroSection() {
             <option value="sunset">Sunset</option>
             <option value="night">Night</option>
           </select>
+          <details className="moon-preview-controls">
+            <summary>Moon</summary>
+            <div className="moon-preview-menu">
+              <label>Preview date and time<input type="datetime-local" value={moonPreviewDate} onChange={event => setMoonPreviewDate(event.target.value)} /></label>
+              <label>Phase preview<select value={moonPreviewPhase} onChange={event => setMoonPreviewPhase(event.target.value)}>
+                <option value="">Actual sky</option>
+                <option value="0">New Moon</option>
+                <option value="45">Waxing Crescent</option>
+                <option value="90">First Quarter</option>
+                <option value="135">Waxing Gibbous</option>
+                <option value="180">Full Moon</option>
+                <option value="225">Waning Gibbous</option>
+                <option value="270">Last Quarter</option>
+                <option value="315">Waning Crescent</option>
+              </select></label>
+              <button type="button" onClick={() => { setMoonPreviewDate(""); setMoonPreviewPhase(""); }}>Reset</button>
+            </div>
+          </details>
         </div>
       )}
 
@@ -158,7 +178,7 @@ export function HeroSection() {
         <div className="sky-horizon" />
 
         <Sun />
-        <Moon />
+        <Moon previewDate={ENABLE_SCENE_TESTER ? moonPreviewDate : ""} previewPhase={ENABLE_SCENE_TESTER ? moonPreviewPhase : ""} />
         <Stars />
         <Clouds />
 

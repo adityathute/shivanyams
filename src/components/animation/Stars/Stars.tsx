@@ -28,7 +28,7 @@ const STAR_POINTS = [
   [8.5, 6, 2.49], [14.5, 65, 1.3], [22.8, 33.7, 0.86], [43, 33.4, 1.74],
 ] as const;
 
-export function Stars() {
+export function Stars({ showMeteor = true }: { showMeteor?: boolean }) {
   return (
     <div className="stars" aria-hidden="true">
       {STAR_POINTS.map(([x, y, size], index) => {
@@ -43,7 +43,7 @@ export function Stars() {
         } as CSSProperties;
         return <span key={index} className="star" style={style} />;
       })}
-      <i className="shooting-star" />
+      {showMeteor && <i className="shooting-star" />}
     </div>
   );
 }

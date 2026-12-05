@@ -76,7 +76,29 @@ function resolvePalette(date: Date, palettes: typeof PALETTES, seasons: typeof S
     if (name === "saturation" && season === "monsoon") value *= .92;
     return [name, Math.round(value*1000)/1000];
   }));
-  return { landscape, colors, season, phase: phaseOverride ?? (t < .5 ? first : second), glow: Math.round(glow*1000)/1000, glowX: Math.round(glowX*10)/10 };
+  // Cloud light follows the same interpolation as sky and terrain.
+  const cloudColors: Record<SkyPhase, readonly string[]> = {
+    predawn: ["#a5abc9","#7885ad","#52638a"],
+    sunrise: ["#ffe7c8","#f6bdab","#b795b1"],
+    morning: ["#ffffff","#e6f0fa","#bfd1e3"],
+    noon: ["#ffffff","#eef5fb","#bbcee0"],
+    afternoon: ["#fffaf0","#e6e9ed","#b1c1d4"],
+    golden: ["#ffe9bb","#f5c192","#bd9caa"],
+    sunset: ["#ffdbb3","#eaa393","#a68aa9"],
+    bluehour: ["#a5a9ce","#7788af","#4f6189"],
+    night: ["#6c86ad","#455b81","#283c5c"],
+  };
+  const cloudLight = cloudColors[first].map((hex,i) => {
+    const x = rgb(hex), y = rgb(cloudColors[second][i]);
+    return "rgb("+x.map((n,j) => {
+      const value = n+(y[j]-n)*t;
+      return Math.round(value*(season === "monsoon" ? .76 : 1));
+    }).join(",")+")";
+  });
+  const cover = { spring:.43, summer:.26, monsoon:.91, autumn:.40, winter:.30 };
+  const coverage = Math.max(.13, Math.min(.99, cover[season] + seed*.045));
+  const cloudOpacity = Math.round((.28 + landscape.brightness*.47)*1000)/1000;
+  return { clouds: { coverage, daySeed: date.getFullYear()*366+day, highlight:cloudLight[0], middle:cloudLight[1], shadow:cloudLight[2], opacity:cloudOpacity }, landscape, colors, season, phase: phaseOverride ?? (t < .5 ? first : second), glow: Math.round(glow*1000)/1000, glowX: Math.round(glowX*10)/10 };
 }
 export function buildSkyPalette(date: Date, phaseOverride?: SkyPhase, seasonOverride?: SkySeason) {
   return resolvePalette(date, PALETTES, SEASONS, SKY_PHASE_HOURS, phaseOverride, seasonOverride);

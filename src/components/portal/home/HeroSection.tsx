@@ -117,6 +117,7 @@ export function HeroSection() {
     ...Object.fromEntries(Object.entries(palette.landscape).map(([name, value]) => [`--landscape-${name}`, value])),
     "--sky-v2-glow": palette.glow,
     "--sky-v2-glow-x": `${palette.glowX}%`,
+    "--landscape-light-x": `${palette.glowX}%`,
   } as CSSProperties : undefined;
   const eclipseStyle = { "--solar-darkening": (sky?.solar?.coverage ?? 0) * .62 } as CSSProperties;
 

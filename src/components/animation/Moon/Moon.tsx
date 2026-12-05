@@ -2,7 +2,7 @@
  * Reference Repositories: shivanya-sdk and shivanya-auth (read-only).
  * Repository Commit: c78adaa1aaac9ed1c3a0e1343961a666fc8e424f
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Shared observer and five-second sky refresh; procedural Moon phases, lunar eclipse stage shading, independent coordinates and existing preview controls. No SDK UI needed for decorative SVG.
+ * Cleanup Info: Shared observer and five-second sky refresh; procedural Moon phases, lunar eclipse stage shading, independent coordinates and existing preview controls. Original normal Moon artwork restored; textured copper surface restricted to lunar eclipses. No SDK UI needed for decorative SVG.
  */
 "use client";
 
@@ -115,19 +115,33 @@ export function Moon({ moon, eclipse }: { moon?: MoonState; eclipse?: SkyState["
           </filter>
         </defs>
         <g clipPath={`url(#${clipId})`}>
-          <circle cx="50" cy="50" r="50" fill={`url(#${total ? copperId : surfaceId})`} />
-          <g fill={total ? "#391c1b" : "#656970"} opacity=".48">
-            <path d="M17 19 Q27 9 39 17 L43 28 35 37 22 35 13 29Z M42 24 Q55 15 66 25 L69 37 57 44 43 39 37 32Z M59 42 Q73 33 82 45 L83 58 70 64 57 55Z M16 48 Q29 37 38 48 L43 59 32 70 19 65 12 57Z M40 68 Q51 58 61 66 L65 77 52 86 39 79Z" />
-          </g>
-          <g fill={total ? "#d08a56" : "#dddcd4"} stroke={total ? "#57291e" : "#777b7e"} strokeWidth=".7" opacity=".55">
-            {[[29,72,4.5],[58,58,3.8],[76,26,3],[45,82,2.7],[18,39,2.1],[68,79,2.4],[38,13,2]].map(([x,y,r]) => <circle key={x} cx={x} cy={y} r={r} />)}
-          </g>
-          <rect width="100" height="100" filter={`url(#${noiseId})`} opacity=".18" style={{ mixBlendMode: "multiply" }} />
-          {eclipse && !total && (
-            <g>
-              <circle cx="50" cy="50" r="50" fill="#62515a" opacity={eclipse.penumbra * .32} />
-              {eclipse.stage === "partial" && <circle cx={50 + eclipse.side * (116 - 112 * eclipse.coverage)} cy="50" r="66" fill="#4e2520" opacity=".82" style={{ mixBlendMode: "multiply" }} />}
-            </g>
+          {!eclipse || (!eclipse.penumbra && !eclipse.coverage) ? (
+            <>
+              <circle cx="50" cy="50" r="50" fill="#f3f5ff" />
+              <g fill="#b4c2de" opacity=".35">
+                <circle cx="27" cy="32" r="11" />
+                <circle cx="62" cy="68" r="8" />
+                <circle cx="72" cy="25" r="6" />
+                <circle cx="34" cy="73" r="4" />
+              </g>
+            </>
+          ) : (
+            <>
+              <circle cx="50" cy="50" r="50" fill={`url(#${total ? copperId : surfaceId})`} />
+              <g fill={total ? "#391c1b" : "#656970"} opacity=".48">
+                <path d="M17 19 Q27 9 39 17 L43 28 35 37 22 35 13 29Z M42 24 Q55 15 66 25 L69 37 57 44 43 39 37 32Z M59 42 Q73 33 82 45 L83 58 70 64 57 55Z M16 48 Q29 37 38 48 L43 59 32 70 19 65 12 57Z M40 68 Q51 58 61 66 L65 77 52 86 39 79Z" />
+              </g>
+              <g fill={total ? "#d08a56" : "#dddcd4"} stroke={total ? "#57291e" : "#777b7e"} strokeWidth=".7" opacity=".55">
+                {[[29,72,4.5],[58,58,3.8],[76,26,3],[45,82,2.7],[18,39,2.1],[68,79,2.4],[38,13,2]].map(([x,y,r]) => <circle key={x} cx={x} cy={y} r={r} />)}
+              </g>
+              <rect width="100" height="100" filter={`url(#${noiseId})`} opacity=".18" style={{ mixBlendMode: "multiply" }} />
+              {!total && (
+                <g>
+                  <circle cx="50" cy="50" r="50" fill="#62515a" opacity={eclipse.penumbra * .32} />
+                  {eclipse.stage === "partial" && <circle cx={50 + eclipse.side * (116 - 112 * eclipse.coverage)} cy="50" r="66" fill="#4e2520" opacity=".82" style={{ mixBlendMode: "multiply" }} />}
+                </g>
+              )}
+            </>
           )}
         </g>
       </svg>

@@ -114,6 +114,7 @@ export function HeroSection() {
   ) : null;
   const skyStyle = palette ? {
     ...Object.fromEntries(palette.colors.map((color, index) => [`--sky-v2-${index}`, color])),
+    ...Object.fromEntries(Object.entries(palette.landscape).map(([name, value]) => [`--landscape-${name}`, value])),
     "--sky-v2-glow": palette.glow,
     "--sky-v2-glow-x": `${palette.glowX}%`,
   } as CSSProperties : undefined;
@@ -290,7 +291,7 @@ export function HeroSection() {
             <Stars meteorActive={activeScene === "night"} />
             <Sun sun={sky?.sun} eclipse={sky?.solar} />
             <Moon moon={sky?.moon} eclipse={sky?.lunar} />
-            <div className="hero-landscape-illustration" />
+            <div className="hero-landscape-illustration"><div className="hero-landscape-lighting" /><div className="hero-treehouse-light" /></div>
           </>
         ) : (
           <>

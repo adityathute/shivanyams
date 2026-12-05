@@ -1228,7 +1228,7 @@
   }
 }
 @media (min-width: 361px) and (max-width: 760px) {
-  .hero.home-scene-hero:has(.sun-orbit[data-visible="true"] + .moon[data-visible="true"]) {
+  .hero.home-scene-hero:not(.hero-illustration-mode):has(.sun-orbit[data-visible="true"] + .moon[data-visible="true"]) {
     padding-bottom: calc(var(--mid-disc-bottom) + var(--mid-disc) + 8px);
   }
   .home-scene-hero .sun-orbit[data-visible="true"] + .moon[data-visible="true"] {
@@ -1358,6 +1358,47 @@
   .home-scene-hero.hero-illustration-mode .sun-orbit,
   .home-scene-hero.hero-illustration-mode .sun {
     transition: none;
+  }
+}
+
+/* Moon has its own astronomical coordinates; the illustrated hills mask moonrise and moonset. */
+.home-scene-hero.hero-illustration-mode .moon.moon-astronomical {
+  --illustrated-moon-size: clamp(28px, 3.2cqi, 54px);
+  width: var(--illustrated-moon-size);
+  height: var(--illustrated-moon-size);
+  z-index: 2;
+  pointer-events: none;
+  transition: none;
+}
+@media (min-width: 761px) {
+  .home-scene-hero.hero-illustration-mode .moon.moon-astronomical {
+    --illustrated-moon-horizon: calc(100% - 4.8cqi);
+    --illustrated-moon-apex: calc(var(--illustrated-moon-size) / 2 + 16px);
+    left: calc(21% + 42% * var(--moon-orbit-x, .5) - var(--illustrated-moon-size) / 2);
+    top: calc(var(--illustrated-moon-apex) + (var(--illustrated-moon-horizon) - var(--illustrated-moon-apex)) * var(--moon-orbit-y, 1) - var(--illustrated-moon-size) / 2);
+    right: auto;
+    bottom: auto;
+  }
+}
+@media (max-width: 760px) {
+  .home-scene-hero.hero-illustration-mode .moon.moon-astronomical {
+    --illustrated-moon-size: clamp(28px, 8.5cqi, 46px);
+    --illustrated-sun-anchor-size: clamp(32px, 10cqi, 54px);
+    left: auto;
+    top: auto;
+    right: calc(max(100cqi, 780px) * .16 - var(--illustrated-moon-size) / 2);
+    bottom: calc(max(100cqi, 780px) * .20 + var(--illustrated-sun-anchor-size) / 2 - var(--illustrated-moon-size) / 2);
+    transform: none !important;
+  }
+  /* Night-only mobile display, with the real above-horizon and phase checks still applied. */
+  .home-scene-hero.hero-illustration-mode:not(.scene-night) .moon.moon-astronomical,
+  .home-scene-hero.hero-illustration-mode .moon.moon-astronomical[data-visible="false"] {
+    opacity: 0;
+    visibility: hidden;
+  }
+  .home-scene-hero.hero-illustration-mode.scene-night .sun-orbit {
+    opacity: 0;
+    visibility: hidden;
   }
 }
 

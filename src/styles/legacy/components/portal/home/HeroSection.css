@@ -4,12 +4,12 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 57e66b06146a6a16884bfadfba5e6c5bd218d2fc
+ * Repository Commit: 408504ff1dad8450f047e03392154e3c309a1c1e
  * Both repositories are read-only references.
  */
 /* Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2) */
 /* Cleanup Status: Cleanup Pending */
-/* Cleanup Info: Existing pre-paint scene colors and narrow-phone artwork band retained; heading uses container-width font sizing and two nowrap dictionary spans with measured fit fallback. Narrow moon moved into open sky on the left, with inset and softer halo to prevent clipping at the artwork boundary. Browser/build pending. Narrow-phone tester is an absolute bottom-left overlay, independent of the layout flow. At <=320px both celestial discs share a responsive open-sky center, with centered sunlight, bounded halos and proportional moon craters. Existing hero dimensions, title fit, tree and production tester gate retained. At <=320px, a 210px artwork band reserves sky above the unchanged 150px landscape; both celestial discs share a right-hand center above the tree. No new UI or dependencies; browser/build verification pending. Consolidated narrow phone rules into a single <=360px breakpoint; removed left-side Moon and conflicting <=320px overrides. Responsive tree, celestial discs and clock enlarged. No new UI or dependencies. Browser/build verification pending. Intermediate mobile (361–760px) uses a shared right-hand celestial anchor and a width-constrained clock; tablet (761–1100px) adjusts ground composition and text only, preserving orbit rules. Existing <=360px and >1100px geometry unchanged. No new UI or dependencies. Browser/build and full legacy audit pending. */
+/* Cleanup Info: Mobile scene layout and two-line title fit retained. Shared >=761px scene uses hero container units for tree/building widths, separate text and artwork lanes, scaled original Sun orbit, and clear Moon positions; replaces tablet-only padding and nested tree offsets. Astronomical calculations untouched. Isolated Chromium geometry fixture verified 24 viewport widths in four scenes; full portal/browser build and legacy audit pending. */
 
 
 /* =========================================
@@ -1149,42 +1149,61 @@
   }
 }
 
-/* Tablet: adjust only the ground composition and text space. Existing
-   Sun and Moon movement, orbit positions, transforms and glow stay intact. */
-@media (min-width: 761px) and (max-width: 1100px) {
+/* Shared desktop artwork coordinates use the actual hero width, not viewport width. */
+@media (min-width: 761px) {
   .hero.home-scene-hero {
-    --tablet-tree-width: clamp(195px, 25vw, 270px);
-    --tablet-tree-height: calc(var(--tablet-tree-width) * 500 / 640);
-    --tablet-building-width: clamp(148px, 19vw, 210px);
-    padding-bottom: calc(var(--tablet-tree-height) + 16px);
+    container-type: inline-size;
+    padding-bottom: 28px;
   }
-
   .home-scene-hero > .hero-copy {
-    width: 55%;
+    width: min(685px, 49%);
     min-width: 0;
   }
-
+  .home-scene-hero > .hero-art {
+    container-type: inline-size;
+    --scene-building-width: clamp(145px, 19cqi, 300px);
+    --scene-tree-width: clamp(190px, 26cqi, 370px);
+    --scene-tree-height: calc(var(--scene-tree-width) * 500 / 640);
+    --scene-tree-right: max(calc(var(--scene-building-width) + 18px), 22cqi);
+    --scene-moon-size: clamp(52px, 6cqi, 75px);
+    --scene-orbit-scale: clamp(.52, calc(100cqi / 1500px), .68);
+    --scene-orbit-right: max(0px, calc(var(--scene-tree-right) - var(--scene-building-width) - 18px));
+  }
   .home-scene-hero .landscape > .banyan-tree {
     left: auto;
-    right: calc(var(--tablet-building-width) + 12px);
+    right: var(--scene-tree-right);
     bottom: 4px;
-    width: var(--tablet-tree-width);
-    height: var(--tablet-tree-height);
+    width: var(--scene-tree-width);
+    height: var(--scene-tree-height);
   }
-
   .home-scene-hero .landscape > .banyan-tree > .banyan-tree {
     position: static;
     width: 100%;
     height: 100%;
   }
-
   .home-scene-hero .building-realistic {
     display: block;
     right: 8px;
     bottom: 4px;
-    width: var(--tablet-building-width);
-    height: calc(var(--tablet-building-width) * 480 / 800);
+    width: var(--scene-building-width);
+    height: calc(var(--scene-building-width) * 205 / 320);
     transform: none;
+  }
+  .home-scene-hero .sun-orbit {
+    width: 360px;
+    right: var(--scene-orbit-right);
+    transform: scale(var(--scene-orbit-scale));
+    transform-origin: top right;
+  }
+  .home-scene-hero .moon {
+    top: 16px;
+    right: calc(var(--scene-tree-right) + var(--scene-tree-width) * .25 - var(--scene-moon-size) / 2);
+    width: var(--scene-moon-size);
+    height: var(--scene-moon-size);
+  }
+  .home-scene-hero:is(.scene-night, html[data-home-scene="night"] .home-scene-hero.scene-pending) .moon {
+    top: 76px;
+    right: calc(var(--scene-orbit-right) + 196.4px * var(--scene-orbit-scale) - var(--scene-moon-size) / 2);
   }
 }
 

@@ -1248,7 +1248,7 @@
 
 /* Illustration mode: the uploaded 2172 × 724 PNG is a 3:1 asset.
    Use the artwork container width, not viewport width, for proportional sizing.
-   Overscan the edges slightly and clip the transparent ground margin. */
+   Align the artwork flush with the hero edges without extra horizontal overscan. */
 .hero.home-scene-hero.hero-illustration-mode {
   box-sizing: border-box;
   min-height: 350px;
@@ -1264,10 +1264,10 @@
   display: none;
 }
 .home-scene-hero.hero-illustration-mode .hero-landscape-illustration {
-  --illustration-width: max(760px, calc(100cqi + 32px));
+  --illustration-width: 100cqi;
   --illustration-height: calc(var(--illustration-width) / 3);
   position: absolute;
-  right: -8px;
+  right: 0;
   bottom: calc(var(--illustration-height) * -.08);
   width: var(--illustration-width);
   height: var(--illustration-height);
@@ -1294,8 +1294,8 @@
     padding-bottom: clamp(148px, 36vw, 195px);
   }
   .home-scene-hero.hero-illustration-mode .hero-landscape-illustration {
-    --illustration-width: max(calc(100cqi + 24px), 780px);
-    right: -8px;
+    --illustration-width: max(100cqi, 780px);
+    right: 0;
   }
   .home-scene-hero.hero-illustration-mode > .hero-copy {
     width: 100%;

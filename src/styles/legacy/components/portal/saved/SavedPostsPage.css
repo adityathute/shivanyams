@@ -4,12 +4,12 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: c87bbeb129090e52aa887ecf5ad735b7fb8816c9
+ * Repository Commit: 01f6e89a20ba920746ef89449490628814177846
  * Both repositories are read-only references.
  */
 /* Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2) */
 /* Cleanup Status: Cleanup Pending */
-/* Cleanup Info: Batch 28 audit; selector-to-component mapping and full theme/runtime verification remain pending. Tag and saved tool rows preserve icon column on mobile; existing non-tool badge behavior retained. Saved and tag-detail empty states reuse existing viewport flex layout; guest-only card rules removed and five existing login selectors retargeted. Seven scoped empty-state selectors (six rule groups) added; populated rows and organization route unchanged. Browser/build pending. */
+/* Cleanup Info: Batch 28 audit; selector-to-component mapping and full theme/runtime verification remain pending. Tag and saved tool rows preserve icon column on mobile; existing non-tool badge behavior retained. Saved and tag-detail empty states reuse existing viewport flex layout; guest-only card rules removed and five existing login selectors retargeted. Seven scoped empty-state selectors (six rule groups) added; populated rows and organization route unchanged. Browser/build pending. One Saved-only loading list selector plus mobile override uses size containment and overflow clipping to fit existing viewport flex layout; row heights match populated list (53/57px). Other skeletons unchanged. Browser/build pending. */
 
 @import "../home/UpdatesSection.css";
 
@@ -2254,6 +2254,20 @@
 .saved-posts-page > .saved-panel > .saved-post-list {
   flex: 1 0 auto;
   align-content: start;
+}
+/* Keep loading rows inside the same viewport-filling panel as the loaded state.
+   Size containment prevents extra placeholders from increasing the page height. */
+.saved-posts-page > .saved-panel[aria-busy="true"] > .related-post-skeleton-list {
+  flex: 1 0 190px;
+  min-height: 190px;
+  contain: size;
+  overflow: hidden;
+  grid-auto-rows: 53px;
+}
+@media (max-width: 760px) {
+  .saved-posts-page > .saved-panel[aria-busy="true"] > .related-post-skeleton-list {
+    grid-auto-rows: 57px;
+  }
 }
 .saved-posts-page > .saved-panel > .saved-post-list:has(> .portal-empty-state) {
   display: flex;

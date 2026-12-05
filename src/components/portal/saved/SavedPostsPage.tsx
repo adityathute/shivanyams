@@ -4,10 +4,10 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: c87bbeb129090e52aa887ecf5ad735b7fb8816c9
+ * Repository Commit: 01f6e89a20ba920746ef89449490628814177846
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Shared deadline badge expires after revised India cutoff; existing UI and CSS unchanged. Full audit pending. Filters derive from saved items before pagination; omit zero-count tabs and reset missing selection. Existing BookmarkIcon, LoginIcon, CategoryBadge, Link, auth state and loading skeleton retained. No CSS added; browser/build pending. Reuses shared PortalEmptyState for guest and empty feed with sidebar BookmarkIcon, localized description and unchanged LoginIcon/action. Existing filters, auth and pagination retained; browser/build pending.
+ * Cleanup Info: Shared deadline badge expires after revised India cutoff; existing UI and CSS unchanged. Full audit pending. Filters derive from saved items before pagination; omit zero-count tabs and reset missing selection. Existing BookmarkIcon, LoginIcon, CategoryBadge, Link, auth state and loading skeleton retained. No CSS added; browser/build pending. Reuses shared PortalEmptyState for guest and empty feed with sidebar BookmarkIcon, localized description and unchanged LoginIcon/action. Existing filters, auth and pagination retained; browser/build pending. Saved loading list now supplies up to the existing default 15 page rows; CSS clips them to the available panel height, with no new component, dependency or observer. Runtime pending.
  */
 "use client";
 
@@ -272,8 +272,8 @@ export function SavedPostsPage() {
               />
             ))}
           </div>
-          <div className="saved-post-list update-list related-post-skeleton-list">
-            {Array.from({ length: 5 }, (_, index) => (
+          <div className="saved-post-list update-list related-post-skeleton-list" aria-hidden="true">
+            {Array.from({ length: 15 }, (_, index) => (
               <div className="related-post-skeleton-row" key={index}>
                 <span className="related-post-skeleton-badge" />
                 <span className="related-post-skeleton-copy">

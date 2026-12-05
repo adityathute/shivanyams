@@ -1553,6 +1553,31 @@
   visibility: hidden;
 }
 
+/* Keep the static artwork and copy independent of continuously animated sky objects.
+   Avoid blend-mode surfaces that must recomposite against the changing sky. */
+.hero.home-scene-hero.hero-illustration-mode {
+  --text-color: var(--scene-copy-color, var(--initial-scene-copy-color, #143252));
+  --muted-color: var(--scene-copy-muted, var(--initial-scene-copy-muted, #36546f));
+}
+.hero.home-scene-hero.hero-illustration-mode .eyebrow {
+  color: var(--scene-copy-accent, var(--initial-scene-copy-accent, #075be8));
+}
+.hero.home-scene-hero.hero-illustration-mode > .hero-art {
+  isolation: isolate;
+  contain: layout paint;
+}
+.hero.home-scene-hero.hero-illustration-mode .hero-landscape-lighting::after,
+.hero.home-scene-hero.hero-illustration-mode .hero-treehouse-light {
+  mix-blend-mode: normal;
+}
+.hero.home-scene-hero.hero-illustration-mode .hero-cloud {
+  filter: none;
+  will-change: transform;
+}
+.hero.home-scene-hero.hero-illustration-mode .sun-rays,
+.hero.home-scene-hero.hero-illustration-mode .moon.moon-astronomical {
+  isolation: isolate;
+}
 /* Initial resolved scene must be painted at its final colors before transitions start. */
 .hero.home-scene-hero:not(.scene-transitions-ready),
 .home-scene-hero:not(.scene-transitions-ready) * {

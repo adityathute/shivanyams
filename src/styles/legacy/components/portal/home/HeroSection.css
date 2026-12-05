@@ -1312,6 +1312,18 @@
   }
 }
 
+/* Preserve the existing responsive star field behind the hills and tree. */
+.home-scene-hero.hero-illustration-mode .stars {
+  z-index: 1;
+  bottom: 4.8cqi;
+  transition: none;
+}
+@media (max-width: 760px) {
+  .home-scene-hero.hero-illustration-mode .stars {
+    bottom: calc(max(100cqi, 780px) * .06);
+  }
+}
+
 /* Illustrated Sun follows its own astronomical arc behind the transparent foreground. */
 .home-scene-hero.hero-illustration-mode .sun-orbit {
   z-index: 2;

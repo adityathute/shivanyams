@@ -4,12 +4,12 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 23c0ce777e3814093c9f66bd3412e869f360adbc
+ * Repository Commit: 0ce0b20f4e44c6491b495f10c7e25c5b8845a6d6
  * Both repositories are read-only references.
  */
 /* Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2) */
 /* Cleanup Status: Cleanup Pending */
-/* Cleanup Info: Existing pre-paint scene colors and narrow-phone artwork band retained; heading uses container-width font sizing and two nowrap dictionary spans with measured fit fallback. Narrow moon moved into open sky on the left, with inset and softer halo to prevent clipping at the artwork boundary. Browser/build pending. */
+/* Cleanup Info: Existing pre-paint scene colors and narrow-phone artwork band retained; heading uses container-width font sizing and two nowrap dictionary spans with measured fit fallback. Narrow moon moved into open sky on the left, with inset and softer halo to prevent clipping at the artwork boundary. Browser/build pending. Narrow-phone tester is an absolute bottom-left overlay, independent of the layout flow. At <=320px both celestial discs share a responsive open-sky center, with centered sunlight, bounded halos and proportional moon craters. Existing hero dimensions, title fit, tree and production tester gate retained. */
 
 
 /* =========================================
@@ -932,12 +932,9 @@
   }
 
   .home-scene-hero > .scene-tester {
-    position: relative;
-    top: auto;
-    right: auto;
-    left: auto;
-    align-self: flex-end;
-    margin-bottom: 8px;
+    position: absolute;
+    inset: auto auto 10px 12px;
+    margin: 0;
   }
 
   .home-scene-hero > .hero-copy {
@@ -1023,6 +1020,65 @@
     height: 46px;
     box-shadow: 0 0 10px rgba(210, 225, 255, 0.25),
       0 0 22px rgba(210, 225, 255, 0.16);
+  }
+}
+
+/* On the smallest phones, center both celestial discs in the open sky
+   to the left of the tree; keep their halos inside the existing artwork band. */
+@media (max-width: 320px) {
+  .home-scene-hero > .hero-art {
+    --narrow-celestial-center: 20%;
+    --narrow-celestial-size: clamp(28px, 13vw, 42px);
+    --narrow-celestial-halo: calc(var(--narrow-celestial-size) * 2);
+    --narrow-celestial-top: 48px;
+  }
+
+  .home-scene-hero .sun-rays {
+    top: calc(var(--narrow-celestial-top) - var(--narrow-celestial-halo) / 2);
+    left: calc(var(--narrow-celestial-center) - var(--narrow-celestial-halo) / 2);
+    right: auto;
+    width: var(--narrow-celestial-halo);
+    height: var(--narrow-celestial-halo);
+  }
+
+  .home-scene-hero .sun {
+    top: calc((100% - var(--narrow-celestial-size)) / 2);
+    left: calc((100% - var(--narrow-celestial-size)) / 2);
+    right: auto;
+    width: var(--narrow-celestial-size);
+    height: var(--narrow-celestial-size);
+    box-shadow: 0 0 10px var(--sun-glow), 0 0 20px var(--sun-glow);
+  }
+
+  .home-scene-hero .moon {
+    top: calc(var(--narrow-celestial-top) - var(--narrow-celestial-size) / 2);
+    left: calc(var(--narrow-celestial-center) - var(--narrow-celestial-size) / 2);
+    right: auto;
+    width: var(--narrow-celestial-size);
+    height: var(--narrow-celestial-size);
+    box-shadow: 0 0 8px rgba(210, 225, 255, 0.25),
+      0 0 18px rgba(210, 225, 255, 0.16);
+  }
+
+  .home-scene-hero .crater-one {
+    width: 18%;
+    height: 18%;
+    top: 18%;
+    left: 22%;
+  }
+
+  .home-scene-hero .crater-two {
+    width: 9%;
+    height: 9%;
+    top: 64%;
+    left: 36%;
+  }
+
+  .home-scene-hero .crater-three {
+    width: 22%;
+    height: 22%;
+    top: 27%;
+    left: 55%;
   }
 }
 

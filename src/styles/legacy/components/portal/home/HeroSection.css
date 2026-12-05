@@ -1249,10 +1249,10 @@
 /* Illustration mode only. The PNG has approximately 8.5% transparent padding
    below its ground; offset that padding so the artwork meets the hero edge. */
 .hero.home-scene-hero.hero-illustration-mode {
-  --illustration-height: clamp(250px, 24vw, 360px);
+  --illustration-height: max(250px, 33.333cqi);
   min-height: 350px;
   aspect-ratio: auto;
-  padding-bottom: calc(var(--illustration-height) * .25 + 12px);
+  padding-bottom: max(86px, 9%);
 }
 .home-scene-hero.hero-illustration-mode > .hero-art {
   inset: 0;
@@ -1265,7 +1265,7 @@
   position: absolute;
   inset: auto -2px calc(var(--illustration-height) * -.085);
   height: var(--illustration-height);
-  background: url("/images/hero-landscape-v2.png") right bottom / max(100%, calc(var(--illustration-height) * 3)) 100% no-repeat;
+  background: url("/images/hero-landscape-v2.png") right bottom / max(100%, calc(var(--illustration-height) * 3)) auto no-repeat;
   pointer-events: none;
 }
 .home-scene-hero.hero-illustration-mode > .hero-copy {
@@ -1274,7 +1274,7 @@
 }
 @media (min-width: 761px) and (max-width: 1100px) {
   .hero.home-scene-hero.hero-illustration-mode {
-    --illustration-height: 270px;
+    --illustration-height: max(270px, 33.333cqi);
     min-height: 320px;
   }
 }
@@ -1283,6 +1283,9 @@
     --illustration-height: clamp(235px, 58vw, 320px);
     min-height: 0;
     padding-bottom: calc(var(--illustration-height) * .58 + 10px);
+  }
+  .home-scene-hero.hero-illustration-mode .hero-landscape-illustration {
+    background-size: auto 100%;
   }
   .home-scene-hero.hero-illustration-mode > .hero-copy {
     width: 100%;

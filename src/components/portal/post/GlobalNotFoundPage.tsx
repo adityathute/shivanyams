@@ -1,3 +1,10 @@
+/*
+ * File Location: shivanyams/src/components/portal/post/GlobalNotFoundPage.tsx
+ * Reference Repositories: shivanya-sdk (read-only); shivanya-auth (read-only).
+ * Repository Commit: 7aa16271ed9fcc53878a80a524f50f046071a4e3
+ * Cleanup Status: Cleanup Pending
+ * Cleanup Info: Existing CategoryGrid, PortalContentNotFound, NewsletterSubscribeButton, PortalFooter and Next.js Link retained. Recommendation sidebar and resize observer only mount when eligible posts exist. Newsletter remains available below the full-width hero when necessary. Browser/build pending.
+ */
 "use client";
 
 import Link from "next/link";
@@ -30,7 +37,10 @@ export function GlobalNotFoundPage() {
       .slice(0, NOT_FOUND_RECOMMENDATIONS_LIMIT);
   }, [data.items, data.videos]);
 
+  const hasRecommendations = recommendedPosts.length > 0;
+
   useLayoutEffect(() => {
+    if (!hasRecommendations) return;
     const layout = postLayoutRef.current;
     const hero = layout?.querySelector<HTMLElement>(".portal-not-found");
     const panel = layout?.querySelector<HTMLElement>(".not-found-recommendations");
@@ -110,18 +120,21 @@ export function GlobalNotFoundPage() {
       rows.forEach(row => { row.hidden = true; });
       list.style.removeProperty("align-content");
     };
-  }, [recommendedPosts, language]);
+  }, [hasRecommendations, recommendedPosts, language]);
 
 
   return (
     <>
       <main className="portal-post-detail">
         <div className="portal-post-detail-inner">
-          <div ref={postLayoutRef} className={`content-layout ${"has-sidebar not-found-fit-layout"}`}>
+          <div ref={postLayoutRef} className={`content-layout ${hasRecommendations ? "has-sidebar not-found-fit-layout" : "no-sidebar"}`}>
             <div className="post-detail-main">
               <PortalContentNotFound categoryLabel="Home" categoryHref="/" />
+              {!hasRecommendations && (
+                <NewsletterSubscribeButton className="not-found-subscribe-panel" language={lang} />
+              )}
             </div>
-            <aside className="right-column">
+            {hasRecommendations && <aside className="right-column">
               <NewsletterSubscribeButton className="not-found-subscribe-panel" language={lang} />
               <section className="panelin not-found-recommendations">
                 <div className="section-heading">
@@ -138,7 +151,7 @@ export function GlobalNotFoundPage() {
                   ))}
                 </div>
               </section>
-            </aside>
+            </aside>}
           </div>
         </div>
         <div className="portal portal-post-category-grid"><CategoryGrid language={lang} /></div>

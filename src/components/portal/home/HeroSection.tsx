@@ -142,24 +142,32 @@ export function HeroSection() {
     const title = titleRef.current;
     if (!title) return;
     let active = true;
-    const fit = () => {
+    let lastWidth = -1;
+    let frame = 0;
+    const fit = (force = false) => {
       if (!active) return;
-      title.style.removeProperty("--hero-title-fit");
       const available = title.clientWidth;
+      if (!available || (!force && available === lastWidth)) return;
+      lastWidth = available;
+      title.style.removeProperty("--hero-title-fit");
       const lines = Array.from(title.children);
       const widest = Math.max(0, ...lines.map(line => line.getBoundingClientRect().width));
-      if (available > 0 && widest > available) {
+      if (widest > available) {
         const size = parseFloat(getComputedStyle(title).fontSize);
         title.style.setProperty("--hero-title-fit", `${size * (available - 2) / widest}px`);
       }
     };
-    fit();
-    const observer = new ResizeObserver(fit);
+    fit(true);
+    const observer = new ResizeObserver(() => {
+      if (frame || title.clientWidth === lastWidth) return;
+      frame = window.requestAnimationFrame(() => { frame = 0; fit(); });
+    });
     observer.observe(title);
-    void document.fonts.ready.then(fit);
+    void document.fonts.ready.then(() => fit(true));
     return () => {
       active = false;
       observer.disconnect();
+      if (frame) window.cancelAnimationFrame(frame);
     };
   }, [language]);
 
@@ -217,7 +225,7 @@ export function HeroSection() {
   }, []);
 
   useEffect(() => {
-    if (!scene || sceneTransitionsReady) return;
+    if (USE_ILLUSTRATED_LANDSCAPE || !scene || sceneTransitionsReady) return;
     let secondFrame = 0;
     const firstFrame = window.requestAnimationFrame(() => {
       secondFrame = window.requestAnimationFrame(() => setSceneTransitionsReady(true));

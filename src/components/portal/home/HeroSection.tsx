@@ -156,50 +156,6 @@ export const HeroSection = memo(function HeroSection() {
   } as CSSProperties : undefined, [palette]);
   const eclipseStyle = { "--solar-darkening": (sky?.solar?.coverage ?? 0) * .62 } as CSSProperties;
 
-  // One-way initial readiness gate. Keep the actual copy in flow so the skeleton
-  // shares the exact responsive dimensions and translated line wrapping.
-  const [initialAssetsReady, setInitialAssetsReady] = useState(false);
-  const [initialSceneReady, setInitialSceneReady] = useState(false);
-  useEffect(() => {
-    let cancelled = false;
-    let timeout = 0;
-    const image = new Image();
-    const imageReady = USE_ILLUSTRATED_LANDSCAPE
-      ? new Promise<void>(resolve => {
-          const finish = () => resolve();
-          image.onload = () => { void image.decode().catch(() => {}).then(finish); };
-          image.onerror = finish;
-          image.src = "/images/hero-landscape-v2.png";
-          if (image.complete && image.naturalWidth) void image.decode().catch(() => {}).then(finish);
-        })
-      : Promise.resolve();
-    const fontsReady = document.fonts.ready.catch(() => {});
-    // A missing asset must not leave the homepage permanently blocked.
-    const fallback = new Promise<void>(resolve => { timeout = window.setTimeout(resolve, 5000); });
-    void Promise.race([Promise.all([imageReady, fontsReady]), fallback]).then(() => {
-      if (!cancelled) setInitialAssetsReady(true);
-      window.clearTimeout(timeout);
-    });
-    return () => {
-      cancelled = true;
-      window.clearTimeout(timeout);
-      image.onload = null;
-      image.onerror = null;
-    };
-  }, []);
-  useLayoutEffect(() => {
-    if (initialSceneReady || !initialAssetsReady || !testerRestored || !sky || !palette) return;
-    let next = 0;
-    const frame = window.requestAnimationFrame(() => {
-      next = window.requestAnimationFrame(() => setInitialSceneReady(true));
-    });
-    return () => {
-      window.cancelAnimationFrame(frame);
-      window.cancelAnimationFrame(next);
-    };
-  }, [initialSceneReady, initialAssetsReady, testerRestored, sky, palette]);
-
-
   const handlePreviewChange = (value: string) => {
     if (!ENABLE_SCENE_TESTER || !isPreviewTime(value)) return;
     setScene(current => ({ time: current?.time ?? getSceneTime(), preview: value }));
@@ -310,9 +266,9 @@ export const HeroSection = memo(function HeroSection() {
   }, [scene, sceneTransitionsReady]);
 
   return (
-    <section ref={heroRef} aria-busy={!initialSceneReady} data-scene-loading={initialSceneReady ? "false" : "true"} className={`hero home-scene-hero${USE_ILLUSTRATED_LANDSCAPE ? " hero-illustration-mode" : ""} ${activeScene ? `scene-${activeScene}` : "scene-pending"}${sceneTransitionsReady ? " scene-transitions-ready" : ""}${USE_ILLUSTRATED_LANDSCAPE ? " sky-v2-ready" : ""}`} style={USE_ILLUSTRATED_LANDSCAPE ? skyStyle : undefined}>
+    <section ref={heroRef} className={`hero home-scene-hero${USE_ILLUSTRATED_LANDSCAPE ? " hero-illustration-mode" : ""} ${activeScene ? `scene-${activeScene}` : "scene-pending"}${sceneTransitionsReady ? " scene-transitions-ready" : ""}${USE_ILLUSTRATED_LANDSCAPE ? " sky-v2-ready" : ""}`} style={USE_ILLUSTRATED_LANDSCAPE ? skyStyle : undefined}>
       {ENABLE_SCENE_TESTER && (
-        <div className="scene-tester" ref={testerRef} inert={!initialSceneReady}>
+        <div className="scene-tester" ref={testerRef}>
           <button type="button" className="scene-tester-toggle" aria-expanded={testerOpen} onClick={() => setTesterOpen(open => !open)}>Sky Tester {testerOpen ? "▴" : "▾"}</button>
           {testerOpen && (
             <div className="moon-preview-menu">
@@ -393,7 +349,7 @@ export const HeroSection = memo(function HeroSection() {
         </div>
       )}
 
-      <div ref={copyRef} className="hero-copy" inert={!initialSceneReady}>
+      <div ref={copyRef} className="hero-copy">
         <span className="eyebrow">{t("heroEyebrow")}</span>
 
         <h1 ref={titleRef} className="home-hero-title">
@@ -408,7 +364,7 @@ export const HeroSection = memo(function HeroSection() {
       <div className="hero-art" aria-hidden="true" style={eclipseStyle}>
         {USE_ILLUSTRATED_LANDSCAPE ? (
           <>
-            <Stars meteorActive={initialSceneReady && activeScene === "night"} />
+            <Stars meteorActive={activeScene === "night"} />
             <Sun sun={sky?.sun} eclipse={sky?.solar} />
             <Moon moon={sky?.moon} eclipse={sky?.lunar} />
             {palette && <Clouds coverage={palette.clouds.coverage} daySeed={palette.clouds.daySeed} />}
@@ -442,7 +398,6 @@ export const HeroSection = memo(function HeroSection() {
           </>
         )}
       </div>
-      {!initialSceneReady && <div className="hero-scene-loading-status" role="status"><span>Loading scene</span></div>}
     </section>
   );
 });

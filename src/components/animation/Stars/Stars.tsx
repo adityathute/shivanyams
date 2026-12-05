@@ -2,11 +2,11 @@
  * Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2), read-only.
  * Repository Commit: 820919bb59f7402bc33ce4a49bb5a99dbf7392d2
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: One custom decorative star field (60 progressively revealed, spaced points and one existing meteor); distinct sizes and brightness. CSS in src/styles/legacy/components/animation/Stars/Stars.css. Geometry checked for six density tiers; browser/build and legacy audit pending.
+ * Cleanup Info: Existing responsive 60-point star field plus randomized one-shot meteor flights; timers and animation cleaned up on visibility/scene changes. Browser/build pending.
  */
 "use client";
 
-import type { CSSProperties } from "react";
+import { memo, useEffect, useRef, type CSSProperties } from "react";
 import "./../../../styles/legacy/components/animation/Stars/Stars.css";
 
 // Progressive, spaced sky coordinates: each width tier reveals more points.
@@ -28,7 +28,74 @@ const STAR_POINTS = [
   [8.5, 6, 2.49], [14.5, 65, 1.3], [22.8, 33.7, 0.86], [43, 33.4, 1.74],
 ] as const;
 
-export function Stars({ showMeteor = true }: { showMeteor?: boolean }) {
+// A single transient meteor uses the actual available sky dimensions.
+const Meteor = memo(function Meteor({ active }: { active: boolean }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    if (!active) return;
+    const node = ref.current;
+    const sky = node?.parentElement;
+    if (!node || !sky) return;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let timer = 0;
+    let flight: Animation | undefined;
+    let previousX = -1;
+    let previousY = -1;
+    const random = (min: number, max: number) => min + Math.random() * (max - min);
+    const stop = () => { window.clearTimeout(timer); flight?.cancel(); flight = undefined; };
+    const schedule = (first = false) => {
+      if (document.hidden || reduced.matches) return;
+      timer = window.setTimeout(launch, first ? random(1800, 4500) : random(6500, 22000));
+    };
+    function launch() {
+      if (document.hidden || reduced.matches) return;
+      const { width, height } = sky.getBoundingClientRect();
+      if (width < 120 || height < 80) { schedule(); return; }
+      const mobile = width <= 760;
+      const direction = Math.random() < .5 ? -1 : 1;
+      const angle = random(20, 48) * Math.PI / 180;
+      const distance = Math.min(width * random(.17, .30), height * .30 / Math.sin(angle), mobile ? 120 : 260);
+      const dx = Math.cos(angle) * distance * direction;
+      const dy = Math.sin(angle) * distance;
+      const tail = Math.min(random(mobile ? 25 : 45, mobile ? 65 : 105), width * .15);
+      const minX = Math.max(tail + 6, 8 - dx);
+      const maxX = Math.min(width - tail - 6, width - 8 - dx, width * (mobile ? .90 : .70));
+      const minY = Math.max(12, tail * Math.sin(angle) + 6);
+      const maxY = Math.max(minY, height * (mobile ? .45 : .50) - dy);
+      let x = random(minX, Math.max(minX, maxX)), y = random(minY, maxY);
+      // Avoid successive meteors starting at nearly the same point.
+      for (let attempt = 0; attempt < 6 && Math.hypot(x - previousX, y - previousY) < Math.min(75, width * .16); attempt++) {
+        x = random(minX, Math.max(minX, maxX)); y = random(minY, maxY);
+      }
+      previousX = x; previousY = y;
+      node.style.left = `${x}px`;
+      node.style.top = `${y}px`;
+      node.style.setProperty("--meteor-length", `${tail}px`);
+      node.style.setProperty("--meteor-angle", `${Math.atan2(dy, dx)}rad`);
+      node.style.setProperty("--meteor-thickness", `${random(.8, 1.8)}px`);
+      const peak = random(.62, .96);
+      flight = node.animate([
+        { transform: "translate(0,0)", opacity: 0, offset: 0 },
+        { transform: `translate(${dx * .12}px,${dy * .12}px)`, opacity: peak, offset: .12 },
+        { transform: `translate(${dx * .65}px,${dy * .65}px)`, opacity: peak * .8, offset: .65 },
+        { transform: `translate(${dx}px,${dy}px)`, opacity: 0, offset: 1 },
+      ], { duration: random(650, 1400), easing: "linear" });
+      flight.onfinish = () => { flight = undefined; schedule(); };
+    }
+    const resume = () => { stop(); schedule(true); };
+    document.addEventListener("visibilitychange", resume);
+    reduced.addEventListener("change", resume);
+    schedule(true);
+    return () => {
+      stop();
+      document.removeEventListener("visibilitychange", resume);
+      reduced.removeEventListener("change", resume);
+    };
+  }, [active]);
+  return <span ref={ref} className="hero-meteor" />;
+});
+
+export const Stars = memo(function Stars({ showMeteor = true, meteorActive = false }: { showMeteor?: boolean; meteorActive?: boolean }) {
   return (
     <div className="stars" aria-hidden="true">
       {STAR_POINTS.map(([x, y, size], index) => {
@@ -43,7 +110,7 @@ export function Stars({ showMeteor = true }: { showMeteor?: boolean }) {
         } as CSSProperties;
         return <span key={index} className="star" style={style} />;
       })}
-      {showMeteor && <i className="shooting-star" />}
+      {showMeteor && <Meteor active={meteorActive} />}
     </div>
   );
-}
+});

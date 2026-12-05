@@ -7,13 +7,13 @@
  * Both repositories are read-only references.
  */
 // Cleanup Status: Cleanup Pending
-// Cleanup Info: One custom semantic live clock, no suitable SDK clock component; existing time and responsive date rows retained. Hidden server placeholder reserves clock layout and layout effect resolves local time before client paint. No new CSS selectors. Browser/locale regression pending.
+// Cleanup Info: One custom semantic live clock, no suitable SDK clock component; 24-hour time and stable calendar labels; memoized clock isolates unrelated sky renders. Hidden server placeholder reserves clock layout and layout effect resolves local time before client paint. No new CSS selectors. Browser/locale regression pending.
 
 "use client";
 
 import "./../../../styles/legacy/components/animation/Clock/PortalClock.css";
 
-import { useLayoutEffect, useState } from "react";
+import { memo, useLayoutEffect, useMemo, useState } from "react";
 import { usePortalLanguage } from "../../portal/context/PortalLanguageContext";
 
 type ClockLanguage = "en" | "mr" | "hi";
@@ -24,12 +24,15 @@ const LOCALES: Record<ClockLanguage, string> = {
   hi: "hi-IN",
 };
 
-export function PortalClock({ previewDate = "" }: { previewDate?: string }) {
+export const PortalClock = memo(function PortalClock({ previewDate = "" }: { previewDate?: string }) {
   const { language } = usePortalLanguage();
   const [now, setNow] = useState<Date | null>(null);
 
   useLayoutEffect(() => {
-    const update = () => setNow(new Date());
+    const update = () => {
+      const next = new Date();
+      setNow(previous => previous && Math.floor(previous.getTime() / 1000) === Math.floor(next.getTime() / 1000) ? previous : next);
+    };
 
     update();
 
@@ -50,30 +53,22 @@ export function PortalClock({ previewDate = "" }: { previewDate?: string }) {
   const locale = LOCALES[language as ClockLanguage] ?? LOCALES.en;
 
   const hours = displayDate.getHours();
-  const hour12 = hours % 12 || 12;
-
-  const hoursText = String(hour12).padStart(2, "0");
+  const hoursText = String(hours).padStart(2, "0");
   const minutesText = String(displayDate.getMinutes()).padStart(2, "0");
   const secondsText = String(displayDate.getSeconds()).padStart(2, "0");
 
-  const period = hours >= 12 ? "pm" : "am";
+  const time = `${hoursText}:${minutesText}:${secondsText}`;
 
-  const time = `${hoursText}:${minutesText}:${secondsText} ${period}`;
-
-  const dateOptions: Intl.DateTimeFormatOptions = {
-    day: "numeric",
-    year: "numeric",
-  };
-  const fullDate = new Intl.DateTimeFormat(locale, {
-    ...dateOptions,
-    weekday: "long",
-    month: "long",
-  }).format(displayDate);
-  const shortDate = new Intl.DateTimeFormat(locale, {
-    ...dateOptions,
-    weekday: language === "en" ? "short" : "long",
-    month: language === "en" ? "short" : "long",
-  }).format(displayDate);
+  const dateKey = `${year}-${displayDate.getMonth()}-${displayDate.getDate()}`;
+  const { fullDate, shortDate } = useMemo(() => {
+    const [y, m, d] = dateKey.split("-").map(Number);
+    const calendarDate = new Date(y, m, d);
+    const dateOptions: Intl.DateTimeFormatOptions = { day: "numeric", year: "numeric" };
+    return {
+      fullDate: new Intl.DateTimeFormat(locale, { ...dateOptions, weekday: "long", month: "long" }).format(calendarDate),
+      shortDate: new Intl.DateTimeFormat(locale, { ...dateOptions, weekday: language === "en" ? "short" : "long", month: language === "en" ? "short" : "long" }).format(calendarDate),
+    };
+  }, [dateKey, locale, language]);
 
   return (
     <div className="portal-clock" aria-hidden={!now || undefined} style={now ? undefined : { visibility: "hidden" }}>
@@ -82,4 +77,4 @@ export function PortalClock({ previewDate = "" }: { previewDate?: string }) {
       <div className="portal-clock-date portal-clock-date-mobile">{preview ? previewLabel : shortDate}</div>
     </div>
   );
-}
+});

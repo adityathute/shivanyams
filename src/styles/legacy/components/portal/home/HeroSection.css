@@ -1263,7 +1263,7 @@
 }
 .home-scene-hero.hero-illustration-mode .hero-landscape-illustration {
   position: absolute;
-  inset: auto -2px calc(var(--illustration-height) * -.085);
+  inset: auto -2px calc(var(--illustration-height) * -.085) -18px;
   height: var(--illustration-height);
   background: url("/images/hero-landscape-v2.png") right bottom / max(100%, calc(var(--illustration-height) * 3)) auto no-repeat;
   pointer-events: none;
@@ -1285,6 +1285,7 @@
     padding-bottom: calc(var(--illustration-height) * .58 + 10px);
   }
   .home-scene-hero.hero-illustration-mode .hero-landscape-illustration {
+    left: -12px;
     background-size: auto 100%;
   }
   .home-scene-hero.hero-illustration-mode > .hero-copy {

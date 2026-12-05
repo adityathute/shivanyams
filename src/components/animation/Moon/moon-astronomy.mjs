@@ -128,7 +128,7 @@ export function calculateSky(date, location = REFERENCE_OBSERVER) {
   const scene = sh.altitude < -6 ? "night" : sh.altitude >= 8 ? "day" : sunOrbit.hourAngle < 0 ? "dawn" : "sunset";
   return {
     scene,
-    sun: { ...sunOrbit, visible: sunVisible },
+    sun: { ...sunOrbit, altitude: sh.altitude, visible: sunVisible },
     moon: { ...moon, x: moonOrbit.x, y: moonOrbit.y, visible: moon.visible && !solar },
     solar, lunar,
   };

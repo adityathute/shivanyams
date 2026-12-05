@@ -1542,13 +1542,13 @@
   pointer-events: none;
 }
 
-/* Mountain V2: identical 3200 × 646 texture coordinates for every layer.
-   Crop the wide composition on narrow screens instead of stretching the artwork. */
+/* Seasonal mountain artwork: stable 3200 × 646 coordinates, responsive
+   peak-centered cropping on narrow screens. Blend premultiplied alpha
+   rather than fading two overlapping opaque terrain silhouettes. */
 .life-hero > .life-mountains-stage {
   position:absolute;
   inset:28% 0 auto;
-  height:max(52%, 22.61cqw);
-  max-height:55%;
+  height:58%;
   z-index:1;
   pointer-events:none;
   overflow:hidden;
@@ -1557,32 +1557,33 @@
 .life-hero .life-mountains-composite {
   position:absolute;
   top:0;
-  left:50%;
-  width:max(112%, calc(100cqh * 3200 / 646));
-  aspect-ratio:3200 / 646;
-  transform:translateX(-50%);
-  background:url("/mountains-base.webp") center / 100% 100% no-repeat;
+  left:40%;
+  width:max(100%, calc(100cqh * 3200 / 646));
+  height:100%;
+  transform:translateX(-40%);
   isolation:isolate;
   filter:brightness(var(--life-mountain-image-light,1)) contrast(var(--life-mountain-image-contrast,1.08)) saturate(var(--life-mountain-image-saturation,1)) sepia(var(--life-mountain-image-warmth,0)) hue-rotate(var(--life-mountain-image-hue,0deg));
 }
-.life-hero .life-mountains-vegetation,
-.life-hero .life-mountains-snow {
+.life-hero .life-mountains-season {
   position:absolute;
   inset:0;
   background-position:center;
   background-repeat:no-repeat;
   background-size:100% 100%;
+  mix-blend-mode:plus-lighter;
+  isolation:isolate;
 }
-.life-hero .life-mountains-vegetation {
-  background-image:url("/mountains-vegetation.webp");
-  opacity:var(--life-mountain-green-opacity,.45);
-}
-.life-hero .life-mountains-snow {
-  background-image:url("/mountains-snow.webp");
-  opacity:var(--life-mountain-snow-opacity,.55);
+.life-hero .life-mountains-season-shade {
+  position:absolute;
+  inset:0;
+  mask-size:100% 100%;
+  mask-repeat:no-repeat;
+  background:radial-gradient(ellipse 95% 125% at var(--life-lighting-direction,50%) 0%, transparent 14%, rgba(11,21,38,.35) 100%);
+  opacity:var(--life-lighting-shadow,0);
+  pointer-events:none;
 }
 @container life-hero (max-width:620px) {
-  .life-hero > .life-mountains-stage { inset:38% 0 auto; height:44%; }
+  .life-hero > .life-mountains-stage { inset:38% 0 auto; height:48%; }
 }
 
 /* Solar V2: isolated sky-space disc, occluded by the existing mountain stage. */

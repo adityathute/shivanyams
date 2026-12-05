@@ -4,12 +4,12 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 0ce0b20f4e44c6491b495f10c7e25c5b8845a6d6
+ * Repository Commit: 4d3a2c3695bffab30d810d4718a1fe68ce0b059c
  * Both repositories are read-only references.
  */
 /* Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2) */
 /* Cleanup Status: Cleanup Pending */
-/* Cleanup Info: Existing pre-paint scene colors and narrow-phone artwork band retained; heading uses container-width font sizing and two nowrap dictionary spans with measured fit fallback. Narrow moon moved into open sky on the left, with inset and softer halo to prevent clipping at the artwork boundary. Browser/build pending. Narrow-phone tester is an absolute bottom-left overlay, independent of the layout flow. At <=320px both celestial discs share a responsive open-sky center, with centered sunlight, bounded halos and proportional moon craters. Existing hero dimensions, title fit, tree and production tester gate retained. */
+/* Cleanup Info: Existing pre-paint scene colors and narrow-phone artwork band retained; heading uses container-width font sizing and two nowrap dictionary spans with measured fit fallback. Narrow moon moved into open sky on the left, with inset and softer halo to prevent clipping at the artwork boundary. Browser/build pending. Narrow-phone tester is an absolute bottom-left overlay, independent of the layout flow. At <=320px both celestial discs share a responsive open-sky center, with centered sunlight, bounded halos and proportional moon craters. Existing hero dimensions, title fit, tree and production tester gate retained. At <=320px, a 210px artwork band reserves sky above the unchanged 150px landscape; both celestial discs share a right-hand center above the tree. No new UI or dependencies; browser/build verification pending. */
 
 
 /* =========================================
@@ -1023,14 +1023,23 @@
   }
 }
 
-/* On the smallest phones, center both celestial discs in the open sky
-   to the left of the tree; keep their halos inside the existing artwork band. */
+/* On the smallest phones, place both celestial discs above the tree
+   on the right, as on wider mobile screens. */
 @media (max-width: 320px) {
+  .hero.home-scene-hero {
+    padding-bottom: 218px;
+  }
+
   .home-scene-hero > .hero-art {
-    --narrow-celestial-center: 20%;
+    height: 210px;
+    --narrow-celestial-center: calc(100% - 54px);
     --narrow-celestial-size: clamp(28px, 13vw, 42px);
     --narrow-celestial-halo: calc(var(--narrow-celestial-size) * 2);
     --narrow-celestial-top: 48px;
+  }
+
+  .home-scene-hero .landscape {
+    height: 150px;
   }
 
   .home-scene-hero .sun-rays {

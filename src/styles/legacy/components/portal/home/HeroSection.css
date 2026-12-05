@@ -1345,12 +1345,18 @@
   }
 }
 @media (max-width: 760px) {
+  .home-scene-hero.hero-illustration-mode > .hero-art {
+    --mobile-sun-size: clamp(32px, 10cqi, 54px);
+    --mobile-moon-size: clamp(28px, 8.5cqi, 46px);
+    --mobile-celestial-right: clamp(30px, 15cqi, 114px);
+    --mobile-celestial-bottom: calc(max(100cqi, 780px) * .20 + var(--mobile-sun-size) / 2 + clamp(28px, 9cqi, 50px));
+  }
   .home-scene-hero.hero-illustration-mode .sun-rays {
-    --illustrated-sun-size: clamp(32px, 10cqi, 54px);
+    --illustrated-sun-size: var(--mobile-sun-size);
     left: auto;
-    right: calc(max(100cqi, 780px) * .16);
+    right: var(--mobile-celestial-right);
     top: auto;
-    bottom: calc(max(100cqi, 780px) * .20 + var(--illustrated-sun-size) / 2);
+    bottom: var(--mobile-celestial-bottom);
     transform: translate(50%, 50%);
   }
 }
@@ -1382,19 +1388,29 @@
 }
 @media (max-width: 760px) {
   .home-scene-hero.hero-illustration-mode .moon.moon-astronomical {
-    --illustrated-moon-size: clamp(28px, 8.5cqi, 46px);
-    --illustrated-sun-anchor-size: clamp(32px, 10cqi, 54px);
+    --illustrated-moon-size: var(--mobile-moon-size);
     left: auto;
     top: auto;
-    right: calc(max(100cqi, 780px) * .16 - var(--illustrated-moon-size) / 2);
-    bottom: calc(max(100cqi, 780px) * .20 + var(--illustrated-sun-anchor-size) / 2 - var(--illustrated-moon-size) / 2);
+    right: calc(var(--mobile-celestial-right) - var(--illustrated-moon-size) / 2);
+    bottom: calc(var(--mobile-celestial-bottom) - var(--illustrated-moon-size) / 2);
     transform: none !important;
   }
-  /* Night-only mobile display, with the real above-horizon and phase checks still applied. */
+  /* Night-only by default; the paired daytime exception is below. */
   .home-scene-hero.hero-illustration-mode:not(.scene-night) .moon.moon-astronomical,
   .home-scene-hero.hero-illustration-mode .moon.moon-astronomical[data-visible="false"] {
     opacity: 0;
     visibility: hidden;
+  }
+  /* Daytime Moon is normally hidden on mobile, except when both bodies are
+     above the horizon. Separate their discs without changing hero height. */
+  .home-scene-hero.hero-illustration-mode:not(.scene-night) .sun-orbit[data-visible="true"][data-eclipse="none"] + .moon.moon-astronomical[data-visible="true"] {
+    visibility: visible;
+    opacity: 1;
+    right: calc(var(--mobile-celestial-right) + var(--mobile-sun-size) / 2 + clamp(10px, 3cqi, 18px));
+  }
+  .home-scene-hero.hero-illustration-mode .sun-orbit:not([data-eclipse="none"]) + .moon.moon-astronomical {
+    visibility: hidden;
+    opacity: 0;
   }
   .home-scene-hero.hero-illustration-mode.scene-night .sun-orbit {
     opacity: 0;

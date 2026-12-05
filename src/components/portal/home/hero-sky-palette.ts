@@ -29,42 +29,37 @@ export const SKY_PHASE_HOURS: Record<SkyPhase, number> = {
   predawn: 4.75, sunrise: 6, morning: 8.5, noon: 12,
   afternoon: 15, golden: 17, sunset: 18, bluehour: 19, night: 23,
 };
-const clamp = (n: number) => Math.max(0, Math.min(1, n));
-const smooth = (n: number) => { const t = clamp(n); return t*t*(3-2*t); };
-function rgb(hex: string) {
-  const n = parseInt(hex.slice(1),16);
-  return [n >> 16 & 255,n >> 8 & 255,n & 255];
-}
-function blend(a: string,b: string,t: number) {
-  const x = rgb(a), y = rgb(b);
-  return x.map((n,i) => n+(y[i]-n)*t);
-}
-function seasonFor(date: Date): SkySeason {
-  const m = date.getMonth()+1;
-  return m <= 2 || m === 12 ? "winter" : m === 3 ? "spring" : m <= 5 ? "summer" : m <= 9 ? "monsoon" : "autumn";
-}
-export function buildSkyPalette(date: Date, altitude: number | undefined, hourAngle: number | undefined, phaseOverride?: SkyPhase, seasonOverride?: SkySeason) {
-  const season = seasonOverride ?? seasonFor(date);
-  const [sat,light,warm] = SEASONS[season];
-  const hour = date.getHours()+date.getMinutes()/60;
-  const rising = hourAngle === undefined ? hour < 12 : hourAngle < 0;
-  // Solar altitude drives the twilight bands; daytime clock/angle differentiates morning and afternoon.
-  const a = altitude ?? (hour < 5 || hour >= 20 ? -20 : hour < 6 || hour >= 19 ? -7 : hour < 7 || hour >= 18 ? 0 : 35);
-  const anchors: [number,SkyPhase][] = rising
-    ? [[-18,"night"],[-10,"predawn"],[-1,"sunrise"],[12,"morning"],[48,"noon"]]
-    : [[-18,"night"],[-6,"bluehour"],[0,"sunset"],[9,"golden"],[28,"afternoon"],[65,"noon"]];
+// A single deterministic clock-based palette is used before paint and after hydration.
+// Keep this function self-contained so the trusted head bootstrap can call the same code.
+function resolvePalette(date: Date, palettes: typeof PALETTES, seasons: typeof SEASONS, phaseHours: typeof SKY_PHASE_HOURS, phaseOverride?: SkyPhase, seasonOverride?: SkySeason) {
+  const month = date.getMonth() + 1;
+  const season = seasonOverride ?? (month <= 2 || month === 12 ? "winter" : month === 3 ? "spring" : month <= 5 ? "summer" : month <= 9 ? "monsoon" : "autumn");
+  const [sat, light, warm] = seasons[season];
+  const hour = date.getHours() + date.getMinutes() / 60;
+  const day = Math.round((Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) - Date.UTC(date.getFullYear(), 0, 1)) / 86400000) + 1;
+  const seed = Math.sin((day + date.getFullYear() * 17) * .173) * 3;
+  // Seasonal daylight shifts are approximate for Maharashtra; the celestial engine remains independent.
+  const shift = Math.cos((day - 172) * 2 * Math.PI / 365) * .55;
+  const anchors: [number, SkyPhase][] = [[-1,"night"], [phaseHours.predawn-shift,"predawn"], [phaseHours.sunrise-shift,"sunrise"], [phaseHours.morning-shift/2,"morning"], [12,"noon"], [15,"afternoon"], [phaseHours.golden+shift,"golden"], [phaseHours.sunset+shift,"sunset"], [phaseHours.bluehour+shift,"bluehour"], [23,"night"], [24,"night"]];
   let lower = anchors[0], upper = anchors[0];
-  for (const item of anchors) { upper = item; if (a <= item[0]) break; lower = item; }
-  const t = upper[0] === lower[0] ? 0 : smooth((a-lower[0])/(upper[0]-lower[0]));
+  for (const item of anchors) { upper = item; if (hour <= item[0]) break; lower = item; }
+  const fraction = upper[0] === lower[0] ? 0 : Math.max(0, Math.min(1, (hour-lower[0])/(upper[0]-lower[0])));
+  const t = fraction*fraction*(3-2*fraction);
   const first = phaseOverride ?? lower[1], second = phaseOverride ?? upper[1];
-  const day = Math.round((Date.UTC(date.getFullYear(),date.getMonth(),date.getDate())-Date.UTC(date.getFullYear(),0,1))/86400000)+1;
-  const seed = Math.sin((day+date.getFullYear()*17)*.173)*3;
-  const colors = PALETTES[first].map((hex,i) => {
-    const values = blend(hex,PALETTES[second][i],t);
+  const rgb = (hex: string) => { const n = parseInt(hex.slice(1),16); return [n >> 16 & 255,n >> 8 & 255,n & 255]; };
+  const colors = palettes[first].map((hex,i) => {
+    const x = rgb(hex), y = rgb(palettes[second][i]);
+    const values = x.map((n,j)=>n+(y[j]-n)*t);
     const avg = values.reduce((sum,n)=>sum+n,0)/3;
     const tint = warm+seed;
     return "rgb("+values.map((n,j)=>Math.round(Math.max(0,Math.min(255,(avg+(n-avg)*sat)*light+tint*(j===0?1:j===1?.3:-.7))))).join(",")+")";
   });
   const warmth = (phase: SkyPhase) => ["sunrise","golden","sunset"].includes(phase) ? .35 : phase === "predawn" || phase === "bluehour" ? .12 : .03;
-  return { colors, season, phase: phaseOverride ?? (t < .5 ? first : second), glow: (warmth(first)*(1-t)+warmth(second)*t)*(season === "monsoon"?.55:1), glowX: rising?18:82 };
+  const glow = (warmth(first)*(1-t)+warmth(second)*t)*(season === "monsoon"?.55:1);
+  const glowX = phaseOverride ? (["predawn","sunrise","morning"].includes(phaseOverride)?18:82) : 18+64*Math.max(0,Math.min(1,(hour-6)/12));
+  return { colors, season, phase: phaseOverride ?? (t < .5 ? first : second), glow: Math.round(glow*1000)/1000, glowX: Math.round(glowX*10)/10 };
 }
+export function buildSkyPalette(date: Date, phaseOverride?: SkyPhase, seasonOverride?: SkySeason) {
+  return resolvePalette(date, PALETTES, SEASONS, SKY_PHASE_HOURS, phaseOverride, seasonOverride);
+}
+export const SKY_PALETTE_BOOTSTRAP = `(function(){var d=new Date(),p=document.documentElement.getAttribute("data-home-scene"),o=null;if(${process.env.NODE_ENV === "development"}){try{var v=localStorage.getItem("shivanyams-hero-scene-preview");o={dawn:"sunrise",day:"noon",sunset:"sunset",night:"night"}[v]||null;}catch{}}var a=(${resolvePalette.toString()})(d,${JSON.stringify(PALETTES)},${JSON.stringify(SEASONS)},${JSON.stringify(SKY_PHASE_HOURS)},o);a.colors.forEach(function(c,i){document.documentElement.style.setProperty("--initial-sky-v2-"+i,c)});document.documentElement.style.setProperty("--initial-sky-v2-glow",a.glow);document.documentElement.style.setProperty("--initial-sky-v2-glow-x",a.glowX+"%");})();`;

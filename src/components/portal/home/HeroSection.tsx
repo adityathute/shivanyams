@@ -4,10 +4,10 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: b01831bcaa06f6d83355c2728f9c0e3dcd2569a0
+ * Repository Commit: c78adaa1aaac9ed1c3a0e1343961a666fc8e424f
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Existing eight artwork components and clock retained. Development-only native Moon preview date/phase controls in existing overlay; production always passes empty preview values. No change to Sun or desktop layout. Browser/build pending. Star layer placed behind the celestial discs; no layout or astronomy changes.
+ * Cleanup Info: Shared observer sky clock drives Sun and Moon; auto scene follows solar altitude, development-only date and phase preview retained. Solar eclipse dimming limited to artwork. Existing content and other scene layers retained.
  */
 "use client";
 
@@ -23,7 +23,8 @@ import { BanyanTree } from "../../animation/BanyanTree/BanyanTree";
 import { GovernmentBuilding } from "../../animation/GovernmentBuilding/GovernmentBuilding";
 import { Stars } from "../../animation/Stars/Stars";
 import { Sun } from "../../animation/Sun/Sun";
-import { Moon } from "../../animation/Moon/Moon";
+import { Moon, useSky } from "../../animation/Moon/Moon";
+import type { CSSProperties } from "react";
 import { Clouds } from "../../animation/Clouds/Clouds";
 import { ENABLE_SCENE_TESTER, SCENE_PREVIEWS, SCENE_PREVIEW_STORAGE_KEY, getSceneTime, type SceneTime, type PreviewTime } from "./hero-scene-config";
 
@@ -54,7 +55,9 @@ export function HeroSection() {
   const [moonPreviewDate, setMoonPreviewDate] = useState("");
   const [moonPreviewPhase, setMoonPreviewPhase] = useState("");
 
-  const activeScene = scene ? (!ENABLE_SCENE_TESTER || preview === "auto" ? scene.time : preview) : null;
+  const sky = useSky(ENABLE_SCENE_TESTER ? moonPreviewDate : "", ENABLE_SCENE_TESTER ? moonPreviewPhase : "", ENABLE_SCENE_TESTER ? preview : "auto");
+  const activeScene = scene ? (!ENABLE_SCENE_TESTER || preview === "auto" ? (sky?.scene ?? scene.time) : preview) : null;
+  const eclipseStyle = { "--solar-darkening": (sky?.solar?.coverage ?? 0) * .62 } as CSSProperties;
 
   const handlePreviewChange = (value: string) => {
     if (!ENABLE_SCENE_TESTER || !isPreviewTime(value)) return;
@@ -141,9 +144,9 @@ export function HeroSection() {
             <option value="night">Night</option>
           </select>
           <details className="moon-preview-controls">
-            <summary>Moon</summary>
+            <summary>Sky</summary>
             <div className="moon-preview-menu">
-              <label>Preview date and time<input type="datetime-local" value={moonPreviewDate} onChange={event => setMoonPreviewDate(event.target.value)} /></label>
+              <label>Sky / eclipse date and time<input type="datetime-local" value={moonPreviewDate} onChange={event => setMoonPreviewDate(event.target.value)} /></label>
               <label>Phase preview<select value={moonPreviewPhase} onChange={event => setMoonPreviewPhase(event.target.value)}>
                 <option value="">Actual sky</option>
                 <option value="0">New Moon</option>
@@ -173,13 +176,13 @@ export function HeroSection() {
         <PortalClock />
       </div>
 
-      <div className="hero-art" aria-hidden="true">
+      <div className="hero-art" aria-hidden="true" style={eclipseStyle}>
         <div className="sky-glow" />
         <div className="sky-horizon" />
 
         <Stars />
-        <Sun />
-        <Moon previewDate={ENABLE_SCENE_TESTER ? moonPreviewDate : ""} previewPhase={ENABLE_SCENE_TESTER ? moonPreviewPhase : ""} />
+        <Sun sun={sky?.sun} eclipse={sky?.solar} />
+        <Moon moon={sky?.moon} eclipse={sky?.lunar} />
         <Clouds />
 
         <div className="landscape">

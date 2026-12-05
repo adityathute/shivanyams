@@ -4,12 +4,12 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 45e88a56ae164b802a064be8047a61e70116600f
+ * Repository Commit: 8110e581a0daa1c3297baf0c61cb34a3e9a4d551
  * Both repositories are read-only references.
  */
 /* Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2) */
 /* Cleanup Status: Cleanup Pending */
-/* Cleanup Info: Batch 28 audit; selector-to-component mapping and full theme/runtime verification remain pending. */
+/* Cleanup Info: Jobs-only viewport-fill and matching four-row skeleton/empty-state flex layout; compact mobile category badge and deadline placeholder. Shared hero and existing listing selectors preserved. Legacy selector mapping and runtime verification pending. */
 
 .jobs-page {
   margin-top: 14px;
@@ -387,4 +387,58 @@
   box-sizing: border-box;
   white-space: normal;
   overflow-wrap: anywhere;
+}
+
+/* Jobs listing only: share the viewport-filling layout used by Saved and Tags.
+   Keep real job rows at their natural height; distribute only the placeholders. */
+.jobs-listing-page,
+.jobs-listing-page > main,
+.jobs-listing-page > main > #updates {
+  display: flex;
+  flex-direction: column;
+  flex: 1 0 auto;
+  min-width: 0;
+}
+.jobs-listing-page > main > #updates > .update-list {
+  flex: 1 0 auto;
+}
+.jobs-listing-page > main > #updates > .update-list:has(> :is(.update-skeleton-list, .portal-empty-state)) {
+  --jobs-skeleton-row-min: 53px;
+  display: flex;
+  flex-direction: column;
+  min-height: calc(4 * var(--jobs-skeleton-row-min) + 24px);
+}
+.jobs-listing-page .update-list > .portal-empty-state {
+  flex: 1 0 auto;
+}
+.jobs-listing-page .update-list > .update-skeleton-list {
+  display: grid;
+  flex: 1 0 auto;
+  grid-template-rows: repeat(4, minmax(var(--jobs-skeleton-row-min), 1fr));
+  align-content: stretch;
+}
+.jobs-listing-page .update-skeleton-row {
+  grid-template-columns: 76px minmax(0, 1fr) max-content;
+}
+.jobs-listing-page .update-skeleton-row > .update-skeleton-badge {
+  width: 76px;
+}
+.jobs-listing-page .update-skeleton-row:last-child {
+  border-bottom: 0;
+}
+@media (max-width: 760px) {
+  .jobs-listing-page > main > #updates > .update-list:has(> :is(.update-skeleton-list, .portal-empty-state)) {
+    --jobs-skeleton-row-min: 57px;
+  }
+  .jobs-listing-page .update-skeleton-row {
+    grid-template-columns: 30px minmax(0, 1fr) 64px;
+    gap: 7px;
+  }
+  .jobs-listing-page .update-skeleton-row > .update-skeleton-badge {
+    width: 30px;
+  }
+  .jobs-listing-page .update-skeleton-row > .update-skeleton-date {
+    display: block;
+    width: 64px;
+  }
 }

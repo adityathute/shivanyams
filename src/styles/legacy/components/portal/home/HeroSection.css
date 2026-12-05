@@ -4,12 +4,12 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 4d3a2c3695bffab30d810d4718a1fe68ce0b059c
+ * Repository Commit: fbac1f6c67c28fe11b3f3c06e702868926acecde
  * Both repositories are read-only references.
  */
 /* Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2) */
 /* Cleanup Status: Cleanup Pending */
-/* Cleanup Info: Existing pre-paint scene colors and narrow-phone artwork band retained; heading uses container-width font sizing and two nowrap dictionary spans with measured fit fallback. Narrow moon moved into open sky on the left, with inset and softer halo to prevent clipping at the artwork boundary. Browser/build pending. Narrow-phone tester is an absolute bottom-left overlay, independent of the layout flow. At <=320px both celestial discs share a responsive open-sky center, with centered sunlight, bounded halos and proportional moon craters. Existing hero dimensions, title fit, tree and production tester gate retained. At <=320px, a 210px artwork band reserves sky above the unchanged 150px landscape; both celestial discs share a right-hand center above the tree. No new UI or dependencies; browser/build verification pending. */
+/* Cleanup Info: Existing pre-paint scene colors and narrow-phone artwork band retained; heading uses container-width font sizing and two nowrap dictionary spans with measured fit fallback. Narrow moon moved into open sky on the left, with inset and softer halo to prevent clipping at the artwork boundary. Browser/build pending. Narrow-phone tester is an absolute bottom-left overlay, independent of the layout flow. At <=320px both celestial discs share a responsive open-sky center, with centered sunlight, bounded halos and proportional moon craters. Existing hero dimensions, title fit, tree and production tester gate retained. At <=320px, a 210px artwork band reserves sky above the unchanged 150px landscape; both celestial discs share a right-hand center above the tree. No new UI or dependencies; browser/build verification pending. Consolidated narrow phone rules into a single <=360px breakpoint; removed left-side Moon and conflicting <=320px overrides. Responsive tree, celestial discs and clock enlarged. No new UI or dependencies. Browser/build verification pending. */
 
 
 /* =========================================
@@ -928,7 +928,13 @@
   .hero.home-scene-hero {
     flex-direction: column;
     min-height: 390px;
-    padding: 16px 12px 158px;
+    --narrow-tree-width: clamp(100px, 58vw, 195px);
+    --narrow-tree-height: calc(var(--narrow-tree-width) * 500 / 640);
+    --narrow-celestial-size: clamp(32px, 15vw, 54px);
+    --narrow-celestial-right: clamp(38px, 17vw, 60px);
+    --narrow-celestial-bottom: calc(var(--narrow-tree-height) + 12px);
+    --narrow-celestial-halo: calc(var(--narrow-celestial-size) * 2);
+    padding: 16px 12px calc(var(--narrow-celestial-bottom) + var(--narrow-celestial-size) + 6px);
   }
 
   .home-scene-hero > .scene-tester {
@@ -964,7 +970,7 @@
   }
 
   .home-scene-hero .portal-clock-time {
-    font-size: clamp(16px, 8.5vw, 30px);
+    font-size: clamp(18px, 9.5vw, 34px);
     white-space: nowrap;
     letter-spacing: -0.6px;
   }
@@ -976,12 +982,11 @@
   }
 
   .home-scene-hero > .hero-art {
-    inset: auto 0 0;
-    height: 150px;
+    inset: 0;
   }
 
   .home-scene-hero .landscape {
-    height: 100%;
+    height: calc(var(--narrow-tree-height) + 12px);
   }
 
   .home-scene-hero .landscape > .banyan-tree {
@@ -989,7 +994,7 @@
     right: 8px;
     top: auto;
     bottom: 4px;
-    width: min(170px, 60%);
+    width: var(--narrow-tree-width);
     height: auto;
     aspect-ratio: 640 / 500;
   }
@@ -1000,52 +1005,12 @@
     height: 100%;
   }
 
+  /* One right-side celestial anchor for the entire narrow-phone range. */
   .home-scene-hero .sun-rays {
-    top: 0;
-    right: 0;
-    width: 100px;
-    height: 100px;
-  }
-
-  .home-scene-hero .sun {
-    width: 50px;
-    height: 50px;
-  }
-
-  .home-scene-hero .moon {
-    top: 28px;
-    left: 12%;
-    right: auto;
-    width: 46px;
-    height: 46px;
-    box-shadow: 0 0 10px rgba(210, 225, 255, 0.25),
-      0 0 22px rgba(210, 225, 255, 0.16);
-  }
-}
-
-/* On the smallest phones, place both celestial discs above the tree
-   on the right, as on wider mobile screens. */
-@media (max-width: 320px) {
-  .hero.home-scene-hero {
-    padding-bottom: 218px;
-  }
-
-  .home-scene-hero > .hero-art {
-    height: 210px;
-    --narrow-celestial-center: calc(100% - 54px);
-    --narrow-celestial-size: clamp(28px, 13vw, 42px);
-    --narrow-celestial-halo: calc(var(--narrow-celestial-size) * 2);
-    --narrow-celestial-top: 48px;
-  }
-
-  .home-scene-hero .landscape {
-    height: 150px;
-  }
-
-  .home-scene-hero .sun-rays {
-    top: calc(var(--narrow-celestial-top) - var(--narrow-celestial-halo) / 2);
-    left: calc(var(--narrow-celestial-center) - var(--narrow-celestial-halo) / 2);
-    right: auto;
+    top: auto;
+    left: auto;
+    right: calc(var(--narrow-celestial-right) - var(--narrow-celestial-halo) / 2);
+    bottom: calc(var(--narrow-celestial-bottom) - var(--narrow-celestial-size) / 2);
     width: var(--narrow-celestial-halo);
     height: var(--narrow-celestial-halo);
   }
@@ -1060,9 +1025,10 @@
   }
 
   .home-scene-hero .moon {
-    top: calc(var(--narrow-celestial-top) - var(--narrow-celestial-size) / 2);
-    left: calc(var(--narrow-celestial-center) - var(--narrow-celestial-size) / 2);
-    right: auto;
+    top: auto;
+    left: auto;
+    right: calc(var(--narrow-celestial-right) - var(--narrow-celestial-size) / 2);
+    bottom: var(--narrow-celestial-bottom);
     width: var(--narrow-celestial-size);
     height: var(--narrow-celestial-size);
     box-shadow: 0 0 8px rgba(210, 225, 255, 0.25),

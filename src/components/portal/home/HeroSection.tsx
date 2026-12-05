@@ -4,10 +4,10 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 22d2f4ae30e6fb0b00add3e75577b8be8d501344
+ * Repository Commit: 8529c5ad764bfb0fff4dafcdb1b9e58042435155
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Original hero with eight app-local animation components and existing native select. Removed client-rendered inline script; existing pending visibility and layout effect resolve scene without showing an incorrect daytime frame. No new UI or CSS. Actual browser/build pending.
+ * Cleanup Info: Existing eight app-local animation components and native select retained. Scene Tester and preview storage are development-only. SSR/hydration start with a visible neutral hero shell, no false day class; artwork is hidden until local time resolves, then revealed once. Existing scene transitions and clock remain independent. No inline scripts or new dependencies. Browser/build pending.
  */
 "use client";
 
@@ -42,7 +42,7 @@ function getSceneTime(): SceneTime {
   return "night";
 }
 
-const ENABLE_SCENE_TESTER = true; // Set to false to use current local time only.
+const ENABLE_SCENE_TESTER = process.env.NODE_ENV === "development";
 const SCENE_PREVIEW_STORAGE_KEY = "shivanyams-hero-scene-preview";
 const SCENE_PREVIEWS: readonly PreviewTime[] = ["auto", "dawn", "day", "sunset", "night"];
 
@@ -70,7 +70,7 @@ export function HeroSection() {
   const preview = scene?.preview ?? "auto";
   const [sceneTransitionsReady, setSceneTransitionsReady] = useState(false);
 
-  const activeScene = scene ? (!ENABLE_SCENE_TESTER || preview === "auto" ? scene.time : preview) : "day";
+  const activeScene = scene ? (!ENABLE_SCENE_TESTER || preview === "auto" ? scene.time : preview) : null;
 
   const handlePreviewChange = (value: string) => {
     if (!ENABLE_SCENE_TESTER || !isPreviewTime(value)) return;
@@ -82,7 +82,7 @@ export function HeroSection() {
     }
   };
 
-  // Keep unresolved markup hidden until local time and the saved preference are ready.
+  // Resolve local time before showing artwork; only development reads a saved preview.
   useLayoutEffect(() => {
     const updateScene = () => {
       const time = getSceneTime();
@@ -116,8 +116,8 @@ export function HeroSection() {
   }, [scene, sceneTransitionsReady]);
 
   return (
-    <section className={`hero home-scene-hero scene-${activeScene}${scene ? "" : " scene-pending"}${sceneTransitionsReady ? " scene-transitions-ready" : ""}`}>
-      {ENABLE_SCENE_TESTER && (
+    <section className={`hero home-scene-hero ${activeScene ? `scene-${activeScene} scene-initialized` : "scene-pending"}${sceneTransitionsReady ? " scene-transitions-ready" : ""}`}>
+      {ENABLE_SCENE_TESTER && scene && (
         <div className="scene-tester">
           <select
             value={preview}
@@ -146,7 +146,7 @@ export function HeroSection() {
         <PortalClock />
       </div>
 
-      <div className="hero-art" aria-hidden="true">
+      <div className="hero-art" aria-hidden="true" style={activeScene ? undefined : { visibility: "hidden" }}>
         <div className="sky-glow" />
         <div className="sky-horizon" />
 

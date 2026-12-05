@@ -4,12 +4,12 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 0de7a9675e0dfb0b520db997e03f807a1fcba94e
+ * Repository Commit: 8529c5ad764bfb0fff4dafcdb1b9e58042435155
  * Both repositories are read-only references.
  */
 /* Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2) */
 /* Cleanup Status: Cleanup Pending */
-/* Cleanup Info: Original homepage styles retained. Added one scoped selector (.hero.home-scene-hero.scene-pending) to reserve layout without displaying an incorrect initial scene; existing transition and native select styles retained. No new SDK/custom UI. Full selector mapping and visual regression pending. */
+/* Cleanup Info: Existing hero styles retain geometry and scene transitions; neutral pending sky replaces whole-section visibility hiding. Scoped one-time artwork reveal respects mobile opacity and reduced motion; static non-script fallback retained. Browser/build and full selector mapping pending. */
 
 
 /* =========================================
@@ -529,6 +529,7 @@
 ------------------------------ */
 
 .hero-art {
+  --home-art-opacity: 1;
   position: absolute;
   inset: 0;
   overflow: hidden;
@@ -645,7 +646,8 @@
   }
 
   .hero-art {
-    opacity: 0.75;
+    --home-art-opacity: 0.75;
+    opacity: var(--home-art-opacity);
   }
 
   .landscape {
@@ -915,11 +917,29 @@
   }
 }
 
-/* Preserve the full hero layout, but never paint the unresolved daytime placeholder.
-   With JavaScript disabled, retain the original static daytime fallback. */
-@media (scripting: enabled) {
-  .hero.home-scene-hero.scene-pending {
-    visibility: hidden;
+/* Keep the headline and its layout visible while the local scene resolves.
+   No default daytime scene or transparent whole-hero frame is painted. */
+.hero.home-scene-hero.scene-pending {
+  --sky-top: #eef2f7;
+  --sky-middle: #f4f7fb;
+  --sky-bottom: #f8fafc;
+}
+.hero.home-scene-hero.scene-initialized > .hero-art {
+  animation: home-scene-art-enter 220ms ease-out both;
+}
+@keyframes home-scene-art-enter {
+  from { opacity: 0; }
+  to { opacity: var(--home-art-opacity); }
+}
+/* Without scripts, retain the static artwork in the neutral hero. */
+@media (scripting: none) {
+  .home-scene-hero.scene-pending > .hero-art {
+    visibility: visible !important;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero.home-scene-hero.scene-initialized > .hero-art {
+    animation: none;
   }
 }
 

@@ -3,7 +3,7 @@ from django.utils import timezone
 from rest_framework.test import APITestCase
 
 from apps.portal.authentication import ExternalAuthUser
-from apps.portal.models import Category, Post, SavedPost, NewsletterSubscription
+from apps.portal.models import Category, Post, SavedPost, NewsletterSubscription, PostView, ToolDetails, WebsiteView
 
 
 class SharedInteractionTests(APITestCase):
@@ -167,3 +167,35 @@ class SharedInteractionTests(APITestCase):
         self.assertTrue(NewsletterSubscription.objects.get().is_active)
         self.assertEqual(self.client.delete(url, {**payload, "unsubscribe_token": token}, format="json").status_code, 200)
         self.assertFalse(NewsletterSubscription.objects.get().is_active)
+
+
+class ToolViewTests(APITestCase):
+    def test_quick_use_and_page_share_post_counter(self):
+        category = Category.objects.create(name_en="Tools", slug="tools")
+        post = Post.objects.create(category=category, owner_auth_id="admin", title_en="Age Calculator", slug="age-calculator", status=Post.Status.PUBLISHED, published_at=timezone.now(), is_active=True)
+        ToolDetails.objects.create(post=post, tool_key="age", is_interactive=True, configuration={"display_mode": "both"})
+        url = reverse("track-post-view", kwargs={"post_id": post.pk})
+        for source in ("page", "quick_use", "quick_use"):
+            response = self.client.post(url, {"visitor_id": "same-browser", "view_type": source}, format="json")
+            self.assertEqual(response.status_code, 201, response.data)
+        post.refresh_from_db()
+        self.assertEqual(post.views_count, 3)
+        self.assertEqual(post.unique_visitors_count, 1)
+        self.assertEqual(PostView.objects.filter(post=post, view_type="quick_use").count(), 2)
+        self.assertEqual(WebsiteView.objects.count(), 0)
+        self.client.force_authenticate(user=ExternalAuthUser("admin", {"roles": ["admin"]}))
+        analytics = reverse("admin-website-analytics")
+        result = self.client.get(analytics, {"type": "posts"}).data
+        self.assertEqual(result["posts"][0]["views"], 3)
+        self.assertEqual(result["posts"][0]["category"], "tools")
+        events = self.client.get(analytics, {"type": "posts", "post_id": post.pk}).data["events"]
+        self.assertEqual([event["view_type"] for event in events].count("quick_use"), 2)
+
+    def test_quick_use_rejected_for_non_tools(self):
+        category = Category.objects.create(name_en="Jobs", slug="jobs")
+        post = Post.objects.create(category=category, owner_auth_id="admin", title_en="Job", slug="job", status=Post.Status.PUBLISHED, published_at=timezone.now(), is_active=True)
+        url = reverse("track-post-view", kwargs={"post_id": post.pk})
+        self.assertEqual(self.client.post(url, {"visitor_id": "browser", "view_type": "quick_use"}, format="json").status_code, 400)
+        self.assertEqual(self.client.post(url, {"visitor_id": "browser", "view_type": "invalid"}, format="json").status_code, 400)
+        self.assertEqual(self.client.post(url, {"visitor_id": "browser"}, format="json").status_code, 201)
+        self.assertEqual(PostView.objects.get(post=post).view_type, "page")

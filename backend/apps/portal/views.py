@@ -6,7 +6,7 @@
 # Repository Commit: d8496b2e728be1ffb342756f3c8c6e07d84348f7
 # Both repositories are read-only references.
 # Cleanup Status: Cleanup Pending
-# Cleanup Info: Automatic post newsletter delivery disabled; compact version reads retain the active working snapshot and publish can omit history. Full history and contact email retained. UI/CSS: 0. Runtime checks pending. Workflow publication refreshes active published ancestors in both endpoints, including former parents when a revision moves/removes a link and parents when a child is unpublished. Strict category direction; no pending parent version applied. Optional IndexNow notification after successful publication/status transitions and deletion, including old/new public paths and linked ancestors. UI/CSS: 0. Runtime verification pending.
+# Cleanup Info: Automatic post newsletter delivery disabled; compact version reads retain the active working snapshot and publish can omit history. Full history and contact email retained. UI/CSS: 0. Runtime checks pending. Workflow publication refreshes active published ancestors in both endpoints, including former parents when a revision moves/removes a link and parents when a child is unpublished. Strict category direction; no pending parent version applied. Optional IndexNow notification after successful publication/status transitions and deletion, including old/new public paths and linked ancestors. UI/CSS: 0. Runtime verification pending. Quick Use post analytics source tracking; runtime checks pending.
 
 from django.db import transaction
 from django.core import signing
@@ -50,6 +50,7 @@ from .models import (
     PostStatusHistory,
     PostVersion,
     PostView,
+    ToolDetails,
     PostVisitor,
     WebsiteVisitor,
     WebsiteView,
@@ -2142,6 +2143,15 @@ class TrackPostView(APIView):
             published_at__isnull=False,
         )
 
+        view_type = request.data.get("view_type", PostView.ViewType.PAGE)
+        if view_type not in PostView.ViewType.values:
+            raise ValidationError({"view_type": "Invalid view type."})
+        if view_type == PostView.ViewType.QUICK_USE:
+            if post.category.slug != "tools" or not ToolDetails.objects.filter(
+                post=post, is_interactive=True, configuration__display_mode="both",
+            ).exclude(tool_key__isnull=True).exclude(tool_key="").exists():
+                raise ValidationError({"view_type": "Quick Use requires an interactive tool with modal enabled."})
+
         visitor_id = request.data.get("visitor_id")
         if not isinstance(visitor_id, str) or not visitor_id.strip():
             raise ValidationError({"visitor_id": "A visitor identifier is required."})
@@ -2199,6 +2209,7 @@ class TrackPostView(APIView):
                 language=language,
                 device=device,
                 referrer_url=referrer_url[:1000],
+                view_type=view_type,
             )
 
             updates = {"views_count": F("views_count") + 1}
@@ -2367,7 +2378,7 @@ class AdminWebsiteAnalytics(APIView):
                             user_browsers.setdefault(visit["auth_user_id"], visit["browser"])
 
                 return Response({
-                    "post": {"id": post.id, "title": post.title_en, "slug": post.slug},
+                    "post": {"id": post.id, "title": post.title_en, "slug": post.slug, "category": post.category.slug},
                     "views": post.view_events.count(),
                     "events": [{
                         "viewed_at": event.viewed_at,
@@ -2378,11 +2389,12 @@ class AdminWebsiteAnalytics(APIView):
                         "device": event.device,
                         "language": event.language,
                         "referrer_url": event.referrer_url,
+                        "view_type": event.view_type,
                     } for event in events],
                 })
 
             posts = (
-                Post.objects.annotate(
+                Post.objects.select_related("category").annotate(
                     total_views=Count("view_events"),
                     unique_visitors=Count("view_events__visitor", distinct=True),
                     last_viewed=Max("view_events__viewed_at"),
@@ -2391,7 +2403,7 @@ class AdminWebsiteAnalytics(APIView):
             return Response({
                 "views_count": PostView.objects.count(),
                 "posts": [{
-                    "id": post.id, "title": post.title_en, "slug": post.slug,
+                    "id": post.id, "title": post.title_en, "slug": post.slug, "category": post.category.slug,
                     "views": post.total_views, "unique_visitors": post.unique_visitors,
                     "last_viewed": post.last_viewed,
                 } for post in posts],

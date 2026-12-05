@@ -7,7 +7,7 @@
  * Repository Commit: 5a354990683953fa2834f70ff3f1b57b56d60452
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Cookie-based fetch utility; all refresh requests now delegate
+ * Cleanup Info: Cookie-based fetch utility; all refresh requests now delegate Quick Use post analytics source tracking; runtime checks pending.
  * to the shared SDK AuthClient refresh lock to prevent competing rotations.
  */
 let refreshInFlight: Promise<boolean> | null = null;
@@ -171,4 +171,39 @@ export async function trackPublicView(
 /** Refresh through the root SDK AuthClient when the user returns to the tab. */
 export function refreshAuthSession(): Promise<boolean> {
   return refreshSessionOnce();
+}
+
+
+function getAnalyticsVisitorId() {
+  const storageKey = "shivanyams_visitor_id";
+
+  try {
+    const existing = window.localStorage.getItem(storageKey);
+    if (existing) return existing;
+
+    const visitorId =
+      typeof window.crypto?.randomUUID === "function"
+        ? window.crypto.randomUUID()
+        : `visitor-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+
+    window.localStorage.setItem(storageKey, visitorId);
+    return visitorId;
+  } catch {
+    return `visitor-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+  }
+}
+
+/** Shared post analytics payload; website route analytics remain independent. */
+export async function recordPostView(url: string, language: string, viewType: "page" | "quick_use"): Promise<void> {
+  const userAgent = navigator.userAgent;
+  const device = /ipad|tablet/i.test(userAgent) ? "tablet" : /mobile|android|iphone|ipod/i.test(userAgent) ? "mobile" : "desktop";
+  const response = await trackPublicView(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ visitor_id: getAnalyticsVisitorId(), language, device,
+      referrer_url: viewType === "quick_use" ? window.location.href : document.referrer,
+      view_type: viewType }),
+    keepalive: true,
+  });
+  if (!response.ok) throw new Error(`View tracking failed (${response.status}).`);
 }

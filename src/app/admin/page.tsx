@@ -56,8 +56,8 @@ type WebsiteAnalyticsPage = {
   unique_visitors: number;
   last_viewed: string | null;
 };
-type PostAnalyticsPage = { id: number; title: string; slug: string; views: number; unique_visitors: number; last_viewed: string | null; };
-type PostViewEvent = { viewed_at: string; visitor_type: "user" | "anonymous"; full_name: string; visitor_id: string; browser: string; device: string; language: string; referrer_url: string; };
+type PostAnalyticsPage = { id: number; title: string; slug: string; category?: string; views: number; unique_visitors: number; last_viewed: string | null; };
+type PostViewEvent = { view_type?: "page" | "quick_use"; viewed_at: string; visitor_type: "user" | "anonymous"; full_name: string; visitor_id: string; browser: string; device: string; language: string; referrer_url: string; };
 type SavedPostAnalyticsRow = { post_id: number; post_title: string; post_slug: string; saves: number; users: number; };
 type SubscriberAnalyticsRow = { id: number; full_name: string; email: string; subscribed_at: string; visitor_id?: string; event_type?: "subscribed" | "unsubscribed"; };
 type QuestionAnalyticsRow = { id: number; post: number; post_title: string; post_slug: string; author_name: string; user_auth_id: string; question: string; language: string; answer: string; answer_visibility: "public" | "private" | "hidden"; answered: boolean; status: "active" | "deleted"; created_at: string; answered_at: string | null; };
@@ -1930,7 +1930,7 @@ export default function AdminPage() {
                     : selectedVisitor
                     ? `Visitor details (${formatCompactNumber(visitorPages.length)})`
                     : selectedPost
-                      ? selectedPost.title + " (" + formatCompactNumber(postAnalyticsEvents.length) + " views)"
+                      ? selectedPost.title + " (" + formatCompactNumber(selectedPost.views) + (selectedPost.views === 1 ? " view)" : " views)")
                       : selectedAnalyticsPath
                         ? `Page view details (${formatCompactNumber(analyticsEvents.length)})`
                         : analyticsType === "likes"
@@ -1958,7 +1958,7 @@ export default function AdminPage() {
                                ? `Posts shared (${formatCompactNumber(sharePostRows.length)})`
                                : `Shares (${formatCompactNumber(shareAnalytics.total)})`
                            : analyticsType === "posts"
-                            ? `Post Views (${formatCompactNumber(counts.views)})`
+                            ? `Post Views (${formatCompactNumber(postAnalyticsPages.reduce((total, post) => total + post.views, 0))})`
                             : analyticsType === "drafts"
                             ? `Drafts (${formatCompactNumber(counts.drafts)})`
                             : analyticsType === "edited"
@@ -2725,7 +2725,7 @@ export default function AdminPage() {
               <>
                 <div className="admin-analytics-table-wrap">
                   <table className="admin-analytics-table">
-                    <thead><tr><th>Visitor</th><th>Browser</th><th>Device</th><th>Language</th><th>Referrer</th><th>Viewed at</th></tr></thead>
+                    <thead><tr><th>Visitor</th><th>Browser</th><th>Device</th><th>Language</th>{selectedPost.category === "tools" && <th>View Type</th>}<th>Referrer</th><th>Viewed at</th></tr></thead>
                     <tbody>
                       {postAnalyticsEvents.slice((analyticsEventsPage - 1) * analyticsPageSize, analyticsEventsPage * analyticsPageSize).map((event, index) => (
                         <tr key={event.visitor_id + event.viewed_at + index}>
@@ -2741,6 +2741,7 @@ export default function AdminPage() {
                             </button>
                           </td>
                           <td>{event.browser || "Unknown"}</td><td>{event.device}</td><td>{event.language || "—"}</td>
+                          {selectedPost.category === "tools" && <td>{event.view_type === "quick_use" ? "Quick Use" : "Page View"}</td>}
                           <td className="admin-analytics-referrer"><span>{event.referrer_url || "Direct"}</span></td>
                           <td>{formatAdminDateTime(event.viewed_at)}</td>
                         </tr>

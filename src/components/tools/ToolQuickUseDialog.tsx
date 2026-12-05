@@ -3,7 +3,7 @@
  * Repository Commit: 55d564bb0ef5a33912fe19f2270ac114767c93ce
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Shared native Quick Use dialog with separate localized header, existing SDK IconButton/CloseIcon (2) and iconRotateOnHover; app-local ToolIcon/UtilityWorkspace (2); header stays visible while body scrolls. Native focus/Escape retained; runtime checks pending.
+ * Cleanup Info: Shared native Quick Use dialog with separate localized header, existing SDK IconButton/CloseIcon (2) and iconRotateOnHover; app-local ToolIcon/UtilityWorkspace (2); header stays visible while body scrolls. Native focus/Escape retained; runtime checks pending. Quick Use post analytics source tracking; runtime checks pending.
  */
 "use client";
 
@@ -13,6 +13,8 @@ import { usePortalLanguage } from "../portal/context/PortalLanguageContext";
 import { UtilityWorkspace } from "./UtilityWorkspace";
 import { ToolIcon } from "./icons";
 import { titles, type Utility } from "./utilities";
+import { getPortalApiUrl } from "../portal/category/CategoryGrid";
+import { recordPostView } from "../../lib/authenticated-fetch";
 
 const closeLabels = { en: "Close", mr: "बंद करा", hi: "बंद करें" } as const;
 
@@ -30,9 +32,16 @@ export function ToolQuickUseDialog({ tool, instanceKey, onClose }: {
   useEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog) return;
-    if (tool && !dialog.open) dialog.showModal();
+    if (tool && !dialog.open) {
+      dialog.showModal();
+      const postId = Number(instanceKey);
+      if (Number.isSafeInteger(postId) && postId > 0) {
+        void recordPostView(getPortalApiUrl(`content/${postId}/views/`), language, "quick_use")
+          .catch(error => console.warn("Quick Use view tracking failed:", error));
+      }
+    }
     if (!tool && dialog.open) dialog.close();
-  }, [tool]);
+  }, [tool, instanceKey, language]);
 
   return (
     <dialog ref={dialogRef} className="utility-dialog tools-quick-dialog" aria-labelledby={titleId} onClose={onClose}>

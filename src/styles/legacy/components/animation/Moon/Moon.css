@@ -9,7 +9,7 @@
  */
 /* Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2) */
 /* Cleanup Status: Cleanup Pending */
-/* Cleanup Info: Moon phase and eclipse SVG retain existing responsive disc placement; motion follows altitude and hour-angle projection, never slides below horizon during hiding. Development preview and reduced-motion styling retained. */
+/* Cleanup Info: Moon phase and eclipse SVG retain existing responsive disc placement; motion interpolates astronomical coordinates before projection so intermediate frames respect canopy clearance. Development preview and reduced-motion styling retained. */
 
 .moon {
   position: absolute;
@@ -43,9 +43,22 @@
     drop-shadow(0 0 16px rgba(210, 225, 255, calc(var(--moon-illumination, 0) * .2)));
 }
 
+/* Interpolate astronomical coordinates, not screen positions. Every
+   intermediate frame then follows the canopy-clearing orbit projection. */
+@property --moon-orbit-x {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0.5;
+}
+@property --moon-orbit-y {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0.5;
+}
+
 @media (min-width: 761px) and (prefers-reduced-motion: no-preference) {
   .home-scene-hero.scene-transitions-ready .moon.moon-astronomical {
-    transition: opacity 800ms ease, top 5s linear, left 5s linear;
+    transition: opacity 800ms ease, --moon-orbit-x 800ms linear, --moon-orbit-y 800ms linear;
   }
 }
 

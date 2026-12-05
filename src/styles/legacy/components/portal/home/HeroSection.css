@@ -1261,7 +1261,8 @@
   container-type: inline-size;
 }
 .home-scene-hero.hero-illustration-mode > .hero-art::after {
-  display: none;
+  opacity: var(--solar-darkening, 0);
+  transition: none;
 }
 .home-scene-hero.hero-illustration-mode .hero-landscape-illustration {
   --illustration-width: 100cqi;
@@ -1271,6 +1272,7 @@
   bottom: calc(var(--illustration-height) * -.08);
   width: var(--illustration-width);
   height: var(--illustration-height);
+  z-index: 3;
   background: url("/images/hero-landscape-v2.png") right bottom / 100% auto no-repeat;
   pointer-events: none;
 }
@@ -1307,6 +1309,55 @@
   }
   .home-scene-hero.hero-illustration-mode > .scene-tester {
     inset: auto auto 10px 12px;
+  }
+}
+
+/* Illustrated Sun follows its own astronomical arc behind the transparent foreground. */
+.home-scene-hero.hero-illustration-mode .sun-orbit {
+  z-index: 2;
+  pointer-events: none;
+}
+.home-scene-hero.hero-illustration-mode .sun-rays {
+  --illustrated-sun-size: clamp(34px, 4cqi, 66px);
+  width: calc(var(--illustrated-sun-size) * 2);
+  height: calc(var(--illustrated-sun-size) * 2);
+  right: auto;
+  bottom: auto;
+  transform: translate(-50%, -50%);
+  transition: none;
+}
+.home-scene-hero.hero-illustration-mode .sun {
+  width: var(--illustrated-sun-size);
+  height: var(--illustrated-sun-size);
+  top: 25%;
+  left: 25%;
+  right: auto;
+  transform: none;
+}
+@media (min-width: 761px) {
+  .home-scene-hero.hero-illustration-mode .sun-rays {
+    /* Sunrise at 21%, sunset at 63%, apex centered in the open sky.
+       The horizon is based on the same scaled 3:1 illustration as the hills. */
+    --illustrated-horizon: calc(100% - 4.8cqi);
+    --illustrated-apex: calc(var(--illustrated-sun-size) / 2 + 12px);
+    left: calc(21% + 42% * var(--sun-orbit-x, .5));
+    top: calc(var(--illustrated-apex) + (var(--illustrated-horizon) - var(--illustrated-apex)) * var(--sun-orbit-y, 1));
+  }
+}
+@media (max-width: 760px) {
+  .home-scene-hero.hero-illustration-mode .sun-rays {
+    --illustrated-sun-size: clamp(32px, 10cqi, 54px);
+    left: auto;
+    right: calc(max(100cqi, 780px) * .16);
+    top: auto;
+    bottom: calc(max(100cqi, 780px) * .20 + var(--illustrated-sun-size) / 2);
+    transform: translate(50%, 50%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .home-scene-hero.hero-illustration-mode .sun-orbit,
+  .home-scene-hero.hero-illustration-mode .sun {
+    transition: none;
   }
 }
 

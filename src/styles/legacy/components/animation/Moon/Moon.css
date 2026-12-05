@@ -4,12 +4,12 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 09d3fd0b9875b918e3be1085fd367a0f502876b1
+ * Repository Commit: 23c0ce777e3814093c9f66bd3412e869f360adbc
  * Both repositories are read-only references.
  */
 /* Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2) */
 /* Cleanup Status: Cleanup Pending */
-/* Cleanup Info: Batch 27 audit; selector-to-component mapping and full runtime/theme compatibility verification remain pending. */
+/* Cleanup Info: Consolidated overlapping mobile moon rules; softer bounded halo and higher position keep moon clear of lower landscape. Hero narrow-phone override positions moon within artwork band. Existing scene selection and reduced motion retained. Browser/build pending. */
 
 .moon {
   position: absolute;
@@ -63,27 +63,13 @@
 
 @media (max-width: 760px) {
   .moon {
-    right: 15%;
-  }
-}
-
-@media (max-width: 760px) {
-  .moon {
     display: block !important;
-    width: 50px;
-    height: 50px;
-    top: 30px;
-    right: 10%;
-  }
-}
-
-@media (max-width: 760px) {
-  .moon {
-    position: absolute;
-    top: 50%;
+    top: 41%;
     right: 9%;
     width: 55px;
     height: 55px;
+    box-shadow: 0 0 12px rgba(210, 225, 255, 0.25),
+      0 0 24px rgba(210, 225, 255, 0.16);
     transform: translateY(0) !important;
   }
 

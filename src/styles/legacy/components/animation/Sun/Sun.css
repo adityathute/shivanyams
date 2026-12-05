@@ -4,12 +4,12 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 09d3fd0b9875b918e3be1085fd367a0f502876b1
+ * Repository Commit: 23c0ce777e3814093c9f66bd3412e869f360adbc
  * Both repositories are read-only references.
  */
 /* Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2) */
 /* Cleanup Status: Cleanup Pending */
-/* Cleanup Info: Batch 27 audit; selector-to-component mapping and full runtime/theme compatibility verification remain pending. */
+/* Cleanup Info: Night scene fades the entire sun orbit, including animated rays, instead of leaving a second glow behind the moon. Pre-paint root scene alias and reduced-motion rules preserved. Browser/build pending. */
 
 .sun-orbit {
   position: absolute;
@@ -18,7 +18,10 @@
   right: 0;
   top: 0;
   z-index: 1;
-  transition: transform 5s ease;
+  transition: transform 5s ease, opacity 4s ease;
+}
+:is(.scene-night, html[data-home-scene="night"] .home-scene-hero.scene-pending) .sun-orbit {
+  opacity: 0;
 }
 
 .sun-rays {

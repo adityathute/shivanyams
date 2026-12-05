@@ -4,17 +4,17 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 8357eb627997310f467b35b82db350fbb43b2acd
+ * Repository Commit: 23c0ce777e3814093c9f66bd3412e869f360adbc
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Existing animation layers, clock and development-only tester retained. Server markup includes all artwork, using the pre-paint root scene attribute until local client state resolves; no neutral placeholder, artwork hiding or entrance animation. Shared scene configuration prevents server/client boundary drift. Browser/build pending. Development tester renders consistently in initial markup so the narrow layout reserves its space without a hydration shift; production gate unchanged.
+ * Cleanup Info: Existing eight animation components, clock and development-only tester retained. Pre-paint scene configuration unchanged. Two dictionary-backed title spans use container-responsive sizing with an observer to fit both lines after font/language/width changes. No truncation or new UI types/dependencies. Browser/build pending.
  */
 "use client";
 
 import "./../../../styles/legacy/components/portal/home/HeroSection.css";
 
 import { PortalClock } from "../../animation/Clock/PortalClock";
-import { useEffect, useLayoutEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Language } from "shivanya-i18n";
 import { usePortalLanguage } from "../context/PortalLanguageContext";
 import { baseDictionary, getBaseText } from "../../../i18n/dictionaries/base";
@@ -43,6 +43,7 @@ function getSavedPreview(): PreviewTime {
 
 export function HeroSection() {
   const { language } = usePortalLanguage();
+  const titleRef = useRef<HTMLHeadingElement>(null);
 
   const t = (key: keyof typeof baseDictionary) =>
     getBaseText(key, language as Language);
@@ -62,6 +63,32 @@ export function HeroSection() {
       // Scene testing remains usable when storage is blocked.
     }
   };
+
+  // Preserve both complete translated lines even when fonts or available width change.
+  useLayoutEffect(() => {
+    const title = titleRef.current;
+    if (!title) return;
+    let active = true;
+    const fit = () => {
+      if (!active) return;
+      title.style.removeProperty("--hero-title-fit");
+      const available = title.clientWidth;
+      const lines = Array.from(title.children);
+      const widest = Math.max(0, ...lines.map(line => line.getBoundingClientRect().width));
+      if (available > 0 && widest > available) {
+        const size = parseFloat(getComputedStyle(title).fontSize);
+        title.style.setProperty("--hero-title-fit", `${size * (available - 2) / widest}px`);
+      }
+    };
+    fit();
+    const observer = new ResizeObserver(fit);
+    observer.observe(title);
+    void document.fonts.ready.then(fit);
+    return () => {
+      active = false;
+      observer.disconnect();
+    };
+  }, [language]);
 
   // The root head selects the initial scene before paint; hydration takes over here.
   useLayoutEffect(() => {
@@ -117,10 +144,9 @@ export function HeroSection() {
       <div className="hero-copy">
         <span className="eyebrow">{t("heroEyebrow")}</span>
 
-        <h1>
-          {t("heroTitleLine1")}
-          <br />
-          {t("heroTitleLine2")}
+        <h1 ref={titleRef} className="home-hero-title">
+          <span>{t("heroTitleLine1")}</span>{" "}
+          <span>{t("heroTitleLine2")}</span>
         </h1>
 
         <p>{t("heroDescription")}</p>

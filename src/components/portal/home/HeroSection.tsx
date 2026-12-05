@@ -4,10 +4,10 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 09d3fd0b9875b918e3be1085fd367a0f502876b1
+ * Repository Commit: 8357eb627997310f467b35b82db350fbb43b2acd
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Existing animation layers, clock and development-only tester retained. Server markup includes all artwork, using the pre-paint root scene attribute until local client state resolves; no neutral placeholder, artwork hiding or entrance animation. Shared scene configuration prevents server/client boundary drift. Browser/build pending.
+ * Cleanup Info: Existing animation layers, clock and development-only tester retained. Server markup includes all artwork, using the pre-paint root scene attribute until local client state resolves; no neutral placeholder, artwork hiding or entrance animation. Shared scene configuration prevents server/client boundary drift. Browser/build pending. Development tester renders consistently in initial markup so the narrow layout reserves its space without a hydration shift; production gate unchanged.
  */
 "use client";
 
@@ -98,7 +98,7 @@ export function HeroSection() {
 
   return (
     <section className={`hero home-scene-hero ${activeScene ? `scene-${activeScene}` : "scene-pending"}${sceneTransitionsReady ? " scene-transitions-ready" : ""}`}>
-      {ENABLE_SCENE_TESTER && scene && (
+      {ENABLE_SCENE_TESTER && (
         <div className="scene-tester">
           <select
             value={preview}

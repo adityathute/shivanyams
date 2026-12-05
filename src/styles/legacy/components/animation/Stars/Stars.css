@@ -1,8 +1,8 @@
 /* File Location: shivanyams/src/styles/legacy/components/animation/Stars/Stars.css
  * Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2), read-only.
- * Repository Commit: b01831bcaa06f6d83355c2728f9c0e3dcd2569a0
+ * Repository Commit: 820919bb59f7402bc33ce4a49bb5a99dbf7392d2
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Sparse container-responsive stars (8–24) with independent twinkle timing and mobile visibility. Existing meteor trajectory retained; animation paused outside night. Isolated Chromium fixture verified 84 width/scene combinations and reduced-motion. Full portal build/browser and legacy audit pending.
+ * Cleanup Info: Increased responsive density to 14–60 well-spaced stars with distinct sizes and preserved independent twinkling. Mobile scales each size proportionally; night visibility, existing meteor and reduced-motion rules unchanged. Six geometry tiers checked; full browser/build and legacy audit pending.
  */
 .stars {
   position: absolute;
@@ -32,22 +32,26 @@
   animation-play-state: paused;
 }
 
-.stars > .star:nth-child(-n + 8) { display: block; }
+.stars > .star:nth-child(-n + 14) { display: block; }
 
 @container home-stars (min-width: 380px) {
-  .stars > .star:nth-child(-n + 12) { display: block; }
-}
-
-@container home-stars (min-width: 620px) {
-  .stars > .star:nth-child(-n + 16) { display: block; }
-}
-
-@container home-stars (min-width: 900px) {
   .stars > .star:nth-child(-n + 20) { display: block; }
 }
 
+@container home-stars (min-width: 620px) {
+  .stars > .star:nth-child(-n + 28) { display: block; }
+}
+
+@container home-stars (min-width: 900px) {
+  .stars > .star:nth-child(-n + 36) { display: block; }
+}
+
 @container home-stars (min-width: 1400px) {
-  .stars > .star:nth-child(-n + 24) { display: block; }
+  .stars > .star:nth-child(-n + 48) { display: block; }
+}
+
+@container home-stars (min-width: 2000px) {
+  .stars > .star:nth-child(-n + 60) { display: block; }
 }
 
 :is(.scene-night, html[data-home-scene="night"] .home-scene-hero.scene-pending) .stars > :is(.star, .shooting-star) {
@@ -101,8 +105,8 @@
 
 @media (max-width: 760px) {
   .stars > .star {
-    width: min(var(--star-size), 1.8px);
-    height: min(var(--star-size), 1.8px);
+    width: calc(var(--star-size) * .85);
+    height: calc(var(--star-size) * .85);
   }
   .stars > .shooting-star { display: none; }
 }

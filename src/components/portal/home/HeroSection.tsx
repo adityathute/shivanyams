@@ -14,7 +14,7 @@
 import "./../../../styles/legacy/components/portal/home/HeroSection.css";
 
 import { PortalClock } from "../../animation/Clock/PortalClock";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Language } from "shivanya-i18n";
 import { usePortalLanguage } from "../context/PortalLanguageContext";
 import { baseDictionary, getBaseText } from "../../../i18n/dictionaries/base";
@@ -58,7 +58,7 @@ function localPreviewDate(date: Date) {
   return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
 }
 
-export function HeroSection() {
+export const HeroSection = memo(function HeroSection() {
   const { language } = usePortalLanguage();
   const titleRef = useRef<HTMLHeadingElement>(null);
   const heroRef = useRef<HTMLElement>(null);
@@ -129,17 +129,17 @@ export function HeroSection() {
     return localPreviewDate(date);
   })() : "");
   const sky = useSky(ENABLE_SCENE_TESTER ? moonPreviewDate : "", ENABLE_SCENE_TESTER ? moonPreviewPhase : "", ENABLE_SCENE_TESTER ? preview : "auto", ENABLE_SCENE_TESTER ? eclipseDemo : "", demoProgress);
-  const activeScene = scene ? (!ENABLE_SCENE_TESTER || (preview === "auto" || eclipseDemo) ? (sky?.scene ?? scene.time) : preview) : null;
-  const paletteMinute = sceneDate || (sky ? Math.floor(Date.now() / 60000) : 0);
+  const activeScene = scene && testerRestored ? (!ENABLE_SCENE_TESTER || (preview === "auto" || eclipseDemo) ? (sky?.scene ?? scene.time) : preview) : null;
+  const paletteMinute = sceneDate || Math.floor(Date.now() / 60000);
   const palette = useMemo(() => {
-    if (!scene) return null;
+    if (!scene || !testerRestored) return null;
     const paletteDate = typeof paletteMinute === "string" ? new Date(paletteMinute) : new Date(paletteMinute * 60000);
     return buildSkyPalette(
     Number.isFinite(paletteDate.getTime()) ? paletteDate : new Date(),
     skyPhase || (preview === "dawn" ? "sunrise" : preview === "day" ? "noon" : preview === "sunset" ? "sunset" : preview === "night" ? "night" : undefined),
     skySeason || undefined,
     );
-  }, [scene, paletteMinute, skyPhase, preview, skySeason]);
+  }, [scene, testerRestored, paletteMinute, skyPhase, preview, skySeason]);
   const skyStyle = useMemo(() => palette ? {
     ...Object.fromEntries(palette.colors.map((color, index) => [`--sky-v2-${index}`, color])),
     ...Object.fromEntries(Object.entries(palette.landscape).map(([name, value]) => [`--landscape-${name}`, value])),
@@ -150,6 +150,9 @@ export function HeroSection() {
     "--cloud-middle": palette.clouds.middle,
     "--cloud-shadow": palette.clouds.shadow,
     "--cloud-opacity": palette.clouds.opacity,
+    "--scene-copy-color": palette.landscape.brightness < .68 ? "#f2f7ff" : "#143252",
+    "--scene-copy-muted": palette.landscape.brightness < .68 ? "#c0d0e5" : "#36546f",
+    "--scene-copy-accent": palette.landscape.brightness < .68 ? "#9bc5ff" : "#075be8",
   } as CSSProperties : undefined, [palette]);
   const eclipseStyle = { "--solar-darkening": (sky?.solar?.coverage ?? 0) * .62 } as CSSProperties;
 
@@ -397,4 +400,4 @@ export function HeroSection() {
       </div>
     </section>
   );
-}
+});

@@ -4,10 +4,10 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: a3e802f7ba90b45a1d57fd180d9672e768de93fd
+ * Repository Commit: 33191140a27becf7c5bf1a8f75370439cba2685a
  * Both repositories are read-only references.
  * Cleanup Status: Clean
- * Cleanup Info: Audited navigation destinations, admin-only entries, public saved-page visibility, translations and SDK icon reuse; extracted the navigation item shape for a stable documented return contract. No local CSS in this module.
+ * Cleanup Info: Audited navigation destinations, admin-only entries, public saved-page visibility, translations and SDK icon reuse; extracted the navigation item shape for a stable documented return contract. No local CSS in this module. Removed the divider between Contact and admin-only Ledger; all 14 existing SDK icon imports and admin access conditions retained. Browser verification pending.
  */
 // Reference Repositories: shivanya-sdk v1.0.0 (Master; all navigation icons and i18n translation utilities reused); shivanya-auth (private, version not verified)
 
@@ -113,7 +113,6 @@ export function getPortalNavigation(
     },
     ...(isAdmin
       ? [
-          { label: "", divider: true },
           {
             label: "Ledger",
             href: "/ledger",

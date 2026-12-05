@@ -4,12 +4,12 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 55d564bb0ef5a33912fe19f2270ac114767c93ce
+ * Repository Commit: 58e543436f4cfe4f8bc837f19e6cb41ccce9cf26
  * Both repositories are read-only references.
  */
 /* Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2) */
 /* Cleanup Status: Cleanup Pending */
-/* Cleanup Info: Listing preserves category badge and adds centered tool icon and truncated summary. Shared Quick Use styles moved to utilities.css. CSS audit: 56 ordinary selector-list blocks, 39 distinct, 17 repeats (including responsive rules); full runtime/theme checks pending. Removed redundant Tools badge CSS and wrapper; two-column tool icon/title layout and matching skeleton at every breakpoint. */
+/* Cleanup Info: Tools listing retains individual ToolIcon and Quick Use styling in utilities.css. Existing skeleton selectors use tool-specific minimum grid tracks (61/57px), matching 44/38px icons and existing row padding; shared empty state receives border-box sizing. Scope limited to Tools; existing post row styles untouched. Full selector mapping and browser/build pending. */
 
 
 .tools-page {
@@ -331,19 +331,43 @@
 }
 
 
-/* Published tool rows retain independent post navigation and optional Quick Use. */
+/* Tool placeholders match individual ToolIcon sizes and reserve the same
+   available height as the empty state, including the icon and row padding. */
+.tools-page.category-listing-page > main > #updates > .update-list:has(> :is(.update-skeleton-list, .portal-empty-state)) {
+  --category-skeleton-row-min: 61px;
+  --tools-placeholder-icon-size: 44px;
+}
 .tools-page #updates .update-skeleton-row {
-  grid-template-columns: 44px minmax(0, 1fr);
+  box-sizing: border-box;
+  min-height: var(--category-skeleton-row-min);
+  grid-template-columns: var(--tools-placeholder-icon-size) minmax(0, 1fr);
+  gap: 12px;
+  padding: 8px 16px;
 }
 .tools-page #updates .update-skeleton-badge {
-  width: 44px;
-  height: 44px;
+  width: var(--tools-placeholder-icon-size);
+  height: var(--tools-placeholder-icon-size);
   border-radius: 10px;
 }
-@media (max-width: 760px) {
-  .tools-page #updates .update-skeleton-row { grid-template-columns: 38px minmax(0, 1fr); }
-  .tools-page #updates .update-skeleton-badge { width: 38px; height: 38px; }
+.tools-page #updates .update-skeleton-row:last-child {
+  border-bottom: 0;
 }
+.tools-page #updates .update-list > .portal-empty-state {
+  box-sizing: border-box;
+  min-height: 190px;
+}
+@media (max-width: 760px) {
+  .tools-page.category-listing-page > main > #updates > .update-list:has(> :is(.update-skeleton-list, .portal-empty-state)) {
+    --category-skeleton-row-min: 57px;
+    --tools-placeholder-icon-size: 38px;
+  }
+  .tools-page #updates .update-skeleton-row {
+    gap: 12px;
+    padding: 8px 10px;
+  }
+}
+
+/* Published tool rows retain independent post navigation and optional Quick Use. */
 
 .tools-page #updates .update-list > .tools-post-row {
   display: flex;

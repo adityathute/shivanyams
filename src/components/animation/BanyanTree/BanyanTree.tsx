@@ -3,11 +3,11 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 73e6818f3dbf916f0b5ecd3301c6df771fa88a6d
+ * Repository Commit: a1142df668ebb5e55fc814f122d1fa72849f959c
  * Both repositories are read-only references.
  */
 // Cleanup Status: Cleanup Pending
-// Cleanup Info: UI audit: one custom labelled SVG illustration; no suitable SDK illustration component. Paired legacy CSS includes canopy/root/lantern/chick animations and reduced-motion handling. SVG and stylesheet migration remain pending.
+// Cleanup Info: Original labelled custom SVG illustration retained; removed experimental living variant. No suitable SDK illustration component. Paired legacy CSS handles canopy/root/lantern/chick animations and reduced motion. Runtime and legacy migration pending.
 
 "use client";
 

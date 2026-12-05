@@ -14,6 +14,7 @@
   flex-direction: column;
   align-items: flex-start;
   gap: 4px;
+  min-width: 0;
 
   color: var(--text-color);
 }
@@ -24,9 +25,31 @@
   line-height: 1.2;
   font-variant-numeric: tabular-nums;
   letter-spacing: -1px;
+  white-space: nowrap;
+  display: flex;
+  align-items: baseline;
+  min-height: 1.2em;
+  font-feature-settings: "tnum";
+  contain: layout paint;
+  isolation: isolate;
+}
+
+.portal-clock-digit {
+  display: inline-block;
+  width: 0.60em;
+  text-align: center;
+  flex: none;
+}
+
+.portal-clock-colon {
+  display: inline-block;
+  width: 0.32em;
+  text-align: center;
+  flex: none;
 }
 
 .portal-clock-date {
+  min-height: 1.5em;
   font-size: 12px;
   color: var(--muted-color);
   line-height: 1.5;
@@ -51,5 +74,14 @@
 
   .portal-clock-date-mobile {
     display: block;
+    min-height: 3em;
   }
+}
+
+/* Live text changes in place; never fade or animate the clock on sky updates. */
+.home-scene-hero .portal-clock,
+.home-scene-hero .portal-clock-time,
+.home-scene-hero .portal-clock-date {
+  animation: none !important;
+  transition: none !important;
 }

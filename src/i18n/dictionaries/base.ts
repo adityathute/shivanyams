@@ -73,21 +73,21 @@ export const baseDictionary = {
   },
 
   heroTitleLine1: {
-    en: "Government Jobs, Schemes &",
+    en: "Government Jobs, Schemes",
     mr: "सरकारी नोकरी, योजना आणि",
     hi: "सरकारी नौकरी, योजनाएं और",
   },
 
   heroTitleLine2: {
-    en: "Latest Updates",
+    en: "& Latest Updates",
     mr: "महत्त्वाच्या अपडेट्स एकाच ठिकाणी",
     hi: "महत्वपूर्ण अपडेट्स एक ही जगह",
   },
 
   heroDescription: {
-    en: "Latest Govt Jobs, Schemes, Exams, Results, Admit Cards and Useful Guides in Marathi, Hindi & English.",
-    mr: "नवीन सरकारी नोकरी, योजना, परीक्षा, निकाल, प्रवेशपत्र आणि उपयुक्त मार्गदर्शक मराठी, हिंदी आणि इंग्रजीमध्ये.",
-    hi: "नई सरकारी नौकरियां, योजनाएं, परीक्षाएं, परिणाम, प्रवेश पत्र और उपयोगी मार्गदर्शिकाएं मराठी, हिंदी और अंग्रेज़ी में।",
+    en: "Updates & Useful Guides in Marathi, Hindi and English.",
+    mr: "अपडेट्स आणि उपयुक्त मार्गदर्शन मराठी, हिंदी आणि इंग्रजीमध्ये.",
+    hi: "अपडेट्स और उपयोगी मार्गदर्शन मराठी, हिंदी और अंग्रेज़ी में।",
   },
 
   jobsEyebrow: {

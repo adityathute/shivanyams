@@ -1,3 +1,12 @@
+/* File Location: shivanyams/src/components/portal/home/UpdatesPage.tsx
+ * Reference Repositories:
+ *   shivanya-sdk v1.0.0 (branch sdk-v2)
+ *   shivanya-auth v1.0.0 (branch auth-v2)
+ * Repository Commit: 22d2f4ae30e6fb0b00add3e75577b8be8d501344
+ * Both repositories are read-only references.
+ * Cleanup Status: Cleanup Pending
+ * Cleanup Info: Existing page header and shared UpdatesSection retained; opts into post-availability category filters. One app-local UpdatesSection; no SDK imports or new CSS. Browser/build pending.
+ */
 "use client";
 
 import { useState } from "react";
@@ -46,6 +55,7 @@ export function UpdatesPage() {
         language={language}
         onTypeChange={setActiveCategory}
         showFilters
+        hideEmptyCategories
         showDateAndNewBadge={false}
         limit={null}
         showViewAll={false}

@@ -3,11 +3,11 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 73e6818f3dbf916f0b5ecd3301c6df771fa88a6d
+ * Repository Commit: 09d3fd0b9875b918e3be1085fd367a0f502876b1
  * Both repositories are read-only references.
  */
 // Cleanup Status: Cleanup Pending
-// Cleanup Information: Root layout combines legacy and organized stylesheets; Public versioned favicon metadata replaces missing SVG and conflicting app ICO; existing layout and theme/language behavior retained. CSS loading order and integration review pending.
+// Cleanup Information: Root head runs a small trusted scene bootstrap synchronously before body paint; existing html hydration suppression covers the scene attribute. Server layout only, no client-rendered script. Existing metadata, theme, language, providers and styles retained. Browser/build pending.
 
 import type { ReactNode } from "react";
 import type { Metadata } from "next";
@@ -17,6 +17,8 @@ import type { Language } from "shivanya-i18n";
 import { PortalLayout } from "../components/portal/layout/PortalLayout";
 import { getPublicPortalData } from "../lib/seo";
 import { CSS_MODE } from "../styles/css.config";
+import { SKY_PALETTE_BOOTSTRAP } from "../components/portal/home/hero-sky-palette";
+import { HOME_SCENE_BOOTSTRAP } from "../components/portal/home/hero-scene-config";
 import "./../styles/legacy/app/globals.css";
 import "shivanya-ui/styles";
 import "./../styles/legacy/app/portal-base.css";
@@ -95,12 +97,14 @@ export default async function RootLayout({
     <html
       lang={initialLanguage}
       data-theme={initialTheme}
+      data-home-scene="day"
       data-css-mode={CSS_MODE}
       data-scroll-behavior="smooth"
       style={{ colorScheme: initialTheme }}
       suppressHydrationWarning
     >
       <head>
+        <script id="shivanyams-home-scene-bootstrap" dangerouslySetInnerHTML={{ __html: HOME_SCENE_BOOTSTRAP + SKY_PALETTE_BOOTSTRAP }} />
         <link rel="preload" href="/fonts/Hind-Regular.ttf" as="font" type="font/ttf" crossOrigin="anonymous" />
         <link rel="preload" href="/fonts/Hind-Bold.ttf" as="font" type="font/ttf" crossOrigin="anonymous" />
       </head>

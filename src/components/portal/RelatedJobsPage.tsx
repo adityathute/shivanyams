@@ -4,16 +4,17 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 4775cd3348874e926728b065b4ff968e83cf2e5d
+ * Repository Commit: c87bbeb129090e52aa887ecf5ad735b7fb8816c9
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Batch 13 audit. UI Audit: Next.js Link plus semantic/UI elements; 0 shivanya-ui imports. Reuses shared portal data/language contexts; CSS mapping reuses SavedPostsPage.css. Responsive pagination and tag recommendations reviewed; shared slugify extraction and legacy CSS migration pending. Tag/related tool rows use registered ToolIcon; generic badges retained for other post types. Extended deadline badges expire using the revised India deadline; historical dates retained.
+ * Cleanup Info: Batch 13 audit. UI Audit: Next.js Link plus semantic/UI elements; 2 shivanya-ui icons (ArrowRightIcon, TagIcon). Reuses shared portal data/language contexts; CSS mapping reuses SavedPostsPage.css. Responsive pagination and tag recommendations reviewed; shared slugify extraction and legacy CSS migration pending. Tag/related tool rows use registered ToolIcon; generic badges retained for other post types. Extended deadline badges expire using the revised India deadline; historical dates retained. Tag-specific nonzero counts determine filter visibility before pagination; reset removed selection. Existing category icons, badge, Link and ArrowRightIcon retained; organization route unchanged. No CSS added; browser/build pending. Tag detail only reuses shared PortalEmptyState and sidebar TagIcon. Organization empty state unchanged. Existing pagination and related tags retained; browser/build pending.
  */
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowRightIcon } from "shivanya-ui";
+import { ArrowRightIcon, TagIcon } from "shivanya-ui";
+import { PortalEmptyState } from "./category/PortalEmptyState";
 import { useParams } from "next/navigation";
 import { usePortalData } from "./data/portal-data";
 import { formatCompactCount } from "./search/search-utils";
@@ -86,12 +87,20 @@ export function RelatedJobsPage() {
     return false;
   }), [enabledItems, filterType, slug]);
 
-  const visibleItems = useMemo(() => {
-    if (filterType !== "tag" || selectedCategory === "all") return relatedItems;
-    const category = TAG_CATEGORIES.find((item) => item.label === selectedCategory);
-    if (!category) return relatedItems;
-    return relatedItems.filter((item) => (category.types as readonly string[]).includes(item.type));
-  }, [relatedItems, filterType, selectedCategory]);
+  const availableCategories = TAG_CATEGORIES.flatMap(category => {
+    if (!isPortalCategoryEnabled(getPortalCategoryForType(category.types[0]))) return [];
+    const count = relatedItems.filter(item => (category.types as readonly string[]).includes(item.type)).length;
+    return count > 0 ? [{ ...category, count }] : [];
+  });
+  const activeCategory = availableCategories.find(category => category.label === selectedCategory);
+  if (!data.loading && selectedCategory !== "all" && !activeCategory) {
+    setSelectedCategory("all");
+    setPage(1);
+  }
+
+  const visibleItems = filterType === "tag" && activeCategory
+    ? relatedItems.filter(item => (activeCategory.types as readonly string[]).includes(item.type))
+    : relatedItems;
 
   const pageCount = Math.max(1, Math.ceil(visibleItems.length / pageSize));
   const paginatedItems = visibleItems.slice((page - 1) * pageSize, page * pageSize);
@@ -186,7 +195,7 @@ export function RelatedJobsPage() {
           <span>{visibleItems.length} {labels.count}</span>
         </div>
 
-        {filterType === "tag" && (
+        {filterType === "tag" && availableCategories.length > 0 && (
           <div className="saved-category-tabs" aria-label="Filter related content by category">
             <button
               type="button"
@@ -195,8 +204,7 @@ export function RelatedJobsPage() {
             >
               <span className="update-filter-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><rect x="3" y="3" width="7" height="7" rx="1" /><rect x="14" y="3" width="7" height="7" rx="1" /><rect x="3" y="14" width="7" height="7" rx="1" /><rect x="14" y="14" width="7" height="7" rx="1" /></svg></span>All <span>{formatCompactCount(relatedItems.length)}</span>
             </button>
-            {TAG_CATEGORIES.filter((category) => isPortalCategoryEnabled(getPortalCategoryForType(category.types[0]))).map((category) => {
-              const count = relatedItems.filter((item) => (category.types as readonly string[]).includes(item.type)).length;
+            {availableCategories.map((category) => {
               return (
                 <button
                   type="button"
@@ -204,7 +212,7 @@ export function RelatedJobsPage() {
                   className={selectedCategory === category.label ? "selected" : ""}
                   onClick={() => { setSelectedCategory(category.label); setPage(1); }}
                 >
-                  <span className="update-filter-icon" aria-hidden="true">{categoryConfig[getCategorySlugForType(category.types[0])]?.icon}</span>{category.label} <span>{formatCompactCount(count)}</span>
+                  <span className="update-filter-icon" aria-hidden="true">{categoryConfig[getCategorySlugForType(category.types[0])]?.icon}</span>{category.label} <span>{formatCompactCount(category.count)}</span>
                 </button>
               );
             })}
@@ -258,7 +266,7 @@ export function RelatedJobsPage() {
             })}
           </div>
         ) : (
-          <div className="saved-empty-state saved-list-empty">{labels.empty}</div>
+          filterType === "tag" ? <PortalEmptyState title={labels.empty} icon={<TagIcon />} /> : <div className="saved-empty-state saved-list-empty">{labels.empty}</div>
         )}
 
         {visibleItems.length > pageSize && (

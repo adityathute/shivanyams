@@ -4,15 +4,17 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: a3e802f7ba90b45a1d57fd180d9672e768de93fd
+ * Repository Commit: 9d684788a409811fc504fcf3eeb219ac4d69fc97
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Batch 13 audit. UI Audit: Next.js Link plus semantic/UI elements; 0 shivanya-ui imports. Reuses shared portal data/language contexts; CSS mapping reuses SavedPostsPage.css. Tag aggregation/pagination reviewed; duplicate slugify helper with RelatedJobsPage and legacy CSS migration pending.
+ * Cleanup Info: Public Tags directory uses Next.js Link, app-local PortalEmptyState and SDK TagIcon (sidebar icon). Existing panel resize observer measures columns before client paint; loading shows four responsive chip rows and suppresses stale pagination. Tag aggregation and loaded pagination retained. Legacy CSS mapping and browser/build verification pending.
  */
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { TagIcon } from "shivanya-ui";
+import { PortalEmptyState } from "./category/PortalEmptyState";
 import { usePortalData } from "./data/portal-data";
 import { usePortalLanguage } from "./context/PortalLanguageContext";
 import { isPortalCategoryEnabled, getPortalCategoryForType } from "../../features/category-access";
@@ -32,6 +34,7 @@ const copy = {
     count: "tags",
     loading: "Loading tags...",
     empty: "No tags are available yet.",
+    emptyDescription: "Tags will appear here when they are added to published posts.",
   },
   mr: {
     eyebrow: "SHIVANYAMS • शोधा",
@@ -41,6 +44,7 @@ const copy = {
     count: "टॅग",
     loading: "टॅग लोड होत आहेत...",
     empty: "अद्याप कोणतेही टॅग उपलब्ध नाहीत.",
+    emptyDescription: "प्रकाशित पोस्टमध्ये जोडलेले टॅग येथे दिसतील.",
   },
   hi: {
     eyebrow: "SHIVANYAMS • खोजें",
@@ -50,6 +54,7 @@ const copy = {
     count: "टैग",
     loading: "टैग लोड हो रहे हैं...",
     empty: "अभी कोई टैग उपलब्ध नहीं है।",
+    emptyDescription: "प्रकाशित पोस्ट में जोड़े गए टैग यहाँ दिखाई देंगे।",
   },
 };
 
@@ -59,6 +64,7 @@ export function TagsPage() {
   const text = copy[language];
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
+  const [skeletonColumns, setSkeletonColumns] = useState(1);
   const panelRef = useRef<HTMLElement | null>(null);
 
   const tags = useMemo(() => {
@@ -87,7 +93,7 @@ export function TagsPage() {
   const firstTag = tags.length ? (page - 1) * pageSize + 1 : 0;
   const lastTag = Math.min(page * pageSize, tags.length);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const updatePageSize = () => {
       const panel = panelRef.current;
       if (!panel) return;
@@ -95,6 +101,7 @@ export function TagsPage() {
       const top = panel.getBoundingClientRect().top;
       const availableHeight = Math.max(150, window.innerHeight - top - 150);
       const columns = Math.max(1, Math.floor((width - 36) / 155));
+      setSkeletonColumns(columns);
       const rows = Math.max(1, Math.floor(availableHeight / 54));
       setPageSize(Math.max(1, columns * rows));
     };
@@ -129,10 +136,11 @@ export function TagsPage() {
         </div>
 
         {data.loading ? (
-          <div className="tags-directory-skeleton" role="status" aria-label={text.loading}>
-            {Array.from({ length: 18 }, (_, index) => (
+          <div className="tags-directory-skeleton" role="status" aria-label={text.loading} style={{ gridTemplateColumns: `repeat(${skeletonColumns}, minmax(0, 1fr))` }}>
+            {Array.from({ length: 4 * skeletonColumns }, (_, index) => (
               <span
                 className="tags-directory-skeleton-chip"
+                aria-hidden="true"
                 key={index}
               />
             ))}
@@ -147,10 +155,10 @@ export function TagsPage() {
             ))}
           </div>
         ) : (
-          <div className="saved-empty-state saved-list-empty">{text.empty}</div>
+          <PortalEmptyState title={text.empty} description={text.emptyDescription} icon={<TagIcon />} />
         )}
 
-        {tags.length > pageSize && (
+        {!data.loading && tags.length > pageSize && (
           <div className="admin-table-footer tags-auto-pagination">
             <span>Showing {firstTag}–{lastTag} of {tags.length} tags</span>
             <div className="admin-pagination">

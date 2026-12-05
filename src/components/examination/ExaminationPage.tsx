@@ -3,10 +3,10 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: c27cf4f75de53b5380e53e49f9d72529d78a7f21
+ * Repository Commit: 2ba5ec0880bc126fc9b26502159998aa0ecad54a
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Shared CategoryListingHeader (SDK Select) and useCategoryListingFilter provide category-specific localized ordering/filtering. Existing card layout, hero tags, loading, error and empty states retained; runtime verification pending. SDK Select reused for localized examination type filter; existing listing layout retained. Exam type and sort controls share CategoryListingHeader; existing filtering, options and localized labels retained. Rendered UI: SDK Select (1); app-local ExaminationCharacters, CategoryListingHeader, CategoryBadge, PortalFooter (4). CSS mapping: UpdatesSection.css (168 selector-list blocks, 130 distinct, 38 repeat occurrences); existing JobsPage.css retained. Runtime verification pending.
+ * Cleanup Info: Shared CategoryListingHeader (SDK Select) and useCategoryListingFilter provide category-specific localized ordering/filtering. Existing card layout, hero tags, loading, error and empty states retained; runtime verification pending. SDK Select reused for localized examination type filter; existing listing layout retained. Exam type and sort controls share CategoryListingHeader; existing filtering, options and localized labels retained. Rendered UI: SDK Select (1); app-local ExaminationCharacters, CategoryListingHeader, CategoryBadge, PortalFooter (4). CSS mapping: UpdatesSection.css (168 selector-list blocks, 130 distinct, 38 repeat occurrences); existing JobsPage.css retained. Runtime verification pending. Four loading rows and shared PortalEmptyState with existing SDK category icon; localized empty description and scoped shared CSS for available-height alignment. Existing populated rows, filters, hero and actions preserved. Browser/build verification pending.
  */
 "use client";
 
@@ -30,9 +30,10 @@ import {
   getCategorySlugForType,
   getLocalizedCategoryLabel,
 } from "../portal/category/CategoryGrid";
-import { CategoryListingHeader, useCategoryListingFilter, getCategoryFilterEmptyText } from "../portal/category/CategoryGrid";
+import { categoryConfig, CategoryListingHeader, useCategoryListingFilter, getCategoryFilterEmptyText } from "../portal/category/CategoryGrid";
 import { usePortalLanguage } from "../portal/context/PortalLanguageContext";
 import { PortalFooter } from "../portal/layout/footer/PortalFooter";
+import { PortalEmptyState } from "../portal/category/PortalEmptyState";
 import { baseDictionary, getBaseText } from "../../i18n/dictionaries/base";
 
 export function ExaminationPage() {
@@ -73,7 +74,7 @@ export function ExaminationPage() {
 
   return (
     <>
-      <div className="jobs-page">
+      <div className="jobs-page category-listing-page">
         <main>
           <section className="jobs-hero">
             <div className="jobs-hero-content">
@@ -129,9 +130,9 @@ export function ExaminationPage() {
             />
 
             <div className="update-list">
-              {data.loading && examinations.length === 0 ? (
+              {data.loading && visiblePosts.length === 0 ? (
                 <div className="update-skeleton-list" aria-label="Loading examination updates" aria-busy="true">
-                  {Array.from({ length: 2 }, (_, index) => (
+                  {Array.from({ length: 4 }, (_, index) => (
                     <div className="update-skeleton-row" key={index} aria-hidden="true">
                       <span className="update-skeleton-badge" />
                       <span className="update-skeleton-copy">
@@ -159,11 +160,9 @@ export function ExaminationPage() {
                   </a>
                 ))
               ) : data.failedTypes?.includes("examination") && data.error ? (
-                <div className="empty-state empty-exam">{data.error}</div>
+                <PortalEmptyState title={data.error || "Unable to load content right now."} icon={categoryConfig["exams"].icon} />
               ) : (
-                <div className="empty-state empty-exam">
-                  {filter !== "latest" || examType !== "all" ? getCategoryFilterEmptyText(language) : t("noExaminationUpdates")}
-                </div>
+                <PortalEmptyState title={filter !== "latest" || examType !== "all" ? getCategoryFilterEmptyText(language) : t("noExaminationUpdates")} description={language === "en" ? "New examination updates will appear here as soon as they are published." : language === "mr" ? "नवीन परीक्षा अपडेट्स प्रकाशित झाल्यावर येथे दिसतील." : "नई परीक्षा अपडेट्स प्रकाशित होते ही यहाँ दिखाई देंगी।"} icon={categoryConfig["exams"].icon} />
               )}
             </div>
           </section>

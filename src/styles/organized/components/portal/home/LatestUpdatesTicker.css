@@ -4,16 +4,12 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 45e88a56ae164b802a064be8047a61e70116600f
+ * Repository Commit: c37c7448aae64004c2197663ec92b475eabb9731
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: CSS selectors: 15 selector groups counted as individual selectors; UI components: 0 (stylesheet only). Ticker and skeleton styling; reduced-motion animation fallback present; selector ownership and dark-mode parity need review.
+ * Cleanup Info: CSS-only ticker selectors: 26 occurrences including responsive rules; UI components: 0. Consolidated measured widths, padded empty state, permanent arrow and skeleton styles. Browser and inherited SDK style verification pending.
  */
 /* Homepage latest updates ticker refinements (light mode). */
-.portal .ticker .ticker-item {
-  flex: 0 0 16.666667%;
-}
-
 .portal .ticker .ticker-item .ticker-dot,
 .portal .ticker .ticker-item:hover .ticker-dot {
   display: inline-flex;
@@ -85,33 +81,19 @@
 }
 
 
-/* Tablet: show four ticker items at a time. */
-@media (min-width: 761px) and (max-width: 1100px) {
-  .portal .ticker .ticker-item {
-    flex-basis: 25%;
-  }
+/* Page widths are measured from the actual container and assigned by HomePage. */
+.portal .ticker {
+  position: relative;
 }
-
-/* 4K / large desktop: keep six ticker items visible, matching desktop. */
-@media (min-width: 1920px) {
-  .portal .ticker .ticker-item {
-    flex: 0 0 16.666667%;
-  }
-}
-
-/* Natural-width ticker: keep the label and arrow fixed while posts scroll. */
 .portal .ticker .ticker-track {
+  position: relative;
   min-width: 0;
-  overflow-x: auto;
-  overflow-y: hidden;
-  scrollbar-width: none;
-  touch-action: pan-x pan-y;
+  overflow: hidden;
 }
-.portal .ticker .ticker-track::-webkit-scrollbar { display: none; }
 .portal .ticker .ticker-slides {
   display: flex;
-  width: max-content;
-  min-width: 100%;
+  width: 100%;
+  min-width: 0;
   gap: 0;
   transform: none;
   transition: none;
@@ -122,6 +104,13 @@
   min-width: 0;
   max-width: var(--ticker-available-width, 100vw);
   box-sizing: border-box;
+  overflow: hidden;
+}
+.portal .ticker .ticker-slides > a.ticker-item[data-ticker-hidden="true"] {
+  position: absolute;
+  visibility: hidden;
+  pointer-events: none;
+  flex: none;
 }
 .portal .ticker .ticker-item-title,
 .portal .ticker .ticker-title-content,
@@ -129,32 +118,36 @@
   min-width: 0;
   max-width: 100%;
 }
+.portal .ticker .ticker-title-content {
+  display: flex;
+  align-items: center;
+}
 .portal .ticker .ticker-title-text {
+  flex: 1 1 auto;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-
-/* Whole-post pages; off-page items retain intrinsic measurement geometry. */
-.portal .ticker .ticker-track { position: relative; overflow: hidden; }
-.portal .ticker .ticker-slides { width: 100%; min-width: 0; }
-.portal .ticker .ticker-slides > a.ticker-item { flex: 1 1 auto; }
-.portal .ticker .ticker-slides > a.ticker-item[data-ticker-hidden="true"] {
-  position: absolute;
-  visibility: hidden;
-  pointer-events: none;
-  flex: none;
+.portal .ticker .ticker-arrow {
+  flex: 0 0 40px;
+  width: 40px;
+  box-sizing: border-box;
 }
-
-/* Allocate remaining width to visible cells without overflowing the page. */
-.portal .ticker .ticker-slides > a.ticker-item:not([data-ticker-hidden="true"]) {
-  flex-grow: 1;
-  flex-shrink: 1;
+.portal .ticker .ticker-empty-state {
+  display: flex;
+  align-items: center;
+  flex: 1 1 auto;
   min-width: 0;
+  padding-inline: 12px;
+  white-space: nowrap;
   overflow: hidden;
 }
-.portal .ticker .ticker-title-content { display: flex; align-items: center; }
-.portal .ticker .ticker-title-text { flex: 1 1 auto; min-width: 0; }
+@media (max-width: 760px) {
+  .portal .ticker .ticker-arrow {
+    flex-basis: 32px;
+    width: 32px;
+  }
+}
 
 /* Stable loading row; measurement-only links never participate in flex layout. */
 .portal .ticker .ticker-slides > .ticker-skeleton {

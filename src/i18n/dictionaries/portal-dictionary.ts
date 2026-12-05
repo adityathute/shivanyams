@@ -4,10 +4,10 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: a3e802f7ba90b45a1d57fd180d9672e768de93fd
+ * Repository Commit: 6bae2abeab5be93529c3ff88e9b597fc1790517a
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Portal translation data and typed getter; UI Components: 0; CSS Selectors: 0. Uses the shared i18n Language type. Locale wording review remains pending.
+ * Cleanup Info: Portal translation data and typed getter; adds three keys with complete EN/MR/HI parity for search/empty-feed messages. UI components: 0; CSS selectors: 0. Broader locale wording review pending.
  */
 import type { Language } from "../types";
 
@@ -36,6 +36,21 @@ export const portalDictionary = {
     en: "No updates found for this search.",
     mr: "या शोधासाठी अपडेट्स सापडले नाहीत.",
     hi: "इस खोज के लिए कोई अपडेट नहीं मिला।",
+  },
+  emptyUpdatesDescription: {
+    en: "Fresh announcements and updates will appear here.",
+    mr: "नवीन घोषणा आणि अपडेट्स येथे दिसतील.",
+    hi: "नई घोषणाएँ और अपडेट यहाँ दिखाई देंगे।",
+  },
+  noUpdatesYet: {
+    en: "No updates available yet.",
+    mr: "अद्याप कोणतेही अपडेट्स उपलब्ध नाहीत.",
+    hi: "अभी कोई अपडेट उपलब्ध नहीं है।",
+  },
+  noUpdatesYetDescription: {
+    en: "Latest announcements and updates will appear here.",
+    mr: "नवीन घोषणा आणि अपडेट्स येथे दिसतील.",
+    hi: "नई घोषणाएँ और अपडेट यहाँ दिखाई देंगे।",
   },
 } satisfies Record<string, Record<Language, string>>;
 

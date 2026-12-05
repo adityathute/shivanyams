@@ -3,76 +3,75 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 73e6818f3dbf916f0b5ecd3301c6df771fa88a6d
+ * Repository Commit: 0de7a9675e0dfb0b520db997e03f807a1fcba94e
  * Both repositories are read-only references.
  */
 // Cleanup Status: Cleanup Pending
-// Cleanup Info: UI audit: custom live clock using React state/effect and PortalLanguageContext; no suitable SDK clock component. Paired CSS has responsive desktop/mobile date selectors. Added semantic time element; browser interval/locale verification remains pending.
+// Cleanup Info: Stable clock DOM and reserved initial rows; only individual changed digits are updated. Browser verification pending.
 
 "use client";
 
 import "./../../../styles/legacy/components/animation/Clock/PortalClock.css";
 
-import { useEffect, useState } from "react";
+import { memo, useLayoutEffect, useRef } from "react";
 import { usePortalLanguage } from "../../portal/context/PortalLanguageContext";
 
-type ClockLanguage = "en" | "mr" | "hi";
+const LOCALES: Record<string, string> = { en: "en-IN", mr: "mr-IN", hi: "hi-IN" };
 
-const LOCALES: Record<ClockLanguage, string> = {
-  en: "en-IN",
-  mr: "mr-IN",
-  hi: "hi-IN",
-};
-
-export function PortalClock() {
+export const PortalClock = memo(function PortalClock({ previewDate = "" }: { previewDate?: string }) {
   const { language } = usePortalLanguage();
-  const [now, setNow] = useState<Date | null>(null);
+  const timeRef = useRef<HTMLTimeElement>(null);
+  const digitsRef = useRef<HTMLSpanElement[]>([]);
+  const desktopRef = useRef<HTMLDivElement>(null);
+  const mobileRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    const update = () => setNow(new Date());
-
+  useLayoutEffect(() => {
+    const locale = LOCALES[language] ?? LOCALES.en;
+    const full = new Intl.DateTimeFormat(locale, { day: "numeric", month: "long", year: "numeric", weekday: "long" });
+    const short = new Intl.DateTimeFormat(locale, { day: "numeric", month: language === "en" ? "short" : "long", year: "numeric", weekday: language === "en" ? "short" : "long" });
+    const simulated = previewDate ? new Date(previewDate) : null;
+    const preview = simulated && Number.isFinite(simulated.getTime()) ? simulated : null;
+    let lastDay = "";
+    const update = () => {
+      const date = preview ?? new Date();
+      const time = [date.getHours(), date.getMinutes(), date.getSeconds()].map(value => String(value).padStart(2, "0")).join(":");
+      if (timeRef.current && timeRef.current.dateTime !== date.toISOString()) {
+        for (let i = 0; i < time.length; i++) {
+          const digit = digitsRef.current[i];
+          if (digit && digit.textContent !== time[i]) digit.textContent = time[i];
+        }
+        timeRef.current.dateTime = date.toISOString();
+        timeRef.current.setAttribute("aria-label", time);
+      }
+      const key = `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
+      if (key === lastDay) return;
+      lastDay = key;
+      const year = date.getFullYear();
+      const day = 1 + (Date.UTC(year, date.getMonth(), date.getDate()) - Date.UTC(year, 0, 1)) / 86400000;
+      const total = (Date.UTC(year + 1, 0, 1) - Date.UTC(year, 0, 1)) / 86400000;
+      const label = `Day ${day} / ${total} · ${year}`;
+      if (desktopRef.current) desktopRef.current.textContent = preview ? label : full.format(date);
+      if (mobileRef.current) mobileRef.current.textContent = preview ? label : short.format(date);
+    };
     update();
-
+    if (preview) return;
     const interval = window.setInterval(update, 1000);
-
-    return () => window.clearInterval(interval);
-  }, []);
-
-  if (!now) return null;
-
-  const locale = LOCALES[language as ClockLanguage] ?? LOCALES.en;
-
-  const hours = now.getHours();
-  const hour12 = hours % 12 || 12;
-
-  const hoursText = String(hour12).padStart(2, "0");
-  const minutesText = String(now.getMinutes()).padStart(2, "0");
-  const secondsText = String(now.getSeconds()).padStart(2, "0");
-
-  const period = hours >= 12 ? "pm" : "am";
-
-  const time = `${hoursText}:${minutesText}:${secondsText} ${period}`;
-
-  const dateOptions: Intl.DateTimeFormatOptions = {
-    day: "numeric",
-    year: "numeric",
-  };
-  const fullDate = new Intl.DateTimeFormat(locale, {
-    ...dateOptions,
-    weekday: "long",
-    month: "long",
-  }).format(now);
-  const shortDate = new Intl.DateTimeFormat(locale, {
-    ...dateOptions,
-    weekday: language === "en" ? "short" : "long",
-    month: language === "en" ? "short" : "long",
-  }).format(now);
+    document.addEventListener("visibilitychange", update);
+    return () => {
+      window.clearInterval(interval);
+      document.removeEventListener("visibilitychange", update);
+    };
+  }, [language, previewDate]);
 
   return (
     <div className="portal-clock">
-      <time className="portal-clock-time" dateTime={now.toISOString()} aria-label={time}>{time}</time>
-      <div className="portal-clock-date portal-clock-date-desktop">{fullDate}</div>
-      <div className="portal-clock-date portal-clock-date-mobile">{shortDate}</div>
+      <time ref={timeRef} className="portal-clock-time">
+        {"--:--:--".split("").map((character, index) => (
+          <span key={index} className={character === ":" ? "portal-clock-colon" : "portal-clock-digit"} aria-hidden="true" ref={node => { if (node) digitsRef.current[index] = node; }}>{character}</span>
+        ))}
+      </time>
+      <div ref={desktopRef} className="portal-clock-date portal-clock-date-desktop">{"\u00a0"}</div>
+      <div ref={mobileRef} className="portal-clock-date portal-clock-date-mobile">{"\u00a0"}</div>
     </div>
   );
-}
+});

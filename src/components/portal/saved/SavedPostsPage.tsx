@@ -4,10 +4,10 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 8d6b14ef073b428ace2be18bba4267e56e97e577
+ * Repository Commit: 02fdcacb8d6075820b6cdfb507dda1f74ddef305
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Shared deadline badge expires after revised India cutoff; existing UI and CSS unchanged. Full audit pending.
+ * Cleanup Info: Saved filters derive from saved items; shared PortalEmptyState handles guest and empty feed with sidebar BookmarkIcon and unchanged LoginIcon/action. Existing CategoryBadge, Link, filters, deadlines, auth and pagination retained. Four loading rows share the available panel height on desktop/mobile; no additional UI components or dependencies. Browser/build and full legacy audit pending.
  */
 "use client";
 
@@ -17,6 +17,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useAuth } from "shivanya-auth";
 import { BookmarkIcon, LoginIcon } from "shivanya-ui";
+import { PortalEmptyState } from "../category/PortalEmptyState";
 
 import {
   categoryConfig,
@@ -51,6 +52,7 @@ const copy: Record<
     description: string;
     all: string;
     empty: string;
+    emptyDescription: string;
     emptyFiltered: string;
     loading: string;
     loginTitle: string;
@@ -65,6 +67,7 @@ const copy: Record<
     description: "Keep important jobs, schemes and updates in one place.",
     all: "All",
     empty: "You have not saved any posts yet.",
+    emptyDescription: "Posts you save will appear here for easy access.",
     emptyFiltered: "There are no saved posts in this category.",
     loading: "Loading your saved posts...",
     loginTitle: "Sign in to view your saved posts",
@@ -78,6 +81,7 @@ const copy: Record<
     description: "महत्त्वाच्या नोकऱ्या, योजना आणि अपडेट्स एकाच ठिकाणी ठेवा.",
     all: "सर्व",
     empty: "तुम्ही अजून कोणतीही पोस्ट जतन केलेली नाही.",
+    emptyDescription: "तुम्ही जतन केलेल्या पोस्ट येथे दिसतील.",
     emptyFiltered: "या विभागात जतन केलेल्या पोस्ट नाहीत.",
     loading: "जतन केलेल्या पोस्ट लोड होत आहेत...",
     loginTitle: "जतन केलेल्या पोस्ट पाहण्यासाठी लॉगिन करा",
@@ -91,6 +95,7 @@ const copy: Record<
     description: "महत्वपूर्ण नौकरियाँ, योजनाएँ और अपडेट एक जगह रखें।",
     all: "सभी",
     empty: "आपने अभी तक कोई पोस्ट सेव नहीं की है।",
+    emptyDescription: "आपकी सहेजी गई पोस्ट यहाँ दिखाई देंगी।",
     emptyFiltered: "इस श्रेणी में कोई सेव की गई पोस्ट नहीं है।",
     loading: "आपकी सेव की गई पोस्ट लोड हो रही हैं...",
     loginTitle: "सेव की गई पोस्ट देखने के लिए लॉगिन करें",
@@ -146,9 +151,6 @@ export function SavedPostsPage() {
   const text = copy[language];
 
   const [items, setItems] = useState<Item[]>([]);
-  const categories = STATIC_PORTAL_CATEGORIES.filter((category) =>
-    isPortalCategoryEnabled(category.slug),
-  );
   const [selectedType, setSelectedType] = useState<ItemType | "all">("all");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -211,11 +213,24 @@ export function SavedPostsPage() {
   }, [authLoading, loadSavedPosts]);
 
 
+  const availableCategories = STATIC_PORTAL_CATEGORIES.flatMap(category => {
+    const config = categoryConfig[category.slug];
+    if (!config || !isPortalCategoryEnabled(category.slug)) return [];
+    const count = items.filter(item => item.type === config.type).length;
+    return count > 0 ? [{ category, config, count }] : [];
+  });
+  const activeType = selectedType !== "all" && !availableCategories.some(({ config }) => config.type === selectedType)
+    ? "all" : selectedType;
+  if (!loading && !authLoading && activeType !== selectedType) {
+    setSelectedType("all");
+    setPage(1);
+  }
+
   const filteredItems = useMemo(
-    () => (selectedType === "all" ? items : items.filter((item) => item.type === selectedType))
+    () => (activeType === "all" ? items : items.filter((item) => item.type === activeType))
       .slice()
       .sort((a, b) => new Date(b.date || "").getTime() - new Date(a.date || "").getTime()),
-    [items, selectedType],
+    [items, activeType],
   );
   const showPagination = filteredItems.length > 15;
   const effectivePageSize = showPagination ? pageSize : 15;
@@ -257,8 +272,8 @@ export function SavedPostsPage() {
               />
             ))}
           </div>
-          <div className="saved-post-list update-list related-post-skeleton-list">
-            {Array.from({ length: 5 }, (_, index) => (
+          <div className="saved-post-list update-list related-post-skeleton-list" aria-hidden="true">
+            {Array.from({ length: 4 }, (_, index) => (
               <div className="related-post-skeleton-row" key={index}>
                 <span className="related-post-skeleton-badge" />
                 <span className="related-post-skeleton-copy">
@@ -282,14 +297,13 @@ export function SavedPostsPage() {
           <h1>{text.title}</h1>
           <p>{text.description}</p>
         </header>
-        <section className="saved-empty-state">
-          <div className="saved-empty-icon" aria-hidden="true"><BookmarkIcon size={30} /></div>
-          <h2>{text.loginTitle}</h2>
-          <p>{text.loginDescription}</p>
-          <button type="button" className="shivanya-user-dropdown-item saved-login-action" onClick={() => openLogin()}>
-            <span className="shivanya-user-dropdown-item-icon profile"><LoginIcon size="sm" /></span>
-            <span>{text.login}</span>
-          </button>
+        <section className="saved-panel">
+          <PortalEmptyState title={text.loginTitle} description={text.loginDescription} icon={<BookmarkIcon size={24} />}>
+            <button type="button" className="shivanya-user-dropdown-item saved-login-action" onClick={() => openLogin()}>
+              <span className="shivanya-user-dropdown-item-icon profile"><LoginIcon size="sm" /></span>
+              <span>{text.login}</span>
+            </button>
+          </PortalEmptyState>
         </section>
       </div>
     );
@@ -309,27 +323,23 @@ export function SavedPostsPage() {
           <span>{items.length} {text.posts}</span>
         </div>
 
-        <div className="saved-category-tabs" aria-label="Filter saved posts by category">
+        {availableCategories.length > 0 && <div className="saved-category-tabs" aria-label="Filter saved posts by category">
           <button
             type="button"
-            className={selectedType === "all" ? "selected" : ""}
+            className={activeType === "all" ? "selected" : ""}
             onClick={() => setSelectedType("all")}
           >
             <span className="update-filter-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><rect x="3" y="3" width="7" height="7" rx="1" /><rect x="14" y="3" width="7" height="7" rx="1" /><rect x="3" y="14" width="7" height="7" rx="1" /><rect x="14" y="14" width="7" height="7" rx="1" /></svg></span>
             {text.all}
             <span>{items.length}</span>
           </button>
-          {categories.map((category) => {
-            const config = categoryConfig[category.slug];
-            if (!config) return null;
-
-            const count = items.filter((item) => item.type === config.type).length;
+          {availableCategories.map(({ category, config, count }) => {
 
             return (
               <button
                 type="button"
                 key={category.id}
-                className={selectedType === config.type ? "selected" : ""}
+                className={activeType === config.type ? "selected" : ""}
                 onClick={() => setSelectedType(config.type)}
               >
                 <span className="update-filter-icon" aria-hidden="true">{config.icon}</span>
@@ -338,7 +348,7 @@ export function SavedPostsPage() {
               </button>
             );
           })}
-        </div>
+        </div>}
 
         {error && <p className="saved-error" role="alert">{error}</p>}
 
@@ -391,9 +401,7 @@ export function SavedPostsPage() {
               );
             })
           ) : (
-            <div className="saved-empty-state saved-list-empty">
-              {items.length === 0 ? text.empty : text.emptyFiltered}
-            </div>
+            <PortalEmptyState title={items.length === 0 ? text.empty : text.emptyFiltered} description={items.length === 0 ? text.emptyDescription : undefined} icon={<BookmarkIcon size={24} />} />
           )}
         </div>
 

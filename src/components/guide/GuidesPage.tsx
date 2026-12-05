@@ -3,13 +3,13 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 80925102f8d63a762ae4f793fa435ee52dedb452
+ * Repository Commit: 2ba5ec0880bc126fc9b26502159998aa0ecad54a
  * Both repositories are read-only references.
  */
 "use client";
 
 // Cleanup Status: Cleanup Pending
-// Cleanup Info: Popular guide tags follow other category pages: ranked admin tags link to the shared tag route, with no local toggle or clear action. UI: 4 app-local components (GuidesCharacters, CategoryBadge, CategoryListingHeader, PortalFooter); SDK Select indirectly through CategoryListingHeader. SDK Chip/Badge inspected previously; native links match the category navigation pattern. CSS mapping: GuidesPage.css, UpdatesSection.css and shared taxonomy styles in PortalPostDetail.css. Legacy CSS and runtime verification pending.
+// Cleanup Info: Popular guide tags follow other category pages: ranked admin tags link to the shared tag route, with no local toggle or clear action. UI: 4 app-local components (GuidesCharacters, CategoryBadge, CategoryListingHeader, PortalFooter); SDK Select indirectly through CategoryListingHeader. SDK Chip/Badge inspected previously; native links match the category navigation pattern. CSS mapping: GuidesPage.css, UpdatesSection.css and shared taxonomy styles in PortalPostDetail.css. Legacy CSS and runtime verification pending. Four loading rows and shared PortalEmptyState with existing SDK category icon; localized empty description and scoped shared CSS for available-height alignment. Existing populated rows, filters, hero and actions preserved. Browser/build verification pending.
 
 import "./../../styles/legacy/components/portal/home/UpdatesSection.css";
 import "./../../styles/legacy/components/guide/GuidesPage.css";
@@ -29,10 +29,11 @@ import {
   getCategorySlugForType,
   getLocalizedCategoryLabel,
 } from "../portal/category/CategoryGrid";
-import { CategoryListingHeader, getCategoryFilterEmptyText, useCategoryListingFilter } from "../portal/category/CategoryGrid";
+import { categoryConfig, CategoryListingHeader, getCategoryFilterEmptyText, useCategoryListingFilter } from "../portal/category/CategoryGrid";
 import { usePortalLanguage } from "../portal/context/PortalLanguageContext";
 
 import { PortalFooter } from "../portal/layout/footer/PortalFooter";
+import { PortalEmptyState } from "../portal/category/PortalEmptyState";
 
 import { baseDictionary, getBaseText } from "../../i18n/dictionaries/base";
 
@@ -78,7 +79,7 @@ export function GuidesPage() {
 
   return (
     <>
-      <div className="guides-page">
+      <div className="guides-page category-listing-page">
         <main>
           <section className="guides-hero">
             <div className="guides-hero-content">
@@ -122,9 +123,7 @@ export function GuidesPage() {
 
             <div className="update-list">
               {guideLoadFailed ? (
-                <div className="empty-state empty-guide" role="alert">
-                  {data.error}
-                </div>
+                <PortalEmptyState title={data.error || "Unable to load content right now."} icon={categoryConfig["guides"].icon} />
               ) : visiblePosts.length ? (
                 visiblePosts.map((item) => (
                   <a
@@ -149,7 +148,7 @@ export function GuidesPage() {
                   aria-label="Loading guides and articles"
                   aria-busy="true"
                 >
-                  {Array.from({ length: 2 }, (_, index) => (
+                  {Array.from({ length: 4 }, (_, index) => (
                     <div
                       className="update-skeleton-row"
                       key={index}
@@ -164,9 +163,7 @@ export function GuidesPage() {
                   ))}
                 </div>
               ) : (
-                <div className="empty-state empty-guide" role="status">
-                  {guides.length ? getCategoryFilterEmptyText(language) : t("noGuidesAvailable")}
-                </div>
+                <PortalEmptyState title={guides.length ? getCategoryFilterEmptyText(language) : t("noGuidesAvailable")} description={language === "en" ? "New guides will appear here as soon as they are published." : language === "mr" ? "नवीन मार्गदर्शन प्रकाशित झाल्यावर येथे दिसेल." : "नए मार्गदर्शक प्रकाशित होते ही यहाँ दिखाई देंगे।"} icon={categoryConfig["guides"].icon} />
               )}
             </div>
           </section>

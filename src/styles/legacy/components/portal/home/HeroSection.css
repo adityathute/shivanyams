@@ -4,12 +4,12 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 45e88a56ae164b802a064be8047a61e70116600f
+ * Repository Commit: c78adaa1aaac9ed1c3a0e1343961a666fc8e424f
  * Both repositories are read-only references.
  */
 /* Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2) */
 /* Cleanup Status: Cleanup Pending */
-/* Cleanup Info: Batch 28 audit; selector-to-component mapping and full theme/runtime verification remain pending. */
+/* Cleanup Info: Preserves fixed mobile celestial anchors, uses a responsive larger desktop tree centered in the right artwork area and shared tree-clearing orbit projection for both celestial bodies and eclipse states. Eclipse dimming scoped to artwork. Old scene orbit scaling and stale CSS craters removed. Geometry checked; browser/build pending. Reversible illustration mode renders a transparent public image over the live sky. */
 
 
 /* =========================================
@@ -240,7 +240,7 @@
    Scene color presets
 ------------------------------ */
 
-.hero.scene-dawn {
+.hero:is(.scene-dawn, html[data-home-scene="dawn"] .home-scene-hero.scene-pending) {
   --sky-top: #ffd9bd;
   --sky-middle: #ffe9d5;
   --sky-bottom: #fff8ed;
@@ -258,7 +258,7 @@
   --flower-stem: #6b9959;
 }
 
-.hero.scene-day {
+.hero:is(.scene-day, html[data-home-scene="day"] .home-scene-hero.scene-pending) {
   --sky-top: #dff3ff;
   --sky-middle: #eff9ff;
   --sky-bottom: #ffffff;
@@ -276,7 +276,7 @@
   --flower-stem: #287a43;
 }
 
-.hero.scene-sunset {
+.hero:is(.scene-sunset, html[data-home-scene="sunset"] .home-scene-hero.scene-pending) {
   --sky-top: #f6c3ad;
   --sky-middle: #f9d9c4;
   --sky-bottom: #fff0dc;
@@ -294,7 +294,7 @@
   --flower-stem: #597d53;
 }
 
-.hero.scene-night {
+.hero:is(.scene-night, html[data-home-scene="night"] .home-scene-hero.scene-pending) {
   --sky-top: #081326;
   --sky-middle: #142541;
   --sky-bottom: #263b55;
@@ -321,6 +321,7 @@
   z-index: 5;
   width: 60%;
   max-width: 685px;
+  container-type: inline-size;
   color: var(--text-color);
 }
 
@@ -330,21 +331,27 @@
   gap: 8px;
   font-size: 10px;
   font-weight: 800;
-  letter-spacing: 1.7px;
   color: #075be8;
 }
 
-.scene-night .eyebrow {
+:is(.scene-night, html[data-home-scene="night"] .home-scene-hero.scene-pending) .eyebrow {
   color: #9bc5ff;
 }
 
 .hero h1 {
   font-family: var(--shivanya-font-sans, "Outfit", "Hind", sans-serif);
-  font-size: clamp(28px, 3vw, 40px);
+  --hero-title-size: clamp(28px, 3vw, 40px);
+  font-size: min(var(--hero-title-size), 6.8cqi, var(--hero-title-fit, 40px));
   line-height: 1.3;
   margin: 14px 0 10px;
   font-weight: 700;
   letter-spacing: -0.4px;
+}
+
+.home-scene-hero .home-hero-title > span {
+  display: block;
+  width: max-content;
+  white-space: nowrap;
 }
 
 .hero p {
@@ -469,26 +476,58 @@
 
 .scene-tester-label {
   font-size: 9px;
-}
-
-.scene-tester select {
-  max-width: 65px;
-  padding: 2px;
-  font-size: 9px;
-}
-
-.scene-tester-label {
   color: var(--muted-color);
   font-weight: 600;
 }
 
 .scene-tester select {
+  width: 70px;
+  max-width: 100%;
+  min-width: 0;
+  padding: 3px 18px 3px 4px;
   border: 0;
+  border-radius: 4px;
   outline: none;
+  appearance: none;
   background: transparent;
   color: var(--text-color);
+  font: inherit;
+  font-size: 11px;
+  line-height: 1.5;
+  cursor: pointer;
+}
+
+.scene-tester-toggle {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  padding: 5px 8px;
+  font: inherit;
   font-size: 11px;
   cursor: pointer;
+}
+.home-scene-hero .scene-tester .moon-preview-menu {
+  width: min(245px, 78vw);
+  max-height: min(300px, 65vh);
+  overflow-y: auto;
+  z-index: 21;
+  box-shadow: 0 6px 20px #142c4922;
+}
+.home-scene-hero .scene-tester .moon-preview-menu select {
+  appearance: auto;
+  width: 100%;
+  max-width: none;
+  font-size: 11px;
+  color: #142c49;
+  background: #fff;
+}
+@media (max-width: 760px) {
+  .home-scene-hero .scene-tester .moon-preview-menu {
+    top: auto;
+    bottom: calc(100% + 4px);
+    left: 0;
+    right: auto;
+  }
 }
 
 .scene-tester select option {
@@ -593,7 +632,7 @@
   background: #55b98b;
 }
 
-.scene-night .scene-label {
+:is(.scene-night, html[data-home-scene="night"] .home-scene-hero.scene-pending) .scene-label {
   background: rgba(255, 255, 255, 0.08);
 }
 
@@ -623,7 +662,7 @@
   }
 
   .hero h1 {
-    font-size: 27px;
+    --hero-title-size: 27px;
     max-width: 480px;
   }
 
@@ -673,7 +712,7 @@
   }
 
   .hero h1 {
-    font-size: 24px;
+    --hero-title-size: 24px;
   }
 
   .hero p {
@@ -760,7 +799,7 @@
     display: block !important;
   }
 
-  /* Hide sky decorations except sun and moon */
+  /* Hide excess mobile sky decorations; stars remain visible at night. */
   .sky-glow,
   .sky-horizon,
   .scene-label {
@@ -792,28 +831,28 @@
   --banyan-root: #795335;
 }
 
-.hero.scene-dawn {
+.hero:is(.scene-dawn, html[data-home-scene="dawn"] .home-scene-hero.scene-pending) {
   --banyan-canopy: #63966a;
   --banyan-leaves: #8dbb83;
   --banyan-trunk: #8c684d;
   --banyan-root: #8c684d;
 }
 
-.hero.scene-day {
+.hero:is(.scene-day, html[data-home-scene="day"] .home-scene-hero.scene-pending) {
   --banyan-canopy: #39834a;
   --banyan-leaves: #60a963;
   --banyan-trunk: #795335;
   --banyan-root: #795335;
 }
 
-.hero.scene-sunset {
+.hero:is(.scene-sunset, html[data-home-scene="sunset"] .home-scene-hero.scene-pending) {
   --banyan-canopy: #6f7650;
   --banyan-leaves: #a08a58;
   --banyan-trunk: #79503c;
   --banyan-root: #79503c;
 }
 
-.hero.scene-night {
+.hero:is(.scene-night, html[data-home-scene="night"] .home-scene-hero.scene-pending) {
   --banyan-canopy: #203d37;
   --banyan-leaves: #2b5145;
   --banyan-trunk: #3e3a35;
@@ -821,17 +860,27 @@
 }
 
 /* Disable outside night */
-.hero:not(.scene-night) .shooting-star {
+.hero:not(:is(.scene-night, html[data-home-scene="night"] .home-scene-hero.scene-pending)) .shooting-star {
   display: none;
 }
 
 
 /* Keyboard focus for the interactive scene controls. */
 .scene-tester button:focus-visible,
-.scene-tester select:focus-visible,
 .scene-tester input:focus-visible {
   outline: 2px solid var(--shivanya-color-primary, #2563eb);
   outline-offset: 3px;
+}
+
+.scene-tester select:focus,
+.scene-tester select:focus-visible,
+.scene-tester:focus-within {
+  outline: none;
+  box-shadow: none;
+}
+
+.scene-tester:has(select:focus-visible) {
+  border-color: var(--muted-color);
 }
 
 /* Keep clear spacing below the homepage hero on desktop. */
@@ -839,4 +888,698 @@
   .hero {
     margin-bottom: 20px;
   }
+}
+
+/* Render the same greeting markup on the server and client; the scene controls visibility. */
+.home-scene-hero .home-scene-greeting {
+  display: none;
+}
+
+.home-scene-hero:is(.scene-dawn, html[data-home-scene="dawn"] .home-scene-hero.scene-pending) .home-scene-greeting-dawn,
+.home-scene-hero:is(.scene-day, html[data-home-scene="day"] .home-scene-hero.scene-pending) .home-scene-greeting-day,
+.home-scene-hero:is(.scene-sunset, html[data-home-scene="sunset"] .home-scene-hero.scene-pending) .home-scene-greeting-sunset,
+.home-scene-hero:is(.scene-night, html[data-home-scene="night"] .home-scene-hero.scene-pending) .home-scene-greeting-night {
+  display: inline;
+}
+
+/* Typed sky colors let the existing gradient interpolate rather than jump. */
+@property --home-scene-sky-top {
+  syntax: "<color>";
+  inherits: false;
+  initial-value: #b7d9ff;
+}
+@property --home-scene-sky-middle {
+  syntax: "<color>";
+  inherits: false;
+  initial-value: #dcecff;
+}
+@property --home-scene-sky-bottom {
+  syntax: "<color>";
+  inherits: false;
+  initial-value: #f4f7fb;
+}
+
+.hero.home-scene-hero {
+  --home-scene-sky-top: var(--sky-top);
+  --home-scene-sky-middle: var(--sky-middle);
+  --home-scene-sky-bottom: var(--sky-bottom);
+  background: linear-gradient(115deg, var(--home-scene-sky-top), var(--home-scene-sky-middle) 55%, var(--home-scene-sky-bottom));
+  transition: --home-scene-sky-top 800ms ease, --home-scene-sky-middle 800ms ease, --home-scene-sky-bottom 800ms ease, color 800ms ease;
+}
+
+.home-scene-hero :is(.hero-copy, .hero-copy p, .eyebrow, .portal-clock, .portal-clock-date, .scene-tester select) {
+  transition: color 800ms ease;
+}
+
+.home-scene-hero :is(.sun, .sun-orbit, .moon, .stars, .cloud, .hill, .sky-glow, .building-realistic, .scene-label) {
+  transition-duration: 800ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero.home-scene-hero,
+  .home-scene-hero * {
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Narrow phones: keep the entire SVG inside the artwork band, below all text.
+   The nested BanyanTree wrapper must not inherit the outer absolute offset. */
+@media (max-width: 360px) {
+  .hero.home-scene-hero {
+    flex-direction: column;
+    min-height: 390px;
+    --narrow-tree-width: clamp(100px, 58vw, 195px);
+    --narrow-tree-height: calc(var(--narrow-tree-width) * 500 / 640);
+    --narrow-celestial-size: clamp(32px, 15vw, 54px);
+    --narrow-celestial-right: clamp(38px, 17vw, 60px);
+    --narrow-celestial-bottom: calc(var(--narrow-tree-height) + 12px);
+    --narrow-celestial-halo: calc(var(--narrow-celestial-size) * 2);
+    padding: 16px 12px calc(var(--narrow-celestial-bottom) + var(--narrow-celestial-size) + 6px);
+  }
+
+  .home-scene-hero > .scene-tester {
+    position: absolute;
+    inset: auto auto 10px 12px;
+    margin: 0;
+  }
+
+  .home-scene-hero > .hero-copy {
+    min-width: 0;
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .home-scene-hero .eyebrow {
+    display: block;
+    max-width: 100%;
+    font-size: 9px;
+    line-height: 1.4;
+    letter-spacing: 1px;
+    overflow-wrap: anywhere;
+  }
+
+  .home-scene-hero h1 {
+    --hero-title-size: 23px;
+    line-height: 1.3;
+    margin: 12px 0 8px;
+  }
+
+  .home-scene-hero p {
+    margin-bottom: 14px;
+    overflow-wrap: anywhere;
+  }
+
+  .home-scene-hero .portal-clock-time {
+    font-size: clamp(18px, 9.5vw, 34px);
+    white-space: nowrap;
+    letter-spacing: -0.6px;
+  }
+
+  .home-scene-hero .portal-clock-date-mobile {
+    max-width: 100%;
+    font-size: 14px;
+    overflow-wrap: anywhere;
+  }
+
+  .home-scene-hero > .hero-art {
+    inset: 0;
+  }
+
+  .home-scene-hero .landscape {
+    height: calc(var(--narrow-tree-height) + 12px);
+  }
+
+  .home-scene-hero .landscape > .banyan-tree {
+    left: auto;
+    right: 8px;
+    top: auto;
+    bottom: 4px;
+    width: var(--narrow-tree-width);
+    height: auto;
+    aspect-ratio: 640 / 500;
+  }
+
+  .home-scene-hero .landscape > .banyan-tree > .banyan-tree {
+    position: static;
+    width: 100%;
+    height: 100%;
+  }
+
+  /* One right-side celestial anchor for the entire narrow-phone range. */
+  .home-scene-hero .sun-rays {
+    top: auto;
+    left: auto;
+    right: calc(var(--narrow-celestial-right) - var(--narrow-celestial-halo) / 2);
+    bottom: calc(var(--narrow-celestial-bottom) - var(--narrow-celestial-size) / 2);
+    width: var(--narrow-celestial-halo);
+    height: var(--narrow-celestial-halo);
+  }
+
+  .home-scene-hero .sun {
+    top: calc((100% - var(--narrow-celestial-size)) / 2);
+    left: calc((100% - var(--narrow-celestial-size)) / 2);
+    right: auto;
+    width: var(--narrow-celestial-size);
+    height: var(--narrow-celestial-size);
+    box-shadow: 0 0 10px var(--sun-glow), 0 0 20px var(--sun-glow);
+  }
+
+  .home-scene-hero .moon {
+    top: auto;
+    left: auto;
+    right: calc(var(--narrow-celestial-right) - var(--narrow-celestial-size) / 2);
+    bottom: var(--narrow-celestial-bottom);
+    width: var(--narrow-celestial-size);
+    height: var(--narrow-celestial-size);
+    box-shadow: 0 0 8px rgba(210, 225, 255, 0.25),
+      0 0 18px rgba(210, 225, 255, 0.16);
+  }
+
+}
+
+/* Intermediate phones: one right-side anchor keeps fixed celestial discs
+   above the tree while the clock occupies the remaining horizontal space. */
+@media (min-width: 361px) and (max-width: 760px) {
+  .hero.home-scene-hero {
+    --mid-tree-width: clamp(195px, 52vw, 270px);
+    --mid-tree-height: calc(var(--mid-tree-width) * 500 / 640);
+    --mid-tree-right: clamp(8px, 2vw, 16px);
+    --mid-disc: clamp(54px, 14vw, 64px);
+    --mid-disc-right: calc(var(--mid-tree-right) + var(--mid-tree-width) * 0.31);
+    --mid-disc-bottom: calc(var(--mid-tree-height) + 12px);
+    --mid-halo: calc(var(--mid-disc) * 2);
+    padding-bottom: var(--mid-disc-bottom);
+  }
+
+  .home-scene-hero > .scene-tester {
+    inset: auto auto 10px 12px;
+  }
+
+  .home-scene-hero .landscape {
+    height: var(--mid-disc-bottom);
+  }
+
+  .home-scene-hero .landscape > .banyan-tree {
+    left: auto;
+    right: var(--mid-tree-right);
+    bottom: 4px;
+    width: var(--mid-tree-width);
+    height: var(--mid-tree-height);
+  }
+
+  .home-scene-hero .landscape > .banyan-tree > .banyan-tree {
+    position: static;
+    width: 100%;
+    height: 100%;
+  }
+
+  .home-scene-hero .sun-orbit {
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  .home-scene-hero .sun-rays {
+    top: auto;
+    left: auto;
+    right: calc(var(--mid-disc-right) - var(--mid-halo) / 2);
+    bottom: calc(var(--mid-disc-bottom) - var(--mid-disc) / 2);
+    width: var(--mid-halo);
+    height: var(--mid-halo);
+  }
+
+  .home-scene-hero .sun,
+  .home-scene-hero .moon {
+    width: var(--mid-disc);
+    height: var(--mid-disc);
+  }
+
+  .home-scene-hero .sun {
+    top: calc((100% - var(--mid-disc)) / 2);
+    left: calc((100% - var(--mid-disc)) / 2);
+    right: auto;
+    box-shadow: 0 0 12px var(--sun-glow), 0 0 24px var(--sun-glow);
+    transform: none !important;
+  }
+
+  .home-scene-hero .moon {
+    top: auto;
+    left: auto;
+    right: calc(var(--mid-disc-right) - var(--mid-disc) / 2);
+    bottom: var(--mid-disc-bottom);
+    box-shadow: 0 0 12px rgba(210, 225, 255, 0.25),
+      0 0 24px rgba(210, 225, 255, 0.16);
+    transform: none !important;
+  }
+
+  .home-scene-hero .portal-clock {
+    width: calc(100% - var(--mid-disc-right) - var(--mid-disc) / 2);
+    min-height: calc(var(--mid-disc) + 8px);
+    container-type: inline-size;
+  }
+
+  .home-scene-hero .portal-clock-time {
+    font-size: min(34px, 15cqi);
+    white-space: nowrap;
+  }
+
+  .home-scene-hero .portal-clock-date-mobile {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+}
+
+/* Responsive foreground tree and sky band; desktop orbits use
+   independent astronomical coordinates, not viewport-based fixed offsets. */
+@media (min-width: 761px) {
+  .hero.home-scene-hero {
+    container-type: inline-size;
+    padding-bottom: 28px;
+  }
+  .home-scene-hero > .hero-copy {
+    width: min(685px, 49%);
+    min-width: 0;
+  }
+  .home-scene-hero > .hero-art {
+    container-type: inline-size;
+    --scene-tree-width: clamp(215px, 23cqi, 345px);
+    --scene-tree-height: calc(var(--scene-tree-width) * 500 / 640);
+    --scene-tree-right: clamp(60px, calc(25cqi - var(--scene-tree-width) / 2), 300px);
+    --scene-sun-size: clamp(44px, 4.5cqi, 78px);
+    --scene-moon-size: clamp(36px, 3.5cqi, 58px);
+    --scene-sky-left: calc(50cqi + var(--scene-sun-size) / 2 + 8px);
+    --scene-sky-span: calc(50cqi - var(--scene-sun-size) - 16px);
+    --scene-tree-center: calc(100cqi - var(--scene-tree-right) - var(--scene-tree-width) / 2);
+    --scene-orbit-top: calc(var(--scene-sun-size) / 2 + 14px);
+    --scene-orbit-gap: calc(var(--scene-sun-size) / 2 + 10px);
+  }
+  .home-scene-hero .landscape > .banyan-tree {
+    left: auto;
+    right: var(--scene-tree-right);
+    bottom: 4px;
+    width: var(--scene-tree-width);
+    height: var(--scene-tree-height);
+  }
+  .home-scene-hero .landscape > .banyan-tree > .banyan-tree {
+    position: static;
+    width: 100%;
+    height: 100%;
+  }
+  .home-scene-hero .sun-orbit {
+    z-index: 2;
+  }
+  .home-scene-hero .sun-rays {
+    --orbit-x: var(--sun-orbit-x, .5);
+    --orbit-y: var(--sun-orbit-y, .5);
+    --orbit-size: calc(var(--scene-sun-size) * 2);
+  }
+  .home-scene-hero .moon {
+    --orbit-x: var(--moon-orbit-x, .5);
+    --orbit-y: var(--moon-orbit-y, .5);
+    --orbit-size: var(--scene-moon-size);
+    z-index: 2;
+  }
+  /* Both discs use the same tree-clearing projection, including eclipse states.
+     The canopy envelope bends low-altitude positions upward near the tree,
+     leaving the east and west endpoints open on either side. */
+  .home-scene-hero :is(.sun-rays, .moon) {
+    --orbit-center-x: calc(var(--scene-sky-left) + var(--scene-sky-span) * var(--orbit-x));
+    --orbit-side-room: max(0px, calc(var(--scene-tree-center) - var(--orbit-center-x) - var(--scene-tree-width) / 2 - var(--scene-orbit-gap)), calc(var(--orbit-center-x) - var(--scene-tree-center) - var(--scene-tree-width) / 2 - var(--scene-orbit-gap)));
+    --orbit-canopy-limit: calc(100% - 4px - var(--scene-tree-height) - var(--scene-orbit-gap) + var(--orbit-side-room) * 5);
+    --orbit-natural-y: calc(var(--scene-orbit-top) + (44% - var(--scene-orbit-top)) * var(--orbit-y));
+    left: calc(var(--orbit-center-x) - var(--orbit-size) / 2);
+    top: calc(max(var(--scene-orbit-top), min(var(--orbit-natural-y), var(--orbit-canopy-limit))) - var(--orbit-size) / 2);
+    right: auto;
+    width: var(--orbit-size);
+    height: var(--orbit-size);
+  }
+  .home-scene-hero .sun {
+    top: 25%;
+    left: 25%;
+    width: var(--scene-sun-size);
+    height: var(--scene-sun-size);
+  }
+}
+
+/* Mobile has fixed positions, but reserves space for both visible discs. */
+@media (max-width: 360px) {
+  .home-scene-hero .sun-orbit[data-visible="true"] + .moon[data-visible="true"] {
+    right: calc(var(--narrow-celestial-right) + var(--narrow-celestial-size) / 2 + 12px);
+  }
+}
+@media (min-width: 361px) and (max-width: 760px) {
+  .hero.home-scene-hero:not(.hero-illustration-mode):has(.sun-orbit[data-visible="true"] + .moon[data-visible="true"]) {
+    padding-bottom: calc(var(--mid-disc-bottom) + var(--mid-disc) + 8px);
+  }
+  .home-scene-hero .sun-orbit[data-visible="true"] + .moon[data-visible="true"] {
+    right: calc(var(--mid-disc-right) + var(--mid-disc) / 2 + 12px);
+  }
+}
+.home-scene-hero > .hero-art::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  pointer-events: none;
+  background: #111b32;
+  opacity: var(--solar-darkening, 0);
+  transition: opacity 800ms ease;
+}
+
+/* Illustration mode: the uploaded 2172 × 724 PNG is a 3:1 asset.
+   Use the artwork container width, not viewport width, for proportional sizing.
+   Align the artwork flush with the hero edges without extra horizontal overscan. */
+.hero.home-scene-hero.hero-illustration-mode {
+  box-sizing: border-box;
+  min-height: 350px;
+  aspect-ratio: auto;
+  padding-bottom: 90px;
+}
+.home-scene-hero.hero-illustration-mode > .hero-art {
+  inset: 0;
+  opacity: 1;
+  container-type: inline-size;
+}
+.home-scene-hero.hero-illustration-mode > .hero-art::after {
+  opacity: var(--solar-darkening, 0);
+  transition: none;
+}
+.home-scene-hero.hero-illustration-mode .hero-landscape-illustration {
+  --illustration-width: 100cqi;
+  --illustration-height: calc(var(--illustration-width) / 3);
+  position: absolute;
+  right: 0;
+  bottom: calc(var(--illustration-height) * -.08);
+  width: var(--illustration-width);
+  height: var(--illustration-height);
+  z-index: 3;
+  pointer-events: none;
+  isolation: isolate;
+  --landscape-image: url("/images/hero-landscape-v2.png");
+}
+.home-scene-hero.hero-illustration-mode .hero-landscape-lighting {
+  position: absolute;
+  inset: 0;
+  background: var(--landscape-image) right bottom / 100% auto no-repeat;
+  filter: brightness(var(--landscape-brightness, var(--initial-landscape-brightness, 1)))
+    saturate(var(--landscape-saturation, var(--initial-landscape-saturation, 1)))
+    contrast(var(--landscape-contrast, var(--initial-landscape-contrast, 1)))
+    sepia(var(--landscape-sepia, var(--initial-landscape-sepia, 0)));
+}
+.home-scene-hero.hero-illustration-mode .hero-landscape-lighting::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse at var(--landscape-light-x, var(--initial-sky-v2-glow-x, 50%)) 48%, rgb(255 181 96 / var(--landscape-warm, var(--initial-landscape-warm, 0))), transparent 72%),
+    linear-gradient(180deg, rgb(112 151 219 / var(--landscape-cool, var(--initial-landscape-cool, 0))), rgb(39 64 108 / var(--landscape-cool, var(--initial-landscape-cool, 0))));
+  mask: var(--landscape-image) right bottom / 100% auto no-repeat;
+  mix-blend-mode: soft-light;
+}
+.home-scene-hero.hero-illustration-mode .hero-treehouse-light {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 2.2% 7% at 85.4% 64%, rgb(255 205 115 / .45), transparent 100%),
+    radial-gradient(ellipse 4% 13% at 85.4% 66%, rgb(255 170 68 / .19), transparent 100%);
+  mask: var(--landscape-image) right bottom / 100% auto no-repeat;
+  mix-blend-mode: screen;
+  opacity: var(--landscape-house, var(--initial-landscape-house, 0));
+}
+.home-scene-hero.hero-illustration-mode > .hero-copy {
+  position: relative;
+  min-width: 0;
+}
+@media (min-width: 761px) {
+  .hero.home-scene-hero.hero-illustration-mode {
+    padding-bottom: clamp(90px, 8vw, 155px);
+  }
+}
+@media (min-width: 761px) and (max-width: 1100px) {
+  .hero.home-scene-hero.hero-illustration-mode {
+    min-height: 320px;
+  }
+}
+@media (max-width: 760px) {
+  .hero.home-scene-hero.hero-illustration-mode {
+    min-height: 0;
+    padding-bottom: clamp(148px, 36vw, 195px);
+  }
+  .home-scene-hero.hero-illustration-mode .hero-landscape-illustration {
+    --illustration-width: max(100cqi, 780px);
+    right: 0;
+  }
+  .home-scene-hero.hero-illustration-mode > .hero-copy {
+    width: 100%;
+    max-width: 100%;
+  }
+  .home-scene-hero.hero-illustration-mode .portal-clock {
+    width: 100%;
+    min-height: 0;
+  }
+  .home-scene-hero.hero-illustration-mode > .scene-tester {
+    inset: auto auto 10px 12px;
+  }
+}
+
+/* Preserve the existing responsive star field behind the hills and tree. */
+.home-scene-hero.hero-illustration-mode .stars {
+  z-index: 1;
+  bottom: 4.8cqi;
+  transition: none;
+}
+@media (max-width: 760px) {
+  .home-scene-hero.hero-illustration-mode .stars {
+    bottom: calc(max(100cqi, 780px) * .06);
+  }
+}
+
+/* Illustrated Sun follows its own astronomical arc behind the transparent foreground. */
+.home-scene-hero.hero-illustration-mode .sun-orbit {
+  z-index: 2;
+  pointer-events: none;
+}
+.home-scene-hero.hero-illustration-mode .sun-rays {
+  --illustrated-sun-size: clamp(34px, 4cqi, 66px);
+  width: calc(var(--illustrated-sun-size) * 2);
+  height: calc(var(--illustrated-sun-size) * 2);
+  right: auto;
+  bottom: auto;
+  transform: translate(-50%, -50%);
+  transition: none;
+}
+.home-scene-hero.hero-illustration-mode .sun {
+  width: var(--illustrated-sun-size);
+  height: var(--illustrated-sun-size);
+  top: 25%;
+  left: 25%;
+  right: auto;
+  transform: none;
+}
+@media (min-width: 761px) {
+  .home-scene-hero.hero-illustration-mode .sun-rays {
+    /* Sunrise at 21%, sunset at 63%, apex centered in the open sky.
+       The horizon is based on the same scaled 3:1 illustration as the hills. */
+    --illustrated-horizon: calc(100% - 4.8cqi);
+    --illustrated-apex: calc(var(--illustrated-sun-size) / 2 + 12px);
+    left: calc(21% + 42% * var(--sun-orbit-x, .5));
+    top: calc(var(--illustrated-apex) + (var(--illustrated-horizon) - var(--illustrated-apex)) * var(--sun-orbit-y, 1));
+  }
+}
+@media (max-width: 760px) {
+  .home-scene-hero.hero-illustration-mode > .hero-art {
+    --mobile-sun-size: clamp(32px, 10cqi, 54px);
+    --mobile-moon-size: clamp(28px, 8.5cqi, 46px);
+    --mobile-celestial-right: clamp(30px, 15cqi, 114px);
+    --mobile-celestial-bottom: calc(max(100cqi, 780px) * .20 + var(--mobile-sun-size) / 2 + clamp(28px, 9cqi, 50px));
+  }
+  .home-scene-hero.hero-illustration-mode .sun-rays {
+    --illustrated-sun-size: var(--mobile-sun-size);
+    left: auto;
+    right: var(--mobile-celestial-right);
+    top: auto;
+    bottom: var(--mobile-celestial-bottom);
+    transform: translate(50%, 50%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .home-scene-hero.hero-illustration-mode .sun-orbit,
+  .home-scene-hero.hero-illustration-mode .sun {
+    transition: none;
+  }
+}
+
+/* Moon has its own astronomical coordinates; the illustrated hills mask moonrise and moonset. */
+.home-scene-hero.hero-illustration-mode .moon.moon-astronomical {
+  --illustrated-moon-size: clamp(28px, 3.2cqi, 54px);
+  width: var(--illustrated-moon-size);
+  height: var(--illustrated-moon-size);
+  z-index: 2;
+  pointer-events: none;
+  transition: none;
+}
+@media (min-width: 761px) {
+  .home-scene-hero.hero-illustration-mode .moon.moon-astronomical {
+    --illustrated-moon-horizon: calc(100% - 4.8cqi);
+    --illustrated-moon-apex: calc(var(--illustrated-moon-size) / 2 + 16px);
+    left: calc(21% + 42% * var(--moon-orbit-x, .5) - var(--illustrated-moon-size) / 2);
+    top: calc(var(--illustrated-moon-apex) + (var(--illustrated-moon-horizon) - var(--illustrated-moon-apex)) * var(--moon-orbit-y, 1) - var(--illustrated-moon-size) / 2);
+    right: auto;
+    bottom: auto;
+  }
+}
+@media (max-width: 760px) {
+  .home-scene-hero.hero-illustration-mode .moon.moon-astronomical {
+    --illustrated-moon-size: var(--mobile-moon-size);
+    left: auto;
+    top: auto;
+    right: calc(var(--mobile-celestial-right) - var(--illustrated-moon-size) / 2);
+    bottom: calc(var(--mobile-celestial-bottom) - var(--illustrated-moon-size) / 2);
+    transform: none !important;
+  }
+  /* Night-only by default; the paired daytime exception is below. */
+  .home-scene-hero.hero-illustration-mode:not(.scene-night) .moon.moon-astronomical,
+  .home-scene-hero.hero-illustration-mode .moon.moon-astronomical[data-visible="false"] {
+    opacity: 0;
+    visibility: hidden;
+  }
+  /* Daytime Moon is normally hidden on mobile, except when both bodies are
+     above the horizon. Separate their discs without changing hero height. */
+  .home-scene-hero.hero-illustration-mode:not(.scene-night) .sun-orbit[data-visible="true"][data-eclipse="none"] + .moon.moon-astronomical[data-visible="true"] {
+    visibility: visible;
+    opacity: 1;
+    right: calc(var(--mobile-celestial-right) + var(--mobile-sun-size) / 2 + clamp(10px, 3cqi, 18px));
+  }
+  .home-scene-hero.hero-illustration-mode .sun-orbit:not([data-eclipse="none"]) + .moon.moon-astronomical {
+    visibility: hidden;
+    opacity: 0;
+  }
+  .home-scene-hero.hero-illustration-mode.scene-night .sun-orbit {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
+/* Atmospheric sky V2: stable gradient updates without animating the entire painted background. */
+@property --sky-v2-0 {
+  syntax: "<color>";
+  inherits: false;
+  initial-value: #b7d9ff;
+}
+@property --sky-v2-1 {
+  syntax: "<color>";
+  inherits: false;
+  initial-value: #b7d9ff;
+}
+@property --sky-v2-2 {
+  syntax: "<color>";
+  inherits: false;
+  initial-value: #b7d9ff;
+}
+@property --sky-v2-3 {
+  syntax: "<color>";
+  inherits: false;
+  initial-value: #b7d9ff;
+}
+@property --sky-v2-4 {
+  syntax: "<color>";
+  inherits: false;
+  initial-value: #b7d9ff;
+}
+@property --sky-v2-5 {
+  syntax: "<color>";
+  inherits: false;
+  initial-value: #b7d9ff;
+}
+@property --sky-v2-6 {
+  syntax: "<color>";
+  inherits: false;
+  initial-value: #b7d9ff;
+}
+@property --sky-v2-7 {
+  syntax: "<color>";
+  inherits: false;
+  initial-value: #b7d9ff;
+}
+@property --sky-v2-glow {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
+@property --sky-v2-glow-x {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 50%;
+}
+.hero.home-scene-hero.hero-illustration-mode.sky-v2-ready {
+  --sky-v2-0: var(--initial-sky-v2-0, var(--sky-top));
+  --sky-v2-1: var(--initial-sky-v2-1, var(--sky-top));
+  --sky-v2-2: var(--initial-sky-v2-2, var(--sky-top));
+  --sky-v2-3: var(--initial-sky-v2-3, var(--sky-top));
+  --sky-v2-4: var(--initial-sky-v2-4, var(--sky-top));
+  --sky-v2-5: var(--initial-sky-v2-5, var(--sky-top));
+  --sky-v2-6: var(--initial-sky-v2-6, var(--sky-top));
+  --sky-v2-7: var(--initial-sky-v2-7, var(--sky-top));
+  --sky-v2-glow: var(--initial-sky-v2-glow, 0);
+  --sky-v2-glow-x: var(--initial-sky-v2-glow-x, 50%);
+  background:
+    radial-gradient(ellipse 72% 58% at var(--sky-v2-glow-x) 88%, rgb(255 193 122 / var(--sky-v2-glow)), transparent 78%),
+    linear-gradient(180deg,
+      var(--sky-v2-0) 0%,
+      var(--sky-v2-1) 12%,
+      var(--sky-v2-2) 25%,
+      var(--sky-v2-3) 39%,
+      var(--sky-v2-4) 53%,
+      var(--sky-v2-5) 67%,
+      var(--sky-v2-6) 80%,
+      var(--sky-v2-7) 100%);
+  transition: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero.home-scene-hero.hero-illustration-mode.sky-v2-ready {
+    transition: none;
+  }
+}
+
+/* Illustrated scene: update calculated values directly, without competing legacy
+   transitions. Independent star twinkling, meteor flights and cloud drift stay active. */
+.hero.home-scene-hero.hero-illustration-mode,
+.hero.home-scene-hero.hero-illustration-mode :is(.hero-copy, .hero-copy *, .hero-art, .hero-art *, .hero-art::after) {
+  transition: none !important;
+}
+.hero.home-scene-hero.hero-illustration-mode .sun-orbit[data-visible="false"],
+.hero.home-scene-hero.hero-illustration-mode .moon.moon-astronomical[data-visible="false"] {
+  opacity: 0;
+  visibility: hidden;
+}
+
+/* Keep the static artwork and copy independent of continuously animated sky objects.
+   Avoid blend-mode surfaces that must recomposite against the changing sky. */
+.hero.home-scene-hero.hero-illustration-mode {
+  --text-color: var(--scene-copy-color, var(--initial-scene-copy-color, #143252));
+  --muted-color: var(--scene-copy-muted, var(--initial-scene-copy-muted, #36546f));
+}
+.hero.home-scene-hero.hero-illustration-mode .eyebrow {
+  color: var(--scene-copy-accent, var(--initial-scene-copy-accent, #075be8));
+}
+.hero.home-scene-hero.hero-illustration-mode > .hero-art {
+  isolation: isolate;
+  contain: layout paint;
+}
+.hero.home-scene-hero.hero-illustration-mode .hero-landscape-lighting::after,
+.hero.home-scene-hero.hero-illustration-mode .hero-treehouse-light {
+  mix-blend-mode: normal;
+}
+.hero.home-scene-hero.hero-illustration-mode .hero-cloud {
+  filter: none;
+  will-change: transform;
+}
+.hero.home-scene-hero.hero-illustration-mode .sun-rays,
+.hero.home-scene-hero.hero-illustration-mode .moon.moon-astronomical {
+  isolation: isolate;
+}
+/* Initial resolved scene must be painted at its final colors before transitions start. */
+.hero.home-scene-hero:not(.scene-transitions-ready),
+.home-scene-hero:not(.scene-transitions-ready) * {
+  transition: none !important;
 }

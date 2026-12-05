@@ -3,13 +3,13 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 4775cd3348874e926728b065b4ff968e83cf2e5d
+ * Repository Commit: 8110e581a0daa1c3297baf0c61cb34a3e9a4d551
  * Both repositories are read-only references.
  */
 "use client";
 
 // Cleanup Status: Cleanup Pending
-// Cleanup Info: Shared CategoryListingHeader (SDK Select) and useCategoryListingFilter provide category-specific localized ordering/filtering. Existing card layout, hero tags, loading, error and empty states retained; runtime verification pending. Extended deadline badges expire using the revised India deadline; historical dates retained.
+// Cleanup Info: Jobs listing reuses shared CategoryListingHeader, CategoryBadge, PortalEmptyState, JobsCharacters and PortalFooter; existing GovernmentJobIcon through categoryConfig. Four loading rows, responsive matching empty/error state, existing sorting, deadlines and hero retained. Legacy CSS mapping and browser/build verification pending.
 
 
 
@@ -18,7 +18,7 @@ import "./../../styles/legacy/components/jobs/JobsPage.css";
 import { useMemo } from "react";
 import { getLocalizedPostSummary, getLocalizedPostTitle, usePortalData, useRefreshPortalDataOnMount } from "../portal/data/portal-data";
 import { createPostSlug } from "../portal/post/PortalPostDetail";
-import { CategoryBadge, getCategorySlugForType, getLocalizedCategoryLabel } from "../portal/category/CategoryGrid";
+import { CategoryBadge, categoryConfig, getCategorySlugForType, getLocalizedCategoryLabel } from "../portal/category/CategoryGrid";
 import { CategoryListingHeader, useCategoryListingFilter, getCategoryFilterEmptyText } from "../portal/category/CategoryGrid";
 
 import { PortalFooter } from "../portal/layout/footer/PortalFooter";
@@ -49,6 +49,8 @@ export function JobsPage() {
   );
 
   const { filter, setFilter, visiblePosts } = useCategoryListingFilter(jobs);
+  const isLoading = data.loading && visiblePosts.length === 0;
+  const hasLoadError = !data.loading && jobs.length === 0 && data.failedTypes?.includes("job");
 
   const popularTags = useMemo(() => {
     const counts = new Map<string, number>();
@@ -68,7 +70,7 @@ export function JobsPage() {
 
   return (
     <>
-      <div className="jobs-page">
+      <div className="jobs-page jobs-listing-page">
         <main>
           <section className="jobs-hero">
             <div className="jobs-hero-content">
@@ -96,7 +98,7 @@ export function JobsPage() {
             </div>
           </section>
 
-          <section className={`jobs-updates panel updates-panel-language-${language}`} id="updates">
+          <section className={`jobs-updates panel updates-panel-language-${language}`} id="updates" aria-busy={isLoading}>
             <CategoryListingHeader
               title={t("latestGovernmentJobs")}
               count={visiblePosts.length}
@@ -108,18 +110,18 @@ export function JobsPage() {
             />
 
             <div className="update-list">
-              {data.loading && jobs.length === 0 ? (
+              {isLoading ? (
                 <div className="update-skeleton-list" aria-label="Loading jobs" aria-busy="true">
-                  {Array.from({ length: 2 }, (_, index) => (
+                  {Array.from({ length: 4 }, (_, index) => (
                     <div className="update-skeleton-row" key={index} aria-hidden="true">
                       <span className="update-skeleton-badge" />
                       <span className="update-skeleton-copy"><span className="update-skeleton-title" /><span className="update-skeleton-summary" /></span>
-                      <span className="update-skeleton-date" /><span className="update-skeleton-pill" />
+                      <span className="update-skeleton-date" />
                     </div>
                   ))}
                 </div>
               ) : null}
-              {!data.loading && jobs.length === 0 && data.failedTypes?.includes("job") ? <div className="empty-state empty-job">{language === "mr" ? "नोकऱ्या सध्या लोड करता आल्या नाहीत. कृपया पुन्हा प्रयत्न करा." : language === "hi" ? "नौकरियां अभी लोड नहीं हो सकीं। कृपया फिर से प्रयास करें।" : "Jobs could not be loaded right now. Please try again."}</div> : null}
+              {hasLoadError ? <PortalEmptyState title={language === "mr" ? "नोकऱ्या सध्या लोड करता आल्या नाहीत. कृपया पुन्हा प्रयत्न करा." : language === "hi" ? "नौकरियां अभी लोड नहीं हो सकीं। कृपया फिर से प्रयास करें।" : "Jobs could not be loaded right now. Please try again."} icon={categoryConfig.jobs.icon} /> : null}
               {visiblePosts.length ? (
                 visiblePosts.map((item) => {
                   const applicationDeadline = getJobApplicationDeadline(item);
@@ -157,8 +159,8 @@ export function JobsPage() {
                   </a>
                   );
                 })
-              ) : !data.loading && !data.failedTypes?.includes("job") ? (
-                <PortalEmptyState title={filter !== "latest" ? getCategoryFilterEmptyText(language) : t("noJobsAvailable")} description={language === "en" ? "New opportunities will appear here as soon as they are published." : language === "mr" ? "नवीन संधी प्रकाशित झाल्यावर येथे दिसतील." : "नई भर्तियां प्रकाशित होते ही यहाँ दिखाई देंगी।"} icon="⌕" />
+              ) : !isLoading && !hasLoadError ? (
+                <PortalEmptyState title={filter !== "latest" ? getCategoryFilterEmptyText(language) : t("noJobsAvailable")} description={language === "en" ? "New opportunities will appear here as soon as they are published." : language === "mr" ? "नवीन संधी प्रकाशित झाल्यावर येथे दिसतील." : "नई भर्तियां प्रकाशित होते ही यहाँ दिखाई देंगी।"} icon={categoryConfig.jobs.icon} />
               ) : null}
             </div>
           </section>

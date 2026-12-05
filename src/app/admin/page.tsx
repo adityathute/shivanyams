@@ -8,7 +8,7 @@
  */
 // Cleanup Status: Cleanup Pending
 
-// Cleanup Information: Post table uses actual publication and latest saved content timestamps; matching date filters/sort and status-analytics dates, no UI component or CSS changes. Large legacy admin dashboard and legacy CSS import require a dedicated dependency/component/stylesheet audit; runtime verification pending.
+// Cleanup Information: Mobile dashboard actions reuse SDK Dropdown components; responsive statistics and post toolbar use existing admin CSS. Post table uses actual publication and latest saved content timestamps; matching date filters/sort and status-analytics dates, no UI component or CSS changes. Large legacy admin dashboard and legacy CSS import require a dedicated dependency/component/stylesheet audit; runtime verification pending.
 
 "use client";
 
@@ -18,6 +18,10 @@ import { useRouter } from "next/navigation";
 import { useAuth } from "shivanya-auth";
 import {
   ConfirmDialog,
+  Dropdown,
+  DropdownTrigger,
+  DropdownContent,
+  DropdownItem,
   IconButton,
   ArrowLeftIcon,
   CloseIcon,
@@ -1404,6 +1408,15 @@ export default function AdminPage() {
     URL.revokeObjectURL(url);
   }
 
+  const dashboardActions = [
+    { href: "/admin/contact-messages", label: "Contact & Feedback", icon: <MailIcon size={16} /> },
+    { href: "/admin/tags", label: "Tags", icon: <TagIcon size={16} /> },
+    { href: "/admin/comments", label: "Comments & Replies", icon: <MessagesIcon size={16} /> },
+    { href: "/admin/questions", label: "Questions", icon: <QuestionMarkCircleIcon size={16} /> },
+    { href: "/admin/reports", label: "Reports", icon: <ReportIcon size={16} color="#F59E0B" /> },
+    { href: "/", label: "View website", icon: <GlobeIcon size={16} />, external: true },
+  ];
+
   if (loading || !isAdmin) return null;
 
   return (
@@ -1416,30 +1429,21 @@ export default function AdminPage() {
             <p>Manage posts, publishing status and website content.</p>
           </div>
           <div className="admin-top-actions admin-dashboard-header-actions">
-            <Link href="/admin/contact-messages" className="admin-secondary-button">
-              <MailIcon size={16} />
-              <span>Contact & Feedback</span>
-            </Link>
-            <Link href="/admin/tags" className="admin-secondary-button">
-              <TagIcon size={16} />
-              <span>Tags</span>
-            </Link>
-            <Link href="/admin/comments" className="admin-secondary-button">
-              <MessagesIcon size={16} />
-              <span>Comments & Replies</span>
-            </Link>
-            <Link href="/admin/questions" className="admin-secondary-button">
-              <QuestionMarkCircleIcon size={16} />
-              <span>Questions</span>
-            </Link>
-            <Link href="/admin/reports" className="admin-secondary-button">
-              <ReportIcon size={16} color="#F59E0B" />
-              <span>Reports</span>
-            </Link>
-            <Link href="/" target="_blank" className="admin-secondary-button">
-              <GlobeIcon size={16} />
-              <span>View website</span>
-            </Link>
+            {dashboardActions.map(action => (
+              <Link key={action.href} href={action.href} target={action.external ? "_blank" : undefined} rel={action.external ? "noopener noreferrer" : undefined} className="admin-secondary-button admin-dashboard-desktop-action">
+                {action.icon}<span>{action.label}</span>
+              </Link>
+            ))}
+            <Dropdown className="admin-dashboard-mobile-actions" placement="bottom-start" closeOnOutsideClick closeOnEscape closeOnSelect>
+              <DropdownTrigger className="admin-secondary-button">Dashboard Actions</DropdownTrigger>
+              <DropdownContent>
+                {dashboardActions.map(action => (
+                  <DropdownItem key={action.href} icon={action.icon} onClick={() => action.external ? window.open(action.href, "_blank", "noopener,noreferrer") : router.push(action.href)}>
+                    {action.label}
+                  </DropdownItem>
+                ))}
+              </DropdownContent>
+            </Dropdown>
             <Link href="/admin/add-post" className="admin-primary-button">
               <PlusIcon size={16} />
               <span>Add New Post</span>

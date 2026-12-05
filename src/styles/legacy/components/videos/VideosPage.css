@@ -4,12 +4,12 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 8e709b47d48545624ffc4f93b781961bdf0b55d2
+ * Repository Commit: 2ba5ec0880bc126fc9b26502159998aa0ecad54a
  * Both repositories are read-only references.
  */
 /* Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2) */
 /* Cleanup Status: Cleanup Pending */
-/* Cleanup Info: Video library uses a compact responsive SDK Select beside the heading and count; one mobile column at max-width 760px, existing tablet and desktop columns retained. CSS audit: 108 ordinary selector-list blocks, 74 distinct, 34 repeat occurrences. Legacy cleanup and responsive verification pending. */
+/* Cleanup Info: Video library uses a compact responsive SDK Select beside the heading and count; one mobile column at max-width 760px, existing tablet and desktop columns retained. CSS audit: 108 ordinary selector-list blocks, 74 distinct, 34 repeat occurrences. Legacy cleanup and responsive verification pending. Scoped library panel flex layout and container-width-derived minimums align four thumbnail skeletons and empty state; loading only uses two columns on mobile to avoid four full-width placeholder cards. Real video grid unchanged. Runtime/browser verification pending. */
 
 .videos-page {
   padding: 14px;
@@ -754,4 +754,61 @@ a.videos-card {
   background: rgba(217, 54, 82, 0.07);
   border-color: rgba(217, 54, 82, 0.12);
   box-shadow: none;
+}
+
+/* Video library only: reserve comparable space for empty and loading states. */
+.videos-page {
+  display: flex;
+  flex-direction: column;
+  flex: 1 0 auto;
+  min-width: 0;
+}
+.videos-page > .videos-panel {
+  display: flex;
+  flex-direction: column;
+  flex: 1 0 auto;
+  container-type: inline-size;
+}
+.videos-page > .videos-panel > .videos-skeleton-grid,
+.videos-page > .videos-panel:not(:has(> .videos-grid:not(.videos-skeleton-grid))) > .portal-empty-state {
+  flex: 1 0 auto;
+  box-sizing: border-box;
+}
+.videos-page > .videos-panel > .videos-skeleton-grid {
+  --video-state-min: max(236px, calc(14.0625cqi + 112px));
+  min-height: var(--video-state-min);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-content: space-evenly;
+  align-items: start;
+  gap: 20px;
+  padding: 18px;
+}
+.videos-page > .videos-panel:not(:has(> .videos-grid:not(.videos-skeleton-grid))) > .portal-empty-state {
+  --video-state-min: max(236px, calc(14.0625cqi + 112px));
+  min-height: calc(var(--video-state-min) - 24px);
+}
+.videos-page .videos-skeleton-card {
+  box-sizing: border-box;
+}
+.videos-page .videos-skeleton-card > .videos-skeleton-line {
+  max-width: calc(100% - 28px);
+}
+@media (max-width: 900px) {
+  .videos-page > .videos-panel > .videos-skeleton-grid {
+    --video-state-min: max(236px, calc(56.25cqi + 204px));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .videos-page > .videos-panel:not(:has(> .videos-grid:not(.videos-skeleton-grid))) > .portal-empty-state {
+    --video-state-min: max(236px, calc(56.25cqi + 204px));
+  }
+}
+@media (max-width: 760px) {
+  .videos-page > .videos-panel > .videos-skeleton-grid {
+    --video-state-min: max(252px, calc(56.25cqi + 196px));
+    gap: 12px;
+    padding: 12px;
+  }
+  .videos-page > .videos-panel:not(:has(> .videos-grid:not(.videos-skeleton-grid))) > .portal-empty-state {
+    --video-state-min: max(252px, calc(56.25cqi + 196px));
+  }
 }

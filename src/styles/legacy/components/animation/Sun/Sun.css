@@ -1,168 +1,81 @@
-/*
- * File Location: shivanyams/src/styles/legacy/components/animation/Sun/Sun.css
- * Reference Repositories:
- *   shivanya-sdk v1.0.0 (branch sdk-v2)
- *   shivanya-auth v1.0.0 (branch auth-v2)
- *
- * Repository Commit: 45e88a56ae164b802a064be8047a61e70116600f
- * Both repositories are read-only references.
+/* File Location: shivanyams/src/styles/legacy/components/animation/Sun/Sun.css
+ * Reference Repositories: shivanya-sdk and shivanya-auth (read-only).
+ * Repository Commit: c78adaa1aaac9ed1c3a0e1343961a666fc8e424f
+ * Cleanup Status: Cleanup Pending
+ * Cleanup Info: Sun gradient retained; full-size orbit follows shared astronomical coordinates. Local eclipse silhouette, variable glow, fixed mobile anchors and reduced motion. No new assets; full browser/build pending.
  */
-/* Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2) */
-/* Cleanup Status: Cleanup Pending */
-/* Cleanup Info: Batch 27 audit; selector-to-component mapping and full runtime/theme compatibility verification remain pending. */
 
 .sun-orbit {
   position: absolute;
-  width: 55%;
+  inset: 0;
+  width: 100%;
   height: 100%;
-  right: 0;
-  top: 0;
   z-index: 1;
-  transition: transform 5s ease;
+  opacity: 0;
+  transition: opacity 800ms ease;
 }
+.sun-orbit[data-visible="true"] { opacity: 1; }
 
 .sun-rays {
   position: absolute;
-  width: 220px;
-  height: 220px;
+  width: 120px;
+  height: 120px;
+  right: 0;
+  top: 37%;
   border-radius: 50%;
-  right: 24%;
-  top: 30px;
   background: radial-gradient(circle, var(--sun-glow) 0%, transparent 70%);
-  animation: sun-pulse 8s ease-in-out infinite;
+  opacity: var(--solar-glow-factor, 1);
+  transition: top 5s linear, left 5s linear, opacity 800ms ease;
 }
 
 .sun {
   position: absolute;
-  width: 110px;
-  height: 110px;
-  top: 55px;
-  left: 55px;
+  width: 60px;
+  height: 60px;
+  top: 25%;
+  left: 25%;
   border-radius: 50%;
-  background: radial-gradient(
-    circle at 35% 30%,
-    #fffef0,
-    var(--sun-color) 55%,
-    #ffd68a
-  );
-  box-shadow:
-    0 0 25px var(--sun-glow),
-    0 0 70px var(--sun-glow),
-    0 0 130px var(--sun-glow);
-  transition:
-    transform 5s ease,
-    opacity 4s ease,
-    background 5s ease;
+  background: radial-gradient(circle at 35% 30%, #fffef0, var(--sun-color) 55%, #ffd68a);
+  box-shadow: 0 0 25px var(--sun-glow), 0 0 70px var(--sun-glow), 0 0 130px var(--sun-glow);
+  transition: box-shadow 800ms ease, background 800ms ease;
 }
 
-.scene-dawn .sun {
-  transform: translate(-25px, 90px) scale(0.8);
+.sun-orbit:not([data-eclipse="none"]) .sun-rays {
+  background: transparent;
+  opacity: 1;
 }
-
-.scene-day .sun {
-  transform: translate(10px, 0) scale(1);
+.home-scene-hero .sun-orbit:not([data-eclipse="none"]) .sun {
+  box-shadow: 0 0 12px rgba(255, 207, 140, var(--solar-glow-factor)), 0 0 30px rgba(255, 194, 110, calc(var(--solar-glow-factor) * .5));
 }
-
-.scene-sunset .sun {
-  transform: translate(90px, 90px) scale(0.85);
+.home-scene-hero .sun-orbit[data-eclipse="total"] .sun {
+  background: #090d17;
+  box-shadow: 0 0 2px 1px #fff4dc, 0 0 7px 3px #e6e9ef, 0 0 18px 5px #c9d4e288, 0 0 40px 10px #becce344;
 }
-
-.scene-night .sun {
-  opacity: 0;
-  transform: translate(130px, 190px) scale(0.5);
+.sun-orbit[data-eclipse="total"] .sun::before {
+  content: "";
+  position: absolute;
+  inset: -45%;
+  border-radius: 50%;
+  background: radial-gradient(circle, transparent 36%, #e7edf34d 39%, transparent 68%),
+    conic-gradient(from 15deg, transparent, #d9e4f13b 18deg, transparent 43deg, transparent 95deg, #e6edf64d 115deg, transparent 145deg, transparent 190deg, #cbd9eb44 220deg, transparent 255deg, #e1e9f244 285deg, transparent 320deg);
+  mask-image: radial-gradient(circle, transparent 36%, black 39%, transparent 70%);
+  pointer-events: none;
 }
-
-@keyframes sun-pulse {
-  0%,
-  100% {
-    transform: scale(1);
-    opacity: 0.8;
-  }
-
-  50% {
-    transform: scale(1.06);
-    opacity: 1;
-  }
+.home-scene-hero .sun-orbit[data-eclipse="annular"] .sun {
+  background: radial-gradient(circle, #fff7ce 45%, #ffcd66 80%, #fff2c0 100%);
+  box-shadow: 0 0 7px #ffcf77aa, 0 0 20px #ffb04c55;
 }
-
-@media (max-width: 1100px) {
-  .sun-orbit {
-    width: 50%;
-  }
+.solar-eclipse-disc {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  overflow: hidden;
 }
-
 @media (max-width: 760px) {
-  .sun-orbit {
-    width: 100%;
-  }
-
-  .sun-rays {
-    right: 12%;
-    transform: scale(0.75);
-  }
-
-  .sun-orbit,
-  .sun-rays,
-  .sun {
-    display: block !important;
-  }
-
-  .sun-orbit {
-    width: 100%;
-    right: 0;
-    top: 0;
-  }
-
-  .sun-rays {
-    width: 150px;
-    height: 150px;
-    top: 15px;
-    right: 8%;
-    transform: scale(0.7);
-  }
-
-  .sun {
-    width: 75px;
-    height: 75px;
-    top: 37px;
-    left: 37px;
-  }
+  .sun-rays { transition: opacity 800ms ease; }
 }
-
-@media (max-width: 760px) {
-  .sun-orbit {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-  }
-
-  .sun-rays {
-    top: 37%;
-    right: 0;
-    width: 120px;
-    height: 120px;
-    transform: none;
-  }
-
-  .sun {
-    position: absolute;
-    top: 34%;
-    left: auto;
-    right: 25%;
-    width: 65px;
-    height: 65px;
-    transform: none !important;
-  }
-
-  .scene-dawn .sun,
-  .scene-day .sun,
-  .scene-sunset .sun {
-    transform: none !important;
-  }
-}
-
-
 @media (prefers-reduced-motion: reduce) {
-  .sun-orbit, .sun-rays, .sun { animation: none; transition: none; }
+  .sun-orbit, .sun-rays, .sun { transition: none; }
 }

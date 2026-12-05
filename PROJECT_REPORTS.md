@@ -4,10 +4,10 @@ Reference Repositories:
   shivanya-sdk v1.0.0 (branch sdk-v2)
   shivanya-auth v1.0.0 (branch auth-v2)
 
-Repository Commit: 242c8dc67ae4fe9bee727b883d9a0100b808eed7
+Repository Commit: a1142df668ebb5e55fc814f122d1fa72849f959c
 Both repositories are read-only references.
 Cleanup Status: Clean
-Cleanup Info: Base inventory and intended Docker integration reconciled; actual Git commit and runtime pending. UI/CSS: 0.
+Cleanup Info: Reconciled exact post-cleanup inventory against current Git tree; removed experimental hero only. Existing audit classifications retained; runtime pending. UI/CSS: 0.
 -->
 # SHIVANYAMS V2 — Project Reports
 
@@ -23,7 +23,7 @@ Cleanup Info: Base inventory and intended Docker integration reconciled; actual 
 | package.json version | `0.1.0` |
 | Framework | Next.js `16.4.6` |
 | React | `19.2.8` |
-| Last audited branch snapshot | `242c8dc67ae4fe9bee727b883d9a0100b808eed7` plus uncommitted Docker integration |
+| Last audited branch snapshot | `a1142df668ebb5e55fc814f122d1fa72849f959c` plus scoped hero cleanup (439 tracked files) |
 
 Product/repository identity is SHIVANYAMS V2. The npm package metadata remains `0.1.0`; it is not the product major version.
 
@@ -249,6 +249,13 @@ Track each stage as Not Started, In Review, Fix Required, Awaiting Runtime Verif
 7. Finish pending Admin, Ledger, Next.js configuration, Portal component and legacy stylesheet modernization.
 8. Inspect remaining public image/font assets for visual suitability, dimensions, licensing and optimization.
 9. Keep the read-only Auth/SDK references synchronized with the explicitly approved dependency versions; verify full local cross-service runtime and production configuration.
+
+## Homepage hero cleanup
+
+- Original animated hero is the sole implementation. Experimental Life Engine V2, Three.js V3, living banyan variant and 31 hero WebP assets removed.
+- Three.js dependencies were removed by the owner in `a1142df6`; package manifests and lockfile preserved as committed.
+- Exact resulting 439 tracked-file paths match the existing inventory. Existing cleanup and organization classifications remain unchanged; no full new review is claimed.
+- Production build, TypeScript, lint and browser verification remain pending.
 
 ## Reporting rules
 

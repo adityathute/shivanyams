@@ -4,10 +4,10 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 45e88a56ae164b802a064be8047a61e70116600f
+ * Repository Commit: 5ffb59150865c119a061ac565d9d05731c545415
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: CSS selectors: 9 selector groups counted as individual selectors; UI components: 0 (stylesheet only). Tablet shell navigation overrides; depends on SDK shell classes and needs SDK-version/markup compatibility verification.
+ * Cleanup Info: CSS selectors: 10 selector groups counted as individual selectors; UI components: 0 (stylesheet only). Tablet shell navigation overrides and non-shrinking sidebar divider across viewport sizes (SDK Master 2ffc61f884077a8d50af5e5de5d9c045190c0010); depends on SDK shell classes and needs SDK-version/markup compatibility verification.
  */
 /* Tablet navigation: use the shared shell drawer instead of a fixed sidebar. */
 @media (min-width: 768px) and (max-width: 1100px) {
@@ -68,4 +68,10 @@
   .shivanya-dashboard-shell .shivanya-shell-mobile-sidebar .shivanya-shell-sidebar-footer {
     flex: 0 0 auto;
   }
+}
+
+/* Preserve the SDK separator's one-pixel height when the flex navigation is compressed. */
+.shivanya-dashboard-shell .shivanya-shell-nav > .shivanya-shell-nav-divider {
+  flex-shrink: 0;
+  min-height: 1px;
 }

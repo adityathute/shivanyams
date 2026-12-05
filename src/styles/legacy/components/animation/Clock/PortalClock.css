@@ -14,6 +14,7 @@
   flex-direction: column;
   align-items: flex-start;
   gap: 4px;
+  min-width: 0;
 
   color: var(--text-color);
 }
@@ -24,6 +25,7 @@
   line-height: 1.2;
   font-variant-numeric: tabular-nums;
   letter-spacing: -1px;
+  white-space: nowrap;
 }
 
 .portal-clock-date {
@@ -52,4 +54,12 @@
   .portal-clock-date-mobile {
     display: block;
   }
+}
+
+/* Live text changes in place; never fade or animate the clock on sky updates. */
+.home-scene-hero .portal-clock,
+.home-scene-hero .portal-clock-time,
+.home-scene-hero .portal-clock-date {
+  animation: none !important;
+  transition: none !important;
 }

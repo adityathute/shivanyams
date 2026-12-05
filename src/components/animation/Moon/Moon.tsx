@@ -14,7 +14,7 @@ export type SkyState = ReturnType<typeof calculateSky>;
 type MoonState = SkyState["moon"];
 
 // One clock and one observer for both celestial bodies. No automatic permission prompt.
-export function useSky(previewDate = "", previewPhase = "", previewScene = "auto") {
+export function useSky(previewDate = "", previewPhase = "", previewScene = "auto", eclipseDemo = "", demoProgress = .5) {
   const [location, setLocation] = useState(REFERENCE_OBSERVER);
   const [sky, setSky] = useState<SkyState | null>(null);
 
@@ -35,6 +35,7 @@ export function useSky(previewDate = "", previewPhase = "", previewScene = "auto
   useLayoutEffect(() => {
     const update = () => {
       const selected = previewDate ? new Date(previewDate) : new Date();
+      if (!previewDate && previewScene !== "auto") selected.setHours(previewScene === "dawn" ? 6 : previewScene === "day" ? 12 : previewScene === "sunset" ? 18 : 23, 0, 0, 0);
       const result = calculateSky(Number.isFinite(selected.getTime()) ? selected : new Date(), location);
       // Scene-only preview tests the original rising, high and setting endpoints.
       if (!previewDate && previewScene !== "auto") {
@@ -50,9 +51,24 @@ export function useSky(previewDate = "", previewPhase = "", previewScene = "auto
         result.solar = null;
         result.lunar = null;
       }
-      // Keep simultaneous daylight discs distinguishable in the decorative projection.
-      if (result.sun.visible && result.moon.visible && Math.abs(result.sun.x - result.moon.x) < .34 && Math.abs(result.sun.y - result.moon.y) < .65) {
-        result.moon.x = result.sun.x < .5 ? .95 : .05;
+      // Explicit demonstration only; live sky always uses the observer's astronomy.
+      if (eclipseDemo === "solar" || eclipseDemo === "annular") {
+        const offset = (demoProgress - .5) * 220;
+        const radius = eclipseDemo === "annular" ? 39 : 52;
+        const coverage = Math.max(0, 1 - Math.abs(offset) / 100) * (eclipseDemo === "annular" ? .61 : 1);
+        result.sun = { ...result.sun, x: .5, y: .28, visible: true };
+        result.moon = { ...result.moon, visible: false };
+        result.scene = "day";
+        result.lunar = null;
+        result.solar = { kind: (eclipseDemo === "annular" ? "annular" : "total") as NonNullable<SkyState["solar"]>["kind"], stage: Math.abs(offset) < 2 ? (eclipseDemo === "annular" ? "annular" : "total") : "partial", coverage, x: 50 + offset, y: 50, radius };
+      } else if (eclipseDemo === "lunar" || eclipseDemo === "penumbral") {
+        const strength = Math.max(0, 1 - Math.abs(demoProgress - .5) * 2);
+        const total = eclipseDemo === "lunar" && strength > .85;
+        result.scene = "night";
+        result.sun = { ...result.sun, visible: false };
+        result.moon = { ...result.moon, visible: true, x: .5, y: .28, fraction: 1, phase: 180, path: illuminatedPath(1), rotation: 0 };
+        result.solar = null;
+        result.lunar = { kind: (eclipseDemo === "lunar" ? "total" : "penumbral") as NonNullable<SkyState["lunar"]>["kind"], stage: total ? "total" : eclipseDemo === "lunar" && strength > .2 ? "partial" : "penumbral", coverage: eclipseDemo === "lunar" ? strength : 0, penumbra: strength, side: demoProgress < .5 ? -1 : 1 };
       }
       setSky(result);
     };
@@ -66,7 +82,7 @@ export function useSky(previewDate = "", previewPhase = "", previewScene = "auto
       document.removeEventListener("visibilitychange", visible);
       window.removeEventListener("pageshow", update);
     };
-  }, [location, previewDate, previewPhase, previewScene]);
+  }, [location, previewDate, previewPhase, previewScene, eclipseDemo, demoProgress]);
 
   return sky;
 }

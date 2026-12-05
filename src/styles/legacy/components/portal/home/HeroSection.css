@@ -1246,10 +1246,11 @@
   transition: opacity 800ms ease;
 }
 
-/* Reversible static landscape preview: the transparent PNG sits over the live sky. */
+/* Reversible static landscape preview: keep a compact hero independent of image width.
+   The 3:1 transparent artwork has a low landscape and a smaller right-hand tree. */
 .hero.home-scene-hero.hero-illustration-mode {
-  min-height: 390px;
-  aspect-ratio: 3 / 1;
+  min-height: 350px;
+  aspect-ratio: auto;
   padding-bottom: 28px;
 }
 .home-scene-hero.hero-illustration-mode > .hero-art {
@@ -1267,11 +1268,20 @@
 .home-scene-hero.hero-illustration-mode > .hero-copy {
   position: relative;
 }
+@media (min-width: 761px) {
+  .hero.home-scene-hero.hero-illustration-mode {
+    min-height: clamp(320px, 24vw, 390px);
+    padding-bottom: 36px;
+  }
+  .home-scene-hero.hero-illustration-mode .hero-landscape-illustration {
+    /* Crop only the transparent upper area on wide screens; preserve the ground. */
+    background-size: 100% auto;
+  }
+}
 @media (max-width: 760px) {
   .hero.home-scene-hero.hero-illustration-mode {
-    aspect-ratio: auto;
-    min-height: 390px;
-    padding-bottom: calc(33.333vw + 24px);
+    min-height: 0;
+    padding-bottom: clamp(90px, 22vw, 165px);
   }
   .home-scene-hero.hero-illustration-mode .portal-clock {
     width: 100%;

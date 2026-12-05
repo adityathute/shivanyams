@@ -9,7 +9,7 @@
  */
 /* Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2) */
 /* Cleanup Status: Cleanup Pending */
-/* Cleanup Info: Preserves fixed mobile celestial anchors, uses a smaller desktop tree and container-relative open sky band for independent paths. Eclipse dimming scoped to artwork. Old scene orbit scaling and stale CSS craters removed. Geometry checked; browser/build pending. */
+/* Cleanup Info: Preserves fixed mobile celestial anchors, uses a responsive larger desktop tree near the right foreground and container-relative open sky band for independent paths. Eclipse dimming scoped to artwork. Old scene orbit scaling and stale CSS craters removed. Geometry checked; browser/build pending. */
 
 
 /* =========================================
@@ -1129,7 +1129,7 @@
   }
 }
 
-/* One responsive sky band above the smaller landscape; desktop orbits use
+/* Responsive foreground tree and sky band; desktop orbits use
    independent astronomical coordinates, not viewport-based fixed offsets. */
 @media (min-width: 761px) {
   .hero.home-scene-hero {
@@ -1142,9 +1142,9 @@
   }
   .home-scene-hero > .hero-art {
     container-type: inline-size;
-    --scene-tree-width: clamp(115px, 14cqi, 185px);
+    --scene-tree-width: clamp(215px, 23cqi, 345px);
     --scene-tree-height: calc(var(--scene-tree-width) * 500 / 640);
-    --scene-tree-right: 18%;
+    --scene-tree-right: clamp(16px, 5cqi, 80px);
     --scene-sun-size: clamp(44px, 4.5cqi, 78px);
     --scene-moon-size: clamp(36px, 3.5cqi, 58px);
     --scene-sky-left: 51%;

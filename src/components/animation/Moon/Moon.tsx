@@ -2,7 +2,7 @@
  * Reference Repositories: shivanya-sdk and shivanya-auth (read-only).
  * Repository Commit: c78adaa1aaac9ed1c3a0e1343961a666fc8e424f
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Shared observer and five-second sky refresh; procedural Moon phases, lunar eclipse stage shading, independent coordinates and existing preview controls. Original normal Moon artwork restored; lunar eclipse uses smooth shading and subtle fine texture without dark crater blotches. No SDK UI needed for decorative SVG.
+ * Cleanup Info: Shared observer and five-second sky refresh; procedural Moon phases, lunar eclipse stage shading, independent coordinates and existing preview controls. Original Moon artwork shared by normal and eclipse states; translucent copper eclipse tint preserves original surface markings. No SDK UI needed for decorative SVG.
  */
 "use client";
 
@@ -89,9 +89,7 @@ export function useSky(previewDate = "", previewPhase = "", previewScene = "auto
 
 export function Moon({ moon, eclipse }: { moon?: MoonState; eclipse?: SkyState["lunar"] }) {
   const clipId = useId();
-  const surfaceId = `${clipId}-surface`;
   const copperId = `${clipId}-copper`;
-  const noiseId = `${clipId}-noise`;
   const total = eclipse?.stage === "total";
   const style = {
     "--moon-illumination": (moon?.fraction ?? 0) * (total ? .03 : eclipse ? 1 - eclipse.penumbra * .55 : 1),
@@ -103,39 +101,27 @@ export function Moon({ moon, eclipse }: { moon?: MoonState; eclipse?: SkyState["
       <svg viewBox="0 0 100 100" aria-hidden="true">
         <defs>
           <clipPath id={clipId}><path d={moon?.path ?? ""} transform={`rotate(${moon?.rotation ?? 0} 50 50)`} /></clipPath>
-          <radialGradient id={surfaceId} cx="38%" cy="30%" r="75%">
-            <stop stopColor="#eae8df" /><stop offset=".72" stopColor="#b9b9b4" /><stop offset="1" stopColor="#71777c" />
-          </radialGradient>
           <radialGradient id={copperId} cx="24%" cy="19%" r="86%">
-            <stop stopColor="#d79a60" /><stop offset=".45" stopColor="#99502f" /><stop offset="1" stopColor="#30151c" />
+            <stop stopColor="#efb58d" /><stop offset=".55" stopColor="#c87958" /><stop offset="1" stopColor="#985044" />
           </radialGradient>
-          <filter id={noiseId}>
-            <feTurbulence type="fractalNoise" baseFrequency=".09" numOctaves="4" seed="19" />
-            <feColorMatrix type="saturate" values="0" />
-          </filter>
         </defs>
         <g clipPath={`url(#${clipId})`}>
-          {!eclipse || (!eclipse.penumbra && !eclipse.coverage) ? (
-            <>
-              <circle cx="50" cy="50" r="50" fill="#f3f5ff" />
-              <g fill="#b4c2de" opacity=".35">
-                <circle cx="27" cy="32" r="11" />
-                <circle cx="62" cy="68" r="8" />
-                <circle cx="72" cy="25" r="6" />
-                <circle cx="34" cy="73" r="4" />
-              </g>
-            </>
-          ) : (
-            <>
-              <circle cx="50" cy="50" r="50" fill={`url(#${total ? copperId : surfaceId})`} />
-              <rect width="100" height="100" filter={`url(#${noiseId})`} opacity=".07" style={{ mixBlendMode: "multiply" }} />
-              {!total && (
-                <g>
-                  <circle cx="50" cy="50" r="50" fill="#62515a" opacity={eclipse.penumbra * .32} />
-                  {eclipse.stage === "partial" && <circle cx={50 + eclipse.side * (116 - 112 * eclipse.coverage)} cy="50" r="66" fill="#4e2520" opacity=".82" style={{ mixBlendMode: "multiply" }} />}
-                </g>
-              )}
-            </>
+          <circle cx="50" cy="50" r="50" fill="#f3f5ff" />
+          <g fill="#b4c2de" opacity=".35">
+            <circle cx="27" cy="32" r="11" />
+            <circle cx="62" cy="68" r="8" />
+            <circle cx="72" cy="25" r="6" />
+            <circle cx="34" cy="73" r="4" />
+          </g>
+          {eclipse && (
+            <g>
+              <circle cx="50" cy="50" r="50" fill="#62515a" opacity={eclipse.penumbra * .16} />
+              {total ? (
+                <circle cx="50" cy="50" r="50" fill={`url(#${copperId})`} opacity=".55" style={{ mixBlendMode: "multiply" }} />
+              ) : eclipse.stage === "partial" ? (
+                <circle cx={50 + eclipse.side * (116 - 112 * eclipse.coverage)} cy="50" r="66" fill={`url(#${copperId})`} opacity=".55" style={{ mixBlendMode: "multiply" }} />
+              ) : null}
+            </g>
           )}
         </g>
       </svg>

@@ -4,7 +4,7 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 45e88a56ae164b802a064be8047a61e70116600f
+ * Repository Commit: 09d3fd0b9875b918e3be1085fd367a0f502876b1
  * Both repositories are read-only references.
  */
 /* Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2) */
@@ -29,7 +29,7 @@
     transform 5s ease;
 }
 
-.scene-night .moon {
+:is(.scene-night, html[data-home-scene="night"] .home-scene-hero.scene-pending) .moon {
   opacity: 1;
   transform: translateY(0);
 }
@@ -108,7 +108,7 @@
     left: 30px;
   }
 
-  .scene-night .moon {
+  :is(.scene-night, html[data-home-scene="night"] .home-scene-hero.scene-pending) .moon {
     transform: translateY(0) !important;
   }
 }

@@ -4,12 +4,12 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 8529c5ad764bfb0fff4dafcdb1b9e58042435155
+ * Repository Commit: 09d3fd0b9875b918e3be1085fd367a0f502876b1
  * Both repositories are read-only references.
  */
 /* Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2) */
 /* Cleanup Status: Cleanup Pending */
-/* Cleanup Info: Existing hero styles retain geometry and scene transitions; neutral pending sky replaces whole-section visibility hiding. Scoped one-time artwork reveal respects mobile opacity and reduced motion; static non-script fallback retained. Browser/build and full selector mapping pending. */
+/* Cleanup Info: Scene presets and greeting selectors accept pre-paint root attribute only while hero is pending; initial transitions disabled until client scene settles. Removed neutral placeholder and artwork entrance animation. Existing hero sizing, mobile opacity, reduced-motion and tester styles retained. Browser/build pending. */
 
 
 /* =========================================
@@ -240,7 +240,7 @@
    Scene color presets
 ------------------------------ */
 
-.hero.scene-dawn {
+.hero:is(.scene-dawn, html[data-home-scene="dawn"] .home-scene-hero.scene-pending) {
   --sky-top: #ffd9bd;
   --sky-middle: #ffe9d5;
   --sky-bottom: #fff8ed;
@@ -258,7 +258,7 @@
   --flower-stem: #6b9959;
 }
 
-.hero.scene-day {
+.hero:is(.scene-day, html[data-home-scene="day"] .home-scene-hero.scene-pending) {
   --sky-top: #dff3ff;
   --sky-middle: #eff9ff;
   --sky-bottom: #ffffff;
@@ -276,7 +276,7 @@
   --flower-stem: #287a43;
 }
 
-.hero.scene-sunset {
+.hero:is(.scene-sunset, html[data-home-scene="sunset"] .home-scene-hero.scene-pending) {
   --sky-top: #f6c3ad;
   --sky-middle: #f9d9c4;
   --sky-bottom: #fff0dc;
@@ -294,7 +294,7 @@
   --flower-stem: #597d53;
 }
 
-.hero.scene-night {
+.hero:is(.scene-night, html[data-home-scene="night"] .home-scene-hero.scene-pending) {
   --sky-top: #081326;
   --sky-middle: #142541;
   --sky-bottom: #263b55;
@@ -334,7 +334,7 @@
   color: #075be8;
 }
 
-.scene-night .eyebrow {
+:is(.scene-night, html[data-home-scene="night"] .home-scene-hero.scene-pending) .eyebrow {
   color: #9bc5ff;
 }
 
@@ -529,7 +529,6 @@
 ------------------------------ */
 
 .hero-art {
-  --home-art-opacity: 1;
   position: absolute;
   inset: 0;
   overflow: hidden;
@@ -606,7 +605,7 @@
   background: #55b98b;
 }
 
-.scene-night .scene-label {
+:is(.scene-night, html[data-home-scene="night"] .home-scene-hero.scene-pending) .scene-label {
   background: rgba(255, 255, 255, 0.08);
 }
 
@@ -646,8 +645,7 @@
   }
 
   .hero-art {
-    --home-art-opacity: 0.75;
-    opacity: var(--home-art-opacity);
+    opacity: 0.75;
   }
 
   .landscape {
@@ -806,28 +804,28 @@
   --banyan-root: #795335;
 }
 
-.hero.scene-dawn {
+.hero:is(.scene-dawn, html[data-home-scene="dawn"] .home-scene-hero.scene-pending) {
   --banyan-canopy: #63966a;
   --banyan-leaves: #8dbb83;
   --banyan-trunk: #8c684d;
   --banyan-root: #8c684d;
 }
 
-.hero.scene-day {
+.hero:is(.scene-day, html[data-home-scene="day"] .home-scene-hero.scene-pending) {
   --banyan-canopy: #39834a;
   --banyan-leaves: #60a963;
   --banyan-trunk: #795335;
   --banyan-root: #795335;
 }
 
-.hero.scene-sunset {
+.hero:is(.scene-sunset, html[data-home-scene="sunset"] .home-scene-hero.scene-pending) {
   --banyan-canopy: #6f7650;
   --banyan-leaves: #a08a58;
   --banyan-trunk: #79503c;
   --banyan-root: #79503c;
 }
 
-.hero.scene-night {
+.hero:is(.scene-night, html[data-home-scene="night"] .home-scene-hero.scene-pending) {
   --banyan-canopy: #203d37;
   --banyan-leaves: #2b5145;
   --banyan-trunk: #3e3a35;
@@ -835,7 +833,7 @@
 }
 
 /* Disable outside night */
-.hero:not(.scene-night) .shooting-star {
+.hero:not(:is(.scene-night, html[data-home-scene="night"] .home-scene-hero.scene-pending)) .shooting-star {
   display: none;
 }
 
@@ -870,10 +868,10 @@
   display: none;
 }
 
-.home-scene-hero.scene-dawn .home-scene-greeting-dawn,
-.home-scene-hero.scene-day .home-scene-greeting-day,
-.home-scene-hero.scene-sunset .home-scene-greeting-sunset,
-.home-scene-hero.scene-night .home-scene-greeting-night {
+.home-scene-hero:is(.scene-dawn, html[data-home-scene="dawn"] .home-scene-hero.scene-pending) .home-scene-greeting-dawn,
+.home-scene-hero:is(.scene-day, html[data-home-scene="day"] .home-scene-hero.scene-pending) .home-scene-greeting-day,
+.home-scene-hero:is(.scene-sunset, html[data-home-scene="sunset"] .home-scene-hero.scene-pending) .home-scene-greeting-sunset,
+.home-scene-hero:is(.scene-night, html[data-home-scene="night"] .home-scene-hero.scene-pending) .home-scene-greeting-night {
   display: inline;
 }
 
@@ -914,32 +912,6 @@
   .hero.home-scene-hero,
   .home-scene-hero * {
     transition-duration: 0.01ms !important;
-  }
-}
-
-/* Keep the headline and its layout visible while the local scene resolves.
-   No default daytime scene or transparent whole-hero frame is painted. */
-.hero.home-scene-hero.scene-pending {
-  --sky-top: #eef2f7;
-  --sky-middle: #f4f7fb;
-  --sky-bottom: #f8fafc;
-}
-.hero.home-scene-hero.scene-initialized > .hero-art {
-  animation: home-scene-art-enter 220ms ease-out both;
-}
-@keyframes home-scene-art-enter {
-  from { opacity: 0; }
-  to { opacity: var(--home-art-opacity); }
-}
-/* Without scripts, retain the static artwork in the neutral hero. */
-@media (scripting: none) {
-  .home-scene-hero.scene-pending > .hero-art {
-    visibility: visible !important;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .hero.home-scene-hero.scene-initialized > .hero-art {
-    animation: none;
   }
 }
 

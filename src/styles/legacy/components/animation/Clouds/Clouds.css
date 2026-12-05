@@ -4,7 +4,7 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 45e88a56ae164b802a064be8047a61e70116600f
+ * Repository Commit: 09d3fd0b9875b918e3be1085fd367a0f502876b1
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
  * Cleanup Info: Paired component: shivanyams/src/components/animation/Clouds/Clouds.tsx. CSS audit: 15 selector/rule blocks; custom feature stylesheet, no SDK stylesheet match. Legacy migration and visual regression checks remain pending.
@@ -70,11 +70,11 @@
   animation-delay: -20s;
 }
 
-.scene-night .cloud {
+:is(.scene-night, html[data-home-scene="night"] .home-scene-hero.scene-pending) .cloud {
   opacity: 0.08;
 }
 
-.scene-sunset .cloud {
+:is(.scene-sunset, html[data-home-scene="sunset"] .home-scene-hero.scene-pending) .cloud {
   background: rgba(255, 177, 142, 0.5);
 }
 

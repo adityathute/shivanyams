@@ -7,7 +7,7 @@
  * Repository Commit: 395677e0c56fa7299d27e3c14a3932e181cdb83a
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Mountain artwork integration uses the five committed transparent 3200 × 646 seasonal assets, adjacent-season alpha blending, shared lighting, an extended base behind the river, and centered peak-preserving responsive crop. Removes the old base/vegetation/snow composite and old mask from the active scene. All five images are loaded for accelerated seasonal playback; final browser alignment/build pending. Performance V2 consolidates live and accelerated frame scheduling into one RAF, gates hidden/offscreen rendering, handles reduced-motion preference changes, adds adaptive quality and bounded canvas resolution/particle counts, caches stable plant roots, and exposes sampled CPU frame timing and rendered FPS. Local dependency build, browser and device profiling pending. No assets/dependencies added. Composition V2 centralizes normalized mountain/waterfall/river/land/tree/habitat anchors, interpolates responsive placements, constrains the tree crown, keeps weather state consistent between isolated layers, clips fish ripples to water, defines stacking bands and adds eight native collapsible tester sections with live alignment guides. No final images replaced; browser/build and visual alignment pending. Wildlife & Insects V2 adds bounded procedural butterflies/bees visiting shared flower anchors, river dragonflies, independent night firefly glow and intermittent fish ripples; illustrative interpolated seasonal profiles with weather gates and eight native tester controls. Existing plant root formula extracted without changes. No new assets, CSS selectors, dependencies or animation loops; build/browser pending. Flowers & Small Plants V2 adds seeded foreground/riverbank clusters, four stylized flower types, solar-altitude opening, seasonal growth, moisture and independent wind movement, bounded mobile canvas density and eight native tester ranges. No new assets, CSS selectors, dependencies or animation loops. Ground geometry and artistic plant shapes provisional; build/browser pending. Banyan V2 adds a memoized procedural canvas tree with ground anchor, buttressed trunk, seeded foliage, aerial roots, wind response, wet bark and clipped directional shadow. Eight tester controls; evergreen density floor, provisional art and geometry. No new CSS selectors, image assets, dependencies or frame loops. Build/browser pending. Landscape & Grass V2 adds a memoized bounded canvas foreground, deterministic grass clusters and rocks, wet/dry soil and lighting, wind-bent blades, riverbank vegetation and seven native tester controls. Right foreground peninsula and bank are provisional, not final artwork; no new CSS selectors, dependencies or image assets. Build/browser pending. River V2 adds a memoized canvas with responsive temporary bank geometry, shared seasonal water and wind inputs, depth/clarity palette, independent astronomical glints, rain ripples, bank eddies and waterfall-aligned foam. Landscape reflection is a stylized ridge approximation, not a mirrored final texture. Seven native ranges; no new CSS selectors, assets or dependencies. Browser/build pending. Waterfall V2 adds one memoized canvas layer, shared gravity and spray equations, bounded independent streams, foam, mist and seven native tester sliders. Provisional cliff lip and curved channels use normalized responsive anchors, not final mountain/river geometry. Existing water physics preview remains separate. No new CSS selectors, dependencies or image assets. Build/browser verification pending. Water Physics V2 adds shared normalized water values, ballistic fall and spray helpers, analytic waves and rain ripples, seven native tester ranges and an isolated bounded canvas demonstration. No production river/waterfall artwork enabled, no CSS selectors or image assets added; stylized reflections and turbulence are not fluid dynamics or geometry-accurate reflections. Full browser/build pending. Seasonal Environment V2 extends the existing five-season profile and cyclic interpolation with normalized moisture, temperature, grass, canopy, flow and bloom values, manual profile override, five native property sliders and transition shaping using existing Scene Tester styles. Regional snow opacity is zero; existing mountain assets retained. Future landscape layers remain disabled. No new CSS, dependencies or image assets. Runtime build/browser and legacy audit pending. Atmospheric Lighting V2 adds one shared lighting calculation, continuous seasonal and weather exposure, moving cloud dimming, existing mountain texture-masked directional shading, shared lighting tokens and six native tester ranges. No new image assets or dependencies; directional shadows approximate a composite rather than terrain geometry. Full build/browser and legacy audit pending. Birds V2 adds one memoized decorative SVG field (18 bounded bird silhouettes, three flight depths), shared playback-clock animation, weather/wind/season activity, two native selects and four native ranges using existing tester styles; no new CSS selectors, image assets or dependencies. Older bird artwork remains fallback only; build/browser and full legacy audit pending. Wind V2 adds shared seasonal vector/gust simulation, altitude-dependent cloud drift and integrated fog/rain displacement, one native select, five native sliders and live tester readout; no new CSS selectors or assets (reuses tester styles). Existing per-layer wind sliders remain Auto-mode overrides; global Custom wind takes priority. Future landscape motion uses shared strength token; disabled artwork remains unmodified. Full runtime and legacy audit pending. Weather & Rain V2 adds one app-local memoized decorative canvas, three batched rain depths, bounded soft lightning glow, seasonal weather and two native selects with four ranges reusing existing tester styles; no new CSS selectors, packages or image assets. No audio or live weather API. Full browser/build and legacy audit pending. Atmospheric Fog & Mist V2 adds one memoized app-local decorative SVG component rendered in two depth planes, seven soft fog bands, one native mode select and five native range controls; reuses celestial-layer and Scene Tester styles, no new CSS selectors or assets. Composite mountain texture prevents separate depth occlusion inside the image; rear and front fog planes approximate atmospheric depth. Runtime and full legacy audit remain pending. Cloud V2 adds one memoized app-local SVG component (15 seeded formations, 3 altitude bands, no SDK equivalent), one native mode select, four native ranges and one lighting select using existing Scene Tester styles. No new stylesheet selectors or image assets. Full legacy UI/CSS audit and runtime verification remain pending. Meteor V2 replaces wall-clock random animation with single deterministic playback-relative meteor, approximate seasonal shower windows and cloud/moon visibility; Stars V2 enables independent deterministic shared star field, sidereal drift and seasonal visibility; Moon V2 extracts shared procedural lunar component and enables independent sky-space orbit with seasonal visibility; Solar V2 adds independent CSS Sun layer, reuses existing celestial spans and shared astronomy; Step 2 V2: sharper aligned WebP assets, contrast and calibrated lighting; dedicated three-image mountain stage with continuous snow and vegetation blending; Step 1 V2: five independent sky palettes, 90 precomputed solar profiles and 24 gradient stops; existing tester and unmounted artwork retained. Legacy hero retained as opt-out fallback. LifeHero and LifeArtwork remain 2 app-local components, reusing the original BanyanTree illustration (third app-local component in the active hero); foreground SVG fits without cropping, separate terrain SVG fills the same background. Raw render-time scripts removed; clock and scene DOM updates occur after hydration in layout effect. No new SDK components. Foreground tree painted last; sky uses illustrative opposed solar/full-moon arcs with twilight star visibility. Sky and foreground share fitted viewports with terrain between them; celestial arcs travel below terrain before visibility switches. Approximate local analytical celestial coordinates, procedural solar/lunar detail, 24 translated reflections and accelerated/manual tester added. Corrected fitted sky projection, event previews, IST clock consistency and React-owned message rendering; accelerated previews use frame scheduling. Full-width celestial layer, terrain-relative projection and tilted elliptical lunar terminator. Independent date-driven lunar illumination, earthshine, crater detail and three synodic-month previews added. Square celestial wrappers and explicit circular texture clips; movement and phases unchanged. Celestial orbit uses a single smooth semi-ellipse instead of tracking individual hill slopes. Unique body data selectors isolate active artwork from legacy scene CSS. Continuous cubic lunar terminator, muted lunar surface and minimal night-only halo/earthshine; larger mobile celestial discs. Simplified live hero to hourly translated heading, compact portal description and clock; aligned activity windows; original tree retained. Seeded starfield with independent twinkle timings and randomized night-only meteors selected from visible stars. Layered mountain silhouettes, clipped flowing water and larger fitted responsive artwork; human illustration removed. Altitude-driven solar limb colors and compact circular atmospheric halo; removed artificial surface speckles. Refined solar limb darkening and low-altitude atmospheric tint; circular geometry retained. Solar two-layer luminous bloom with brighter limb, independent of the Moon. Distinct rising/setting solar palettes driven by hour angle, with twilight sky scattering. Natural pale solar palettes with restrained chroma, smooth limb shading and retained luminous bloom. Solar SVG surface replaced with isolated CSS radial gradients, fixed near-white center and independent bloom. Elevation-driven twelve-stop atmosphere, directional terrain lighting, moon-phase illumination and river reflections. Step 1: isolated full-bleed scene stage, container-responsive content grid, smaller right-side tree placement; original astronomy and artwork retained. Step 2: detailed layered left mountain range, seeded rock and woodland detail, shared ridge/horizon geometry and reserved waterfall cliff. Step 3: layered waterfall on existing cliff, animated stream highlights, river-clipped ripples, mist and spray with scene-dependent colors. Step 4: river depth gradients, reflected mountain silhouettes, seamless perspective wave bands and moving celestial shimmer; retained waterfall outlet. Step 5: reuse BanyanTree with living-scene foliage detail, rooted aerial supports and twilight treehouse lighting. Step 6: seeded island ground, grass, stones and flowering plants with stable rounded positions and gentle sway. Step 7: eighteen elevation reference palettes with six vertical bands, sixteen continuous sky stops, localized twilight illumination and rounded lunar texture coordinates. Step 8: independent solar ellipse with seasonal culmination, smooth sub-horizon fading, near-horizon previews and layered pale solar bloom. Step 9: independent lunar ellipse, continuous phase clipping, lunar maria and altitude-dependent lighting, earthshine and halo. Step 10: panoramic layered cloud formations, independent drift, scene-dependent cloud shading and sunrise-enhanced valley mist between terrain layers. Step 11: seeded rounded starfield, varied stellar colors and magnitudes, moonlight-dependent visibility and randomized meteor launches with source restoration. Step 12: intermittent independent bird flights, wing and glide motion, daylight activity and shared vegetation wind strength. Step 13: cyclic regional seasonal palettes and seeded daily variation, including leap years, with vegetation, cloud, mist, flower and flow adjustments. Step 14: scoped multilingual typography, tabular clock with separate period, container-based date switching and adaptive text contrast backing. Step 15: memoized artwork, reused river tiles, cached geometry and horizon presets, rounded terrain positions, reduced redundant DOM writes, corrected reflection visibility and preview cleanup. Visual correction Step 1: shared simulated clock, annual/date/season previews, playback and layer isolation, no text backing. Full runtime/build verification and legacy migration pending.
+ * Cleanup Info: Cliff artwork integration adds five transparent seasonal cliff textures with inspected normalized channel anchors, shared seasonal crossfade and lighting, shoreline-relative source and impact geometry, subtle animated water highlights over the baked waterfall, shared ripple/spray/mist placement and geometry guides. Static waterfall remains visible at zero custom intensity; dynamic effects alone are controlled. Final browser alignment and build pending. Mountain artwork integration uses the five committed transparent 3200 × 646 seasonal assets, adjacent-season alpha blending, shared lighting, an extended base behind the river, and centered peak-preserving responsive crop. Removes the old base/vegetation/snow composite and old mask from the active scene. All five images are loaded for accelerated seasonal playback; final browser alignment/build pending. Performance V2 consolidates live and accelerated frame scheduling into one RAF, gates hidden/offscreen rendering, handles reduced-motion preference changes, adds adaptive quality and bounded canvas resolution/particle counts, caches stable plant roots, and exposes sampled CPU frame timing and rendered FPS. Local dependency build, browser and device profiling pending. No assets/dependencies added. Composition V2 centralizes normalized mountain/waterfall/river/land/tree/habitat anchors, interpolates responsive placements, constrains the tree crown, keeps weather state consistent between isolated layers, clips fish ripples to water, defines stacking bands and adds eight native collapsible tester sections with live alignment guides. No final images replaced; browser/build and visual alignment pending. Wildlife & Insects V2 adds bounded procedural butterflies/bees visiting shared flower anchors, river dragonflies, independent night firefly glow and intermittent fish ripples; illustrative interpolated seasonal profiles with weather gates and eight native tester controls. Existing plant root formula extracted without changes. No new assets, CSS selectors, dependencies or animation loops; build/browser pending. Flowers & Small Plants V2 adds seeded foreground/riverbank clusters, four stylized flower types, solar-altitude opening, seasonal growth, moisture and independent wind movement, bounded mobile canvas density and eight native tester ranges. No new assets, CSS selectors, dependencies or animation loops. Ground geometry and artistic plant shapes provisional; build/browser pending. Banyan V2 adds a memoized procedural canvas tree with ground anchor, buttressed trunk, seeded foliage, aerial roots, wind response, wet bark and clipped directional shadow. Eight tester controls; evergreen density floor, provisional art and geometry. No new CSS selectors, image assets, dependencies or frame loops. Build/browser pending. Landscape & Grass V2 adds a memoized bounded canvas foreground, deterministic grass clusters and rocks, wet/dry soil and lighting, wind-bent blades, riverbank vegetation and seven native tester controls. Right foreground peninsula and bank are provisional, not final artwork; no new CSS selectors, dependencies or image assets. Build/browser pending. River V2 adds a memoized canvas with responsive temporary bank geometry, shared seasonal water and wind inputs, depth/clarity palette, independent astronomical glints, rain ripples, bank eddies and waterfall-aligned foam. Landscape reflection is a stylized ridge approximation, not a mirrored final texture. Seven native ranges; no new CSS selectors, assets or dependencies. Browser/build pending. Waterfall V2 adds one memoized canvas layer, shared gravity and spray equations, bounded independent streams, foam, mist and seven native tester sliders. Provisional cliff lip and curved channels use normalized responsive anchors, not final mountain/river geometry. Existing water physics preview remains separate. No new CSS selectors, dependencies or image assets. Build/browser verification pending. Water Physics V2 adds shared normalized water values, ballistic fall and spray helpers, analytic waves and rain ripples, seven native tester ranges and an isolated bounded canvas demonstration. No production river/waterfall artwork enabled, no CSS selectors or image assets added; stylized reflections and turbulence are not fluid dynamics or geometry-accurate reflections. Full browser/build pending. Seasonal Environment V2 extends the existing five-season profile and cyclic interpolation with normalized moisture, temperature, grass, canopy, flow and bloom values, manual profile override, five native property sliders and transition shaping using existing Scene Tester styles. Regional snow opacity is zero; existing mountain assets retained. Future landscape layers remain disabled. No new CSS, dependencies or image assets. Runtime build/browser and legacy audit pending. Atmospheric Lighting V2 adds one shared lighting calculation, continuous seasonal and weather exposure, moving cloud dimming, existing mountain texture-masked directional shading, shared lighting tokens and six native tester ranges. No new image assets or dependencies; directional shadows approximate a composite rather than terrain geometry. Full build/browser and legacy audit pending. Birds V2 adds one memoized decorative SVG field (18 bounded bird silhouettes, three flight depths), shared playback-clock animation, weather/wind/season activity, two native selects and four native ranges using existing tester styles; no new CSS selectors, image assets or dependencies. Older bird artwork remains fallback only; build/browser and full legacy audit pending. Wind V2 adds shared seasonal vector/gust simulation, altitude-dependent cloud drift and integrated fog/rain displacement, one native select, five native sliders and live tester readout; no new CSS selectors or assets (reuses tester styles). Existing per-layer wind sliders remain Auto-mode overrides; global Custom wind takes priority. Future landscape motion uses shared strength token; disabled artwork remains unmodified. Full runtime and legacy audit pending. Weather & Rain V2 adds one app-local memoized decorative canvas, three batched rain depths, bounded soft lightning glow, seasonal weather and two native selects with four ranges reusing existing tester styles; no new CSS selectors, packages or image assets. No audio or live weather API. Full browser/build and legacy audit pending. Atmospheric Fog & Mist V2 adds one memoized app-local decorative SVG component rendered in two depth planes, seven soft fog bands, one native mode select and five native range controls; reuses celestial-layer and Scene Tester styles, no new CSS selectors or assets. Composite mountain texture prevents separate depth occlusion inside the image; rear and front fog planes approximate atmospheric depth. Runtime and full legacy audit remain pending. Cloud V2 adds one memoized app-local SVG component (15 seeded formations, 3 altitude bands, no SDK equivalent), one native mode select, four native ranges and one lighting select using existing Scene Tester styles. No new stylesheet selectors or image assets. Full legacy UI/CSS audit and runtime verification remain pending. Meteor V2 replaces wall-clock random animation with single deterministic playback-relative meteor, approximate seasonal shower windows and cloud/moon visibility; Stars V2 enables independent deterministic shared star field, sidereal drift and seasonal visibility; Moon V2 extracts shared procedural lunar component and enables independent sky-space orbit with seasonal visibility; Solar V2 adds independent CSS Sun layer, reuses existing celestial spans and shared astronomy; Step 2 V2: sharper aligned WebP assets, contrast and calibrated lighting; dedicated three-image mountain stage with continuous snow and vegetation blending; Step 1 V2: five independent sky palettes, 90 precomputed solar profiles and 24 gradient stops; existing tester and unmounted artwork retained. Legacy hero retained as opt-out fallback. LifeHero and LifeArtwork remain 2 app-local components, reusing the original BanyanTree illustration (third app-local component in the active hero); foreground SVG fits without cropping, separate terrain SVG fills the same background. Raw render-time scripts removed; clock and scene DOM updates occur after hydration in layout effect. No new SDK components. Foreground tree painted last; sky uses illustrative opposed solar/full-moon arcs with twilight star visibility. Sky and foreground share fitted viewports with terrain between them; celestial arcs travel below terrain before visibility switches. Approximate local analytical celestial coordinates, procedural solar/lunar detail, 24 translated reflections and accelerated/manual tester added. Corrected fitted sky projection, event previews, IST clock consistency and React-owned message rendering; accelerated previews use frame scheduling. Full-width celestial layer, terrain-relative projection and tilted elliptical lunar terminator. Independent date-driven lunar illumination, earthshine, crater detail and three synodic-month previews added. Square celestial wrappers and explicit circular texture clips; movement and phases unchanged. Celestial orbit uses a single smooth semi-ellipse instead of tracking individual hill slopes. Unique body data selectors isolate active artwork from legacy scene CSS. Continuous cubic lunar terminator, muted lunar surface and minimal night-only halo/earthshine; larger mobile celestial discs. Simplified live hero to hourly translated heading, compact portal description and clock; aligned activity windows; original tree retained. Seeded starfield with independent twinkle timings and randomized night-only meteors selected from visible stars. Layered mountain silhouettes, clipped flowing water and larger fitted responsive artwork; human illustration removed. Altitude-driven solar limb colors and compact circular atmospheric halo; removed artificial surface speckles. Refined solar limb darkening and low-altitude atmospheric tint; circular geometry retained. Solar two-layer luminous bloom with brighter limb, independent of the Moon. Distinct rising/setting solar palettes driven by hour angle, with twilight sky scattering. Natural pale solar palettes with restrained chroma, smooth limb shading and retained luminous bloom. Solar SVG surface replaced with isolated CSS radial gradients, fixed near-white center and independent bloom. Elevation-driven twelve-stop atmosphere, directional terrain lighting, moon-phase illumination and river reflections. Step 1: isolated full-bleed scene stage, container-responsive content grid, smaller right-side tree placement; original astronomy and artwork retained. Step 2: detailed layered left mountain range, seeded rock and woodland detail, shared ridge/horizon geometry and reserved waterfall cliff. Step 3: layered waterfall on existing cliff, animated stream highlights, river-clipped ripples, mist and spray with scene-dependent colors. Step 4: river depth gradients, reflected mountain silhouettes, seamless perspective wave bands and moving celestial shimmer; retained waterfall outlet. Step 5: reuse BanyanTree with living-scene foliage detail, rooted aerial supports and twilight treehouse lighting. Step 6: seeded island ground, grass, stones and flowering plants with stable rounded positions and gentle sway. Step 7: eighteen elevation reference palettes with six vertical bands, sixteen continuous sky stops, localized twilight illumination and rounded lunar texture coordinates. Step 8: independent solar ellipse with seasonal culmination, smooth sub-horizon fading, near-horizon previews and layered pale solar bloom. Step 9: independent lunar ellipse, continuous phase clipping, lunar maria and altitude-dependent lighting, earthshine and halo. Step 10: panoramic layered cloud formations, independent drift, scene-dependent cloud shading and sunrise-enhanced valley mist between terrain layers. Step 11: seeded rounded starfield, varied stellar colors and magnitudes, moonlight-dependent visibility and randomized meteor launches with source restoration. Step 12: intermittent independent bird flights, wing and glide motion, daylight activity and shared vegetation wind strength. Step 13: cyclic regional seasonal palettes and seeded daily variation, including leap years, with vegetation, cloud, mist, flower and flow adjustments. Step 14: scoped multilingual typography, tabular clock with separate period, container-based date switching and adaptive text contrast backing. Step 15: memoized artwork, reused river tiles, cached geometry and horizon presets, rounded terrain positions, reduced redundant DOM writes, corrected reflection visibility and preview cleanup. Visual correction Step 1: shared simulated clock, annual/date/season previews, playback and layer isolation, no text backing. Full runtime/build verification and legacy migration pending.
  */
 "use client";
 
@@ -1451,27 +1451,53 @@ function lifeWaterfallValues(water:LifeWaterValues,options:LifeWaterfallOptions)
  const intensity=lifeClamp(options.custom?options.intensity:water.speed);
  return {intensity,width:lifeClamp(options.custom?options.width:.18+.82*intensity),speed:lifeClamp(options.custom?options.speed:water.speed),transparency:lifeClamp(options.custom?options.transparency:water.transparency),foam:lifeClamp(options.custom?options.foam:.28+.62*water.turbulence)*intensity,spray:lifeClamp(options.custom?options.spray:water.spray)*intensity,mist:lifeClamp(options.custom?options.mist:.24+.55*water.spray)*intensity,ambient:water.ambient};
 }
-function lifeWaterfallGeometry(w:number,h:number,intensity:number){
- const layout=lifeSceneLayout(w,h),c=LIFE_COMPOSITION.falls;
- return {x:layout.fallX,top:layout.fallTop,bottom:layout.fallBottom,span:Math.min(w*c.spanWidth,h*c.spanHeight)*(.22+.78*lifeClamp(intensity))};
+
+const LIFE_CLIFF_CHANNELS=[[0.31,0.31,0.35,0.88,0.083],[0.3,0.31,0.345,0.88,0.079],[0.31,0.34,0.335,0.88,0.031],[0.28,0.28,0.335,0.88,0.147],[0.31,0.33,0.35,0.88,0.086]] as const; // winter, spring, summer, monsoon, post-monsoon; source x/y, impact x/y, channel width
+function lifeCliffGeometry(w:number,h:number,level:number,weights:readonly number[]){
+ const [sx,sy,ix,iy,channel]=LIFE_CLIFF_CHANNELS[0].map((_,j)=>LIFE_CLIFF_CHANNELS.reduce((sum,anchor,i)=>sum+anchor[j]*weights[i],0));
+ const responsive=lifeSmooth((w-520)/240);
+ const width=w*(1.04-.26*responsive);
+ const impactX=width*ix,x=width*sx;
+ const bottom=lifeRiverEdge(impactX,w,h,level)+h*.012;
+ const desiredTop=h*(.48-.07*responsive);
+ const height=Math.max(h*.15,(bottom-desiredTop)/(iy-sy));
+ const top=bottom-height*(iy-sy);
+ const y=top-height*sy;
+ return {x,top,impactX,bottom,width,height,y,channelWidth:width*channel};
 }
-function lifeWaterfallStream(u:number,offset:number,span:number,t:number,wind:number){
+type LifeCliffGeometry=ReturnType<typeof lifeCliffGeometry>;
+function lifeWaterfallGeometry(cliff:LifeCliffGeometry,intensity:number){
+ return {...cliff,span:Math.max(1,cliff.channelWidth*.48*(.22+.78*lifeClamp(intensity)))};
+}
+function lifeWaterfallPoint(g:ReturnType<typeof lifeWaterfallGeometry>,u:number,offset:number,t:number,wind:number){
  const p=lifeClamp(u);
- return offset*span*(.70+.30*p)+span*(.10*Math.sin(p*5.2)+.07*Math.sin(p*8+t*1.4)*p)+wind*span*.16*p*p;
+ return g.x+(g.impactX-g.x)*p+g.span*(offset*(.83+.17*p)+.045*Math.sin(p*8+t*1.4)*p+wind*.07*p*p);
 }
+const LifeCliffField=memo(function LifeCliffField(){
+ return <div className="life-celestial-layer" style={{zIndex:LIFE_SCENE_DEPTH.mountains}} aria-hidden="true">
+   <div style={{position:"absolute",left:0,top:"var(--life-cliff-top,25%)",width:"var(--life-cliff-width,78%)",height:"var(--life-cliff-height,50%)",isolation:"isolate",filter:"brightness(var(--life-mountain-image-light,1)) contrast(var(--life-mountain-image-contrast,1)) saturate(var(--life-mountain-image-saturation,1)) sepia(var(--life-mountain-image-warmth,0)) hue-rotate(var(--life-mountain-image-hue,0deg))"}}>
+     {LIFE_MOUNTAIN_SEASONS.map(season=>{
+       const asset=`url("/cliff-waterfall/cliff-waterfall-${season}.webp")`;
+       return <div key={season} className="life-mountains-season" style={{backgroundImage:asset,opacity:`var(--life-mountain-season-${season},${season==="spring"?1:0})`}}>
+         {LIFE_ENGINE_CONFIG.showLighting&&<div className="life-mountains-season-shade" style={{maskImage:asset}}/>}
+       </div>;
+     })}
+   </div>
+ </div>;
+});
 type LifeWaterfallValues=ReturnType<typeof lifeWaterfallValues>;
 type LifeWaterfallPalette={core:string;light:string;shadow:string;mist:string};
-type LifeWaterfallState={canvas:HTMLCanvasElement;ctx:CanvasRenderingContext2D;width:number;height:number;values:LifeWaterfallValues;palette:LifeWaterfallPalette;reduced:boolean;elapsed:number;clock:number};
+type LifeWaterfallState={canvas:HTMLCanvasElement;ctx:CanvasRenderingContext2D;width:number;height:number;values:LifeWaterfallValues;cliff:LifeCliffGeometry;palette:LifeWaterfallPalette;reduced:boolean;elapsed:number;clock:number};
 const LIFE_WATERFALL_STATES=new WeakMap<HTMLElement,LifeWaterfallState>();
-function configureLifeWaterfall(hero:HTMLElement,values:LifeWaterfallValues,palette:LifeWaterfallPalette,elapsed:number){
+function configureLifeWaterfall(hero:HTMLElement,values:LifeWaterfallValues,cliff:LifeCliffGeometry,palette:LifeWaterfallPalette,elapsed:number){
  const canvas=hero.querySelector<HTMLCanvasElement>("[data-life-waterfall-v2]");
  if(!canvas){LIFE_WATERFALL_STATES.delete(hero);return;}
  let state=LIFE_WATERFALL_STATES.get(hero);
  if(!state||state.canvas!==canvas){
    const ctx=canvas.getContext("2d");if(!ctx)return;
-   state={canvas,ctx,width:0,height:0,values,palette,reduced:false,elapsed,clock:0};LIFE_WATERFALL_STATES.set(hero,state);
+   state={canvas,ctx,width:0,height:0,values,cliff,palette,reduced:false,elapsed,clock:0};LIFE_WATERFALL_STATES.set(hero,state);
  }
- state.values=values;state.palette=palette;
+ state.values=values;state.cliff=cliff;state.palette=palette;
  state.reduced=lifeReducedMotion(hero);
  const width=Math.max(1,hero.clientWidth),height=Math.max(1,hero.clientHeight),dpr=lifeCanvasDpr(hero);
  const pw=Math.round(width*dpr),ph=Math.round(height*dpr);
@@ -1491,25 +1517,25 @@ function renderLifeWaterfall(hero:HTMLElement,elapsed:number){
  const t=reduced?0:state.clock;
  ctx.clearRect(0,0,w,h);
  if(v.intensity<.002||v.width<.002)return;
- const g=lifeWaterfallGeometry(w,h,v.width),fall=g.bottom-g.top;
+ const g=lifeWaterfallGeometry(state.cliff,v.width),fall=g.bottom-g.top;
  const wind=LIFE_WIND_STATES.get(hero)?.motion;
  const push=(wind?.horizontal??0)*(wind?.strength??0);
  const unit=Math.max(.55,Math.min(1.3,h/420));
  const light=.45+.55*v.ambient;
  const streams=w<620?5:9;
- const point=(u:number,offset:number)=>g.x+lifeWaterfallStream(u,offset,g.span,t,push);
- // Fixed lip and curved channels are provisional until final cliff geometry.
+ const point=(u:number,offset:number)=>lifeWaterfallPoint(g,u,offset,t,push);
+ // Narrow moving glints follow the existing baked waterfall, not a second opaque curtain.
  ctx.save();ctx.lineCap="round";ctx.lineJoin="round";
  for(let i=0;i<streams;i++){
    const offset=(i/(streams-1)-.5)*1.65;
    const weight=.6+.4*lifeRainHash(i,247);
-   const width=Math.max(.65,g.span/streams*(1.5-.55*Math.abs(offset))*weight);
+   const width=Math.max(.45,g.span/streams*(.65-.22*Math.abs(offset))*weight);
    ctx.beginPath();ctx.moveTo(point(0,offset),g.top);
    for(let k=1;k<=24;k++){const u=k/24;ctx.lineTo(point(u,offset),g.top+fall*u);}
    const gradient=ctx.createLinearGradient(0,g.top,0,g.bottom);
    gradient.addColorStop(0,p.shadow);gradient.addColorStop(.18,p.light);gradient.addColorStop(.72,p.core);gradient.addColorStop(1,p.light);
-   ctx.strokeStyle=gradient;ctx.lineWidth=width;ctx.globalAlpha=v.intensity*(.32+.38*(1-v.transparency))*weight*light;ctx.stroke();
-   ctx.lineWidth=Math.max(.45,width*.37);ctx.strokeStyle=p.core;ctx.globalAlpha=v.intensity*.24*weight*light;ctx.stroke();
+   ctx.strokeStyle=gradient;ctx.lineWidth=width;ctx.globalAlpha=v.intensity*(.07+.13*(1-v.transparency))*weight*light;ctx.stroke();
+   ctx.lineWidth=Math.max(.45,width*.37);ctx.strokeStyle=p.core;ctx.globalAlpha=v.intensity*.09*weight*light;ctx.stroke();
  }
  const metres=12,period=lifeWaterFallDuration(metres,v.speed);
  ctx.strokeStyle=p.core;
@@ -1519,11 +1545,11 @@ function renderLifeWaterfall(hero:HTMLElement,elapsed:number){
    const u=lifeWaterFall(age,metres,v.speed)/metres;
    const next=lifeWaterFall(Math.min(period,age+.045+.06*lifeRainHash(i,283)),metres,v.speed)/metres;
    const offset=(lifeRainHash(i,277)-.5)*1.65;
-   ctx.globalAlpha=(.25+.45*lifeRainHash(i,287))*v.intensity*light;ctx.lineWidth=unit*(.65+lifeRainHash(i,293)*1.2);
+   ctx.globalAlpha=(.12+.25*lifeRainHash(i,287))*v.intensity*light;ctx.lineWidth=unit*(.65+lifeRainHash(i,293)*1.2);
    ctx.beginPath();ctx.moveTo(point(u,offset),g.top+fall*u);ctx.lineTo(point(next,offset),g.top+fall*next);ctx.stroke();
  }
  const impact=point(1,0);
- // Ripples and foam at the future river connection.
+ // Ripples and foam at the shared shoreline-relative river connection.
  ctx.strokeStyle=p.light;ctx.lineWidth=unit*.8;
  for(let i=0;i<4;i++){
    const age=(t+i*.45)%1.8;
@@ -1585,18 +1611,18 @@ function lifeRiverShimmer(x:number,y:number,t:number,ripples:number){
 }
 type LifeRiverValues=ReturnType<typeof lifeRiverValues>;
 type LifeRiverPalette={shallow:string;deep:string;bank:string;land:string;sky:string;glint:string;foam:string;solar:string;lunar:string;sunX:number;moonX:number;sun:number;moon:number};
-type LifeRiverState={canvas:HTMLCanvasElement;ctx:CanvasRenderingContext2D;width:number;height:number;values:LifeRiverValues;waterfall:LifeWaterfallValues;palette:LifeRiverPalette;elapsed:number;clock:number;travel:number;windTravel:number;reduced:boolean};
+type LifeRiverState={canvas:HTMLCanvasElement;ctx:CanvasRenderingContext2D;width:number;height:number;values:LifeRiverValues;waterfall:LifeWaterfallValues;cliff:LifeCliffGeometry;palette:LifeRiverPalette;elapsed:number;clock:number;travel:number;windTravel:number;reduced:boolean};
 const LIFE_RIVER_STATES=new WeakMap<HTMLElement,LifeRiverState>();
-function configureLifeRiver(hero:HTMLElement,values:LifeRiverValues,waterfall:LifeWaterfallValues,palette:LifeRiverPalette,elapsed:number){
+function configureLifeRiver(hero:HTMLElement,values:LifeRiverValues,waterfall:LifeWaterfallValues,cliff:LifeCliffGeometry,palette:LifeRiverPalette,elapsed:number){
  const canvas=hero.querySelector<HTMLCanvasElement>("[data-life-river-v2]");
  if(!canvas){LIFE_RIVER_STATES.delete(hero);return;}
  let state=LIFE_RIVER_STATES.get(hero);
  if(!state||state.canvas!==canvas){
    const ctx=canvas.getContext("2d");if(!ctx)return;
-   state={canvas,ctx,width:0,height:0,values,waterfall,palette,elapsed,clock:0,travel:0,windTravel:0,reduced:false};
+   state={canvas,ctx,width:0,height:0,values,waterfall,cliff,palette,elapsed,clock:0,travel:0,windTravel:0,reduced:false};
    LIFE_RIVER_STATES.set(hero,state);
  }
- state.values=values;state.waterfall=waterfall;state.palette=palette;
+ state.values=values;state.waterfall=waterfall;state.cliff=cliff;state.palette=palette;
  state.reduced=lifeReducedMotion(hero);
  const width=Math.max(1,hero.clientWidth),height=Math.max(1,hero.clientHeight),dpr=lifeCanvasDpr(hero);
  const pw=Math.round(width*dpr),ph=Math.round(height*dpr);
@@ -1665,9 +1691,9 @@ function renderLifeRiver(hero:HTMLElement,elapsed:number){
    const age=(t+lifeRainHash(i,461)*1.8)%1.8,r=lifeWaterRipple(age,v.rain);
    ctx.globalAlpha=r.opacity*.35;ctx.lineWidth=unit*.6;ctx.beginPath();ctx.ellipse(lifeRainHash(i,463)*w,top+lifeRainHash(i,467)*depth,r.radius*unit,r.radius*unit*.22,0,0,Math.PI*2);ctx.stroke();
  }
- const falls=lifeWaterfallGeometry(w,h,waterfall.width);
+ const falls=lifeWaterfallGeometry(state.cliff,waterfall.width);
  const fallClock=LIFE_WATERFALL_STATES.get(hero)?.clock??t;
- const impactX=falls.x+lifeWaterfallStream(1,0,falls.span,fallClock,push);
+ const impactX=lifeWaterfallPoint(falls,1,0,fallClock,push);
  const impactY=falls.bottom;
  if(LIFE_ENGINE_CONFIG.showWaterfall&&waterfall.width>.002&&v.impact>.001){
    ctx.strokeStyle=p.foam;
@@ -2272,6 +2298,7 @@ function paintLife(
   const mountainFog=LIFE_ENGINE_CONFIG.showFog&&hero.dataset.lifeLayer==="all"?fogWeather.density*fogWeather.opacity:0;
   const fogAttenuation=1-mountainFog*(.10+.36*(1-fogWeather.visibility));
   const mountainWeights=lifeMountainWeights(season.skyFrom,season.skyTo,season.skyBlend);
+  const cliff=lifeCliffGeometry(Math.max(1,hero.clientWidth),Math.max(1,hero.clientHeight),river.level,mountainWeights);
   const mountainReadout=hero.querySelector(".life-tester-mountains");
   const mountainText=season.skyFrom===season.skyTo?`Mountain artwork: ${season.skyFrom}`:`Mountain artwork: ${season.skyFrom} ${Math.round((1-season.skyBlend)*100)}% · ${season.skyTo} ${Math.round(season.skyBlend*100)}%`;
   if(mountainReadout&&mountainReadout.textContent!==mountainText)mountainReadout.textContent=mountainText;
@@ -2320,6 +2347,9 @@ function paintLife(
   if(wildlifeReadout&&wildlifeReadout.textContent!==wildlifeText)wildlifeReadout.textContent=wildlifeText;
   const composition=lifeSceneLayout(Math.max(1,hero.clientWidth),Math.max(1,hero.clientHeight));
   const vars: Record<string, string> = {
+    "--life-cliff-top":cliff.y.toFixed(2)+"px",
+    "--life-cliff-width":cliff.width.toFixed(2)+"px",
+    "--life-cliff-height":cliff.height.toFixed(2)+"px",
     "--life-composition-mountain-top":composition.mountainTop.toFixed(2)+"px",
     "--life-composition-mountain-height":composition.mountainHeight.toFixed(2)+"px",
     "--life-plants-density":plants.plants.toFixed(3),
@@ -2483,9 +2513,9 @@ function paintLife(
   renderLifeBirds(hero,elapsed);
   configureLifeWater(hero,water,{deep:vars["--life-water-deep"],shallow:vars["--life-water-shallow"],sky:vars["--life-horizon"],land:vars["--life-mountain-distant"],glint:vars["--life-water-glint"],reflection:vars["--life-reflection-color"],sunX:sunPosition.x,moonX:moonPosition.x});
   renderLifeWater(hero,elapsed);
-  configureLifeWaterfall(hero,waterfall,{core:vars["--life-falls-core"],light:vars["--life-falls-light"],shadow:vars["--life-falls-shadow"],mist:vars["--life-fog-v2-color"]},elapsed);
+  configureLifeWaterfall(hero,waterfall,cliff,{core:vars["--life-falls-core"],light:vars["--life-falls-light"],shadow:vars["--life-falls-shadow"],mist:vars["--life-fog-v2-color"]},elapsed);
   renderLifeWaterfall(hero,elapsed);
-  configureLifeRiver(hero,river,waterfall,{shallow:surface([20,33,45],lifeBlend([126,115,78],[108,174,173],river.clarity),.22,.24),deep:surface([8,19,32],lifeBlend([79,75,56],[28,94,115],river.clarity),.10,.16),bank:vars["--life-bank-earth"],land:vars["--life-mountain-forest"],sky:vars["--life-horizon"],glint:vars["--life-water-glint"],foam:vars["--life-falls-core"],solar:vars["--life-reflection-color"],lunar:lifeRgb([192,214,239]),sunX:sunPosition.x,moonX:moonPosition.x,sun:solarReflection,moon:lunarReflection},elapsed);
+  configureLifeRiver(hero,river,waterfall,cliff,{shallow:surface([20,33,45],lifeBlend([126,115,78],[108,174,173],river.clarity),.22,.24),deep:surface([8,19,32],lifeBlend([79,75,56],[28,94,115],river.clarity),.10,.16),bank:vars["--life-bank-earth"],land:vars["--life-mountain-forest"],sky:vars["--life-horizon"],glint:vars["--life-water-glint"],foam:vars["--life-falls-core"],solar:vars["--life-reflection-color"],lunar:lifeRgb([192,214,239]),sunX:sunPosition.x,moonX:moonPosition.x,sun:solarReflection,moon:lunarReflection},elapsed);
   renderLifeRiver(hero,elapsed);
   configureLifeLandscape(hero,landscape,river,{soil:surface([29,36,39],lifeBlend([174,145,91],[91,106,61],landscape.moisture),.12,.13),soilDeep:surface([17,25,31],lifeBlend([114,89,53],[48,66,40],landscape.moisture),.08,.10),grass:surface([23,42,40],lifeBlend([167,146,77],[82,151,65],landscape.color),.10,.16),grassLight:surface([38,55,53],lifeBlend([206,185,111],[155,201,100],landscape.color),.14,.20),grassDeep:surface([13,28,32],lifeBlend([108,99,53],[37,94,42],landscape.color),.08,.13),stone:vars["--life-stone-light"],stoneDark:vars["--life-rock-shadow"],wet:vars["--life-water-glint"],shadow:lighting.shadow,direction:lighting.direction},elapsed);
   renderLifeLandscape(hero,elapsed);
@@ -2495,7 +2525,7 @@ function paintLife(
   renderLifePlants(hero,elapsed);
   configureLifeWildlife(hero,wildlife,plants,river,banyan,{wings:[surface([80,59,36],[239,170,61],.15,.21),surface([83,97,110],[241,244,230],.15,.25),surface([78,46,67],[210,116,165],.12,.20),surface([55,63,91],[145,153,225],.12,.22)],body:surface([16,22,29],[65,48,34],.08,.08),bee:surface([82,64,38],[220,166,55],.12,.15),dragon:surface([34,65,67],[70,151,170],.10,.20),glow:"rgb(214,245,133)",water:vars["--life-water-glint"],ambient:lighting.ambient,altitude:sunAltitude},elapsed);
   renderLifeWildlife(hero,elapsed);
-  paintLifeGeometryGuides(hero,river,waterfall,banyan);
+  paintLifeGeometryGuides(hero,river,waterfall,banyan,cliff);
   configureLifeMeteor(hero,meteorDay,meteorExposure,mode,now.getTime()-previewStart);
   renderLifeMeteor(hero,now.getTime()-previewStart);
 
@@ -3119,19 +3149,19 @@ function renderLifeMeteor(hero: HTMLElement, elapsed: number) {
 }
 
 
-function paintLifeGeometryGuides(hero:HTMLElement,river:LifeRiverValues,waterfall:LifeWaterfallValues,banyan:LifeBanyanValues){
+function paintLifeGeometryGuides(hero:HTMLElement,river:LifeRiverValues,waterfall:LifeWaterfallValues,banyan:LifeBanyanValues,cliff:LifeCliffGeometry){
  const svg=hero.querySelector<SVGSVGElement>("[data-life-geometry-guides]");if(!svg)return;
  const w=Math.max(1,hero.clientWidth),h=Math.max(1,hero.clientHeight),g=lifeSceneLayout(w,h);
- const fall=lifeWaterfallGeometry(w,h,waterfall.width),tree=lifeBanyanGeometry(w,h,banyan.scale);
+ const fall=lifeWaterfallGeometry(cliff,waterfall.width),tree=lifeBanyanGeometry(w,h,banyan.scale);
  const set=(selector:string,attrs:Record<string,string|number>)=>{const node=svg.querySelector(selector);if(!node)return;for(const [key,value] of Object.entries(attrs)){const next=String(value);if(node.getAttribute(key)!==next)node.setAttribute(key,next);}};
  svg.setAttribute("viewBox",`0 0 ${w} ${h}`);
  const path=(fn:(x:number)=>number)=>Array.from({length:65},(_,i)=>`${i===0?"M":"L"}${(i*w/64).toFixed(2)} ${fn(i*w/64).toFixed(2)}`).join(" ");
  set("[data-guide-mountain]",{x:1,y:g.mountainTop,width:Math.max(1,w-2),height:g.mountainHeight});
  set("[data-guide-river]",{d:path(x=>lifeRiverEdge(x,w,h,river.level))});
  set("[data-guide-ground]",{d:path(x=>lifeLandscapeEdge(x,w,h))});
- set("[data-guide-fall]",{x1:fall.x,y1:fall.top,x2:fall.x,y2:fall.bottom});
+ set("[data-guide-fall]",{x1:fall.x,y1:fall.top,x2:fall.impactX,y2:fall.bottom});
  set("[data-guide-source]",{cx:fall.x,cy:fall.top});
- set("[data-guide-impact]",{cx:fall.x,cy:fall.bottom});
+ set("[data-guide-impact]",{cx:fall.impactX,cy:fall.bottom});
  set("[data-guide-tree]",{cx:tree.x,cy:tree.y});
  set("[data-guide-crown]",{cx:tree.x,cy:tree.y-tree.size*.65,rx:tree.size*.67,ry:tree.size*.35});
  const readout=hero.querySelector(".life-tester-geometry");
@@ -3455,6 +3485,7 @@ function LifeHero() {
             {LIFE_ENGINE_CONFIG.showWaterfall&&(layer==="all"||layer==="waterfall")&&<>
               <label>Waterfall Mode<select value={waterfallOptions.custom?"custom":"auto"} onChange={e=>setWaterfallOptions(current=>({...current,custom:e.target.value==="custom"}))}><option value="auto">Auto — Shared Water Physics</option><option value="custom">Custom</option></select></label>
               <p className="life-tester-note life-tester-waterfall">Waterfall — calculating</p>
+              <p className="life-tester-note">Seasonal cliff artwork contains static water. Controls adjust animated highlights, foam, mist and spray; zero intensity stops animation but does not erase the photographed water.</p>
               {waterfallOptions.custom&&<>
                 {([["intensity","Waterfall Intensity"],["width","Stream Width"],["speed","Falling Speed"],["transparency","Waterfall Transparency"],["foam","Foam Intensity"],["spray","Spray Density"],["mist","Impact Mist Density"]] as const).map(([key,label])=><label key={key}>{label} — {Math.round(waterfallOptions[key]*100)}%<input type="range" min="0" max="100" value={Math.round(waterfallOptions[key]*100)} onChange={e=>setWaterfallOptions(current=>({...current,[key]:Number(e.target.value)/100}))}/></label>)}
               </>}
@@ -3567,6 +3598,7 @@ function LifeHero() {
       {LIFE_ENGINE_CONFIG.showBirds && (layer==="all"||layer==="birds") && <LifeBirdField />}
       {LIFE_ENGINE_CONFIG.showFog && (layer==="all"||layer==="fog") && <LifeFogField depth="rear" />}
       {LIFE_ENGINE_CONFIG.showMountains && (layer==="all"||layer==="mountains") && <LifeMountainField />}
+      {LIFE_ENGINE_CONFIG.showWaterfall && (layer==="all"||layer==="waterfall") && <LifeCliffField />}
       {LIFE_ENGINE_CONFIG.showRiver && (layer==="all"||layer==="river") && <LifeRiverField />}
       {LIFE_ENGINE_CONFIG.showWaterfall && (layer==="all"||layer==="waterfall") && <LifeWaterfallField />}
       {LIFE_ENGINE_CONFIG.showLandscape && (layer==="all"||layer==="ground") && <LifeLandscapeField />}

@@ -9,6 +9,7 @@
  */
 "use client";
 
+import { FOOTER_USEFUL_LINKS_DISPLAY_LIMIT } from "../../utils/important-links-config";
 import { withOutboundUtm } from "../../utils/outbound-utm";
 
 import Image from "next/image";
@@ -39,6 +40,7 @@ import {
   MailIcon,
   ThreadsIcon,
   LinkIcon,
+  ArrowRightIcon,
 } from "shivanya-ui";
 
 export function PortalFooter() {
@@ -166,7 +168,7 @@ export function PortalFooter() {
           <div className="footer-useful-links-col">
             <h3>{getBaseText("usefulLinks", language)}</h3>
 
-            {links.slice(0, sortedCategories.length).map((link) => (
+            {links.slice(0, FOOTER_USEFUL_LINKS_DISPLAY_LIMIT).map((link) => (
               <a
                 key={link.id}
                 href={withOutboundUtm(link.url, "footer")}
@@ -179,6 +181,12 @@ export function PortalFooter() {
                 <span>{getLinkTitle(link, language)}</span>
               </a>
             ))}
+            {links.length > 0 && (
+              <Link href="/useful-links" className="footer-useful-link">
+                <ArrowRightIcon size={16} />
+                <span>{language === "mr" ? "सर्व लिंक्स पहा" : language === "hi" ? "सभी लिंक देखें" : "View All Links"}</span>
+              </Link>
+            )}
           </div>
 
           <div className="contact-col">

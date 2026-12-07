@@ -4,10 +4,10 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 5a354990683953fa2834f70ff3f1b57b56d60452
+ * Repository Commit: 387c5b5fc7cb569f6bf71530a502edd921c03422
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Cookie-based fetch utility; all refresh requests now delegate Quick Use post analytics source tracking; runtime checks pending. Mutable API requests default to no-store; successful admin/save writes notify same-origin tabs without changing Auth refresh/CSRF behavior. UI/CSS: 0. Runtime pending.
+ * Cleanup Info: Removed unused refreshAuthSession wrapper only; shared SDK refresh handler, single-flight refresh, 401 retry, CSRF, mutation notifications and analytics unchanged. UI/SDK/CSS: 0. Local checks and live authentication regression pending.
  * to the shared SDK AuthClient refresh lock to prevent competing rotations.
  */
 export const PORTAL_DATA_CHANGE_EVENT = "shivanyams:portal-data-changed";
@@ -201,12 +201,6 @@ export async function trackPublicView(
   headers.delete("X-CSRFToken");
   return fetch(url, { ...init, headers, credentials: "omit" });
 }
-
-/** Refresh through the root SDK AuthClient when the user returns to the tab. */
-export function refreshAuthSession(): Promise<boolean> {
-  return refreshSessionOnce();
-}
-
 
 function getAnalyticsVisitorId() {
   const storageKey = "shivanyams_visitor_id";

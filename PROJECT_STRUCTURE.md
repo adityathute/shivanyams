@@ -4,16 +4,16 @@ Reference Repositories:
   shivanya-sdk v1.0.0 (branch sdk-v2)
   shivanya-auth v1.0.0 (branch auth-v2)
 
-Repository Commit: 349eb87eae19c97fcf52e0151f062298c44eac7f
+Repository Commit: 387c5b5fc7cb569f6bf71530a502edd921c03422
 Both repositories are read-only references.
 Cleanup Status: Clean
-Cleanup Info: Removed five unused animation source/CSS register entries; remaining classifications unchanged. UI/CSS: 0.
+Cleanup Info: Scoped unused utility cleanup; existing register counts and classifications unchanged. UI/CSS: 0.
 -->
 # SHIVANYAMS V2 — Complete Project Structure
 
 **Repository:** `adityathute/shivanyams`  
 **Branch:** `shiv-v2`  
-**Source snapshot:** `349eb87eae19c97fcf52e0151f062298c44eac7f` plus removal of five unused animation files (451 register entries; full independent tree enumeration unavailable).
+**Source snapshot:** `387c5b5fc7cb569f6bf71530a502edd921c03422` plus removal of three unused utility exports (451 register entries; no file additions/removals).
 **Inventory rule:** Every tracked file in the source snapshot plus this inventory file itself is listed below. New or moved files must be added/updated in the next report refresh.
 
 ## Summary

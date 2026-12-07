@@ -4,10 +4,10 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: a3e802f7ba90b45a1d57fd180d9672e768de93fd
+ * Repository Commit: 387c5b5fc7cb569f6bf71530a502edd921c03422
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Batch 21 audit; review complete, follow-up work remains tracked in PROJECT_STRUCTURE.md.
+ * Cleanup Info: Removed unused derived PORTAL_CATEGORY_ORDER export; canonical category definitions, ordering and translations unchanged. UI/SDK/CSS: 0. Local checks pending.
  */
 /**
  * Canonical frontend category translations and presentation metadata.
@@ -228,10 +228,6 @@ export const PORTAL_CATEGORIES: PortalCategoryDefinition[] = [
     },
   },
 ];
-
-export const PORTAL_CATEGORY_ORDER = PORTAL_CATEGORIES.map(
-  (category) => category.slug,
-);
 
 const categorySlugAliases: Record<string, string> = Object.fromEntries(
   PORTAL_CATEGORIES.flatMap((category) =>

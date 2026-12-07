@@ -1,9 +1,9 @@
 /* File Location: shivanyams/src/lib/seo.ts
  * Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2)
- * Repository Commit: e78ef0ec4994182c03c1c4b9b016331879addbb9
+ * Repository Commit: 387c5b5fc7cb569f6bf71530a502edd921c03422
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Public detail requests bypass persistent Next.js data cache while retaining request-scoped React deduplication; all public category reads now bypass persistent caching. Utility file, UI/SDK/CSS: 0. Tool detail browser titles capitalize word initials while preserving existing acronyms, admin headings and social metadata. Public post title metadata now prefers saved SEO Title over the normal English title, preserving localized guide precedence and tool casing. Public detail 404 and API failure are distinguished across all categories; video thumbnails feed social metadata. Runtime verification pending. Fresh SSR list/metadata reads; guarded internal-origin pagination and failed-list handling. Runtime pending.
+ * Cleanup Info: Removed unused getPublicCategoryItems wrapper only; active public pagination, post mapping, SSR data, video filters, metadata and caching unchanged. UI/SDK/CSS: 0. Local checks pending.
  */
 import type { Metadata } from "next";
 import { isPublicVideoAvailable, getVideoThumbnail, validVideoUrl } from "./video-availability";
@@ -264,13 +264,6 @@ async function fetchPublicPosts(
   }
 
   return posts;
-}
-
-export async function getPublicCategoryItems(
-  kind: ContentKind,
-): Promise<Item[] | null> {
-  const posts = await fetchPublicPosts(kind, 100);
-  return posts ? posts.filter(post => kind !== "videos" || isPublicVideoAvailable(post)).map((post) => mapPost(post, itemTypes[kind])) : null;
 }
 
 const portalContentKinds: {

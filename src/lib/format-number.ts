@@ -4,10 +4,10 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: a3e802f7ba90b45a1d57fd180d9672e768de93fd
+ * Repository Commit: 3304b26d87229cee9ed1ca8ee69a50fda522d525
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Shared number formatter; UI Components: 0; CSS Selectors: 0. Non-finite inputs now safely format as zero; consumer-specific display expectations still require review.
+ * Cleanup Info: One compact number formatting engine; separate portal finite-number and admin coercion policies preserve original behavior. UI/SDK/CSS: 0. Regression checks pending.
  */
 const compactNumberFormat = new Intl.NumberFormat("en", {
   notation: "compact",
@@ -15,11 +15,18 @@ const compactNumberFormat = new Intl.NumberFormat("en", {
   maximumFractionDigits: 1,
 });
 
-/** Formats large counters consistently across the portal and admin UI. */
+function formatCompactValue(value: number): string {
+  return compactNumberFormat.format(value).replace(/([KMBT])$/, (suffix) => suffix.toLowerCase());
+}
+
+/** Public portal counters accept finite numbers only. */
 export function formatCompactNumber(value: number | null | undefined): string {
   const safeValue = typeof value === "number" && Number.isFinite(value) ? value : 0;
 
-  return compactNumberFormat
-    .format(safeValue)
-    .replace(/([KMBT])$/, (suffix) => suffix.toLowerCase());
+  return formatCompactValue(safeValue);
+}
+
+/** Admin counters retain the existing numeric coercion policy. */
+export function formatAdminCompactNumber(value: number | null | undefined): string {
+  return formatCompactValue(Number(value) || 0);
 }

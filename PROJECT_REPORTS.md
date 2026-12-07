@@ -4,10 +4,10 @@ Reference Repositories:
   shivanya-sdk v1.0.0 (branch sdk-v2)
   shivanya-auth v1.0.0 (branch auth-v2)
 
-Repository Commit: 93b2f70d28f8128936078791caa3cfd1d0366cd4
+Repository Commit: 3304b26d87229cee9ed1ca8ee69a50fda522d525
 Both repositories are read-only references.
 Cleanup Status: Clean
-Cleanup Info: Scoped dictionary encapsulation; seven private dictionary objects. Existing inventory and classifications unchanged. UI/CSS: 0.
+Cleanup Info: Shared compact formatter; separate validation policies retained, one regression test added. UI/CSS: 0.
 -->
 # SHIVANYAMS V2 — Project Reports
 
@@ -23,7 +23,7 @@ Cleanup Info: Scoped dictionary encapsulation; seven private dictionary objects.
 | package.json version | `1.0.2` |
 | Framework | Next.js `16.4.6` |
 | React | `19.2.8` |
-| Last audited branch snapshot | `93b2f70d28f8128936078791caa3cfd1d0366cd4` plus dictionary encapsulation |
+| Last audited branch snapshot | `3304b26d87229cee9ed1ca8ee69a50fda522d525` plus number formatter consolidation |
 
 Product/repository identity is SHIVANYAMS V2. The npm package metadata records release `1.0.2` and supplies the sidebar version at build time; V2 remains the product/repository identity.
 
@@ -31,14 +31,14 @@ Product/repository identity is SHIVANYAMS V2. The npm package metadata records r
 
 | Metric | Count |
 |---|---:|
-| Total tracked files | 451 |
+| Total tracked files | 452 |
 | Clean | 83 |
-| Cleanup Pending | 311 |
+| Cleanup Pending | 312 |
 | Not Reviewed | 57 |
-| Reviewed files | 394 |
+| Reviewed files | 395 |
 | Review completion | 87.4% |
 | Organized | 90 |
-| Legacy | 361 |
+| Legacy | 362 |
 
 ## Reference metadata standardization
 
@@ -73,6 +73,8 @@ All 231 eligible source, stylesheet, configuration and project-document files no
 **Batch 43:** Audited Portal migrations `0024`–`0032`, including duplicate-number branches, merge points and guarded legacy-column cleanup. No further safe source edit was justified from static inspection alone. All ten files remain Cleanup Pending / Legacy.
 
 ## Recent implementation update
+
+**Shared number formatting (D1):** Consolidated the identical Intl.NumberFormat engine into src/lib/format-number.ts. Admin's existing export is a re-export of the coercing formatter; portal retains finite-only validation. Existing callers, slugify and authentication export unchanged. Added src/lib/format-number.test.mjs and npm run test:format covering compact labels, invalid inputs and admin export compatibility. No dependency/version changes. Local test, lint, typecheck and build pending. Moderation normalization remains separate due to differing Unicode policies.
 
 **Dictionary encapsulation (C2):** Made seven internal dictionary objects private after the owner's TypeScript and textual reference audits. All translation entries, public getters and key types remain unchanged. No UI, CSS or language behavior edits. Existing register classifications and file inventory retained. Local lint/typecheck/build and multilingual browser checks pending. Together with C1, all 17 original internal-only export candidates have been addressed.
 

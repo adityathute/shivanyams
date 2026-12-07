@@ -1170,8 +1170,6 @@ export function PostEditorSkeleton({ isTools = false }: { isTools?: boolean } = 
             <Skeleton width="90%" height={13} />
           </div>
           <div className="post-editor-header-actions">
-            {!editing && !postCreated && !currentTitle && <ImportPostButton />}
-            {(editing || postCreated) && <ExportPostButton category={kind.api} slug={currentSlugRef.current} disabled={hasUnsavedChanges || autosaveBusy || saving} />}
             <Skeleton width={120} height={24} borderRadius={6} />
             <Skeleton width={110} height={12} />
             <Skeleton width={100} height={12} />
@@ -2532,6 +2530,8 @@ export default function PostEditor({
             </p>
           </div>
           <div className="post-editor-header-actions">
+            {!editing && !postCreated && !currentTitle && <ImportPostButton />}
+            {(editing || postCreated) && <ExportPostButton category={kind.api} slug={currentSlugRef.current} disabled={hasUnsavedChanges || autosaveBusy || saving} />}
             {(editing || postCreated) && <span className={`post-editor-status-badge post-editor-status-badge--${postStatus.toLowerCase().replaceAll("_", "-")}`}>{postStatus === "published" ? <>Published{postVersions.some((item) => item.is_published) && <> · v{Math.max(...postVersions.filter((item) => item.is_published).map((item) => item.version_number))}</>}</> : postStatus.replaceAll("_", " ")}</span>}
             {(editing || postCreated) && postVersions.length > 0 && <div className="post-editor-publication-status">
               {postStatus === "published" ? (

@@ -11,6 +11,8 @@
  */
 "use client";
 
+import { withOutboundUtm } from "../utils/outbound-utm";
+
 import { schemeGovernmentLabels, schemeCategoryLabels, schemeStatusLabels, schemeModeLabels, schemeGovernment, schemeCategory } from "../../scheme/scheme-copy";
 import { examTypeLabels, examModeLabels, examStatusLabels, examStageLabels, examApplicationModeLabels, examQuestionTypeLabels } from "../../examination/exam-copy";
 
@@ -327,7 +329,7 @@ function renderLinkedWorkflowTable(title: string, dates: ImportantDate[], links:
             <td>
               <div className="portal-important-link-actions">
                 {group.actions.map(action => (
-                  <a className="portal-important-link-action" href={action.url} key={action.url} target="_blank" rel="noopener noreferrer">
+                  <a className="portal-important-link-action" href={withOutboundUtm(action.url, "post_important_links")} key={action.url} target="_blank" rel="noopener noreferrer">
                     {getLocalizedText(language, action.action_text_en, action.action_text_mr, action.action_text_hi) || fallback}
                     <span className="portal-important-link-arrow" aria-hidden="true"><ArrowRightIcon size={14} /></span>
                   </a>
@@ -420,7 +422,7 @@ function guideLinkParts(value: string): { text: string; href?: string }[] {
 
 function renderGuideText(value: string) {
   return guideLinkParts(value).map((part, index) => part.href
-    ? <a key={index} className="portal-guide-inline-link" href={part.href} target="_blank" rel="noopener noreferrer">{part.text}</a>
+    ? <a key={index} className="portal-guide-inline-link" href={withOutboundUtm(part.href, "guide_inline")} target="_blank" rel="noopener noreferrer">{part.text}</a>
     : part.text);
 }
 
@@ -2711,7 +2713,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                     <div className="portal-guide-meta">
                       {Boolean(post.guide.reading_time_minutes) && <span><ClockIcon size={16} color="current" decorative /> {post.guide.reading_time_minutes} {examLabel("min read", "मिनिटे वाचन", "मिनट पढ़ने का समय")}</span>}
                       {(post.guide.source_name || (post.guide.source_url && /^https?:\/\//i.test(post.guide.source_url))) && <span><LinkIcon size={16} color="current" decorative /> <span>{examLabel("Source", "स्रोत", "स्रोत")}:</span> {post.guide.source_url && /^https?:\/\//i.test(post.guide.source_url)
-                        ? <a href={post.guide.source_url} target="_blank" rel="noopener noreferrer">{post.guide.source_name || examLabel("Visit website", "वेबसाइट पहा", "वेबसाइट देखें")}</a>
+                        ? <a href={withOutboundUtm(post.guide.source_url, "guide_source")} target="_blank" rel="noopener noreferrer">{post.guide.source_name || examLabel("Visit website", "वेबसाइट पहा", "वेबसाइट देखें")}</a>
                         : post.guide.source_name}</span>}
                     </div>
                   )}
@@ -3175,7 +3177,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                               {singleAction ? (
                                 <a
                                   className="portal-important-link-label"
-                                  href={singleAction.url}
+                                  href={withOutboundUtm(singleAction.url, "post_important_links")}
                                   target="_blank"
                                   rel="noopener noreferrer"
                                 >
@@ -3191,7 +3193,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                               )}
                               <div className="portal-important-link-actions">
                                 {group.actions.map((action, actionIndex) => (
-                                  <a className="portal-important-link-action" href={action.url} key={actionIndex} target="_blank" rel="noopener noreferrer">
+                                  <a className="portal-important-link-action" href={withOutboundUtm(action.url, "post_important_links")} key={actionIndex} target="_blank" rel="noopener noreferrer">
                                     {getLocalizedText(language, action.action_text_en || "Click Here", action.action_text_mr, action.action_text_hi) || "Click Here"}
                                     <span className="portal-important-link-arrow" aria-hidden="true">
                                       <ArrowRightIcon size={14} />
@@ -3254,7 +3256,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                       {scheme?.helpline_number && <p className="portal-exam-syllabus-text"><strong>{examLabel("Helpline", "हेल्पलाइन", "हेल्पलाइन")}:</strong> {scheme.helpline_number}</p>}
                       {scheme?.support_email && <p className="portal-exam-syllabus-text"><strong>{examLabel("Email", "ईमेल", "ईमेल")}:</strong> <a href={`mailto:${scheme.support_email}`}>{scheme.support_email}</a></p>}
                       {schemeText("office_details") && <p className="portal-exam-syllabus-text">{schemeText("office_details")}</p>}
-                      {scheme?.official_website && /^https?:\/\//i.test(scheme.official_website) && <p className="portal-exam-syllabus-text"><strong>{examLabel("Official Website", "अधिकृत संकेतस्थळ", "आधिकारिक वेबसाइट")}:</strong> <a href={scheme.official_website} target="_blank" rel="noopener noreferrer">{scheme.official_website}</a></p>}
+                      {scheme?.official_website && /^https?:\/\//i.test(scheme.official_website) && <p className="portal-exam-syllabus-text"><strong>{examLabel("Official Website", "अधिकृत संकेतस्थळ", "आधिकारिक वेबसाइट")}:</strong> <a href={withOutboundUtm(scheme.official_website, "scheme_website")} target="_blank" rel="noopener noreferrer">{scheme.official_website}</a></p>}
                     </div></section>}
                     {(["schemes", "guides"] as const).map(kind => {
                       const related = ("guideRelations" in post ? post.guideRelations || [] : []).filter(item => item.href.startsWith("/" + kind + "/"));
@@ -3448,7 +3450,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                     {links.slice(0, POST_PAGE_USEFUL_LINKS_DISPLAY_LIMIT).map((link) => (
                       <a
                         className="important-link"
-                        href={link.url}
+                        href={withOutboundUtm(link.url, "post_sidebar")}
                          data-useful-link-id={link.id}
                         key={link.id}
                         target="_blank"

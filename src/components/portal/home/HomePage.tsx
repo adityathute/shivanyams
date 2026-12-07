@@ -11,6 +11,8 @@
  */
 "use client";
 
+import { withOutboundUtm } from "../utils/outbound-utm";
+
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { HeroSection } from "./HeroSection";
 import { CategoryGrid, CategoryBadge, categoryConfig, getCategorySlugForType, getCategoryTitle, STATIC_PORTAL_CATEGORIES, type Language as CategoryLanguage } from "../category/CategoryGrid";
@@ -401,7 +403,7 @@ export function HomePage() {
                 {links.slice(0, HOMEPAGE_USEFUL_LINKS_DISPLAY_LIMIT).map((link) => (
                   <a
                     className="important-link"
-                    href={link.url}
+                    href={withOutboundUtm(link.url, "homepage_sidebar")}
                      data-useful-link-id={link.id}
                     key={link.id}
                     target="_blank"

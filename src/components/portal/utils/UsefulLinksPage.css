@@ -10,7 +10,8 @@
   gap: 12px;
   padding: 16px;
 }
-.useful-links-directory-grid .useful-links-directory-item {
+.useful-links-directory-grid .useful-links-directory-item,
+.useful-links-directory-grid .useful-links-directory-item:last-child {
   min-width: 0;
   min-height: 66px;
   padding: 12px;

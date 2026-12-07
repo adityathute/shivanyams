@@ -4,10 +4,10 @@ Reference Repositories:
   shivanya-sdk v1.0.0 (branch sdk-v2)
   shivanya-auth v1.0.0 (branch auth-v2)
 
-Repository Commit: 67a6f3c72bad9f75dbbca67b5fb4bba2f28b5252
+Repository Commit: e547fa45200d704a88d60d2558ddb48b3cff732e
 Both repositories are read-only references.
 Cleanup Status: Clean
-Cleanup Info: Shared post localization engine; original fallback policies preserved. UI/CSS: 0.
+Cleanup Info: Shared raw localized text helper and D4 unused import correction; inventory unchanged. UI/CSS changes: 0.
 -->
 # SHIVANYAMS V2 — Project Reports
 
@@ -23,7 +23,7 @@ Cleanup Info: Shared post localization engine; original fallback policies preser
 | package.json version | `1.0.2` |
 | Framework | Next.js `16.4.6` |
 | React | `19.2.8` |
-| Last audited branch snapshot | `67a6f3c72bad9f75dbbca67b5fb4bba2f28b5252` plus post display consolidation |
+| Last audited branch snapshot | `e547fa45200d704a88d60d2558ddb48b3cff732e` plus raw localization consolidation |
 
 Product/repository identity is SHIVANYAMS V2. The npm package metadata records release `1.0.2` and supplies the sidebar version at build time; V2 remains the product/repository identity.
 
@@ -73,6 +73,8 @@ All 231 eligible source, stylesheet, configuration and project-document files no
 **Batch 43:** Audited Portal migrations `0024`–`0032`, including duplicate-number branches, merge points and guarded legacy-column cleanup. No further safe source edit was justified from static inspection alone. All ten files remain Cleanup Pending / Legacy.
 
 ## Recent implementation update
+
+**D5 — Localization and date review:** Removed the unused Item type import reported by owner ESLint after D4 (all nine targeted tests and build passed). Detail, FAQ and RelatedTools use one raw-text helper in post-display.ts, preserving original selected whitespace and language fallback order. RelatedJobsPage localization remains separate because it accepts truthy whitespace; date formatters remain separate because short versus long month, missing-date labels and locale fallback differ. Added one regression test to test:post-display. Existing routes, UI and CSS unchanged. Local tests/lint/typecheck/build pending.
 
 **Shared post display (D4):** Extracted identical localization engine and original listing/updates helpers into post-display.ts; selected-language and fallback order unchanged, listing raw fallbacks and updates trimmed/empty fallbacks retained. Existing createPostSlug delegates to shared slugify. Saved/updates routing deliberately unchanged (different examination paths, slug fallbacks and unknown-category destinations). Added test:post-display for multilingual fallback parity. D3 local checks passed; D4 local tests/build and browser verification pending. Two files added; no UI/CSS or dependency changes.
 
@@ -161,9 +163,9 @@ Local SDK package versions in `package.json`: `shivanya-core 1.1.0`, `shivanya-a
 
 | Commit | Changes |
 |---|---|
-| `b9440b891b34ed0c0965666d0d31b4d85f8db7b8` | Schema eligibility safeguards, IndexNow regression cases, direct admin update coverage |
-| `5e287013b02145c1e9063e3c0ada9e6b6c3932b9` | Public crawler policy, sitemap consistency, JSON-LD and optional IndexNow |
-| `2ba117b036d7b4adfc1e74accb8c80624eadf98a` | Live admin SEO score and translated Guide metadata; preceding TypeScript fixes |
+| `e547fa45200d704a88d60d2558ddb48b3cff732e` | Shared localized post display helpers |
+| `67a6f3c72bad9f75dbbca67b5fb4bba2f28b5252` | Shared multilingual slug generation |
+| `e9f4ced68452c243530aaeeb64f917566cc76682` | Shared animated admin counter |
 
 **Latest owner evidence:** Portal registry migration commit `0679dd39aab9b6dae3af3b1018988429f5dbe400`: clean npm install (360 packages), both QPDF assets present, ESLint and TypeScript passed, production build and dev server succeeded (admin edit route HTTP 200). Previous crawler revision passed Django check and 5/5 IndexNow tests. Auth registry install/build and 32/32 backend tests passed per owner. All six SDK versions are published; no local SDK build or tarball lock rewriting is necessary. ESLint 9 emitted an install-time deprecation warning, not a lint failure. New CI and Docker configuration need runtime verification; no deployment performed. Ports and dependency versions unchanged.
 

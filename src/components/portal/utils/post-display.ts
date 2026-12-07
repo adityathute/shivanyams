@@ -1,8 +1,8 @@
 /* File Location: shivanyams/src/components/portal/utils/post-display.ts
  * Reference Repositories: shivanya-sdk and shivanya-auth (read-only).
- * Repository Commit: 67a6f3c72bad9f75dbbca67b5fb4bba2f28b5252
+ * Repository Commit: e547fa45200d704a88d60d2558ddb48b3cff732e
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Shared localized post display with existing listing and update fallback policies. UI/SDK/CSS: 0. Local verification pending.
+ * Cleanup Info: Shared localized post display with existing listing and update fallback policies. UI/SDK/CSS: 0. Local verification pending. Shared raw-text fallback for detail, FAQ and related tools added; existing trimmed listing/update policies retained.
  */
 import type { Language } from "../../../i18n/types";
 import type { Item } from "../data/portal-data";
@@ -77,4 +77,21 @@ export function getUpdateItemCategory(item: Item, language: Language): string {
     item.category_mr,
     item.category_hi,
   );
+}
+
+/** Select nonblank text without trimming the selected value; preserve detail/FAQ/tool fallback order. */
+export function getLocalizedText(
+  language: string,
+  en?: string,
+  mr?: string,
+  hi?: string,
+) {
+  const values =
+    language === "mr"
+      ? [mr, en, hi]
+      : language === "hi"
+        ? [hi, en, mr]
+        : [en, mr, hi];
+
+  return values.find((value) => value?.trim()) || "";
 }

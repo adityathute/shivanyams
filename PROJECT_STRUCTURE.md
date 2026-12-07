@@ -4,16 +4,16 @@ Reference Repositories:
   shivanya-sdk v1.0.0 (branch sdk-v2)
   shivanya-auth v1.0.0 (branch auth-v2)
 
-Repository Commit: 67a6f3c72bad9f75dbbca67b5fb4bba2f28b5252
+Repository Commit: e547fa45200d704a88d60d2558ddb48b3cff732e
 Both repositories are read-only references.
 Cleanup Status: Clean
-Cleanup Info: Added shared post display utility and regression test; existing classifications retained. UI/CSS: 0.
+Cleanup Info: D5 localization consolidation and unused type import fix; no inventory or status changes. UI/CSS changes: 0.
 -->
 # SHIVANYAMS V2 — Complete Project Structure
 
 **Repository:** `adityathute/shivanyams`  
 **Branch:** `shiv-v2`  
-**Source snapshot:** `67a6f3c72bad9f75dbbca67b5fb4bba2f28b5252` plus post display consolidation (457 register entries).
+**Source snapshot:** `e547fa45200d704a88d60d2558ddb48b3cff732e` plus raw localization consolidation (457 register entries unchanged).
 **Inventory rule:** Every tracked file in the source snapshot plus this inventory file itself is listed below. New or moved files must be added/updated in the next report refresh.
 
 ## Summary

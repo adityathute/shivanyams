@@ -1,8 +1,8 @@
 /* File Location: shivanyams/src/components/portal/utils/post-display.test.mjs
  * Reference Repositories: shivanya-sdk and shivanya-auth (read-only).
- * Repository Commit: 67a6f3c72bad9f75dbbca67b5fb4bba2f28b5252
+ * Repository Commit: e547fa45200d704a88d60d2558ddb48b3cff732e
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Regression coverage for selected language, fallback order and page-specific whitespace. UI/SDK/CSS: 0. Local verification pending.
+ * Cleanup Info: Regression coverage for selected language, fallback order and page-specific whitespace. UI/SDK/CSS: 0. Local verification pending. Added raw text localization regression cases.
  */
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
@@ -15,7 +15,7 @@ const { outputText } = ts.transpileModule(source, {
 });
 const {
   getListingItemTitle, getListingItemDescription, getListingItemCategory,
-  getUpdateItemTitle, getUpdateItemDescription, getUpdateItemCategory,
+  getUpdateItemTitle, getUpdateItemDescription, getUpdateItemCategory, getLocalizedText,
 } = await import("data:text/javascript;base64," + Buffer.from(outputText).toString("base64"));
 
 test("both consumers trim translations and prefer selected language", () => {
@@ -56,4 +56,14 @@ test("language fallback order remains English, Marathi, Hindi", () => {
     assert.equal(getTitle({title_en: " ", title_mr: " M ", title_hi: " H "}, "en"), "M");
     assert.equal(getTitle({title_hi: " H "}, "mr"), "H");
   }
+});
+
+test("detail, FAQ and related tools preserve original text and language-specific fallback order", () => {
+  assert.equal(getLocalizedText("mr", " English ", " मराठी ", " हिंदी "), " मराठी ");
+  assert.equal(getLocalizedText("hi", " English ", " मराठी ", " हिंदी "), " हिंदी ");
+  assert.equal(getLocalizedText("hi", " ", " मराठी ", undefined), " मराठी ");
+  assert.equal(getLocalizedText("mr", " English ", " ", " हिंदी "), " English ");
+  assert.equal(getLocalizedText("unknown", undefined, " M ", " H "), " M ");
+  assert.equal(getLocalizedText("en", " ", undefined, ""), "");
+  assert.equal(getLocalizedText("hi", undefined, " M ", " H "), " H ");
 });

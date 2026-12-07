@@ -3,17 +3,17 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 67a6f3c72bad9f75dbbca67b5fb4bba2f28b5252
+ * Repository Commit: e547fa45200d704a88d60d2558ddb48b3cff732e
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Batch 13 audit. UI Audit: CategoryBadge from the shared CategoryGrid module and app-local PortalEmptyState. CSS mapping: CategoryPage.css. Invalid dates now fall back to localized “New” text; legacy CSS, category fetch fallback and search submit semantics require follow-up. Shared category rows use individual ToolIcon for tool posts. Shared post-display helpers retain original page-specific fallback behavior; no UI/CSS changes. Local verification pending.
+ * Cleanup Info: Batch 13 audit. UI Audit: CategoryBadge from the shared CategoryGrid module and app-local PortalEmptyState. CSS mapping: CategoryPage.css. Invalid dates now fall back to localized “New” text; legacy CSS, category fetch fallback and search submit semantics require follow-up. Shared category rows use individual ToolIcon for tool posts. Shared post-display helpers retain original page-specific fallback behavior; no UI/CSS changes. Local verification pending. Removed unused Item type import after D4; date display unchanged.
  */
 "use client";
 
 import "./../../../styles/legacy/components/portal/category/CategoryPage.css";
 
 import { useEffect, useMemo, useState } from "react";
-import { usePortalData, type Item, type ItemType } from "../data/portal-data";
+import { usePortalData, type ItemType } from "../data/portal-data";
 import {
   getPortalApiUrl,
   CategoryBadge,

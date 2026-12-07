@@ -1,15 +1,16 @@
 /* File Location: shivanyams/src/components/tools/RelatedTools.tsx
  * Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2)
- * Repository Commit: 55d564bb0ef5a33912fe19f2270ac114767c93ce
+ * Repository Commit: e547fa45200d704a88d60d2558ddb48b3cff732e
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Related tool rows with localized title/one-line summary and independent modal action. SDK Button, BoltIcon (2); app-local ToolIcon, ToolQuickUseDialog (2); utilities.css; no duplicate calculator. Runtime verification pending.
+ * Cleanup Info: Related tool rows with localized title/one-line summary and independent modal action. SDK Button, BoltIcon (2); app-local ToolIcon, ToolQuickUseDialog (2); utilities.css; no duplicate calculator. Runtime verification pending. Shared equivalent localized text helper; existing UI/CSS unchanged.
  */
 "use client";
 
 import { useState } from "react";
 import { BoltIcon, Button } from "shivanya-ui";
 import { usePortalLanguage } from "../portal/context/PortalLanguageContext";
+import { getLocalizedText as localized } from "../portal/utils/post-display";
 import type { RelatedPortalPost } from "../portal/data/portal-data";
 import { ToolIcon } from "./icons";
 import { getQuickUtility } from "./utilities";
@@ -17,10 +18,6 @@ import { ToolQuickUseDialog } from "./ToolQuickUseDialog";
 import "./utilities.css";
 
 const quickLabels = { en: "Quick Use", mr: "त्वरित वापर", hi: "त्वरित उपयोग" } as const;
-function localized(language: string, en?: string, mr?: string, hi?: string) {
-  return (language === "mr" ? [mr, en, hi] : language === "hi" ? [hi, en, mr] : [en, mr, hi]).find(value => value?.trim()) || "";
-}
-
 export function RelatedTools({ tools }: { tools: RelatedPortalPost[] }) {
   const { language } = usePortalLanguage();
   const [activeId, setActiveId] = useState<number | null>(null);

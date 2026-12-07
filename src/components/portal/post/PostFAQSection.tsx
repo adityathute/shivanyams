@@ -4,10 +4,10 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: a3e802f7ba90b45a1d57fd180d9672e768de93fd
+ * Repository Commit: e547fa45200d704a88d60d2558ddb48b3cff732e
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Batch 12 post-detail audit. UI Audit: 5 SDK components: CloseIcon, ConfirmDialog, DeleteIcon, FavoriteIcon as LikeIcon, QuestionMarkCircleIcon. CSS mapping: PostFAQSection.css (116 selector blocks; 95 unique; 19 repeated selector names / 21 repeated occurrences). Legacy CSS cascade, modal accessibility and moderation-flow verification pending.
+ * Cleanup Info: Batch 12 post-detail audit. UI Audit: 5 SDK components: CloseIcon, ConfirmDialog, DeleteIcon, FavoriteIcon as LikeIcon, QuestionMarkCircleIcon. CSS mapping: PostFAQSection.css (116 selector blocks; 95 unique; 19 repeated selector names / 21 repeated occurrences). Legacy CSS cascade, modal accessibility and moderation-flow verification pending. Shared localized text helper; existing FAQ markup and styles unchanged.
  */
 "use client";
 
@@ -20,6 +20,7 @@ import { getPortalApiUrl } from "../category/CategoryGrid";
 import { usePortalAuth } from "../context/PortalAuthContext";
 import type { PostFAQ } from "../data/portal-data";
 import { getCommentModerationIssue } from "./comment-moderation";
+import { getLocalizedText } from "../utils/post-display";
 import "./../../../styles/legacy/components/portal/post/PostFAQSection.css";
 
 type Props = {
@@ -27,16 +28,6 @@ type Props = {
   faqs: PostFAQ[];
   language: string;
 };
-
-function getLocalizedText(language: string, en?: string, mr?: string, hi?: string) {
-  const values = language === "mr"
-    ? [mr, en, hi]
-    : language === "hi"
-      ? [hi, en, mr]
-      : [en, mr, hi];
-
-  return values.find((value) => value?.trim()) || "";
-}
 
 const copy = {
   en: {

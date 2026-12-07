@@ -30,10 +30,16 @@
 .useful-links-directory-name small { opacity: .75; font-size: 11px; }
 .useful-links-directory-status { padding: 16px; }
 
-/* Fit the directory to its actual rows; the shared footer follows naturally. */
+/* Match category listing flex sizing; keep real link cards at natural height. */
+.related-saved-page.useful-links-directory {
+  display: flex !important;
+  flex-direction: column;
+  flex: 1 0 auto;
+}
 .useful-links-directory > .useful-links-directory-panel {
   display: flex;
   flex-direction: column;
+  flex: 1 0 auto;
   min-height: 0;
 }
 .useful-links-directory-panel > .useful-links-directory-grid {

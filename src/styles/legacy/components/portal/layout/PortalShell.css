@@ -1750,12 +1750,12 @@ html
 
 
 /* Keep category listing footers at the viewport bottom on short pages. */
-.shivanya-dashboard-shell:has(:is(.videos-page, .guides-page, .results-page, .admit-page, .jobs-page, .schemes-page) + .portal-footer-area) { min-height: 100dvh; }
-.shivanya-dashboard-shell:has(:is(.videos-page, .guides-page, .results-page, .admit-page, .jobs-page, .schemes-page) + .portal-footer-area) .shivanya-shell-main,
-.shivanya-dashboard-shell:has(:is(.videos-page, .guides-page, .results-page, .admit-page, .jobs-page, .schemes-page) + .portal-footer-area) .shivanya-shell-content {
+.shivanya-dashboard-shell:has(:is(.videos-page, .guides-page, .results-page, .admit-page, .jobs-page, .schemes-page, .useful-links-directory) + .portal-footer-area) { min-height: 100dvh; }
+.shivanya-dashboard-shell:has(:is(.videos-page, .guides-page, .results-page, .admit-page, .jobs-page, .schemes-page, .useful-links-directory) + .portal-footer-area) .shivanya-shell-main,
+.shivanya-dashboard-shell:has(:is(.videos-page, .guides-page, .results-page, .admit-page, .jobs-page, .schemes-page, .useful-links-directory) + .portal-footer-area) .shivanya-shell-content {
   display: flex !important;
   flex-direction: column;
   flex: 1 0 auto;
 }
-.shivanya-shell-content:has(:is(.videos-page, .guides-page, .results-page, .admit-page, .jobs-page, .schemes-page) + .portal-footer-area) { min-height: 0; }
-:is(.videos-page, .guides-page, .results-page, .admit-page, .jobs-page, .schemes-page) + .portal-footer-area { margin-top: auto; flex-shrink: 0; }
+.shivanya-shell-content:has(:is(.videos-page, .guides-page, .results-page, .admit-page, .jobs-page, .schemes-page, .useful-links-directory) + .portal-footer-area) { min-height: 0; }
+:is(.videos-page, .guides-page, .results-page, .admit-page, .jobs-page, .schemes-page, .useful-links-directory) + .portal-footer-area { margin-top: auto; flex-shrink: 0; }

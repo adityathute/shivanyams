@@ -4,10 +4,6 @@
  * Cleanup Status: Cleanup Pending
  * Cleanup Info: Useful Links directory; runtime verification pending.
  */
-.related-saved-page.useful-links-directory {
-  margin-bottom: 16px !important;
-}
-
 .useful-links-directory-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
@@ -32,3 +28,22 @@
 .useful-links-directory-name strong { font-size: 14px; }
 .useful-links-directory-name small { opacity: .75; font-size: 11px; }
 .useful-links-directory-status { padding: 16px; }
+
+/* Keep sparse directories spacious without stretching individual cards. */
+.useful-links-directory > .useful-links-directory-panel {
+  display: flex;
+  flex-direction: column;
+  min-height: clamp(320px, calc(100dvh - 260px), 560px);
+}
+.useful-links-directory-panel > .useful-links-directory-grid {
+  align-content: start;
+}
+.useful-links-directory-panel > .updates-admin-pagination {
+  margin-top: auto;
+  flex-shrink: 0;
+}
+@media (max-width: 760px) {
+  .useful-links-directory > .useful-links-directory-panel {
+    min-height: clamp(300px, calc(100dvh - 220px), 440px);
+  }
+}

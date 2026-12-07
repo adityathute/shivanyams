@@ -6,6 +6,7 @@
  */
 "use client";
 
+import { useState } from "react";
 import { ArrowRightIcon, LinkIcon } from "shivanya-ui";
 import { usePortalLanguage } from "../context/PortalLanguageContext";
 import { getBaseText } from "../../../i18n/dictionaries/base";
@@ -26,12 +27,23 @@ const copy = {
 export function UsefulLinksPage() {
   const { language } = usePortalLanguage();
   const { links, getLinkTitle, loading, failed } = useImportantLinks(true);
+  const [requestedPage, setRequestedPage] = useState(1);
+  const pageSize = 15;
   const text = copy[language];
   const title = getBaseText("usefulLinks", language);
   const safeLinks = links.filter(link => {
     try { const url = new URL(link.url); return ["https:", "http:"].includes(url.protocol) && !url.username && !url.password; }
     catch { return false; }
   });
+
+  const pageCount = Math.max(1, Math.ceil(safeLinks.length / pageSize));
+  const page = Math.min(requestedPage, pageCount);
+  const visibleLinks = safeLinks.slice((page - 1) * pageSize, page * pageSize);
+  const pagination = {
+    en: { previous: "Previous", next: "Next", page: "Page", showing: "Showing" },
+    mr: { previous: "मागील", next: "पुढील", page: "पृष्ठ", showing: "दर्शवित आहे" },
+    hi: { previous: "पिछला", next: "अगला", page: "पृष्ठ", showing: "दिखा रहे हैं" },
+  }[language];
 
   return (
     <>
@@ -41,7 +53,7 @@ export function UsefulLinksPage() {
         <h1>{title}</h1>
         <p>{text.description}</p>
       </header>
-      <section className="panelin important-panel">
+      <section className="panelin important-panel useful-links-directory-panel">
         <div className="section-heading">
           <h2>{title}</h2>
           {!loading && <span>{safeLinks.length} {text.count}</span>}
@@ -49,7 +61,7 @@ export function UsefulLinksPage() {
         {loading ? <p role="status" className="useful-links-directory-status">{text.loading}</p> : safeLinks.length === 0 ?
           <PortalEmptyState title={failed ? text.failed : text.empty} icon={<LinkIcon />} /> :
           <div className="useful-links-directory-grid">
-            {safeLinks.map(link => (
+            {visibleLinks.map(link => (
               <a key={link.id} className="important-link useful-links-directory-item" href={withOutboundUtm(link.url, "directory")} data-useful-link-id={link.id} target="_blank" rel="noopener noreferrer">
                 <LinkIcon size={20} />
                 <div className="useful-links-directory-name"><strong>{getLinkTitle(link, language)}</strong><small>{new URL(link.url).hostname}</small></div>
@@ -57,6 +69,16 @@ export function UsefulLinksPage() {
               </a>
             ))}
           </div>}
+        {!loading && pageCount > 1 && (
+          <div className="updates-admin-pagination admin-table-footer">
+            <span>{pagination.showing} {(page - 1) * pageSize + 1}–{Math.min(page * pageSize, safeLinks.length)} / {safeLinks.length}</span>
+            <div className="admin-pagination">
+              <button type="button" disabled={page === 1} onClick={() => setRequestedPage(page - 1)}>{pagination.previous}</button>
+              <span aria-live="polite">{pagination.page} {page} / {pageCount}</span>
+              <button type="button" disabled={page === pageCount} onClick={() => setRequestedPage(page + 1)}>{pagination.next}</button>
+            </div>
+          </div>
+        )}
       </section>
     </div>
     <PortalFooter />

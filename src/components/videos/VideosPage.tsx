@@ -4,10 +4,10 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 2ba5ec0880bc126fc9b26502159998aa0ecad54a
+ * Repository Commit: fc248b843f5f34b598864dace63b01da5f9da495
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Video library reuses SDK Select (checked shivanya-ui 1.1.1 at 2328d98f78c231958c06d45f5c19b747d467ef8d) for localized latest/most viewed/oldest ordering before pagination, resetting page on selection. Shared VideoCard keywords and responsive layout retained. UI audit: SDK (1): Select; app-local (4): VideosCharacters, PortalFooter, PortalEmptyState, VideoCard; Next.js (1): Link. CSS mapping: VideosPage.css (108 blocks, 74 distinct), organized VideoCard.css (36 blocks, 32 distinct). Browser/build regression checks pending. Retains four thumbnail skeleton cards with compact two-column mobile loading only; shared video category icon and empty/error state. Existing video validation, actual card grid, sorting and 12-per-page pagination unchanged. Browser/build pending.
+ * Cleanup Info: Video library reuses SDK Select (checked shivanya-ui 1.1.1 at 2328d98f78c231958c06d45f5c19b747d467ef8d) for localized latest/most viewed/oldest ordering before pagination, resetting page on selection. Shared VideoCard keywords and responsive layout retained. UI audit: SDK (1): Select; app-local (4): VideosCharacters, PortalFooter, PortalEmptyState, VideoCard; Next.js (1): Link. CSS mapping: VideosPage.css (108 blocks, 74 distinct), organized VideoCard.css (36 blocks, 32 distinct). Browser/build regression checks pending. Retains four thumbnail skeleton cards with compact two-column mobile loading only; shared video category icon and empty/error state. Regular videos and Shorts share the existing video validation, card grid, sorting and 12-per-page pagination unchanged. Browser/build pending.
  */
 "use client";
 
@@ -25,7 +25,7 @@ import { PortalEmptyState } from "../portal/category/PortalEmptyState";
 import { categoryConfig } from "../portal/category/CategoryGrid";
 import {
   createVideoPostSlug,
-  getRegularVideos,
+  getAvailableVideos,
   VideoCard,
 } from "./VideoCard";
 
@@ -44,8 +44,8 @@ export function VideosPage() {
 
   const [sort, setSort] = useState<VideoSort>("latest");
   const videos = useMemo(() => {
-    const regularVideos = getRegularVideos(data.videos);
-    return regularVideos.sort((a, b) => {
+    const availableVideos = getAvailableVideos(data.videos);
+    return availableVideos.sort((a, b) => {
       if (sort === "popular") {
         return (Number(b.views_count) || 0) - (Number(a.views_count) || 0)
           || getVideoRecency(b) - getVideoRecency(a);
@@ -79,11 +79,11 @@ export function VideosPage() {
       : { previous: "Previous", next: "Next", page: "Page" };
 
   const popularTags = useMemo(() => {
-    const regularVideoIds = new Set(videos.map((video) => video.id));
+    const availableVideoIds = new Set(videos.map((video) => video.id));
     const counts = new Map<string, number>();
 
     data.items
-      .filter((item) => item.type === "video" && regularVideoIds.has(item.id))
+      .filter((item) => item.type === "video" && availableVideoIds.has(item.id))
       .forEach((item) => {
         (Array.isArray(item.tags) ? item.tags : []).forEach((tag) => {
           const cleanTag = String(tag || "").trim();

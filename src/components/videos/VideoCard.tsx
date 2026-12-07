@@ -4,10 +4,10 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 45b64b893b75e500b5dcef516f514238feb6dcec
+ * Repository Commit: fc248b843f5f34b598864dace63b01da5f9da495
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Shared video listing card; exported language label normalization reused by related videos. Optional VideoCardKeywords uses SDK Badge and measures complete tag widths for one desktop/tablet row or two mobile rows. UI audit: SDK (4): Badge, Card, Image, VideoIcon; app-local (2): CategoryBadge, VideoCardKeywords; Next.js (1): Link. CSS mapping: organized VideoCard.css (36 blocks, 32 distinct). SDK Card/Badge inspected at 2328d98f78c231958c06d45f5c19b747d467ef8d (shivanya-ui 1.1.1). Runtime, accessibility and responsive verification pending.
+ * Cleanup Info: Shared video listing card and URL-based availability filter for regular videos and Shorts; exported language label normalization reused by related videos. Optional VideoCardKeywords uses SDK Badge and measures complete tag widths for one desktop/tablet row or two mobile rows. UI audit: SDK (4): Badge, Card, Image, VideoIcon; app-local (2): CategoryBadge, VideoCardKeywords; Next.js (1): Link. CSS mapping: organized VideoCard.css (36 blocks, 32 distinct). SDK Card/Badge inspected at 2328d98f78c231958c06d45f5c19b747d467ef8d (shivanya-ui 1.1.1). Runtime, accessibility and responsive verification pending.
  */
 "use client";
 
@@ -31,21 +31,8 @@ type VideoCardProps = {
   showKeywords?: boolean;
 };
 
-export function isYouTubeShort(video: Pick<Video, "url" | "embed_url">) {
-  return [video.url, video.embed_url].some((value) => {
-    if (!value) return false;
-
-    try {
-      const parsed = new URL(value);
-      return /(^|\/)shorts(\/|$)/i.test(parsed.pathname);
-    } catch {
-      return /(^|\/)shorts(\/|$)/i.test(value);
-    }
-  });
-}
-
-export function getRegularVideos(videos: Video[]) {
-  return videos.filter((video) => !isYouTubeShort(video) && Boolean(validVideoUrl(video.url) || validVideoUrl(video.embed_url)));
+export function getAvailableVideos(videos: Video[]) {
+  return videos.filter((video) => Boolean(validVideoUrl(video.url) || validVideoUrl(video.embed_url)));
 }
 
 export { getYouTubeThumbnail } from "../../lib/video-availability";

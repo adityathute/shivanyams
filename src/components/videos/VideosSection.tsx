@@ -4,10 +4,10 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 8e709b47d48545624ffc4f93b781961bdf0b55d2
+ * Repository Commit: fc248b843f5f34b598864dace63b01da5f9da495
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Shared homepage and post-detail video section; homepage ranks eligible regular videos by latest public publication/update timestamp (recency helper reused by video library); optional most-viewed mode retains descending view-count ranking. Both show up to four, with optional complete keyword badges and one card per mobile row. UI audit: SDK (1): ArrowRightIcon; app-local (1): VideoCard; Next.js (1): Link. CSS: VideosSection.css (21 blocks, 15 distinct) and organized VideoCard.css (36 blocks, 32 distinct). Runtime and responsive regression checks pending.
+ * Cleanup Info: Shared homepage and post-detail video section; homepage ranks eligible videos, including Shorts, by latest public publication/update timestamp (recency helper reused by video library); optional most-viewed mode retains descending view-count ranking. Both show up to four, with optional complete keyword badges and one card per mobile row. UI audit: SDK (1): ArrowRightIcon; app-local (1): VideoCard; Next.js (1): Link. CSS: VideosSection.css (21 blocks, 15 distinct) and organized VideoCard.css (36 blocks, 32 distinct). Runtime and responsive regression checks pending.
  */
 "use client";
 
@@ -17,7 +17,7 @@ import { usePortalData, type Video } from "../portal/data/portal-data";
 import { usePortalLanguage } from "../portal/context/PortalLanguageContext";
 import { getBaseText } from "../../i18n/dictionaries/base";
 import { ArrowRightIcon } from "shivanya-ui";
-import { getRegularVideos, VideoCard } from "./VideoCard";
+import { getAvailableVideos, VideoCard } from "./VideoCard";
 
 export function getVideoRecency(video: Video): number {
   return Math.max(
@@ -29,10 +29,10 @@ export function getVideoRecency(video: Video): number {
 export function VideosSection({ mostViewed = false }: { mostViewed?: boolean } = {}) {
   const { data } = usePortalData();
   const { language } = usePortalLanguage();
-  const regularVideos = getRegularVideos(data.videos);
+  const availableVideos = getAvailableVideos(data.videos);
   const videos = (mostViewed
-    ? regularVideos.sort((a, b) => (Number(b.views_count) || 0) - (Number(a.views_count) || 0))
-    : regularVideos.sort((a, b) => getVideoRecency(b) - getVideoRecency(a))
+    ? availableVideos.sort((a, b) => (Number(b.views_count) || 0) - (Number(a.views_count) || 0))
+    : availableVideos.sort((a, b) => getVideoRecency(b) - getVideoRecency(a))
   ).slice(0, 4);
 
   if (videos.length === 0) {

@@ -7,9 +7,42 @@
  * Repository Commit: 5a354990683953fa2834f70ff3f1b57b56d60452
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Cookie-based fetch utility; all refresh requests now delegate Quick Use post analytics source tracking; runtime checks pending.
+ * Cleanup Info: Cookie-based fetch utility; all refresh requests now delegate Quick Use post analytics source tracking; runtime checks pending. Mutable API requests default to no-store; successful admin/save writes notify same-origin tabs without changing Auth refresh/CSRF behavior. UI/CSS: 0. Runtime pending.
  * to the shared SDK AuthClient refresh lock to prevent competing rotations.
  */
+export const PORTAL_DATA_CHANGE_EVENT = "shivanyams:portal-data-changed";
+
+export function notifyPortalDataChanged() {
+  if (typeof window === "undefined") return;
+  window.dispatchEvent(new Event(PORTAL_DATA_CHANGE_EVENT));
+  try {
+    // A signal only: never store account, draft, or post contents here.
+    window.localStorage.setItem(PORTAL_DATA_CHANGE_EVENT, `${Date.now()}:${Math.random()}`);
+  } catch { /* same-tab notifications still work */ }
+}
+
+export function subscribePortalDataChanges(listener: () => void) {
+  const onStorage = (event: StorageEvent) => {
+    if (event.key === PORTAL_DATA_CHANGE_EVENT) listener();
+  };
+  window.addEventListener(PORTAL_DATA_CHANGE_EVENT, listener);
+  window.addEventListener("storage", onStorage);
+  return () => {
+    window.removeEventListener(PORTAL_DATA_CHANGE_EVENT, listener);
+    window.removeEventListener("storage", onStorage);
+  };
+}
+
+async function observePortalMutation(request: Request, pending: Promise<Response>) {
+  const response = await pending;
+  if (response.ok && !["GET", "HEAD", "OPTIONS", "TRACE"].includes(request.method.toUpperCase())) {
+    const path = new URL(request.url).pathname;
+    if (/\/admin\/(?:content|tags|post-transfer|questions|comments|contact-messages)\//.test(path)
+      || /\/saved-posts\//.test(path)) notifyPortalDataChanged();
+  }
+  return response;
+}
+
 let refreshInFlight: Promise<boolean> | null = null;
 let authRefreshHandler: (() => Promise<boolean>) | null = null;
 
@@ -80,6 +113,7 @@ export async function authenticatedFetch(
 ): Promise<Response> {
   const request = new Request(input, {
     ...init,
+    cache: init.cache ?? "no-store",
     credentials: "include",
   });
 
@@ -96,11 +130,11 @@ export async function authenticatedFetch(
         ? undefined
         : await request.clone().arrayBuffer();
       const csrfRequest = new Request(request, { headers, body });
-      return fetchWithRefresh(csrfRequest);
+      return observePortalMutation(csrfRequest, fetchWithRefresh(csrfRequest));
     }
   }
 
-  return fetchWithRefresh(request);
+  return observePortalMutation(request, fetchWithRefresh(request));
 }
 
 function waitForRetry(ms: number, signal: AbortSignal): Promise<void> {

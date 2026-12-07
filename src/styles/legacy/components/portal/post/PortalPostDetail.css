@@ -2142,6 +2142,7 @@
 
 .post-sidebar-category-count {
   flex: 0 0 auto;
+  text-decoration: none;
   color: var(--text-secondary, #64748b);
   font-size: 12px;
   font-weight: 650;
@@ -3894,4 +3895,16 @@
   .portal-guide-list .portal-guide-text {
     font-size: 13px;
   }
+}
+
+/* Category count links retain their existing color and typography. */
+.right-column .post-sidebar-category-heading a.post-sidebar-category-count:hover,
+.right-column .post-sidebar-category-heading a.post-sidebar-category-count:focus-visible {
+  color: var(--text-secondary, #64748b);
+  text-decoration: underline;
+  background: transparent;
+}
+:root[data-theme="dark"] .right-column .post-sidebar-category-heading a.post-sidebar-category-count:hover,
+:root[data-theme="dark"] .right-column .post-sidebar-category-heading a.post-sidebar-category-count:focus-visible {
+  color: #aab8c8;
 }

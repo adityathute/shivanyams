@@ -3,7 +3,7 @@
  * Repository Commit: e78ef0ec4994182c03c1c4b9b016331879addbb9
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Public detail requests bypass persistent Next.js data cache while retaining request-scoped React deduplication; category listing caching unchanged. Utility file, UI/SDK/CSS: 0. Tool detail browser titles capitalize word initials while preserving existing acronyms, admin headings and social metadata. Public post title metadata now prefers saved SEO Title over the normal English title, preserving localized guide precedence and tool casing. Public detail 404 and API failure are distinguished across all categories; video thumbnails feed social metadata. Runtime verification pending.
+ * Cleanup Info: Public detail requests bypass persistent Next.js data cache while retaining request-scoped React deduplication; all public category reads now bypass persistent caching. Utility file, UI/SDK/CSS: 0. Tool detail browser titles capitalize word initials while preserving existing acronyms, admin headings and social metadata. Public post title metadata now prefers saved SEO Title over the normal English title, preserving localized guide precedence and tool casing. Public detail 404 and API failure are distinguished across all categories; video thumbnails feed social metadata. Runtime verification pending. Fresh SSR list/metadata reads; guarded internal-origin pagination and failed-list handling. Runtime pending.
  */
 import type { Metadata } from "next";
 import { isPublicVideoAvailable, getVideoThumbnail, validVideoUrl } from "./video-availability";
@@ -236,8 +236,9 @@ async function fetchPublicPosts(
     visited.add(nextUrl);
 
     try {
-      const response = await fetch(nextUrl, kind === "guides" ? { cache: "no-store" } : { next: { revalidate: 300 } });
-      if (!response.ok) return posts.length ? posts : null;
+      const response = await fetch(nextUrl, { cache: "no-store" });
+      if (response.status === 404 && visited.size === 1) return [];
+      if (!response.ok) return null;
       const payload = await response.json() as ApiPost[] | { results?: ApiPost[]; next?: string | null };
       if (Array.isArray(payload)) {
         posts.push(...payload.slice(0, limit - posts.length));
@@ -248,10 +249,17 @@ async function fetchPublicPosts(
       if (!payload.next || posts.length >= limit) break;
 
       const resolved = new URL(payload.next, firstUrl);
-      if (resolved.origin !== origin) break;
-      nextUrl = resolved.toString();
+      if (resolved.origin !== origin) {
+        // DRF can emit a public URL while SSR is using the internal API origin.
+        const localPage = new URL(firstUrl);
+        if (resolved.pathname !== localPage.pathname) return null;
+        localPage.search = resolved.search;
+        nextUrl = localPage.toString();
+      } else {
+        nextUrl = resolved.toString();
+      }
     } catch {
-      return posts.length ? posts : null;
+      return null;
     }
   }
 

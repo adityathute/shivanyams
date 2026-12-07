@@ -2,7 +2,7 @@
  * Reference Repositories: shivanya-sdk (sdk-v2); shivanya-auth (auth-v2), read-only.
  * Repository Commit: d3149e291f9f94b812dc6150f79d3bd991adfeb5
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Shared admin import/export; SDK Select, FileUpload, Button, Alert and icons reused; native dialog retained for focus/inert behavior. Duplicate-match results and explicit review confirmation added. Runtime pending.
+ * Cleanup Info: Shared admin import/export; SDK Select, FileUpload, Button, Alert and icons reused; native dialog retained for focus/inert behavior. Duplicate-match results and explicit review confirmation added. Scoped import/export toolbar typography and icon spacing; SDK import variant and existing export behavior retained. Runtime pending.
  */
 "use client";
 
@@ -121,7 +121,7 @@ export function ImportPostButton() {
   }
 
   return <>
-    <Button type="button" variant="outline-primary" onClick={() => { setFile(null); setUploadKey(key => key + 1); setRaw(""); setValidated(null); setError(""); setErrorMatches([]); setConfirmed(false); dialog.current?.showModal(); }}><UploadIcon size={16} /> Import Post</Button>
+    <Button type="button" variant="outline-primary" className="admin-post-import-trigger" startIcon={<UploadIcon size={16} />} onClick={() => { setFile(null); setUploadKey(key => key + 1); setRaw(""); setValidated(null); setError(""); setErrorMatches([]); setConfirmed(false); dialog.current?.showModal(); }}>Import Post</Button>
     <dialog ref={dialog} className="admin-analytics-modal admin-post-import-dialog" aria-labelledby="import-post-title" onCancel={event => { if (busy) event.preventDefault(); }}>
       <header className="admin-analytics-header">
         <div className="post-import-heading">
@@ -173,10 +173,10 @@ export function ImportPostButton() {
 export function ExportPostButton({ category, getSlug, disabled }: { category: string; getSlug: () => string; disabled?: boolean }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  return <><button type="button" className="admin-secondary-button" disabled={busy || disabled} onClick={async () => {
+  return <><button type="button" className="admin-secondary-button admin-post-export-trigger" disabled={busy || disabled} onClick={async () => {
     setBusy(true); setError("");
     try { const slug = getSlug(); if (!slug) throw new Error("Save the post before exporting."); const data = await requestJson("export/" + encodeURIComponent(category) + "/" + encodeURIComponent(slug) + "/"); download("shivanyams-" + category + "-" + slug + ".json", data); }
     catch (err) { setError(err instanceof Error ? err.message : "Export failed."); }
     finally { setBusy(false); }
-  }}><DownloadIcon size={16} /> {busy ? "Exporting…" : "Export Post"}</button>{error && <span role="alert">{error}</span>}</>;
+  }}><DownloadIcon size={16} aria-hidden="true" /> <span>{busy ? "Exporting…" : "Export Post"}</span></button>{error && <span role="alert">{error}</span>}</>;
 }

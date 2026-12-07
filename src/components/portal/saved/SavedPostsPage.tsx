@@ -7,13 +7,13 @@
  * Repository Commit: 02fdcacb8d6075820b6cdfb507dda1f74ddef305
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Saved filters derive from saved items; shared PortalEmptyState handles guest and empty feed with sidebar BookmarkIcon and unchanged LoginIcon/action. Existing CategoryBadge, Link, filters, deadlines, auth and pagination retained. Four loading rows share the available panel height on desktop/mobile; no additional UI components or dependencies. Browser/build and full legacy audit pending.
+ * Cleanup Info: Saved filters derive from saved items; shared PortalEmptyState handles guest and empty feed with sidebar BookmarkIcon and unchanged LoginIcon/action. Existing CategoryBadge, Link, filters, deadlines, auth and pagination retained. Four loading rows share the available panel height on desktop/mobile; no additional UI components or dependencies. Browser/build and full legacy audit pending. Saved data revalidates in place on revision/focus/save notifications; only initial account loads show skeletons. No new UI/CSS. Runtime pending.
  */
 "use client";
 
 import "./../../../styles/legacy/components/portal/saved/SavedPostsPage.css";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useAuth } from "shivanya-auth";
 import { BookmarkIcon, LoginIcon } from "shivanya-ui";
@@ -32,6 +32,7 @@ import {
 } from "../category/CategoryGrid";
 import {
   mapPost,
+  usePortalData,
   type ApiPost,
   type Item,
   type ItemType,
@@ -39,7 +40,7 @@ import {
 import { formatJobApplicationDeadline, getJobApplicationDeadline, getJobDeadlineStatus, isJobDeadlineRevised, hasActiveExtendedDeadline, getExtendedDeadlineLabel } from "../utils/job-deadline";
 import { usePortalLanguage } from "../context/PortalLanguageContext";
 import { usePortalAuth } from "../context/PortalAuthContext";
-import { authenticatedFetch } from "../../../lib/authenticated-fetch";
+import { authenticatedFetch, subscribePortalDataChanges } from "../../../lib/authenticated-fetch";
 import { isPortalCategoryEnabled } from "../../../features/category-access";
 
 
@@ -146,6 +147,9 @@ function getLocalized(
 
 export function SavedPostsPage() {
   const { user, loading: authLoading } = useAuth();
+  const { revision } = usePortalData();
+  const owner = String(user?.id ?? "");
+  const loadedOwnerRef = useRef<string | null>(null);
   const { openLogin } = usePortalAuth();
   const { language } = usePortalLanguage();
   const text = copy[language];
@@ -158,13 +162,17 @@ export function SavedPostsPage() {
   const [pageSize, setPageSize] = useState(15);
 
   const loadSavedPosts = useCallback(async (signal?: AbortSignal) => {
-    if (!user) {
+    if (!owner) {
+      loadedOwnerRef.current = null;
       setItems([]);
       setLoading(false);
       return;
     }
 
-    setLoading(true);
+    if (loadedOwnerRef.current !== owner) {
+      setItems([]);
+      setLoading(true);
+    }
     setError("");
 
     try {
@@ -188,9 +196,13 @@ export function SavedPostsPage() {
         return [mapPost(post, config.type)];
       });
 
-      setItems(savedItems);
+      if (!signal?.aborted) {
+        loadedOwnerRef.current = owner;
+        setItems((current) => JSON.stringify(current) === JSON.stringify(savedItems) ? current : savedItems);
+      }
     } catch (loadError) {
       if (signal?.aborted) return;
+      loadedOwnerRef.current = owner;
       console.error("Saved posts loading failed:", loadError);
       setError(
         loadError instanceof Error
@@ -200,17 +212,35 @@ export function SavedPostsPage() {
     } finally {
       if (!signal?.aborted) setLoading(false);
     }
-  }, [user]);
+  }, [owner]);
 
   useEffect(() => {
     const controller = new AbortController();
     if (authLoading) return () => controller.abort();
 
-    queueMicrotask(() => {
-      if (!controller.signal.aborted) void loadSavedPosts(controller.signal);
-    });
-    return () => controller.abort();
-  }, [authLoading, loadSavedPosts]);
+    let inFlight = false;
+    let pending = false;
+    const refresh = async () => {
+      if (controller.signal.aborted) return;
+      if (inFlight) { pending = true; return; }
+      inFlight = true;
+      try { await loadSavedPosts(controller.signal); }
+      finally {
+        inFlight = false;
+        if (pending) { pending = false; void refresh(); }
+      }
+    };
+    const onVisible = () => { if (document.visibilityState === "visible") void refresh(); };
+    queueMicrotask(() => { void refresh(); });
+    const unsubscribe = subscribePortalDataChanges(onVisible);
+    window.addEventListener("focus", onVisible);
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      controller.abort(); unsubscribe();
+      window.removeEventListener("focus", onVisible);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [authLoading, loadSavedPosts, revision]);
 
 
   const availableCategories = STATIC_PORTAL_CATEGORIES.flatMap(category => {

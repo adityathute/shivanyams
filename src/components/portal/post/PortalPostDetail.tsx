@@ -7,7 +7,7 @@
  * Repository Commit: 1fd4d5eb6a766ba9383139a0d9b764b8926c1711
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Full-width most-viewed VideosSection before the footer on public post details; related video language labels and badges reuse VideoCard formatting in center and sidebar; consistent bold requirement names and regular-weight document details; localized singular/plural education vacancy badge; job summary and heading icons; post name and number share education scroll and a persistent in-memory destination selection highlighting the heading and border until another post is selected or the page is refreshed. Native table buttons retained to preserve compact table styling; SDK Button reviewed. Job-only balanced section shortcuts use SDK Button and the existing section icons, conditional targets, translated compact labels for every shortcut and one persistent Royal Purple selection per displayed job. Tool posts retain title/summary/taxonomy, then render the enabled registered calculator in a full-width bordered section and localized admin instructions with numbered steps, guidelines, legacy text and separate optional note using existing NotesIcon and InfoCircleIcon; utilities.css provides lighter scoped light-mode amber/peach styling, vertically centered step badges, and a title-only 32px note icon with full-width description. Job shortcut keys remain unchanged; Center and right-sidebar Related Video(s) headings reuse the same count-aware heading renderer and video category icon red (#df3d4d); job shortcut label remains count-aware. Related Tools rows before Documents reuse shared modal and tool icon; conditional tools shortcut shares existing scroll and selection logic. Mobile odd shortcut counts fill the last row; desktop uses one row when the available content width permits, otherwise balanced rows; source order and scroll targets unchanged. Removed obsolete qualification-specific layout attributes. Six detail sections use shared responsive section and heading spacing; no JSX or interaction changes. UI audit: 35 distinct rendered component types; SDK (21): AdmitCardIcon, ResultIcon, Button, ArrowRightIcon, ChevronRightIcon, ExaminationIcon, LinkIcon, VideoIcon, FileTextIcon, UsersIcon, MonitorIcon, MapPinIcon, UserIcon, CalendarIcon, InfoCircleIcon, WalletIcon, NotesIcon, TableIcon, GuideIcon, ClipboardIcon, ToolsIcon; app-local (12): RelatedTools, UtilityWorkspace, VideosSection, CategoryGrid, CategoryBadge, PortalFooter, PortalContentNotFound, PostEngagementActions, PostCommentsSection, PostFAQSection, NewsletterSubscribeButton, PortalSidebarSkeleton; Next.js (2): Link, Image. CSS mapping: PortalPostDetail.css (535 selector-list blocks, 421 distinct, 114 repeat occurrences; whitespace-normalized count); UpdatesSection.css (151 blocks, 122 distinct, 29 repeat occurrences). Shared VideosSection.css layout and video card/language styling in organized VideoCard.css. Includes responsive repeats; full cascade and legacy component cleanup remain pending. Existing SDK icons and Button reused; existing UtilityWorkspace and utilities.css reused. Post headers retain the localized category badge, including Tools; sidebar tool rows use registered ToolIcon, including non-interactive tools. Embedded tools retain their own individual icons. Public linked-tool section uses localized Suggested Tool/Tools labels without changing relationship metadata. Right-sidebar Tools lists show up to eight most-viewed eligible tools with localized total count; current-post exclusion, other categories and layouts retained. Tool detail H1 retains the admin-entered title; browser tab formatting is handled separately in SEO metadata. Extended deadline badge expires using the revised India deadline; historical dates retained. Render exam-specific metadata, translated optional sections and reciprocal related posts. Existing common sections retained; browser verification pending. Job linked exam cards use only published exam summary dates; all parent exam-related dates hidden when linked, retained otherwise. Existing Link and SDK ArrowRightIcon retained; SDK Card reviewed, existing table wrapper reused for compact date semantics. Runtime verification pending. Exam posts reuse job summary grid, existing card/table/heading/shortcut styles and existing shared dates, links, requirements, tools and videos. Conditional linked recruitment/admit/result cards and independent groups, fees, patterns and translated sections. Legacy official website merged into links without duplication. No new UI types or CSS selectors; browser verification pending. Workflow detail pages revalidate on window focus and accept newer public list snapshots by update timestamp; admin previews and unrelated categories retain existing selection. No new UI or CSS selectors. Runtime verification pending. Compact linked exam cards show clickable title, localized type and exam dates only; all exam-related titles link to their target. Exam-only shortcut packing reuses existing SDK Button and shared styles. Existing job shortcuts and date separation retained. Browser verification pending. Linked exam card consumes the full published examination schedule without a second date-type filter; original parent filtering, localized date rendering and all existing UI/CSS mappings retained. No new UI or CSS selectors. Runtime verification pending. Admit Card and Result reuse Exams summary grid, compact shortcuts, multilingual instruction cards, date format renderer and grouped links (deduplicated legacy URLs), requirements and clickable related cards. No new SDK UI types or CSS selectors. Runtime pending. Job linked examination cards and direct child cards display published admit-card/result dates and links; unambiguous superseded expected dates hidden, multi-session schedules retained. Shared table/date/links CSS, no new UI types. Runtime pending. Shared post quick links use stable English URL fragments, history pushState and hash/popstate restoration after delayed content. Existing Job/Exam buttons retained; other categories use conditional shared section shortcuts and existing styles. No new CSS or SDK component types. Runtime verification pending. All seven related-post header navigation links use a dedicated borderless text style with SDK ChevronRightIcon; external action buttons and title links retained. Responsive dark/light and reduced-motion styles; browser verification pending. All seven linked-post headers now use one full-width Link with blue title and SDK ChevronRightIcon, no translated View labels or nested links. Job exam/child cards separated by 12px within each exam group. External date/link actions unchanged; browser verification pending. Existing SDK ExaminationIcon now used for Examination Details and its shortcut; existing CategoryBadge and canonical localized category titles reused before linked titles in all seven workflow headers. No new UI component type apart from ExaminationIcon; compact wrapping layout only. Browser verification pending. Shared localized Full Details label precedes existing chevron at all seven related-post headers; single Link per header, existing category badge and external action links retained. No new SDK or custom component types. Runtime verification pending. Linked exam header removes redundant exam-type subtitle and wrapper; actual exam detail metadata remains unchanged. Related exam, admit card and result table labels match Important Dates typography through scoped CSS. No new UI component types. Runtime verification pending. Shared quick-link URL fragments retain their public and legacy names while internal IDs prevent native anchor jumps. Initial hash navigation resets shell scroll before paint and after load, then animates after two frames; history, late content and reduced-motion support retained. No UI or CSS selector changes; browser verification pending. Shared linked workflow table renders dates first then active HTTP(S) links grouped by group_key, with duplicate destinations within a group removed and distinct saved purposes retained. Job linked exams and related exams share admit/result renderer. Main sections, mobile header and SDK components unchanged. Runtime pending. Job sequence now places vacancies/qualification before age and fee groups, then Important Dates, Important Links, connected Examination Details, Documents and Suggested Tools. Existing responsive measurement covers both summary grids; Quick Links follow date/link/exam order. Other categories keep original section positions and all hashes remain unchanged. No new UI components or CSS selectors. Runtime verification pending. Exams-only sequence and seven conditional quick links; new stable admit-card-details/result-details targets use existing hash animation and SDK category icons. Related updates follow Important Links, documents precede instructions/guides/tools. Other categories keep existing placement; scoped typography only. Runtime pending. Exams-only Important Dates moved directly before Important Links; shared date section markup, conditional visibility, hashes, quick links and other categories unchanged. No new UI or CSS selectors. Browser verification pending. Exam-only syllabus prefixes bolded without rewriting text; numbered application instructions retain saved numbering and multiline content with plain-text fallback. Pattern totals semantic row heading, group duration title and summary alignment improved. Existing SDK controls reused; no new component types. Runtime pending. Admit Cards only: related examination moved ahead of details, dates adjacent to links, published result after links, credentials/download then documents/instructions/guides/tools. Seven conditional shortcuts with existing SDK AdmitCardIcon and ResultIcon; hash targets retained. Reused examination typography and shared numbered instructions renderer; other category sequences retained. No new UI component types or CSS selectors; runtime verification pending. Removed duplicate GuideIcon in How to Download; result heading retains its single icon and localized label. No component or CSS count changes; browser verification pending. Results sequence places existing related recruitment/examination/admit card sections before result metadata, then dates/links, credentials/check instructions, documents, instructions/guides/tools, videos/comments/FAQs. Six conditional Results shortcuts; trophy heading and Details icon; numbered steps reuse existing renderer. Shared exam styling now covers all three workflow categories. Parent relation rules, hashes and other categories unchanged. Runtime verification pending. Dedicated scheme details, benefits, eligibility/exclusions, fees, legacy and structured documents, dates, links, application/approval/payment/renewal/instructions, support and related content. Seven conditional shortcuts; existing shared tables, grids, CSS, icons and numbered instructions reused. No new UI types or selectors. Runtime pending. Scheme benefits grid uses shared responsive measurement; visible state/district, support website and condition lists reuse existing components. Scheme rows render in an independent responsive grid; scheme-only inferred numbered steps, process paragraphs and notice/support styles; shared requirements omit entirely empty Type/Details columns. Existing SDK icons and shared renderers retained; no new SDK UI types. Runtime pending. GuideContentSection and GuideSectionImage render 12 section types using shared headings, tables, cards, numbered steps, icons, safe HTTPS image URLs and stable native section anchors. Legacy body preserved. Two new app-local components, no new SDK types. Runtime pending. Guide-only public redesign: compact reading/source metadata, collapsible numbered contents, distinct SDK AlertCircle/CheckCircle/Clock/Image/List icons, per-type lists, graceful image failures and no duplicate step captions. Two existing local renderers retained; one helper for icon selection. Runtime pending. Guide plain HTTP(S) URLs and Markdown-style links render as React anchors in body, steps, lists and table values; explicit notice markers bypass global list reset. First right-sidebar video thumbnail eager, other related videos remain lazy. No new dependencies or SDK components. Runtime pending. Existing shared BackToTop mounts only for loaded public posts in the six allowed categories, not previews or missing posts; no CSS changes. Runtime pending. Quick Links navigation excluded from Videos and Tools post details; other six categories and all existing content sections unchanged. No new UI/CSS selectors; runtime pending. GuideSectionIcon is a static module-level component rendering the same SDK icons, with unchanged size and color; replaces dynamic component selection to satisfy hooks lint. No CSS changes. Runtime pending. Removed duplicate FAQ translation key, retaining the effective long heading. Public JSON-LD adds breadcrumbs, conservative video metadata and WebPage for tools, suppresses expired/unknown job deadlines and preserves preview exclusion. Original video upload date unavailable; no invented dates. Runtime pending. Quick Use post analytics source tracking; runtime checks pending.
+ * Cleanup Info: Full-width most-viewed VideosSection before the footer on public post details; related video language labels and badges reuse VideoCard formatting in center and sidebar; consistent bold requirement names and regular-weight document details; localized singular/plural education vacancy badge; job summary and heading icons; post name and number share education scroll and a persistent in-memory destination selection highlighting the heading and border until another post is selected or the page is refreshed. Native table buttons retained to preserve compact table styling; SDK Button reviewed. Job-only balanced section shortcuts use SDK Button and the existing section icons, conditional targets, translated compact labels for every shortcut and one persistent Royal Purple selection per displayed job. Tool posts retain title/summary/taxonomy, then render the enabled registered calculator in a full-width bordered section and localized admin instructions with numbered steps, guidelines, legacy text and separate optional note using existing NotesIcon and InfoCircleIcon; utilities.css provides lighter scoped light-mode amber/peach styling, vertically centered step badges, and a title-only 32px note icon with full-width description. Job shortcut keys remain unchanged; Center and right-sidebar Related Video(s) headings reuse the same count-aware heading renderer and video category icon red (#df3d4d); job shortcut label remains count-aware. Related Tools rows before Documents reuse shared modal and tool icon; conditional tools shortcut shares existing scroll and selection logic. Mobile odd shortcut counts fill the last row; desktop uses one row when the available content width permits, otherwise balanced rows; source order and scroll targets unchanged. Removed obsolete qualification-specific layout attributes. Six detail sections use shared responsive section and heading spacing; no JSX or interaction changes. UI audit: 35 distinct rendered component types; SDK (21): AdmitCardIcon, ResultIcon, Button, ArrowRightIcon, ChevronRightIcon, ExaminationIcon, LinkIcon, VideoIcon, FileTextIcon, UsersIcon, MonitorIcon, MapPinIcon, UserIcon, CalendarIcon, InfoCircleIcon, WalletIcon, NotesIcon, TableIcon, GuideIcon, ClipboardIcon, ToolsIcon; app-local (12): RelatedTools, UtilityWorkspace, VideosSection, CategoryGrid, CategoryBadge, PortalFooter, PortalContentNotFound, PostEngagementActions, PostCommentsSection, PostFAQSection, NewsletterSubscribeButton, PortalSidebarSkeleton; Next.js (2): Link, Image. CSS mapping: PortalPostDetail.css (535 selector-list blocks, 421 distinct, 114 repeat occurrences; whitespace-normalized count); UpdatesSection.css (151 blocks, 122 distinct, 29 repeat occurrences). Shared VideosSection.css layout and video card/language styling in organized VideoCard.css. Includes responsive repeats; full cascade and legacy component cleanup remain pending. Existing SDK icons and Button reused; existing UtilityWorkspace and utilities.css reused. Post headers retain the localized category badge, including Tools; sidebar tool rows use registered ToolIcon, including non-interactive tools. Embedded tools retain their own individual icons. Public linked-tool section uses localized Suggested Tool/Tools labels without changing relationship metadata. Right-sidebar Tools lists show up to eight most-viewed eligible tools with localized total count; current-post exclusion, other categories and layouts retained. Tool detail H1 retains the admin-entered title; browser tab formatting is handled separately in SEO metadata. Extended deadline badge expires using the revised India deadline; historical dates retained. Render exam-specific metadata, translated optional sections and reciprocal related posts. Existing common sections retained; browser verification pending. Job linked exam cards use only published exam summary dates; all parent exam-related dates hidden when linked, retained otherwise. Existing Link and SDK ArrowRightIcon retained; SDK Card reviewed, existing table wrapper reused for compact date semantics. Runtime verification pending. Exam posts reuse job summary grid, existing card/table/heading/shortcut styles and existing shared dates, links, requirements, tools and videos. Conditional linked recruitment/admit/result cards and independent groups, fees, patterns and translated sections. Legacy official website merged into links without duplication. No new UI types or CSS selectors; browser verification pending. Workflow detail pages revalidate on window focus and accept newer public list snapshots by update timestamp; admin previews and unrelated categories retain existing selection. No new UI or CSS selectors. Runtime verification pending. Compact linked exam cards show clickable title, localized type and exam dates only; all exam-related titles link to their target. Exam-only shortcut packing reuses existing SDK Button and shared styles. Existing job shortcuts and date separation retained. Browser verification pending. Linked exam card consumes the full published examination schedule without a second date-type filter; original parent filtering, localized date rendering and all existing UI/CSS mappings retained. No new UI or CSS selectors. Runtime verification pending. Admit Card and Result reuse Exams summary grid, compact shortcuts, multilingual instruction cards, date format renderer and grouped links (deduplicated legacy URLs), requirements and clickable related cards. No new SDK UI types or CSS selectors. Runtime pending. Job linked examination cards and direct child cards display published admit-card/result dates and links; unambiguous superseded expected dates hidden, multi-session schedules retained. Shared table/date/links CSS, no new UI types. Runtime pending. Shared post quick links use stable English URL fragments, history pushState and hash/popstate restoration after delayed content. Existing Job/Exam buttons retained; other categories use conditional shared section shortcuts and existing styles. No new CSS or SDK component types. Runtime verification pending. All seven related-post header navigation links use a dedicated borderless text style with SDK ChevronRightIcon; external action buttons and title links retained. Responsive dark/light and reduced-motion styles; browser verification pending. All seven linked-post headers now use one full-width Link with blue title and SDK ChevronRightIcon, no translated View labels or nested links. Job exam/child cards separated by 12px within each exam group. External date/link actions unchanged; browser verification pending. Existing SDK ExaminationIcon now used for Examination Details and its shortcut; existing CategoryBadge and canonical localized category titles reused before linked titles in all seven workflow headers. No new UI component type apart from ExaminationIcon; compact wrapping layout only. Browser verification pending. Shared localized Full Details label precedes existing chevron at all seven related-post headers; single Link per header, existing category badge and external action links retained. No new SDK or custom component types. Runtime verification pending. Linked exam header removes redundant exam-type subtitle and wrapper; actual exam detail metadata remains unchanged. Related exam, admit card and result table labels match Important Dates typography through scoped CSS. No new UI component types. Runtime verification pending. Shared quick-link URL fragments retain their public and legacy names while internal IDs prevent native anchor jumps. Initial hash navigation resets shell scroll before paint and after load, then animates after two frames; history, late content and reduced-motion support retained. No UI or CSS selector changes; browser verification pending. Shared linked workflow table renders dates first then active HTTP(S) links grouped by group_key, with duplicate destinations within a group removed and distinct saved purposes retained. Job linked exams and related exams share admit/result renderer. Main sections, mobile header and SDK components unchanged. Runtime pending. Job sequence now places vacancies/qualification before age and fee groups, then Important Dates, Important Links, connected Examination Details, Documents and Suggested Tools. Existing responsive measurement covers both summary grids; Quick Links follow date/link/exam order. Other categories keep original section positions and all hashes remain unchanged. No new UI components or CSS selectors. Runtime verification pending. Exams-only sequence and seven conditional quick links; new stable admit-card-details/result-details targets use existing hash animation and SDK category icons. Related updates follow Important Links, documents precede instructions/guides/tools. Other categories keep existing placement; scoped typography only. Runtime pending. Exams-only Important Dates moved directly before Important Links; shared date section markup, conditional visibility, hashes, quick links and other categories unchanged. No new UI or CSS selectors. Browser verification pending. Exam-only syllabus prefixes bolded without rewriting text; numbered application instructions retain saved numbering and multiline content with plain-text fallback. Pattern totals semantic row heading, group duration title and summary alignment improved. Existing SDK controls reused; no new component types. Runtime pending. Admit Cards only: related examination moved ahead of details, dates adjacent to links, published result after links, credentials/download then documents/instructions/guides/tools. Seven conditional shortcuts with existing SDK AdmitCardIcon and ResultIcon; hash targets retained. Reused examination typography and shared numbered instructions renderer; other category sequences retained. No new UI component types or CSS selectors; runtime verification pending. Removed duplicate GuideIcon in How to Download; result heading retains its single icon and localized label. No component or CSS count changes; browser verification pending. Results sequence places existing related recruitment/examination/admit card sections before result metadata, then dates/links, credentials/check instructions, documents, instructions/guides/tools, videos/comments/FAQs. Six conditional Results shortcuts; trophy heading and Details icon; numbered steps reuse existing renderer. Shared exam styling now covers all three workflow categories. Parent relation rules, hashes and other categories unchanged. Runtime verification pending. Dedicated scheme details, benefits, eligibility/exclusions, fees, legacy and structured documents, dates, links, application/approval/payment/renewal/instructions, support and related content. Seven conditional shortcuts; existing shared tables, grids, CSS, icons and numbered instructions reused. No new UI types or selectors. Runtime pending. Scheme benefits grid uses shared responsive measurement; visible state/district, support website and condition lists reuse existing components. Scheme rows render in an independent responsive grid; scheme-only inferred numbered steps, process paragraphs and notice/support styles; shared requirements omit entirely empty Type/Details columns. Existing SDK icons and shared renderers retained; no new SDK UI types. Runtime pending. GuideContentSection and GuideSectionImage render 12 section types using shared headings, tables, cards, numbered steps, icons, safe HTTPS image URLs and stable native section anchors. Legacy body preserved. Two new app-local components, no new SDK types. Runtime pending. Guide-only public redesign: compact reading/source metadata, collapsible numbered contents, distinct SDK AlertCircle/CheckCircle/Clock/Image/List icons, per-type lists, graceful image failures and no duplicate step captions. Two existing local renderers retained; one helper for icon selection. Runtime pending. Guide plain HTTP(S) URLs and Markdown-style links render as React anchors in body, steps, lists and table values; explicit notice markers bypass global list reset. First right-sidebar video thumbnail eager, other related videos remain lazy. No new dependencies or SDK components. Runtime pending. Existing shared BackToTop mounts only for loaded public posts in the six allowed categories, not previews or missing posts; no CSS changes. Runtime pending. Quick Links navigation excluded from Videos and Tools post details; other six categories and all existing content sections unchanged. No new UI/CSS selectors; runtime pending. GuideSectionIcon is a static module-level component rendering the same SDK icons, with unchanged size and color; replaces dynamic component selection to satisfy hooks lint. No CSS changes. Runtime pending. Removed duplicate FAQ translation key, retaining the effective long heading. Public JSON-LD adds breadcrumbs, conservative video metadata and WebPage for tools, suppresses expired/unknown job deadlines and preserves preview exclusion. Original video upload date unavailable; no invented dates. Runtime pending. Quick Use post analytics source tracking; runtime checks pending. All public categories refresh detail data in place on revision/focus/write; viewer-scoped requests, authoritative 404 and unchanged preview/workspace. No new UI types or CSS selectors. Runtime pending.
  */
 "use client";
 
@@ -17,11 +17,12 @@ import { withOutboundUtm } from "../utils/outbound-utm";
 import { schemeGovernmentLabels, schemeCategoryLabels, schemeStatusLabels, schemeModeLabels, schemeGovernment, schemeCategory } from "../../scheme/scheme-copy";
 import { examTypeLabels, examModeLabels, examStatusLabels, examStageLabels, examApplicationModeLabels, examQuestionTypeLabels } from "../../examination/exam-copy";
 
-import { useParams, useRouter } from "next/navigation";
+import { useParams } from "next/navigation";
+import { useAuth } from "shivanya-auth";
 import Link from "next/link";
 import Image from "next/image";
 import { useEffect, useMemo, useRef, useState , useLayoutEffect} from "react";
-import { usePortalData, type ImportantDate, type Item, type JobPost, type JobDetails, type PostFAQ, type RelatedPortalPost, type WorkflowUpdate, guideSectionTypes, type GuideSection, type GuideText, type GuideSectionItem } from "../data/portal-data";
+import { usePortalData, mapPost, type ApiPost, type ImportantDate, type Item, type JobPost, type JobDetails, type PostFAQ, type RelatedPortalPost, type WorkflowUpdate, guideSectionTypes, type GuideSection, type GuideText, type GuideSectionItem } from "../data/portal-data";
 import { usePortalLanguage } from "../context/PortalLanguageContext";
 import { PortalFooter } from "../layout/footer/PortalFooter";
 import { BackToTop } from "../layout/BackToTop";
@@ -78,7 +79,7 @@ import {
   getNotFoundRecommendationText,
 } from "./not-found-recommendations-config";
 import "./../../../styles/legacy/components/portal/home/UpdatesSection.css";
-import { recordPostView } from "../../../lib/authenticated-fetch";
+import { authenticatedFetch, recordPostView, subscribePortalDataChanges } from "../../../lib/authenticated-fetch";
 import { PostCommentsSection } from "./PostCommentsSection";
 import { PostFAQSection } from "./PostFAQSection";
 import { PostEngagementActions } from "./PostEngagementActions";
@@ -1080,18 +1081,56 @@ export const REQUIRED_DOCUMENT_CATEGORY_LABELS: Record<string, { en: string; mr:
 export function PortalPostDetail({ category, previewItem, initialItem }: { category: CategorySlug; previewItem?: Item | null; initialItem?: Item | null }) {
   const params = useParams<{ slug: string }>();
   const slug = decodeURIComponent(params.slug ?? "");
-  const router = useRouter();
-  const { data } = usePortalData();
-  // Revalidate the no-store server detail on return to an already-open workflow page.
-  // Admin previews must always retain their selected version.
+  const { data, revision } = usePortalData();
+  const { user, loading: authLoading } = useAuth();
+  const viewerKey = String(user?.id ?? "");
+  const detailKey = `${category}/${slug}:${viewerKey}`;
+  const [detailState, setDetailState] = useState<{ key: string; item: Item | null } | null>(null);
+  const verifiedDetail = detailState?.key === detailKey ? detailState : null;
+  const currentItem = verifiedDetail ? verifiedDetail.item : initialItem;
+
+  // Refresh just this post, not the route or the tool workspace. Admin preview
+  // remains isolated and private FAQs are never shared between viewer identities.
   useEffect(() => {
-    if (previewItem || !["jobs", "exams", "admit-cards", "results"].includes(category)) return;
-    const onFocus = () => {
-      if (document.visibilityState === "visible") router.refresh();
+    if (previewItem || authLoading || !slug || !isPortalCategoryEnabled(category)) return;
+    const controller = new AbortController();
+    let inFlight = false;
+    async function updateDetail() {
+      if (inFlight || controller.signal.aborted) return;
+      inFlight = true;
+      try {
+        const url = getPortalApiUrl(`content/${category}/${encodeURIComponent(slug)}/`);
+        const options = { cache: "no-store" as const, signal: controller.signal };
+        const response = viewerKey
+          ? await authenticatedFetch(url, options)
+          : await fetch(url, { ...options, credentials: "omit" });
+        let item: Item | null = null;
+        if (response.status !== 404) {
+          if (!response.ok) throw new Error(`Post request failed (${response.status}).`);
+          const payload = await response.json() as ApiPost;
+          if (!payload?.slug || payload.slug !== slug) throw new Error("Invalid post response.");
+          item = category === "videos" && !isPublicVideoAvailable(payload) ? null : mapPost(payload, categoryItemTypes[category]);
+        }
+        if (!controller.signal.aborted) setDetailState((old) =>
+          old?.key === detailKey && JSON.stringify(old.item) === JSON.stringify(item) ? old : { key: detailKey, item });
+      } catch (error) {
+        if (!controller.signal.aborted) console.warn("Post data refresh failed:", error);
+      } finally {
+        inFlight = false;
+      }
+    }
+    const onVisible = () => { if (document.visibilityState === "visible") void updateDetail(); };
+    void updateDetail();
+    const unsubscribe = subscribePortalDataChanges(onVisible);
+    window.addEventListener("focus", onVisible);
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      controller.abort();
+      unsubscribe();
+      window.removeEventListener("focus", onVisible);
+      document.removeEventListener("visibilitychange", onVisible);
     };
-    window.addEventListener("focus", onFocus);
-    return () => window.removeEventListener("focus", onFocus);
-  }, [category, slug, previewItem, router]);
+  }, [category, slug, detailKey, previewItem, viewerKey, authLoading, revision]);
   const { language } = usePortalLanguage();
   const { links, getLinkTitle } = useImportantLinks(true);
   const postLayoutRef = useRef<HTMLDivElement>(null);
@@ -1256,7 +1295,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
     grids.forEach(grid => observer.observe(grid));
     document.fonts?.ready.then(updateLayout);
     return () => observer.disconnect();
-  }, [category, slug, data.items, language, previewItem, initialItem]);
+  }, [category, slug, data.items, language, previewItem, currentItem]);
 
   const t = (key: Parameters<typeof getBaseText>[0]) =>
     getBaseText(key, language);
@@ -1265,7 +1304,8 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
   const enabledCategoryCount = categories.filter((entry) => isPortalCategoryEnabled(entry.slug)).length;
 
   const post = useMemo(() => {
-    if (category === "videos" && !previewItem && !initialItem) {
+    if (!previewItem && verifiedDetail && !currentItem) return null;
+    if (category === "videos" && !previewItem && !currentItem) {
       const video = data.videos.find(
         (entry) =>
           (entry.slug || createPostSlug(entry.title)) === slug ||
@@ -1328,13 +1368,11 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
         ((entry.slug || createPostSlug(entry.title)) === slug ||
           entry.id === slug),
     );
-    // Prefer a newer revalidated list snapshot, never let an older tab cache
-    // override the fresh server detail or an explicitly selected admin preview.
+    // Direct detail reads are authoritative (including a verified 404).
+    // Before they finish, prefer the newer published snapshot in every category.
     const updatedTime = (item: Item | null | undefined) => Date.parse(item?.updated_at || item?.published_at || "") || 0;
-    const workflow = ["jobs", "exams", "admit-cards", "results"].includes(category);
-    const item = previewItem || (workflow && initialItem && listedItem && updatedTime(listedItem) > updatedTime(initialItem)
-      ? listedItem
-      : initialItem || listedItem);
+    const item = previewItem || (verifiedDetail ? currentItem : currentItem && listedItem && updatedTime(listedItem) > updatedTime(currentItem)
+      ? listedItem : currentItem || listedItem);
 
     return item
       ? {
@@ -1464,7 +1502,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
             : undefined,
         }
       : null;
-  }, [category, data.items, data.videos, slug, language, previewItem, initialItem]);
+  }, [category, data.items, data.videos, slug, language, previewItem, currentItem, verifiedDetail]);
 
   const hasPostBeenUpdated = Boolean(
     post?.createdAt &&
@@ -2392,8 +2430,8 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
         )),
   );
 
-  const schemaDeadline = category === "jobs" && initialItem ? getJobApplicationDeadline(initialItem) : "";
-  const schemaDeadlineEntry = initialItem?.important_dates?.find(entry => entry.date_type === "application_end");
+  const schemaDeadline = category === "jobs" && currentItem ? getJobApplicationDeadline(currentItem) : "";
+  const schemaDeadlineEntry = currentItem?.important_dates?.find(entry => entry.date_type === "application_end");
   const schemaDateConfirmed = !schemaDeadlineEntry || ["single", "range", "revised", "revised_with_time"].includes(schemaDeadlineEntry.date_format);
   const schemaDeadlineTime = schemaDeadlineEntry?.date_format === "revised_with_time" ? schemaDeadlineEntry.new_time : null;
   const schemaCutoff = schemaDeadline ? schemaDeadline.slice(0, 10) + "T" + (schemaDeadlineTime ? schemaDeadlineTime.length === 5 ? schemaDeadlineTime + ":00" : schemaDeadlineTime : "23:59:59") + "+05:30" : "";
@@ -2402,7 +2440,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
     schemaDeadline &&
     schemaDateConfirmed &&
     getJobDeadlineStatus(schemaDeadline) !== "expired" &&
-    (schemaDeadlineEntry?.date_format !== "revised_with_time" || Boolean(initialItem && schemaDeadlineTime && hasActiveExtendedDeadline(initialItem))) &&
+    (schemaDeadlineEntry?.date_format !== "revised_with_time" || Boolean(currentItem && schemaDeadlineTime && hasActiveExtendedDeadline(currentItem))) &&
     jobPosition &&
     jobTitle &&
     hiringOrganization &&
@@ -2446,7 +2484,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
       : null;
 
   const structuredData =
-    post && initialItem && !previewItem && category !== "videos"
+    post && currentItem && !previewItem && category !== "videos"
       ? jobPostingData || {
           "@context": "https://schema.org",
           "@type": category === "tools" ? "WebPage" : "Article",
@@ -2475,7 +2513,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
 
   const canonicalPostUrl = `${siteUrl}/${category}/${encodeURIComponent(slug)}`;
   const breadcrumbLabels: Record<string, string> = { jobs: "Jobs", schemes: "Schemes", exams: "Exams", "admit-cards": "Admit Cards", results: "Results", guides: "Guides", videos: "Videos", tools: "Tools" };
-  const breadcrumbData = post && initialItem && !previewItem ? {
+  const breadcrumbData = post && currentItem && !previewItem ? {
     "@context": "https://schema.org",
     "@type": "BreadcrumbList",
     itemListElement: [
@@ -2486,7 +2524,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
   } : null;
   // The video model does not store the original upload date. Do not invent one from the post date.
   const videoEmbed = category === "videos" && post ? getYouTubeEmbedUrl(post.embedUrl) || getYouTubeEmbedUrl(post.link) || validVideoUrl(post.embedUrl) : "";
-  const videoData = post && initialItem && !previewItem && videoEmbed && structuredImage && post.description.trim() ? {
+  const videoData = post && currentItem && !previewItem && videoEmbed && structuredImage && post.description.trim() ? {
     "@context": "https://schema.org",
     "@type": "VideoObject",
     name: post.title,
@@ -3473,9 +3511,9 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                   <section className={`panelin post-sidebar-category post-sidebar-category-${section.slug}`} key={section.slug}>
                     <div className="post-sidebar-category-heading">
                       <CategoryBadge category={section.slug} label={section.title} />
-                      <span className="post-sidebar-category-count">
+                      <Link className="post-sidebar-category-count" href={`/${section.slug}`}>
                         {section.slug === "tools" ? getSidebarToolCountLabel(section.totalPosts, language) : `${section.totalPosts} ${language === "mr" ? "जागा" : language === "hi" ? "पोस्ट" : "Posts"}`}
-                      </span>
+                      </Link>
                     </div>
                     <div className="post-sidebar-category-list">
                       {section.posts.map((item) => (

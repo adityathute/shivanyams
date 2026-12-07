@@ -7,7 +7,7 @@
  * Repository Commit: a3e802f7ba90b45a1d57fd180d9672e768de93fd
  * Both repositories are read-only references.
  * Cleanup Status: Clean
- * Cleanup Info: Audited the compact mobile copyright footer and aligned its brand label with the SHIVANYAMS product name; retained the existing legacy stylesheet mapping.
+ * Cleanup Info: Audited the compact mobile copyright footer and aligned its brand label with the SHIVANYAMS product name; retained the existing legacy stylesheet mapping. Sidebar version follows root package metadata at build time.
  */
 "use client";
 
@@ -23,10 +23,12 @@
 
 import "./../../../../styles/legacy/components/portal/layout/footer/SiteMobileFooter.css";
 
+import { version } from "../../../../../package.json";
+
 export default function SiteMobileFooter() {
   return (
     <div className="site-mobile-copyright site-mobile-footer">
-      <span>© {new Date().getFullYear()} SHIVANYA<span className="site-mobile-footer-brand-ms">MS</span> v1.0.0</span>
+      <span>© {new Date().getFullYear()} SHIVANYA<span className="site-mobile-footer-brand-ms">MS</span> v{version}</span>
     </div>
   );
 }

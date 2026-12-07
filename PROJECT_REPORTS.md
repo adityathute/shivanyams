@@ -4,10 +4,10 @@ Reference Repositories:
   shivanya-sdk v1.0.0 (branch sdk-v2)
   shivanya-auth v1.0.0 (branch auth-v2)
 
-Repository Commit: f47db5aae3a60f145ff69914619f24790a397747
+Repository Commit: 63b18a583e6825b74aa5b1cadc0dc1b7e22116dd
 Both repositories are read-only references.
 Cleanup Status: Clean
-Cleanup Info: Scoped hero CSS duplicate-rule cleanup; existing register classifications unchanged. Full independent tree enumeration unavailable. UI/CSS: 0.
+Cleanup Info: Scoped scheme/results CSS duplicate-rule cleanup; existing register classifications unchanged. Full independent tree enumeration unavailable. UI/CSS: 0.
 -->
 # SHIVANYAMS V2 — Project Reports
 
@@ -23,7 +23,7 @@ Cleanup Info: Scoped hero CSS duplicate-rule cleanup; existing register classifi
 | package.json version | `1.0.2` |
 | Framework | Next.js `16.4.6` |
 | React | `19.2.8` |
-| Last audited branch snapshot | `f47db5aae3a60f145ff69914619f24790a397747` plus scoped hero CSS cleanup |
+| Last audited branch snapshot | `63b18a583e6825b74aa5b1cadc0dc1b7e22116dd` plus scoped scheme/results CSS cleanup |
 
 Product/repository identity is SHIVANYAMS V2. The npm package metadata records release `1.0.2` and supplies the sidebar version at build time; V2 remains the product/repository identity.
 
@@ -73,6 +73,8 @@ All 231 eligible source, stylesheet, configuration and project-document files no
 **Batch 43:** Audited Portal migrations `0024`–`0032`, including duplicate-number branches, merge points and guarded legacy-column cleanup. No further safe source edit was justified from static inspection alone. All ten files remain Cleanup Pending / Legacy.
 
 ## Recent implementation update
+
+**Schemes and Results CSS duplicate-rule cleanup:** Removed two earlier identical hero-visual rules per stylesheet; retained later 900px scaling and 760px hiding, existing filters, focus and theme styles. Expected Results 60 rules/223 declarations, Schemes 65 rules/232 declarations, zero important in each. Exact source comparisons passed. No UI, dependency or inventory changes. Both files remain Cleanup Pending / Legacy; local parser/build/browser verification pending.
 
 **Hero CSS duplicate-rule cleanup:** Removed three earlier identical ticker rules (dark item, dark hover and mobile hiding); retained later matching blocks and all animation/scene styling. Expected 188 rules, 800 declarations, 11 important; exact source checks passed. No component, dependency or inventory changes. Cleanup Pending / Legacy; local parser/build/browser verification pending.
 

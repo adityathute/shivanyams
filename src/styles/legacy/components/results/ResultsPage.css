@@ -4,10 +4,10 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 45e88a56ae164b802a064be8047a61e70116600f
+ * Repository Commit: 63b18a583e6825b74aa5b1cadc0dc1b7e22116dd
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: CSS selectors: 48 individual selectors counted; UI Components: 0 (stylesheet-only file). Results hero and search selectors; app-local page styling. Added keyboard focus visibility and reduced-motion safeguards; dark-theme contrast and component mapping remain pending.
+ * Cleanup Info: Results page duplicate-rule batch: removed two earlier identical responsive hero-visual rules (62 to 60 rules, 227 to 223 declarations, 0 important, owner PostCSS baseline). Retained later 900px scaling and 760px hiding, search and focus/reduced-motion styles. UI components added/changed: 0; ResultsPage.tsx hero, search input/button and listing styles retained. Full component mapping, cascade and browser/build verification pending.
  */
 .results-page {
   margin-top: 14px;
@@ -237,13 +237,6 @@
   margin-top: 20px;
 }
 
-@media (max-width: 900px) {
-  .results-hero-visual {
-    transform: scale(0.85);
-    transform-origin: right center;
-    margin-left: -25px;
-  }
-}
 
 @media (max-width: 760px) {
   .results-hero {
@@ -251,9 +244,6 @@
     padding: 24px 20px;
   }
 
-  .results-hero-visual {
-    display: none;
-  }
 
   .results-hero h1 {
     font-size: 28px;

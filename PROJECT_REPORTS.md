@@ -23,7 +23,7 @@ Cleanup Info: Reconciled exact post-cleanup inventory against current Git tree; 
 | package.json version | `0.1.0` |
 | Framework | Next.js `16.4.6` |
 | React | `19.2.8` |
-| Last audited branch snapshot | `a1142df668ebb5e55fc814f122d1fa72849f959c` plus scoped hero cleanup (452 tracked files) |
+| Last audited branch snapshot | `a1142df668ebb5e55fc814f122d1fa72849f959c` plus scoped hero cleanup (455 tracked files) |
 
 Product/repository identity is SHIVANYAMS V2. The npm package metadata remains `0.1.0`; it is not the product major version.
 
@@ -31,14 +31,14 @@ Product/repository identity is SHIVANYAMS V2. The npm package metadata remains `
 
 | Metric | Count |
 |---|---:|
-| Total tracked files | 452 |
+| Total tracked files | 455 |
 | Clean | 83 |
-| Cleanup Pending | 311 |
+| Cleanup Pending | 314 |
 | Not Reviewed | 58 |
-| Reviewed files | 394 |
-| Review completion | 87.2% |
+| Reviewed files | 397 |
+| Review completion | 87.3% |
 | Organized | 90 |
-| Legacy | 362 |
+| Legacy | 365 |
 
 ## Reference metadata standardization
 
@@ -278,3 +278,6 @@ Track each stage as Not Started, In Review, Fix Required, Awaiting Runtime Verif
 
 
 **Admin identity fallback:** Private verified Auth snapshot and admin-only response enrichment; public author names unchanged. Runtime tests pending.
+
+
+**Useful Links directory:** Shared live Admin links, multilingual route, sidebar View All controls, UTM and click analytics. Runtime pending.

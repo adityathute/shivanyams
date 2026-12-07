@@ -1,0 +1,30 @@
+/* File Location: shivanyams/src/components/portal/utils/UsefulLinksPage.css
+ * Reference Repositories: shivanya-sdk (sdk-v2); shivanya-auth (auth-v2), read-only.
+ * Repository Commit: 4f8ff95476869332e9a582716ad78776681bc029
+ * Cleanup Status: Cleanup Pending
+ * Cleanup Info: Useful Links directory; runtime verification pending.
+ */
+.useful-links-directory-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 12px;
+  padding: 16px;
+}
+.useful-links-directory-grid .useful-links-directory-item {
+  min-width: 0;
+  min-height: 66px;
+  padding: 12px;
+  border: 1px solid var(--border, #e3eaf4);
+  border-radius: 10px;
+}
+.useful-links-directory-item > svg { flex: 0 0 auto; }
+.useful-links-directory-name {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  gap: 4px;
+  overflow-wrap: anywhere;
+}
+.useful-links-directory-name strong { font-size: 14px; }
+.useful-links-directory-name small { opacity: .75; font-size: 11px; }
+.useful-links-directory-status { padding: 16px; }

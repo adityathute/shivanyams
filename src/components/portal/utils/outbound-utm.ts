@@ -3,7 +3,7 @@
  * Cleanup Status: Cleanup Pending
  * Cleanup Info: Safe outbound attribution; UI/CSS: 0. Browser verification pending.
  */
-type Placement = "homepage_sidebar" | "post_sidebar" | "footer" | "post_important_links" | "guide_source" | "guide_inline" | "scheme_website" | "footer_social";
+type Placement = "homepage_sidebar" | "post_sidebar" | "footer" | "post_important_links" | "guide_source" | "guide_inline" | "scheme_website" | "footer_social" | "directory";
 
 // Exact public landing destinations only. Unknown hosts, deep service routes,
 // identity portals, application forms and downloads remain untouched.
@@ -44,7 +44,7 @@ export function withOutboundUtm(href: string, placement: Placement): string {
   const keys = [...url.searchParams.keys()].map(key => key.toLowerCase());
   if (keys.includes("utm_source") && ![...url.searchParams.entries()].some(([key, value]) => key.toLowerCase() === "utm_source" && value === "shivanyams.com")) return href;
   const campaign = placement === "footer_social" ? "social_links" :
-    ["homepage_sidebar", "post_sidebar", "footer"].includes(placement) ? "useful_links" :
+    ["homepage_sidebar", "post_sidebar", "footer", "directory"].includes(placement) ? "useful_links" :
     placement === "post_important_links" ? "important_links" : "post_links";
   const tags = { utm_source: "shivanyams.com", utm_medium: "referral", utm_campaign: campaign, utm_content: placement };
   const additions = Object.entries(tags).filter(([key]) => !keys.includes(key));

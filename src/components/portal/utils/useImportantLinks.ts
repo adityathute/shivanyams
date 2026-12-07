@@ -108,19 +108,22 @@ function fetchImportantLinks(): Promise<ImportantLink[]> {
 
 export function useImportantLinks(rankByClicks = false) {
   const [links, setLinks] = useState<ImportantLink[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     let mounted = true;
     const cached = getCachedLinks();
 
     if (cached) {
-      queueMicrotask(() => { if (mounted) setLinks(cached.links); });
+      queueMicrotask(() => { if (mounted) { setLinks(cached.links); setLoading(false); } });
     }
 
     const refresh = () => {
       void fetchImportantLinks()
-        .then(nextLinks => { if (mounted) setLinks(nextLinks); })
-        .catch(error => console.error("Important links loading failed:", error));
+        .then(nextLinks => { if (mounted) { setLinks(nextLinks); setFailed(false); } })
+        .catch(error => { if (mounted) setFailed(true); console.error("Important links loading failed:", error); })
+        .finally(() => { if (mounted) setLoading(false); });
     };
     if (!cached || Date.now() - cached.cachedAt >= CACHE_TTL) refresh();
     const onFocus = () => { if (!memoryCache || Date.now() - memoryCache.cachedAt >= CACHE_TTL) refresh(); };
@@ -140,9 +143,9 @@ export function useImportantLinks(rankByClicks = false) {
       en: link.name_en,
       mr: link.name_mr,
       hi: link.name_hi,
-    }[language];
+    }[language] || link.name_en || link.name_mr || link.name_hi;
   }
 
   const sorted = [...links].sort((a, b) => (rankByClicks ? (b.click_count ?? 0) - (a.click_count ?? 0) : 0) || a.sort_order - b.sort_order || a.name_en.localeCompare(b.name_en));
-  return { links: sorted, getLinkTitle };
+  return { links: sorted, getLinkTitle, loading, failed };
 }

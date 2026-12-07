@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 import { Typography, HomeIcon, ClockIcon, TagIcon, BookmarkIcon, InfoCircleIcon, MailIcon, ShieldCheckIcon, FileTextIcon, AlertCircleIcon, ArrowRightIcon } from "shivanya-ui";
+import { getBaseText } from "../../../i18n/dictionaries/base";
 import { usePortalLanguage } from "../../portal/context/PortalLanguageContext";
 import { PortalFooter } from "../../portal/layout/footer/PortalFooter";
 import { STATIC_PORTAL_CATEGORIES, categoryConfig, getCategoryTitle } from "../../portal/category/CategoryGrid";
@@ -60,6 +61,7 @@ export function SitemapPage() {
     { title: t.main, items: [
       { href: "/", label: t.home, icon: <HomeIcon /> },
       { href: "/updates", label: t.updates, icon: <ClockIcon /> },
+      { href: "/useful-links", label: getBaseText("usefulLinks", language), icon: <ArrowRightIcon /> },
       { href: "/tags", label: t.tags, icon: <TagIcon /> },
       { href: "/saved", label: t.saved, icon: <BookmarkIcon /> },
     ] },

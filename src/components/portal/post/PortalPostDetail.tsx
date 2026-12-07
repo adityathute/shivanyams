@@ -11,6 +11,7 @@
  */
 "use client";
 
+import { getPortalText } from "../../../i18n/dictionaries/portal-dictionary";
 import { withOutboundUtm } from "../utils/outbound-utm";
 
 import { schemeGovernmentLabels, schemeCategoryLabels, schemeStatusLabels, schemeModeLabels, schemeGovernment, schemeCategory } from "../../scheme/scheme-copy";
@@ -3444,7 +3445,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                   <section className="panelin important-panel">
                     <div className="section-heading">
                       <h2>{t("usefulLinks")}</h2>
-                      <span>{t("usefulLinks")}</span>
+                      <Link className="updates-view-all" href="/useful-links">{getPortalText("viewAll", language)}<ArrowRightIcon size={15} /></Link>
                     </div>
 
                     {links.slice(0, POST_PAGE_USEFUL_LINKS_DISPLAY_LIMIT).map((link) => (

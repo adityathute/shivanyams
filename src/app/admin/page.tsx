@@ -263,7 +263,9 @@ function getContentKindForCategory(categorySlug: string | null | undefined) {
 }
 
 function formatPersonName(name: string | null | undefined) {
-  return (name || "")
+  const value = (name || "").trim();
+  if (value.includes("@")) return value;
+  return value
     .trim()
     .toLowerCase()
     .replace(

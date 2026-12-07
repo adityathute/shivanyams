@@ -214,8 +214,8 @@ export default function AdminContactMessagesPage() {
                       <td>
                         {row.is_registered_user ? (
                           <div className="admin-comments-author">
-                            <Avatar size="sm" name={row.user_full_name || "Member"} src={row.user_avatar?.trim() || undefined} />
-                            <span>{row.user_full_name || (row.user_auth_id ? `User ${row.user_auth_id}` : "Member")}</span>
+                            <Avatar size="sm" name={row.user_full_name || row.email || "Member"} src={row.user_avatar?.trim() || undefined} />
+                            <span>{row.user_full_name || row.email || (row.user_auth_id ? `User ${row.user_auth_id}` : "Member")}</span>
                           </div>
                         ) : "-"}
                       </td>
@@ -256,11 +256,11 @@ export default function AdminContactMessagesPage() {
               <div className="admin-contact-user-profile">
                 <Avatar
                   size="lg"
-                  name={selected.user_full_name || "Member"}
+                  name={selected.user_full_name || selected.email || "Member"}
                   src={selected.user_avatar?.trim() || undefined}
                 />
                 <div className="admin-contact-user-profile-info">
-                  <strong>{selected.user_full_name || "Registered member"}</strong>
+                  <strong>{selected.user_full_name || selected.email || "Registered member"}</strong>
                   <span>Registered SHIVANYAMS account</span>
                   {selected.email ? <small>{selected.email}</small> : null}
                 </div>

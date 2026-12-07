@@ -2017,6 +2017,14 @@ class PostView(models.Model):
         return f"{self.post.title_en} - {self.viewed_at}"
 
 
+class AdminIdentity(models.Model):
+    """Verified Auth profile snapshot for administrator-only identity display."""
+
+    auth_user_id = models.CharField(max_length=128, primary_key=True)
+    full_name = models.CharField(max_length=240, blank=True)
+    email = models.EmailField(max_length=254, blank=True)
+
+
 class WebsiteVisitor(models.Model):
     """One first-party visitor identity across the entire public website."""
 

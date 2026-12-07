@@ -117,7 +117,12 @@ class ShivanyaAuthAuthentication(BaseAuthentication):
                 "Authentication response does not contain a user ID."
             )
 
-        return ExternalAuthUser(user_id, user_data), access_token
+        user = ExternalAuthUser(user_id, user_data)
+        # Keep the identity cache private to the portal, not the public health endpoint.
+        if request.path.startswith("/api/v1/portal/"):
+            from .admin_identity import capture_admin_identity
+            capture_admin_identity(user)
+        return user, access_token
 
     def authenticate_header(self, request):
         return "Bearer"

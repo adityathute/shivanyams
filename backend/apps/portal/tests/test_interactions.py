@@ -244,3 +244,29 @@ class ClientIPTests(APITestCase):
             response = self.client.post(reverse("track-outbound-link"), {"target_url": "https://example.org/", "source_path": "/"}, format="json", REMOTE_ADDR="172.18.0.1", HTTP_X_REAL_IP="2001:db8::2")
             self.assertEqual(response.status_code, 201)
             self.assertEqual(OutboundLinkClick.objects.get().ip_address, "2001:db8::2")
+
+
+class AdminIdentityTests(APITestCase):
+    def test_verified_name_and_email_fallback(self):
+        from apps.portal.admin_identity import capture_admin_identity, enrich_admin_identities
+        user = ExternalAuthUser("member", {"email": "member@example.com", "first_name": " ", "last_name": ""})
+        capture_admin_identity(user)
+        row = {"auth_user_id": "member", "full_name": ""}
+        enrich_admin_identities(row)
+        self.assertEqual(row["full_name"], "member@example.com")
+        self.assertEqual(row["user_email"], "member@example.com")
+        capture_admin_identity(ExternalAuthUser("member", {"email": "member@example.com", "first_name": "Asha", "last_name": "Patil"}))
+        enrich_admin_identities(row)
+        self.assertEqual(row["full_name"], "Asha Patil")
+
+    def test_admin_response_and_public_access(self):
+        from apps.portal.admin_identity import capture_admin_identity
+        user = ExternalAuthUser("member", {"email": "member@example.com", "roles": ["user"]})
+        capture_admin_identity(user)
+        self.client.force_authenticate(user=user)
+        self.client.post(reverse("track-website-view"), {"visitor_id": "browser", "path": "/"}, format="json")
+        url = reverse("admin-website-analytics")
+        self.assertEqual(self.client.get(url, {"type": "visitors"}).status_code, 403)
+        self.client.force_authenticate(user=ExternalAuthUser("admin", {"roles": ["admin"]}))
+        result = self.client.get(url, {"type": "visitors"}).data
+        self.assertEqual(result["visitors"][0]["full_name"], "member@example.com")

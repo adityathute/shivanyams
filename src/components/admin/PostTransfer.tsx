@@ -95,7 +95,7 @@ export function ImportPostButton() {
   }
 
   return <>
-    <button type="button" className="admin-secondary-button" onClick={() => { setFile(null); setUploadKey(key => key + 1); setRaw(""); setValidated(null); setError(""); dialog.current?.showModal(); }}><UploadIcon size={16} /> Import Post</button>
+    <Button type="button" variant="outline-primary" onClick={() => { setFile(null); setUploadKey(key => key + 1); setRaw(""); setValidated(null); setError(""); dialog.current?.showModal(); }}><UploadIcon size={16} /> Import Post</Button>
     <dialog ref={dialog} className="admin-analytics-modal admin-post-import-dialog" aria-labelledby="import-post-title" onCancel={event => { if (busy) event.preventDefault(); }}>
       <header className="admin-analytics-header">
         <div className="post-import-heading">

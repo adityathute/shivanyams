@@ -3374,3 +3374,21 @@
   }
   .admin-analytics-modal .admin-questions-analytics-table { min-width: 760px; }
 }
+
+
+/* Website analytics uses the existing reaction switch, with a second row on narrow screens. */
+.admin-analytics-modal > .admin-website-analytics-header > .admin-website-analytics-switch {
+  gap: 7px;
+}
+
+@media (max-width: 640px) {
+  .admin-analytics-modal > .admin-website-analytics-header {
+    flex-wrap: wrap;
+  }
+  .admin-analytics-modal > .admin-website-analytics-header > .admin-website-analytics-switch {
+    order: 1;
+    flex: 1 0 100%;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+  }
+}

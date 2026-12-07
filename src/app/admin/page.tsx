@@ -8,7 +8,7 @@
  */
 // Cleanup Status: Cleanup Pending
 
-// Cleanup Information: Mobile dashboard actions reuse SDK Dropdown components; responsive statistics and post toolbar use existing admin CSS. Post table uses actual publication and latest saved content timestamps; matching date filters/sort and status-analytics dates, no UI component or CSS changes. Large legacy admin dashboard and legacy CSS import require a dedicated dependency/component/stylesheet audit; runtime verification pending.
+// Cleanup Information: Mobile dashboard actions reuse SDK Dropdown components; responsive statistics and post toolbar use existing admin CSS. Post table uses actual publication and latest saved content timestamps; matching date filters/sort and status-analytics dates, no UI component or CSS changes. Large legacy admin dashboard and legacy CSS import require a dedicated dependency/component/stylesheet audit; runtime verification pending. Website analytics header switches mutually exclusive views and external clicks; existing reaction controls and pagination reused.
 
 "use client";
 
@@ -355,6 +355,7 @@ export default function AdminPage() {
   const [outboundClicks, setOutboundClicks] = useState<OutboundClickRow[]>([]);
   const [outboundClicksCount, setOutboundClicksCount] = useState(0);
   const [outboundPage, setOutboundPage] = useState(1);
+  const [websiteAnalyticsView, setWebsiteAnalyticsView] = useState<"views" | "external">("views");
   const [postAnalyticsPages, setPostAnalyticsPages] = useState<PostAnalyticsPage[]>([]);
   const [selectedPost, setSelectedPost] = useState<PostAnalyticsPage | null>(null);
   const [postAnalyticsEvents, setPostAnalyticsEvents] = useState<PostViewEvent[]>([]);
@@ -891,6 +892,8 @@ export default function AdminPage() {
   }
 
   function openWebsiteAnalytics(type: "views" | "visitors" | "users") {
+    setWebsiteAnalyticsView("views");
+    setOutboundPage(1);
     setPostVisitorsMode(false);
     setAnalyticsType(type);
     setSelectedPost(null);
@@ -1893,7 +1896,7 @@ export default function AdminPage() {
             aria-modal="true"
             aria-labelledby="admin-analytics-title"
           >
-            <header className="admin-analytics-header">
+            <header className={`admin-analytics-header${analyticsType === "views" && !selectedAnalyticsPath && !selectedVisitor && !selectedPost ? " admin-website-analytics-header" : ""}`}>
               {(selectedVisitor || selectedAnalyticsPath || selectedPost || selectedLikeComment || selectedReport || selectedSharePost) && (
                 <IconButton
                   size="lg"
@@ -1977,7 +1980,9 @@ export default function AdminPage() {
                             : analyticsType === "review"
                               ? `Pending review (${formatCompactNumber(counts.review)})`
                               : analyticsType === "views"
-                        ? `Website Views (${formatCompactNumber(websiteViewsCount)})`
+                        ? websiteAnalyticsView === "external"
+                          ? `External Link Clicks (${formatCompactNumber(outboundClicksCount)})`
+                          : `Website Views (${formatCompactNumber(websiteViewsCount)})`
                         : analyticsType === "users"
                           ? `Portal Users (${formatCompactNumber(usersCount)})`
                           : postVisitorsMode
@@ -2030,12 +2035,34 @@ export default function AdminPage() {
                              : analyticsType === "review"
                               ? "Posts waiting for an administrator to review."
                               : analyticsType === "views"
-                            ? "Select a page to inspect its individual page views."
+                            ? websiteAnalyticsView === "external"
+                              ? "View recorded clicks on external website links."
+                              : "Select a page to inspect its individual page views."
                             : postVisitorsMode
                               ? "Unique browser/device visitors across posts. IP address is informational and does not determine visitor identity."
                               : "Unique browser/device visitors. IP address is informational and does not determine visitor identity."}
                 </p>
               </div>
+              {analyticsType === "views" && !selectedAnalyticsPath && !selectedVisitor && !selectedPost && (
+                <div className="admin-reaction-view-toggle admin-website-analytics-switch" role="group" aria-label="Website analytics view">
+                  <button
+                    type="button"
+                    className={`admin-reaction-view-button${websiteAnalyticsView === "views" ? " is-active" : ""}`}
+                    aria-pressed={websiteAnalyticsView === "views"}
+                    onClick={() => { setWebsiteAnalyticsView("views"); setAnalyticsPagesPage(1); }}
+                  >
+                    Website Views
+                  </button>
+                  <button
+                    type="button"
+                    className={`admin-reaction-view-button${websiteAnalyticsView === "external" ? " is-active" : ""}`}
+                    aria-pressed={websiteAnalyticsView === "external"}
+                    onClick={() => { setWebsiteAnalyticsView("external"); setOutboundPage(1); }}
+                  >
+                    External Link Clicks
+                  </button>
+                </div>
+              )}
               {analyticsType === "tags" && !selectedPost && !selectedVisitor ? (
                 <div className="admin-reaction-view-toggle">
                   <Link href="/admin/tags" className="admin-reaction-view-button">
@@ -2882,8 +2909,8 @@ export default function AdminPage() {
                 </>
               )
             ) : analyticsType === "views" ? (
-              <>
-              {analyticsPages.length === 0 ? (
+              websiteAnalyticsView === "views" ? (
+              analyticsPages.length === 0 ? (
                 <div className="admin-empty">
                   No website views recorded yet.
                 </div>
@@ -2935,20 +2962,24 @@ export default function AdminPage() {
                   onPageSizeChange={(size) => {
                     setAnalyticsPageSize(size);
                     setAnalyticsPagesPage(1);
+                    setOutboundPage(1);
                   }}
                 />
                 </>
-              )}
+              )
+              ) : outboundClicks.length === 0 ? (
+                <div className="admin-empty">No external link clicks recorded yet.</div>
+              ) : (
+              <>
               <div className="admin-analytics-table-wrap">
-                <h3>External Link Clicks ({formatCompactNumber(outboundClicksCount)})</h3>
                 <table className="admin-analytics-table">
                   <thead><tr><th>External link</th><th>Total clicks</th><th>Last clicked</th></tr></thead>
                   <tbody>{outboundClicks.slice((outboundPage - 1) * analyticsPageSize, outboundPage * analyticsPageSize).map(item => <tr key={item.target_url}><td className="admin-analytics-referrer"><span>{item.target_url}</span></td><td>{formatCompactNumber(item.clicks)}</td><td>{formatAdminDateTime(item.last_clicked)}</td></tr>)}</tbody>
                 </table>
-                {outboundClicks.length === 0 && <div className="admin-empty">No external link clicks recorded yet.</div>}
               </div>
               <AnalyticsPagination total={outboundClicks.length} page={outboundPage} pageSize={analyticsPageSize} onPageChange={setOutboundPage} onPageSizeChange={size => { setAnalyticsPageSize(size); setOutboundPage(1); setAnalyticsPagesPage(1); }} />
               </>
+              )
             ) : analyticsVisitors.length === 0 ? (
               <div className="admin-empty">{postVisitorsMode ? "No post visitors recorded yet." : "No visitors recorded yet."}</div>
             ) : (
@@ -3036,7 +3067,9 @@ export default function AdminPage() {
                         : analyticsType === "posts"
                           ? formatCompactNumber(postAnalyticsPages.length) + " posts tracked"
                           : analyticsType === "views"
-                          ? formatCompactNumber(analyticsPages.length) + " pages tracked"
+                          ? websiteAnalyticsView === "external"
+                            ? formatCompactNumber(outboundClicks.length) + " external links tracked"
+                            : formatCompactNumber(analyticsPages.length) + " pages tracked"
                           : analyticsType === "shares"
                             ? formatCompactNumber(shareAnalytics.total) + " shares"
                             : analyticsType === "saved"

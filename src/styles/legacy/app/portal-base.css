@@ -7,7 +7,7 @@
  * Repository Commit: 45e88a56ae164b802a064be8047a61e70116600f
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: CSS selectors: 29 individual selectors counted; UI Components: 0 (stylesheet-only file). Portal typography, theme and base element styles. Added portal focus visibility and reduced-motion scroll handling; duplicate global reset/cascade interaction remains pending. Scoped public post-title capitalization preserves existing acronyms and stored data; descriptions excluded.
+ * Cleanup Info: CSS selector inventory requires recount after touch feedback changes; UI Components: 0 (stylesheet-only file). Portal typography, theme and base element styles. Added portal focus visibility and reduced-motion scroll handling; duplicate global reset/cascade interaction remains pending. Scoped public post-title capitalization preserves existing acronyms and stored data; descriptions excluded.
  */
 @font-face {
   font-family: "Hind";
@@ -94,9 +94,15 @@ input {
   font: inherit;
 }
 
-button,
-a {
-  -webkit-tap-highlight-color: transparent;
+/* Restore native touch feedback without changing mouse hover behavior. */
+@media (any-pointer: coarse) {
+  html body .shivanya-dashboard-shell :is(a[href], button:not(:disabled), [role="button"]:not([aria-disabled="true"]), [role="link"]) {
+    -webkit-tap-highlight-color: rgba(103, 37, 242, 0.22);
+  }
+
+  html body .shivanya-dashboard-shell :is(a[href], button:not(:disabled), [role="button"]:not([aria-disabled="true"]), [role="link"]):active {
+    opacity: 0.72;
+  }
 }
 
 button {

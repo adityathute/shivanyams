@@ -1759,3 +1759,42 @@ html
 }
 .shivanya-shell-content:has(:is(.videos-page, .guides-page, .results-page, .admit-page, .jobs-page, .schemes-page, .useful-links-directory) + .portal-footer-area) { min-height: 0; }
 :is(.videos-page, .guides-page, .results-page, .admit-page, .jobs-page, .schemes-page, .useful-links-directory) + .portal-footer-area { margin-top: auto; flex-shrink: 0; }
+
+
+/* The SDK brand is already a homepage anchor. Keep its full visible area
+   above adjacent header controls and avoid overlapping grid cells on phones. */
+@media (max-width: 767px) {
+  .shivanya-dashboard-shell .shivanya-shell-header-inner {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 6px !important;
+  }
+
+  .shivanya-dashboard-shell .shivanya-shell-header-start {
+    position: relative;
+    z-index: 3;
+  }
+
+  .shivanya-dashboard-shell .shivanya-shell-header-start > a.shivanya-shell-brand {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    max-width: 100%;
+    flex: 0 1 auto;
+    pointer-events: auto;
+    touch-action: manipulation;
+    border-radius: 6px;
+  }
+
+  .shivanya-dashboard-shell .shivanya-shell-header-start > a.shivanya-shell-brand .shivanya-shell-brand-content {
+    pointer-events: none;
+  }
+
+  .shivanya-dashboard-shell .shivanya-shell-header-end {
+    min-width: 0;
+  }
+
+  .shivanya-dashboard-shell .shivanya-shell-header-end .portal-header-search-actions {
+    flex-wrap: nowrap;
+  }
+}

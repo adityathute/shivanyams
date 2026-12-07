@@ -3392,3 +3392,20 @@
     flex-wrap: wrap;
   }
 }
+
+/* Native import dialog: shared flex modal styles must not expose a closed dialog. */
+dialog.admin-post-import-dialog:not([open]) {
+  display: none;
+}
+dialog.admin-post-import-dialog[open] {
+  position: fixed;
+  inset: 0;
+  width: min(640px, calc(100% - 24px));
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  padding: 0;
+  overflow-y: auto;
+}
+dialog.admin-post-import-dialog::backdrop {
+  background: rgba(15, 23, 42, .48);
+}

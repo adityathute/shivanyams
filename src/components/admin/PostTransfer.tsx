@@ -77,7 +77,7 @@ export function ImportPostButton() {
 
   return <>
     <button type="button" className="admin-secondary-button" onClick={() => { setFile(null); setRaw(""); setValidated(null); setError(""); dialog.current?.showModal(); }}>Import Post</button>
-    <dialog ref={dialog} className="admin-analytics-modal" aria-labelledby="import-post-title" onCancel={event => { if (busy) event.preventDefault(); }} style={{ maxWidth: 640, width: "calc(100% - 24px)", margin: "auto" }}>
+    <dialog ref={dialog} className="admin-analytics-modal admin-post-import-dialog" aria-labelledby="import-post-title" onCancel={event => { if (busy) event.preventDefault(); }} >
       <header className="admin-analytics-header">
         <div><h2 id="import-post-title">Import Post</h2><p>Validate a JSON file and create an unpublished draft.</p></div>
         <button type="button" className="admin-secondary-button" disabled={busy} aria-label="Close" onClick={() => dialog.current?.close()}><CloseIcon size={16} /></button>

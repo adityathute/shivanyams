@@ -3445,3 +3445,25 @@ dialog.admin-post-import-dialog::backdrop {
   .post-import-actions { flex-basis: 100%; }
   .post-import-actions > button { flex: 1; }
 }
+
+/* Match the import trigger to the existing dashboard toolbar controls. */
+.admin-dashboard-header-actions .admin-post-import-trigger.shivanya-button {
+  box-sizing: border-box;
+  height: 40px;
+  min-height: 40px;
+  padding: 10px 14px;
+  border-radius: 7px;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: normal;
+  gap: 8px;
+}
+.admin-dashboard-header-actions .admin-post-import-trigger .shivanya-button-content {
+  font: inherit;
+  letter-spacing: normal;
+}
+@media (max-width: 900px) {
+  .admin-dashboard-header-actions .admin-post-import-trigger { width: 100%; }
+}

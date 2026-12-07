@@ -1608,6 +1608,7 @@
 /* Remove the global Jobs panel top gap on both related-tag and organization pages. */
 .related-saved-page > .updates-panel.jobs-updates {
   margin-top: 0 !important;
+  margin-bottom: 16px !important;
 }
 
 /* Saved posts: use the current portal update-row, category badge and tag design. */

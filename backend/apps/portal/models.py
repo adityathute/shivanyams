@@ -76,6 +76,7 @@ class OutboundLinkClick(models.Model):
     useful_link = models.ForeignKey(ImportantLink, null=True, blank=True, on_delete=models.SET_NULL, related_name="click_events")
     target_url = models.CharField(max_length=1000, db_index=True)
     source_path = models.CharField(max_length=1000)
+    ip_address = models.GenericIPAddressField(null=True, blank=True)
     attribution = models.JSONField(default=dict, blank=True)
     clicked_at = models.DateTimeField(auto_now_add=True)
 
@@ -1999,6 +2000,7 @@ class PostView(models.Model):
     )
 
     referrer_url = models.URLField(max_length=1000, blank=True)
+    ip_address = models.GenericIPAddressField(null=True, blank=True)
     attribution = models.JSONField(default=dict, blank=True)
     viewed_at = models.DateTimeField(auto_now_add=True)
 
@@ -2013,6 +2015,14 @@ class PostView(models.Model):
 
     def __str__(self):
         return f"{self.post.title_en} - {self.viewed_at}"
+
+
+class AdminIdentity(models.Model):
+    """Verified Auth profile snapshot for administrator-only identity display."""
+
+    auth_user_id = models.CharField(max_length=128, primary_key=True)
+    full_name = models.CharField(max_length=240, blank=True)
+    email = models.EmailField(max_length=254, blank=True)
 
 
 class WebsiteVisitor(models.Model):

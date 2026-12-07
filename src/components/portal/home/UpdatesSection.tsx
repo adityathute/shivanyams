@@ -7,7 +7,7 @@
  * Repository Commit: 22d2f4ae30e6fb0b00add3e75577b8be8d501344
  * Both repositories are read-only references.
  * Cleanup Status: Clean
- * Cleanup Info: Clean. Removed duplicate job-deadline extraction, status and date-format helpers; now reuses shared ../utils/job-deadline utilities. Reuses shared revision history and active badge logic. Uses shared PortalEmptyState and CategoryBadge; legacy CSS migration remains separately tracked in stylesheet inventory. Tool post rows pass the registered tool key to the shared badge/ToolIcon renderer; home, search and updates reuse this path. Extended deadline badges expire using the revised India deadline; historical dates retained. Empty-state title/description now distinguish search results from an empty feed using shared translations. Existing PortalEmptyState, CategoryBadge, Link and ArrowRightIcon retained; no new UI or CSS selectors. Browser/build verification pending. Availability-based filters are limited to homepage and explicitly opted-in listings; count before pagination/selected type, retain search filters and reset unavailable selection. Existing UI unchanged; no new CSS. Browser/build pending.
+ * Cleanup Info: Clean. Removed duplicate job-deadline extraction, status and date-format helpers; now reuses shared ../utils/job-deadline utilities. Reuses shared revision history and active badge logic. Uses shared PortalEmptyState and CategoryBadge; legacy CSS migration remains separately tracked in stylesheet inventory. Tool post rows pass the registered tool key to the shared badge/ToolIcon renderer; home, search and updates reuse this path. Extended deadline badges expire using the revised India deadline; historical dates retained. Empty-state title/description now distinguish search results from an empty feed using shared translations. Existing PortalEmptyState, CategoryBadge, Link and ArrowRightIcon retained; no new UI or CSS selectors. Browser/build verification pending. Availability-based filters include search, homepage and explicitly opted-in listings; count matching posts before pagination/selected type and reset unavailable selection. Existing UI unchanged; no new CSS. Browser/build pending.
  */
 "use client";
 
@@ -288,7 +288,7 @@ export function UpdatesSection({
     return { all: matchingItems.length, byType };
   }, [matchingItems]);
 
-  const restrictCategories = !searchAllFields && (homePagination || hideEmptyCategories);
+  const restrictCategories = searchAllFields || homePagination || hideEmptyCategories;
   const visibleCategories = categories.filter((category) => {
     const slug = normalizeCategorySlug(category.slug);
     const config = categoryConfig[slug];

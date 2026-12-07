@@ -13,20 +13,20 @@ Cleanup Info: Reconciled exact 439-file inventory after scoped hero experiment r
 
 **Repository:** `adityathute/shivanyams`  
 **Branch:** `shiv-v2`  
-**Source snapshot:** `a1142df668ebb5e55fc814f122d1fa72849f959c` plus scoped hero experiment removal (446 tracked files; local runtime pending).
+**Source snapshot:** `a1142df668ebb5e55fc814f122d1fa72849f959c` plus scoped hero experiment removal (458 tracked files; local runtime pending).
 **Inventory rule:** Every tracked file in the source snapshot plus this inventory file itself is listed below. New or moved files must be added/updated in the next report refresh.
 
 ## Summary
 
 | Metric | Count |
 |---|---:|
-| Total tracked files | 446 |
+| Total tracked files | 458 |
 | Clean | 83 |
-| Cleanup Pending | 305 |
+| Cleanup Pending | 317 |
 | Not Reviewed | 58 |
 | Organized | 90 |
-| Legacy | 356 |
-| Reviewed files | 388 |
+| Legacy | 368 |
+| Reviewed files | 400 |
 
 **Classification note:** `Organized` means the file has been inspected, corrected and brought in line with current project standards; folder location alone does not determine this label. `Legacy` means older, incomplete, unmodernized or unmigrated code. `Not Reviewed` files remain provisionally `Legacy` until their audit. Cleanup Status and Structure Status are related but separately tracked.
 
@@ -515,3 +515,15 @@ Reference headers are standardized across all 231 eligible files. The four batch
 | 444 | `shivanyams/src/components/portal/home/hero-sky-palette.ts` | Cleanup Pending | Legacy |
 | 445 | `shivanyams/backend/apps/portal/migrations/0063_postview_view_type.py` | Cleanup Pending | Legacy |
 | 446 | `shivanyams/backend/apps/portal/migrations/0064_analytics_attribution_outbound_click.py` | Cleanup Pending | Legacy |
+| 447 | `shivanyams/src/components/portal/utils/outbound-utm.ts` | Cleanup Pending | Legacy |
+| 448 | `shivanyams/src/components/portal/utils/outbound-utm.test.mjs` | Cleanup Pending | Legacy |
+| 449 | `shivanyams/backend/apps/portal/client_ip.py` | Cleanup Pending | Legacy |
+| 450 | `shivanyams/backend/apps/portal/migrations/0065_event_ip_addresses.py` | Cleanup Pending | Legacy |
+| 451 | `shivanyams/backend/apps/portal/admin_identity.py` | Cleanup Pending | Legacy |
+| 452 | `shivanyams/backend/apps/portal/migrations/0066_admin_identity.py` | Cleanup Pending | Legacy |
+| 453 | `shivanyams/src/app/useful-links/page.tsx` | Cleanup Pending | Legacy |
+| 454 | `shivanyams/src/components/portal/utils/UsefulLinksPage.tsx` | Cleanup Pending | Legacy |
+| 455 | `shivanyams/src/components/portal/utils/UsefulLinksPage.css` | Cleanup Pending | Legacy |
+| 456 | `shivanyams/backend/apps/portal/post_transfer.py` | Cleanup Pending | Legacy |
+| 457 | `shivanyams/src/components/admin/PostTransfer.tsx` | Cleanup Pending | Legacy |
+| 458 | `shivanyams/backend/apps/portal/tests/test_post_transfer.py` | Cleanup Pending | Legacy |

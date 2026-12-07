@@ -22,3 +22,6 @@ export const HOMEPAGE_USEFUL_LINKS_DISPLAY_LIMIT = 8;
  * Change this value independently from the homepage limit.
  */
 export const POST_PAGE_USEFUL_LINKS_DISPLAY_LIMIT = 5;
+
+/** Maximum number of Useful Links displayed in the shared footer. */
+export const FOOTER_USEFUL_LINKS_DISPLAY_LIMIT = 7;

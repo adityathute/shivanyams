@@ -8,7 +8,7 @@
  */
 // Cleanup Status: Cleanup Pending
 
-// Cleanup Information: Mobile dashboard actions reuse SDK Dropdown components; responsive statistics and post toolbar use existing admin CSS. Post table uses actual publication and latest saved content timestamps; matching date filters/sort and status-analytics dates, no UI component or CSS changes. Large legacy admin dashboard and legacy CSS import require a dedicated dependency/component/stylesheet audit; runtime verification pending.
+// Cleanup Information: Mobile dashboard actions reuse SDK Dropdown components; responsive statistics and post toolbar use existing admin CSS. Post table uses actual publication and latest saved content timestamps; matching date filters/sort and status-analytics dates, no UI component or CSS changes. Large legacy admin dashboard and legacy CSS import require a dedicated dependency/component/stylesheet audit; runtime verification pending. Default post ordering now uses latest saved change (including drafts), shared with status tables and CSV. Website analytics header switches mutually exclusive views and external clicks; existing reaction controls and pagination reused.
 
 "use client";
 
@@ -43,6 +43,7 @@ import {
   categoryConfig,
   normalizeCategorySlug,
 } from "../../components/portal/category/CategoryGrid";
+import { ImportPostButton } from "../../components/admin/PostTransfer";
 import { adminFetch, formatCompactNumber } from "./admin-utils";
 import type { Category } from "../../components/portal/category/CategoryGrid";
 
@@ -59,7 +60,7 @@ type WebsiteAnalyticsPage = {
 type PostAnalyticsPage = { id: number; title: string; slug: string; category?: string; views: number; unique_visitors: number; last_viewed: string | null; };
 type Attribution = Record<string, string>;
 type OutboundClickRow = { target_url: string; clicks: number; last_clicked: string };
-type PostViewEvent = { attribution?: Attribution; view_type?: "page" | "quick_use"; viewed_at: string; visitor_type: "user" | "anonymous"; full_name: string; visitor_id: string; browser: string; device: string; language: string; referrer_url: string; };
+type PostViewEvent = { ip_address?: string | null; attribution?: Attribution; view_type?: "page" | "quick_use"; viewed_at: string; visitor_type: "user" | "anonymous"; full_name: string; visitor_id: string; browser: string; device: string; language: string; referrer_url: string; };
 type SavedPostAnalyticsRow = { post_id: number; post_title: string; post_slug: string; saves: number; users: number; };
 type SubscriberAnalyticsRow = { id: number; full_name: string; email: string; subscribed_at: string; visitor_id?: string; event_type?: "subscribed" | "unsubscribed"; };
 type QuestionAnalyticsRow = { id: number; post: number; post_title: string; post_slug: string; author_name: string; user_auth_id: string; question: string; language: string; answer: string; answer_visibility: "public" | "private" | "hidden"; answered: boolean; status: "active" | "deleted"; created_at: string; answered_at: string | null; };
@@ -239,11 +240,18 @@ function postDateTimestamp(value?: string | null): number {
 }
 
 function getLastChangedDate(post: AdminPost): string | undefined {
-  const postTime = postDateTimestamp(post.updated_at);
-  const versionTime = postDateTimestamp(post.latest_version_updated_at);
-  if (versionTime > postTime) return post.latest_version_updated_at || undefined;
-  if (postTime) return post.updated_at;
-  return postDateTimestamp(post.created_at) ? post.created_at : undefined;
+  const dates = [post.updated_at, post.latest_version_updated_at, post.created_at];
+  return dates.reduce<string | undefined>((latest, value) =>
+    postDateTimestamp(value) > postDateTimestamp(latest) ? value || undefined : latest,
+  undefined);
+}
+
+function compareLastChangedDates(a: AdminPost, b: AdminPost, oldest = false): number {
+  const aChanged = postDateTimestamp(getLastChangedDate(a));
+  const bChanged = postDateTimestamp(getLastChangedDate(b));
+  if (!aChanged && bChanged) return 1;
+  if (aChanged && !bChanged) return -1;
+  return (oldest ? aChanged - bChanged : bChanged - aChanged) || b.id - a.id;
 }
 
 function comparePublishedDates(a: AdminPost, b: AdminPost, oldest = false): number {
@@ -263,7 +271,9 @@ function getContentKindForCategory(categorySlug: string | null | undefined) {
 }
 
 function formatPersonName(name: string | null | undefined) {
-  return (name || "")
+  const value = (name || "").trim();
+  if (value.includes("@")) return value;
+  return value
     .trim()
     .toLowerCase()
     .replace(
@@ -355,6 +365,10 @@ export default function AdminPage() {
   const [outboundClicks, setOutboundClicks] = useState<OutboundClickRow[]>([]);
   const [outboundClicksCount, setOutboundClicksCount] = useState(0);
   const [outboundPage, setOutboundPage] = useState(1);
+  const [outboundDetails, setOutboundDetails] = useState<{id: number; source_path: string; ip_address: string | null; clicked_at: string}[]>([]);
+  const [outboundTarget, setOutboundTarget] = useState<string | null>(null);
+  const [outboundDetailLoading, setOutboundDetailLoading] = useState(false);
+  const [websiteAnalyticsView, setWebsiteAnalyticsView] = useState<"views" | "external">("views");
   const [postAnalyticsPages, setPostAnalyticsPages] = useState<PostAnalyticsPage[]>([]);
   const [selectedPost, setSelectedPost] = useState<PostAnalyticsPage | null>(null);
   const [postAnalyticsEvents, setPostAnalyticsEvents] = useState<PostViewEvent[]>([]);
@@ -419,7 +433,7 @@ export default function AdminPage() {
   const [deleteTarget, setDeleteTarget] = useState<AdminPost | null>(null);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(15);
-  const [sortOrder, setSortOrder] = useState("newest");
+  const [sortOrder, setSortOrder] = useState("updated");
 
   useEffect(() => {
     if ((analyticsType !== "likes" && analyticsType !== "dislikes" && analyticsType !== "comments" && analyticsType !== "replies") || selectedPost || selectedVisitor || selectedLikeComment) return;
@@ -503,7 +517,7 @@ export default function AdminPage() {
       setPosts(
         responses
           .flat()
-          .sort((a, b) => comparePublishedDates(a, b)),
+          .sort(compareLastChangedDates),
       );
     } catch (err) {
       setError(err instanceof Error ? err.message : "Unable to load posts.");
@@ -703,13 +717,9 @@ export default function AdminPage() {
   const sortedPosts = useMemo(
     () =>
       [...filteredPosts].sort((a, b) => {
-        const aChanged = postDateTimestamp(getLastChangedDate(a));
-        const bChanged = postDateTimestamp(getLastChangedDate(b));
         if (sortOrder === "oldest") return comparePublishedDates(a, b, true);
         if (sortOrder === "updated" || sortOrder === "updated_oldest") {
-          if (!aChanged && bChanged) return 1;
-          if (aChanged && !bChanged) return -1;
-          return (sortOrder === "updated" ? bChanged - aChanged : aChanged - bChanged) || b.id - a.id;
+          return compareLastChangedDates(a, b, sortOrder === "updated_oldest");
         }
         if (sortOrder === "title")
           return (a.title_en || "").localeCompare(b.title_en || "");
@@ -850,9 +860,7 @@ export default function AdminPage() {
         : analyticsType === "review"
           ? posts.filter((post) => post.status === "pending_review")
           : []
-    ).sort((a, b) =>
-      postDateTimestamp(getLastChangedDate(b)) - postDateTimestamp(getLastChangedDate(a))
-    ),
+    ).sort(compareLastChangedDates),
     [analyticsType, posts],
   );
 
@@ -891,6 +899,10 @@ export default function AdminPage() {
   }
 
   function openWebsiteAnalytics(type: "views" | "visitors" | "users") {
+    setWebsiteAnalyticsView("views");
+    setOutboundTarget(null);
+    setOutboundDetails([]);
+    setOutboundPage(1);
     setPostVisitorsMode(false);
     setAnalyticsType(type);
     setSelectedPost(null);
@@ -1397,7 +1409,7 @@ export default function AdminPage() {
       post.users_count ?? 0,
       post.published_at ?? "",
       post.created_at ?? "",
-      post.updated_at ?? "",
+      getLastChangedDate(post) ?? "",
     ]);
     const csv = [columns, ...rows]
       .map((row) =>
@@ -1455,6 +1467,7 @@ export default function AdminPage() {
                 ))}
               </DropdownContent>
             </Dropdown>
+            <ImportPostButton />
             <Link href="/admin/add-post" className="admin-primary-button">
               <PlusIcon size={16} />
               <span>Add New Post</span>
@@ -1704,10 +1717,10 @@ export default function AdminPage() {
               }}
               aria-label="Sort posts"
               options={[
-                { value: "newest", label: "Published: newest" },
-                { value: "oldest", label: "Published: oldest" },
                 { value: "updated", label: "Last Changed: newest" },
                 { value: "updated_oldest", label: "Last Changed: oldest" },
+                { value: "newest", label: "Published: newest" },
+                { value: "oldest", label: "Published: oldest" },
                 { value: "title", label: "Title A–Z" },
                 { value: "views", label: "Most views" },
                 { value: "visitors", label: "Most visitors" },
@@ -1893,7 +1906,7 @@ export default function AdminPage() {
             aria-modal="true"
             aria-labelledby="admin-analytics-title"
           >
-            <header className="admin-analytics-header">
+            <header className={`admin-analytics-header${analyticsType === "views" && !selectedAnalyticsPath && !selectedVisitor && !selectedPost ? " admin-website-analytics-header" : ""}`}>
               {(selectedVisitor || selectedAnalyticsPath || selectedPost || selectedLikeComment || selectedReport || selectedSharePost) && (
                 <IconButton
                   size="lg"
@@ -1977,7 +1990,9 @@ export default function AdminPage() {
                             : analyticsType === "review"
                               ? `Pending review (${formatCompactNumber(counts.review)})`
                               : analyticsType === "views"
-                        ? `Website Views (${formatCompactNumber(websiteViewsCount)})`
+                        ? websiteAnalyticsView === "external"
+                          ? `External Link Clicks (${formatCompactNumber(outboundClicksCount)})`
+                          : `Website Views (${formatCompactNumber(websiteViewsCount)})`
                         : analyticsType === "users"
                           ? `Portal Users (${formatCompactNumber(usersCount)})`
                           : postVisitorsMode
@@ -2030,12 +2045,34 @@ export default function AdminPage() {
                              : analyticsType === "review"
                               ? "Posts waiting for an administrator to review."
                               : analyticsType === "views"
-                            ? "Select a page to inspect its individual page views."
+                            ? websiteAnalyticsView === "external"
+                              ? "View recorded clicks on external website links."
+                              : "Select a page to inspect its individual page views."
                             : postVisitorsMode
                               ? "Unique browser/device visitors across posts. IP address is informational and does not determine visitor identity."
-                              : "Unique browser/device visitors. IP address is informational and does not determine visitor identity."}
+                              : "Unique registered accounts and anonymous browser identifiers. IP address is informational."}
                 </p>
               </div>
+              {analyticsType === "views" && !selectedAnalyticsPath && !selectedVisitor && !selectedPost && (
+                <div className="admin-reaction-view-toggle admin-website-analytics-switch" role="group" aria-label="Website analytics view">
+                  <button
+                    type="button"
+                    className={`admin-reaction-view-button${websiteAnalyticsView === "views" ? " is-active" : ""}`}
+                    aria-pressed={websiteAnalyticsView === "views"}
+                    onClick={() => { setWebsiteAnalyticsView("views"); setOutboundTarget(null); setAnalyticsPagesPage(1); }}
+                  >
+                    Website Views
+                  </button>
+                  <button
+                    type="button"
+                    className={`admin-reaction-view-button${websiteAnalyticsView === "external" ? " is-active" : ""}`}
+                    aria-pressed={websiteAnalyticsView === "external"}
+                    onClick={() => { setWebsiteAnalyticsView("external"); setOutboundTarget(null); setOutboundPage(1); }}
+                  >
+                    External Link Clicks
+                  </button>
+                </div>
+              )}
               {analyticsType === "tags" && !selectedPost && !selectedVisitor ? (
                 <div className="admin-reaction-view-toggle">
                   <Link href="/admin/tags" className="admin-reaction-view-button">
@@ -2736,7 +2773,7 @@ export default function AdminPage() {
               <>
                 <div className="admin-analytics-table-wrap">
                   <table className="admin-analytics-table">
-                    <thead><tr><th>Visitor</th><th>Browser</th><th>Device</th><th>Language</th>{selectedPost.category === "tools" && <th>View Type</th>}<th>Referrer</th><th>Viewed at</th></tr></thead>
+                    <thead><tr><th>Visitor</th><th>IP address</th><th>Browser</th><th>Device</th><th>Language</th>{selectedPost.category === "tools" && <th>View Type</th>}<th>Referrer</th><th>Viewed at</th></tr></thead>
                     <tbody>
                       {postAnalyticsEvents.slice((analyticsEventsPage - 1) * analyticsPageSize, analyticsEventsPage * analyticsPageSize).map((event, index) => (
                         <tr key={event.visitor_id + event.viewed_at + index}>
@@ -2751,7 +2788,7 @@ export default function AdminPage() {
                                 : "Anonymous"}
                             </button>
                           </td>
-                          <td>{event.browser || "Unknown"}</td><td>{event.device}</td><td>{event.language || "—"}</td>
+                          <td>{event.ip_address || "—"}</td><td>{event.browser || "Unknown"}</td><td>{event.device}</td><td>{event.language || "—"}</td>
                           {selectedPost.category === "tools" && <td>{event.view_type === "quick_use" ? "Quick Use" : "Page View"}</td>}
                           <td className="admin-analytics-referrer"><span>{event.referrer_url || "Direct"}</span>{event.attribution && Object.entries(event.attribution).map(([key, value]) => <div key={key}><small>{key}: {value}</small></div>)}</td>
                           <td>{formatAdminDateTime(event.viewed_at)}</td>
@@ -2882,8 +2919,8 @@ export default function AdminPage() {
                 </>
               )
             ) : analyticsType === "views" ? (
-              <>
-              {analyticsPages.length === 0 ? (
+              websiteAnalyticsView === "views" ? (
+              analyticsPages.length === 0 ? (
                 <div className="admin-empty">
                   No website views recorded yet.
                 </div>
@@ -2935,20 +2972,46 @@ export default function AdminPage() {
                   onPageSizeChange={(size) => {
                     setAnalyticsPageSize(size);
                     setAnalyticsPagesPage(1);
+                    setOutboundPage(1);
                   }}
                 />
                 </>
-              )}
+              )
+              ) : outboundTarget ? (
+                <>
+                  <div className="admin-reaction-view-toggle">
+                    <button type="button" className="admin-reaction-view-button" onClick={() => setOutboundTarget(null)}>Back to external links</button>
+                  </div>
+                  <div className="admin-analytics-table-wrap">
+                    <table className="admin-analytics-table">
+                      <thead><tr><th>Source page</th><th>IP address</th><th>Clicked at</th></tr></thead>
+                      <tbody>{outboundDetails.map(event => <tr key={event.id}><td>{event.source_path}</td><td>{event.ip_address || "—"}</td><td>{formatAdminDateTime(event.clicked_at)}</td></tr>)}</tbody>
+                    </table>
+                    {outboundDetailLoading ? <div className="admin-empty">Loading clicks...</div> : outboundDetails.length === 0 ? <div className="admin-empty">No click details available.</div> : null}
+                  </div>
+                </>
+              ) : outboundClicks.length === 0 ? (
+                <div className="admin-empty">No external link clicks recorded yet.</div>
+              ) : (
+              <>
               <div className="admin-analytics-table-wrap">
-                <h3>External Link Clicks ({formatCompactNumber(outboundClicksCount)})</h3>
                 <table className="admin-analytics-table">
                   <thead><tr><th>External link</th><th>Total clicks</th><th>Last clicked</th></tr></thead>
-                  <tbody>{outboundClicks.slice((outboundPage - 1) * analyticsPageSize, outboundPage * analyticsPageSize).map(item => <tr key={item.target_url}><td className="admin-analytics-referrer"><span>{item.target_url}</span></td><td>{formatCompactNumber(item.clicks)}</td><td>{formatAdminDateTime(item.last_clicked)}</td></tr>)}</tbody>
+                  <tbody>{outboundClicks.slice((outboundPage - 1) * analyticsPageSize, outboundPage * analyticsPageSize).map(item => <tr key={item.target_url}><td className="admin-analytics-referrer"><button type="button" className="admin-analytics-link" onClick={() => {
+                    setOutboundTarget(item.target_url);
+                    setOutboundDetails([]);
+                    setOutboundDetailLoading(true);
+                    void adminFetch(API_URL + "/admin/website-analytics/?outbound_target=" + encodeURIComponent(item.target_url), { cache: "no-store" })
+                      .then(response => { if (!response.ok) throw new Error("Unable to load click details."); return response.json(); })
+                      .then(payload => setOutboundDetails(payload.events ?? []))
+                      .catch(error => setError(error instanceof Error ? error.message : "Unable to load click details."))
+                      .finally(() => setOutboundDetailLoading(false));
+                  }}>{item.target_url}</button></td><td>{formatCompactNumber(item.clicks)}</td><td>{formatAdminDateTime(item.last_clicked)}</td></tr>)}</tbody>
                 </table>
-                {outboundClicks.length === 0 && <div className="admin-empty">No external link clicks recorded yet.</div>}
               </div>
               <AnalyticsPagination total={outboundClicks.length} page={outboundPage} pageSize={analyticsPageSize} onPageChange={setOutboundPage} onPageSizeChange={size => { setAnalyticsPageSize(size); setOutboundPage(1); setAnalyticsPagesPage(1); }} />
               </>
+              )
             ) : analyticsVisitors.length === 0 ? (
               <div className="admin-empty">{postVisitorsMode ? "No post visitors recorded yet." : "No visitors recorded yet."}</div>
             ) : (
@@ -3036,7 +3099,9 @@ export default function AdminPage() {
                         : analyticsType === "posts"
                           ? formatCompactNumber(postAnalyticsPages.length) + " posts tracked"
                           : analyticsType === "views"
-                          ? formatCompactNumber(analyticsPages.length) + " pages tracked"
+                          ? websiteAnalyticsView === "external"
+                            ? outboundTarget ? formatCompactNumber(outboundDetails.length) + " recent click events" : formatCompactNumber(outboundClicks.length) + " external links tracked"
+                            : formatCompactNumber(analyticsPages.length) + " pages tracked"
                           : analyticsType === "shares"
                             ? formatCompactNumber(shareAnalytics.total) + " shares"
                             : analyticsType === "saved"

@@ -3374,3 +3374,74 @@
   }
   .admin-analytics-modal .admin-questions-analytics-table { min-width: 760px; }
 }
+
+
+/* Website analytics uses the existing reaction switch, with a second row on narrow screens. */
+.admin-analytics-modal > .admin-website-analytics-header > .admin-website-analytics-switch {
+  gap: 7px;
+}
+
+@media (max-width: 640px) {
+  .admin-analytics-modal > .admin-website-analytics-header {
+    flex-wrap: wrap;
+  }
+  .admin-analytics-modal > .admin-website-analytics-header > .admin-website-analytics-switch {
+    order: 1;
+    flex: 1 0 100%;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+  }
+}
+
+/* Native import dialog: shared flex modal styles must not expose a closed dialog. */
+dialog.admin-post-import-dialog:not([open]) {
+  display: none;
+}
+dialog.admin-post-import-dialog[open] {
+  position: fixed;
+  inset: 0;
+  width: min(640px, calc(100% - 24px));
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  padding: 0;
+  overflow: hidden;
+}
+dialog.admin-post-import-dialog::backdrop {
+  background: rgba(15, 23, 42, .48);
+}
+
+/* Post import: scoped layout around shared SDK controls. */
+.admin-post-import-dialog .post-import-heading { display: flex; align-items: center; gap: 12px; }
+.post-import-heading-icon, .post-import-upload-icon { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: 12px; background: #eaf1ff; color: #2563eb; }
+.admin-post-import-dialog .post-import-body { display: grid; gap: 18px; padding: 20px; overflow-y: auto; min-height: 0; }
+.post-import-body h3 { margin: 0 0 6px; font-size: 14px; font-weight: 650; color: var(--shivanya-color-text-primary, #172b45); }
+.post-import-resources { display: grid; gap: 12px; }
+.post-import-downloads { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.post-import-downloads .post-import-download { min-width: 0; min-height: 84px; height: auto; padding: 12px 8px; white-space: normal; text-align: left; background: var(--shivanya-color-background, #fff); }
+.post-import-download .shivanya-button-content { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; width: 100%; }
+.post-import-download-icon { color: var(--shivanya-color-primary, #2563eb); display: inline-flex; }
+.post-import-download-copy { display: grid; gap: 3px; flex: 1 1 90px; min-width: 0; }
+.post-import-download-copy strong { font-size: 12px; line-height: 1.4; }
+.post-import-download-copy small { font-size: 10px; font-weight: 400; color: var(--shivanya-color-text-secondary, #64748b); }
+.post-import-download .shivanya-button-content > svg { flex: none; }
+.post-import-upload .shivanya-file-dropzone { min-height: 136px; padding: 16px; border-color: #b9cce9; background: var(--shivanya-color-background, #fff); }
+.post-import-upload .shivanya-file-dropzone .post-import-upload-icon { color: #2563eb; }
+.post-import-upload .shivanya-file-dropzone strong { font-size: 14px; }
+.post-import-error { font: inherit; white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; max-height: 160px; overflow: auto; }
+.admin-post-import-dialog > .post-import-footer { flex-shrink: 0; padding: 14px 20px; background: var(--shivanya-color-background, #fff); }
+.post-import-actions { display: flex; gap: 8px; align-items: center; }
+.admin-post-import-dialog > .post-import-footer button { font-size: 12px; min-height: 38px; }
+.admin-post-import-dialog > .post-import-footer .shivanya-button-primary { background: var(--shivanya-color-primary, #2563eb); color: #fff; }
+.admin-post-import-dialog > .post-import-footer .shivanya-button-primary:disabled { opacity: .5; }
+@media (max-width: 520px) {
+  .admin-post-import-dialog .post-import-body { padding: 14px; gap: 14px; }
+  .post-import-downloads { grid-template-columns: 1fr; }
+  .post-import-downloads .post-import-download { min-height: 52px; padding: 9px 12px; }
+  .post-import-download .shivanya-button-content { flex-wrap: nowrap; gap: 10px; }
+  .admin-post-import-dialog > .post-import-footer { padding: 12px; flex-wrap: wrap; gap: 8px; }
+  .post-import-actions { flex: 1 1 auto; justify-content: flex-end; flex-wrap: wrap; }
+}
+@media (max-width: 360px) {
+  .post-import-actions { flex-basis: 100%; }
+  .post-import-actions > button { flex: 1; }
+}

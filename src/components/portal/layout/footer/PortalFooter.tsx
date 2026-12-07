@@ -9,6 +9,9 @@
  */
 "use client";
 
+import { FOOTER_USEFUL_LINKS_DISPLAY_LIMIT } from "../../utils/important-links-config";
+import { withOutboundUtm } from "../../utils/outbound-utm";
+
 import Image from "next/image";
 import Link from "next/link";
 import { Button } from "shivanya-ui";
@@ -37,6 +40,7 @@ import {
   MailIcon,
   ThreadsIcon,
   LinkIcon,
+  ArrowRightIcon,
 } from "shivanya-ui";
 
 export function PortalFooter() {
@@ -74,7 +78,7 @@ export function PortalFooter() {
 
             <div className="social-links">
               <a
-                href="https://www.youtube.com/@Shivanya-MS"
+                href={withOutboundUtm("https://www.youtube.com/@Shivanya-MS", "footer_social")}
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="YouTube"
@@ -83,7 +87,7 @@ export function PortalFooter() {
               </a>
 
               <a
-                href="https://www.facebook.com/profile.php?id=61596321414691"
+                href={withOutboundUtm("https://www.facebook.com/profile.php?id=61596321414691", "footer_social")}
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="Facebook"
@@ -92,7 +96,7 @@ export function PortalFooter() {
               </a>
 
               <a
-                href="https://whatsapp.com/channel/0029VbCnsGAJpe8iDaN4qM3g"
+                href={withOutboundUtm("https://whatsapp.com/channel/0029VbCnsGAJpe8iDaN4qM3g", "footer_social")}
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="WhatsApp"
@@ -101,7 +105,7 @@ export function PortalFooter() {
               </a>
 
               <a
-                href="https://www.instagram.com/shivanyams"
+                href={withOutboundUtm("https://www.instagram.com/shivanyams", "footer_social")}
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="Instagram"
@@ -110,7 +114,7 @@ export function PortalFooter() {
               </a>
 
               <a
-                href="https://www.threads.net/@shivanyams"
+                href={withOutboundUtm("https://www.threads.net/@shivanyams", "footer_social")}
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="Threads"
@@ -119,7 +123,7 @@ export function PortalFooter() {
               </a>
 
               <a
-                href="https://x.com/shivanyams"
+                href={withOutboundUtm("https://x.com/shivanyams", "footer_social")}
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="X / Twitter"
@@ -128,7 +132,7 @@ export function PortalFooter() {
               </a>
 
               <a
-                href="https://t.me/+Qk03yff1TUBkNzg1"
+                href={withOutboundUtm("https://t.me/+Qk03yff1TUBkNzg1", "footer_social")}
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="Telegram"
@@ -164,10 +168,10 @@ export function PortalFooter() {
           <div className="footer-useful-links-col">
             <h3>{getBaseText("usefulLinks", language)}</h3>
 
-            {links.slice(0, sortedCategories.length).map((link) => (
+            {links.slice(0, FOOTER_USEFUL_LINKS_DISPLAY_LIMIT).map((link) => (
               <a
                 key={link.id}
-                href={link.url}
+                href={withOutboundUtm(link.url, "footer")}
                  data-useful-link-id={link.id}
                 target="_blank"
                 rel="noopener noreferrer"
@@ -177,6 +181,12 @@ export function PortalFooter() {
                 <span>{getLinkTitle(link, language)}</span>
               </a>
             ))}
+            {links.length > 0 && (
+              <Link href="/useful-links" className="footer-useful-link">
+                <ArrowRightIcon size={16} />
+                <span>{language === "mr" ? "सर्व लिंक्स पहा" : language === "hi" ? "सभी लिंक देखें" : "View All Links"}</span>
+              </Link>
+            )}
           </div>
 
           <div className="contact-col">

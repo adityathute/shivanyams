@@ -966,6 +966,7 @@ class PostVisitorAdmin(ReadOnlyActivityAdmin):
 class PostViewAdmin(ReadOnlyActivityAdmin):
     list_display = (
         "post",
+        "ip_address",
         "visitor",
         "auth_user_id",
         "language",
@@ -1076,7 +1077,7 @@ class WebsiteVisitorAdmin(admin.ModelAdmin):
 
 @admin.register(WebsiteView)
 class WebsiteViewAdmin(ReadOnlyActivityAdmin):
-    list_display = ("path", "visitor", "auth_user_id", "language", "device", "viewed_at")
+    list_display = ("path", "visitor", "auth_user_id", "ip_address", "language", "device", "viewed_at")
     list_filter = ("language", "device", "browser")
     search_fields = ("path", "auth_user_id", "full_name", "visitor__visitor_id")
     list_select_related = ("visitor",)

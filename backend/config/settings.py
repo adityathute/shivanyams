@@ -14,6 +14,8 @@ ALLOWED_HOSTS = config(
     "DJANGO_ALLOWED_HOSTS", default="localhost,127.0.0.1", cast=Csv()
 )
 
+PORTAL_TRUSTED_PROXY_NETWORKS = config("PORTAL_TRUSTED_PROXY_NETWORKS", default="", cast=Csv())
+
 INSTALLED_APPS = [
     "django.contrib.admin",
     "django.contrib.auth",

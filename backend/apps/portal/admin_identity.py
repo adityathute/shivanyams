@@ -1,0 +1,93 @@
+# File Location: shivanyams/backend/apps/portal/admin_identity.py
+# Repository Commit: 94f0ec746b4bb77d6cae3b0ddda78a47607286f3
+# Cleanup Status: Cleanup Pending
+# Cleanup Info: Verified identity snapshots and admin-only display fallback. Runtime tests pending.
+from collections.abc import Mapping
+
+from .models import AdminIdentity, NewsletterSubscription
+
+
+def capture_admin_identity(user):
+    """Capture only verified Auth fields, never public request payload values."""
+    auth_id = str(user.id)
+    if not auth_id or len(auth_id) > 128:
+        return
+    data = user.auth_data
+    if not isinstance(data, dict):
+        return
+    sources = [data] + [data[key] for key in ("user", "profile", "data") if isinstance(data.get(key), dict)]
+
+    def value(key):
+        return next((source[key].strip() for source in sources if isinstance(source.get(key), str) and source[key].strip()), "")
+
+    name = " ".join(part for part in (value("first_name"), value("last_name")) if part)
+    email = value("email")
+    # Avoid replacing a known profile from an incomplete response.
+    if not email:
+        return
+    name, email = name[:240], email[:254]
+    existing, created = AdminIdentity.objects.get_or_create(
+        auth_user_id=auth_id, defaults={"full_name": name, "email": email},
+    )
+    if not created and (existing.full_name != name or existing.email != email):
+        AdminIdentity.objects.filter(pk=auth_id).update(full_name=name, email=email)
+
+
+def enrich_admin_identities(payload):
+    """Resolve display fields only in explicitly administrator-only GET responses."""
+    rows = []
+
+    def collect(value):
+        if isinstance(value, Mapping):
+            rows.append(value)
+            for child in value.values():
+                collect(child)
+        elif isinstance(value, (list, tuple)):
+            for child in value:
+                collect(child)
+
+    collect(payload)
+    ids = {str(row[key]) for row in rows for key in ("auth_user_id", "user_auth_id", "reporter_auth_id") if row.get(key)}
+    if not ids:
+        return payload
+    profiles = AdminIdentity.objects.in_bulk(ids)
+    emails = {}
+    for subscription in NewsletterSubscription.objects.filter(user_auth_id__in=ids).exclude(email="").order_by("-updated_at").values("user_auth_id", "email"):
+        emails.setdefault(subscription["user_auth_id"], subscription["email"])
+    placeholders = {"member", "user", "registered user", "registered member", "guest", "unknown user", "anonymous", "anonymous visitor"}
+
+    def display(row, key, auth_id, email_key):
+        profile = profiles.get(auth_id)
+        current = str(row.get(key) or "").strip()
+        email = (profile.email if profile else "") or str(row.get(email_key) or "").strip() or emails.get(auth_id, "")
+        if profile:
+            label = profile.full_name or email
+        else:
+            label = current if current.lower() not in placeholders else ""
+            label = label or email
+        if email:
+            row[email_key] = email
+        row[key] = label or "Registered user"
+        return row[key]
+
+    for row in rows:
+        auth_id = str(row.get("auth_user_id") or row.get("user_auth_id") or "")
+        reporter_id = str(row.get("reporter_auth_id") or "")
+        if auth_id:
+            for key in ("full_name", "user_full_name", "user_name", "author_name"):
+                if key in row:
+                    label = display(row, key, auth_id, "user_email")
+                    if key == "user_name" and "visitor_label" in row:
+                        row["visitor_label"] = label
+        if reporter_id and "reporter_name" in row:
+            display(row, "reporter_name", reporter_id, "reporter_email")
+    return payload
+
+
+class AdminIdentityDisplayMixin:
+    """Only use on views guarded by IsPortalAdmin."""
+
+    def finalize_response(self, request, response, *args, **kwargs):
+        if request.method == "GET" and 200 <= response.status_code < 300 and hasattr(response, "data"):
+            enrich_admin_identities(response.data)
+        return super().finalize_response(request, response, *args, **kwargs)

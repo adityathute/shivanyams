@@ -37,3 +37,7 @@ Backups are local timestamped directories under `/opt/shivanya/backups` with Pos
 ## Local Docker testing
 
 Use separate local env files, project names and network, not production credentials or volumes. Local APIs must allow HTTP and use the Auth development settings module; production keeps secure cookies/HTTPS. Do not use the production deployment wrapper on Windows. The separate local preparation helper accompanying this change can create disposable env files, a local network and test directories. Stop existing local development servers before starting containers on ports 3000, 3001, 8000 and 8001. Verify registration/login, cookies, token validation, existing migrations, static assets and backup/restore before claiming production readiness. Auth uses one Gunicorn worker as a temporary small-server configuration; the existing OAuth cache/state/security review remains separate.
+
+
+### Client IP forwarding
+In the public portal API Nginx location, overwrite `proxy_set_header X-Real-IP $remote_addr;` and `proxy_set_header X-Forwarded-For $remote_addr;`. Verify the immediate peer seen by Gunicorn and set `PORTAL_TRUSTED_PROXY_NETWORKS` in the API env file to that exact /32 or /128 only. Do not trust an entire Docker subnet or arbitrary client headers. Recreate the API after env changes. If a CDN is used, configure its verified trusted ranges at Nginx first. Historical IPs are not rewritten; legacy IP-based anonymous visitor rows remain separate from new browser-ID rows.

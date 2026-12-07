@@ -1448,7 +1448,7 @@
   .home-scene-hero.hero-illustration-mode:not(.scene-night) .sun-orbit[data-visible="true"][data-eclipse="none"] + .moon.moon-astronomical[data-visible="true"] {
     visibility: visible;
     opacity: 1;
-    right: calc(var(--mobile-celestial-right) + var(--mobile-sun-size) / 2 + clamp(10px, 3cqi, 18px));
+    right: calc(var(--mobile-celestial-right) + var(--mobile-sun-size) / 2 + clamp(24px, 7cqi, 40px));
   }
   .home-scene-hero.hero-illustration-mode .sun-orbit:not([data-eclipse="none"]) + .moon.moon-astronomical {
     visibility: hidden;

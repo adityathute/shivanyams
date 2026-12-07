@@ -61,6 +61,8 @@ from .models import (
     SearchHistory,
     ContactMessage,
 )
+from .client_ip import get_client_ip
+from .admin_identity import AdminIdentityDisplayMixin
 from .permissions import IsPortalAdmin, IsPortalIdentity
 from .comment_moderation import contains_abusive_language, validate_comment_content
 from .indexnow import public_post_path, queue_indexnow
@@ -444,6 +446,12 @@ class ImportantLinks(generics.ListAPIView):
     serializer_class = ImportantLinkSerializer
     permission_classes = [permissions.AllowAny]
     pagination_class = None
+    authentication_classes = []
+
+    def finalize_response(self, request, response, *args, **kwargs):
+        response = super().finalize_response(request, response, *args, **kwargs)
+        response["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
+        return response
 
     def get_queryset(self):
         return ImportantLink.objects.filter(active=True).annotate(click_count=Count("click_events")).order_by(
@@ -493,6 +501,7 @@ class TrackOutboundLink(APIView):
                 useful_link = candidate
         OutboundLinkClick.objects.create(
             useful_link=useful_link, target_url=target, source_path=source.split("?")[0].split("#")[0],
+            ip_address=get_client_ip(request),
             attribution=clean_attribution(request.data.get("attribution")),
         )
         return Response({"tracked": True}, status=status.HTTP_201_CREATED)
@@ -1362,7 +1371,7 @@ class PostQuestionHelpful(APIView):
             identity = f"user:{user_id}"
         else:
             # Use the direct peer address; never trust visitor-supplied forwarding headers.
-            ip_address = str(request.META.get("REMOTE_ADDR") or "").strip()
+            ip_address = get_client_ip(request)
             if not ip_address:
                 raise ValidationError("Unable to determine visitor IP address.")
             identity = f"ip:{ip_address}"
@@ -1687,7 +1696,7 @@ class PostShares(APIView):
         return Response({"shares_count": post.shares_count}, status=status.HTTP_201_CREATED)
 
 
-class AdminComments(APIView):
+class AdminComments(AdminIdentityDisplayMixin, APIView):
     permission_classes = [IsPortalAdmin]
 
     def get(self, request):
@@ -1894,7 +1903,7 @@ class AdminComments(APIView):
         return Response(CommentSerializer(comment, context={"request": request}).data)
 
 
-class AdminQuestions(APIView):
+class AdminQuestions(AdminIdentityDisplayMixin, APIView):
     permission_classes = [IsPortalAdmin]
 
     def get(self, request):
@@ -1995,7 +2004,7 @@ class AdminQuestions(APIView):
         })
 
 
-class AdminPostEngagement(APIView):
+class AdminPostEngagement(AdminIdentityDisplayMixin, APIView):
     permission_classes = [IsPortalAdmin]
 
     def get(self, request, post_id):
@@ -2260,6 +2269,7 @@ class TrackPostView(APIView):
                 referrer_url=clean_analytics_url(referrer_url),
                 attribution=clean_attribution(request.data.get("attribution")),
                 view_type=view_type,
+                ip_address=get_client_ip(request),
             )
 
             updates = {"views_count": F("views_count") + 1}
@@ -2314,9 +2324,8 @@ class TrackWebsiteView(APIView):
                         str(user_data.get("last_name") or "").strip(),
                     ) if part
                 )
-        # Use the direct peer address. Do not trust arbitrary X-Forwarded-For
-        # headers because they can be supplied by visitors.
-        ip_address = request.META.get("REMOTE_ADDR") or None
+        # Resolve only explicitly trusted proxy headers.
+        ip_address = get_client_ip(request)
         user_agent = request.META.get("HTTP_USER_AGENT", "").lower()
         if "edg/" in user_agent:
             browser = "Edge"
@@ -2333,15 +2342,11 @@ class TrackWebsiteView(APIView):
         else:
             browser = "Other"
 
-        # Authenticated visitors are grouped by account. Anonymous visitors
-        # are grouped by the requested IP + browser + device combination.
+        # Authenticated visitors are grouped by account; anonymous by browser ID.
         if auth_user_id:
             identity_key = "user:" + hashlib.sha256(auth_user_id.encode("utf-8")).hexdigest()
-        elif ip_address:
-            fingerprint = "|".join((ip_address, browser.lower(), device.lower()))
-            identity_key = "anon:" + hashlib.sha256(fingerprint.encode("utf-8")).hexdigest()
         else:
-            identity_key = "anon-client:" + visitor_id
+            identity_key = "anon-client:" + hashlib.sha256(visitor_id.encode("utf-8")).hexdigest()
 
         with transaction.atomic():
             visitor, _ = WebsiteVisitor.objects.get_or_create(
@@ -2383,7 +2388,7 @@ class TrackWebsiteView(APIView):
         return Response({"tracked": True}, status=status.HTTP_201_CREATED)
 
 
-class AdminWebsiteAnalytics(APIView):
+class AdminWebsiteAnalytics(AdminIdentityDisplayMixin, APIView):
     permission_classes = [IsPortalAdmin]
 
     def get(self, request):
@@ -2434,6 +2439,7 @@ class AdminWebsiteAnalytics(APIView):
                     "events": [{
                         "viewed_at": event.viewed_at,
                         "visitor_type": "user" if event.auth_user_id else "anonymous",
+                        "auth_user_id": event.auth_user_id,
                         "full_name": user_names.get(event.auth_user_id, ""),
                         "visitor_id": event.visitor.visitor_id,
                         "browser": user_browsers.get(event.auth_user_id, "Unknown"),
@@ -2442,6 +2448,7 @@ class AdminWebsiteAnalytics(APIView):
                         "referrer_url": event.referrer_url,
                         "attribution": event.attribution,
                         "view_type": event.view_type,
+                        "ip_address": event.ip_address,
                     } for event in events],
                 })
 
@@ -2491,6 +2498,7 @@ class AdminWebsiteAnalytics(APIView):
                             "device": last_event.device if last_event else "unknown",
                             "language": last_event.language if last_event else "",
                             "post_id": item.post_id,
+                            "ip_address": last_event.ip_address if last_event else None,
                         }
                         continue
 
@@ -2501,6 +2509,7 @@ class AdminWebsiteAnalytics(APIView):
                         row["device"] = last_event.device if last_event else "unknown"
                         row["language"] = last_event.language if last_event else ""
                         row["post_id"] = item.post_id
+                        row["ip_address"] = last_event.ip_address if last_event else None
                         if item.auth_user_id:
                             row["auth_user_id"] = item.auth_user_id
                     row["total_views"] += item.total_views
@@ -2523,8 +2532,9 @@ class AdminWebsiteAnalytics(APIView):
                     rows.append({
                         "visitor_id": row["visitor_id"],
                         "visitor_type": "user" if row["auth_user_id"] else "anonymous",
+                        "auth_user_id": row["auth_user_id"],
                         "full_name": website_visitor.full_name if website_visitor else "",
-                        "ip_address": website_visitor.ip_address if website_visitor else None,
+                        "ip_address": row["ip_address"],
                         "browser": website_visitor.browser if website_visitor else "Unknown",
                         "first_seen": row["first_seen"],
                         "last_seen": row["last_seen"],
@@ -2581,8 +2591,9 @@ class AdminWebsiteAnalytics(APIView):
                     visitor_row = {
                         "visitor_id": post_visitor.visitor_id,
                         "visitor_type": "user" if auth_user_id else "anonymous",
+                        "auth_user_id": auth_user_id,
                         "full_name": full_name,
-                        "ip_address": website_visitor.ip_address if website_visitor else None,
+                        "ip_address": last_event.ip_address if last_event else None,
                         "browser": browser,
                         "first_seen": first_event.viewed_at if first_event else post_visitor.first_seen_at,
                         "last_seen": last_event.viewed_at if last_event else post_visitor.last_seen_at,
@@ -2619,6 +2630,7 @@ class AdminWebsiteAnalytics(APIView):
                     visitor_row = {
                         "visitor_id": visitor.visitor_id,
                         "visitor_type": "user" if visitor.auth_user_id else "anonymous",
+                        "auth_user_id": visitor.auth_user_id,
                         "full_name": visitor.full_name if visitor.auth_user_id else "",
                         "ip_address": visitor.ip_address,
                         "browser": visitor.browser,
@@ -2651,6 +2663,7 @@ class AdminWebsiteAnalytics(APIView):
             rows = [{
                 "visitor_id": item.visitor_id,
                 "visitor_type": "user" if item.auth_user_id else "anonymous",
+                "auth_user_id": item.auth_user_id,
                 "full_name": item.full_name if item.auth_user_id else "",
                 "ip_address": item.ip_address,
                 "browser": item.browser,
@@ -2668,6 +2681,11 @@ class AdminWebsiteAnalytics(APIView):
                 "visitors": rows,
             })
 
+        outbound_target = request.query_params.get("outbound_target")
+        if outbound_target:
+            events = OutboundLinkClick.objects.filter(target_url=outbound_target).order_by("-clicked_at")
+            return Response({"events": list(events.values("id", "target_url", "source_path", "ip_address", "clicked_at")[:500]), "total": events.count()})
+
         if path:
             events = WebsiteView.objects.filter(path=path).select_related("visitor").order_by("-viewed_at")[:500]
             return Response({
@@ -2676,6 +2694,7 @@ class AdminWebsiteAnalytics(APIView):
                 "events": [{
                     "viewed_at": event.viewed_at,
                     "visitor_type": "user" if event.auth_user_id else "anonymous",
+                        "auth_user_id": event.auth_user_id,
                     "full_name": event.full_name if event.auth_user_id else "",
                     "ip_address": event.ip_address,
                     "visitor_id": event.visitor.visitor_id,
@@ -2704,7 +2723,7 @@ class AdminWebsiteAnalytics(APIView):
             "outbound_clicks_count": OutboundLinkClick.objects.count(),
         })
 
-class AdminSharesAnalytics(APIView):
+class AdminSharesAnalytics(AdminIdentityDisplayMixin, APIView):
     permission_classes = [IsPortalAdmin]
 
     def get(self, request):
@@ -2747,7 +2766,7 @@ class AdminSharesAnalytics(APIView):
         })
 
 
-class AdminDashboardStats(APIView):
+class AdminDashboardStats(AdminIdentityDisplayMixin, APIView):
     permission_classes = [IsPortalAdmin]
 
     def get(self, request):
@@ -2802,6 +2821,7 @@ class AdminDashboardStats(APIView):
             rows = [{
                 "id": item.id,
                 "full_name": user_names.get(item.user_auth_id, ""),
+                "user_auth_id": item.user_auth_id,
                 "email": item.email,
                 "subscribed_at": item.subscribe_events[0].created_at if item.subscribe_events else item.created_at,
                 "visitor_id": visitor_ids.get(item.user_auth_id, ""),
@@ -2841,6 +2861,7 @@ class AdminDashboardStats(APIView):
                         event_rows.append({
                             "id": event.id,
                             "full_name": user_names.get(event.user_auth_id or subscription.user_auth_id, ""),
+                            "user_auth_id": event.user_auth_id or subscription.user_auth_id,
                             "email": subscription.email,
                             "subscribed_at": event.created_at,
                             "visitor_id": visitor_ids.get(event.user_auth_id or subscription.user_auth_id, ""),
@@ -2877,11 +2898,11 @@ class AdminDashboardStats(APIView):
             rows = []
             for report in post_reports:
                 identity = user_visitors.get(report.reporter_auth_id, {})
-                rows.append({"id": f"post-report-{report.id}", "report_id": report.id, "target_type": "post", "post_id": report.post_id, "post_title": report.post.title_en, "post_slug": report.post.slug, "content": report.post.title_en, "reason": report.reason, "details": report.details, "status": report.status, "reporter_name": identity.get("full_name", ""), "reporter_email": user_emails.get(report.reporter_auth_id, ""), "visitor_id": identity.get("visitor_id", ""), "created_at": report.created_at})
+                rows.append({"id": f"post-report-{report.id}", "report_id": report.id, "target_type": "post", "post_id": report.post_id, "post_title": report.post.title_en, "post_slug": report.post.slug, "content": report.post.title_en, "reason": report.reason, "details": report.details, "status": report.status, "reporter_auth_id": report.reporter_auth_id, "reporter_name": identity.get("full_name", ""), "reporter_email": user_emails.get(report.reporter_auth_id, ""), "visitor_id": identity.get("visitor_id", ""), "created_at": report.created_at})
             for report in comment_reports:
                 comment = report.comment
                 identity = user_visitors.get(report.reporter_auth_id, {})
-                rows.append({"id": f"comment-report-{report.id}", "report_id": report.id, "target_type": "reply" if comment.parent_id else "comment", "post_id": comment.post_id, "post_title": comment.post.title_en, "post_slug": comment.post.slug, "content": comment.content, "parent_content": comment.parent.content if comment.parent_id else "", "reason": report.reason, "details": report.details, "status": report.status, "reporter_name": identity.get("full_name", ""), "reporter_email": user_emails.get(report.reporter_auth_id, ""), "visitor_id": identity.get("visitor_id", ""), "created_at": report.created_at})
+                rows.append({"id": f"comment-report-{report.id}", "report_id": report.id, "target_type": "reply" if comment.parent_id else "comment", "post_id": comment.post_id, "post_title": comment.post.title_en, "post_slug": comment.post.slug, "content": comment.content, "parent_content": comment.parent.content if comment.parent_id else "", "reason": report.reason, "details": report.details, "status": report.status, "reporter_auth_id": report.reporter_auth_id, "reporter_name": identity.get("full_name", ""), "reporter_email": user_emails.get(report.reporter_auth_id, ""), "visitor_id": identity.get("visitor_id", ""), "created_at": report.created_at})
             rows.sort(key=lambda row: row["created_at"], reverse=True)
             return Response({"total": len(rows), "results": rows})
 
@@ -2919,6 +2940,7 @@ class AdminDashboardStats(APIView):
                 "content": comment.content,
                 "parent_content": comment.parent.content if comment.parent_id else "",
                 "user_name": comment.author_name or "",
+                "user_auth_id": comment.user_auth_id,
                 "user_email": user_emails.get(comment.user_auth_id, ""),
                 "visitor_id": user_visitors.get(comment.user_auth_id, ""),
                 "created_at": comment.created_at,
@@ -2991,6 +3013,7 @@ class AdminDashboardStats(APIView):
                     "content": reaction.post.title_en,
                     "parent_content": "",
                     "user_name": user_names.get(reaction.user_auth_id, ""),
+                    "user_auth_id": reaction.user_auth_id,
                     "user_email": user_emails.get(reaction.user_auth_id, ""),
                     "visitor_id": user_visitors.get(reaction.user_auth_id, ""),
                     "created_at": reaction.created_at,
@@ -3009,6 +3032,7 @@ class AdminDashboardStats(APIView):
                     "content": comment.content,
                     "parent_content": comment.parent.content if is_reply else "",
                     "user_name": user_names.get(reaction.user_auth_id, ""),
+                    "user_auth_id": reaction.user_auth_id,
                     "user_email": user_emails.get(reaction.user_auth_id, ""),
                     "visitor_id": user_visitors.get(reaction.user_auth_id, ""),
                     "created_at": reaction.created_at,
@@ -3149,7 +3173,7 @@ class PublicContactMessage(APIView):
         return Response({"id": item.id, "detail": "Your message has been received."}, status=status.HTTP_201_CREATED)
 
 
-class AdminContactMessages(APIView):
+class AdminContactMessages(AdminIdentityDisplayMixin, APIView):
     """Admin inbox for contact and feedback messages, including direct email replies."""
 
     permission_classes = [IsAuthenticated, IsPortalAdmin]

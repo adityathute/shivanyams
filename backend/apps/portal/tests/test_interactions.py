@@ -221,3 +221,77 @@ class OutboundAnalyticsTests(APITestCase):
         event = WebsiteView.objects.get()
         self.assertEqual(event.referrer_url, "https://example.org/")
         self.assertEqual(event.attribution, {"utm_campaign": "launch"})
+
+
+class ClientIPTests(APITestCase):
+    def test_trusted_proxy_and_spoofing(self):
+        from django.test import RequestFactory, override_settings
+        from apps.portal.client_ip import get_client_ip
+        factory = RequestFactory()
+        with override_settings(PORTAL_TRUSTED_PROXY_NETWORKS=["172.18.0.1/32"]):
+            self.assertEqual(get_client_ip(factory.get("/", REMOTE_ADDR="172.18.0.1", HTTP_X_REAL_IP="2001:db8::1")), "2001:db8::1")
+            self.assertEqual(get_client_ip(factory.get("/", REMOTE_ADDR="203.0.113.2", HTTP_X_REAL_IP="198.51.100.4")), "203.0.113.2")
+            self.assertIsNone(get_client_ip(factory.get("/", REMOTE_ADDR="172.18.0.1", HTTP_X_REAL_IP="1.2.3.4, 5.6.7.8")))
+
+    def test_anonymous_browser_identity_and_event_ip(self):
+        from django.test import override_settings
+        with override_settings(PORTAL_TRUSTED_PROXY_NETWORKS=["172.18.0.1/32"]):
+            for browser, ip in [("one", "203.0.113.1"), ("two", "203.0.113.1"), ("one", "203.0.113.2")]:
+                response = self.client.post(reverse("track-website-view"), {"visitor_id": browser, "path": "/"}, format="json", REMOTE_ADDR="172.18.0.1", HTTP_X_REAL_IP=ip)
+                self.assertEqual(response.status_code, 201)
+            self.assertEqual(WebsiteView.objects.values("visitor").distinct().count(), 2)
+            self.assertEqual(WebsiteView.objects.order_by("-viewed_at").first().ip_address, "203.0.113.2")
+            response = self.client.post(reverse("track-outbound-link"), {"target_url": "https://example.org/", "source_path": "/"}, format="json", REMOTE_ADDR="172.18.0.1", HTTP_X_REAL_IP="2001:db8::2")
+            self.assertEqual(response.status_code, 201)
+            self.assertEqual(OutboundLinkClick.objects.get().ip_address, "2001:db8::2")
+
+
+class AdminIdentityTests(APITestCase):
+    def test_verified_name_and_email_fallback(self):
+        from apps.portal.admin_identity import capture_admin_identity, enrich_admin_identities
+        user = ExternalAuthUser("member", {"email": "member@example.com", "first_name": " ", "last_name": ""})
+        capture_admin_identity(user)
+        row = {"auth_user_id": "member", "full_name": ""}
+        enrich_admin_identities(row)
+        self.assertEqual(row["full_name"], "member@example.com")
+        self.assertEqual(row["user_email"], "member@example.com")
+        capture_admin_identity(ExternalAuthUser("member", {"email": "member@example.com", "first_name": "Asha", "last_name": "Patil"}))
+        enrich_admin_identities(row)
+        self.assertEqual(row["full_name"], "Asha Patil")
+
+    def test_admin_response_and_public_access(self):
+        from apps.portal.admin_identity import capture_admin_identity
+        user = ExternalAuthUser("member", {"email": "member@example.com", "roles": ["user"]})
+        capture_admin_identity(user)
+        self.client.force_authenticate(user=user)
+        self.client.post(reverse("track-website-view"), {"visitor_id": "browser", "path": "/"}, format="json")
+        url = reverse("admin-website-analytics")
+        self.assertEqual(self.client.get(url, {"type": "visitors"}).status_code, 403)
+        self.client.force_authenticate(user=ExternalAuthUser("admin", {"roles": ["admin"]}))
+        result = self.client.get(url, {"type": "visitors"}).data
+        self.assertEqual(result["visitors"][0]["full_name"], "member@example.com")
+
+
+class ImportantLinkFreshnessTests(APITestCase):
+    def test_public_directory_reflects_database_changes(self):
+        url = reverse("important-links")
+        self.assertEqual(self.client.get(url).data, [])
+        link = ImportantLink.objects.create(
+            name_en="Official portal", name_mr="Official portal",
+            name_hi="Official portal", url="https://example.org/", active=True,
+        )
+        response = self.client.get(url, HTTP_AUTHORIZATION="Bearer expired-token")
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("no-store", response["Cache-Control"])
+        self.assertEqual(response.data[0]["id"], link.id)
+        link.name_en = "Updated portal"
+        link.save(update_fields=["name_en"])
+        self.assertEqual(self.client.get(url).data[0]["name_en"], "Updated portal")
+        link.active = False
+        link.save(update_fields=["active"])
+        self.assertEqual(self.client.get(url).data, [])
+        link.active = True
+        link.save(update_fields=["active"])
+        self.assertEqual(len(self.client.get(url).data), 1)
+        link.delete()
+        self.assertEqual(self.client.get(url).data, [])

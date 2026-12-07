@@ -89,6 +89,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${SITE_URL}/disclaimer` },
     { url: `${SITE_URL}/feedback` },
     { url: `${SITE_URL}/updates` },
+    { url: `${SITE_URL}/useful-links` },
     { url: `${SITE_URL}/sitemap` },
   ];
 

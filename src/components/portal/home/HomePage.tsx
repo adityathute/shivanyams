@@ -11,6 +11,9 @@
  */
 "use client";
 
+import { getPortalText } from "../../../i18n/dictionaries/portal-dictionary";
+import { withOutboundUtm } from "../utils/outbound-utm";
+
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { HeroSection } from "./HeroSection";
 import { CategoryGrid, CategoryBadge, categoryConfig, getCategorySlugForType, getCategoryTitle, STATIC_PORTAL_CATEGORIES, type Language as CategoryLanguage } from "../category/CategoryGrid";
@@ -22,7 +25,8 @@ import { PortalFooter } from "../layout/footer/PortalFooter";
 import { usePortalLanguage } from "../context/PortalLanguageContext";
 import { useImportantLinks } from "../utils/useImportantLinks";
 import { getBaseText } from "../../../i18n/dictionaries/base";
-import { LinkIcon } from "shivanya-ui";
+import Link from "next/link";
+import { LinkIcon, ArrowRightIcon } from "shivanya-ui";
 import { HOMEPAGE_USEFUL_LINKS_DISPLAY_LIMIT } from "../utils/important-links-config";
 import { createPostSlug } from "../post/PortalPostDetail";
 import { PortalSidebarSkeleton } from "../post/PortalSidebarSkeleton";
@@ -395,13 +399,13 @@ export function HomePage() {
               <section className="panelin important-panel">
                 <div className="section-heading">
                   <h2>{t("usefulLinks")}</h2>
-                  <span>{t("usefulLinks")}</span>
+                  <Link className="updates-view-all" href="/useful-links">{getPortalText("viewAll", selectedLanguage)}<ArrowRightIcon size={15} /></Link>
                 </div>
 
                 {links.slice(0, HOMEPAGE_USEFUL_LINKS_DISPLAY_LIMIT).map((link) => (
                   <a
                     className="important-link"
-                    href={link.url}
+                    href={withOutboundUtm(link.url, "homepage_sidebar")}
                      data-useful-link-id={link.id}
                     key={link.id}
                     target="_blank"

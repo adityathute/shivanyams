@@ -4,10 +4,10 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 22d2f4ae30e6fb0b00add3e75577b8be8d501344
+ * Repository Commit: 67a6f3c72bad9f75dbbca67b5fb4bba2f28b5252
  * Both repositories are read-only references.
  * Cleanup Status: Clean
- * Cleanup Info: Clean. Removed duplicate job-deadline extraction, status and date-format helpers; now reuses shared ../utils/job-deadline utilities. Reuses shared revision history and active badge logic. Uses shared PortalEmptyState and CategoryBadge; legacy CSS migration remains separately tracked in stylesheet inventory. Tool post rows pass the registered tool key to the shared badge/ToolIcon renderer; home, search and updates reuse this path. Extended deadline badges expire using the revised India deadline; historical dates retained. Empty-state title/description now distinguish search results from an empty feed using shared translations. Existing PortalEmptyState, CategoryBadge, Link and ArrowRightIcon retained; no new UI or CSS selectors. Browser/build verification pending. Availability-based filters include search, homepage and explicitly opted-in listings; count matching posts before pagination/selected type and reset unavailable selection. Existing UI unchanged; no new CSS. Browser/build pending.
+ * Cleanup Info: Clean. Removed duplicate job-deadline extraction, status and date-format helpers; now reuses shared ../utils/job-deadline utilities. Reuses shared revision history and active badge logic. Uses shared PortalEmptyState and CategoryBadge; legacy CSS migration remains separately tracked in stylesheet inventory. Tool post rows pass the registered tool key to the shared badge/ToolIcon renderer; home, search and updates reuse this path. Extended deadline badges expire using the revised India deadline; historical dates retained. Empty-state title/description now distinguish search results from an empty feed using shared translations. Existing PortalEmptyState, CategoryBadge, Link and ArrowRightIcon retained; no new UI or CSS selectors. Browser/build verification pending. Availability-based filters include search, homepage and explicitly opted-in listings; count matching posts before pagination/selected type and reset unavailable selection. Existing UI unchanged; no new CSS. Browser/build pending. Shared post-display helpers retain original page-specific fallback behavior; no UI/CSS changes. Local verification pending.
  */
 "use client";
 
@@ -35,6 +35,7 @@ import type { Item, ItemType } from "../data/portal-data";
 import { usePortalData } from "../data/portal-data";
 import { createPostSlug } from "../post/PortalPostDetail";
 import { authenticatedFetch } from "../../../lib/authenticated-fetch";
+import { getUpdateItemCategory as getItemCategory, getUpdateItemTitle as getItemTitle, getUpdateItemDescription as getItemDescription } from "../utils/post-display";
 import { PortalEmptyState } from "../category/PortalEmptyState";
 import { getJobApplicationDeadline, getJobDeadlineStatus, formatJobApplicationDeadline, isJobDeadlineRevised, hasActiveExtendedDeadline, getExtendedDeadlineLabel } from "../utils/job-deadline";
 import { formatCompactCount, matchesPostSearch } from "../search/search-utils";
@@ -64,51 +65,6 @@ type Props = {
 
 interface CategoryApiResponse {
   results?: Category[];
-}
-
-function getLocalizedValue(
-  language: Language,
-  en?: string,
-  mr?: string,
-  hi?: string,
-): string {
-  const values: Record<Language, string> = {
-    en: en?.trim() || "",
-    mr: mr?.trim() || "",
-    hi: hi?.trim() || "",
-  };
-
-  return values[language] || values.en || values.mr || values.hi || "";
-}
-
-function getItemTitle(item: Item, language: Language): string {
-  return (
-    getLocalizedValue(language, item.title_en, item.title_mr, item.title_hi) ||
-    item.title?.trim() ||
-    ""
-  );
-}
-
-function getItemDescription(item: Item, language: Language): string {
-  return (
-    getLocalizedValue(
-      language,
-      item.summary_en,
-      item.summary_mr,
-      item.summary_hi,
-    ) ||
-    item.description?.trim() ||
-    ""
-  );
-}
-
-function getItemCategory(item: Item, language: Language): string {
-  return getLocalizedValue(
-    language,
-    item.category_en,
-    item.category_mr,
-    item.category_hi,
-  );
 }
 
 function renderSearchHighlight(value: string, query: string) {

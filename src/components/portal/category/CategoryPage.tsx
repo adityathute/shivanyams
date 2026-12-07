@@ -3,10 +3,10 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 73e6818f3dbf916f0b5ecd3301c6df771fa88a6d
+ * Repository Commit: 67a6f3c72bad9f75dbbca67b5fb4bba2f28b5252
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Batch 13 audit. UI Audit: CategoryBadge from the shared CategoryGrid module and app-local PortalEmptyState. CSS mapping: CategoryPage.css. Invalid dates now fall back to localized “New” text; legacy CSS, category fetch fallback and search submit semantics require follow-up. Shared category rows use individual ToolIcon for tool posts.
+ * Cleanup Info: Batch 13 audit. UI Audit: CategoryBadge from the shared CategoryGrid module and app-local PortalEmptyState. CSS mapping: CategoryPage.css. Invalid dates now fall back to localized “New” text; legacy CSS, category fetch fallback and search submit semantics require follow-up. Shared category rows use individual ToolIcon for tool posts. Shared post-display helpers retain original page-specific fallback behavior; no UI/CSS changes. Local verification pending.
  */
 "use client";
 
@@ -28,6 +28,7 @@ import {
 import { PortalEmptyState } from "./PortalEmptyState";
 import { usePortalLanguage } from "../context/PortalLanguageContext";
 import { authenticatedFetch } from "../../../lib/authenticated-fetch";
+import { getListingItemCategory as getItemCategory, getListingItemTitle as getItemTitle, getListingItemDescription as getItemDescription } from "../utils/post-display";
 
 const categorySlugByType: Record<ItemType, string> = {
   job: "jobs",
@@ -112,48 +113,6 @@ const pageCopy: Record<
     searchButton: "⌕ खोजें",
   },
 };
-
-function getLocalizedValue(
-  language: Language,
-  en?: string,
-  mr?: string,
-  hi?: string,
-) {
-  const values: Record<Language, string> = {
-    en: en?.trim() || "",
-    mr: mr?.trim() || "",
-    hi: hi?.trim() || "",
-  };
-
-  return values[language] || values.en || values.mr || values.hi || "";
-}
-
-function getItemCategory(item: Item, language: Language) {
-  return getLocalizedValue(
-    language,
-    item.category_en,
-    item.category_mr,
-    item.category_hi,
-  ) || item.category;
-}
-
-function getItemTitle(item: Item, language: Language) {
-  return getLocalizedValue(
-    language,
-    item.title_en,
-    item.title_mr,
-    item.title_hi,
-  ) || item.title;
-}
-
-function getItemDescription(item: Item, language: Language) {
-  return getLocalizedValue(
-    language,
-    item.summary_en,
-    item.summary_mr,
-    item.summary_hi,
-  ) || item.description;
-}
 
 function getDescription(category: Category, language: Language) {
   return getCategoryDescription(category, language);

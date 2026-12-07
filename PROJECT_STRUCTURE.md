@@ -13,20 +13,20 @@ Cleanup Info: Reconciled exact 439-file inventory after scoped hero experiment r
 
 **Repository:** `adityathute/shivanyams`  
 **Branch:** `shiv-v2`  
-**Source snapshot:** `a1142df668ebb5e55fc814f122d1fa72849f959c` plus scoped hero experiment removal (448 tracked files; local runtime pending).
+**Source snapshot:** `a1142df668ebb5e55fc814f122d1fa72849f959c` plus scoped hero experiment removal (450 tracked files; local runtime pending).
 **Inventory rule:** Every tracked file in the source snapshot plus this inventory file itself is listed below. New or moved files must be added/updated in the next report refresh.
 
 ## Summary
 
 | Metric | Count |
 |---|---:|
-| Total tracked files | 448 |
+| Total tracked files | 450 |
 | Clean | 83 |
-| Cleanup Pending | 307 |
+| Cleanup Pending | 309 |
 | Not Reviewed | 58 |
 | Organized | 90 |
-| Legacy | 358 |
-| Reviewed files | 390 |
+| Legacy | 360 |
+| Reviewed files | 392 |
 
 **Classification note:** `Organized` means the file has been inspected, corrected and brought in line with current project standards; folder location alone does not determine this label. `Legacy` means older, incomplete, unmodernized or unmigrated code. `Not Reviewed` files remain provisionally `Legacy` until their audit. Cleanup Status and Structure Status are related but separately tracked.
 
@@ -517,3 +517,5 @@ Reference headers are standardized across all 231 eligible files. The four batch
 | 446 | `shivanyams/backend/apps/portal/migrations/0064_analytics_attribution_outbound_click.py` | Cleanup Pending | Legacy |
 | 447 | `shivanyams/src/components/portal/utils/outbound-utm.ts` | Cleanup Pending | Legacy |
 | 448 | `shivanyams/src/components/portal/utils/outbound-utm.test.mjs` | Cleanup Pending | Legacy |
+| 449 | `shivanyams/backend/apps/portal/client_ip.py` | Cleanup Pending | Legacy |
+| 450 | `shivanyams/backend/apps/portal/migrations/0065_event_ip_addresses.py` | Cleanup Pending | Legacy |

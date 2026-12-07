@@ -221,3 +221,26 @@ class OutboundAnalyticsTests(APITestCase):
         event = WebsiteView.objects.get()
         self.assertEqual(event.referrer_url, "https://example.org/")
         self.assertEqual(event.attribution, {"utm_campaign": "launch"})
+
+
+class ClientIPTests(APITestCase):
+    def test_trusted_proxy_and_spoofing(self):
+        from django.test import RequestFactory, override_settings
+        from apps.portal.client_ip import get_client_ip
+        factory = RequestFactory()
+        with override_settings(PORTAL_TRUSTED_PROXY_NETWORKS=["172.18.0.1/32"]):
+            self.assertEqual(get_client_ip(factory.get("/", REMOTE_ADDR="172.18.0.1", HTTP_X_REAL_IP="2001:db8::1")), "2001:db8::1")
+            self.assertEqual(get_client_ip(factory.get("/", REMOTE_ADDR="203.0.113.2", HTTP_X_REAL_IP="198.51.100.4")), "203.0.113.2")
+            self.assertIsNone(get_client_ip(factory.get("/", REMOTE_ADDR="172.18.0.1", HTTP_X_REAL_IP="1.2.3.4, 5.6.7.8")))
+
+    def test_anonymous_browser_identity_and_event_ip(self):
+        from django.test import override_settings
+        with override_settings(PORTAL_TRUSTED_PROXY_NETWORKS=["172.18.0.1/32"]):
+            for browser, ip in [("one", "203.0.113.1"), ("two", "203.0.113.1"), ("one", "203.0.113.2")]:
+                response = self.client.post(reverse("track-website-view"), {"visitor_id": browser, "path": "/"}, format="json", REMOTE_ADDR="172.18.0.1", HTTP_X_REAL_IP=ip)
+                self.assertEqual(response.status_code, 201)
+            self.assertEqual(WebsiteView.objects.values("visitor").distinct().count(), 2)
+            self.assertEqual(WebsiteView.objects.order_by("-viewed_at").first().ip_address, "203.0.113.2")
+            response = self.client.post(reverse("track-outbound-link"), {"target_url": "https://example.org/", "source_path": "/"}, format="json", REMOTE_ADDR="172.18.0.1", HTTP_X_REAL_IP="2001:db8::2")
+            self.assertEqual(response.status_code, 201)
+            self.assertEqual(OutboundLinkClick.objects.get().ip_address, "2001:db8::2")

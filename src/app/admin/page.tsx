@@ -59,7 +59,7 @@ type WebsiteAnalyticsPage = {
 type PostAnalyticsPage = { id: number; title: string; slug: string; category?: string; views: number; unique_visitors: number; last_viewed: string | null; };
 type Attribution = Record<string, string>;
 type OutboundClickRow = { target_url: string; clicks: number; last_clicked: string };
-type PostViewEvent = { attribution?: Attribution; view_type?: "page" | "quick_use"; viewed_at: string; visitor_type: "user" | "anonymous"; full_name: string; visitor_id: string; browser: string; device: string; language: string; referrer_url: string; };
+type PostViewEvent = { ip_address?: string | null; attribution?: Attribution; view_type?: "page" | "quick_use"; viewed_at: string; visitor_type: "user" | "anonymous"; full_name: string; visitor_id: string; browser: string; device: string; language: string; referrer_url: string; };
 type SavedPostAnalyticsRow = { post_id: number; post_title: string; post_slug: string; saves: number; users: number; };
 type SubscriberAnalyticsRow = { id: number; full_name: string; email: string; subscribed_at: string; visitor_id?: string; event_type?: "subscribed" | "unsubscribed"; };
 type QuestionAnalyticsRow = { id: number; post: number; post_title: string; post_slug: string; author_name: string; user_auth_id: string; question: string; language: string; answer: string; answer_visibility: "public" | "private" | "hidden"; answered: boolean; status: "active" | "deleted"; created_at: string; answered_at: string | null; };
@@ -355,6 +355,9 @@ export default function AdminPage() {
   const [outboundClicks, setOutboundClicks] = useState<OutboundClickRow[]>([]);
   const [outboundClicksCount, setOutboundClicksCount] = useState(0);
   const [outboundPage, setOutboundPage] = useState(1);
+  const [outboundDetails, setOutboundDetails] = useState<{id: number; source_path: string; ip_address: string | null; clicked_at: string}[]>([]);
+  const [outboundTarget, setOutboundTarget] = useState<string | null>(null);
+  const [outboundDetailLoading, setOutboundDetailLoading] = useState(false);
   const [websiteAnalyticsView, setWebsiteAnalyticsView] = useState<"views" | "external">("views");
   const [postAnalyticsPages, setPostAnalyticsPages] = useState<PostAnalyticsPage[]>([]);
   const [selectedPost, setSelectedPost] = useState<PostAnalyticsPage | null>(null);
@@ -893,6 +896,8 @@ export default function AdminPage() {
 
   function openWebsiteAnalytics(type: "views" | "visitors" | "users") {
     setWebsiteAnalyticsView("views");
+    setOutboundTarget(null);
+    setOutboundDetails([]);
     setOutboundPage(1);
     setPostVisitorsMode(false);
     setAnalyticsType(type);
@@ -2040,7 +2045,7 @@ export default function AdminPage() {
                               : "Select a page to inspect its individual page views."
                             : postVisitorsMode
                               ? "Unique browser/device visitors across posts. IP address is informational and does not determine visitor identity."
-                              : "Unique browser/device visitors. IP address is informational and does not determine visitor identity."}
+                              : "Unique registered accounts and anonymous browser identifiers. IP address is informational."}
                 </p>
               </div>
               {analyticsType === "views" && !selectedAnalyticsPath && !selectedVisitor && !selectedPost && (
@@ -2049,7 +2054,7 @@ export default function AdminPage() {
                     type="button"
                     className={`admin-reaction-view-button${websiteAnalyticsView === "views" ? " is-active" : ""}`}
                     aria-pressed={websiteAnalyticsView === "views"}
-                    onClick={() => { setWebsiteAnalyticsView("views"); setAnalyticsPagesPage(1); }}
+                    onClick={() => { setWebsiteAnalyticsView("views"); setOutboundTarget(null); setAnalyticsPagesPage(1); }}
                   >
                     Website Views
                   </button>
@@ -2057,7 +2062,7 @@ export default function AdminPage() {
                     type="button"
                     className={`admin-reaction-view-button${websiteAnalyticsView === "external" ? " is-active" : ""}`}
                     aria-pressed={websiteAnalyticsView === "external"}
-                    onClick={() => { setWebsiteAnalyticsView("external"); setOutboundPage(1); }}
+                    onClick={() => { setWebsiteAnalyticsView("external"); setOutboundTarget(null); setOutboundPage(1); }}
                   >
                     External Link Clicks
                   </button>
@@ -2763,7 +2768,7 @@ export default function AdminPage() {
               <>
                 <div className="admin-analytics-table-wrap">
                   <table className="admin-analytics-table">
-                    <thead><tr><th>Visitor</th><th>Browser</th><th>Device</th><th>Language</th>{selectedPost.category === "tools" && <th>View Type</th>}<th>Referrer</th><th>Viewed at</th></tr></thead>
+                    <thead><tr><th>Visitor</th><th>IP address</th><th>Browser</th><th>Device</th><th>Language</th>{selectedPost.category === "tools" && <th>View Type</th>}<th>Referrer</th><th>Viewed at</th></tr></thead>
                     <tbody>
                       {postAnalyticsEvents.slice((analyticsEventsPage - 1) * analyticsPageSize, analyticsEventsPage * analyticsPageSize).map((event, index) => (
                         <tr key={event.visitor_id + event.viewed_at + index}>
@@ -2778,7 +2783,7 @@ export default function AdminPage() {
                                 : "Anonymous"}
                             </button>
                           </td>
-                          <td>{event.browser || "Unknown"}</td><td>{event.device}</td><td>{event.language || "—"}</td>
+                          <td>{event.ip_address || "—"}</td><td>{event.browser || "Unknown"}</td><td>{event.device}</td><td>{event.language || "—"}</td>
                           {selectedPost.category === "tools" && <td>{event.view_type === "quick_use" ? "Quick Use" : "Page View"}</td>}
                           <td className="admin-analytics-referrer"><span>{event.referrer_url || "Direct"}</span>{event.attribution && Object.entries(event.attribution).map(([key, value]) => <div key={key}><small>{key}: {value}</small></div>)}</td>
                           <td>{formatAdminDateTime(event.viewed_at)}</td>
@@ -2967,6 +2972,19 @@ export default function AdminPage() {
                 />
                 </>
               )
+              ) : outboundTarget ? (
+                <>
+                  <div className="admin-reaction-view-toggle">
+                    <button type="button" className="admin-reaction-view-button" onClick={() => setOutboundTarget(null)}>Back to external links</button>
+                  </div>
+                  <div className="admin-analytics-table-wrap">
+                    <table className="admin-analytics-table">
+                      <thead><tr><th>Source page</th><th>IP address</th><th>Clicked at</th></tr></thead>
+                      <tbody>{outboundDetails.map(event => <tr key={event.id}><td>{event.source_path}</td><td>{event.ip_address || "—"}</td><td>{formatAdminDateTime(event.clicked_at)}</td></tr>)}</tbody>
+                    </table>
+                    {outboundDetailLoading ? <div className="admin-empty">Loading clicks...</div> : outboundDetails.length === 0 ? <div className="admin-empty">No click details available.</div> : null}
+                  </div>
+                </>
               ) : outboundClicks.length === 0 ? (
                 <div className="admin-empty">No external link clicks recorded yet.</div>
               ) : (
@@ -2974,7 +2992,16 @@ export default function AdminPage() {
               <div className="admin-analytics-table-wrap">
                 <table className="admin-analytics-table">
                   <thead><tr><th>External link</th><th>Total clicks</th><th>Last clicked</th></tr></thead>
-                  <tbody>{outboundClicks.slice((outboundPage - 1) * analyticsPageSize, outboundPage * analyticsPageSize).map(item => <tr key={item.target_url}><td className="admin-analytics-referrer"><span>{item.target_url}</span></td><td>{formatCompactNumber(item.clicks)}</td><td>{formatAdminDateTime(item.last_clicked)}</td></tr>)}</tbody>
+                  <tbody>{outboundClicks.slice((outboundPage - 1) * analyticsPageSize, outboundPage * analyticsPageSize).map(item => <tr key={item.target_url}><td className="admin-analytics-referrer"><button type="button" className="admin-analytics-link" onClick={() => {
+                    setOutboundTarget(item.target_url);
+                    setOutboundDetails([]);
+                    setOutboundDetailLoading(true);
+                    void adminFetch(API_URL + "/admin/website-analytics/?outbound_target=" + encodeURIComponent(item.target_url), { cache: "no-store" })
+                      .then(response => { if (!response.ok) throw new Error("Unable to load click details."); return response.json(); })
+                      .then(payload => setOutboundDetails(payload.events ?? []))
+                      .catch(error => setError(error instanceof Error ? error.message : "Unable to load click details."))
+                      .finally(() => setOutboundDetailLoading(false));
+                  }}>{item.target_url}</button></td><td>{formatCompactNumber(item.clicks)}</td><td>{formatAdminDateTime(item.last_clicked)}</td></tr>)}</tbody>
                 </table>
               </div>
               <AnalyticsPagination total={outboundClicks.length} page={outboundPage} pageSize={analyticsPageSize} onPageChange={setOutboundPage} onPageSizeChange={size => { setAnalyticsPageSize(size); setOutboundPage(1); setAnalyticsPagesPage(1); }} />
@@ -3068,7 +3095,7 @@ export default function AdminPage() {
                           ? formatCompactNumber(postAnalyticsPages.length) + " posts tracked"
                           : analyticsType === "views"
                           ? websiteAnalyticsView === "external"
-                            ? formatCompactNumber(outboundClicks.length) + " external links tracked"
+                            ? outboundTarget ? formatCompactNumber(outboundDetails.length) + " recent click events" : formatCompactNumber(outboundClicks.length) + " external links tracked"
                             : formatCompactNumber(analyticsPages.length) + " pages tracked"
                           : analyticsType === "shares"
                             ? formatCompactNumber(shareAnalytics.total) + " shares"

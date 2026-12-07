@@ -61,6 +61,7 @@ from .models import (
     SearchHistory,
     ContactMessage,
 )
+from .client_ip import get_client_ip
 from .permissions import IsPortalAdmin, IsPortalIdentity
 from .comment_moderation import contains_abusive_language, validate_comment_content
 from .indexnow import public_post_path, queue_indexnow
@@ -493,6 +494,7 @@ class TrackOutboundLink(APIView):
                 useful_link = candidate
         OutboundLinkClick.objects.create(
             useful_link=useful_link, target_url=target, source_path=source.split("?")[0].split("#")[0],
+            ip_address=get_client_ip(request),
             attribution=clean_attribution(request.data.get("attribution")),
         )
         return Response({"tracked": True}, status=status.HTTP_201_CREATED)
@@ -1362,7 +1364,7 @@ class PostQuestionHelpful(APIView):
             identity = f"user:{user_id}"
         else:
             # Use the direct peer address; never trust visitor-supplied forwarding headers.
-            ip_address = str(request.META.get("REMOTE_ADDR") or "").strip()
+            ip_address = get_client_ip(request)
             if not ip_address:
                 raise ValidationError("Unable to determine visitor IP address.")
             identity = f"ip:{ip_address}"
@@ -2260,6 +2262,7 @@ class TrackPostView(APIView):
                 referrer_url=clean_analytics_url(referrer_url),
                 attribution=clean_attribution(request.data.get("attribution")),
                 view_type=view_type,
+                ip_address=get_client_ip(request),
             )
 
             updates = {"views_count": F("views_count") + 1}
@@ -2314,9 +2317,8 @@ class TrackWebsiteView(APIView):
                         str(user_data.get("last_name") or "").strip(),
                     ) if part
                 )
-        # Use the direct peer address. Do not trust arbitrary X-Forwarded-For
-        # headers because they can be supplied by visitors.
-        ip_address = request.META.get("REMOTE_ADDR") or None
+        # Resolve only explicitly trusted proxy headers.
+        ip_address = get_client_ip(request)
         user_agent = request.META.get("HTTP_USER_AGENT", "").lower()
         if "edg/" in user_agent:
             browser = "Edge"
@@ -2333,15 +2335,11 @@ class TrackWebsiteView(APIView):
         else:
             browser = "Other"
 
-        # Authenticated visitors are grouped by account. Anonymous visitors
-        # are grouped by the requested IP + browser + device combination.
+        # Authenticated visitors are grouped by account; anonymous by browser ID.
         if auth_user_id:
             identity_key = "user:" + hashlib.sha256(auth_user_id.encode("utf-8")).hexdigest()
-        elif ip_address:
-            fingerprint = "|".join((ip_address, browser.lower(), device.lower()))
-            identity_key = "anon:" + hashlib.sha256(fingerprint.encode("utf-8")).hexdigest()
         else:
-            identity_key = "anon-client:" + visitor_id
+            identity_key = "anon-client:" + hashlib.sha256(visitor_id.encode("utf-8")).hexdigest()
 
         with transaction.atomic():
             visitor, _ = WebsiteVisitor.objects.get_or_create(
@@ -2442,6 +2440,7 @@ class AdminWebsiteAnalytics(APIView):
                         "referrer_url": event.referrer_url,
                         "attribution": event.attribution,
                         "view_type": event.view_type,
+                        "ip_address": event.ip_address,
                     } for event in events],
                 })
 
@@ -2491,6 +2490,7 @@ class AdminWebsiteAnalytics(APIView):
                             "device": last_event.device if last_event else "unknown",
                             "language": last_event.language if last_event else "",
                             "post_id": item.post_id,
+                            "ip_address": last_event.ip_address if last_event else None,
                         }
                         continue
 
@@ -2501,6 +2501,7 @@ class AdminWebsiteAnalytics(APIView):
                         row["device"] = last_event.device if last_event else "unknown"
                         row["language"] = last_event.language if last_event else ""
                         row["post_id"] = item.post_id
+                        row["ip_address"] = last_event.ip_address if last_event else None
                         if item.auth_user_id:
                             row["auth_user_id"] = item.auth_user_id
                     row["total_views"] += item.total_views
@@ -2524,7 +2525,7 @@ class AdminWebsiteAnalytics(APIView):
                         "visitor_id": row["visitor_id"],
                         "visitor_type": "user" if row["auth_user_id"] else "anonymous",
                         "full_name": website_visitor.full_name if website_visitor else "",
-                        "ip_address": website_visitor.ip_address if website_visitor else None,
+                        "ip_address": row["ip_address"],
                         "browser": website_visitor.browser if website_visitor else "Unknown",
                         "first_seen": row["first_seen"],
                         "last_seen": row["last_seen"],
@@ -2582,7 +2583,7 @@ class AdminWebsiteAnalytics(APIView):
                         "visitor_id": post_visitor.visitor_id,
                         "visitor_type": "user" if auth_user_id else "anonymous",
                         "full_name": full_name,
-                        "ip_address": website_visitor.ip_address if website_visitor else None,
+                        "ip_address": last_event.ip_address if last_event else None,
                         "browser": browser,
                         "first_seen": first_event.viewed_at if first_event else post_visitor.first_seen_at,
                         "last_seen": last_event.viewed_at if last_event else post_visitor.last_seen_at,
@@ -2667,6 +2668,11 @@ class AdminWebsiteAnalytics(APIView):
                 "users_count": WebsiteVisitor.objects.exclude(auth_user_id="").values("auth_user_id").distinct().count(),
                 "visitors": rows,
             })
+
+        outbound_target = request.query_params.get("outbound_target")
+        if outbound_target:
+            events = OutboundLinkClick.objects.filter(target_url=outbound_target).order_by("-clicked_at")
+            return Response({"events": list(events.values("id", "target_url", "source_path", "ip_address", "clicked_at")[:500]), "total": events.count()})
 
         if path:
             events = WebsiteView.objects.filter(path=path).select_related("visitor").order_by("-viewed_at")[:500]

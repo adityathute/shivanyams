@@ -7,7 +7,7 @@
  * Repository Commit: 1fd4d5eb6a766ba9383139a0d9b764b8926c1711
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Public video data retains API update timestamps for homepage recency sorting; category items retain publication timestamps and structured admit-card dates/links for listing filters. Tool items retain typed tool_key, is_interactive, configuration and all three instruction translations for published tool display; shared RelatedPortalPost carries linked tool metadata. Rejects malformed paginated list responses and identifies enabled categories after an overall load failure. UI/CSS: 0; context provider only. Runtime regression checks pending. Preserve typed examination detail data for listing and public details. Job linked exam summary and date separation; runtime verification pending. Examination API types include translated metadata, groups/subjects and category fees; no UI or CSS changes. Linked exam type available for the compact parent card; UI/CSS: 0. Typed Admit Card and Result fields and both public Item mappings. UI/CSS: 0. Typed public child-update summary for linked admit-card and result dates and links. UI/CSS: 0. Related examination and workflow child summaries share existing ApiLink fields including group_key and active flag. UI/CSS: 0. Typed all structured scheme fields and benefit rows on API and public Item. UI/CSS: 0. Shared typed ordered guide sections and section labels; existing Item/API mapping retained. UI/CSS: 0.
+ * Cleanup Info: Public video data retains API update timestamps for homepage recency sorting; category items retain publication timestamps and structured admit-card dates/links for listing filters. Tool items retain typed tool_key, is_interactive, configuration and all three instruction translations for published tool display; shared RelatedPortalPost carries linked tool metadata. Rejects malformed paginated list responses and identifies enabled categories after an overall load failure. UI/CSS: 0; context provider only. Runtime regression checks pending. Preserve typed examination detail data for listing and public details. Job linked exam summary and date separation; runtime verification pending. Examination API types include translated metadata, groups/subjects and category fees; no UI or CSS changes. Linked exam type available for the compact parent card; UI/CSS: 0. Typed Admit Card and Result fields and both public Item mappings. UI/CSS: 0. Typed public child-update summary for linked admit-card and result dates and links. UI/CSS: 0. Related examination and workflow child summaries share existing ApiLink fields including group_key and active flag. UI/CSS: 0. Typed all structured scheme fields and benefit rows on API and public Item. UI/CSS: 0. Shared typed ordered guide sections and section labels; existing Item/API mapping retained. UI/CSS: 0. Anonymous TTL snapshot; database revision polling, separate view-count patches, stable unchanged rows, route/focus/write revalidation and partial-failure preservation. UI/CSS: 0. Runtime pending.
  */
 "use client";
 
@@ -17,13 +17,15 @@ import {
   useContext,
   useEffect,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   type ReactNode,
 } from "react";
+import { usePathname } from "next/navigation";
 import { getPortalApiUrl } from "../category/CategoryGrid";
 import { isPublicVideoAvailable, getVideoThumbnail, validVideoUrl } from "../../../lib/video-availability";
-import { authenticatedFetch } from "../../../lib/authenticated-fetch";
+import { subscribePortalDataChanges } from "../../../lib/authenticated-fetch";
 import { mapPost } from "../../../lib/portal-content";
 export { mapPost };
 import { getPortalCategoryForType, isPortalCategoryEnabled } from "../../../features/category-access";
@@ -673,12 +675,9 @@ async function fetchList<T>(url: string, signal: AbortSignal): Promise<T[]> {
     }
     visited.add(nextUrl);
 
-    const response: Response = await authenticatedFetch(nextUrl, {
-      signal,
-      // Published content must be fetched fresh when navigating between portal
-      // routes; the tab cache is only an instant-render snapshot, not authority.
-      cache: "no-store",
-    });
+    // The shared list is public, never an authenticated viewer's private FAQ data.
+    const response: Response = await fetch(nextUrl, { signal, cache: "no-store", credentials: "omit" });
+    if (response.status === 404 && visited.size === 1) return [];
     if (!response.ok) {
       throw new Error(`Request failed (${response.status}): ${nextUrl}`);
     }
@@ -747,11 +746,7 @@ async function loadPortalData(signal: AbortSignal): Promise<PortalData> {
 
     if (response.status === "rejected") {
       failedTypes.push(type);
-      if (!signal.aborted) {
-        errors.push(
-          `${enabledContentKinds[index].endpoint}: ${String(response.reason)}`,
-        );
-      }
+      errors.push(`${enabledContentKinds[index].endpoint}: ${String(response.reason)}`);
       return;
     }
 
@@ -794,11 +789,13 @@ async function loadPortalData(signal: AbortSignal): Promise<PortalData> {
 type PortalDataContextValue = {
   data: PortalData;
   refresh: () => Promise<void>;
+  revision: string | null;
 };
 
 const PortalDataContext = createContext<PortalDataContextValue | null>(null);
 
-const PORTAL_DATA_CACHE_VERSION = 4;
+const PORTAL_DATA_CACHE_VERSION = 5;
+const PORTAL_DATA_CACHE_MAX_AGE = 120000;
 
 type CachedPortalData = {
   version: number;
@@ -808,7 +805,7 @@ type CachedPortalData = {
 };
 
 /**
- * Public portal content is safe to keep for the lifetime of the current tab.
+ * Keep only an anonymous, short-lived fallback snapshot for the current tab.
  * On a reload, render this snapshot immediately and revalidate it from Django.
  */
 function readPortalDataCache(): CachedPortalData | null {
@@ -824,7 +821,9 @@ function readPortalDataCache(): CachedPortalData | null {
       !Array.isArray(cached.items) ||
       !Array.isArray(cached.videos) ||
       typeof cached.savedAt !== "number" ||
-      !Number.isFinite(cached.savedAt)
+      !Number.isFinite(cached.savedAt) ||
+      cached.savedAt > Date.now() ||
+      Date.now() - cached.savedAt > PORTAL_DATA_CACHE_MAX_AGE
     ) {
       return null;
     }
@@ -858,11 +857,30 @@ function writePortalDataCache(data: PortalData) {
   }
 }
 
-function hasSamePortalContent(left: PortalData, right: PortalData) {
-  return (
-    JSON.stringify(left.items) === JSON.stringify(right.items) &&
-    JSON.stringify(left.videos) === JSON.stringify(right.videos)
-  );
+type PortalRevision = {
+  revision: string;
+  views_revision: string;
+  view_counts?: Record<string, number>;
+};
+
+function reuseUnchangedRows<T>(current: T[], next: T[], key: (row: T) => string): T[] {
+  const previous = new Map(current.map((row) => [key(row), row]));
+  const resolved = next.map((row) => {
+    const old = previous.get(key(row));
+    return old && JSON.stringify(old) === JSON.stringify(row) ? old : row;
+  });
+  return current.length === resolved.length && resolved.every((row, index) => row === current[index]) ? current : resolved;
+}
+
+function applyViewCounts<T extends { id: string; views_count?: number }>(rows: T[], counts: Record<string, number>): T[] {
+  let changed = false;
+  const next = rows.map((row) => {
+    const count = counts[row.id];
+    if (!Number.isSafeInteger(count) || count < 0 || count === row.views_count) return row;
+    changed = true;
+    return { ...row, views_count: count };
+  });
+  return changed ? next : rows;
 }
 
 /**
@@ -890,77 +908,126 @@ export function PortalDataProvider({
   children: ReactNode;
   initialData?: PortalData | null;
 }) {
+  const pathname = usePathname();
   const [data, setData] = useState<PortalData>(() => initialData ?? emptyData);
-  const activeLoadRef = useRef<Promise<PortalData> | null>(null);
+  const [revision, setRevision] = useState<string | null>(null);
+  const activeLoadRef = useRef<Promise<void> | null>(null);
+  const loadedRevisionRef = useRef<string | null>(null);
+  const viewsRevisionRef = useRef<string | null>(null);
+  const hydratedRef = useRef(false);
 
-  // Share an in-flight request between the initial page load and a category
-  // page's explicit refresh so navigation never creates competing snapshots.
-  const fetchFreshPortalData = useCallback(() => {
+  const refresh = useCallback((allowFallback = true) => {
     if (activeLoadRef.current) return activeLoadRef.current;
 
-    const controller = new AbortController();
-    const request = loadPortalData(controller.signal).finally(() => {
+    async function checkAndApply() {
+      let version: PortalRevision | null = null;
+      try {
+        const url = new URL(getPortalApiUrl("content-revision/"));
+        if (viewsRevisionRef.current) url.searchParams.set("views_revision", viewsRevisionRef.current);
+        const response = await fetch(url, { cache: "no-store", credentials: "omit", signal: AbortSignal.timeout(15000) });
+        if (!response.ok) throw new Error(`Revision request failed (${response.status}).`);
+        const payload = await response.json() as PortalRevision;
+        if (typeof payload.revision !== "string" || typeof payload.views_revision !== "string"
+          || (payload.views_revision !== viewsRevisionRef.current && (!payload.view_counts || typeof payload.view_counts !== "object"))) {
+          throw new Error("Invalid portal revision response.");
+        }
+        version = payload;
+      } catch {
+        // An older API or a transient outage must not erase the existing UI.
+      }
+
+      if (version) {
+        setRevision(version.revision);
+        if (loadedRevisionRef.current === version.revision) {
+          if (version.view_counts && viewsRevisionRef.current !== version.views_revision) {
+            const counts = version.view_counts;
+            setData((current) => {
+              const items = applyViewCounts(current.items, counts);
+              const videos = applyViewCounts(current.videos, counts);
+              return items === current.items && videos === current.videos ? current : { ...current, items, videos };
+            });
+          }
+          viewsRevisionRef.current = version.views_revision;
+          return;
+        }
+      } else if (!allowFallback && loadedRevisionRef.current !== null) {
+        // Avoid repeatedly fetching every list when a background revision check fails.
+        return;
+      }
+
+      try {
+        const nextData = await loadPortalData(AbortSignal.timeout(30000));
+        if (!nextData.error && !nextData.failedTypes?.length) {
+          loadedRevisionRef.current = version?.revision ?? null;
+          viewsRevisionRef.current = version?.views_revision ?? null;
+          writePortalDataCache(nextData);
+        }
+        setData((current) => {
+          const resolved = nextData.failedTypes?.length ? mergePartialPortalData(current, nextData) : nextData;
+          const items = reuseUnchangedRows(current.items, resolved.items, (item) => `${item.type}:${item.id}`);
+          const videos = reuseUnchangedRows(current.videos, resolved.videos, (video) => video.id);
+          const failedTypes = nextData.failedTypes || [];
+          if (items === current.items && videos === current.videos && !current.loading
+            && current.error === nextData.error && JSON.stringify(current.failedTypes || []) === JSON.stringify(failedTypes)) return current;
+          return { ...resolved, items, videos, loading: false, error: nextData.error, failedTypes };
+        });
+      } catch (error) {
+        setData((current) => ({
+          ...current,
+          loading: false,
+          error: error instanceof Error ? error.message : "Unable to load portal content.",
+          failedTypes: getEnabledContentKinds().map(({ type }) => type),
+        }));
+      }
+    }
+
+    const request = checkAndApply().finally(() => {
       if (activeLoadRef.current === request) activeLoadRef.current = null;
     });
     activeLoadRef.current = request;
     return request;
   }, []);
 
-  const applyFreshData = useCallback(async () => {
-    try {
-      const nextData = await fetchFreshPortalData();
-      if (!nextData.error) writePortalDataCache(nextData);
-
-      setData((current) => {
-        const resolvedData = nextData.error
-          ? mergePartialPortalData(current, nextData)
-          : nextData;
-
-        return hasSamePortalContent(current, resolvedData)
-          ? { ...current, loading: false, error: nextData.error, failedTypes: nextData.failedTypes || [] }
-          : { ...resolvedData, loading: false, error: nextData.error };
-      });
-    } catch (error) {
-      setData((current) => ({
-        ...current,
-        loading: false,
-        error: error instanceof Error ? error.message : "Unable to load portal content.",
-        failedTypes: getEnabledContentKinds().map(({ type }) => type),
-      }));
-    }
-  }, [fetchFreshPortalData]);
-
   useLayoutEffect(() => {
+    if (hydratedRef.current) return;
+    hydratedRef.current = true;
     if (!initialData) {
       const cachedData = readPortalDataCache();
       if (cachedData) {
-        setData({
-          items: cachedData.items,
-          videos: cachedData.videos,
-          loading: false,
-          error: "",
-        });
+        setData({ items: cachedData.items, videos: cachedData.videos, loading: false, error: "" });
       }
     }
-    void applyFreshData();
-  }, [applyFreshData, initialData]);
+  }, [initialData]);
 
-  const refresh = useCallback(async () => {
-    setData((current) => ({
-      ...current,
-      // Mark the category revalidation as active even when another category
-      // already has cached posts; empty category pages should not flash "empty".
-      loading: current.items.length === 0 && current.videos.length === 0,
-      error: "",
-    }));
-    await applyFreshData();
-  }, [applyFreshData]);
+  // All routes share the provider. Navigation, tab return and successful writes
+  // check the small revision endpoint; only changed content replaces state.
+  useEffect(() => { void refresh(); }, [pathname, refresh]);
+  useEffect(() => {
+    const onVisible = () => {
+      if (document.visibilityState === "visible") void refresh();
+    };
+    const onMutation = () => {
+      if (document.visibilityState !== "visible") return;
+      const active = activeLoadRef.current;
+      if (active) void active.then(() => refresh());
+      else void refresh();
+    };
+    const unsubscribe = subscribePortalDataChanges(onMutation);
+    window.addEventListener("focus", onVisible);
+    document.addEventListener("visibilitychange", onVisible);
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === "visible") void refresh(false);
+    }, 30000);
+    return () => {
+      unsubscribe();
+      window.removeEventListener("focus", onVisible);
+      document.removeEventListener("visibilitychange", onVisible);
+      window.clearInterval(timer);
+    };
+  }, [refresh]);
 
-  return (
-    <PortalDataContext.Provider value={{ data, refresh }}>
-      {children}
-    </PortalDataContext.Provider>
-  );
+  const value = useMemo(() => ({ data, refresh, revision }), [data, refresh, revision]);
+  return <PortalDataContext.Provider value={value}>{children}</PortalDataContext.Provider>;
 }
 
 export function usePortalData() {

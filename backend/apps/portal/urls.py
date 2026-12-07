@@ -6,7 +6,7 @@
 # Repository Commit: bef6193cde7c33c35629c475a4d4abaf3536fad2
 # Both repositories are read-only references.
 # Cleanup Status: Cleanup Pending
-# Cleanup Info: Removed retired PDF utility API; content and other endpoints retained. UI/CSS: 0.
+# Cleanup Info: Removed retired PDF utility API; content and other endpoints retained. UI/CSS: 0. Public and admin content revision routes; UI/CSS: 0. Runtime pending.
 
 from django.urls import include, path
 from rest_framework.routers import DefaultRouter
@@ -18,6 +18,8 @@ from .views import (
     ImportantLinks,
     TrackOutboundLink,
     PublicContent,
+    PublicContentRevision,
+    AdminContentRevision,
     AdminContent,
     AdminTags,
     SavedPosts,
@@ -84,6 +86,7 @@ urlpatterns = [
     path("outbound-clicks/", TrackOutboundLink.as_view(), name="track-outbound-link"),
     # Public content: jobs, schemes, exams, admit cards,
     # results, guides, videos and tools.
+    path("content-revision/", PublicContentRevision.as_view(), name="content-revision"),
     path("content/<str:kind>/", content_list, name="content-list"),
 
     # Post-specific endpoints must come before the generic
@@ -139,6 +142,7 @@ urlpatterns = [
     path("admin/website-analytics/", AdminWebsiteAnalytics.as_view(), name="admin-website-analytics"),
     # Admin dashboard statistics
     path("admin/stats/", AdminDashboardStats.as_view(), name="admin-dashboard-stats"),
+    path("admin/content-revision/", AdminContentRevision.as_view(), name="admin-content-revision"),
     path("admin/shares/", AdminSharesAnalytics.as_view(), name="admin-shares-analytics"),
     # Admin post transfer (draft-only)
     path("admin/post-transfer/contract/<str:kind>/", PostTransferContract.as_view(), name="post-transfer-contract"),

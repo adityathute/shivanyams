@@ -8,7 +8,7 @@
  */
 // Cleanup Status: Cleanup Pending
 
-// Cleanup Information: Mobile dashboard actions reuse SDK Dropdown components; responsive statistics and post toolbar use existing admin CSS. Post table uses actual publication and latest saved content timestamps; matching date filters/sort and status-analytics dates, no UI component or CSS changes. Large legacy admin dashboard and legacy CSS import require a dedicated dependency/component/stylesheet audit; runtime verification pending. Default post ordering now uses latest saved change (including drafts), shared with status tables and CSV. Website analytics header switches mutually exclusive views and external clicks; existing reaction controls and pagination reused.
+// Cleanup Information: Mobile dashboard actions reuse SDK Dropdown components; responsive statistics and post toolbar use existing admin CSS. Post table uses actual publication and latest saved content timestamps; matching date filters/sort and status-analytics dates, no UI component or CSS changes. Large legacy admin dashboard and legacy CSS import require a dedicated dependency/component/stylesheet audit; runtime verification pending. Default post ordering now uses latest saved change (including drafts), shared with status tables and CSV. Website analytics header switches mutually exclusive views and external clicks; existing reaction controls and pagination reused. Silent revision-aware dashboard refresh; stable rows/counters, open top-level analytics update without filter or page resets. Existing UI/CSS retained; no new component types/selectors. Runtime pending.
 
 "use client";
 
@@ -45,6 +45,7 @@ import {
 } from "../../components/portal/category/CategoryGrid";
 import { ImportPostButton } from "../../components/admin/PostTransfer";
 import { adminFetch, formatCompactNumber } from "./admin-utils";
+import { subscribePortalDataChanges } from "../../lib/authenticated-fetch";
 import type { Category } from "../../components/portal/category/CategoryGrid";
 
 import "./../../styles/legacy/app/admin/admin.css";
@@ -304,33 +305,12 @@ function formatAdminDateTime(value: string | null | undefined) {
 }
 
 
-function AnimatedNumber({ value, replayKey = 0 }: { value: number; replayKey?: number }) {
-  const [displayValue, setDisplayValue] = useState(0);
-  const [previousAnimation, setPreviousAnimation] = useState(() => [value, replayKey] as const);
-  if (!Object.is(previousAnimation[0], value) || previousAnimation[1] !== replayKey) {
-    setPreviousAnimation([value, replayKey]);
-    setDisplayValue(0);
-  }
+function retainEqual<T>(current: T, next: T): T {
+  return JSON.stringify(current) === JSON.stringify(next) ? current : next;
+}
 
-  useEffect(() => {
-    const target = Number.isFinite(value) ? Math.max(0, value) : 0;
-    if (target === 0) return;
-
-    let frame = 0;
-    let startTime = 0;
-    const duration = 850;
-    const animate = (timestamp: number) => {
-      if (!startTime) startTime = timestamp;
-      const progress = Math.min((timestamp - startTime) / duration, 1);
-      const eased = 1 - Math.pow(1 - progress, 3);
-      setDisplayValue(Math.round(target * eased));
-      if (progress < 1) frame = window.requestAnimationFrame(animate);
-    };
-    frame = window.requestAnimationFrame(animate);
-    return () => window.cancelAnimationFrame(frame);
-  }, [value, replayKey]);
-
-  return <>{formatCompactNumber(displayValue)}</>;
+function DashboardNumber({ value }: { value: number }) {
+  return <>{formatCompactNumber(value)}</>;
 }
 
 export default function AdminPage() {
@@ -422,6 +402,8 @@ export default function AdminPage() {
   const [analyticsEventsPage, setAnalyticsEventsPage] = useState(1);
   const [analyticsPageSize, setAnalyticsPageSize] = useState(10);
   const [postsLoading, setPostsLoading] = useState(true);
+  const [postsRefreshing, setPostsRefreshing] = useState(false);
+  const adminRevisionRef = useRef<string | null>(null);
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("all");
@@ -468,8 +450,17 @@ export default function AdminPage() {
   }, [analyticsType, likeAnalyticsEvents, likeAnalyticsPage, analyticsPageSize, selectedPost, selectedVisitor, selectedLikeComment]);
 
 
-  const loadPostsData = useCallback(async () => {
+  const loadPostsData = useCallback(async (signal: AbortSignal) => {
     try {
+      let revision: string | null = null;
+      try {
+        const check = await adminFetch(API_URL + "/admin/content-revision/", { cache: "no-store", signal });
+        if (check.ok) {
+          const payload = await check.json() as { revision?: string };
+          if (typeof payload.revision === "string") revision = payload.revision;
+        }
+      } catch { /* fall back to fresh lists if revision endpoint is unavailable */ }
+      if (signal.aborted || (revision !== null && revision === adminRevisionRef.current)) return;
       const responses = await Promise.all(
         CONTENT_KINDS.map(async (kind) => {
           let url: string | null = `${API_URL}/admin/content/${kind.api}/`;
@@ -477,7 +468,7 @@ export default function AdminPage() {
           while (url) {
             const requestUrl: string = url;
             const response: Response = await adminFetch(requestUrl, {
-              cache: "no-store",
+              cache: "no-store", signal,
             });
             if (!response.ok) {
               const body = await response.json().catch(() => ({}));
@@ -514,15 +505,24 @@ export default function AdminPage() {
           }));
         }),
       );
-      setPosts(
-        responses
-          .flat()
-          .sort(compareLastChangedDates),
-      );
+      if (signal.aborted) return;
+      const rows = responses.flat().sort(compareLastChangedDates);
+      setPosts((current) => {
+        const byId = new Map(current.map((row) => [row.id, row]));
+        const next = rows.map((row) => {
+          const old = byId.get(row.id);
+          return old ? retainEqual(old, row) : row;
+        });
+        return current.length === next.length && next.every((row, index) => row === current[index]) ? current : next;
+      });
+      adminRevisionRef.current = revision;
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Unable to load posts.");
+      if (!signal.aborted) setError(err instanceof Error ? err.message : "Unable to load posts.");
     } finally {
-      setPostsLoading(false);
+      if (!signal.aborted) {
+        setPostsLoading(false);
+        setPostsRefreshing(false);
+      }
     }
   }, []);
 
@@ -534,7 +534,8 @@ export default function AdminPage() {
     if (!isAdmin) return;
 
     let active = true;
-    adminFetch(API_URL + "/admin/stats/", { cache: "no-store" })
+    const controller = new AbortController();
+    adminFetch(API_URL + "/admin/stats/", { cache: "no-store", signal: controller.signal })
       .then(async (response) => {
         if (!response.ok) {
           const body = await response.json().catch(() => ({}));
@@ -572,7 +573,7 @@ export default function AdminPage() {
             setQuestionsCount(Number(payload.questions_count) || 0);
             setPostVisitorsCount(Number(payload.post_visitors_count) || 0);
             setEditedPostsCount(Number(payload.edited_posts_count) || 0);
-            setEngagementStats({
+            setEngagementStats((old) => retainEqual(old, {
               likes: Number(payload.likes_count) || 0,
               dislikes: Number(payload.dislikes_count) || 0,
               comments: Number(payload.comments_count) || 0,
@@ -582,7 +583,7 @@ export default function AdminPage() {
               saved: Number(payload.saved_count) || 0,
               reports: Number(payload.reports_count) || 0,
               subscribers: Number(payload.newsletter_subscribers_count) || 0,
-            });
+            }));
           }
         },
       )
@@ -597,25 +598,114 @@ export default function AdminPage() {
 
     return () => {
       active = false;
+      controller.abort();
     };
   }, [isAdmin, refreshKey]);
 
-  const [previousLoad, setPreviousLoad] = useState(() => [isAdmin, refreshKey] as const);
-  if (previousLoad[0] !== isAdmin || previousLoad[1] !== refreshKey) {
-    setPreviousLoad([isAdmin, refreshKey]);
-    if (isAdmin) {
-      setPostsLoading(true);
-      setError("");
-    }
-  }
   useEffect(() => {
     if (!isAdmin) return;
-    let active = true;
+    const controller = new AbortController();
     queueMicrotask(() => {
-      if (active) void loadPostsData();
+      if (controller.signal.aborted) return;
+      setPostsRefreshing(true);
+      void loadPostsData(controller.signal);
     });
-    return () => { active = false; };
+    return () => controller.abort();
   }, [isAdmin, loadPostsData, refreshKey]);
+
+  useEffect(() => {
+    if (!isAdmin) return;
+    let lastCheck = 0;
+    const checkVisible = () => {
+      if (document.visibilityState !== "visible" || Date.now() - lastCheck < 1000) return;
+      lastCheck = Date.now();
+      setRefreshKey((value) => value + 1);
+    };
+    const onMutation = () => {
+      if (document.visibilityState === "visible") {
+        lastCheck = Date.now();
+        setRefreshKey((value) => value + 1);
+      }
+    };
+    const unsubscribe = subscribePortalDataChanges(onMutation);
+    window.addEventListener("focus", checkVisible);
+    document.addEventListener("visibilitychange", checkVisible);
+    const timer = window.setInterval(checkVisible, 60000);
+    return () => {
+      unsubscribe();
+      window.removeEventListener("focus", checkVisible);
+      document.removeEventListener("visibilitychange", checkVisible);
+      window.clearInterval(timer);
+    };
+  }, [isAdmin]);
+
+  // Revalidate open top-level analytics without closing modals or resetting filters.
+  // Nested selections have their own explicit loading workflows.
+  const lastAnalyticsRefreshRef = useRef(refreshKey);
+  useEffect(() => {
+    if (lastAnalyticsRefreshRef.current === refreshKey) return;
+    lastAnalyticsRefreshRef.current = refreshKey;
+    if (!isAdmin || !analyticsType || analyticsLoading || selectedPost || selectedVisitor
+      || selectedAnalyticsPath || selectedSharePost || selectedReport || selectedLikeComment || outboundTarget) return;
+    const controller = new AbortController();
+    async function read<T>(path: string): Promise<T | null> {
+      const response = await adminFetch(API_URL + path, { cache: "no-store", signal: controller.signal });
+      if (!response.ok) throw new Error(`Analytics refresh failed (${response.status}).`);
+      const result = await response.json() as T;
+      return controller.signal.aborted ? null : result;
+    }
+    async function updateAnalytics() {
+      if (analyticsType === "views" || analyticsType === "visitors" || analyticsType === "users") {
+        const query = postVisitorsMode ? "?type=visitors&post_visitors=true" : analyticsType === "views" ? "" : `?type=visitors${analyticsType === "users" ? "&authenticated=true" : ""}`;
+        const payload = await read<{ pages?: WebsiteAnalyticsPage[]; visitors?: WebsiteVisitorRow[]; outbound_clicks?: OutboundClickRow[]; outbound_clicks_count?: number }>("/admin/website-analytics/" + query);
+        if (!payload) return;
+        if (!postVisitorsMode) {
+          setAnalyticsPages((old) => retainEqual(old, payload.pages ?? []));
+          setOutboundClicks((old) => retainEqual(old, payload.outbound_clicks ?? []));
+          setOutboundClicksCount(payload.outbound_clicks_count ?? 0);
+        }
+        setAnalyticsVisitors((old) => retainEqual(old, payload.visitors ?? []));
+      } else if (analyticsType === "posts" || (reactionPostsOnly && ["likes", "dislikes", "comments", "replies", "reports"].includes(analyticsType))) {
+        const payload = await read<{ posts?: PostAnalyticsPage[] }>("/admin/website-analytics/?type=posts");
+        if (payload) setPostAnalyticsPages((old) => retainEqual(old, payload.posts ?? []));
+      } else if (["likes", "dislikes", "comments", "replies"].includes(analyticsType)) {
+        const type = analyticsType === "replies" ? "comments" : analyticsType;
+        const payload = await read<{ results?: LikeAnalyticsEvent[] }>("/admin/stats/?type=" + type);
+        if (payload) setLikeAnalyticsEvents((old) => retainEqual(old, payload.results ?? []));
+      } else if (analyticsType === "reports") {
+        const payload = await read<{ results?: ReportAnalyticsEvent[] }>("/admin/stats/?type=reports");
+        if (payload) setReportAnalyticsEvents((old) => retainEqual(old, payload.results ?? []));
+      } else if (analyticsType === "questions") {
+        const payload = await read<{ results?: QuestionAnalyticsRow[] }>("/admin/questions/?status=all");
+        if (payload) setQuestionAnalyticsRows((old) => retainEqual(old, payload.results ?? []));
+      } else if (analyticsType === "saved") {
+        const payload = await read<{ total_posts?: number; total_saved?: number; total_users?: number; results?: SavedPostAnalyticsRow[] }>("/admin/stats/?type=saved");
+        if (payload) {
+          setSavedPostTotals((old) => retainEqual(old, { posts: Number(payload.total_posts) || 0, saves: Number(payload.total_saved) || 0, users: Number(payload.total_users) || 0 }));
+          setSavedPostRows((old) => retainEqual(old, payload.results ?? []));
+        }
+      } else if (analyticsType === "subscribers") {
+        const payload = await read<{ total_subscribers?: number; registered_users?: number; total_subscriptions?: number; total_resubscriptions?: number; total_unsubscriptions?: number; results?: SubscriberAnalyticsRow[] }>("/admin/stats/?type=subscribers&view=" + subscriberView);
+        if (payload) {
+          setSubscriberTotals((old) => retainEqual(old, { total: Number(payload.total_subscribers) || 0, registered: Number(payload.registered_users) || 0, subscriptions: Number(payload.total_subscriptions) || 0, resubscriptions: Number(payload.total_resubscriptions) || 0, unsubscriptions: Number(payload.total_unsubscriptions) || 0 }));
+          setSubscriberRows((old) => retainEqual(old, payload.results ?? []));
+        }
+      } else if (analyticsType === "tags") {
+        const payload = await read<{ name: string; count: number }[]>("/admin/tags/");
+        if (Array.isArray(payload)) {
+          const used = payload.filter((tag) => Number(tag.count) > 0).length;
+          setTagTotals((old) => retainEqual(old, { total: payload.length, used, unused: payload.length - used }));
+        }
+      } else if (analyticsType === "shares") {
+        const payload = await read<ShareAnalyticsPayload>("/admin/shares/");
+        if (payload) setShareAnalytics((old) => retainEqual(old, { total: Number(payload.total) || 0, unique_visitors: Number(payload.unique_visitors) || 0, posts_shared: Number(payload.posts_shared) || 0, channels: payload.channels || {}, events: Array.isArray(payload.events) ? payload.events : [] }));
+      }
+    }
+    void updateAnalytics().catch((error) => {
+      if (!controller.signal.aborted) console.warn("Admin analytics refresh failed:", error);
+    });
+    return () => controller.abort();
+  }, [isAdmin, refreshKey, analyticsType, analyticsLoading, selectedPost, selectedVisitor, selectedAnalyticsPath, selectedSharePost, selectedReport, selectedLikeComment, outboundTarget, postVisitorsMode, reactionPostsOnly, subscriberView]);
 
   const sharePostRows = useMemo(() => {
     const grouped = new Map<number, {
@@ -1543,14 +1633,14 @@ export default function AdminPage() {
                           {item.label}
                         </span>
                         <strong>
-                          <AnimatedNumber value={item.value} replayKey={refreshKey} />
+                          <DashboardNumber value={item.value} />
                         </strong>
                       </button>
                     ) : (
                       <>
                         <span>{item.label}</span>
                         <strong>
-                          <AnimatedNumber value={item.value} replayKey={refreshKey} />
+                          <DashboardNumber value={item.value} />
                         </strong>
                       </>
                     )}
@@ -1574,7 +1664,7 @@ export default function AdminPage() {
                       <span>
                         {item.label}
                       </span>
-                      <strong><AnimatedNumber value={item.value} replayKey={refreshKey} /></strong>
+                      <strong><DashboardNumber value={item.value} /></strong>
                     </button>
                   </article>
                 ))}
@@ -1612,18 +1702,18 @@ export default function AdminPage() {
                 <span>Export CSV</span>
               </button>
               <div className="admin-posts-total" aria-live="polite">
-                <strong><AnimatedNumber value={counts.published} replayKey={refreshKey} /></strong>
+                <strong><DashboardNumber value={counts.published} /></strong>
                 <span>Published posts</span>
               </div>
               <div className="admin-posts-total" aria-live="polite">
-                <strong><AnimatedNumber value={posts.length} replayKey={refreshKey} /></strong>
+                <strong><DashboardNumber value={posts.length} /></strong>
                 <span>Total posts</span>
               </div>
               <button
                 type="button"
                 className="admin-refresh-button admin-toolbar-action admin-toolbar-icon-button"
-                onClick={() => setRefreshKey((value) => value + 1)}
-                disabled={postsLoading}
+                onClick={() => { setError(""); setRefreshKey((value) => value + 1); }}
+                disabled={postsLoading || postsRefreshing}
                 aria-label="Refresh admin posts"
                 title="Refresh"
               >
@@ -1857,7 +1947,7 @@ export default function AdminPage() {
               {formatCompactNumber(sortedPosts.length)} filtered posts ·{" "}
               {formatCompactNumber(posts.filter((post) => post.is_active !== false).length)} active ·{" "}
               {formatCompactNumber(posts.filter((post) => post.is_active === false).length)} inactive
-              · <AnimatedNumber value={posts.length} replayKey={refreshKey} /> total
+              · <DashboardNumber value={posts.length} /> total
             </span>
             <div className="admin-pagination">
               <select
@@ -1972,9 +2062,9 @@ export default function AdminPage() {
                            : analyticsType === "subscribers"
                              ? `Subscribers (${formatCompactNumber(subscriberTotals.total)})`
                            : analyticsType === "questions"
-                             ? <>Questions (<AnimatedNumber value={questionAnalyticsRows.length} replayKey={refreshKey} />)</>
+                             ? <>Questions (<DashboardNumber value={questionAnalyticsRows.length} />)</>
                            : analyticsType === "tags"
-                             ? <>Tags (<AnimatedNumber value={tagTotals.total} replayKey={refreshKey} />)</>
+                             ? <>Tags (<DashboardNumber value={tagTotals.total} />)</>
                            : selectedSharePost
                             ? `${selectedSharePost.title} (${formatCompactNumber(selectedSharePostStats.total)} shares)`
                           : analyticsType === "shares"
@@ -2206,9 +2296,9 @@ export default function AdminPage() {
                   <div className="admin-empty">Loading tag statistics...</div>
                 ) : (
                   <div className="admin-tags-summary">
-                    <article><span>Total tags</span><strong><AnimatedNumber value={tagTotals.total} replayKey={refreshKey} /></strong><small>All created tags</small></article>
-                    <article><span>Used tags</span><strong><AnimatedNumber value={tagTotals.used} replayKey={refreshKey} /></strong><small>Used in at least one post</small></article>
-                    <article><span>Unused tags</span><strong><AnimatedNumber value={tagTotals.unused} replayKey={refreshKey} /></strong><small>Not assigned to any post</small></article>
+                    <article><span>Total tags</span><strong><DashboardNumber value={tagTotals.total} /></strong><small>All created tags</small></article>
+                    <article><span>Used tags</span><strong><DashboardNumber value={tagTotals.used} /></strong><small>Used in at least one post</small></article>
+                    <article><span>Unused tags</span><strong><DashboardNumber value={tagTotals.unused} /></strong><small>Not assigned to any post</small></article>
                   </div>
                 )
              ) : analyticsType === "shares" && !selectedPost && !selectedVisitor ? (
@@ -2337,10 +2427,10 @@ export default function AdminPage() {
                 ) : (
                   <>
                     <div className="admin-subscribers-summary admin-questions-analytics-summary">
-                      <button type="button" className={questionAnalyticsView === "all" ? "is-active" : ""} aria-pressed={questionAnalyticsView === "all"} onClick={() => { setQuestionAnalyticsView("all"); setQuestionAuthorFilter(null); setQuestionsAnalyticsPage(1); }}><span>Total questions</span><strong><AnimatedNumber value={questionAnalyticsRows.length} replayKey={refreshKey} /></strong></button>
-                      <button type="button" className={questionAnalyticsView === "unanswered" ? "is-active" : ""} aria-pressed={questionAnalyticsView === "unanswered"} onClick={() => { setQuestionAnalyticsView("unanswered"); setQuestionAuthorFilter(null); setQuestionsAnalyticsPage(1); }}><span>Awaiting answer</span><strong><AnimatedNumber value={questionAnalyticsRows.filter((item) => item.status !== "deleted" && !item.answered).length} replayKey={refreshKey} /></strong></button>
-                      <button type="button" className={questionAnalyticsView === "answered" ? "is-active" : ""} aria-pressed={questionAnalyticsView === "answered"} onClick={() => { setQuestionAnalyticsView("answered"); setQuestionAuthorFilter(null); setQuestionsAnalyticsPage(1); }}><span>Answered</span><strong><AnimatedNumber value={questionAnalyticsRows.filter((item) => item.status !== "deleted" && item.answered).length} replayKey={refreshKey} /></strong></button>
-                      <button type="button" className={questionAnalyticsView === "deleted" ? "is-active" : ""} aria-pressed={questionAnalyticsView === "deleted"} onClick={() => { setQuestionAnalyticsView("deleted"); setQuestionAuthorFilter(null); setQuestionsAnalyticsPage(1); }}><span>Deleted</span><strong><AnimatedNumber value={questionAnalyticsRows.filter((item) => item.status === "deleted").length} replayKey={refreshKey} /></strong></button>
+                      <button type="button" className={questionAnalyticsView === "all" ? "is-active" : ""} aria-pressed={questionAnalyticsView === "all"} onClick={() => { setQuestionAnalyticsView("all"); setQuestionAuthorFilter(null); setQuestionsAnalyticsPage(1); }}><span>Total questions</span><strong><DashboardNumber value={questionAnalyticsRows.length} /></strong></button>
+                      <button type="button" className={questionAnalyticsView === "unanswered" ? "is-active" : ""} aria-pressed={questionAnalyticsView === "unanswered"} onClick={() => { setQuestionAnalyticsView("unanswered"); setQuestionAuthorFilter(null); setQuestionsAnalyticsPage(1); }}><span>Awaiting answer</span><strong><DashboardNumber value={questionAnalyticsRows.filter((item) => item.status !== "deleted" && !item.answered).length} /></strong></button>
+                      <button type="button" className={questionAnalyticsView === "answered" ? "is-active" : ""} aria-pressed={questionAnalyticsView === "answered"} onClick={() => { setQuestionAnalyticsView("answered"); setQuestionAuthorFilter(null); setQuestionsAnalyticsPage(1); }}><span>Answered</span><strong><DashboardNumber value={questionAnalyticsRows.filter((item) => item.status !== "deleted" && item.answered).length} /></strong></button>
+                      <button type="button" className={questionAnalyticsView === "deleted" ? "is-active" : ""} aria-pressed={questionAnalyticsView === "deleted"} onClick={() => { setQuestionAnalyticsView("deleted"); setQuestionAuthorFilter(null); setQuestionsAnalyticsPage(1); }}><span>Deleted</span><strong><DashboardNumber value={questionAnalyticsRows.filter((item) => item.status === "deleted").length} /></strong></button>
                     </div>
                     {questionAuthorFilter ? <div className="admin-reaction-view-toggle"><span>Asked by: {questionAuthorFilter}</span><button type="button" className="admin-reaction-view-button" onClick={() => { setQuestionAuthorFilter(null); setQuestionsAnalyticsPage(1); }}>Clear filter</button></div> : null}
                     {(() => {
@@ -2422,10 +2512,10 @@ export default function AdminPage() {
                             <tr key={post.id}>
                               <td><button type="button" className="admin-analytics-link" title={post.title} onClick={() => void openPostEvents({ id: post.id, title: post.title, slug: post.slug, views: post.views, unique_visitors: 0, last_viewed: null })}>{post.title}</button></td>
                               <td>{formatCompactNumber(post.views)}</td>
-                              <td><AnimatedNumber value={post.postReports} replayKey={refreshKey} /></td>
-                              <td><AnimatedNumber value={post.commentReports} replayKey={refreshKey} /></td>
-                              <td><AnimatedNumber value={post.replyReports} replayKey={refreshKey} /></td>
-                              <td><AnimatedNumber value={post.postReports + post.commentReports + post.replyReports} replayKey={refreshKey} /></td>
+                              <td><DashboardNumber value={post.postReports} /></td>
+                              <td><DashboardNumber value={post.commentReports} /></td>
+                              <td><DashboardNumber value={post.replyReports} /></td>
+                              <td><DashboardNumber value={post.postReports + post.commentReports + post.replyReports} /></td>
                             </tr>
                           ))}</tbody>
                         </table>

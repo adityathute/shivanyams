@@ -6,7 +6,7 @@
 # Repository Commit: d8496b2e728be1ffb342756f3c8c6e07d84348f7
 # Both repositories are read-only references.
 # Cleanup Status: Cleanup Pending
-# Cleanup Info: Automatic post newsletter delivery disabled; compact version reads retain the active working snapshot and publish can omit history. Full history and contact email retained. UI/CSS: 0. Runtime checks pending. Workflow publication refreshes active published ancestors in both endpoints, including former parents when a revision moves/removes a link and parents when a child is unpublished. Strict category direction; no pending parent version applied. Optional IndexNow notification after successful publication/status transitions and deletion, including old/new public paths and linked ancestors. UI/CSS: 0. Runtime verification pending. Quick Use post analytics source tracking; runtime checks pending.
+# Cleanup Info: Automatic post newsletter delivery disabled; compact version reads retain the active working snapshot and publish can omit history. Full history and contact email retained. UI/CSS: 0. Runtime checks pending. Workflow publication refreshes active published ancestors in both endpoints, including former parents when a revision moves/removes a link and parents when a child is unpublished. Strict category direction; no pending parent version applied. Optional IndexNow notification after successful publication/status transitions and deletion, including old/new public paths and linked ancestors. UI/CSS: 0. Runtime verification pending. Quick Use post analytics source tracking; runtime checks pending. Public/admin database revision endpoints and private no-store public content responses; no migration or UI/CSS changes. Runtime tests pending.
 
 from django.db import transaction
 from django.core import signing
@@ -507,6 +507,73 @@ class TrackOutboundLink(APIView):
         return Response({"tracked": True}, status=status.HTTP_201_CREATED)
 
 
+def _revision_rows(digest, queryset):
+    for row in queryset.iterator(chunk_size=1000):
+        digest.update(repr(row).encode("utf-8"))
+        digest.update(b"\n")
+
+
+def _revision_response(payload):
+    response = Response(payload)
+    response["Cache-Control"] = "private, no-store, max-age=0"
+    return response
+
+
+class PublicContentRevision(APIView):
+    """Small database-backed change signal; no draft or private question data."""
+    authentication_classes = []
+    permission_classes = [permissions.AllowAny]
+
+    def get(self, request):
+        http_url = r"^https?://[^/\s?#]+"
+        posts = Post.objects.filter(
+            status=Post.Status.PUBLISHED, is_active=True,
+            published_at__isnull=False, category__is_active=True,
+        ).filter(
+            ~Q(category__slug="videos")
+            | Q(video_details__video_url__iregex=http_url)
+            | Q(video_details__embed_url__iregex=http_url)
+        )
+        content = hashlib.sha256()
+        views = hashlib.sha256()
+        _revision_rows(content, Category.objects.filter(is_active=True).order_by("pk").values_list("pk", "slug", "updated_at"))
+        view_counts = {}
+        rows = posts.order_by("pk").values_list(
+            "pk", "category_id", "updated_at", "published_at", "video_details__updated_at", "views_count",
+        )
+        for row in rows.iterator(chunk_size=1000):
+            content.update((repr(row[:-1]) + "\n").encode("utf-8"))
+            views.update((repr((row[0], row[-1])) + "\n").encode("utf-8"))
+            view_counts[str(row[0])] = row[-1]
+        _revision_rows(content, PostQuestion.objects.filter(
+            post_id__in=posts.values("pk"), status=PostQuestion.Status.ACTIVE,
+            answer_visibility=PostQuestion.AnswerVisibility.PUBLIC,
+        ).exclude(answer="").exclude(question="").order_by("pk").values_list("pk", "post_id", "updated_at"))
+        view_revision = views.hexdigest()
+        result = {"revision": content.hexdigest(), "views_revision": view_revision}
+        if request.query_params.get("views_revision") != view_revision:
+            result["view_counts"] = view_counts
+        return _revision_response(result)
+
+
+class AdminContentRevision(APIView):
+    """Detect canonical rows, draft revisions and counters without serializing posts."""
+    permission_classes = [IsPortalAdmin]
+
+    def get(self, request):
+        digest = hashlib.sha256()
+        _revision_rows(digest, Category.objects.order_by("pk").values_list("pk", "slug", "updated_at", "is_active"))
+        _revision_rows(digest, Post.objects.order_by("pk").values_list(
+            "pk", "category_id", "updated_at", "published_at", "status", "is_active",
+            "views_count", "unique_visitors_count", "likes_count", "dislikes_count",
+            "comments_count", "saves_count", "shares_count",
+        ))
+        _revision_rows(digest, PostVersion.objects.order_by("pk").values_list(
+            "pk", "post_id", "version_number", "updated_at", "is_published",
+        ))
+        return _revision_response({"revision": digest.hexdigest()})
+
+
 class PublicContent(viewsets.ReadOnlyModelViewSet):
     serializer_class = PostSerializer
     permission_classes = [permissions.AllowAny]
@@ -515,6 +582,12 @@ class PublicContent(viewsets.ReadOnlyModelViewSet):
 
     def get_queryset(self):
         return public_posts_for_kind(self.kwargs["kind"])
+
+    def finalize_response(self, request, response, *args, **kwargs):
+        response = super().finalize_response(request, response, *args, **kwargs)
+        # FAQ serialization may depend on the authenticated viewer.
+        response["Cache-Control"] = "private, no-store, max-age=0"
+        return response
 
 
 class AdminSlugAvailability(APIView):

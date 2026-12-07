@@ -33,10 +33,10 @@ Product/repository identity is SHIVANYAMS V2. The npm package metadata remains `
 |---|---:|
 | Total tracked files | 458 |
 | Clean | 83 |
-| Cleanup Pending | 317 |
-| Not Reviewed | 58 |
-| Reviewed files | 400 |
-| Review completion | 87.3% |
+| Cleanup Pending | 318 |
+| Not Reviewed | 57 |
+| Reviewed files | 401 |
+| Review completion | 87.6% |
 | Organized | 90 |
 | Legacy | 368 |
 
@@ -73,6 +73,8 @@ All 231 eligible source, stylesheet, configuration and project-document files no
 **Batch 43:** Audited Portal migrations `0024`–`0032`, including duplicate-number branches, merge points and guarded legacy-column cleanup. No further safe source edit was justified from static inspection alone. All ten files remain Cleanup Pending / Legacy.
 
 ## Recent implementation update
+
+**Database-backed data synchronization:** Fresh SSR/API reads; lightweight public/admin revision checks; public view counts patched separately; in-place detail, dashboard, top-level analytics and saved-content updates; draft/publication isolation preserved. No new migration, dependency, UI component type or CSS selector. Prepared against `61ff8b15`; tests added but not yet executed. `test_api.py` remains Cleanup Pending / Legacy.
 
 **Local Docker follow-up:** Owner confirmed shared login/logout after switching Auth frontend to cookie mode, Portal administrator access after assigning the admin role, and successful creation of eight categories. Added tab-activation session revalidation in both apps, DEBUG-only Django static routes, production CSRF domain templates and empty-category initialization. Runtime verification of these follow-up changes, production HTTPS and backup/restore remain pending. SDK source unchanged.
 

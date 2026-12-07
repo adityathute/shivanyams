@@ -171,7 +171,7 @@ Reference headers are standardized across all 231 eligible files. The four batch
 | 100 | `shivanyams/backend/apps/portal/permissions.py` | Clean | Organized |
 | 101 | `shivanyams/backend/apps/portal/serializers.py` | Cleanup Pending | Legacy |
 | 102 | `shivanyams/backend/apps/portal/tests/__init__.py` | Not Reviewed | Legacy |
-| 103 | `shivanyams/backend/apps/portal/tests/test_api.py` | Not Reviewed | Legacy |
+| 103 | `shivanyams/backend/apps/portal/tests/test_api.py` | Cleanup Pending | Legacy |
 | 104 | `shivanyams/backend/apps/portal/tests/test_authentication.py` | Not Reviewed | Legacy |
 | 105 | `shivanyams/backend/apps/portal/tests/test_category_workflows.py` | Cleanup Pending | Legacy |
 | 106 | `shivanyams/backend/apps/portal/tests/test_guides.py` | Cleanup Pending | Legacy |

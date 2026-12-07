@@ -1,8 +1,15 @@
+# File Location: shivanyams/backend/apps/portal/tests/test_api.py
+# References: shivanya-sdk v1.0.0 (sdk-v2); shivanya-auth v1.0.0 (auth-v2), read-only.
+# Repository Commit: 61ff8b15d834faea81163e95f3a681a6682fa408
+# Cleanup Status: Cleanup Pending
+# Cleanup Info: Public/admin revision, draft isolation, metrics and no-store API regression tests. UI/CSS: 0. Tests not yet executed.
+
 from django.urls import reverse
 from django.utils import timezone
 from rest_framework.test import APITestCase
 
-from apps.portal.models import Category, JobDetails, Post, VideoDetails
+from apps.portal.authentication import ExternalAuthUser
+from apps.portal.models import Category, JobDetails, Post, PostVersion, VideoDetails
 
 
 class PublicLaunchAPITests(APITestCase):
@@ -53,6 +60,63 @@ class PublicLaunchAPITests(APITestCase):
                 post.save()
                 self.assertEqual(self.client.get(self.list_url(kind)).data["count"], 0)
                 self.assertEqual(self.client.get(self.detail_url(kind, post.slug)).status_code, 404)
+
+    def test_public_revision_tracks_only_public_content_and_separates_views(self):
+        url = reverse("content-revision")
+        first = self.client.get(url)
+        self.assertEqual(first.status_code, 200)
+        self.assertIn("no-store", first["Cache-Control"])
+        baseline = first.data["revision"]
+        view_revision = first.data["views_revision"]
+        unchanged = self.client.get(url, {"views_revision": view_revision})
+        self.assertEqual(unchanged.data["revision"], baseline)
+        self.assertNotIn("view_counts", unchanged.data)
+        draft = Post.objects.get(slug="jobs-draft")
+        draft.title_en = "Not public yet"
+        draft.save()
+        self.assertEqual(self.client.get(url).data["revision"], baseline)
+        post = Post.objects.get(slug="jobs-public")
+        Post.objects.filter(pk=post.pk).update(views_count=17)
+        viewed = self.client.get(url, {"views_revision": view_revision})
+        self.assertEqual(viewed.data["revision"], baseline)
+        self.assertNotEqual(viewed.data["views_revision"], view_revision)
+        self.assertEqual(viewed.data["view_counts"][str(post.pk)], 17)
+        post.refresh_from_db()
+        post.title_en = "Published title changed"
+        post.save()
+        changed = self.client.get(url).data["revision"]
+        self.assertNotEqual(changed, baseline)
+        post.is_active = False
+        post.save()
+        inactive = self.client.get(url).data["revision"]
+        self.assertNotEqual(inactive, changed)
+        self.assertNotIn(str(post.pk), self.client.get(url).data["view_counts"])
+        Post.objects.get(slug="videos-public").delete()
+        self.assertNotEqual(self.client.get(url).data["revision"], inactive)
+
+    def test_admin_revision_requires_admin_and_tracks_draft_versions(self):
+        url = reverse("admin-content-revision")
+        self.assertIn(self.client.get(url).status_code, (401, 403))
+        self.client.force_authenticate(user=ExternalAuthUser("admin", {"roles": ["admin"]}))
+        first = self.client.get(url)
+        self.assertEqual(first.status_code, 200)
+        self.assertIn("no-store", first["Cache-Control"])
+        baseline = first.data["revision"]
+        post = Post.objects.get(slug="jobs-public")
+        version = PostVersion.objects.create(post=post, version_number=1, payload={"title_en": "Draft"}, created_by_auth_id="admin")
+        changed = self.client.get(url).data["revision"]
+        self.assertNotEqual(changed, baseline)
+        version.payload = {"title_en": "Edited draft"}
+        version.save()
+        self.assertNotEqual(self.client.get(url).data["revision"], changed)
+        self.client.force_authenticate(user=None)
+
+    def test_public_content_response_disallows_persistent_http_cache(self):
+        for url in (self.list_url("jobs"), self.detail_url("jobs", "jobs-public")):
+            response = self.client.get(url)
+            self.assertEqual(response.status_code, 200)
+            self.assertIn("no-store", response["Cache-Control"])
+            self.assertIn("private", response["Cache-Control"])
 
     def test_health(self):
         response = self.client.get("/health/")

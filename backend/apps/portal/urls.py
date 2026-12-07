@@ -21,6 +21,7 @@ from .views import (
     PublicContentRevision,
     AdminContentRevision,
     AdminContent,
+    AdminBulkPostActivity,
     AdminTags,
     SavedPosts,
     UnsavePost,
@@ -151,6 +152,7 @@ urlpatterns = [
     # Admin content management
     path("admin/tags/", AdminTags.as_view(), name="admin-tags"),
     path("admin/content/slug-availability/", AdminSlugAvailability.as_view(), name="admin-slug-availability"),
+    path("admin/content/bulk-activity/", AdminBulkPostActivity.as_view(), name="admin-bulk-post-activity"),
     path("admin/content/<str:kind>/", admin_content_list, name="admin-content-list"),
     path("admin/content/<int:post_id>/versions/", AdminPostVersions.as_view(), name="admin-post-versions"),
     path("admin/content/<int:post_id>/versions/<int:version_id>/publish/", AdminPostVersionPublish.as_view(), name="admin-post-version-publish"),

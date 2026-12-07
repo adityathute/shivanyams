@@ -18,6 +18,7 @@ import { useRouter } from "next/navigation";
 import { useAuth } from "shivanya-auth";
 import {
   ConfirmDialog,
+  Checkbox,
   Dropdown,
   DropdownTrigger,
   DropdownContent,
@@ -412,6 +413,10 @@ export default function AdminPage() {
   const [updatedWithin, setUpdatedWithin] = useState("all");
   const [refreshKey, setRefreshKey] = useState(0);
   const [busyPost, setBusyPost] = useState<number | null>(null);
+  const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
+  const [bulkTarget, setBulkTarget] = useState<{ ids: number[]; active: boolean } | null>(null);
+  const [bulkBusy, setBulkBusy] = useState(false);
+  const [bulkNotice, setBulkNotice] = useState("");
   const [deleteTarget, setDeleteTarget] = useState<AdminPost | null>(null);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(15);
@@ -845,6 +850,47 @@ export default function AdminPage() {
     (page - 1) * pageSize,
     page * pageSize,
   );
+
+  const selectedMatching = filteredPosts.filter((post) => selectedIds.has(post.id));
+  const allPageSelected = visiblePosts.length > 0 && visiblePosts.every((post) => selectedIds.has(post.id));
+  const selectionLocked = bulkBusy || bulkTarget !== null || busyPost !== null || postsLoading || postsRefreshing;
+
+  function selectPosts(rows: AdminPost[], checked: boolean) {
+    setSelectedIds((current) => {
+      const next = new Set(current);
+      rows.forEach((post) => checked ? next.add(post.id) : next.delete(post.id));
+      return next;
+    });
+  }
+
+  async function confirmBulkActivity() {
+    if (!bulkTarget || bulkBusy) return;
+    setBulkBusy(true);
+    setError("");
+    setBulkNotice("");
+    try {
+      const response = await adminFetch(`${API_URL}/admin/content/bulk-activity/`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ids: bulkTarget.ids, is_active: bulkTarget.active }),
+      });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(payload.detail || `Activity update failed (${response.status}).`);
+      const ids = new Set(bulkTarget.ids);
+      setPosts((current) => current.map((post) => ids.has(post.id) ? { ...post, is_active: bulkTarget.active } : post));
+      setSelectedIds(new Set());
+      setPage(1);
+      setBulkNotice(`${payload.updated} posts ${bulkTarget.active ? "activated" : "deactivated"}.`);
+      setBulkTarget(null);
+      adminRevisionRef.current = null;
+      setRefreshKey((value) => value + 1);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to update selected posts.");
+      setBulkTarget(null);
+    } finally {
+      setBulkBusy(false);
+    }
+  }
 
   const counts = useMemo(
     () => ({
@@ -1728,6 +1774,7 @@ export default function AdminPage() {
               value={search}
               onChange={(event) => {
                 setSearch(event.target.value);
+                setSelectedIds(new Set());
                 setPage(1);
               }}
               placeholder="Search by post title or slug..."
@@ -1739,6 +1786,7 @@ export default function AdminPage() {
               value={categoryFilter}
               onChange={(event) => {
                 setCategoryFilter(event.target.value);
+                setSelectedIds(new Set());
                 setPage(1);
               }}
               aria-label="Filter by category"
@@ -1756,6 +1804,7 @@ export default function AdminPage() {
               value={statusFilter}
               onChange={(event) => {
                 setStatusFilter(event.target.value);
+                setSelectedIds(new Set());
                 setPage(1);
               }}
               aria-label="Filter by publishing status"
@@ -1773,6 +1822,7 @@ export default function AdminPage() {
               value={activeFilter}
               onChange={(event) => {
                 setActiveFilter(event.target.value);
+                setSelectedIds(new Set());
                 setPage(1);
               }}
               aria-label="Filter by active status"
@@ -1788,6 +1838,7 @@ export default function AdminPage() {
               value={updatedWithin}
               onChange={(event) => {
                 setUpdatedWithin(event.target.value);
+                setSelectedIds(new Set());
                 setPage(1);
               }}
               aria-label="Filter by last changed date"
@@ -1820,6 +1871,17 @@ export default function AdminPage() {
           </div>
 
           {error && <div className="admin-error">{error}</div>}
+          {bulkNotice && <p role="status">{bulkNotice}</p>}
+          {!postsLoading && filteredPosts.length > 0 && (
+            <div className="admin-toolbar-actions admin-bulk-activity">
+              <Checkbox size="sm" label="Select page" checked={allPageSelected} disabled={selectionLocked} onChange={(event) => selectPosts(visiblePosts, event.target.checked)} />
+              <button type="button" className="admin-refresh-button" disabled={selectionLocked} onClick={() => selectPosts(filteredPosts, true)}>Select all {filteredPosts.length} matching posts</button>
+              <span aria-live="polite">{selectedMatching.length} selected</span>
+              <button type="button" className="admin-refresh-button" disabled={selectionLocked || !selectedMatching.length} onClick={() => setSelectedIds(new Set())}>Clear</button>
+              <button type="button" className="admin-refresh-button" disabled={selectionLocked || !selectedMatching.length} onClick={() => setBulkTarget({ ids: selectedMatching.map((post) => post.id), active: true })}>Activate</button>
+              <button type="button" className="admin-refresh-button" disabled={selectionLocked || !selectedMatching.length} onClick={() => setBulkTarget({ ids: selectedMatching.map((post) => post.id), active: false })}>Deactivate</button>
+            </div>
+          )}
           {postsLoading ? (
             <div className="admin-empty">Loading posts...</div>
           ) : filteredPosts.length === 0 ? (
@@ -1847,8 +1909,10 @@ export default function AdminPage() {
                     return (
                       <tr key={post.id}>
                         <td>
-                          <strong>{post.title_en || post.slug}</strong>
-                          <small>/{post.slug}</small>
+                          <div className="admin-post-select-row">
+                            <Checkbox size="sm" aria-label={`Select ${post.title_en || post.slug}`} checked={selectedIds.has(post.id)} disabled={selectionLocked} onChange={(event) => selectPosts([post], event.target.checked)} />
+                            <div><strong>{post.title_en || post.slug}</strong><small>/{post.slug}</small></div>
+                          </div>
                         </td>
                         <td>
                           <span
@@ -1917,7 +1981,7 @@ export default function AdminPage() {
                             )}
                             {post.status !== "published" && (
                               <button
-                                disabled={busyPost === post.id}
+                                disabled={bulkBusy || bulkTarget !== null || busyPost === post.id}
                                 onClick={() =>
                                   void changeStatus(post, "published")
                                 }
@@ -1927,7 +1991,7 @@ export default function AdminPage() {
                             )}
                             <button
                               className="danger"
-                              disabled={busyPost === post.id}
+                              disabled={bulkBusy || bulkTarget !== null || busyPost === post.id}
                               onClick={() => void deletePost(post)}
                             >
                               Delete
@@ -3215,6 +3279,19 @@ export default function AdminPage() {
           </section>
         </div>
       )}
+      <ConfirmDialog
+        open={bulkTarget !== null}
+        title={bulkTarget?.active ? "Activate selected posts?" : "Deactivate selected posts?"}
+        message={`${bulkTarget?.ids.length ?? 0} selected posts will change activity. Publishing statuses and relationships will remain unchanged.`}
+        confirmText={bulkTarget?.active ? "Activate" : "Deactivate"}
+        cancelText="Cancel"
+        variant={bulkTarget?.active ? "primary" : "warning"}
+        loading={bulkBusy}
+        closeOnOverlayClick={!bulkBusy}
+        closeOnEscape={!bulkBusy}
+        onCancel={() => { if (!bulkBusy) setBulkTarget(null); }}
+        onConfirm={() => void confirmBulkActivity()}
+      />
       <ConfirmDialog
         open={deleteTarget !== null}
         title="Delete post?"

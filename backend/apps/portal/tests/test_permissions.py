@@ -70,3 +70,27 @@ class LaunchPermissionTests(APITestCase):
             response = self.client.get(reverse("content-list", kwargs={"kind": kind}))
             self.assertEqual(response.status_code, 200)
             self.assertEqual(response.data["count"], 0)
+
+
+    def test_bulk_activity_requires_admin(self):
+        url = reverse("admin-bulk-post-activity")
+        payload = {"ids": list(Post.objects.values_list("pk", flat=True)), "is_active": False}
+        self.assertEqual(self.client.post(url, payload, format="json").status_code, 401)
+        self.authenticate(["user"])
+        self.assertEqual(self.client.post(url, payload, format="json").status_code, 403)
+        self.assertFalse(Post.objects.filter(is_active=False).exists())
+
+    def test_bulk_activity_preserves_draft_status_and_is_atomic(self):
+        self.authenticate(["admin"])
+        url = reverse("admin-bulk-post-activity")
+        ids = list(Post.objects.values_list("pk", flat=True))
+        response = self.client.post(url, {"ids": ids + [max(ids) + 1], "is_active": False}, format="json")
+        self.assertEqual(response.status_code, 400)
+        self.assertFalse(Post.objects.filter(is_active=False).exists())
+        response = self.client.post(url, {"ids": ids, "is_active": False}, format="json")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["updated"], 2)
+        self.assertEqual(Post.objects.filter(is_active=False, status=Post.Status.DRAFT).count(), 2)
+        response = self.client.post(url, {"ids": ids, "is_active": True}, format="json")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(Post.objects.filter(is_active=True, status=Post.Status.DRAFT).count(), 2)

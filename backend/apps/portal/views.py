@@ -835,6 +835,37 @@ class AdminContent(viewsets.ModelViewSet):
             queue_indexnow(instance, previous_path, parents, removed=True)
 
 
+class AdminBulkPostActivity(APIView):
+    """Change visibility without editing content, versions or publication status."""
+    permission_classes = [IsPortalAdmin]
+
+    def post(self, request):
+        ids = request.data.get("ids")
+        active = request.data.get("is_active")
+        if type(active) is not bool or not isinstance(ids, list) or not ids or len(ids) > 10000:
+            raise ValidationError({"detail": "Select 1–10000 posts and provide a boolean activity value."})
+        if any(type(value) is not int or value <= 0 for value in ids):
+            raise ValidationError({"detail": "Invalid post ID."})
+        ids = set(ids)
+        with transaction.atomic():
+            posts = list(Post.objects.select_for_update().select_related("category").filter(pk__in=ids).order_by("pk"))
+            if len(posts) != len(ids):
+                raise ValidationError({"detail": "Some selected posts no longer exist. Refresh and try again."})
+            changed = 0
+            for post in posts:
+                if post.is_active == active:
+                    continue
+                previous_path = public_post_path(post)
+                parents = published_workflow_parent_ids(post) if is_public_workflow_post(post) else set()
+                post.is_active = active
+                post.save(update_fields=["is_active", "updated_at"])
+                if is_public_workflow_post(post):
+                    parents |= published_workflow_parent_ids(post)
+                queue_indexnow(post, previous_path, parents)
+                changed += 1
+        return Response({"updated": changed, "selected": len(ids), "is_active": active})
+
+
 class AdminPostVersions(APIView):
     permission_classes = [IsPortalAdmin]
 

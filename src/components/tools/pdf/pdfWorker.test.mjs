@@ -3,7 +3,7 @@
  * Repository Commit: f33701cd225136dc4c058b2e50e7f6a8b8798653
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Node VM tests exercise the actual classic worker helper code without starting browser WASM; integration cases use installed pdf-lib, with isolated worker scope. Password-change, compressor, JPEG stream guards and signed-copy consent tests use mocks where needed; Page-tool inspection, independent credentials, protected outputs and unsigned consent regression cases added; rotation preview selection, original preservation and signature consent cases added; mixed-document selection, PNG, ZIP, resize and separate/combined protection cases added; browser WASM integration pending. UI/CSS: 0.
+ * Cleanup Info: Node VM tests exercise the actual classic worker helper code without starting browser WASM; integration cases use installed pdf-lib, with isolated worker scope. Password-change, compressor, JPEG stream guards and signed-copy consent tests use mocks where needed; Page-tool inspection, independent credentials, protected outputs and unsigned consent regression cases added; rotation preview selection, original preservation and signature consent cases added; mixed-document selection, PNG, ZIP, resize and separate/combined protection cases added; Host/VM array arguments adapted at the pdf-lib test boundary; predictor reuses initialized context. Browser WASM integration pending. UI/CSS: 0.
  */
 import { readFile } from "node:fs/promises";
 import vm from "node:vm";
@@ -11,8 +11,22 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { PDFDocument, PDFDict, PDFArray, PDFName, PDFSignature, degrees } from "pdf-lib";
 
+// pdf-lib uses realm-sensitive instanceof checks for array arguments.
+// Adapt only the test boundary; production workers load pdf-lib in their own realm.
+function adaptDocument(doc) {
+  const copyPages = doc.copyPages.bind(doc);
+  const addPage = doc.addPage.bind(doc);
+  doc.copyPages = (sourceDoc, indices) => copyPages(sourceDoc, Array.from(indices));
+  doc.addPage = page => addPage(Array.isArray(page) ? Array.from(page) : page);
+  return doc;
+}
+const workerPDFDocument = {
+  create: async (...args) => adaptDocument(await PDFDocument.create(...args)),
+  load: async (...args) => adaptDocument(await PDFDocument.load(...args)),
+};
+
 const source = await readFile(new URL("../../../../public/pdf-engine/worker.js", import.meta.url), "utf8");
-const context = vm.createContext({ self: {}, TextEncoder, Uint8Array, DataView, ArrayBuffer, importScripts() {}, PDFLib: { PDFDocument, PDFDict, PDFArray, PDFName, PDFSignature, degrees } });
+const context = vm.createContext({ self: {}, TextEncoder, Uint8Array, DataView, ArrayBuffer, importScripts() {}, PDFLib: { PDFDocument: workerPDFDocument, PDFDict, PDFArray, PDFName, PDFSignature, degrees } });
 const { pageList, zipStored, processPdf } = vm.runInContext(source + "\n({ pageList, zipStored, processPdf })", context);
 const same = value => JSON.parse(JSON.stringify(value));
 
@@ -206,7 +220,7 @@ test("compressor never rewrites signed input without explicit consent", async ()
   doc.addPage();
   doc.catalog.set(PDFName.of("Perms"), doc.context.obj({ DocMDP: doc.context.obj({ Type: "Sig", ByteRange: [0, 10, 20, 30], Contents: PDFName.of("SyntheticSignature") }) }));
   const signed = await doc.save();
-  const isolated = vm.createContext({ self: {}, TextEncoder, Uint8Array, DataView, ArrayBuffer, importScripts() {}, PDFLib: { PDFDocument, PDFDict, PDFArray, PDFName, PDFSignature, degrees }, mockQpdf: async bytes => bytes });
+  const isolated = vm.createContext({ self: {}, TextEncoder, Uint8Array, DataView, ArrayBuffer, importScripts() {}, PDFLib: { PDFDocument: workerPDFDocument, PDFDict, PDFArray, PDFName, PDFSignature, degrees }, mockQpdf: async bytes => bytes });
   const compress = vm.runInContext(source + "\nrunQpdf = mockQpdf; processPdf", isolated);
   const request = { tool: "pdf-compressor", files: [signed.buffer] };
   await assert.rejects(compress(request), /signatureConsent/);
@@ -339,7 +353,7 @@ test("custom mode retries stronger settings until target is reached; lossless sk
 });
 
 test("image predictor decoding handles raw, TIFF and PNG rows and rejects malformed data", () => {
-  const decode = vm.runInContext(source + "\nundoImagePredictor", context);
+  const decode = vm.runInContext("undoImagePredictor", context);
   const bytes = values => new Uint8Array(values);
   const list = value => value === null ? null : Array.from(value);
   assert.deepEqual(list(decode(bytes([10, 20, 30, 40]), 2, 2, 1, 1)), [10, 20, 30, 40]);
@@ -412,7 +426,7 @@ test("page tools inspect individual encrypted files, verify credentials and pres
   };
   const isolated = vm.createContext({
     self: {}, TextEncoder, Uint8Array, DataView, ArrayBuffer, importScripts() {},
-    PDFLib: { PDFDocument: { load: fakeRead, create: PDFDocument.create }, PDFDict, PDFArray, PDFName, PDFSignature, degrees },
+    PDFLib: { PDFDocument: { load: fakeRead, create: workerPDFDocument.create }, PDFDict, PDFArray, PDFName, PDFSignature, degrees },
     mockQpdf: async (bytes, args, original) => {
       const marker = new TextDecoder().decode(bytes);
       if (args.includes("--decrypt")) {
@@ -582,7 +596,7 @@ test("document generator verifies source credentials and protects each output in
     return PDFDocument.load(bytes,options);
   };
   const isolated = vm.createContext({self:{},TextEncoder,Uint8Array,DataView,ArrayBuffer,importScripts(){},
-    PDFLib:{PDFDocument:{load:fakeRead,create:PDFDocument.create},PDFDict,PDFArray,PDFName,PDFSignature,degrees},
+    PDFLib:{PDFDocument:{load:fakeRead,create:workerPDFDocument.create},PDFDict,PDFArray,PDFName,PDFSignature,degrees},
     mockQpdf:async(bytes,args,original)=>{
       if(args.includes("--decrypt")) { const entry=locked.get(marker(bytes)); if(!entry||!args.includes("--password="+entry.password))throw Error("processing");return entry.bytes; }
       let password;

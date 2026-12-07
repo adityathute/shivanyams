@@ -655,6 +655,7 @@ export default function AdminPage() {
       return controller.signal.aborted ? null : result;
     }
     async function updateAnalytics() {
+      if (!analyticsType) return;
       if (analyticsType === "views" || analyticsType === "visitors" || analyticsType === "users") {
         const query = postVisitorsMode ? "?type=visitors&post_visitors=true" : analyticsType === "views" ? "" : `?type=visitors${analyticsType === "users" ? "&authenticated=true" : ""}`;
         const payload = await read<{ pages?: WebsiteAnalyticsPage[]; visitors?: WebsiteVisitorRow[]; outbound_clicks?: OutboundClickRow[]; outbound_clicks_count?: number }>("/admin/website-analytics/" + query);

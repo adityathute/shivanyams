@@ -1,0 +1,277 @@
+# File Location: shivanyams/backend/apps/portal/post_transfer.py
+# Reference Repositories: shivanya-sdk (sdk-v2); shivanya-auth (auth-v2), read-only.
+# Repository Commit: d3149e291f9f94b812dc6150f79d3bd991adfeb5
+# Cleanup Status: Cleanup Pending
+# Cleanup Info: Serializer-derived import contract; administrator-only draft creation and export. UI/CSS: 0. Runtime pending.
+import json
+import re
+from urllib.parse import urlsplit
+
+from django.db import IntegrityError, transaction
+from django.shortcuts import get_object_or_404
+from django.utils.text import slugify
+from rest_framework import serializers, status
+from rest_framework.exceptions import ValidationError
+from rest_framework.response import Response
+from rest_framework.views import APIView
+
+from .models import Category, Post, PostVersion
+from .permissions import IsPortalAdmin
+from .serializers import PostWriteSerializer, DETAIL_SERIALIZERS
+
+VERSION = "1.0"
+CATEGORIES = dict(zip(
+    ("jobs", "schemes", "exams", "admit-cards", "results", "guides", "videos", "tools"),
+    DETAIL_SERIALIZERS,
+))
+MAX_BYTES = 2 * 1024 * 1024
+MAX_ROWS = 500
+TRANSLATION = {"type": "object", "properties": {key: {"type": "string"} for key in ("en", "mr", "hi")}, "additionalProperties": False}
+RELATION = {"type": "object", "additionalProperties": False, "required": ["category", "slug", "relation_type"], "properties": {
+    "category": {"enum": list(CATEGORIES)}, "slug": {"type": "string"},
+    "relation_type": {"enum": ["related", "job", "examination", "admit_card", "result", "video", "tool", "guide", "scheme"]},
+    "sort_order": {"type": "integer", "minimum": 0, "maximum": 32767},
+}}
+JSON_SCHEMAS = {
+    "meta_keywords": {"type": "array", "items": {"type": "string"}, "maxItems": 100},
+    "available_languages": {"type": "array", "items": {"enum": ["en", "mr", "hi"]}},
+    "month_years": {"type": "array", "items": {"type": "object", "additionalProperties": False, "required": ["month", "year"], "properties": {"month": {"type": "integer", "minimum": 1, "maximum": 12}, "year": {"type": "integer"}}}},
+    "configuration": {"type": "object", "additionalProperties": False, "properties": {
+        "display_mode": {"enum": ["page", "both"]},
+        "instructions": {"type": "object", "additionalProperties": False, "properties": {
+            "steps": {"type": "array", "items": {"type": "object", "additionalProperties": False, "required": ["title", "description"], "properties": {"title": TRANSLATION, "description": TRANSLATION}}},
+            "guidelines": {"type": "array", "items": TRANSLATION}, "note": TRANSLATION,
+        }},
+    }},
+}
+
+
+def field_schema(field, name=""):
+    if name == "related_posts":
+        return {"type": "array", "items": RELATION, "maxItems": MAX_ROWS}
+    if isinstance(field, serializers.ListSerializer):
+        result = {"type": "array", "items": field_schema(field.child), "maxItems": min(field.max_length or MAX_ROWS, MAX_ROWS)}
+    elif isinstance(field, serializers.BaseSerializer):
+        props = {key: field_schema(child, key) for key, child in field.fields.items() if not child.read_only}
+        result = {"type": "object", "properties": props, "additionalProperties": False}
+        required = [key for key, child in field.fields.items() if not child.read_only and child.required]
+        if required:
+            result["required"] = required
+    elif isinstance(field, serializers.JSONField):
+        result = JSON_SCHEMAS.get(name, {"type": "object"})
+    elif isinstance(field, serializers.ListField):
+        result = {"type": "array", "items": field_schema(field.child), "maxItems": min(field.max_length or MAX_ROWS, MAX_ROWS)}
+    elif isinstance(field, serializers.ChoiceField):
+        result = {"enum": list(field.choices)}
+    elif isinstance(field, serializers.BooleanField):
+        result = {"type": "boolean"}
+    elif isinstance(field, serializers.IntegerField):
+        result = {"type": "integer"}
+    elif isinstance(field, (serializers.FloatField, serializers.DecimalField)):
+        result = {"type": ["number", "string"]} if isinstance(field, serializers.DecimalField) else {"type": "number"}
+    else:
+        result = {"type": "string"}
+        if isinstance(field, serializers.DateField):
+            result["format"] = "date"
+        elif isinstance(field, serializers.TimeField):
+            result["format"] = "time"
+        elif isinstance(field, serializers.URLField):
+            result["format"] = "uri"
+    result = dict(result)
+    if getattr(field, "allow_null", False):
+        result = {"anyOf": [result, {"type": "null"}]}
+    return result
+
+
+def contract(kind):
+    if kind not in CATEGORIES:
+        raise ValidationError({"category": "Unsupported category."})
+    schema = field_schema(PostWriteSerializer())
+    schema["properties"] = {key: value for key, value in schema["properties"].items() if key not in DETAIL_SERIALIZERS or key == CATEGORIES[kind]}
+    schema["required"] = ["title_en", "slug"]
+    return {"$schema": "https://json-schema.org/draft/2020-12/schema", "type": "object", "additionalProperties": False,
+            "required": ["schema_version", "category", "post"], "properties": {
+                "schema_version": {"const": VERSION}, "category": {"const": kind}, "post": schema}}
+
+
+def example_value(schema):
+    if "anyOf" in schema:
+        return None
+    if "enum" in schema:
+        return schema["enum"][0]
+    kind = schema.get("type")
+    if kind == "object":
+        return {key: example_value(value) for key, value in schema.get("properties", {}).items() if key in schema.get("required", [])}
+    if kind == "array":
+        return []
+    if kind == "boolean":
+        return False
+    if kind == "integer" or kind == "number":
+        return 0
+    return ""
+
+
+def template(kind):
+    schema = contract(kind)["properties"]["post"]
+    post = {}
+    for key, value in schema["properties"].items():
+        if key == CATEGORIES[kind]:
+            post[key] = {name: example_value(spec) for name, spec in value.get("properties", {}).items()}
+        else:
+            post[key] = example_value(value)
+    post.update(title_en="Replace with verified English title", slug="replace-with-unique-slug",
+                default_language="en", country="India", is_active=True, comments_enabled=True, reactions_enabled=True)
+    return {"schema_version": VERSION, "category": kind, "post": post}
+
+
+def inspect_value(value, schema, path="file"):
+    """Reject unknown fields and unsafe strings before DRF semantic validation."""
+    if "anyOf" in schema:
+        if value is None:
+            return
+        return inspect_value(value, schema["anyOf"][0], path)
+    if "const" in schema and value != schema["const"]:
+        raise ValidationError({path: "Unsupported value."})
+    if "enum" in schema and value not in schema["enum"]:
+        raise ValidationError({path: "Invalid option."})
+    kind = schema.get("type")
+    matches = {"object": isinstance(value, dict), "array": isinstance(value, list),
+               "string": isinstance(value, str), "boolean": type(value) is bool,
+               "integer": type(value) is int, "number": type(value) in (int, float), "null": value is None}
+    if kind and not any(matches.get(k, False) for k in (kind if isinstance(kind, list) else [kind])):
+        raise ValidationError({path: "Incorrect JSON value type."})
+    if isinstance(value, dict):
+        props = schema.get("properties", {})
+        if schema.get("additionalProperties") is False and set(value) - set(props):
+            raise ValidationError({path: "Unsupported fields: " + ", ".join(sorted(set(value) - set(props)))})
+        if set(schema.get("required", [])) - set(value):
+            raise ValidationError({path: "Missing required fields: " + ", ".join(sorted(set(schema["required"]) - set(value)))})
+        for key, item in value.items():
+            if key in ("__proto__", "prototype", "constructor"):
+                raise ValidationError({path: "Unsafe property."})
+            inspect_value(item, props.get(key, {}), path + "." + key)
+    elif isinstance(value, list):
+        if len(value) > schema.get("maxItems", MAX_ROWS):
+            raise ValidationError({path: "Too many items."})
+        for index, item in enumerate(value):
+            inspect_value(item, schema.get("items", {}), f"{path}[{index}]")
+    elif isinstance(value, str):
+        if re.search(r"<\s*/?\s*[a-zA-Z!]|(?:javascript|vbscript)\s*:", value, re.I):
+            raise ValidationError({path: "Use plain text and safe web links, not executable markup."})
+        if value and (schema.get("format") == "uri" or path.endswith("_url") or path.endswith(".url") or path.endswith(".official_website")):
+            try:
+                url = urlsplit(value)
+                if url.scheme not in ("http", "https") or not url.hostname or url.username or url.password:
+                    raise ValueError()
+            except ValueError:
+                raise ValidationError({path: "Use a valid HTTP(S) URL."})
+
+
+def limit_structure(value, depth=0):
+    if depth > 20:
+        raise ValidationError({"file": "JSON nesting is too deep."})
+    if isinstance(value, dict):
+        if len(value) > 500:
+            raise ValidationError({"file": "Too many object fields."})
+        for child in value.values():
+            limit_structure(child, depth + 1)
+    elif isinstance(value, list):
+        if len(value) > MAX_ROWS:
+            raise ValidationError({"file": "Too many rows."})
+        for child in value:
+            limit_structure(child, depth + 1)
+
+
+def prepare(request):
+    data = request.data
+    limit_structure(data)
+    if len(json.dumps(data, ensure_ascii=False).encode("utf-8")) > MAX_BYTES:
+        raise ValidationError({"file": "Maximum file size is 2 MB."})
+    if not isinstance(data, dict) or not isinstance(data.get("category"), str):
+        raise ValidationError({"file": "Expected a SHIVANYAMS JSON object."})
+    kind = data["category"]
+    inspect_value(data, contract(kind))
+    category = get_object_or_404(Category, slug=kind, is_active=True)
+    payload = dict(data["post"])
+    if not payload["title_en"].strip() or not payload["slug"].strip():
+        raise ValidationError({"title_en": "English title and unique slug are required."})
+    relations = []
+    for item in payload.get("related_posts", []):
+        target = Post.objects.filter(category__slug=item["category"], slug=item["slug"], status=Post.Status.PUBLISHED, is_active=True, published_at__isnull=False, category__is_active=True).first()
+        if not target:
+            raise ValidationError({"related_posts": "Active published target not found: " + item["slug"]})
+        relations.append({"target_post_id": target.pk, "relation_type": item["relation_type"], "sort_order": item.get("sort_order", 0)})
+    if "related_posts" in payload:
+        payload["related_posts"] = relations
+    writer = PostWriteSerializer(data=payload, context={"request": request})
+    writer.is_valid(raise_exception=True)
+    return category, writer
+
+
+def project(value, schema):
+    """Export only importable fields, preserving nested content and guide section IDs."""
+    if "anyOf" in schema:
+        return None if value is None else project(value, schema["anyOf"][0])
+    if isinstance(value, dict) and "properties" in schema:
+        return {key: project(value[key], spec) for key, spec in schema["properties"].items() if key in value}
+    if isinstance(value, list) and "items" in schema:
+        return [project(item, schema["items"]) for item in value]
+    return value
+
+
+class PostTransferContract(APIView):
+    permission_classes = [IsPortalAdmin]
+
+    def get(self, request, kind):
+        schema = contract(kind)
+        instructions = (
+            "# SHIVANYAMS Post Import v1.0\n"
+            "Use the downloaded category JSON schema as the contract and the template as a field inventory. "
+            "Omit unknown optional fields and unused nested objects; do not invent facts or fill missing dates with guesses. "
+            "Write accurate English, Marathi and Hindi translations. Use ISO dates, HTTP(S) URLs and plain text. "
+            "Use a unique English slug. Tags are meta_keywords, focus keyword first. "
+            "Related posts must reference existing published category and slug, never database IDs. "
+            "Tool instructions belong in tool_details.configuration.instructions. "
+            "Do not include status, ownership, analytics or database IDs (guide section IDs are allowed). "
+            "Return one valid JSON file, maximum 2 MB. Import creates a draft only. "
+            "The template is an inventory, not a publishable example; remove unused optional fields before upload.\n"
+        )
+        return Response({"schema": schema, "template": template(kind), "instructions": instructions})
+
+
+class PostTransferImport(APIView):
+    permission_classes = [IsPortalAdmin]
+
+    def post(self, request):
+        category, writer = prepare(request)
+        if request.query_params.get("validate") == "1":
+            return Response({"valid": True, "category": category.slug, "title": writer.validated_data["title_en"], "slug": writer.validated_data["slug"], "status": "draft"})
+        try:
+            with transaction.atomic():
+                post = writer.save(category=category, owner_auth_id=str(request.user.id), status=Post.Status.DRAFT, published_at=None, published_by_auth_id="")
+                PostVersion.objects.create(post=post, version_number=1, payload=PostWriteSerializer(post).data, is_published=False, created_by_auth_id=str(request.user.id))
+        except IntegrityError:
+            raise ValidationError({"file": "A conflicting slug, tool key or other unique field already exists."})
+        return Response({"id": post.pk, "slug": post.slug, "category": category.slug, "status": "draft"}, status=status.HTTP_201_CREATED)
+
+
+class PostTransferExport(APIView):
+    permission_classes = [IsPortalAdmin]
+
+    def get(self, request, kind, slug):
+        schema = contract(kind)
+        post = get_object_or_404(Post, category__slug=kind, slug=slug)
+        data = dict(PostWriteSerializer(post).data)
+        published_number = max(post.versions.filter(is_published=True).values_list("version_number", flat=True), default=0)
+        pending = post.versions.filter(is_published=False, version_number__gt=published_number).order_by("-version_number").first()
+        if pending:
+            data.update(pending.payload)
+        relations = []
+        for row in data.get("related_posts", []):
+            target = Post.objects.filter(pk=row.get("target_post_id") or (row.get("target_post") or row.get("post") or {}).get("id")).select_related("category").first()
+            if target:
+                relations.append({"category": target.category.slug, "slug": target.slug, "relation_type": row["relation_type"], "sort_order": row.get("sort_order", 0)})
+        data["related_posts"] = relations
+        clean = project(data, schema["properties"]["post"])
+        clean = {key: value for key, value in clean.items() if key not in DETAIL_SERIALIZERS or value is not None}
+        return Response({"schema_version": VERSION, "category": kind, "post": clean})

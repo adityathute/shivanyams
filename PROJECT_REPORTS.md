@@ -23,7 +23,7 @@ Cleanup Info: Reconciled exact post-cleanup inventory against current Git tree; 
 | package.json version | `0.1.0` |
 | Framework | Next.js `16.4.6` |
 | React | `19.2.8` |
-| Last audited branch snapshot | `a1142df668ebb5e55fc814f122d1fa72849f959c` plus scoped hero cleanup (455 tracked files) |
+| Last audited branch snapshot | `a1142df668ebb5e55fc814f122d1fa72849f959c` plus scoped hero cleanup (458 tracked files) |
 
 Product/repository identity is SHIVANYAMS V2. The npm package metadata remains `0.1.0`; it is not the product major version.
 
@@ -31,14 +31,14 @@ Product/repository identity is SHIVANYAMS V2. The npm package metadata remains `
 
 | Metric | Count |
 |---|---:|
-| Total tracked files | 455 |
+| Total tracked files | 458 |
 | Clean | 83 |
-| Cleanup Pending | 314 |
+| Cleanup Pending | 317 |
 | Not Reviewed | 58 |
-| Reviewed files | 397 |
+| Reviewed files | 400 |
 | Review completion | 87.3% |
 | Organized | 90 |
-| Legacy | 365 |
+| Legacy | 368 |
 
 ## Reference metadata standardization
 
@@ -281,3 +281,6 @@ Track each stage as Not Started, In Review, Fix Required, Awaiting Runtime Verif
 
 
 **Useful Links directory:** Shared live Admin links, multilingual route, sidebar View All controls, UTM and click analytics. Runtime pending.
+
+
+**Post transfer:** Serializer-derived contracts and category templates, draft-only admin import and saved working-copy export. Runtime tests pending.

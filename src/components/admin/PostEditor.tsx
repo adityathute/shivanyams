@@ -10,6 +10,7 @@
  */
 "use client";
 
+import { ImportPostButton, ExportPostButton } from "./PostTransfer";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentPropsWithoutRef, type Dispatch, type SetStateAction, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { schemeGovernmentLabels, schemeCategoryLabels, schemeStatusLabels, schemeModeLabels, schemeTextFields } from "../scheme/scheme-copy";
@@ -1169,6 +1170,8 @@ export function PostEditorSkeleton({ isTools = false }: { isTools?: boolean } = 
             <Skeleton width="90%" height={13} />
           </div>
           <div className="post-editor-header-actions">
+            {!editing && !postCreated && !currentTitle && <ImportPostButton />}
+            {(editing || postCreated) && <ExportPostButton category={kind.api} slug={currentSlugRef.current} disabled={hasUnsavedChanges || autosaveBusy || saving} />}
             <Skeleton width={120} height={24} borderRadius={6} />
             <Skeleton width={110} height={12} />
             <Skeleton width={100} height={12} />

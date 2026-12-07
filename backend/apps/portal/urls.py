@@ -49,6 +49,8 @@ from .views import (
     AdminContactMessages,
 )
 
+from .post_transfer import PostTransferContract, PostTransferImport, PostTransferExport
+
 router = DefaultRouter()
 
 # Public content
@@ -138,6 +140,10 @@ urlpatterns = [
     # Admin dashboard statistics
     path("admin/stats/", AdminDashboardStats.as_view(), name="admin-dashboard-stats"),
     path("admin/shares/", AdminSharesAnalytics.as_view(), name="admin-shares-analytics"),
+    # Admin post transfer (draft-only)
+    path("admin/post-transfer/contract/<str:kind>/", PostTransferContract.as_view(), name="post-transfer-contract"),
+    path("admin/post-transfer/import/", PostTransferImport.as_view(), name="post-transfer-import"),
+    path("admin/post-transfer/export/<str:kind>/<slug:slug>/", PostTransferExport.as_view(), name="post-transfer-export"),
     # Admin content management
     path("admin/tags/", AdminTags.as_view(), name="admin-tags"),
     path("admin/content/slug-availability/", AdminSlugAvailability.as_view(), name="admin-slug-availability"),

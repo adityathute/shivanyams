@@ -43,6 +43,7 @@ import {
   categoryConfig,
   normalizeCategorySlug,
 } from "../../components/portal/category/CategoryGrid";
+import { ImportPostButton } from "../../components/admin/PostTransfer";
 import { adminFetch, formatCompactNumber } from "./admin-utils";
 import type { Category } from "../../components/portal/category/CategoryGrid";
 
@@ -1465,6 +1466,7 @@ export default function AdminPage() {
                 ))}
               </DropdownContent>
             </Dropdown>
+            <ImportPostButton />
             <Link href="/admin/add-post" className="admin-primary-button">
               <PlusIcon size={16} />
               <span>Add New Post</span>

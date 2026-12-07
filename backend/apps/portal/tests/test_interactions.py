@@ -270,3 +270,28 @@ class AdminIdentityTests(APITestCase):
         self.client.force_authenticate(user=ExternalAuthUser("admin", {"roles": ["admin"]}))
         result = self.client.get(url, {"type": "visitors"}).data
         self.assertEqual(result["visitors"][0]["full_name"], "member@example.com")
+
+
+class ImportantLinkFreshnessTests(APITestCase):
+    def test_public_directory_reflects_database_changes(self):
+        url = reverse("important-links")
+        self.assertEqual(self.client.get(url).data, [])
+        link = ImportantLink.objects.create(
+            name_en="Official portal", name_mr="Official portal",
+            name_hi="Official portal", url="https://example.org/", active=True,
+        )
+        response = self.client.get(url, HTTP_AUTHORIZATION="Bearer expired-token")
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("no-store", response["Cache-Control"])
+        self.assertEqual(response.data[0]["id"], link.id)
+        link.name_en = "Updated portal"
+        link.save(update_fields=["name_en"])
+        self.assertEqual(self.client.get(url).data[0]["name_en"], "Updated portal")
+        link.active = False
+        link.save(update_fields=["active"])
+        self.assertEqual(self.client.get(url).data, [])
+        link.active = True
+        link.save(update_fields=["active"])
+        self.assertEqual(len(self.client.get(url).data), 1)
+        link.delete()
+        self.assertEqual(self.client.get(url).data, [])

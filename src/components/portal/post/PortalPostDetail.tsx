@@ -3511,9 +3511,9 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                   <section className={`panelin post-sidebar-category post-sidebar-category-${section.slug}`} key={section.slug}>
                     <div className="post-sidebar-category-heading">
                       <CategoryBadge category={section.slug} label={section.title} />
-                      <span className="post-sidebar-category-count">
+                      <Link className="post-sidebar-category-count" href={`/${section.slug}`}>
                         {section.slug === "tools" ? getSidebarToolCountLabel(section.totalPosts, language) : `${section.totalPosts} ${language === "mr" ? "जागा" : language === "hi" ? "पोस्ट" : "Posts"}`}
-                      </span>
+                      </Link>
                     </div>
                     <div className="post-sidebar-category-list">
                       {section.posts.map((item) => (

@@ -4,16 +4,16 @@ Reference Repositories:
   shivanya-sdk v1.0.0 (branch sdk-v2)
   shivanya-auth v1.0.0 (branch auth-v2)
 
-Repository Commit: a1142df668ebb5e55fc814f122d1fa72849f959c
+Repository Commit: b85a4276239dc2e0a4ca1b2c1561455c6535fafb
 Both repositories are read-only references.
 Cleanup Status: Clean
-Cleanup Info: Reconciled exact 439-file inventory after scoped hero experiment removal; existing review classifications retained. Runtime pending. UI/CSS: 0.
+Cleanup Info: Register row counts reconciled; PortalShell remains Cleanup Pending / Legacy. No inventory change in scoped CSS batch. UI/CSS: 0.
 -->
 # SHIVANYAMS V2 — Complete Project Structure
 
 **Repository:** `adityathute/shivanyams`  
 **Branch:** `shiv-v2`  
-**Source snapshot:** `a1142df668ebb5e55fc814f122d1fa72849f959c` plus scoped hero experiment removal (458 tracked files; local runtime pending).
+**Source snapshot:** `b85a4276239dc2e0a4ca1b2c1561455c6535fafb` plus scoped PortalShell cleanup (existing 458-row register; no file additions/removals).
 **Inventory rule:** Every tracked file in the source snapshot plus this inventory file itself is listed below. New or moved files must be added/updated in the next report refresh.
 
 ## Summary
@@ -22,11 +22,11 @@ Cleanup Info: Reconciled exact 439-file inventory after scoped hero experiment r
 |---|---:|
 | Total tracked files | 458 |
 | Clean | 83 |
-| Cleanup Pending | 317 |
-| Not Reviewed | 58 |
+| Cleanup Pending | 318 |
+| Not Reviewed | 57 |
 | Organized | 90 |
 | Legacy | 368 |
-| Reviewed files | 400 |
+| Reviewed files | 401 |
 
 **Classification note:** `Organized` means the file has been inspected, corrected and brought in line with current project standards; folder location alone does not determine this label. `Legacy` means older, incomplete, unmodernized or unmigrated code. `Not Reviewed` files remain provisionally `Legacy` until their audit. Cleanup Status and Structure Status are related but separately tracked.
 

@@ -4,10 +4,10 @@ Reference Repositories:
   shivanya-sdk v1.0.0 (branch sdk-v2)
   shivanya-auth v1.0.0 (branch auth-v2)
 
-Repository Commit: a1142df668ebb5e55fc814f122d1fa72849f959c
+Repository Commit: b85a4276239dc2e0a4ca1b2c1561455c6535fafb
 Both repositories are read-only references.
 Cleanup Status: Clean
-Cleanup Info: Reconciled exact post-cleanup inventory against current Git tree; removed experimental hero only. Existing audit classifications retained; runtime pending. UI/CSS: 0.
+Cleanup Info: Scoped PortalShell duplicate-rule cleanup; register classifications unchanged. Existing register reconciled with comparison since its source snapshot; full independent tree enumeration not available. UI/CSS: 0.
 -->
 # SHIVANYAMS V2 — Project Reports
 
@@ -20,12 +20,12 @@ Cleanup Info: Reconciled exact post-cleanup inventory against current Git tree; 
 | Repository | `adityathute/shivanyams` |
 | Branch | `shiv-v2` |
 | Package name | `shivanyams` |
-| package.json version | `1.0.1` |
+| package.json version | `1.0.2` |
 | Framework | Next.js `16.4.6` |
 | React | `19.2.8` |
-| Last audited branch snapshot | `a1142df668ebb5e55fc814f122d1fa72849f959c` plus scoped hero cleanup (458 tracked files) |
+| Last audited branch snapshot | `b85a4276239dc2e0a4ca1b2c1561455c6535fafb` plus scoped PortalShell cleanup |
 
-Product/repository identity is SHIVANYAMS V2. The npm package metadata records release `1.0.1` and supplies the sidebar version at build time; V2 remains the product/repository identity.
+Product/repository identity is SHIVANYAMS V2. The npm package metadata records release `1.0.2` and supplies the sidebar version at build time; V2 remains the product/repository identity.
 
 ## Current repository metrics
 
@@ -73,6 +73,8 @@ All 231 eligible source, stylesheet, configuration and project-document files no
 **Batch 43:** Audited Portal migrations `0024`–`0032`, including duplicate-number branches, merge points and guarded legacy-column cleanup. No further safe source edit was justified from static inspection alone. All ten files remain Cleanup Pending / Legacy.
 
 ## Recent implementation update
+
+**PortalShell duplicate-rule cleanup:** Removed 14 earlier identical rules across mobile layout, mobile search and responsive branding. Retained later rules, differing z-index/font-size values and focus styles. Exact source block comparisons passed; owner PostCSS baseline 256 rules/847 declarations, expected 242/814 after removal. No component, dependency or inventory change. PortalShell remains Cleanup Pending / Legacy. Build, PostCSS re-run and browser verification pending.
 
 **Database-backed data synchronization:** Fresh SSR/API reads; lightweight public/admin revision checks; public view counts patched separately; in-place detail, dashboard, top-level analytics and saved-content updates; draft/publication isolation preserved. No new migration, dependency, UI component type or CSS selector. Prepared against `61ff8b15`; tests added but not yet executed. `test_api.py` remains Cleanup Pending / Legacy.
 

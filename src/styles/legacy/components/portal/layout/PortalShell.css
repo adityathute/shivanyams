@@ -4,12 +4,12 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 90db38ce5f5cdda35100c5fd7fd950a6ce06e4a9
+ * Repository Commit: b85a4276239dc2e0a4ca1b2c1561455c6535fafb
  * Both repositories are read-only references.
  */
 /* Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2) */
 /* Cleanup Status: Cleanup Pending */
-/* Cleanup Info: Batch 29 audit; approximately 196 CSS rule blocks reviewed. Guest/loading avatar uses the existing SDK primary-soft and primary tokens (SDK Master 2ffc61f884077a8d50af5e5de5d9c045190c0010); one scoped selector added, no image or initials selectors changed. Component mapping, full selector audit, responsive/theme compatibility and runtime verification remain pending. */
+/* Cleanup Info: PortalShell duplicate-rule batch; 14 earlier identical rules removed (256 to 242 rule blocks, 847 to 814 declarations, 123 to 121 important declarations, based on owner PostCSS baseline and exact removed blocks). No UI components added or changed. Existing SDK DashboardShell, app-local PortalHeader and SiteMobileFooter remain mapped through PortalLayout; header, brand, navigation (a/button), footer, search input, SVG and pseudo-element selectors retained. Later mobile overrides and focus rules retained. Remaining legacy/SDK cascade audit and build/browser checks pending. */
 
 .portal {
   margin-top: 12px;
@@ -322,59 +322,11 @@
 }
 
 @media (max-width: 760px) {
-  .portal-header {
-    height: auto;
-    min-height: 64px;
-    padding: 9px 14px;
-    flex-wrap: wrap;
-    gap: 5px 12px;
-    position: relative;
-  }
-  .brand {
-    min-width: 0;
-    flex: 1;
-  }
-  .brand-mark {
-    font-size: 35px;
-  }
-  .brand strong {
-    font-size: 16px;
-  }
-  .top-nav {
-    order: 3;
-    flex-basis: 100%;
-    height: 38px;
-    justify-content: flex-start;
-    overflow-x: auto;
-    gap: 18px;
-  }
-  .top-nav a,
-  .top-nav button {
-    font-size: 12px;
-    flex-shrink: 0;
-  }
-  .search-icon {
-    font-size: 26px;
-  }
   .portal-footer {
     padding: 22px 15px 0;
   }
-  .footer-main {
-    grid-template-columns: 1fr 1fr;
-    gap: 23px 18px;
-    padding: 0;
-    padding-bottom: 20px;
-  }
-  .footer-brand {
-    grid-column: 1/-1;
-  }
   .footer-main h3 {
     font-size: 14px;
-  }
-  .footer-main > div > a:not(.brand),
-  .footer-main > div > button,
-  .footer-main p {
-    font-size: 11px;
   }
   .footer-bottom {
     align-items: center;
@@ -945,12 +897,6 @@
       visibility 180ms ease;
   }
 
-  .portal-topbar-search-mobile-panel.is-open {
-    opacity: 1;
-    visibility: visible;
-    pointer-events: auto;
-    transform: translateY(0) scale(1);
-  }
 
   /* Keep the focused input outline visible above the glass-strip pseudo-element. */
   .portal-topbar-search-mobile-panel:focus-within {
@@ -966,9 +912,6 @@
       0 12px 30px rgba(15, 23, 42, 0.16);
   }
 
-  .portal-topbar-search-mobile-panel svg {
-    flex-shrink: 0;
-  }
 
   .portal-topbar-search-mobile-panel input {
     width: 100%;
@@ -981,9 +924,6 @@
     font-size: 15px;
   }
 
-  .portal-topbar-search-mobile-panel input::placeholder {
-    color: var(--shivanya-color-text-secondary, #94a3b8);
-  }
 }
 
 [data-theme="dark"] .portal-topbar-search,
@@ -1554,14 +1494,6 @@ html
     font-weight: 650 !important;
     letter-spacing: 0px !important;
     white-space: nowrap !important;
-  }
-  html
-    body
-    .shivanya-dashboard-shell
-    .shivanya-shell-brand-text
-    strong::before {
-    font-size: 16px !important;
-    letter-spacing: 0.2px !important;
   }
 
   html

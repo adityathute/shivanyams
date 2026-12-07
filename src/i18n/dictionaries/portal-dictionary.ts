@@ -4,14 +4,14 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 6bae2abeab5be93529c3ff88e9b597fc1790517a
+ * Repository Commit: 93b2f70d28f8128936078791caa3cfd1d0366cd4
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Portal translation data and typed getter; adds three keys with complete EN/MR/HI parity for search/empty-feed messages. UI components: 0; CSS selectors: 0. Broader locale wording review pending.
+ * Cleanup Info: Portal translation data and typed getter; adds three keys with complete EN/MR/HI parity for search/empty-feed messages. UI components: 0; CSS selectors: 0. Broader locale wording review pending. Dictionary object made module-private; translations, public getters and key types unchanged. UI/SDK/CSS: 0. Local checks pending.
  */
 import type { Language } from "../types";
 
-export const portalDictionary = {
+const portalDictionary = {
   updatesTitle: {
     en: "Latest Updates",
     mr: "ताज्या अपडेट्स",

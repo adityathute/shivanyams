@@ -4,12 +4,14 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: a3e802f7ba90b45a1d57fd180d9672e768de93fd
+ * Repository Commit: 93b2f70d28f8128936078791caa3cfd1d0366cd4
  * Both repositories are read-only references.
+ * Cleanup Status: Cleanup Pending
+ * Cleanup Info: Dictionary object made module-private; translations, public getters and key types unchanged. UI/SDK/CSS: 0. Local checks pending.
  */
 import type { Language } from "shivanya-i18n";
 
-export const termsPageDictionary = {
+const termsPageDictionary = {
   pageTitle: {
     en: "Terms of Use",
     mr: "वापराच्या अटी",

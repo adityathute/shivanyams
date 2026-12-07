@@ -4,10 +4,10 @@ Reference Repositories:
   shivanya-sdk v1.0.0 (branch sdk-v2)
   shivanya-auth v1.0.0 (branch auth-v2)
 
-Repository Commit: 0cc22f0da8bc564fcbd3406eb191843ea945b387
+Repository Commit: 93b2f70d28f8128936078791caa3cfd1d0366cd4
 Both repositories are read-only references.
 Cleanup Status: Clean
-Cleanup Info: Scoped module encapsulation; 10 private symbols across seven source modules. Existing inventory and classifications unchanged. UI/CSS: 0.
+Cleanup Info: Scoped dictionary encapsulation; seven private dictionary objects. Existing inventory and classifications unchanged. UI/CSS: 0.
 -->
 # SHIVANYAMS V2 — Project Reports
 
@@ -23,7 +23,7 @@ Cleanup Info: Scoped module encapsulation; 10 private symbols across seven sourc
 | package.json version | `1.0.2` |
 | Framework | Next.js `16.4.6` |
 | React | `19.2.8` |
-| Last audited branch snapshot | `0cc22f0da8bc564fcbd3406eb191843ea945b387` plus internal utility encapsulation |
+| Last audited branch snapshot | `93b2f70d28f8128936078791caa3cfd1d0366cd4` plus dictionary encapsulation |
 
 Product/repository identity is SHIVANYAMS V2. The npm package metadata records release `1.0.2` and supplies the sidebar version at build time; V2 remains the product/repository identity.
 
@@ -73,6 +73,8 @@ All 231 eligible source, stylesheet, configuration and project-document files no
 **Batch 43:** Audited Portal migrations `0024`–`0032`, including duplicate-number branches, merge points and guarded legacy-column cleanup. No further safe source edit was justified from static inspection alone. All ten files remain Cleanup Pending / Legacy.
 
 ## Recent implementation update
+
+**Dictionary encapsulation (C2):** Made seven internal dictionary objects private after the owner's TypeScript and textual reference audits. All translation entries, public getters and key types remain unchanged. No UI, CSS or language behavior edits. Existing register classifications and file inventory retained. Local lint/typecheck/build and multilingual browser checks pending. Together with C1, all 17 original internal-only export candidates have been addressed.
 
 **Internal utility encapsulation (C1):** Removed only export modifiers from ten internally used symbols across CategoryGrid, portal-data, hero-scene-config, PortalPostDetail, not-found-recommendations-config, imageProcessing and authenticated-fetch. Owner's TypeScript symbol audit and full src/scripts textual reference check found no external consumers of these symbols. Ledger storage keys and hero preview storage key retained. No function bodies, constants, rendered markup, CSS, imports or other exports changed. Existing status classifications retained; source checks passed, local lint/typecheck/build and targeted functional regression pending. Seven dictionary objects remain for C2.
 

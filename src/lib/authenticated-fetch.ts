@@ -4,15 +4,15 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 387c5b5fc7cb569f6bf71530a502edd921c03422
+ * Repository Commit: 0cc22f0da8bc564fcbd3406eb191843ea945b387
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Removed unused refreshAuthSession wrapper only; shared SDK refresh handler, single-flight refresh, 401 retry, CSRF, mutation notifications and analytics unchanged. UI/SDK/CSS: 0. Local checks and live authentication regression pending.
+ * Cleanup Info: Removed unused refreshAuthSession wrapper only; shared SDK refresh handler, single-flight refresh, 401 retry, CSRF, mutation notifications and analytics unchanged. UI/SDK/CSS: 0. Local checks and live authentication regression pending. Module encapsulation: PORTAL_DATA_CHANGE_EVENT, notifyPortalDataChanged are now private; implementation and internal references unchanged. No UI/CSS changes; local verification pending.
  * to the shared SDK AuthClient refresh lock to prevent competing rotations.
  */
-export const PORTAL_DATA_CHANGE_EVENT = "shivanyams:portal-data-changed";
+const PORTAL_DATA_CHANGE_EVENT = "shivanyams:portal-data-changed";
 
-export function notifyPortalDataChanged() {
+function notifyPortalDataChanged() {
   if (typeof window === "undefined") return;
   window.dispatchEvent(new Event(PORTAL_DATA_CHANGE_EVENT));
   try {

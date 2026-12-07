@@ -4,10 +4,10 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 1fd4d5eb6a766ba9383139a0d9b764b8926c1711
+ * Repository Commit: 0cc22f0da8bc564fcbd3406eb191843ea945b387
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Public video data retains API update timestamps for homepage recency sorting; category items retain publication timestamps and structured admit-card dates/links for listing filters. Tool items retain typed tool_key, is_interactive, configuration and all three instruction translations for published tool display; shared RelatedPortalPost carries linked tool metadata. Rejects malformed paginated list responses and identifies enabled categories after an overall load failure. UI/CSS: 0; context provider only. Runtime regression checks pending. Preserve typed examination detail data for listing and public details. Job linked exam summary and date separation; runtime verification pending. Examination API types include translated metadata, groups/subjects and category fees; no UI or CSS changes. Linked exam type available for the compact parent card; UI/CSS: 0. Typed Admit Card and Result fields and both public Item mappings. UI/CSS: 0. Typed public child-update summary for linked admit-card and result dates and links. UI/CSS: 0. Related examination and workflow child summaries share existing ApiLink fields including group_key and active flag. UI/CSS: 0. Typed all structured scheme fields and benefit rows on API and public Item. UI/CSS: 0. Shared typed ordered guide sections and section labels; existing Item/API mapping retained. UI/CSS: 0. Anonymous TTL snapshot; database revision polling, separate view-count patches, stable unchanged rows, route/focus/write revalidation and partial-failure preservation. UI/CSS: 0. Runtime pending.
+ * Cleanup Info: Public video data retains API update timestamps for homepage recency sorting; category items retain publication timestamps and structured admit-card dates/links for listing filters. Tool items retain typed tool_key, is_interactive, configuration and all three instruction translations for published tool display; shared RelatedPortalPost carries linked tool metadata. Rejects malformed paginated list responses and identifies enabled categories after an overall load failure. UI/CSS: 0; context provider only. Runtime regression checks pending. Preserve typed examination detail data for listing and public details. Job linked exam summary and date separation; runtime verification pending. Examination API types include translated metadata, groups/subjects and category fees; no UI or CSS changes. Linked exam type available for the compact parent card; UI/CSS: 0. Typed Admit Card and Result fields and both public Item mappings. UI/CSS: 0. Typed public child-update summary for linked admit-card and result dates and links. UI/CSS: 0. Related examination and workflow child summaries share existing ApiLink fields including group_key and active flag. UI/CSS: 0. Typed all structured scheme fields and benefit rows on API and public Item. UI/CSS: 0. Shared typed ordered guide sections and section labels; existing Item/API mapping retained. UI/CSS: 0. Anonymous TTL snapshot; database revision polling, separate view-count patches, stable unchanged rows, route/focus/write revalidation and partial-failure preservation. UI/CSS: 0. Runtime pending. Module encapsulation: STORAGE_KEY are now private; implementation and internal references unchanged. No UI/CSS changes; local verification pending.
  */
 "use client";
 
@@ -647,7 +647,7 @@ export type ApiPost = {
   } | null;
 };
 
-export const STORAGE_KEY = "shivanyams-portal-data";
+const STORAGE_KEY = "shivanyams-portal-data";
 
 const emptyData: PortalData = {
   items: [],

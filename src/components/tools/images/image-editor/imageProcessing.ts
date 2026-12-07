@@ -1,9 +1,9 @@
 /* File Location: shivanyams/src/components/tools/images/image-editor/imageProcessing.ts
  * Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2)
- * Repository Commit: 77b35ddd8efc76d5f4d80ddd4002f82c6e5fb9c6
+ * Repository Commit: 0cc22f0da8bc564fcbd3406eb191843ea945b387
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Shared browser-only validation (2 MB, extension, MIME and file header), rotated crop, physical-to-pixel conversion, MediaPipe portrait segmentation with soft alpha and background colors, grayscale enhancement, four fixed print-sheet layouts at 300 DPI with individual cutting outlines, single-image A4 PDF generation, density metadata for JPEG/PNG in all units, exact byte-range compression and validation. UI/CSS: 0; lazy MediaPipe dependency for background removal only.
+ * Cleanup Info: Shared browser-only validation (2 MB, extension, MIME and file header), rotated crop, physical-to-pixel conversion, MediaPipe portrait segmentation with soft alpha and background colors, grayscale enhancement, four fixed print-sheet layouts at 300 DPI with individual cutting outlines, single-image A4 PDF generation, density metadata for JPEG/PNG in all units, exact byte-range compression and validation. UI/CSS: 0; lazy MediaPipe dependency for background removal only. Module encapsulation: MAX_SOURCE_PIXELS, renderPhoto are now private; implementation and internal references unchanged. No UI/CSS changes; local verification pending.
  */
 export type PhotoUnit = "px" | "cm" | "mm";
 export type PhotoFormat = "image/jpeg" | "image/png" | "image/webp";
@@ -11,7 +11,7 @@ export type PhotoCrop = { x: number; y: number; width: number; height: number };
 export type PhotoSettings = { width: number; height: number; minBytes: number; maxBytes: number; dpi: number; format: PhotoFormat };
 export const DEFAULT_DPI = 300;
 export const MAX_SOURCE_BYTES = 2 * 1024 * 1024;
-export const MAX_SOURCE_PIXELS = 40_000_000;
+const MAX_SOURCE_PIXELS = 40_000_000;
 
 export async function validateImageFile(file: File): Promise<void> {
   if (file.size > MAX_SOURCE_BYTES) throw new Error("fileSize");
@@ -67,7 +67,7 @@ export function loadPhoto(src: string): Promise<HTMLImageElement> {
   });
 }
 
-export function renderPhoto(image: HTMLImageElement, crop: PhotoCrop, rotation: number, settings: PhotoSettings) {
+function renderPhoto(image: HTMLImageElement, crop: PhotoCrop, rotation: number, settings: PhotoSettings) {
   if (![crop.x, crop.y, crop.width, crop.height].every(Number.isFinite) || crop.width <= 0 || crop.height <= 0) throw new Error("crop");
   const canvas = document.createElement("canvas");
   canvas.width = settings.width;

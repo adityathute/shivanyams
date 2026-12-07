@@ -3,10 +3,10 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: c27cf4f75de53b5380e53e49f9d72529d78a7f21
+ * Repository Commit: 0cc22f0da8bc564fcbd3406eb191843ea945b387
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Existing category navigation and badges retained. Shared CategoryListingHeader uses SDK Select and category-specific localized filter options; shared filter helpers use public timestamps, actual view counts and structured dates. UI audit: SDK (9): Select and 8 existing category icons; app-local CategoryGrid, CategoryBadge, CategoryListingHeader. SDK Select inspected at 2328d98f78c231958c06d45f5c19b747d467ef8d (shivanya-ui 1.1.1). Mixed legacy module and runtime verification remain pending. Post-level CategoryBadge accepts toolKey and returns the shared individual tool icon for tool posts; category navigation/heading badges unchanged. App-local ToolIcon reused; utilities.css supplies responsive sizing. Exam application and confirmed-status filters; tentative and unknown dates excluded from definitive calculations. Optional additionalFilter ReactNode slot groups existing SDK Select controls only when supplied. Single-filter callers retain original markup and layout. Existing UI types unchanged; SDK Select inspected at 2328d98f78c231958c06d45f5c19b747d467ef8d. Runtime pending.
+ * Cleanup Info: Existing category navigation and badges retained. Shared CategoryListingHeader uses SDK Select and category-specific localized filter options; shared filter helpers use public timestamps, actual view counts and structured dates. UI audit: SDK (9): Select and 8 existing category icons; app-local CategoryGrid, CategoryBadge, CategoryListingHeader. SDK Select inspected at 2328d98f78c231958c06d45f5c19b747d467ef8d (shivanya-ui 1.1.1). Mixed legacy module and runtime verification remain pending. Post-level CategoryBadge accepts toolKey and returns the shared individual tool icon for tool posts; category navigation/heading badges unchanged. App-local ToolIcon reused; utilities.css supplies responsive sizing. Exam application and confirmed-status filters; tentative and unknown dates excluded from definitive calculations. Optional additionalFilter ReactNode slot groups existing SDK Select controls only when supplied. Single-filter callers retain original markup and layout. Existing UI types unchanged; SDK Select inspected at 2328d98f78c231958c06d45f5c19b747d467ef8d. Runtime pending. Module encapsulation: getCategorySubtitle, filterCategoryPosts are now private; implementation and internal references unchanged. No UI/CSS changes; local verification pending.
  */
 "use client";
 
@@ -53,7 +53,7 @@ export interface Category {
   active?: boolean;
 }
 
-export function getCategorySubtitle(category: Category, language: Language) {
+function getCategorySubtitle(category: Category, language: Language) {
   return language === "en" ? category.name_mr : category.name_en;
 }
 
@@ -316,7 +316,7 @@ function matchesCategoryStatus(item: Item, filter: CategoryFilter, today: number
   return true;
 }
 
-export function filterCategoryPosts(items: Item[], filter: CategoryFilter, today: number): Item[] {
+function filterCategoryPosts(items: Item[], filter: CategoryFilter, today: number): Item[] {
   return items.filter((item) => matchesCategoryStatus(item, filter, today)).sort((a, b) => {
     if (filter === "popular") {
       return (Number(b.views_count) || 0) - (Number(a.views_count) || 0)

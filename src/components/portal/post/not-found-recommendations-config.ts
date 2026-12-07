@@ -4,14 +4,14 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: a3e802f7ba90b45a1d57fd180d9672e768de93fd
+ * Repository Commit: 0cc22f0da8bc564fcbd3406eb191843ea945b387
  * Both repositories are read-only references.
  * Cleanup Status: Clean
- * Cleanup Info: Batch 13 audit. Config Audit: 0 UI components; 0 CSS selectors; localized labels cover en/hi/mr and fallback to English. No duplicate keys detected.
+ * Cleanup Info: Batch 13 audit. Config Audit: 0 UI components; 0 CSS selectors; localized labels cover en/hi/mr and fallback to English. No duplicate keys detected. Module encapsulation: NOT_FOUND_RECOMMENDATIONS_TEXT are now private; implementation and internal references unchanged. No UI/CSS changes; local verification pending.
  */
 export const NOT_FOUND_RECOMMENDATIONS_LIMIT = 10;
 
-export const NOT_FOUND_RECOMMENDATIONS_TEXT = {
+const NOT_FOUND_RECOMMENDATIONS_TEXT = {
   mostViewed: {
     en: "Most Viewed",
     hi: "सबसे ज़्यादा देखे गए",

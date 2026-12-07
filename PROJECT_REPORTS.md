@@ -4,10 +4,10 @@ Reference Repositories:
   shivanya-sdk v1.0.0 (branch sdk-v2)
   shivanya-auth v1.0.0 (branch auth-v2)
 
-Repository Commit: d32c12ac14a495001bbde2fcd1ce13e568fd2054
+Repository Commit: 349eb87eae19c97fcf52e0151f062298c44eac7f
 Both repositories are read-only references.
 Cleanup Status: Clean
-Cleanup Info: Scoped foundation compatibility cleanup; active CSS declarations and root import order unchanged. Register classifications unchanged. UI/CSS: 0.
+Cleanup Info: Scoped unused animation cleanup; register recalculated from locally verified baseline and five removed entries. UI/CSS: 0.
 -->
 # SHIVANYAMS V2 — Project Reports
 
@@ -23,7 +23,7 @@ Cleanup Info: Scoped foundation compatibility cleanup; active CSS declarations a
 | package.json version | `1.0.2` |
 | Framework | Next.js `16.4.6` |
 | React | `19.2.8` |
-| Last audited branch snapshot | `d32c12ac14a495001bbde2fcd1ce13e568fd2054` plus scoped foundation compatibility cleanup |
+| Last audited branch snapshot | `349eb87eae19c97fcf52e0151f062298c44eac7f` plus unused animation cleanup |
 
 Product/repository identity is SHIVANYAMS V2. The npm package metadata records release `1.0.2` and supplies the sidebar version at build time; V2 remains the product/repository identity.
 
@@ -31,14 +31,14 @@ Product/repository identity is SHIVANYAMS V2. The npm package metadata records r
 
 | Metric | Count |
 |---|---:|
-| Total tracked files | 456 |
+| Total tracked files | 451 |
 | Clean | 83 |
-| Cleanup Pending | 316 |
+| Cleanup Pending | 311 |
 | Not Reviewed | 57 |
-| Reviewed files | 399 |
-| Review completion | 87.5% |
+| Reviewed files | 394 |
+| Review completion | 87.4% |
 | Organized | 90 |
-| Legacy | 366 |
+| Legacy | 361 |
 
 ## Reference metadata standardization
 
@@ -73,6 +73,8 @@ All 231 eligible source, stylesheet, configuration and project-document files no
 **Batch 43:** Audited Portal migrations `0024`–`0032`, including duplicate-number branches, merge points and guarded legacy-column cleanup. No further safe source edit was justified from static inspection alone. All ten files remain Cleanup Pending / Legacy.
 
 ## Recent implementation update
+
+**Unused animation cleanup:** Removed Birds, GovernmentBuilding and HillFlowers TSX modules and the latter two exclusive CSS files. Owner's TypeScript graph and Git grep at this snapshot found no active consumers. Removed two commented HillFlowers references in LandscapeTerrain without changing active markup. All assets retained, including three parrot image paths referenced by Birds. No SDK replacement needed for unused decorative components; SDK inventory reviewed read-only. Expected 451 tracked files, 193 JS/TS sources, 104 component sources and 81 CSS files. All eight tests retained. Local lint, typecheck, build, tests and browser verification pending; no production change.
 
 **Foundation compatibility cleanup:** Removed duplicate inactive organized baseline token block (18 custom properties plus color-scheme); active baseline remains before SDK styles in legacy globals. Removed obsolete commented focus rule without changing active CSS; clarified actual CSS mode behavior and documented token ownership. SDK UI 1.1.1 development source eadf099 reviewed read-only: equal-specificity theme selectors make import order significant. Staged dark overrides, reset and typography remain unimported. No active declarations, mode constants, root import order, file inventory or classifications changed. Source equivalence checks passed; installed SDK and browser/build verification pending.
 

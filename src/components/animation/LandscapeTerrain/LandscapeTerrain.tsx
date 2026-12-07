@@ -3,13 +3,14 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 73e6818f3dbf916f0b5ecd3301c6df771fa88a6d
+ * Repository Commit: 349eb87eae19c97fcf52e0151f062298c44eac7f
  * Both repositories are read-only references.
  */
+// Cleanup Status: Cleanup Pending
+// Cleanup Info: One app-local decorative LandscapeTerrain component; 4 div elements, 0 SDK components (no relevant terrain illustration replacement). Paired legacy LandscapeTerrain.css: 9 rule blocks, 10 selector occurrences across base, responsive and reduced-motion rules. Removed 2 obsolete HillFlowers comments; rendered markup and active CSS unchanged. Browser verification pending.
 "use client";
 
 import "./../../../styles/legacy/components/animation/LandscapeTerrain/LandscapeTerrain.css";
-// import { HillFlowers } from "../HillFlowers/HillFlowers";
 
 export function LandscapeTerrain() {
   return (
@@ -20,7 +21,6 @@ export function LandscapeTerrain() {
       <div className="hill hill-back" />
 
       <div className="hill hill-front">
-        {/* <HillFlowers /> */}
       </div>
     </>
   );

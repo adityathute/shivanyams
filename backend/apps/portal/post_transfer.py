@@ -2,9 +2,10 @@
 # Reference Repositories: shivanya-sdk (sdk-v2); shivanya-auth (auth-v2), read-only.
 # Repository Commit: d3149e291f9f94b812dc6150f79d3bd991adfeb5
 # Cleanup Status: Cleanup Pending
-# Cleanup Info: Serializer-derived import contract; administrator-only draft creation and export. UI/CSS: 0. Runtime pending.
+# Cleanup Info: Serializer-derived import contract; administrator-only draft creation and export; duplicate slug and saved-content checks with reviewable similarity warnings. UI/CSS: 0. Runtime pending.
 import json
 import re
+from difflib import SequenceMatcher
 from urllib.parse import urlsplit
 
 from django.db import IntegrityError, transaction
@@ -182,6 +183,62 @@ def limit_structure(value, depth=0):
             limit_structure(child, depth + 1)
 
 
+def normalized(value):
+    return " ".join(re.findall(r"[^\W_]+", str(value or "").casefold()))
+
+
+def duplicate_matches(category, payload):
+    """Compare saved content within its category; slug uniqueness is global."""
+    slug = normalized(payload.get("slug"))
+    title = normalized(payload.get("title_en"))
+    body = normalized(payload.get("body_en"))
+    summary = normalized(payload.get("summary_en"))
+    job = payload.get("job_details") or {}
+    advertisement = normalized(job.get("advertisement_no"))
+    department = normalized(job.get("department"))
+    matches = []
+    for post in Post.objects.filter(category=category).select_related("job_details").only(
+        "id", "slug", "title_en", "body_en", "summary_en", "status", "category_id",
+        "job_details__advertisement_no", "job_details__department",
+    ).iterator(chunk_size=200):
+        reasons = []
+        existing_title = normalized(post.title_en)
+        same_title = bool(title and title == existing_title)
+        same_body = len(body) >= 40 and body == normalized(post.body_en)
+        same_summary = len(summary) >= 40 and summary == normalized(post.summary_en)
+        exact = same_body and (same_title or same_summary)
+        if exact:
+            reasons.append("Matching full content")
+        if same_title:
+            reasons.append("Same English title")
+        elif title and existing_title and SequenceMatcher(None, title, existing_title, autojunk=False).ratio() >= 0.85:
+            reasons.append("Similar English title")
+        if same_body and not exact:
+            reasons.append("Matching full description")
+        if same_summary:
+            reasons.append("Matching summary")
+        existing_slug = normalized(post.slug)
+        if slug and existing_slug and SequenceMatcher(None, slug, existing_slug, autojunk=False).ratio() >= 0.85:
+            reasons.append("Similar slug")
+        details = getattr(post, "job_details", None)
+        if advertisement and details and advertisement == normalized(details.advertisement_no):
+            reasons.append("Same advertisement number and department" if department and department == normalized(details.department) else "Same advertisement number")
+        if reasons:
+            matches.append({"title": post.title_en, "slug": post.slug, "category": category.slug,
+                            "status": post.status, "reasons": reasons, "blocking": exact})
+    matches.sort(key=lambda row: (row["blocking"], len(row["reasons"])), reverse=True)
+    return matches
+
+
+def check_duplicate_slug(payload):
+    existing = Post.objects.filter(slug__iexact=payload["slug"].strip()).select_related("category").first()
+    if existing:
+        raise ValidationError({"slug": ["This slug already exists."], "matches": [{
+            "title": existing.title_en, "slug": existing.slug, "category": existing.category.slug,
+            "status": existing.status, "reasons": ["Exact slug match"],
+        }]})
+
+
 def prepare(request):
     data = request.data
     limit_structure(data)
@@ -195,6 +252,7 @@ def prepare(request):
     payload = dict(data["post"])
     if not payload["title_en"].strip() or not payload["slug"].strip():
         raise ValidationError({"title_en": "English title and unique slug are required."})
+    check_duplicate_slug(payload)
     relations = []
     for item in payload.get("related_posts", []):
         target = Post.objects.filter(category__slug=item["category"], slug=item["slug"], status=Post.Status.PUBLISHED, is_active=True, published_at__isnull=False, category__is_active=True).first()
@@ -244,8 +302,13 @@ class PostTransferImport(APIView):
 
     def post(self, request):
         category, writer = prepare(request)
+        matches = duplicate_matches(category, writer.validated_data)
+        if any(row["blocking"] for row in matches):
+            raise ValidationError({"file": ["Matching post content already exists."], "matches": matches[:10]})
         if request.query_params.get("validate") == "1":
-            return Response({"valid": True, "category": category.slug, "title": writer.validated_data["title_en"], "slug": writer.validated_data["slug"], "status": "draft"})
+            return Response({"valid": True, "category": category.slug, "title": writer.validated_data["title_en"], "slug": writer.validated_data["slug"], "status": "draft", "matches": matches[:10]})
+        if matches and request.query_params.get("confirm_duplicates") != "1":
+            raise ValidationError({"file": ["Review possible duplicate posts before importing."], "matches": matches[:10]})
         try:
             with transaction.atomic():
                 post = writer.save(category=category, owner_auth_id=str(request.user.id), status=Post.Status.DRAFT, published_at=None, published_by_auth_id="")

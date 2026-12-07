@@ -2,7 +2,7 @@
  * Reference Repositories: shivanya-sdk (sdk-v2); shivanya-auth (auth-v2), read-only.
  * Repository Commit: d3149e291f9f94b812dc6150f79d3bd991adfeb5
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Shared admin import/export; SDK Select, FileUpload, Button, Alert and icons reused; native dialog retained for focus/inert behavior. Runtime pending.
+ * Cleanup Info: Shared admin import/export; SDK Select, FileUpload, Button, Alert and icons reused; native dialog retained for focus/inert behavior. Duplicate-match results and explicit review confirmation added. Runtime pending.
  */
 "use client";
 
@@ -15,10 +15,28 @@ import { adminFetch } from "../../app/admin/admin-utils";
 const categories = [["jobs", "Jobs"], ["schemes", "Schemes"], ["exams", "Exams"], ["admit-cards", "Admit Cards"], ["results", "Results"], ["guides", "Guides"], ["videos", "Videos"], ["tools", "Tools"]];
 const base = API_URL + "/admin/post-transfer/";
 
+type DuplicateMatch = { title: string; slug: string; category: string; status: string; reasons: string[] };
+
+class TransferError extends Error {
+  constructor(message: string, readonly matches: DuplicateMatch[] = []) { super(message); }
+}
+
+function DuplicateMatches({ matches }: { matches: DuplicateMatch[] }) {
+  return <ul>{matches.map(match => <li key={match.slug}>
+    <a href={`/admin/edit-post/${encodeURIComponent(match.category)}/${encodeURIComponent(match.slug)}`} target="_blank" rel="noopener noreferrer"><strong>{match.title}</strong></a>
+    <div>{match.category} / {match.slug} · {match.status}</div>
+    <small>{match.reasons.join(" · ")}</small>
+  </li>)}</ul>;
+}
+
 async function requestJson(path: string, init?: RequestInit) {
   const response = await adminFetch(base + path, init);
   const data = await response.json();
-  if (!response.ok) throw new Error(JSON.stringify(data, null, 2));
+  if (!response.ok) {
+    const { matches, ...errors } = data;
+    const message = matches ? Object.values(errors).flat().join(" ") : JSON.stringify(data, null, 2);
+    throw new TransferError(message, Array.isArray(matches) ? matches : []);
+  }
   return data;
 }
 
@@ -39,7 +57,9 @@ export function ImportPostButton() {
   const dialog = useRef<HTMLDialogElement>(null);
   const [category, setCategory] = useState("jobs");
   const [file, setFile] = useState<File | null>(null);
-  const [validated, setValidated] = useState<{ title: string; slug: string; category: string } | null>(null);
+  const [validated, setValidated] = useState<{ title: string; slug: string; category: string; matches?: DuplicateMatch[] } | null>(null);
+  const [errorMatches, setErrorMatches] = useState<DuplicateMatch[]>([]);
+  const [confirmed, setConfirmed] = useState(false);
   const [raw, setRaw] = useState("");
   const [busy, setBusy] = useState(false);
   const [uploadKey, setUploadKey] = useState(0);
@@ -50,6 +70,7 @@ export function ImportPostButton() {
     setBusy(true);
     setPendingAction(action);
     setError("");
+    setErrorMatches([]);
     try {
       if (action === "schema" || action === "template" || action === "instructions") {
         const data = await requestJson("contract/" + category + "/");
@@ -58,6 +79,7 @@ export function ImportPostButton() {
       }
       if (action === "validate") {
         setValidated(null);
+        setConfirmed(false);
         if (!file || file.size > 2 * 1024 * 1024 || !file.name.toLowerCase().endsWith(".json")) throw new Error("Choose a JSON file up to 2 MB.");
         const content = await file.text();
         const parsed = JSON.parse(content);
@@ -68,11 +90,13 @@ export function ImportPostButton() {
         return;
       }
       if (!validated || !raw) throw new Error("Validate the file first.");
-      const result = await requestJson("import/", { method: "POST", headers: { "Content-Type": "application/json" }, body: raw });
+      const result = await requestJson(confirmed ? "import/?confirm_duplicates=1" : "import/", { method: "POST", headers: { "Content-Type": "application/json" }, body: raw });
       dialog.current?.close();
       router.push("/admin/edit-post/" + encodeURIComponent(result.category) + "/" + encodeURIComponent(result.slug));
     } catch (err) {
       setError(err instanceof Error ? err.message : "Post transfer failed.");
+      if (err instanceof TransferError) setErrorMatches(err.matches);
+      if (action === "import") { setValidated(null); setConfirmed(false); }
     } finally {
       setBusy(false);
       setPendingAction(null);
@@ -81,6 +105,8 @@ export function ImportPostButton() {
 
   function chooseFile(files: File[]) {
     const next = files[0] ?? null;
+    setErrorMatches([]);
+    setConfirmed(false);
     setValidated(null);
     setRaw("");
     setError("");
@@ -95,7 +121,7 @@ export function ImportPostButton() {
   }
 
   return <>
-    <Button type="button" variant="outline-primary" onClick={() => { setFile(null); setUploadKey(key => key + 1); setRaw(""); setValidated(null); setError(""); dialog.current?.showModal(); }}><UploadIcon size={16} /> Import Post</Button>
+    <Button type="button" variant="outline-primary" onClick={() => { setFile(null); setUploadKey(key => key + 1); setRaw(""); setValidated(null); setError(""); setErrorMatches([]); setConfirmed(false); dialog.current?.showModal(); }}><UploadIcon size={16} /> Import Post</Button>
     <dialog ref={dialog} className="admin-analytics-modal admin-post-import-dialog" aria-labelledby="import-post-title" onCancel={event => { if (busy) event.preventDefault(); }}>
       <header className="admin-analytics-header">
         <div className="post-import-heading">
@@ -107,7 +133,7 @@ export function ImportPostButton() {
       <div className="post-import-body">
         <Select label="Post Category" value={category} fullWidth size="md" disabled={busy}
           options={categories.map(([value, label]) => ({ value, label }))}
-          onChange={event => { setCategory(event.target.value); setValidated(null); setRaw(""); setError(""); }} />
+          onChange={event => { setCategory(event.target.value); setValidated(null); setRaw(""); setError(""); setErrorMatches([]); setConfirmed(false); }} />
         <section className="post-import-resources" aria-label="AI resources">
           <div><h3>Prepare your JSON file</h3><p>Download these files and use them with your AI assistant.</p></div>
           <div className="post-import-downloads">
@@ -128,15 +154,16 @@ export function ImportPostButton() {
             <span>JSON files only · Maximum 2 MB</span>
           </FileUpload>
         </section>
-        {error && <Alert color="danger" title="Unable to complete action"><pre className="post-import-error">{error}</pre></Alert>}
+        {error && <Alert color="danger" title="Unable to complete action"><pre className="post-import-error">{error}</pre>{errorMatches.length > 0 && <DuplicateMatches matches={errorMatches} />}</Alert>}
         {validated && <Alert color="success" icon={<CheckCircleIcon size={18} />} title="File validated successfully"><strong>{validated.title}</strong><p>{validated.category} / {validated.slug}</p><p>Ready to create an unpublished draft.</p></Alert>}
+        {Boolean(validated?.matches?.length) && <Alert color="warning" title="Possible duplicate posts"><DuplicateMatches matches={validated?.matches ?? []} /><label><input type="checkbox" checked={confirmed} disabled={busy} onChange={event => setConfirmed(event.target.checked)} /> I reviewed the matches and this is a different post.</label></Alert>}
         <Alert color="info" size="sm" icon={<ShieldCheckIcon size={18} />} title="Draft only">Imported posts remain unpublished until you review and publish them manually.</Alert>
       </div>
       <footer className="post-import-footer">
         <Button type="button" variant="outline" disabled={busy} onClick={() => dialog.current?.close()}>Cancel</Button>
         <div className="post-import-actions">
           <Button type="button" variant="outline-primary" disabled={busy || !file || Boolean(validated)} loading={pendingAction === "validate"} onClick={() => void run("validate")}>{validated ? "Validated" : "Validate File"}</Button>
-          <Button type="button" variant="primary" endIcon={<ArrowRightIcon size={16} />} disabled={busy || !validated} loading={pendingAction === "import"} onClick={() => void run("import")}>Import Draft</Button>
+          <Button type="button" variant="primary" endIcon={<ArrowRightIcon size={16} />} disabled={busy || !validated || (Boolean(validated?.matches?.length) && !confirmed)} loading={pendingAction === "import"} onClick={() => void run("import")}>Import Draft</Button>
         </div>
       </footer>
     </dialog>

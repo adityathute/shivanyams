@@ -53,6 +53,25 @@ class PostTransferTests(APITestCase):
             self.assertEqual(self.client.post(url, payload, format="json").status_code, 400)
         self.assertFalse(Post.objects.exists())
 
+    def test_duplicate_checks_before_import(self):
+        url = reverse("post-transfer-import")
+        payload = self.payload("jobs")
+        payload["post"].pop("job_details")
+        payload["post"]["body_en"] = "Official recruitment notification with detailed eligibility and application information."
+        self.assertEqual(self.client.post(url, payload, format="json").status_code, 201)
+        duplicate = self.client.post(url + "?validate=1", payload, format="json")
+        self.assertEqual(duplicate.status_code, 400)
+        self.assertEqual(duplicate.data["matches"][0]["slug"], payload["post"]["slug"])
+        payload["post"]["slug"] = "another-recruitment-slug"
+        self.assertEqual(self.client.post(url + "?validate=1", payload, format="json").status_code, 400)
+        self.assertEqual(self.client.post(url + "?confirm_duplicates=1", payload, format="json").status_code, 400)
+        payload["post"]["body_en"] = "Different official notification for another recruitment cycle."
+        response = self.client.post(url + "?validate=1", payload, format="json")
+        self.assertEqual(response.status_code, 200, response.data)
+        self.assertTrue(response.data["matches"])
+        self.assertEqual(self.client.post(url, payload, format="json").status_code, 400)
+        self.assertEqual(self.client.post(url + "?confirm_duplicates=1", payload, format="json").status_code, 201)
+
     def test_non_admin_denied(self):
         self.client.force_authenticate(user=ExternalAuthUser("member", {"roles": ["user"]}))
         self.assertEqual(self.client.post(reverse("post-transfer-import"), self.payload("jobs"), format="json").status_code, 403)

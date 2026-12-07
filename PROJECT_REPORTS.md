@@ -4,10 +4,10 @@ Reference Repositories:
   shivanya-sdk v1.0.0 (branch sdk-v2)
   shivanya-auth v1.0.0 (branch auth-v2)
 
-Repository Commit: 63b18a583e6825b74aa5b1cadc0dc1b7e22116dd
+Repository Commit: 3399bb91577b6c6dcab2f4192e141dcb8a8da2f8
 Both repositories are read-only references.
 Cleanup Status: Clean
-Cleanup Info: Scoped scheme/results CSS duplicate-rule cleanup; existing register classifications unchanged. Full independent tree enumeration unavailable. UI/CSS: 0.
+Cleanup Info: Scoped removal of two inactive legacy stylesheets; register counts recalculated. Full independent tree enumeration unavailable. UI/CSS: 0.
 -->
 # SHIVANYAMS V2 — Project Reports
 
@@ -23,7 +23,7 @@ Cleanup Info: Scoped scheme/results CSS duplicate-rule cleanup; existing registe
 | package.json version | `1.0.2` |
 | Framework | Next.js `16.4.6` |
 | React | `19.2.8` |
-| Last audited branch snapshot | `63b18a583e6825b74aa5b1cadc0dc1b7e22116dd` plus scoped scheme/results CSS cleanup |
+| Last audited branch snapshot | `3399bb91577b6c6dcab2f4192e141dcb8a8da2f8` plus removal of two inactive legacy stylesheets |
 
 Product/repository identity is SHIVANYAMS V2. The npm package metadata records release `1.0.2` and supplies the sidebar version at build time; V2 remains the product/repository identity.
 
@@ -31,14 +31,14 @@ Product/repository identity is SHIVANYAMS V2. The npm package metadata records r
 
 | Metric | Count |
 |---|---:|
-| Total tracked files | 458 |
+| Total tracked files | 456 |
 | Clean | 83 |
-| Cleanup Pending | 318 |
+| Cleanup Pending | 316 |
 | Not Reviewed | 57 |
-| Reviewed files | 401 |
-| Review completion | 87.6% |
+| Reviewed files | 399 |
+| Review completion | 87.5% |
 | Organized | 90 |
-| Legacy | 368 |
+| Legacy | 366 |
 
 ## Reference metadata standardization
 
@@ -73,6 +73,8 @@ All 231 eligible source, stylesheet, configuration and project-document files no
 **Batch 43:** Audited Portal migrations `0024`–`0032`, including duplicate-number branches, merge points and guarded legacy-column cleanup. No further safe source edit was justified from static inspection alone. All ten files remain Cleanup Pending / Legacy.
 
 ## Recent implementation update
+
+**Inactive legacy stylesheet cleanup:** Removed legacy RelatedJobsPage.css and legacy CategoryGrid.css. Owner's resolved-path static import audit at b85a427 found neither imported; subsequent branch comparison contains only CSS duplicate removals and report edits. RelatedJobsPage.tsx imports SavedPostsPage.css and JobsPage.css; organized/index.css imports the organized CategoryGrid.css. No active replacements, mode flags, component code or staged foundations changed. Two Cleanup Pending / Legacy register rows removed; 456 entries remain. Local full build, import recheck and browser verification pending; no claim of completed organized migration.
 
 **Schemes and Results CSS duplicate-rule cleanup:** Removed two earlier identical hero-visual rules per stylesheet; retained later 900px scaling and 760px hiding, existing filters, focus and theme styles. Expected Results 60 rules/223 declarations, Schemes 65 rules/232 declarations, zero important in each. Exact source comparisons passed. No UI, dependency or inventory changes. Both files remain Cleanup Pending / Legacy; local parser/build/browser verification pending.
 

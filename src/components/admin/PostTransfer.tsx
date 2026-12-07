@@ -102,12 +102,12 @@ export function ImportPostButton() {
   </>;
 }
 
-export function ExportPostButton({ category, slug, disabled }: { category: string; slug: string; disabled?: boolean }) {
+export function ExportPostButton({ category, getSlug, disabled }: { category: string; getSlug: () => string; disabled?: boolean }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  return <><button type="button" className="admin-secondary-button" disabled={busy || disabled || !slug} onClick={async () => {
+  return <><button type="button" className="admin-secondary-button" disabled={busy || disabled} onClick={async () => {
     setBusy(true); setError("");
-    try { const data = await requestJson("export/" + encodeURIComponent(category) + "/" + encodeURIComponent(slug) + "/"); download("shivanyams-" + category + "-" + slug + ".json", data); }
+    try { const slug = getSlug(); if (!slug) throw new Error("Save the post before exporting."); const data = await requestJson("export/" + encodeURIComponent(category) + "/" + encodeURIComponent(slug) + "/"); download("shivanyams-" + category + "-" + slug + ".json", data); }
     catch (err) { setError(err instanceof Error ? err.message : "Export failed."); }
     finally { setBusy(false); }
   }}><DownloadIcon size={16} /> {busy ? "Exporting…" : "Export Post"}</button>{error && <span role="alert">{error}</span>}</>;

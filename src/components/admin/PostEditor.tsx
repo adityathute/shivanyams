@@ -2531,7 +2531,7 @@ export default function PostEditor({
           </div>
           <div className="post-editor-header-actions">
             {!editing && !postCreated && !currentTitle && <ImportPostButton />}
-            {(editing || postCreated) && <ExportPostButton category={kind.api} slug={currentSlugRef.current} disabled={hasUnsavedChanges || autosaveBusy || saving} />}
+            {(editing || postCreated) && <ExportPostButton category={kind.api} getSlug={() => currentSlugRef.current} disabled={hasUnsavedChanges || autosaveBusy || saving} />}
             {(editing || postCreated) && <span className={`post-editor-status-badge post-editor-status-badge--${postStatus.toLowerCase().replaceAll("_", "-")}`}>{postStatus === "published" ? <>Published{postVersions.some((item) => item.is_published) && <> · v{Math.max(...postVersions.filter((item) => item.is_published).map((item) => item.version_number))}</>}</> : postStatus.replaceAll("_", " ")}</span>}
             {(editing || postCreated) && postVersions.length > 0 && <div className="post-editor-publication-status">
               {postStatus === "published" ? (

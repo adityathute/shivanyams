@@ -4,15 +4,16 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 9d684788a409811fc504fcf3eeb219ac4d69fc97
+ * Repository Commit: e9f4ced68452c243530aaeeb64f917566cc76682
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Public Tags directory uses Next.js Link, app-local PortalEmptyState and SDK TagIcon (sidebar icon). Existing panel resize observer measures columns before client paint; loading shows four responsive chip rows and suppresses stale pagination. Tag aggregation and loaded pagination retained. Legacy CSS mapping and browser/build verification pending.
+ * Cleanup Info: Public Tags directory uses Next.js Link, app-local PortalEmptyState and SDK TagIcon (sidebar icon). Existing panel resize observer measures columns before client paint; loading shows four responsive chip rows and suppresses stale pagination. Tag aggregation and loaded pagination retained. Legacy CSS mapping and browser/build verification pending. Shared slugify imported with identical normalization; UI and CSS unchanged. Local verification pending.
  */
 "use client";
 
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { slugify } from "../../lib/slugify";
 import { TagIcon } from "shivanya-ui";
 import { PortalEmptyState } from "./category/PortalEmptyState";
 import { usePortalData } from "./data/portal-data";
@@ -20,10 +21,6 @@ import { usePortalLanguage } from "./context/PortalLanguageContext";
 import { isPortalCategoryEnabled, getPortalCategoryForType } from "../../features/category-access";
 import "../../styles/legacy/components/portal/saved/SavedPostsPage.css";
 import "../../styles/legacy/components/portal/tags/TagsPage.css";
-
-function slugify(value: string) {
-  return value.normalize("NFKD").toLowerCase().trim().replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "");
-}
 
 const copy = {
   en: {

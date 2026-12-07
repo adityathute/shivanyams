@@ -4,15 +4,16 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: c87bbeb129090e52aa887ecf5ad735b7fb8816c9
+ * Repository Commit: e9f4ced68452c243530aaeeb64f917566cc76682
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Batch 13 audit. UI Audit: Next.js Link plus semantic/UI elements; 2 shivanya-ui icons (ArrowRightIcon, TagIcon). Reuses shared portal data/language contexts; CSS mapping reuses SavedPostsPage.css. Responsive pagination and tag recommendations reviewed; shared slugify extraction and legacy CSS migration pending. Tag/related tool rows use registered ToolIcon; generic badges retained for other post types. Extended deadline badges expire using the revised India deadline; historical dates retained. Tag-specific nonzero counts determine filter visibility before pagination; reset removed selection. Existing category icons, badge, Link and ArrowRightIcon retained; organization route unchanged. No CSS added; browser/build pending. Tag detail only reuses shared PortalEmptyState and sidebar TagIcon. Organization empty state unchanged. Existing pagination and related tags retained; browser/build pending.
+ * Cleanup Info: Batch 13 audit. UI Audit: Next.js Link plus semantic/UI elements; 2 shivanya-ui icons (ArrowRightIcon, TagIcon). Reuses shared portal data/language contexts; CSS mapping reuses SavedPostsPage.css. Responsive pagination and tag recommendations reviewed; legacy CSS migration pending. Tag/related tool rows use registered ToolIcon; generic badges retained for other post types. Extended deadline badges expire using the revised India deadline; historical dates retained. Tag-specific nonzero counts determine filter visibility before pagination; reset removed selection. Existing category icons, badge, Link and ArrowRightIcon retained; organization route unchanged. No CSS added; browser/build pending. Tag detail only reuses shared PortalEmptyState and sidebar TagIcon. Organization empty state unchanged. Existing pagination and related tags retained; browser/build pending. Shared slugify imported with identical normalization; UI and CSS unchanged. Local verification pending.
  */
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { slugify } from "../../lib/slugify";
 import { ArrowRightIcon, TagIcon } from "shivanya-ui";
 import { PortalEmptyState } from "./category/PortalEmptyState";
 import { useParams } from "next/navigation";
@@ -53,10 +54,6 @@ const copy = {
   mr: { eyebrow: "SHIVANYAMS • शोधा", title: "संबंधित माहिती", description: "या टॅगशी संबंधित नोकऱ्या, योजना आणि अपडेट्स पहा.", count: "पोस्ट मिळाल्या", loading: "संबंधित माहिती लोड होत आहे...", empty: "या टॅगसाठी प्रकाशित माहिती उपलब्ध नाही.", more: "आणखी टॅग शोधा", allTags: "सर्व टॅग पहा" },
   hi: { eyebrow: "SHIVANYAMS • खोजें", title: "संबंधित सामग्री", description: "इस टैग से जुड़ी नौकरियाँ, योजनाएँ और अपडेट देखें।", count: "पोस्ट मिलीं", loading: "संबंधित सामग्री लोड हो रही है...", empty: "इस टैग के लिए कोई प्रकाशित सामग्री नहीं मिली।", more: "और टैग खोजें", allTags: "सभी टैग देखें" },
 };
-
-function slugify(value: string) {
-  return value.normalize("NFKD").toLowerCase().trim().replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "");
-}
 
 function localized(value: { en?: string; mr?: string; hi?: string }, language: string) {
   return value[language as "en" | "mr" | "hi"] || value.en || value.mr || value.hi || "";

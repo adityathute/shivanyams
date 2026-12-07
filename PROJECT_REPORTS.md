@@ -4,10 +4,10 @@ Reference Repositories:
   shivanya-sdk v1.0.0 (branch sdk-v2)
   shivanya-auth v1.0.0 (branch auth-v2)
 
-Repository Commit: a3865b24dcae82706936f874712c6b5d0e0f2fbb
+Repository Commit: e9f4ced68452c243530aaeeb64f917566cc76682
 Both repositories are read-only references.
 Cleanup Status: Clean
-Cleanup Info: Shared admin animated counter extraction. UI/CSS: 0 in this report.
+Cleanup Info: Shared slug generation with original normalization; two files added. UI/CSS: 0.
 -->
 # SHIVANYAMS V2 — Project Reports
 
@@ -23,7 +23,7 @@ Cleanup Info: Shared admin animated counter extraction. UI/CSS: 0 in this report
 | package.json version | `1.0.2` |
 | Framework | Next.js `16.4.6` |
 | React | `19.2.8` |
-| Last audited branch snapshot | `a3865b24dcae82706936f874712c6b5d0e0f2fbb` plus shared admin counter extraction |
+| Last audited branch snapshot | `e9f4ced68452c243530aaeeb64f917566cc76682` plus slug consolidation |
 
 Product/repository identity is SHIVANYAMS V2. The npm package metadata records release `1.0.2` and supplies the sidebar version at build time; V2 remains the product/repository identity.
 
@@ -31,14 +31,14 @@ Product/repository identity is SHIVANYAMS V2. The npm package metadata records r
 
 | Metric | Count |
 |---|---:|
-| Total tracked files | 453 |
+| Total tracked files | 455 |
 | Clean | 83 |
-| Cleanup Pending | 313 |
+| Cleanup Pending | 315 |
 | Not Reviewed | 57 |
-| Reviewed files | 396 |
-| Review completion | 87.4% |
+| Reviewed files | 398 |
+| Review completion | 87.5% |
 | Organized | 90 |
-| Legacy | 363 |
+| Legacy | 365 |
 
 ## Reference metadata standardization
 
@@ -73,6 +73,8 @@ All 231 eligible source, stylesheet, configuration and project-document files no
 **Batch 43:** Audited Portal migrations `0024`–`0032`, including duplicate-number branches, merge points and guarded legacy-column cleanup. No further safe source edit was justified from static inspection alone. All ten files remain Cleanup Pending / Legacy.
 
 ## Recent implementation update
+
+**Shared slug generation (D3):** Three equivalent NFKD slug implementations consolidated into src/lib/slugify.ts. Admin re-export retained; public TagsPage and RelatedJobsPage import the shared utility. Existing Unicode letter/number matching, combining-mark handling, case, punctuation and URL construction unchanged. SDK core string utilities inspected; no matching slug helper. Added npm run test:slug for English, multilingual parity and import compatibility. D2 local build/lint/typecheck and formatter tests passed; browser animation verification pending. D3 local tests/build and live URL regression pending.
 
 **Shared AnimatedNumber (D2):** Four source implementations compared byte-for-byte and extracted unchanged into src/components/admin/AnimatedNumber.tsx. Comments, engagement, reports and tags retain existing props and markup; 850 ms cubic easing, replay/reset, non-finite/negative handling and frame cleanup unchanged. Existing shared admin number formatter reused directly. No CSS changes or SDK replacement verified from public UI entrypoint. Local lint/typecheck/build and browser animation checks pending. Existing D1 format tests remain available.
 

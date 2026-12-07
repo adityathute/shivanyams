@@ -4,10 +4,10 @@ Reference Repositories:
   shivanya-sdk v1.0.0 (branch sdk-v2)
   shivanya-auth v1.0.0 (branch auth-v2)
 
-Repository Commit: 588f1f973f464fef4bab382344f98318c744dd38
+Repository Commit: a1ff1d47819406a4f8258c6da8baaf595dc74fd0
 Both repositories are read-only references.
 Cleanup Status: Clean
-Cleanup Info: Scoped admin CSS duplicate-rule cleanup; existing register classifications unchanged. Full independent tree enumeration unavailable. UI/CSS: 0.
+Cleanup Info: Scoped post-detail CSS duplicate-rule cleanup; existing register classifications unchanged. Full independent tree enumeration unavailable. UI/CSS: 0.
 -->
 # SHIVANYAMS V2 — Project Reports
 
@@ -23,7 +23,7 @@ Cleanup Info: Scoped admin CSS duplicate-rule cleanup; existing register classif
 | package.json version | `1.0.2` |
 | Framework | Next.js `16.4.6` |
 | React | `19.2.8` |
-| Last audited branch snapshot | `588f1f973f464fef4bab382344f98318c744dd38` plus scoped admin CSS cleanup |
+| Last audited branch snapshot | `a1ff1d47819406a4f8258c6da8baaf595dc74fd0` plus scoped post-detail CSS cleanup |
 
 Product/repository identity is SHIVANYAMS V2. The npm package metadata records release `1.0.2` and supplies the sidebar version at build time; V2 remains the product/repository identity.
 
@@ -73,6 +73,8 @@ All 231 eligible source, stylesheet, configuration and project-document files no
 **Batch 43:** Audited Portal migrations `0024`–`0032`, including duplicate-number branches, merge points and guarded legacy-column cleanup. No further safe source edit was justified from static inspection alone. All ten files remain Cleanup Pending / Legacy.
 
 ## Recent implementation update
+
+**Post-detail CSS duplicate-rule cleanup:** Removed three earlier identical blocks for mobile main/sidebar positioning, date group layout and dark date values. Retained later identical rules and differing width, margin and revised-date styles. Expected 617 rules, 1959 declarations, 56 important; exact source checks passed. No new UI, dependency or inventory changes. Cleanup Pending / Legacy; local parser/build/browser verification pending.
 
 **Admin CSS duplicate-rule cleanup:** Removed two earlier identical stats/filter rules in admin.css and one earlier reply alignment rule each in comments.css and reports.css. Preserved later responsive overrides, filter padding and reply layout. Exact source checks passed; expected four fewer rule blocks and declarations; important count unchanged. All three files remain Cleanup Pending / Legacy. Local parser/build/browser verification pending.
 

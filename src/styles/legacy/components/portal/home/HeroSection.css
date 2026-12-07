@@ -4,12 +4,12 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: c78adaa1aaac9ed1c3a0e1343961a666fc8e424f
+ * Repository Commit: f47db5aae3a60f145ff69914619f24790a397747
  * Both repositories are read-only references.
  */
 /* Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2) */
 /* Cleanup Status: Cleanup Pending */
-/* Cleanup Info: Preserves fixed mobile celestial anchors, uses a responsive larger desktop tree centered in the right artwork area and shared tree-clearing orbit projection for both celestial bodies and eclipse states. Eclipse dimming scoped to artwork. Old scene orbit scaling and stale CSS craters removed. Geometry checked; browser/build pending. Reversible illustration mode renders a transparent public image over the live sky. */
+/* Cleanup Info: Hero duplicate-rule batch: removed three earlier identical rule blocks (191 to 188 rules, 805 to 800 declarations; 11 important unchanged, owner PostCSS baseline). Retained later dark ticker item/hover styles and mobile ticker hiding. UI components added/changed: 0; existing HeroSection.tsx ticker, link, button, clock and artwork/animation styles retained. Build/browser and remaining legacy cascade verification pending. Preserves fixed mobile celestial anchors, uses a responsive larger desktop tree centered in the right artwork area and shared tree-clearing orbit projection for both celestial bodies and eclipse states. Eclipse dimming scoped to artwork. Old scene orbit scaling and stale CSS craters removed. Geometry checked; browser/build pending. Reversible illustration mode renders a transparent public image over the live sky. */
 
 
 /* =========================================
@@ -167,19 +167,11 @@
   border-color: #293544;
 }
 
-[data-theme="dark"] .ticker-item {
-  color: #c5d5e9;
-  border-right-color: #344154;
-}
 
 [data-theme="dark"] .ticker-dot {
   color: #60a5fa;
 }
 
-[data-theme="dark"] .ticker-item:hover {
-  background: #1c2b40;
-  color: #8dbaff;
-}
 
 [data-theme="dark"] .ticker-arrow {
   background: #1c2633;
@@ -194,11 +186,6 @@
 
 /* Mobile */
 
-@media (max-width: 760px) {
-  .ticker {
-    display: none;
-  }
-}
 
 
 .hero {

@@ -29,11 +29,11 @@
 .useful-links-directory-name small { opacity: .75; font-size: 11px; }
 .useful-links-directory-status { padding: 16px; }
 
-/* Keep sparse directories spacious without stretching individual cards. */
+/* Fit the directory to its actual rows; the shared footer follows naturally. */
 .useful-links-directory > .useful-links-directory-panel {
   display: flex;
   flex-direction: column;
-  min-height: clamp(320px, calc(100dvh - 260px), 560px);
+  min-height: 0;
 }
 .useful-links-directory-panel > .useful-links-directory-grid {
   align-content: start;
@@ -42,8 +42,4 @@
   margin-top: auto;
   flex-shrink: 0;
 }
-@media (max-width: 760px) {
-  .useful-links-directory > .useful-links-directory-panel {
-    min-height: clamp(300px, calc(100dvh - 220px), 440px);
-  }
-}
+

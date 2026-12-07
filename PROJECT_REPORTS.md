@@ -4,10 +4,10 @@ Reference Repositories:
   shivanya-sdk v1.0.0 (branch sdk-v2)
   shivanya-auth v1.0.0 (branch auth-v2)
 
-Repository Commit: b85a4276239dc2e0a4ca1b2c1561455c6535fafb
+Repository Commit: 588f1f973f464fef4bab382344f98318c744dd38
 Both repositories are read-only references.
 Cleanup Status: Clean
-Cleanup Info: Scoped PortalShell duplicate-rule cleanup; register classifications unchanged. Existing register reconciled with comparison since its source snapshot; full independent tree enumeration not available. UI/CSS: 0.
+Cleanup Info: Scoped admin CSS duplicate-rule cleanup; existing register classifications unchanged. Full independent tree enumeration unavailable. UI/CSS: 0.
 -->
 # SHIVANYAMS V2 — Project Reports
 
@@ -23,7 +23,7 @@ Cleanup Info: Scoped PortalShell duplicate-rule cleanup; register classification
 | package.json version | `1.0.2` |
 | Framework | Next.js `16.4.6` |
 | React | `19.2.8` |
-| Last audited branch snapshot | `b85a4276239dc2e0a4ca1b2c1561455c6535fafb` plus scoped PortalShell cleanup |
+| Last audited branch snapshot | `588f1f973f464fef4bab382344f98318c744dd38` plus scoped admin CSS cleanup |
 
 Product/repository identity is SHIVANYAMS V2. The npm package metadata records release `1.0.2` and supplies the sidebar version at build time; V2 remains the product/repository identity.
 
@@ -73,6 +73,8 @@ All 231 eligible source, stylesheet, configuration and project-document files no
 **Batch 43:** Audited Portal migrations `0024`–`0032`, including duplicate-number branches, merge points and guarded legacy-column cleanup. No further safe source edit was justified from static inspection alone. All ten files remain Cleanup Pending / Legacy.
 
 ## Recent implementation update
+
+**Admin CSS duplicate-rule cleanup:** Removed two earlier identical stats/filter rules in admin.css and one earlier reply alignment rule each in comments.css and reports.css. Preserved later responsive overrides, filter padding and reply layout. Exact source checks passed; expected four fewer rule blocks and declarations; important count unchanged. All three files remain Cleanup Pending / Legacy. Local parser/build/browser verification pending.
 
 **PortalShell duplicate-rule cleanup:** Removed 14 earlier identical rules across mobile layout, mobile search and responsive branding. Retained later rules, differing z-index/font-size values and focus styles. Exact source block comparisons passed; owner PostCSS baseline 256 rules/847 declarations, expected 242/814 after removal. No component, dependency or inventory change. PortalShell remains Cleanup Pending / Legacy. Build, PostCSS re-run and browser verification pending.
 

@@ -4,12 +4,12 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 45e88a56ae164b802a064be8047a61e70116600f
+ * Repository Commit: 588f1f973f464fef4bab382344f98318c744dd38
  * Both repositories are read-only references.
  */
 /* Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2) */
 /* Cleanup Status: Cleanup Pending */
-/* Cleanup Info: Batch 27 audit; selector-to-component mapping and full runtime/theme compatibility verification remain pending. */
+/* Cleanup Info: Admin dashboard CSS: 2 earlier duplicate rules removed (647 to 645 rule blocks, 2124 to 2122 declarations; 65 important unchanged, owner PostCSS baseline). Later stats/filter rules and filter padding retained. UI components added/changed: 0; existing admin cards, article, button, input, table and filter selectors retained. SDK/custom component mapping and runtime/theme verification pending. */
 
 .admin-page {
   min-height: calc(100vh - 65px);
@@ -440,9 +440,6 @@
   font-size: 12px;
 }
 @media (max-width: 900px) {
-  .admin-stats {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
   .admin-topbar {
     align-items: flex-start;
     flex-direction: column;
@@ -546,9 +543,6 @@
   }
 }
 @media (max-width: 620px) {
-  .admin-filters {
-    grid-template-columns: 1fr;
-  }
   .admin-panel-heading {
     align-items: flex-start;
     flex-direction: column;

@@ -9,6 +9,7 @@
 import { ArrowRightIcon, LinkIcon } from "shivanya-ui";
 import { usePortalLanguage } from "../context/PortalLanguageContext";
 import { getBaseText } from "../../../i18n/dictionaries/base";
+import { PortalFooter } from "../layout/footer/PortalFooter";
 import { PortalEmptyState } from "../category/PortalEmptyState";
 import { useImportantLinks } from "./useImportantLinks";
 import { withOutboundUtm } from "./outbound-utm";
@@ -33,6 +34,7 @@ export function UsefulLinksPage() {
   });
 
   return (
+    <>
     <div className="saved-page related-saved-page updates-directory-page useful-links-directory">
       <header className="portal-page-heading saved-page-heading">
         <span className="saved-eyebrow">{text.eyebrow}</span>
@@ -57,5 +59,7 @@ export function UsefulLinksPage() {
           </div>}
       </section>
     </div>
+    <PortalFooter />
+    </>
   );
 }

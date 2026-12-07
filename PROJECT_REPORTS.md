@@ -4,10 +4,10 @@ Reference Repositories:
   shivanya-sdk v1.0.0 (branch sdk-v2)
   shivanya-auth v1.0.0 (branch auth-v2)
 
-Repository Commit: e547fa45200d704a88d60d2558ddb48b3cff732e
+Repository Commit: 83620f1a6248839ec0c578fdf53fc32e6e969b86
 Both repositories are read-only references.
 Cleanup Status: Clean
-Cleanup Info: Shared raw localized text helper and D4 unused import correction; inventory unchanged. UI/CSS changes: 0.
+Cleanup Info: Added repeatable frontend regression runner; owner D5 checks passed, full regression execution pending. UI/CSS: 0.
 -->
 # SHIVANYAMS V2 — Project Reports
 
@@ -23,7 +23,7 @@ Cleanup Info: Shared raw localized text helper and D4 unused import correction; 
 | package.json version | `1.0.2` |
 | Framework | Next.js `16.4.6` |
 | React | `19.2.8` |
-| Last audited branch snapshot | `e547fa45200d704a88d60d2558ddb48b3cff732e` plus raw localization consolidation |
+| Last audited branch snapshot | `83620f1a6248839ec0c578fdf53fc32e6e969b86` plus final frontend regression runner |
 
 Product/repository identity is SHIVANYAMS V2. The npm package metadata records release `1.0.2` and supplies the sidebar version at build time; V2 remains the product/repository identity.
 
@@ -31,14 +31,14 @@ Product/repository identity is SHIVANYAMS V2. The npm package metadata records r
 
 | Metric | Count |
 |---|---:|
-| Total tracked files | 457 |
+| Total tracked files | 458 |
 | Clean | 83 |
-| Cleanup Pending | 317 |
+| Cleanup Pending | 318 |
 | Not Reviewed | 57 |
-| Reviewed files | 400 |
-| Review completion | 87.5% |
+| Reviewed files | 401 |
+| Review completion | 87.6% |
 | Organized | 90 |
-| Legacy | 367 |
+| Legacy | 368 |
 
 ## Reference metadata standardization
 
@@ -73,6 +73,8 @@ All 231 eligible source, stylesheet, configuration and project-document files no
 **Batch 43:** Audited Portal migrations `0024`–`0032`, including duplicate-number branches, merge points and guarded legacy-column cleanup. No further safe source edit was justified from static inspection alone. All ten files remain Cleanup Pending / Legacy.
 
 ## Recent implementation update
+
+**Step 12.5.3.7:** Owner confirmed D5 ten targeted tests, zero lint warnings/errors, TypeScript and production build (40/40 static pages). Added npm run verify:frontend to run strict source unused checks, tracked local reference checks, targeted duplicate declarations, all tracked frontend tests including three TS test files, zero-warning ESLint and production build. No application behavior changes. Full runner and browser checks pending; step not marked fully verified.
 
 **D5 — Localization and date review:** Removed the unused Item type import reported by owner ESLint after D4 (all nine targeted tests and build passed). Detail, FAQ and RelatedTools use one raw-text helper in post-display.ts, preserving original selected whitespace and language fallback order. RelatedJobsPage localization remains separate because it accepts truthy whitespace; date formatters remain separate because short versus long month, missing-date labels and locale fallback differ. Added one regression test to test:post-display. Existing routes, UI and CSS unchanged. Local tests/lint/typecheck/build pending.
 
@@ -163,9 +165,9 @@ Local SDK package versions in `package.json`: `shivanya-core 1.1.0`, `shivanya-a
 
 | Commit | Changes |
 |---|---|
+| `83620f1a6248839ec0c578fdf53fc32e6e969b86` | Shared raw localization and unused import correction |
 | `e547fa45200d704a88d60d2558ddb48b3cff732e` | Shared localized post display helpers |
 | `67a6f3c72bad9f75dbbca67b5fb4bba2f28b5252` | Shared multilingual slug generation |
-| `e9f4ced68452c243530aaeeb64f917566cc76682` | Shared animated admin counter |
 
 **Latest owner evidence:** Portal registry migration commit `0679dd39aab9b6dae3af3b1018988429f5dbe400`: clean npm install (360 packages), both QPDF assets present, ESLint and TypeScript passed, production build and dev server succeeded (admin edit route HTTP 200). Previous crawler revision passed Django check and 5/5 IndexNow tests. Auth registry install/build and 32/32 backend tests passed per owner. All six SDK versions are published; no local SDK build or tarball lock rewriting is necessary. ESLint 9 emitted an install-time deprecation warning, not a lint failure. New CI and Docker configuration need runtime verification; no deployment performed. Ports and dependency versions unchanged.
 

@@ -20,12 +20,12 @@ Cleanup Info: Reconciled exact post-cleanup inventory against current Git tree; 
 | Repository | `adityathute/shivanyams` |
 | Branch | `shiv-v2` |
 | Package name | `shivanyams` |
-| package.json version | `0.1.0` |
+| package.json version | `1.0.1` |
 | Framework | Next.js `16.4.6` |
 | React | `19.2.8` |
 | Last audited branch snapshot | `a1142df668ebb5e55fc814f122d1fa72849f959c` plus scoped hero cleanup (458 tracked files) |
 
-Product/repository identity is SHIVANYAMS V2. The npm package metadata remains `0.1.0`; it is not the product major version.
+Product/repository identity is SHIVANYAMS V2. The npm package metadata records release `1.0.1` and supplies the sidebar version at build time; V2 remains the product/repository identity.
 
 ## Current repository metrics
 

@@ -12,7 +12,7 @@
 import { useEffect, useState } from "react";
 import type { Language } from "../category/CategoryGrid";
 import { getPortalApiUrl } from "../category/CategoryGrid";
-import { authenticatedFetch } from "../../../lib/authenticated-fetch";
+import { usePathname } from "next/navigation";
 
 export interface ImportantLink {
   id: number;
@@ -30,113 +30,81 @@ interface ImportantLinksResponse {
   results?: ImportantLink[];
 }
 
-interface ImportantLinksCache {
-  links: ImportantLink[];
-  cachedAt: number;
-}
-
-const CACHE_KEY = "shivanyams:important-links:v3";
-// Refresh popularity frequently while preserving cached display.
-const CACHE_TTL = 60 * 1000;
-
-let memoryCache: ImportantLinksCache | null = null;
+// Keep the last successful response in memory only. Every mount, navigation
+// and tab return revalidates; concurrent consumers share one request.
+const REFRESH_INTERVAL = 15000;
+let memoryCache: ImportantLink[] | null = null;
 let requestInFlight: Promise<ImportantLink[]> | null = null;
-
-function readStoredCache(): ImportantLinksCache | null {
-  if (typeof window === "undefined") return null;
-
-  try {
-    const raw = window.localStorage.getItem(CACHE_KEY) ?? window.sessionStorage.getItem(CACHE_KEY);
-    if (!raw) return null;
-
-    const parsed = JSON.parse(raw) as Partial<ImportantLinksCache>;
-    if (!Array.isArray(parsed.links) || typeof parsed.cachedAt !== "number") {
-      window.localStorage.removeItem(CACHE_KEY);
-      window.sessionStorage.removeItem(CACHE_KEY);
-      return null;
-    }
-
-    return { links: parsed.links as ImportantLink[], cachedAt: parsed.cachedAt };
-  } catch {
-    return null;
-  }
-}
-
-function writeCache(links: ImportantLink[]) {
-  const cache = { links, cachedAt: Date.now() };
-  memoryCache = cache;
-
-  try {
-    const serialized = JSON.stringify(cache);
-    window.localStorage.setItem(CACHE_KEY, serialized);
-    window.sessionStorage.setItem(CACHE_KEY, serialized);
-  } catch {
-    // The in-memory cache still works when browser storage is unavailable.
-  }
-}
-
-function getCachedLinks() {
-  if (memoryCache) return memoryCache;
-  memoryCache = readStoredCache();
-  return memoryCache;
-}
+const listeners = new Set<(links: ImportantLink[]) => void>();
+let refreshTimer: number | undefined;
 
 function fetchImportantLinks(): Promise<ImportantLink[]> {
   if (requestInFlight) return requestInFlight;
-
   requestInFlight = (async () => {
     try {
-      const response = await authenticatedFetch(getPortalApiUrl("important-links/"));
-
-      if (!response.ok) {
-        throw new Error(`Failed to fetch important links: ${response.status}`);
-      }
-
+      const response = await fetch(getPortalApiUrl("important-links/"), {
+        cache: "no-store",
+        credentials: "omit",
+      });
+      if (!response.ok) throw new Error(`Failed to fetch important links: ${response.status}`);
       const payload: ImportantLink[] | ImportantLinksResponse = await response.json();
-      const data = Array.isArray(payload) ? payload : (payload.results ?? []);
-      const activeLinks = data.filter((link) => link.is_active ?? link.active ?? false);
-
-      writeCache(activeLinks);
+      const data = Array.isArray(payload) ? payload : payload.results;
+      if (!Array.isArray(data)) throw new Error("Invalid important links response");
+      const activeLinks = data.filter(link => link.is_active ?? link.active ?? false);
+      memoryCache = activeLinks;
+      listeners.forEach(listener => listener(activeLinks));
       return activeLinks;
     } finally {
       requestInFlight = null;
     }
   })();
-
   return requestInFlight;
 }
 
+function refreshImportantLinks() {
+  if (document.visibilityState !== "visible") return;
+  void fetchImportantLinks().catch(error => console.error("Important links loading failed:", error));
+}
+
 export function useImportantLinks(rankByClicks = false) {
+  const pathname = usePathname();
   const [links, setLinks] = useState<ImportantLink[]>([]);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     let mounted = true;
-    const cached = getCachedLinks();
-
-    if (cached) {
-      queueMicrotask(() => { if (mounted) { setLinks(cached.links); setLoading(false); } });
-    }
-
-    const refresh = () => {
-      void fetchImportantLinks()
-        .then(nextLinks => { if (mounted) { setLinks(nextLinks); setFailed(false); } })
-        .catch(error => { if (mounted) setFailed(true); console.error("Important links loading failed:", error); })
-        .finally(() => { if (mounted) setLoading(false); });
+    const receive = (nextLinks: ImportantLink[]) => {
+      if (mounted) { setLinks(nextLinks); setLoading(false); setFailed(false); }
     };
-    if (!cached || Date.now() - cached.cachedAt >= CACHE_TTL) refresh();
-    const onFocus = () => { if (!memoryCache || Date.now() - memoryCache.cachedAt >= CACHE_TTL) refresh(); };
-    window.addEventListener("focus", onFocus);
-    window.addEventListener("shivanyams:outbound-click", refresh);
-    const timer = rankByClicks ? window.setInterval(onFocus, CACHE_TTL) : undefined;
+    listeners.add(receive);
+    if (memoryCache !== null) {
+      const cached = memoryCache;
+      queueMicrotask(() => receive(cached));
+    }
+    void fetchImportantLinks().then(receive).catch(error => {
+      if (mounted) { setFailed(true); setLoading(false); }
+      console.error("Important links loading failed:", error);
+    });
+
+    if (listeners.size === 1) {
+      window.addEventListener("focus", refreshImportantLinks);
+      window.addEventListener("shivanyams:outbound-click", refreshImportantLinks);
+      document.addEventListener("visibilitychange", refreshImportantLinks);
+      refreshTimer = window.setInterval(refreshImportantLinks, REFRESH_INTERVAL);
+    }
     return () => {
       mounted = false;
-      window.removeEventListener("focus", onFocus);
-      window.removeEventListener("shivanyams:outbound-click", refresh);
-      if (timer !== undefined) window.clearInterval(timer);
+      listeners.delete(receive);
+      if (listeners.size === 0) {
+        window.removeEventListener("focus", refreshImportantLinks);
+        window.removeEventListener("shivanyams:outbound-click", refreshImportantLinks);
+        document.removeEventListener("visibilitychange", refreshImportantLinks);
+        window.clearInterval(refreshTimer);
+        refreshTimer = undefined;
+      }
     };
-  }, [rankByClicks]);
+  }, [pathname]);
 
   function getLinkTitle(link: ImportantLink, language: Language) {
     return {

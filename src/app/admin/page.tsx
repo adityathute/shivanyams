@@ -8,7 +8,7 @@
  */
 // Cleanup Status: Cleanup Pending
 
-// Cleanup Information: Mobile dashboard actions reuse SDK Dropdown components; responsive statistics and post toolbar use existing admin CSS. Post table uses actual publication and latest saved content timestamps; matching date filters/sort and status-analytics dates, no UI component or CSS changes. Large legacy admin dashboard and legacy CSS import require a dedicated dependency/component/stylesheet audit; runtime verification pending. Website analytics header switches mutually exclusive views and external clicks; existing reaction controls and pagination reused.
+// Cleanup Information: Mobile dashboard actions reuse SDK Dropdown components; responsive statistics and post toolbar use existing admin CSS. Post table uses actual publication and latest saved content timestamps; matching date filters/sort and status-analytics dates, no UI component or CSS changes. Large legacy admin dashboard and legacy CSS import require a dedicated dependency/component/stylesheet audit; runtime verification pending. Default post ordering now uses latest saved change (including drafts), shared with status tables and CSV. Website analytics header switches mutually exclusive views and external clicks; existing reaction controls and pagination reused.
 
 "use client";
 
@@ -240,11 +240,18 @@ function postDateTimestamp(value?: string | null): number {
 }
 
 function getLastChangedDate(post: AdminPost): string | undefined {
-  const postTime = postDateTimestamp(post.updated_at);
-  const versionTime = postDateTimestamp(post.latest_version_updated_at);
-  if (versionTime > postTime) return post.latest_version_updated_at || undefined;
-  if (postTime) return post.updated_at;
-  return postDateTimestamp(post.created_at) ? post.created_at : undefined;
+  const dates = [post.updated_at, post.latest_version_updated_at, post.created_at];
+  return dates.reduce<string | undefined>((latest, value) =>
+    postDateTimestamp(value) > postDateTimestamp(latest) ? value || undefined : latest,
+  undefined);
+}
+
+function compareLastChangedDates(a: AdminPost, b: AdminPost, oldest = false): number {
+  const aChanged = postDateTimestamp(getLastChangedDate(a));
+  const bChanged = postDateTimestamp(getLastChangedDate(b));
+  if (!aChanged && bChanged) return 1;
+  if (aChanged && !bChanged) return -1;
+  return (oldest ? aChanged - bChanged : bChanged - aChanged) || b.id - a.id;
 }
 
 function comparePublishedDates(a: AdminPost, b: AdminPost, oldest = false): number {
@@ -426,7 +433,7 @@ export default function AdminPage() {
   const [deleteTarget, setDeleteTarget] = useState<AdminPost | null>(null);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(15);
-  const [sortOrder, setSortOrder] = useState("newest");
+  const [sortOrder, setSortOrder] = useState("updated");
 
   useEffect(() => {
     if ((analyticsType !== "likes" && analyticsType !== "dislikes" && analyticsType !== "comments" && analyticsType !== "replies") || selectedPost || selectedVisitor || selectedLikeComment) return;
@@ -510,7 +517,7 @@ export default function AdminPage() {
       setPosts(
         responses
           .flat()
-          .sort((a, b) => comparePublishedDates(a, b)),
+          .sort(compareLastChangedDates),
       );
     } catch (err) {
       setError(err instanceof Error ? err.message : "Unable to load posts.");
@@ -710,13 +717,9 @@ export default function AdminPage() {
   const sortedPosts = useMemo(
     () =>
       [...filteredPosts].sort((a, b) => {
-        const aChanged = postDateTimestamp(getLastChangedDate(a));
-        const bChanged = postDateTimestamp(getLastChangedDate(b));
         if (sortOrder === "oldest") return comparePublishedDates(a, b, true);
         if (sortOrder === "updated" || sortOrder === "updated_oldest") {
-          if (!aChanged && bChanged) return 1;
-          if (aChanged && !bChanged) return -1;
-          return (sortOrder === "updated" ? bChanged - aChanged : aChanged - bChanged) || b.id - a.id;
+          return compareLastChangedDates(a, b, sortOrder === "updated_oldest");
         }
         if (sortOrder === "title")
           return (a.title_en || "").localeCompare(b.title_en || "");
@@ -857,9 +860,7 @@ export default function AdminPage() {
         : analyticsType === "review"
           ? posts.filter((post) => post.status === "pending_review")
           : []
-    ).sort((a, b) =>
-      postDateTimestamp(getLastChangedDate(b)) - postDateTimestamp(getLastChangedDate(a))
-    ),
+    ).sort(compareLastChangedDates),
     [analyticsType, posts],
   );
 
@@ -1408,7 +1409,7 @@ export default function AdminPage() {
       post.users_count ?? 0,
       post.published_at ?? "",
       post.created_at ?? "",
-      post.updated_at ?? "",
+      getLastChangedDate(post) ?? "",
     ]);
     const csv = [columns, ...rows]
       .map((row) =>
@@ -1716,10 +1717,10 @@ export default function AdminPage() {
               }}
               aria-label="Sort posts"
               options={[
-                { value: "newest", label: "Published: newest" },
-                { value: "oldest", label: "Published: oldest" },
                 { value: "updated", label: "Last Changed: newest" },
                 { value: "updated_oldest", label: "Last Changed: oldest" },
+                { value: "newest", label: "Published: newest" },
+                { value: "oldest", label: "Published: oldest" },
                 { value: "title", label: "Title A–Z" },
                 { value: "views", label: "Most views" },
                 { value: "visitors", label: "Most visitors" },

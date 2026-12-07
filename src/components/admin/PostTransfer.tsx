@@ -2,13 +2,13 @@
  * Reference Repositories: shivanya-sdk (sdk-v2); shivanya-auth (auth-v2), read-only.
  * Repository Commit: d3149e291f9f94b812dc6150f79d3bd991adfeb5
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Shared admin import/export controls; existing analytics modal and button styles reused. Runtime pending.
+ * Cleanup Info: Shared admin import/export; SDK Select, FileUpload, Button, Alert and icons reused; native dialog retained for focus/inert behavior. Runtime pending.
  */
 "use client";
 
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { DownloadIcon, CloseIcon } from "shivanya-ui";
+import { Alert, Button, Select, FileUpload, DownloadIcon, CloseIcon, UploadIcon, FileTextIcon, CheckCircleIcon, ShieldCheckIcon, ArrowRightIcon } from "shivanya-ui";
 import { API_URL } from "../portal/category/CategoryGrid";
 import { adminFetch } from "../../app/admin/admin-utils";
 
@@ -42,10 +42,13 @@ export function ImportPostButton() {
   const [validated, setValidated] = useState<{ title: string; slug: string; category: string } | null>(null);
   const [raw, setRaw] = useState("");
   const [busy, setBusy] = useState(false);
+  const [uploadKey, setUploadKey] = useState(0);
+  const [pendingAction, setPendingAction] = useState<string | null>(null);
   const [error, setError] = useState("");
 
   async function run(action: "schema" | "template" | "instructions" | "validate" | "import") {
     setBusy(true);
+    setPendingAction(action);
     setError("");
     try {
       if (action === "schema" || action === "template" || action === "instructions") {
@@ -72,32 +75,70 @@ export function ImportPostButton() {
       setError(err instanceof Error ? err.message : "Post transfer failed.");
     } finally {
       setBusy(false);
+      setPendingAction(null);
     }
   }
 
+  function chooseFile(files: File[]) {
+    const next = files[0] ?? null;
+    setValidated(null);
+    setRaw("");
+    setError("");
+    if (next && !next.name.toLowerCase().endsWith(".json")) {
+      setFile(null);
+      setUploadKey(key => key + 1);
+      setError("Choose a .json file.");
+      return;
+    }
+    setFile(next);
+    if (!next) setUploadKey(key => key + 1);
+  }
+
   return <>
-    <button type="button" className="admin-secondary-button" onClick={() => { setFile(null); setRaw(""); setValidated(null); setError(""); dialog.current?.showModal(); }}>Import Post</button>
-    <dialog ref={dialog} className="admin-analytics-modal admin-post-import-dialog" aria-labelledby="import-post-title" onCancel={event => { if (busy) event.preventDefault(); }} >
+    <button type="button" className="admin-secondary-button" onClick={() => { setFile(null); setUploadKey(key => key + 1); setRaw(""); setValidated(null); setError(""); dialog.current?.showModal(); }}><UploadIcon size={16} /> Import Post</button>
+    <dialog ref={dialog} className="admin-analytics-modal admin-post-import-dialog" aria-labelledby="import-post-title" onCancel={event => { if (busy) event.preventDefault(); }}>
       <header className="admin-analytics-header">
-        <div><h2 id="import-post-title">Import Post</h2><p>Validate a JSON file and create an unpublished draft.</p></div>
-        <button type="button" className="admin-secondary-button" disabled={busy} aria-label="Close" onClick={() => dialog.current?.close()}><CloseIcon size={16} /></button>
+        <div className="post-import-heading">
+          <span className="post-import-heading-icon"><UploadIcon size={22} /></span>
+          <div><h2 id="import-post-title">Import Post</h2><p>Upload a structured JSON file to create a draft.</p></div>
+        </div>
+        <button type="button" disabled={busy} aria-label="Close" onClick={() => dialog.current?.close()}><CloseIcon size={18} /></button>
       </header>
-      <div style={{ padding: 16, display: "grid", gap: 12 }}>
-        <label>Category <select value={category} disabled={busy} onChange={event => { setCategory(event.target.value); setValidated(null); setRaw(""); }} >{categories.map(([key, name]) => <option key={key} value={key}>{name}</option>)}</select></label>
-        <div className="admin-top-actions">
-          <button className="admin-secondary-button" type="button" disabled={busy} onClick={() => void run("template")}><DownloadIcon size={16} /> Template</button>
-          <button className="admin-secondary-button" type="button" disabled={busy} onClick={() => void run("schema")}>JSON Schema</button>
-          <button className="admin-secondary-button" type="button" disabled={busy} onClick={() => void run("instructions")}>AI Instructions</button>
-        </div>
-        <label>JSON file (maximum 2 MB)<input type="file" accept=".json,application/json" disabled={busy} onChange={event => { setFile(event.target.files?.[0] ?? null); setValidated(null); setRaw(""); setError(""); }} /></label>
-        {error && <pre role="alert" style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{error}</pre>}
-        {validated && <div role="status"><strong>Validation successful — Draft only</strong><p>{validated.title}</p><p>{validated.category} / {validated.slug}</p></div>}
-        <div className="admin-top-actions">
-          <button type="button" className="admin-secondary-button" disabled={busy} onClick={() => dialog.current?.close()}>Cancel</button>
-          <button type="button" className="admin-secondary-button" disabled={busy || !file} onClick={() => void run("validate")}>Validate File</button>
-          <button type="button" className="admin-primary-button" disabled={busy || !validated} onClick={() => void run("import")}>{busy ? "Processing…" : "Import Draft & Open Editor"}</button>
-        </div>
+      <div className="post-import-body">
+        <Select label="Post Category" value={category} fullWidth size="md" disabled={busy}
+          options={categories.map(([value, label]) => ({ value, label }))}
+          onChange={event => { setCategory(event.target.value); setValidated(null); setRaw(""); setError(""); }} />
+        <section className="post-import-resources" aria-label="AI resources">
+          <div><h3>Prepare your JSON file</h3><p>Download these files and use them with your AI assistant.</p></div>
+          <div className="post-import-downloads">
+            {([{ action: "template", title: "Category Template", subtitle: "JSON · Field examples" }, { action: "schema", title: "JSON Schema", subtitle: "JSON · Field rules" }, { action: "instructions", title: "AI Instructions", subtitle: "MD · Generation guide" }] as const).map(item => (
+              <Button key={item.action} type="button" variant="outline" disabled={busy} className="post-import-download" onClick={() => void run(item.action)}>
+                <span className="post-import-download-icon"><FileTextIcon size={19} /></span>
+                <span className="post-import-download-copy"><strong>{item.title}</strong><small>{item.subtitle}</small></span>
+                <DownloadIcon size={16} />
+              </Button>
+            ))}
+          </div>
+        </section>
+        <section className="post-import-upload" aria-label="Upload JSON">
+          <h3>Upload Post File</h3>
+          <FileUpload key={uploadKey} files={file ? [file] : []} accept=".json,application/json" maxFiles={1} maxFileSize={2 * 1024 * 1024} disabled={busy} removable={!busy} onChange={chooseFile} onError={message => { setFile(null); setValidated(null); setRaw(""); setUploadKey(key => key + 1); setError(message); }}>
+            <span className="post-import-upload-icon"><UploadIcon size={24} /></span>
+            <strong>{file ? "Choose another JSON file" : "Click to upload or drag and drop"}</strong>
+            <span>JSON files only · Maximum 2 MB</span>
+          </FileUpload>
+        </section>
+        {error && <Alert color="danger" title="Unable to complete action"><pre className="post-import-error">{error}</pre></Alert>}
+        {validated && <Alert color="success" icon={<CheckCircleIcon size={18} />} title="File validated successfully"><strong>{validated.title}</strong><p>{validated.category} / {validated.slug}</p><p>Ready to create an unpublished draft.</p></Alert>}
+        <Alert color="info" size="sm" icon={<ShieldCheckIcon size={18} />} title="Draft only">Imported posts remain unpublished until you review and publish them manually.</Alert>
       </div>
+      <footer className="post-import-footer">
+        <Button type="button" variant="outline" disabled={busy} onClick={() => dialog.current?.close()}>Cancel</Button>
+        <div className="post-import-actions">
+          <Button type="button" variant="outline-primary" disabled={busy || !file || Boolean(validated)} loading={pendingAction === "validate"} onClick={() => void run("validate")}>{validated ? "Validated" : "Validate File"}</Button>
+          <Button type="button" variant="primary" endIcon={<ArrowRightIcon size={16} />} disabled={busy || !validated} loading={pendingAction === "import"} onClick={() => void run("import")}>Import Draft</Button>
+        </div>
+      </footer>
     </dialog>
   </>;
 }

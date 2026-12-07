@@ -4,18 +4,19 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 45e88a56ae164b802a064be8047a61e70116600f
+ * Repository Commit: d32c12ac14a495001bbde2fcd1ce13e568fd2054
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Batch 28 audit; organized stylesheet migration and full integration verification remain pending.
+ * Cleanup Info: Clarified actual mode semantics without changing constants. UI components: 0; CSS selectors: 0. Both global entry points and SDK styles remain loaded; organized-only migration pending.
  */
 /**
  * Global CSS mode switch.
  *
- * false = keep the existing legacy design as the active baseline.
- * true  = test the organized foundation without legacy global styling.
+ * false = use the legacy data-css-mode attribute.
+ * true  = enable organized-mode scoped rules (current staged migration).
  *
- * Shared shivanya-ui styles remain loaded in both modes.
+ * Both modes load the legacy global styles, SDK styles and organized index.
+ * This flag does not select or unload stylesheets.
  */
 export const USE_ORGANIZED_CSS: boolean = true;
 

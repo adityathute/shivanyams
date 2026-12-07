@@ -4,10 +4,10 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 45e88a56ae164b802a064be8047a61e70116600f
+ * Repository Commit: d32c12ac14a495001bbde2fcd1ce13e568fd2054
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: CSS selectors: 7 individual selectors counted; UI Components: 0 (stylesheet-only file). Global reset used across CSS modes. Added site-wide keyboard focus visibility and reduced-motion safeguards; interaction regression testing across all routes remains pending.
+ * Cleanup Info: Active compatibility reset plus organized baseline tokens; 6 CSS rule blocks (10 selector occurrences counting comma lists), 18 custom-property declarations; UI components: 0. Removed only obsolete commented focus rule; active rules, SDK import position and reduced-motion behavior unchanged. SDK UI 1.1.1 development source eadf099 reviewed; installed-package/browser verification pending.
  */
 /*
  * Existing global reset.
@@ -42,12 +42,6 @@ a {
 }
 
 
-
-/* :where(a, button, input, select, textarea, [tabindex]):focus-visible {
-  outline: 2px solid var(--shivanya-color-primary, #075be8);
-  outline-offset: 2px;
-} */
-
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -59,6 +53,7 @@ a {
   }
 }
 
+/* Keep before SDK styles: equal-specificity SDK dark-theme rules must retain their current precedence. */
 html[data-css-mode="organized"] {
   color-scheme: light;
 

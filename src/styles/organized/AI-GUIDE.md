@@ -4,10 +4,10 @@ Reference Repositories:
   shivanya-sdk v1.0.0 (branch sdk-v2)
   shivanya-auth v1.0.0 (branch auth-v2)
 
-Repository Commit: 45e88a56ae164b802a064be8047a61e70116600f
+Repository Commit: d32c12ac14a495001bbde2fcd1ce13e568fd2054
 Both repositories are read-only references.
 Cleanup Status: Cleanup Pending
-Cleanup Info: Batch 31 documentation audit; staged migration guidance updated. Current mode and root import sequence checked against V2; component-local legacy styles remain, browser verification pending.
+Cleanup Info: Corrected staged CSS mode and token ownership guidance; SDK UI 1.1.1 development source eadf099 reviewed read-only. UI/CSS: 0. Browser verification pending.
 -->
 # CSS Organization Guide (AI)
 
@@ -17,12 +17,21 @@ Read this file before creating or changing CSS.
 
 Use only `src/styles/css.config.ts`:
 
-- `USE_ORGANIZED_CSS = false` — legacy global styling is active.
-- `USE_ORGANIZED_CSS = true` — organized global styling is active (current committed setting).
+- `USE_ORGANIZED_CSS = false` — sets `data-css-mode="legacy"`.
+- `USE_ORGANIZED_CSS = true` — sets `data-css-mode="organized"` (current committed setting).
+
+Both modes load the same stylesheet entry points; this is not an organized-only loader.
 
 Do not add separate mode flags in components, pages, or stylesheets.
 
 The root layout imports both legacy global entry points and `organized/index.css`, plus SDK styles. The intended global-mode boundaries are `data-css-mode`; feature-local legacy imports remain active in existing components and must be checked before migration. Do not assume organized mode means all legacy component CSS has been eliminated. The shared `shivanya-ui/styles` stylesheet remains available in both modes because it belongs to the shared UI SDK.
+
+## Current foundation ownership
+
+- `legacy/app/globals.css` owns the active compatibility reset and 18 organized baseline custom properties. Its import precedes SDK styles; do not move it after the SDK without a cascade regression test.
+- `legacy/app/portal-base.css` owns active Portal base styles, Hind font faces and touch feedback.
+- `foundations/tokens.css` contains only staged dark-theme overrides; `reset.css` and `typography.css` are also staged and unimported. Do not activate them merely to complete the migration.
+- SDK `html[data-theme="dark"]` and Portal `html[data-css-mode="organized"]` have equal specificity. Their order matters for shared properties; the staged combined dark selector has higher specificity. Preserve current theme behavior until a browser comparison authorizes changes.
 
 ## Rules
 

@@ -4,16 +4,16 @@ Reference Repositories:
   shivanya-sdk v1.0.0 (branch sdk-v2)
   shivanya-auth v1.0.0 (branch auth-v2)
 
-Repository Commit: 3399bb91577b6c6dcab2f4192e141dcb8a8da2f8
+Repository Commit: d32c12ac14a495001bbde2fcd1ce13e568fd2054
 Both repositories are read-only references.
 Cleanup Status: Clean
-Cleanup Info: Removed two inactive legacy CSS entries and recalculated register row counts; remaining classifications unchanged. UI/CSS: 0.
+Cleanup Info: Scoped foundation compatibility cleanup; no inventory or classification changes. UI/CSS: 0.
 -->
 # SHIVANYAMS V2 — Complete Project Structure
 
 **Repository:** `adityathute/shivanyams`  
 **Branch:** `shiv-v2`  
-**Source snapshot:** `3399bb91577b6c6dcab2f4192e141dcb8a8da2f8` plus removal of two inactive legacy stylesheets (456 register entries; full independent tree enumeration unavailable).
+**Source snapshot:** `d32c12ac14a495001bbde2fcd1ce13e568fd2054` plus scoped foundation compatibility cleanup (456 register entries; no file additions/removals).
 **Inventory rule:** Every tracked file in the source snapshot plus this inventory file itself is listed below. New or moved files must be added/updated in the next report refresh.
 
 ## Summary

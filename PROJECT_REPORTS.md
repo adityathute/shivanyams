@@ -4,10 +4,10 @@ Reference Repositories:
   shivanya-sdk v1.0.0 (branch sdk-v2)
   shivanya-auth v1.0.0 (branch auth-v2)
 
-Repository Commit: 3399bb91577b6c6dcab2f4192e141dcb8a8da2f8
+Repository Commit: d32c12ac14a495001bbde2fcd1ce13e568fd2054
 Both repositories are read-only references.
 Cleanup Status: Clean
-Cleanup Info: Scoped removal of two inactive legacy stylesheets; register counts recalculated. Full independent tree enumeration unavailable. UI/CSS: 0.
+Cleanup Info: Scoped foundation compatibility cleanup; active CSS declarations and root import order unchanged. Register classifications unchanged. UI/CSS: 0.
 -->
 # SHIVANYAMS V2 — Project Reports
 
@@ -23,7 +23,7 @@ Cleanup Info: Scoped removal of two inactive legacy stylesheets; register counts
 | package.json version | `1.0.2` |
 | Framework | Next.js `16.4.6` |
 | React | `19.2.8` |
-| Last audited branch snapshot | `3399bb91577b6c6dcab2f4192e141dcb8a8da2f8` plus removal of two inactive legacy stylesheets |
+| Last audited branch snapshot | `d32c12ac14a495001bbde2fcd1ce13e568fd2054` plus scoped foundation compatibility cleanup |
 
 Product/repository identity is SHIVANYAMS V2. The npm package metadata records release `1.0.2` and supplies the sidebar version at build time; V2 remains the product/repository identity.
 
@@ -73,6 +73,8 @@ All 231 eligible source, stylesheet, configuration and project-document files no
 **Batch 43:** Audited Portal migrations `0024`–`0032`, including duplicate-number branches, merge points and guarded legacy-column cleanup. No further safe source edit was justified from static inspection alone. All ten files remain Cleanup Pending / Legacy.
 
 ## Recent implementation update
+
+**Foundation compatibility cleanup:** Removed duplicate inactive organized baseline token block (18 custom properties plus color-scheme); active baseline remains before SDK styles in legacy globals. Removed obsolete commented focus rule without changing active CSS; clarified actual CSS mode behavior and documented token ownership. SDK UI 1.1.1 development source eadf099 reviewed read-only: equal-specificity theme selectors make import order significant. Staged dark overrides, reset and typography remain unimported. No active declarations, mode constants, root import order, file inventory or classifications changed. Source equivalence checks passed; installed SDK and browser/build verification pending.
 
 **Inactive legacy stylesheet cleanup:** Removed legacy RelatedJobsPage.css and legacy CategoryGrid.css. Owner's resolved-path static import audit at b85a427 found neither imported; subsequent branch comparison contains only CSS duplicate removals and report edits. RelatedJobsPage.tsx imports SavedPostsPage.css and JobsPage.css; organized/index.css imports the organized CategoryGrid.css. No active replacements, mode flags, component code or staged foundations changed. Two Cleanup Pending / Legacy register rows removed; 456 entries remain. Local full build, import recheck and browser verification pending; no claim of completed organized migration.
 

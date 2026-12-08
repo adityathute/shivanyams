@@ -67,9 +67,9 @@ export const baseDictionary = {
   },
 
   heroEyebrow: {
-    en: "SHIVANYAMS • YOUR INFORMATION GUIDE",
-    mr: "SHIVANYAMS • तुमचे माहिती मार्गदर्शक",
-    hi: "SHIVANYAMS • आपका सूचना मार्गदर्शक",
+    en: "SHIVANYAMS • YOUR DIGITAL PARTNER",
+    mr: "SHIVANYAMS • तुमचा डिजिटल साथीदार",
+    hi: "SHIVANYAMS • आपका डिजिटल साथी",
   },
 
   heroTitleLine1: {

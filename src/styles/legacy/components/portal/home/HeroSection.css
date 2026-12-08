@@ -1543,11 +1543,15 @@
 /* Keep the static artwork and copy independent of continuously animated sky objects.
    Avoid blend-mode surfaces that must recomposite against the changing sky. */
 .hero.home-scene-hero.hero-illustration-mode {
-  --text-color: var(--scene-copy-color, var(--initial-scene-copy-color, #143252));
+  --text-color: var(--scene-copy-color, var(--initial-scene-copy-color, #000000));
   --muted-color: var(--scene-copy-muted, var(--initial-scene-copy-muted, #36546f));
 }
 .hero.home-scene-hero.hero-illustration-mode .eyebrow {
-  color: var(--scene-copy-accent, var(--initial-scene-copy-accent, #075be8));
+  color: #075be8;
+}
+
+.hero.home-scene-hero.hero-illustration-mode .hero-copy :is(.home-hero-title, .home-hero-title > span, p) {
+  color: var(--scene-copy-color, var(--initial-scene-copy-color, #000000));
 }
 .hero.home-scene-hero.hero-illustration-mode > .hero-art {
   isolation: isolate;

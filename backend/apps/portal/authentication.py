@@ -3,15 +3,15 @@
 #   shivanya-sdk v1.0.0 (branch sdk-v2)
 #   shivanya-auth v1.0.0 (branch auth-v2)
 #
-# Repository Commit: 344bbda937ab79a9bc24a7b5d07b9d43083a32d8
+# Repository Commit: dc1f8070435047b676139181ef321cff445da7b3
 # Both repositories are read-only references.
 #
 # Cleanup Status: Clean
-# Cleanup Info: Batch 15 audit. Preserves Auth-service token validation and cookie CSRF policy; extracted safe HTTP methods and clarified the write-request guard. Import ordering only; application body unchanged. UI/SDK/CSS: 0. Ruff and Django verification pending.
+# Cleanup Info: Reject Auth redirects and malformed success/identity values; preserve bearer, cookie and CSRF behavior. Runtime verification pending. UI/SDK/custom/CSS: 0.
 
 import json
 from urllib.error import HTTPError, URLError
-from urllib.request import Request, urlopen
+from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 from django.conf import settings
 from django.middleware.csrf import CsrfViewMiddleware
@@ -23,6 +23,17 @@ from rest_framework.exceptions import (
 )
 
 SAFE_HTTP_METHODS = frozenset({"GET", "HEAD", "OPTIONS", "TRACE"})
+
+
+class RejectAuthRedirects(HTTPRedirectHandler):
+    """Never follow redirects when sending credentials to the Auth service."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+def urlopen(request, *, timeout):
+    return build_opener(RejectAuthRedirects()).open(request, timeout=timeout)
 
 
 class AuthServiceUnavailable(APIException):
@@ -56,12 +67,14 @@ class ExternalAuthUser:
 
 
 class ShivanyaAuthAuthentication(BaseAuthentication):
-    enforce_cookie_csrf = True
     """Validate access tokens through Shivanya Auth itself.
 
     Accepts an Authorization Bearer token or the HttpOnly access cookie.
     Auth remains responsible for JWT signature, expiry and session revocation.
     """
+
+    enforce_cookie_csrf = True
+
     def authenticate(self, request):
         authorization = request.headers.get("Authorization", "")
         used_cookie = False
@@ -95,7 +108,7 @@ class ShivanyaAuthAuthentication(BaseAuthentication):
         except HTTPError as exc:
             if exc.code in (401, 403):
                 raise AuthenticationFailed("Invalid or expired access token.")
-            if exc.code >= 500:
+            if 300 <= exc.code < 400 or exc.code >= 500:
                 raise AuthServiceUnavailable()
             raise AuthenticationFailed("Authentication could not be verified.")
         except (URLError, TimeoutError, OSError):
@@ -105,7 +118,7 @@ class ShivanyaAuthAuthentication(BaseAuthentication):
                 "Authentication service returned an invalid response."
             )
 
-        if not isinstance(payload, dict) or not payload.get("success"):
+        if not isinstance(payload, dict) or payload.get("success") is not True:
             raise AuthenticationFailed("Invalid or expired access token.")
 
         user_data = payload.get("data")
@@ -114,10 +127,20 @@ class ShivanyaAuthAuthentication(BaseAuthentication):
                 "Authentication service returned invalid identity data."
             )
 
-        user_id = user_data.get("id") or user_data.get("user_id")
-        if user_id is None:
+        user_id = user_data.get("id", user_data.get("user_id"))
+        # Keep legacy scalar IDs compatible, but reject ambiguous or oversized
+        # values before they can reach identity snapshots or ownership queries.
+        if isinstance(user_id, int) and not isinstance(user_id, bool) and user_id > 0:
+            user_id = str(user_id)
+        if (
+            not isinstance(user_id, str)
+            or not user_id
+            or user_id != user_id.strip()
+            or not user_id.isprintable()
+            or len(user_id) > 128
+        ):
             raise AuthServiceUnavailable(
-                "Authentication response does not contain a user ID."
+                "Authentication response does not contain a valid user ID."
             )
 
         user = ExternalAuthUser(user_id, user_data)

@@ -4,7 +4,7 @@ Reference Repositories:
   shivanya-sdk v1.0.0 (branch sdk-v2)
   shivanya-auth v1.0.0 (branch auth-v2)
 
-Repository Commit: 09c6b93761a7c12e96e9ca7ae90df7b6b1e78e48
+Repository Commit: dc1f8070435047b676139181ef321cff445da7b3
 Both repositories are read-only references.
 Cleanup Status: Clean
 Cleanup Info: Verified Python cleanup and initial service inventory. UI/SDK/custom components/CSS selectors: 0.
@@ -33,10 +33,10 @@ Product/repository identity is SHIVANYAMS V2. The npm package metadata records r
 |---|---:|
 | Total tracked files | 461 |
 | Clean | 83 |
-| Cleanup Pending | 322 |
-| Not Reviewed | 56 |
-| Reviewed files | 405 |
-| Review completion | 87.9% |
+| Cleanup Pending | 323 |
+| Not Reviewed | 55 |
+| Reviewed files | 406 |
+| Review completion | 88.1% |
 | Organized | 90 |
 | Legacy | 371 |
 
@@ -135,8 +135,8 @@ Five-post query counts from O to U: 41→21 public, 46→22 admin. Fifteen-post 
 
 1. Python dependency vulnerability audit: owner ran pip check and pip-audit 2.10.1 against all 14 installed pinned Python distributions on Python 3.12.16; no broken requirements, no known vulnerabilities, exit 0. Snapshot only; not an OS/container or comprehensive security audit.
 2. Unused dependency cleanup: owner backend git grep found Simple JWT only in requirements.txt; inspected pinned branch settings/authentication/Dockerfile and 12 non-backend deployment, configuration and CI files, no JWT library references found there. Remove only djangorestframework-simplejwt from direct requirements. Existing external Auth token validation and CSRF policy unchanged; PyJWT expected to disappear on clean rebuild if no other dependency requires it. All other dependency ranges unchanged. Owner verified 09c6b937: 12 installed distributions (Simple JWT and PyJWT absent; other versions unchanged), pip check clean, no known vulnerabilities, 152 tests in 18.842 s, 42 scenarios in 6.039 s, image identity True, five healthy services and clean Git. Query counts unchanged. Complete; no schema/UI changes.
-3. Django production security settings — owner local check had expected W004/W008/W012/W016/W018; simulated HTTPS production settings left W005/W021. Validate HSTS duration/preload prerequisites, normalize blank cookie domain, document proxy trust and staged HSTS, preserve current production template values and local HTTP defaults. Three isolated settings tests added. Runtime and live VPS Nginx/TLS, secret and cross-origin cookie verification pending; warnings not suppressed. No deployment.
-4. Authentication, permissions and CSRF — pending.
+3. Django production security settings — owner local check had expected W004/W008/W012/W016/W018; simulated HTTPS production settings left W005/W021. Validate HSTS duration/preload prerequisites, normalize blank cookie domain, document proxy trust and staged HSTS, preserve current production template values and local HTTP defaults. Three isolated settings tests added. Owner verified dc1f8070: Ruff passed, 155 tests in 18.835 s, 42 scenarios in 6.105 s, five local containers healthy and clean Git. Latest simulated deploy output and exact image equality not supplied. Local implementation verification complete; live VPS Nginx/TLS, secret and cross-origin cookie verification pending; warnings not suppressed. No deployment.
+4. Authentication, permissions and CSRF — inspected Portal Auth boundary, role policy and routes plus read-only Auth /me serializer at d13f4657. Reject upstream redirects and non-boolean success, validate scalar identity (bounded, printable, nonblank), preserve valid legacy ID fallback when id key absent. Existing permission policy retained. Add seven tests for malformed payloads, redirect, credential precedence, trusted/untrusted origins and mismatched CSRF, and actual admin bulk writes with mocked upstream. Expected 162 tests; runtime pending. Existing FAQ helpful-vote CSRF exception remains unchanged and requires separate frontend compatibility review before removal; it allows cross-site authenticated vote attempts. Real Auth service JWT/refresh/revocation and browser cross-origin verification remain open. No schema or dependency changes.
 5. API validation and sensitive data protection — pending.
 6. Docker and container security — pending.
 7. Final security verification and documentation — pending.

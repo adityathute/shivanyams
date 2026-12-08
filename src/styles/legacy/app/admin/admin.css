@@ -3486,14 +3486,29 @@ dialog.admin-post-import-dialog::backdrop {
   gap: 6px;
 }
 
-.admin-statistics-controls {
+.admin-top-actions.admin-statistics-controls {
+  --statistics-control-height: var(--shivanya-control-height-sm, 36px);
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: center;
   justify-content: flex-end;
-  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
 }
 
 .admin-statistics-controls > .shivanya-select-field {
+  flex: 1 1 170px;
   width: 170px;
-  min-width: 170px;
+  min-width: 0;
+  max-width: 170px;
+  order: 0;
+}
+
+.admin-statistics-controls .shivanya-select {
+  box-sizing: border-box;
+  height: var(--statistics-control-height);
+  min-height: var(--statistics-control-height);
 }
 
 .admin-statistics-controls .shivanya-select-control {
@@ -3545,12 +3560,25 @@ dialog.admin-post-import-dialog::backdrop {
 }
 
 @media (max-width: 650px) {
-  .admin-statistics-controls { width: 100%; justify-content: stretch; }
-  .admin-statistics-controls > .shivanya-select-field { flex: 1 1 0; min-width: 0; }
-  .admin-statistics-controls > .admin-statistics-refresh { flex: 0 0 auto; }
+  .admin-top-actions.admin-statistics-controls { width: 100%; justify-content: flex-end; }
+  .admin-statistics-controls > .shivanya-select-field { flex: 1 1 0; width: auto; min-width: 0; max-width: none; }
   .admin-statistics-card .admin-statistics-comparison { font-size: 10px; }
 }
 
-.admin-statistics-refresh { display: inline-flex; align-items: center; justify-content: center; min-width: 36px; min-height: 36px; }
+.admin-statistics-controls > .admin-statistics-refresh {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  flex: 0 0 var(--statistics-control-height);
+  order: 1;
+  width: var(--statistics-control-height);
+  min-width: var(--statistics-control-height);
+  height: var(--statistics-control-height);
+  min-height: var(--statistics-control-height);
+  padding: 0;
+  margin: 0;
+}
+.admin-statistics-refresh > svg { display: block; flex: none; }
 .admin-statistics-placeholder { display: inline-block; width: 2em; height: .8em; border-radius: 4px; background: var(--shivanya-color-border, #dbe2ea); vertical-align: middle; }
 .admin-statistics-placeholder-small { width: 5em; height: .85em; }

@@ -4,7 +4,7 @@ Reference Repositories:
   shivanya-sdk v1.0.0 (branch sdk-v2)
   shivanya-auth v1.0.0 (branch auth-v2)
 
-Repository Commit: 6ecd7790fa13c6ad3f30ca343c999c25cc443240
+Repository Commit: fd52046956c4e856ad2614c68d86dcbe9e0c2625
 Both repositories are read-only references.
 Cleanup Status: Clean
 Cleanup Info: Register shared workflow service; existing classifications retained. UI/SDK/custom/CSS: 0.
@@ -13,7 +13,7 @@ Cleanup Info: Register shared workflow service; existing classifications retaine
 
 **Repository:** `adityathute/shivanyams`  
 **Branch:** `shiv-v2`  
-**Source snapshot:** `6ecd7790fa13c6ad3f30ca343c999c25cc443240` (465 baseline paths plus two new refresh files; current register 467).
+**Source snapshot:** `fd52046956c4e856ad2614c68d86dcbe9e0c2625` (467 tracked paths; homepage ticker render isolation, classifications retained).
 **Inventory rule:** Every tracked file in the source snapshot plus this inventory file itself is listed below. New or moved files must be added/updated in the next report refresh.
 
 ## Summary
@@ -71,7 +71,7 @@ Step 12.5.5.1: exact src inventory 283 files (183 non-test JS/TS-family sources,
 
 ## React optimization baseline
 
-Step 12.5.5.4 A records the server/client provider chain, existing request deduplication and state reuse, representative component hot spots and measurement protocol at 575307c4. Source-only baseline, no application or classification changes. 185 non-test sources, 13 tests, 95 previously verified regression tests, 18 direct dependencies. Browser request counts and React profiling are not yet measured. B implements shared refresh coordination and row identity fast paths; initial full client load retained because server snapshot is limited to 20 per category. Adds two organized pending files; current src inventory 289 files, 47 Clean, 208 Cleanup Pending, 34 Not Reviewed; 56 Organized, 233 Legacy. Expected 186 non-test sources, 14 tests files and 100 regression tests; verification pending. See PROJECT_REPORTS.md for ten-batch sequence and outstanding gates.
+Step 12.5.5.4 A records the server/client provider chain, existing request deduplication and state reuse, representative component hot spots and measurement protocol at 575307c4. Source-only baseline, no application or classification changes. 185 non-test sources, 13 tests, 95 previously verified regression tests, 18 direct dependencies. Browser request counts and React profiling are not yet measured. B implements shared refresh coordination and row identity fast paths; initial full client load retained because server snapshot is limited to 20 per category. Adds two organized pending files; current src inventory 289 files, 47 Clean, 208 Cleanup Pending, 34 Not Reviewed; 56 Organized, 233 Legacy. Owner verified B: 186 non-test sources, 14 test files, 100/100 tests and production build passed. C isolates homepage ticker state and measurement in a module-level memoized component within HomePage.tsx; no new files or classification changes. Expected same test/source totals; automated and browser verification pending. See PROJECT_REPORTS.md for ten-batch sequence and outstanding gates.
 
 ## Backend security closeout
 

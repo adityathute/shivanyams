@@ -4,17 +4,17 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 6bae2abeab5be93529c3ff88e9b597fc1790517a
+ * Repository Commit: fd52046956c4e856ad2614c68d86dcbe9e0c2625
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Cleanup Pending. Ticker allocates each page's measured width to truncated titles first, retains the ticker and disabled arrow for empty or single-page states, and retains existing UI components. Browser/build verification pending. Home page composes ticker, categories, updates, useful links, sidebar category lists and videos. Reuses shivanya-ui icons and shared portal utilities; deeper data-flow, navigation consistency and legacy CSS migration remain to audit. Sidebar post rows use individual ToolIcon for Tools via shared CategoryBadge; section heading badges retained. Tools sidebar shows up to eight posts ordered by views then date, with localized total tool count; other category lists unchanged. Extended deadline badge expires using the revised India deadline; historical dates retained. Reuses the existing homepage layout observer to set a desktop minimum-height floor based on the sidebar, capped at 500px; no extra observers, components or API requests. Browser/build verification pending.
+ * Cleanup Info: Cleanup Pending. Ticker allocates each page's measured width to truncated titles first, retains the ticker and disabled arrow for empty or single-page states, and retains existing UI components. Browser/build verification pending. Home page composes ticker, categories, updates, useful links, sidebar category lists and videos. Reuses shivanya-ui icons and shared portal utilities; deeper data-flow, navigation consistency and legacy CSS migration remain to audit. Sidebar post rows use individual ToolIcon for Tools via shared CategoryBadge; section heading badges retained. Tools sidebar shows up to eight posts ordered by views then date, with localized total tool count; other category lists unchanged. Extended deadline badge expires using the revised India deadline; historical dates retained. Reuses the existing homepage layout observer to set a desktop minimum-height floor based on the sidebar, capped at 500px; no extra observers, components or API requests. Browser/build verification pending. React optimization C: isolate ticker state, measurements and autoplay in memoized module-level component; preserve markup, title fallback, responsive limits and observers. Avoid repeated measured-state updates and import slugify directly. Local verification pending.
  */
 "use client";
 
 import { getPortalText } from "../../../i18n/dictionaries/portal-dictionary";
 import { withOutboundUtm } from "../utils/outbound-utm";
 
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { HeroSection } from "./HeroSection";
 import { CategoryGrid, CategoryBadge, categoryConfig, getCategorySlugForType, getCategoryTitle, STATIC_PORTAL_CATEGORIES, type Language as CategoryLanguage } from "../category/CategoryGrid";
 import { UpdatesSection } from "./UpdatesSection";
@@ -28,7 +28,7 @@ import { getBaseText } from "../../../i18n/dictionaries/base";
 import Link from "next/link";
 import { LinkIcon, ArrowRightIcon } from "shivanya-ui";
 import { HOMEPAGE_USEFUL_LINKS_DISPLAY_LIMIT } from "../utils/important-links-config";
-import { createPostSlug } from "../post/PortalPostDetail";
+import { slugify as createPostSlug } from "../../../lib/slugify";
 import { PortalSidebarSkeleton } from "../post/PortalSidebarSkeleton";
 import { NewsletterSubscribeButton } from "../post/NewsletterSubscribeButton";
 import { POST_DETAIL_SIDEBAR_CATEGORY_ORDER } from "../post/post-sidebar-config";
@@ -73,6 +73,159 @@ function layoutTicker(natural: number[], available: number, limit: number) {
   });
   return { pages, widths };
 }
+
+function getHomePostTitle(item: Item, selectedLanguage: CategoryLanguage): string {
+    const titles: Record<string, string | undefined> = {
+      en: item.title_en,
+      mr: item.title_mr,
+      hi: item.title_hi,
+    };
+
+    return (
+      titles[selectedLanguage]?.trim() ||
+      item.title_en?.trim() ||
+      item.title_mr?.trim() ||
+      item.title_hi?.trim() ||
+      ""
+    );
+}
+
+const HomeUpdatesTicker = memo(function HomeUpdatesTicker({
+  tickerItems, selectedLanguage, loading,
+}: {
+  tickerItems: readonly Item[];
+  selectedLanguage: CategoryLanguage;
+  loading: boolean;
+}) {
+  const tickerTrackRef = useRef<HTMLDivElement>(null);
+  const [tickerCanScroll, setTickerCanScroll] = useState(false);
+  const [tickerPaused, setTickerPaused] = useState(false);
+  const [tickerPages, setTickerPages] = useState<number[][]>([]);
+  const [tickerPage, setTickerPage] = useState(0);
+  const [tickerWidths, setTickerWidths] = useState<number[][]>([]);
+  const [tickerMeasured, setTickerMeasured] = useState<{ items: readonly Item[]; language: CategoryLanguage } | null>(null);
+  const tickerReady = tickerMeasured?.items === tickerItems && tickerMeasured?.language === selectedLanguage && tickerPages.length > 0;
+
+  const advanceTicker = useCallback(() => {
+    setTickerPage(current => (current + 1) % Math.max(1, tickerPages.length));
+  }, [tickerPages.length]);
+
+  useEffect(() => {
+    const track = tickerTrackRef.current;
+    if (!track) return;
+    let active = true;
+    const measure = () => {
+      if (!active) return;
+      const available = track.clientWidth;
+      if (!available) return;
+      const items = Array.from(track.querySelectorAll<HTMLAnchorElement>("a.ticker-item"));
+      const limit = window.matchMedia("(max-width: 760px)").matches ? 2 : window.matchMedia("(max-width: 1100px)").matches ? 4 : 6;
+      const natural = items.map(item => {
+        const title = item.querySelector<HTMLElement>(".ticker-title-text");
+        const style = getComputedStyle(item);
+        const content = item.querySelector<HTMLElement>(".ticker-title-content");
+        const icon = item.querySelector<HTMLElement>(".ticker-dot");
+        const overhead = (parseFloat(style.paddingLeft) || 0) + (parseFloat(style.paddingRight) || 0) + (parseFloat(style.borderLeftWidth) || 0) + (parseFloat(style.borderRightWidth) || 0) + (icon?.offsetWidth || 16) + (content ? parseFloat(getComputedStyle(content).columnGap) || 0 : 0);
+        const range = document.createRange();
+        if (title) range.selectNodeContents(title);
+        return Math.ceil((title ? range.getBoundingClientRect().width : 0) + overhead + 2);
+      });
+      track.style.setProperty("--ticker-available-width", `${available}px`);
+      const { pages, widths } = layoutTicker(natural, available, limit);
+      setTickerWidths(previous => JSON.stringify(previous) === JSON.stringify(widths) ? previous : widths);
+      setTickerPages(previous => JSON.stringify(previous) === JSON.stringify(pages) ? previous : pages);
+      setTickerPage(current => Math.min(current, Math.max(0, pages.length - 1)));
+      setTickerCanScroll(pages.length > 1);
+      setTickerMeasured(previous => previous?.items === tickerItems && previous.language === selectedLanguage ? previous : { items: tickerItems, language: selectedLanguage });
+    };
+    const observer = new ResizeObserver(measure);
+    observer.observe(track);
+    window.addEventListener("resize", measure);
+    void document.fonts.ready.then(measure);
+    return () => { active = false; observer.disconnect(); window.removeEventListener("resize", measure); };
+  }, [tickerItems, selectedLanguage]);
+
+  useEffect(() => {
+    if (!tickerReady || !tickerCanScroll || tickerPaused || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const interval = window.setInterval(() => {
+      const track = tickerTrackRef.current;
+      if (track && !document.hidden && !track.matches(":hover") && !track.contains(document.activeElement)) advanceTicker();
+    }, 10000);
+    return () => window.clearInterval(interval);
+  }, [tickerReady, tickerCanScroll, tickerPaused, tickerPages, advanceTicker]);
+
+  const handleNextTicker = () => {
+    const track = tickerTrackRef.current;
+    if (track) advanceTicker();
+  };
+
+  return (
+  <div className="ticker" aria-label="Latest updates">
+    <span className="ticker-label">
+      <span className="ticker-label-icon">⚑</span>
+      Latest Updates
+    </span>
+
+    <div className="ticker-track" ref={tickerTrackRef} onPointerDown={() => setTickerPaused(true)} onPointerUp={() => setTickerPaused(false)} onPointerCancel={() => setTickerPaused(false)} onPointerLeave={() => setTickerPaused(false)}>
+      <div className="ticker-slides">
+        {tickerItems.length > 0 ? tickerItems.map((item, index) => {
+            const categorySlug = getCategorySlugForType(item.type);
+            const categoryIcon = categoryConfig[categorySlug]?.icon;
+            const pagePosition = tickerPages[tickerPage]?.indexOf(index) ?? -1;
+            const width = tickerWidths[tickerPage]?.[pagePosition];
+
+            return (
+              <a
+                key={item.id}
+                href={`/${categorySlug}/${item.slug || createPostSlug(item.title)}`}
+                className="ticker-item"
+                title={getHomePostTitle(item, selectedLanguage)}
+                style={width !== undefined ? { flexBasis: `${width}px` } : undefined}
+                data-ticker-hidden={(!tickerReady || !tickerPages[tickerPage]?.includes(index)) ? "true" : undefined}
+                tabIndex={(!tickerReady || !tickerPages[tickerPage]?.includes(index)) ? -1 : undefined}
+                aria-hidden={(!tickerReady || !tickerPages[tickerPage]?.includes(index)) ? true : undefined}
+              >
+                <span className="ticker-item-title">
+                  <span className="ticker-title-content">
+                    <span className="ticker-dot" aria-hidden="true">
+                      {categoryIcon}
+                    </span>
+                    <span className="ticker-title-text">{getHomePostTitle(item, selectedLanguage)}</span>
+                  </span>
+                </span>
+              </a>
+            );
+        }
+        ) : !loading ? (
+          <span className="ticker-empty-state">No updates available</span>
+        ) : null}
+        {(loading && !tickerItems.length || tickerItems.length > 0 && !tickerReady) ? (
+          Array.from({ length: 3 }, (_, index) => (
+            <span
+              key={`ticker-skeleton-${index}`}
+              className="ticker-item ticker-skeleton"
+              aria-hidden="true"
+            >
+              <span className="ticker-skeleton-icon" />
+              <span className="ticker-skeleton-title" />
+            </span>
+          ))
+        ) : null}
+      </div>
+    </div>
+
+    <button
+      className="ticker-arrow"
+      type="button"
+      aria-label="Show next update"
+      onClick={handleNextTicker}
+      disabled={!tickerReady || !tickerCanScroll}
+    >
+      ›
+    </button>
+  </div>
+  );
+});
 
 export function HomePage() {
   useRefreshPortalDataOnMount();
@@ -216,150 +369,9 @@ export function HomePage() {
       });
     };
   }, []);
-  const tickerTrackRef = useRef<HTMLDivElement>(null);
-  const [tickerCanScroll, setTickerCanScroll] = useState(false);
-  const [tickerPaused, setTickerPaused] = useState(false);
-  const [tickerPages, setTickerPages] = useState<number[][]>([]);
-  const [tickerPage, setTickerPage] = useState(0);
-  const [tickerWidths, setTickerWidths] = useState<number[][]>([]);
-  const [tickerMeasured, setTickerMeasured] = useState<{ items: typeof tickerItems; language: typeof selectedLanguage } | null>(null);
-  const tickerReady = tickerMeasured?.items === tickerItems && tickerMeasured?.language === selectedLanguage && tickerPages.length > 0;
-
-  const advanceTicker = useCallback(() => {
-    setTickerPage(current => (current + 1) % Math.max(1, tickerPages.length));
-  }, [tickerPages.length]);
-
-  useEffect(() => {
-    const track = tickerTrackRef.current;
-    if (!track) return;
-    let active = true;
-    const measure = () => {
-      if (!active) return;
-      const available = track.clientWidth;
-      if (!available) return;
-      const items = Array.from(track.querySelectorAll<HTMLAnchorElement>("a.ticker-item"));
-      const limit = window.matchMedia("(max-width: 760px)").matches ? 2 : window.matchMedia("(max-width: 1100px)").matches ? 4 : 6;
-      const natural = items.map(item => {
-        const title = item.querySelector<HTMLElement>(".ticker-title-text");
-        const style = getComputedStyle(item);
-        const content = item.querySelector<HTMLElement>(".ticker-title-content");
-        const icon = item.querySelector<HTMLElement>(".ticker-dot");
-        const overhead = (parseFloat(style.paddingLeft) || 0) + (parseFloat(style.paddingRight) || 0) + (parseFloat(style.borderLeftWidth) || 0) + (parseFloat(style.borderRightWidth) || 0) + (icon?.offsetWidth || 16) + (content ? parseFloat(getComputedStyle(content).columnGap) || 0 : 0);
-        const range = document.createRange();
-        if (title) range.selectNodeContents(title);
-        return Math.ceil((title ? range.getBoundingClientRect().width : 0) + overhead + 2);
-      });
-      track.style.setProperty("--ticker-available-width", `${available}px`);
-      const { pages, widths } = layoutTicker(natural, available, limit);
-      setTickerWidths(previous => JSON.stringify(previous) === JSON.stringify(widths) ? previous : widths);
-      setTickerPages(previous => JSON.stringify(previous) === JSON.stringify(pages) ? previous : pages);
-      setTickerPage(current => Math.min(current, Math.max(0, pages.length - 1)));
-      setTickerCanScroll(pages.length > 1);
-      setTickerMeasured({ items: tickerItems, language: selectedLanguage });
-    };
-    const observer = new ResizeObserver(measure);
-    observer.observe(track);
-    window.addEventListener("resize", measure);
-    void document.fonts.ready.then(measure);
-    return () => { active = false; observer.disconnect(); window.removeEventListener("resize", measure); };
-  }, [tickerItems, selectedLanguage]);
-
-  useEffect(() => {
-    if (!tickerReady || !tickerCanScroll || tickerPaused || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const interval = window.setInterval(() => {
-      const track = tickerTrackRef.current;
-      if (track && !document.hidden && !track.matches(":hover") && !track.contains(document.activeElement)) advanceTicker();
-    }, 10000);
-    return () => window.clearInterval(interval);
-  }, [tickerReady, tickerCanScroll, tickerPaused, tickerPages, advanceTicker]);
-
-  const getPostTitle = (item: Item): string => {
-    const titles: Record<string, string | undefined> = {
-      en: item.title_en,
-      mr: item.title_mr,
-      hi: item.title_hi,
-    };
-
-    return (
-      titles[selectedLanguage]?.trim() ||
-      item.title_en?.trim() ||
-      item.title_mr?.trim() ||
-      item.title_hi?.trim() ||
-      ""
-    );
-  };
-
-  const handleNextTicker = () => {
-    const track = tickerTrackRef.current;
-    if (track) advanceTicker();
-  };
-
   return (
     <div className="portal">
-      <div className="ticker" aria-label="Latest updates">
-        <span className="ticker-label">
-          <span className="ticker-label-icon">⚑</span>
-          Latest Updates
-        </span>
-
-        <div className="ticker-track" ref={tickerTrackRef} onPointerDown={() => setTickerPaused(true)} onPointerUp={() => setTickerPaused(false)} onPointerCancel={() => setTickerPaused(false)} onPointerLeave={() => setTickerPaused(false)}>
-          <div className="ticker-slides">
-            {tickerItems.length > 0 ? tickerItems.map((item, index) => {
-                const categorySlug = getCategorySlugForType(item.type);
-                const categoryIcon = categoryConfig[categorySlug]?.icon;
-                const pagePosition = tickerPages[tickerPage]?.indexOf(index) ?? -1;
-                const width = tickerWidths[tickerPage]?.[pagePosition];
-
-                return (
-                  <a
-                    key={item.id}
-                    href={`/${categorySlug}/${item.slug || createPostSlug(item.title)}`}
-                    className="ticker-item"
-                    title={getPostTitle(item)}
-                    style={width !== undefined ? { flexBasis: `${width}px` } : undefined}
-                    data-ticker-hidden={(!tickerReady || !tickerPages[tickerPage]?.includes(index)) ? "true" : undefined}
-                    tabIndex={(!tickerReady || !tickerPages[tickerPage]?.includes(index)) ? -1 : undefined}
-                    aria-hidden={(!tickerReady || !tickerPages[tickerPage]?.includes(index)) ? true : undefined}
-                  >
-                    <span className="ticker-item-title">
-                      <span className="ticker-title-content">
-                        <span className="ticker-dot" aria-hidden="true">
-                          {categoryIcon}
-                        </span>
-                        <span className="ticker-title-text">{getPostTitle(item)}</span>
-                      </span>
-                    </span>
-                  </a>
-                );
-            }
-            ) : !data.loading ? (
-              <span className="ticker-empty-state">No updates available</span>
-            ) : null}
-            {(data.loading && !tickerItems.length || tickerItems.length > 0 && !tickerReady) ? (
-              Array.from({ length: 3 }, (_, index) => (
-                <span
-                  key={`ticker-skeleton-${index}`}
-                  className="ticker-item ticker-skeleton"
-                  aria-hidden="true"
-                >
-                  <span className="ticker-skeleton-icon" />
-                  <span className="ticker-skeleton-title" />
-                </span>
-              ))
-            ) : null}
-          </div>
-        </div>
-
-        <button
-          className="ticker-arrow"
-          type="button"
-          aria-label="Show next update"
-          onClick={handleNextTicker}
-          disabled={!tickerReady || !tickerCanScroll}
-        >
-          ›
-        </button>
-      </div>
+      <HomeUpdatesTicker tickerItems={tickerItems} selectedLanguage={selectedLanguage} loading={data.loading} />
 
       <main>
         <HeroSection />
@@ -435,7 +447,7 @@ export function HomePage() {
                       key={item.id}
                     >
                       <CategoryBadge category={section.slug} label="" toolKey={item.tool_details?.tool_key ?? null} />
-                      <span>{getPostTitle(item)}</span>
+                      <span>{getHomePostTitle(item, selectedLanguage)}</span>
                       {item.type === "job" && getJobApplicationDeadline(item) ? (
                         <span className="post-sidebar-deadline-group">
                             {hasActiveExtendedDeadline(item) && (

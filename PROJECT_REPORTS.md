@@ -4,7 +4,7 @@ Reference Repositories:
   shivanya-sdk v1.0.0 (branch sdk-v2)
   shivanya-auth v1.0.0 (branch auth-v2)
 
-Repository Commit: 6ecd7790fa13c6ad3f30ca343c999c25cc443240
+Repository Commit: fd52046956c4e856ad2614c68d86dcbe9e0c2625
 Both repositories are read-only references.
 Cleanup Status: Clean
 Cleanup Info: Verified Python cleanup and initial service inventory. UI/SDK/custom components/CSS selectors: 0.
@@ -363,6 +363,14 @@ Extract pure createPortalRefreshCoordinator: ordinary concurrent refresh calls s
 
 Five deterministic tests: ordinary single flight, mutation burst coalescing, mutation during trailing pass, idle mutation and rejection recovery, unchanged/changed/reordered row identity. Expected 100 tests, 14 test files, 186 non-test sources. This reduces redundant mutation callback registration and avoids unnecessary serialization when references already match; no measured network or render reduction claimed. Existing mutation callbacks normally coalesced via the old active promise, so do not claim ten events previously caused ten network requests. Initial server/client overlap remains intentional pending a complete revision-consistent snapshot design. No new dependencies, CSS, API or backend changes. Local automated and browser request/profiler verification pending.
 
+Owner verified B: 100/100 regression tests (644.4443 ms), all five refresh/identity tests, strict TypeScript, zero-warning ESLint, asset preparation and production build passed; compile 13.8 s, TypeScript 7.8 s, static generation 40/40 in 1805 ms. 186 non-test source files and 14 test files.
+
+### 12.5.5.4 C — Homepage ticker render boundary
+
+HomePage previously owned six ticker state values (pause, scroll availability, pages, current page, widths, measurement identity), its measurement observer and 10-second autoplay. Each ticker state update therefore scheduled HomePage rendering, including category grids, UpdatesSection, sidebar, videos and footer; HeroSection was already memoized. Extract a module-level memoized HomeUpdatesTicker inside the existing file, receiving only memoized tickerItems, language and loading. Preserve the exact ticker element structure, CSS classes, title fallback order, href slug algorithm, hidden/tabindex/aria flags, skeleton, responsive 2/4/6 item limits, pointer pause, focus/hover/visibility/reduced-motion behavior, interval, ResizeObserver and font-ready cleanup. Parent keeps the data and sidebar memoization, filter state and layout observer. No added DOM wrappers. Guard measured-state identity so repeated measurements with identical item reference and language do not create a new state object. Use existing slugify directly instead of importing its alias from the large post detail module. Share the original home title fallback through a module-level function; no generic-title fallback introduced.
+
+No changes to hero astronomy, clock, sky palette, sidebar date computation or sticky-layout geometry. No new files/dependencies/CSS/API changes. Expected 100 existing tests, 186 non-test sources and 14 test files; these do not specifically exercise ticker rendering. Browser test required: desktop/tablet/mobile widths, 0/1/multiple pages, translated titles, manual next, 10-second autoplay, hover/focus/pointer pause, reduced motion, hidden tab and resize/font readiness. React Profiler must confirm ticker-only commits do not re-render HomePage subtree; no measured performance claim yet. Keep broader sidebar grouping/observer changes pending measured evidence.
+
 ### Remaining frontend stages
 
 | Stage | Scope |
@@ -375,7 +383,7 @@ Five deterministic tests: ordinary single flight, mutation burst coalescing, mut
 | 12.5.5.7 | Frontend dependency and browser security, authenticated integration |
 | 12.5.5.8 | Full automated/browser verification and documentation closeout |
 
-Stages 1–3 complete in targeted local automated scope; stage 4 A source architecture baseline recorded, B refresh coordination implemented, verification and measured browser baseline pending; C–J pending; stages 5–8 pending. Broader reachability, visual/browser and production gates retained. Production gates from 12.5.4.4 remain open. Production gates from 12.5.4.4 remain open.
+Stages 1–3 complete in targeted local automated scope; stage 4 A source architecture baseline recorded, B automated verification passed, C ticker render isolation implemented, verification and measured browser baseline pending; D–J pending; stages 5–8 pending. Broader reachability, visual/browser and production gates retained. Production gates from 12.5.4.4 remain open. Production gates from 12.5.4.4 remain open.
 
 ## Recent implementation update
 

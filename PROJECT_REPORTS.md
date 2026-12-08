@@ -4,7 +4,7 @@ Reference Repositories:
   shivanya-sdk v1.0.0 (branch sdk-v2)
   shivanya-auth v1.0.0 (branch auth-v2)
 
-Repository Commit: 4348a5bcfc03635f1b108f625c6b702bb824552d
+Repository Commit: 6d7d9a7a81e7bc4315c91f8229aa0969e1a7d212
 Both repositories are read-only references.
 Cleanup Status: Clean
 Cleanup Info: Verified Python cleanup and initial service inventory. UI/SDK/custom components/CSS selectors: 0.
@@ -381,6 +381,14 @@ Compile full-field query normalization/tokenization once per scan in search-util
 
 Three regression tests in search-utils.test.mjs use existing TypeScript transpile harness: multilingual matcher equivalence, updated item/authoritative index behavior, stable legacy date order including invalid/missing values and input identity. Expected 103 tests, 186 non-test sources, 15 test files. One new organized pending test file; no dependency/CSS/backend changes. Automated verification and browser search/filter/pagination checks pending; no measured latency or request reduction claimed.
 
+Owner verified D: 103/103 tests (748.8188 ms), all three new search/sort tests, strict TypeScript, zero-warning ESLint, asset preparation and production build passed; compile 1456 ms, TypeScript 3.2 s, static generation 40/40 in 836 ms, cache compaction 12.5 s. Browser measurement pending.
+
+### 12.5.5.4 E — Post detail selection and related listing derivations
+
+Reviewed viewer-scoped detail request, abort/visibility/mutation/revision triggers, authoritative 404, admin preview, initial/list timestamp selection, related recruitment/tools/videos mapping, sidebar category lists, missing-post recommendations and layout observers. Preserve request lifecycle (no new cache or request suppression), viewer key, preview priority, authoritative null, special video-only fallback, exact slug/id matching and original updated_at/published_at comparison. Extract selectPostDetailItem into existing post-presentation helper. Memoize selected item separately from the expensive localized detail transformation, so unchanged selected item references do not require rebuilding transformed content on unrelated listing refreshes. Group shared public rows by exact item type once per items-array change; use groups for selection, sidebar lists and missing-post recommendations. Preserve row order, current-post exclusion, category counts, tools popularity and date sorting. No changes to actual linked-job/exam/admit/result transformations, FAQ permissions, tracking, JSON-LD, layout or CSS. Existing selected detail request guard may ignore overlapping focus/mutation events; revision change restarts the effect, but broader request timing review remains open rather than alter viewer lifecycle without browser coverage.
+
+Three new regression tests in existing post-presentation.test.ts cover preview/verified/404 precedence, equal and invalid timestamps/publication fallback, exact category grouping and row references. Expected 106 tests, 186 non-test sources and 15 test files; no new files/dependencies or classification changes. Browser checks pending: direct detail, navigation, newer initial/list snapshot, verified 404, video fallback, account switching, preview, linked workflow, sidebar ordering and tool workspace preservation. Source-level optimization only, measured render/network gains not claimed.
+
 ### Remaining frontend stages
 
 | Stage | Scope |
@@ -393,7 +401,7 @@ Three regression tests in search-utils.test.mjs use existing TypeScript transpil
 | 12.5.5.7 | Frontend dependency and browser security, authenticated integration |
 | 12.5.5.8 | Full automated/browser verification and documentation closeout |
 
-Stages 1–3 complete in targeted local automated scope; stage 4 A source architecture baseline recorded, B–C automated verification passed, D listing/search optimization implemented, verification and measured browser baseline pending; E–J pending; stages 5–8 pending. Broader reachability, visual/browser and production gates retained. Production gates from 12.5.4.4 remain open. Production gates from 12.5.4.4 remain open.
+Stages 1–3 complete in targeted local automated scope; stage 4 A source architecture baseline recorded, B–D automated verification passed, E detail selection and grouping implemented, verification and measured browser baseline pending; F–J pending; stages 5–8 pending. Broader reachability, visual/browser and production gates retained. Production gates from 12.5.4.4 remain open. Production gates from 12.5.4.4 remain open.
 
 ## Recent implementation update
 

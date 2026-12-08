@@ -1,9 +1,9 @@
 /* File Location: shivanyams/src/lib/post-presentation.ts
  * Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2).
- * Repository Commit: efc9dd86f429151288cfad39ea863e18c592901c
+ * Repository Commit: 6d7d9a7a81e7bc4315c91f8229aa0969e1a7d212
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Share public post date formatting and feed/saved route mapping; preserve consumer policies. UI/SDK/custom/CSS: 0.
+ * Cleanup Info: Share public post date formatting and feed/saved route mapping; preserve consumer policies. UI/SDK/custom/CSS: 0. React E: stable selected-detail identity and ordered category grouping; regression verification pending.
  */
 import { slugify } from "./slugify";
 
@@ -37,4 +37,29 @@ export function formatPublicPostDate(
   return Number.isNaN(date.getTime()) ? fallback : date.toLocaleDateString(locale, {
     day: "numeric", month, year: "numeric",
   });
+}
+
+// Resolve the selected post before transforming its display fields. A verified
+// detail response (including null/404) always outranks anonymous list data.
+export function selectPostDetailItem<T extends { updated_at?: string | null; published_at?: string | null }>(
+  preview: T | null | undefined,
+  verified: boolean,
+  current: T | null | undefined,
+  listed: T | null | undefined,
+): T | null | undefined {
+  if (preview) return preview;
+  if (verified) return current;
+  const updatedTime = (item: T | null | undefined) => Date.parse(item?.updated_at || item?.published_at || "") || 0;
+  return current && listed && updatedTime(listed) > updatedTime(current) ? listed : current || listed;
+}
+
+/** Group rows in their original order; retain references and avoid repeated list scans. */
+export function groupPostRows<T extends { type: string }>(rows: readonly T[]): Map<string, T[]> {
+  const groups = new Map<string, T[]>();
+  for (const row of rows) {
+    const group = groups.get(row.type);
+    if (group) group.push(row);
+    else groups.set(row.type, [row]);
+  }
+  return groups;
 }

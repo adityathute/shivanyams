@@ -2883,6 +2883,10 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                           </div>
                         ))} */}
 
+                      {category === "jobs" && (ageInfoRows.length > 0 || jobDetails?.application_fee || applicationFeeNote) ? (
+                        <div className="portal-job-info-grid" ref={jobAgeFeeGridRef}>{jobAgeFeeGroups}</div>
+                      ) : null}
+
                       {jobDetails?.posts?.length ? (
                         <div className="portal-post-wise-details" id={category === "jobs" ? getShortcutTargetId("postDetails") : undefined} data-job-shortcut-target={category === "jobs" || undefined}>
                           <h2>{renderPostSectionHeading("postDetails", language)}</h2>
@@ -3108,9 +3112,6 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                         </div>
                       ) : null}
 
-                      {category === "jobs" && (ageInfoRows.length > 0 || jobDetails?.application_fee || applicationFeeNote) ? (
-                        <div className="portal-job-info-grid" ref={jobAgeFeeGridRef}>{jobAgeFeeGroups}</div>
-                      ) : null}
                     </section>
                   ) : null}
 

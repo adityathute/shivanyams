@@ -4,7 +4,7 @@ Reference Repositories:
   shivanya-sdk v1.0.0 (branch sdk-v2)
   shivanya-auth v1.0.0 (branch auth-v2)
 
-Repository Commit: 27c98db71188c65a29d1b7f8c0539e32036c8f99
+Repository Commit: 2c19755b69735e4fbd544aa46ca0d8f300c3460b
 Both repositories are read-only references.
 Cleanup Status: Clean
 Cleanup Info: Register shared workflow service; existing classifications retained. UI/SDK/custom/CSS: 0.

@@ -4,7 +4,7 @@ Reference Repositories:
   shivanya-sdk v1.0.0 (branch sdk-v2)
   shivanya-auth v1.0.0 (branch auth-v2)
 
-Repository Commit: 27c98db71188c65a29d1b7f8c0539e32036c8f99
+Repository Commit: 2c19755b69735e4fbd544aa46ca0d8f300c3460b
 Both repositories are read-only references.
 Cleanup Status: Clean
 Cleanup Info: Verified Python cleanup and initial service inventory. UI/SDK/custom components/CSS selectors: 0.
@@ -23,7 +23,7 @@ Cleanup Info: Verified Python cleanup and initial service inventory. UI/SDK/cust
 | package.json version | `1.0.2` |
 | Framework | Next.js `16.4.6` |
 | React | `19.2.8` |
-| Last audited branch snapshot | `27c98db71188c65a29d1b7f8c0539e32036c8f99` plus Q adjacency changes |
+| Last audited branch snapshot | `2c19755b69735e4fbd544aa46ca0d8f300c3460b` plus R descendant adjacency changes |
 
 Product/repository identity is SHIVANYAMS V2. The npm package metadata records release `1.0.2` and supplies the sidebar version at build time; V2 remains the product/repository identity.
 
@@ -161,7 +161,11 @@ Batch exact existing outgoing relationship filters and ordering across the seria
 
 ### Q — Batch listing-root recruitment adjacency
 
-Load incoming/outgoing workflow edges for listed recruitment root IDs in one ordered query per visibility mode, group by endpoint and preserve outgoing-first precedence, category pairs, deduplication and public visibility. Single-node fallback uses the same loader; nested nodes outside the batch still load on demand. Added six-node public/admin parity regression with reciprocal links and unpublished child, one-query preload and zero cached lookup queries. Added 15-admit listing scenarios (26 total); actual returned row counts depend on existing pagination. Local Ruff and runtime verification pending. No schema, dependency, UI or inventory changes.
+Load incoming/outgoing workflow edges for listed recruitment root IDs in one ordered query per visibility mode, group by endpoint and preserve outgoing-first precedence, category pairs, deduplication and public visibility. Single-node fallback uses the same loader; nested nodes outside the batch still load on demand. Added six-node public/admin parity regression with reciprocal links and unpublished child, one-query preload and zero cached lookup queries. Added 15-admit listing scenarios (26 total); actual returned row counts depend on existing pagination. Owner verified 2c19755b: Ruff zero errors, 148/148 tests in 17.299 seconds, dedicated 26-scenario profile 5.914 seconds. Five-admit public 21 queries/42.21 ms, admin 26 queries/67.41 ms; 15-admit public 21 queries/94.74 ms/102037 bytes, admin 36 queries/160.86 ms/103466 bytes. Single-post counts and five-post payload sizes unchanged. Five services healthy; running container image shown by ID after rebuild, so activation of the newly built image is not independently confirmed. No schema, dependency, UI or inventory changes.
+
+### R — Batch public descendant adjacency inside examination summaries
+
+Load missing public admit-card child adjacency together before exam summary expansion and examination reverse-related-post expansion. Preserve separate admin/public cache keys, public visibility, ordering and existing metadata serialization. Added three-admit regression with two published results and one draft result, admin cache priming, exact seven-query summary budget and zero-query repeat. Existing 26 profiles retained. Remaining payload duplication and wide SQL cost are not addressed. Local Ruff and runtime verification pending. No schema, dependency, UI or inventory changes.
 
 ## Recent implementation update
 

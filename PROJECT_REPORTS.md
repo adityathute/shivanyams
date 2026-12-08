@@ -4,7 +4,7 @@ Reference Repositories:
   shivanya-sdk v1.0.0 (branch sdk-v2)
   shivanya-auth v1.0.0 (branch auth-v2)
 
-Repository Commit: dbc53d0a3cdee97d2b83c8d35b2904023b0fd0d7
+Repository Commit: 322395b32d8f6cecc68787948d3756ce7a473225
 Both repositories are read-only references.
 Cleanup Status: Clean
 Cleanup Info: Verified Python cleanup and initial service inventory. UI/SDK/custom components/CSS selectors: 0.
@@ -312,6 +312,24 @@ Actual HeroSection imports all seven animation components. USE_ILLUSTRATED_LANDS
 
 Consolidate identical live sky JSX into one shared render sequence in HeroSection: legacy-only glow/horizon before Stars, Sun, Moon, Clouds; then illustration or original legacy landscape/greeting. No extra DOM wrappers, same sibling order in each mode (important for Sun/Moon CSS), same props, same class names, same tester/clock/palette logic, no CSS edits, no dependencies removed. This is source deduplication, not a measured runtime or bundle improvement. Source inventory remains 185 non-test files and 13 test files; expected 95 regression tests. Local automated verification and visual checks on desktop/mobile, day/night and development Sky Tester pending. Full branch-wide unused component reference sweep remains pending; do not claim exhaustive dead-code removal.
 
+Owner verified D at 322395b3: 95/95 regression tests, including all eight astronomical tests; duration 631.3705 ms; strict TypeScript and zero-warning ESLint passed; asset preparation passed; Next.js production compile 11.3 s, TypeScript 1915 ms, static generation 40/40 in 390 ms. No reported failures, cancellations or skips. Visual/browser checks remain open.
+
+### 12.5.5.3 E — Targeted utility cleanup closeout
+
+Reconciled all 465 tracked paths against the file register at 322395b3. Current inventory: 185 non-test JS/TS-family source files, 13 test files; 12 production and six development direct dependencies, 414 lockfile package entries including root. Manifest and root lock declarations match, all direct packages resolve, AI absent from lock and owner installed inventory. No new executable changes in E.
+
+| Batch | Verified outcome |
+|---|---|
+| A | Shared bounded moderation matcher; separate normalization/URL policies; 91 tests passed |
+| B | Shared date and post route utilities; retained exam aliases and fallbacks; unused Item import corrected; 95 tests passed |
+| C | Removed only unused shivanya-ai; 18 installed direct packages; 95 tests and build passed |
+| D | Shared hero sky JSX; active astronomy and reversible landscape retained; 95 tests and build passed |
+| E | Consolidated owner evidence, dependency and tree reconciliation; documentation only |
+
+Existing verify-frontend runner inspects function declarations, selected unique/removed helpers, literal local imports/exports and dynamic import/require expressions using TypeScript AST and module resolution; all checked references passed in owner run. It does NOT establish whole-application reachability, unused exports, nonliteral imports, CSS/asset usage or runtime side effects. Remaining repeated names: PrivateSectionLayout 4, generateMetadata 19, Page 11, NonIndexableSectionLayout 2, normalizeWord 2. These were reviewed in A/B as route-specific or deliberately separate policies; no forced unification. Full branch-wide unused-component reachability sweep is not complete and is explicitly carried into 12.5.5.4 and 12.5.5.5; no speculative deletions. Maintain all legacy fallback code until a deliberate removal decision. No classification promotion from automated checks alone.
+
+Targeted utility cleanup A–E complete within the documented local automated scope (5/5); frontend audit 3/8 stages complete within that scope. Desktop/mobile visual and Sky Tester interactions, authenticated API/browser integration, complete unused-component/asset review, production checks and controlled performance measurement remain outstanding. No new test or build executed by this documentation-only closeout. Next 12.5.5.4 begins with React render/state/request baseline and evidence-driven small changes. Preserve existing UI and SDK/Auth contracts.
+
 ### Remaining frontend stages
 
 | Stage | Scope |
@@ -324,7 +342,7 @@ Consolidate identical live sky JSX into one shared render sequence in HeroSectio
 | 12.5.5.7 | Frontend dependency and browser security, authenticated integration |
 | 12.5.5.8 | Full automated/browser verification and documentation closeout |
 
-Stages 1–2 complete; stage 3 A–C verified in local automated scope; D hero reachability review and shared JSX implemented, fresh verification and broader unused component sweep pending; E and stages 4–8 pending. Production gates from 12.5.4.4 remain open.
+Stages 1–3 complete in targeted local automated scope; broader reachability, visual/browser and production gates retained. Stages 4–8 pending. Production gates from 12.5.4.4 remain open. Production gates from 12.5.4.4 remain open.
 
 ## Recent implementation update
 

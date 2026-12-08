@@ -1,8 +1,8 @@
 # File Location: shivanyams/backend/apps/portal/post_transfer.py
 # Reference Repositories: shivanya-sdk (sdk-v2); shivanya-auth (auth-v2), read-only.
-# Repository Commit: 344bbda937ab79a9bc24a7b5d07b9d43083a32d8
+# Repository Commit: b1bcab9d83d004eee32df3b6d3cd3e2414ec9e02
 # Cleanup Status: Cleanup Pending
-# Cleanup Info: Serializer-derived import contract; administrator-only draft creation and export; duplicate slug and saved-content checks with reviewable similarity warnings. UI/CSS: 0. Runtime pending. Removed unused slugify import; contract and validation unchanged. UI/SDK/CSS: 0. Import ordering only; application body unchanged. UI/SDK/CSS: 0. Ruff and Django verification pending.
+# Cleanup Info: Serializer-derived import contract; administrator-only draft creation and export; duplicate slug and saved-content checks with reviewable similarity warnings. UI/CSS: 0. Runtime pending. Removed unused slugify import; contract and validation unchanged. UI/SDK/CSS: 0. Import ordering only; application body unchanged. UI/SDK/CSS: 0. Ruff and Django verification pending. D5: preserve three administrator-only DRF permission lists with targeted RUF012 annotations. UI/SDK/custom/CSS: 0. Runtime pending.
 import json
 import re
 from difflib import SequenceMatcher
@@ -277,7 +277,7 @@ def project(value, schema):
 
 
 class PostTransferContract(APIView):
-    permission_classes = [IsPortalAdmin]
+    permission_classes = [IsPortalAdmin]  # noqa: RUF012 - DRF class policy
 
     def get(self, request, kind):
         schema = contract(kind)
@@ -297,7 +297,7 @@ class PostTransferContract(APIView):
 
 
 class PostTransferImport(APIView):
-    permission_classes = [IsPortalAdmin]
+    permission_classes = [IsPortalAdmin]  # noqa: RUF012 - DRF class policy
 
     def post(self, request):
         category, writer = prepare(request)
@@ -318,7 +318,7 @@ class PostTransferImport(APIView):
 
 
 class PostTransferExport(APIView):
-    permission_classes = [IsPortalAdmin]
+    permission_classes = [IsPortalAdmin]  # noqa: RUF012 - DRF class policy
 
     def get(self, request, kind, slug):
         schema = contract(kind)

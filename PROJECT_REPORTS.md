@@ -4,7 +4,7 @@ Reference Repositories:
   shivanya-sdk v1.0.0 (branch sdk-v2)
   shivanya-auth v1.0.0 (branch auth-v2)
 
-Repository Commit: 4a594bbc016d3586a3f1256005c2abb9004a0acd
+Repository Commit: 78a9b3679547acbd996cad88022f2916e7305688
 Both repositories are read-only references.
 Cleanup Status: Clean
 Cleanup Info: Verified Python cleanup and initial service inventory. UI/SDK/custom components/CSS selectors: 0.
@@ -23,7 +23,7 @@ Cleanup Info: Verified Python cleanup and initial service inventory. UI/SDK/cust
 | package.json version | `1.0.2` |
 | Framework | Next.js `16.4.6` |
 | React | `19.2.8` |
-| Last audited branch snapshot | `4a594bbc016d3586a3f1256005c2abb9004a0acd` plus E query changes |
+| Last audited branch snapshot | `78a9b3679547acbd996cad88022f2916e7305688` plus F query changes |
 
 Product/repository identity is SHIVANYAMS V2. The npm package metadata records release `1.0.2` and supplies the sidebar version at build time; V2 remains the product/repository identity.
 
@@ -113,7 +113,11 @@ Owner verified C Ruff and clean Git. Extracted the three existing publication fu
 
 ### E — Shared query and visibility optimization
 
-Shared the existing publication-state predicate across public listing, revision and workflow ancestor queries, preserving each caller's category policy. Shared the database video URL predicate; IndexNow retains Python regex semantics. Removed one repeated identical newsletter email lookup in admin comments analytics. Added publication-state and inactive-category policy regression; existing video and workflow tests retained. No broad eager-loading changes without measured query evidence. Local Ruff, new regression and query profiling pending. Inventory unchanged (461 files).
+Shared the existing publication-state predicate across public listing, revision and workflow ancestor queries, preserving each caller's category policy. Shared the database video URL predicate; IndexNow retains Python regex semantics. Removed one repeated identical newsletter email lookup in admin comments analytics. Added publication-state and inactive-category policy regression; existing video and workflow tests retained. No broad eager-loading changes without measured query evidence. Owner verified commit 78a9b367: Ruff zero errors, 136/136 Django tests in 9.498 seconds on isolated PostgreSQL 16, system and migration checks passed, candidate API activated, all five services healthy, temporary test resources removed and Git clean. Inventory unchanged (461 files).
+
+### F — Targeted query loading and profiling regression
+
+Static serializer audit found seven missing reverse one-to-one detail joins and missing photo/signature, job education and examination group/subject/fee prefetches. Added eager loading to public and admin read querysets; admin write queryset unchanged. Admin read FAQ/question prefetch uses unfiltered managers to preserve existing serializer filtering. Added zero-extra-query assertion for nested examination serialization and empty detail/requirement access after loading. Full endpoint query counts, local regression execution and browser integration pending; no measured speedup claimed. Relation traversal and comment recursion remain separate profiling candidates. No migration, dependency, UI or inventory changes.
 
 ## Recent implementation update
 

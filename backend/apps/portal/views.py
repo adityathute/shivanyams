@@ -3,10 +3,10 @@
 #   shivanya-sdk v1.0.0 (branch sdk-v2)
 #   shivanya-auth v1.0.0 (branch auth-v2)
 #
-# Repository Commit: 4a594bbc016d3586a3f1256005c2abb9004a0acd
+# Repository Commit: 78a9b3679547acbd996cad88022f2916e7305688
 # Both repositories are read-only references.
 # Cleanup Status: Cleanup Pending
-# Cleanup Info: Automatic post newsletter delivery disabled; compact version reads retain the active working snapshot and publish can omit history. Full history and contact email retained. UI/CSS: 0. Runtime checks pending. Workflow publication refreshes active published ancestors in both endpoints, including former parents when a revision moves/removes a link and parents when a child is unpublished. Strict category direction; no pending parent version applied. Optional IndexNow notification after successful publication/status transitions and deletion, including old/new public paths and linked ancestors. UI/CSS: 0. Runtime verification pending. Quick Use post analytics source tracking; runtime checks pending. Public/admin database revision endpoints and private no-store public content responses; no migration or UI/CSS changes. Runtime tests pending. Django cleanup A: removed four unused imports, unused reaction post-id set and unused helpful-vote bindings; database calls, response and permissions retained. UI/SDK/CSS: 0. Runtime pending. Follow-up: removed the remaining unused comment post-id set reported by Ruff; query and response logic preserved. D2: 39 intentional DRF policy declarations retain identical values with scoped RUF012 annotations; review status membership set made immutable. UI/SDK/custom/CSS: 0. Runtime verification pending. E: preserve retryable email failure response and log only exception type, without message or credentials. UI/SDK/CSS: 0. Regression pending. F: Consolidate website path prefixes and Quick Use condition; preserve short-circuit evaluation, query and validation response. UI/SDK/custom/CSS: 0. Local verification pending. C: Share video HTTP URL pattern across listing and revision queries; retain PostgreSQL iregex. UI/SDK/custom/CSS: 0. New regression execution pending. D: Extract existing publication services unchanged; retain endpoint transactions and IndexNow calls. UI/SDK/custom/CSS: 0. Local runtime verification pending. E: shared publication query predicates or duplicate-query removal; UI/SDK/custom/CSS: 0; local runtime verification pending.
+# Cleanup Info: Automatic post newsletter delivery disabled; compact version reads retain the active working snapshot and publish can omit history. Full history and contact email retained. UI/CSS: 0. Runtime checks pending. Workflow publication refreshes active published ancestors in both endpoints, including former parents when a revision moves/removes a link and parents when a child is unpublished. Strict category direction; no pending parent version applied. Optional IndexNow notification after successful publication/status transitions and deletion, including old/new public paths and linked ancestors. UI/CSS: 0. Runtime verification pending. Quick Use post analytics source tracking; runtime checks pending. Public/admin database revision endpoints and private no-store public content responses; no migration or UI/CSS changes. Runtime tests pending. Django cleanup A: removed four unused imports, unused reaction post-id set and unused helpful-vote bindings; database calls, response and permissions retained. UI/SDK/CSS: 0. Runtime pending. Follow-up: removed the remaining unused comment post-id set reported by Ruff; query and response logic preserved. D2: 39 intentional DRF policy declarations retain identical values with scoped RUF012 annotations; review status membership set made immutable. UI/SDK/custom/CSS: 0. Runtime verification pending. E: preserve retryable email failure response and log only exception type, without message or credentials. UI/SDK/CSS: 0. Regression pending. F: Consolidate website path prefixes and Quick Use condition; preserve short-circuit evaluation, query and validation response. UI/SDK/custom/CSS: 0. Local verification pending. C: Share video HTTP URL pattern across listing and revision queries; retain PostgreSQL iregex. UI/SDK/custom/CSS: 0. New regression execution pending. D: Extract existing publication services unchanged; retain endpoint transactions and IndexNow calls. UI/SDK/custom/CSS: 0. Local runtime verification pending. E: shared publication query predicates or duplicate-query removal; UI/SDK/custom/CSS: 0; local runtime verification pending. F: eager-load read-only detail relations and nested metadata; query-count regression pending. UI/SDK/custom/CSS: 0.
 
 import hashlib
 import logging
@@ -140,10 +140,21 @@ def public_posts_for_kind(kind):
         posts.select_related(
             "category",
             "job_details",
+            "scheme_details",
+            "examination_details",
+            "admit_card_details",
+            "result_details",
+            "article_guide_details",
+            "video_details",
+            "tool_details",
         )
         .prefetch_related(
             "important_links",
             "required_documents",
+            "photo_requirements",
+            "signature_requirements",
+            "examination_details__groups__subjects",
+            "examination_details__fees",
             Prefetch("faqs", queryset=PostFAQ.objects.filter(is_active=True).order_by("sort_order", "id")),
             Prefetch(
                 "questions",
@@ -165,6 +176,7 @@ def public_posts_for_kind(kind):
                     )
                 ),
             ),
+            "job_details__posts__educations",
         )
     )
 
@@ -709,7 +721,7 @@ class AdminContent(viewsets.ModelViewSet):
             version_number__gt=Subquery(latest_published_number),
         )
 
-        return (
+        posts = (
             Post.objects.filter(category=category)
             .annotate(
                 has_unpublished_changes=Exists(active_unpublished_revision),
@@ -748,6 +760,25 @@ class AdminContent(viewsets.ModelViewSet):
             )
             .order_by("-published_at", "-created_at", "-pk")
         )
+        if self.action in ("list", "retrieve"):
+            posts = posts.select_related(
+                "scheme_details",
+                "examination_details",
+                "admit_card_details",
+                "result_details",
+                "article_guide_details",
+                "video_details",
+                "tool_details",
+            ).prefetch_related(
+                "photo_requirements",
+                "signature_requirements",
+                "job_details__posts__educations",
+                "examination_details__groups__subjects",
+                "examination_details__fees",
+                "faqs",
+                "questions",
+            )
+        return posts
 
 
     def perform_create(self, serializer):

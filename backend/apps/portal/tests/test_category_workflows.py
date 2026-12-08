@@ -1,9 +1,9 @@
 # File Location: shivanyams/backend/apps/portal/tests/test_category_workflows.py
 # Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2)
-# Repository Commit: 6936193e7d9ecf45d7cc519355ca7d5f65f98b1c
+# Repository Commit: 9de675ac29848226b4851afb4fce16a74c8c4e0e
 # Both repositories are read-only references.
 # Cleanup Status: Cleanup Pending
-# Cleanup Info: Category workflow tests retained; added linked tools visibility, validation and version snapshot regression coverage. Added structured instruction translation persistence, public visibility and invalid payload tests. UI/CSS: 0. Compact version responses and disabled post newsletter regression coverage added. Registry key/type tests added for eight extra tools. Runtime execution pending. Document Generator registration; runtime verification pending. Board-exam metadata, unknown/tentative date and reciprocal relationship regression tests; runtime pending. Job linked exam summary and date separation; runtime verification pending. Independent exam nested data, translations, partial update preservation and invalid fees regression coverage; not executed. Regression coverage for recursive version publication, review publish/archive, draft protection and reparenting; runtime pending. Linked exam summary regression covers exam type, custom Other dates, range and exclusion of recruitment application dates; not executed. Regression reproduces notification/application-only exam schedule and compares parent summary to public exam dates; mixed schedule, localization, revised dates and archive coverage retained. UI/CSS: 0. Not executed. Admit Card and Result multilingual fixture coverage plus published-only nested workflow summary, fallback dates/links and archive regression. UI/CSS: 0. Runtime pending. Extended linked exam regression for active links, saved group/action translations, fallback website and URL deduplication against detail fields. Existing publication and child regressions retained. UI/CSS: 0. Not executed. Added scheme public round-trip, invalid benefit row and partial update preservation regression. UI/CSS: 0. Not run. D: Add exact workflow graph and relation-type policy regression. UI/SDK/custom/CSS: 0. Local runtime verification pending. Ruff I001 workflow import formatting corrected; UI/SDK/custom/CSS: 0; runtime verification pending. E: shared publication query predicates or duplicate-query removal; UI/SDK/custom/CSS: 0; local runtime verification pending. F: eager-load read-only detail relations and nested metadata; query-count regression pending. UI/SDK/custom/CSS: 0. G: remove redundant read relation prefetch or batch FAQ helpful counts; UI/SDK/custom/CSS: 0; local verification pending. H: direct public ancestor lookup and reciprocal query-count regression; UI/SDK/custom/CSS: 0; local verification pending. I: batch public descendant dates, active links and category details; UI/SDK/custom/CSS: 0; runtime verification pending. J: public thread depth batching and reaction/report annotations; UI/SDK/custom/CSS: 0; local verification pending. K: batch admin comment report rows and reporter snapshots; UI/SDK/custom/CSS: 0; local verification pending. L: reuse thread batching for selected moderation rows and deduplicate overlapping traversal; UI/SDK/custom/CSS: 0; local verification pending. M: isolated endpoint profiling fixture; UI/SDK/custom/CSS: 0; runtime measurement pending. N: isolate distinct viewer aggregation and add PostgreSQL plan comparison; UI/SDK/custom/CSS: 0; runtime verification pending. O: single-query bidirectional adjacency and serializer-context cache; UI/SDK/custom/CSS: 0; runtime verification pending. P: batch outgoing list relationships and reuse public exam summaries in serializer context; UI/SDK/custom/CSS: 0; runtime verification pending. Q: batch root adjacency across list serialization with visibility parity; UI/SDK/custom/CSS: 0; runtime verification pending. R: batch public admit descendant adjacency before exam summary expansion; UI/SDK/custom/CSS: 0; runtime verification pending. S: narrow related-post query projection; UI/SDK/custom/CSS: 0; runtime verification pending.
+# Cleanup Info: Category workflow tests retained; added linked tools visibility, validation and version snapshot regression coverage. Added structured instruction translation persistence, public visibility and invalid payload tests. UI/CSS: 0. Compact version responses and disabled post newsletter regression coverage added. Registry key/type tests added for eight extra tools. Runtime execution pending. Document Generator registration; runtime verification pending. Board-exam metadata, unknown/tentative date and reciprocal relationship regression tests; runtime pending. Job linked exam summary and date separation; runtime verification pending. Independent exam nested data, translations, partial update preservation and invalid fees regression coverage; not executed. Regression coverage for recursive version publication, review publish/archive, draft protection and reparenting; runtime pending. Linked exam summary regression covers exam type, custom Other dates, range and exclusion of recruitment application dates; not executed. Regression reproduces notification/application-only exam schedule and compares parent summary to public exam dates; mixed schedule, localization, revised dates and archive coverage retained. UI/CSS: 0. Not executed. Admit Card and Result multilingual fixture coverage plus published-only nested workflow summary, fallback dates/links and archive regression. UI/CSS: 0. Runtime pending. Extended linked exam regression for active links, saved group/action translations, fallback website and URL deduplication against detail fields. Existing publication and child regressions retained. UI/CSS: 0. Not executed. Added scheme public round-trip, invalid benefit row and partial update preservation regression. UI/CSS: 0. Not run. D: Add exact workflow graph and relation-type policy regression. UI/SDK/custom/CSS: 0. Local runtime verification pending. Ruff I001 workflow import formatting corrected; UI/SDK/custom/CSS: 0; runtime verification pending. E: shared publication query predicates or duplicate-query removal; UI/SDK/custom/CSS: 0; local runtime verification pending. F: eager-load read-only detail relations and nested metadata; query-count regression pending. UI/SDK/custom/CSS: 0. G: remove redundant read relation prefetch or batch FAQ helpful counts; UI/SDK/custom/CSS: 0; local verification pending. H: direct public ancestor lookup and reciprocal query-count regression; UI/SDK/custom/CSS: 0; local verification pending. I: batch public descendant dates, active links and category details; UI/SDK/custom/CSS: 0; runtime verification pending. J: public thread depth batching and reaction/report annotations; UI/SDK/custom/CSS: 0; local verification pending. K: batch admin comment report rows and reporter snapshots; UI/SDK/custom/CSS: 0; local verification pending. L: reuse thread batching for selected moderation rows and deduplicate overlapping traversal; UI/SDK/custom/CSS: 0; local verification pending. M: isolated endpoint profiling fixture; UI/SDK/custom/CSS: 0; runtime measurement pending. N: isolate distinct viewer aggregation and add PostgreSQL plan comparison; UI/SDK/custom/CSS: 0; runtime verification pending. O: single-query bidirectional adjacency and serializer-context cache; UI/SDK/custom/CSS: 0; runtime verification pending. P: batch outgoing list relationships and reuse public exam summaries in serializer context; UI/SDK/custom/CSS: 0; runtime verification pending. Q: batch root adjacency across list serialization with visibility parity; UI/SDK/custom/CSS: 0; runtime verification pending. R: batch public admit descendant adjacency before exam summary expansion; UI/SDK/custom/CSS: 0; runtime verification pending. S: narrow related-post query projection; UI/SDK/custom/CSS: 0; runtime verification pending. T: add remaining category read performance coverage; runtime verification pending.
 
 from datetime import timedelta
 from statistics import median
@@ -33,6 +33,7 @@ from apps.portal.models import (
     PostVersion,
     PostView,
     PostVisitor,
+    VideoDetails,
 )
 from apps.portal.public_content import public_post_filter
 from apps.portal.serializers import (
@@ -295,6 +296,61 @@ class RemainingCategoryWorkflowTests(APITestCase):
             self.assertIn("body_en", relation.target_post.get_deferred_fields())
             with self.assertNumQueries(0):
                 self.assertEqual(RelatedPostSerializer(relation.target_post).data, expected)
+
+    def test_remaining_category_performance_profile(self):
+        """Profile non-recruitment categories without changing the original fixture."""
+        fixtures = []
+        for kind, key, details, *_ in CATEGORY_CASES:
+            if kind in ("schemes", "guides", "tools"):
+                post = self.create_post(kind, key, details, f"profile-extra-{kind}")
+                self.review(post, Post.Status.PUBLISHED)
+                fixtures.append((kind, post, key))
+        category = Category.objects.create(slug="videos", name_en="Videos")
+        video = Post.objects.create(
+            category=category, slug="profile-extra-video", title_en="Fixture video",
+            title_mr="व्हिडिओ", title_hi="वीडियो",
+            status=Post.Status.PUBLISHED, published_at=timezone.now(),
+        )
+        VideoDetails.objects.create(
+            post=video, video_url="https://www.youtube.com/watch?v=abcdefghijk",
+            embed_url="https://www.youtube.com/embed/abcdefghijk",
+            thumbnail_url="https://example.com/video.jpg", available_languages=["en", "mr", "hi"],
+        )
+        fixtures.append(("videos", video, "video_details"))
+        for admin in (False, True):
+            self.client.force_authenticate(user=self.admin if admin else None)
+            mode = "admin" if admin else "public"
+            for kind, post, detail_key in fixtures:
+                for action, url in (
+                    ("list", reverse("admin-content-list" if admin else "content-list", kwargs={"kind": kind})),
+                    ("detail", self.detail_url(kind, post, public=not admin)),
+                ):
+                    warm = self.client.get(url)
+                    self.assertEqual(warm.status_code, 200, warm.data)
+                    if action == "list":
+                        rows = warm.data["results"] if isinstance(warm.data, dict) else warm.data
+                        row = next(item for item in rows if item["id"] == post.pk)
+                    else:
+                        row = warm.data
+                    self.assertEqual(row["id"], post.pk)
+                    self.assertIsNotNone(row[detail_key])
+                    samples = []
+                    for _ in range(3):
+                        start = perf_counter()
+                        with CaptureQueriesContext(connection) as queries:
+                            response = self.client.get(url)
+                            size = len(response.content)
+                        elapsed = (perf_counter() - start) * 1000
+                        self.assertEqual(response.status_code, 200, response.data)
+                        self.assertEqual(response.data, warm.data)
+                        sql_times = [float(query["time"]) * 1000 for query in queries.captured_queries]
+                        samples.append((len(sql_times), elapsed, sum(sql_times), max(sql_times, default=0), size))
+                    counts, times, totals, slowest, sizes = zip(*samples, strict=True)
+                    print(
+                        f"PROFILE {mode}-{kind}-{action}: queries={min(counts)}..{max(counts)} "
+                        f"median_ms={median(times):.2f} sql_ms={median(totals):.2f} "
+                        f"slowest_sql_ms={max(slowest):.2f} bytes={int(median(sizes))}"
+                    )
 
     def test_endpoint_performance_profile(self):
         """Repeatable in-process read benchmarks on isolated synthetic data."""

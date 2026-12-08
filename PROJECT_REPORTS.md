@@ -4,7 +4,7 @@ Reference Repositories:
   shivanya-sdk v1.0.0 (branch sdk-v2)
   shivanya-auth v1.0.0 (branch auth-v2)
 
-Repository Commit: 6936193e7d9ecf45d7cc519355ca7d5f65f98b1c
+Repository Commit: 9de675ac29848226b4851afb4fce16a74c8c4e0e
 Both repositories are read-only references.
 Cleanup Status: Clean
 Cleanup Info: Verified Python cleanup and initial service inventory. UI/SDK/custom components/CSS selectors: 0.
@@ -169,7 +169,11 @@ Load missing public admit-card child adjacency together before exam summary expa
 
 ### S — Narrow relationship SQL projection
 
-Restrict outgoing and bidirectional adjacency related-post SELECTs to the fields consumed by existing related serializers and visibility rules; retain category, video and tool joins for response compatibility and keep root post queries unchanged. Add long-body fixture verifying deferred bodies, one-query loading and zero-query related job serialization parity. Existing 26 profiles retained. This reduces selected columns, not API response size; large-list timing improvements and SQL bottleneck attribution remain unverified. Local Ruff and runtime verification pending. No schema, dependency, UI or inventory changes.
+Restrict outgoing and bidirectional adjacency related-post SELECTs to the fields consumed by existing related serializers and visibility rules; retain category, video and tool joins for response compatibility and keep root post queries unchanged. Add long-body fixture verifying deferred bodies, one-query loading and zero-query related job serialization parity. Existing 26 profiles retained. Owner verified 9de675ac: Ruff zero errors, 150/150 tests in 15.701 seconds, dedicated 26-scenario profile 4.624 seconds; five containers healthy after API recreation. Public 15-admit listing 21 queries/60.09 ms/10 ms SQL, admin 22 queries/68.30 ms/12 ms SQL; previous R 100.73/145.15 ms and 44/79 ms SQL respectively. Dedicated payload sizes unchanged (102037/103466 bytes). Local synthetic results, not production measurements. Exact image ID equality and live migration-check output not supplied. No schema, dependency, UI or inventory changes.
+
+### T — Remaining category performance coverage
+
+Add isolated benchmark test for Schemes, Guides, Videos and Tools public/admin list/detail endpoints (16 additional scenarios, 42 total with original profile). Reuse validated category fixtures and explicit playable video metadata, verify fixture presence and category detail payload, and compare repeated responses while recording query counts, median latency, SQL time and bytes. Keep original benchmark unchanged for direct comparison. No latency thresholds or application changes; local Ruff and runtime verification pending. No schema, dependency, UI or inventory changes.
 
 ## Recent implementation update
 

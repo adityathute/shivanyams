@@ -27,7 +27,7 @@ import {
 } from "shivanya-ui";
 
 import type { ImportantDate, Item, ItemType } from "../data/portal-data";
-import { getJobApplicationDeadline } from "../utils/job-deadline";
+import { getJobApplicationDeadline, getCurrentRecruitmentDeadline } from "../utils/job-deadline";
 import { isPortalCategoryEnabled } from "../../../features/category-access";
 import { ToolIcon } from "../../tools/icons";
 import "../../tools/utilities.css";
@@ -202,7 +202,7 @@ export function CategoryGrid({ language = "mr" }: { language?: Language }) {
 }
 
 type CategoryFilterType = "job" | "scheme" | "examination" | "admit" | "result" | "guide" | "tool";
-type CategoryFilter = "latest" | "popular" | "oldest" | "active" | "closing" | "closed" | "upcoming" | "completed" | "available" | "ongoing" | "postponed" | "cancelled" | "admit_card_released" | "result_declared";
+type CategoryFilter = "current-recruitment" | "latest" | "popular" | "oldest" | "active" | "closing" | "closed" | "upcoming" | "completed" | "available" | "ongoing" | "postponed" | "cancelled" | "admit_card_released" | "result_declared";
 type FilterLabels = Record<Language, string>;
 
 const latestFilterLabels: Record<CategoryFilterType, FilterLabels> = {
@@ -316,7 +316,14 @@ function matchesCategoryStatus(item: Item, filter: CategoryFilter, today: number
   return true;
 }
 
-function filterCategoryPosts(items: Item[], filter: CategoryFilter, today: number): Item[] {
+function filterCategoryPosts(items: Item[], filter: CategoryFilter, now: number): Item[] {
+  if (filter === "current-recruitment") {
+    return items.map(item => ({ item, deadline: getCurrentRecruitmentDeadline(item, now) }))
+      .filter(entry => entry.deadline)
+      .sort((a, b) => a.deadline.localeCompare(b.deadline) || getCategoryRecency(b.item) - getCategoryRecency(a.item))
+      .map(entry => entry.item);
+  }
+  const today = Math.floor((now + 19800000) / 86400000);
   return items.filter((item) => matchesCategoryStatus(item, filter, today)).sort((a, b) => {
     if (filter === "popular") {
       return (Number(b.views_count) || 0) - (Number(a.views_count) || 0)
@@ -331,15 +338,15 @@ function filterCategoryPosts(items: Item[], filter: CategoryFilter, today: numbe
   });
 }
 
-export function useCategoryListingFilter(items: Item[]) {
-  const [filter, setFilter] = useState<CategoryFilter>("latest");
-  // India calendar dates, independent of browser time zone.
-  const [today, setToday] = useState(() => Math.floor((Date.now() + 19800000) / 86400000));
+export function useCategoryListingFilter(items: Item[], defaultFilter: CategoryFilter = "latest") {
+  const [filter, setFilter] = useState<CategoryFilter>(defaultFilter);
+  // Refresh timed deadlines as well as India calendar dates.
+  const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
-    const timer = window.setInterval(() => setToday(Math.floor((Date.now() + 19800000) / 86400000)), 60_000);
+    const timer = window.setInterval(() => setNow(Date.now()), 60_000);
     return () => window.clearInterval(timer);
   }, []);
-  const visiblePosts = useMemo(() => filterCategoryPosts(items, filter, today), [items, filter, today]);
+  const visiblePosts = useMemo(() => filterCategoryPosts(items, filter, now), [items, filter, now]);
   return { filter, setFilter, visiblePosts };
 }
 
@@ -355,6 +362,7 @@ export function CategoryListingHeader({ title, count, countLabel, type, language
 }) {
   const oldest = oldestFilterLabels[type];
   const options: { value: CategoryFilter; label: FilterLabels }[] = [
+    ...(type === "job" ? [{ value: "current-recruitment" as const, label: { en: "Current Recruitment", mr: "वर्तमान भरती", hi: "वर्तमान भर्ती" } }] : []),
     { value: "latest", label: latestFilterLabels[type] },
     ...(categoryStatusOptions[type] || []),
     { value: "popular", label: popularFilterLabel },

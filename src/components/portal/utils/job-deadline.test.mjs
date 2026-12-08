@@ -14,7 +14,7 @@ const source = await readFile(new URL("./job-deadline.ts", import.meta.url), "ut
 const { outputText } = ts.transpileModule(source, {
   compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
 });
-const { getJobApplicationDeadline, getJobDeadlineStatus, isJobDeadlineRevised, hasActiveExtendedDeadline, getWorkflowListingDate } = await import(
+const { getJobApplicationDeadline, getJobDeadlineStatus, isJobDeadlineRevised, hasActiveExtendedDeadline, getWorkflowListingDate, getCurrentRecruitmentDeadline } = await import(
   "data:text/javascript;base64," + Buffer.from(outputText).toString("base64")
 );
 
@@ -85,4 +85,18 @@ test("workflow listing dates use confirmed category-specific data", () => {
   assert.equal(getWorkflowListingDate({ type: "result", result_details: { result_date: "2026-12-05" } }, "en", now).status, "upcoming");
   assert.equal(getWorkflowListingDate({ type: "result", date: "2026-12-01" }, "en", now), null);
   assert.equal(getWorkflowListingDate({ type: "job", end_date: "2026-12-05" }, "en", now), null);
+});
+
+
+test("current recruitment uses confirmed open deadlines and India time", () => {
+  const now = Date.parse("2026-12-03T08:00:00Z");
+  const job = (end_date, extra = {}) => ({ type: "job", end_date, ...extra });
+  assert.equal(getCurrentRecruitmentDeadline(job("2026-12-03"), now), "2026-12-03");
+  assert.equal(getCurrentRecruitmentDeadline(job("2026-12-02"), now), "");
+  assert.equal(getCurrentRecruitmentDeadline(job("2026-12-05", { start_date: "2026-12-04" }), now), "");
+  assert.equal(getCurrentRecruitmentDeadline(job("2026-12-05", { important_dates: [{ date_type: "application_end", date_format: "tentative", date: "2026-12-05" }] }), now), "");
+  const revised = job("2026-12-01", { important_dates: [{ date_type: "application_end", date_format: "revised_with_time", new_date: "2026-12-03", new_time: "17:00" }] });
+  assert.equal(getCurrentRecruitmentDeadline(revised, now), "2026-12-03");
+  assert.equal(getCurrentRecruitmentDeadline(revised, Date.parse("2026-12-03T11:30:00Z")), "");
+  assert.equal(getCurrentRecruitmentDeadline({ type: "result", end_date: "2026-12-05" }, now), "");
 });

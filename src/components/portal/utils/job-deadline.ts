@@ -159,3 +159,25 @@ export function getWorkflowListingDate(item: Item, language: string, now = Date.
   const extended = exam && window.revised && hasActiveExtendedDeadline(item, now);
   return { label: extended ? getExtendedDeadlineLabel(language) : badge, start: admit ? window.start : undefined, date, status, extended };
 }
+
+
+// Confirmed, currently open recruitment windows, using India time.
+export function getCurrentRecruitmentDeadline(item: Item, now = Date.now()): string {
+  if (item.type !== "job") return "";
+  const startEntry = item.important_dates?.find(row => row.date_type === "application_start");
+  const endEntry = item.important_dates?.find(row => row.date_type === "application_end");
+  const startWindow = confirmedWindow(startEntry);
+  const endWindow = confirmedWindow(endEntry);
+  const start = startEntry ? startWindow.start || startWindow.date : confirmedDay(item.start_date);
+  const end = endEntry ? endWindow.date : confirmedDay(item.end_date);
+  if (!end || (startEntry && !start) || (start && start > end)) return "";
+  const today = new Date(now + 19800000).toISOString().slice(0, 10);
+  if (end < today || (start && start > today)) return "";
+  const time = endEntry?.date_format === "revised_with_time" ? endEntry.new_time : endEntry?.date_format === "single" ? endEntry.time : null;
+  if (time) {
+    if (!/^(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d{1,6})?)?$/.test(time)) return "";
+    const cutoff = Date.parse(end + "T" + (time.length === 5 ? time + ":00" : time) + "+05:30");
+    if (!Number.isFinite(cutoff) || now >= cutoff) return "";
+  }
+  return end;
+}

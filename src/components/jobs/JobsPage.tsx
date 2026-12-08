@@ -48,7 +48,7 @@ export function JobsPage() {
     [data.items],
   );
 
-  const { filter, setFilter, visiblePosts } = useCategoryListingFilter(jobs);
+  const { filter, setFilter, visiblePosts } = useCategoryListingFilter(jobs, "current-recruitment");
   const isLoading = data.loading && visiblePosts.length === 0;
   const hasLoadError = !data.loading && jobs.length === 0 && data.failedTypes?.includes("job");
 
@@ -160,7 +160,7 @@ export function JobsPage() {
                   );
                 })
               ) : !isLoading && !hasLoadError ? (
-                <PortalEmptyState title={filter !== "latest" ? getCategoryFilterEmptyText(language) : t("noJobsAvailable")} description={language === "en" ? "New opportunities will appear here as soon as they are published." : language === "mr" ? "नवीन संधी प्रकाशित झाल्यावर येथे दिसतील." : "नई भर्तियां प्रकाशित होते ही यहाँ दिखाई देंगी।"} icon={categoryConfig.jobs.icon} />
+                <PortalEmptyState title={filter === "current-recruitment" ? ({ en: "No current recruitment available.", mr: "सध्या कोणतीही भरती सुरू नाही.", hi: "अभी कोई भर्ती चालू नहीं है।" }[language]) : filter !== "latest" ? getCategoryFilterEmptyText(language) : t("noJobsAvailable")} description={language === "en" ? "New opportunities will appear here as soon as they are published." : language === "mr" ? "नवीन संधी प्रकाशित झाल्यावर येथे दिसतील." : "नई भर्तियां प्रकाशित होते ही यहाँ दिखाई देंगी।"} icon={categoryConfig.jobs.icon} />
               ) : null}
             </div>
           </section>

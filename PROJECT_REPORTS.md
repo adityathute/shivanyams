@@ -4,7 +4,7 @@ Reference Repositories:
   shivanya-sdk v1.0.0 (branch sdk-v2)
   shivanya-auth v1.0.0 (branch auth-v2)
 
-Repository Commit: 60ad566282910da729009297443998a288a6259e
+Repository Commit: 3475559d32479ea3c2442152bcfc856e2e66b140
 Both repositories are read-only references.
 Cleanup Status: Clean
 Cleanup Info: Verified Python cleanup and initial service inventory. UI/SDK/custom components/CSS selectors: 0.
@@ -270,6 +270,36 @@ Compared CategoryPage and PortalPostDetail date formatters: identical local-noon
 
 Batch B owner verification stopped at strict TypeScript TS6196: unused Item type import in UpdatesSection.tsx. Remove only that unused import; retain ItemType and all strict checks. Regression, lint and build were not reached; fresh full verification required.
 
+Owner verified corrected Batch B at 3475559d: 95/95 regression tests (814.8906 ms), all four presentation tests, 185 non-test sources, 13 test files, strict TypeScript and zero-warning ESLint, production compilation 14.7 s, TypeScript 4.6 s and static generation 40/40 in 594 ms. Duplicate formatDate/getPostHref declarations no longer reported. Timings not a controlled performance comparison.
+
+### 12.5.5.3 C — Direct dependency inventory and removal gate
+
+Reviewed package.json, lockfile v3 (415 package entries including root), asset preparation, worker, representative SDK consumers, framework/type/lint configuration and regression runner. Root dependency and devDependency maps match the committed manifest exactly. All 19 direct declarations resolve in the lockfile. This is a manifest/lockfile and representative usage audit, not yet an exhaustive branch-wide reference scan.
+
+| Direct package | Locked version | Evidence / decision |
+|---|---|---|
+| @mediapipe/tasks-vision | 0.10.21 | Dynamic import in imageProcessing.ts; copied WASM and patched pinned runtime in prepare-pdf-assets.mjs; retain |
+| @neslinesli93/qpdf-wasm | 0.3.1 | Asset preparation copies JS/WASM; worker loads generated files; retain |
+| astronomy-engine | 2.1.19 | moon-astronomy.mjs imports; astronomical regression coverage; retain pending animation review |
+| next | 16.4.6 | App Router, build/start scripts and standalone output; retain |
+| pdf-lib | 1.17.1 | Asset copy, worker and PDF regression imports; retain |
+| react | 19.2.8 | Hooks/components and framework/SDK peers; retain |
+| react-dom | 19.2.8 | Next/Auth/Shell/UI peer dependency; retain |
+| shivanya-ai | 0.1.2 | Depends on core; no incoming dependency edge in lockfile. Direct application references not yet established; candidate for exhaustive reference audit only |
+| shivanya-auth | 1.0.4 | AuthProvider, useAuth and AccountModal; retain |
+| shivanya-core | 1.1.0 | Required by Auth and AI; direct application usage still to verify; retain |
+| shivanya-i18n | 1.0.0 | Language type imports and Auth dependency; retain |
+| shivanya-shell | 1.1.1 | DashboardShell; retain |
+| shivanya-ui | 1.1.1 | Components, icons, global styles, Auth/Shell dependency; retain |
+| @types/node | 20.19.43 | Node test imports and tooling type checking; retain; Node 24 vs type major 20 compatibility review separate |
+| @types/react | 19.3.3 | TSX/types and React DOM type peer; retain |
+| @types/react-dom | 19.3.0 | React DOM type support; retain pending complete type/build review |
+| eslint | 9.39.5 | Flat config, lint and verify runner; retain |
+| eslint-config-next | 16.4.6 | Core Web Vitals and TypeScript config imports; retain |
+| typescript | 5.9.3 | Strict compiler/AST audit and TS regression compilation; retain |
+
+No package removal justified yet. Do not treat lack of incoming lockfile edge as lack of source usage, or missing static imports as unused assets. Next step: owner run exact tracked-reference inventory on pinned branch, including source, scripts, CSS, worker and config; review AI/core results and SDK peer/asset relationships before proposing manifest/lockfile changes. npm ls and npm explain establish installed dependency relationships, not usage. Security audit, license review and measured bundle size are separate. No npm install/uninstall, version changes or runtime verification performed in this documentation batch.
+
 ### Remaining frontend stages
 
 | Stage | Scope |
@@ -282,7 +312,7 @@ Batch B owner verification stopped at strict TypeScript TS6196: unused Item type
 | 12.5.5.7 | Frontend dependency and browser security, authenticated integration |
 | 12.5.5.8 | Full automated/browser verification and documentation closeout |
 
-Stages 1–2 complete; stage 3 A implemented, local verification pending; remaining stage 3 work and stages 4–8 pending. Production gates from 12.5.4.4 remain open.
+Stages 1–2 complete; stage 3 A–B verified; C manifest/lockfile and representative reference inventory complete, exhaustive tracked-reference evidence pending; D–E and stages 4–8 pending. Production gates from 12.5.4.4 remain open.
 
 ## Recent implementation update
 

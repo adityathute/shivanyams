@@ -4,7 +4,7 @@ Reference Repositories:
   shivanya-sdk v1.0.0 (branch sdk-v2)
   shivanya-auth v1.0.0 (branch auth-v2)
 
-Repository Commit: 4cd4e0998059ef967e75a61d078ea7453fb7b976
+Repository Commit: efc9dd86f429151288cfad39ea863e18c592901c
 Both repositories are read-only references.
 Cleanup Status: Clean
 Cleanup Info: Register shared workflow service; existing classifications retained. UI/SDK/custom/CSS: 0.
@@ -13,20 +13,20 @@ Cleanup Info: Register shared workflow service; existing classifications retaine
 
 **Repository:** `adityathute/shivanyams`  
 **Branch:** `shiv-v2`  
-**Source snapshot:** `4cd4e0998059ef967e75a61d078ea7453fb7b976` (461 baseline tracked paths plus two new moderation files; current register 463).
+**Source snapshot:** `efc9dd86f429151288cfad39ea863e18c592901c` (463 baseline tracked paths plus two new presentation files; current register 465).
 **Inventory rule:** Every tracked file in the source snapshot plus this inventory file itself is listed below. New or moved files must be added/updated in the next report refresh.
 
 ## Summary
 
 | Metric | Count |
 |---|---:|
-| Total tracked files | 463 |
-| Clean | 82 |
-| Cleanup Pending | 329 |
+| Total tracked files | 465 |
+| Clean | 81 |
+| Cleanup Pending | 332 |
 | Not Reviewed | 52 |
-| Organized | 92 |
+| Organized | 94 |
 | Legacy | 371 |
-| Reviewed files | 411 |
+| Reviewed files | 413 |
 
 **Classification note:** `Organized` means the file has been inspected, corrected and brought in line with current project standards; folder location alone does not determine this label. `Legacy` means older, incomplete, unmodernized or unmigrated code. `Not Reviewed` files remain provisionally `Legacy` until their audit. Cleanup Status and Structure Status are related but separately tracked.
 
@@ -67,7 +67,7 @@ Reference headers are standardized across all 231 eligible files. The four batch
 
 ## Frontend architecture inventory
 
-Step 12.5.5.1: exact src inventory 283 files (183 non-test JS/TS-family sources, 11 tests, 81 CSS, eight other); 29 public files. Within src: 49 Clean, 199 Cleanup Pending, 35 Not Reviewed; 50 Organized and 233 Legacy. Representative architecture boundaries and audit priorities recorded in PROJECT_REPORTS.md. Inventory only, no classification promotions or source changes. Owner baseline passed 87 tests, zero-warning ESLint and strict TypeScript. Step 12.5.5.3 A adds two files and reviews contact moderation; current src inventory 285 files, 48 Clean, 203 Cleanup Pending, 34 Not Reviewed; 52 Organized, 233 Legacy. New regression verification pending.
+Step 12.5.5.1: exact src inventory 283 files (183 non-test JS/TS-family sources, 11 tests, 81 CSS, eight other); 29 public files. Within src: 49 Clean, 199 Cleanup Pending, 35 Not Reviewed; 50 Organized and 233 Legacy. Representative architecture boundaries and audit priorities recorded in PROJECT_REPORTS.md. Inventory only, no classification promotions or source changes. Owner baseline passed 87 tests, zero-warning ESLint and strict TypeScript. Step 12.5.5.3 A adds two files and reviews contact moderation; current src inventory 285 files, 48 Clean, 203 Cleanup Pending, 34 Not Reviewed; 52 Organized, 233 Legacy. Batch A verified: 91 tests and build passed. Batch B adds two files; current src inventory 287 files, 47 Clean, 206 Cleanup Pending, 34 Not Reviewed; 54 Organized and 233 Legacy. Batch B regression verification pending.
 
 ## Backend security closeout
 
@@ -335,7 +335,7 @@ Step 12.5.4.4 stages 1–7 completed in local automated scope; final evidence an
 | 256 | `shivanyams/src/components/portal/home/HeroSection.tsx` | Cleanup Pending | Legacy |
 | 257 | `shivanyams/src/components/portal/home/HomePage.tsx` | Cleanup Pending | Legacy |
 | 258 | `shivanyams/src/components/portal/home/UpdatesPage.tsx` | Not Reviewed | Legacy |
-| 259 | `shivanyams/src/components/portal/home/UpdatesSection.tsx` | Clean | Organized |
+| 259 | `shivanyams/src/components/portal/home/UpdatesSection.tsx` | Cleanup Pending | Organized |
 | 260 | `shivanyams/src/components/portal/language/LanguageDropdown.tsx` | Cleanup Pending | Legacy |
 | 261 | `shivanyams/src/components/portal/layout/BackToTop.tsx` | Cleanup Pending | Legacy |
 | 262 | `shivanyams/src/components/portal/layout/PortalLayout.tsx` | Cleanup Pending | Legacy |
@@ -540,3 +540,5 @@ Step 12.5.4.4 stages 1–7 completed in local automated scope; final evidence an
 | 461 | `shivanyams/backend/apps/portal/workflow.py` | Cleanup Pending | Legacy |
 | 462 | `shivanyams/src/lib/moderation-matcher.ts` | Cleanup Pending | Organized |
 | 463 | `shivanyams/src/lib/moderation-matcher.test.ts` | Cleanup Pending | Organized |
+| 464 | `shivanyams/src/lib/post-presentation.ts` | Cleanup Pending | Organized |
+| 465 | `shivanyams/src/lib/post-presentation.test.ts` | Cleanup Pending | Organized |

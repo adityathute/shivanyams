@@ -4,10 +4,10 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 02fdcacb8d6075820b6cdfb507dda1f74ddef305
+ * Repository Commit: efc9dd86f429151288cfad39ea863e18c592901c
  * Both repositories are read-only references.
- * Cleanup Status: Cleanup Pending
- * Cleanup Info: Saved filters derive from saved items; shared PortalEmptyState handles guest and empty feed with sidebar BookmarkIcon and unchanged LoginIcon/action. Existing CategoryBadge, Link, filters, deadlines, auth and pagination retained. Four loading rows share the available panel height on desktop/mobile; no additional UI components or dependencies. Browser/build and full legacy audit pending. Saved data revalidates in place on revision/focus/save notifications; only initial account loads show skeletons. No new UI/CSS. Runtime pending.
+ * Cleanup Status: Cleanup Pendingup Pending
+ * Cleanup Info: Saved filters derive from saved items; shared PortalEmptyState handles guest and empty feed with sidebar BookmarkIcon and unchanged LoginIcon/action. Existing CategoryBadge, Link, filters, deadlines, auth and pagination retained. Four loading rows share the available panel height on desktop/mobile; no additional UI components or dependencies. Browser/build and full legacy audit pending. Saved data revalidates in place on revision/focus/save notifications; only initial account loads show skeletons. No new UI/CSS. Runtime pending. Shared post presentation helper; existing date and route policy retained; local regression pending.
  */
 "use client";
 
@@ -15,6 +15,7 @@ import "./../../../styles/legacy/components/portal/saved/SavedPostsPage.css";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { getPublicPostHref } from "../../../lib/post-presentation";
 import { useAuth } from "shivanya-auth";
 import { BookmarkIcon, LoginIcon } from "shivanya-ui";
 import { PortalEmptyState } from "../category/PortalEmptyState";
@@ -106,31 +107,6 @@ const copy: Record<
   },
 };
 
-function getPostHref(item: Item) {
-  const slug = item.slug || item.id;
-
-  switch (item.type) {
-    case "job":
-      return `/jobs/${slug}`;
-    case "scheme":
-      return `/schemes/${slug}`;
-    case "examination":
-    case "exam":
-      return `/examination/${slug}`;
-    case "result":
-      return `/results/${slug}`;
-    case "admit":
-      return `/admit-cards/${slug}`;
-    case "guide":
-      return `/guides/${slug}`;
-    case "video":
-      return `/videos/${slug}`;
-    case "tool":
-      return `/tools/${slug}`;
-    default:
-      return "/";
-  }
-}
 
 function getLocalized(
   language: Language,
@@ -405,7 +381,7 @@ export function SavedPostsPage() {
                 : "";
 
               return (
-                <Link className="saved-update-row" href={getPostHref(item)} key={item.id}>
+                <Link className="saved-update-row" href={getPublicPostHref(item, "saved")} key={item.id}>
                   <CategoryBadge
                     category={getCategorySlugForType(item.type)}
                     label={category || item.category}

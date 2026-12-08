@@ -4,7 +4,7 @@ Reference Repositories:
   shivanya-sdk v1.0.0 (branch sdk-v2)
   shivanya-auth v1.0.0 (branch auth-v2)
 
-Repository Commit: 4cd4e0998059ef967e75a61d078ea7453fb7b976
+Repository Commit: efc9dd86f429151288cfad39ea863e18c592901c
 Both repositories are read-only references.
 Cleanup Status: Clean
 Cleanup Info: Verified Python cleanup and initial service inventory. UI/SDK/custom components/CSS selectors: 0.
@@ -31,13 +31,13 @@ Product/repository identity is SHIVANYAMS V2. The npm package metadata records r
 
 | Metric | Count |
 |---|---:|
-| Total tracked files | 463 |
-| Clean | 82 |
-| Cleanup Pending | 329 |
+| Total tracked files | 465 |
+| Clean | 81 |
+| Cleanup Pending | 332 |
 | Not Reviewed | 52 |
-| Reviewed files | 411 |
+| Reviewed files | 413 |
 | Review completion | 88.8% |
-| Organized | 92 |
+| Organized | 94 |
 | Legacy | 371 |
 
 ## Reference metadata standardization
@@ -261,6 +261,12 @@ Owner report: strict TypeScript (including unused locals/parameters), zero-warni
 ### 12.5.5.3 A — Shared moderation matcher
 
 Inspected both contact and comment moderation implementations. They duplicate the bounded eight-token matching and prefix-index construction but differ in tokenization, normalization, and URL policy. Extract only the common algorithm to src/lib/moderation-matcher.ts; retain consumer-specific normalization, token boundaries, dictionary sources, and comment URL validation. Four regression tests added for matching boundaries, policy distinctions and allowed/external links. No dependencies removed, no backend moderation changed. Six pass-through route layouts reviewed; retain independent metadata and robots policies rather than abstract trivial children returns. Repeated names alone do not justify deletion. Full branch-wide dependency/animation reference audit and other repeated utilities remain pending. Local verification required (expected 91 tests, 12 test files). No production deployment.
+
+Owner verified A: 91/91 tests (607.3919 ms), all four moderation regressions, strict TypeScript, ESLint zero warnings, 184 sources and 12 test files, production build passed.
+
+### 12.5.5.3 B — Post presentation utility consolidation
+
+Compared CategoryPage and PortalPostDetail date formatters: identical local-noon date parsing, different month lengths and missing/invalid fallbacks. Extract parameterized formatting; preserve short listing labels and long detail dates. Compared UpdatesSection and SavedPostsPage route helpers: retain /exams versus /examination, title slug versus ID fallback and # versus / unknown-type behavior. UpdatesSection now imports the lightweight helper instead of importing PortalPostDetail solely for its slugify alias. Keep existing public createPostSlug export for other consumers. Four regression tests added; expected 95 tests in 13 test files, 185 non-test source files. No route, dependency, CSS or backend changes. Local verification pending. No measured bundle reduction claim; full branch-wide dependency and animation reference audit still pending.
 
 ### Remaining frontend stages
 

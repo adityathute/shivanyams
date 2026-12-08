@@ -4,10 +4,10 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 67a6f3c72bad9f75dbbca67b5fb4bba2f28b5252
+ * Repository Commit: efc9dd86f429151288cfad39ea863e18c592901c
  * Both repositories are read-only references.
- * Cleanup Status: Clean
- * Cleanup Info: Clean. Removed duplicate job-deadline extraction, status and date-format helpers; now reuses shared ../utils/job-deadline utilities. Reuses shared revision history and active badge logic. Uses shared PortalEmptyState and CategoryBadge; legacy CSS migration remains separately tracked in stylesheet inventory. Tool post rows pass the registered tool key to the shared badge/ToolIcon renderer; home, search and updates reuse this path. Extended deadline badges expire using the revised India deadline; historical dates retained. Empty-state title/description now distinguish search results from an empty feed using shared translations. Existing PortalEmptyState, CategoryBadge, Link and ArrowRightIcon retained; no new UI or CSS selectors. Browser/build verification pending. Availability-based filters include search, homepage and explicitly opted-in listings; count matching posts before pagination/selected type and reset unavailable selection. Existing UI unchanged; no new CSS. Browser/build pending. Shared post-display helpers retain original page-specific fallback behavior; no UI/CSS changes. Local verification pending.
+ * Cleanup Status: Cleanup Pending
+ * Cleanup Info: Clean. Removed duplicate job-deadline extraction, status and date-format helpers; now reuses shared ../utils/job-deadline utilities. Reuses shared revision history and active badge logic. Uses shared PortalEmptyState and CategoryBadge; legacy CSS migration remains separately tracked in stylesheet inventory. Tool post rows pass the registered tool key to the shared badge/ToolIcon renderer; home, search and updates reuse this path. Extended deadline badges expire using the revised India deadline; historical dates retained. Empty-state title/description now distinguish search results from an empty feed using shared translations. Existing PortalEmptyState, CategoryBadge, Link and ArrowRightIcon retained; no new UI or CSS selectors. Browser/build verification pending. Availability-based filters include search, homepage and explicitly opted-in listings; count matching posts before pagination/selected type and reset unavailable selection. Existing UI unchanged; no new CSS. Browser/build pending. Shared post-display helpers retain original page-specific fallback behavior; no UI/CSS changes. Local verification pending. Shared post presentation helper; existing date and route policy retained; local regression pending.
  */
 "use client";
 
@@ -33,7 +33,7 @@ import { getPortalText } from "../../../i18n/dictionaries/portal-dictionary";
 
 import type { Item, ItemType } from "../data/portal-data";
 import { usePortalData } from "../data/portal-data";
-import { createPostSlug } from "../post/PortalPostDetail";
+import { getPublicPostHref } from "../../../lib/post-presentation";
 import { authenticatedFetch } from "../../../lib/authenticated-fetch";
 import { getUpdateItemCategory as getItemCategory, getUpdateItemTitle as getItemTitle, getUpdateItemDescription as getItemDescription } from "../utils/post-display";
 import { PortalEmptyState } from "../category/PortalEmptyState";
@@ -90,39 +90,6 @@ function renderSearchHighlight(value: string, query: string) {
       <span key={index}>{part}</span>
     ),
   );
-}
-function getPostHref(item: Item): string {
-  const slug = item.slug || createPostSlug(item.title);
-
-  switch (item.type) {
-    case "job":
-      return `/jobs/${slug}`;
-
-    case "scheme":
-      return `/schemes/${slug}`;
-
-    case "examination":
-    case "exam":
-      return `/exams/${slug}`;
-
-    case "admit":
-      return `/admit-cards/${slug}`;
-
-    case "result":
-      return `/results/${slug}`;
-
-    case "guide":
-      return `/guides/${slug}`;
-
-    case "video":
-      return `/videos/${slug}`;
-
-    case "tool":
-      return `/tools/${slug}`;
-
-    default:
-      return "#";
-  }
 }
 
 export function UpdatesSection({
@@ -388,7 +355,7 @@ export function UpdatesSection({
               <Link
                 className={`update-row${paginate ? " related-job-row" : ""}${applicationDeadline ? " update-row-has-deadline" : ""}${showDateAndNewBadge && item.type !== "job" ? " update-row-no-published-date" : ""}`}
                 key={item.id}
-                href={getPostHref(item)}
+                href={getPublicPostHref(item, "updates")}
               >
                 <CategoryBadge category={getCategorySlugForType(item.type)} label={itemCategory} toolKey={item.tool_details?.tool_key ?? null} />
 

@@ -3,10 +3,10 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: e547fa45200d704a88d60d2558ddb48b3cff732e
+ * Repository Commit: efc9dd86f429151288cfad39ea863e18c592901c
  * Both repositories are read-only references.
- * Cleanup Status: Cleanup Pending
- * Cleanup Info: Batch 13 audit. UI Audit: CategoryBadge from the shared CategoryGrid module and app-local PortalEmptyState. CSS mapping: CategoryPage.css. Invalid dates now fall back to localized “New” text; legacy CSS, category fetch fallback and search submit semantics require follow-up. Shared category rows use individual ToolIcon for tool posts. Shared post-display helpers retain original page-specific fallback behavior; no UI/CSS changes. Local verification pending. Removed unused Item type import after D4; date display unchanged.
+ * Cleanup Status: Cleanup Pendingup Pending
+ * Cleanup Info: Batch 13 audit. UI Audit: CategoryBadge from the shared CategoryGrid module and app-local PortalEmptyState. CSS mapping: CategoryPage.css. Invalid dates now fall back to localized “New” text; legacy CSS, category fetch fallback and search submit semantics require follow-up. Shared category rows use individual ToolIcon for tool posts. Shared post-display helpers retain original page-specific fallback behavior; no UI/CSS changes. Local verification pending. Removed unused Item type import after D4; date display unchanged. Shared post presentation helper; existing date and route policy retained; local regression pending.
  */
 "use client";
 
@@ -28,6 +28,7 @@ import {
 import { PortalEmptyState } from "./PortalEmptyState";
 import { usePortalLanguage } from "../context/PortalLanguageContext";
 import { authenticatedFetch } from "../../../lib/authenticated-fetch";
+import { formatPublicPostDate } from "../../../lib/post-presentation";
 import { getListingItemCategory as getItemCategory, getListingItemTitle as getItemTitle, getListingItemDescription as getItemDescription } from "../utils/post-display";
 
 const categorySlugByType: Record<ItemType, string> = {
@@ -118,24 +119,6 @@ function getDescription(category: Category, language: Language) {
   return getCategoryDescription(category, language);
 }
 
-function formatDate(date: string, language: Language) {
-  if (!date) return pageCopy[language].newest;
-
-  const locale = {
-    en: "en-IN",
-    mr: "mr-IN",
-    hi: "hi-IN",
-  }[language];
-
-  const parsedDate = new Date(`${date.slice(0, 10)}T12:00:00`);
-  if (Number.isNaN(parsedDate.getTime())) return pageCopy[language].newest;
-
-  return parsedDate.toLocaleDateString(locale, {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  });
-}
 
 export function CategoryPage({ type }: { type: ItemType }) {
   const { language } = usePortalLanguage();
@@ -334,7 +317,7 @@ export function CategoryPage({ type }: { type: ItemType }) {
                   {!hideDateAndNewBadge && (
                     <>
                       <time>
-                        {formatDate(item.date, language)}
+                        {formatPublicPostDate(item.date, language, "short", pageCopy[language].newest)}
                       </time>
 
                       <span className="new-pill">

@@ -152,8 +152,10 @@ export async function getGuideListingMetadata(): Promise<Metadata> {
   const language = await guideLanguage();
   const title = getBaseText("latestGuidesArticles", language);
   const description = getBaseText("guidesHeroDescription", language);
-  return { ...meta, title, description, openGraph: { ...meta.openGraph, title, description },
-    twitter: { ...meta.twitter, title, description } };
+  return {
+    ...meta, title, description, openGraph: { ...meta.openGraph, title, description },
+    twitter: { ...meta.twitter, title, description }
+  };
 }
 
 function getText(...values: (string | undefined)[]): string {
@@ -275,15 +277,15 @@ const portalContentKinds: {
   kind: ContentKind;
   type: ItemType;
 }[] = [
-  { kind: "jobs", type: "job" },
-  { kind: "schemes", type: "scheme" },
-  { kind: "exams", type: "examination" },
-  { kind: "admit-cards", type: "admit" },
-  { kind: "results", type: "result" },
-  { kind: "guides", type: "guide" },
-  { kind: "videos", type: "video" },
-  { kind: "tools", type: "tool" },
-];
+    { kind: "jobs", type: "job" },
+    { kind: "schemes", type: "scheme" },
+    { kind: "exams", type: "examination" },
+    { kind: "admit-cards", type: "admit" },
+    { kind: "results", type: "result" },
+    { kind: "guides", type: "guide" },
+    { kind: "videos", type: "video" },
+    { kind: "tools", type: "tool" },
+  ];
 
 type PublicPortalSnapshot = { data: PortalData; complete: boolean };
 const publicSnapshotCache = createRevisionSnapshotCache<PublicPortalSnapshot>(15_000);
@@ -307,7 +309,10 @@ async function loadPublicPortalSnapshot(enabledKinds: typeof portalContentKinds)
   const results = await Promise.all(
     enabledKinds.map(async (entry) => ({
       ...entry,
-      page: await fetchPublicPosts(entry.kind, 20),
+      page: await fetchPublicPosts(
+        entry.kind,
+        entry.kind === "jobs" ? 100 : 20,
+      ),
     })),
   );
 
@@ -353,6 +358,10 @@ async function loadPublicPortalSnapshot(enabledKinds: typeof portalContentKinds)
       loading: false,
       error: "",
       failedTypes,
+      jobsReady: results.some(
+        ({ type, page }) =>
+          type === "job" && page?.complete === true
+      ),
     },
     complete: results.every(({ page }) => page?.complete === true),
   };

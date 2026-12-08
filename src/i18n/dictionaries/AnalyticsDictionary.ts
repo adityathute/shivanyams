@@ -1,0 +1,63 @@
+/*
+ * File Location: shivanyams/src/i18n/dictionaries/AnalyticsDictionary.ts
+ * Reference Repositories: shivanya-sdk 1.1.1 (sdk-v2); shivanya-auth 1.0.4 (auth-v2), read-only.
+ * Cleanup Status: Cleanup Pending
+ * Cleanup Info: Three-language consent copy, no UI/SDK components/CSS; runtime verification pending.
+ */
+
+import type { Language } from "shivanya-i18n";
+
+const analyticsDictionary = {
+    title: {
+        en: "Cookie Preferences",
+        mr: "कुकी सेटिंग्ज",
+        hi: "कुकी सेटिंग्स",
+    },
+    description: {
+        en: "We use optional Google Analytics cookies to understand website usage and improve our services.",
+        mr: "वेबसाइटचा वापर समजून घेण्यासाठी आणि सेवा सुधारण्यासाठी आम्ही Google Analytics च्या ऐच्छिक कुकीज वापरतो.",
+        hi: "वेबसाइट का उपयोग समझने और सेवाओं को बेहतर बनाने के लिए हम Google Analytics की वैकल्पिक कुकीज़ का उपयोग करते हैं।",
+    },
+    accept: {
+        en: "Accept",
+        mr: "स्वीकारा",
+        hi: "स्वीकार करें",
+    },
+    reject: {
+        en: "Reject",
+        mr: "नाकारा",
+        hi: "अस्वीकार करें",
+    },
+    privacy: {
+        en: "Privacy Policy",
+        mr: "गोपनीयता धोरण",
+        hi: "गोपनीयता नीति",
+    },
+    accepted: {
+        en: "Analytics enabled",
+        mr: "विश्लेषण सुरू आहे",
+        hi: "एनालिटिक्स चालू है",
+    },
+    rejected: {
+        en: "Analytics disabled",
+        mr: "विश्लेषण बंद आहे",
+        hi: "एनालिटिक्स बंद है",
+    },
+    notConfigured: {
+        en: "Google Analytics tracking is unavailable in this build.",
+        mr: "या बिल्डमध्ये Google Analytics ट्रॅकिंग उपलब्ध नाही.",
+        hi: "इस बिल्ड में Google Analytics ट्रैकिंग उपलब्ध नहीं है।",
+    },
+    pending: {
+        en: "No preference selected",
+        mr: "पसंती निवडलेली नाही",
+        hi: "कोई प्राथमिकता नहीं चुनी गई",
+    },
+} satisfies Record<string, Record<Language, string>>;
+
+export function getAnalyticsText(
+    key: keyof typeof analyticsDictionary,
+    language: Language,
+): string {
+    return analyticsDictionary[key][language];
+}

@@ -13,20 +13,20 @@ Cleanup Info: Register shared workflow service; existing classifications retaine
 
 **Repository:** `adityathute/shivanyams`  
 **Branch:** `shiv-v2`  
-**Source snapshot:** `8b993e69c9657264ad14a587643cff1848b454ca` plus dedicated statistics changes (478 candidate tracked paths).
+**Source snapshot:** `de5e2a56eea778efb4e4cd5b1759a0358c9ef5d0` plus GA4 v1.0.6 candidate changes (482 tracked paths).
 **Inventory rule:** Every tracked file in the source snapshot plus this inventory file itself is listed below. New or moved files must be added/updated in the next report refresh.
 
 ## Summary
 
 | Metric | Count |
 |---|---:|
-| Total tracked files | 478 |
+| Total tracked files | 482 |
 | Clean | 81 |
-| Cleanup Pending | 345 |
+| Cleanup Pending | 349 |
 | Not Reviewed | 52 |
 | Organized | 105 |
-| Legacy | 373 |
-| Reviewed files | 426 |
+| Legacy | 377 |
+| Reviewed files | 430 |
 
 **Classification note:** `Organized` means the file has been inspected, corrected and brought in line with current project standards; folder location alone does not determine this label. `Legacy` means older, incomplete, unmodernized or unmigrated code. `Not Reviewed` files remain provisionally `Legacy` until their audit. Cleanup Status and Structure Status are related but separately tracked.
 
@@ -558,4 +558,8 @@ Step 12.5.4.4 stages 1–7 completed in local automated scope; final evidence an
 | 475 | `shivanyams/src/app/admin/statistics/page.tsx` | Cleanup Pending | Organized |
 | 476 | `shivanyams/src/app/admin/statistics/StatisticsCards.tsx` | Cleanup Pending | Organized |
 | 477 | `shivanyams/backend/apps/portal/statistics.py` | Cleanup Pending | Organized |
-| 478 | `shivanyams/src/app/admin/AdminDashboard.tsx` | Cleanup Pending | Legacy |
+| 482 | `shivanyams/src/app/admin/AdminDashboard.tsx` | Cleanup Pending | Legacy |
+| 479 | `shivanyams/src/components/analytics/AnalyticsConsent.tsx` | Cleanup Pending | Legacy |
+| 480 | `shivanyams/src/components/analytics/GoogleAnalytics.tsx` | Cleanup Pending | Legacy |
+| 481 | `shivanyams/src/i18n/dictionaries/AnalyticsDictionary.ts` | Cleanup Pending | Legacy |
+| 482 | `shivanyams/src/styles/legacy/components/analytics/AnalyticsConsent.css` | Cleanup Pending | Legacy |

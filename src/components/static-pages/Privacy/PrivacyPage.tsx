@@ -13,7 +13,7 @@
 
 import { Typography } from "shivanya-ui";
 import type { Language } from "shivanya-i18n";
-
+import { AnalyticsConsent } from "../../analytics/AnalyticsConsent";
 import { usePortalLanguage } from "../../portal/context/PortalLanguageContext";
 import {
   getPrivacyPageText,
@@ -36,11 +36,7 @@ export function PrivacyPage() {
       <main className="contact-page document-page privacy-page">
         <div className="document-page-header">
           <div>
-            <Typography
-              as="h1"
-              variant="h1"
-              className="document-page-title"
-            >
+            <Typography as="h1" variant="h1" className="document-page-title">
               {t("pageTitle")}
             </Typography>
 
@@ -51,9 +47,7 @@ export function PrivacyPage() {
         </div>
 
         <article className="document-content">
-          <span className="contact-card-label">
-            {t("privacyDataLabel")}
-          </span>
+          <span className="contact-card-label">{t("privacyDataLabel")}</span>
 
           <h2>{t("pageTitle")}</h2>
 
@@ -90,7 +84,11 @@ export function PrivacyPage() {
           <h3>{t("section4Title")}</h3>
           <p>{t("section4Paragraph1")}</p>
           <p>{t("section4Paragraph2")}</p>
-
+          <p>{t("analyticsConsentParagraph")}</p>
+          <div id="analytics-settings">
+            <h4>{t("analyticsSettings")}</h4>
+            <AnalyticsConsent settings />
+          </div>
           <h3>{t("section5Title")}</h3>
           <p>{t("section5Paragraph1")}</p>
           <p>{t("section5Paragraph2")}</p>
@@ -124,9 +122,7 @@ export function PrivacyPage() {
 
             <div>
               <strong>{t("privacyContactName")}</strong>
-              <a href="mailto:hello@shivanyams.com">
-                hello@shivanyams.com
-              </a>
+              <a href="mailto:hello@shivanyams.com">hello@shivanyams.com</a>
             </div>
           </div>
 

@@ -1,0 +1,114 @@
+/*
+ * File Location: shivanyams/src/components/analytics/GoogleAnalytics.tsx
+ * Reference Repositories: shivanya-sdk 1.1.1 (sdk-v2); shivanya-auth 1.0.4 (auth-v2), read-only.
+ * Cleanup Status: Cleanup Pending
+ * Cleanup Info: GA4 route tracker; no UI/SDK components or CSS. Browser network/consent verification pending.
+ */
+"use client";
+
+import { useEffect, useRef } from "react";
+import { usePathname } from "next/navigation";
+import { analyticsConfigured, useAnalyticsConsent } from "./AnalyticsConsent";
+
+const measurementId = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID?.trim() ?? "";
+
+declare global {
+  interface Window {
+    dataLayer?: unknown[];
+    gtag?: (...args: unknown[]) => void;
+  }
+}
+
+let gaScriptPromise: Promise<void> | null = null;
+
+function loadGoogleAnalytics(): Promise<void> {
+  if (gaScriptPromise) return gaScriptPromise;
+  gaScriptPromise = new Promise<void>((resolve, reject) => {
+    if (!window.gtag) {
+      window.dataLayer = window.dataLayer || [];
+      window.gtag = (...args: unknown[]) => {
+        window.dataLayer?.push(args);
+      };
+      // Default is denied even for previously consenting visitors, until this
+      // component explicitly grants analytics_storage.
+      window.gtag("consent", "default", {
+        analytics_storage: "denied",
+        ad_storage: "denied",
+        ad_user_data: "denied",
+        ad_personalization: "denied",
+      });
+      window.gtag("js", new Date());
+      window.gtag("config", measurementId, {
+        send_page_view: false,
+        allow_google_signals: false,
+        allow_ad_personalization_signals: false,
+      });
+    }
+    const script = document.createElement("script");
+    script.async = true;
+    script.src = `https://www.googletagmanager.com/gtag/js?id=${measurementId}`;
+    script.onload = () => resolve();
+    script.onerror = () => reject(new Error("Google Analytics script unavailable"));
+    document.head.appendChild(script);
+  }).catch((error) => {
+    gaScriptPromise = null;
+    throw error;
+  });
+  return gaScriptPromise;
+}
+
+// Tracking is limited to public paths; no query strings, fragments, user IDs,
+// login details, or referrer URLs are included.
+const PUBLIC_SECTIONS = [
+  "/jobs", "/schemes", "/exams", "/examination", "/admit-cards",
+  "/results", "/guides", "/videos", "/tools", "/updates", "/batch-examination",
+];
+const PUBLIC_PAGES = new Set([
+  "/", "/about", "/privacy", "/terms", "/disclaimer", "/sitemap",
+  "/useful-links", "/contact", "/feedback",
+]);
+function isPublicPath(path: string): boolean {
+  return PUBLIC_PAGES.has(path) ||
+    PUBLIC_SECTIONS.some((prefix) => path === prefix || path.startsWith(`${prefix}/`));
+}
+
+export function GoogleAnalytics() {
+  const pathname = usePathname();
+  const preference = useAnalyticsConsent();
+  const lastTracked = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!analyticsConfigured || !pathname) return;
+    const active = preference === "accepted" && isPublicPath(pathname);
+    // Google code already injected cannot be unloaded on route transitions.
+    (window as unknown as Record<string, boolean>)[`ga-disable-${measurementId}`] = !active;
+    if (!active) {
+      lastTracked.current = null;
+      return;
+    }
+
+    let cancelled = false;
+    void loadGoogleAnalytics().then(() => {
+      if (cancelled) return;
+      if (lastTracked.current === pathname) return;
+      lastTracked.current = pathname;
+      window.gtag?.("consent", "update", {
+        analytics_storage: "granted",
+        ad_storage: "denied",
+        ad_user_data: "denied",
+        ad_personalization: "denied",
+      });
+      window.gtag?.("event", "page_view", {
+        send_to: measurementId,
+        page_location: `${window.location.origin}${pathname}`,
+        page_path: pathname,
+        page_title: "SHIVANYAMS",
+      });
+    }).catch(() => {
+      // An ad blocker or network failure should not affect portal navigation.
+    });
+    return () => { cancelled = true; };
+  }, [pathname, preference]);
+
+  return null;
+}

@@ -20,25 +20,32 @@ Cleanup Info: Verified Python cleanup and initial service inventory. UI/SDK/cust
 | Repository | `adityathute/shivanyams` |
 | Branch | `shiv-v2` |
 | Package name | `shivanyams` |
-| package.json version | `1.0.5` |
+| package.json version | `1.0.6` |
 | Framework | Next.js `16.4.6` |
 | React | `19.2.8` |
 | Last audited branch snapshot | `5e759d33cd2678576801c26a7d508fc804847cd1` plus security documentation closeout |
 
-Product/repository identity is SHIVANYAMS V2. The npm package metadata records release `1.0.5` and supplies the sidebar version at build time; V2 remains the product/repository identity.
+Product/repository identity is SHIVANYAMS V2. The npm package metadata records release candidate `1.0.6` and supplies the sidebar version at build time; V2 remains the product/repository identity.
 
 ## Current repository metrics
 
 | Metric | Count |
 |---|---:|
-| Total tracked files | 478 |
+| Total tracked files | 482 |
 | Clean | 81 |
-| Cleanup Pending | 345 |
+| Cleanup Pending | 349 |
 | Not Reviewed | 52 |
-| Reviewed files | 426 |
-| Review completion | 89.1% |
+| Reviewed files | 430 |
+| Review completion | 89.2% |
 | Organized | 105 |
-| Legacy | 373 |
+| Legacy | 377 |
+
+## v1.0.6 candidate — Jobs listing and optional GA4
+
+- Source baseline: `de5e2a56` on `shiv-v2`. Jobs snapshot readiness and loading fixes were already committed by the owner; this update does not change the Jobs implementation.
+- GA4: consent preferences in English/Marathi/Hindi, persistent Accept/Reject choices, Privacy Settings entry, opt-in-only Google tag loading, route-based public page views, and opt-out disablement. Browser/network verification, consent withdrawal testing and GA4 Realtime confirmation remain pending.
+- Four analytics files were added in the previous owner commit and are classified Cleanup Pending / Legacy pending full runtime verification. Git tree inventory now contains 482 tracked files; no production deployment or CI execution is claimed for this candidate.
+- Version bumped to `1.0.6` in `package.json` and `package-lock.json`; production Google Analytics requires a rebuild with `NEXT_PUBLIC_GA_MEASUREMENT_ID` supplied at build time.
 
 ## Reference metadata standardization
 

@@ -1,6 +1,9 @@
 /*
  * File Location:
  * shivanyams/src/styles/legacy/components/analytics/AnalyticsConsent.css
+ * Reference Repositories: shivanya-sdk 1.1.1 (sdk-v2); shivanya-auth 1.0.4 (auth-v2), read-only.
+ * Cleanup Status: Cleanup Pending
+ * Cleanup Info: Feature-scoped banner/settings CSS; browser/mobile verification pending; no duplicate declarations beyond media override.
  */
 
 .analytics-consent-banner,
@@ -53,6 +56,10 @@
 
 .analytics-consent-settings {
   margin: 12px 0 20px;
+}
+
+.analytics-consent-status {
+  font-weight: 600;
 }
 
 #analytics-settings {

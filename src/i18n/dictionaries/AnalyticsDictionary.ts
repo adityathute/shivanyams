@@ -1,6 +1,8 @@
 /*
  * File Location: shivanyams/src/i18n/dictionaries/AnalyticsDictionary.ts
- * Purpose: Multilingual analytics consent messages.
+ * Reference Repositories: shivanya-sdk 1.1.1 (sdk-v2); shivanya-auth 1.0.4 (auth-v2), read-only.
+ * Cleanup Status: Cleanup Pending
+ * Cleanup Info: Three-language consent copy, no UI/SDK components/CSS; runtime verification pending.
  */
 
 import type { Language } from "shivanya-i18n";
@@ -41,7 +43,7 @@ const analyticsDictionary = {
     mr: "विश्लेषण बंद आहे",
     hi: "एनालिटिक्स बंद है",
   },
-  pending: {
+  notConfigured: {\n    en: "Google Analytics tracking is unavailable in this build.",\n    mr: "या बिल्डमध्ये Google Analytics ट्रॅकिंग उपलब्ध नाही.",\n    hi: "इस बिल्ड में Google Analytics ट्रैकिंग उपलब्ध नहीं है।",\n  },\n  pending: {
     en: "No preference selected",
     mr: "पसंती निवडलेली नाही",
     hi: "कोई प्राथमिकता नहीं चुनी गई",

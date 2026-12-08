@@ -1,156 +1,119 @@
 /*
  * File Location: shivanyams/src/components/analytics/AnalyticsConsent.tsx
- * Purpose: Optional Google Analytics consent management.
+ * Reference Repositories: shivanya-sdk 1.1.1 (sdk-v2); shivanya-auth 1.0.4 (auth-v2), read-only.
+ * Cleanup Status: Cleanup Pending
+ * Cleanup Info: Consent uses SDK Button (2 instances), one app-local component; scoped CSS in AnalyticsConsent.css. Browser verification pending.
  */
-
 "use client";
 
 import { useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
+import Link from "next/link";
 import { Button } from "shivanya-ui";
-
 import { usePortalLanguage } from "../portal/context/PortalLanguageContext";
 import { getAnalyticsText } from "../../i18n/dictionaries/AnalyticsDictionary";
-
 import "../../styles/legacy/components/analytics/AnalyticsConsent.css";
 
-type Consent = "accepted" | "rejected" | "pending";
-
+export type AnalyticsPreference = "accepted" | "rejected" | "pending";
 const STORAGE_KEY = "shivanyams-analytics-consent";
 const CHANGE_EVENT = "shivanyams-analytics-consent-change";
-
-const measurementId =
-  process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID?.trim();
+const measurementId = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID?.trim() ?? "";
 
 export const analyticsConfigured =
-  process.env.NODE_ENV === "production" &&
-  Boolean(measurementId && /^G-[A-Z0-9]+$/.test(measurementId));
+  process.env.NODE_ENV === "production" && /^G-[A-Z0-9]+$/.test(measurementId);
 
-let memoryConsent: Consent = "pending";
+let memoryConsent: AnalyticsPreference = "pending";
 
-function getConsent(): Consent {
+function readConsent(): AnalyticsPreference {
   try {
-    const value = localStorage.getItem(STORAGE_KEY);
-
-    if (value === "accepted" || value === "rejected") {
-      return value;
-    }
-  } catch {}
-
+    const stored = localStorage.getItem(STORAGE_KEY);
+    if (stored === "accepted" || stored === "rejected") return stored;
+  } catch {
+    // Browsers blocking storage can still choose for the current page.
+  }
   return memoryConsent;
 }
 
 function subscribe(callback: () => void) {
   window.addEventListener(CHANGE_EVENT, callback);
   window.addEventListener("storage", callback);
-
   return () => {
     window.removeEventListener(CHANGE_EVENT, callback);
     window.removeEventListener("storage", callback);
   };
 }
 
-export function useAnalyticsConsent() {
-  return useSyncExternalStore(
-    subscribe,
-    getConsent,
-    (): Consent => "pending",
-  );
+export function useAnalyticsConsent(): AnalyticsPreference {
+  return useSyncExternalStore(subscribe, readConsent, () => "pending");
+}
+
+function removeAnalyticsCookies() {
+  // Remove first-party Google Analytics identifiers; never touch auth cookies.
+  for (const item of document.cookie.split(";")) {
+    const name = item.split("=")[0].trim();
+    if (!/^_ga(?:_|$)/.test(name)) continue;
+    document.cookie = `${name}=; Max-Age=0; Path=/; SameSite=Lax`;
+    document.cookie = `${name}=; Max-Age=0; Path=/; Domain=.shivanyams.com; SameSite=Lax`;
+  }
 }
 
 function setConsent(value: "accepted" | "rejected") {
   memoryConsent = value;
-
   try {
     localStorage.setItem(STORAGE_KEY, value);
-  } catch {}
-
-  if (value === "rejected" && measurementId) {
-    Object.assign(window, {
-      [`ga-disable-${measurementId}`]: true,
-    });
-
-    for (const cookie of document.cookie.split(";")) {
-      const name = cookie.split("=")[0].trim();
-
-      if (name === "_ga" || name.startsWith("_ga_")) {
-        document.cookie =
-          `${name}=; Max-Age=0; Path=/`;
-
-        document.cookie =
-          `${name}=; Max-Age=0; Path=/; Domain=.shivanyams.com`;
-      }
-    }
+  } catch {
+    // Keep the preference in memory when storage is unavailable.
   }
 
+  if (measurementId) {
+    // Already-loaded Google scripts stay in the SPA; disable immediately.
+    (window as unknown as Record<string, boolean>)[`ga-disable-${measurementId}`] = value !== "accepted";
+    const gtag = (window as Window & { gtag?: (...args: unknown[]) => void }).gtag;
+    gtag?.("consent", "update", {
+      analytics_storage: value === "accepted" ? "granted" : "denied",
+      ad_storage: "denied",
+      ad_user_data: "denied",
+      ad_personalization: "denied",
+    });
+    if (value === "rejected") removeAnalyticsCookies();
+  }
   window.dispatchEvent(new Event(CHANGE_EVENT));
 }
 
-export function AnalyticsConsent({
-  settings = false,
-}: {
-  settings?: boolean;
-}) {
+export function AnalyticsConsent({ settings = false }: { settings?: boolean }) {
   const pathname = usePathname();
   const { language } = usePortalLanguage();
-  const consent = useAnalyticsConsent();
+  const preference = useAnalyticsConsent();
+  const isAdmin = pathname === "/admin" || pathname?.startsWith("/admin/");
 
-  if (!analyticsConfigured || !pathname) return null;
-
-  if (
-    pathname === "/admin" ||
-    pathname.startsWith("/admin/")
-  ) {
-    return null;
-  }
-
-  if (!settings && consent !== "pending") {
-    return null;
-  }
-
-  const t = (key: Parameters<typeof getAnalyticsText>[0]) =>
-    getAnalyticsText(key, language);
+  // Allow consent preference testing in development, without loading GA requests.
+  if (!pathname || isAdmin || (!settings && preference !== "pending")) return null;
+  const t = (key: Parameters<typeof getAnalyticsText>[0]) => getAnalyticsText(key, language);
 
   return (
     <section
-      className={
-        settings
-          ? "analytics-consent-settings"
-          : "analytics-consent-banner"
-      }
+      className={settings ? "analytics-consent-settings" : "analytics-consent-banner"}
       aria-label={t("title")}
+      aria-live={settings ? "polite" : undefined}
     >
       {!settings && <strong>{t("title")}</strong>}
-
       <p>{t("description")}</p>
-
       {settings ? (
-        <p aria-live="polite">
-          {t(consent)}
-        </p>
+        <p className="analytics-consent-status">{t(preference)}</p>
       ) : (
-        <a href="/privacy#analytics-settings">
-          {t("privacy")}
-        </a>
+        <Link href="/privacy#analytics-settings">{t("privacy")}</Link>
       )}
-
       <div className="analytics-consent-actions">
-        <Button
-          variant="primary"
-          size="md"
-          onClick={() => setConsent("rejected")}
-        >
+        <Button variant="secondary" size="md" onClick={() => setConsent("rejected")}>
           {t("reject")}
         </Button>
-
-        <Button
-          variant="primary"
-          size="md"
-          onClick={() => setConsent("accepted")}
-        >
+        <Button variant="primary" size="md" onClick={() => setConsent("accepted")}>
           {t("accept")}
         </Button>
       </div>
+      {settings && !analyticsConfigured && (
+        <p className="analytics-consent-status">{t("notConfigured")}</p>
+      )}
     </section>
   );
 }

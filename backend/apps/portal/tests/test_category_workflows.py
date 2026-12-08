@@ -25,7 +25,11 @@ from apps.portal.models import (
     PostVersion,
 )
 from apps.portal.public_content import public_post_filter
-from apps.portal.serializers import PostDateSerializer, PostSerializer, RelatedPostSerializer
+from apps.portal.serializers import (
+    PostDateSerializer,
+    PostSerializer,
+    RelatedPostSerializer,
+)
 from apps.portal.views import public_posts_for_kind
 from apps.portal.workflow import (
     WORKFLOW_CATEGORY_PAIRS,

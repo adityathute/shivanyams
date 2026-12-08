@@ -1118,7 +1118,7 @@
 
 .portal-job-exam-header:hover,
 .portal-job-exam-header:focus-visible {
-  background: #f7faff;
+  background: color-mix(in srgb, var(--surface-muted, #f5f7fa) 92%, #2563eb);
   color: #1d4ed8;
   text-decoration: none;
 }

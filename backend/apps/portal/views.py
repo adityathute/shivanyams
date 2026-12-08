@@ -3,10 +3,10 @@
 #   shivanya-sdk v1.0.0 (branch sdk-v2)
 #   shivanya-auth v1.0.0 (branch auth-v2)
 #
-# Repository Commit: 181d7f8c6c579ab5db16e78a29dadbb070df7b8f
+# Repository Commit: 1a21a4958b717c6fa529dceb2d8b1352cdac7012
 # Both repositories are read-only references.
 # Cleanup Status: Cleanup Pending
-# Cleanup Info: Automatic post newsletter delivery disabled; compact version reads retain the active working snapshot and publish can omit history. Full history and contact email retained. UI/CSS: 0. Runtime checks pending. Workflow publication refreshes active published ancestors in both endpoints, including former parents when a revision moves/removes a link and parents when a child is unpublished. Strict category direction; no pending parent version applied. Optional IndexNow notification after successful publication/status transitions and deletion, including old/new public paths and linked ancestors. UI/CSS: 0. Runtime verification pending. Quick Use post analytics source tracking; runtime checks pending. Public/admin database revision endpoints and private no-store public content responses; no migration or UI/CSS changes. Runtime tests pending. Django cleanup A: removed four unused imports, unused reaction post-id set and unused helpful-vote bindings; database calls, response and permissions retained. UI/SDK/CSS: 0. Runtime pending. Follow-up: removed the remaining unused comment post-id set reported by Ruff; query and response logic preserved.
+# Cleanup Info: Automatic post newsletter delivery disabled; compact version reads retain the active working snapshot and publish can omit history. Full history and contact email retained. UI/CSS: 0. Runtime checks pending. Workflow publication refreshes active published ancestors in both endpoints, including former parents when a revision moves/removes a link and parents when a child is unpublished. Strict category direction; no pending parent version applied. Optional IndexNow notification after successful publication/status transitions and deletion, including old/new public paths and linked ancestors. UI/CSS: 0. Runtime verification pending. Quick Use post analytics source tracking; runtime checks pending. Public/admin database revision endpoints and private no-store public content responses; no migration or UI/CSS changes. Runtime tests pending. Django cleanup A: removed four unused imports, unused reaction post-id set and unused helpful-vote bindings; database calls, response and permissions retained. UI/SDK/CSS: 0. Runtime pending. Follow-up: removed the remaining unused comment post-id set reported by Ruff; query and response logic preserved. D2: 39 intentional DRF policy declarations retain identical values with scoped RUF012 annotations; review status membership set made immutable. UI/SDK/custom/CSS: 0. Runtime verification pending.
 
 import hashlib
 from urllib.parse import urlsplit, urlunsplit
@@ -234,7 +234,7 @@ def public_posts_for_kind(kind):
 class SearchSuggestions(APIView):
     """Return search suggestions derived directly from published database content."""
 
-    permission_classes = [permissions.AllowAny]
+    permission_classes = [permissions.AllowAny]  # noqa: RUF012 - DRF class policy
 
     def get(self, request):
         query = str(request.query_params.get("q", "")).strip()[:100]
@@ -392,7 +392,7 @@ class SearchSuggestions(APIView):
 class SearchHistoryView(APIView):
     """Read, save and delete the current user's recent search phrases."""
 
-    permission_classes = [IsPortalIdentity]
+    permission_classes = [IsPortalIdentity]  # noqa: RUF012 - DRF class policy
 
     def get(self, request):
         rows = SearchHistory.objects.filter(
@@ -441,7 +441,7 @@ class SearchHistoryView(APIView):
 
 class Categories(generics.ListAPIView):
     serializer_class = CategorySerializer
-    permission_classes = [permissions.AllowAny]
+    permission_classes = [permissions.AllowAny]  # noqa: RUF012 - DRF class policy
     pagination_class = None
 
     def get_queryset(self):
@@ -452,9 +452,9 @@ class Categories(generics.ListAPIView):
 
 class ImportantLinks(generics.ListAPIView):
     serializer_class = ImportantLinkSerializer
-    permission_classes = [permissions.AllowAny]
+    permission_classes = [permissions.AllowAny]  # noqa: RUF012 - DRF class policy
     pagination_class = None
-    authentication_classes = []
+    authentication_classes = []  # noqa: RUF012 - DRF class policy
 
     def finalize_response(self, request, response, *args, **kwargs):
         response = super().finalize_response(request, response, *args, **kwargs)
@@ -494,7 +494,7 @@ def clean_attribution(value):
 
 
 class TrackOutboundLink(APIView):
-    permission_classes = [permissions.AllowAny]
+    permission_classes = [permissions.AllowAny]  # noqa: RUF012 - DRF class policy
 
     def post(self, request):
         target = clean_analytics_url(request.data.get("target_url"))
@@ -529,8 +529,8 @@ def _revision_response(payload):
 
 class PublicContentRevision(APIView):
     """Small database-backed change signal; no draft or private question data."""
-    authentication_classes = []
-    permission_classes = [permissions.AllowAny]
+    authentication_classes = []  # noqa: RUF012 - DRF class policy
+    permission_classes = [permissions.AllowAny]  # noqa: RUF012 - DRF class policy
 
     def get(self, request):
         http_url = r"^https?://[^/\s?#]+"
@@ -566,7 +566,7 @@ class PublicContentRevision(APIView):
 
 class AdminContentRevision(APIView):
     """Detect canonical rows, draft revisions and counters without serializing posts."""
-    permission_classes = [IsPortalAdmin]
+    permission_classes = [IsPortalAdmin]  # noqa: RUF012 - DRF class policy
 
     def get(self, request):
         digest = hashlib.sha256()
@@ -584,7 +584,7 @@ class AdminContentRevision(APIView):
 
 class PublicContent(viewsets.ReadOnlyModelViewSet):
     serializer_class = PostSerializer
-    permission_classes = [permissions.AllowAny]
+    permission_classes = [permissions.AllowAny]  # noqa: RUF012 - DRF class policy
     lookup_field = "slug"
     lookup_url_kwarg = "slug"
 
@@ -599,7 +599,7 @@ class PublicContent(viewsets.ReadOnlyModelViewSet):
 
 
 class AdminSlugAvailability(APIView):
-    permission_classes = [IsPortalAdmin]
+    permission_classes = [IsPortalAdmin]  # noqa: RUF012 - DRF class policy
 
     def get(self, request):
         slug = str(request.query_params.get("slug", "")).strip()
@@ -632,7 +632,7 @@ class AdminSlugAvailability(APIView):
 class AdminTags(APIView):
     """Manage shared SEO tags across every portal content type."""
 
-    permission_classes = [IsPortalAdmin]
+    permission_classes = [IsPortalAdmin]  # noqa: RUF012 - DRF class policy
     UPDATE_BATCH_SIZE = 500
 
     @staticmethod
@@ -739,7 +739,7 @@ class AdminTags(APIView):
 
 
 class AdminContent(viewsets.ModelViewSet):
-    permission_classes = [IsPortalAdmin]
+    permission_classes = [IsPortalAdmin]  # noqa: RUF012 - DRF class policy
     lookup_field = "slug"
     lookup_url_kwarg = "slug"
 
@@ -845,7 +845,7 @@ class AdminContent(viewsets.ModelViewSet):
 
 class AdminBulkPostActivity(APIView):
     """Change visibility without editing content, versions or publication status."""
-    permission_classes = [IsPortalAdmin]
+    permission_classes = [IsPortalAdmin]  # noqa: RUF012 - DRF class policy
 
     def post(self, request):
         ids = request.data.get("ids")
@@ -875,7 +875,7 @@ class AdminBulkPostActivity(APIView):
 
 
 class AdminPostVersions(APIView):
-    permission_classes = [IsPortalAdmin]
+    permission_classes = [IsPortalAdmin]  # noqa: RUF012 - DRF class policy
 
     def get(self, request, post_id):
         post = get_object_or_404(Post, pk=post_id)
@@ -970,7 +970,7 @@ class AdminPostVersions(APIView):
 
 
 class AdminPostVersionPublish(APIView):
-    permission_classes = [IsPortalAdmin]
+    permission_classes = [IsPortalAdmin]  # noqa: RUF012 - DRF class policy
 
     def post(self, request, post_id, version_id):
         with transaction.atomic():
@@ -1019,9 +1019,9 @@ class AdminPostVersionPublish(APIView):
 
 
 class AdminPostReview(APIView):
-    permission_classes = [IsPortalAdmin]
+    permission_classes = [IsPortalAdmin]  # noqa: RUF012 - DRF class policy
 
-    ALLOWED_TRANSITIONS = {
+    ALLOWED_TRANSITIONS = frozenset({
         Post.Status.PENDING_REVIEW,
         Post.Status.CHANGES_REQUESTED,
         Post.Status.APPROVED,
@@ -1029,7 +1029,7 @@ class AdminPostReview(APIView):
         Post.Status.REJECTED,
         Post.Status.ARCHIVED,
         Post.Status.DRAFT,
-    }
+    })
 
     def post(self, request, post_id):
         new_status = request.data.get("status")
@@ -1106,7 +1106,7 @@ class AdminPostReview(APIView):
 
 
 class NewsletterSubscribe(APIView):
-    permission_classes = [permissions.AllowAny]
+    permission_classes = [permissions.AllowAny]  # noqa: RUF012 - DRF class policy
     UNSUBSCRIBE_SALT = "portal.newsletter.unsubscribe"
 
     def get_account_email(self, request):
@@ -1219,7 +1219,7 @@ class NewsletterSubscribe(APIView):
 
 
 class PostReports(APIView):
-    permission_classes = [IsPortalIdentity]
+    permission_classes = [IsPortalIdentity]  # noqa: RUF012 - DRF class policy
     USER_REPORT_LIMIT = 3
 
     def get(self, request, post_id):
@@ -1282,7 +1282,7 @@ class PostReports(APIView):
 
 class SavedPosts(generics.ListAPIView):
     serializer_class = PostSerializer
-    permission_classes = [IsPortalIdentity]
+    permission_classes = [IsPortalIdentity]  # noqa: RUF012 - DRF class policy
 
     def get_queryset(self):
         return (
@@ -1317,7 +1317,7 @@ class SavedPosts(generics.ListAPIView):
 
 
 class UnsavePost(APIView):
-    permission_classes = [IsPortalIdentity]
+    permission_classes = [IsPortalIdentity]  # noqa: RUF012 - DRF class policy
 
     def delete(self, request, post_id):
         SavedPost.objects.filter(
@@ -1379,7 +1379,7 @@ def get_comment_author_profile(request):
 
 
 class PostQuestions(APIView):
-    permission_classes = [IsPortalIdentity]
+    permission_classes = [IsPortalIdentity]  # noqa: RUF012 - DRF class policy
 
     def get(self, request, post_id):
         post = get_object_or_404(
@@ -1471,10 +1471,10 @@ class PostQuestions(APIView):
 
 
 class PostQuestionHelpful(APIView):
-    authentication_classes = [ShivanyaAuthNoCSRFAuthentication]
+    authentication_classes = [ShivanyaAuthNoCSRFAuthentication]  # noqa: RUF012 - DRF class policy
     """Public helpful voting: one vote per account or anonymous IP per question."""
 
-    permission_classes = [permissions.AllowAny]
+    permission_classes = [permissions.AllowAny]  # noqa: RUF012 - DRF class policy
 
     def _vote_identity(self, request):
         user_id = str(request.user.id) if getattr(request.user, "is_authenticated", False) else ""
@@ -1646,7 +1646,7 @@ class PostComments(APIView):
 
 
 class PostCommentDetail(APIView):
-    permission_classes = [IsPortalIdentity]
+    permission_classes = [IsPortalIdentity]  # noqa: RUF012 - DRF class policy
 
     def delete(self, request, comment_id):
         with transaction.atomic():
@@ -1721,7 +1721,7 @@ class PostCommentDetail(APIView):
 
 
 class PostCommentReactions(APIView):
-    permission_classes = [IsPortalIdentity]
+    permission_classes = [IsPortalIdentity]  # noqa: RUF012 - DRF class policy
 
     def post(self, request, comment_id):
         reaction_type = request.data.get("reaction")
@@ -1742,7 +1742,7 @@ class PostCommentReactions(APIView):
 
 
 class PostCommentReports(APIView):
-    permission_classes = [IsPortalIdentity]
+    permission_classes = [IsPortalIdentity]  # noqa: RUF012 - DRF class policy
     USER_REPORT_LIMIT = 3
 
     def post(self, request, comment_id):
@@ -1795,7 +1795,7 @@ class PostCommentReports(APIView):
 
 
 class PostShares(APIView):
-    permission_classes = [permissions.AllowAny]
+    permission_classes = [permissions.AllowAny]  # noqa: RUF012 - DRF class policy
 
     def post(self, request, post_id):
         post = get_object_or_404(Post, pk=post_id, status=Post.Status.PUBLISHED, is_active=True)
@@ -1809,7 +1809,7 @@ class PostShares(APIView):
 
 
 class AdminComments(AdminIdentityDisplayMixin, APIView):
-    permission_classes = [IsPortalAdmin]
+    permission_classes = [IsPortalAdmin]  # noqa: RUF012 - DRF class policy
 
     def get(self, request):
         queryset = Comment.objects.select_related("post", "parent").all()
@@ -2016,7 +2016,7 @@ class AdminComments(AdminIdentityDisplayMixin, APIView):
 
 
 class AdminQuestions(AdminIdentityDisplayMixin, APIView):
-    permission_classes = [IsPortalAdmin]
+    permission_classes = [IsPortalAdmin]  # noqa: RUF012 - DRF class policy
 
     def get(self, request):
         queryset = PostQuestion.objects.select_related("post").annotate(helpful_count=Count("helpful_votes")).all()
@@ -2117,7 +2117,7 @@ class AdminQuestions(AdminIdentityDisplayMixin, APIView):
 
 
 class AdminPostEngagement(AdminIdentityDisplayMixin, APIView):
-    permission_classes = [IsPortalAdmin]
+    permission_classes = [IsPortalAdmin]  # noqa: RUF012 - DRF class policy
 
     def get(self, request, post_id):
         post = get_object_or_404(Post, pk=post_id)
@@ -2302,7 +2302,7 @@ class PostReactions(APIView):
 
 
 class TrackPostView(APIView):
-    permission_classes = [permissions.AllowAny]
+    permission_classes = [permissions.AllowAny]  # noqa: RUF012 - DRF class policy
 
     def post(self, request, post_id):
         post = get_object_or_404(
@@ -2400,7 +2400,7 @@ class TrackPostView(APIView):
         )
 
 class TrackWebsiteView(APIView):
-    permission_classes = [permissions.AllowAny]
+    permission_classes = [permissions.AllowAny]  # noqa: RUF012 - DRF class policy
 
     def post(self, request):
         visitor_id = request.data.get("visitor_id")
@@ -2501,7 +2501,7 @@ class TrackWebsiteView(APIView):
 
 
 class AdminWebsiteAnalytics(AdminIdentityDisplayMixin, APIView):
-    permission_classes = [IsPortalAdmin]
+    permission_classes = [IsPortalAdmin]  # noqa: RUF012 - DRF class policy
 
     def get(self, request):
         analytics_type = request.query_params.get("type", "views")
@@ -2836,7 +2836,7 @@ class AdminWebsiteAnalytics(AdminIdentityDisplayMixin, APIView):
         })
 
 class AdminSharesAnalytics(AdminIdentityDisplayMixin, APIView):
-    permission_classes = [IsPortalAdmin]
+    permission_classes = [IsPortalAdmin]  # noqa: RUF012 - DRF class policy
 
     def get(self, request):
         shares = PostShare.objects.select_related("post").order_by("-created_at")
@@ -2879,7 +2879,7 @@ class AdminSharesAnalytics(AdminIdentityDisplayMixin, APIView):
 
 
 class AdminDashboardStats(AdminIdentityDisplayMixin, APIView):
-    permission_classes = [IsPortalAdmin]
+    permission_classes = [IsPortalAdmin]  # noqa: RUF012 - DRF class policy
 
     def get(self, request):
         reaction_filter = request.query_params.get("type")
@@ -3191,7 +3191,7 @@ class AdminDashboardStats(AdminIdentityDisplayMixin, APIView):
 
 
 class AdminOrganizationTypes(APIView):
-    permission_classes = [IsAuthenticated, IsPortalAdmin]
+    permission_classes = [IsAuthenticated, IsPortalAdmin]  # noqa: RUF012 - DRF class policy
 
     def get(self, request):
         choices = PostOrganizationType.choices
@@ -3208,7 +3208,7 @@ class AdminOrganizationTypes(APIView):
 class PublicContactMessage(APIView):
     """Accept public contact and feedback form submissions."""
 
-    permission_classes = [permissions.AllowAny]
+    permission_classes = [permissions.AllowAny]  # noqa: RUF012 - DRF class policy
 
     def post(self, request):
         data = request.data
@@ -3282,7 +3282,7 @@ class PublicContactMessage(APIView):
 class AdminContactMessages(AdminIdentityDisplayMixin, APIView):
     """Admin inbox for contact and feedback messages, including direct email replies."""
 
-    permission_classes = [IsAuthenticated, IsPortalAdmin]
+    permission_classes = [IsAuthenticated, IsPortalAdmin]  # noqa: RUF012 - DRF class policy
 
     def get(self, request):
         rows = list(ContactMessage.objects.all())

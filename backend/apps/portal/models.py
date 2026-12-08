@@ -6,6 +6,7 @@
 # Repository Commit: 8d53ed349ad3eb51eca4ece303307154f25152cf
 # Both repositories are read-only references.
 # Cleanup Status: Cleanup Pending
+# Website event browser association; additive migration; UI/CSS: 0. Runtime pending.
 # Cleanup Info: Add tool relation choice to the existing PostRelation model; migration-chain and runtime checks pending. UI/CSS: 0. Exams: expanded choices, optional metadata, translated text and tentative/unknown dates; migration execution pending. Structured exam groups, subjects, fees, stage, application mode and question type; legacy text preserved. Migration and runtime verification pending. Add optional multilingual admit-card/result names, authorities, credentials and instructions; session/stage and result examination date. Existing fields retained. UI/CSS: 0. Migration execution pending. Additive scheme classification, status, translated text, flexible benefit rows and support fields. Existing data retained. UI/CSS: 0. Guide type choices and additive ordered sections JSON; existing data preserved. UI/CSS: 0; migration/runtime pending. Quick Use post analytics source tracking; runtime checks pending. Import ordering only; application body unchanged. UI/SDK/CSS: 0. Ruff and Django verification pending. D1: 39 reviewed Django Meta list declarations retain exact values with targeted RUF012 annotations; UI/SDK/CSS: 0. Migration check pending.
 
 # Validators can be added to individual fields when business rules require them.
@@ -2048,6 +2049,7 @@ class WebsiteView(models.Model):
         on_delete=models.CASCADE,
         related_name="views",
     )
+    browser_key = models.CharField(max_length=76, blank=True, default="", db_index=True)
     path = models.CharField(max_length=1000, db_index=True)
     referrer_url = models.CharField(max_length=1000, blank=True)
     auth_user_id = models.CharField(max_length=128, blank=True, db_index=True)

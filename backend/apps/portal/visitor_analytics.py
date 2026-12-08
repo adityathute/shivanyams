@@ -1,0 +1,185 @@
+# File Location: shivanyams/backend/apps/portal/visitor_analytics.py
+# References: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2), read-only.
+# Repository Commit: d613340b91c030a8f7082824dc21d13c0e7b9cc6
+# Cleanup Status: Cleanup Pending
+# Cleanup Info: Admin-only event identity grouping; UI/SDK/custom/CSS: 0. Runtime tests pending.
+
+"""Preserve event snapshots; resolve anonymous browser history only for unambiguous accounts."""
+
+import hashlib
+from collections import defaultdict
+
+from django.db.models import Count, Max, Min, Q
+
+from .models import PostView, WebsiteView, WebsiteVisitor
+
+
+def browser_key(visitor_id):
+    return "anon-client:" + hashlib.sha256(visitor_id.encode("utf-8")).hexdigest()
+
+
+def account_key(auth_id):
+    return "user:" + hashlib.sha256(auth_id.encode("utf-8")).hexdigest()
+
+
+class VisitorAnalytics:
+    """Resolve browser ownership from verified event identities, never IP alone."""
+
+    def __init__(self):
+        self.owners = defaultdict(set)
+        self.post_browsers = defaultdict(set)
+        self.legacy_browsers = defaultdict(set)
+        self.account_ids = {}
+        self.post_pairs = list(PostView.objects.order_by().values_list(
+            "visitor__visitor_id", "auth_user_id",
+        ).distinct())
+        self.website_pairs = list(WebsiteView.objects.order_by().values_list(
+            "browser_key", "visitor__visitor_id", "auth_user_id",
+        ).distinct())
+        for raw, auth in self.post_pairs:
+            key = browser_key(raw)
+            self.post_browsers[key].add(raw)
+            self._register(key, auth)
+        for stored, raw, auth in self.website_pairs:
+            key = self.web_browser(stored, raw, auth)
+            if not stored and key:
+                self.legacy_browsers[key].add(raw)
+            self._register(key, auth)
+
+    @staticmethod
+    def web_browser(stored, raw, auth):
+        if stored:
+            return stored
+        if raw.startswith("anon-client:"):
+            return raw
+        # Older anonymous rows may have stored the original browser ID.
+        return browser_key(raw) if not auth else ""
+
+    def _register(self, key, auth):
+        if auth:
+            self.account_ids[account_key(auth)] = auth
+            if key:
+                self.owners[key].add(auth)
+
+    def identity(self, key, auth):
+        if auth:
+            return account_key(auth), auth
+        owners = self.owners.get(key, set())
+        if len(owners) == 1:
+            owner = next(iter(owners))
+            return account_key(owner), owner
+        return key, ""
+
+    def count(self, post=False):
+        if post:
+            return len({self.identity(browser_key(raw), auth)[0] for raw, auth in self.post_pairs})
+        return len({self.identity(self.web_browser(stored, raw, auth), auth)[0]
+                    for stored, raw, auth in self.website_pairs})
+
+    def users_count(self):
+        return len({auth for _, _, auth in self.website_pairs if auth})
+
+    def event_query(self, key, post=False):
+        auth = self.account_ids.get(key)
+        if not auth:
+            # Compatibility for historical raw visitor IDs in admin actions.
+            if not key.startswith(("anon-client:", "user:")):
+                key = browser_key(key)
+            key, auth = self.identity(key, "")
+        browsers = {browser for browser, owners in self.owners.items()
+                    if auth and owners == {auth}} if auth else {key}
+        query = Q(auth_user_id=auth) if auth else Q(pk__in=[])
+        if post:
+            raw_ids = {raw for browser in browsers for raw in self.post_browsers.get(browser, ())}
+            query |= Q(auth_user_id="", visitor__visitor_id__in=raw_ids)
+            return PostView.objects.filter(query)
+        legacy = {raw for browser in browsers for raw in self.legacy_browsers.get(browser, ())}
+        query |= Q(auth_user_id="") & (
+            Q(browser_key__in=browsers) | Q(browser_key="", visitor__visitor_id__in=legacy)
+        )
+        return WebsiteView.objects.filter(query)
+
+    def profiles(self, auth_ids):
+        profiles = {}
+        for visitor in WebsiteVisitor.objects.filter(auth_user_id__in=auth_ids).order_by("-last_seen_at"):
+            profiles.setdefault(visitor.auth_user_id, visitor)
+        return profiles
+
+    def rows(self, post=False, selected=None):
+        # Aggregate per browser/account/page in SQL, rather than loading every event.
+        model = PostView if post else WebsiteView
+        events = self.event_query(selected, post) if selected else model.objects.all()
+        dimensions = ["visitor__visitor_id", "auth_user_id"]
+        dimensions += ["post_id", "post__slug", "post__category__slug"] if post else ["browser_key", "path"]
+        aggregates = events.order_by().values(*dimensions).annotate(
+            total_views=Count("pk"), first_seen=Min("viewed_at"),
+            last_seen=Max("viewed_at"), latest_id=Max("pk"),
+        )
+        grouped = {}
+        for entry in aggregates.iterator(chunk_size=2000):
+            raw = entry["visitor__visitor_id"]
+            auth = entry["auth_user_id"]
+            browser = browser_key(raw) if post else self.web_browser(entry["browser_key"], raw, auth)
+            key, owner = self.identity(browser, auth)
+            row = grouped.setdefault(key, {
+                "visitor_id": key, "auth_user_id": owner,
+                "visitor_type": "user" if owner else "anonymous",
+                "first_seen": entry["first_seen"], "last_seen": entry["last_seen"],
+                "total_views": 0, "pages": {}, "latest_id": entry["latest_id"],
+            })
+            row["first_seen"] = min(row["first_seen"], entry["first_seen"])
+            if entry["last_seen"] > row["last_seen"] or (
+                entry["last_seen"] == row["last_seen"] and entry["latest_id"] > row["latest_id"]
+            ):
+                row["last_seen"] = entry["last_seen"]
+                row["latest_id"] = entry["latest_id"]
+            row["total_views"] += entry["total_views"]
+            path = (f'/{entry["post__category__slug"]}/{entry["post__slug"]}'
+                    if post else entry["path"])
+            page = row["pages"].setdefault(path, {"path": path, "views": 0, "last_viewed": entry["last_seen"]})
+            page["views"] += entry["total_views"]
+            page["last_viewed"] = max(page["last_viewed"], entry["last_seen"])
+        rows = sorted(grouped.values(), key=lambda row: row["last_seen"], reverse=True)
+        latest = model.objects.in_bulk([row["latest_id"] for row in rows])
+        profiles = self.profiles({row["auth_user_id"] for row in rows if row["auth_user_id"]})
+        for row in rows:
+            event = latest[row.pop("latest_id")]
+            profile = profiles.get(row["auth_user_id"])
+            row.update(
+                full_name=profile.full_name if profile else "",
+                ip_address=event.ip_address,
+                browser=(profile.browser if profile else "Unknown") if post else event.browser,
+                device=event.device, language=event.language,
+                last_viewed=row["last_seen"], total_pages=len(row["pages"]),
+                post_history=post,
+            )
+            row["pages"] = sorted(row["pages"].values(), key=lambda page: (-page["views"], page["path"]))
+        return rows
+
+    def event_row(self, event, post=False):
+        raw = event.visitor.visitor_id
+        browser = browser_key(raw) if post else self.web_browser(event.browser_key, raw, event.auth_user_id)
+        key, auth = self.identity(browser, event.auth_user_id)
+        return {
+            "visitor_id": key, "auth_user_id": auth,
+            "visitor_type": "user" if auth else "anonymous",
+            "full_name": "" if post or not event.auth_user_id else event.full_name,
+            "ip_address": event.ip_address,
+            "browser": "Unknown" if post else event.browser,
+            "device": event.device, "language": event.language,
+            "viewed_at": event.viewed_at, "referrer_url": event.referrer_url,
+            "attribution": event.attribution,
+            "post_history": post,
+            **({"view_type": event.view_type} if post else {}),
+        }
+
+    def event_rows(self, events, post=False):
+        rows = [self.event_row(event, post) for event in events]
+        profiles = self.profiles({row["auth_user_id"] for row in rows if row["auth_user_id"]})
+        for row in rows:
+            profile = profiles.get(row["auth_user_id"])
+            if profile:
+                row["full_name"] = profile.full_name or row["full_name"]
+                if post:
+                    row["browser"] = profile.browser
+        return rows

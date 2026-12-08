@@ -7,6 +7,7 @@
  * Both repositories are read-only references.
  */
 // Cleanup Status: Cleanup Pending
+// Visitor grouping: existing admin table, links and pagination reused; canonical visitor drill-down and page scope; no UI components or CSS added. Runtime pending.
 // React F: precompile filter inputs, single-pass status totals, memoize analytics sorting and shared view lookup; local verification pending.
 
 // Cleanup Information: Mobile dashboard actions reuse SDK Dropdown components; responsive statistics and post toolbar use existing admin CSS. Post table uses actual publication and latest saved content timestamps; matching date filters/sort and status-analytics dates, no UI component or CSS changes. Large legacy admin dashboard and legacy CSS import require a dedicated dependency/component/stylesheet audit; runtime verification pending. Default post ordering now uses latest saved change (including drafts), shared with status tables and CSV. Website analytics header switches mutually exclusive views and external clicks; existing reaction controls and pagination reused. Silent revision-aware dashboard refresh; stable rows/counters, open top-level analytics update without filter or page resets. Existing UI/CSS retained; no new component types/selectors. Runtime pending.
@@ -127,8 +128,10 @@ type WebsiteVisitorRow = {
   browser: string;
   language: string;
   post_id?: number;
+  post_history?: boolean;
 };
 type WebsiteViewEvent = {
+  post_history?: boolean;
   viewed_at: string;
   visitor_type: "user" | "anonymous";
   full_name: string;
@@ -1345,12 +1348,13 @@ export default function AdminPage() {
       const response = await adminFetch(
         API_URL +
           "/admin/website-analytics/?type=visitors&visitor_id=" +
-          encodeURIComponent(visitor.visitor_id),
+          encodeURIComponent(visitor.visitor_id) + (visitor.post_history ? "&post_visitors=true" : ""),
         { cache: "no-store" },
       );
       if (!response.ok)
         throw new Error(`Unable to load visitor pages (${response.status}).`);
       const payload = await response.json();
+      setSelectedVisitor(payload.visitor ?? null);
       setVisitorPages(payload.pages ?? []);
     } catch (err) {
       setError(
@@ -1361,15 +1365,13 @@ export default function AdminPage() {
     }
   }
 
-  async function openPostEventVisitor(visitorId: string, postId?: number) {
+  async function openPostEventVisitor(visitorId: string, postId?: number, postHistory = false) {
     setAnalyticsLoading(true);
     setSelectedVisitor(null);
     setVisitorPages([]);
     setVisitorPagesPage(1);
     try {
-      const query = postId
-        ? `type=visitors&post_visitor_id=${encodeURIComponent(visitorId)}&post_id=${postId}`
-        : `type=visitors&visitor_id=${encodeURIComponent(visitorId)}`;
+      const query = `type=visitors&visitor_id=${encodeURIComponent(visitorId)}${postId || postHistory ? "&post_visitors=true" : ""}`;
       const response = await adminFetch(
         API_URL + "/admin/website-analytics/?" + query,
         { cache: "no-store" },
@@ -1388,13 +1390,13 @@ export default function AdminPage() {
     }
   }
 
-  async function openPageEvents(path: string) {
+  async function openPageEvents(path: string, visitor?: WebsiteVisitorRow) {
     setSelectedAnalyticsPath(path);
     setAnalyticsEventsPage(1);
     setAnalyticsLoading(true);
     try {
       const response = await adminFetch(
-        API_URL + "/admin/website-analytics/?path=" + encodeURIComponent(path),
+        API_URL + "/admin/website-analytics/?path=" + encodeURIComponent(path) + (visitor ? "&visitor_id=" + encodeURIComponent(visitor.visitor_id) + (visitor.post_history ? "&post_visitors=true" : "") : ""),
         { cache: "no-store" },
       );
       if (!response.ok)
@@ -1415,7 +1417,7 @@ export default function AdminPage() {
       setVisitorReturnState(selectedVisitor);
       setSelectedVisitor(null);
     }
-    await openPageEvents(path);
+    await openPageEvents(path, selectedVisitor ?? undefined);
   }
 
   function deletePost(post: AdminPost) {
@@ -2129,7 +2131,7 @@ export default function AdminPage() {
                     : selectedReport
                     ? `Report submitted for ${selectedReport.post_title}.`
                     : selectedVisitor
-                    ? postVisitorsMode ? "Post visits recorded by this browser or device." : "Pages visited by this browser or device."
+                    ? postVisitorsMode ? "Post visits recorded for this visitor identity." : "Pages visited by this visitor identity."
                     : postVisitorsMode
                       ? "Unique visitors who have viewed posts on SHIVANYAMS."
                     : selectedPost
@@ -2171,8 +2173,8 @@ export default function AdminPage() {
                               ? "View recorded clicks on external website links."
                               : "Select a page to inspect its individual page views."
                             : postVisitorsMode
-                              ? "Unique browser/device visitors across posts. IP address is informational and does not determine visitor identity."
-                              : "Unique registered accounts and anonymous browser identifiers. IP address is informational."}
+                              ? "Unique accounts and anonymous browsers across posts. Shared IP addresses do not merge different accounts."
+                              : "Unique accounts and anonymous browsers. Unambiguous browser history is grouped with its account; IP is informational."}
                 </p>
               </div>
               {analyticsType === "views" && !selectedAnalyticsPath && !selectedVisitor && !selectedPost && (
@@ -2943,7 +2945,7 @@ export default function AdminPage() {
                           <button
                             type="button"
                             className="admin-analytics-link"
-                            onClick={() => void openPostEventVisitor(event.visitor_id)}
+                            onClick={() => void openPostEventVisitor(event.visitor_id, undefined, event.post_history)}
                           >
                             {event.visitor_type === "user"
                               ? formatPersonName(event.full_name) || "Registered user"
@@ -3160,9 +3162,7 @@ export default function AdminPage() {
                           <button
                             type="button"
                             className="admin-analytics-link"
-                            onClick={() => postVisitorsMode && visitor.post_id
-                              ? void openPostEventVisitor(visitor.visitor_id, visitor.post_id)
-                              : void openVisitorDetails(visitor)}
+                            onClick={() => void openVisitorDetails(visitor)}
                           >
                             {visitor.visitor_type === "user"
                               ? formatPersonName(visitor.full_name) ||

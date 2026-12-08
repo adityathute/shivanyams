@@ -1,3 +1,8 @@
+# File Location: shivanyams/backend/apps/portal/tests/test_interactions.py
+# References: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2), read-only.
+# Repository Commit: d613340b91c030a8f7082824dc21d13c0e7b9cc6
+# Cleanup Status: Cleanup Pending
+# Cleanup Info: Visitor grouping, ambiguity, preserved snapshots, dashboard totals and scoped history regression; UI/SDK/custom/CSS: 0. Runtime pending.
 from django.urls import reverse
 from django.utils import timezone
 from rest_framework.test import APITestCase
@@ -284,6 +289,58 @@ class AdminIdentityTests(APITestCase):
         self.client.force_authenticate(user=ExternalAuthUser("admin", {"roles": ["admin"]}))
         result = self.client.get(url, {"type": "visitors"}).data
         self.assertEqual(result["visitors"][0]["full_name"], "member@example.com")
+
+
+class VisitorGroupingTests(APITestCase):
+    def test_login_combines_browser_history_without_merging_shared_ip_accounts(self):
+        category = Category.objects.create(name_en="Jobs", slug="jobs")
+        post = Post.objects.create(category=category, title_en="Job", slug="grouping-job",
+                                   status=Post.Status.PUBLISHED, published_at=timezone.now(), is_active=True)
+        web = reverse("track-website-view")
+        track = reverse("track-post-view", kwargs={"post_id": post.pk})
+        analytics = reverse("admin-website-analytics")
+        admin = ExternalAuthUser("admin", {"roles": ["admin"]})
+        first = ExternalAuthUser("first", {"roles": ["user"], "full_name": "First Member"})
+        second = ExternalAuthUser("second", {"roles": ["user"], "full_name": "Second Member"})
+
+        def visit(browser, user=None, path="/"):
+            self.client.force_authenticate(user=user)
+            self.assertEqual(self.client.post(web, {"visitor_id": browser, "path": path}, format="json", REMOTE_ADDR="127.0.0.1").status_code, 201)
+            self.assertEqual(self.client.post(track, {"visitor_id": browser}, format="json", REMOTE_ADDR="127.0.0.1").status_code, 201)
+
+        visit("browser-one")
+        visit("browser-one", first, "/jobs")
+        visit("browser-one")
+        visit("browser-two", second)
+        self.client.force_authenticate(user=admin)
+        for post_history in (False, True):
+            query = {"type": "visitors", **({"post_visitors": "true"} if post_history else {})}
+            rows = self.client.get(analytics, query).data["visitors"]
+            self.assertEqual(len(rows), 2)
+            row = next(row for row in rows if row["auth_user_id"] == "first")
+            self.assertEqual(row["total_views"], 3)
+            self.assertEqual(row["full_name"], "First Member")
+            detail = self.client.get(analytics, {**query, "visitor_id": row["visitor_id"]}).data
+            self.assertEqual(detail["visitor"]["total_views"], 3)
+            self.assertEqual(sum(page["views"] for page in detail["pages"]), 3)
+            page = detail["pages"][0]
+            events = self.client.get(analytics, {"path": page["path"], "visitor_id": row["visitor_id"],
+                                               **({"post_visitors": "true"} if post_history else {})}).data
+            self.assertEqual(events["views"], page["views"])
+
+        # Multiple accounts on one browser make its anonymous history ambiguous.
+        visit("browser-one", second)
+        self.client.force_authenticate(user=admin)
+        for post_history in (False, True):
+            query = {"type": "visitors", **({"post_visitors": "true"} if post_history else {})}
+            rows = self.client.get(analytics, query).data["visitors"]
+            self.assertEqual({row["auth_user_id"]: row["total_views"] for row in rows},
+                             {"": 2, "first": 1, "second": 2})
+        self.assertEqual(WebsiteView.objects.filter(auth_user_id="").count(), 2)
+        self.assertEqual(PostView.objects.filter(auth_user_id="").count(), 2)
+        stats = self.client.get(reverse("admin-dashboard-stats")).data
+        self.assertEqual(stats["website_visitors_count"], 3)
+        self.assertEqual(stats["post_visitors_count"], 3)
 
 
 class ImportantLinkFreshnessTests(APITestCase):

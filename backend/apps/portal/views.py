@@ -6,6 +6,7 @@
 # Repository Commit: 6d46cf2f9c13fe926ae3b7253f2bd349d49a05e9
 # Both repositories are read-only references.
 # Cleanup Status: Cleanup Pending
+# Visitor grouping: admin-only merged identities and scoped history; UI/CSS: 0. Runtime pending.
 # Cleanup Info: Automatic post newsletter delivery disabled; compact version reads retain the active working snapshot and publish can omit history. Full history and contact email retained. UI/CSS: 0. Runtime checks pending. Workflow publication refreshes active published ancestors in both endpoints, including former parents when a revision moves/removes a link and parents when a child is unpublished. Strict category direction; no pending parent version applied. Optional IndexNow notification after successful publication/status transitions and deletion, including old/new public paths and linked ancestors. UI/CSS: 0. Runtime verification pending. Quick Use post analytics source tracking; runtime checks pending. Public/admin database revision endpoints and private no-store public content responses; no migration or UI/CSS changes. Runtime tests pending. Django cleanup A: removed four unused imports, unused reaction post-id set and unused helpful-vote bindings; database calls, response and permissions retained. UI/SDK/CSS: 0. Runtime pending. Follow-up: removed the remaining unused comment post-id set reported by Ruff; query and response logic preserved. D2: 39 intentional DRF policy declarations retain identical values with scoped RUF012 annotations; review status membership set made immutable. UI/SDK/custom/CSS: 0. Runtime verification pending. E: preserve retryable email failure response and log only exception type, without message or credentials. UI/SDK/CSS: 0. Regression pending. F: Consolidate website path prefixes and Quick Use condition; preserve short-circuit evaluation, query and validation response. UI/SDK/custom/CSS: 0. Local verification pending. C: Share video HTTP URL pattern across listing and revision queries; retain PostgreSQL iregex. UI/SDK/custom/CSS: 0. New regression execution pending. D: Extract existing publication services unchanged; retain endpoint transactions and IndexNow calls. UI/SDK/custom/CSS: 0. Local runtime verification pending. E: shared publication query predicates or duplicate-query removal; UI/SDK/custom/CSS: 0; local runtime verification pending. F: eager-load read-only detail relations and nested metadata; query-count regression pending. UI/SDK/custom/CSS: 0. G: remove redundant read relation prefetch or batch FAQ helpful counts; UI/SDK/custom/CSS: 0; local verification pending. J: public thread depth batching and reaction/report annotations; UI/SDK/custom/CSS: 0; local verification pending. K: batch admin comment report rows and reporter snapshots; UI/SDK/custom/CSS: 0; local verification pending. L: reuse thread batching for selected moderation rows and deduplicate overlapping traversal; UI/SDK/custom/CSS: 0; local verification pending. N: isolate distinct viewer aggregation and add PostgreSQL plan comparison; UI/SDK/custom/CSS: 0; runtime verification pending. Security: align search visibility, validate search/contact inputs and prevent private search-history caching; runtime pending.
 
 import hashlib
@@ -85,6 +86,7 @@ from .serializers import (
     PostWriteSerializer,
     RelatedPostSerializer,
 )
+from .visitor_analytics import VisitorAnalytics, account_key, browser_key
 from .workflow import (
     is_public_workflow_post,
     propagate_parent_publication,
@@ -2435,11 +2437,9 @@ class TrackWebsiteView(APIView):
         else:
             browser = "Other"
 
-        # Authenticated visitors are grouped by account; anonymous by browser ID.
-        if auth_user_id:
-            identity_key = "user:" + hashlib.sha256(auth_user_id.encode("utf-8")).hexdigest()
-        else:
-            identity_key = "anon-client:" + hashlib.sha256(visitor_id.encode("utf-8")).hexdigest()
+        # Keep the original event identity and its browser association separately.
+        client_key = browser_key(visitor_id)
+        identity_key = account_key(auth_user_id) if auth_user_id else client_key
 
         with transaction.atomic():
             visitor, _ = WebsiteVisitor.objects.get_or_create(
@@ -2468,6 +2468,7 @@ class TrackWebsiteView(APIView):
             visitor.save(update_fields=update_fields)
             WebsiteView.objects.create(
                 visitor=visitor,
+                browser_key=client_key,
                 path=path,
                 referrer_url=clean_analytics_url(referrer_url),
                 attribution=clean_attribution(request.data.get("attribution")),
@@ -2491,58 +2492,15 @@ class AdminWebsiteAnalytics(AdminIdentityDisplayMixin, APIView):
         path = request.query_params.get("path")
         post_id = request.query_params.get("post_id")
 
+        identities = VisitorAnalytics()
         if analytics_type == "posts":
             if post_id:
                 post = get_object_or_404(Post, pk=post_id)
-                events = list(
-                    PostView.objects.filter(post=post)
-                    .select_related("visitor")
-                    .order_by("-viewed_at")[:500]
-                )
-                # Post records store only the Auth identity ID. Resolve display
-                # names from the same Portal visitor records used by the
-                # Website Visitors / Portal Users analytics, not a local copy
-                # of the Auth user profile.
-                auth_ids = {
-                    event.auth_user_id for event in events if event.auth_user_id
-                }
-                user_names = {}
-                user_browsers = {}
-                if auth_ids:
-                    for visitor in WebsiteVisitor.objects.filter(
-                        auth_user_id__in=auth_ids
-                    ).order_by("-last_seen_at").values(
-                        "auth_user_id", "full_name", "browser"
-                    ):
-                        user_names.setdefault(visitor["auth_user_id"], visitor["full_name"])
-                        if visitor["browser"] and visitor["browser"] != "Unknown":
-                            user_browsers.setdefault(visitor["auth_user_id"], visitor["browser"])
-                    for visit in WebsiteView.objects.filter(
-                        auth_user_id__in=auth_ids
-                    ).order_by("-viewed_at").values(
-                        "auth_user_id", "full_name", "browser"
-                    ):
-                        user_names.setdefault(visit["auth_user_id"], visit["full_name"])
-                        if visit["browser"] and visit["browser"] != "Unknown":
-                            user_browsers.setdefault(visit["auth_user_id"], visit["browser"])
-
+                events = PostView.objects.filter(post=post).select_related("visitor").order_by("-viewed_at")[:500]
                 return Response({
                     "post": {"id": post.id, "title": post.title_en, "slug": post.slug, "category": post.category.slug},
                     "views": post.view_events.count(),
-                    "events": [{
-                        "viewed_at": event.viewed_at,
-                        "visitor_type": "user" if event.auth_user_id else "anonymous",
-                        "auth_user_id": event.auth_user_id,
-                        "full_name": user_names.get(event.auth_user_id, ""),
-                        "visitor_id": event.visitor.visitor_id,
-                        "browser": user_browsers.get(event.auth_user_id, "Unknown"),
-                        "device": event.device,
-                        "language": event.language,
-                        "referrer_url": event.referrer_url,
-                        "attribution": event.attribution,
-                        "view_type": event.view_type,
-                        "ip_address": event.ip_address,
-                    } for event in events],
+                    "events": identities.event_rows(events, post=True),
                 })
 
             posts = (
@@ -2562,216 +2520,29 @@ class AdminWebsiteAnalytics(AdminIdentityDisplayMixin, APIView):
             })
 
         if analytics_type == "visitors":
-            if request.query_params.get("post_visitors") == "true":
-                post_visitors = (
-                    PostVisitor.objects.select_related("post")
-                    .annotate(
-                        total_views=Count("view_events"),
-                        last_viewed=Max("view_events__viewed_at"),
-                    )
-                    .filter(total_views__gt=0)
-                    .order_by("-last_seen_at")
-                )
-
-                # A visitor can have a PostVisitor row for many posts. Collapse
-                # those rows by the first-party visitor ID for unique people/devices.
-                unique_visitors = {}
-                for item in post_visitors:
-                    row = unique_visitors.get(item.visitor_id)
-                    last_event = item.view_events.order_by("-viewed_at").first()
-                    if row is None:
-                        unique_visitors[item.visitor_id] = {
-                            "visitor_id": item.visitor_id,
-                            "auth_user_id": item.auth_user_id,
-                            "first_seen": item.first_seen_at,
-                            "last_seen": item.last_seen_at,
-                            "last_viewed": item.last_viewed,
-                            "total_views": item.total_views,
-                            "post_ids": {item.post_id},
-                            "device": last_event.device if last_event else "unknown",
-                            "language": last_event.language if last_event else "",
-                            "post_id": item.post_id,
-                            "ip_address": last_event.ip_address if last_event else None,
-                        }
-                        continue
-
-                    row["first_seen"] = min(row["first_seen"], item.first_seen_at)
-                    if item.last_seen_at > row["last_seen"]:
-                        row["last_seen"] = item.last_seen_at
-                        row["last_viewed"] = item.last_viewed
-                        row["device"] = last_event.device if last_event else "unknown"
-                        row["language"] = last_event.language if last_event else ""
-                        row["post_id"] = item.post_id
-                        row["ip_address"] = last_event.ip_address if last_event else None
-                        if item.auth_user_id:
-                            row["auth_user_id"] = item.auth_user_id
-                    row["total_views"] += item.total_views
-                    row["post_ids"].add(item.post_id)
-
-                unique_rows = sorted(
-                    unique_visitors.values(),
-                    key=lambda row: row["last_seen"],
-                    reverse=True,
-                )[:500]
-                auth_ids = {row["auth_user_id"] for row in unique_rows if row["auth_user_id"]}
-                website_visitors = {}
-                if auth_ids:
-                    for item in WebsiteVisitor.objects.filter(auth_user_id__in=auth_ids).order_by("-last_seen_at"):
-                        website_visitors.setdefault(item.auth_user_id, item)
-
-                rows = []
-                for row in unique_rows:
-                    website_visitor = website_visitors.get(row["auth_user_id"])
-                    rows.append({
-                        "visitor_id": row["visitor_id"],
-                        "visitor_type": "user" if row["auth_user_id"] else "anonymous",
-                        "auth_user_id": row["auth_user_id"],
-                        "full_name": website_visitor.full_name if website_visitor else "",
-                        "ip_address": row["ip_address"],
-                        "browser": website_visitor.browser if website_visitor else "Unknown",
-                        "first_seen": row["first_seen"],
-                        "last_seen": row["last_seen"],
-                        "last_viewed": row["last_viewed"],
-                        "total_views": row["total_views"],
-                        "total_pages": len(row["post_ids"]),
-                        "device": row["device"],
-                        "language": row["language"],
-                        "post_id": row["post_id"],
-                    })
-                return Response({
-                    "visitors_count": len(unique_visitors),
-                    "visitors": rows,
-                })
-
-            post_visitor_id = request.query_params.get("post_visitor_id")
-            post_id_for_visitor = request.query_params.get("post_id")
-
-            if post_visitor_id and post_id_for_visitor:
-                post_visitor = (
-                    PostVisitor.objects.select_related("post")
-                    .filter(
-                        visitor_id=post_visitor_id,
-                        post_id=post_id_for_visitor,
-                    )
-                    .first()
-                )
-                if post_visitor:
-                    events = post_visitor.view_events.order_by("viewed_at")
-                    first_event = events.first()
-                    last_event = events.last()
-                    auth_user_id = post_visitor.auth_user_id
-                    website_visitor = (
-                        WebsiteVisitor.objects.filter(auth_user_id=auth_user_id)
-                        .order_by("-last_seen_at")
-                        .first()
-                        if auth_user_id else None
-                    )
-                    latest_website_view = (
-                        WebsiteView.objects.filter(auth_user_id=auth_user_id)
-                        .order_by("-viewed_at")
-                        .first()
-                        if auth_user_id else None
-                    )
-                    full_name = (
-                        (website_visitor.full_name if website_visitor else "")
-                        or (latest_website_view.full_name if latest_website_view else "")
-                    )
-                    browser = (
-                        (website_visitor.browser if website_visitor else "")
-                        or (latest_website_view.browser if latest_website_view else "")
-                        or "Unknown"
-                    )
-                    visitor_row = {
-                        "visitor_id": post_visitor.visitor_id,
-                        "visitor_type": "user" if auth_user_id else "anonymous",
-                        "auth_user_id": auth_user_id,
-                        "full_name": full_name,
-                        "ip_address": last_event.ip_address if last_event else None,
-                        "browser": browser,
-                        "first_seen": first_event.viewed_at if first_event else post_visitor.first_seen_at,
-                        "last_seen": last_event.viewed_at if last_event else post_visitor.last_seen_at,
-                        "last_viewed": last_event.viewed_at if last_event else None,
-                        "total_views": events.count(),
-                        "total_pages": 1 if events.exists() else 0,
-                        "device": last_event.device if last_event else "unknown",
-                        "language": last_event.language if last_event else "",
-                    }
-                    return Response({
-                        "visitor": visitor_row,
-                        "pages": [{
-                            "path": f"/{post_visitor.post.category.slug}/{post_visitor.post.slug}",
-                            "views": events.count(),
-                            "last_viewed": last_event.viewed_at if last_event else None,
-                        }] if events.exists() else [],
-                    })
-
-            if auth_user_id and not visitor_id:
-                visitor_id = (
-                    WebsiteVisitor.objects.filter(auth_user_id=auth_user_id)
-                    .order_by("-last_seen_at")
-                    .values_list("visitor_id", flat=True)
-                    .first()
-                )
-
-            if visitor_id:
-                visitor = WebsiteVisitor.objects.annotate(
-                    total_views=Count("views"),
-                    total_pages=Count("views__path", distinct=True),
-                    last_viewed=Max("views__viewed_at"),
-                ).filter(visitor_id=visitor_id).first()
-                if visitor:
-                    visitor_row = {
-                        "visitor_id": visitor.visitor_id,
-                        "visitor_type": "user" if visitor.auth_user_id else "anonymous",
-                        "auth_user_id": visitor.auth_user_id,
-                        "full_name": visitor.full_name if visitor.auth_user_id else "",
-                        "ip_address": visitor.ip_address,
-                        "browser": visitor.browser,
-                        "first_seen": visitor.first_seen_at,
-                        "last_seen": visitor.last_seen_at,
-                        "last_viewed": visitor.last_viewed,
-                        "total_views": visitor.total_views,
-                        "total_pages": visitor.total_pages,
-                        "device": visitor.views.order_by("-viewed_at").values_list("device", flat=True).first() or "unknown",
-                        "language": visitor.views.order_by("-viewed_at").values_list("language", flat=True).first() or "",
-                    }
-                    page_rows = (
-                        WebsiteView.objects.filter(visitor=visitor)
-                        .values("path")
-                        .annotate(views=Count("id"), last_viewed=Max("viewed_at"))
-                        .order_by("-views", "path")
-                    )
-                    return Response({"visitor": visitor_row, "pages": list(page_rows)})
-                return Response({"visitor": None, "pages": []})
-
-            visitors = WebsiteVisitor.objects.annotate(
-                total_views=Count("views"),
-                total_pages=Count("views__path", distinct=True),
-                last_viewed=Max("views__viewed_at"),
-            ).order_by("-last_seen_at")
-            if request.query_params.get("authenticated") == "true":
-                visitors = visitors.exclude(auth_user_id="")
-            elif request.query_params.get("authenticated") == "false":
-                visitors = visitors.filter(auth_user_id="")
-            rows = [{
-                "visitor_id": item.visitor_id,
-                "visitor_type": "user" if item.auth_user_id else "anonymous",
-                "auth_user_id": item.auth_user_id,
-                "full_name": item.full_name if item.auth_user_id else "",
-                "ip_address": item.ip_address,
-                "browser": item.browser,
-                "first_seen": item.first_seen_at,
-                "last_seen": item.last_seen_at,
-                "last_viewed": item.last_viewed,
-                "total_views": item.total_views,
-                "total_pages": item.total_pages,
-                "device": item.views.order_by("-viewed_at").values_list("device", flat=True).first() or "unknown",
-                "language": item.views.order_by("-viewed_at").values_list("language", flat=True).first() or "",
-            } for item in visitors[:500]]
+            post_history = request.query_params.get("post_visitors") == "true"
+            selected = visitor_id or (account_key(auth_user_id) if auth_user_id else None)
+            legacy_post = request.query_params.get("post_visitor_id")
+            if legacy_post:
+                post_history = True
+                selected = identities.identity(browser_key(legacy_post), "")[0]
+            if selected:
+                rows = identities.rows(post=post_history, selected=selected)
+                if not rows:
+                    return Response({"visitor": None, "pages": []})
+                row = rows[0]
+                pages = row.pop("pages")
+                return Response({"visitor": row, "pages": pages})
+            rows = identities.rows(post=post_history)
+            authenticated = request.query_params.get("authenticated")
+            if authenticated in ("true", "false"):
+                rows = [row for row in rows if bool(row["auth_user_id"]) == (authenticated == "true")]
+            for row in rows:
+                row.pop("pages")
             return Response({
-                "visitors_count": WebsiteVisitor.objects.count(),
-                "users_count": WebsiteVisitor.objects.exclude(auth_user_id="").values("auth_user_id").distinct().count(),
-                "visitors": rows,
+                "visitors_count": len(rows),
+                "users_count": identities.users_count(),
+                "visitors": rows[:500],
             })
 
         outbound_target = request.query_params.get("outbound_target")
@@ -2780,23 +2551,17 @@ class AdminWebsiteAnalytics(AdminIdentityDisplayMixin, APIView):
             return Response({"events": list(events.values("id", "target_url", "source_path", "ip_address", "clicked_at")[:500]), "total": events.count()})
 
         if path:
-            events = WebsiteView.objects.filter(path=path).select_related("visitor").order_by("-viewed_at")[:500]
+            post_history = request.query_params.get("post_visitors") == "true"
+            if post_history:
+                events = identities.event_query(visitor_id, post=True) if visitor_id else PostView.objects.all()
+                category, _, slug = path.strip("/").partition("/")
+                events = events.filter(post__category__slug=category, post__slug=slug)
+            else:
+                events = (identities.event_query(visitor_id) if visitor_id else WebsiteView.objects.all()).filter(path=path)
             return Response({
                 "path": path,
-                "views": WebsiteView.objects.filter(path=path).count(),
-                "events": [{
-                    "viewed_at": event.viewed_at,
-                    "visitor_type": "user" if event.auth_user_id else "anonymous",
-                        "auth_user_id": event.auth_user_id,
-                    "full_name": event.full_name if event.auth_user_id else "",
-                    "ip_address": event.ip_address,
-                    "visitor_id": event.visitor.visitor_id,
-                    "browser": event.browser,
-                    "device": event.device,
-                    "language": event.language,
-                    "referrer_url": event.referrer_url,
-                        "attribution": event.attribution,
-                } for event in events],
+                "views": events.count(),
+                "events": identities.event_rows(events.select_related("visitor").order_by("-viewed_at")[:500], post=post_history),
             })
 
         page_rows = (
@@ -2810,7 +2575,7 @@ class AdminWebsiteAnalytics(AdminIdentityDisplayMixin, APIView):
         )
         return Response({
             "views_count": WebsiteView.objects.count(),
-            "visitors_count": WebsiteVisitor.objects.count(),
+            "visitors_count": identities.count(),
             "pages": list(page_rows),
             "outbound_clicks": list(OutboundLinkClick.objects.values("target_url").annotate(clicks=Count("id"), last_clicked=Max("clicked_at")).order_by("-clicks", "target_url")[:500]),
             "outbound_clicks_count": OutboundLinkClick.objects.count(),
@@ -3127,15 +2892,8 @@ class AdminDashboardStats(AdminIdentityDisplayMixin, APIView):
             )
             return Response({"total": total, "results": rows, "reaction_type": reaction_filter})
 
-        # Keep the dashboard Portal users metric consistent with the
-        # authenticated-users analytics table. Both are based on distinct
-        # authenticated identities observed by the website visitor tracker.
-        users_count = (
-            WebsiteVisitor.objects.exclude(auth_user_id="")
-            .values("auth_user_id")
-            .distinct()
-            .count()
-        )
+        identities = VisitorAnalytics()
+        users_count = identities.users_count()
         published_version_number = PostVersion.objects.filter(
             post_id=OuterRef("pk"), is_published=True
         ).order_by("-version_number").values("version_number")[:1]
@@ -3149,10 +2907,10 @@ class AdminDashboardStats(AdminIdentityDisplayMixin, APIView):
             "edited_posts_count": edited_posts_count,
             "users_count": users_count,
             "website_views_count": WebsiteView.objects.count(),
-            "website_visitors_count": WebsiteVisitor.objects.count(),
+            "website_visitors_count": identities.count(),
             "questions_count": PostQuestion.objects.count(),
             # Count each visitor once across all posts, not once per post.
-            "post_visitors_count": PostVisitor.objects.values("visitor_id").distinct().count(),
+            "post_visitors_count": identities.count(post=True),
             "likes_count": sum(Post.objects.values_list("likes_count", flat=True)) + CommentReaction.objects.filter(reaction=CommentReaction.ReactionType.LIKE).count(),
             "dislikes_count": sum(Post.objects.values_list("dislikes_count", flat=True)) + CommentReaction.objects.filter(reaction=CommentReaction.ReactionType.DISLIKE).count(),
             "comments_count": Comment.objects.filter(parent__isnull=True).count(),

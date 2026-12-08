@@ -31,14 +31,14 @@ Product/repository identity is SHIVANYAMS V2. The npm package metadata records r
 
 | Metric | Count |
 |---|---:|
-| Total tracked files | 472 |
+| Total tracked files | 474 |
 | Clean | 81 |
-| Cleanup Pending | 339 |
+| Cleanup Pending | 341 |
 | Not Reviewed | 52 |
-| Reviewed files | 420 |
+| Reviewed files | 422 |
 | Review completion | 89.0% |
-| Organized | 101 |
-| Legacy | 371 |
+| Organized | 102 |
+| Legacy | 372 |
 
 ## Reference metadata standardization
 
@@ -701,3 +701,7 @@ Candidate: request-only proxy marker skips public catalogue SSR on ordinary admi
 ## Workflow listing date badges
 
 Source 8f28e806f2f29be88db93a681427ef8cb1d10bbb; reuse existing Jobs date palette for confirmed examination deadlines, admit-card download ranges/release dates and result dates in shared updates and category listings. One new pending/organized native date component; 472 tracked paths. Regression tests added; local build, lint and browser verification pending. No backend or schema changes.
+
+## Admin visitor identity grouping
+
+Account/browser event grouping, original snapshots preserved; IP informational only. One pending/organized helper and one pending/legacy migration. 474 tracked files. Migration and runtime tests pending.

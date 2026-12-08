@@ -2,13 +2,12 @@
  * References: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2), read-only.
  * Repository Commit: 8b993e69c9657264ad14a587643cff1848b454ca
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: SDK Select and StocksIcon/TrendingUpIcon/TrendingDownIcon/ArrowLeftIcon; Next Link; existing admin stat cards and scoped CSS. Runtime pending.
+ * Cleanup Info: SDK Select and StocksIcon/TrendingUpIcon/TrendingDownIcon; existing admin stat cards and scoped CSS. Omit zero previous counts and redundant dashboard link. Runtime pending.
  */
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
-import { ArrowLeftIcon, Select, StocksIcon, TrendingDownIcon, TrendingUpIcon } from "shivanya-ui";
+import { Select, StocksIcon, TrendingDownIcon, TrendingUpIcon } from "shivanya-ui";
 import { API_URL } from "../../../components/portal/category/CategoryGrid";
 import { adminFetch, formatCompactNumber } from "../admin-utils";
 
@@ -58,7 +57,6 @@ export function StatisticsCards({ refreshKey, onOpen }: { refreshKey: number; on
           <p>Monitor website performance and activity.</p>
         </div>
         <div className="admin-top-actions admin-statistics-controls">
-          <Link href="/admin" className="admin-secondary-button"><ArrowLeftIcon size={16} /> Dashboard</Link>
           <Select size="sm" aria-label="Statistics period" value={period} options={PERIODS} onChange={event => setPeriod(event.target.value as Period)} />
         </div>
       </header>
@@ -80,7 +78,7 @@ export function StatisticsCards({ refreshKey, onOpen }: { refreshKey: number; on
                     {loading ? <small className="admin-statistics-comparison">Loading…</small> : metric?.snapshot ? <small className="admin-statistics-comparison">Current status</small> : period === "all" ? <small className="admin-statistics-comparison">All-time total</small> : metric && previous != null ? (
                       <small className={`admin-statistics-comparison trend-${trend}`}>
                         {trend === "up" ? <TrendingUpIcon size={16} /> : trend === "down" ? <TrendingDownIcon size={16} /> : <StocksIcon size={16} />}
-                        {change === null && metric.value > 0 ? "New" : `${Math.abs(change ?? 0).toFixed(1)}%`} ({formatCompactNumber(previous)})
+                        {change === null && metric.value > 0 ? "New" : `${Math.abs(change ?? 0).toFixed(1)}%`}{previous > 0 ? ` (${formatCompactNumber(previous)})` : ""}
                       </small>
                     ) : <small className="admin-statistics-comparison">Unavailable</small>}
                   </button>

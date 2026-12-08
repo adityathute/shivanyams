@@ -4,7 +4,7 @@ Reference Repositories:
   shivanya-sdk v1.0.0 (branch sdk-v2)
   shivanya-auth v1.0.0 (branch auth-v2)
 
-Repository Commit: 78a9b3679547acbd996cad88022f2916e7305688
+Repository Commit: 72c79cdd2ab22de7840da37ad609a8a85c6442fc
 Both repositories are read-only references.
 Cleanup Status: Clean
 Cleanup Info: Verified Python cleanup and initial service inventory. UI/SDK/custom components/CSS selectors: 0.
@@ -23,7 +23,7 @@ Cleanup Info: Verified Python cleanup and initial service inventory. UI/SDK/cust
 | package.json version | `1.0.2` |
 | Framework | Next.js `16.4.6` |
 | React | `19.2.8` |
-| Last audited branch snapshot | `78a9b3679547acbd996cad88022f2916e7305688` plus F query changes |
+| Last audited branch snapshot | `72c79cdd2ab22de7840da37ad609a8a85c6442fc` plus G query changes |
 
 Product/repository identity is SHIVANYAMS V2. The npm package metadata records release `1.0.2` and supplies the sidebar version at build time; V2 remains the product/repository identity.
 
@@ -117,7 +117,11 @@ Shared the existing publication-state predicate across public listing, revision 
 
 ### F — Targeted query loading and profiling regression
 
-Static serializer audit found seven missing reverse one-to-one detail joins and missing photo/signature, job education and examination group/subject/fee prefetches. Added eager loading to public and admin read querysets; admin write queryset unchanged. Admin read FAQ/question prefetch uses unfiltered managers to preserve existing serializer filtering. Added zero-extra-query assertion for nested examination serialization and empty detail/requirement access after loading. Full endpoint query counts, local regression execution and browser integration pending; no measured speedup claimed. Relation traversal and comment recursion remain separate profiling candidates. No migration, dependency, UI or inventory changes.
+Static serializer audit found seven missing reverse one-to-one detail joins and missing photo/signature, job education and examination group/subject/fee prefetches. Added eager loading to public and admin read querysets; admin write queryset unchanged. Admin read FAQ/question prefetch uses unfiltered managers to preserve existing serializer filtering. Added zero-extra-query assertion for nested examination serialization and empty detail/requirement access after loading. Owner verified commit 72c79cdd: Ruff zero errors, 137/137 tests in 14.962 seconds (including zero-extra-query nested metadata regression), isolated PostgreSQL 16, system and migration checks passed, candidate API activated, all five services healthy, temporary resources removed and Git clean. Suite time increased from 9.498 seconds; cause not established. Full endpoint query counts and browser integration pending; no measured speedup claimed. Relation traversal and comment recursion remain separate profiling candidates. No migration, dependency, UI or inventory changes.
+
+### G — Remove redundant read queries and batch FAQ counts
+
+Read serializers always use filtered outgoing-relation querysets, bypassing the unfiltered prefetch; removed that prefetch only on public/admin reads, retained on admin writes. Annotated prefetched questions with helpful vote counts, with explicit fallback for other serializer callers and no visibility/order changes. Added zero-extra-query FAQ regression with 0/1/2 votes and unannotated response parity. Retained cross-category detail joins because serializer exposes every detail type and existing inconsistent data must not silently disappear. Actual endpoint timing and query totals remain pending; no speedup claimed. No schema, dependency, UI or inventory changes.
 
 ## Recent implementation update
 

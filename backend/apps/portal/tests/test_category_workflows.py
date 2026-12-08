@@ -1,9 +1,9 @@
 # File Location: shivanyams/backend/apps/portal/tests/test_category_workflows.py
 # Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2)
-# Repository Commit: 78a9b3679547acbd996cad88022f2916e7305688
+# Repository Commit: 72c79cdd2ab22de7840da37ad609a8a85c6442fc
 # Both repositories are read-only references.
 # Cleanup Status: Cleanup Pending
-# Cleanup Info: Category workflow tests retained; added linked tools visibility, validation and version snapshot regression coverage. Added structured instruction translation persistence, public visibility and invalid payload tests. UI/CSS: 0. Compact version responses and disabled post newsletter regression coverage added. Registry key/type tests added for eight extra tools. Runtime execution pending. Document Generator registration; runtime verification pending. Board-exam metadata, unknown/tentative date and reciprocal relationship regression tests; runtime pending. Job linked exam summary and date separation; runtime verification pending. Independent exam nested data, translations, partial update preservation and invalid fees regression coverage; not executed. Regression coverage for recursive version publication, review publish/archive, draft protection and reparenting; runtime pending. Linked exam summary regression covers exam type, custom Other dates, range and exclusion of recruitment application dates; not executed. Regression reproduces notification/application-only exam schedule and compares parent summary to public exam dates; mixed schedule, localization, revised dates and archive coverage retained. UI/CSS: 0. Not executed. Admit Card and Result multilingual fixture coverage plus published-only nested workflow summary, fallback dates/links and archive regression. UI/CSS: 0. Runtime pending. Extended linked exam regression for active links, saved group/action translations, fallback website and URL deduplication against detail fields. Existing publication and child regressions retained. UI/CSS: 0. Not executed. Added scheme public round-trip, invalid benefit row and partial update preservation regression. UI/CSS: 0. Not run. D: Add exact workflow graph and relation-type policy regression. UI/SDK/custom/CSS: 0. Local runtime verification pending. Ruff I001 workflow import formatting corrected; UI/SDK/custom/CSS: 0; runtime verification pending. E: shared publication query predicates or duplicate-query removal; UI/SDK/custom/CSS: 0; local runtime verification pending. F: eager-load read-only detail relations and nested metadata; query-count regression pending. UI/SDK/custom/CSS: 0.
+# Cleanup Info: Category workflow tests retained; added linked tools visibility, validation and version snapshot regression coverage. Added structured instruction translation persistence, public visibility and invalid payload tests. UI/CSS: 0. Compact version responses and disabled post newsletter regression coverage added. Registry key/type tests added for eight extra tools. Runtime execution pending. Document Generator registration; runtime verification pending. Board-exam metadata, unknown/tentative date and reciprocal relationship regression tests; runtime pending. Job linked exam summary and date separation; runtime verification pending. Independent exam nested data, translations, partial update preservation and invalid fees regression coverage; not executed. Regression coverage for recursive version publication, review publish/archive, draft protection and reparenting; runtime pending. Linked exam summary regression covers exam type, custom Other dates, range and exclusion of recruitment application dates; not executed. Regression reproduces notification/application-only exam schedule and compares parent summary to public exam dates; mixed schedule, localization, revised dates and archive coverage retained. UI/CSS: 0. Not executed. Admit Card and Result multilingual fixture coverage plus published-only nested workflow summary, fallback dates/links and archive regression. UI/CSS: 0. Runtime pending. Extended linked exam regression for active links, saved group/action translations, fallback website and URL deduplication against detail fields. Existing publication and child regressions retained. UI/CSS: 0. Not executed. Added scheme public round-trip, invalid benefit row and partial update preservation regression. UI/CSS: 0. Not run. D: Add exact workflow graph and relation-type policy regression. UI/SDK/custom/CSS: 0. Local runtime verification pending. Ruff I001 workflow import formatting corrected; UI/SDK/custom/CSS: 0; runtime verification pending. E: shared publication query predicates or duplicate-query removal; UI/SDK/custom/CSS: 0; local runtime verification pending. F: eager-load read-only detail relations and nested metadata; query-count regression pending. UI/SDK/custom/CSS: 0. G: remove redundant read relation prefetch or batch FAQ helpful counts; UI/SDK/custom/CSS: 0; local verification pending.
 
 from datetime import timedelta
 
@@ -19,6 +19,8 @@ from apps.portal.models import (
     NewsletterSubscription,
     Post,
     PostLink,
+    PostQuestion,
+    PostQuestionHelpfulVote,
     PostRelation,
     PostVersion,
 )
@@ -409,6 +411,26 @@ class RemainingCategoryWorkflowTests(APITestCase):
         self.assertEqual(rows[1]["important_links"][0]["url"], "https://example.com/scorecard")
         self.review(admit, Post.Status.ARCHIVED)
         self.assertEqual(updates(), [])
+
+    def test_public_faq_helpful_counts_use_loaded_annotations(self):
+        post = self.create_post("exams", "examination_details", {
+            "exam_type": "entrance",
+        }, "query-profile-faq")
+        self.review(post, Post.Status.PUBLISHED)
+        for index in range(3):
+            question = PostQuestion.objects.create(
+                post=post, question=f"Question {index}", answer="Answer",
+            )
+            for vote in range(index):
+                PostQuestionHelpfulVote.objects.create(
+                    question=question, visitor_hash=f"visitor-{vote}",
+                )
+        loaded = public_posts_for_kind("exams").get(pk=post.pk)
+        serializer = PostSerializer()
+        with self.assertNumQueries(0):
+            rows = serializer.get_faqs(loaded)
+        self.assertEqual([row["helpful_count"] for row in rows], [0, 1, 2])
+        self.assertEqual(rows, serializer.get_faqs(Post.objects.get(pk=post.pk)))
 
     def test_public_exam_nested_metadata_is_loaded_without_extra_queries(self):
         post = self.create_post("exams", "examination_details", {

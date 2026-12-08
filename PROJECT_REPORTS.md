@@ -4,7 +4,7 @@ Reference Repositories:
   shivanya-sdk v1.0.0 (branch sdk-v2)
   shivanya-auth v1.0.0 (branch auth-v2)
 
-Repository Commit: fd52046956c4e856ad2614c68d86dcbe9e0c2625
+Repository Commit: 4348a5bcfc03635f1b108f625c6b702bb824552d
 Both repositories are read-only references.
 Cleanup Status: Clean
 Cleanup Info: Verified Python cleanup and initial service inventory. UI/SDK/custom components/CSS selectors: 0.
@@ -31,13 +31,13 @@ Product/repository identity is SHIVANYAMS V2. The npm package metadata records r
 
 | Metric | Count |
 |---|---:|
-| Total tracked files | 467 |
+| Total tracked files | 468 |
 | Clean | 81 |
-| Cleanup Pending | 334 |
+| Cleanup Pending | 335 |
 | Not Reviewed | 52 |
-| Reviewed files | 415 |
+| Reviewed files | 416 |
 | Review completion | 88.9% |
-| Organized | 96 |
+| Organized | 97 |
 | Legacy | 371 |
 
 ## Reference metadata standardization
@@ -371,6 +371,16 @@ HomePage previously owned six ticker state values (pause, scroll availability, p
 
 No changes to hero astronomy, clock, sky palette, sidebar date computation or sticky-layout geometry. No new files/dependencies/CSS/API changes. Expected 100 existing tests, 186 non-test sources and 14 test files; these do not specifically exercise ticker rendering. Browser test required: desktop/tablet/mobile widths, 0/1/multiple pages, translated titles, manual next, 10-second autoplay, hover/focus/pointer pause, reduced motion, hidden tab and resize/font readiness. React Profiler must confirm ticker-only commits do not re-render HomePage subtree; no measured performance claim yet. Keep broader sidebar grouping/observer changes pending measured evidence.
 
+Owner verified C: 100/100 tests (796.6469 ms), strict TypeScript, zero-warning ESLint, asset preparation and production build passed (compile 2.3 s, TypeScript 2.6 s, static generation 40/40 in 948 ms). Ticker-specific browser and profiler checks remain pending.
+
+### 12.5.5.4 D — Listing and multilingual search calculation optimization
+
+Reviewed shared UpdatesSection, SearchPage, CategoryPage and representative Jobs, Examination, Tools and Videos listing derivations. Specialized pages already use memoized category-specific lists; retain their independent filters and sorting. One attempted category-access file retrieval returned 404, so no change to feature gating or assumption of equivalent category slug mapping. Preserve existing category predicates in each consumer; do not pass SearchPage results into UpdatesSection because their gating/fallback policies may differ.
+
+Compile full-field query normalization/tokenization once per scan in search-utils; retain matchesPostSearch compatibility wrapper, authoritative search_index and nested fallback behavior, Unicode normalization, all-term matching and empty-query semantics. No persistent text cache, so updated items remain searchable. SearchPage memoizes enabled items for matching/suggestions, and suggestion deduplication uses normalized-key Set preserving first label, scoring, popularity fallback and eight-item limit. UpdatesSection bypasses unnecessary localized field selection for full-field or empty queries. Both UpdatesSection and CategoryPage use shared decorate-sort-undecorate date helper, computing one timestamp per filtered item and retaining original comparator (including NaN for invalid dates), stable ties and source references without mutation. No changes to pagination, active category reset, UI, history requests, category API fetches or auth. Existing specialized category pages and category request lifecycle retained pending measured evidence.
+
+Three regression tests in search-utils.test.mjs use existing TypeScript transpile harness: multilingual matcher equivalence, updated item/authoritative index behavior, stable legacy date order including invalid/missing values and input identity. Expected 103 tests, 186 non-test sources, 15 test files. One new organized pending test file; no dependency/CSS/backend changes. Automated verification and browser search/filter/pagination checks pending; no measured latency or request reduction claimed.
+
 ### Remaining frontend stages
 
 | Stage | Scope |
@@ -383,7 +393,7 @@ No changes to hero astronomy, clock, sky palette, sidebar date computation or st
 | 12.5.5.7 | Frontend dependency and browser security, authenticated integration |
 | 12.5.5.8 | Full automated/browser verification and documentation closeout |
 
-Stages 1–3 complete in targeted local automated scope; stage 4 A source architecture baseline recorded, B automated verification passed, C ticker render isolation implemented, verification and measured browser baseline pending; D–J pending; stages 5–8 pending. Broader reachability, visual/browser and production gates retained. Production gates from 12.5.4.4 remain open. Production gates from 12.5.4.4 remain open.
+Stages 1–3 complete in targeted local automated scope; stage 4 A source architecture baseline recorded, B–C automated verification passed, D listing/search optimization implemented, verification and measured browser baseline pending; E–J pending; stages 5–8 pending. Broader reachability, visual/browser and production gates retained. Production gates from 12.5.4.4 remain open. Production gates from 12.5.4.4 remain open.
 
 ## Recent implementation update
 

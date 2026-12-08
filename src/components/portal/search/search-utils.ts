@@ -1,3 +1,9 @@
+/* File Location: shivanyams/src/components/portal/search/search-utils.ts
+ * Reference Repositories: shivanya-sdk and shivanya-auth (read-only).
+ * Repository Commit: 4348a5bcfc03635f1b108f625c6b702bb824552d
+ * Cleanup Status: Cleanup Pending
+ * Cleanup Info: Compile multilingual search queries once per scan; preserve single-post API and stable date ordering. UI/SDK/CSS: 0. Local verification pending.
+ */
 import type { Item } from "../data/portal-data";
 
 /** Normalize multilingual search input without changing Indic characters. */
@@ -42,13 +48,26 @@ export function getSearchablePostText(item: Item): string {
   return normalizeSearchText(values.join(" "));
 }
 
-export function matchesPostSearch(item: Item, query: string): boolean {
-  const normalizedQuery = normalizeSearchText(query);
-  if (!normalizedQuery) return true;
+/** Compile the query once for a complete listing scan, without retaining stale post data. */
+export function createPostSearchMatcher(query: string): (item: Item) => boolean {
+  const terms = normalizeSearchText(query).split(" ").filter(Boolean);
+  if (!terms.length) return () => true;
 
-  const searchableText = getSearchablePostText(item);
-  const terms = normalizedQuery.split(" ").filter(Boolean);
-  return terms.every((term) => searchableText.includes(term));
+  return (item) => {
+    const searchableText = getSearchablePostText(item);
+    return terms.every((term) => searchableText.includes(term));
+  };
+}
+
+export function matchesPostSearch(item: Item, query: string): boolean {
+  return createPostSearchMatcher(query)(item);
+}
+
+/** Parse each date once; retain the original stable comparator, including invalid dates. */
+export function sortPostsByDate<T extends { date?: string | null }>(items: readonly T[]): T[] {
+  return items.map(item => ({ item, time: new Date(item.date || "").getTime() }))
+    .sort((a, b) => b.time - a.time)
+    .map(({ item }) => item);
 }
 
 /** Format large post totals compactly (1,000 → 1k, 1,500 → 1.5k). */

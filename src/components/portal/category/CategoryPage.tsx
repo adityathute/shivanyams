@@ -3,10 +3,10 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: efc9dd86f429151288cfad39ea863e18c592901c
+ * Repository Commit: 4348a5bcfc03635f1b108f625c6b702bb824552d
  * Both repositories are read-only references.
- * Cleanup Status: Cleanup Pendingup Pending
- * Cleanup Info: Batch 13 audit. UI Audit: CategoryBadge from the shared CategoryGrid module and app-local PortalEmptyState. CSS mapping: CategoryPage.css. Invalid dates now fall back to localized “New” text; legacy CSS, category fetch fallback and search submit semantics require follow-up. Shared category rows use individual ToolIcon for tool posts. Shared post-display helpers retain original page-specific fallback behavior; no UI/CSS changes. Local verification pending. Removed unused Item type import after D4; date display unchanged. Shared post presentation helper; existing date and route policy retained; local regression pending.
+ * Cleanup Status: Cleanup Pending
+ * Cleanup Info: Batch 13 audit. UI Audit: CategoryBadge from the shared CategoryGrid module and app-local PortalEmptyState. CSS mapping: CategoryPage.css. Invalid dates now fall back to localized “New” text; legacy CSS, category fetch fallback and search submit semantics require follow-up. Shared category rows use individual ToolIcon for tool posts. Shared post-display helpers retain original page-specific fallback behavior; no UI/CSS changes. Local verification pending. Removed unused Item type import after D4; date display unchanged. Shared post presentation helper; existing date and route policy retained; local regression pending. Listing optimization D: parse dates once per filtered item, preserve stable ordering and existing query policies. Local verification pending.
  */
 "use client";
 
@@ -29,6 +29,7 @@ import { PortalEmptyState } from "./PortalEmptyState";
 import { usePortalLanguage } from "../context/PortalLanguageContext";
 import { authenticatedFetch } from "../../../lib/authenticated-fetch";
 import { formatPublicPostDate } from "../../../lib/post-presentation";
+import { sortPostsByDate } from "../search/search-utils";
 import { getListingItemCategory as getItemCategory, getListingItemTitle as getItemTitle, getListingItemDescription as getItemDescription } from "../utils/post-display";
 
 const categorySlugByType: Record<ItemType, string> = {
@@ -209,7 +210,7 @@ export function CategoryPage({ type }: { type: ItemType }) {
   const filtered = useMemo(() => {
     const term = query.trim().toLowerCase();
 
-    return data.items
+    return sortPostsByDate(data.items
       .filter((item) => {
         const itemType =
           categoryTypeBySlug[normalizeCategorySlug(item.type)];
@@ -224,12 +225,7 @@ export function CategoryPage({ type }: { type: ItemType }) {
             getItemDescription(item, language),
           ].some((value) => value.toLowerCase().includes(term))
         );
-      })
-      .sort(
-        (a, b) =>
-          new Date(b.date || "").getTime() -
-          new Date(a.date || "").getTime(),
-      );
+      }));
   }, [data.items, query, type, language]);
 
   return (

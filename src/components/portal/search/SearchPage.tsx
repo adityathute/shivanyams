@@ -1,3 +1,9 @@
+/* File Location: shivanyams/src/components/portal/search/SearchPage.tsx
+ * Reference Repositories: shivanya-sdk and shivanya-auth (read-only).
+ * Repository Commit: 4348a5bcfc03635f1b108f625c6b702bb824552d
+ * Cleanup Status: Cleanup Pending
+ * Cleanup Info: Reuse enabled-item list and compiled search predicate; deduplicate suggestions by normalized key without changing ranking. UI/SDK/CSS: 0. Local verification pending.
+ */
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
@@ -8,7 +14,7 @@ import { usePortalData } from "../data/portal-data";
 import { usePortalLanguage } from "../context/PortalLanguageContext";
 import { getPortalApiUrl } from "../category/CategoryGrid";
 import { authenticatedFetch } from "../../../lib/authenticated-fetch";
-import { formatCompactCount, getSearchablePostText, matchesPostSearch, normalizeSearchText } from "./search-utils";
+import { formatCompactCount, getSearchablePostText, createPostSearchMatcher, normalizeSearchText } from "./search-utils";
 import { isPortalCategoryEnabled, getPortalCategoryForType } from "../../../features/category-access";
 import "../../../styles/legacy/components/portal/saved/SavedPostsPage.css";
 import "./SearchPage.css";
@@ -50,7 +56,8 @@ const copy = {
 };
 
 function getSuggestions(items: Item[], query: string): string[] {
-  const terms = normalizeSearchText(query).split(" ").filter(Boolean);
+  const normalizedQuery = normalizeSearchText(query);
+  const terms = normalizedQuery.split(" ").filter(Boolean);
   const scored = items
     .map((item) => {
       const text = getSearchablePostText(item);
@@ -61,12 +68,14 @@ function getSuggestions(items: Item[], query: string): string[] {
     .sort((a, b) => b.score - a.score);
 
   const suggestions: string[] = [];
+  const seen = new Set<string>();
   const add = (value?: string | null) => {
     const label = value?.trim();
-    if (!label || normalizeSearchText(label) === normalizeSearchText(query)) return;
-    if (!suggestions.some((entry) => normalizeSearchText(entry) === normalizeSearchText(label))) {
-      suggestions.push(label);
-    }
+    if (!label) return;
+    const normalized = normalizeSearchText(label);
+    if (normalized === normalizedQuery || seen.has(normalized)) return;
+    seen.add(normalized);
+    suggestions.push(label);
   };
 
   scored.slice(0, 12).forEach(({ item }) => {
@@ -114,14 +123,18 @@ export function SearchPage() {
     });
   }, [query]);
 
+  const enabledItems = useMemo(
+    () => data.items.filter((item) => isPortalCategoryEnabled(getPortalCategoryForType(item.type))),
+    [data.items],
+  );
   const matchedItems = useMemo(
-    () => query ? data.items.filter((item) => isPortalCategoryEnabled(getPortalCategoryForType(item.type)) && matchesPostSearch(item, query)) : [],
-    [data.items, query],
+    () => query ? enabledItems.filter(createPostSearchMatcher(query)) : [],
+    [enabledItems, query],
   );
   const showNoResults = Boolean(query) && !data.loading && matchedItems.length === 0;
   const suggestions = useMemo(
-    () => showNoResults ? getSuggestions(data.items.filter((item) => isPortalCategoryEnabled(getPortalCategoryForType(item.type))), query) : [],
-    [data.items, query, showNoResults],
+    () => showNoResults ? getSuggestions(enabledItems, query) : [],
+    [enabledItems, query, showNoResults],
   );
 
   const searchFor = (value: string) => {

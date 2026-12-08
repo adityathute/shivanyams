@@ -1005,23 +1005,15 @@
 }
 
 
-/* Workflow dates reuse the Jobs deadline palette; ranges stack to fit phones. */
+/* Workflow listings reuse the Jobs deadline group, badge and date styling.
+   Only range wrapping and workflow-specific status colors differ. */
 .update-list > .update-row.update-row-workflow-date {
   grid-template-columns: max-content minmax(0, 1fr) max-content;
 }
 
 .update-row.update-row-workflow-date > .update-workflow-date {
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 4px;
-}
-
-.update-workflow-date-label {
-  color: var(--text-secondary, #596579);
-  font-size: 11px;
-  font-weight: 650;
-  text-align: right;
-  line-height: 1.2;
+  width: max-content;
+  max-width: 100%;
 }
 
 .update-row .update-workflow-date .deadline-declared {
@@ -1032,28 +1024,45 @@
   color: var(--text-secondary, #596579);
 }
 
-.update-workflow-date .update-application-deadline time {
+.update-row .update-workflow-date .update-application-deadline time {
   display: inline;
   color: inherit;
   font: inherit;
+  white-space: nowrap;
 }
 
 @media (max-width: 760px) {
   .update-row.update-row-workflow-date > .update-workflow-date {
     flex-direction: column-reverse;
-    gap: 3px;
+    align-items: flex-end;
+    gap: 4px;
   }
 
-  .update-workflow-date .update-application-deadline time {
+  .update-row .update-workflow-date .update-deadline-extended {
+    padding: 3px 7px;
+    font-size: 10px;
+    max-width: 112px;
+    white-space: normal;
+    text-align: center;
+    overflow-wrap: anywhere;
+  }
+
+  .update-row .update-workflow-date .update-application-deadline {
+    font-size: 13px;
+  }
+
+  .update-row .update-workflow-date .update-application-deadline time {
     display: block;
   }
 
   .update-workflow-date-separator {
     display: none;
   }
+}
 
-  .update-workflow-date-label {
+/* Narrow listing rows already hide the category badge, like Jobs. */
+@media (max-width: 390px) {
+  .update-row.update-row-workflow-date > .update-workflow-date {
     max-width: 112px;
-    overflow-wrap: anywhere;
   }
 }

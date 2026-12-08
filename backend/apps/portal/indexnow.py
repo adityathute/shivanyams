@@ -1,9 +1,9 @@
 # File Location: shivanyams/backend/apps/portal/indexnow.py
 # References: shivanya-sdk (sdk-v2); shivanya-auth (auth-v2)
-# Repository Commit: 2ba117b036d7b4adfc1e74accb8c80624eadf98a
+# Repository Commit: 606d684350ca49b4523315e4091d348a11f96ebe
 # Both repositories are read-only references.
 # Cleanup Status: Cleanup Pending
-# Cleanup Info: Optional bounded best-effort IndexNow submission after committed public changes; no private URLs or content bodies. Runtime pending.
+# Cleanup Info: Optional bounded best-effort IndexNow submission after committed public changes; no private URLs or content bodies. Runtime pending. E: keep nonfatal IndexNow boundary and existing exception-type-only logging. UI/SDK/CSS: 0.
 
 import json
 import logging
@@ -56,7 +56,8 @@ def submit_indexnow(paths):
             with urlopen(request, timeout=3) as response:
                 if response.status not in (200, 202):
                     logger.warning("IndexNow returned status %s", response.status)
-    except Exception as exc:
+    # Optional post-commit indexing must not turn successful publication into a failure.
+    except Exception as exc:  # noqa: BLE001 - best-effort external service boundary
         logger.warning("IndexNow submission failed: %s", type(exc).__name__)
 
 

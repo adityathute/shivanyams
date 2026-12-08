@@ -1,15 +1,17 @@
 # File Location: shivanyams/backend/apps/portal/tests/test_api.py
 # References: shivanya-sdk v1.0.0 (sdk-v2); shivanya-auth v1.0.0 (auth-v2), read-only.
-# Repository Commit: 61ff8b15d834faea81163e95f3a681a6682fa408
+# Repository Commit: 606d684350ca49b4523315e4091d348a11f96ebe
 # Cleanup Status: Cleanup Pending
-# Cleanup Info: Public/admin revision, draft isolation, metrics and no-store API regression tests. UI/CSS: 0. Tests not yet executed.
+# Cleanup Info: Public/admin revision, draft isolation, metrics and no-store API regression tests. UI/CSS: 0. Tests not yet executed. E: contact reply failure and retry regression; no real SMTP. UI/SDK/CSS: 0. Runtime pending.
+
+from unittest.mock import patch
 
 from django.urls import reverse
 from django.utils import timezone
 from rest_framework.test import APITestCase
 
 from apps.portal.authentication import ExternalAuthUser
-from apps.portal.models import Category, JobDetails, Post, PostVersion, VideoDetails
+from apps.portal.models import Category, ContactMessage, JobDetails, Post, PostVersion, VideoDetails
 
 
 class PublicLaunchAPITests(APITestCase):
@@ -218,3 +220,34 @@ class PublicLaunchAPITests(APITestCase):
         response = self.client.get(reverse("search-suggestions"), {"q": "r"})
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.data["suggestions"], [])
+
+
+class ContactReplyFailureTests(APITestCase):
+    def test_delivery_failure_preserves_message_and_allows_retry(self):
+        self.client.force_authenticate(
+            user=ExternalAuthUser("admin", {"roles": ["admin"]})
+        )
+        item = ContactMessage.objects.create(
+            submission_type=ContactMessage.SubmissionType.CONTACT,
+            name="Example", email="example@example.com", category="general",
+            subject="Question", message="Please help.",
+        )
+        url = reverse("admin-contact-messages")
+        payload = {"id": item.pk, "action": "reply", "reply": "Thank you."}
+        with patch("apps.portal.views.send_mail", side_effect=RuntimeError("private backend details")):
+            with self.assertLogs("apps.portal.views", level="WARNING") as captured:
+                response = self.client.patch(url, payload, format="json")
+        self.assertEqual(response.status_code, 503)
+        self.assertIn("RuntimeError", captured.output[0])
+        self.assertNotIn("private backend details", captured.output[0])
+        item.refresh_from_db()
+        self.assertEqual(item.status, ContactMessage.Status.NEW)
+        self.assertEqual(item.admin_reply, "")
+        self.assertIsNone(item.replied_at)
+        with patch("apps.portal.views.send_mail", return_value=1):
+            response = self.client.patch(url, payload, format="json")
+        self.assertEqual(response.status_code, 200)
+        item.refresh_from_db()
+        self.assertEqual(item.status, ContactMessage.Status.REPLIED)
+        self.assertEqual(item.admin_reply, "Thank you.")
+        self.assertIsNotNone(item.replied_at)

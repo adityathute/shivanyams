@@ -4,7 +4,7 @@ Reference Repositories:
   shivanya-sdk v1.0.0 (branch sdk-v2)
   shivanya-auth v1.0.0 (branch auth-v2)
 
-Repository Commit: b1bcab9d83d004eee32df3b6d3cd3e2414ec9e02
+Repository Commit: 606d684350ca49b4523315e4091d348a11f96ebe
 Both repositories are read-only references.
 Cleanup Status: Clean
 Cleanup Info: Backend lint configuration and verified unused-code results. UI/CSS: 0.
@@ -23,7 +23,7 @@ Cleanup Info: Backend lint configuration and verified unused-code results. UI/CS
 | package.json version | `1.0.2` |
 | Framework | Next.js `16.4.6` |
 | React | `19.2.8` |
-| Last audited branch snapshot | `b1bcab9d83d004eee32df3b6d3cd3e2414ec9e02` plus post-transfer permission audit |
+| Last audited branch snapshot | `606d684350ca49b4523315e4091d348a11f96ebe` plus external-service exception boundary review |
 
 Product/repository identity is SHIVANYAMS V2. The npm package metadata records release `1.0.2` and supplies the sidebar version at build time; V2 remains the product/repository identity.
 
@@ -73,6 +73,8 @@ All 231 eligible source, stylesheet, configuration and project-document files no
 **Batch 43:** Audited Portal migrations `0024`–`0032`, including duplicate-number branches, merge points and guarded legacy-column cleanup. No further safe source edit was justified from static inspection alone. All ten files remain Cleanup Pending / Legacy.
 
 ## Recent implementation update
+
+**12.5.4.2 E:** Owner confirmed zero RUF012 and unused/import diagnostics, eight remaining. Reviewed both external-service exception boundaries: IndexNow remains best-effort post-commit; contact email retains 503 and unchanged message state on failure. Added line-specific BLE001 annotations with rationale; contact failure now logs exception type only, not payload or credentials. Added mocked failure/retry regression; existing IndexNow mocked failure test retained. Local lint and Django tests pending. No migrations or inventory changes.
 
 **12.5.4.2 D5:** Owner verified D4 admin lint passes, 3 RUF012 and 11 total diagnostics remain, working tree clean. Reviewed PostTransferContract, PostTransferImport and PostTransferExport administrator-only permission lists. Preserved exact policy with three line-specific RUF012 annotations. Executable source unchanged. Final RUF012 audit and Django runtime checks pending. Inventory unchanged.
 
@@ -185,9 +187,9 @@ Local SDK package versions in `package.json`: `shivanya-core 1.1.0`, `shivanya-a
 
 | Commit | Changes |
 |---|---|
-| `b1bcab9d83d004eee32df3b6d3cd3e2414ec9e02` | Django admin slug configuration review |
+| `606d684350ca49b4523315e4091d348a11f96ebe` | Post-transfer admin permission review |
+| `b1bcab9d83d004eee32df3b6d3cd3e2414ec9e02` | Django admin slug configuration |
 | `54f3e2e0a7aa2787c2318d5f16305b9e23555dc3` | Serializer Meta review |
-| `abc41bc7b5f0b4b006530483c67f879bc2d8eba9` | DRF policies and immutable review statuses |
 
 **Latest owner evidence:** Portal registry migration commit `0679dd39aab9b6dae3af3b1018988429f5dbe400`: clean npm install (360 packages), both QPDF assets present, ESLint and TypeScript passed, production build and dev server succeeded (admin edit route HTTP 200). Previous crawler revision passed Django check and 5/5 IndexNow tests. Auth registry install/build and 32/32 backend tests passed per owner. All six SDK versions are published; no local SDK build or tarball lock rewriting is necessary. ESLint 9 emitted an install-time deprecation warning, not a lint failure. New CI and Docker configuration need runtime verification; no deployment performed. Ports and dependency versions unchanged.
 

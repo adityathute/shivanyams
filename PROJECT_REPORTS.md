@@ -4,7 +4,7 @@ Reference Repositories:
   shivanya-sdk v1.0.0 (branch sdk-v2)
   shivanya-auth v1.0.0 (branch auth-v2)
 
-Repository Commit: 3821bb252b45cf2fdde4fccb018f1276cb7da61a
+Repository Commit: bea8fbb766549b84a086728e50b564bd5289884a
 Both repositories are read-only references.
 Cleanup Status: Clean
 Cleanup Info: Verified Python cleanup and initial service inventory. UI/SDK/custom components/CSS selectors: 0.
@@ -23,7 +23,7 @@ Cleanup Info: Verified Python cleanup and initial service inventory. UI/SDK/cust
 | package.json version | `1.0.2` |
 | Framework | Next.js `16.4.6` |
 | React | `19.2.8` |
-| Last audited branch snapshot | `3821bb252b45cf2fdde4fccb018f1276cb7da61a` plus N optimization changes |
+| Last audited branch snapshot | `bea8fbb766549b84a086728e50b564bd5289884a` plus O relationship changes |
 
 Product/repository identity is SHIVANYAMS V2. The npm package metadata records release `1.0.2` and supplies the sidebar version at build time; V2 remains the product/repository identity.
 
@@ -149,7 +149,11 @@ Added isolated synthetic recruitment chain and comment scaling benchmark to the 
 
 ### N — Admin distinct-viewer aggregate and plan diagnostics
 
-Static inspection identified an outer distinct viewer aggregate grouping the wide post and related detail selection. Replaced it with a correlated per-post grouped count and zero fallback, preserving distinct nonempty authenticated view-event IDs. Added regression for duplicate/anonymous events and no-event posts. Existing benchmark prints PostgreSQL JIT setting and actual EXPLAIN ANALYZE BUFFERS plans for optimized and reconstructed former aggregate on the same exam detail fixture. No global JIT or database setting change. Root cause and speedup require local plan/benchmark verification. Run `python manage.py test apps.portal.tests.test_category_workflows.RemainingCategoryWorkflowTests.test_endpoint_performance_profile --verbosity 2` on isolated test database only. No migration, dependency, UI or inventory changes.
+Static inspection identified an outer distinct viewer aggregate grouping the wide post and related detail selection. Replaced it with a correlated per-post grouped count and zero fallback, preserving distinct nonempty authenticated view-event IDs. Added regression for duplicate/anonymous events and no-event posts. Existing benchmark prints PostgreSQL JIT setting and actual EXPLAIN ANALYZE BUFFERS plans for optimized and reconstructed former aggregate on the same exam detail fixture. No global JIT or database setting change. Owner verified bea8fbb7: Ruff zero errors, 145/145 tests in 13.601 seconds, dedicated 22-scenario run 3.127 seconds. Admin median latency per list/detail (ms): jobs 24.83/24.05, exams 28.56/27.47, admit cards 41.81/41.96, results 29.83/28.07. Query counts and payload sizes unchanged; maximum individual SQL 5 ms versus 131 ms. Reconstructed legacy and optimized exam PK plans both sub-millisecond execution (0.268/0.243 ms), JIT on but no compilation shown; exact earlier overhead remains unproven. System/migration checks passed, API activated, all five services healthy, temporary resources removed, Git clean. Run `python manage.py test apps.portal.tests.test_category_workflows.RemainingCategoryWorkflowTests.test_endpoint_performance_profile --verbosity 2` on isolated test database only. No migration, dependency, UI or inventory changes.
+
+### O — Recruitment relationship adjacency reuse
+
+Combine incoming and outgoing workflow edges into one ordered query and retain outgoing-first reciprocal precedence, category-pair rules and public visibility. Cache immutable adjacency tuples by post ID and visibility mode in serializer context; return independent list copies for descendant expansion. Added one-query/zero-repeat regression with draft exclusion and reciprocal ordering, plus two five-post shared-parent listing profiles (24 scenarios total). Remaining metadata and per-distinct-node costs are not eliminated. Local Ruff and runtime verification pending; no schema, dependency, UI or inventory changes.
 
 ## Recent implementation update
 

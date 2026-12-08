@@ -4,7 +4,7 @@ Reference Repositories:
   shivanya-sdk v1.0.0 (branch sdk-v2)
   shivanya-auth v1.0.0 (branch auth-v2)
 
-Repository Commit: 575307c413405d8d5315462cc33127c02b4a3526
+Repository Commit: 6ecd7790fa13c6ad3f30ca343c999c25cc443240
 Both repositories are read-only references.
 Cleanup Status: Clean
 Cleanup Info: Verified Python cleanup and initial service inventory. UI/SDK/custom components/CSS selectors: 0.
@@ -31,13 +31,13 @@ Product/repository identity is SHIVANYAMS V2. The npm package metadata records r
 
 | Metric | Count |
 |---|---:|
-| Total tracked files | 465 |
+| Total tracked files | 467 |
 | Clean | 81 |
-| Cleanup Pending | 332 |
+| Cleanup Pending | 334 |
 | Not Reviewed | 52 |
-| Reviewed files | 413 |
-| Review completion | 88.8% |
-| Organized | 94 |
+| Reviewed files | 415 |
+| Review completion | 88.9% |
+| Organized | 96 |
 | Legacy | 371 |
 
 ## Reference metadata standardization
@@ -355,6 +355,14 @@ Measurement protocol for subsequent batches: use same commit, representative see
 
 Batch order: B provider/API lifecycle; C homepage/hero; D category/updates/search; E post detail; F admin dashboard; G editor/forms; H comments/FAQ/engagement; I tool workspaces; J consolidated verification. B priority: trace revision/list consistency, initial hydration and overlapping refresh triggers, then add deterministic tests for any lifecycle change. Preserve partial-failure recovery, latest published content and authenticated/private boundaries. No blind memoization, global cache or polling removal. Whole-app unused export/asset reachability remains open. No classification promotions from this baseline.
 
+### 12.5.5.4 B — Public provider refresh coordination
+
+Owner pulled baseline 6ecd7790 with clean working tree. Verified that server SEO aggregate uses a maximum 20 posts per category while client fetchList traverses full pagination. Do not mark initial server data as a complete revision snapshot or suppress the initial client full load. Preserve anonymous no-store reads, existing revision and view-count logic, timeouts, partial failure recovery, two-minute cache, navigation/focus refresh, 30-second visible polling, Auth/CSRF contracts and provider context shape.
+
+Extract pure createPortalRefreshCoordinator: ordinary concurrent refresh calls share one active promise; mutations while active mark a boolean invalidation and drain one foreground trailing check after the current pass. Mutations during a trailing check mark another pass; idle mutation starts a foreground refresh. Unexpected rejection releases the lock (normal provider network failures remain handled in checkAndApply). Preserve original first-caller fallback policy for overlapping ordinary refresh calls. Move existing unchanged-row reuse helper to the same module, add array and row reference identity fast paths before JSON comparison; preserve ordering and key/equality behavior.
+
+Five deterministic tests: ordinary single flight, mutation burst coalescing, mutation during trailing pass, idle mutation and rejection recovery, unchanged/changed/reordered row identity. Expected 100 tests, 14 test files, 186 non-test sources. This reduces redundant mutation callback registration and avoids unnecessary serialization when references already match; no measured network or render reduction claimed. Existing mutation callbacks normally coalesced via the old active promise, so do not claim ten events previously caused ten network requests. Initial server/client overlap remains intentional pending a complete revision-consistent snapshot design. No new dependencies, CSS, API or backend changes. Local automated and browser request/profiler verification pending.
+
 ### Remaining frontend stages
 
 | Stage | Scope |
@@ -367,7 +375,7 @@ Batch order: B provider/API lifecycle; C homepage/hero; D category/updates/searc
 | 12.5.5.7 | Frontend dependency and browser security, authenticated integration |
 | 12.5.5.8 | Full automated/browser verification and documentation closeout |
 
-Stages 1–3 complete in targeted local automated scope; stage 4 A source architecture baseline recorded, measured browser baseline and B–J pending; stages 5–8 pending. Broader reachability, visual/browser and production gates retained. Production gates from 12.5.4.4 remain open. Production gates from 12.5.4.4 remain open.
+Stages 1–3 complete in targeted local automated scope; stage 4 A source architecture baseline recorded, B refresh coordination implemented, verification and measured browser baseline pending; C–J pending; stages 5–8 pending. Broader reachability, visual/browser and production gates retained. Production gates from 12.5.4.4 remain open. Production gates from 12.5.4.4 remain open.
 
 ## Recent implementation update
 

@@ -4,7 +4,7 @@ Reference Repositories:
   shivanya-sdk v1.0.0 (branch sdk-v2)
   shivanya-auth v1.0.0 (branch auth-v2)
 
-Repository Commit: 575307c413405d8d5315462cc33127c02b4a3526
+Repository Commit: 6ecd7790fa13c6ad3f30ca343c999c25cc443240
 Both repositories are read-only references.
 Cleanup Status: Clean
 Cleanup Info: Register shared workflow service; existing classifications retained. UI/SDK/custom/CSS: 0.
@@ -13,20 +13,20 @@ Cleanup Info: Register shared workflow service; existing classifications retaine
 
 **Repository:** `adityathute/shivanyams`  
 **Branch:** `shiv-v2`  
-**Source snapshot:** `575307c413405d8d5315462cc33127c02b4a3526` (465 tracked paths; React architecture baseline, classifications retained).
+**Source snapshot:** `6ecd7790fa13c6ad3f30ca343c999c25cc443240` (465 baseline paths plus two new refresh files; current register 467).
 **Inventory rule:** Every tracked file in the source snapshot plus this inventory file itself is listed below. New or moved files must be added/updated in the next report refresh.
 
 ## Summary
 
 | Metric | Count |
 |---|---:|
-| Total tracked files | 465 |
+| Total tracked files | 467 |
 | Clean | 81 |
-| Cleanup Pending | 332 |
+| Cleanup Pending | 334 |
 | Not Reviewed | 52 |
-| Organized | 94 |
+| Organized | 96 |
 | Legacy | 371 |
-| Reviewed files | 413 |
+| Reviewed files | 415 |
 
 **Classification note:** `Organized` means the file has been inspected, corrected and brought in line with current project standards; folder location alone does not determine this label. `Legacy` means older, incomplete, unmodernized or unmigrated code. `Not Reviewed` files remain provisionally `Legacy` until their audit. Cleanup Status and Structure Status are related but separately tracked.
 
@@ -71,7 +71,7 @@ Step 12.5.5.1: exact src inventory 283 files (183 non-test JS/TS-family sources,
 
 ## React optimization baseline
 
-Step 12.5.5.4 A records the server/client provider chain, existing request deduplication and state reuse, representative component hot spots and measurement protocol at 575307c4. Source-only baseline, no application or classification changes. 185 non-test sources, 13 tests, 95 previously verified regression tests, 18 direct dependencies. Browser request counts and React profiling are not yet measured. B prioritizes PortalDataProvider initial hydration and refresh lifecycle without weakening revision consistency. See PROJECT_REPORTS.md for ten-batch sequence and outstanding gates.
+Step 12.5.5.4 A records the server/client provider chain, existing request deduplication and state reuse, representative component hot spots and measurement protocol at 575307c4. Source-only baseline, no application or classification changes. 185 non-test sources, 13 tests, 95 previously verified regression tests, 18 direct dependencies. Browser request counts and React profiling are not yet measured. B implements shared refresh coordination and row identity fast paths; initial full client load retained because server snapshot is limited to 20 per category. Adds two organized pending files; current src inventory 289 files, 47 Clean, 208 Cleanup Pending, 34 Not Reviewed; 56 Organized, 233 Legacy. Expected 186 non-test sources, 14 tests files and 100 regression tests; verification pending. See PROJECT_REPORTS.md for ten-batch sequence and outstanding gates.
 
 ## Backend security closeout
 
@@ -546,3 +546,5 @@ Step 12.5.4.4 stages 1–7 completed in local automated scope; final evidence an
 | 463 | `shivanyams/src/lib/moderation-matcher.test.ts` | Cleanup Pending | Organized |
 | 464 | `shivanyams/src/lib/post-presentation.ts` | Cleanup Pending | Organized |
 | 465 | `shivanyams/src/lib/post-presentation.test.ts` | Cleanup Pending | Organized |
+| 466 | `shivanyams/src/lib/portal-refresh.ts` | Cleanup Pending | Organized |
+| 467 | `shivanyams/src/lib/portal-refresh.test.ts` | Cleanup Pending | Organized |

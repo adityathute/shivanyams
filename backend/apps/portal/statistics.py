@@ -9,12 +9,21 @@ from django.db.models import Count, OuterRef, Subquery
 from django.utils import timezone
 
 from .models import (
-    Comment, CommentReaction, CommentReport, NewsletterSubscription, Post,
-    PostQuestion, PostReaction, PostReport, PostShare, PostVersion, PostView,
-    SavedPost, WebsiteView,
+    Comment,
+    CommentReaction,
+    CommentReport,
+    NewsletterSubscription,
+    Post,
+    PostQuestion,
+    PostReaction,
+    PostReport,
+    PostShare,
+    PostVersion,
+    PostView,
+    SavedPost,
+    WebsiteView,
 )
 from .visitor_analytics import VisitorAnalytics, browser_key
-
 
 PERIODS = {"24h": 1, "7": 7, "30": 30, "180": 180, "365": 365, "all": None}
 

@@ -4,7 +4,7 @@ Reference Repositories:
   shivanya-sdk v1.0.0 (branch sdk-v2)
   shivanya-auth v1.0.0 (branch auth-v2)
 
-Repository Commit: 72c79cdd2ab22de7840da37ad609a8a85c6442fc
+Repository Commit: 5238db95aac68d1aa6ef4a58fdced4f0a3c55b10
 Both repositories are read-only references.
 Cleanup Status: Clean
 Cleanup Info: Verified Python cleanup and initial service inventory. UI/SDK/custom components/CSS selectors: 0.
@@ -23,7 +23,7 @@ Cleanup Info: Verified Python cleanup and initial service inventory. UI/SDK/cust
 | package.json version | `1.0.2` |
 | Framework | Next.js `16.4.6` |
 | React | `19.2.8` |
-| Last audited branch snapshot | `72c79cdd2ab22de7840da37ad609a8a85c6442fc` plus G query changes |
+| Last audited branch snapshot | `5238db95aac68d1aa6ef4a58fdced4f0a3c55b10` plus H query changes |
 
 Product/repository identity is SHIVANYAMS V2. The npm package metadata records release `1.0.2` and supplies the sidebar version at build time; V2 remains the product/repository identity.
 
@@ -121,7 +121,11 @@ Static serializer audit found seven missing reverse one-to-one detail joins and 
 
 ### G — Remove redundant read queries and batch FAQ counts
 
-Read serializers always use filtered outgoing-relation querysets, bypassing the unfiltered prefetch; removed that prefetch only on public/admin reads, retained on admin writes. Annotated prefetched questions with helpful vote counts, with explicit fallback for other serializer callers and no visibility/order changes. Added zero-extra-query FAQ regression with 0/1/2 votes and unannotated response parity. Retained cross-category detail joins because serializer exposes every detail type and existing inconsistent data must not silently disappear. Actual endpoint timing and query totals remain pending; no speedup claimed. No schema, dependency, UI or inventory changes.
+Read serializers always use filtered outgoing-relation querysets, bypassing the unfiltered prefetch; removed that prefetch only on public/admin reads, retained on admin writes. Annotated prefetched questions with helpful vote counts, with explicit fallback for other serializer callers and no visibility/order changes. Added zero-extra-query FAQ regression with 0/1/2 votes and unannotated response parity. Retained cross-category detail joins because serializer exposes every detail type and existing inconsistent data must not silently disappear. Owner verified commit 5238db95: Ruff zero errors, 138/138 tests in 14.835 seconds on isolated PostgreSQL 16, system and migration checks passed, candidate API activated, five services healthy, temporary resources removed and Git clean. Actual endpoint timing remains pending. No schema, dependency, UI or inventory changes.
+
+### H — Recruitment ancestor query optimization
+
+Replaced the two-stage relation-ID and public-parent lookup with a single distinct parent queryset per eligible traversal node. Both stored directions, allowed relation types, rank/category rules, active publication state, active category and visited deduplication retained. Existing related-post serialization and publication transactions unchanged. Added three-query chain regression with reciprocal links, draft/inactive and unrelated relation exclusions. Expected reduction from six to three queries for this fixture; runtime assertion and endpoint timing pending. No schema, dependency, UI or inventory changes.
 
 ## Recent implementation update
 

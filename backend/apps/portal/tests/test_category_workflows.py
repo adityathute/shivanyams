@@ -3,6 +3,7 @@
 # Repository Commit: 96f7817db543bb024683f4a308f689218ef75689
 # Both repositories are read-only references.
 # Cleanup Status: Cleanup Pending
+# Result ancestor regression: inherited and reciprocal exam links, deduplication, translations and public visibility. UI/CSS: 0; runtime execution pending.
 # Cleanup Info: Category workflow tests retained; added linked tools visibility, validation and version snapshot regression coverage. Added structured instruction translation persistence, public visibility and invalid payload tests. UI/CSS: 0. Compact version responses and disabled post newsletter regression coverage added. Registry key/type tests added for eight extra tools. Runtime execution pending. Document Generator registration; runtime verification pending. Board-exam metadata, unknown/tentative date and reciprocal relationship regression tests; runtime pending. Job linked exam summary and date separation; runtime verification pending. Independent exam nested data, translations, partial update preservation and invalid fees regression coverage; not executed. Regression coverage for recursive version publication, review publish/archive, draft protection and reparenting; runtime pending. Linked exam summary regression covers exam type, custom Other dates, range and exclusion of recruitment application dates; not executed. Regression reproduces notification/application-only exam schedule and compares parent summary to public exam dates; mixed schedule, localization, revised dates and archive coverage retained. UI/CSS: 0. Not executed. Admit Card and Result multilingual fixture coverage plus published-only nested workflow summary, fallback dates/links and archive regression. UI/CSS: 0. Runtime pending. Extended linked exam regression for active links, saved group/action translations, fallback website and URL deduplication against detail fields. Existing publication and child regressions retained. UI/CSS: 0. Not executed. Added scheme public round-trip, invalid benefit row and partial update preservation regression. UI/CSS: 0. Not run. D: Add exact workflow graph and relation-type policy regression. UI/SDK/custom/CSS: 0. Local runtime verification pending. Ruff I001 workflow import formatting corrected; UI/SDK/custom/CSS: 0; runtime verification pending. E: shared publication query predicates or duplicate-query removal; UI/SDK/custom/CSS: 0; local runtime verification pending. F: eager-load read-only detail relations and nested metadata; query-count regression pending. UI/SDK/custom/CSS: 0. G: remove redundant read relation prefetch or batch FAQ helpful counts; UI/SDK/custom/CSS: 0; local verification pending. H: direct public ancestor lookup and reciprocal query-count regression; UI/SDK/custom/CSS: 0; local verification pending. I: batch public descendant dates, active links and category details; UI/SDK/custom/CSS: 0; runtime verification pending. J: public thread depth batching and reaction/report annotations; UI/SDK/custom/CSS: 0; local verification pending. K: batch admin comment report rows and reporter snapshots; UI/SDK/custom/CSS: 0; local verification pending. L: reuse thread batching for selected moderation rows and deduplicate overlapping traversal; UI/SDK/custom/CSS: 0; local verification pending. M: isolated endpoint profiling fixture; UI/SDK/custom/CSS: 0; runtime measurement pending. N: isolate distinct viewer aggregation and add PostgreSQL plan comparison; UI/SDK/custom/CSS: 0; runtime verification pending. O: single-query bidirectional adjacency and serializer-context cache; UI/SDK/custom/CSS: 0; runtime verification pending. P: batch outgoing list relationships and reuse public exam summaries in serializer context; UI/SDK/custom/CSS: 0; runtime verification pending. Q: batch root adjacency across list serialization with visibility parity; UI/SDK/custom/CSS: 0; runtime verification pending. R: batch public admit descendant adjacency before exam summary expansion; UI/SDK/custom/CSS: 0; runtime verification pending. S: narrow related-post query projection; UI/SDK/custom/CSS: 0; runtime verification pending. T: add remaining category read performance coverage; runtime verification pending. U: all-category authorization and visibility regression matrix; runtime verification pending.
 
 from datetime import timedelta
@@ -590,6 +591,52 @@ class RemainingCategoryWorkflowTests(APITestCase):
         public = self.client.get(self.detail_url("admit-cards", admit, public=True)).data
         self.assertEqual(public["related_posts"][0]["post"]["id"], result.pk)
         self.assertEqual(public["workflow_connections"], [])
+
+    def test_result_inherits_public_exam_through_admit_card(self):
+        exam = self.create_post("exams", "examination_details", {}, "result-ancestor-exam")
+        admit = self.create_post("admit-cards", "admit_card_details", {}, "result-ancestor-admit")
+        result = self.create_post("results", "result_details", {"result_type": "final"}, "result-ancestor-result")
+        unrelated = self.create_post("exams", "examination_details", {}, "result-unrelated-exam")
+        for post in (exam, admit, result, unrelated):
+            self.review(post, Post.Status.PUBLISHED)
+        PostRelation.objects.create(source_post=admit, target_post=exam, relation_type="examination")
+        PostRelation.objects.create(source_post=result, target_post=admit, relation_type="admit_card")
+        admin_url = self.detail_url("results", result)
+        public_url = self.detail_url("results", result, public=True)
+
+        def public_exams():
+            response = self.client.get(public_url)
+            self.assertEqual(response.status_code, 200, response.data)
+            return [row["post"] for row in response.data["related_posts"]
+                    if row["post"]["category"]["slug"] == "exams"]
+
+        self.assertEqual([row["post"]["id"] for row in self.client.get(admin_url).data["related_posts"]], [admit.pk])
+        self.client.force_authenticate(user=None)
+        self.assertEqual([row["id"] for row in public_exams()], [exam.pk])
+        self.assertEqual(public_exams()[0]["title_mr"], exam.title_mr)
+        self.assertEqual(public_exams()[0]["title_hi"], exam.title_hi)
+        self.assertEqual(PostRelation.objects.filter(source_post=result).count(), 1)
+
+        # Direct and inherited links to the same exam must not duplicate it.
+        direct = PostRelation.objects.create(source_post=result, target_post=exam, relation_type="examination")
+        self.assertEqual([row["id"] for row in public_exams()], [exam.pk])
+        direct.delete()
+
+        # Legacy reciprocal relationships are resolved in either direction.
+        PostRelation.objects.filter(source_post=admit, target_post=exam).delete()
+        PostRelation.objects.create(source_post=exam, target_post=admit, relation_type="admit_card")
+        self.assertEqual([row["id"] for row in public_exams()], [exam.pk])
+
+        Post.objects.filter(pk=exam.pk).update(is_active=False)
+        self.assertEqual(public_exams(), [])
+        Post.objects.filter(pk=exam.pk).update(is_active=True, status=Post.Status.DRAFT, published_at=None)
+        self.assertEqual(public_exams(), [])
+        Post.objects.filter(pk=exam.pk).update(status=Post.Status.PUBLISHED, published_at=timezone.now())
+        Category.objects.filter(pk=exam.category_id).update(is_active=False)
+        self.assertEqual(public_exams(), [])
+        Category.objects.filter(pk=exam.category_id).update(is_active=True)
+        Post.objects.filter(pk=admit.pk).update(is_active=False)
+        self.assertEqual(public_exams(), [])
 
     def test_new_result_parent_must_be_published_and_unique(self):
         exam = self.create_post("exams", "examination_details", {"exam_type": "entrance"}, "parent-exam-choice-fixture")

@@ -3,6 +3,7 @@
 # Cleanup Info: All-category transfer and draft safety regression tests; not executed.
 from django.urls import reverse
 from rest_framework.test import APITestCase
+
 from apps.portal.authentication import ExternalAuthUser
 from apps.portal.models import Category, Post, PostVersion
 from apps.portal.post_transfer import CATEGORIES

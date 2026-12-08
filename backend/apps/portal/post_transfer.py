@@ -19,7 +19,6 @@ from .models import Category, Post, PostVersion
 from .permissions import IsPortalAdmin
 from .serializers import DETAIL_SERIALIZERS, PostWriteSerializer
 
-
 VERSION = "1.0"
 CATEGORIES = dict(zip(
     ("jobs", "schemes", "exams", "admit-cards", "results", "guides", "videos", "tools"),

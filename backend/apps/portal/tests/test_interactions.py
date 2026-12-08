@@ -3,7 +3,17 @@ from django.utils import timezone
 from rest_framework.test import APITestCase
 
 from apps.portal.authentication import ExternalAuthUser
-from apps.portal.models import Category, Post, SavedPost, NewsletterSubscription, PostView, ToolDetails, WebsiteView, ImportantLink, OutboundLinkClick
+from apps.portal.models import (
+    Category,
+    ImportantLink,
+    NewsletterSubscription,
+    OutboundLinkClick,
+    Post,
+    PostView,
+    SavedPost,
+    ToolDetails,
+    WebsiteView,
+)
 
 
 class SharedInteractionTests(APITestCase):
@@ -226,6 +236,7 @@ class OutboundAnalyticsTests(APITestCase):
 class ClientIPTests(APITestCase):
     def test_trusted_proxy_and_spoofing(self):
         from django.test import RequestFactory, override_settings
+
         from apps.portal.client_ip import get_client_ip
         factory = RequestFactory()
         with override_settings(PORTAL_TRUSTED_PROXY_NETWORKS=["172.18.0.1/32"]):
@@ -248,7 +259,10 @@ class ClientIPTests(APITestCase):
 
 class AdminIdentityTests(APITestCase):
     def test_verified_name_and_email_fallback(self):
-        from apps.portal.admin_identity import capture_admin_identity, enrich_admin_identities
+        from apps.portal.admin_identity import (
+            capture_admin_identity,
+            enrich_admin_identities,
+        )
         user = ExternalAuthUser("member", {"email": "member@example.com", "first_name": " ", "last_name": ""})
         capture_admin_identity(user)
         row = {"auth_user_id": "member", "full_name": ""}

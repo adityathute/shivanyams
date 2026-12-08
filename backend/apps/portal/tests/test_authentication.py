@@ -1,6 +1,6 @@
 import json
-from urllib.error import HTTPError, URLError
 from unittest.mock import patch
+from urllib.error import HTTPError, URLError
 
 from django.conf import settings
 from django.test import SimpleTestCase

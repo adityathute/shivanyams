@@ -8,61 +8,73 @@
 # Cleanup Status: Cleanup Pending
 # Cleanup Info: Automatic post newsletter delivery disabled; compact version reads retain the active working snapshot and publish can omit history. Full history and contact email retained. UI/CSS: 0. Runtime checks pending. Workflow publication refreshes active published ancestors in both endpoints, including former parents when a revision moves/removes a link and parents when a child is unpublished. Strict category direction; no pending parent version applied. Optional IndexNow notification after successful publication/status transitions and deletion, including old/new public paths and linked ancestors. UI/CSS: 0. Runtime verification pending. Quick Use post analytics source tracking; runtime checks pending. Public/admin database revision endpoints and private no-store public content responses; no migration or UI/CSS changes. Runtime tests pending. Django cleanup A: removed four unused imports, unused reaction post-id set and unused helpful-vote bindings; database calls, response and permissions retained. UI/SDK/CSS: 0. Runtime pending. Follow-up: removed the remaining unused comment post-id set reported by Ruff; query and response logic preserved.
 
-from django.db import transaction
-from django.core import signing
-from django.core.mail import send_mail
 import hashlib
 from urllib.parse import urlsplit, urlunsplit
+
+from django.core import signing
+from django.core.mail import send_mail
+from django.db import transaction
+from django.db.models import (
+    Count,
+    Exists,
+    F,
+    Max,
+    OuterRef,
+    Prefetch,
+    Q,
+    Subquery,
+    TextField,
+    Value,
+)
+from django.db.models.functions import Cast, Greatest
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from django.utils.text import slugify
-from django.db.models import Count, Exists, F, Max, OuterRef, Prefetch, Q, Subquery, Value, TextField
-from django.db.models.functions import Cast, Greatest
 from rest_framework import generics, permissions, status, viewsets
 from rest_framework.exceptions import NotFound, ValidationError
+from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
-from rest_framework.permissions import IsAuthenticated
 
+from .admin_identity import AdminIdentityDisplayMixin
 from .authentication import ShivanyaAuthNoCSRFAuthentication
+from .client_ip import get_client_ip
+from .comment_moderation import contains_abusive_language, validate_comment_content
+from .indexnow import public_post_path, queue_indexnow
 from .models import (
     Category,
     Comment,
     CommentReaction,
     CommentReport,
-    NewsletterSubscription,
-    NewsletterSubscriptionEvent,
-    PostReport,
-    PostShare,
+    ContactMessage,
     ImportantLink,
-    OutboundLinkClick,
     JobPost,
     JobPostFee,
     LanguageChoices,
+    NewsletterSubscription,
+    NewsletterSubscriptionEvent,
+    OutboundLinkClick,
     Post,
     PostDate,
     PostFAQ,
+    PostOrganizationType,
     PostQuestion,
     PostQuestionHelpfulVote,
     PostReaction,
     PostRelation,
+    PostReport,
+    PostShare,
     PostStatusHistory,
     PostVersion,
     PostView,
-    ToolDetails,
     PostVisitor,
-    WebsiteVisitor,
-    WebsiteView,
     SavedPost,
-    PostOrganizationType,
     SearchHistory,
-    ContactMessage,
+    ToolDetails,
+    WebsiteView,
+    WebsiteVisitor,
 )
-from .client_ip import get_client_ip
-from .admin_identity import AdminIdentityDisplayMixin
 from .permissions import IsPortalAdmin, IsPortalIdentity
-from .comment_moderation import contains_abusive_language, validate_comment_content
-from .indexnow import public_post_path, queue_indexnow
 from .serializers import (
     CategorySerializer,
     CommentSerializer,
@@ -71,7 +83,6 @@ from .serializers import (
     PostWriteSerializer,
     RelatedPostSerializer,
 )
-
 
 PUBLIC_POST_STATUSES = (Post.Status.PUBLISHED,)
 SUPPORTED_CONTENT_KINDS = {
@@ -3227,8 +3238,8 @@ class PublicContactMessage(APIView):
         if submission_type == ContactMessage.SubmissionType.CONTACT and not name:
             return Response({"detail": "Please provide your name."}, status=status.HTTP_400_BAD_REQUEST)
         if email:
-            from django.core.validators import validate_email
             from django.core.exceptions import ValidationError as DjangoValidationError
+            from django.core.validators import validate_email
             try:
                 validate_email(email)
             except DjangoValidationError:

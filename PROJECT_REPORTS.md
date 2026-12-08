@@ -4,7 +4,7 @@ Reference Repositories:
   shivanya-sdk v1.0.0 (branch sdk-v2)
   shivanya-auth v1.0.0 (branch auth-v2)
 
-Repository Commit: 344bbda937ab79a9bc24a7b5d07b9d43083a32d8
+Repository Commit: 07c3a1a1ac21ae1005868dc2d1d142e9c337f07d
 Both repositories are read-only references.
 Cleanup Status: Clean
 Cleanup Info: Backend lint configuration and verified unused-code results. UI/CSS: 0.
@@ -23,7 +23,7 @@ Cleanup Info: Backend lint configuration and verified unused-code results. UI/CS
 | package.json version | `1.0.2` |
 | Framework | Next.js `16.4.6` |
 | React | `19.2.8` |
-| Last audited branch snapshot | `344bbda937ab79a9bc24a7b5d07b9d43083a32d8` plus backend import ordering C1 |
+| Last audited branch snapshot | `07c3a1a1ac21ae1005868dc2d1d142e9c337f07d` plus verified Ruff C2 formatting |
 
 Product/repository identity is SHIVANYAMS V2. The npm package metadata records release `1.0.2` and supplies the sidebar version at build time; V2 remains the product/repository identity.
 
@@ -73,6 +73,8 @@ All 231 eligible source, stylesheet, configuration and project-document files no
 **Batch 43:** Audited Portal migrations `0024`–`0032`, including duplicate-number branches, merge points and guarded legacy-column cleanup. No further safe source edit was justified from static inspection alone. All ten files remain Cleanup Pending / Legacy.
 
 ## Recent implementation update
+
+**12.5.4.2 C2:** Owner applied Ruff I001-only safe fixes and verified all 11 remaining import diagnostics resolved, unused-code checks passed, and git diff --check passed. Reproduced the supplied Ruff diff on the remote branch. Remaining baseline 94 diagnostics (86 RUF012, 2 BLE001, 2 PIE810, 2 FURB167, 1 SIM102, 1 C408). No migration or application behavior changes. Django runtime tests pending. Inventory unchanged.
 
 **12.5.4.2 C1:** Owner verified Ruff policy (39 Python files, no migrations, 111 diagnostics; unused-code rules pass). Reordered imports and import-block spacing in eight backend modules; existing imported symbols and application bodies retained. Remaining views, settings and test import blocks scheduled for C2. Local lint and Django tests pending. No file inventory or schema changes.
 

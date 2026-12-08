@@ -5,6 +5,7 @@
 # Cleanup Info: Added STATIC_ROOT for collectstatic; existing database, auth and security settings retained. Runtime validation pending. UI/CSS: 0. Explicit static URL and optional CSRF cookie domain; local host-only default; UI/CSS: 0.
 
 from pathlib import Path
+
 from decouple import Csv, config
 
 BASE_DIR = Path(__file__).resolve().parent.parent

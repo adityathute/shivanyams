@@ -4,7 +4,7 @@ Reference Repositories:
   shivanya-sdk v1.0.0 (branch sdk-v2)
   shivanya-auth v1.0.0 (branch auth-v2)
 
-Repository Commit: 9de675ac29848226b4851afb4fce16a74c8c4e0e
+Repository Commit: 96f7817db543bb024683f4a308f689218ef75689
 Both repositories are read-only references.
 Cleanup Status: Clean
 Cleanup Info: Verified Python cleanup and initial service inventory. UI/SDK/custom components/CSS selectors: 0.
@@ -173,7 +173,11 @@ Restrict outgoing and bidirectional adjacency related-post SELECTs to the fields
 
 ### T — Remaining category performance coverage
 
-Add isolated benchmark test for Schemes, Guides, Videos and Tools public/admin list/detail endpoints (16 additional scenarios, 42 total with original profile). Reuse validated category fixtures and explicit playable video metadata, verify fixture presence and category detail payload, and compare repeated responses while recording query counts, median latency, SQL time and bytes. Keep original benchmark unchanged for direct comparison. No latency thresholds or application changes; local Ruff and runtime verification pending. No schema, dependency, UI or inventory changes.
+Add isolated benchmark test for Schemes, Guides, Videos and Tools public/admin list/detail endpoints (16 additional scenarios, 42 total with original profile). Reuse validated category fixtures and explicit playable video metadata, verify fixture presence and category detail payload, and compare repeated responses while recording query counts, median latency, SQL time and bytes. Keep original benchmark unchanged for direct comparison. Owner verified 96f7817d: Ruff zero errors, 151/151 tests in 17.348 seconds, two dedicated profiles (42 scenarios) in 6.116 seconds, five containers healthy. Remaining four categories each use 12 list/11 detail queries, public median 16.30–18.66 ms, admin 19.30–23.30 ms. Existing 15-admit profile 21 public/22 admin queries, 60.68/67.96 ms. Exact live image equality and migration-check output not supplied. No schema, dependency, UI or inventory changes.
+
+### U — Content authorization and visibility regression audit
+
+Review authentication/permission classes and public/admin content query paths. Add matrix across eight categories, anonymous, ordinary authenticated and malformed-role identities: deny admin list/detail/create/patch/delete, retain public published-only list/detail and private no-store response, verify rejected mutations leave draft unchanged and valid admin can read draft. No application policy change or claim of comprehensive penetration testing. Existing 42 performance scenarios retained. Local Ruff and runtime verification pending. Final deployment security settings, dependency vulnerability audit and end-to-end token/CSRF verification are separate checks. No schema, dependency, UI or inventory changes.
 
 ## Recent implementation update
 

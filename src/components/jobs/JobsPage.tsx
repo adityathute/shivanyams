@@ -11,15 +11,27 @@
 // Cleanup Status: Cleanup Pending
 // Cleanup Info: Jobs listing reuses shared CategoryListingHeader, CategoryBadge, PortalEmptyState, JobsCharacters and PortalFooter; existing GovernmentJobIcon through categoryConfig. Four loading rows, responsive matching empty/error state, existing sorting, deadlines and hero retained. Legacy CSS mapping and browser/build verification pending.
 
-
-
 import "./../../styles/legacy/components/portal/home/UpdatesSection.css";
 import "./../../styles/legacy/components/jobs/JobsPage.css";
 import { useMemo } from "react";
-import { getLocalizedPostSummary, getLocalizedPostTitle, usePortalData, useRefreshPortalDataOnMount } from "../portal/data/portal-data";
+import {
+  getLocalizedPostSummary,
+  getLocalizedPostTitle,
+  usePortalData,
+  useRefreshPortalDataOnMount,
+} from "../portal/data/portal-data";
 import { createPostSlug } from "../portal/post/PortalPostDetail";
-import { CategoryBadge, categoryConfig, getCategorySlugForType, getLocalizedCategoryLabel } from "../portal/category/CategoryGrid";
-import { CategoryListingHeader, useCategoryListingFilter, getCategoryFilterEmptyText } from "../portal/category/CategoryGrid";
+import {
+  CategoryBadge,
+  categoryConfig,
+  getCategorySlugForType,
+  getLocalizedCategoryLabel,
+} from "../portal/category/CategoryGrid";
+import {
+  CategoryListingHeader,
+  useCategoryListingFilter,
+  getCategoryFilterEmptyText,
+} from "../portal/category/CategoryGrid";
 
 import { PortalFooter } from "../portal/layout/footer/PortalFooter";
 import type { Language } from "shivanya-i18n";
@@ -48,9 +60,14 @@ export function JobsPage() {
     [data.items],
   );
 
-  const { filter, setFilter, visiblePosts } = useCategoryListingFilter(jobs, "current-recruitment");
-  const isLoading = data.loading && visiblePosts.length === 0;
-  const hasLoadError = !data.loading && jobs.length === 0 && data.failedTypes?.includes("job");
+  const { filter, setFilter, visiblePosts } = useCategoryListingFilter(
+    jobs,
+    "current-recruitment",
+  );
+  const hasLoadError =
+    !data.jobsReady && Boolean(data.failedTypes?.includes("job"));
+
+  const isLoading = !data.jobsReady && !hasLoadError;
 
   const popularTags = useMemo(() => {
     const counts = new Map<string, number>();
@@ -85,9 +102,18 @@ export function JobsPage() {
               <p>{t("jobsHeroDescription")}</p>
 
               {popularTags.length > 0 ? (
-                <div className="jobs-popular-tags portal-post-taxonomy" aria-label="Popular job tags">
+                <div
+                  className="jobs-popular-tags portal-post-taxonomy"
+                  aria-label="Popular job tags"
+                >
                   {popularTags.map((tag) => (
-                    <a className="portal-custom-tag" href={`/tags/${createPostSlug(tag)}`} key={tag}>{tag}</a>
+                    <a
+                      className="portal-custom-tag"
+                      href={`/tags/${createPostSlug(tag)}`}
+                      key={tag}
+                    >
+                      {tag}
+                    </a>
                   ))}
                 </div>
               ) : null}
@@ -98,10 +124,14 @@ export function JobsPage() {
             </div>
           </section>
 
-          <section className={`jobs-updates panel updates-panel-language-${language}`} id="updates" aria-busy={isLoading}>
+          <section
+            className={`jobs-updates panel updates-panel-language-${language}`}
+            id="updates"
+            aria-busy={isLoading}
+          >
             <CategoryListingHeader
               title={t("latestGovernmentJobs")}
-              count={visiblePosts.length}
+              count={isLoading || hasLoadError ? 0 : visiblePosts.length}
               countLabel={t("updatesCount")}
               type="job"
               language={language}
@@ -111,56 +141,103 @@ export function JobsPage() {
 
             <div className="update-list">
               {isLoading ? (
-                <div className="update-skeleton-list" aria-label="Loading jobs" aria-busy="true">
+                <div
+                  className="update-skeleton-list"
+                  aria-label="Loading jobs"
+                  aria-busy="true"
+                >
                   {Array.from({ length: 4 }, (_, index) => (
-                    <div className="update-skeleton-row" key={index} aria-hidden="true">
+                    <div
+                      className="update-skeleton-row"
+                      key={index}
+                      aria-hidden="true"
+                    >
                       <span className="update-skeleton-badge" />
-                      <span className="update-skeleton-copy"><span className="update-skeleton-title" /><span className="update-skeleton-summary" /></span>
+                      <span className="update-skeleton-copy">
+                        <span className="update-skeleton-title" />
+                        <span className="update-skeleton-summary" />
+                      </span>
                       <span className="update-skeleton-date" />
                     </div>
                   ))}
                 </div>
               ) : null}
-              {hasLoadError ? <PortalEmptyState title={language === "mr" ? "नोकऱ्या सध्या लोड करता आल्या नाहीत. कृपया पुन्हा प्रयत्न करा." : language === "hi" ? "नौकरियां अभी लोड नहीं हो सकीं। कृपया फिर से प्रयास करें।" : "Jobs could not be loaded right now. Please try again."} icon={categoryConfig.jobs.icon} /> : null}
-              {visiblePosts.length ? (
+              {hasLoadError ? (
+                <PortalEmptyState
+                  title={
+                    language === "mr"
+                      ? "नोकऱ्या सध्या लोड करता आल्या नाहीत. कृपया पुन्हा प्रयत्न करा."
+                      : language === "hi"
+                        ? "नौकरियां अभी लोड नहीं हो सकीं। कृपया फिर से प्रयास करें।"
+                        : "Jobs could not be loaded right now. Please try again."
+                  }
+                  icon={categoryConfig.jobs.icon}
+                />
+              ) : null}
+              {!isLoading && !hasLoadError && visiblePosts.length ? (
                 visiblePosts.map((item) => {
                   const applicationDeadline = getJobApplicationDeadline(item);
-                  const deadlineStatus = applicationDeadline ? getJobDeadlineStatus(applicationDeadline) : "";
-                  const deadlineRevised = applicationDeadline && hasActiveExtendedDeadline(item);
+                  const deadlineStatus = applicationDeadline
+                    ? getJobDeadlineStatus(applicationDeadline)
+                    : "";
+                  const deadlineRevised =
+                    applicationDeadline && hasActiveExtendedDeadline(item);
 
                   return (
-                  <a
-                    className={`update-row${applicationDeadline ? " update-row-has-deadline" : ""}`}
-                    key={item.id}
-                    href={`/jobs/${item.slug || createPostSlug(item.title)}`}
-                  >
-                    <CategoryBadge
-                      category={getCategorySlugForType(item.type)}
-                      label={getLocalizedCategoryLabel(item, language)}
-                    />
+                    <a
+                      className={`update-row${applicationDeadline ? " update-row-has-deadline" : ""}`}
+                      key={item.id}
+                      href={`/jobs/${item.slug || createPostSlug(item.title)}`}
+                    >
+                      <CategoryBadge
+                        category={getCategorySlugForType(item.type)}
+                        label={getLocalizedCategoryLabel(item, language)}
+                      />
 
-                    <span className="update-title">
-                      {getLocalizedPostTitle(item, language)}
-                      <small>{getLocalizedPostSummary(item, language)}</small>
-                    </span>
-
-                    {applicationDeadline ? (
-                      <span className="update-deadline-group">
-                        {deadlineRevised && (
-                          <span className="update-deadline-extended">
-                            {getExtendedDeadlineLabel(language)}
-                          </span>
-                        )}
-                        <time className={`update-application-deadline deadline-${deadlineStatus}`}>
-                          {formatJobApplicationDeadline(applicationDeadline)}
-                        </time>
+                      <span className="update-title">
+                        {getLocalizedPostTitle(item, language)}
+                        <small>{getLocalizedPostSummary(item, language)}</small>
                       </span>
-                    ) : null}
-                  </a>
+
+                      {applicationDeadline ? (
+                        <span className="update-deadline-group">
+                          {deadlineRevised && (
+                            <span className="update-deadline-extended">
+                              {getExtendedDeadlineLabel(language)}
+                            </span>
+                          )}
+                          <time
+                            className={`update-application-deadline deadline-${deadlineStatus}`}
+                          >
+                            {formatJobApplicationDeadline(applicationDeadline)}
+                          </time>
+                        </span>
+                      ) : null}
+                    </a>
                   );
                 })
               ) : !isLoading && !hasLoadError ? (
-                <PortalEmptyState title={filter === "current-recruitment" ? ({ en: "No current recruitment available.", mr: "सध्या कोणतीही भरती सुरू नाही.", hi: "अभी कोई भर्ती चालू नहीं है।" }[language]) : filter !== "latest" ? getCategoryFilterEmptyText(language) : t("noJobsAvailable")} description={language === "en" ? "New opportunities will appear here as soon as they are published." : language === "mr" ? "नवीन संधी प्रकाशित झाल्यावर येथे दिसतील." : "नई भर्तियां प्रकाशित होते ही यहाँ दिखाई देंगी।"} icon={categoryConfig.jobs.icon} />
+                <PortalEmptyState
+                  title={
+                    filter === "current-recruitment"
+                      ? {
+                          en: "No current recruitment available.",
+                          mr: "सध्या कोणतीही भरती सुरू नाही.",
+                          hi: "अभी कोई भर्ती चालू नहीं है।",
+                        }[language]
+                      : filter !== "latest"
+                        ? getCategoryFilterEmptyText(language)
+                        : t("noJobsAvailable")
+                  }
+                  description={
+                    language === "en"
+                      ? "New opportunities will appear here as soon as they are published."
+                      : language === "mr"
+                        ? "नवीन संधी प्रकाशित झाल्यावर येथे दिसतील."
+                        : "नई भर्तियां प्रकाशित होते ही यहाँ दिखाई देंगी।"
+                  }
+                  icon={categoryConfig.jobs.icon}
+                />
               ) : null}
             </div>
           </section>

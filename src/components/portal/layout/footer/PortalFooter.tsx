@@ -48,7 +48,9 @@ export function PortalFooter() {
   const { links, getLinkTitle } = useImportantLinks();
   const router = useRouter();
 
-  const sortedCategories = STATIC_PORTAL_CATEGORIES.filter((category) => isPortalCategoryEnabled(category.slug));
+  const sortedCategories = STATIC_PORTAL_CATEGORIES.filter((category) =>
+    isPortalCategoryEnabled(category.slug),
+  );
 
   return (
     <div className="portal-footer-area">
@@ -67,7 +69,8 @@ export function PortalFooter() {
 
               <span className="footer-brand-text">
                 <strong aria-label="SHIVANYAMS">
-                  <span className="footer-brand-shivanya">Shivanya</span><span className="footer-brand-ms">MS</span>
+                  <span className="footer-brand-shivanya">Shivanya</span>
+                  <span className="footer-brand-ms">MS</span>
                 </strong>
                 <small>Your Digital Partner</small>
               </span>
@@ -78,7 +81,10 @@ export function PortalFooter() {
 
             <div className="social-links">
               <a
-                href={withOutboundUtm("https://www.youtube.com/@Shivanya-MS", "footer_social")}
+                href={withOutboundUtm(
+                  "https://www.youtube.com/@Shivanya-MS",
+                  "footer_social",
+                )}
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="YouTube"
@@ -87,7 +93,10 @@ export function PortalFooter() {
               </a>
 
               <a
-                href={withOutboundUtm("https://www.facebook.com/profile.php?id=61596321414691", "footer_social")}
+                href={withOutboundUtm(
+                  "https://www.facebook.com/profile.php?id=61596321414691",
+                  "footer_social",
+                )}
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="Facebook"
@@ -96,7 +105,10 @@ export function PortalFooter() {
               </a>
 
               <a
-                href={withOutboundUtm("https://whatsapp.com/channel/0029VbCnsGAJpe8iDaN4qM3g", "footer_social")}
+                href={withOutboundUtm(
+                  "https://whatsapp.com/channel/0029VbCnsGAJpe8iDaN4qM3g",
+                  "footer_social",
+                )}
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="WhatsApp"
@@ -105,7 +117,10 @@ export function PortalFooter() {
               </a>
 
               <a
-                href={withOutboundUtm("https://www.instagram.com/shivanyams", "footer_social")}
+                href={withOutboundUtm(
+                  "https://www.instagram.com/shivanyams",
+                  "footer_social",
+                )}
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="Instagram"
@@ -114,7 +129,10 @@ export function PortalFooter() {
               </a>
 
               <a
-                href={withOutboundUtm("https://www.threads.net/@shivanyams", "footer_social")}
+                href={withOutboundUtm(
+                  "https://www.threads.net/@shivanyams",
+                  "footer_social",
+                )}
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="Threads"
@@ -123,7 +141,10 @@ export function PortalFooter() {
               </a>
 
               <a
-                href={withOutboundUtm("https://x.com/shivanyams", "footer_social")}
+                href={withOutboundUtm(
+                  "https://x.com/shivanyams",
+                  "footer_social",
+                )}
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="X / Twitter"
@@ -132,7 +153,10 @@ export function PortalFooter() {
               </a>
 
               <a
-                href={withOutboundUtm("https://t.me/+Qk03yff1TUBkNzg1", "footer_social")}
+                href={withOutboundUtm(
+                  "https://t.me/+Qk03yff1TUBkNzg1",
+                  "footer_social",
+                )}
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="Telegram"
@@ -172,7 +196,7 @@ export function PortalFooter() {
               <a
                 key={link.id}
                 href={withOutboundUtm(link.url, "footer")}
-                 data-useful-link-id={link.id}
+                data-useful-link-id={link.id}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="footer-useful-link"
@@ -184,7 +208,13 @@ export function PortalFooter() {
             {links.length > 0 && (
               <Link href="/useful-links" className="footer-useful-link">
                 <ArrowRightIcon size={16} />
-                <span>{language === "mr" ? "सर्व लिंक्स पहा" : language === "hi" ? "सभी लिंक देखें" : "View All Links"}</span>
+                <span>
+                  {language === "mr"
+                    ? "सर्व लिंक्स पहा"
+                    : language === "hi"
+                      ? "सभी लिंक देखें"
+                      : "View All Links"}
+                </span>
               </Link>
             )}
           </div>
@@ -219,10 +249,23 @@ export function PortalFooter() {
         <div>
           <a href="/about">About Us</a>
           <a href="/privacy">Privacy</a>
+          <a href="/privacy#analytics-settings">
+            {language === "mr"
+              ? "कुकी सेटिंग्ज"
+              : language === "hi"
+                ? "कुकी सेटिंग्स"
+                : "Cookie Settings"}
+          </a>
           <a href="/terms">Terms</a>
           <a href="/feedback">Feedback</a>
           <a href="/disclaimer">Disclaimer</a>
-          <a href="/sitemap">{language === "mr" ? "संकेतस्थळ नकाशा" : language === "hi" ? "साइटमैप" : "Sitemap"}</a>
+          <a href="/sitemap">
+            {language === "mr"
+              ? "संकेतस्थळ नकाशा"
+              : language === "hi"
+                ? "साइटमैप"
+                : "Sitemap"}
+          </a>
           <a href="/contact">Contact Us</a>
         </div>
         <span>

@@ -17,17 +17,22 @@ import { type ReactNode, useEffect, useLayoutEffect, useRef } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { getDisabledFeatureForPath } from "../../../features/category-access";
 import Link from "next/link";
-
+import { AnalyticsConsent } from "../../analytics/AnalyticsConsent";
 import { DashboardShell } from "shivanya-shell";
 import { AuthProvider, useAuth } from "shivanya-auth";
 import type { Language } from "shivanya-i18n";
-
+import { GoogleAnalytics } from "../../analytics/GoogleAnalytics";
 import SiteMobileFooter from "./footer/SiteMobileFooter";
 import { PortalHeader } from "./header/PortalHeader";
 import { getPortalNavigation } from "./sidebar/PortalSidebar";
 import { PortalDataProvider, type PortalData } from "../data/portal-data";
 import { getPortalApiUrl } from "../category/CategoryGrid";
-import { trackPublicView, setAuthRefreshHandler, getRouteAttribution, trackOutboundClick } from "../../../lib/authenticated-fetch";
+import {
+  trackPublicView,
+  setAuthRefreshHandler,
+  getRouteAttribution,
+  trackOutboundClick,
+} from "../../../lib/authenticated-fetch";
 import { PortalAuthProvider } from "../context/PortalAuthContext";
 import {
   PortalLanguageProvider,
@@ -71,7 +76,9 @@ function PortalShell({ children }: { children: ReactNode }) {
         pending = false;
       }
     };
-    const onResume = () => { void resumeSession(); };
+    const onResume = () => {
+      void resumeSession();
+    };
     document.addEventListener("visibilitychange", onResume);
     window.addEventListener("focus", onResume);
     return () => {
@@ -107,9 +114,10 @@ function PortalShell({ children }: { children: ReactNode }) {
     try {
       visitorId = localStorage.getItem("shivanyams-visitor-id") || "";
       if (!visitorId) {
-        visitorId = typeof crypto !== "undefined" && "randomUUID" in crypto
-          ? crypto.randomUUID()
-          : `visitor-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+        visitorId =
+          typeof crypto !== "undefined" && "randomUUID" in crypto
+            ? crypto.randomUUID()
+            : `visitor-${Date.now()}-${Math.random().toString(36).slice(2)}`;
         localStorage.setItem("shivanyams-visitor-id", visitorId);
       }
     } catch {
@@ -142,20 +150,35 @@ function PortalShell({ children }: { children: ReactNode }) {
         language: document.documentElement.lang || "en",
         device,
       }),
-    }).then((response) => {
-      if (!response.ok) throw new Error(`Website view tracking failed (${response.status}).`);
-    }).catch((error) => {
-      if (lastTrackedPath.current === pathname) lastTrackedPath.current = null;
-      console.warn("Website view tracking failed:", error);
-    });
+    })
+      .then((response) => {
+        if (!response.ok)
+          throw new Error(`Website view tracking failed (${response.status}).`);
+      })
+      .catch((error) => {
+        if (lastTrackedPath.current === pathname)
+          lastTrackedPath.current = null;
+        console.warn("Website view tracking failed:", error);
+      });
   }, [pathname]);
 
   useEffect(() => {
     if (!pathname || pathname.startsWith("/admin")) return;
     const onOutbound = (event: MouseEvent) => {
-      if (event.defaultPrevented || (event.type === "auxclick" ? event.button !== 1 : event.button !== 0)) return;
-      const anchor = event.target instanceof Element ? event.target.closest("a[href]") : null;
-      if (!(anchor instanceof HTMLAnchorElement) || anchor.hasAttribute("download")) return;
+      if (
+        event.defaultPrevented ||
+        (event.type === "auxclick" ? event.button !== 1 : event.button !== 0)
+      )
+        return;
+      const anchor =
+        event.target instanceof Element
+          ? event.target.closest("a[href]")
+          : null;
+      if (
+        !(anchor instanceof HTMLAnchorElement) ||
+        anchor.hasAttribute("download")
+      )
+        return;
       trackOutboundClick(getPortalApiUrl("outbound-clicks/"), anchor);
     };
     document.addEventListener("click", onOutbound);
@@ -211,6 +234,8 @@ export function PortalLayout({
         <PortalDataProvider initialData={initialData}>
           <PortalLanguageProvider initialLanguage={initialLanguage}>
             <PortalShell>{children}</PortalShell>
+            <AnalyticsConsent />
+            <GoogleAnalytics />
           </PortalLanguageProvider>
         </PortalDataProvider>
       </PortalAuthProvider>

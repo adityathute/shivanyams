@@ -25,16 +25,51 @@ import {
 } from "react";
 import { usePathname } from "next/navigation";
 import { getPortalApiUrl } from "../category/CategoryGrid";
-import { isPublicVideoAvailable, getVideoThumbnail, validVideoUrl } from "../../../lib/video-availability";
+import {
+  isPublicVideoAvailable,
+  getVideoThumbnail,
+  validVideoUrl,
+} from "../../../lib/video-availability";
 import { subscribePortalDataChanges } from "../../../lib/authenticated-fetch";
 import { mapPost } from "../../../lib/portal-content";
-import { applyViewCounts, createPortalRefreshCoordinator, reuseUnchangedRows, shouldLoadPublicPortalData } from "../../../lib/portal-refresh";
+import {
+  applyViewCounts,
+  createPortalRefreshCoordinator,
+  reuseUnchangedRows,
+  shouldLoadPublicPortalData,
+} from "../../../lib/portal-refresh";
 export { mapPost };
-import { getPortalCategoryForType, isPortalCategoryEnabled } from "../../../features/category-access";
+import {
+  getPortalCategoryForType,
+  isPortalCategoryEnabled,
+} from "../../../features/category-access";
 
-export const guideSectionTypes = {"text":{"en":"Text Section","mr":"माहिती","hi":"जानकारी"},"steps":{"en":"Step-by-Step","mr":"टप्प्याटप्प्याने प्रक्रिया","hi":"चरणबद्ध प्रक्रिया"},"bullets":{"en":"Bullet Points","mr":"मुद्दे","hi":"मुख्य बिंदु"},"table":{"en":"Custom Table","mr":"तक्ता","hi":"तालिका"},"image":{"en":"Image","mr":"चित्र","hi":"चित्र"},"gallery":{"en":"Image Gallery","mr":"चित्रसंग्रह","hi":"चित्र संग्रह"},"info":{"en":"Information","mr":"माहिती","hi":"जानकारी"},"tips":{"en":"Tips","mr":"उपयुक्त सूचना","hi":"उपयोगी सुझाव"},"warning":{"en":"Warning","mr":"महत्त्वाची सूचना","hi":"महत्वपूर्ण सूचना"},"checklist":{"en":"Checklist","mr":"तपासणी सूची","hi":"जाँच सूची"},"comparison":{"en":"Comparison","mr":"तुलना","hi":"तुलना"},"troubleshooting":{"en":"Troubleshooting","mr":"समस्या व उपाय","hi":"समस्या और समाधान"}} as const;
+export const guideSectionTypes = {
+  text: { en: "Text Section", mr: "माहिती", hi: "जानकारी" },
+  steps: {
+    en: "Step-by-Step",
+    mr: "टप्प्याटप्प्याने प्रक्रिया",
+    hi: "चरणबद्ध प्रक्रिया",
+  },
+  bullets: { en: "Bullet Points", mr: "मुद्दे", hi: "मुख्य बिंदु" },
+  table: { en: "Custom Table", mr: "तक्ता", hi: "तालिका" },
+  image: { en: "Image", mr: "चित्र", hi: "चित्र" },
+  gallery: { en: "Image Gallery", mr: "चित्रसंग्रह", hi: "चित्र संग्रह" },
+  info: { en: "Information", mr: "माहिती", hi: "जानकारी" },
+  tips: { en: "Tips", mr: "उपयुक्त सूचना", hi: "उपयोगी सुझाव" },
+  warning: { en: "Warning", mr: "महत्त्वाची सूचना", hi: "महत्वपूर्ण सूचना" },
+  checklist: { en: "Checklist", mr: "तपासणी सूची", hi: "जाँच सूची" },
+  comparison: { en: "Comparison", mr: "तुलना", hi: "तुलना" },
+  troubleshooting: {
+    en: "Troubleshooting",
+    mr: "समस्या व उपाय",
+    hi: "समस्या और समाधान",
+  },
+} as const;
 export type GuideSectionType = keyof typeof guideSectionTypes;
-export type GuideText = Partial<Record<`title_${"en" | "mr" | "hi"}` | `body_${"en" | "mr" | "hi"}`, string>>;
+export type GuideText = Partial<
+  Record<`title_${"en" | "mr" | "hi"}` | `body_${"en" | "mr" | "hi"}`, string>
+>;
 export type GuideSectionItem = GuideText & { image_url?: string };
 export type GuideSection = GuideText & {
   id: string;
@@ -146,21 +181,42 @@ export type JobDetails = {
 
 export type RequiredDocument = {
   id?: number;
-  name_en?: string; name_mr?: string; name_hi?: string;
-  description_en?: string; description_mr?: string; description_hi?: string;
-  category?: string; requirement?: string; original_required?: boolean | null;
-  photocopy_required?: boolean | null; number_of_copies?: number | null; quantity?: number | null;
-  instructions_en?: string; instructions_mr?: string; instructions_hi?: string;
+  name_en?: string;
+  name_mr?: string;
+  name_hi?: string;
+  description_en?: string;
+  description_mr?: string;
+  description_hi?: string;
+  category?: string;
+  requirement?: string;
+  original_required?: boolean | null;
+  photocopy_required?: boolean | null;
+  number_of_copies?: number | null;
+  quantity?: number | null;
+  instructions_en?: string;
+  instructions_mr?: string;
+  instructions_hi?: string;
 };
 export type PhotoRequirement = {
   id?: number;
-  photo_type?: string; photo_size?: string; photo_quantity?: number | null; photo_background?: string;
-  other_specifications?: string; instructions_en?: string; instructions_mr?: string; instructions_hi?: string;
+  photo_type?: string;
+  photo_size?: string;
+  photo_quantity?: number | null;
+  photo_background?: string;
+  other_specifications?: string;
+  instructions_en?: string;
+  instructions_mr?: string;
+  instructions_hi?: string;
 };
 export type SignatureRequirement = {
   id?: number;
-  signature_type?: string; signature_format?: string; signature_size?: string;
-  other_specifications?: string; instructions_en?: string; instructions_mr?: string; instructions_hi?: string;
+  signature_type?: string;
+  signature_format?: string;
+  signature_size?: string;
+  other_specifications?: string;
+  instructions_en?: string;
+  instructions_mr?: string;
+  instructions_hi?: string;
 };
 
 export type WorkflowUpdate = {
@@ -187,13 +243,30 @@ export type RelatedPortalPost = {
   slug: string;
   featured_image_url?: string;
   video_thumbnail_url?: string;
-  examination_summary?: { exam_type?: string; exam_mode?: string; event_date?: string | null; important_dates: ImportantDate[]; important_links?: ApiLink[]; updates?: WorkflowUpdate[] } | null;
+  examination_summary?: {
+    exam_type?: string;
+    exam_mode?: string;
+    event_date?: string | null;
+    important_dates: ImportantDate[];
+    important_links?: ApiLink[];
+    updates?: WorkflowUpdate[];
+  } | null;
   workflow_update?: WorkflowUpdate | null;
-  video_details?: { video_url?: string; embed_url?: string; thumbnail_url?: string; available_languages?: string[] } | null;
+  video_details?: {
+    video_url?: string;
+    embed_url?: string;
+    thumbnail_url?: string;
+    available_languages?: string[];
+  } | null;
   tool_details?: ApiPost["tool_details"];
 };
 
-export type SchemeBenefitRow = Partial<Record<"name_en" | "name_mr" | "name_hi" | "value_en" | "value_mr" | "value_hi", string>>;
+export type SchemeBenefitRow = Partial<
+  Record<
+    "name_en" | "name_mr" | "name_hi" | "value_en" | "value_mr" | "value_hi",
+    string
+  >
+>;
 export type SchemeDetails = {
   scheme_name?: string;
   scheme_name_mr?: string;
@@ -294,7 +367,13 @@ export type Item = {
   embedUrl?: string;
   type: ItemType;
   slug?: string;
-  article_guide_details?: { article_type?: string; source_url?: string; source_name?: string; reading_time_minutes?: number | null; sections?: GuideSection[] } | null;
+  article_guide_details?: {
+    article_type?: string;
+    source_url?: string;
+    source_name?: string;
+    reading_time_minutes?: number | null;
+    sections?: GuideSection[];
+  } | null;
   scheme_details?: ApiPost["scheme_details"];
   examination_details?: ApiPost["examination_details"];
   admit_card_details?: ApiPost["admit_card_details"];
@@ -324,7 +403,11 @@ export type Item = {
   /** Complete public API payload retained for exhaustive client-side search. */
   search_index?: string;
   job_details?: JobDetails;
-  related_posts?: { relation_type: string; sort_order?: number; post: RelatedPortalPost }[];
+  related_posts?: {
+    relation_type: string;
+    sort_order?: number;
+    post: RelatedPortalPost;
+  }[];
 };
 
 export type Video = {
@@ -350,10 +433,11 @@ export type PortalData = {
   loading: boolean;
   error: string;
   failedTypes?: ItemType[];
+  jobsReady?: boolean;
   /** Present only when all enabled public lists fit in the server snapshot. */
   snapshotRevision?: string;
 };
- 
+
 export function getLocalizedPostTitle(
   item: Pick<Item, "title" | "title_en" | "title_mr" | "title_hi">,
   language: "en" | "mr" | "hi",
@@ -363,7 +447,13 @@ export function getLocalizedPostTitle(
     mr: item.title_mr,
     hi: item.title_hi,
   };
-  return titles[language]?.trim() || item.title_en?.trim() || item.title_mr?.trim() || item.title_hi?.trim() || item.title;
+  return (
+    titles[language]?.trim() ||
+    item.title_en?.trim() ||
+    item.title_mr?.trim() ||
+    item.title_hi?.trim() ||
+    item.title
+  );
 }
 
 export function getLocalizedPostSummary(
@@ -375,9 +465,14 @@ export function getLocalizedPostSummary(
     mr: item.summary_mr,
     hi: item.summary_hi,
   };
-  return summaries[language]?.trim() || item.summary_en?.trim() || item.summary_mr?.trim() || item.summary_hi?.trim() || item.description;
+  return (
+    summaries[language]?.trim() ||
+    item.summary_en?.trim() ||
+    item.summary_mr?.trim() ||
+    item.summary_hi?.trim() ||
+    item.description
+  );
 }
-
 
 type ApiLink = {
   group_key?: string;
@@ -392,8 +487,20 @@ type ApiLink = {
 };
 
 export type PostFAQ = {
-  id?: number; question_en: string; question_mr?: string; question_hi?: string;
-  answer_en: string; answer_mr?: string; answer_hi?: string; sort_order?: number; is_active?: boolean; status?: "under_review"; visibility?: "public" | "private" | "hidden"; author_name?: string; is_mine?: boolean; helpful_count?: number;
+  id?: number;
+  question_en: string;
+  question_mr?: string;
+  question_hi?: string;
+  answer_en: string;
+  answer_mr?: string;
+  answer_hi?: string;
+  sort_order?: number;
+  is_active?: boolean;
+  status?: "under_review";
+  visibility?: "public" | "private" | "hidden";
+  author_name?: string;
+  is_mine?: boolean;
+  helpful_count?: number;
 };
 
 export type ImportantDate = {
@@ -549,21 +656,59 @@ export type ApiPost = {
   } | null;
   scheme_details?: SchemeDetails | null;
   examination_details?: {
-    exam_type?: string; exam_mode?: string; exam_status?: string; exam_stage?: string;
-    application_mode?: string; question_type?: string;
-    exam_name_mr?: string; exam_name_hi?: string; conducting_authority_mr?: string; conducting_authority_hi?: string;
-    exam_languages_mr?: string; exam_languages_hi?: string; passing_marks_mr?: string; passing_marks_hi?: string;
-    negative_marking_mr?: string; negative_marking_hi?: string;
+    exam_type?: string;
+    exam_mode?: string;
+    exam_status?: string;
+    exam_stage?: string;
+    application_mode?: string;
+    question_type?: string;
+    exam_name_mr?: string;
+    exam_name_hi?: string;
+    conducting_authority_mr?: string;
+    conducting_authority_hi?: string;
+    exam_languages_mr?: string;
+    exam_languages_hi?: string;
+    passing_marks_mr?: string;
+    passing_marks_hi?: string;
+    negative_marking_mr?: string;
+    negative_marking_hi?: string;
     groups?: {
-      name_en?: string; name_mr?: string; name_hi?: string;
-      qualification_en?: string; qualification_mr?: string; qualification_hi?: string;
+      name_en?: string;
+      name_mr?: string;
+      name_hi?: string;
+      qualification_en?: string;
+      qualification_mr?: string;
+      qualification_hi?: string;
       duration_minutes?: number | null;
-      subjects?: { name_en?: string; name_mr?: string; name_hi?: string; questions?: number | null; marks?: string | number | null }[];
+      subjects?: {
+        name_en?: string;
+        name_mr?: string;
+        name_hi?: string;
+        questions?: number | null;
+        marks?: string | number | null;
+      }[];
     }[];
-    fees?: { name_en?: string; name_mr?: string; name_hi?: string; amount?: string | number | null; description_en?: string; description_mr?: string; description_hi?: string }[];
-    exam_name?: string; conducting_authority?: string; academic_year?: string; exam_languages?: string;
-    exam_duration_minutes?: number | null; total_marks?: number | null; passing_marks?: string; negative_marking?: string;
-    official_website?: string; exam_pattern?: string; syllabus?: string; instructions?: string;
+    fees?: {
+      name_en?: string;
+      name_mr?: string;
+      name_hi?: string;
+      amount?: string | number | null;
+      description_en?: string;
+      description_mr?: string;
+      description_hi?: string;
+    }[];
+    exam_name?: string;
+    conducting_authority?: string;
+    academic_year?: string;
+    exam_languages?: string;
+    exam_duration_minutes?: number | null;
+    total_marks?: number | null;
+    passing_marks?: string;
+    negative_marking?: string;
+    official_website?: string;
+    exam_pattern?: string;
+    syllabus?: string;
+    instructions?: string;
     eligibility?: string;
     application_fees?: string;
     application_process?: string;
@@ -661,7 +806,6 @@ const emptyData: PortalData = {
   failedTypes: [],
 };
 
-
 type PaginatedResponse<T> = {
   results?: T[];
   next?: string | null;
@@ -680,7 +824,11 @@ async function fetchList<T>(url: string, signal: AbortSignal): Promise<T[]> {
     visited.add(nextUrl);
 
     // The shared list is public, never an authenticated viewer's private FAQ data.
-    const response: Response = await fetch(nextUrl, { signal, cache: "no-store", credentials: "omit" });
+    const response: Response = await fetch(nextUrl, {
+      signal,
+      cache: "no-store",
+      credentials: "omit",
+    });
     if (response.status === 404 && visited.size === 1) return [];
     if (!response.ok) {
       throw new Error(`Request failed (${response.status}): ${nextUrl}`);
@@ -715,15 +863,15 @@ async function fetchList<T>(url: string, signal: AbortSignal): Promise<T[]> {
 }
 
 const contentKinds: { endpoint: string; type: ItemType }[] = [
-    { endpoint: "jobs", type: "job" },
-    { endpoint: "schemes", type: "scheme" },
-    { endpoint: "exams", type: "examination" },
-    { endpoint: "admit-cards", type: "admit" },
-    { endpoint: "results", type: "result" },
-    { endpoint: "guides", type: "guide" },
-    { endpoint: "videos", type: "video" },
-    { endpoint: "tools", type: "tool" },
-  ];
+  { endpoint: "jobs", type: "job" },
+  { endpoint: "schemes", type: "scheme" },
+  { endpoint: "exams", type: "examination" },
+  { endpoint: "admit-cards", type: "admit" },
+  { endpoint: "results", type: "result" },
+  { endpoint: "guides", type: "guide" },
+  { endpoint: "videos", type: "video" },
+  { endpoint: "tools", type: "tool" },
+];
 
 function getEnabledContentKinds() {
   return contentKinds.filter(({ type }) =>
@@ -750,7 +898,9 @@ async function loadPortalData(signal: AbortSignal): Promise<PortalData> {
 
     if (response.status === "rejected") {
       failedTypes.push(type);
-      errors.push(`${enabledContentKinds[index].endpoint}: ${String(response.reason)}`);
+      errors.push(
+        `${enabledContentKinds[index].endpoint}: ${String(response.reason)}`,
+      );
       return;
     }
 
@@ -766,7 +916,9 @@ async function loadPortalData(signal: AbortSignal): Promise<PortalData> {
           title_en: item.title_en || "",
           title_mr: item.title_mr || "",
           title_hi: item.title_hi || "",
-          url: validVideoUrl(post.video_details?.video_url) || validVideoUrl(post.video_details?.embed_url),
+          url:
+            validVideoUrl(post.video_details?.video_url) ||
+            validVideoUrl(post.video_details?.embed_url),
           embed_url: validVideoUrl(post.video_details?.embed_url),
           thumbnail: getVideoThumbnail(post),
           language: post.video_details?.available_languages?.join(", ") || "",
@@ -787,6 +939,7 @@ async function loadPortalData(signal: AbortSignal): Promise<PortalData> {
     loading: false,
     error: errors.join("\n"),
     failedTypes,
+    jobsReady: !failedTypes.includes("job"),
   };
 }
 
@@ -871,7 +1024,10 @@ type PortalRevision = {
  * One failed endpoint must not block fresh content from the other categories.
  * Keep the previous snapshot only for the category whose request failed.
  */
-function mergePartialPortalData(current: PortalData, next: PortalData): PortalData {
+function mergePartialPortalData(
+  current: PortalData,
+  next: PortalData,
+): PortalData {
   const failedTypes = new Set(next.failedTypes || []);
   const items = [
     ...current.items.filter((item) => failedTypes.has(item.type)),
@@ -895,8 +1051,12 @@ export function PortalDataProvider({
   const pathname = usePathname();
   const loadPublicData = shouldLoadPublicPortalData(pathname);
   const [data, setData] = useState<PortalData>(() => initialData ?? emptyData);
-  const [revision, setRevision] = useState<string | null>(() => initialData?.snapshotRevision ?? null);
-  const loadedRevisionRef = useRef<string | null>(initialData?.snapshotRevision ?? null);
+  const [revision, setRevision] = useState<string | null>(
+    () => initialData?.snapshotRevision ?? null,
+  );
+  const loadedRevisionRef = useRef<string | null>(
+    initialData?.snapshotRevision ?? null,
+  );
   const viewsRevisionRef = useRef<string | null>(null);
   const hydratedRef = useRef(false);
 
@@ -904,12 +1064,22 @@ export function PortalDataProvider({
     let version: PortalRevision | null = null;
     try {
       const url = new URL(getPortalApiUrl("content-revision/"));
-      if (viewsRevisionRef.current) url.searchParams.set("views_revision", viewsRevisionRef.current);
-      const response = await fetch(url, { cache: "no-store", credentials: "omit", signal: AbortSignal.timeout(15000) });
-      if (!response.ok) throw new Error(`Revision request failed (${response.status}).`);
-      const payload = await response.json() as PortalRevision;
-      if (typeof payload.revision !== "string" || typeof payload.views_revision !== "string"
-        || (payload.views_revision !== viewsRevisionRef.current && (!payload.view_counts || typeof payload.view_counts !== "object"))) {
+      if (viewsRevisionRef.current)
+        url.searchParams.set("views_revision", viewsRevisionRef.current);
+      const response = await fetch(url, {
+        cache: "no-store",
+        credentials: "omit",
+        signal: AbortSignal.timeout(15000),
+      });
+      if (!response.ok)
+        throw new Error(`Revision request failed (${response.status}).`);
+      const payload = (await response.json()) as PortalRevision;
+      if (
+        typeof payload.revision !== "string" ||
+        typeof payload.views_revision !== "string" ||
+        (payload.views_revision !== viewsRevisionRef.current &&
+          (!payload.view_counts || typeof payload.view_counts !== "object"))
+      ) {
         throw new Error("Invalid portal revision response.");
       }
       version = payload;
@@ -920,12 +1090,17 @@ export function PortalDataProvider({
     if (version) {
       setRevision(version.revision);
       if (loadedRevisionRef.current === version.revision) {
-        if (version.view_counts && viewsRevisionRef.current !== version.views_revision) {
+        if (
+          version.view_counts &&
+          viewsRevisionRef.current !== version.views_revision
+        ) {
           const counts = version.view_counts;
           setData((current) => {
             const items = applyViewCounts(current.items, counts);
             const videos = applyViewCounts(current.videos, counts);
-            return items === current.items && videos === current.videos ? current : { ...current, items, videos };
+            return items === current.items && videos === current.videos
+              ? current
+              : { ...current, items, videos };
           });
         }
         viewsRevisionRef.current = version.views_revision;
@@ -944,24 +1119,55 @@ export function PortalDataProvider({
         writePortalDataCache(nextData);
       }
       setData((current) => {
-        const resolved = nextData.failedTypes?.length ? mergePartialPortalData(current, nextData) : nextData;
-        const items = reuseUnchangedRows(current.items, resolved.items, (item) => `${item.type}:${item.id}`);
-        const videos = reuseUnchangedRows(current.videos, resolved.videos, (video) => video.id);
+        const resolved = nextData.failedTypes?.length
+          ? mergePartialPortalData(current, nextData)
+          : nextData;
+        const items = reuseUnchangedRows(
+          current.items,
+          resolved.items,
+          (item) => `${item.type}:${item.id}`,
+        );
+        const videos = reuseUnchangedRows(
+          current.videos,
+          resolved.videos,
+          (video) => video.id,
+        );
         const failedTypes = nextData.failedTypes || [];
-        if (items === current.items && videos === current.videos && !current.loading
-          && current.error === nextData.error && JSON.stringify(current.failedTypes || []) === JSON.stringify(failedTypes)) return current;
-        return { ...resolved, items, videos, loading: false, error: nextData.error, failedTypes };
+        if (
+          items === current.items &&
+          videos === current.videos &&
+          !current.loading &&
+          current.jobsReady === resolved.jobsReady &&
+          current.error === nextData.error &&
+          JSON.stringify(current.failedTypes || []) ===
+            JSON.stringify(failedTypes)
+        )
+          return current;
+        return {
+          ...resolved,
+          items,
+          videos,
+          loading: false,
+          error: nextData.error,
+          failedTypes,
+        };
       });
     } catch (error) {
       setData((current) => ({
         ...current,
         loading: false,
-        error: error instanceof Error ? error.message : "Unable to load portal content.",
+        error:
+          error instanceof Error
+            ? error.message
+            : "Unable to load portal content.",
         failedTypes: getEnabledContentKinds().map(({ type }) => type),
       }));
     }
   }, []);
-  const coordinator = useMemo(() => createPortalRefreshCoordinator(checkAndApply), [checkAndApply]);
+  const coordinator = useMemo(
+    () => createPortalRefreshCoordinator(checkAndApply),
+    [checkAndApply],
+  );
   const { refresh, invalidate } = coordinator;
 
   useLayoutEffect(() => {
@@ -970,20 +1176,28 @@ export function PortalDataProvider({
     if (!initialData) {
       const cachedData = readPortalDataCache();
       if (cachedData) {
-        setData({ items: cachedData.items, videos: cachedData.videos, loading: false, error: "" });
+        setData({
+          items: cachedData.items,
+          videos: cachedData.videos,
+          loading: false,
+          error: "",
+        });
       }
     }
   }, [initialData, loadPublicData]);
 
   // Keep the provider mounted across navigation, but ordinary admin routes do
   // not consume the public catalogue. Returning to public routes revalidates it.
-  useEffect(() => { if (loadPublicData) void refresh(); }, [pathname, loadPublicData, refresh]);
+  useEffect(() => {
+    if (loadPublicData) void refresh();
+  }, [pathname, loadPublicData, refresh]);
   useEffect(() => {
     if (!loadPublicData) return;
     let lastResume = 0;
     const onVisible = () => {
       const now = Date.now();
-      if (document.visibilityState !== "visible" || now - lastResume < 1000) return;
+      if (document.visibilityState !== "visible" || now - lastResume < 1000)
+        return;
       lastResume = now;
       void refresh();
     };
@@ -1005,8 +1219,15 @@ export function PortalDataProvider({
     };
   }, [loadPublicData, refresh, invalidate]);
 
-  const value = useMemo(() => ({ data, refresh, revision }), [data, refresh, revision]);
-  return <PortalDataContext.Provider value={value}>{children}</PortalDataContext.Provider>;
+  const value = useMemo(
+    () => ({ data, refresh, revision }),
+    [data, refresh, revision],
+  );
+  return (
+    <PortalDataContext.Provider value={value}>
+      {children}
+    </PortalDataContext.Provider>
+  );
 }
 
 export function usePortalData() {
@@ -1016,7 +1237,6 @@ export function usePortalData() {
   }
   return context;
 }
-
 
 /**
  * Category pages revalidate when entered, even when the shared provider stays

@@ -14,7 +14,6 @@ import type { ReactNode } from "react";
 import type { Metadata } from "next";
 import { cookies, headers } from "next/headers";
 import type { Language } from "shivanya-i18n";
-
 import { PortalLayout } from "../components/portal/layout/PortalLayout";
 import { getPublicPortalData } from "../lib/seo";
 import { PORTAL_DATA_REQUEST_HEADER } from "../lib/portal-refresh";
@@ -41,12 +40,34 @@ export const metadata: Metadata = {
   icons: {
     icon: [
       { url: "/favicon.ico?v=2", type: "image/x-icon" },
-      { url: "/favicons/v2/favicon-16x16.png", sizes: "16x16", type: "image/png" },
-      { url: "/favicons/v2/favicon-32x32.png", sizes: "32x32", type: "image/png" },
-      { url: "/favicons/v2/favicon-48x48.png", sizes: "48x48", type: "image/png" },
-      { url: "/favicons/v2/favicon-96x96.png", sizes: "96x96", type: "image/png" },
+      {
+        url: "/favicons/v2/favicon-16x16.png",
+        sizes: "16x16",
+        type: "image/png",
+      },
+      {
+        url: "/favicons/v2/favicon-32x32.png",
+        sizes: "32x32",
+        type: "image/png",
+      },
+      {
+        url: "/favicons/v2/favicon-48x48.png",
+        sizes: "48x48",
+        type: "image/png",
+      },
+      {
+        url: "/favicons/v2/favicon-96x96.png",
+        sizes: "96x96",
+        type: "image/png",
+      },
     ],
-    apple: [{ url: "/favicons/v2/favicon-180x180.png", sizes: "180x180", type: "image/png" }],
+    apple: [
+      {
+        url: "/favicons/v2/favicon-180x180.png",
+        sizes: "180x180",
+        type: "image/png",
+      },
+    ],
   },
   robots: {
     index: true,
@@ -82,9 +103,14 @@ export default async function RootLayout({
 }: {
   children: ReactNode;
 }) {
-  const [cookieStore, requestHeaders] = await Promise.all([cookies(), headers()]);
-  const initialPortalData = requestHeaders.get(PORTAL_DATA_REQUEST_HEADER) === "skip"
-    ? null : await getPublicPortalData();
+  const [cookieStore, requestHeaders] = await Promise.all([
+    cookies(),
+    headers(),
+  ]);
+  const initialPortalData =
+    requestHeaders.get(PORTAL_DATA_REQUEST_HEADER) === "skip"
+      ? null
+      : await getPublicPortalData();
 
   const savedLanguage = cookieStore.get("shivanya-language")?.value;
 
@@ -107,12 +133,32 @@ export default async function RootLayout({
       suppressHydrationWarning
     >
       <head>
-        <script id="shivanyams-home-scene-bootstrap" dangerouslySetInnerHTML={{ __html: HOME_SCENE_BOOTSTRAP + SKY_PALETTE_BOOTSTRAP }} />
-        <link rel="preload" href="/fonts/Hind-Regular.ttf" as="font" type="font/ttf" crossOrigin="anonymous" />
-        <link rel="preload" href="/fonts/Hind-Bold.ttf" as="font" type="font/ttf" crossOrigin="anonymous" />
+        <script
+          id="shivanyams-home-scene-bootstrap"
+          dangerouslySetInnerHTML={{
+            __html: HOME_SCENE_BOOTSTRAP + SKY_PALETTE_BOOTSTRAP,
+          }}
+        />
+        <link
+          rel="preload"
+          href="/fonts/Hind-Regular.ttf"
+          as="font"
+          type="font/ttf"
+          crossOrigin="anonymous"
+        />
+        <link
+          rel="preload"
+          href="/fonts/Hind-Bold.ttf"
+          as="font"
+          type="font/ttf"
+          crossOrigin="anonymous"
+        />
       </head>
       <body>
-        <PortalLayout initialLanguage={initialLanguage} initialData={initialPortalData}>
+        <PortalLayout
+          initialLanguage={initialLanguage}
+          initialData={initialPortalData}
+        >
           {children}
         </PortalLayout>
       </body>

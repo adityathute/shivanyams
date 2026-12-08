@@ -32,11 +32,11 @@ const privacyPageDictionary = {
     mr: "शेवटचे अद्यतन:",
     hi: "अंतिम अपडेट:",
   },
-  updatedDate: {
-    en: "30 November 2026",
-    mr: "३० नोव्हेंबर २०२६",
-    hi: "30 नवंबर 2026",
-  },
+updatedDate: {
+  en: "8 December 2026",
+  mr: "८ डिसेंबर २०२६",
+  hi: "8 दिसंबर 2026",
+},
 
   welcomeParagraph: {
     en: "Welcome to SHIVANYAMS. Your privacy is important to us. This Privacy Policy explains how information may be collected, used, and protected when you visit or use our website.",
@@ -132,17 +132,26 @@ const privacyPageDictionary = {
     mr: "तुम्ही ब्राउझरच्या सेटिंग्जमधून कुकीज व्यवस्थापित किंवा बंद करू शकता. कुकीज बंद केल्यास वेबसाइटची काही वैशिष्ट्ये योग्य प्रकारे कार्य करू शकणार नाहीत.",
     hi: "आप अपने ब्राउज़र की सेटिंग्स से कुकीज़ को नियंत्रित या बंद कर सकते हैं। कुकीज़ बंद होने पर वेबसाइट की कुछ सुविधाएं ठीक से काम नहीं कर सकती हैं।",
   },
-
+analyticsConsentParagraph: {
+  en: "With your permission, we use Google Analytics to understand website usage and improve our services. You can accept or reject optional Google Analytics cookies and change your preference at any time.",
+  mr: "तुमच्या संमतीने आम्ही वेबसाइटचा वापर समजून घेण्यासाठी आणि सेवा सुधारण्यासाठी Google Analytics वापरतो. तुम्ही Google Analytics च्या ऐच्छिक कुकीज स्वीकारू किंवा नाकारू शकता आणि तुमची पसंती कधीही बदलू शकता.",
+  hi: "आपकी सहमति से हम वेबसाइट के उपयोग को समझने और सेवाओं को बेहतर बनाने के लिए Google Analytics का उपयोग करते हैं। आप Google Analytics की वैकल्पिक कुकीज़ स्वीकार या अस्वीकार कर सकते हैं और अपनी प्राथमिकता कभी भी बदल सकते हैं।",
+},
+analyticsSettings: {
+  en: "Analytics Settings",
+  mr: "विश्लेषण सेटिंग्ज",
+  hi: "एनालिटिक्स सेटिंग्स",
+},
   section5Title: {
     en: "5. Third-Party Services",
     mr: "5. तृतीय-पक्ष सेवा",
     hi: "5. तृतीय-पक्ष सेवाएं",
   },
-  section5Paragraph1: {
-    en: "Integrated services may include Google sign-in, YouTube videos, hosting and email delivery. When you use an external service, its provider may receive technical or account information needed for that interaction under its own privacy policy.",
-    mr: "जोडलेल्या सेवांमध्ये Google लॉगिन, YouTube व्हिडिओ, होस्टिंग आणि ईमेल वितरण यांचा समावेश असू शकतो. बाह्य सेवा वापरताना त्या संवादासाठी आवश्यक तांत्रिक किंवा खाते माहिती संबंधित प्रदात्याला त्याच्या गोपनीयता धोरणानुसार मिळू शकते.",
-    hi: "एकीकृत सेवाओं में Google साइन-इन, YouTube वीडियो, होस्टिंग और ईमेल वितरण शामिल हो सकते हैं। बाहरी सेवा का उपयोग करने पर उसके प्रदाता को उस गतिविधि के लिए आवश्यक तकनीकी या खाता जानकारी उसकी गोपनीयता नीति के अनुसार मिल सकती है।",
-  },
+section5Paragraph1: {
+  en: "Integrated services may include Google sign-in, Google Analytics, YouTube videos, hosting and email delivery. When you use an external service, its provider may receive technical or account information needed for that interaction under its own privacy policy.",
+  mr: "जोडलेल्या सेवांमध्ये Google लॉगिन, Google Analytics, YouTube व्हिडिओ, होस्टिंग आणि ईमेल वितरण यांचा समावेश असू शकतो. बाह्य सेवा वापरताना त्या संवादासाठी आवश्यक तांत्रिक किंवा खाते माहिती संबंधित प्रदात्याला त्याच्या गोपनीयता धोरणानुसार मिळू शकते.",
+  hi: "एकीकृत सेवाओं में Google साइन-इन, Google Analytics, YouTube वीडियो, होस्टिंग और ईमेल वितरण शामिल हो सकते हैं। बाहरी सेवा का उपयोग करने पर उसके प्रदाता को उस गतिविधि के लिए आवश्यक तकनीकी या खाता जानकारी उसकी गोपनीयता नीति के अनुसार मिल सकती है।",
+},
   section5Paragraph2: {
     en: "SHIVANYAMS does not control the privacy practices of third-party websites or services. Please review their privacy policies before using them.",
     mr: "तृतीय-पक्ष वेबसाइट किंवा सेवांच्या गोपनीयता पद्धतींवर SHIVANYAMS चे नियंत्रण नाही. त्यांचा वापर करण्यापूर्वी कृपया त्यांच्या गोपनीयता धोरणांचा आढावा घ्या.",

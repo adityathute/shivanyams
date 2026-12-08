@@ -4,7 +4,7 @@ Reference Repositories:
   shivanya-sdk v1.0.0 (branch sdk-v2)
   shivanya-auth v1.0.0 (branch auth-v2)
 
-Repository Commit: 054ca371592eea5f50bc9ba5966e5c480a543db9
+Repository Commit: 5f11c9ccaa32f342c2b3b91736f7e003f7d1d4df
 Both repositories are read-only references.
 Cleanup Status: Clean
 Cleanup Info: Verified Python cleanup and initial service inventory. UI/SDK/custom components/CSS selectors: 0.
@@ -397,6 +397,14 @@ Reviewed admin revision/list pagination, statistics, abortable effects, 60-secon
 
 Three regression tests cover 576 filter combinations (3 categories x 4 statuses x 3 activity states x 4 date ranges x 4 queries), timestamp short-circuit and exact summary totals. Expected 109 tests, 187 non-test sources, 16 test files. Two new organized pending files; no CSS, dependencies or backend changes. Automated and browser admin permission/filter/sort/bulk/modal/polling verification pending.
 
+Owner verified F: 109/109 tests (736.8405 ms), all three admin derivation tests including 576 filter combinations, strict TypeScript, zero-warning ESLint, asset preparation and production build passed; compile 1249 ms, TypeScript 3.3 s, static generation 40/40 in 1370 ms. 187 non-test source files, 16 test files. Browser admin workflows still pending.
+
+### 12.5.5.4 G — PostEditor payload serialization and linked selectors
+
+Inspected multilingual form state, version hydration, relation-library effects, normalized category-dependent payload, draft/autosave baseline and save callback. Preserve all payload normalization, required/incomplete row exclusion, slug validation, versioning, one-second debounce, pending-save flag, save and publish workflow, narrow settings PATCH/PUT serialization and permission contracts. Memoize currentSnapshot on existing memoized payload; reuse that exact captured string for autosave dirty comparison, version POST bodies and last-saved/action baseline updates. Retain distinct serialization for settings-only or slug-augmented request. Include currentSnapshot in save callback dependencies; do not read a mutable latest-render value after an asynchronous save. No change to effect dependencies beyond removing redundant direct payload dependency (captured persistPost and snapshot already depend on payload). Automatic age/fee common-mode comparison serializes first normalized row once, retains empty and per-post policies and exact JSON equality. LinkedPostPicker memoizes active options, computes search only while open and normalizes query once, uses first-occurrence ID map for selected titles (including inactive existing selection) and Set membership for visible rows; retains selected order, parent replacement and functional state updates. Parent inline option arrays may still invalidate memoization; no global cache or API changes.
+
+No new files or test cases in this narrowly scoped batch; existing 109 tests, 187 non-test sources, 16 test files expected. Existing automated suite does not exercise PostEditor autosave or selector UI directly. Required local/browser regression: new and existing drafts, published working copies, save failure/retry, rapid edits during in-flight saves, slug conflict, all three languages, category details, incomplete rows, common/per-post age and fee modes, related parent/tools/videos, JSON import/export and publish/Save & Exit. Actual request/render gains unmeasured. Do not claim full form-render isolation or autosave race resolution. Preserve original request effects; unrelated validation, modal behavior and API pagination out of scope.
+
 ### Remaining frontend stages
 
 | Stage | Scope |
@@ -409,7 +417,7 @@ Three regression tests cover 576 filter combinations (3 categories x 4 statuses 
 | 12.5.5.7 | Frontend dependency and browser security, authenticated integration |
 | 12.5.5.8 | Full automated/browser verification and documentation closeout |
 
-Stages 1–3 complete in targeted local automated scope; stage 4 A source architecture baseline recorded, B–E automated verification passed, F admin derivation optimization implemented, verification and measured browser baseline pending; G–J pending; stages 5–8 pending. Broader reachability, visual/browser and production gates retained. Production gates from 12.5.4.4 remain open. Production gates from 12.5.4.4 remain open.
+Stages 1–3 complete in targeted local automated scope; stage 4 A source architecture baseline recorded, B–F automated verification passed, G editor snapshot and selector optimization implemented, verification and measured browser baseline pending; H–J pending; stages 5–8 pending. Broader reachability, visual/browser and production gates retained. Production gates from 12.5.4.4 remain open. Production gates from 12.5.4.4 remain open.
 
 ## Recent implementation update
 

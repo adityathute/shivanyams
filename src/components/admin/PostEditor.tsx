@@ -3,10 +3,10 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 1fd4d5eb6a766ba9383139a0d9b764b8926c1711
+ * Repository Commit: 5f11c9ccaa32f342c2b3b91736f7e003f7d1d4df
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Tools Details uses the same Jobs Details grid and SDK Select/Checkbox/Input/Textarea (4 distinct SDK types); registered calculator filtered by type, display mode stored in existing JSON, tool instructions use existing full-width translation group, independent default-language-aware expand/collapse controls for each step title, step description, guideline and separate optional translated note; row removal remaps expanded indices. Existing text retained for manual conversion; structured content stored in configuration.instructions. No admin CSS changes. Title/slug unchanged. All editor textareas reuse SDKTextarea via one local auto-sizing wrapper with existing row minima and 500px maximum; content, resize and translation reveal supported. Shared LinkedPostPicker reuses video selection design for multiple reusable tools; ToolIcon preview automatically follows registered tool. New app-local types: LinkedPostPicker, ToolIcon; existing SDK controls unchanged. Metadata grid updated in PostEditor.css; utility styles in utilities.css; Editor loading now uses the SDK Skeleton (5 distinct SDK types total) with existing responsive layout; compact version requests retain preview history. Publish is disabled for unchanged published posts and remains available for drafts or active unpublished revisions; Tools-only editor hides Full Content, Important Dates, Linked Tools, Important Links, Photo Requirements, Signature Requirements and Required Documents without changing saved data or other categories; skeleton omits the Full Content placeholder. Tools also hide Government Organization Type and Location; existing metadata grid and skeleton adapt to visible fields using PostEditor.css. Wider legacy audit/runtime checks pending. Exams: dedicated translated field and structured group/subject/fee editors reuse SDK Input/Textarea/Select and existing admin cards, grid, add/remove and language-toggle classes. Default language shown first; translations remain saved when collapsed. Two local components added; no new SDK types or CSS selectors. Existing optional dates and workflow pickers retained. Browser verification pending. Admit Card and Result editors reuse existing SDK Input/Select/Textarea and ExamTranslatedField, including default-language-first expandable translations; optional dates clear to null. No new UI types or CSS. Runtime pending. Scheme form uses existing SDK Select/Input/Textarea, translated fields and related picker. Flexible benefit rows normalized before save; existing shared post fields retained. No new UI types or CSS selectors. Runtime pending. Scheme metadata includes editable state and district/location; uses existing Post geography fields. Scheme benefit rows now sit beside the benefit description, show a count and clearer add action; only fully empty rows are omitted, so incomplete rows reach existing serializer validation. Reused SDK Input/Textarea and existing admin classes; no new UI types or CSS selectors. Runtime pending. GuideSectionEditor: 12 section types, 5 starter templates, stable IDs, section reorder, localized text/items/table cells, HTTPS image URLs; shared SDK Input/Select/Textarea and existing repeat-card/buttons/translation classes. Related picker extended to guide targets. One new app-local editor; no new admin CSS or SDK types. Runtime pending. Guide builder standalone card, compact bottom-aligned controls, template labels, empty state, controlled collapsible sections with auto-open additions and sibling reorder/remove controls, typed item labels. Existing SDK Select/Input/Textarea and native details/buttons reused; no new UI component types. Runtime pending. Lint fixes: initialize and reset linked-library loading in state initialization/category event; fetch updates remain abort-aware. Render uses state for self-link exclusion, while the existing ref remains available for immediate save/autosave identity. No UI/CSS changes. Runtime pending. SEO: upgraded existing Search Engine Information to live ten-check advisory analysis, score, effective search preview, length counters, focus as first saved related tag and Guide language-specific editable SEO metadata and preview using existing API fields. SDK Input, Textarea, Select and Search/CheckCircle/AlertCircle icons reused. Scoped PostEditor.css only; no new dependencies or data fields. Runtime pending.
+ * Cleanup Info: Tools Details uses the same Jobs Details grid and SDK Select/Checkbox/Input/Textarea (4 distinct SDK types); registered calculator filtered by type, display mode stored in existing JSON, tool instructions use existing full-width translation group, independent default-language-aware expand/collapse controls for each step title, step description, guideline and separate optional translated note; row removal remaps expanded indices. Existing text retained for manual conversion; structured content stored in configuration.instructions. No admin CSS changes. Title/slug unchanged. All editor textareas reuse SDKTextarea via one local auto-sizing wrapper with existing row minima and 500px maximum; content, resize and translation reveal supported. Shared LinkedPostPicker reuses video selection design for multiple reusable tools; ToolIcon preview automatically follows registered tool. New app-local types: LinkedPostPicker, ToolIcon; existing SDK controls unchanged. Metadata grid updated in PostEditor.css; utility styles in utilities.css; Editor loading now uses the SDK Skeleton (5 distinct SDK types total) with existing responsive layout; compact version requests retain preview history. Publish is disabled for unchanged published posts and remains available for drafts or active unpublished revisions; Tools-only editor hides Full Content, Important Dates, Linked Tools, Important Links, Photo Requirements, Signature Requirements and Required Documents without changing saved data or other categories; skeleton omits the Full Content placeholder. Tools also hide Government Organization Type and Location; existing metadata grid and skeleton adapt to visible fields using PostEditor.css. Wider legacy audit/runtime checks pending. Exams: dedicated translated field and structured group/subject/fee editors reuse SDK Input/Textarea/Select and existing admin cards, grid, add/remove and language-toggle classes. Default language shown first; translations remain saved when collapsed. Two local components added; no new SDK types or CSS selectors. Existing optional dates and workflow pickers retained. Browser verification pending. Admit Card and Result editors reuse existing SDK Input/Select/Textarea and ExamTranslatedField, including default-language-first expandable translations; optional dates clear to null. No new UI types or CSS. Runtime pending. Scheme form uses existing SDK Select/Input/Textarea, translated fields and related picker. Flexible benefit rows normalized before save; existing shared post fields retained. No new UI types or CSS selectors. Runtime pending. Scheme metadata includes editable state and district/location; uses existing Post geography fields. Scheme benefit rows now sit beside the benefit description, show a count and clearer add action; only fully empty rows are omitted, so incomplete rows reach existing serializer validation. Reused SDK Input/Textarea and existing admin classes; no new UI types or CSS selectors. Runtime pending. GuideSectionEditor: 12 section types, 5 starter templates, stable IDs, section reorder, localized text/items/table cells, HTTPS image URLs; shared SDK Input/Select/Textarea and existing repeat-card/buttons/translation classes. Related picker extended to guide targets. One new app-local editor; no new admin CSS or SDK types. Runtime pending. Guide builder standalone card, compact bottom-aligned controls, template labels, empty state, controlled collapsible sections with auto-open additions and sibling reorder/remove controls, typed item labels. Existing SDK Select/Input/Textarea and native details/buttons reused; no new UI component types. Runtime pending. Lint fixes: initialize and reset linked-library loading in state initialization/category event; fetch updates remain abort-aware. Render uses state for self-link exclusion, while the existing ref remains available for immediate save/autosave identity. No UI/CSS changes. Runtime pending. SEO: upgraded existing Search Engine Information to live ten-check advisory analysis, score, effective search preview, length counters, focus as first saved related tag and Guide language-specific editable SEO metadata and preview using existing API fields. SDK Input, Textarea, Select and Search/CheckCircle/AlertCircle icons reused. Scoped PostEditor.css only; no new dependencies or data fields. Runtime pending. React G: memoized payload snapshot, exact captured serialization reused by autosave/version persistence; linked-picker lookup/search and common-mode comparison improvements. Local verification pending.
  */
 "use client";
 
@@ -1097,8 +1097,18 @@ function LinkedPostPicker({ kind, options, selectedIds, setSelectedIds, error, l
   const isTool = kind === "tool";
   const names = { video: "Videos", tool: "Tools", job: "Jobs", admit_card: "Admit Cards", result: "Results", examination: "Exams", related: "Related Posts" };
   const plural = names[kind].toLowerCase();
-  const available = options.filter(item => item.isActive !== false);
-  const matches = available.filter(item => item.title_en.toLowerCase().includes(search.trim().toLowerCase()));
+  const available = useMemo(() => options.filter(item => item.isActive !== false), [options]);
+  const matches = useMemo(() => {
+    if (!open) return [];
+    const query = search.trim().toLowerCase();
+    return available.filter(item => item.title_en.toLowerCase().includes(query));
+  }, [available, open, search]);
+  const optionsById = useMemo(() => {
+    const byId = new Map<number, LinkedPostOption>();
+    for (const option of options) if (!byId.has(option.id)) byId.set(option.id, option);
+    return byId;
+  }, [options]);
+  const selectedIdSet = useMemo(() => new Set(selectedIds), [selectedIds]);
 
   return (
     <section className="post-editor-videos">
@@ -1111,7 +1121,7 @@ function LinkedPostPicker({ kind, options, selectedIds, setSelectedIds, error, l
       </div>
       <div className="post-editor-video-selected">
         {selectedIds.length ? selectedIds.map(id => {
-          const item = options.find(entry => entry.id === id);
+          const item = optionsById.get(id);
           return (
             <div className="post-editor-video-selected-row" key={id}>
               {isTool && <ToolIcon toolKey={item?.toolKey} />}
@@ -1132,7 +1142,7 @@ function LinkedPostPicker({ kind, options, selectedIds, setSelectedIds, error, l
                 <input type="search" className="post-editor-video-search" value={search} onChange={event => setSearch(event.target.value)} placeholder={`Search ${plural}...`} aria-label={`Search ${plural}`} />
                 <div className="post-editor-video-options" role="group" aria-label={`Available ${plural}`}>
                   {matches.map(item => {
-                    const selected = selectedIds.includes(item.id);
+                    const selected = selectedIdSet.has(item.id);
                     return (
                       <button type="button" className={`post-editor-video-option${selected ? " is-selected" : ""}`} key={item.id} aria-pressed={selected} onClick={() => { setSelectedIds(current => current.includes(item.id) ? current.filter(id => id !== item.id) : parent ? [item.id] : [...current, item.id]); if (parent) setOpen(false); }}>
                         <span className="post-editor-video-option-check" aria-hidden="true">{selected ? "✓" : ""}</span>
@@ -2093,8 +2103,9 @@ export default function PostEditor({
       item.age_limit_note_mr ||
       item.age_limit_note_hi
     );
+    const firstAge = JSON.stringify(ageValues[0]);
     const sameAge = ageValues.length > 0 &&
-      ageValues.every((item) => JSON.stringify(item) === JSON.stringify(ageValues[0]));
+      ageValues.every((item, index) => index === 0 || JSON.stringify(item) === firstAge);
 
     const feeValues = posts.map((post) =>
       (post.fees || [])
@@ -2118,8 +2129,9 @@ export default function PostEditor({
         }))
     );
     const hasFeeData = feeValues.some((fees) => fees.length > 0);
+    const firstFees = JSON.stringify(feeValues[0]);
     const sameFees = feeValues.length > 0 &&
-      feeValues.every((fees) => JSON.stringify(fees) === JSON.stringify(feeValues[0]));
+      feeValues.every((fees, index) => index === 0 || JSON.stringify(fees) === firstFees);
 
     return {
       age_mode: hasAgeData && sameAge ? "common" : "per_post",
@@ -2246,7 +2258,7 @@ export default function PostEditor({
       }), [form, organizationType, tags, kind.detailKey, kind.api, details, importantLinks, faqs, requiredDocuments, photoRequirements, signatureRequirements, importantDates, selectedVideoIds, selectedToolIds, otherRelations]);
 
   const currentTitle = String(form.title_en || "").trim();
-  const currentSnapshot = JSON.stringify(payload);
+  const currentSnapshot = useMemo(() => JSON.stringify(payload), [payload]);
   const hasUnsavedChanges = !loading && (editing || Boolean(currentTitle)) && currentSnapshot !== lastSavedSnapshot;
   const hasPendingActionChanges =
     !loading &&
@@ -2302,12 +2314,12 @@ export default function PostEditor({
     if (!activeCategory) throw new Error("The selected category is not active in the backend.");
     if (postIdRef.current) {
       const response = await adminFetch(`${API_URL}/admin/content/${postIdRef.current}/versions/?compact=1`, {
-        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload),
+        method: "POST", headers: { "Content-Type": "application/json" }, body: currentSnapshot,
       });
       const result = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(result.detail || "Unable to save post version.");
       if (Array.isArray(result.versions)) setPostVersions(result.versions);
-      lastSavedSnapshotRef.current = JSON.stringify(payload);
+      lastSavedSnapshotRef.current = currentSnapshot;
       setLastSavedSnapshot(lastSavedSnapshotRef.current);
       setAutosaveState("saved");
       return result as Record<string, unknown>;
@@ -2369,12 +2381,12 @@ export default function PostEditor({
       const versionResponse = await adminFetch(`${API_URL}/admin/content/${result.id}/versions/?compact=1`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
+        body: currentSnapshot,
       });
       const versionResult = await versionResponse.json().catch(() => ({}));
       if (!versionResponse.ok) throw new Error(versionResult.detail || "Post created, but its initial version could not be saved. Retry saving.");
       if (Array.isArray(versionResult.versions)) setPostVersions(versionResult.versions);
-      const savedSnapshot = JSON.stringify(payload);
+      const savedSnapshot = currentSnapshot;
       lastSavedSnapshotRef.current = savedSnapshot;
       setLastSavedSnapshot(lastSavedSnapshotRef.current);
       actionSnapshotRef.current = savedSnapshot;
@@ -2385,7 +2397,7 @@ export default function PostEditor({
     }
     if (typeof result.slug === "string") currentSlugRef.current = result.slug;
     if (typeof result.status === "string") setPostStatus(result.status);
-    const savedSnapshot = JSON.stringify(payload);
+    const savedSnapshot = currentSnapshot;
     lastSavedSnapshotRef.current = savedSnapshot;
     setLastSavedSnapshot(lastSavedSnapshotRef.current);
     // For a new post, successful autosave becomes the action baseline too.
@@ -2398,7 +2410,7 @@ export default function PostEditor({
     }
     setAutosaveState("saved");
     return result as Record<string, unknown>;
-  }, [activeCategory, payload, editing, form.slug, form.title_en, kind.api, editSlug]);
+  }, [activeCategory, payload, currentSnapshot, editing, form.slug, form.title_en, kind.api, editSlug]);
 
   useEffect(() => {
     if (loading || saving || !activeCategory) return;
@@ -2414,8 +2426,7 @@ export default function PostEditor({
     }
     const title = String(form.title_en || "").trim();
     if (!title || !form.slug.trim() || slugAvailable !== true) return;
-    const snapshot = JSON.stringify(payload);
-    if (snapshot === lastSavedSnapshotRef.current) return;
+    if (currentSnapshot === lastSavedSnapshotRef.current) return;
     if (saveInFlightRef.current) {
       pendingSaveRef.current = true;
       setAutosaveState("unsaved");
@@ -2446,7 +2457,7 @@ export default function PostEditor({
       }
     }, 1000);
     return () => window.clearTimeout(timer);
-  }, [loading, saving, activeCategory, editing, editSlug, payload, form, slugAvailable, autosaveRevision, currentSnapshot, persistPost]);
+  }, [loading, saving, activeCategory, editing, editSlug, form, slugAvailable, autosaveRevision, currentSnapshot, persistPost]);
 
   async function changePostStatus(status: "draft" | "published") {
     if (saveInFlightRef.current || (status === "published" && !canPublish)) return;

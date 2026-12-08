@@ -3,10 +3,10 @@
 #   shivanya-sdk v1.0.0 (branch sdk-v2)
 #   shivanya-auth v1.0.0 (branch auth-v2)
 #
-# Repository Commit: 2c19755b69735e4fbd544aa46ca0d8f300c3460b
+# Repository Commit: 6936193e7d9ecf45d7cc519355ca7d5f65f98b1c
 # Both repositories are read-only references.
 # Cleanup Status: Cleanup Pending
-# Cleanup Info: Existing tool metadata validation retained; related tool metadata, active/public filtering and target/category/duplicate validation added. Validated structured instruction shapes within existing configuration JSON; no migration. UI/CSS: 0. Runtime checks pending. Document Generator registration; runtime verification pending. Validated exam relationships and reciprocal published links; admin edits only outgoing relationships. Job linked exam summary and date separation; runtime verification pending. Nested exam groups, subjects and fee serializers with name and nonnegative amount validation; omitted lists preserve existing records; explicit empty lists clear them. Runtime verification pending. Linked examination summary includes exam type and custom Other Important Date rows; recruitment application dates remain excluded. Runtime verification pending. Linked exam summary mirrors all saved examination dates in admin order, including notification and application schedule; parent job dates are independent. UI/CSS: 0. Runtime verification pending. Published exam summaries include deduplicated admit-card/result descendants; child summaries expose all saved dates and active links plus detail-field fallbacks. Independent serializer fields included automatically. UI/CSS: 0. Runtime pending. Published examination summaries include active important links and official website fallback through the same workflow link helper as admit cards/results. Group keys, translations and ordering preserved. UI/CSS: 0; runtime pending. Validated localized benefit rows; existing generic nested save and public serialization handle all scheme fields. UI/CSS: 0. Runtime pending. Validated guide section types, localized text, stable unique IDs, HTTPS images, table shapes and bounded nesting. Generic detail save/public serializer reused. UI/CSS: 0. Runtime pending. Import ordering only; application body unchanged. UI/SDK/CSS: 0. Ruff and Django verification pending. D3: preserve ImportantLink fields and explicit JobPostFee validators override with targeted RUF012 annotations. UI/SDK/CSS: 0. Runtime pending. D: Reuse shared graph, ranks and relation types; retain neighbour traversal and write validation. UI/SDK/custom/CSS: 0. Local runtime verification pending. Ruff I001 workflow import formatting corrected; UI/SDK/custom/CSS: 0; runtime verification pending. G: remove redundant read relation prefetch or batch FAQ helpful counts; UI/SDK/custom/CSS: 0; local verification pending. I: batch public descendant dates, active links and category details; UI/SDK/custom/CSS: 0; runtime verification pending. J: public thread depth batching and reaction/report annotations; UI/SDK/custom/CSS: 0; local verification pending. L: reuse thread batching for selected moderation rows and deduplicate overlapping traversal; UI/SDK/custom/CSS: 0; local verification pending. O: single-query bidirectional adjacency and serializer-context cache; UI/SDK/custom/CSS: 0; runtime verification pending. P: batch outgoing list relationships and reuse public exam summaries in serializer context; UI/SDK/custom/CSS: 0; runtime verification pending. Q: batch root adjacency across list serialization with visibility parity; UI/SDK/custom/CSS: 0; runtime verification pending. R: batch public admit descendant adjacency before exam summary expansion; UI/SDK/custom/CSS: 0; runtime verification pending.
+# Cleanup Info: Existing tool metadata validation retained; related tool metadata, active/public filtering and target/category/duplicate validation added. Validated structured instruction shapes within existing configuration JSON; no migration. UI/CSS: 0. Runtime checks pending. Document Generator registration; runtime verification pending. Validated exam relationships and reciprocal published links; admin edits only outgoing relationships. Job linked exam summary and date separation; runtime verification pending. Nested exam groups, subjects and fee serializers with name and nonnegative amount validation; omitted lists preserve existing records; explicit empty lists clear them. Runtime verification pending. Linked examination summary includes exam type and custom Other Important Date rows; recruitment application dates remain excluded. Runtime verification pending. Linked exam summary mirrors all saved examination dates in admin order, including notification and application schedule; parent job dates are independent. UI/CSS: 0. Runtime verification pending. Published exam summaries include deduplicated admit-card/result descendants; child summaries expose all saved dates and active links plus detail-field fallbacks. Independent serializer fields included automatically. UI/CSS: 0. Runtime pending. Published examination summaries include active important links and official website fallback through the same workflow link helper as admit cards/results. Group keys, translations and ordering preserved. UI/CSS: 0; runtime pending. Validated localized benefit rows; existing generic nested save and public serialization handle all scheme fields. UI/CSS: 0. Runtime pending. Validated guide section types, localized text, stable unique IDs, HTTPS images, table shapes and bounded nesting. Generic detail save/public serializer reused. UI/CSS: 0. Runtime pending. Import ordering only; application body unchanged. UI/SDK/CSS: 0. Ruff and Django verification pending. D3: preserve ImportantLink fields and explicit JobPostFee validators override with targeted RUF012 annotations. UI/SDK/CSS: 0. Runtime pending. D: Reuse shared graph, ranks and relation types; retain neighbour traversal and write validation. UI/SDK/custom/CSS: 0. Local runtime verification pending. Ruff I001 workflow import formatting corrected; UI/SDK/custom/CSS: 0; runtime verification pending. G: remove redundant read relation prefetch or batch FAQ helpful counts; UI/SDK/custom/CSS: 0; local verification pending. I: batch public descendant dates, active links and category details; UI/SDK/custom/CSS: 0; runtime verification pending. J: public thread depth batching and reaction/report annotations; UI/SDK/custom/CSS: 0; local verification pending. L: reuse thread batching for selected moderation rows and deduplicate overlapping traversal; UI/SDK/custom/CSS: 0; local verification pending. O: single-query bidirectional adjacency and serializer-context cache; UI/SDK/custom/CSS: 0; runtime verification pending. P: batch outgoing list relationships and reuse public exam summaries in serializer context; UI/SDK/custom/CSS: 0; runtime verification pending. Q: batch root adjacency across list serialization with visibility parity; UI/SDK/custom/CSS: 0; runtime verification pending. R: batch public admit descendant adjacency before exam summary expansion; UI/SDK/custom/CSS: 0; runtime verification pending. S: narrow related-post query projection; UI/SDK/custom/CSS: 0; runtime verification pending.
 
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import transaction
@@ -227,6 +227,19 @@ class PostResourceSerializer(serializers.ModelSerializer):
             "is_active",
         )
         read_only_fields = ("id",)
+
+
+# Related posts use summaries, not complete article bodies or review metadata.
+_RELATED_POST_FIELDS = (
+    "id", "category", "title_en", "title_mr", "title_hi",
+    "summary_en", "summary_mr", "summary_hi", "meta_keywords", "slug",
+    "featured_image_url", "status", "published_at", "is_active", "event_date",
+    "video_details", "tool_details",
+)
+
+
+def _related_post_projection(*prefixes):
+    return tuple(f"{prefix}__{field}" for prefix in prefixes for field in _RELATED_POST_FIELDS)
 
 
 class RelatedPostSerializer(serializers.ModelSerializer):
@@ -1216,6 +1229,9 @@ class PostSerializer(serializers.ModelSerializer):
         ).select_related(
             "source_post", "source_post__category", "source_post__tool_details", "source_post__video_details",
             "target_post", "target_post__category", "target_post__tool_details", "target_post__video_details",
+        ).only(
+            "id", "source_post", "target_post", "relation_type", "sort_order",
+            *_related_post_projection("source_post", "target_post"),
         ).order_by("sort_order", "id")
         for relation in links:
             if relation.source_post_id in grouped:
@@ -1259,6 +1275,9 @@ class PostSerializer(serializers.ModelSerializer):
     def _outgoing_relations(self, queryset):
         relations = queryset.select_related(
             "target_post", "target_post__category", "target_post__tool_details", "target_post__video_details"
+        ).only(
+            "id", "source_post", "target_post", "relation_type", "sort_order",
+            *_related_post_projection("target_post"),
         )
         if self.context.get("include_unpublished_relations", False):
             # Keep existing selected exam and tool relationships editable.

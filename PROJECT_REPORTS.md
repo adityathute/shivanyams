@@ -4,7 +4,7 @@ Reference Repositories:
   shivanya-sdk v1.0.0 (branch sdk-v2)
   shivanya-auth v1.0.0 (branch auth-v2)
 
-Repository Commit: 2c19755b69735e4fbd544aa46ca0d8f300c3460b
+Repository Commit: 6936193e7d9ecf45d7cc519355ca7d5f65f98b1c
 Both repositories are read-only references.
 Cleanup Status: Clean
 Cleanup Info: Verified Python cleanup and initial service inventory. UI/SDK/custom components/CSS selectors: 0.
@@ -23,7 +23,7 @@ Cleanup Info: Verified Python cleanup and initial service inventory. UI/SDK/cust
 | package.json version | `1.0.2` |
 | Framework | Next.js `16.4.6` |
 | React | `19.2.8` |
-| Last audited branch snapshot | `2c19755b69735e4fbd544aa46ca0d8f300c3460b` plus R descendant adjacency changes |
+| Last audited branch snapshot | `6936193e7d9ecf45d7cc519355ca7d5f65f98b1c` plus S projection changes |
 
 Product/repository identity is SHIVANYAMS V2. The npm package metadata records release `1.0.2` and supplies the sidebar version at build time; V2 remains the product/repository identity.
 
@@ -165,7 +165,11 @@ Load incoming/outgoing workflow edges for listed recruitment root IDs in one ord
 
 ### R — Batch public descendant adjacency inside examination summaries
 
-Load missing public admit-card child adjacency together before exam summary expansion and examination reverse-related-post expansion. Preserve separate admin/public cache keys, public visibility, ordering and existing metadata serialization. Added three-admit regression with two published results and one draft result, admin cache priming, exact seven-query summary budget and zero-query repeat. Existing 26 profiles retained. Remaining payload duplication and wide SQL cost are not addressed. Local Ruff and runtime verification pending. No schema, dependency, UI or inventory changes.
+Load missing public admit-card child adjacency together before exam summary expansion and examination reverse-related-post expansion. Preserve separate admin/public cache keys, public visibility, ordering and existing metadata serialization. Added three-admit regression with two published results and one draft result, admin cache priming, exact seven-query summary budget and zero-query repeat. Existing 26 profiles retained. Owner verified 6936193e: Ruff zero errors, 149/149 tests in 16.469 seconds, dedicated 26-scenario profile 5.682 seconds; five services healthy after recreation. Five-admit public 21 queries/42.95 ms, admin 22 queries/50.03 ms; 15-admit public 21 queries/100.73 ms/102037 bytes, admin 22 queries/145.15 ms/103466 bytes. Query counts now constant across these fixtures; larger listing SQL and response size remain costly. Exact running/latest image equality not supplied. No schema, dependency, UI or inventory changes.
+
+### S — Narrow relationship SQL projection
+
+Restrict outgoing and bidirectional adjacency related-post SELECTs to the fields consumed by existing related serializers and visibility rules; retain category, video and tool joins for response compatibility and keep root post queries unchanged. Add long-body fixture verifying deferred bodies, one-query loading and zero-query related job serialization parity. Existing 26 profiles retained. This reduces selected columns, not API response size; large-list timing improvements and SQL bottleneck attribution remain unverified. Local Ruff and runtime verification pending. No schema, dependency, UI or inventory changes.
 
 ## Recent implementation update
 

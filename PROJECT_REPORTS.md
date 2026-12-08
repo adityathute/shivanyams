@@ -4,7 +4,7 @@ Reference Repositories:
   shivanya-sdk v1.0.0 (branch sdk-v2)
   shivanya-auth v1.0.0 (branch auth-v2)
 
-Repository Commit: efc9dd86f429151288cfad39ea863e18c592901c
+Repository Commit: 60ad566282910da729009297443998a288a6259e
 Both repositories are read-only references.
 Cleanup Status: Clean
 Cleanup Info: Verified Python cleanup and initial service inventory. UI/SDK/custom components/CSS selectors: 0.
@@ -267,6 +267,8 @@ Owner verified A: 91/91 tests (607.3919 ms), all four moderation regressions, st
 ### 12.5.5.3 B — Post presentation utility consolidation
 
 Compared CategoryPage and PortalPostDetail date formatters: identical local-noon date parsing, different month lengths and missing/invalid fallbacks. Extract parameterized formatting; preserve short listing labels and long detail dates. Compared UpdatesSection and SavedPostsPage route helpers: retain /exams versus /examination, title slug versus ID fallback and # versus / unknown-type behavior. UpdatesSection now imports the lightweight helper instead of importing PortalPostDetail solely for its slugify alias. Keep existing public createPostSlug export for other consumers. Four regression tests added; expected 95 tests in 13 test files, 185 non-test source files. No route, dependency, CSS or backend changes. Local verification pending. No measured bundle reduction claim; full branch-wide dependency and animation reference audit still pending.
+
+Batch B owner verification stopped at strict TypeScript TS6196: unused Item type import in UpdatesSection.tsx. Remove only that unused import; retain ItemType and all strict checks. Regression, lint and build were not reached; fresh full verification required.
 
 ### Remaining frontend stages
 

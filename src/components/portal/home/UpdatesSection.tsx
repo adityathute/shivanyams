@@ -4,7 +4,7 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: efc9dd86f429151288cfad39ea863e18c592901c
+ * Repository Commit: 60ad566282910da729009297443998a288a6259e
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
  * Cleanup Info: Clean. Removed duplicate job-deadline extraction, status and date-format helpers; now reuses shared ../utils/job-deadline utilities. Reuses shared revision history and active badge logic. Uses shared PortalEmptyState and CategoryBadge; legacy CSS migration remains separately tracked in stylesheet inventory. Tool post rows pass the registered tool key to the shared badge/ToolIcon renderer; home, search and updates reuse this path. Extended deadline badges expire using the revised India deadline; historical dates retained. Empty-state title/description now distinguish search results from an empty feed using shared translations. Existing PortalEmptyState, CategoryBadge, Link and ArrowRightIcon retained; no new UI or CSS selectors. Browser/build verification pending. Availability-based filters include search, homepage and explicitly opted-in listings; count matching posts before pagination/selected type and reset unavailable selection. Existing UI unchanged; no new CSS. Browser/build pending. Shared post-display helpers retain original page-specific fallback behavior; no UI/CSS changes. Local verification pending. Shared post presentation helper; existing date and route policy retained; local regression pending.
@@ -31,7 +31,7 @@ import {
 
 import { getPortalText } from "../../../i18n/dictionaries/portal-dictionary";
 
-import type { Item, ItemType } from "../data/portal-data";
+import type { ItemType } from "../data/portal-data";
 import { usePortalData } from "../data/portal-data";
 import { getPublicPostHref } from "../../../lib/post-presentation";
 import { authenticatedFetch } from "../../../lib/authenticated-fetch";

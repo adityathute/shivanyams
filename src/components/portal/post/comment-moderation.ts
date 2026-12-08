@@ -4,12 +4,13 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: a3e802f7ba90b45a1d57fd180d9672e768de93fd
+ * Repository Commit: 4cd4e0998059ef967e75a61d078ea7453fb7b976
  * Both repositories are read-only references.
- * Cleanup Status: Clean
- * Cleanup Info: Batch 13 audit. Logic Audit: 1 JSON word-list import; 0 UI components; 0 CSS selectors. Precomputed blocked-term prefixes to avoid repeatedly scanning the full blocked-term set while preserving matching behavior.
+ * Cleanup Status: Cleanup Pending
+ * Cleanup Info: Reuse bounded dictionary matcher, preserve Unicode tokenization and URL policy; regression pending. UI/SDK/custom/CSS: 0.
  */
 import moderationWords from "../../../config/comment-moderation-words.json";
+import { createModerationMatcher } from "../../../lib/moderation-matcher";
 
 const ALLOWED_HOST = "shivanyams.com";
 
@@ -22,17 +23,9 @@ function normalizeWord(value: string) {
     .replace(/(.)\1+/gu, "$1");
 }
 
-const BLOCKED_TERMS = new Set(
-  [...Object.values(moderationWords.languages), ...Object.values(moderationWords.categories || {})]
-    .flat()
-    .map(normalizeWord)
-    .filter(Boolean),
-);
-
-const BLOCKED_TERM_PREFIXES = new Set(
-  [...BLOCKED_TERMS].flatMap((term) =>
-    Array.from({ length: term.length }, (_, index) => term.slice(0, index + 1)),
-  ),
+const matchesBlockedTokens = createModerationMatcher(
+  [...Object.values(moderationWords.languages), ...Object.values(moderationWords.categories || {})].flat(),
+  normalizeWord,
 );
 
 const URL_PATTERN =
@@ -61,15 +54,7 @@ function isAllowedHost(hostname: string) {
 
 function containsBlockedLanguage(value: string) {
   const tokens = value.match(/[\p{L}\p{M}\p{N}]+/gu) || [];
-  for (let start = 0; start < tokens.length; start += 1) {
-    let combined = "";
-    for (const token of tokens.slice(start, start + 8)) {
-      combined += normalizeWord(token);
-      if (BLOCKED_TERMS.has(combined)) return true;
-      if (!BLOCKED_TERM_PREFIXES.has(combined)) break;
-    }
-  }
-  return false;
+  return matchesBlockedTokens(tokens);
 }
 
 export function getCommentModerationIssue(value: string): string | null {

@@ -1,4 +1,12 @@
+/* File Location: shivanyams/src/lib/contact-message-moderation.ts
+ * Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2).
+ * Repository Commit: 4cd4e0998059ef967e75a61d078ea7453fb7b976
+ * Both repositories are read-only references.
+ * Cleanup Status: Cleanup Pending
+ * Cleanup Info: Reuse shared matcher; preserve contact tokenization, normalization and matching policy; regression pending. UI/SDK/custom/CSS: 0.
+ */
 import moderationWords from "../config/comment-moderation-words.json";
+import { createModerationMatcher } from "./moderation-matcher";
 
 function normalizeWord(value: string): string {
   return value
@@ -9,26 +17,10 @@ function normalizeWord(value: string): string {
     .replace(/(.)\1+/gu, "$1");
 }
 
-const dictionaries = [
-  moderationWords.languages,
-  moderationWords.categories,
-] as const;
-
-const blockedTerms = new Set<string>();
-const blockedPrefixes = new Set<string>();
-
-for (const dictionary of dictionaries) {
-  for (const words of Object.values(dictionary)) {
-    for (const word of words) {
-      const normalized = normalizeWord(word);
-      if (!normalized) continue;
-      blockedTerms.add(normalized);
-      for (let length = 1; length <= normalized.length; length += 1) {
-        blockedPrefixes.add(normalized.slice(0, length));
-      }
-    }
-  }
-}
+const matchesBlockedTokens = createModerationMatcher(
+  [...Object.values(moderationWords.languages), ...Object.values(moderationWords.categories)].flat(),
+  normalizeWord,
+);
 
 export function containsAbusiveLanguage(value: string): boolean {
   const normalizedText = value
@@ -37,13 +29,5 @@ export function containsAbusiveLanguage(value: string): boolean {
     .toLocaleLowerCase();
   const tokens = normalizedText.match(/[\w\u0900-\u097f]+/gu) ?? [];
 
-  for (let start = 0; start < tokens.length; start += 1) {
-    let combined = "";
-    for (const token of tokens.slice(start, start + 8)) {
-      combined += normalizeWord(token);
-      if (blockedTerms.has(combined)) return true;
-      if (!blockedPrefixes.has(combined)) break;
-    }
-  }
-  return false;
+  return matchesBlockedTokens(tokens);
 }

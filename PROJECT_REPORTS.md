@@ -4,7 +4,7 @@ Reference Repositories:
   shivanya-sdk v1.0.0 (branch sdk-v2)
   shivanya-auth v1.0.0 (branch auth-v2)
 
-Repository Commit: a1ec7611d18f0d17b5a0f5b34ee06478d56102cd
+Repository Commit: 4cd4e0998059ef967e75a61d078ea7453fb7b976
 Both repositories are read-only references.
 Cleanup Status: Clean
 Cleanup Info: Verified Python cleanup and initial service inventory. UI/SDK/custom components/CSS selectors: 0.
@@ -31,13 +31,13 @@ Product/repository identity is SHIVANYAMS V2. The npm package metadata records r
 
 | Metric | Count |
 |---|---:|
-| Total tracked files | 461 |
-| Clean | 83 |
-| Cleanup Pending | 325 |
-| Not Reviewed | 53 |
-| Reviewed files | 408 |
-| Review completion | 88.5% |
-| Organized | 90 |
+| Total tracked files | 463 |
+| Clean | 82 |
+| Cleanup Pending | 329 |
+| Not Reviewed | 52 |
+| Reviewed files | 411 |
+| Review completion | 88.8% |
+| Organized | 92 |
 | Legacy | 371 |
 
 ## Reference metadata standardization
@@ -254,6 +254,14 @@ Large files are prioritization signals, not proven defects. Preserve existing be
 
 **Acceptance:** tree and representative architecture review complete; fresh local automated baseline required before code changes. Run Node/npm version checks, npm ci if dependencies need synchronization, npm run verify:frontend and Git status. No local lint, tsc, tests, bundle analysis or build executed by this documentation change; no claim that current diagnostics are zero.
 
+### 12.5.5.2 — Verified frontend baseline
+
+Owner report: strict TypeScript (including unused locals/parameters), zero-warning ESLint, selected unique helpers, local import resolution, 87/87 tests across 11 test files (656.1743 ms), Next.js production compile 1561 ms, TypeScript 1913 ms, static generation 40/40 in 484 ms. No correction required. Dynamic routes and browser/API behavior remain separate checks.
+
+### 12.5.5.3 A — Shared moderation matcher
+
+Inspected both contact and comment moderation implementations. They duplicate the bounded eight-token matching and prefix-index construction but differ in tokenization, normalization, and URL policy. Extract only the common algorithm to src/lib/moderation-matcher.ts; retain consumer-specific normalization, token boundaries, dictionary sources, and comment URL validation. Four regression tests added for matching boundaries, policy distinctions and allowed/external links. No dependencies removed, no backend moderation changed. Six pass-through route layouts reviewed; retain independent metadata and robots policies rather than abstract trivial children returns. Repeated names alone do not justify deletion. Full branch-wide dependency/animation reference audit and other repeated utilities remain pending. Local verification required (expected 91 tests, 12 test files). No production deployment.
+
 ### Remaining frontend stages
 
 | Stage | Scope |
@@ -266,7 +274,7 @@ Large files are prioritization signals, not proven defects. Preserve existing be
 | 12.5.5.7 | Frontend dependency and browser security, authenticated integration |
 | 12.5.5.8 | Full automated/browser verification and documentation closeout |
 
-All subsequent stages pending. Production gates from 12.5.4.4 remain open.
+Stages 1–2 complete; stage 3 A implemented, local verification pending; remaining stage 3 work and stages 4–8 pending. Production gates from 12.5.4.4 remain open.
 
 ## Recent implementation update
 

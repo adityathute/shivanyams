@@ -4,7 +4,7 @@ Reference Repositories:
   shivanya-sdk v1.0.0 (branch sdk-v2)
   shivanya-auth v1.0.0 (branch auth-v2)
 
-Repository Commit: a1ec7611d18f0d17b5a0f5b34ee06478d56102cd
+Repository Commit: 4cd4e0998059ef967e75a61d078ea7453fb7b976
 Both repositories are read-only references.
 Cleanup Status: Clean
 Cleanup Info: Register shared workflow service; existing classifications retained. UI/SDK/custom/CSS: 0.
@@ -13,20 +13,20 @@ Cleanup Info: Register shared workflow service; existing classifications retaine
 
 **Repository:** `adityathute/shivanyams`  
 **Branch:** `shiv-v2`  
-**Source snapshot:** `a1ec7611d18f0d17b5a0f5b34ee06478d56102cd` (461 tracked paths, reconciled for frontend architecture inventory; classifications retained).
+**Source snapshot:** `4cd4e0998059ef967e75a61d078ea7453fb7b976` (461 baseline tracked paths plus two new moderation files; current register 463).
 **Inventory rule:** Every tracked file in the source snapshot plus this inventory file itself is listed below. New or moved files must be added/updated in the next report refresh.
 
 ## Summary
 
 | Metric | Count |
 |---|---:|
-| Total tracked files | 461 |
-| Clean | 83 |
-| Cleanup Pending | 325 |
-| Not Reviewed | 53 |
-| Organized | 90 |
+| Total tracked files | 463 |
+| Clean | 82 |
+| Cleanup Pending | 329 |
+| Not Reviewed | 52 |
+| Organized | 92 |
 | Legacy | 371 |
-| Reviewed files | 408 |
+| Reviewed files | 411 |
 
 **Classification note:** `Organized` means the file has been inspected, corrected and brought in line with current project standards; folder location alone does not determine this label. `Legacy` means older, incomplete, unmodernized or unmigrated code. `Not Reviewed` files remain provisionally `Legacy` until their audit. Cleanup Status and Structure Status are related but separately tracked.
 
@@ -67,7 +67,7 @@ Reference headers are standardized across all 231 eligible files. The four batch
 
 ## Frontend architecture inventory
 
-Step 12.5.5.1: exact src inventory 283 files (183 non-test JS/TS-family sources, 11 tests, 81 CSS, eight other); 29 public files. Within src: 49 Clean, 199 Cleanup Pending, 35 Not Reviewed; 50 Organized and 233 Legacy. Representative architecture boundaries and audit priorities recorded in PROJECT_REPORTS.md. Inventory only, no classification promotions or source changes. Fresh local frontend verification pending.
+Step 12.5.5.1: exact src inventory 283 files (183 non-test JS/TS-family sources, 11 tests, 81 CSS, eight other); 29 public files. Within src: 49 Clean, 199 Cleanup Pending, 35 Not Reviewed; 50 Organized and 233 Legacy. Representative architecture boundaries and audit priorities recorded in PROJECT_REPORTS.md. Inventory only, no classification promotions or source changes. Owner baseline passed 87 tests, zero-warning ESLint and strict TypeScript. Step 12.5.5.3 A adds two files and reviews contact moderation; current src inventory 285 files, 48 Clean, 203 Cleanup Pending, 34 Not Reviewed; 52 Organized, 233 Legacy. New regression verification pending.
 
 ## Backend security closeout
 
@@ -354,7 +354,7 @@ Step 12.5.4.4 stages 1–7 completed in local automated scope; final evidence an
 | 275 | `shivanyams/src/components/portal/post/PostCommentsSection.tsx` | Cleanup Pending | Legacy |
 | 276 | `shivanyams/src/components/portal/post/PostEngagementActions.tsx` | Cleanup Pending | Legacy |
 | 277 | `shivanyams/src/components/portal/post/PostFAQSection.tsx` | Cleanup Pending | Legacy |
-| 278 | `shivanyams/src/components/portal/post/comment-moderation.ts` | Clean | Organized |
+| 278 | `shivanyams/src/components/portal/post/comment-moderation.ts` | Cleanup Pending | Organized |
 | 279 | `shivanyams/src/components/portal/post/not-found-recommendations-config.ts` | Clean | Organized |
 | 280 | `shivanyams/src/components/portal/post/post-sidebar-config.ts` | Clean | Organized |
 | 281 | `shivanyams/src/components/portal/saved/SavedPostsPage.tsx` | Cleanup Pending | Legacy |
@@ -427,7 +427,7 @@ Step 12.5.4.4 stages 1–7 completed in local automated scope; final evidence an
 | 348 | `shivanyams/src/i18n/organized/dictionaries/sidebar.ts` | Cleanup Pending | Legacy |
 | 349 | `shivanyams/src/i18n/types.ts` | Clean | Organized |
 | 350 | `shivanyams/src/lib/authenticated-fetch.ts` | Cleanup Pending | Legacy |
-| 351 | `shivanyams/src/lib/contact-message-moderation.ts` | Not Reviewed | Legacy |
+| 351 | `shivanyams/src/lib/contact-message-moderation.ts` | Cleanup Pending | Legacy |
 | 352 | `shivanyams/src/lib/format-number.test.mjs` | Cleanup Pending | Legacy |
 | 353 | `shivanyams/src/lib/format-number.ts` | Cleanup Pending | Legacy |
 | 354 | `shivanyams/src/lib/portal-content.ts` | Cleanup Pending | Legacy |
@@ -538,3 +538,5 @@ Step 12.5.4.4 stages 1–7 completed in local automated scope; final evidence an
 | 459 | `shivanyams/backend/apps/portal/tests/test_post_transfer.py` | Cleanup Pending | Legacy |
 | 460 | `shivanyams/backend/apps/portal/public_content.py` | Cleanup Pending | Legacy |
 | 461 | `shivanyams/backend/apps/portal/workflow.py` | Cleanup Pending | Legacy |
+| 462 | `shivanyams/src/lib/moderation-matcher.ts` | Cleanup Pending | Organized |
+| 463 | `shivanyams/src/lib/moderation-matcher.test.ts` | Cleanup Pending | Organized |

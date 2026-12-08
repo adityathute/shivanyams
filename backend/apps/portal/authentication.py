@@ -3,11 +3,11 @@
 #   shivanya-sdk v1.0.0 (branch sdk-v2)
 #   shivanya-auth v1.0.0 (branch auth-v2)
 #
-# Repository Commit: 312c7c24b5ab1211f534ce9c2f871004d0441398
+# Repository Commit: 344bbda937ab79a9bc24a7b5d07b9d43083a32d8
 # Both repositories are read-only references.
 #
 # Cleanup Status: Clean
-# Cleanup Info: Batch 15 audit. Preserves Auth-service token validation and cookie CSRF policy; extracted safe HTTP methods and clarified the write-request guard.
+# Cleanup Info: Batch 15 audit. Preserves Auth-service token validation and cookie CSRF policy; extracted safe HTTP methods and clarified the write-request guard. Import ordering only; application body unchanged. UI/SDK/CSS: 0. Ruff and Django verification pending.
 
 import json
 from urllib.error import HTTPError, URLError
@@ -17,7 +17,6 @@ from django.conf import settings
 from django.middleware.csrf import CsrfViewMiddleware
 from rest_framework.authentication import BaseAuthentication
 from rest_framework.exceptions import APIException, AuthenticationFailed, PermissionDenied
-
 
 SAFE_HTTP_METHODS = frozenset({"GET", "HEAD", "OPTIONS", "TRACE"})
 

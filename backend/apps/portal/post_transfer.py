@@ -1,8 +1,8 @@
 # File Location: shivanyams/backend/apps/portal/post_transfer.py
 # Reference Repositories: shivanya-sdk (sdk-v2); shivanya-auth (auth-v2), read-only.
-# Repository Commit: 392bd24e4e7ec3c0f0f437bd9eca3650e788c246
+# Repository Commit: 344bbda937ab79a9bc24a7b5d07b9d43083a32d8
 # Cleanup Status: Cleanup Pending
-# Cleanup Info: Serializer-derived import contract; administrator-only draft creation and export; duplicate slug and saved-content checks with reviewable similarity warnings. UI/CSS: 0. Runtime pending. Removed unused slugify import; contract and validation unchanged. UI/SDK/CSS: 0.
+# Cleanup Info: Serializer-derived import contract; administrator-only draft creation and export; duplicate slug and saved-content checks with reviewable similarity warnings. UI/CSS: 0. Runtime pending. Removed unused slugify import; contract and validation unchanged. UI/SDK/CSS: 0. Import ordering only; application body unchanged. UI/SDK/CSS: 0. Ruff and Django verification pending.
 import json
 import re
 from difflib import SequenceMatcher
@@ -17,7 +17,8 @@ from rest_framework.views import APIView
 
 from .models import Category, Post, PostVersion
 from .permissions import IsPortalAdmin
-from .serializers import PostWriteSerializer, DETAIL_SERIALIZERS
+from .serializers import DETAIL_SERIALIZERS, PostWriteSerializer
+
 
 VERSION = "1.0"
 CATEGORIES = dict(zip(

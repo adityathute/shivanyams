@@ -3,15 +3,15 @@
 #   shivanya-sdk v1.0.0 (branch sdk-v2)
 #   shivanya-auth v1.0.0 (branch auth-v2)
 #
-# Repository Commit: 1fd4d5eb6a766ba9383139a0d9b764b8926c1711
+# Repository Commit: 344bbda937ab79a9bc24a7b5d07b9d43083a32d8
 # Both repositories are read-only references.
 # Cleanup Status: Cleanup Pending
-# Cleanup Info: Add tool relation choice to the existing PostRelation model; migration-chain and runtime checks pending. UI/CSS: 0. Exams: expanded choices, optional metadata, translated text and tentative/unknown dates; migration execution pending. Structured exam groups, subjects, fees, stage, application mode and question type; legacy text preserved. Migration and runtime verification pending. Add optional multilingual admit-card/result names, authorities, credentials and instructions; session/stage and result examination date. Existing fields retained. UI/CSS: 0. Migration execution pending. Additive scheme classification, status, translated text, flexible benefit rows and support fields. Existing data retained. UI/CSS: 0. Guide type choices and additive ordered sections JSON; existing data preserved. UI/CSS: 0; migration/runtime pending. Quick Use post analytics source tracking; runtime checks pending.
+# Cleanup Info: Add tool relation choice to the existing PostRelation model; migration-chain and runtime checks pending. UI/CSS: 0. Exams: expanded choices, optional metadata, translated text and tentative/unknown dates; migration execution pending. Structured exam groups, subjects, fees, stage, application mode and question type; legacy text preserved. Migration and runtime verification pending. Add optional multilingual admit-card/result names, authorities, credentials and instructions; session/stage and result examination date. Existing fields retained. UI/CSS: 0. Migration execution pending. Additive scheme classification, status, translated text, flexible benefit rows and support fields. Existing data retained. UI/CSS: 0. Guide type choices and additive ordered sections JSON; existing data preserved. UI/CSS: 0; migration/runtime pending. Quick Use post analytics source tracking; runtime checks pending. Import ordering only; application body unchanged. UI/SDK/CSS: 0. Ruff and Django verification pending.
 
 # Validators can be added to individual fields when business rules require them.
+from django.core.exceptions import ValidationError
 from django.db import models
 from django.db.models import F, Q
-from django.core.exceptions import ValidationError
 from django.utils import timezone
 
 

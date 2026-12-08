@@ -3,11 +3,11 @@
 #   shivanya-sdk v1.0.0 (branch sdk-v2)
 #   shivanya-auth v1.0.0 (branch auth-v2)
 #
-# Repository Commit: 312c7c24b5ab1211f534ce9c2f871004d0441398
+# Repository Commit: 344bbda937ab79a9bc24a7b5d07b9d43083a32d8
 # Both repositories are read-only references.
 #
 # Cleanup Status: Clean
-# Cleanup Info: Batch 15 audit. Precomputes normalized blocked-term prefixes to avoid rescanning the complete term set for each token prefix.
+# Cleanup Info: Batch 15 audit. Precomputes normalized blocked-term prefixes to avoid rescanning the complete term set for each token prefix. Import ordering only; application body unchanged. UI/SDK/CSS: 0. Ruff and Django verification pending.
 
 
 """Shared validation for public comment and reply text."""
@@ -18,7 +18,6 @@ import re
 import unicodedata
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
-
 
 ALLOWED_COMMENT_HOST = "shivanyams.com"
 WORD_CONFIG_PATH = Path(__file__).resolve().parents[3] / "src" / "config" / "comment-moderation-words.json"

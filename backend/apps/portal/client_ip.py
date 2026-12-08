@@ -1,8 +1,10 @@
 # File Location: shivanyams/backend/apps/portal/client_ip.py
-# Repository Commit: a85d34dd652c184981c4da68837f69c28d6fbcad
+# Reference Repositories: shivanya-sdk v1.0.0 (sdk-v2); shivanya-auth v1.0.0 (auth-v2), read-only.
+# Repository Commit: 344bbda937ab79a9bc24a7b5d07b9d43083a32d8
 # Cleanup Status: Cleanup Pending
-# Cleanup Info: Trusted immediate proxy IP resolution; UI/CSS: 0.
+# Cleanup Info: Trusted immediate proxy IP resolution; UI/CSS: 0. Import ordering only; application body unchanged. UI/SDK/CSS: 0. Ruff and Django verification pending.
 from ipaddress import ip_address, ip_network
+
 from django.conf import settings
 
 

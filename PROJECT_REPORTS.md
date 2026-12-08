@@ -4,7 +4,7 @@ Reference Repositories:
   shivanya-sdk v1.0.0 (branch sdk-v2)
   shivanya-auth v1.0.0 (branch auth-v2)
 
-Repository Commit: 0a066bb32cdd85ce6226ae9a78f3774d4b553c55
+Repository Commit: 344bbda937ab79a9bc24a7b5d07b9d43083a32d8
 Both repositories are read-only references.
 Cleanup Status: Clean
 Cleanup Info: Backend lint configuration and verified unused-code results. UI/CSS: 0.
@@ -23,7 +23,7 @@ Cleanup Info: Backend lint configuration and verified unused-code results. UI/CS
 | package.json version | `1.0.2` |
 | Framework | Next.js `16.4.6` |
 | React | `19.2.8` |
-| Last audited branch snapshot | `0a066bb32cdd85ce6226ae9a78f3774d4b553c55` plus backend Ruff configuration |
+| Last audited branch snapshot | `344bbda937ab79a9bc24a7b5d07b9d43083a32d8` plus backend import ordering C1 |
 
 Product/repository identity is SHIVANYAMS V2. The npm package metadata records release `1.0.2` and supplies the sidebar version at build time; V2 remains the product/repository identity.
 
@@ -73,6 +73,8 @@ All 231 eligible source, stylesheet, configuration and project-document files no
 **Batch 43:** Audited Portal migrations `0024`–`0032`, including duplicate-number branches, merge points and guarded legacy-column cleanup. No further safe source edit was justified from static inspection alone. All ten files remain Cleanup Pending / Legacy.
 
 ## Recent implementation update
+
+**12.5.4.2 C1:** Owner verified Ruff policy (39 Python files, no migrations, 111 diagnostics; unused-code rules pass). Reordered imports and import-block spacing in eight backend modules; existing imported symbols and application bodies retained. Remaining views, settings and test import blocks scheduled for C2. Local lint and Django tests pending. No file inventory or schema changes.
 
 **12.5.4.2 B:** Owner verified F401/F841/RUF059 pass. Non-migration baseline 111 diagnostics: RUF012 86, I001 17, BLE001 2, PIE810 2, FURB167 2, SIM102 1, C408 1. Added backend/ruff.toml with Python 3.12 (Dockerfile and backend CI agree), explicit baseline and correctness rules, forced historical migration exclusion, no automatic fixes, and first-party import grouping. No blanket RUF012 suppression; configuration execution and remaining cleanup pending. Existing CI not changed while lint debt remains. One configuration file added, no application or database changes.
 

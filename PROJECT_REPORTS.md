@@ -4,7 +4,7 @@ Reference Repositories:
   shivanya-sdk v1.0.0 (branch sdk-v2)
   shivanya-auth v1.0.0 (branch auth-v2)
 
-Repository Commit: 935f1e9531fe89820025057046945e52e6870a5c
+Repository Commit: fd5f93e57b3b483e1cea84e5c9d414ecf91149b8
 Both repositories are read-only references.
 Cleanup Status: Clean
 Cleanup Info: Verified Python cleanup and initial service inventory. UI/SDK/custom components/CSS selectors: 0.
@@ -23,7 +23,7 @@ Cleanup Info: Verified Python cleanup and initial service inventory. UI/SDK/cust
 | package.json version | `1.0.2` |
 | Framework | Next.js `16.4.6` |
 | React | `19.2.8` |
-| Last audited branch snapshot | `935f1e9531fe89820025057046945e52e6870a5c` (duplicate utility detection; executable code unchanged) |
+| Last audited branch snapshot | `fd5f93e57b3b483e1cea84e5c9d414ecf91149b8` plus shared video URL policy |
 
 Product/repository identity is SHIVANYAMS V2. The npm package metadata records release `1.0.2` and supplies the sidebar version at build time; V2 remains the product/repository identity.
 
@@ -31,14 +31,14 @@ Product/repository identity is SHIVANYAMS V2. The npm package metadata records r
 
 | Metric | Count |
 |---|---:|
-| Total tracked files | 459 |
+| Total tracked files | 460 |
 | Clean | 83 |
-| Cleanup Pending | 319 |
+| Cleanup Pending | 320 |
 | Not Reviewed | 57 |
-| Reviewed files | 402 |
+| Reviewed files | 403 |
 | Review completion | 87.6% |
 | Organized | 90 |
-| Legacy | 369 |
+| Legacy | 370 |
 
 ## Reference metadata standardization
 
@@ -102,6 +102,10 @@ Follow-up candidates: shared workflow relation/category rules; public visibility
 Compared 238 module-level and four-space function declarations across the same 11 core modules using a lexical body comparison (trimmed indentation, blank lines and standalone comments; not AST equivalence). Five matching-body groups contain 28 declarations: admin permission methods returning False (12); model string representations returning name_en (3), title_en (2), post.title_en (8), or multilingual name fallback (3). No matching nontrivial standalone utility bodies were found by this scan. Retain the simple model methods and explicit security policy overrides; any admin base-class consolidation requires separate review of readonly fields and inherited behavior.
 
 Manual call-site comparison identified three occurrences of the same video HTTP URL regex (public_posts_for_kind, PublicContentRevision.get, public_post_path); preserve PostgreSQL iregex versus Python re.match semantics. Workflow relation-type tuple and category graph are repeated in views and serializers; share constants before considering traversal extraction. Import normalization uses casefolded word extraction, whereas moderation uses NFKC, zero-width removal and evasion-specific transformations; do not merge. Comment profile and private admin identity lookup differ in accepted types, fallback and storage policy; do not merge blindly. Existing client-IP helper is already shared. Next C: review validation and normalization boundaries and implement only proven equivalent reuse, with regression coverage. No executable edits or new runtime tests for this detection-only step.
+
+### C — Shared validation and normalization
+
+Extracted the identical video HTTP URL pattern into public_content.py, used by public listing, revision and IndexNow path checks. Retained PostgreSQL iregex and Python case-insensitive match, no acceptance-rule changes. Extended existing API regression with empty, malformed, uppercase and embed-only URL cases and assertions for revision and IndexNow parity. Import/moderation normalization and public/private identity policies remain separate. Owner verified prior documentation commit clean. Local Ruff and PostgreSQL regression pending. Added one reviewed Cleanup Pending/Legacy module; no migrations, dependencies or UI changes.
 
 ## Recent implementation update
 

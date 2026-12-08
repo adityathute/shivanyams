@@ -1,8 +1,8 @@
 # File Location: shivanyams/backend/apps/portal/tests/test_api.py
 # References: shivanya-sdk v1.0.0 (sdk-v2); shivanya-auth v1.0.0 (auth-v2), read-only.
-# Repository Commit: 1edf07f0d0991db8f098482c5e1c72851308b8a1
+# Repository Commit: fd5f93e57b3b483e1cea84e5c9d414ecf91149b8
 # Cleanup Status: Cleanup Pending
-# Cleanup Info: Public/admin revision, draft isolation, metrics and no-store API regression tests. UI/CSS: 0. Tests not yet executed. E: contact reply failure and retry regression; no real SMTP. UI/SDK/CSS: 0. Runtime pending. F: Apply owner-provided Ruff multiline import formatting; test behavior unchanged. UI/SDK/custom/CSS: 0. Local verification pending.
+# Cleanup Info: Public/admin revision, draft isolation, metrics and no-store API regression tests. UI/CSS: 0. Tests not yet executed. E: contact reply failure and retry regression; no real SMTP. UI/SDK/CSS: 0. Runtime pending. F: Apply owner-provided Ruff multiline import formatting; test behavior unchanged. UI/SDK/custom/CSS: 0. Local verification pending. C: Extend existing video visibility test to cover listing, detail, revision and IndexNow path parity. UI/SDK/custom/CSS: 0. New regression execution pending.
 
 from unittest.mock import patch
 
@@ -11,6 +11,7 @@ from django.utils import timezone
 from rest_framework.test import APITestCase
 
 from apps.portal.authentication import ExternalAuthUser
+from apps.portal.indexnow import public_post_path
 from apps.portal.models import (
     Category,
     ContactMessage,
@@ -149,6 +150,11 @@ class PublicLaunchAPITests(APITestCase):
         for url, embed, expected in (
             ("", "", 0),
             ("ftp://example.com/file", "", 0),
+            ("https:///missing-host", "", 0),
+            ("https://?missing-host", "", 0),
+            (" https://example.com/video", "", 0),
+            ("HTTP://example.com/video", "", 1),
+            ("", "HTTPS://example.com/embed", 1),
             ("", "https://example.com/embed", 1),
         ):
             with self.subTest(url=url, embed=embed):
@@ -157,6 +163,10 @@ class PublicLaunchAPITests(APITestCase):
                 self.assertEqual(self.client.get(self.list_url("videos")).data["count"], expected)
                 detail = self.client.get(self.detail_url("videos", "videos-public"))
                 self.assertEqual(detail.status_code, 200 if expected else 404)
+                revision = self.client.get(reverse("content-revision"))
+                self.assertEqual(revision.status_code, 200)
+                self.assertEqual(str(video.post_id) in revision.data["view_counts"], bool(expected))
+                self.assertEqual(public_post_path(video.post), "/videos/videos-public" if expected else None)
 
     def test_job_detail(self):
         response = self.client.get(self.detail_url("jobs", "jobs-public"))

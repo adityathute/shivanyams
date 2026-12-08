@@ -3,10 +3,10 @@
 #   shivanya-sdk v1.0.0 (branch sdk-v2)
 #   shivanya-auth v1.0.0 (branch auth-v2)
 #
-# Repository Commit: 1edf07f0d0991db8f098482c5e1c72851308b8a1
+# Repository Commit: fd5f93e57b3b483e1cea84e5c9d414ecf91149b8
 # Both repositories are read-only references.
 # Cleanup Status: Cleanup Pending
-# Cleanup Info: Automatic post newsletter delivery disabled; compact version reads retain the active working snapshot and publish can omit history. Full history and contact email retained. UI/CSS: 0. Runtime checks pending. Workflow publication refreshes active published ancestors in both endpoints, including former parents when a revision moves/removes a link and parents when a child is unpublished. Strict category direction; no pending parent version applied. Optional IndexNow notification after successful publication/status transitions and deletion, including old/new public paths and linked ancestors. UI/CSS: 0. Runtime verification pending. Quick Use post analytics source tracking; runtime checks pending. Public/admin database revision endpoints and private no-store public content responses; no migration or UI/CSS changes. Runtime tests pending. Django cleanup A: removed four unused imports, unused reaction post-id set and unused helpful-vote bindings; database calls, response and permissions retained. UI/SDK/CSS: 0. Runtime pending. Follow-up: removed the remaining unused comment post-id set reported by Ruff; query and response logic preserved. D2: 39 intentional DRF policy declarations retain identical values with scoped RUF012 annotations; review status membership set made immutable. UI/SDK/custom/CSS: 0. Runtime verification pending. E: preserve retryable email failure response and log only exception type, without message or credentials. UI/SDK/CSS: 0. Regression pending. F: Consolidate website path prefixes and Quick Use condition; preserve short-circuit evaluation, query and validation response. UI/SDK/custom/CSS: 0. Local verification pending.
+# Cleanup Info: Automatic post newsletter delivery disabled; compact version reads retain the active working snapshot and publish can omit history. Full history and contact email retained. UI/CSS: 0. Runtime checks pending. Workflow publication refreshes active published ancestors in both endpoints, including former parents when a revision moves/removes a link and parents when a child is unpublished. Strict category direction; no pending parent version applied. Optional IndexNow notification after successful publication/status transitions and deletion, including old/new public paths and linked ancestors. UI/CSS: 0. Runtime verification pending. Quick Use post analytics source tracking; runtime checks pending. Public/admin database revision endpoints and private no-store public content responses; no migration or UI/CSS changes. Runtime tests pending. Django cleanup A: removed four unused imports, unused reaction post-id set and unused helpful-vote bindings; database calls, response and permissions retained. UI/SDK/CSS: 0. Runtime pending. Follow-up: removed the remaining unused comment post-id set reported by Ruff; query and response logic preserved. D2: 39 intentional DRF policy declarations retain identical values with scoped RUF012 annotations; review status membership set made immutable. UI/SDK/custom/CSS: 0. Runtime verification pending. E: preserve retryable email failure response and log only exception type, without message or credentials. UI/SDK/CSS: 0. Regression pending. F: Consolidate website path prefixes and Quick Use condition; preserve short-circuit evaluation, query and validation response. UI/SDK/custom/CSS: 0. Local verification pending. C: Share video HTTP URL pattern across listing and revision queries; retain PostgreSQL iregex. UI/SDK/custom/CSS: 0. New regression execution pending.
 
 import hashlib
 import logging
@@ -76,6 +76,7 @@ from .models import (
     WebsiteVisitor,
 )
 from .permissions import IsPortalAdmin, IsPortalIdentity
+from .public_content import VIDEO_HTTP_URL_PATTERN
 from .serializers import (
     CategorySerializer,
     CommentSerializer,
@@ -194,10 +195,9 @@ def public_posts_for_kind(kind):
         is_active=True,
     )
     if category.slug == "videos":
-        http_url = r"^https?://[^/\s?#]+"
         posts = posts.filter(
-            Q(video_details__video_url__iregex=http_url)
-            | Q(video_details__embed_url__iregex=http_url)
+            Q(video_details__video_url__iregex=VIDEO_HTTP_URL_PATTERN)
+            | Q(video_details__embed_url__iregex=VIDEO_HTTP_URL_PATTERN)
         )
     return (
         posts.select_related(
@@ -534,14 +534,13 @@ class PublicContentRevision(APIView):
     permission_classes = [permissions.AllowAny]  # noqa: RUF012 - DRF class policy
 
     def get(self, request):
-        http_url = r"^https?://[^/\s?#]+"
         posts = Post.objects.filter(
             status=Post.Status.PUBLISHED, is_active=True,
             published_at__isnull=False, category__is_active=True,
         ).filter(
             ~Q(category__slug="videos")
-            | Q(video_details__video_url__iregex=http_url)
-            | Q(video_details__embed_url__iregex=http_url)
+            | Q(video_details__video_url__iregex=VIDEO_HTTP_URL_PATTERN)
+            | Q(video_details__embed_url__iregex=VIDEO_HTTP_URL_PATTERN)
         )
         content = hashlib.sha256()
         views = hashlib.sha256()

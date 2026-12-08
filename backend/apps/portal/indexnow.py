@@ -1,9 +1,9 @@
 # File Location: shivanyams/backend/apps/portal/indexnow.py
 # References: shivanya-sdk (sdk-v2); shivanya-auth (auth-v2)
-# Repository Commit: 1edf07f0d0991db8f098482c5e1c72851308b8a1
+# Repository Commit: fd5f93e57b3b483e1cea84e5c9d414ecf91149b8
 # Both repositories are read-only references.
 # Cleanup Status: Cleanup Pending
-# Cleanup Info: Optional bounded best-effort IndexNow submission after committed public changes; no private URLs or content bodies. Runtime pending. E: keep nonfatal IndexNow boundary and existing exception-type-only logging. UI/SDK/CSS: 0. F: Use explicit re.IGNORECASE; matching behavior unchanged. UI/SDK/custom/CSS: 0. Local verification pending.
+# Cleanup Info: Optional bounded best-effort IndexNow submission after committed public changes; no private URLs or content bodies. Runtime pending. E: keep nonfatal IndexNow boundary and existing exception-type-only logging. UI/SDK/CSS: 0. F: Use explicit re.IGNORECASE; matching behavior unchanged. UI/SDK/custom/CSS: 0. Local verification pending. C: Reuse video HTTP URL pattern; retain Python re.match and IGNORECASE. UI/SDK/custom/CSS: 0. New regression execution pending.
 
 import json
 import logging
@@ -15,6 +15,7 @@ from decouple import config
 from django.db import transaction
 
 from .models import Post
+from .public_content import VIDEO_HTTP_URL_PATTERN
 
 logger = logging.getLogger(__name__)
 PUBLIC_CATEGORIES = frozenset(("jobs", "schemes", "exams", "admit-cards", "results", "guides", "videos", "tools"))
@@ -28,7 +29,7 @@ def public_post_path(post):
         return None
     if category == "videos":
         video = getattr(post, "video_details", None)
-        if not video or not any(re.match(r"^https?://[^/\s?#]+", url or "", re.IGNORECASE) for url in (video.video_url, video.embed_url)):
+        if not video or not any(re.match(VIDEO_HTTP_URL_PATTERN, url or "", re.IGNORECASE) for url in (video.video_url, video.embed_url)):
             return None
     return "/" + category + "/" + quote(post.slug, safe="")
 

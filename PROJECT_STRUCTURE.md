@@ -4,7 +4,7 @@ Reference Repositories:
   shivanya-sdk v1.0.0 (branch sdk-v2)
   shivanya-auth v1.0.0 (branch auth-v2)
 
-Repository Commit: 5e759d33cd2678576801c26a7d508fc804847cd1
+Repository Commit: a1ec7611d18f0d17b5a0f5b34ee06478d56102cd
 Both repositories are read-only references.
 Cleanup Status: Clean
 Cleanup Info: Register shared workflow service; existing classifications retained. UI/SDK/custom/CSS: 0.
@@ -13,7 +13,7 @@ Cleanup Info: Register shared workflow service; existing classifications retaine
 
 **Repository:** `adityathute/shivanyams`  
 **Branch:** `shiv-v2`  
-**Source snapshot:** `5e759d33cd2678576801c26a7d508fc804847cd1` (461 tracked paths, reconciled for final backend security documentation; classifications retained).
+**Source snapshot:** `a1ec7611d18f0d17b5a0f5b34ee06478d56102cd` (461 tracked paths, reconciled for frontend architecture inventory; classifications retained).
 **Inventory rule:** Every tracked file in the source snapshot plus this inventory file itself is listed below. New or moved files must be added/updated in the next report refresh.
 
 ## Summary
@@ -64,6 +64,10 @@ Reference headers are standardized across all 231 eligible files. The four batch
 ## Scheme implementation inventory update
 
 - Added `backend/apps/portal/migrations/0061_scheme_details.py` and `src/components/scheme/scheme-copy.ts`; both remain Cleanup Pending / Legacy until runtime integration verification. All other existing classifications retained. Complete staged tree verified directly.
+
+## Frontend architecture inventory
+
+Step 12.5.5.1: exact src inventory 283 files (183 non-test JS/TS-family sources, 11 tests, 81 CSS, eight other); 29 public files. Within src: 49 Clean, 199 Cleanup Pending, 35 Not Reviewed; 50 Organized and 233 Legacy. Representative architecture boundaries and audit priorities recorded in PROJECT_REPORTS.md. Inventory only, no classification promotions or source changes. Fresh local frontend verification pending.
 
 ## Backend security closeout
 

@@ -4,7 +4,7 @@ Reference Repositories:
   shivanya-sdk v1.0.0 (branch sdk-v2)
   shivanya-auth v1.0.0 (branch auth-v2)
 
-Repository Commit: 5e759d33cd2678576801c26a7d508fc804847cd1
+Repository Commit: a1ec7611d18f0d17b5a0f5b34ee06478d56102cd
 Both repositories are read-only references.
 Cleanup Status: Clean
 Cleanup Info: Verified Python cleanup and initial service inventory. UI/SDK/custom components/CSS selectors: 0.
@@ -201,6 +201,72 @@ Query counts unchanged from prior security stage. Dedicated optimized SQL plan 0
 - Live VPS TLS/Nginx forwarding trust, exact allowed hosts, secret permissions, cookie domains, staged HSTS, production deploy checks; backup and restore on representative data; explicit approval before release.
 - Reproducible hash-locked Python dependencies and reviewed base digests, refresh scans on new builds and advisories; review unfixed Debian risks before production, separate Auth/database image audits. Runtime web writable paths and shared network isolation review, representative resource/load tests.
 - Repository review/cleanup/organization are separate: 408/461 reviewed, 83 Clean, 325 Cleanup Pending, 53 Not Reviewed, 90 Organized, 371 Legacy. No new code-cleanup batch or release tag; no Master or production changes.
+
+## Step 12.5.5 — Frontend code quality, optimization and security
+
+### 12.5.5.1 — Inventory and architecture review
+
+Baseline pinned to `a1ec7611d18f0d17b5a0f5b34ee06478d56102cd`. Exact Git tree and register reconciled (461 tracked files). Inspected configuration, existing verification runner, CI and representative route, data, auth, layout, category, CSS and tool entry points. This is an inventory and architecture-boundary review, not a line-by-line audit of all frontend files. No executable code, dependency, UI, API, CSS or feature changes.
+
+| Source area | Tracked files |
+|---|---:|
+| src/app | 64 |
+| src/components | 113 |
+| src/config | 2 |
+| src/data | 1 |
+| src/features | 3 |
+| src/i18n | 10 |
+| src/lib | 9 |
+| src/styles | 81 |
+| Total src | 283 |
+| Public assets and scripts (public/) | 29 |
+
+Within src: 183 non-test JS/TS-family files (135 TSX), 11 test files, 81 CSS files and 8 other files. CSS counts: 61 under legacy, 13 organized, 7 elsewhere (including ledger module and co-located styles). App Router: 50 page.tsx files and seven layout.tsx files; file counts are not unique public URL counts. Existing src register: 49 Clean, 199 Cleanup Pending, 35 Not Reviewed; 50 Organized, 233 Legacy. These classifications remain unchanged; an architecture inventory does not promote files to Clean.
+
+**Architecture boundaries observed**
+
+- Next.js 16.4.6 / React 19.2.8, App Router, standalone output; root server layout reads language cookie and public portal data, then renders client PortalLayout. Layout reuses SDK DashboardShell/AuthProvider and portal auth, data and language providers. English/Marathi/Hindi preserved. Root loads legacy globals, SDK styles, portal base and organized index; CSS_MODE selects organized mode but legacy imports remain. Avoid blanket CSS removal.
+- Jobs list is a thin metadata/page wrapper; detail uses async slug params, server metadata/public item fetch and shared PortalPostDetail. Shared CategoryPage and portal-data provider handle client data. seo.ts and portal-data.tsx contain no-store public fetches; portal-content.ts maps API data. Trace pagination, hydration, mutation invalidation and request duplication before changing caching. Category aliases and feature access are separate concerns; do not change URL contracts.
+- authenticated-fetch.ts delegates refresh to the root SDK auth client, includes credentials and adds CSRF on unsafe requests; browser integration remains open. Root inline scene bootstrap uses local source constants; review provenance and CSP compatibility rather than treating all dangerouslySetInnerHTML usage as unsafe.
+- UtilityWorkspace dispatches age, image, QR, document and PDF workspaces with static imports. Assess actual client chunk graph and runtime asset loading before introducing lazy loading; preserve worker/WASM/portrait assets, mobile behavior and existing quick-use dialogs.
+- Direct package manifest: 13 production dependencies and six dev dependencies; six published Shivanya SDK packages (core, i18n, ui, shell, auth, ai). SDK and Auth repositories remain read-only. No unused-dependency conclusion from manifest inspection.
+
+**High-priority review candidates (tracked source bytes, not bundle size)**
+
+| File | Bytes | Review focus |
+|---|---:|---|
+| src/components/admin/PostEditor.tsx | 237707 | Editor state, schema, preview/publish, safe decomposition |
+| src/components/portal/post/PortalPostDetail.tsx | 229399 | Shared category rendering, links, rich content, request behavior |
+| src/app/admin/page.tsx | 176150 | Admin data flow, filtering, actions and responsive behavior |
+| src/components/tools/pdf/PdfWorkspace.tsx | 48745 | Worker lifecycle, browser memory and file processing |
+| src/components/tools/generators/documents/DocumentGenerator.tsx | 39510 | Client document generation and interaction |
+| src/components/portal/post/PostCommentsSection.tsx | 38132 | Thread state, moderation and mutations |
+| src/components/portal/data/portal-data.tsx | 36081 | API mapping/provider invalidation and render boundaries |
+
+Large files are prioritization signals, not proven defects. Preserve existing behavior and reuse app-local/SDK components before extracting abstractions.
+
+**Existing verification and gap**
+
+- ESLint flat config extends Next Core Web Vitals and TypeScript; generated build/vendor outputs ignored, first-party worker remains linted. TypeScript strict, noEmit, bundler resolution, casing enforcement, @ alias.
+- scripts/verify-frontend.mjs already checks unused locals/parameters, selected duplicate helpers, local imports, zero-warning lint, all tracked tests (temporary compilation for TS), asset preparation and production build. Reuse this runner; do not duplicate it. Eleven test files: eight MJS and three TS, covering moon, back-to-top, deadlines, outbound UTM, post display, age, QR, image processing, PDF worker, number format and slug.
+- Application CI runs npm ci on Node 24, lint, tsc, PDF/deadline tests and build; it does not currently invoke the complete tracked-test runner. Review coverage and avoid duplicate builds in a subsequent batch. Current CI run status not checked.
+- next.config.ts is not an empty placeholder despite old metadata: standalone output and nosniff/frame/referrer/HSTS headers exist. Review actual header delivery, CSP and deployment compatibility in security phase; do not alter headers in this inventory.
+
+**Acceptance:** tree and representative architecture review complete; fresh local automated baseline required before code changes. Run Node/npm version checks, npm ci if dependencies need synchronization, npm run verify:frontend and Git status. No local lint, tsc, tests, bundle analysis or build executed by this documentation change; no claim that current diagnostics are zero.
+
+### Remaining frontend stages
+
+| Stage | Scope |
+|---|---|
+| 12.5.5.2 | Establish ESLint/TypeScript baseline; correct evidenced issues in small batches |
+| 12.5.5.3 | Unused dependencies/imports, duplicate utilities, dead code with reference verification |
+| 12.5.5.4 | React state, request and render optimization with regression coverage |
+| 12.5.5.5 | CSS cascade and SDK integration, visual/mobile regression |
+| 12.5.5.6 | Measured bundle and loading performance, asset/lazy-load review |
+| 12.5.5.7 | Frontend dependency and browser security, authenticated integration |
+| 12.5.5.8 | Full automated/browser verification and documentation closeout |
+
+All subsequent stages pending. Production gates from 12.5.4.4 remain open.
 
 ## Recent implementation update
 

@@ -3,16 +3,15 @@
 #   shivanya-sdk v1.0.0 (branch sdk-v2)
 #   shivanya-auth v1.0.0 (branch auth-v2)
 #
-# Repository Commit: d8496b2e728be1ffb342756f3c8c6e07d84348f7
+# Repository Commit: 392bd24e4e7ec3c0f0f437bd9eca3650e788c246
 # Both repositories are read-only references.
 # Cleanup Status: Cleanup Pending
-# Cleanup Info: Automatic post newsletter delivery disabled; compact version reads retain the active working snapshot and publish can omit history. Full history and contact email retained. UI/CSS: 0. Runtime checks pending. Workflow publication refreshes active published ancestors in both endpoints, including former parents when a revision moves/removes a link and parents when a child is unpublished. Strict category direction; no pending parent version applied. Optional IndexNow notification after successful publication/status transitions and deletion, including old/new public paths and linked ancestors. UI/CSS: 0. Runtime verification pending. Quick Use post analytics source tracking; runtime checks pending. Public/admin database revision endpoints and private no-store public content responses; no migration or UI/CSS changes. Runtime tests pending.
+# Cleanup Info: Automatic post newsletter delivery disabled; compact version reads retain the active working snapshot and publish can omit history. Full history and contact email retained. UI/CSS: 0. Runtime checks pending. Workflow publication refreshes active published ancestors in both endpoints, including former parents when a revision moves/removes a link and parents when a child is unpublished. Strict category direction; no pending parent version applied. Optional IndexNow notification after successful publication/status transitions and deletion, including old/new public paths and linked ancestors. UI/CSS: 0. Runtime verification pending. Quick Use post analytics source tracking; runtime checks pending. Public/admin database revision endpoints and private no-store public content responses; no migration or UI/CSS changes. Runtime tests pending. Django cleanup A: removed four unused imports, unused reaction post-id set and unused helpful-vote bindings; database calls, response and permissions retained. UI/SDK/CSS: 0. Runtime pending.
 
 from django.db import transaction
 from django.core import signing
 from django.core.mail import send_mail
 import hashlib
-import uuid
 from urllib.parse import urlsplit, urlunsplit
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
@@ -20,7 +19,7 @@ from django.utils.text import slugify
 from django.db.models import Count, Exists, F, Max, OuterRef, Prefetch, Q, Subquery, Value, TextField
 from django.db.models.functions import Cast, Greatest
 from rest_framework import generics, permissions, status, viewsets
-from rest_framework.exceptions import NotFound, PermissionDenied, ValidationError
+from rest_framework.exceptions import NotFound, ValidationError
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework.permissions import IsAuthenticated
@@ -37,10 +36,8 @@ from .models import (
     PostShare,
     ImportantLink,
     OutboundLinkClick,
-    JobDetails,
     JobPost,
     JobPostFee,
-    JobVacancyBreakdown,
     LanguageChoices,
     Post,
     PostDate,
@@ -1521,13 +1518,13 @@ class PostQuestionHelpful(APIView):
         question = self._question(question_id, request)
         user_id, visitor_hash = self._vote_identity(request)
         if user_id:
-            vote, created = PostQuestionHelpfulVote.objects.get_or_create(
+            _, created = PostQuestionHelpfulVote.objects.get_or_create(
                 question=question,
                 user_auth_id=user_id,
                 defaults={"visitor_hash": visitor_hash},
             )
         else:
-            vote, created = PostQuestionHelpfulVote.objects.get_or_create(
+            _, created = PostQuestionHelpfulVote.objects.get_or_create(
                 question=question,
                 visitor_hash=visitor_hash,
                 defaults={"user_auth_id": ""},
@@ -3081,11 +3078,6 @@ class AdminDashboardStats(AdminIdentityDisplayMixin, APIView):
             user_names = {}
             user_emails = {}
             user_visitors = {}
-            post_ids = {
-                reaction.post_id if isinstance(reaction, PostReaction)
-                else reaction.comment.post_id
-                for reaction in post_reactions + comment_reactions
-            }
             if auth_ids:
                 for visitor in WebsiteVisitor.objects.filter(
                     auth_user_id__in=auth_ids

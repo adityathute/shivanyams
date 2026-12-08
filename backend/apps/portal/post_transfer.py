@@ -1,8 +1,8 @@
 # File Location: shivanyams/backend/apps/portal/post_transfer.py
 # Reference Repositories: shivanya-sdk (sdk-v2); shivanya-auth (auth-v2), read-only.
-# Repository Commit: d3149e291f9f94b812dc6150f79d3bd991adfeb5
+# Repository Commit: 392bd24e4e7ec3c0f0f437bd9eca3650e788c246
 # Cleanup Status: Cleanup Pending
-# Cleanup Info: Serializer-derived import contract; administrator-only draft creation and export; duplicate slug and saved-content checks with reviewable similarity warnings. UI/CSS: 0. Runtime pending.
+# Cleanup Info: Serializer-derived import contract; administrator-only draft creation and export; duplicate slug and saved-content checks with reviewable similarity warnings. UI/CSS: 0. Runtime pending. Removed unused slugify import; contract and validation unchanged. UI/SDK/CSS: 0.
 import json
 import re
 from difflib import SequenceMatcher
@@ -10,7 +10,6 @@ from urllib.parse import urlsplit
 
 from django.db import IntegrityError, transaction
 from django.shortcuts import get_object_or_404
-from django.utils.text import slugify
 from rest_framework import serializers, status
 from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response

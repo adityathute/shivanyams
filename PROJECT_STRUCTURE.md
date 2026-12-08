@@ -4,10 +4,10 @@ Reference Repositories:
   shivanya-sdk v1.0.0 (branch sdk-v2)
   shivanya-auth v1.0.0 (branch auth-v2)
 
-Repository Commit: 83620f1a6248839ec0c578fdf53fc32e6e969b86
+Repository Commit: 392bd24e4e7ec3c0f0f437bd9eca3650e788c246
 Both repositories are read-only references.
 Cleanup Status: Clean
-Cleanup Info: Added frontend regression runner; existing classifications retained. UI/CSS: 0.
+Cleanup Info: Backend unused code cleanup; inventory and classifications unchanged. UI/CSS: 0.
 -->
 # SHIVANYAMS V2 — Complete Project Structure
 

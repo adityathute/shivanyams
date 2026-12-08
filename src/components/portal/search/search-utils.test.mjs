@@ -2,6 +2,7 @@
  * Reference Repositories: shivanya-sdk and shivanya-auth (read-only).
  * Repository Commit: 4348a5bcfc03635f1b108f625c6b702bb824552d
  * Cleanup Status: Cleanup Pending
+ * Step 1: verify compact search index retains multilingual matches and nested field keys. UI/SDK/custom/CSS: 0.
  * Cleanup Info: Regression tests for compiled multilingual matching and date order equivalence. UI/SDK/CSS: 0. Local verification pending.
  */
 import assert from "node:assert/strict";
@@ -13,7 +14,7 @@ const source = await readFile(new URL("./search-utils.ts", import.meta.url), "ut
 const { outputText } = ts.transpileModule(source, {
   compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
 });
-const { createPostSearchMatcher, matchesPostSearch, getSearchablePostText, normalizeSearchText, sortPostsByDate } =
+const { createPostSearchIndex, createPostSearchMatcher, matchesPostSearch, getSearchablePostText, normalizeSearchText, sortPostsByDate } =
   await import("data:text/javascript;base64," + Buffer.from(outputText).toString("base64"));
 
 test("compiled search preserves multilingual normalization and all-term matching", () => {
@@ -50,5 +51,37 @@ test("date sorting retains exact legacy comparator order and input references", 
     assert.deepEqual(actual, expected);
     actual.forEach((row, index) => assert.equal(row, expected[index]));
     assert.deepEqual(input, before);
+  }
+});
+
+test("compact index retains all original normalized word matches", () => {
+  const payload = {
+    title_en: "Government Jobs", title_mr: "सरकारी नोकरी", title_hi: "सरकारी नौकरी",
+    job_details: { educational_qualification: "BCA Pune", posts: [
+      { educational_qualification: "BCA Pune", department: "Education" },
+      { educational_qualification: "BCA Pune", department: "Education" },
+    ] },
+    body_en: "Government Jobs", location: "पुणे", year: 2027,
+  };
+  const legacy = [];
+  const visit = (value, depth = 0) => {
+    if (value == null || depth > 8) return;
+    if (typeof value === "string" || typeof value === "number") legacy.push(String(value));
+    else if (Array.isArray(value)) value.forEach(child => visit(child, depth + 1));
+    else if (typeof value === "object") Object.entries(value).forEach(([key, child]) => {
+      legacy.push(key.replace(/_/g, " "));
+      visit(child, depth + 1);
+    });
+  };
+  visit(payload);
+  const oldIndex = legacy.join(" ");
+  const newIndex = createPostSearchIndex(payload);
+  assert.ok(newIndex.length < oldIndex.length);
+  const before = new Set(normalizeSearchText(oldIndex).split(" "));
+  const after = new Set(normalizeSearchText(newIndex).split(" "));
+  assert.deepEqual(after, before);
+  for (const query of ["सरकारी नोकरी", "सरकारी नौकरी", "BCA education", "पुणे 2027", "qualification department", "missing"]) {
+    const match = createPostSearchMatcher(query);
+    assert.equal(match({ search_index: newIndex }), match({ search_index: oldIndex }));
   }
 });

@@ -7,6 +7,7 @@
  * Repository Commit: 6ecd7790fa13c6ad3f30ca343c999c25cc443240
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
+ * Step 1: seed only verified complete public snapshots, suspend catalogue polling in admin except previews, and coalesce focus events. UI/SDK/custom/CSS: 0; React context provider retained.
  * Cleanup Info: Public video data retains API update timestamps for homepage recency sorting; category items retain publication timestamps and structured admit-card dates/links for listing filters. Tool items retain typed tool_key, is_interactive, configuration and all three instruction translations for published tool display; shared RelatedPortalPost carries linked tool metadata. Rejects malformed paginated list responses and identifies enabled categories after an overall load failure. UI/CSS: 0; context provider only. Runtime regression checks pending. Preserve typed examination detail data for listing and public details. Job linked exam summary and date separation; runtime verification pending. Examination API types include translated metadata, groups/subjects and category fees; no UI or CSS changes. Linked exam type available for the compact parent card; UI/CSS: 0. Typed Admit Card and Result fields and both public Item mappings. UI/CSS: 0. Typed public child-update summary for linked admit-card and result dates and links. UI/CSS: 0. Related examination and workflow child summaries share existing ApiLink fields including group_key and active flag. UI/CSS: 0. Typed all structured scheme fields and benefit rows on API and public Item. UI/CSS: 0. Shared typed ordered guide sections and section labels; existing Item/API mapping retained. UI/CSS: 0. Anonymous TTL snapshot; database revision polling, separate view-count patches, stable unchanged rows, route/focus/write revalidation and partial-failure preservation. UI/CSS: 0. Runtime pending. Shared refresh coordinator coalesces mutation bursts without dropping trailing invalidation; row identity fast path avoids redundant serialization. Initial full pagination retained. Local verification pending. Module encapsulation: STORAGE_KEY are now private; implementation and internal references unchanged. No UI/CSS changes; local verification pending.
  */
 "use client";
@@ -27,7 +28,7 @@ import { getPortalApiUrl } from "../category/CategoryGrid";
 import { isPublicVideoAvailable, getVideoThumbnail, validVideoUrl } from "../../../lib/video-availability";
 import { subscribePortalDataChanges } from "../../../lib/authenticated-fetch";
 import { mapPost } from "../../../lib/portal-content";
-import { createPortalRefreshCoordinator, reuseUnchangedRows } from "../../../lib/portal-refresh";
+import { applyViewCounts, createPortalRefreshCoordinator, reuseUnchangedRows, shouldLoadPublicPortalData } from "../../../lib/portal-refresh";
 export { mapPost };
 import { getPortalCategoryForType, isPortalCategoryEnabled } from "../../../features/category-access";
 
@@ -349,6 +350,8 @@ export type PortalData = {
   loading: boolean;
   error: string;
   failedTypes?: ItemType[];
+  /** Present only when all enabled public lists fit in the server snapshot. */
+  snapshotRevision?: string;
 };
  
 export function getLocalizedPostTitle(
@@ -864,17 +867,6 @@ type PortalRevision = {
   view_counts?: Record<string, number>;
 };
 
-function applyViewCounts<T extends { id: string; views_count?: number }>(rows: T[], counts: Record<string, number>): T[] {
-  let changed = false;
-  const next = rows.map((row) => {
-    const count = counts[row.id];
-    if (!Number.isSafeInteger(count) || count < 0 || count === row.views_count) return row;
-    changed = true;
-    return { ...row, views_count: count };
-  });
-  return changed ? next : rows;
-}
-
 /**
  * One failed endpoint must not block fresh content from the other categories.
  * Keep the previous snapshot only for the category whose request failed.
@@ -901,9 +893,10 @@ export function PortalDataProvider({
   initialData?: PortalData | null;
 }) {
   const pathname = usePathname();
+  const loadPublicData = shouldLoadPublicPortalData(pathname);
   const [data, setData] = useState<PortalData>(() => initialData ?? emptyData);
-  const [revision, setRevision] = useState<string | null>(null);
-  const loadedRevisionRef = useRef<string | null>(null);
+  const [revision, setRevision] = useState<string | null>(() => initialData?.snapshotRevision ?? null);
+  const loadedRevisionRef = useRef<string | null>(initialData?.snapshotRevision ?? null);
   const viewsRevisionRef = useRef<string | null>(null);
   const hydratedRef = useRef(false);
 
@@ -972,7 +965,7 @@ export function PortalDataProvider({
   const { refresh, invalidate } = coordinator;
 
   useLayoutEffect(() => {
-    if (hydratedRef.current) return;
+    if (!loadPublicData || hydratedRef.current) return;
     hydratedRef.current = true;
     if (!initialData) {
       const cachedData = readPortalDataCache();
@@ -980,14 +973,19 @@ export function PortalDataProvider({
         setData({ items: cachedData.items, videos: cachedData.videos, loading: false, error: "" });
       }
     }
-  }, [initialData]);
+  }, [initialData, loadPublicData]);
 
-  // All routes share the provider. Navigation, tab return and successful writes
-  // check the small revision endpoint; only changed content replaces state.
-  useEffect(() => { void refresh(); }, [pathname, refresh]);
+  // Keep the provider mounted across navigation, but ordinary admin routes do
+  // not consume the public catalogue. Returning to public routes revalidates it.
+  useEffect(() => { if (loadPublicData) void refresh(); }, [pathname, loadPublicData, refresh]);
   useEffect(() => {
+    if (!loadPublicData) return;
+    let lastResume = 0;
     const onVisible = () => {
-      if (document.visibilityState === "visible") void refresh();
+      const now = Date.now();
+      if (document.visibilityState !== "visible" || now - lastResume < 1000) return;
+      lastResume = now;
+      void refresh();
     };
     const onMutation = () => {
       if (document.visibilityState !== "visible") return;
@@ -1005,7 +1003,7 @@ export function PortalDataProvider({
       document.removeEventListener("visibilitychange", onVisible);
       window.clearInterval(timer);
     };
-  }, [refresh, invalidate]);
+  }, [loadPublicData, refresh, invalidate]);
 
   const value = useMemo(() => ({ data, refresh, revision }), [data, refresh, revision]);
   return <PortalDataContext.Provider value={value}>{children}</PortalDataContext.Provider>;

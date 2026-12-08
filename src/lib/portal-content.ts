@@ -2,10 +2,13 @@
  * Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2)
  * Repository Commit: 1fd4d5eb6a766ba9383139a0d9b764b8926c1711
  * Both repositories are read-only references.
+ * Cleanup Status: Cleanup Pending
+ * Step 1: reuse the compact exhaustive search index; preserve every unique searchable value and field name. UI/SDK/custom/CSS: 0.
  * Cleanup Info: Public post mapping now preserves publication timestamps and admit-card date/link metadata. Preserves tool_details for tool items only, enabling validated modal selection from published content. Existing mapping retained; runtime verification pending. Map structured exam data without changing other categories. Preserve full result detail object alongside admit-card details for public and admin preview. UI/CSS: 0. Preserve scheme details in public list, detail and preview mapping. UI/CSS: 0.
  */
 import type { ApiPost, Item, ItemType } from "../components/portal/data/portal-data";
 import { isPublicVideoAvailable, getVideoThumbnail, validVideoUrl } from "./video-availability";
+import { createPostSearchIndex } from "../components/portal/search/search-utils";
 
 function getDate(value?: string | null) {
   return value ? value.slice(0, 10) : "";
@@ -42,30 +45,6 @@ function getPostLink(post: ApiPost) {
     post.important_links?.find((link) => link.is_active !== false)?.url ||
     ""
   );
-}
-
-function createPostSearchIndex(value: unknown): string {
-  const searchableValues: string[] = [];
-  const visit = (entry: unknown, depth = 0) => {
-    if (entry == null || depth > 8) return;
-    if (typeof entry === "string" || typeof entry === "number") {
-      searchableValues.push(String(entry));
-      return;
-    }
-    if (Array.isArray(entry)) {
-      entry.forEach((child) => visit(child, depth + 1));
-      return;
-    }
-    if (typeof entry === "object") {
-      Object.entries(entry as Record<string, unknown>).forEach(([key, child]) => {
-        searchableValues.push(key.replace(/_/g, " "));
-        visit(child, depth + 1);
-      });
-    }
-  };
-
-  visit(value);
-  return searchableValues.join(" ");
 }
 
 function normalizeComparable(value: unknown) {

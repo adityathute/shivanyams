@@ -2,9 +2,35 @@
  * Reference Repositories: shivanya-sdk and shivanya-auth (read-only).
  * Repository Commit: 4348a5bcfc03635f1b108f625c6b702bb824552d
  * Cleanup Status: Cleanup Pending
+ * Step 1: deduplicate exact repeated index values/keys without changing independent word matching. UI/SDK/custom/CSS: 0.
  * Cleanup Info: Compile multilingual search queries once per scan; preserve single-post API and stable date ordering. UI/SDK/CSS: 0. Local verification pending.
  */
 import type { Item } from "../data/portal-data";
+
+// Matching uses independent normalized words; exact repeated chunks add no new matches.
+export function createPostSearchIndex(value: unknown): string {
+  const searchableValues = new Set<string>();
+  const visit = (entry: unknown, depth = 0) => {
+    if (entry == null || depth > 8) return;
+    if (typeof entry === "string" || typeof entry === "number") {
+      searchableValues.add(String(entry));
+      return;
+    }
+    if (Array.isArray(entry)) {
+      entry.forEach((child) => visit(child, depth + 1));
+      return;
+    }
+    if (typeof entry === "object") {
+      Object.entries(entry as Record<string, unknown>).forEach(([key, child]) => {
+        searchableValues.add(key.replace(/_/g, " "));
+        visit(child, depth + 1);
+      });
+    }
+  };
+
+  visit(value);
+  return [...searchableValues].join(" ");
+}
 
 /** Normalize multilingual search input without changing Indic characters. */
 export function normalizeSearchText(value: string): string {

@@ -2,11 +2,12 @@
  * Reference Repositories: shivanya-sdk v1.0.0 (sdk-v2); shivanya-auth v1.0.0 (auth-v2); read-only.
  * Repository Commit: 6ecd7790fa13c6ad3f30ca343c999c25cc443240
  * Cleanup Status: Cleanup Pending
+ * Step 1: cache, route gating, completeness and view-count regressions. UI/SDK/custom/CSS: 0.
  * Cleanup Info: Deterministic refresh coordination and unchanged-row identity regression tests. UI/SDK/CSS: 0. Local verification pending.
  */
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { createPortalRefreshCoordinator, reuseUnchangedRows } from "./portal-refresh";
+import { applyViewCounts, createPortalRefreshCoordinator, createRevisionSnapshotCache, isCompletePortalPage, reuseUnchangedRows, shouldLoadPublicPortalData } from "./portal-refresh";
 
 function deferred() {
   let finish!: () => void;
@@ -94,4 +95,58 @@ test("unchanged rows and arrays retain identity while changed or reordered rows 
   assert.notEqual(reversed, current);
   assert.equal(reversed[0], current[1]);
   assert.equal(reversed[1], current[0]);
+});
+
+test("only ordinary admin routes skip public catalogue loading", () => {
+  for (const path of ["/admin", "/admin/", "/admin/comments", "/admin/edit-post/jobs/example"]) {
+    assert.equal(shouldLoadPublicPortalData(path), false);
+  }
+  for (const path of [null, "/", "/jobs", "/search", "/administrator", "/ledger", "/admin/preview/jobs/example"]) {
+    assert.equal(shouldLoadPublicPortalData(path), true);
+  }
+});
+
+test("a capped or paginated snapshot cannot suppress the complete browser load", () => {
+  assert.equal(isCompletePortalPage(20, 20, false), true);
+  assert.equal(isCompletePortalPage(20, 20, true), false);
+  assert.equal(isCompletePortalPage(21, 20, false), false);
+  assert.equal(isCompletePortalPage(0, 20, false), true);
+});
+
+test("server cache coalesces one revision, expires and reloads changed revisions", async () => {
+  let now = 0;
+  let calls = 0;
+  const gate = deferred();
+  const read = createRevisionSnapshotCache<number>(15_000, () => now);
+  const load = async () => { calls++; await gate.promise; return calls; };
+  const first = read("rev-a", load, () => true);
+  assert.equal(read("rev-a", load, () => true), first);
+  gate.finish();
+  assert.equal(await first, 1);
+  assert.equal(await read("rev-a", load, () => true), 1);
+  assert.equal(await read("rev-b", load, () => true), 2);
+  now = 15_000;
+  assert.equal(await read("rev-b", load, () => true), 3);
+});
+
+test("failed or superseded server snapshots do not replace the active revision cache", async () => {
+  const read = createRevisionSnapshotCache<string>(15_000);
+  const oldGate = deferred();
+  const old = read("old", async () => { await oldGate.promise; return "old"; }, () => true);
+  assert.equal(await read("new", async () => "new", () => true), "new");
+  oldGate.finish();
+  await old;
+  assert.equal(await read("new", async () => "unexpected", () => true), "new");
+  await assert.rejects(read("failure", async () => { throw new Error("offline"); }, () => true), /offline/);
+  assert.equal(await read("failure", async () => "partial", () => false), "partial");
+  assert.equal(await read("failure", async () => "complete", () => true), "complete");
+});
+
+test("cached content uses fresh valid view counts without mutating the shared snapshot", () => {
+  const rows = [{ id: "1", views_count: 2 }, { id: "2", views_count: 4 }];
+  assert.equal(applyViewCounts(rows, { "1": 2, "2": -1 }), rows);
+  const next = applyViewCounts(rows, { "1": 7, "2": 4 });
+  assert.equal(next[0].views_count, 7);
+  assert.equal(next[1], rows[1]);
+  assert.equal(rows[0].views_count, 2);
 });

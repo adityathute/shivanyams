@@ -3,6 +3,7 @@
  * Repository Commit: 387c5b5fc7cb569f6bf71530a502edd921c03422
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
+ * Step 1: bounded anonymous SSR cache keyed by current content revision; preserve full client pagination on incomplete snapshots, overlay current view counts. Metadata/detail fetch policy unchanged. UI/SDK/custom/CSS: 0.
  * Cleanup Info: Removed unused getPublicCategoryItems wrapper only; active public pagination, post mapping, SSR data, video filters, metadata and caching unchanged. UI/SDK/CSS: 0. Local checks pending.
  */
 import type { Metadata } from "next";
@@ -13,6 +14,7 @@ import { getBaseText } from "../i18n/dictionaries/base";
 import { cache } from "react";
 import { isPortalCategoryEnabled } from "../features/category-access";
 import { mapPost } from "./portal-content";
+import { applyViewCounts, createRevisionSnapshotCache, isCompletePortalPage } from "./portal-refresh";
 import type { ApiPost, Item, ItemType, PortalData, Video } from "../components/portal/data/portal-data";
 
 export const SITE_URL = (
@@ -215,7 +217,7 @@ export async function getPublicPostItem(
 async function fetchPublicPosts(
   kind: ContentKind,
   limit: number,
-): Promise<ApiPost[] | null> {
+): Promise<{ posts: ApiPost[]; complete: boolean } | null> {
   const apiBase = getServerPortalApiBase();
   if (!apiBase) return null;
 
@@ -232,21 +234,24 @@ async function fetchPublicPosts(
   let nextUrl: string | null = firstUrl;
 
   while (nextUrl && visited.size < 20 && posts.length < limit) {
-    if (visited.has(nextUrl)) break;
+    if (visited.has(nextUrl)) return null;
     visited.add(nextUrl);
 
     try {
-      const response = await fetch(nextUrl, { cache: "no-store" });
-      if (response.status === 404 && visited.size === 1) return [];
+      const response = await fetch(nextUrl, { cache: "no-store", credentials: "omit", signal: AbortSignal.timeout(15000) });
       if (!response.ok) return null;
       const payload = await response.json() as ApiPost[] | { results?: ApiPost[]; next?: string | null };
+      const remaining = limit - posts.length;
       if (Array.isArray(payload)) {
-        posts.push(...payload.slice(0, limit - posts.length));
-        break;
+        posts.push(...payload.slice(0, remaining));
+        return { posts, complete: isCompletePortalPage(payload.length, remaining, false) };
       }
+      if (!payload || !Array.isArray(payload.results)) return null;
+      if (payload.next != null && typeof payload.next !== "string") return null;
 
-      posts.push(...(payload.results || []).slice(0, limit - posts.length));
-      if (!payload.next || posts.length >= limit) break;
+      posts.push(...payload.results.slice(0, remaining));
+      if (!payload.next) return { posts, complete: isCompletePortalPage(payload.results.length, remaining, false) };
+      if (posts.length >= limit) return { posts, complete: false };
 
       const resolved = new URL(payload.next, firstUrl);
       if (resolved.origin !== origin) {
@@ -263,7 +268,7 @@ async function fetchPublicPosts(
     }
   }
 
-  return posts;
+  return { posts, complete: false };
 }
 
 const portalContentKinds: {
@@ -280,16 +285,29 @@ const portalContentKinds: {
   { kind: "tools", type: "tool" },
 ];
 
-export async function getPublicPortalData(): Promise<PortalData | null> {
-  if (!getServerPortalApiBase()) return null;
+type PublicPortalSnapshot = { data: PortalData; complete: boolean };
+const publicSnapshotCache = createRevisionSnapshotCache<PublicPortalSnapshot>(15_000);
 
-  const enabledKinds = portalContentKinds.filter(({ kind }) =>
-    isPortalCategoryEnabled(kind),
-  );
+async function fetchPublicRevision(apiBase: string): Promise<{ revision: string; view_counts: Record<string, number> } | null> {
+  try {
+    const response = await fetch(`${apiBase}/content-revision/`, {
+      cache: "no-store", credentials: "omit", signal: AbortSignal.timeout(5000),
+    });
+    if (!response.ok) return null;
+    const payload = await response.json();
+    if (typeof payload?.revision !== "string" || !/^[a-f0-9]{64}$/.test(payload.revision)
+      || !payload.view_counts || typeof payload.view_counts !== "object" || Array.isArray(payload.view_counts)) return null;
+    return { revision: payload.revision, view_counts: payload.view_counts };
+  } catch {
+    return null;
+  }
+}
+
+async function loadPublicPortalSnapshot(enabledKinds: typeof portalContentKinds): Promise<PublicPortalSnapshot> {
   const results = await Promise.all(
     enabledKinds.map(async (entry) => ({
       ...entry,
-      posts: await fetchPublicPosts(entry.kind, 20),
+      page: await fetchPublicPosts(entry.kind, 20),
     })),
   );
 
@@ -297,13 +315,13 @@ export async function getPublicPortalData(): Promise<PortalData | null> {
   const videos: Video[] = [];
   const failedTypes: ItemType[] = [];
 
-  results.forEach(({ type, posts }) => {
-    if (!posts) {
+  results.forEach(({ type, page }) => {
+    if (!page) {
       failedTypes.push(type);
       return;
     }
 
-    posts.forEach((post) => {
+    page.posts.forEach((post) => {
       if (type === "video" && !isPublicVideoAvailable(post)) return;
       const item = mapPost(post, type);
       items.push(item);
@@ -329,11 +347,37 @@ export async function getPublicPortalData(): Promise<PortalData | null> {
   });
 
   return {
-    items: items.sort((a, b) => b.date.localeCompare(a.date)),
-    videos,
-    loading: false,
-    error: "",
-    failedTypes,
+    data: {
+      items: items.sort((a, b) => b.date.localeCompare(a.date)),
+      videos,
+      loading: false,
+      error: "",
+      failedTypes,
+    },
+    complete: results.every(({ page }) => page?.complete === true),
+  };
+}
+
+export async function getPublicPortalData(): Promise<PortalData | null> {
+  const apiBase = getServerPortalApiBase();
+  if (!apiBase) return null;
+  const enabledKinds = portalContentKinds.filter(({ kind }) => isPortalCategoryEnabled(kind));
+
+  // Read the revision before the lists. A concurrent publication is detected
+  // by the next revision request; never label old data with a newer revision.
+  const version = await fetchPublicRevision(apiBase);
+  const load = () => loadPublicPortalSnapshot(enabledKinds);
+  const snapshot = version
+    ? await publicSnapshotCache(JSON.stringify([apiBase, enabledKinds.map(({ kind }) => kind), version.revision]),
+      load, (value) => !value.data.failedTypes?.length)
+    : await load();
+
+  if (!version) return snapshot.data;
+  return {
+    ...snapshot.data,
+    items: applyViewCounts(snapshot.data.items, version.view_counts),
+    videos: applyViewCounts(snapshot.data.videos, version.view_counts),
+    ...(snapshot.complete ? { snapshotRevision: version.revision } : {}),
   };
 }
 

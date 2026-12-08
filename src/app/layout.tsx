@@ -7,15 +7,17 @@
  * Both repositories are read-only references.
  */
 // Cleanup Status: Cleanup Pending
+// Step 1: omit initial public catalogue on ordinary admin requests; preserve PortalLayout (one app-local component), native html/head/body/script/link, no direct SDK components or CSS changes. CSS imports: globals.css, shivanya-ui/styles, portal-base.css, organized/index.css. Browser/build pending.
 // Cleanup Information: Root head runs a small trusted scene bootstrap synchronously before body paint; existing html hydration suppression covers the scene attribute. Server layout only, no client-rendered script. Existing metadata, theme, language, providers and styles retained. Browser/build pending.
 
 import type { ReactNode } from "react";
 import type { Metadata } from "next";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import type { Language } from "shivanya-i18n";
 
 import { PortalLayout } from "../components/portal/layout/PortalLayout";
 import { getPublicPortalData } from "../lib/seo";
+import { PORTAL_DATA_REQUEST_HEADER } from "../lib/portal-refresh";
 import { CSS_MODE } from "../styles/css.config";
 import { SKY_PALETTE_BOOTSTRAP } from "../components/portal/home/hero-sky-palette";
 import { HOME_SCENE_BOOTSTRAP } from "../components/portal/home/hero-scene-config";
@@ -80,8 +82,9 @@ export default async function RootLayout({
 }: {
   children: ReactNode;
 }) {
-  const cookieStore = await cookies();
-  const initialPortalData = await getPublicPortalData();
+  const [cookieStore, requestHeaders] = await Promise.all([cookies(), headers()]);
+  const initialPortalData = requestHeaders.get(PORTAL_DATA_REQUEST_HEADER) === "skip"
+    ? null : await getPublicPortalData();
 
   const savedLanguage = cookieStore.get("shivanya-language")?.value;
 

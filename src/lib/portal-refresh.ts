@@ -2,6 +2,7 @@
  * Reference Repositories: shivanya-sdk v1.0.0 (sdk-v2); shivanya-auth v1.0.0 (auth-v2); read-only.
  * Repository Commit: 6ecd7790fa13c6ad3f30ca343c999c25cc443240
  * Cleanup Status: Cleanup Pending
+ * Step 1: revision-keyed bounded cache, admin-route policy, snapshot completeness and shared view-count overlay. UI/SDK/custom/CSS: 0; runtime verification pending.
  * Cleanup Info: Coalesce concurrent public-data refreshes and preserve one trailing mutation refresh per active pass. UI/SDK/CSS: 0. Local verification pending.
  */
 export function createPortalRefreshCoordinator(check: (allowFallback: boolean) => Promise<void>) {
@@ -48,4 +49,49 @@ export function reuseUnchangedRows<T>(current: T[], next: T[], key: (row: T) => 
     return old && (old === row || JSON.stringify(old) === JSON.stringify(row)) ? old : row;
   });
   return current.length === resolved.length && resolved.every((row, index) => row === current[index]) ? current : resolved;
+}
+
+// A route marker controls public-data work only; it is not an authorization check.
+export const PORTAL_DATA_REQUEST_HEADER = "x-shivanya-public-data";
+
+export function shouldLoadPublicPortalData(pathname: string | null): boolean {
+  const path = pathname || "/";
+  const admin = path === "/admin" || path.startsWith("/admin/");
+  const preview = path === "/admin/preview" || path.startsWith("/admin/preview/");
+  return !admin || preview;
+}
+
+export function isCompletePortalPage(count: number, remaining: number, hasNext: boolean): boolean {
+  return !hasNext && count <= remaining;
+}
+
+/** One bounded, revision-keyed anonymous server snapshot; no stale-on-error fallback. */
+export function createRevisionSnapshotCache<T>(maxAgeMs: number, now: () => number = Date.now) {
+  let cached: { key: string; value: T; expiresAt: number } | null = null;
+  let pending: { key: string; promise: Promise<T> } | null = null;
+  return function read(key: string, load: () => Promise<T>, shouldCache: (value: T) => boolean): Promise<T> {
+    if (cached?.key === key && now() < cached.expiresAt) return Promise.resolve(cached.value);
+    if (pending?.key === key) return pending.promise;
+    const promise: Promise<T> = Promise.resolve().then(load).then((value) => {
+      if (pending?.promise === promise && shouldCache(value)) {
+        cached = { key, value, expiresAt: now() + maxAgeMs };
+      }
+      return value;
+    }).finally(() => {
+      if (pending?.promise === promise) pending = null;
+    });
+    pending = { key, promise };
+    return promise;
+  };
+}
+
+export function applyViewCounts<T extends { id: string; views_count?: number }>(rows: T[], counts: Record<string, number>): T[] {
+  let changed = false;
+  const next = rows.map((row) => {
+    const count = counts[row.id];
+    if (!Number.isSafeInteger(count) || count < 0 || count === row.views_count) return row;
+    changed = true;
+    return { ...row, views_count: count };
+  });
+  return changed ? next : rows;
 }

@@ -1,0 +1,19 @@
+/* File Location: shivanyams/src/proxy.ts
+ * Reference Repositories: shivanya-sdk (sdk-v2, eadf0991; installed core 1.1.0/UI 1.1.1), shivanya-auth (auth-v2, d13f4657; installed 1.0.4), read-only; no direct SDK dependencies.
+ * Repository Commit: 020453bb0a1d0640046b62579c433df3a56ab5cd
+ * Cleanup Status: Cleanup Pending
+ * Cleanup Info: Request-only public-data marker; no redirects, auth changes or network calls. UI/SDK/custom/CSS: 0. Browser/build pending.
+ */
+import { NextResponse, type NextRequest } from "next/server";
+import { PORTAL_DATA_REQUEST_HEADER, shouldLoadPublicPortalData } from "./lib/portal-refresh";
+
+export function proxy(request: NextRequest) {
+  const requestHeaders = new Headers(request.headers);
+  requestHeaders.set(PORTAL_DATA_REQUEST_HEADER,
+    shouldLoadPublicPortalData(request.nextUrl.pathname) ? "load" : "skip");
+  return NextResponse.next({ request: { headers: requestHeaders } });
+}
+
+export const config = {
+  matcher: ["/admin/:path*", "/((?!api|_next/static|_next/image|.*\\..*).*)"],
+};

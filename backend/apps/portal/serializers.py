@@ -3,10 +3,10 @@
 #   shivanya-sdk v1.0.0 (branch sdk-v2)
 #   shivanya-auth v1.0.0 (branch auth-v2)
 #
-# Repository Commit: 87e1106c72fb60c800d40769a8a0fc2b75a1092a
+# Repository Commit: f42d4877bfa6e927a3ff85742064a875ba3af2bb
 # Both repositories are read-only references.
 # Cleanup Status: Cleanup Pending
-# Cleanup Info: Existing tool metadata validation retained; related tool metadata, active/public filtering and target/category/duplicate validation added. Validated structured instruction shapes within existing configuration JSON; no migration. UI/CSS: 0. Runtime checks pending. Document Generator registration; runtime verification pending. Validated exam relationships and reciprocal published links; admin edits only outgoing relationships. Job linked exam summary and date separation; runtime verification pending. Nested exam groups, subjects and fee serializers with name and nonnegative amount validation; omitted lists preserve existing records; explicit empty lists clear them. Runtime verification pending. Linked examination summary includes exam type and custom Other Important Date rows; recruitment application dates remain excluded. Runtime verification pending. Linked exam summary mirrors all saved examination dates in admin order, including notification and application schedule; parent job dates are independent. UI/CSS: 0. Runtime verification pending. Published exam summaries include deduplicated admit-card/result descendants; child summaries expose all saved dates and active links plus detail-field fallbacks. Independent serializer fields included automatically. UI/CSS: 0. Runtime pending. Published examination summaries include active important links and official website fallback through the same workflow link helper as admit cards/results. Group keys, translations and ordering preserved. UI/CSS: 0; runtime pending. Validated localized benefit rows; existing generic nested save and public serialization handle all scheme fields. UI/CSS: 0. Runtime pending. Validated guide section types, localized text, stable unique IDs, HTTPS images, table shapes and bounded nesting. Generic detail save/public serializer reused. UI/CSS: 0. Runtime pending. Import ordering only; application body unchanged. UI/SDK/CSS: 0. Ruff and Django verification pending. D3: preserve ImportantLink fields and explicit JobPostFee validators override with targeted RUF012 annotations. UI/SDK/CSS: 0. Runtime pending. D: Reuse shared graph, ranks and relation types; retain neighbour traversal and write validation. UI/SDK/custom/CSS: 0. Local runtime verification pending. Ruff I001 workflow import formatting corrected; UI/SDK/custom/CSS: 0; runtime verification pending. G: remove redundant read relation prefetch or batch FAQ helpful counts; UI/SDK/custom/CSS: 0; local verification pending. I: batch public descendant dates, active links and category details; UI/SDK/custom/CSS: 0; runtime verification pending. J: public thread depth batching and reaction/report annotations; UI/SDK/custom/CSS: 0; local verification pending.
+# Cleanup Info: Existing tool metadata validation retained; related tool metadata, active/public filtering and target/category/duplicate validation added. Validated structured instruction shapes within existing configuration JSON; no migration. UI/CSS: 0. Runtime checks pending. Document Generator registration; runtime verification pending. Validated exam relationships and reciprocal published links; admin edits only outgoing relationships. Job linked exam summary and date separation; runtime verification pending. Nested exam groups, subjects and fee serializers with name and nonnegative amount validation; omitted lists preserve existing records; explicit empty lists clear them. Runtime verification pending. Linked examination summary includes exam type and custom Other Important Date rows; recruitment application dates remain excluded. Runtime verification pending. Linked exam summary mirrors all saved examination dates in admin order, including notification and application schedule; parent job dates are independent. UI/CSS: 0. Runtime verification pending. Published exam summaries include deduplicated admit-card/result descendants; child summaries expose all saved dates and active links plus detail-field fallbacks. Independent serializer fields included automatically. UI/CSS: 0. Runtime pending. Published examination summaries include active important links and official website fallback through the same workflow link helper as admit cards/results. Group keys, translations and ordering preserved. UI/CSS: 0; runtime pending. Validated localized benefit rows; existing generic nested save and public serialization handle all scheme fields. UI/CSS: 0. Runtime pending. Validated guide section types, localized text, stable unique IDs, HTTPS images, table shapes and bounded nesting. Generic detail save/public serializer reused. UI/CSS: 0. Runtime pending. Import ordering only; application body unchanged. UI/SDK/CSS: 0. Ruff and Django verification pending. D3: preserve ImportantLink fields and explicit JobPostFee validators override with targeted RUF012 annotations. UI/SDK/CSS: 0. Runtime pending. D: Reuse shared graph, ranks and relation types; retain neighbour traversal and write validation. UI/SDK/custom/CSS: 0. Local runtime verification pending. Ruff I001 workflow import formatting corrected; UI/SDK/custom/CSS: 0; runtime verification pending. G: remove redundant read relation prefetch or batch FAQ helpful counts; UI/SDK/custom/CSS: 0; local verification pending. I: batch public descendant dates, active links and category details; UI/SDK/custom/CSS: 0; runtime verification pending. J: public thread depth batching and reaction/report annotations; UI/SDK/custom/CSS: 0; local verification pending. L: reuse thread batching for selected moderation rows and deduplicate overlapping traversal; UI/SDK/custom/CSS: 0; local verification pending.
 
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import transaction
@@ -1623,7 +1623,7 @@ class CommentSerializer(serializers.ModelSerializer):
 
     @staticmethod
     def load_public_threads(queryset, user_id=None):
-        """Load approved replies by depth, with viewer-specific counts."""
+        """Load selected roots and approved replies, with viewer-specific counts."""
         def with_counts(rows):
             rows = rows.annotate(
                 thread_likes=Count("reactions", filter=Q(reactions__reaction="like"), distinct=True),
@@ -1638,16 +1638,25 @@ class CommentSerializer(serializers.ModelSerializer):
             return rows
 
         roots = list(with_counts(queryset))
+        loaded = {comment.pk: comment for comment in roots}
+        expanded = set()
         frontier = roots
         while frontier:
-            parents = {comment.pk: comment for comment in frontier}
-            for parent in frontier:
+            parents = {comment.pk: comment for comment in frontier if comment.pk not in expanded}
+            if not parents:
+                break
+            expanded.update(parents)
+            for parent in parents.values():
                 parent.thread_replies = []
-            frontier = list(with_counts(Comment.objects.filter(
+            replies = with_counts(Comment.objects.filter(
                 parent_id__in=parents, status=Comment.Status.APPROVED,
-            ).order_by("created_at")))
-            for reply in frontier:
-                parents[reply.parent_id].thread_replies.append(reply)
+            ).order_by("created_at"))
+            frontier = []
+            for reply in replies:
+                canonical = loaded.setdefault(reply.pk, reply)
+                parents[reply.parent_id].thread_replies.append(canonical)
+                if canonical.pk not in expanded:
+                    frontier.append(canonical)
         return roots
 
     def get_replies(self, obj):

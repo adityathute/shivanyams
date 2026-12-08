@@ -4,7 +4,7 @@ Reference Repositories:
   shivanya-sdk v1.0.0 (branch sdk-v2)
   shivanya-auth v1.0.0 (branch auth-v2)
 
-Repository Commit: c81bd45adf715f6cc738650db7276ec341db8de1
+Repository Commit: f42d4877bfa6e927a3ff85742064a875ba3af2bb
 Both repositories are read-only references.
 Cleanup Status: Clean
 Cleanup Info: Verified Python cleanup and initial service inventory. UI/SDK/custom components/CSS selectors: 0.
@@ -23,7 +23,7 @@ Cleanup Info: Verified Python cleanup and initial service inventory. UI/SDK/cust
 | package.json version | `1.0.2` |
 | Framework | Next.js `16.4.6` |
 | React | `19.2.8` |
-| Last audited branch snapshot | `c81bd45adf715f6cc738650db7276ec341db8de1` plus K query changes |
+| Last audited branch snapshot | `f42d4877bfa6e927a3ff85742064a875ba3af2bb` plus L query changes |
 
 Product/repository identity is SHIVANYAMS V2. The npm package metadata records release `1.0.2` and supplies the sidebar version at build time; V2 remains the product/repository identity.
 
@@ -137,7 +137,11 @@ Load approved public replies breadth-first by depth and annotate distinct reacti
 
 ### K — Admin comment report and profile batching
 
-Load report rows for the selected 250 comments in one ordered query and derive non-dismissed counts from those rows. Resolve reporter snapshots across the selected comments using three shared queries and reuse the same resolver for optional post reports. Preserve all report statuses, response fields, ordering, snapshot priority, filters, identity enrichment and permissions. Existing recursive admin comment serializer retained to limit scope. Added report-row parity and profile query-count fixture; local Ruff and runtime checks pending. Full endpoint profiling remains pending. No schema, dependency, UI or inventory changes.
+Load report rows for the selected 250 comments in one ordered query and derive non-dismissed counts from those rows. Resolve reporter snapshots across the selected comments using three shared queries and reuse the same resolver for optional post reports. Preserve all report statuses, response fields, ordering, snapshot priority, filters, identity enrichment and permissions. Existing recursive admin comment serializer retained to limit scope. Added report-row parity and profile query-count fixture. Owner verified commit f42d4877: Ruff zero errors, 142/142 tests in 15.384 seconds on isolated PostgreSQL 16, report and profile assertions passed, system and migration checks passed, API activated, five services healthy, temporary resources removed and Git clean. Full endpoint profiling remains pending. No schema, dependency, UI or inventory changes.
+
+### L — Admin recursive comment serialization batching
+
+Select the same filtered and capped moderation IDs before loading annotated rows, avoiding report-filter joins affecting aggregate counts. Reuse the shared thread loader with canonical instances and expand each parent once, including overlapping selected replies. Preserve selected hidden/pending rows, approved-only nested replies, selected ordering, viewer counts and top-level non-dismissed report-count override. Added three-query overlapping moderation fixture and zero-query serialization parity test. Local Ruff and runtime checks pending. Full endpoint profiling remains the next priority. No schema, dependency, UI or inventory changes.
 
 ## Recent implementation update
 

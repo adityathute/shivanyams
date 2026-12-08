@@ -4,7 +4,7 @@ Reference Repositories:
   shivanya-sdk v1.0.0 (branch sdk-v2)
   shivanya-auth v1.0.0 (branch auth-v2)
 
-Repository Commit: 3b0f2bec9d5d7ffff61ad791623648bc1cbc30b2
+Repository Commit: 27c98db71188c65a29d1b7f8c0539e32036c8f99
 Both repositories are read-only references.
 Cleanup Status: Clean
 Cleanup Info: Verified Python cleanup and initial service inventory. UI/SDK/custom components/CSS selectors: 0.
@@ -23,7 +23,7 @@ Cleanup Info: Verified Python cleanup and initial service inventory. UI/SDK/cust
 | package.json version | `1.0.2` |
 | Framework | Next.js `16.4.6` |
 | React | `19.2.8` |
-| Last audited branch snapshot | `3b0f2bec9d5d7ffff61ad791623648bc1cbc30b2` plus P listing changes |
+| Last audited branch snapshot | `27c98db71188c65a29d1b7f8c0539e32036c8f99` plus Q adjacency changes |
 
 Product/repository identity is SHIVANYAMS V2. The npm package metadata records release `1.0.2` and supplies the sidebar version at build time; V2 remains the product/repository identity.
 
@@ -157,7 +157,11 @@ Combine incoming and outgoing workflow edges into one ordered query and retain o
 
 ### P — Multi-post outgoing relationship and examination summary reuse
 
-Batch exact existing outgoing relationship filters and ordering across the serialized list (one query for missing root IDs), retain single-object fallback, and reuse public examination summaries in serializer context after publication visibility checks. Preserve public/admin predicates and nested payloads. Added shared-exam three-post fixture with one-query outgoing preload, response parity in both modes and reduced repeated serialization queries. Existing 24 profiling scenarios retained for direct comparison. Per-distinct-node adjacency and other metadata costs remain. Local Ruff and runtime verification pending; no schema, dependency, UI or inventory changes.
+Batch exact existing outgoing relationship filters and ordering across the serialized list (one query for missing root IDs), retain single-object fallback, and reuse public examination summaries in serializer context after publication visibility checks. Preserve public/admin predicates and nested payloads. Added shared-exam three-post fixture with one-query outgoing preload, response parity in both modes and reduced repeated serialization queries. Existing 24 profiling scenarios retained for direct comparison. Owner verified 27c98db7: Ruff zero errors, 147/147 tests in 14.964 seconds, dedicated 24-scenario profile 4.133 seconds. Five-admit listing public 25 queries/63.18 ms/22608 bytes, admin 30 queries/84.77 ms/22647 bytes, 16 queries saved each with identical dedicated payload sizes. Single-post query counts unchanged; some timings increased. System/migration checks passed, API running, five services healthy, temporary test network already absent, Git clean. No schema, dependency, UI or inventory changes.
+
+### Q — Batch listing-root recruitment adjacency
+
+Load incoming/outgoing workflow edges for listed recruitment root IDs in one ordered query per visibility mode, group by endpoint and preserve outgoing-first precedence, category pairs, deduplication and public visibility. Single-node fallback uses the same loader; nested nodes outside the batch still load on demand. Added six-node public/admin parity regression with reciprocal links and unpublished child, one-query preload and zero cached lookup queries. Added 15-admit listing scenarios (26 total); actual returned row counts depend on existing pagination. Local Ruff and runtime verification pending. No schema, dependency, UI or inventory changes.
 
 ## Recent implementation update
 

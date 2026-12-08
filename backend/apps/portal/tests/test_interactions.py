@@ -376,7 +376,7 @@ class PeriodStatisticsTests(APITestCase):
 
         now = timezone.now()
         visitor = WebsiteVisitor.objects.create(visitor_id="stats-browser")
-        for age in (1, 2, 8, 20, 31):
+        for age in (0.25, 1, 2, 8, 20, 31):
             view = WebsiteView.objects.create(visitor=visitor, path="/")
             WebsiteView.objects.filter(pk=view.pk).update(viewed_at=now - timedelta(days=age))
         url = reverse("admin-dashboard-stats")
@@ -384,14 +384,17 @@ class PeriodStatisticsTests(APITestCase):
         self.client.force_authenticate(user=ExternalAuthUser("admin", {"roles": ["admin"]}))
         seven = self.client.get(url, {"type": "statistics", "period": "7"})
         self.assertEqual(seven.status_code, 200)
-        self.assertEqual(seven.data["metrics"]["website_views"]["value"], 2)
+        self.assertEqual(seven.data["metrics"]["website_views"]["value"], 3)
+        daily = self.client.get(url, {"type": "statistics", "period": "24h"}).data["metrics"]
+        self.assertEqual(daily["website_views"]["value"], 1)
+        self.assertEqual(daily["website_views"]["previous"], 1)
         self.assertEqual(seven.data["metrics"]["website_views"]["previous"], 1)
         self.assertTrue(seven.data["metrics"]["drafts"]["snapshot"])
         self.assertIsNone(seven.data["metrics"]["drafts"]["previous"])
         thirty = self.client.get(url, {"type": "statistics", "period": "30"}).data["metrics"]
-        self.assertEqual(thirty["website_views"]["value"], 4)
+        self.assertEqual(thirty["website_views"]["value"], 5)
         self.assertEqual(thirty["website_views"]["previous"], 1)
         all_time = self.client.get(url, {"type": "statistics", "period": "all"}).data["metrics"]
-        self.assertEqual(all_time["website_views"]["value"], 5)
+        self.assertEqual(all_time["website_views"]["value"], 6)
         self.assertIsNone(all_time["website_views"]["previous"])
         self.assertEqual(self.client.get(url, {"type": "statistics", "period": "invalid"}).status_code, 400)

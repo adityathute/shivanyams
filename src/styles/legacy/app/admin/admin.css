@@ -3492,7 +3492,23 @@ dialog.admin-post-import-dialog::backdrop {
 }
 
 .admin-statistics-controls > .shivanya-select-field {
+  width: 170px;
   min-width: 170px;
+}
+
+.admin-statistics-controls .shivanya-select-control {
+  position: relative;
+}
+
+.admin-statistics-controls .shivanya-select-arrow {
+  top: 50%;
+  right: 12px;
+  margin: 0;
+  transform: translateY(-75%) rotate(45deg);
+}
+
+.admin-statistics-controls .shivanya-select-arrow.is-open {
+  transform: translateY(-25%) rotate(225deg);
 }
 
 .admin-statistics-note {

@@ -2,7 +2,7 @@
  * References: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2), read-only.
  * Repository Commit: 8b993e69c9657264ad14a587643cff1848b454ca
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: SDK Select and StocksIcon/TrendingUpIcon/TrendingDownIcon; existing admin stat cards and scoped CSS. Account-scoped session cache, stable refresh, SDK RefreshIcon; two trend icons and zero fallback retained. Runtime pending.
+ * Cleanup Info: SDK Select and StocksIcon/TrendingUpIcon/TrendingDownIcon; existing admin stat cards and scoped CSS. Account-scoped session cache, rolling 24-hour refresh, app-local AnimatedNumber from current value, SDK RefreshIcon; two trend icons and zero fallback retained. Runtime pending.
  */
 "use client";
 
@@ -10,6 +10,7 @@ import { useEffect, useRef, useState } from "react";
 import { RefreshIcon, Select, StocksIcon, TrendingDownIcon, TrendingUpIcon } from "shivanya-ui";
 import { API_URL } from "../../../components/portal/category/CategoryGrid";
 import { adminFetch, formatCompactNumber } from "../admin-utils";
+import { AnimatedNumber } from "../../../components/admin/AnimatedNumber";
 
 const ITEMS = [
   ["users", "Portal users", "users"], ["website_views", "Website views", "website"],
@@ -22,8 +23,9 @@ const ITEMS = [
 ] as const;
 type MetricKey = typeof ITEMS[number][0];
 type Metric = { value: number; previous: number | null; snapshot: boolean };
-type Period = "7" | "30" | "180" | "365" | "all";
+type Period = "24h" | "7" | "30" | "180" | "365" | "all";
 const PERIODS = [
+  { value: "24h", label: "Last 24 Hours" },
   { value: "7", label: "Last 7 Days" }, { value: "30", label: "Last 30 Days" },
   { value: "180", label: "Last 6 Months" }, { value: "365", label: "Last 1 Year" },
   { value: "all", label: "Since Published" },
@@ -52,7 +54,7 @@ function readCache(key: string): StatisticsCache {
         const period = option.value as Period;
         if (validMetrics(raw.data?.[period])) data[period] = raw.data[period];
       }
-      return { period: raw.period, data };
+      return { period: "30", data };
     }
   } catch { /* Storage may be unavailable. */ }
   return { period: "30", data: {} };
@@ -68,12 +70,31 @@ export function StatisticsCards({ refreshKey, accountId, onOpen }: { refreshKey:
   const [refreshing, setRefreshing] = useState(false);
   const pending = useRef<AbortController | null>(null);
   const period = cache.period;
+  const lastRequest = useRef(0);
+  useEffect(() => {
+    const refreshVisible = () => {
+      if (document.visibilityState !== "visible" || pending.current || Date.now() - lastRequest.current < 4000) return;
+      setRetry(value => value + 1);
+    };
+    const timer = window.setInterval(refreshVisible, period === "24h" ? 15000 : 60000);
+    const restore = () => refreshVisible();
+    window.addEventListener("pageshow", restore);
+    window.addEventListener("focus", restore);
+    document.addEventListener("visibilitychange", restore);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("pageshow", restore);
+      window.removeEventListener("focus", restore);
+      document.removeEventListener("visibilitychange", restore);
+    };
+  }, [period]);
   useEffect(() => {
     try { sessionStorage.setItem(cacheKey, JSON.stringify(cache)); } catch { /* Optional cache. */ }
   }, [cache, cacheKey]);
   useEffect(() => {
     const controller = new AbortController();
     pending.current = controller;
+    lastRequest.current = Date.now();
     // Defer synchronous state changes so the previous successful values stay mounted.
     queueMicrotask(() => { if (!controller.signal.aborted) setRefreshing(true); });
     adminFetch(API_URL + "/admin/stats/?type=statistics&period=" + period, { cache: "no-store", signal: controller.signal })
@@ -137,7 +158,7 @@ export function StatisticsCards({ refreshKey, accountId, onOpen }: { refreshKey:
                 <article key={key} className={`admin-stat-card admin-stat-${type} admin-stat-clickable admin-statistics-card`}>
                   <button type="button" disabled={!metric} onClick={() => onOpen(key)} aria-label={`View ${label.toLowerCase()} details`}>
                     <span>{label}</span>
-                    <strong>{metric ? formatCompactNumber(metric.value) : <span className="admin-statistics-placeholder" aria-hidden="true" />}</strong>
+                    <strong>{metric ? <AnimatedNumber value={metric.value} fromCurrent /> : <span className="admin-statistics-placeholder" aria-hidden="true" />}</strong>
                     {metric ? (
                       <small className={`admin-statistics-comparison trend-${trend}`} title={change === null ? "Display fallback: historical comparison unavailable or previous count is zero." : undefined}>
                         {trend === "down" ? <TrendingDownIcon size={16} /> : <TrendingUpIcon size={16} />}

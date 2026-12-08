@@ -16,7 +16,7 @@ from .models import (
 from .visitor_analytics import VisitorAnalytics, browser_key
 
 
-PERIODS = {"7": 7, "30": 30, "180": 180, "365": 365, "all": None}
+PERIODS = {"24h": 1, "7": 7, "30": 30, "180": 180, "365": 365, "all": None}
 
 
 def statistics_payload(period, now=None):

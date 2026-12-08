@@ -3,10 +3,10 @@
 #   shivanya-sdk v1.0.0 (branch sdk-v2)
 #   shivanya-auth v1.0.0 (branch auth-v2)
 #
-# Repository Commit: 3821bb252b45cf2fdde4fccb018f1276cb7da61a
+# Repository Commit: 6d46cf2f9c13fe926ae3b7253f2bd349d49a05e9
 # Both repositories are read-only references.
 # Cleanup Status: Cleanup Pending
-# Cleanup Info: Automatic post newsletter delivery disabled; compact version reads retain the active working snapshot and publish can omit history. Full history and contact email retained. UI/CSS: 0. Runtime checks pending. Workflow publication refreshes active published ancestors in both endpoints, including former parents when a revision moves/removes a link and parents when a child is unpublished. Strict category direction; no pending parent version applied. Optional IndexNow notification after successful publication/status transitions and deletion, including old/new public paths and linked ancestors. UI/CSS: 0. Runtime verification pending. Quick Use post analytics source tracking; runtime checks pending. Public/admin database revision endpoints and private no-store public content responses; no migration or UI/CSS changes. Runtime tests pending. Django cleanup A: removed four unused imports, unused reaction post-id set and unused helpful-vote bindings; database calls, response and permissions retained. UI/SDK/CSS: 0. Runtime pending. Follow-up: removed the remaining unused comment post-id set reported by Ruff; query and response logic preserved. D2: 39 intentional DRF policy declarations retain identical values with scoped RUF012 annotations; review status membership set made immutable. UI/SDK/custom/CSS: 0. Runtime verification pending. E: preserve retryable email failure response and log only exception type, without message or credentials. UI/SDK/CSS: 0. Regression pending. F: Consolidate website path prefixes and Quick Use condition; preserve short-circuit evaluation, query and validation response. UI/SDK/custom/CSS: 0. Local verification pending. C: Share video HTTP URL pattern across listing and revision queries; retain PostgreSQL iregex. UI/SDK/custom/CSS: 0. New regression execution pending. D: Extract existing publication services unchanged; retain endpoint transactions and IndexNow calls. UI/SDK/custom/CSS: 0. Local runtime verification pending. E: shared publication query predicates or duplicate-query removal; UI/SDK/custom/CSS: 0; local runtime verification pending. F: eager-load read-only detail relations and nested metadata; query-count regression pending. UI/SDK/custom/CSS: 0. G: remove redundant read relation prefetch or batch FAQ helpful counts; UI/SDK/custom/CSS: 0; local verification pending. J: public thread depth batching and reaction/report annotations; UI/SDK/custom/CSS: 0; local verification pending. K: batch admin comment report rows and reporter snapshots; UI/SDK/custom/CSS: 0; local verification pending. L: reuse thread batching for selected moderation rows and deduplicate overlapping traversal; UI/SDK/custom/CSS: 0; local verification pending. N: isolate distinct viewer aggregation and add PostgreSQL plan comparison; UI/SDK/custom/CSS: 0; runtime verification pending.
+# Cleanup Info: Automatic post newsletter delivery disabled; compact version reads retain the active working snapshot and publish can omit history. Full history and contact email retained. UI/CSS: 0. Runtime checks pending. Workflow publication refreshes active published ancestors in both endpoints, including former parents when a revision moves/removes a link and parents when a child is unpublished. Strict category direction; no pending parent version applied. Optional IndexNow notification after successful publication/status transitions and deletion, including old/new public paths and linked ancestors. UI/CSS: 0. Runtime verification pending. Quick Use post analytics source tracking; runtime checks pending. Public/admin database revision endpoints and private no-store public content responses; no migration or UI/CSS changes. Runtime tests pending. Django cleanup A: removed four unused imports, unused reaction post-id set and unused helpful-vote bindings; database calls, response and permissions retained. UI/SDK/CSS: 0. Runtime pending. Follow-up: removed the remaining unused comment post-id set reported by Ruff; query and response logic preserved. D2: 39 intentional DRF policy declarations retain identical values with scoped RUF012 annotations; review status membership set made immutable. UI/SDK/custom/CSS: 0. Runtime verification pending. E: preserve retryable email failure response and log only exception type, without message or credentials. UI/SDK/CSS: 0. Regression pending. F: Consolidate website path prefixes and Quick Use condition; preserve short-circuit evaluation, query and validation response. UI/SDK/custom/CSS: 0. Local verification pending. C: Share video HTTP URL pattern across listing and revision queries; retain PostgreSQL iregex. UI/SDK/custom/CSS: 0. New regression execution pending. D: Extract existing publication services unchanged; retain endpoint transactions and IndexNow calls. UI/SDK/custom/CSS: 0. Local runtime verification pending. E: shared publication query predicates or duplicate-query removal; UI/SDK/custom/CSS: 0; local runtime verification pending. F: eager-load read-only detail relations and nested metadata; query-count regression pending. UI/SDK/custom/CSS: 0. G: remove redundant read relation prefetch or batch FAQ helpful counts; UI/SDK/custom/CSS: 0; local verification pending. J: public thread depth batching and reaction/report annotations; UI/SDK/custom/CSS: 0; local verification pending. K: batch admin comment report rows and reporter snapshots; UI/SDK/custom/CSS: 0; local verification pending. L: reuse thread batching for selected moderation rows and deduplicate overlapping traversal; UI/SDK/custom/CSS: 0; local verification pending. N: isolate distinct viewer aggregation and add PostgreSQL plan comparison; UI/SDK/custom/CSS: 0; runtime verification pending. Security: align search visibility, validate search/contact inputs and prevent private search-history caching; runtime pending.
 
 import hashlib
 import logging
@@ -193,10 +193,11 @@ class SearchSuggestions(APIView):
 
         matching_posts = (
             Post.objects.filter(
-                status=Post.Status.PUBLISHED,
-                is_active=True,
-                published_at__isnull=False,
+                public_post_filter(),
+                category__is_active=True,
+                category__slug__in=SUPPORTED_CONTENT_KINDS,
             )
+            .filter(~Q(category__slug="videos") | public_video_filter())
             .annotate(meta_keywords_text=Cast("meta_keywords", output_field=TextField()))
             .filter(
                 Q(title_en__icontains=query)
@@ -348,19 +349,28 @@ class SearchHistoryView(APIView):
         rows = SearchHistory.objects.filter(
             user_auth_id=str(request.user.id)
         ).order_by("-updated_at", "-id")[:5]
-        return Response([
+        response = Response([
             {"id": row.id, "query": row.query, "updated_at": row.updated_at}
             for row in rows
         ])
+        response["Cache-Control"] = "private, no-store, max-age=0"
+        return response
 
     def post(self, request):
-        query = str(request.data.get("query", "")).strip()
+        if not isinstance(request.data, dict):
+            raise ValidationError({"query": "A search phrase is required."})
+        query = request.data.get("query", "")
+        if not isinstance(query, str) or "\x00" in query:
+            raise ValidationError({"query": "A valid search phrase is required."})
+        query = query.strip()
         if not query:
             raise ValidationError({"query": "A search phrase is required."})
         if len(query) > 200:
             raise ValidationError({"query": "Search phrases must be 200 characters or fewer."})
 
         normalized = " ".join(query.casefold().split())
+        if len(normalized) > 200:
+            raise ValidationError({"query": "Normalized search phrases must be 200 characters or fewer."})
         user_auth_id = str(request.user.id)
         row, _ = SearchHistory.objects.update_or_create(
             user_auth_id=user_auth_id,
@@ -379,8 +389,14 @@ class SearchHistoryView(APIView):
 
     def delete(self, request):
         history_id = request.query_params.get("id")
-        if not history_id:
-            raise ValidationError({"id": "A search history ID is required."})
+        if (
+            not history_id
+            or not history_id.isascii()
+            or not history_id.isdecimal()
+            or len(history_id) > 19
+            or not 0 < int(history_id) <= 9223372036854775807
+        ):
+            raise ValidationError({"id": "A valid search history ID is required."})
         deleted, _ = SearchHistory.objects.filter(
             id=history_id,
             user_auth_id=str(request.user.id),
@@ -3173,7 +3189,12 @@ class PublicContactMessage(APIView):
 
     def post(self, request):
         data = request.data
-        submission_type = str(data.get("submission_type", "contact")).strip().lower()
+        if not isinstance(data, dict) or any(
+            not isinstance(data.get(key, ""), str) or "\x00" in data.get(key, "")
+            for key in ("submission_type", "name", "email", "category", "rating", "subject", "message")
+        ):
+            raise ValidationError({"detail": "Invalid contact form fields."})
+        submission_type = data.get("submission_type", "contact").strip().lower()
         if submission_type not in (ContactMessage.SubmissionType.CONTACT, ContactMessage.SubmissionType.FEEDBACK):
             return Response({"detail": "Invalid submission type."}, status=status.HTTP_400_BAD_REQUEST)
 
@@ -3186,7 +3207,7 @@ class PublicContactMessage(APIView):
 
         if not category or not subject or not message:
             return Response({"detail": "Please complete all required fields."}, status=status.HTTP_400_BAD_REQUEST)
-        if len(subject) > 240 or len(name) > 160 or len(category) > 120:
+        if len(subject) > 240 or len(name) > 160 or len(category) > 120 or len(rating) > 40 or len(email) > 254:
             return Response({"detail": "One or more fields are too long."}, status=status.HTTP_400_BAD_REQUEST)
         if len(message) > 2000:
             return Response({"detail": "Message can contain a maximum of 2,000 characters."}, status=status.HTTP_400_BAD_REQUEST)
@@ -3223,15 +3244,22 @@ class PublicContactMessage(APIView):
         # sender leaves the name blank. Identity IDs and account email remain
         # sourced from the verified Auth session.
         if is_authenticated:
-            name = name or auth_full_name
+            name = name or auth_full_name[:160]
             email = auth_email or email
+        if len(email) > 254 or "\x00" in email or "\x00" in name or "\x00" in auth_full_name:
+            raise ValidationError({"detail": "Invalid contact identity."})
+        if is_authenticated and auth_email:
+            try:
+                validate_email(email)
+            except DjangoValidationError as exc:
+                raise ValidationError({"email": "Invalid account email address."}) from exc
 
         item = ContactMessage.objects.create(
             submission_type=submission_type,
             name=name,
             email=email,
             user_auth_id=auth_user_id,
-            user_full_name=auth_full_name or name if is_authenticated else "",
+            user_full_name=(auth_full_name or name)[:200] if is_authenticated else "",
             category=category,
             rating=rating,
             subject=subject,

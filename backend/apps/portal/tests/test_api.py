@@ -1,8 +1,8 @@
 # File Location: shivanyams/backend/apps/portal/tests/test_api.py
 # References: shivanya-sdk v1.0.0 (sdk-v2); shivanya-auth v1.0.0 (auth-v2), read-only.
-# Repository Commit: fd5f93e57b3b483e1cea84e5c9d414ecf91149b8
+# Repository Commit: 6d46cf2f9c13fe926ae3b7253f2bd349d49a05e9
 # Cleanup Status: Cleanup Pending
-# Cleanup Info: Public/admin revision, draft isolation, metrics and no-store API regression tests. UI/CSS: 0. Tests not yet executed. E: contact reply failure and retry regression; no real SMTP. UI/SDK/CSS: 0. Runtime pending. F: Apply owner-provided Ruff multiline import formatting; test behavior unchanged. UI/SDK/custom/CSS: 0. Local verification pending. C: Extend existing video visibility test to cover listing, detail, revision and IndexNow path parity. UI/SDK/custom/CSS: 0. New regression execution pending.
+# Cleanup Info: Public/admin revision, draft isolation, metrics and no-store API regression tests. UI/CSS: 0. Tests not yet executed. E: contact reply failure and retry regression; no real SMTP. UI/SDK/CSS: 0. Runtime pending. F: Apply owner-provided Ruff multiline import formatting; test behavior unchanged. UI/SDK/custom/CSS: 0. Local verification pending. C: Extend existing video visibility test to cover listing, detail, revision and IndexNow path parity. UI/SDK/custom/CSS: 0. New regression execution pending. Security: four search visibility, private history and contact validation regression tests; runtime pending.
 
 from unittest.mock import patch
 
@@ -18,6 +18,7 @@ from apps.portal.models import (
     JobDetails,
     Post,
     PostVersion,
+    SearchHistory,
     VideoDetails,
 )
 
@@ -237,6 +238,64 @@ class PublicLaunchAPITests(APITestCase):
         response = self.client.get(reverse("search-suggestions"), {"q": "r"})
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.data["suggestions"], [])
+
+    def test_search_excludes_disabled_categories_and_unplayable_videos(self):
+        url = reverse("search-suggestions")
+        video = VideoDetails.objects.get(post__slug="videos-public")
+        video.video_url = ""
+        video.embed_url = ""
+        video.save()
+        self.assertNotIn(
+            "Recruitment tutorial videos public",
+            self.client.get(url, {"q": "Recruitment tutorial"}).data["suggestions"],
+        )
+        self.jobs.is_active = False
+        self.jobs.save()
+        self.assertEqual(
+            self.client.get(url, {"q": "Recruitment tutorial"}).data["suggestions"], [],
+        )
+
+
+class InputSecurityTests(APITestCase):
+    def test_search_history_rejects_invalid_values(self):
+        self.client.force_authenticate(user=ExternalAuthUser("owner"))
+        url = reverse("search-history")
+        for value in (None, 123, {}, [], "bad\x00query", "ß" * 101):
+            with self.subTest(value=value):
+                self.assertEqual(self.client.post(url, {"query": value}, format="json").status_code, 400)
+        self.assertEqual(self.client.post(url, [], format="json").status_code, 400)
+        self.assertFalse(SearchHistory.objects.exists())
+
+    def test_search_history_private_and_delete_validation(self):
+        row = SearchHistory.objects.create(user_auth_id="other", query="Private", normalized_query="private")
+        self.client.force_authenticate(user=ExternalAuthUser("owner"))
+        url = reverse("search-history")
+        self.assertEqual(self.client.post(url, {"query": "Public jobs"}, format="json").status_code, 200)
+        response = self.client.get(url)
+        self.assertIn("no-store", response["Cache-Control"])
+        self.assertEqual([item["query"] for item in response.data], ["Public jobs"])
+        for value in ("abc", "-1", "0", "9" * 30, "9223372036854775808"):
+            with self.subTest(value=value):
+                self.assertEqual(self.client.delete(f"{url}?id={value}").status_code, 400)
+        self.assertEqual(self.client.delete(f"{url}?id={row.pk}").status_code, 404)
+        self.assertTrue(SearchHistory.objects.filter(pk=row.pk).exists())
+
+    def test_contact_rejects_invalid_fields_without_writes(self):
+        url = reverse("contact-messages")
+        valid = {
+            "name": "Example", "email": "example@example.com", "category": "general",
+            "subject": "Question", "message": "Please help.",
+        }
+        for key, value in (
+            ("rating", "x" * 41), ("email", "a" * 250 + "@example.com"),
+            ("message", None), ("subject", {}), ("name", "bad\x00name"),
+        ):
+            with self.subTest(key=key, value=value):
+                self.assertEqual(self.client.post(url, {**valid, key: value}, format="json").status_code, 400)
+        self.assertEqual(self.client.post(url, [], format="json").status_code, 400)
+        self.assertFalse(ContactMessage.objects.exists())
+        self.assertEqual(self.client.post(url, valid, format="json").status_code, 201)
+        self.assertEqual(ContactMessage.objects.count(), 1)
 
 
 class ContactReplyFailureTests(APITestCase):

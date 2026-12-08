@@ -3,10 +3,10 @@
 #   shivanya-sdk v1.0.0 (branch sdk-v2)
 #   shivanya-auth v1.0.0 (branch auth-v2)
 #
-# Repository Commit: 5b81156265096a4282780237d42ce63fc9008322
+# Repository Commit: 4a594bbc016d3586a3f1256005c2abb9004a0acd
 # Both repositories are read-only references.
 # Cleanup Status: Cleanup Pending
-# Cleanup Info: Automatic post newsletter delivery disabled; compact version reads retain the active working snapshot and publish can omit history. Full history and contact email retained. UI/CSS: 0. Runtime checks pending. Workflow publication refreshes active published ancestors in both endpoints, including former parents when a revision moves/removes a link and parents when a child is unpublished. Strict category direction; no pending parent version applied. Optional IndexNow notification after successful publication/status transitions and deletion, including old/new public paths and linked ancestors. UI/CSS: 0. Runtime verification pending. Quick Use post analytics source tracking; runtime checks pending. Public/admin database revision endpoints and private no-store public content responses; no migration or UI/CSS changes. Runtime tests pending. Django cleanup A: removed four unused imports, unused reaction post-id set and unused helpful-vote bindings; database calls, response and permissions retained. UI/SDK/CSS: 0. Runtime pending. Follow-up: removed the remaining unused comment post-id set reported by Ruff; query and response logic preserved. D2: 39 intentional DRF policy declarations retain identical values with scoped RUF012 annotations; review status membership set made immutable. UI/SDK/custom/CSS: 0. Runtime verification pending. E: preserve retryable email failure response and log only exception type, without message or credentials. UI/SDK/CSS: 0. Regression pending. F: Consolidate website path prefixes and Quick Use condition; preserve short-circuit evaluation, query and validation response. UI/SDK/custom/CSS: 0. Local verification pending. C: Share video HTTP URL pattern across listing and revision queries; retain PostgreSQL iregex. UI/SDK/custom/CSS: 0. New regression execution pending. D: Extract existing publication services unchanged; retain endpoint transactions and IndexNow calls. UI/SDK/custom/CSS: 0. Local runtime verification pending.
+# Cleanup Info: Automatic post newsletter delivery disabled; compact version reads retain the active working snapshot and publish can omit history. Full history and contact email retained. UI/CSS: 0. Runtime checks pending. Workflow publication refreshes active published ancestors in both endpoints, including former parents when a revision moves/removes a link and parents when a child is unpublished. Strict category direction; no pending parent version applied. Optional IndexNow notification after successful publication/status transitions and deletion, including old/new public paths and linked ancestors. UI/CSS: 0. Runtime verification pending. Quick Use post analytics source tracking; runtime checks pending. Public/admin database revision endpoints and private no-store public content responses; no migration or UI/CSS changes. Runtime tests pending. Django cleanup A: removed four unused imports, unused reaction post-id set and unused helpful-vote bindings; database calls, response and permissions retained. UI/SDK/CSS: 0. Runtime pending. Follow-up: removed the remaining unused comment post-id set reported by Ruff; query and response logic preserved. D2: 39 intentional DRF policy declarations retain identical values with scoped RUF012 annotations; review status membership set made immutable. UI/SDK/custom/CSS: 0. Runtime verification pending. E: preserve retryable email failure response and log only exception type, without message or credentials. UI/SDK/CSS: 0. Regression pending. F: Consolidate website path prefixes and Quick Use condition; preserve short-circuit evaluation, query and validation response. UI/SDK/custom/CSS: 0. Local verification pending. C: Share video HTTP URL pattern across listing and revision queries; retain PostgreSQL iregex. UI/SDK/custom/CSS: 0. New regression execution pending. D: Extract existing publication services unchanged; retain endpoint transactions and IndexNow calls. UI/SDK/custom/CSS: 0. Local runtime verification pending. E: shared publication query predicates or duplicate-query removal; UI/SDK/custom/CSS: 0; local runtime verification pending.
 
 import hashlib
 import logging
@@ -76,7 +76,7 @@ from .models import (
     WebsiteVisitor,
 )
 from .permissions import IsPortalAdmin, IsPortalIdentity
-from .public_content import VIDEO_HTTP_URL_PATTERN
+from .public_content import public_post_filter, public_video_filter
 from .serializers import (
     CategorySerializer,
     CommentSerializer,
@@ -133,17 +133,9 @@ def get_content_category(kind):
 def public_posts_for_kind(kind):
     category = get_content_category(kind)
 
-    posts = Post.objects.filter(
-        category=category,
-        status=Post.Status.PUBLISHED,
-        published_at__isnull=False,
-        is_active=True,
-    )
+    posts = Post.objects.filter(public_post_filter(), category=category)
     if category.slug == "videos":
-        posts = posts.filter(
-            Q(video_details__video_url__iregex=VIDEO_HTTP_URL_PATTERN)
-            | Q(video_details__embed_url__iregex=VIDEO_HTTP_URL_PATTERN)
-        )
+        posts = posts.filter(public_video_filter())
     return (
         posts.select_related(
             "category",
@@ -480,12 +472,9 @@ class PublicContentRevision(APIView):
 
     def get(self, request):
         posts = Post.objects.filter(
-            status=Post.Status.PUBLISHED, is_active=True,
-            published_at__isnull=False, category__is_active=True,
-        ).filter(
-            ~Q(category__slug="videos")
-            | Q(video_details__video_url__iregex=VIDEO_HTTP_URL_PATTERN)
-            | Q(video_details__embed_url__iregex=VIDEO_HTTP_URL_PATTERN)
+            public_post_filter(),
+            ~Q(category__slug="videos") | public_video_filter(),
+            category__is_active=True,
         )
         content = hashlib.sha256()
         views = hashlib.sha256()
@@ -2977,10 +2966,6 @@ class AdminDashboardStats(AdminIdentityDisplayMixin, APIView):
                     auth_user_id__in=auth_ids
                 ).order_by("-last_seen_at").values("auth_user_id", "visitor_id"):
                     user_visitors.setdefault(visitor["auth_user_id"], visitor["visitor_id"])
-                for subscription in NewsletterSubscription.objects.filter(
-                    user_auth_id__in=auth_ids
-                ).exclude(email="").order_by("-updated_at").values("user_auth_id", "email"):
-                    user_emails.setdefault(subscription["user_auth_id"], subscription["email"])
                 for subscription in NewsletterSubscription.objects.filter(
                     user_auth_id__in=auth_ids
                 ).exclude(email="").order_by("-updated_at").values("user_auth_id", "email"):

@@ -4,7 +4,7 @@ Reference Repositories:
   shivanya-sdk v1.0.0 (branch sdk-v2)
   shivanya-auth v1.0.0 (branch auth-v2)
 
-Repository Commit: 5b81156265096a4282780237d42ce63fc9008322
+Repository Commit: 4a594bbc016d3586a3f1256005c2abb9004a0acd
 Both repositories are read-only references.
 Cleanup Status: Clean
 Cleanup Info: Verified Python cleanup and initial service inventory. UI/SDK/custom components/CSS selectors: 0.
@@ -23,7 +23,7 @@ Cleanup Info: Verified Python cleanup and initial service inventory. UI/SDK/cust
 | package.json version | `1.0.2` |
 | Framework | Next.js `16.4.6` |
 | React | `19.2.8` |
-| Last audited branch snapshot | `5b81156265096a4282780237d42ce63fc9008322` plus shared workflow services |
+| Last audited branch snapshot | `4a594bbc016d3586a3f1256005c2abb9004a0acd` plus E query changes |
 
 Product/repository identity is SHIVANYAMS V2. The npm package metadata records release `1.0.2` and supplies the sidebar version at build time; V2 remains the product/repository identity.
 
@@ -109,7 +109,11 @@ Extracted the identical video HTTP URL pattern into public_content.py, used by p
 
 ### D — Shared workflow and publication services
 
-Owner verified C Ruff and clean Git. Extracted the three existing publication functions unchanged into workflow.py; centralized the category graph, ranks and relationship types for views and serializers. Kept ancestor propagation, direct-neighbour traversal and write validation distinct, with existing transaction and notification boundaries unchanged. Added policy regression for all four category edges, five relation types and increasing rank. Existing integration tests retained. Local Ruff and fresh PostgreSQL regression pending. One new Cleanup Pending/Legacy module; no migrations or dependency/UI changes.
+Owner verified C Ruff and clean Git. Extracted the three existing publication functions unchanged into workflow.py; centralized the category graph, ranks and relationship types for views and serializers. Kept ancestor propagation, direct-neighbour traversal and write validation distinct, with existing transaction and notification boundaries unchanged. Added policy regression for all four category edges, five relation types and increasing rank. Existing integration tests retained. Owner verified commit 4a594bbc: Ruff zero errors, Django system and migration checks passed, 135/135 tests in 9.439 seconds on isolated PostgreSQL 16, latest API image healthy, temporary test resources removed and Git clean. Live browser integration pending. One new Cleanup Pending/Legacy module; no migrations or dependency/UI changes.
+
+### E — Shared query and visibility optimization
+
+Shared the existing publication-state predicate across public listing, revision and workflow ancestor queries, preserving each caller's category policy. Shared the database video URL predicate; IndexNow retains Python regex semantics. Removed one repeated identical newsletter email lookup in admin comments analytics. Added publication-state and inactive-category policy regression; existing video and workflow tests retained. No broad eager-loading changes without measured query evidence. Local Ruff, new regression and query profiling pending. Inventory unchanged (461 files).
 
 ## Recent implementation update
 

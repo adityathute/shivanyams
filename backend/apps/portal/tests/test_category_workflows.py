@@ -1,9 +1,9 @@
 # File Location: shivanyams/backend/apps/portal/tests/test_category_workflows.py
 # Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2)
-# Repository Commit: 9f3b7eb2543ee178b79892eaf90a029b50896804
+# Repository Commit: 4a594bbc016d3586a3f1256005c2abb9004a0acd
 # Both repositories are read-only references.
 # Cleanup Status: Cleanup Pending
-# Cleanup Info: Category workflow tests retained; added linked tools visibility, validation and version snapshot regression coverage. Added structured instruction translation persistence, public visibility and invalid payload tests. UI/CSS: 0. Compact version responses and disabled post newsletter regression coverage added. Registry key/type tests added for eight extra tools. Runtime execution pending. Document Generator registration; runtime verification pending. Board-exam metadata, unknown/tentative date and reciprocal relationship regression tests; runtime pending. Job linked exam summary and date separation; runtime verification pending. Independent exam nested data, translations, partial update preservation and invalid fees regression coverage; not executed. Regression coverage for recursive version publication, review publish/archive, draft protection and reparenting; runtime pending. Linked exam summary regression covers exam type, custom Other dates, range and exclusion of recruitment application dates; not executed. Regression reproduces notification/application-only exam schedule and compares parent summary to public exam dates; mixed schedule, localization, revised dates and archive coverage retained. UI/CSS: 0. Not executed. Admit Card and Result multilingual fixture coverage plus published-only nested workflow summary, fallback dates/links and archive regression. UI/CSS: 0. Runtime pending. Extended linked exam regression for active links, saved group/action translations, fallback website and URL deduplication against detail fields. Existing publication and child regressions retained. UI/CSS: 0. Not executed. Added scheme public round-trip, invalid benefit row and partial update preservation regression. UI/CSS: 0. Not run. D: Add exact workflow graph and relation-type policy regression. UI/SDK/custom/CSS: 0. Local runtime verification pending. Ruff I001 workflow import formatting corrected; UI/SDK/custom/CSS: 0; runtime verification pending.
+# Cleanup Info: Category workflow tests retained; added linked tools visibility, validation and version snapshot regression coverage. Added structured instruction translation persistence, public visibility and invalid payload tests. UI/CSS: 0. Compact version responses and disabled post newsletter regression coverage added. Registry key/type tests added for eight extra tools. Runtime execution pending. Document Generator registration; runtime verification pending. Board-exam metadata, unknown/tentative date and reciprocal relationship regression tests; runtime pending. Job linked exam summary and date separation; runtime verification pending. Independent exam nested data, translations, partial update preservation and invalid fees regression coverage; not executed. Regression coverage for recursive version publication, review publish/archive, draft protection and reparenting; runtime pending. Linked exam summary regression covers exam type, custom Other dates, range and exclusion of recruitment application dates; not executed. Regression reproduces notification/application-only exam schedule and compares parent summary to public exam dates; mixed schedule, localization, revised dates and archive coverage retained. UI/CSS: 0. Not executed. Admit Card and Result multilingual fixture coverage plus published-only nested workflow summary, fallback dates/links and archive regression. UI/CSS: 0. Runtime pending. Extended linked exam regression for active links, saved group/action translations, fallback website and URL deduplication against detail fields. Existing publication and child regressions retained. UI/CSS: 0. Not executed. Added scheme public round-trip, invalid benefit row and partial update preservation regression. UI/CSS: 0. Not run. D: Add exact workflow graph and relation-type policy regression. UI/SDK/custom/CSS: 0. Local runtime verification pending. Ruff I001 workflow import formatting corrected; UI/SDK/custom/CSS: 0; runtime verification pending. E: shared publication query predicates or duplicate-query removal; UI/SDK/custom/CSS: 0; local runtime verification pending.
 
 from datetime import timedelta
 
@@ -22,6 +22,7 @@ from apps.portal.models import (
     PostRelation,
     PostVersion,
 )
+from apps.portal.public_content import public_post_filter
 from apps.portal.serializers import PostDateSerializer
 from apps.portal.workflow import (
     WORKFLOW_CATEGORY_PAIRS,
@@ -133,6 +134,27 @@ class RemainingCategoryWorkflowTests(APITestCase):
         self.assertEqual(response.status_code, 200, response.data)
         for field, value in expected.items():
             self.assertEqual(response.data[detail_key][field], value, field)
+
+    def test_shared_public_post_filter_preserves_publication_requirements(self):
+        category = Category.objects.get(slug="exams")
+        for slug, status, active, published_at in (
+            ("visible", Post.Status.PUBLISHED, True, timezone.now()),
+            ("inactive", Post.Status.PUBLISHED, False, timezone.now()),
+            ("missing-date", Post.Status.PUBLISHED, True, None),
+            ("draft", Post.Status.DRAFT, True, timezone.now()),
+        ):
+            Post.objects.create(
+                category=category, slug=slug, title_en=slug, owner_auth_id="test-admin",
+                status=status, is_active=active, published_at=published_at,
+            )
+        self.assertEqual(
+            list(Post.objects.filter(public_post_filter()).values_list("slug", flat=True)),
+            ["visible"],
+        )
+        category.is_active = False
+        category.save(update_fields=["is_active"])
+        self.assertEqual(Post.objects.filter(public_post_filter()).count(), 1)
+        self.assertFalse(Post.objects.filter(public_post_filter(), category__is_active=True).exists())
 
     def test_exam_unknown_and_tentative_dates(self):
         for kind, values in (("announced_later", {}), ("tentative", {"date": "2027-01-01"})):

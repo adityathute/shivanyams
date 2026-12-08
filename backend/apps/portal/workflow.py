@@ -1,8 +1,8 @@
 # File Location: shivanyams/backend/apps/portal/workflow.py
 # References: shivanya-sdk v1.0.0 (sdk-v2); shivanya-auth v1.0.0 (auth-v2), read-only.
-# Repository Commit: 5b81156265096a4282780237d42ce63fc9008322
+# Repository Commit: 4a594bbc016d3586a3f1256005c2abb9004a0acd
 # Cleanup Status: Cleanup Pending
-# Cleanup Info: Shared workflow graph and existing publication propagation functions; UI/SDK/custom components/CSS selectors: 0. Runtime verification pending.
+# Cleanup Info: Shared workflow graph and existing publication propagation functions; UI/SDK/custom components/CSS selectors: 0. Runtime verification pending. E: shared publication query predicates or duplicate-query removal; UI/SDK/custom/CSS: 0; local runtime verification pending.
 
 """Shared recruitment workflow relationships and publication services."""
 
@@ -10,6 +10,7 @@ from django.db.models import F, Q, Value
 from django.db.models.functions import Greatest
 
 from .models import Post, PostRelation
+from .public_content import public_post_filter
 
 # Workflow parents are inferred by category, including older reciprocal links.
 # The rank strictly decreases at every step; unrelated links cannot propagate.
@@ -48,8 +49,7 @@ def published_workflow_parent_ids(post):
             for source, target in links
         } - visited
         candidates = Post.objects.filter(
-            pk__in=candidate_ids, status=Post.Status.PUBLISHED,
-            published_at__isnull=False, is_active=True, category__is_active=True,
+            public_post_filter(), pk__in=candidate_ids, category__is_active=True,
         ).values_list("pk", "category__slug")
         for parent_id, parent_category in candidates:
             visited.add(parent_id)
@@ -69,8 +69,7 @@ def propagate_parent_publication(parent_ids, now):
     if not parent_ids:
         return
     Post.objects.filter(
-        pk__in=parent_ids, status=Post.Status.PUBLISHED,
-        published_at__isnull=False, is_active=True, category__is_active=True,
+        public_post_filter(), pk__in=parent_ids, category__is_active=True,
     ).update(
         published_at=Greatest(F("published_at"), Value(now)),
         updated_at=Greatest(F("updated_at"), Value(now)),

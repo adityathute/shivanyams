@@ -1,10 +1,15 @@
 # File Location: shivanyams/Dockerfile
 # References: shivanya-sdk (sdk-v2); shivanya-auth (auth-v2), read-only.
-# Repository Commit: 55cf7bc411eeeeaa52591797124884939a49082b
+# Repository Commit: 67a4f9326d1660ef24c8649fe7bd75ee5136a132
 # Cleanup Status: Cleanup Pending
-# Cleanup Info: Ensure Next.js cache directory writable by node; retain nonroot runtime and standalone ownership. Runtime verification pending. UI/SDK/custom/CSS: 0.
+# Cleanup Info: Shared patched Trixie base; remove global npm and Yarn only in standalone runtime; cache ownership retained. Scan and runtime verification pending. UI/SDK/custom/CSS: 0.
 
-FROM node:24-bookworm-slim AS build
+FROM node:24-trixie-slim AS base
+RUN apt-get update \
+    && apt-get upgrade -y \
+    && rm -rf /var/lib/apt/lists/*
+
+FROM base AS build
 WORKDIR /portal
 COPY package.json package-lock.json ./
 RUN npm ci
@@ -14,7 +19,13 @@ ARG NEXT_PUBLIC_SITE_URL
 ARG NEXT_PUBLIC_AUTH_BASE_URL
 RUN test -n "$NEXT_PUBLIC_PORTAL_API_URL" && test -n "$NEXT_PUBLIC_SITE_URL" && test -n "$NEXT_PUBLIC_AUTH_BASE_URL" && npm run build
 
-FROM node:24-bookworm-slim
+FROM base AS runtime
+# The standalone server runs directly with Node; package managers are build-only.
+RUN rm -rf /usr/local/lib/node_modules/npm /opt/yarn-v* \
+    && rm -f /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/yarn /usr/local/bin/yarnpkg \
+    && node --version \
+    && ! command -v npm \
+    && ! command -v yarn
 ENV NODE_ENV=production
 WORKDIR /portal
 COPY --from=build --chown=node:node /portal/.next/standalone ./

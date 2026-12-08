@@ -1,8 +1,8 @@
 <!-- File Location: shivanyams/deploy/README.md
 References: shivanya-sdk (sdk-v2); shivanya-auth (auth-v2), read-only.
-Repository Commit: 55cf7bc411eeeeaa52591797124884939a49082b
+Repository Commit: 67a4f9326d1660ef24c8649fe7bd75ee5136a132
 Cleanup Status: Cleanup Pending
-Cleanup Info: Container security acceptance and production transport checklist; runtime and VPS verification pending. UI/SDK/custom/CSS: 0. -->
+Cleanup Info: Image remediation and container security acceptance; runtime and VPS verification pending. UI/SDK/custom/CSS: 0. -->
 # Manual Docker deployment
 
 Use the Portal `shiv-v2` and Auth `auth-v2` checkouts. Auth must have the companion Docker files. The SDK is installed from the committed registry lockfiles. Existing CI checks are unchanged; there is no automatic deploy.
@@ -51,6 +51,12 @@ The Portal API and web run as non-root users and drop all Linux capabilities in 
 - Build both Portal images and verify health, isolated Django tests, frontend page rendering and application authentication before activation. Review `docker stats --no-stream` under representative load before setting hard CPU or memory limits on the small VPS. Do not apply Portal capability restrictions to PostgreSQL's initialization/ownership entrypoint without separate tests. The existing shared Docker network is a trust boundary, not isolation between Portal, Auth and database peers.
 - Scan exact candidate image IDs with a current image scanner (e.g. Docker Scout or Trivy) for operating-system and application dependencies; record scanner/database date and findings. Python pip-audit alone does not cover the OS. Base tags remain mutable; use reviewed digests when establishing a reproducible release and refresh them deliberately for security updates. Rebuild with `--pull` during planned base-image refreshes and re-audit packages.
 - Build exclusions are defense in depth, not secret storage. Keep real credentials outside the build context, do not pass secrets as build args, and do not publish raw env files, image history containing secrets or full inspection output. Rotate any previously exposed secret. Keep existing static and database volumes intact.
+
+### Image vulnerability remediation
+
+The initial Scout reports for 67a4f932 identified 46 API findings (0 critical, 4 high, 2 medium, 39 low, 1 unspecified) and 83 web findings (0 critical, 26 high, 14 medium, 43 low). API and web base images now explicitly use Debian 13 (Trixie), with installed OS packages upgraded during build. Both build and runtime web stages use the same patched base. The runtime removes global npm and Yarn tooling, while the build retains npm ci and the committed lockfile. The project lockfile contains no tar or glob package entries and the minimatch entries are development-only; verify the actual standalone image paths after rebuilding. The source of the API setuptools finding was not established from the report and must be inspected before removal or upgrade; pip freeze previously did not list it.
+
+Use `docker compose build --pull --no-cache api` and then `docker compose build --pull --no-cache web` with the appropriate env file/project options to refresh package indexes and base tags. Record exact candidate image digests and scan again; compare package locations with `docker scout cves --locations` if supported by the installed scanner. Verify Node startup without npm, Next.js image optimization, Django system checks, pip check, static files, isolated regression/performance tests and effective container restrictions. Do not suppress unfixed findings or assume a distribution switch resolves every CVE. No production rollout until the remaining risk is reviewed.
 
 ## Local Docker testing
 

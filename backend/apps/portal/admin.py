@@ -3,11 +3,11 @@
 #   shivanya-sdk v1.0.0 (branch sdk-v2)
 #   shivanya-auth v1.0.0 (branch auth-v2)
 #
-# Repository Commit: 344bbda937ab79a9bc24a7b5d07b9d43083a32d8
+# Repository Commit: 54f3e2e0a7aa2787c2318d5f16305b9e23555dc3
 # Both repositories are read-only references.
 #
 # Cleanup Status: Cleanup Pending
-# Cleanup Info: Batch 14 audit. Reviewed model registrations, list/search/filter configuration, inline relationships and readonly protections. The large admin module still needs a dedicated model-by-model permission and maintainability audit; no behavior changes made. Import ordering only; application body unchanged. UI/SDK/CSS: 0. Ruff and Django verification pending.
+# Cleanup Info: Batch 14 audit. Reviewed model registrations, list/search/filter configuration, inline relationships and readonly protections. The large admin module still needs a dedicated model-by-model permission and maintainability audit; no behavior changes made. Import ordering only; application body unchanged. UI/SDK/CSS: 0. Ruff and Django verification pending. D4: preserve both slug prepopulation dictionaries with targeted RUF012 annotations. UI/SDK/CSS: 0. Runtime pending.
 
 from django.contrib import admin
 
@@ -64,7 +64,7 @@ class CategoryAdmin(admin.ModelAdmin):
     list_filter = ("is_active",)
     search_fields = ("name_en", "name_mr", "name_hi", "slug")
     ordering = ("sort_order", "name_en")
-    prepopulated_fields = {"slug": ("name_en",)}
+    prepopulated_fields = {"slug": ("name_en",)}  # noqa: RUF012 - Django ModelAdmin configuration
     readonly_fields = ("created_at", "updated_at")
 
 
@@ -230,7 +230,7 @@ class PostAdmin(admin.ModelAdmin):
         "owner_auth_id",
     )
     autocomplete_fields = ("category",)
-    prepopulated_fields = {"slug": ("title_en",)}
+    prepopulated_fields = {"slug": ("title_en",)}  # noqa: RUF012 - Django ModelAdmin configuration
     readonly_fields = (
         "created_at",
         "updated_at",

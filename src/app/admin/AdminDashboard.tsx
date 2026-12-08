@@ -1526,7 +1526,7 @@ export default function AdminDashboard({ statisticsMode = false }: { statisticsM
     <main className="admin-page">
       <div className="admin-shell">
         {statisticsMode ? (
-          <StatisticsCards refreshKey={refreshKey} onOpen={(key) => {
+          <StatisticsCards key={user?.id} accountId={user?.id ?? ""} refreshKey={refreshKey} onOpen={(key) => {
             switch (key) {
               case "users": openWebsiteAnalytics("users"); break;
               case "website_views": openWebsiteAnalytics("views"); break;

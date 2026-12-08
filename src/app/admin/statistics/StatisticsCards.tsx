@@ -2,12 +2,12 @@
  * References: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2), read-only.
  * Repository Commit: 8b993e69c9657264ad14a587643cff1848b454ca
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: SDK Select and StocksIcon/TrendingUpIcon/TrendingDownIcon; existing admin stat cards and scoped CSS. Use two trend icons and a 0.0% fallback for undefined comparisons; omit zero previous counts. Runtime pending.
+ * Cleanup Info: SDK Select and StocksIcon/TrendingUpIcon/TrendingDownIcon; existing admin stat cards and scoped CSS. Account-scoped session cache, stable refresh, SDK RefreshIcon; two trend icons and zero fallback retained. Runtime pending.
  */
 "use client";
 
-import { useEffect, useState } from "react";
-import { Select, StocksIcon, TrendingDownIcon, TrendingUpIcon } from "shivanya-ui";
+import { useEffect, useRef, useState } from "react";
+import { RefreshIcon, Select, StocksIcon, TrendingDownIcon, TrendingUpIcon } from "shivanya-ui";
 import { API_URL } from "../../../components/portal/category/CategoryGrid";
 import { adminFetch, formatCompactNumber } from "../admin-utils";
 
@@ -29,24 +29,86 @@ const PERIODS = [
   { value: "all", label: "Since Published" },
 ];
 
-export function StatisticsCards({ refreshKey, onOpen }: { refreshKey: number; onOpen: (key: MetricKey) => void }) {
-  const [period, setPeriod] = useState<Period>("30");
-  const [result, setResult] = useState<{ period: Period; metrics: Record<MetricKey, Metric> } | null>(null);
+type Metrics = Record<MetricKey, Metric>;
+type StatisticsCache = { period: Period; data: Partial<Record<Period, Metrics>> };
+
+function validMetrics(value: unknown): value is Metrics {
+  if (!value || typeof value !== "object") return false;
+  const metrics = value as Partial<Metrics>;
+  return ITEMS.every(([key]) => {
+    const metric = metrics[key];
+    return metric && Number.isFinite(metric.value) && metric.value >= 0 &&
+      (metric.previous === null || (Number.isFinite(metric.previous) && metric.previous >= 0)) &&
+      typeof metric.snapshot === "boolean";
+  });
+}
+
+function readCache(key: string): StatisticsCache {
+  try {
+    const raw = JSON.parse(sessionStorage.getItem(key) || "null");
+    if (raw && PERIODS.some(option => option.value === raw.period)) {
+      const data: StatisticsCache["data"] = {};
+      for (const option of PERIODS) {
+        const period = option.value as Period;
+        if (validMetrics(raw.data?.[period])) data[period] = raw.data[period];
+      }
+      return { period: raw.period, data };
+    }
+  } catch { /* Storage may be unavailable. */ }
+  return { period: "30", data: {} };
+}
+
+export function StatisticsCards({ refreshKey, accountId, onOpen }: { refreshKey: number; accountId: string; onOpen: (key: MetricKey) => void }) {
+  // This component mounts only after verified admin authorization.
+  const cacheKey = "shivanyams:admin-statistics:v1:" + accountId;
+  const [cache, setCache] = useState(() => readCache(cacheKey));
   const [error, setError] = useState("");
   const [failedPeriod, setFailedPeriod] = useState<Period | null>(null);
   const [retry, setRetry] = useState(0);
+  const [refreshing, setRefreshing] = useState(false);
+  const pending = useRef<AbortController | null>(null);
+  const period = cache.period;
+  useEffect(() => {
+    try { sessionStorage.setItem(cacheKey, JSON.stringify(cache)); } catch { /* Optional cache. */ }
+  }, [cache, cacheKey]);
   useEffect(() => {
     const controller = new AbortController();
+    pending.current = controller;
+    // Defer synchronous state changes so the previous successful values stay mounted.
+    queueMicrotask(() => { if (!controller.signal.aborted) setRefreshing(true); });
     adminFetch(API_URL + "/admin/stats/?type=statistics&period=" + period, { cache: "no-store", signal: controller.signal })
       .then(async response => {
         if (!response.ok) throw new Error("Unable to load statistics (" + response.status + ").");
-        return response.json();
+        const payload = await response.json();
+        if (payload.period !== period || !validMetrics(payload.metrics)) throw new Error("Invalid statistics response.");
+        return payload.metrics as Metrics;
       })
-      .then(payload => { if (!controller.signal.aborted) { setResult(payload); setFailedPeriod(null); setError(""); } })
-      .catch(err => { if (!controller.signal.aborted) { setFailedPeriod(period); setError(err instanceof Error ? err.message : "Unable to load statistics."); } });
-    return () => controller.abort();
+      .then(metrics => {
+        if (controller.signal.aborted) return;
+        setCache(current => {
+          const old = current.data[period];
+          if (old && ITEMS.every(([key]) => old[key].value === metrics[key].value &&
+              old[key].previous === metrics[key].previous && old[key].snapshot === metrics[key].snapshot)) return current;
+          return { ...current, data: { ...current.data, [period]: metrics } };
+        });
+        setFailedPeriod(null);
+        setError("");
+      })
+      .catch(err => {
+        if (!controller.signal.aborted) {
+          setFailedPeriod(period);
+          setError(err instanceof Error ? err.message : "Unable to load statistics.");
+        }
+      })
+      .finally(() => {
+        if (pending.current === controller) {
+          pending.current = null;
+          setRefreshing(false);
+        }
+      });
+    return () => { controller.abort(); if (pending.current === controller) pending.current = null; };
   }, [period, refreshKey, retry]);
-  const metrics = result?.period === period ? result.metrics : null;
+  const metrics = cache.data[period];
   const loading = !metrics && failedPeriod !== period;
   return (
     <>
@@ -57,10 +119,11 @@ export function StatisticsCards({ refreshKey, onOpen }: { refreshKey: number; on
           <p>Monitor website performance and activity.</p>
         </div>
         <div className="admin-top-actions admin-statistics-controls">
-          <Select size="sm" aria-label="Statistics period" value={period} options={PERIODS} onChange={event => setPeriod(event.target.value as Period)} />
+          <Select size="sm" aria-label="Statistics period" value={period} options={PERIODS} onChange={event => setCache(current => ({ ...current, period: event.target.value as Period }))} />
+          <button type="button" className="admin-refresh-button admin-statistics-refresh" aria-label="Refresh statistics" title="Refresh statistics" disabled={refreshing} onClick={() => { if (!pending.current) setRetry(value => value + 1); }}><RefreshIcon size={16} /></button>
         </div>
       </header>
-      <p className="admin-statistics-note">{period === "all" ? "All recorded activity." : "Compared with the preceding equal-length period."} Status cards show current totals. A 0.0% fallback is displayed when no percentage can be calculated. Tags count distinct current tags on posts created in the period; reactions, saved posts and subscribers count retained records. Detailed analytics open all-time history.</p>
+      <p className="admin-statistics-note" title="Status totals are current snapshots; 0.0% is a fallback for undefined comparisons. Engagement counts use retained records; detail views show all-time history.">{period === "all" ? "All-time statistics." : "Compared to the previous period."}</p>
       {failedPeriod === period && <div role="alert" className="admin-statistics-error">{error} <button className="admin-secondary-button" onClick={() => { setFailedPeriod(null); setRetry(value => value + 1); }}>Retry</button></div>}
       <div className="admin-stats-stack" aria-busy={loading}>
         {[ITEMS.slice(0, 9), ITEMS.slice(9)].map((items, group) => (
@@ -74,13 +137,13 @@ export function StatisticsCards({ refreshKey, onOpen }: { refreshKey: number; on
                 <article key={key} className={`admin-stat-card admin-stat-${type} admin-stat-clickable admin-statistics-card`}>
                   <button type="button" disabled={!metric} onClick={() => onOpen(key)} aria-label={`View ${label.toLowerCase()} details`}>
                     <span>{label}</span>
-                    <strong>{metric ? formatCompactNumber(metric.value) : "—"}</strong>
-                    {loading ? <small className="admin-statistics-comparison">Loading…</small> : metric ? (
+                    <strong>{metric ? formatCompactNumber(metric.value) : <span className="admin-statistics-placeholder" aria-hidden="true" />}</strong>
+                    {metric ? (
                       <small className={`admin-statistics-comparison trend-${trend}`} title={change === null ? "Display fallback: historical comparison unavailable or previous count is zero." : undefined}>
                         {trend === "down" ? <TrendingDownIcon size={16} /> : <TrendingUpIcon size={16} />}
                         {`${Math.abs(change ?? 0).toFixed(1)}%`}{previous != null && previous > 0 ? ` (${formatCompactNumber(previous)})` : ""}
                       </small>
-                    ) : <small className="admin-statistics-comparison">Unavailable</small>}
+                    ) : <small className="admin-statistics-comparison"><span className="admin-statistics-placeholder admin-statistics-placeholder-small" aria-hidden="true" /></small>}
                   </button>
                 </article>
               );

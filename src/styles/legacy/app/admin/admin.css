@@ -3530,6 +3530,11 @@ dialog.admin-post-import-dialog::backdrop {
 
 @media (max-width: 650px) {
   .admin-statistics-controls { width: 100%; justify-content: stretch; }
-  .admin-statistics-controls > * { flex: 1 1 100%; }
+  .admin-statistics-controls > .shivanya-select-field { flex: 1 1 0; min-width: 0; }
+  .admin-statistics-controls > .admin-statistics-refresh { flex: 0 0 auto; }
   .admin-statistics-card .admin-statistics-comparison { font-size: 10px; }
 }
+
+.admin-statistics-refresh { display: inline-flex; align-items: center; justify-content: center; min-width: 36px; min-height: 36px; }
+.admin-statistics-placeholder { display: inline-block; width: 2em; height: .8em; border-radius: 4px; background: var(--shivanya-color-border, #dbe2ea); vertical-align: middle; }
+.admin-statistics-placeholder-small { width: 5em; height: .85em; }

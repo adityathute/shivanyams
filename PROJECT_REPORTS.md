@@ -20,12 +20,12 @@ Cleanup Info: Verified Python cleanup and initial service inventory. UI/SDK/cust
 | Repository | `adityathute/shivanyams` |
 | Branch | `shiv-v2` |
 | Package name | `shivanyams` |
-| package.json version | `1.0.4` |
+| package.json version | `1.0.5` |
 | Framework | Next.js `16.4.6` |
 | React | `19.2.8` |
 | Last audited branch snapshot | `5e759d33cd2678576801c26a7d508fc804847cd1` plus security documentation closeout |
 
-Product/repository identity is SHIVANYAMS V2. The npm package metadata records release `1.0.4` and supplies the sidebar version at build time; V2 remains the product/repository identity.
+Product/repository identity is SHIVANYAMS V2. The npm package metadata records release `1.0.5` and supplies the sidebar version at build time; V2 remains the product/repository identity.
 
 ## Current repository metrics
 
@@ -709,3 +709,6 @@ Account/browser event grouping, original snapshots preserved; IP informational o
 ## Dedicated admin statistics
 
 18 metrics moved to /admin/statistics; real period aggregates and current status snapshots; existing drill-downs remain all-time. Four new files (three organized, one legacy shared dashboard). Runtime checks pending.
+
+
+**v1.0.5 Linux image permission hotfix:** VPS candidate v1.0.4 built but Django checks failed because five Python files were mode 0600 and root-owned. Normalize copied source permissions and assert non-root readability, directory traversal and source write protection during image build; retain writable staticfiles. No schema or dependency changes. Linux rebuild and runtime verification pending; production activation not performed.

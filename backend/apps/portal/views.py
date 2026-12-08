@@ -3,10 +3,10 @@
 #   shivanya-sdk v1.0.0 (branch sdk-v2)
 #   shivanya-auth v1.0.0 (branch auth-v2)
 #
-# Repository Commit: 606d684350ca49b4523315e4091d348a11f96ebe
+# Repository Commit: 1edf07f0d0991db8f098482c5e1c72851308b8a1
 # Both repositories are read-only references.
 # Cleanup Status: Cleanup Pending
-# Cleanup Info: Automatic post newsletter delivery disabled; compact version reads retain the active working snapshot and publish can omit history. Full history and contact email retained. UI/CSS: 0. Runtime checks pending. Workflow publication refreshes active published ancestors in both endpoints, including former parents when a revision moves/removes a link and parents when a child is unpublished. Strict category direction; no pending parent version applied. Optional IndexNow notification after successful publication/status transitions and deletion, including old/new public paths and linked ancestors. UI/CSS: 0. Runtime verification pending. Quick Use post analytics source tracking; runtime checks pending. Public/admin database revision endpoints and private no-store public content responses; no migration or UI/CSS changes. Runtime tests pending. Django cleanup A: removed four unused imports, unused reaction post-id set and unused helpful-vote bindings; database calls, response and permissions retained. UI/SDK/CSS: 0. Runtime pending. Follow-up: removed the remaining unused comment post-id set reported by Ruff; query and response logic preserved. D2: 39 intentional DRF policy declarations retain identical values with scoped RUF012 annotations; review status membership set made immutable. UI/SDK/custom/CSS: 0. Runtime verification pending. E: preserve retryable email failure response and log only exception type, without message or credentials. UI/SDK/CSS: 0. Regression pending.
+# Cleanup Info: Automatic post newsletter delivery disabled; compact version reads retain the active working snapshot and publish can omit history. Full history and contact email retained. UI/CSS: 0. Runtime checks pending. Workflow publication refreshes active published ancestors in both endpoints, including former parents when a revision moves/removes a link and parents when a child is unpublished. Strict category direction; no pending parent version applied. Optional IndexNow notification after successful publication/status transitions and deletion, including old/new public paths and linked ancestors. UI/CSS: 0. Runtime verification pending. Quick Use post analytics source tracking; runtime checks pending. Public/admin database revision endpoints and private no-store public content responses; no migration or UI/CSS changes. Runtime tests pending. Django cleanup A: removed four unused imports, unused reaction post-id set and unused helpful-vote bindings; database calls, response and permissions retained. UI/SDK/CSS: 0. Runtime pending. Follow-up: removed the remaining unused comment post-id set reported by Ruff; query and response logic preserved. D2: 39 intentional DRF policy declarations retain identical values with scoped RUF012 annotations; review status membership set made immutable. UI/SDK/custom/CSS: 0. Runtime verification pending. E: preserve retryable email failure response and log only exception type, without message or credentials. UI/SDK/CSS: 0. Regression pending. F: Consolidate website path prefixes and Quick Use condition; preserve short-circuit evaluation, query and validation response. UI/SDK/custom/CSS: 0. Local verification pending.
 
 import hashlib
 import logging
@@ -2317,11 +2317,12 @@ class TrackPostView(APIView):
         view_type = request.data.get("view_type", PostView.ViewType.PAGE)
         if view_type not in PostView.ViewType.values:
             raise ValidationError({"view_type": "Invalid view type."})
-        if view_type == PostView.ViewType.QUICK_USE:
-            if post.category.slug != "tools" or not ToolDetails.objects.filter(
+        if view_type == PostView.ViewType.QUICK_USE and (
+            post.category.slug != "tools" or not ToolDetails.objects.filter(
                 post=post, is_interactive=True, configuration__display_mode="both",
-            ).exclude(tool_key__isnull=True).exclude(tool_key="").exists():
-                raise ValidationError({"view_type": "Quick Use requires an interactive tool with modal enabled."})
+            ).exclude(tool_key__isnull=True).exclude(tool_key="").exists()
+        ):
+            raise ValidationError({"view_type": "Quick Use requires an interactive tool with modal enabled."})
 
         visitor_id = request.data.get("visitor_id")
         if not isinstance(visitor_id, str) or not visitor_id.strip():
@@ -2413,7 +2414,7 @@ class TrackWebsiteView(APIView):
         visitor_id = visitor_id.strip()
         if len(visitor_id) > 128:
             raise ValidationError({"visitor_id": "Maximum length is 128 characters."})
-        if path.startswith("/admin") or path.startswith("/api/"):
+        if path.startswith(("/admin", "/api/")):
             return Response({"tracked": False})
 
         language = request.data.get("language", LanguageChoices.ENGLISH)

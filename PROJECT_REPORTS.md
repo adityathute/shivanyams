@@ -4,7 +4,7 @@ Reference Repositories:
   shivanya-sdk v1.0.0 (branch sdk-v2)
   shivanya-auth v1.0.0 (branch auth-v2)
 
-Repository Commit: 606d684350ca49b4523315e4091d348a11f96ebe
+Repository Commit: 1edf07f0d0991db8f098482c5e1c72851308b8a1
 Both repositories are read-only references.
 Cleanup Status: Clean
 Cleanup Info: Backend lint configuration and verified unused-code results. UI/CSS: 0.
@@ -23,7 +23,7 @@ Cleanup Info: Backend lint configuration and verified unused-code results. UI/CS
 | package.json version | `1.0.2` |
 | Framework | Next.js `16.4.6` |
 | React | `19.2.8` |
-| Last audited branch snapshot | `606d684350ca49b4523315e4091d348a11f96ebe` plus external-service exception boundary review |
+| Last audited branch snapshot | `1edf07f0d0991db8f098482c5e1c72851308b8a1` plus final targeted Ruff simplifications |
 
 Product/repository identity is SHIVANYAMS V2. The npm package metadata records release `1.0.2` and supplies the sidebar version at build time; V2 remains the product/repository identity.
 
@@ -73,6 +73,8 @@ All 231 eligible source, stylesheet, configuration and project-document files no
 **Batch 43:** Audited Portal migrations `0024`–`0032`, including duplicate-number branches, merge points and guarded legacy-column cleanup. No further safe source edit was justified from static inspection alone. All ten files remain Cleanup Pending / Legacy.
 
 ## Recent implementation update
+
+**12.5.4.2 F:** Owner verified BLE001 passes; seven diagnostics remain (two PIE810, two FURB167, one SIM102, one C408, one I001). Corrected all seven targeted findings across five existing Python files: explicit regex flags, equivalent tuple prefix/suffix checks, short-circuit Quick Use conditional, equivalent fixture dictionary, and supplied multiline import correction. No unsafe auto-fixes, new exclusions, schema or API contract changes. Local zero-diagnostic verification and Django runtime tests pending. Inventory unchanged.
 
 **12.5.4.2 E:** Owner confirmed zero RUF012 and unused/import diagnostics, eight remaining. Reviewed both external-service exception boundaries: IndexNow remains best-effort post-commit; contact email retains 503 and unchanged message state on failure. Added line-specific BLE001 annotations with rationale; contact failure now logs exception type only, not payload or credentials. Added mocked failure/retry regression; existing IndexNow mocked failure test retained. Local lint and Django tests pending. No migrations or inventory changes.
 
@@ -187,9 +189,9 @@ Local SDK package versions in `package.json`: `shivanya-core 1.1.0`, `shivanya-a
 
 | Commit | Changes |
 |---|---|
-| `606d684350ca49b4523315e4091d348a11f96ebe` | Post-transfer admin permission review |
-| `b1bcab9d83d004eee32df3b6d3cd3e2414ec9e02` | Django admin slug configuration |
-| `54f3e2e0a7aa2787c2318d5f16305b9e23555dc3` | Serializer Meta review |
+| `1edf07f0d0991db8f098482c5e1c72851308b8a1` | External failure boundaries and email regression |
+| `606d684350ca49b4523315e4091d348a11f96ebe` | Post-transfer admin permissions |
+| `b1bcab9d83d004eee32df3b6d3cd3e2414ec9e02` | Django admin configuration review |
 
 **Latest owner evidence:** Portal registry migration commit `0679dd39aab9b6dae3af3b1018988429f5dbe400`: clean npm install (360 packages), both QPDF assets present, ESLint and TypeScript passed, production build and dev server succeeded (admin edit route HTTP 200). Previous crawler revision passed Django check and 5/5 IndexNow tests. Auth registry install/build and 32/32 backend tests passed per owner. All six SDK versions are published; no local SDK build or tarball lock rewriting is necessary. ESLint 9 emitted an install-time deprecation warning, not a lint failure. New CI and Docker configuration need runtime verification; no deployment performed. Ports and dependency versions unchanged.
 

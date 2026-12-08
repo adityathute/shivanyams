@@ -1,8 +1,8 @@
 # File Location: shivanyams/backend/apps/portal/tests/test_api.py
 # References: shivanya-sdk v1.0.0 (sdk-v2); shivanya-auth v1.0.0 (auth-v2), read-only.
-# Repository Commit: 606d684350ca49b4523315e4091d348a11f96ebe
+# Repository Commit: 1edf07f0d0991db8f098482c5e1c72851308b8a1
 # Cleanup Status: Cleanup Pending
-# Cleanup Info: Public/admin revision, draft isolation, metrics and no-store API regression tests. UI/CSS: 0. Tests not yet executed. E: contact reply failure and retry regression; no real SMTP. UI/SDK/CSS: 0. Runtime pending.
+# Cleanup Info: Public/admin revision, draft isolation, metrics and no-store API regression tests. UI/CSS: 0. Tests not yet executed. E: contact reply failure and retry regression; no real SMTP. UI/SDK/CSS: 0. Runtime pending. F: Apply owner-provided Ruff multiline import formatting; test behavior unchanged. UI/SDK/custom/CSS: 0. Local verification pending.
 
 from unittest.mock import patch
 
@@ -11,7 +11,14 @@ from django.utils import timezone
 from rest_framework.test import APITestCase
 
 from apps.portal.authentication import ExternalAuthUser
-from apps.portal.models import Category, ContactMessage, JobDetails, Post, PostVersion, VideoDetails
+from apps.portal.models import (
+    Category,
+    ContactMessage,
+    JobDetails,
+    Post,
+    PostVersion,
+    VideoDetails,
+)
 
 
 class PublicLaunchAPITests(APITestCase):

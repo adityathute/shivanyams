@@ -1,9 +1,9 @@
 # File Location: shivanyams/backend/apps/portal/indexnow.py
 # References: shivanya-sdk (sdk-v2); shivanya-auth (auth-v2)
-# Repository Commit: 606d684350ca49b4523315e4091d348a11f96ebe
+# Repository Commit: 1edf07f0d0991db8f098482c5e1c72851308b8a1
 # Both repositories are read-only references.
 # Cleanup Status: Cleanup Pending
-# Cleanup Info: Optional bounded best-effort IndexNow submission after committed public changes; no private URLs or content bodies. Runtime pending. E: keep nonfatal IndexNow boundary and existing exception-type-only logging. UI/SDK/CSS: 0.
+# Cleanup Info: Optional bounded best-effort IndexNow submission after committed public changes; no private URLs or content bodies. Runtime pending. E: keep nonfatal IndexNow boundary and existing exception-type-only logging. UI/SDK/CSS: 0. F: Use explicit re.IGNORECASE; matching behavior unchanged. UI/SDK/custom/CSS: 0. Local verification pending.
 
 import json
 import logging
@@ -28,7 +28,7 @@ def public_post_path(post):
         return None
     if category == "videos":
         video = getattr(post, "video_details", None)
-        if not video or not any(re.match(r"^https?://[^/\s?#]+", url or "", re.I) for url in (video.video_url, video.embed_url)):
+        if not video or not any(re.match(r"^https?://[^/\s?#]+", url or "", re.IGNORECASE) for url in (video.video_url, video.embed_url)):
             return None
     return "/" + category + "/" + quote(post.slug, safe="")
 

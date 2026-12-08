@@ -1,8 +1,8 @@
 # File Location: shivanyams/backend/apps/portal/post_transfer.py
 # Reference Repositories: shivanya-sdk (sdk-v2); shivanya-auth (auth-v2), read-only.
-# Repository Commit: b1bcab9d83d004eee32df3b6d3cd3e2414ec9e02
+# Repository Commit: 1edf07f0d0991db8f098482c5e1c72851308b8a1
 # Cleanup Status: Cleanup Pending
-# Cleanup Info: Serializer-derived import contract; administrator-only draft creation and export; duplicate slug and saved-content checks with reviewable similarity warnings. UI/CSS: 0. Runtime pending. Removed unused slugify import; contract and validation unchanged. UI/SDK/CSS: 0. Import ordering only; application body unchanged. UI/SDK/CSS: 0. Ruff and Django verification pending. D5: preserve three administrator-only DRF permission lists with targeted RUF012 annotations. UI/SDK/custom/CSS: 0. Runtime pending.
+# Cleanup Info: Serializer-derived import contract; administrator-only draft creation and export; duplicate slug and saved-content checks with reviewable similarity warnings. UI/CSS: 0. Runtime pending. Removed unused slugify import; contract and validation unchanged. UI/SDK/CSS: 0. Import ordering only; application body unchanged. UI/SDK/CSS: 0. Ruff and Django verification pending. D5: preserve three administrator-only DRF permission lists with targeted RUF012 annotations. UI/SDK/custom/CSS: 0. Runtime pending. F: Use explicit regex flag and tuple suffix check; URL and markup validation unchanged. UI/SDK/custom/CSS: 0. Local verification pending.
 import json
 import re
 from difflib import SequenceMatcher
@@ -156,9 +156,9 @@ def inspect_value(value, schema, path="file"):
         for index, item in enumerate(value):
             inspect_value(item, schema.get("items", {}), f"{path}[{index}]")
     elif isinstance(value, str):
-        if re.search(r"<\s*/?\s*[a-zA-Z!]|(?:javascript|vbscript)\s*:", value, re.I):
+        if re.search(r"<\s*/?\s*[a-zA-Z!]|(?:javascript|vbscript)\s*:", value, re.IGNORECASE):
             raise ValidationError({path: "Use plain text and safe web links, not executable markup."})
-        if value and (schema.get("format") == "uri" or path.endswith("_url") or path.endswith(".url") or path.endswith(".official_website")):
+        if value and (schema.get("format") == "uri" or path.endswith(("_url", ".url", ".official_website"))):
             try:
                 url = urlsplit(value)
                 if url.scheme not in ("http", "https") or not url.hostname or url.username or url.password:

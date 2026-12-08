@@ -1,9 +1,9 @@
 # File Location: shivanyams/backend/apps/portal/tests/test_indexnow.py
 # References: shivanya-sdk (sdk-v2); shivanya-auth (auth-v2)
-# Repository Commit: 5e287013b02145c1e9063e3c0ada9e6b6c3932b9
+# Repository Commit: 1edf07f0d0991db8f098482c5e1c72851308b8a1
 # Both repositories are read-only references.
 # Cleanup Status: Cleanup Pending
-# Cleanup Info: Mocked IndexNow request, URL visibility and configuration regression tests; runtime pending.
+# Cleanup Info: Mocked IndexNow request, URL visibility and configuration regression tests; runtime pending. F: Use equivalent dictionary literal; fixture unchanged. UI/SDK/custom/CSS: 0. Local verification pending.
 
 import json
 from types import SimpleNamespace
@@ -17,8 +17,13 @@ from apps.portal.models import Post
 
 class IndexNowTests(SimpleTestCase):
     def post(self, **changes):
-        values = dict(status=Post.Status.PUBLISHED, published_at=True, is_active=True,
-                      category=SimpleNamespace(slug="jobs", is_active=True), slug="test-job")
+        values = {
+            "status": Post.Status.PUBLISHED,
+            "published_at": True,
+            "is_active": True,
+            "category": SimpleNamespace(slug="jobs", is_active=True),
+            "slug": "test-job",
+        }
         values.update(changes)
         return SimpleNamespace(**values)
 

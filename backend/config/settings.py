@@ -1,12 +1,13 @@
 # File Location: shivanyams/backend/config/settings.py
 # References: shivanya-sdk (sdk-v2); shivanya-auth (auth-v2), read-only.
-# Repository Commit: 242c8dc67ae4fe9bee727b883d9a0100b808eed7
+# Repository Commit: 09c6b93761a7c12e96e9ca7ae90df7b6b1e78e48
 # Cleanup Status: Cleanup Pending
-# Cleanup Info: Added STATIC_ROOT for collectstatic; existing database, auth and security settings retained. Runtime validation pending. UI/CSS: 0. Explicit static URL and optional CSRF cookie domain; local host-only default; UI/CSS: 0.
+# Cleanup Info: Validate HSTS duration and preload prerequisites; normalize empty CSRF cookie domain to host-only. Preserve local and production defaults. Runtime verification pending. UI/SDK/custom/CSS: 0.
 
 from pathlib import Path
 
 from decouple import Csv, config
+from django.core.exceptions import ImproperlyConfigured
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 SECRET_KEY = config("DJANGO_SECRET_KEY")
@@ -77,7 +78,7 @@ STATIC_URL = "/static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
 CORS_ALLOWED_ORIGINS = config("CORS_ALLOWED_ORIGINS", default="", cast=Csv())
 CORS_ALLOW_CREDENTIALS = True
-CSRF_COOKIE_DOMAIN = config("CSRF_COOKIE_DOMAIN", default=None)
+CSRF_COOKIE_DOMAIN = config("CSRF_COOKIE_DOMAIN", default=None) or None
 CSRF_TRUSTED_ORIGINS = config(
     "CSRF_TRUSTED_ORIGINS",
     default=",".join(CORS_ALLOWED_ORIGINS),
@@ -85,7 +86,8 @@ CSRF_TRUSTED_ORIGINS = config(
 )
 
 # Production transport and cookie security. If TLS terminates at a trusted
-# reverse proxy, explicitly enable DJANGO_USE_X_FORWARDED_PROTO.
+# reverse proxy, explicitly enable DJANGO_USE_X_FORWARDED_PROTO only when
+# the API is private and the proxy overwrites incoming X-Forwarded-Proto.
 SECURE_SSL_REDIRECT = config(
     "DJANGO_SECURE_SSL_REDIRECT", default=not DEBUG, cast=bool
 )
@@ -98,6 +100,15 @@ SECURE_HSTS_INCLUDE_SUBDOMAINS = config(
 SECURE_HSTS_PRELOAD = config(
     "DJANGO_SECURE_HSTS_PRELOAD", default=False, cast=bool
 )
+if SECURE_HSTS_SECONDS < 0:
+    raise ImproperlyConfigured("DJANGO_SECURE_HSTS_SECONDS must be nonnegative.")
+if SECURE_HSTS_PRELOAD and (
+    SECURE_HSTS_SECONDS < 31536000 or not SECURE_HSTS_INCLUDE_SUBDOMAINS
+):
+    raise ImproperlyConfigured(
+        "HSTS preload requires at least one year of HSTS and subdomain coverage."
+    )
+
 SESSION_COOKIE_SECURE = config(
     "DJANGO_SESSION_COOKIE_SECURE", default=not DEBUG, cast=bool
 )

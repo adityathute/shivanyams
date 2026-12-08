@@ -4,7 +4,7 @@ Reference Repositories:
   shivanya-sdk v1.0.0 (branch sdk-v2)
   shivanya-auth v1.0.0 (branch auth-v2)
 
-Repository Commit: a296c0adc6fb6fcf3d8b016e97d71694e275b35f
+Repository Commit: 09c6b93761a7c12e96e9ca7ae90df7b6b1e78e48
 Both repositories are read-only references.
 Cleanup Status: Clean
 Cleanup Info: Verified Python cleanup and initial service inventory. UI/SDK/custom components/CSS selectors: 0.
@@ -33,10 +33,10 @@ Product/repository identity is SHIVANYAMS V2. The npm package metadata records r
 |---|---:|
 | Total tracked files | 461 |
 | Clean | 83 |
-| Cleanup Pending | 321 |
-| Not Reviewed | 57 |
-| Reviewed files | 404 |
-| Review completion | 87.6% |
+| Cleanup Pending | 322 |
+| Not Reviewed | 56 |
+| Reviewed files | 405 |
+| Review completion | 87.9% |
 | Organized | 90 |
 | Legacy | 371 |
 
@@ -134,8 +134,8 @@ Five-post query counts from O to U: 41→21 public, 46→22 admin. Fifteen-post 
 ## Step 12.5.4.4 — Backend dependency and deployment security audit
 
 1. Python dependency vulnerability audit: owner ran pip check and pip-audit 2.10.1 against all 14 installed pinned Python distributions on Python 3.12.16; no broken requirements, no known vulnerabilities, exit 0. Snapshot only; not an OS/container or comprehensive security audit.
-2. Unused dependency cleanup: owner backend git grep found Simple JWT only in requirements.txt; inspected pinned branch settings/authentication/Dockerfile and 12 non-backend deployment, configuration and CI files, no JWT library references found there. Remove only djangorestframework-simplejwt from direct requirements. Existing external Auth token validation and CSRF policy unchanged; PyJWT expected to disappear on clean rebuild if no other dependency requires it. All other dependency ranges unchanged. Rebuild, pip check/freeze, vulnerability audit, 152 regression tests, 42 performance scenarios and live image checks pending. No schema/UI changes.
-3. Django production security settings — pending.
+2. Unused dependency cleanup: owner backend git grep found Simple JWT only in requirements.txt; inspected pinned branch settings/authentication/Dockerfile and 12 non-backend deployment, configuration and CI files, no JWT library references found there. Remove only djangorestframework-simplejwt from direct requirements. Existing external Auth token validation and CSRF policy unchanged; PyJWT expected to disappear on clean rebuild if no other dependency requires it. All other dependency ranges unchanged. Owner verified 09c6b937: 12 installed distributions (Simple JWT and PyJWT absent; other versions unchanged), pip check clean, no known vulnerabilities, 152 tests in 18.842 s, 42 scenarios in 6.039 s, image identity True, five healthy services and clean Git. Query counts unchanged. Complete; no schema/UI changes.
+3. Django production security settings — owner local check had expected W004/W008/W012/W016/W018; simulated HTTPS production settings left W005/W021. Validate HSTS duration/preload prerequisites, normalize blank cookie domain, document proxy trust and staged HSTS, preserve current production template values and local HTTP defaults. Three isolated settings tests added. Runtime and live VPS Nginx/TLS, secret and cross-origin cookie verification pending; warnings not suppressed. No deployment.
 4. Authentication, permissions and CSRF — pending.
 5. API validation and sensitive data protection — pending.
 6. Docker and container security — pending.

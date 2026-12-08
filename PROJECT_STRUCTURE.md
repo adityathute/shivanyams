@@ -4,7 +4,7 @@ Reference Repositories:
   shivanya-sdk v1.0.0 (branch sdk-v2)
   shivanya-auth v1.0.0 (branch auth-v2)
 
-Repository Commit: a296c0adc6fb6fcf3d8b016e97d71694e275b35f
+Repository Commit: 09c6b93761a7c12e96e9ca7ae90df7b6b1e78e48
 Both repositories are read-only references.
 Cleanup Status: Clean
 Cleanup Info: Register shared workflow service; existing classifications retained. UI/SDK/custom/CSS: 0.
@@ -22,11 +22,11 @@ Cleanup Info: Register shared workflow service; existing classifications retaine
 |---|---:|
 | Total tracked files | 461 |
 | Clean | 83 |
-| Cleanup Pending | 321 |
-| Not Reviewed | 57 |
+| Cleanup Pending | 322 |
+| Not Reviewed | 56 |
 | Organized | 90 |
 | Legacy | 371 |
-| Reviewed files | 404 |
+| Reviewed files | 405 |
 
 **Classification note:** `Organized` means the file has been inspected, corrected and brought in line with current project standards; folder location alone does not determine this label. `Legacy` means older, incomplete, unmodernized or unmigrated code. `Not Reviewed` files remain provisionally `Legacy` until their audit. Cleanup Status and Structure Status are related but separately tracked.
 
@@ -172,7 +172,7 @@ Reference headers are standardized across all 231 eligible files. The four batch
 | 101 | `shivanyams/backend/apps/portal/serializers.py` | Cleanup Pending | Legacy |
 | 102 | `shivanyams/backend/apps/portal/tests/__init__.py` | Not Reviewed | Legacy |
 | 103 | `shivanyams/backend/apps/portal/tests/test_api.py` | Cleanup Pending | Legacy |
-| 104 | `shivanyams/backend/apps/portal/tests/test_authentication.py` | Not Reviewed | Legacy |
+| 104 | `shivanyams/backend/apps/portal/tests/test_authentication.py` | Cleanup Pending | Legacy |
 | 105 | `shivanyams/backend/apps/portal/tests/test_category_workflows.py` | Cleanup Pending | Legacy |
 | 106 | `shivanyams/backend/apps/portal/tests/test_guides.py` | Cleanup Pending | Legacy |
 | 107 | `shivanyams/backend/apps/portal/tests/test_indexnow.py` | Cleanup Pending | Legacy |

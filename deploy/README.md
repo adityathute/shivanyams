@@ -1,8 +1,8 @@
 <!-- File Location: shivanyams/deploy/README.md
 References: shivanya-sdk (sdk-v2); shivanya-auth (auth-v2), read-only.
-Repository Commit: 242c8dc67ae4fe9bee727b883d9a0100b808eed7
+Repository Commit: 09c6b93761a7c12e96e9ca7ae90df7b6b1e78e48
 Cleanup Status: Cleanup Pending
-Cleanup Info: Manual deployment instructions; runtime verification pending. UI/CSS: 0. -->
+Cleanup Info: Production transport, proxy and cookie acceptance checklist; live VPS verification pending. UI/SDK/custom/CSS: 0. -->
 # Manual Docker deployment
 
 Use the Portal `shiv-v2` and Auth `auth-v2` checkouts. Auth must have the companion Docker files. The SDK is installed from the committed registry lockfiles. Existing CI checks are unchanged; there is no automatic deploy.
@@ -33,6 +33,15 @@ First deployment uses `shivanya-manage deploy-all` after Nginx/TLS and env confi
 Use `shivanya-manage deploy-shiv`, `shivanya-manage deploy-auth` or `shivanya-manage deploy-all`. For shorter command names, install aliases/wrappers after VPS setup. Other subcommands: `shiv-status`, `shiv-logs`, `auth-logs`, `shiv-restart`, `auth-restart`, `shiv-backup`, `auth-backup`, `shiv-restore ARCHIVE NEW_DATABASE`, `auth-restore ARCHIVE NEW_DATABASE`.
 
 Backups are local timestamped directories under `/opt/shivanya/backups` with PostgreSQL custom archives and checksums. Auth additionally includes media. Manual online Auth backups are not a transactionally consistent DB+media snapshot; quiesce writes for a consistent recovery point. Restore creates a new database, never overwrites live databases, and does not restore media automatically. Verify checksums and restored data before cutover. Hostinger weekly backups are separate; no additional backup timer is installed. Monitor disk use. Keep critical backups outside the VPS as needed.
+
+## Portal production security acceptance
+
+Before deployment, verify the real env file locally on the VPS without printing secrets. Run `docker compose --env-file .env.production run --rm --no-deps api python manage.py check --deploy`. Review every warning: W005 and W021 may be intentionally retained while subdomain coverage and preload are disabled; W004 is expected only during the initial HTTPS verification phase. Never silence warnings merely to obtain a clean report.
+
+- Set DEBUG=False, a unique high-entropy Django secret, exact allowed hosts (including loopback for internal health checks), HTTPS redirect and secure session/CSRF cookies. Verify actual frontend origins rather than allowing arbitrary origins.
+- In the TLS API reverse proxy location, overwrite `proxy_set_header X-Forwarded-Proto $scheme;` and `proxy_set_header Host $host;`. Verify the HTTP listener redirects to HTTPS. Keep the API loopback-bound and the shared container network restricted to trusted services. Django trusts the forwarded scheme when explicitly enabled; it does not use PORTAL_TRUSTED_PROXY_NETWORKS to validate that header. Never forward an untrusted client-supplied scheme. The existing internal health probe supplies the HTTPS scheme intentionally.
+- Preserve the shared CSRF cookie domain only if Auth and Portal frontends need it; verify login, refresh and authenticated writes from each approved frontend, and reject unapproved origins. A broad cookie domain trusts sibling hosts; do not add wildcard CORS or CSRF origins.
+- Verify valid HTTPS on the API host, redirects, cookies and proxy configuration before enabling HSTS. Increase duration from 300 to 86400 to 604800 to 31536000 seconds after observation at each stage. Keep includeSubDomains and preload disabled until their scope and requirements are reviewed. An API-host HSTS policy does not cover sibling hosts. Preload is a separate browser-list submission, not simply a Django setting; do not submit automatically.
 
 ## Local Docker testing
 

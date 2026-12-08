@@ -26,8 +26,10 @@ function loadGoogleAnalytics(): Promise<void> {
   gaScriptPromise = new Promise<void>((resolve, reject) => {
     if (!window.gtag) {
       window.dataLayer = window.dataLayer || [];
-      window.gtag = (...args: unknown[]) => {
-        window.dataLayer?.push(args);
+      window.gtag = function () {
+        // Google tag commands must use the standard arguments-object queue.
+        // eslint-disable-next-line prefer-rest-params -- Google tag command protocol.
+        window.dataLayer?.push(arguments);
       };
       // Default is denied even for previously consenting visitors, until this
       // component explicitly grants analytics_storage.

@@ -4,7 +4,7 @@ Reference Repositories:
   shivanya-sdk v1.0.0 (branch sdk-v2)
   shivanya-auth v1.0.0 (branch auth-v2)
 
-Repository Commit: 3475559d32479ea3c2442152bcfc856e2e66b140
+Repository Commit: 3f3536fcec8109b1b5a1084ae6d056cf4f7f86f7
 Both repositories are read-only references.
 Cleanup Status: Clean
 Cleanup Info: Verified Python cleanup and initial service inventory. UI/SDK/custom components/CSS selectors: 0.
@@ -300,6 +300,10 @@ Reviewed package.json, lockfile v3 (415 package entries including root), asset p
 
 No package removal justified yet. Do not treat lack of incoming lockfile edge as lack of source usage, or missing static imports as unused assets. Next step: owner run exact tracked-reference inventory on pinned branch, including source, scripts, CSS, worker and config; review AI/core results and SDK peer/asset relationships before proposing manifest/lockfile changes. npm ls and npm explain establish installed dependency relationships, not usage. Security audit, license review and measured bundle size are separate. No npm install/uninstall, version changes or runtime verification performed in this documentation batch.
 
+### 12.5.5.3 C2 — Remove unused Portal AI dependency
+
+Owner tracked-reference report at 3f3536fc: Node 24.18.0, npm 11.16.0, all 19 direct packages installed; shivanya-ai appeared only in package.json within the scanned source, scripts, public and configuration scope. Pinned lockfile confirms no incoming dependency edges for AI and its sole dependency is shivanya-core, which remains directly declared and required by Auth. Remove only shivanya-ai 0.1.2 from the manifest, root lockfile declaration and its package entry. All other locked entries and dependency versions preserved exactly. Direct dependencies 19 to 18 (production 13 to 12, development six unchanged); lockfile entries 415 to 414 including root. No SDK/Auth repository changes, no npm registry removal, no application or CSS changes. Lockfile edited deterministically from verified dependency graph; clean npm ci, installed dependency inventory and 95-test frontend verification pending on owner machine. No claim of runtime bundle savings. Retain astronomy-engine until separate reachability review.
+
 ### Remaining frontend stages
 
 | Stage | Scope |
@@ -312,7 +316,7 @@ No package removal justified yet. Do not treat lack of incoming lockfile edge as
 | 12.5.5.7 | Frontend dependency and browser security, authenticated integration |
 | 12.5.5.8 | Full automated/browser verification and documentation closeout |
 
-Stages 1–2 complete; stage 3 A–B verified; C manifest/lockfile and representative reference inventory complete, exhaustive tracked-reference evidence pending; D–E and stages 4–8 pending. Production gates from 12.5.4.4 remain open.
+Stages 1–2 complete; stage 3 A–B verified; C2 unused AI dependency removed following owner reference audit, clean installation and regression verification pending; D–E and stages 4–8 pending. Production gates from 12.5.4.4 remain open.
 
 ## Recent implementation update
 

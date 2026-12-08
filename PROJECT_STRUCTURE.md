@@ -4,7 +4,7 @@ Reference Repositories:
   shivanya-sdk v1.0.0 (branch sdk-v2)
   shivanya-auth v1.0.0 (branch auth-v2)
 
-Repository Commit: 3475559d32479ea3c2442152bcfc856e2e66b140
+Repository Commit: 3f3536fcec8109b1b5a1084ae6d056cf4f7f86f7
 Both repositories are read-only references.
 Cleanup Status: Clean
 Cleanup Info: Register shared workflow service; existing classifications retained. UI/SDK/custom/CSS: 0.
@@ -13,7 +13,7 @@ Cleanup Info: Register shared workflow service; existing classifications retaine
 
 **Repository:** `adityathute/shivanyams`  
 **Branch:** `shiv-v2`  
-**Source snapshot:** `3475559d32479ea3c2442152bcfc856e2e66b140` (465 tracked paths, reconciled for dependency inventory; classifications retained).
+**Source snapshot:** `3f3536fcec8109b1b5a1084ae6d056cf4f7f86f7` (465 tracked paths; dependency-only cleanup, classifications retained).
 **Inventory rule:** Every tracked file in the source snapshot plus this inventory file itself is listed below. New or moved files must be added/updated in the next report refresh.
 
 ## Summary
@@ -67,7 +67,7 @@ Reference headers are standardized across all 231 eligible files. The four batch
 
 ## Frontend architecture inventory
 
-Step 12.5.5.1: exact src inventory 283 files (183 non-test JS/TS-family sources, 11 tests, 81 CSS, eight other); 29 public files. Within src: 49 Clean, 199 Cleanup Pending, 35 Not Reviewed; 50 Organized and 233 Legacy. Representative architecture boundaries and audit priorities recorded in PROJECT_REPORTS.md. Inventory only, no classification promotions or source changes. Owner baseline passed 87 tests, zero-warning ESLint and strict TypeScript. Step 12.5.5.3 A adds two files and reviews contact moderation; current src inventory 285 files, 48 Clean, 203 Cleanup Pending, 34 Not Reviewed; 52 Organized, 233 Legacy. Batch A verified: 91 tests and build passed. Batch B adds two files; current src inventory 287 files, 47 Clean, 206 Cleanup Pending, 34 Not Reviewed; 54 Organized and 233 Legacy. Batch B corrected and owner verified: 95 tests, strict TypeScript, zero-warning ESLint and production build passed. Batch C inventories 19 direct dependencies and 415 lockfile entries (including root); no manifest or source changes; exhaustive reference evidence pending.
+Step 12.5.5.1: exact src inventory 283 files (183 non-test JS/TS-family sources, 11 tests, 81 CSS, eight other); 29 public files. Within src: 49 Clean, 199 Cleanup Pending, 35 Not Reviewed; 50 Organized and 233 Legacy. Representative architecture boundaries and audit priorities recorded in PROJECT_REPORTS.md. Inventory only, no classification promotions or source changes. Owner baseline passed 87 tests, zero-warning ESLint and strict TypeScript. Step 12.5.5.3 A adds two files and reviews contact moderation; current src inventory 285 files, 48 Clean, 203 Cleanup Pending, 34 Not Reviewed; 52 Organized, 233 Legacy. Batch A verified: 91 tests and build passed. Batch B adds two files; current src inventory 287 files, 47 Clean, 206 Cleanup Pending, 34 Not Reviewed; 54 Organized and 233 Legacy. Batch B corrected and owner verified: 95 tests, strict TypeScript, zero-warning ESLint and production build passed. Batch C2 removes only unused shivanya-ai from Portal manifest and lockfile after owner tracked-reference audit. Current direct declarations 18, lockfile entries 414 including root; all other package records unchanged. Clean install and regression verification pending. No file classification changes.
 
 ## Backend security closeout
 

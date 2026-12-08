@@ -437,7 +437,7 @@ class RemainingCategoryWorkflowTests(APITestCase):
             for _ in range(3):
                 CommentReport.objects.create(comment=root, reporter_auth_id="viewer", reason="spam")
         request = APIRequestFactory().get("/")
-        request.user = ExternalAuthUser({"id": "viewer"})
+        request.user = ExternalAuthUser("viewer", {})
         context = {"request": request}
         queryset = Comment.objects.filter(post=post, parent__isnull=True).order_by("created_at")
         expected = CommentSerializer(queryset, many=True, context=context).data

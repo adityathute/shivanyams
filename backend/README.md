@@ -3,7 +3,7 @@ Reference Repositories:
   shivanya-sdk v1.0.0 (branch sdk-v2)
   shivanya-auth v1.0.0 (branch auth-v2)
 
-Repository Commit: 312c7c24b5ab1211f534ce9c2f871004d0441398
+Repository Commit: 0a066bb32cdd85ce6226ae9a78f3774d4b553c55
 Both repositories are read-only references.
 -->
 <!-- Cleanup Status: Clean -->
@@ -66,6 +66,17 @@ Canonical content kinds: `jobs`, `schemes`, `exams`, `admit-cards`, `results`, `
 Drafts and revisions are validated separately from the active published version. Publication refreshes linked published workflow ancestors (Jobs → Exams → Admit Cards → Results), without applying their unpublished versions. Optional IndexNow submissions occur after committed publish/review, direct admin update and delete operations, using old/new public URLs and affected ancestors. Local development makes no IndexNow request by default. Set `INDEXNOW_KEY` and `INDEXNOW_SITE_URL` only after hosting the key file at the canonical HTTPS origin; see [SEO and AI search](../docs/SEO-AND-AI-SEARCH.md). A bounded best-effort request logs failures without rolling back publication. No durable retry queue is included.
 
 ## Verification
+
+Backend linting uses `backend/ruff.toml` and Ruff 0.17.6 in the separate development audit environment. From the repository root on Windows:
+
+```powershell
+$ruffPython = "$env:LOCALAPPDATA\shivanya-audit\Scripts\python.exe"
+& $ruffPython -m ruff check backend --statistics
+& $ruffPython -m ruff check backend --select F401,F841,RUF059
+```
+
+Python 3.12 matches Docker and backend CI. Historical migrations are excluded even when explicitly passed to Ruff under this configuration. Do not use automatic or unsafe fixes on migrations; review application changes before committing. The lint policy retains RUF012 and BLE001 for individual review. Ruff is not a production dependency. CI lint gating is deferred until the existing diagnostics are resolved.
+
 
 ```powershell
 python -m pip check

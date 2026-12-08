@@ -4,10 +4,10 @@ Reference Repositories:
   shivanya-sdk v1.0.0 (branch sdk-v2)
   shivanya-auth v1.0.0 (branch auth-v2)
 
-Repository Commit: 181d7f8c6c579ab5db16e78a29dadbb070df7b8f
+Repository Commit: 0a066bb32cdd85ce6226ae9a78f3774d4b553c55
 Both repositories are read-only references.
 Cleanup Status: Clean
-Cleanup Info: Backend unused imports and variables; no inventory changes. UI/CSS: 0.
+Cleanup Info: Backend lint configuration and verified unused-code results. UI/CSS: 0.
 -->
 # SHIVANYAMS V2 — Project Reports
 
@@ -23,7 +23,7 @@ Cleanup Info: Backend unused imports and variables; no inventory changes. UI/CSS
 | package.json version | `1.0.2` |
 | Framework | Next.js `16.4.6` |
 | React | `19.2.8` |
-| Last audited branch snapshot | `181d7f8c6c579ab5db16e78a29dadbb070df7b8f` plus final unused local removal |
+| Last audited branch snapshot | `0a066bb32cdd85ce6226ae9a78f3774d4b553c55` plus backend Ruff configuration |
 
 Product/repository identity is SHIVANYAMS V2. The npm package metadata records release `1.0.2` and supplies the sidebar version at build time; V2 remains the product/repository identity.
 
@@ -31,14 +31,14 @@ Product/repository identity is SHIVANYAMS V2. The npm package metadata records r
 
 | Metric | Count |
 |---|---:|
-| Total tracked files | 458 |
+| Total tracked files | 459 |
 | Clean | 83 |
-| Cleanup Pending | 318 |
+| Cleanup Pending | 319 |
 | Not Reviewed | 57 |
-| Reviewed files | 401 |
+| Reviewed files | 402 |
 | Review completion | 87.6% |
 | Organized | 90 |
-| Legacy | 368 |
+| Legacy | 369 |
 
 ## Reference metadata standardization
 
@@ -73,6 +73,8 @@ All 231 eligible source, stylesheet, configuration and project-document files no
 **Batch 43:** Audited Portal migrations `0024`–`0032`, including duplicate-number branches, merge points and guarded legacy-column cleanup. No further safe source edit was justified from static inspection alone. All ten files remain Cleanup Pending / Legacy.
 
 ## Recent implementation update
+
+**12.5.4.2 B:** Owner verified F401/F841/RUF059 pass. Non-migration baseline 111 diagnostics: RUF012 86, I001 17, BLE001 2, PIE810 2, FURB167 2, SIM102 1, C408 1. Added backend/ruff.toml with Python 3.12 (Dockerfile and backend CI agree), explicit baseline and correctness rules, forced historical migration exclusion, no automatic fixes, and first-party import grouping. No blanket RUF012 suppression; configuration execution and remaining cleanup pending. Existing CI not changed while lint debt remains. One configuration file added, no application or database changes.
 
 **12.5.4.2 A follow-up:** Owner's targeted Ruff run found one remaining F841 in the comments analytics branch. Removed only the unused post_ids assignment; existing queries and response unchanged. Duplicate newsletter lookup noticed and retained for later query audit. Targeted rerun pending. Inventory unchanged.
 
@@ -169,9 +171,9 @@ Local SDK package versions in `package.json`: `shivanya-core 1.1.0`, `shivanya-a
 
 | Commit | Changes |
 |---|---|
-| `181d7f8c6c579ab5db16e78a29dadbb070df7b8f` | Backend unused imports and local bindings |
-| `392bd24e4e7ec3c0f0f437bd9eca3650e788c246` | Frontend regression runner; 87 tests verified |
-| `83620f1a6248839ec0c578fdf53fc32e6e969b86` | Shared raw localized text |
+| `0a066bb32cdd85ce6226ae9a78f3774d4b553c55` | Final unused comment analytics binding removal |
+| `181d7f8c6c579ab5db16e78a29dadbb070df7b8f` | Unused backend imports and bindings |
+| `392bd24e4e7ec3c0f0f437bd9eca3650e788c246` | Frontend regression runner; 87 tests passed |
 
 **Latest owner evidence:** Portal registry migration commit `0679dd39aab9b6dae3af3b1018988429f5dbe400`: clean npm install (360 packages), both QPDF assets present, ESLint and TypeScript passed, production build and dev server succeeded (admin edit route HTTP 200). Previous crawler revision passed Django check and 5/5 IndexNow tests. Auth registry install/build and 32/32 backend tests passed per owner. All six SDK versions are published; no local SDK build or tarball lock rewriting is necessary. ESLint 9 emitted an install-time deprecation warning, not a lint failure. New CI and Docker configuration need runtime verification; no deployment performed. Ports and dependency versions unchanged.
 

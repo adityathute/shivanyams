@@ -1,0 +1,24 @@
+# File Location: shivanyams/backend/ruff.toml
+# Reference Repositories: shivanya-sdk v1.0.0 (sdk-v2); shivanya-auth v1.0.0 (auth-v2), read-only.
+# Repository Commit: 0a066bb32cdd85ce6226ae9a78f3774d4b553c55
+# Cleanup Status: Cleanup Pending
+# Cleanup Info: Explicit backend lint policy; migration history protected; local configuration verification pending. UI/SDK/custom components/CSS selectors: 0.
+
+target-version = "py312"
+extend-exclude = ["**/migrations/**"]
+force-exclude = true
+respect-gitignore = true
+fix = false
+unsafe-fixes = false
+
+[lint]
+# Retain baseline correctness, import ordering and reviewed cleanup rules.
+# Keep RUF012 enabled until Django/DRF declarations are assessed individually.
+select = [
+    "E4", "E7", "E9", "F", "I",
+    "RUF012", "RUF059",
+    "BLE001", "PIE810", "FURB167", "SIM102", "C408", "UP031",
+]
+
+[lint.isort]
+known-first-party = ["apps", "config"]

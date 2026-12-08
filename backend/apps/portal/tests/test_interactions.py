@@ -366,3 +366,32 @@ class ImportantLinkFreshnessTests(APITestCase):
         self.assertEqual(len(self.client.get(url).data), 1)
         link.delete()
         self.assertEqual(self.client.get(url).data, [])
+
+
+class PeriodStatisticsTests(APITestCase):
+    def test_period_counts_and_current_status(self):
+        from datetime import timedelta
+
+        from apps.portal.models import WebsiteVisitor
+
+        now = timezone.now()
+        visitor = WebsiteVisitor.objects.create(visitor_id="stats-browser")
+        for age in (1, 2, 8, 20, 31):
+            view = WebsiteView.objects.create(visitor=visitor, path="/")
+            WebsiteView.objects.filter(pk=view.pk).update(viewed_at=now - timedelta(days=age))
+        url = reverse("admin-dashboard-stats")
+        self.assertIn(self.client.get(url, {"type": "statistics"}).status_code, (401, 403))
+        self.client.force_authenticate(user=ExternalAuthUser("admin", {"roles": ["admin"]}))
+        seven = self.client.get(url, {"type": "statistics", "period": "7"})
+        self.assertEqual(seven.status_code, 200)
+        self.assertEqual(seven.data["metrics"]["website_views"]["value"], 2)
+        self.assertEqual(seven.data["metrics"]["website_views"]["previous"], 1)
+        self.assertTrue(seven.data["metrics"]["drafts"]["snapshot"])
+        self.assertIsNone(seven.data["metrics"]["drafts"]["previous"])
+        thirty = self.client.get(url, {"type": "statistics", "period": "30"}).data["metrics"]
+        self.assertEqual(thirty["website_views"]["value"], 4)
+        self.assertEqual(thirty["website_views"]["previous"], 1)
+        all_time = self.client.get(url, {"type": "statistics", "period": "all"}).data["metrics"]
+        self.assertEqual(all_time["website_views"]["value"], 5)
+        self.assertIsNone(all_time["website_views"]["previous"])
+        self.assertEqual(self.client.get(url, {"type": "statistics", "period": "invalid"}).status_code, 400)

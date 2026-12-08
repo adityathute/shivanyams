@@ -31,14 +31,14 @@ Product/repository identity is SHIVANYAMS V2. The npm package metadata records r
 
 | Metric | Count |
 |---|---:|
-| Total tracked files | 474 |
+| Total tracked files | 478 |
 | Clean | 81 |
-| Cleanup Pending | 341 |
+| Cleanup Pending | 345 |
 | Not Reviewed | 52 |
-| Reviewed files | 422 |
-| Review completion | 89.0% |
-| Organized | 102 |
-| Legacy | 372 |
+| Reviewed files | 426 |
+| Review completion | 89.1% |
+| Organized | 105 |
+| Legacy | 373 |
 
 ## Reference metadata standardization
 
@@ -705,3 +705,7 @@ Source 8f28e806f2f29be88db93a681427ef8cb1d10bbb; reuse existing Jobs date palett
 ## Admin visitor identity grouping
 
 Account/browser event grouping, original snapshots preserved; IP informational only. One pending/organized helper and one pending/legacy migration. 474 tracked files. Migration and runtime tests pending.
+
+## Dedicated admin statistics
+
+18 metrics moved to /admin/statistics; real period aggregates and current status snapshots; existing drill-downs remain all-time. Four new files (three organized, one legacy shared dashboard). Runtime checks pending.

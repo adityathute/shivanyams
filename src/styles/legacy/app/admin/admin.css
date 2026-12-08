@@ -3475,3 +3475,61 @@ dialog.admin-post-import-dialog::backdrop {
   min-width: 0;
   overflow-wrap: anywhere;
 }
+
+
+/* Dedicated statistics page; reuse dashboard metric cards and SDK controls. */
+.admin-statistics-header h1,
+.admin-statistics-controls,
+.admin-statistics-card .admin-statistics-comparison {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.admin-statistics-controls {
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+
+.admin-statistics-controls > .shivanya-select-field {
+  min-width: 170px;
+}
+
+.admin-statistics-note {
+  font-size: 12px;
+  color: var(--text-secondary, #718198);
+  margin: 0 0 16px;
+}
+
+.admin-statistics-card .admin-statistics-comparison {
+  justify-content: center;
+  font-size: 11px;
+  line-height: 1.3;
+  font-weight: 600;
+  color: var(--text-secondary, #718198);
+  white-space: nowrap;
+}
+
+.admin-statistics-card .trend-up { color: #15803d; }
+.admin-statistics-card .trend-down { color: #dc2626; }
+[data-theme="dark"] .admin-statistics-card .trend-up { color: #4ade80; }
+[data-theme="dark"] .admin-statistics-card .trend-down { color: #f87171; }
+
+.admin-statistics-error {
+  margin-bottom: 12px;
+  color: var(--text-secondary, #718198);
+}
+
+@media (max-width: 900px) {
+  .admin-dashboard-header-actions > .admin-statistics-action {
+    width: 100%;
+    box-sizing: border-box;
+  }
+  .admin-statistics-header { flex-wrap: wrap; }
+}
+
+@media (max-width: 650px) {
+  .admin-statistics-controls { width: 100%; justify-content: stretch; }
+  .admin-statistics-controls > * { flex: 1 1 100%; }
+  .admin-statistics-card .admin-statistics-comparison { font-size: 10px; }
+}

@@ -13,20 +13,20 @@ Cleanup Info: Register shared workflow service; existing classifications retaine
 
 **Repository:** `adityathute/shivanyams`  
 **Branch:** `shiv-v2`  
-**Source snapshot:** `d613340b91c030a8f7082824dc21d13c0e7b9cc6` plus visitor identity grouping (474 candidate tracked paths).
+**Source snapshot:** `8b993e69c9657264ad14a587643cff1848b454ca` plus dedicated statistics changes (478 candidate tracked paths).
 **Inventory rule:** Every tracked file in the source snapshot plus this inventory file itself is listed below. New or moved files must be added/updated in the next report refresh.
 
 ## Summary
 
 | Metric | Count |
 |---|---:|
-| Total tracked files | 474 |
+| Total tracked files | 478 |
 | Clean | 81 |
-| Cleanup Pending | 341 |
+| Cleanup Pending | 345 |
 | Not Reviewed | 52 |
-| Organized | 102 |
-| Legacy | 372 |
-| Reviewed files | 422 |
+| Organized | 105 |
+| Legacy | 373 |
+| Reviewed files | 426 |
 
 **Classification note:** `Organized` means the file has been inspected, corrected and brought in line with current project standards; folder location alone does not determine this label. `Legacy` means older, incomplete, unmodernized or unmigrated code. `Not Reviewed` files remain provisionally `Legacy` until their audit. Cleanup Status and Structure Status are related but separately tracked.
 
@@ -555,3 +555,7 @@ Step 12.5.4.4 stages 1–7 completed in local automated scope; final evidence an
 | 472 | `shivanyams/src/components/portal/utils/WorkflowListingDate.tsx` | Cleanup Pending | Organized |
 | 473 | `shivanyams/backend/apps/portal/visitor_analytics.py` | Cleanup Pending | Organized |
 | 474 | `shivanyams/backend/apps/portal/migrations/0067_websiteview_browser_key.py` | Cleanup Pending | Legacy |
+| 475 | `shivanyams/src/app/admin/statistics/page.tsx` | Cleanup Pending | Organized |
+| 476 | `shivanyams/src/app/admin/statistics/StatisticsCards.tsx` | Cleanup Pending | Organized |
+| 477 | `shivanyams/backend/apps/portal/statistics.py` | Cleanup Pending | Organized |
+| 478 | `shivanyams/src/app/admin/AdminDashboard.tsx` | Cleanup Pending | Legacy |

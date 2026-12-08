@@ -86,6 +86,7 @@ from .serializers import (
     PostWriteSerializer,
     RelatedPostSerializer,
 )
+from .statistics import PERIODS, statistics_payload
 from .visitor_analytics import VisitorAnalytics, account_key, browser_key
 from .workflow import (
     is_public_workflow_post,
@@ -2629,6 +2630,11 @@ class AdminDashboardStats(AdminIdentityDisplayMixin, APIView):
 
     def get(self, request):
         reaction_filter = request.query_params.get("type")
+        if reaction_filter == "statistics":
+            period = request.query_params.get("period", "30")
+            if period not in PERIODS:
+                raise ValidationError({"period": "Invalid statistics period."})
+            return Response(statistics_payload(period))
         if reaction_filter == "saved":
             saved_rows = list(SavedPost.objects.values("post_id", "post__title_en", "post__slug").annotate(saves=Count("id"), users=Count("user_auth_id", filter=~Q(user_auth_id=""), distinct=True)).order_by("-saves", "post__title_en"))
             return Response({

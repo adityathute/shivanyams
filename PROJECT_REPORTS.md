@@ -4,7 +4,7 @@ Reference Repositories:
   shivanya-sdk v1.0.0 (branch sdk-v2)
   shivanya-auth v1.0.0 (branch auth-v2)
 
-Repository Commit: 502bf4d2ece356471e0203f75d9f3cc56f106d0c
+Repository Commit: 87e1106c72fb60c800d40769a8a0fc2b75a1092a
 Both repositories are read-only references.
 Cleanup Status: Clean
 Cleanup Info: Verified Python cleanup and initial service inventory. UI/SDK/custom components/CSS selectors: 0.
@@ -23,7 +23,7 @@ Cleanup Info: Verified Python cleanup and initial service inventory. UI/SDK/cust
 | package.json version | `1.0.2` |
 | Framework | Next.js `16.4.6` |
 | React | `19.2.8` |
-| Last audited branch snapshot | `502bf4d2ece356471e0203f75d9f3cc56f106d0c` plus I query changes |
+| Last audited branch snapshot | `87e1106c72fb60c800d40769a8a0fc2b75a1092a` plus J query changes |
 
 Product/repository identity is SHIVANYAMS V2. The npm package metadata records release `1.0.2` and supplies the sidebar version at build time; V2 remains the product/repository identity.
 
@@ -129,7 +129,11 @@ Replaced the two-stage relation-ID and public-parent lookup with a single distin
 
 ### I — Related-post descendant metadata batching
 
-Deduplicated public examination descendants before batching ordered dates, active ordered links and category-specific detail objects. Summary serialization uses loaded rows with exact fallback queries for other callers. Existing graph traversal, publication rules, translation, date and link fallbacks and update sorting retained. Added three-result fixture with three batch queries, zero subsequent summary queries, inactive-link exclusion and direct serialization parity. Local Ruff and runtime assertions pending; full endpoint profiling remains pending. No schema, dependency, UI or inventory changes.
+Deduplicated public examination descendants before batching ordered dates, active ordered links and category-specific detail objects. Summary serialization uses loaded rows with exact fallback queries for other callers. Existing graph traversal, publication rules, translation, date and link fallbacks and update sorting retained. Added three-result fixture with three batch queries, zero subsequent summary queries, inactive-link exclusion and direct serialization parity. Owner verified commit 87e1106c: Ruff zero errors after import correction, 140/140 tests in 15.109 seconds on isolated PostgreSQL 16, metadata and parity assertions passed, system and migration checks passed, API activated, all five services healthy, temporary resources removed and Git clean. Full endpoint profiling remains pending. No schema, dependency, UI or inventory changes.
+
+### J — Public comment thread query optimization
+
+Load approved public replies breadth-first by depth and annotate distinct reaction/report counts and authenticated viewer reaction/report counts. Preserve existing recursive response, approved-only reply visibility, ordering and all-report counts including dismissed reports. Write and admin paths retain original serializer fallbacks. Added four-query three-level fixture with zero subsequent serialization queries and recursive response parity, including multiple reactions/reports and hidden replies. Runtime checks pending; join cost and full endpoint profiling remain unmeasured. No schema, dependency, UI or inventory changes.
 
 ## Recent implementation update
 

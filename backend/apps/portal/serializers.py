@@ -3,14 +3,14 @@
 #   shivanya-sdk v1.0.0 (branch sdk-v2)
 #   shivanya-auth v1.0.0 (branch auth-v2)
 #
-# Repository Commit: 502bf4d2ece356471e0203f75d9f3cc56f106d0c
+# Repository Commit: 87e1106c72fb60c800d40769a8a0fc2b75a1092a
 # Both repositories are read-only references.
 # Cleanup Status: Cleanup Pending
-# Cleanup Info: Existing tool metadata validation retained; related tool metadata, active/public filtering and target/category/duplicate validation added. Validated structured instruction shapes within existing configuration JSON; no migration. UI/CSS: 0. Runtime checks pending. Document Generator registration; runtime verification pending. Validated exam relationships and reciprocal published links; admin edits only outgoing relationships. Job linked exam summary and date separation; runtime verification pending. Nested exam groups, subjects and fee serializers with name and nonnegative amount validation; omitted lists preserve existing records; explicit empty lists clear them. Runtime verification pending. Linked examination summary includes exam type and custom Other Important Date rows; recruitment application dates remain excluded. Runtime verification pending. Linked exam summary mirrors all saved examination dates in admin order, including notification and application schedule; parent job dates are independent. UI/CSS: 0. Runtime verification pending. Published exam summaries include deduplicated admit-card/result descendants; child summaries expose all saved dates and active links plus detail-field fallbacks. Independent serializer fields included automatically. UI/CSS: 0. Runtime pending. Published examination summaries include active important links and official website fallback through the same workflow link helper as admit cards/results. Group keys, translations and ordering preserved. UI/CSS: 0; runtime pending. Validated localized benefit rows; existing generic nested save and public serialization handle all scheme fields. UI/CSS: 0. Runtime pending. Validated guide section types, localized text, stable unique IDs, HTTPS images, table shapes and bounded nesting. Generic detail save/public serializer reused. UI/CSS: 0. Runtime pending. Import ordering only; application body unchanged. UI/SDK/CSS: 0. Ruff and Django verification pending. D3: preserve ImportantLink fields and explicit JobPostFee validators override with targeted RUF012 annotations. UI/SDK/CSS: 0. Runtime pending. D: Reuse shared graph, ranks and relation types; retain neighbour traversal and write validation. UI/SDK/custom/CSS: 0. Local runtime verification pending. Ruff I001 workflow import formatting corrected; UI/SDK/custom/CSS: 0; runtime verification pending. G: remove redundant read relation prefetch or batch FAQ helpful counts; UI/SDK/custom/CSS: 0; local verification pending. I: batch public descendant dates, active links and category details; UI/SDK/custom/CSS: 0; runtime verification pending.
+# Cleanup Info: Existing tool metadata validation retained; related tool metadata, active/public filtering and target/category/duplicate validation added. Validated structured instruction shapes within existing configuration JSON; no migration. UI/CSS: 0. Runtime checks pending. Document Generator registration; runtime verification pending. Validated exam relationships and reciprocal published links; admin edits only outgoing relationships. Job linked exam summary and date separation; runtime verification pending. Nested exam groups, subjects and fee serializers with name and nonnegative amount validation; omitted lists preserve existing records; explicit empty lists clear them. Runtime verification pending. Linked examination summary includes exam type and custom Other Important Date rows; recruitment application dates remain excluded. Runtime verification pending. Linked exam summary mirrors all saved examination dates in admin order, including notification and application schedule; parent job dates are independent. UI/CSS: 0. Runtime verification pending. Published exam summaries include deduplicated admit-card/result descendants; child summaries expose all saved dates and active links plus detail-field fallbacks. Independent serializer fields included automatically. UI/CSS: 0. Runtime pending. Published examination summaries include active important links and official website fallback through the same workflow link helper as admit cards/results. Group keys, translations and ordering preserved. UI/CSS: 0; runtime pending. Validated localized benefit rows; existing generic nested save and public serialization handle all scheme fields. UI/CSS: 0. Runtime pending. Validated guide section types, localized text, stable unique IDs, HTTPS images, table shapes and bounded nesting. Generic detail save/public serializer reused. UI/CSS: 0. Runtime pending. Import ordering only; application body unchanged. UI/SDK/CSS: 0. Ruff and Django verification pending. D3: preserve ImportantLink fields and explicit JobPostFee validators override with targeted RUF012 annotations. UI/SDK/CSS: 0. Runtime pending. D: Reuse shared graph, ranks and relation types; retain neighbour traversal and write validation. UI/SDK/custom/CSS: 0. Local runtime verification pending. Ruff I001 workflow import formatting corrected; UI/SDK/custom/CSS: 0; runtime verification pending. G: remove redundant read relation prefetch or batch FAQ helpful counts; UI/SDK/custom/CSS: 0; local verification pending. I: batch public descendant dates, active links and category details; UI/SDK/custom/CSS: 0; runtime verification pending. J: public thread depth batching and reaction/report annotations; UI/SDK/custom/CSS: 0; local verification pending.
 
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import transaction
-from django.db.models import Prefetch, Q, prefetch_related_objects
+from django.db.models import Count, Max, Prefetch, Q, prefetch_related_objects
 from rest_framework import serializers
 
 from .comment_moderation import validate_comment_content
@@ -1621,18 +1621,51 @@ class CommentSerializer(serializers.ModelSerializer):
             "updated_at",
         )
 
+    @staticmethod
+    def load_public_threads(queryset, user_id=None):
+        """Load approved replies by depth, with viewer-specific counts."""
+        def with_counts(rows):
+            rows = rows.annotate(
+                thread_likes=Count("reactions", filter=Q(reactions__reaction="like"), distinct=True),
+                thread_dislikes=Count("reactions", filter=Q(reactions__reaction="dislike"), distinct=True),
+                thread_reports=Count("reports", distinct=True),
+            )
+            if user_id is not None:
+                rows = rows.annotate(
+                    thread_user_reaction=Max("reactions__reaction", filter=Q(reactions__user_auth_id=user_id)),
+                    thread_user_reports=Count("reports", filter=Q(reports__reporter_auth_id=user_id), distinct=True),
+                )
+            return rows
+
+        roots = list(with_counts(queryset))
+        frontier = roots
+        while frontier:
+            parents = {comment.pk: comment for comment in frontier}
+            for parent in frontier:
+                parent.thread_replies = []
+            frontier = list(with_counts(Comment.objects.filter(
+                parent_id__in=parents, status=Comment.Status.APPROVED,
+            ).order_by("created_at")))
+            for reply in frontier:
+                parents[reply.parent_id].thread_replies.append(reply)
+        return roots
+
     def get_replies(self, obj):
-        replies = obj.replies.filter(status=Comment.Status.APPROVED).order_by(
-            "created_at"
-        )
+        replies = getattr(obj, "thread_replies", None)
+        if replies is None:
+            replies = obj.replies.filter(status=Comment.Status.APPROVED).order_by("created_at")
         return CommentSerializer(replies, many=True, context=self.context).data
 
     def get_likes_count(self, obj):
+        if hasattr(obj, "thread_likes"):
+            return obj.thread_likes
         return obj.reactions.filter(
             reaction="like"
         ).count()
 
     def get_dislikes_count(self, obj):
+        if hasattr(obj, "thread_dislikes"):
+            return obj.thread_dislikes
         return obj.reactions.filter(
             reaction="dislike"
         ).count()
@@ -1641,24 +1674,32 @@ class CommentSerializer(serializers.ModelSerializer):
         request = self.context.get("request")
         if not request or not getattr(request.user, "is_authenticated", False):
             return None
+        if hasattr(obj, "thread_user_reaction"):
+            return obj.thread_user_reaction
         reaction = obj.reactions.filter(
             user_auth_id=str(request.user.id)
         ).values_list("reaction", flat=True).first()
         return reaction
 
     def get_report_count(self, obj):
+        if hasattr(obj, "thread_reports"):
+            return obj.thread_reports
         return obj.reports.count()
 
     def get_user_has_reported(self, obj):
         request = self.context.get("request")
         if not request or not getattr(request.user, "is_authenticated", False):
             return False
+        if hasattr(obj, "thread_user_reports"):
+            return obj.thread_user_reports > 0
         return obj.reports.filter(reporter_auth_id=str(request.user.id)).exists()
 
     def get_user_report_count(self, obj):
         request = self.context.get("request")
         if not request or not getattr(request.user, "is_authenticated", False):
             return 0
+        if hasattr(obj, "thread_user_reports"):
+            return obj.thread_user_reports
         return obj.reports.filter(reporter_auth_id=str(request.user.id)).count()
 
     def get_report_limit_reached(self, obj):

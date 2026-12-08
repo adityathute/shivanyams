@@ -4,7 +4,7 @@ Reference Repositories:
   shivanya-sdk v1.0.0 (branch sdk-v2)
   shivanya-auth v1.0.0 (branch auth-v2)
 
-Repository Commit: fa3dbb342df9a509ecb66583a1a8bee82fc4d66d
+Repository Commit: 5e759d33cd2678576801c26a7d508fc804847cd1
 Both repositories are read-only references.
 Cleanup Status: Clean
 Cleanup Info: Register shared workflow service; existing classifications retained. UI/SDK/custom/CSS: 0.
@@ -13,7 +13,7 @@ Cleanup Info: Register shared workflow service; existing classifications retaine
 
 **Repository:** `adityathute/shivanyams`  
 **Branch:** `shiv-v2`  
-**Source snapshot:** `1e41466238ee4fc00827d9583c7b1e2d8be8c205` (461 tracked paths, reconciled for V documentation closeout; classifications retained).
+**Source snapshot:** `5e759d33cd2678576801c26a7d508fc804847cd1` (461 tracked paths, reconciled for final backend security documentation; classifications retained).
 **Inventory rule:** Every tracked file in the source snapshot plus this inventory file itself is listed below. New or moved files must be added/updated in the next report refresh.
 
 ## Summary
@@ -64,6 +64,10 @@ Reference headers are standardized across all 231 eligible files. The four batch
 ## Scheme implementation inventory update
 
 - Added `backend/apps/portal/migrations/0061_scheme_details.py` and `src/components/scheme/scheme-copy.ts`; both remain Cleanup Pending / Legacy until runtime integration verification. All other existing classifications retained. Complete staged tree verified directly.
+
+## Backend security closeout
+
+Step 12.5.4.4 stages 1–7 completed in local automated scope; final evidence and production gates are in PROJECT_REPORTS.md. The final Docker candidate scans report zero critical/high findings and 28 unfixed findings per image. Runtime restrictions and both image comparisons verified by owner. No file classification changed in this documentation-only closeout; pending files are not promoted to Clean based on a limited security review.
 
 ## Complete tracked-file register
 

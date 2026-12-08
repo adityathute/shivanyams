@@ -4,7 +4,7 @@ Reference Repositories:
   shivanya-sdk v1.0.0 (branch sdk-v2)
   shivanya-auth v1.0.0 (branch auth-v2)
 
-Repository Commit: fa3dbb342df9a509ecb66583a1a8bee82fc4d66d
+Repository Commit: 5e759d33cd2678576801c26a7d508fc804847cd1
 Both repositories are read-only references.
 Cleanup Status: Clean
 Cleanup Info: Verified Python cleanup and initial service inventory. UI/SDK/custom components/CSS selectors: 0.
@@ -23,7 +23,7 @@ Cleanup Info: Verified Python cleanup and initial service inventory. UI/SDK/cust
 | package.json version | `1.0.2` |
 | Framework | Next.js `16.4.6` |
 | React | `19.2.8` |
-| Last audited branch snapshot | `1e41466238ee4fc00827d9583c7b1e2d8be8c205` plus V documentation closeout |
+| Last audited branch snapshot | `5e759d33cd2678576801c26a7d508fc804847cd1` plus security documentation closeout |
 
 Product/repository identity is SHIVANYAMS V2. The npm package metadata records release `1.0.2` and supplies the sidebar version at build time; V2 remains the product/repository identity.
 
@@ -138,8 +138,69 @@ Five-post query counts from O to U: 41→21 public, 46→22 admin. Fifteen-post 
 3. Django production security settings — owner local check had expected W004/W008/W012/W016/W018; simulated HTTPS production settings left W005/W021. Validate HSTS duration/preload prerequisites, normalize blank cookie domain, document proxy trust and staged HSTS, preserve current production template values and local HTTP defaults. Three isolated settings tests added. Owner verified dc1f8070: Ruff passed, 155 tests in 18.835 s, 42 scenarios in 6.105 s, five local containers healthy and clean Git. Latest simulated deploy output and exact image equality not supplied. Local implementation verification complete; live VPS Nginx/TLS, secret and cross-origin cookie verification pending; warnings not suppressed. No deployment.
 4. Authentication, permissions and CSRF — inspected Portal Auth boundary, role policy and routes plus read-only Auth /me serializer at d13f4657. Reject upstream redirects and non-boolean success, validate scalar identity (bounded, printable, nonblank), preserve valid legacy ID fallback when id key absent. Existing permission policy retained. Add seven tests for malformed payloads, redirect, credential precedence, trusted/untrusted origins and mismatched CSRF, and actual admin bulk writes with mocked upstream. Owner reported 162-test regression and 42 performance scenarios with five healthy containers and clean Git; targeted report explicitly confirms 28 tests passed in 0.252 s. Local verification complete; exact image equality and live checks not supplied. Existing FAQ helpful-vote CSRF exception remains unchanged and requires separate frontend compatibility review before removal; it allows cross-site authenticated vote attempts. Real Auth service JWT/refresh/revocation and browser cross-origin verification remain open. No schema or dependency changes.
 5. API validation and sensitive data protection — align search suggestions with active categories and playable video visibility; reject malformed search history inputs, casefold expansion beyond storage bounds and invalid delete IDs; mark personal history reads private/no-store; validate contact field types, NUL and database length limits, bound verified profile names and validate substituted email. Owner verified 55cf7bc4: Ruff clean, 23 targeted tests in 1.597 s, 166 regression tests in 19.640 s, 42 scenarios in 6.145 s, five healthy local services and clean Git. Local verification complete; exact image equality not supplied. No schema/dependency changes. Broader serializer/HTML rendering, public identity exposure, other input endpoints and historical content remain separate review items; no claim of complete API security.
-6. Docker and container security — reviewed Portal Dockerfiles, build contexts, Compose and database deployment config. Drop all capabilities, enable no-new-privileges and bound PIDs for Portal API/web; retain non-root users, root-own API application source and preserve writable staticfiles and web cache. Extend build exclusions for nested credentials, logs and backup artifacts. Preserve existing network, ports, volumes and log rotation; PostgreSQL configuration unchanged. Owner verified 67a4f932 static checks, both builds, non-root UID/GID and candidate file permissions. Scout 1.24.0 reported API digest a057a6871f35: 46 findings (0 critical/4 high/2 medium/39 low/1 unspecified); web digest 24ea913a7620: 83 (0 critical/26 high/14 medium/43 low). Remediation A: explicit Trixie bases for Python 3.12 and Node 24, apt upgrades in build, remove global npm/Yarn from web runtime only; retain npm ci and lockfile. Inspected lockfile: no tar/glob entries, minimatch entries dev-only. Owner rescans after fa3dbb34: API caf581998d01 31 findings (0 critical/1 high/2 medium/28 low), web f83b7bd2d8d8 28 (0 critical/0 high/1 medium/27 low), 70 fewer findings combined; 29 of 30 high findings removed. API setuptools 70.3.0 is evidenced solely by pip/_vendor/bom.cdx.json; all other remaining reported findings have no fixed version in the supplied reports. Remediation B: uninstall actual pip package after installation and build-time pip check; assert not importable, preserve dependency ranges and ensurepip standard library. Runtime pip commands replaced by distribution metadata inventory and external audit. No scanner metadata edited. API rebuild/rescan, effective runtime restrictions, 166 regression tests, 42 performance scenarios and frontend smoke checks pending. Unfixed CVEs require explicit risk review; no zero-vulnerability claim. No deployment, migrations or dependency changes. Hard memory/CPU limits and read-only web filesystem deferred until measured workload and runtime-write compatibility review.
-7. Final security verification and documentation — pending.
+6. Docker and container security — reviewed Portal Dockerfiles, build contexts, Compose and database deployment config. Drop all capabilities, enable no-new-privileges and bound PIDs for Portal API/web; retain non-root users, root-own API application source and preserve writable staticfiles and web cache. Extend build exclusions for nested credentials, logs and backup artifacts. Preserve existing network, ports, volumes and log rotation; PostgreSQL configuration unchanged. Owner verified 67a4f932 static checks, both builds, non-root UID/GID and candidate file permissions. Scout 1.24.0 reported API digest a057a6871f35: 46 findings (0 critical/4 high/2 medium/39 low/1 unspecified); web digest 24ea913a7620: 83 (0 critical/26 high/14 medium/43 low). Remediation A: explicit Trixie bases for Python 3.12 and Node 24, apt upgrades in build, remove global npm/Yarn from web runtime only; retain npm ci and lockfile. Inspected lockfile: no tar/glob entries, minimatch entries dev-only. Owner rescans after fa3dbb34: API caf581998d01 31 findings (0 critical/1 high/2 medium/28 low), web f83b7bd2d8d8 28 (0 critical/0 high/1 medium/27 low), 70 fewer findings combined; 29 of 30 high findings removed. API setuptools 70.3.0 is evidenced solely by pip/_vendor/bom.cdx.json; all other remaining reported findings have no fixed version in the supplied reports. Remediation B: uninstall actual pip package after installation and build-time pip check; assert not importable, preserve dependency ranges and ensurepip standard library. Runtime pip commands replaced by distribution metadata inventory and external audit. No scanner metadata edited. Owner verified 5e759d33: final API digest acc84f999672 and unchanged web digest f83b7bd2d8d8 each report 28 findings (0 critical/0 high/1 medium/27 low); 73/129 findings removed, all 30 high findings absent. Both images activated locally; runtime privilege restrictions, 166 regression tests, 42 performance scenarios, external Python audit and 11 HTTP routes passed. Both running image comparisons True; system and migration checks clean; collectstatic dry-run identified 157 files. Five healthy containers, isolated test database/network removed, clean Git. Actual static write and browser authentication not yet verified. Local automated scope complete. No deployment, migrations or dependency changes. Hard memory/CPU limits and read-only web filesystem deferred until measured workload and runtime-write compatibility review.
+7. Final security verification and documentation — complete in the planned local automated scope (7/7 stages). Reconciled exact branch tree, verified owner-supplied reports and terminal evidence, retained remaining risk and production gates below. Documentation-only; no new build, deployment, schema change or runtime test performed by this closeout. Not a comprehensive security certification.
+
+### Final security baseline — 2026-12-08
+
+| Evidence | Owner result |
+|---|---|
+| Backend regression | 166/166 tests, 20.511 s, OK |
+| Dedicated performance | 2 tests, 42 scenarios, 6.227 s, OK |
+| Fresh isolated PostgreSQL | Migrations through portal 0066 and sessions applied |
+| Runtime Django checks | No issues; no model changes; migrate --check no pending output |
+| Static collection | 157 files identified in dry-run only |
+| Python dependency audit | 11 installed distributions, no known vulnerabilities; hash-lock warning remains |
+| Portal containers | Both healthy, running image comparisons True, UID 10001/1000, privileged false, CapDrop ALL, CapEff/CapBnd zero, NoNewPrivs 1, PID limits 128/256 |
+| HTTP smoke | /, /jobs, /schemes, /exams, /admit-cards, /results, /guides, /videos, /tools, /robots.txt, /sitemap.xml all 200 |
+| Local environment | All five containers healthy; temporary PostgreSQL container and network removed; Git clean |
+
+Latest three security implementation commits: 67a4f932 (container restrictions and context exclusions), fa3dbb34 (Trixie, OS updates, remove runtime npm/Yarn), 5e759d33 (remove runtime pip after build-time pip check).
+
+| Scout 1.24.0 image | Digest prefix | Critical | High | Medium | Low | Unspecified | Total |
+|---|---|---:|---:|---:|---:|---:|---:|
+| Original API | a057a6871f35 | 0 | 4 | 2 | 39 | 1 | 46 |
+| Original web | 24ea913a7620 | 0 | 26 | 14 | 43 | 0 | 83 |
+| Final API | acc84f999672 | 0 | 0 | 1 | 27 | 0 | 28 |
+| Final web | f83b7bd2d8d8 | 0 | 0 | 1 | 27 | 0 | 28 |
+
+Combined findings 129 to 56 (56.6% reduction); image-specific counts, not distinct CVEs. All remaining findings report no fixed version: Debian tar CVE-2025-45582 (medium) and 27 low findings per image across 13 packages. No findings suppressed. Scout temporary archive cleanup warning did not prevent report generation; scanner database revision not supplied. Zero reported critical/high is a snapshot, not proof of absence of exploitable defects. Auth and PostgreSQL images were not scanned in this Portal audit.
+
+Installed API distributions: Django 6.0.11; asgiref 3.13.0; django-cors-headers 4.9.0; django-filter 25.2; djangorestframework 3.18.3; gunicorn 26.2.0; psycopg-binary and psycopg 3.3.9; python-decouple 3.8; sqlparse 0.6.1; typing_extensions 4.16.0. Pip, standalone setuptools, Simple JWT and PyJWT absent from inventory. Build-time pip check retained; ensurepip standard library unchanged.
+
+### Final dedicated performance baseline
+
+Synthetic isolated in-process fixtures, query counts / median ms, not production load:
+
+| Category | Public list | Public detail | Admin list | Admin detail |
+|---|---:|---:|---:|---:|
+| Jobs | 22 / 37.83 | 21 / 34.53 | 13 / 24.29 | 12 / 23.03 |
+| Exams | 22 / 35.70 | 21 / 33.03 | 15 / 26.87 | 14 / 26.59 |
+| Admit Cards | 21 / 32.50 | 20 / 33.63 | 22 / 38.01 | 21 / 36.72 |
+| Results | 16 / 25.11 | 15 / 23.79 | 16 / 27.79 | 15 / 26.61 |
+| Schemes | 12 / 19.60 | 11 / 17.89 | 12 / 21.81 | 11 / 21.30 |
+| Guides | 12 / 18.30 | 11 / 16.61 | 12 / 20.55 | 11 / 19.99 |
+| Tools | 12 / 18.80 | 11 / 16.93 | 12 / 22.36 | 11 / 20.49 |
+| Videos | 12 / 17.99 | 11 / 16.54 | 12 / 20.85 | 11 / 20.33 |
+
+| Fixture | Public queries / ms | Admin queries / ms |
+|---|---:|---:|
+| 5 linked admits | 21 / 42.63 | 22 / 46.61 |
+| 15 linked admits | 21 / 59.73 | 22 / 72.58 |
+| 3 comment roots | 5 / 10.29 | 9 / 17.02 |
+| 15 comment roots | 5 / 22.75 | 9 / 51.23 |
+| Reported comments, 3 roots | — | 11 / 16.41 |
+| Reported comments, 15 roots | — | 11 / 36.65 |
+
+Query counts unchanged from prior security stage. Dedicated optimized SQL plan 0.280 ms vs legacy 0.335 ms, both 30 shared buffer hits; tiny fixture, timing not a capacity guarantee. Local memory snapshot: Portal API 78.27 MiB, web 71.71 MiB; all five services 468.18 MiB. No hard memory/CPU limit changes; idle figures cannot justify production limits.
+
+### Open acceptance gates
+
+- Actual static collection on intended volume, browser login/refresh/logout, admin read/write, CSRF across approved/unapproved origins, image optimization and representative tool/language interaction.
+- FAQ helpful-vote CSRF exception, broader serializer/HTML and public identity exposure, input endpoint review and historical content; real Auth JWT/refresh/revocation integration.
+- Live VPS TLS/Nginx forwarding trust, exact allowed hosts, secret permissions, cookie domains, staged HSTS, production deploy checks; backup and restore on representative data; explicit approval before release.
+- Reproducible hash-locked Python dependencies and reviewed base digests, refresh scans on new builds and advisories; review unfixed Debian risks before production, separate Auth/database image audits. Runtime web writable paths and shared network isolation review, representative resource/load tests.
+- Repository review/cleanup/organization are separate: 408/461 reviewed, 83 Clean, 325 Cleanup Pending, 53 Not Reviewed, 90 Organized, 371 Legacy. No new code-cleanup batch or release tag; no Master or production changes.
 
 ## Recent implementation update
 

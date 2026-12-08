@@ -151,7 +151,7 @@ export const HeroSection = memo(function HeroSection() {
     "--cloud-shadow": palette.clouds.shadow,
     "--cloud-opacity": palette.clouds.opacity,
     "--scene-copy-color": palette.landscape.brightness < .68 ? "#ffffff" : "#000000",
-    "--scene-copy-muted": palette.landscape.brightness < .68 ? "#c0d0e5" : "#36546f",
+    "--scene-copy-muted": palette.landscape.brightness < .68 ? "#e5e5e5" : "#333333",
     "--scene-copy-accent": "#075be8",
   } as CSSProperties : undefined, [palette]);
   const eclipseStyle = { "--solar-darkening": (sky?.solar?.coverage ?? 0) * .62 } as CSSProperties;

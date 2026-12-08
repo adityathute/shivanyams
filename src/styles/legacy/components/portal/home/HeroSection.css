@@ -1544,7 +1544,7 @@
    Avoid blend-mode surfaces that must recomposite against the changing sky. */
 .hero.home-scene-hero.hero-illustration-mode {
   --text-color: var(--scene-copy-color, var(--initial-scene-copy-color, #000000));
-  --muted-color: var(--scene-copy-muted, var(--initial-scene-copy-muted, #36546f));
+  --muted-color: var(--scene-copy-muted, var(--initial-scene-copy-muted, #333333));
 }
 .hero.home-scene-hero.hero-illustration-mode .eyebrow {
   color: #075be8;

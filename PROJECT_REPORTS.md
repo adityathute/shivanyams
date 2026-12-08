@@ -4,7 +4,7 @@ Reference Repositories:
   shivanya-sdk v1.0.0 (branch sdk-v2)
   shivanya-auth v1.0.0 (branch auth-v2)
 
-Repository Commit: 3f3536fcec8109b1b5a1084ae6d056cf4f7f86f7
+Repository Commit: dbc53d0a3cdee97d2b83c8d35b2904023b0fd0d7
 Both repositories are read-only references.
 Cleanup Status: Clean
 Cleanup Info: Verified Python cleanup and initial service inventory. UI/SDK/custom components/CSS selectors: 0.
@@ -304,6 +304,14 @@ No package removal justified yet. Do not treat lack of incoming lockfile edge as
 
 Owner tracked-reference report at 3f3536fc: Node 24.18.0, npm 11.16.0, all 19 direct packages installed; shivanya-ai appeared only in package.json within the scanned source, scripts, public and configuration scope. Pinned lockfile confirms no incoming dependency edges for AI and its sole dependency is shivanya-core, which remains directly declared and required by Auth. Remove only shivanya-ai 0.1.2 from the manifest, root lockfile declaration and its package entry. All other locked entries and dependency versions preserved exactly. Direct dependencies 19 to 18 (production 13 to 12, development six unchanged); lockfile entries 415 to 414 including root. No SDK/Auth repository changes, no npm registry removal, no application or CSS changes. Lockfile edited deterministically from verified dependency graph; clean npm ci, installed dependency inventory and 95-test frontend verification pending on owner machine. No claim of runtime bundle savings. Retain astronomy-engine until separate reachability review.
 
+Owner verified C2: 95/95 tests (696.0563 ms), strict TypeScript, zero-warning ESLint, asset preparation and production build passed (compile 1559 ms, TypeScript 2.4 s, static generation 40/40 in 1894 ms). Installed inventory confirms 18 direct packages, Test-Path node_modules/shivanya-ai False, core retained, Git clean. Batch C complete in local automated scope.
+
+### 12.5.5.3 D — Hero animation reachability and shared rendering
+
+Actual HeroSection imports all seven animation components. USE_ILLUSTRATED_LANDSCAPE is a source-level constant true, not an exposed tester switch. Both illustration and reversible legacy branches render Stars, Sun, Moon and palette-dependent Clouds; PortalClock renders in the copy, useSky computes active scene and eclipse data via moon-astronomy.mjs and astronomy-engine. Root bootstraps scene and palette before paint; legacy CSS still supports reversible artwork and active illustration/celestial layers. No evidence that active sky components or astronomy dependency are unused; retain them, the eight astronomy regression tests, the seasonal palette and hero-landscape-v2.png. BanyanTree and LandscapeTerrain belong only to the disabled fallback within inspected HeroSection; preserve the documented reversible fallback rather than silently deleting it. No repository-wide component deletion based on this limited review.
+
+Consolidate identical live sky JSX into one shared render sequence in HeroSection: legacy-only glow/horizon before Stars, Sun, Moon, Clouds; then illustration or original legacy landscape/greeting. No extra DOM wrappers, same sibling order in each mode (important for Sun/Moon CSS), same props, same class names, same tester/clock/palette logic, no CSS edits, no dependencies removed. This is source deduplication, not a measured runtime or bundle improvement. Source inventory remains 185 non-test files and 13 test files; expected 95 regression tests. Local automated verification and visual checks on desktop/mobile, day/night and development Sky Tester pending. Full branch-wide unused component reference sweep remains pending; do not claim exhaustive dead-code removal.
+
 ### Remaining frontend stages
 
 | Stage | Scope |
@@ -316,7 +324,7 @@ Owner tracked-reference report at 3f3536fc: Node 24.18.0, npm 11.16.0, all 19 di
 | 12.5.5.7 | Frontend dependency and browser security, authenticated integration |
 | 12.5.5.8 | Full automated/browser verification and documentation closeout |
 
-Stages 1–2 complete; stage 3 A–B verified; C2 unused AI dependency removed following owner reference audit, clean installation and regression verification pending; D–E and stages 4–8 pending. Production gates from 12.5.4.4 remain open.
+Stages 1–2 complete; stage 3 A–C verified in local automated scope; D hero reachability review and shared JSX implemented, fresh verification and broader unused component sweep pending; E and stages 4–8 pending. Production gates from 12.5.4.4 remain open.
 
 ## Recent implementation update
 

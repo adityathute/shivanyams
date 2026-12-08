@@ -4,7 +4,7 @@ Reference Repositories:
   shivanya-sdk v1.0.0 (branch sdk-v2)
   shivanya-auth v1.0.0 (branch auth-v2)
 
-Repository Commit: 529f07f7669845e26955214ba36a14447173238b
+Repository Commit: 3821bb252b45cf2fdde4fccb018f1276cb7da61a
 Both repositories are read-only references.
 Cleanup Status: Clean
 Cleanup Info: Verified Python cleanup and initial service inventory. UI/SDK/custom components/CSS selectors: 0.
@@ -23,7 +23,7 @@ Cleanup Info: Verified Python cleanup and initial service inventory. UI/SDK/cust
 | package.json version | `1.0.2` |
 | Framework | Next.js `16.4.6` |
 | React | `19.2.8` |
-| Last audited branch snapshot | `529f07f7669845e26955214ba36a14447173238b` plus M profiling changes |
+| Last audited branch snapshot | `3821bb252b45cf2fdde4fccb018f1276cb7da61a` plus N optimization changes |
 
 Product/repository identity is SHIVANYAMS V2. The npm package metadata records release `1.0.2` and supplies the sidebar version at build time; V2 remains the product/repository identity.
 
@@ -145,7 +145,11 @@ Select the same filtered and capped moderation IDs before loading annotated rows
 
 ### M — Repeatable API endpoint profiling
 
-Added isolated synthetic recruitment chain and comment scaling benchmark to the existing workflow test suite. Profiles 22 public/admin endpoint scenarios with one warmup and three measured requests each; prints SQL count range, median in-process latency, median summed SQL time, maximum individual SQL time and rendered response bytes. Uses existing Django test database and forced admin identity, no production data or dependencies. No timing thresholds or performance gains claimed; SQL duration precision depends on Django backend logging, network/auth overhead excluded. Local measurements pending. Run `python manage.py test apps.portal.tests.test_category_workflows.RemainingCategoryWorkflowTests.test_endpoint_performance_profile --verbosity 2` in isolated PostgreSQL test environment. No schema, UI or inventory changes.
+Added isolated synthetic recruitment chain and comment scaling benchmark to the existing workflow test suite. Profiles 22 public/admin endpoint scenarios with one warmup and three measured requests each; prints SQL count range, median in-process latency, median summed SQL time, maximum individual SQL time and rendered response bytes. Uses existing Django test database and forced admin identity, no production data or dependencies. No timing thresholds or performance gains claimed; SQL duration precision depends on Django backend logging, network/auth overhead excluded. Owner verified 3821bb25: Ruff zero errors, 144/144 tests in 21.872 seconds, dedicated profiling test passed in 6.476 seconds, all 22 scenarios completed, system and migration checks passed, API activated, five services healthy, temporary resources removed and Git clean. Dedicated run public recruitment list/detail medians (ms): jobs 39.74/38.02, exams 39.56/37.41, admit cards 43.58/41.66, results 26.40/25.12. Admin medians: jobs 140.24/113.62, exams 145.46/118.87, admit cards 157.39/130.70, results 159.99/117.96; slowest SQL 92–131 ms. Comment queries stable at 5/9/11 for public/admin/reported from 3 to 15 roots. No schema, UI or inventory changes.
+
+### N — Admin distinct-viewer aggregate and plan diagnostics
+
+Static inspection identified an outer distinct viewer aggregate grouping the wide post and related detail selection. Replaced it with a correlated per-post grouped count and zero fallback, preserving distinct nonempty authenticated view-event IDs. Added regression for duplicate/anonymous events and no-event posts. Existing benchmark prints PostgreSQL JIT setting and actual EXPLAIN ANALYZE BUFFERS plans for optimized and reconstructed former aggregate on the same exam detail fixture. No global JIT or database setting change. Root cause and speedup require local plan/benchmark verification. Run `python manage.py test apps.portal.tests.test_category_workflows.RemainingCategoryWorkflowTests.test_endpoint_performance_profile --verbosity 2` on isolated test database only. No migration, dependency, UI or inventory changes.
 
 ## Recent implementation update
 

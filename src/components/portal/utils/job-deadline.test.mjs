@@ -14,7 +14,7 @@ const source = await readFile(new URL("./job-deadline.ts", import.meta.url), "ut
 const { outputText } = ts.transpileModule(source, {
   compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
 });
-const { getJobApplicationDeadline, getJobDeadlineStatus, isJobDeadlineRevised, hasActiveExtendedDeadline } = await import(
+const { getJobApplicationDeadline, getJobDeadlineStatus, isJobDeadlineRevised, hasActiveExtendedDeadline, getWorkflowListingDate } = await import(
   "data:text/javascript;base64," + Buffer.from(outputText).toString("base64")
 );
 
@@ -65,4 +65,24 @@ test("Date Extended badge expires at the revised India deadline while history re
   assert.equal(hasActiveExtendedDeadline(timed, Date.parse("2026-12-03T11:30:00Z")), false);
   assert.equal(hasActiveExtendedDeadline(item("revised_with_time", { new_time: "17:00" }), Date.parse("2026-12-03T11:30:01Z")), false);
   assert.equal(hasActiveExtendedDeadline(item("revised_with_time", { new_time: "25:00" }), before), false);
+});
+
+
+test("workflow listing dates use confirmed category-specific data", () => {
+  const now = Date.parse("2026-12-03T08:00:00Z");
+  const exam = { type: "examination", important_dates: [{ date_type: "application_end", date_format: "revised", new_date: "2026-12-05" }] };
+  assert.equal(getWorkflowListingDate(exam, "en", now).label, "Date Extended");
+  assert.equal(getWorkflowListingDate(exam, "mr", now).label, "मुदतवाढ");
+  assert.equal(getWorkflowListingDate(exam, "en", Date.parse("2026-12-06T00:00:00Z")).status, "expired");
+  assert.equal(getWorkflowListingDate({ type: "examination", important_dates: [{ date_type: "application_end", date_format: "tentative", date: "2026-12-05" }] }, "en", now), null);
+  const admit = { type: "admit", important_dates: [{ date_type: "admit_card", date_format: "range", start_date: "2026-12-01", end_date: "2026-12-05" }] };
+  assert.deepEqual(getWorkflowListingDate(admit, "en", now), { label: "Download Period", start: "2026-12-01", date: "2026-12-05", status: "soon", extended: false });
+  assert.equal(getWorkflowListingDate({ type: "admit", admit_card_details: { release_date: "2026-12-01" } }, "en", now).status, "declared");
+  assert.equal(getWorkflowListingDate({ type: "admit", important_dates: [{ date_type: "admit_card", date_format: "range", start_date: "2026-12-01" }] }, "en", now), null);
+  const result = { type: "result", result_details: { result_date: "2026-12-01" } };
+  assert.equal(getWorkflowListingDate(result, "en", now).label, "Result Declared");
+  assert.equal(getWorkflowListingDate(result, "hi", now).label, "परिणाम घोषित");
+  assert.equal(getWorkflowListingDate({ type: "result", result_details: { result_date: "2026-12-05" } }, "en", now).status, "upcoming");
+  assert.equal(getWorkflowListingDate({ type: "result", date: "2026-12-01" }, "en", now), null);
+  assert.equal(getWorkflowListingDate({ type: "job", end_date: "2026-12-05" }, "en", now), null);
 });

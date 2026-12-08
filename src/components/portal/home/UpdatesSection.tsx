@@ -37,7 +37,8 @@ import { getPublicPostHref } from "../../../lib/post-presentation";
 import { authenticatedFetch } from "../../../lib/authenticated-fetch";
 import { getUpdateItemCategory as getItemCategory, getUpdateItemTitle as getItemTitle, getUpdateItemDescription as getItemDescription } from "../utils/post-display";
 import { PortalEmptyState } from "../category/PortalEmptyState";
-import { getJobApplicationDeadline, getJobDeadlineStatus, formatJobApplicationDeadline, isJobDeadlineRevised, hasActiveExtendedDeadline, getExtendedDeadlineLabel } from "../utils/job-deadline";
+import { getJobApplicationDeadline, getJobDeadlineStatus, formatJobApplicationDeadline, isJobDeadlineRevised, hasActiveExtendedDeadline, getExtendedDeadlineLabel, getWorkflowListingDate } from "../utils/job-deadline";
+import { WorkflowListingDateBadge } from "../utils/WorkflowListingDate";
 import { formatCompactCount, createPostSearchMatcher, sortPostsByDate } from "../search/search-utils";
 import { isPortalCategoryEnabled } from "../../../../src/features/category-access";
 
@@ -330,6 +331,7 @@ export function UpdatesSection({
             const itemTitle = getItemTitle(item, language);
             const itemDescription = getItemDescription(item, language);
             const itemCategory = getItemCategory(item, language);
+            const workflowDate = getWorkflowListingDate(item, language);
             const hasRevisedDeadline = isJobDeadlineRevised(item);
             const applicationDeadline =
               (!showDateAndNewBadge || showJobDeadlines) &&
@@ -345,7 +347,7 @@ export function UpdatesSection({
 
             return (
               <Link
-                className={`update-row${paginate ? " related-job-row" : ""}${applicationDeadline ? " update-row-has-deadline" : ""}${showDateAndNewBadge && item.type !== "job" ? " update-row-no-published-date" : ""}`}
+                className={`update-row${paginate ? " related-job-row" : ""}${applicationDeadline || workflowDate ? " update-row-has-deadline" : ""}${workflowDate ? " update-row-workflow-date" : ""}${showDateAndNewBadge && item.type !== "job" && !workflowDate ? " update-row-no-published-date" : ""}`}
                 key={item.id}
                 href={getPublicPostHref(item, "updates")}
               >
@@ -364,7 +366,7 @@ export function UpdatesSection({
                   )}
                 </span>
 
-                {applicationDeadline ? (
+                {workflowDate ? <WorkflowListingDateBadge value={workflowDate} /> : applicationDeadline ? (
                   <span className="update-deadline-group">
                     {deadlineRevised && (
                       <span className="update-deadline-extended">

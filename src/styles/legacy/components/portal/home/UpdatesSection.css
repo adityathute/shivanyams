@@ -1003,3 +1003,57 @@
     flex-basis: 100%;
   }
 }
+
+
+/* Workflow dates reuse the Jobs deadline palette; ranges stack to fit phones. */
+.update-list > .update-row.update-row-workflow-date {
+  grid-template-columns: max-content minmax(0, 1fr) max-content;
+}
+
+.update-row.update-row-workflow-date > .update-workflow-date {
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+
+.update-workflow-date-label {
+  color: var(--text-secondary, #596579);
+  font-size: 11px;
+  font-weight: 650;
+  text-align: right;
+  line-height: 1.2;
+}
+
+.update-row .update-workflow-date .deadline-declared {
+  color: var(--text-primary, #273449);
+}
+
+.update-row .update-workflow-date .deadline-upcoming {
+  color: var(--text-secondary, #596579);
+}
+
+.update-workflow-date .update-application-deadline time {
+  display: inline;
+  color: inherit;
+  font: inherit;
+}
+
+@media (max-width: 760px) {
+  .update-row.update-row-workflow-date > .update-workflow-date {
+    flex-direction: column-reverse;
+    gap: 3px;
+  }
+
+  .update-workflow-date .update-application-deadline time {
+    display: block;
+  }
+
+  .update-workflow-date-separator {
+    display: none;
+  }
+
+  .update-workflow-date-label {
+    max-width: 112px;
+    overflow-wrap: anywhere;
+  }
+}

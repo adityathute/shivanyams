@@ -34,6 +34,8 @@ import { categoryConfig, CategoryListingHeader, useCategoryListingFilter, getCat
 import { usePortalLanguage } from "../portal/context/PortalLanguageContext";
 import { PortalFooter } from "../portal/layout/footer/PortalFooter";
 import { PortalEmptyState } from "../portal/category/PortalEmptyState";
+import { getWorkflowListingDate } from "../portal/utils/job-deadline";
+import { WorkflowListingDateBadge } from "../portal/utils/WorkflowListingDate";
 import { baseDictionary, getBaseText } from "../../i18n/dictionaries/base";
 
 export function ExaminationPage() {
@@ -143,9 +145,11 @@ export function ExaminationPage() {
                   ))}
                 </div>
               ) : visiblePosts.length ? (
-                visiblePosts.map((item) => (
+                visiblePosts.map((item) => {
+                  const workflowDate = getWorkflowListingDate(item, language);
+                  return (
                   <a
-                    className="update-row"
+                    className={`update-row${workflowDate ? " update-row-has-deadline update-row-workflow-date" : ""}`}
                     key={item.id}
                     href={`/exams/${item.slug || createPostSlug(item.title)}`}
                   >
@@ -157,8 +161,10 @@ export function ExaminationPage() {
                       {getLocalizedPostTitle(item, language)}
                       <small>{getLocalizedPostSummary(item, language)}</small>
                     </span>
+                    {workflowDate && <WorkflowListingDateBadge value={workflowDate} />}
                   </a>
-                ))
+                  );
+                })
               ) : data.failedTypes?.includes("examination") && data.error ? (
                 <PortalEmptyState title={data.error || "Unable to load content right now."} icon={categoryConfig["exams"].icon} />
               ) : (

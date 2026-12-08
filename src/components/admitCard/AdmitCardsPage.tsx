@@ -27,6 +27,8 @@ import { usePortalLanguage } from "../portal/context/PortalLanguageContext";
 
 import { PortalFooter } from "../portal/layout/footer/PortalFooter";
 import { PortalEmptyState } from "../portal/category/PortalEmptyState";
+import { getWorkflowListingDate } from "../portal/utils/job-deadline";
+import { WorkflowListingDateBadge } from "../portal/utils/WorkflowListingDate";
 
 import { baseDictionary, getBaseText } from "../../i18n/dictionaries/base";
 
@@ -107,9 +109,11 @@ export function AdmitCardsPage() {
 
             <div className="update-list">
               {visiblePosts.length ? (
-                visiblePosts.map((item) => (
+                visiblePosts.map((item) => {
+                  const workflowDate = getWorkflowListingDate(item, language);
+                  return (
                   <a
-                    className="update-row"
+                    className={`update-row${workflowDate ? " update-row-has-deadline update-row-workflow-date" : ""}`}
                     key={item.id}
                     href={`/admit-cards/${item.slug || createPostSlug(item.title)}`}
                   >
@@ -122,8 +126,10 @@ export function AdmitCardsPage() {
                       {getLocalizedPostTitle(item, language)}
                       <small>{getLocalizedPostSummary(item, language)}</small>
                     </span>
+                    {workflowDate && <WorkflowListingDateBadge value={workflowDate} />}
                   </a>
-                ))
+                  );
+                })
                ) : data.loading ? (
                 <div className="update-skeleton-list" aria-label="Loading admit cards" aria-busy="true">
                   {Array.from({ length: 4 }, (_, index) => (

@@ -13,20 +13,20 @@ Cleanup Info: Register shared workflow service; existing classifications retaine
 
 **Repository:** `adityathute/shivanyams`  
 **Branch:** `shiv-v2`  
-**Source snapshot:** `020453bb0a1d0640046b62579c433df3a56ab5cd` plus targeted Step 1 changes (471 candidate tracked paths; previous classifications retained and new proxy Pending / Organized).
+**Source snapshot:** `8f28e806f2f29be88db93a681427ef8cb1d10bbb` plus workflow listing date changes (472 candidate tracked paths; previous classifications retained).
 **Inventory rule:** Every tracked file in the source snapshot plus this inventory file itself is listed below. New or moved files must be added/updated in the next report refresh.
 
 ## Summary
 
 | Metric | Count |
 |---|---:|
-| Total tracked files | 471 |
+| Total tracked files | 472 |
 | Clean | 81 |
-| Cleanup Pending | 338 |
+| Cleanup Pending | 339 |
 | Not Reviewed | 52 |
-| Organized | 100 |
+| Organized | 101 |
 | Legacy | 371 |
-| Reviewed files | 419 |
+| Reviewed files | 420 |
 
 **Classification note:** `Organized` means the file has been inspected, corrected and brought in line with current project standards; folder location alone does not determine this label. `Legacy` means older, incomplete, unmodernized or unmigrated code. `Not Reviewed` files remain provisionally `Legacy` until their audit. Cleanup Status and Structure Status are related but separately tracked.
 
@@ -552,3 +552,4 @@ Step 12.5.4.4 stages 1–7 completed in local automated scope; final evidence an
 | 469 | `shivanyams/src/lib/admin-post-derivations.ts` | Cleanup Pending | Organized |
 | 470 | `shivanyams/src/lib/admin-post-derivations.test.ts` | Cleanup Pending | Organized |
 | 471 | `shivanyams/src/proxy.ts` | Cleanup Pending | Organized |
+| 472 | `shivanyams/src/components/portal/utils/WorkflowListingDate.tsx` | Cleanup Pending | Organized |

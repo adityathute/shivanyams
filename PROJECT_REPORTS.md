@@ -31,13 +31,13 @@ Product/repository identity is SHIVANYAMS V2. The npm package metadata records r
 
 | Metric | Count |
 |---|---:|
-| Total tracked files | 471 |
+| Total tracked files | 472 |
 | Clean | 81 |
-| Cleanup Pending | 338 |
+| Cleanup Pending | 339 |
 | Not Reviewed | 52 |
-| Reviewed files | 419 |
+| Reviewed files | 420 |
 | Review completion | 89.0% |
-| Organized | 100 |
+| Organized | 101 |
 | Legacy | 371 |
 
 ## Reference metadata standardization
@@ -697,3 +697,7 @@ Track each stage as Not Started, In Review, Fix Required, Awaiting Runtime Verif
 Baseline source `020453bb`, Portal manifest 1.0.2, 470 Git tree blobs matched the existing register exactly. Owner development-mode warm HTML: home 460 ms / 699347 bytes; jobs 525 ms / 621424 bytes; schemes 425 ms / 616115 bytes; tools 530 ms / 639093 bytes; admin 449 ms / 592831 bytes. Jobs API averaged 169 ms; revision API 50 ms. Browser rendering and production timings not measured.
 
 Candidate: request-only proxy marker skips public catalogue SSR on ordinary admin routes; previews retain the existing public provider behavior. SSR snapshots are anonymous, bounded to the existing 20-per-category limit, keyed by a fresh content revision and retained for at most 15 seconds per server process. Failures are not cached. View counts are overlaid from the current revision response; the browser reuses only complete revision-matched snapshots, otherwise full pagination remains. Public navigation, write invalidation and 30-second polling remain; duplicate focus/visibility events are coalesced and ordinary admin polling is disabled. Exact duplicate search index chunks are removed without dropping unique searchable fields. No API, database, authentication, SEO metadata, dependency or CSS changes. One new pending/organized proxy source; existing classifications unchanged. Candidate totals 471 / 81 Clean / 338 Pending / 52 Not Reviewed; 100 Organized / 371 Legacy. Local lint, TypeScript, build, regression and browser/network verification pending. Production rollout not performed.
+
+## Workflow listing date badges
+
+Source 8f28e806f2f29be88db93a681427ef8cb1d10bbb; reuse existing Jobs date palette for confirmed examination deadlines, admit-card download ranges/release dates and result dates in shared updates and category listings. One new pending/organized native date component; 472 tracked paths. Regression tests added; local build, lint and browser verification pending. No backend or schema changes.

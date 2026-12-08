@@ -1,0 +1,19 @@
+/* File Location: shivanyams/src/components/portal/utils/WorkflowListingDate.tsx
+ * Reference Repositories: shivanya-sdk v1.0.0 (sdk-v2); shivanya-auth v1.0.0 (auth-v2), read-only.
+ * Repository Commit: 8f28e806f2f29be88db93a681427ef8cb1d10bbb
+ * Cleanup Status: Cleanup Pending
+ * Cleanup Info: Native span/time date display reuses Jobs deadline styles; SDK UI: 0. Browser/build pending.
+ */
+import { formatJobApplicationDeadline, type WorkflowListingDate } from "./job-deadline";
+
+export function WorkflowListingDateBadge({ value }: { value: WorkflowListingDate }) {
+  return (
+    <span className="update-deadline-group update-workflow-date">
+      <span className={value.extended ? "update-deadline-extended" : "update-workflow-date-label"}>{value.label}</span>
+      <span className={`update-application-deadline deadline-${value.status}`}>
+        {value.start && <><time dateTime={value.start}>{formatJobApplicationDeadline(value.start)}</time><span className="update-workflow-date-separator"> – </span></>}
+        <time dateTime={value.date}>{formatJobApplicationDeadline(value.date)}</time>
+      </span>
+    </span>
+  );
+}

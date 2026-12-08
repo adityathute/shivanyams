@@ -3,10 +3,10 @@
 #   shivanya-sdk v1.0.0 (branch sdk-v2)
 #   shivanya-auth v1.0.0 (branch auth-v2)
 #
-# Repository Commit: bea8fbb766549b84a086728e50b564bd5289884a
+# Repository Commit: 3b0f2bec9d5d7ffff61ad791623648bc1cbc30b2
 # Both repositories are read-only references.
 # Cleanup Status: Cleanup Pending
-# Cleanup Info: Existing tool metadata validation retained; related tool metadata, active/public filtering and target/category/duplicate validation added. Validated structured instruction shapes within existing configuration JSON; no migration. UI/CSS: 0. Runtime checks pending. Document Generator registration; runtime verification pending. Validated exam relationships and reciprocal published links; admin edits only outgoing relationships. Job linked exam summary and date separation; runtime verification pending. Nested exam groups, subjects and fee serializers with name and nonnegative amount validation; omitted lists preserve existing records; explicit empty lists clear them. Runtime verification pending. Linked examination summary includes exam type and custom Other Important Date rows; recruitment application dates remain excluded. Runtime verification pending. Linked exam summary mirrors all saved examination dates in admin order, including notification and application schedule; parent job dates are independent. UI/CSS: 0. Runtime verification pending. Published exam summaries include deduplicated admit-card/result descendants; child summaries expose all saved dates and active links plus detail-field fallbacks. Independent serializer fields included automatically. UI/CSS: 0. Runtime pending. Published examination summaries include active important links and official website fallback through the same workflow link helper as admit cards/results. Group keys, translations and ordering preserved. UI/CSS: 0; runtime pending. Validated localized benefit rows; existing generic nested save and public serialization handle all scheme fields. UI/CSS: 0. Runtime pending. Validated guide section types, localized text, stable unique IDs, HTTPS images, table shapes and bounded nesting. Generic detail save/public serializer reused. UI/CSS: 0. Runtime pending. Import ordering only; application body unchanged. UI/SDK/CSS: 0. Ruff and Django verification pending. D3: preserve ImportantLink fields and explicit JobPostFee validators override with targeted RUF012 annotations. UI/SDK/CSS: 0. Runtime pending. D: Reuse shared graph, ranks and relation types; retain neighbour traversal and write validation. UI/SDK/custom/CSS: 0. Local runtime verification pending. Ruff I001 workflow import formatting corrected; UI/SDK/custom/CSS: 0; runtime verification pending. G: remove redundant read relation prefetch or batch FAQ helpful counts; UI/SDK/custom/CSS: 0; local verification pending. I: batch public descendant dates, active links and category details; UI/SDK/custom/CSS: 0; runtime verification pending. J: public thread depth batching and reaction/report annotations; UI/SDK/custom/CSS: 0; local verification pending. L: reuse thread batching for selected moderation rows and deduplicate overlapping traversal; UI/SDK/custom/CSS: 0; local verification pending. O: single-query bidirectional adjacency and serializer-context cache; UI/SDK/custom/CSS: 0; runtime verification pending.
+# Cleanup Info: Existing tool metadata validation retained; related tool metadata, active/public filtering and target/category/duplicate validation added. Validated structured instruction shapes within existing configuration JSON; no migration. UI/CSS: 0. Runtime checks pending. Document Generator registration; runtime verification pending. Validated exam relationships and reciprocal published links; admin edits only outgoing relationships. Job linked exam summary and date separation; runtime verification pending. Nested exam groups, subjects and fee serializers with name and nonnegative amount validation; omitted lists preserve existing records; explicit empty lists clear them. Runtime verification pending. Linked examination summary includes exam type and custom Other Important Date rows; recruitment application dates remain excluded. Runtime verification pending. Linked exam summary mirrors all saved examination dates in admin order, including notification and application schedule; parent job dates are independent. UI/CSS: 0. Runtime verification pending. Published exam summaries include deduplicated admit-card/result descendants; child summaries expose all saved dates and active links plus detail-field fallbacks. Independent serializer fields included automatically. UI/CSS: 0. Runtime pending. Published examination summaries include active important links and official website fallback through the same workflow link helper as admit cards/results. Group keys, translations and ordering preserved. UI/CSS: 0; runtime pending. Validated localized benefit rows; existing generic nested save and public serialization handle all scheme fields. UI/CSS: 0. Runtime pending. Validated guide section types, localized text, stable unique IDs, HTTPS images, table shapes and bounded nesting. Generic detail save/public serializer reused. UI/CSS: 0. Runtime pending. Import ordering only; application body unchanged. UI/SDK/CSS: 0. Ruff and Django verification pending. D3: preserve ImportantLink fields and explicit JobPostFee validators override with targeted RUF012 annotations. UI/SDK/CSS: 0. Runtime pending. D: Reuse shared graph, ranks and relation types; retain neighbour traversal and write validation. UI/SDK/custom/CSS: 0. Local runtime verification pending. Ruff I001 workflow import formatting corrected; UI/SDK/custom/CSS: 0; runtime verification pending. G: remove redundant read relation prefetch or batch FAQ helpful counts; UI/SDK/custom/CSS: 0; local verification pending. I: batch public descendant dates, active links and category details; UI/SDK/custom/CSS: 0; runtime verification pending. J: public thread depth batching and reaction/report annotations; UI/SDK/custom/CSS: 0; local verification pending. L: reuse thread batching for selected moderation rows and deduplicate overlapping traversal; UI/SDK/custom/CSS: 0; local verification pending. O: single-query bidirectional adjacency and serializer-context cache; UI/SDK/custom/CSS: 0; runtime verification pending. P: batch outgoing list relationships and reuse public exam summaries in serializer context; UI/SDK/custom/CSS: 0; runtime verification pending.
 
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import transaction
@@ -245,6 +245,9 @@ class RelatedPostSerializer(serializers.ModelSerializer):
         if (obj.category.slug != "exams" or obj.status != Post.Status.PUBLISHED
                 or not obj.published_at or not obj.is_active or not obj.category.is_active):
             return None
+        summaries = self.context.setdefault("workflow_exam_summary_cache", {})
+        if obj.pk in summaries:
+            return summaries[obj.pk]
         detail = getattr(obj, "examination_details", None)
         # Every date belongs to this published exam, including its notification
         # and application schedule. Never filter by the parent job's date types.
@@ -263,7 +266,7 @@ class RelatedPostSerializer(serializers.ModelSerializer):
         self._load_workflow_metadata(list(targets.values()))
         updates = [update for target in targets.values() if (update := self.get_workflow_update(target))]
         updates.sort(key=lambda update: (update["category_slug"] != "admit-cards", update["id"]))
-        return {
+        summary = {
             "exam_type": detail.exam_type if detail else "",
             "exam_mode": detail.exam_mode if detail else "",
             "event_date": obj.event_date.isoformat() if obj.event_date else None,
@@ -271,6 +274,8 @@ class RelatedPostSerializer(serializers.ModelSerializer):
             "important_links": self._workflow_links(obj, detail),
             "updates": updates,
         }
+        summaries[obj.pk] = summary
+        return summary
 
     @staticmethod
     def _load_workflow_metadata(posts):
@@ -954,6 +959,13 @@ DETAIL_SERIALIZERS = {
 }
 
 
+class PostListSerializer(serializers.ListSerializer):
+    def to_representation(self, data):
+        posts = list(data.all() if hasattr(data, "all") else data)
+        self.child.load_outgoing_relations(posts)
+        return super().to_representation(posts)
+
+
 class PostSerializer(serializers.ModelSerializer):
     category = CategorySerializer(read_only=True)
     important_links = PostLinkSerializer(many=True, read_only=True)
@@ -982,6 +994,7 @@ class PostSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Post
+        list_serializer_class = PostListSerializer
         fields = (
             "id",
             "category",
@@ -1219,8 +1232,8 @@ class PostSerializer(serializers.ModelSerializer):
             cache[key] = tuple(neighbours)
         return neighbours
 
-    def get_related_posts(self, obj):
-        relations = obj.outgoing_relations.select_related(
+    def _outgoing_relations(self, queryset):
+        relations = queryset.select_related(
             "target_post", "target_post__category", "target_post__tool_details", "target_post__video_details"
         )
         if self.context.get("include_unpublished_relations", False):
@@ -1232,6 +1245,22 @@ class PostSerializer(serializers.ModelSerializer):
                 target_post__status=Post.Status.PUBLISHED,
                 target_post__published_at__isnull=False,
             ).filter(~Q(relation_type=PostRelation.RelationType.TOOL) | Q(target_post__category__is_active=True))
+        return relations.order_by("sort_order", "id")
+
+    def load_outgoing_relations(self, posts):
+        cache = self.context.setdefault("workflow_outgoing_cache", {})
+        missing = {post.pk for post in posts if post.pk not in cache}
+        if not missing:
+            return
+        cache.update({pk: [] for pk in missing})
+        for relation in self._outgoing_relations(PostRelation.objects.filter(source_post_id__in=missing)):
+            cache[relation.source_post_id].append(relation)
+
+    def get_related_posts(self, obj):
+        cache = self.context.get("workflow_outgoing_cache", {})
+        relations = cache.get(obj.pk)
+        if relations is None:
+            relations = self._outgoing_relations(obj.outgoing_relations.all())
         rows = [
             {
                 "relation_type": relation.relation_type,

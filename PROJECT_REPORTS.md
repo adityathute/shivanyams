@@ -4,7 +4,7 @@ Reference Repositories:
   shivanya-sdk v1.0.0 (branch sdk-v2)
   shivanya-auth v1.0.0 (branch auth-v2)
 
-Repository Commit: bea8fbb766549b84a086728e50b564bd5289884a
+Repository Commit: 3b0f2bec9d5d7ffff61ad791623648bc1cbc30b2
 Both repositories are read-only references.
 Cleanup Status: Clean
 Cleanup Info: Verified Python cleanup and initial service inventory. UI/SDK/custom components/CSS selectors: 0.
@@ -23,7 +23,7 @@ Cleanup Info: Verified Python cleanup and initial service inventory. UI/SDK/cust
 | package.json version | `1.0.2` |
 | Framework | Next.js `16.4.6` |
 | React | `19.2.8` |
-| Last audited branch snapshot | `bea8fbb766549b84a086728e50b564bd5289884a` plus O relationship changes |
+| Last audited branch snapshot | `3b0f2bec9d5d7ffff61ad791623648bc1cbc30b2` plus P listing changes |
 
 Product/repository identity is SHIVANYAMS V2. The npm package metadata records release `1.0.2` and supplies the sidebar version at build time; V2 remains the product/repository identity.
 
@@ -153,7 +153,11 @@ Static inspection identified an outer distinct viewer aggregate grouping the wid
 
 ### O — Recruitment relationship adjacency reuse
 
-Combine incoming and outgoing workflow edges into one ordered query and retain outgoing-first reciprocal precedence, category-pair rules and public visibility. Cache immutable adjacency tuples by post ID and visibility mode in serializer context; return independent list copies for descendant expansion. Added one-query/zero-repeat regression with draft exclusion and reciprocal ordering, plus two five-post shared-parent listing profiles (24 scenarios total). Remaining metadata and per-distinct-node costs are not eliminated. Local Ruff and runtime verification pending; no schema, dependency, UI or inventory changes.
+Combine incoming and outgoing workflow edges into one ordered query and retain outgoing-first reciprocal precedence, category-pair rules and public visibility. Cache immutable adjacency tuples by post ID and visibility mode in serializer context; return independent list copies for descendant expansion. Added one-query/zero-repeat regression with draft exclusion and reciprocal ordering, plus two five-post shared-parent listing profiles (24 scenarios total). Owner verified 3b0f2bec: Ruff zero errors, 146/146 tests in 14.908 seconds, 24-scenario dedicated profile 3.982 seconds, five healthy services, system/migration checks passed, temporary resources removed, Git clean. Public list/detail query counts jobs 22/21, exams 22/21, admit cards 21/20, results 16/15; admin 13/12, 15/14, 22/21, 16/15 respectively. Five-admit listing public 41 queries/77.93 ms/22608 bytes, admin 46 queries/106.16 ms/22647 bytes. Remaining metadata and per-distinct-node costs are not eliminated. No schema, dependency, UI or inventory changes.
+
+### P — Multi-post outgoing relationship and examination summary reuse
+
+Batch exact existing outgoing relationship filters and ordering across the serialized list (one query for missing root IDs), retain single-object fallback, and reuse public examination summaries in serializer context after publication visibility checks. Preserve public/admin predicates and nested payloads. Added shared-exam three-post fixture with one-query outgoing preload, response parity in both modes and reduced repeated serialization queries. Existing 24 profiling scenarios retained for direct comparison. Per-distinct-node adjacency and other metadata costs remain. Local Ruff and runtime verification pending; no schema, dependency, UI or inventory changes.
 
 ## Recent implementation update
 

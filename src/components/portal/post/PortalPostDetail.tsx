@@ -2046,7 +2046,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
   const relatedExaminationsSection = examRelations.some(item => item.href.startsWith("/exams/")) && (
                     <section className="portal-post-wise-details portal-job-examinations">
                       <h2><LinkIcon size={16} color="current" decorative /> {examLabel("Related Examinations", "संबंधित परीक्षा", "संबंधित परीक्षाएँ")}</h2>
-                      {examRelations.filter(item => item.href.startsWith("/exams/")).map(item => <div className="portal-post-wise-table-wrap" key={item.href}><Link className="portal-job-exam-header" href={item.href}>{renderRelatedPostTitle("exams", item.title, language)}{renderRelatedPostAction(language)}</Link>{category !== "admit-cards" && item.examination && renderLinkedWorkflowTable(item.title, item.examination.dates, item.examination.links, language)}</div>)}
+                      {examRelations.filter(item => item.href.startsWith("/exams/")).map(item => <div className="portal-post-wise-table-wrap" key={item.href}><Link className="portal-job-exam-header" href={item.href}>{renderRelatedPostTitle("exams", item.title, language)}{renderRelatedPostAction(language)}</Link>{category !== "admit-cards" && category !== "results" && item.examination && renderLinkedWorkflowTable(item.title, item.examination.dates, item.examination.links, language)}</div>)}
                     </section>
                   );
   const relatedGuidesSection = examRelations.some(item => item.href.startsWith("/guides/")) && (
@@ -2749,7 +2749,6 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                     </section>
                   )}
                   {category === "admit-cards" || category === "results" ? relatedExaminationsSection : null}
-                  {category === "results" ? relatedAdmitCardsSection : null}
                   {(admitCard || result) && (() => {
                     const resultTypeLabels: Record<string, [string, string, string]> = {
                       written: ["Written Examination", "लेखी परीक्षा", "लिखित परीक्षा"],

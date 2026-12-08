@@ -4,7 +4,7 @@ Reference Repositories:
   shivanya-sdk v1.0.0 (branch sdk-v2)
   shivanya-auth v1.0.0 (branch auth-v2)
 
-Repository Commit: fd5f93e57b3b483e1cea84e5c9d414ecf91149b8
+Repository Commit: 5b81156265096a4282780237d42ce63fc9008322
 Both repositories are read-only references.
 Cleanup Status: Clean
 Cleanup Info: Verified Python cleanup and initial service inventory. UI/SDK/custom components/CSS selectors: 0.
@@ -23,7 +23,7 @@ Cleanup Info: Verified Python cleanup and initial service inventory. UI/SDK/cust
 | package.json version | `1.0.2` |
 | Framework | Next.js `16.4.6` |
 | React | `19.2.8` |
-| Last audited branch snapshot | `fd5f93e57b3b483e1cea84e5c9d414ecf91149b8` plus shared video URL policy |
+| Last audited branch snapshot | `5b81156265096a4282780237d42ce63fc9008322` plus shared workflow services |
 
 Product/repository identity is SHIVANYAMS V2. The npm package metadata records release `1.0.2` and supplies the sidebar version at build time; V2 remains the product/repository identity.
 
@@ -31,14 +31,14 @@ Product/repository identity is SHIVANYAMS V2. The npm package metadata records r
 
 | Metric | Count |
 |---|---:|
-| Total tracked files | 460 |
+| Total tracked files | 461 |
 | Clean | 83 |
-| Cleanup Pending | 320 |
+| Cleanup Pending | 321 |
 | Not Reviewed | 57 |
-| Reviewed files | 403 |
+| Reviewed files | 404 |
 | Review completion | 87.6% |
 | Organized | 90 |
-| Legacy | 370 |
+| Legacy | 371 |
 
 ## Reference metadata standardization
 
@@ -106,6 +106,10 @@ Manual call-site comparison identified three occurrences of the same video HTTP 
 ### C — Shared validation and normalization
 
 Extracted the identical video HTTP URL pattern into public_content.py, used by public listing, revision and IndexNow path checks. Retained PostgreSQL iregex and Python case-insensitive match, no acceptance-rule changes. Extended existing API regression with empty, malformed, uppercase and embed-only URL cases and assertions for revision and IndexNow parity. Import/moderation normalization and public/private identity policies remain separate. Owner verified prior documentation commit clean. Local Ruff and PostgreSQL regression pending. Added one reviewed Cleanup Pending/Legacy module; no migrations, dependencies or UI changes.
+
+### D — Shared workflow and publication services
+
+Owner verified C Ruff and clean Git. Extracted the three existing publication functions unchanged into workflow.py; centralized the category graph, ranks and relationship types for views and serializers. Kept ancestor propagation, direct-neighbour traversal and write validation distinct, with existing transaction and notification boundaries unchanged. Added policy regression for all four category edges, five relation types and increasing rank. Existing integration tests retained. Local Ruff and fresh PostgreSQL regression pending. One new Cleanup Pending/Legacy module; no migrations or dependency/UI changes.
 
 ## Recent implementation update
 
@@ -224,9 +228,9 @@ Local SDK package versions in `package.json`: `shivanya-core 1.1.0`, `shivanya-a
 
 | Commit | Changes |
 |---|---|
-| `ab5272e249fbf3723db29a937e844d908cf78cf8` | Final Ruff simplifications and import correction |
+| `5b81156265096a4282780237d42ce63fc9008322` | Shared video URL visibility policy |
+| `ab5272e249fbf3723db29a937e844d908cf78cf8` | Final Ruff simplifications |
 | `1edf07f0d0991db8f098482c5e1c72851308b8a1` | External failure boundaries and email regression |
-| `606d684350ca49b4523315e4091d348a11f96ebe` | Post-transfer admin permissions |
 
 **Latest owner evidence:** Portal registry migration commit `0679dd39aab9b6dae3af3b1018988429f5dbe400`: clean npm install (360 packages), both QPDF assets present, ESLint and TypeScript passed, production build and dev server succeeded (admin edit route HTTP 200). Previous crawler revision passed Django check and 5/5 IndexNow tests. Auth registry install/build and 32/32 backend tests passed per owner. All six SDK versions are published; no local SDK build or tarball lock rewriting is necessary. ESLint 9 emitted an install-time deprecation warning, not a lint failure. New CI and Docker configuration need runtime verification; no deployment performed. Ports and dependency versions unchanged.
 

@@ -3,10 +3,10 @@
 #   shivanya-sdk v1.0.0 (branch sdk-v2)
 #   shivanya-auth v1.0.0 (branch auth-v2)
 #
-# Repository Commit: fd5f93e57b3b483e1cea84e5c9d414ecf91149b8
+# Repository Commit: 5b81156265096a4282780237d42ce63fc9008322
 # Both repositories are read-only references.
 # Cleanup Status: Cleanup Pending
-# Cleanup Info: Automatic post newsletter delivery disabled; compact version reads retain the active working snapshot and publish can omit history. Full history and contact email retained. UI/CSS: 0. Runtime checks pending. Workflow publication refreshes active published ancestors in both endpoints, including former parents when a revision moves/removes a link and parents when a child is unpublished. Strict category direction; no pending parent version applied. Optional IndexNow notification after successful publication/status transitions and deletion, including old/new public paths and linked ancestors. UI/CSS: 0. Runtime verification pending. Quick Use post analytics source tracking; runtime checks pending. Public/admin database revision endpoints and private no-store public content responses; no migration or UI/CSS changes. Runtime tests pending. Django cleanup A: removed four unused imports, unused reaction post-id set and unused helpful-vote bindings; database calls, response and permissions retained. UI/SDK/CSS: 0. Runtime pending. Follow-up: removed the remaining unused comment post-id set reported by Ruff; query and response logic preserved. D2: 39 intentional DRF policy declarations retain identical values with scoped RUF012 annotations; review status membership set made immutable. UI/SDK/custom/CSS: 0. Runtime verification pending. E: preserve retryable email failure response and log only exception type, without message or credentials. UI/SDK/CSS: 0. Regression pending. F: Consolidate website path prefixes and Quick Use condition; preserve short-circuit evaluation, query and validation response. UI/SDK/custom/CSS: 0. Local verification pending. C: Share video HTTP URL pattern across listing and revision queries; retain PostgreSQL iregex. UI/SDK/custom/CSS: 0. New regression execution pending.
+# Cleanup Info: Automatic post newsletter delivery disabled; compact version reads retain the active working snapshot and publish can omit history. Full history and contact email retained. UI/CSS: 0. Runtime checks pending. Workflow publication refreshes active published ancestors in both endpoints, including former parents when a revision moves/removes a link and parents when a child is unpublished. Strict category direction; no pending parent version applied. Optional IndexNow notification after successful publication/status transitions and deletion, including old/new public paths and linked ancestors. UI/CSS: 0. Runtime verification pending. Quick Use post analytics source tracking; runtime checks pending. Public/admin database revision endpoints and private no-store public content responses; no migration or UI/CSS changes. Runtime tests pending. Django cleanup A: removed four unused imports, unused reaction post-id set and unused helpful-vote bindings; database calls, response and permissions retained. UI/SDK/CSS: 0. Runtime pending. Follow-up: removed the remaining unused comment post-id set reported by Ruff; query and response logic preserved. D2: 39 intentional DRF policy declarations retain identical values with scoped RUF012 annotations; review status membership set made immutable. UI/SDK/custom/CSS: 0. Runtime verification pending. E: preserve retryable email failure response and log only exception type, without message or credentials. UI/SDK/CSS: 0. Regression pending. F: Consolidate website path prefixes and Quick Use condition; preserve short-circuit evaluation, query and validation response. UI/SDK/custom/CSS: 0. Local verification pending. C: Share video HTTP URL pattern across listing and revision queries; retain PostgreSQL iregex. UI/SDK/custom/CSS: 0. New regression execution pending. D: Extract existing publication services unchanged; retain endpoint transactions and IndexNow calls. UI/SDK/custom/CSS: 0. Local runtime verification pending.
 
 import hashlib
 import logging
@@ -85,6 +85,11 @@ from .serializers import (
     PostWriteSerializer,
     RelatedPostSerializer,
 )
+from .workflow import (
+    is_public_workflow_post,
+    propagate_parent_publication,
+    published_workflow_parent_ids,
+)
 
 PUBLIC_POST_STATUSES = (Post.Status.PUBLISHED,)
 SUPPORTED_CONTENT_KINDS = {
@@ -113,66 +118,6 @@ CONTENT_CATEGORY_SLUGS = {
     "exams": "exams",
     "guides": "guides",
 }
-
-
-# Workflow parents are inferred by category, including older reciprocal links.
-# The rank strictly decreases at every step; unrelated links cannot propagate.
-WORKFLOW_PARENT_CATEGORIES = {
-    "exams": ("jobs",),
-    "admit-cards": ("exams",),
-    "results": ("admit-cards", "exams"),
-}
-WORKFLOW_RELATION_TYPES = ("job", "examination", "admit_card", "result", "related")
-
-
-def published_workflow_parent_ids(post):
-    """Collect published ancestors through either stored relationship direction."""
-    visited = {post.pk}
-    parents = set()
-    frontier = [(post.pk, post.category.slug)]
-    while frontier:
-        post_id, category_slug = frontier.pop()
-        allowed = WORKFLOW_PARENT_CATEGORIES.get(category_slug)
-        if not allowed:
-            continue
-        links = PostRelation.objects.filter(
-            relation_type__in=WORKFLOW_RELATION_TYPES,
-        ).filter(
-            Q(source_post_id=post_id, target_post__category__slug__in=allowed)
-            | Q(target_post_id=post_id, source_post__category__slug__in=allowed)
-        ).values_list("source_post_id", "target_post_id")
-        candidate_ids = {
-            target if source == post_id else source
-            for source, target in links
-        } - visited
-        candidates = Post.objects.filter(
-            pk__in=candidate_ids, status=Post.Status.PUBLISHED,
-            published_at__isnull=False, is_active=True, category__is_active=True,
-        ).values_list("pk", "category__slug")
-        for parent_id, parent_category in candidates:
-            visited.add(parent_id)
-            parents.add(parent_id)
-            frontier.append((parent_id, parent_category))
-    return parents
-
-
-def is_public_workflow_post(post):
-    return (post.category.slug in WORKFLOW_PARENT_CATEGORIES
-            and post.status == Post.Status.PUBLISHED and post.published_at is not None
-            and post.is_active and post.category.is_active)
-
-
-def propagate_parent_publication(parent_ids, now):
-    """Refresh published parent dates without applying their pending versions."""
-    if not parent_ids:
-        return
-    Post.objects.filter(
-        pk__in=parent_ids, status=Post.Status.PUBLISHED,
-        published_at__isnull=False, is_active=True, category__is_active=True,
-    ).update(
-        published_at=Greatest(F("published_at"), Value(now)),
-        updated_at=Greatest(F("updated_at"), Value(now)),
-    )
 
 
 def get_content_category(kind):

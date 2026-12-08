@@ -4,29 +4,29 @@ Reference Repositories:
   shivanya-sdk v1.0.0 (branch sdk-v2)
   shivanya-auth v1.0.0 (branch auth-v2)
 
-Repository Commit: fd5f93e57b3b483e1cea84e5c9d414ecf91149b8
+Repository Commit: 5b81156265096a4282780237d42ce63fc9008322
 Both repositories are read-only references.
 Cleanup Status: Clean
-Cleanup Info: Register shared public content policy; existing classifications retained. UI/SDK/custom/CSS: 0.
+Cleanup Info: Register shared workflow service; existing classifications retained. UI/SDK/custom/CSS: 0.
 -->
 # SHIVANYAMS V2 — Complete Project Structure
 
 **Repository:** `adityathute/shivanyams`  
 **Branch:** `shiv-v2`  
-**Source snapshot:** `fd5f93e57b3b483e1cea84e5c9d414ecf91149b8` plus shared public content policy (460 register entries).
+**Source snapshot:** `5b81156265096a4282780237d42ce63fc9008322` plus shared workflow service (461 register entries).
 **Inventory rule:** Every tracked file in the source snapshot plus this inventory file itself is listed below. New or moved files must be added/updated in the next report refresh.
 
 ## Summary
 
 | Metric | Count |
 |---|---:|
-| Total tracked files | 460 |
+| Total tracked files | 461 |
 | Clean | 83 |
-| Cleanup Pending | 320 |
+| Cleanup Pending | 321 |
 | Not Reviewed | 57 |
 | Organized | 90 |
-| Legacy | 370 |
-| Reviewed files | 403 |
+| Legacy | 371 |
+| Reviewed files | 404 |
 
 **Classification note:** `Organized` means the file has been inspected, corrected and brought in line with current project standards; folder location alone does not determine this label. `Legacy` means older, incomplete, unmodernized or unmigrated code. `Not Reviewed` files remain provisionally `Legacy` until their audit. Cleanup Status and Structure Status are related but separately tracked.
 
@@ -529,3 +529,4 @@ Reference headers are standardized across all 231 eligible files. The four batch
 | 458 | `shivanyams/src/components/admin/PostTransfer.tsx` | Cleanup Pending | Legacy |
 | 459 | `shivanyams/backend/apps/portal/tests/test_post_transfer.py` | Cleanup Pending | Legacy |
 | 460 | `shivanyams/backend/apps/portal/public_content.py` | Cleanup Pending | Legacy |
+| 461 | `shivanyams/backend/apps/portal/workflow.py` | Cleanup Pending | Legacy |

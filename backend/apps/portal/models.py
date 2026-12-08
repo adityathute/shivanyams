@@ -3,10 +3,10 @@
 #   shivanya-sdk v1.0.0 (branch sdk-v2)
 #   shivanya-auth v1.0.0 (branch auth-v2)
 #
-# Repository Commit: 344bbda937ab79a9bc24a7b5d07b9d43083a32d8
+# Repository Commit: 8d53ed349ad3eb51eca4ece303307154f25152cf
 # Both repositories are read-only references.
 # Cleanup Status: Cleanup Pending
-# Cleanup Info: Add tool relation choice to the existing PostRelation model; migration-chain and runtime checks pending. UI/CSS: 0. Exams: expanded choices, optional metadata, translated text and tentative/unknown dates; migration execution pending. Structured exam groups, subjects, fees, stage, application mode and question type; legacy text preserved. Migration and runtime verification pending. Add optional multilingual admit-card/result names, authorities, credentials and instructions; session/stage and result examination date. Existing fields retained. UI/CSS: 0. Migration execution pending. Additive scheme classification, status, translated text, flexible benefit rows and support fields. Existing data retained. UI/CSS: 0. Guide type choices and additive ordered sections JSON; existing data preserved. UI/CSS: 0; migration/runtime pending. Quick Use post analytics source tracking; runtime checks pending. Import ordering only; application body unchanged. UI/SDK/CSS: 0. Ruff and Django verification pending.
+# Cleanup Info: Add tool relation choice to the existing PostRelation model; migration-chain and runtime checks pending. UI/CSS: 0. Exams: expanded choices, optional metadata, translated text and tentative/unknown dates; migration execution pending. Structured exam groups, subjects, fees, stage, application mode and question type; legacy text preserved. Migration and runtime verification pending. Add optional multilingual admit-card/result names, authorities, credentials and instructions; session/stage and result examination date. Existing fields retained. UI/CSS: 0. Migration execution pending. Additive scheme classification, status, translated text, flexible benefit rows and support fields. Existing data retained. UI/CSS: 0. Guide type choices and additive ordered sections JSON; existing data preserved. UI/CSS: 0; migration/runtime pending. Quick Use post analytics source tracking; runtime checks pending. Import ordering only; application body unchanged. UI/SDK/CSS: 0. Ruff and Django verification pending. D1: 39 reviewed Django Meta list declarations retain exact values with targeted RUF012 annotations; UI/SDK/CSS: 0. Migration check pending.
 
 # Validators can be added to individual fields when business rules require them.
 from django.core.exceptions import ValidationError
@@ -65,7 +65,7 @@ class ImportantLink(TimestampedModel):
     active = models.BooleanField(default=True)
 
     class Meta:
-        ordering = ["sort_order", "name_en"]
+        ordering = ["sort_order", "name_en"]  # noqa: RUF012 - Django model Meta declaration
 
     def __str__(self):
         return self.name_en
@@ -210,14 +210,14 @@ class Post(TimestampedModel):
 
     class Meta:
         ordering = ("-published_at", "-created_at")
-        indexes = [
+        indexes = [  # noqa: RUF012 - Django model Meta declaration
             models.Index(fields=("category", "status", "published_at")),
             models.Index(fields=("status", "created_at"), name="portal_post_status_2815b6_idx"),
             models.Index(fields=("owner_auth_id", "status")),
             models.Index(fields=("is_featured", "status")),
             models.Index(fields=("organization_type", "status")),
         ]
-        constraints = [
+        constraints = [  # noqa: RUF012 - Django model Meta declaration
             models.CheckConstraint(
                 condition=(
                     Q(end_date__isnull=True)
@@ -350,10 +350,10 @@ class JobDetails(TimestampedModel):
     official_website = models.URLField(max_length=1000, blank=True)
 
     class Meta:
-        indexes = [
+        indexes = [  # noqa: RUF012 - Django model Meta declaration
             models.Index(fields=("recruitment_type", "applications_open")),
         ]
-        constraints = [
+        constraints = [  # noqa: RUF012 - Django model Meta declaration
             models.CheckConstraint(
                 condition=(
                     Q(age_min__isnull=True)
@@ -437,7 +437,7 @@ class JobPost(TimestampedModel):
 
     class Meta:
         ordering = ("sort_order", "id")
-        constraints = [
+        constraints = [  # noqa: RUF012 - Django model Meta declaration
             models.UniqueConstraint(
                 fields=("job", "post_number"),
                 name="unique_job_post_number",
@@ -620,7 +620,7 @@ class JobPostFee(TimestampedModel):
 
     class Meta:
         ordering = ("sort_order", "id")
-        constraints = [
+        constraints = [  # noqa: RUF012 - Django model Meta declaration
             models.UniqueConstraint(
                 fields=("job_post", "category_name_en"),
                 name="unique_job_post_fee_category",
@@ -649,7 +649,7 @@ class JobVacancyBreakdown(TimestampedModel):
 
     class Meta:
         ordering = ("sort_order", "id")
-        constraints = [
+        constraints = [  # noqa: RUF012 - Django model Meta declaration
             models.UniqueConstraint(
                 fields=("job", "category_name_en"),
                 name="unique_job_vacancy_category",
@@ -1155,7 +1155,7 @@ class PostLink(TimestampedModel):
 
     class Meta:
         ordering = ("sort_order", "id")
-        indexes = [
+        indexes = [  # noqa: RUF012 - Django model Meta declaration
             models.Index(fields=("post", "is_active", "sort_order"), name="portal_faq_post_act_idx"),
         ]
 
@@ -1177,7 +1177,7 @@ class PostFAQ(TimestampedModel):
 
     class Meta:
         ordering = ("sort_order", "id")
-        indexes = [models.Index(fields=("post", "is_active", "sort_order"))]
+        indexes = [models.Index(fields=("post", "is_active", "sort_order"))]  # noqa: RUF012 - Django model Meta declaration
 
     def __str__(self):
         return self.question_en
@@ -1243,7 +1243,7 @@ class PostRequiredDocument(TimestampedModel):
 
     class Meta:
         ordering = ("sort_order", "id")
-        indexes = [
+        indexes = [  # noqa: RUF012 - Django model Meta declaration
             models.Index(fields=("post", "is_active", "sort_order"), name="portal_reqdoc_post_act_idx"),
         ]
 
@@ -1340,7 +1340,7 @@ class PostQuestion(TimestampedModel):
 
     class Meta:
         ordering = ("-created_at",)
-        indexes = [
+        indexes = [  # noqa: RUF012 - Django model Meta declaration
             models.Index(fields=("post", "answered_at", "created_at"), name="portal_ques_post_ans_idx"),
             models.Index(fields=("answered_at", "created_at"), name="portal_ques_ans_created_idx"),
         ]
@@ -1362,7 +1362,7 @@ class PostQuestionHelpfulVote(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        constraints = [
+        constraints = [  # noqa: RUF012 - Django model Meta declaration
             models.UniqueConstraint(
                 fields=("question", "visitor_hash"),
                 name="unique_post_question_helpful_visitor",
@@ -1373,7 +1373,7 @@ class PostQuestionHelpfulVote(models.Model):
                 name="unique_post_question_helpful_user",
             ),
         ]
-        indexes = [
+        indexes = [  # noqa: RUF012 - Django model Meta declaration
             models.Index(fields=("question", "created_at"), name="portal_pqvote_q_created_idx"),
         ]
 
@@ -1478,7 +1478,7 @@ class PostDate(TimestampedModel):
 
     class Meta:
         ordering = ("sort_order", "id")
-        indexes = [
+        indexes = [  # noqa: RUF012 - Django model Meta declaration
             models.Index(fields=("post", "date_type")),
             models.Index(fields=("date",)),
             models.Index(fields=("start_date",)),
@@ -1671,7 +1671,7 @@ class PostResource(TimestampedModel):
 
     class Meta:
         ordering = ("sort_order", "id")
-        indexes = [
+        indexes = [  # noqa: RUF012 - Django model Meta declaration
             models.Index(fields=("post", "resource_type", "is_active")),
         ]
 
@@ -1713,7 +1713,7 @@ class PostRelation(TimestampedModel):
 
     class Meta:
         ordering = ("sort_order", "id")
-        constraints = [
+        constraints = [  # noqa: RUF012 - Django model Meta declaration
             models.UniqueConstraint(
                 fields=("source_post", "target_post", "relation_type"),
                 name="unique_post_relation",
@@ -1723,7 +1723,7 @@ class PostRelation(TimestampedModel):
                 name="prevent_self_post_relation",
             ),
         ]
-        indexes = [
+        indexes = [  # noqa: RUF012 - Django model Meta declaration
             models.Index(fields=("source_post", "relation_type")),
             models.Index(fields=("target_post", "relation_type")),
         ]
@@ -1748,13 +1748,13 @@ class PostReaction(TimestampedModel):
     reaction = models.CharField(max_length=10, choices=ReactionType.choices)
 
     class Meta:
-        constraints = [
+        constraints = [  # noqa: RUF012 - Django model Meta declaration
             models.UniqueConstraint(
                 fields=("post", "user_auth_id"),
                 name="unique_user_post_reaction",
             ),
         ]
-        indexes = [
+        indexes = [  # noqa: RUF012 - Django model Meta declaration
             models.Index(fields=("post", "reaction")),
             models.Index(fields=("user_auth_id", "created_at")),
         ]
@@ -1774,13 +1774,13 @@ class SavedPost(TimestampedModel):
     user_auth_id = models.CharField(max_length=128, db_index=True)
 
     class Meta:
-        constraints = [
+        constraints = [  # noqa: RUF012 - Django model Meta declaration
             models.UniqueConstraint(
                 fields=("post", "user_auth_id"),
                 name="unique_user_saved_post",
             ),
         ]
-        indexes = [
+        indexes = [  # noqa: RUF012 - Django model Meta declaration
             models.Index(fields=("user_auth_id", "created_at")),
         ]
 
@@ -1835,7 +1835,7 @@ class Comment(TimestampedModel):
 
     class Meta:
         ordering = ("created_at",)
-        indexes = [
+        indexes = [  # noqa: RUF012 - Django model Meta declaration
             models.Index(fields=("post", "status", "created_at")),
             models.Index(fields=("user_auth_id", "created_at")),
             models.Index(fields=("parent", "status")),
@@ -1861,13 +1861,13 @@ class CommentReaction(TimestampedModel):
     reaction = models.CharField(max_length=10, choices=ReactionType.choices)
 
     class Meta:
-        constraints = [
+        constraints = [  # noqa: RUF012 - Django model Meta declaration
             models.UniqueConstraint(
                 fields=("comment", "user_auth_id"),
                 name="unique_user_comment_reaction",
             ),
         ]
-        indexes = [
+        indexes = [  # noqa: RUF012 - Django model Meta declaration
             models.Index(fields=("comment", "reaction"), name="portal_com_comment_1c9f2a_idx"),
             models.Index(fields=("user_auth_id", "created_at"), name="portal_com_user_id_4d2b3a_idx"),
         ]
@@ -1897,7 +1897,7 @@ class CommentReport(TimestampedModel):
     )
 
     class Meta:
-        indexes = [
+        indexes = [  # noqa: RUF012 - Django model Meta declaration
             models.Index(fields=("comment", "reporter_auth_id", "created_at"), name="portal_comment_reporter_idx"),
             models.Index(fields=("status", "created_at"), name="portal_report_status_idx"),
             models.Index(fields=("comment", "status"), name="portal_com_comment_2c3b8a_idx"),
@@ -1917,7 +1917,7 @@ class PostShare(TimestampedModel):
     channel = models.CharField(max_length=32, default="other")
 
     class Meta:
-        indexes = [
+        indexes = [  # noqa: RUF012 - Django model Meta declaration
             models.Index(fields=("post", "created_at"), name="portal_pos_post_id_b2cd4e_idx"),
             models.Index(fields=("post", "channel"), name="portal_pos_post_id_c3de5f_idx"),
         ]
@@ -1944,13 +1944,13 @@ class PostVisitor(TimestampedModel):
     visit_count = models.PositiveIntegerField(default=1)
 
     class Meta:
-        constraints = [
+        constraints = [  # noqa: RUF012 - Django model Meta declaration
             models.UniqueConstraint(
                 fields=("post", "visitor_id"),
                 name="unique_post_visitor",
             ),
         ]
-        indexes = [
+        indexes = [  # noqa: RUF012 - Django model Meta declaration
             models.Index(fields=("post", "last_seen_at")),
             models.Index(fields=("auth_user_id", "last_seen_at")),
         ]
@@ -2006,7 +2006,7 @@ class PostView(models.Model):
 
     class Meta:
         ordering = ("-viewed_at",)
-        indexes = [
+        indexes = [  # noqa: RUF012 - Django model Meta declaration
             models.Index(fields=("post", "viewed_at")),
             models.Index(fields=("language", "viewed_at")),
             models.Index(fields=("device", "viewed_at")),
@@ -2065,7 +2065,7 @@ class WebsiteView(models.Model):
 
     class Meta:
         ordering = ("-viewed_at",)
-        indexes = [
+        indexes = [  # noqa: RUF012 - Django model Meta declaration
             models.Index(fields=("path", "viewed_at"), name="portal_web_path_view_idx"),
             models.Index(fields=("visitor", "viewed_at"), name="portal_site_visit_view_idx"),
         ]
@@ -2092,7 +2092,7 @@ class PostStatusHistory(models.Model):
 
     class Meta:
         ordering = ("-created_at",)
-        indexes = [
+        indexes = [  # noqa: RUF012 - Django model Meta declaration
             models.Index(fields=("post", "created_at")),
             models.Index(fields=("changed_by_auth_id", "created_at")),
         ]
@@ -2115,7 +2115,7 @@ class PostVersion(models.Model):
 
     class Meta:
         ordering = ("-version_number",)
-        constraints = [models.UniqueConstraint(fields=("post", "version_number"), name="portal_post_version_unique")]
+        constraints = [models.UniqueConstraint(fields=("post", "version_number"), name="portal_post_version_unique")]  # noqa: RUF012 - Django model Meta declaration
 
     def __str__(self):
         return f"{self.post.title_en} - v{self.version_number}"
@@ -2130,7 +2130,7 @@ class NewsletterSubscription(TimestampedModel):
     is_active = models.BooleanField(default=True, db_index=True)
 
     class Meta:
-        indexes = [models.Index(fields=("is_active", "created_at"), name="portal_news_active_created_idx")]
+        indexes = [models.Index(fields=("is_active", "created_at"), name="portal_news_active_created_idx")]  # noqa: RUF012 - Django model Meta declaration
 
     def __str__(self):
         return self.email
@@ -2154,7 +2154,7 @@ class NewsletterSubscriptionEvent(models.Model):
 
     class Meta:
         ordering = ("-created_at", "-id")
-        indexes = [
+        indexes = [  # noqa: RUF012 - Django model Meta declaration
             models.Index(fields=("event_type", "created_at"), name="portal_news_evt_date_idx"),
         ]
 
@@ -2176,7 +2176,7 @@ class PostReport(TimestampedModel):
     status = models.CharField(max_length=12, choices=Status.choices, default=Status.OPEN, db_index=True)
 
     class Meta:
-        indexes = [
+        indexes = [  # noqa: RUF012 - Django model Meta declaration
             models.Index(fields=("post", "reporter_auth_id", "created_at"), name="portal_post_reporter_idx"),
             models.Index(fields=("post", "status"), name="portal_post_report_status_idx"),
         ]
@@ -2196,13 +2196,13 @@ class SearchHistory(models.Model):
 
     class Meta:
         ordering = ("-updated_at", "-id")
-        constraints = [
+        constraints = [  # noqa: RUF012 - Django model Meta declaration
             models.UniqueConstraint(
                 fields=("user_auth_id", "normalized_query"),
                 name="portal_unique_user_search_history",
             ),
         ]
-        indexes = [
+        indexes = [  # noqa: RUF012 - Django model Meta declaration
             models.Index(
                 fields=("user_auth_id", "-updated_at"),
                 name="portal_search_user_recent_idx",
@@ -2239,7 +2239,7 @@ class ContactMessage(TimestampedModel):
 
     class Meta:
         ordering = ("-created_at", "-id")
-        indexes = [
+        indexes = [  # noqa: RUF012 - Django model Meta declaration
             models.Index(fields=("submission_type", "status", "-created_at"), name="portal_contact_type_status_idx"),
         ]
 

@@ -4,7 +4,7 @@ Reference Repositories:
   shivanya-sdk v1.0.0 (branch sdk-v2)
   shivanya-auth v1.0.0 (branch auth-v2)
 
-Repository Commit: 6d7d9a7a81e7bc4315c91f8229aa0969e1a7d212
+Repository Commit: 054ca371592eea5f50bc9ba5966e5c480a543db9
 Both repositories are read-only references.
 Cleanup Status: Clean
 Cleanup Info: Verified Python cleanup and initial service inventory. UI/SDK/custom components/CSS selectors: 0.
@@ -31,13 +31,13 @@ Product/repository identity is SHIVANYAMS V2. The npm package metadata records r
 
 | Metric | Count |
 |---|---:|
-| Total tracked files | 468 |
+| Total tracked files | 470 |
 | Clean | 81 |
-| Cleanup Pending | 335 |
+| Cleanup Pending | 337 |
 | Not Reviewed | 52 |
-| Reviewed files | 416 |
+| Reviewed files | 418 |
 | Review completion | 88.9% |
-| Organized | 97 |
+| Organized | 99 |
 | Legacy | 371 |
 
 ## Reference metadata standardization
@@ -389,6 +389,14 @@ Reviewed viewer-scoped detail request, abort/visibility/mutation/revision trigge
 
 Three new regression tests in existing post-presentation.test.ts cover preview/verified/404 precedence, equal and invalid timestamps/publication fallback, exact category grouping and row references. Expected 106 tests, 186 non-test sources and 15 test files; no new files/dependencies or classification changes. Browser checks pending: direct detail, navigation, newer initial/list snapshot, verified 404, video fallback, account switching, preview, linked workflow, sidebar ordering and tool workspace preservation. Source-level optimization only, measured render/network gains not claimed.
 
+Owner verified E: 106/106 tests (812.3777 ms), three new detail/grouping tests, strict TypeScript, zero-warning ESLint, PDF assets and production build passed; compile 4.1 s, TypeScript 18.6 s, static generation 40/40 in 381 ms. Browser verification pending.
+
+### 12.5.5.4 F — Admin dashboard filter and analytics derivations
+
+Reviewed admin revision/list pagination, statistics, abortable effects, 60-second visible polling and mutation refresh, modal analytics, filtered/sorted posts and bulk selection. Keep existing admin permissions, API contracts, polling, revision, writes, analytics refresh and modal behavior unchanged. Extract pure admin filter predicate: prepare normalized search and day interval once per scan; short-circuit rejected category/status/activity rows, skip timestamp parsing for unrestricted date filter; retain exact old title_en/title_mr/slug matching, activity defaults, timestamp boundary and future-date policy. Keep existing timestamp refresh effect and sorting comparators. Count published/draft/review and views in one pass; memoize independently of edited count (server-derived). Memoize website analytics page sort by array and share one post-view map among reaction/comment/report aggregations. No measured latency/network claim; request fan-out and nested modal races remain separate browser review candidates.
+
+Three regression tests cover 576 filter combinations (3 categories x 4 statuses x 3 activity states x 4 date ranges x 4 queries), timestamp short-circuit and exact summary totals. Expected 109 tests, 187 non-test sources, 16 test files. Two new organized pending files; no CSS, dependencies or backend changes. Automated and browser admin permission/filter/sort/bulk/modal/polling verification pending.
+
 ### Remaining frontend stages
 
 | Stage | Scope |
@@ -401,7 +409,7 @@ Three new regression tests in existing post-presentation.test.ts cover preview/v
 | 12.5.5.7 | Frontend dependency and browser security, authenticated integration |
 | 12.5.5.8 | Full automated/browser verification and documentation closeout |
 
-Stages 1–3 complete in targeted local automated scope; stage 4 A source architecture baseline recorded, B–D automated verification passed, E detail selection and grouping implemented, verification and measured browser baseline pending; F–J pending; stages 5–8 pending. Broader reachability, visual/browser and production gates retained. Production gates from 12.5.4.4 remain open. Production gates from 12.5.4.4 remain open.
+Stages 1–3 complete in targeted local automated scope; stage 4 A source architecture baseline recorded, B–E automated verification passed, F admin derivation optimization implemented, verification and measured browser baseline pending; G–J pending; stages 5–8 pending. Broader reachability, visual/browser and production gates retained. Production gates from 12.5.4.4 remain open. Production gates from 12.5.4.4 remain open.
 
 ## Recent implementation update
 

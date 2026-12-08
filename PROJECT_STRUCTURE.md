@@ -4,7 +4,7 @@ Reference Repositories:
   shivanya-sdk v1.0.0 (branch sdk-v2)
   shivanya-auth v1.0.0 (branch auth-v2)
 
-Repository Commit: 6d7d9a7a81e7bc4315c91f8229aa0969e1a7d212
+Repository Commit: 054ca371592eea5f50bc9ba5966e5c480a543db9
 Both repositories are read-only references.
 Cleanup Status: Clean
 Cleanup Info: Register shared workflow service; existing classifications retained. UI/SDK/custom/CSS: 0.
@@ -13,20 +13,20 @@ Cleanup Info: Register shared workflow service; existing classifications retaine
 
 **Repository:** `adityathute/shivanyams`  
 **Branch:** `shiv-v2`  
-**Source snapshot:** `6d7d9a7a81e7bc4315c91f8229aa0969e1a7d212` (468 tracked paths; detail selection optimization, classifications retained).
+**Source snapshot:** `054ca371592eea5f50bc9ba5966e5c480a543db9` (468 baseline paths plus two admin derivation files; current register 470).
 **Inventory rule:** Every tracked file in the source snapshot plus this inventory file itself is listed below. New or moved files must be added/updated in the next report refresh.
 
 ## Summary
 
 | Metric | Count |
 |---|---:|
-| Total tracked files | 468 |
+| Total tracked files | 470 |
 | Clean | 81 |
-| Cleanup Pending | 335 |
+| Cleanup Pending | 337 |
 | Not Reviewed | 52 |
-| Organized | 97 |
+| Organized | 99 |
 | Legacy | 371 |
-| Reviewed files | 416 |
+| Reviewed files | 418 |
 
 **Classification note:** `Organized` means the file has been inspected, corrected and brought in line with current project standards; folder location alone does not determine this label. `Legacy` means older, incomplete, unmodernized or unmigrated code. `Not Reviewed` files remain provisionally `Legacy` until their audit. Cleanup Status and Structure Status are related but separately tracked.
 
@@ -71,7 +71,7 @@ Step 12.5.5.1: exact src inventory 283 files (183 non-test JS/TS-family sources,
 
 ## React optimization baseline
 
-Step 12.5.5.4 A records the server/client provider chain, existing request deduplication and state reuse, representative component hot spots and measurement protocol at 575307c4. Source-only baseline, no application or classification changes. 185 non-test sources, 13 tests, 95 previously verified regression tests, 18 direct dependencies. Browser request counts and React profiling are not yet measured. B implements shared refresh coordination and row identity fast paths; initial full client load retained because server snapshot is limited to 20 per category. Adds two organized pending files; current src inventory 289 files, 47 Clean, 208 Cleanup Pending, 34 Not Reviewed; 56 Organized, 233 Legacy. Owner verified B: 186 non-test sources, 14 test files, 100/100 tests and production build passed. C isolates homepage ticker state and measurement in a module-level memoized component within HomePage.tsx; no new files or classification changes. Owner verified C: 100 tests and build passed. D compiles search queries once per scan, reuses enabled items, deduplicates suggestions and parses dates once per filtered row in shared listings; one new organized pending test file. Current src inventory 290 files, 47 Clean, 209 Cleanup Pending, 34 Not Reviewed; 57 Organized, 233 Legacy. Owner verified D: 103 tests and build passed. E separates stable selected detail from localized transformation and groups sidebar/category rows once; adds three cases to existing test file. Expected 186 non-test sources, 15 test files, 106 tests; automated/browser verification pending. No new files or classification changes. See PROJECT_REPORTS.md for ten-batch sequence and outstanding gates.
+Step 12.5.5.4 A records the server/client provider chain, existing request deduplication and state reuse, representative component hot spots and measurement protocol at 575307c4. Source-only baseline, no application or classification changes. 185 non-test sources, 13 tests, 95 previously verified regression tests, 18 direct dependencies. Browser request counts and React profiling are not yet measured. B implements shared refresh coordination and row identity fast paths; initial full client load retained because server snapshot is limited to 20 per category. Adds two organized pending files; current src inventory 289 files, 47 Clean, 208 Cleanup Pending, 34 Not Reviewed; 56 Organized, 233 Legacy. Owner verified B: 186 non-test sources, 14 test files, 100/100 tests and production build passed. C isolates homepage ticker state and measurement in a module-level memoized component within HomePage.tsx; no new files or classification changes. Owner verified C: 100 tests and build passed. D compiles search queries once per scan, reuses enabled items, deduplicates suggestions and parses dates once per filtered row in shared listings; one new organized pending test file. Current src inventory 290 files, 47 Clean, 209 Cleanup Pending, 34 Not Reviewed; 57 Organized, 233 Legacy. Owner verified D: 103 tests and build passed. E separates stable selected detail from localized transformation and groups sidebar/category rows once; adds three cases to existing test file. Owner verified E: 106 tests and build passed. F adds admin filter and summary helper and regression tests, memoizes analytics sort and view lookup. Current src inventory 292 files, 47 Clean, 211 Cleanup Pending, 34 Not Reviewed; 59 Organized, 233 Legacy. Expected 187 non-test sources, 16 test files, 109 tests; verification pending. See PROJECT_REPORTS.md for ten-batch sequence and outstanding gates.
 
 ## Backend security closeout
 
@@ -549,3 +549,5 @@ Step 12.5.4.4 stages 1–7 completed in local automated scope; final evidence an
 | 466 | `shivanyams/src/lib/portal-refresh.ts` | Cleanup Pending | Organized |
 | 467 | `shivanyams/src/lib/portal-refresh.test.ts` | Cleanup Pending | Organized |
 | 468 | `shivanyams/src/components/portal/search/search-utils.test.mjs` | Cleanup Pending | Organized |
+| 469 | `shivanyams/src/lib/admin-post-derivations.ts` | Cleanup Pending | Organized |
+| 470 | `shivanyams/src/lib/admin-post-derivations.test.ts` | Cleanup Pending | Organized |

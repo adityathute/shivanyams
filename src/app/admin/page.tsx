@@ -3,10 +3,11 @@
  *   shivanya-sdk v1.0.0 (branch sdk-v2)
  *   shivanya-auth v1.0.0 (branch auth-v2)
  *
- * Repository Commit: 56253b04b3dee9da13368089bccbee7b35f904ac
+ * Repository Commit: 054ca371592eea5f50bc9ba5966e5c480a543db9
  * Both repositories are read-only references.
  */
 // Cleanup Status: Cleanup Pending
+// React F: precompile filter inputs, single-pass status totals, memoize analytics sorting and shared view lookup; local verification pending.
 
 // Cleanup Information: Mobile dashboard actions reuse SDK Dropdown components; responsive statistics and post toolbar use existing admin CSS. Post table uses actual publication and latest saved content timestamps; matching date filters/sort and status-analytics dates, no UI component or CSS changes. Large legacy admin dashboard and legacy CSS import require a dedicated dependency/component/stylesheet audit; runtime verification pending. Default post ordering now uses latest saved change (including drafts), shared with status tables and CSV. Website analytics header switches mutually exclusive views and external clicks; existing reaction controls and pagination reused. Silent revision-aware dashboard refresh; stable rows/counters, open top-level analytics update without filter or page resets. Existing UI/CSS retained; no new component types/selectors. Runtime pending.
 
@@ -46,6 +47,7 @@ import {
 } from "../../components/portal/category/CategoryGrid";
 import { ImportPostButton } from "../../components/admin/PostTransfer";
 import { adminFetch, formatCompactNumber } from "./admin-utils";
+import { createAdminPostFilter, summarizeAdminPosts } from "../../lib/admin-post-derivations";
 import { subscribePortalDataChanges } from "../../lib/authenticated-fetch";
 import type { Category } from "../../components/portal/category/CategoryGrid";
 
@@ -777,36 +779,10 @@ export default function AdminPage() {
   }, [posts, categoryFilter, statusFilter, activeFilter, updatedWithin, search]);
 
   const filteredPosts = useMemo(
-    () =>
-      posts.filter((post) => {
-        const categoryMatch =
-          categoryFilter === "all" || post.category.slug === categoryFilter;
-        const statusMatch =
-          statusFilter === "all" || post.status === statusFilter;
-        const activeMatch =
-          activeFilter === "all" ||
-          (activeFilter === "active"
-            ? post.is_active !== false
-            : post.is_active === false);
-        const updatedAt = postDateTimestamp(getLastChangedDate(post));
-        const age = filterTimestamp - updatedAt;
-        const updatedMatch =
-          updatedWithin === "all" ||
-          (updatedAt > 0 && age <= Number(updatedWithin) * 24 * 60 * 60 * 1000);
-        const query = search.trim().toLowerCase();
-        const searchMatch =
-          !query ||
-          [post.title_en, post.title_mr, post.slug].some((value) =>
-            value?.toLowerCase().includes(query),
-          );
-        return (
-          categoryMatch &&
-          statusMatch &&
-          activeMatch &&
-          updatedMatch &&
-          searchMatch
-        );
-      }),
+    () => posts.filter(createAdminPostFilter<AdminPost>({
+      category: categoryFilter, status: statusFilter, active: activeFilter,
+      updatedWithin, search, now: filterTimestamp,
+    }, post => postDateTimestamp(getLastChangedDate(post)))),
     [posts, categoryFilter, statusFilter, activeFilter, updatedWithin, search, filterTimestamp],
   );
 
@@ -829,9 +805,10 @@ export default function AdminPage() {
       }),
     [filteredPosts, sortOrder],
   );
-  const visibleAnalyticsPages = [...analyticsPages]
-    .sort((a, b) => b.views - a.views)
-    .slice((analyticsPagesPage - 1) * analyticsPageSize, analyticsPagesPage * analyticsPageSize);
+  const sortedAnalyticsPages = useMemo(() => [...analyticsPages].sort((a, b) => b.views - a.views), [analyticsPages]);
+  const visibleAnalyticsPages = sortedAnalyticsPages.slice(
+    (analyticsPagesPage - 1) * analyticsPageSize, analyticsPagesPage * analyticsPageSize,
+  );
   const visibleAnalyticsVisitors = analyticsVisitors.slice(
     (analyticsVisitorsPage - 1) * analyticsPageSize,
     analyticsVisitorsPage * analyticsPageSize,
@@ -892,16 +869,9 @@ export default function AdminPage() {
     }
   }
 
-  const counts = useMemo(
-    () => ({
-      edited: editedPostsCount,
-      published: posts.filter((post) => post.status === "published").length,
-      drafts: posts.filter((post) => post.status === "draft").length,
-      review: posts.filter((post) => post.status === "pending_review").length,
-      views: posts.reduce((sum, post) => sum + (post.views_count || 0), 0),
-    }),
-    [posts, editedPostsCount],
-  );
+  const postCounts = useMemo(() => summarizeAdminPosts(posts), [posts]);
+  const counts = useMemo(() => ({ edited: editedPostsCount, ...postCounts }), [postCounts, editedPostsCount]);
+  const viewsByPost = useMemo(() => new Map(postAnalyticsPages.map(post => [post.id, post.views])), [postAnalyticsPages]);
   const reactionPostRows = useMemo(() => {
     const grouped = new Map<number, { id: number; title: string; slug: string; reactions: number }>();
     likeAnalyticsEvents.forEach((event) => {
@@ -918,11 +888,10 @@ export default function AdminPage() {
         });
       }
     });
-    const viewsByPost = new Map(postAnalyticsPages.map((post) => [post.id, post.views]));
     return Array.from(grouped.values())
       .map((post) => ({ ...post, views: viewsByPost.get(post.id) || 0 }))
       .sort((a, b) => b.reactions - a.reactions || a.title.localeCompare(b.title));
-  }, [likeAnalyticsEvents, postAnalyticsPages]);
+  }, [likeAnalyticsEvents, viewsByPost]);
   const visibleReactionPostRows = reactionPostRows.slice(
     (likeAnalyticsPage - 1) * analyticsPageSize,
     likeAnalyticsPage * analyticsPageSize,
@@ -937,11 +906,10 @@ export default function AdminPage() {
       else current.comments += 1;
       grouped.set(event.post_id, current);
     });
-    const viewsByPost = new Map(postAnalyticsPages.map((post) => [post.id, post.views]));
     return Array.from(grouped.values())
       .map((post) => ({ ...post, views: viewsByPost.get(post.id) || 0 }))
       .sort((a, b) => (b.comments + b.replies) - (a.comments + a.replies) || a.title.localeCompare(b.title));
-  }, [likeAnalyticsEvents, postAnalyticsPages]);
+  }, [likeAnalyticsEvents, viewsByPost]);
   const commentReplyPage = analyticsType === "replies" ? repliesAnalyticsPage : commentsAnalyticsPage;
   const setCommentReplyPage = (nextPage: number) => {
     if (analyticsType === "replies") setRepliesAnalyticsPage(nextPage);
@@ -978,7 +946,6 @@ export default function AdminPage() {
       else current.commentReports += 1;
       grouped.set(event.post_id, current);
     });
-    const viewsByPost = new Map(postAnalyticsPages.map((post) => [post.id, post.views]));
     return Array.from(grouped.values())
       .map((post) => ({ ...post, views: viewsByPost.get(post.id) || 0 }))
       .sort((a, b) =>
@@ -986,7 +953,7 @@ export default function AdminPage() {
         (a.postReports + a.commentReports + a.replyReports) ||
         a.title.localeCompare(b.title)
       );
-  }, [reportAnalyticsEvents, postAnalyticsPages]);
+  }, [reportAnalyticsEvents, viewsByPost]);
   const visibleReportPostRows = reportPostRows.slice((reportsAnalyticsPage - 1) * analyticsPageSize, reportsAnalyticsPage * analyticsPageSize);
   const visibleReportEvents = reportAnalyticsEvents.slice((reportsAnalyticsPage - 1) * analyticsPageSize, reportsAnalyticsPage * analyticsPageSize);
   const statusAnalyticsPosts = useMemo(

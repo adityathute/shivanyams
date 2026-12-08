@@ -4,10 +4,10 @@ Reference Repositories:
   shivanya-sdk v1.0.0 (branch sdk-v2)
   shivanya-auth v1.0.0 (branch auth-v2)
 
-Repository Commit: 1edf07f0d0991db8f098482c5e1c72851308b8a1
+Repository Commit: ab5272e249fbf3723db29a937e844d908cf78cf8
 Both repositories are read-only references.
 Cleanup Status: Clean
-Cleanup Info: Backend lint configuration and verified unused-code results. UI/CSS: 0.
+Cleanup Info: Verified Python cleanup and initial service inventory. UI/SDK/custom components/CSS selectors: 0.
 -->
 # SHIVANYAMS V2 — Project Reports
 
@@ -23,7 +23,7 @@ Cleanup Info: Backend lint configuration and verified unused-code results. UI/CS
 | package.json version | `1.0.2` |
 | Framework | Next.js `16.4.6` |
 | React | `19.2.8` |
-| Last audited branch snapshot | `1edf07f0d0991db8f098482c5e1c72851308b8a1` plus final targeted Ruff simplifications |
+| Last audited branch snapshot | `ab5272e249fbf3723db29a937e844d908cf78cf8` (owner runtime verification and initial service inventory) |
 
 Product/repository identity is SHIVANYAMS V2. The npm package metadata records release `1.0.2` and supplies the sidebar version at build time; V2 remains the product/repository identity.
 
@@ -71,6 +71,31 @@ All 231 eligible source, stylesheet, configuration and project-document files no
 **Batch 44:** Audited Portal migrations `0033`–`0041` and `0043`. Several operations remove legacy columns, including dynamic schema cleanup in `0041`; some operations are intentionally irreversible. No safe migration edit was justified without representative database verification. All ten files remain Cleanup Pending / Legacy.
 
 **Batch 43:** Audited Portal migrations `0024`–`0032`, including duplicate-number branches, merge points and guarded legacy-column cleanup. No further safe source edit was justified from static inspection alone. All ten files remain Cleanup Pending / Legacy.
+
+## Current backend cleanup verification
+
+Step 12.5.4.2 completed in automated scope at `ab5272e249fbf3723db29a937e844d908cf78cf8`: owner confirmed zero Ruff diagnostics across 39 non-migration Python files, 134/134 Django tests in 9.381 seconds on isolated PostgreSQL 16, system and migration-drift checks passed, no known vulnerabilities in the candidate dependency audit, and no broken requirements. Local migrations 0063–0066 applied after verified backup; migrate --check exit 0. Tested image activated locally and all five containers healthy. Previous API image retained. Git clean. Historical migrations unchanged; no production deployment or version bump. Live browser/authenticated API integration and hash-pinned dependencies remain pending.
+
+## Step 12.5.4.3 — Initial utility and service inventory
+
+Eleven core Portal modules inspected at the audited commit. Counts are lexical declarations at module scope and four-space indentation, not a complete AST/call graph.
+
+| Module | Top-level functions | Classes | Four-space def declarations |
+|---|---:|---:|---:|
+| admin | 0 | 50 | 14 |
+| authentication | 1 | 5 | 4 |
+| comment_moderation | 8 | 0 | 0 |
+| indexnow | 3 | 0 | 0 |
+| models | 0 | 50 | 45 |
+| permissions | 0 | 2 | 2 |
+| serializers | 1 | 37 | 54 |
+| views | 10 | 38 | 74 |
+| client_ip | 2 | 0 | 0 |
+| admin_identity | 2 | 1 | 4 |
+| post_transfer | 11 | 3 | 3 |
+| Total | 38 | 186 | 200 |
+
+Follow-up candidates: shared workflow relation/category rules; public visibility predicates; video HTTP URL pattern; compare import and moderation normalization; reuse existing analytics/IP utilities; preserve private admin identity separation from public comment profiles. Ancestor propagation and direct-neighbour serialization differ in responsibilities. Next: exact duplicate body and call-site audit before extracting shared code. No executable changes or new tests in this inventory-only task. Existing cleanup and structure classifications retained. Prior implementation notes below are historical, not current verification status.
 
 ## Recent implementation update
 
@@ -189,9 +214,9 @@ Local SDK package versions in `package.json`: `shivanya-core 1.1.0`, `shivanya-a
 
 | Commit | Changes |
 |---|---|
+| `ab5272e249fbf3723db29a937e844d908cf78cf8` | Final Ruff simplifications and import correction |
 | `1edf07f0d0991db8f098482c5e1c72851308b8a1` | External failure boundaries and email regression |
 | `606d684350ca49b4523315e4091d348a11f96ebe` | Post-transfer admin permissions |
-| `b1bcab9d83d004eee32df3b6d3cd3e2414ec9e02` | Django admin configuration review |
 
 **Latest owner evidence:** Portal registry migration commit `0679dd39aab9b6dae3af3b1018988429f5dbe400`: clean npm install (360 packages), both QPDF assets present, ESLint and TypeScript passed, production build and dev server succeeded (admin edit route HTTP 200). Previous crawler revision passed Django check and 5/5 IndexNow tests. Auth registry install/build and 32/32 backend tests passed per owner. All six SDK versions are published; no local SDK build or tarball lock rewriting is necessary. ESLint 9 emitted an install-time deprecation warning, not a lint failure. New CI and Docker configuration need runtime verification; no deployment performed. Ports and dependency versions unchanged.
 

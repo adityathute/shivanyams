@@ -4,7 +4,7 @@ Reference Repositories:
   shivanya-sdk v1.0.0 (branch sdk-v2)
   shivanya-auth v1.0.0 (branch auth-v2)
 
-Repository Commit: 96f7817db543bb024683f4a308f689218ef75689
+Repository Commit: 1e41466238ee4fc00827d9583c7b1e2d8be8c205
 Both repositories are read-only references.
 Cleanup Status: Clean
 Cleanup Info: Register shared workflow service; existing classifications retained. UI/SDK/custom/CSS: 0.
@@ -13,7 +13,7 @@ Cleanup Info: Register shared workflow service; existing classifications retaine
 
 **Repository:** `adityathute/shivanyams`  
 **Branch:** `shiv-v2`  
-**Source snapshot:** `5b81156265096a4282780237d42ce63fc9008322` plus shared workflow service (461 register entries).
+**Source snapshot:** `1e41466238ee4fc00827d9583c7b1e2d8be8c205` (461 tracked paths, reconciled for V documentation closeout; classifications retained).
 **Inventory rule:** Every tracked file in the source snapshot plus this inventory file itself is listed below. New or moved files must be added/updated in the next report refresh.
 
 ## Summary

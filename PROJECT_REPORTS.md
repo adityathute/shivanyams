@@ -4,7 +4,7 @@ Reference Repositories:
   shivanya-sdk v1.0.0 (branch sdk-v2)
   shivanya-auth v1.0.0 (branch auth-v2)
 
-Repository Commit: 96f7817db543bb024683f4a308f689218ef75689
+Repository Commit: 1e41466238ee4fc00827d9583c7b1e2d8be8c205
 Both repositories are read-only references.
 Cleanup Status: Clean
 Cleanup Info: Verified Python cleanup and initial service inventory. UI/SDK/custom components/CSS selectors: 0.
@@ -23,7 +23,7 @@ Cleanup Info: Verified Python cleanup and initial service inventory. UI/SDK/cust
 | package.json version | `1.0.2` |
 | Framework | Next.js `16.4.6` |
 | React | `19.2.8` |
-| Last audited branch snapshot | `6936193e7d9ecf45d7cc519355ca7d5f65f98b1c` plus S projection changes |
+| Last audited branch snapshot | `1e41466238ee4fc00827d9583c7b1e2d8be8c205` plus V documentation closeout |
 
 Product/repository identity is SHIVANYAMS V2. The npm package metadata records release `1.0.2` and supplies the sidebar version at build time; V2 remains the product/repository identity.
 
@@ -76,108 +76,60 @@ All 231 eligible source, stylesheet, configuration and project-document files no
 
 Step 12.5.4.2 completed in automated scope at `ab5272e249fbf3723db29a937e844d908cf78cf8`: owner confirmed zero Ruff diagnostics across 39 non-migration Python files, 134/134 Django tests in 9.381 seconds on isolated PostgreSQL 16, system and migration-drift checks passed, no known vulnerabilities in the candidate dependency audit, and no broken requirements. Local migrations 0063–0066 applied after verified backup; migrate --check exit 0. Tested image activated locally and all five containers healthy. Previous API image retained. Git clean. Historical migrations unchanged; no production deployment or version bump. Live browser/authenticated API integration and hash-pinned dependencies remain pending.
 
-## Step 12.5.4.3 — Initial utility and service inventory
+## Step 12.5.4.3 — Backend utility, performance and authorization closeout (A–V)
 
-Eleven core Portal modules inspected at the audited commit. Counts are lexical declarations at module scope and four-space indentation, not a complete AST/call graph.
+**Scope:** A–U implementation and owner regression verification complete; V documentation and final owner verification pending. This closes the planned backend optimization subphase only, not the complete repository cleanup or production release audit.
 
-| Module | Top-level functions | Classes | Four-space def declarations |
-|---|---:|---:|---:|
-| admin | 0 | 50 | 14 |
-| authentication | 1 | 5 | 4 |
-| comment_moderation | 8 | 0 | 0 |
-| indexnow | 3 | 0 | 0 |
-| models | 0 | 50 | 45 |
-| permissions | 0 | 2 | 2 |
-| serializers | 1 | 37 | 54 |
-| views | 10 | 38 | 74 |
-| client_ip | 2 | 0 | 0 |
-| admin_identity | 2 | 1 | 4 |
-| post_transfer | 11 | 3 | 3 |
-| Total | 38 | 186 | 200 |
+- A–E: service inventory, duplicate utility detection, validation normalization, shared workflow/publication policy and visibility predicates.
+- F–I: eager loading of read metadata, FAQ counts, published ancestor traversal and descendant metadata batching.
+- J–L: public and admin comment thread loading and report/profile batching.
+- M–S: repeatable endpoint profiling, distinct viewer subquery, request-local relationship/summary reuse, batched adjacency and narrow related-post projection.
+- T–U: all eight category profiles and authorization/publication regression matrix.
+- V: reconcile reports against the live Git tree, record verified baseline and remaining acceptance gates; documentation only.
 
-Follow-up candidates: shared workflow relation/category rules; public visibility predicates; video HTTP URL pattern; compare import and moderation normalization; reuse existing analytics/IP utilities; preserve private admin identity separation from public comment profiles. Ancestor propagation and direct-neighbour serialization differ in responsibilities. Next: exact duplicate body and call-site audit before extracting shared code. No executable changes or new tests in this inventory-only task. Existing cleanup and structure classifications retained. Prior implementation notes below are historical, not current verification status.
+### Latest three implementation commits
 
-### B — Duplicate utility detection
+| Commit | Scope | Owner verification |
+|---|---|---|
+| `9de675ac` | S — narrow relationship projections | 150/150 tests, 15.701 s; 26 scenarios, 4.624 s |
+| `96f7817d` | T — remaining category benchmarks | 151/151 tests, 17.348 s; 42 scenarios, 6.116 s |
+| `1e414662` | U — authorization and publication visibility | 152/152 tests, 19.900 s; 42 scenarios, 6.220 s; Ruff passed; five local containers healthy |
 
-Compared 238 module-level and four-space function declarations across the same 11 core modules using a lexical body comparison (trimmed indentation, blank lines and standalone comments; not AST equivalence). Five matching-body groups contain 28 declarations: admin permission methods returning False (12); model string representations returning name_en (3), title_en (2), post.title_en (8), or multilingual name fallback (3). No matching nontrivial standalone utility bodies were found by this scan. Retain the simple model methods and explicit security policy overrides; any admin base-class consolidation requires separate review of readonly fields and inherited behavior.
+The U matrix tests eight categories and three unauthorized identity types across five admin operations (120 denial assertions), plus publication visibility, no-store policy, unchanged draft title and authorized admin draft reads. Authentication identities are forced for authenticated cases; real token/CSRF integration is not established by this matrix.
 
-Manual call-site comparison identified three occurrences of the same video HTTP URL regex (public_posts_for_kind, PublicContentRevision.get, public_post_path); preserve PostgreSQL iregex versus Python re.match semantics. Workflow relation-type tuple and category graph are repeated in views and serializers; share constants before considering traversal extraction. Import normalization uses casefolded word extraction, whereas moderation uses NFKC, zero-width removal and evasion-specific transformations; do not merge. Comment profile and private admin identity lookup differ in accepted types, fallback and storage policy; do not merge blindly. Existing client-IP helper is already shared. Next C: review validation and normalization boundaries and implement only proven equivalent reuse, with regression coverage. No executable edits or new runtime tests for this detection-only step.
+### Verified local performance baseline
 
-### C — Shared validation and normalization
+Dedicated U profile, three measured in-process requests after warmup, synthetic isolated PostgreSQL fixtures; median milliseconds and SQL counts. No network, real authentication or production load measurement.
 
-Extracted the identical video HTTP URL pattern into public_content.py, used by public listing, revision and IndexNow path checks. Retained PostgreSQL iregex and Python case-insensitive match, no acceptance-rule changes. Extended existing API regression with empty, malformed, uppercase and embed-only URL cases and assertions for revision and IndexNow parity. Import/moderation normalization and public/private identity policies remain separate. Owner verified prior documentation commit clean. Local Ruff and PostgreSQL regression pending. Added one reviewed Cleanup Pending/Legacy module; no migrations, dependencies or UI changes.
+| Category | Public list queries / ms | Public detail queries / ms | Admin list queries / ms | Admin detail queries / ms |
+|---|---:|---:|---:|---:|
+| Jobs | 22 / 34.57 | 21 / 34.80 | 13 / 25.82 | 12 / 23.15 |
+| Schemes | 12 / 19.54 | 11 / 18.29 | 12 / 21.58 | 11 / 21.15 |
+| Exams | 22 / 35.14 | 21 / 34.28 | 15 / 27.12 | 14 / 26.57 |
+| Admit Cards | 21 / 33.06 | 20 / 31.51 | 22 / 38.17 | 21 / 37.46 |
+| Results | 16 / 25.22 | 15 / 26.27 | 16 / 28.71 | 15 / 27.83 |
+| Guides | 12 / 17.62 | 11 / 18.37 | 12 / 20.53 | 11 / 19.84 |
+| Videos | 12 / 19.49 | 11 / 17.27 | 12 / 20.35 | 11 / 20.82 |
+| Tools | 12 / 18.16 | 11 / 17.83 | 12 / 20.13 | 11 / 20.03 |
 
-### D — Shared workflow and publication services
+| Fixture | Public queries / ms | Admin queries / ms |
+|---|---:|---:|
+| 5 linked admit posts | 21 / 41.63 | 22 / 47.28 |
+| 15 linked admit posts | 21 / 61.75 | 22 / 69.26 |
+| 3 comment roots | 5 / 10.48 | 9 / 19.25 |
+| 15 comment roots | 5 / 23.37 | 9 / 52.02 |
+| Reported comments, 3 roots | — | 11 / 19.88 |
+| Reported comments, 15 roots | — | 11 / 34.20 |
 
-Owner verified C Ruff and clean Git. Extracted the three existing publication functions unchanged into workflow.py; centralized the category graph, ranks and relationship types for views and serializers. Kept ancestor propagation, direct-neighbour traversal and write validation distinct, with existing transaction and notification boundaries unchanged. Added policy regression for all four category edges, five relation types and increasing rank. Existing integration tests retained. Owner verified commit 4a594bbc: Ruff zero errors, Django system and migration checks passed, 135/135 tests in 9.439 seconds on isolated PostgreSQL 16, latest API image healthy, temporary test resources removed and Git clean. Live browser integration pending. One new Cleanup Pending/Legacy module; no migrations or dependency/UI changes.
+Five-post query counts from O to U: 41→21 public, 46→22 admin. Fifteen-post SQL time from R to U: 44→10 ms public, 79→12 ms admin. Query counts are stable only for tested shared-parent fixtures; repeated response payloads and arbitrary graph shapes remain outside that claim. Single-post admin content medians improved substantially from M to U; timing varies with environment.
 
-### E — Shared query and visibility optimization
+### V final verification gates
 
-Shared the existing publication-state predicate across public listing, revision and workflow ancestor queries, preserving each caller's category policy. Shared the database video URL predicate; IndexNow retains Python regex semantics. Removed one repeated identical newsletter email lookup in admin comments analytics. Added publication-state and inactive-category policy regression; existing video and workflow tests retained. No broad eager-loading changes without measured query evidence. Owner verified commit 78a9b367: Ruff zero errors, 136/136 Django tests in 9.498 seconds on isolated PostgreSQL 16, system and migration checks passed, candidate API activated, all five services healthy, temporary test resources removed and Git clean. Inventory unchanged (461 files).
+- Reconcile exact tree and register: 461 paths, 83 Clean, 321 Cleanup Pending, 57 Not Reviewed, 90 Organized, 371 Legacy. No classification changes; documentation-only work is not a new code-cleanup batch.
+- Owner rerun Ruff, Git diff check, 152 regression tests and both dedicated profiles (42 scenarios) against the unchanged application/test source. Fresh test DB migration chain has passed; confirm live local migration checks separately.
+- Confirm running API image equals rebuilt image, all five containers healthy, temporary DB/network removed and Git clean. Exact image equality and live migration-check output were not supplied for U.
+- Production deployment, representative existing database migration/rollback, full token/CSRF integration, dependency vulnerability scanning, browser/build and remaining register review are separate open gates. Do not mark the entire project clean or deploy/merge based on this closeout.
 
-### F — Targeted query loading and profiling regression
-
-Static serializer audit found seven missing reverse one-to-one detail joins and missing photo/signature, job education and examination group/subject/fee prefetches. Added eager loading to public and admin read querysets; admin write queryset unchanged. Admin read FAQ/question prefetch uses unfiltered managers to preserve existing serializer filtering. Added zero-extra-query assertion for nested examination serialization and empty detail/requirement access after loading. Owner verified commit 72c79cdd: Ruff zero errors, 137/137 tests in 14.962 seconds (including zero-extra-query nested metadata regression), isolated PostgreSQL 16, system and migration checks passed, candidate API activated, all five services healthy, temporary resources removed and Git clean. Suite time increased from 9.498 seconds; cause not established. Full endpoint query counts and browser integration pending; no measured speedup claimed. Relation traversal and comment recursion remain separate profiling candidates. No migration, dependency, UI or inventory changes.
-
-### G — Remove redundant read queries and batch FAQ counts
-
-Read serializers always use filtered outgoing-relation querysets, bypassing the unfiltered prefetch; removed that prefetch only on public/admin reads, retained on admin writes. Annotated prefetched questions with helpful vote counts, with explicit fallback for other serializer callers and no visibility/order changes. Added zero-extra-query FAQ regression with 0/1/2 votes and unannotated response parity. Retained cross-category detail joins because serializer exposes every detail type and existing inconsistent data must not silently disappear. Owner verified commit 5238db95: Ruff zero errors, 138/138 tests in 14.835 seconds on isolated PostgreSQL 16, system and migration checks passed, candidate API activated, five services healthy, temporary resources removed and Git clean. Actual endpoint timing remains pending. No schema, dependency, UI or inventory changes.
-
-### H — Recruitment ancestor query optimization
-
-Replaced the two-stage relation-ID and public-parent lookup with a single distinct parent queryset per eligible traversal node. Both stored directions, allowed relation types, rank/category rules, active publication state, active category and visited deduplication retained. Existing related-post serialization and publication transactions unchanged. Added three-query chain regression with reciprocal links, draft/inactive and unrelated relation exclusions. Owner verified commit 502bf4d2: Ruff zero errors, 139/139 tests in 14.857 seconds on isolated PostgreSQL 16, three-query ancestor assertion passed, system and migration checks passed, candidate API activated, all five services healthy, temporary resources removed and Git clean. Endpoint timing pending. No schema, dependency, UI or inventory changes.
-
-### I — Related-post descendant metadata batching
-
-Deduplicated public examination descendants before batching ordered dates, active ordered links and category-specific detail objects. Summary serialization uses loaded rows with exact fallback queries for other callers. Existing graph traversal, publication rules, translation, date and link fallbacks and update sorting retained. Added three-result fixture with three batch queries, zero subsequent summary queries, inactive-link exclusion and direct serialization parity. Owner verified commit 87e1106c: Ruff zero errors after import correction, 140/140 tests in 15.109 seconds on isolated PostgreSQL 16, metadata and parity assertions passed, system and migration checks passed, API activated, all five services healthy, temporary resources removed and Git clean. Full endpoint profiling remains pending. No schema, dependency, UI or inventory changes.
-
-### J — Public comment thread query optimization
-
-Load approved public replies breadth-first by depth and annotate distinct reaction/report counts and authenticated viewer reaction/report counts. Preserve existing recursive response, approved-only reply visibility, ordering and all-report counts including dismissed reports. Write and admin paths retain original serializer fallbacks. Added four-query three-level fixture with zero subsequent serialization queries and recursive response parity, including multiple reactions/reports and hidden replies. Owner verified commit c81bd45a: Ruff zero errors, 141/141 tests in 15.277 seconds on isolated PostgreSQL 16, four-query thread load and zero-query serialization parity passed, system and migration checks passed, API activated, all five services healthy, temporary resources removed and Git clean. Join cost and full endpoint profiling remain unmeasured. No schema, dependency, UI or inventory changes.
-
-### K — Admin comment report and profile batching
-
-Load report rows for the selected 250 comments in one ordered query and derive non-dismissed counts from those rows. Resolve reporter snapshots across the selected comments using three shared queries and reuse the same resolver for optional post reports. Preserve all report statuses, response fields, ordering, snapshot priority, filters, identity enrichment and permissions. Existing recursive admin comment serializer retained to limit scope. Added report-row parity and profile query-count fixture. Owner verified commit f42d4877: Ruff zero errors, 142/142 tests in 15.384 seconds on isolated PostgreSQL 16, report and profile assertions passed, system and migration checks passed, API activated, five services healthy, temporary resources removed and Git clean. Full endpoint profiling remains pending. No schema, dependency, UI or inventory changes.
-
-### L — Admin recursive comment serialization batching
-
-Select the same filtered and capped moderation IDs before loading annotated rows, avoiding report-filter joins affecting aggregate counts. Reuse the shared thread loader with canonical instances and expand each parent once, including overlapping selected replies. Preserve selected hidden/pending rows, approved-only nested replies, selected ordering, viewer counts and top-level non-dismissed report-count override. Added three-query overlapping moderation fixture and zero-query serialization parity test. Owner verified commit 529f07f7: Ruff zero errors, 143/143 tests in 15.187 seconds on isolated PostgreSQL 16, overlapping moderation and zero-query serialization assertions passed, system and migration checks passed, API activated, five services healthy, temporary resources removed and Git clean. No schema, dependency, UI or inventory changes.
-
-### M — Repeatable API endpoint profiling
-
-Added isolated synthetic recruitment chain and comment scaling benchmark to the existing workflow test suite. Profiles 22 public/admin endpoint scenarios with one warmup and three measured requests each; prints SQL count range, median in-process latency, median summed SQL time, maximum individual SQL time and rendered response bytes. Uses existing Django test database and forced admin identity, no production data or dependencies. No timing thresholds or performance gains claimed; SQL duration precision depends on Django backend logging, network/auth overhead excluded. Owner verified 3821bb25: Ruff zero errors, 144/144 tests in 21.872 seconds, dedicated profiling test passed in 6.476 seconds, all 22 scenarios completed, system and migration checks passed, API activated, five services healthy, temporary resources removed and Git clean. Dedicated run public recruitment list/detail medians (ms): jobs 39.74/38.02, exams 39.56/37.41, admit cards 43.58/41.66, results 26.40/25.12. Admin medians: jobs 140.24/113.62, exams 145.46/118.87, admit cards 157.39/130.70, results 159.99/117.96; slowest SQL 92–131 ms. Comment queries stable at 5/9/11 for public/admin/reported from 3 to 15 roots. No schema, UI or inventory changes.
-
-### N — Admin distinct-viewer aggregate and plan diagnostics
-
-Static inspection identified an outer distinct viewer aggregate grouping the wide post and related detail selection. Replaced it with a correlated per-post grouped count and zero fallback, preserving distinct nonempty authenticated view-event IDs. Added regression for duplicate/anonymous events and no-event posts. Existing benchmark prints PostgreSQL JIT setting and actual EXPLAIN ANALYZE BUFFERS plans for optimized and reconstructed former aggregate on the same exam detail fixture. No global JIT or database setting change. Owner verified bea8fbb7: Ruff zero errors, 145/145 tests in 13.601 seconds, dedicated 22-scenario run 3.127 seconds. Admin median latency per list/detail (ms): jobs 24.83/24.05, exams 28.56/27.47, admit cards 41.81/41.96, results 29.83/28.07. Query counts and payload sizes unchanged; maximum individual SQL 5 ms versus 131 ms. Reconstructed legacy and optimized exam PK plans both sub-millisecond execution (0.268/0.243 ms), JIT on but no compilation shown; exact earlier overhead remains unproven. System/migration checks passed, API activated, all five services healthy, temporary resources removed, Git clean. Run `python manage.py test apps.portal.tests.test_category_workflows.RemainingCategoryWorkflowTests.test_endpoint_performance_profile --verbosity 2` on isolated test database only. No migration, dependency, UI or inventory changes.
-
-### O — Recruitment relationship adjacency reuse
-
-Combine incoming and outgoing workflow edges into one ordered query and retain outgoing-first reciprocal precedence, category-pair rules and public visibility. Cache immutable adjacency tuples by post ID and visibility mode in serializer context; return independent list copies for descendant expansion. Added one-query/zero-repeat regression with draft exclusion and reciprocal ordering, plus two five-post shared-parent listing profiles (24 scenarios total). Owner verified 3b0f2bec: Ruff zero errors, 146/146 tests in 14.908 seconds, 24-scenario dedicated profile 3.982 seconds, five healthy services, system/migration checks passed, temporary resources removed, Git clean. Public list/detail query counts jobs 22/21, exams 22/21, admit cards 21/20, results 16/15; admin 13/12, 15/14, 22/21, 16/15 respectively. Five-admit listing public 41 queries/77.93 ms/22608 bytes, admin 46 queries/106.16 ms/22647 bytes. Remaining metadata and per-distinct-node costs are not eliminated. No schema, dependency, UI or inventory changes.
-
-### P — Multi-post outgoing relationship and examination summary reuse
-
-Batch exact existing outgoing relationship filters and ordering across the serialized list (one query for missing root IDs), retain single-object fallback, and reuse public examination summaries in serializer context after publication visibility checks. Preserve public/admin predicates and nested payloads. Added shared-exam three-post fixture with one-query outgoing preload, response parity in both modes and reduced repeated serialization queries. Existing 24 profiling scenarios retained for direct comparison. Owner verified 27c98db7: Ruff zero errors, 147/147 tests in 14.964 seconds, dedicated 24-scenario profile 4.133 seconds. Five-admit listing public 25 queries/63.18 ms/22608 bytes, admin 30 queries/84.77 ms/22647 bytes, 16 queries saved each with identical dedicated payload sizes. Single-post query counts unchanged; some timings increased. System/migration checks passed, API running, five services healthy, temporary test network already absent, Git clean. No schema, dependency, UI or inventory changes.
-
-### Q — Batch listing-root recruitment adjacency
-
-Load incoming/outgoing workflow edges for listed recruitment root IDs in one ordered query per visibility mode, group by endpoint and preserve outgoing-first precedence, category pairs, deduplication and public visibility. Single-node fallback uses the same loader; nested nodes outside the batch still load on demand. Added six-node public/admin parity regression with reciprocal links and unpublished child, one-query preload and zero cached lookup queries. Added 15-admit listing scenarios (26 total); actual returned row counts depend on existing pagination. Owner verified 2c19755b: Ruff zero errors, 148/148 tests in 17.299 seconds, dedicated 26-scenario profile 5.914 seconds. Five-admit public 21 queries/42.21 ms, admin 26 queries/67.41 ms; 15-admit public 21 queries/94.74 ms/102037 bytes, admin 36 queries/160.86 ms/103466 bytes. Single-post counts and five-post payload sizes unchanged. Five services healthy; running container image shown by ID after rebuild, so activation of the newly built image is not independently confirmed. No schema, dependency, UI or inventory changes.
-
-### R — Batch public descendant adjacency inside examination summaries
-
-Load missing public admit-card child adjacency together before exam summary expansion and examination reverse-related-post expansion. Preserve separate admin/public cache keys, public visibility, ordering and existing metadata serialization. Added three-admit regression with two published results and one draft result, admin cache priming, exact seven-query summary budget and zero-query repeat. Existing 26 profiles retained. Owner verified 6936193e: Ruff zero errors, 149/149 tests in 16.469 seconds, dedicated 26-scenario profile 5.682 seconds; five services healthy after recreation. Five-admit public 21 queries/42.95 ms, admin 22 queries/50.03 ms; 15-admit public 21 queries/100.73 ms/102037 bytes, admin 22 queries/145.15 ms/103466 bytes. Query counts now constant across these fixtures; larger listing SQL and response size remain costly. Exact running/latest image equality not supplied. No schema, dependency, UI or inventory changes.
-
-### S — Narrow relationship SQL projection
-
-Restrict outgoing and bidirectional adjacency related-post SELECTs to the fields consumed by existing related serializers and visibility rules; retain category, video and tool joins for response compatibility and keep root post queries unchanged. Add long-body fixture verifying deferred bodies, one-query loading and zero-query related job serialization parity. Existing 26 profiles retained. Owner verified 9de675ac: Ruff zero errors, 150/150 tests in 15.701 seconds, dedicated 26-scenario profile 4.624 seconds; five containers healthy after API recreation. Public 15-admit listing 21 queries/60.09 ms/10 ms SQL, admin 22 queries/68.30 ms/12 ms SQL; previous R 100.73/145.15 ms and 44/79 ms SQL respectively. Dedicated payload sizes unchanged (102037/103466 bytes). Local synthetic results, not production measurements. Exact image ID equality and live migration-check output not supplied. No schema, dependency, UI or inventory changes.
-
-### T — Remaining category performance coverage
-
-Add isolated benchmark test for Schemes, Guides, Videos and Tools public/admin list/detail endpoints (16 additional scenarios, 42 total with original profile). Reuse validated category fixtures and explicit playable video metadata, verify fixture presence and category detail payload, and compare repeated responses while recording query counts, median latency, SQL time and bytes. Keep original benchmark unchanged for direct comparison. Owner verified 96f7817d: Ruff zero errors, 151/151 tests in 17.348 seconds, two dedicated profiles (42 scenarios) in 6.116 seconds, five containers healthy. Remaining four categories each use 12 list/11 detail queries, public median 16.30–18.66 ms, admin 19.30–23.30 ms. Existing 15-admit profile 21 public/22 admin queries, 60.68/67.96 ms. Exact live image equality and migration-check output not supplied. No schema, dependency, UI or inventory changes.
-
-### U — Content authorization and visibility regression audit
-
-Review authentication/permission classes and public/admin content query paths. Add matrix across eight categories, anonymous, ordinary authenticated and malformed-role identities: deny admin list/detail/create/patch/delete, retain public published-only list/detail and private no-store response, verify rejected mutations leave draft unchanged and valid admin can read draft. No application policy change or claim of comprehensive penetration testing. Existing 42 performance scenarios retained. Local Ruff and runtime verification pending. Final deployment security settings, dependency vulnerability audit and end-to-end token/CSRF verification are separate checks. No schema, dependency, UI or inventory changes.
 
 ## Recent implementation update
 

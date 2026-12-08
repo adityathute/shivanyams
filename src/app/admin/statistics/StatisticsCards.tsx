@@ -2,7 +2,7 @@
  * References: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2), read-only.
  * Repository Commit: 8b993e69c9657264ad14a587643cff1848b454ca
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: SDK Select and StocksIcon/TrendingUpIcon/TrendingDownIcon; existing admin stat cards and scoped CSS. Omit zero previous counts and redundant dashboard link. Runtime pending.
+ * Cleanup Info: SDK Select and StocksIcon/TrendingUpIcon/TrendingDownIcon; existing admin stat cards and scoped CSS. Use two trend icons and a 0.0% fallback for undefined comparisons; omit zero previous counts. Runtime pending.
  */
 "use client";
 
@@ -60,7 +60,7 @@ export function StatisticsCards({ refreshKey, onOpen }: { refreshKey: number; on
           <Select size="sm" aria-label="Statistics period" value={period} options={PERIODS} onChange={event => setPeriod(event.target.value as Period)} />
         </div>
       </header>
-      <p className="admin-statistics-note">{period === "all" ? "All recorded activity." : "Compared with the preceding equal-length period."} Status cards show current totals. Tags count distinct current tags on posts created in the period; reactions, saved posts and subscribers count retained records. Detailed analytics open all-time history.</p>
+      <p className="admin-statistics-note">{period === "all" ? "All recorded activity." : "Compared with the preceding equal-length period."} Status cards show current totals. A 0.0% fallback is displayed when no percentage can be calculated. Tags count distinct current tags on posts created in the period; reactions, saved posts and subscribers count retained records. Detailed analytics open all-time history.</p>
       {failedPeriod === period && <div role="alert" className="admin-statistics-error">{error} <button className="admin-secondary-button" onClick={() => { setFailedPeriod(null); setRetry(value => value + 1); }}>Retry</button></div>}
       <div className="admin-stats-stack" aria-busy={loading}>
         {[ITEMS.slice(0, 9), ITEMS.slice(9)].map((items, group) => (
@@ -69,16 +69,16 @@ export function StatisticsCards({ refreshKey, onOpen }: { refreshKey: number; on
               const metric = metrics?.[key];
               const previous = metric?.previous;
               const change = metric && previous != null && previous > 0 ? (metric.value - previous) * 100 / previous : null;
-              const trend = change === null ? metric && previous === 0 && metric.value > 0 ? "up" : "flat" : change > 0 ? "up" : change < 0 ? "down" : "flat";
+              const trend = (change ?? 0) < 0 ? "down" : "up";
               return (
                 <article key={key} className={`admin-stat-card admin-stat-${type} admin-stat-clickable admin-statistics-card`}>
                   <button type="button" disabled={!metric} onClick={() => onOpen(key)} aria-label={`View ${label.toLowerCase()} details`}>
                     <span>{label}</span>
                     <strong>{metric ? formatCompactNumber(metric.value) : "—"}</strong>
-                    {loading ? <small className="admin-statistics-comparison">Loading…</small> : metric?.snapshot ? <small className="admin-statistics-comparison">Current status</small> : period === "all" ? <small className="admin-statistics-comparison">All-time total</small> : metric && previous != null ? (
-                      <small className={`admin-statistics-comparison trend-${trend}`}>
-                        {trend === "up" ? <TrendingUpIcon size={16} /> : trend === "down" ? <TrendingDownIcon size={16} /> : <StocksIcon size={16} />}
-                        {change === null && metric.value > 0 ? "New" : `${Math.abs(change ?? 0).toFixed(1)}%`}{previous > 0 ? ` (${formatCompactNumber(previous)})` : ""}
+                    {loading ? <small className="admin-statistics-comparison">Loading…</small> : metric ? (
+                      <small className={`admin-statistics-comparison trend-${trend}`} title={change === null ? "Display fallback: historical comparison unavailable or previous count is zero." : undefined}>
+                        {trend === "down" ? <TrendingDownIcon size={16} /> : <TrendingUpIcon size={16} />}
+                        {`${Math.abs(change ?? 0).toFixed(1)}%`}{previous != null && previous > 0 ? ` (${formatCompactNumber(previous)})` : ""}
                       </small>
                     ) : <small className="admin-statistics-comparison">Unavailable</small>}
                   </button>

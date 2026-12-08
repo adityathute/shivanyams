@@ -15,6 +15,7 @@ import { getAnalyticsText } from "../../i18n/dictionaries/AnalyticsDictionary";
 import "../../styles/legacy/components/analytics/AnalyticsConsent.css";
 
 export type AnalyticsPreference = "accepted" | "rejected" | "pending";
+type AnalyticsConsentSnapshot = AnalyticsPreference | "unresolved";
 const STORAGE_KEY = "shivanyams-analytics-consent";
 const CHANGE_EVENT = "shivanyams-analytics-consent-change";
 const measurementId = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID?.trim() ?? "";
@@ -43,8 +44,9 @@ function subscribe(callback: () => void) {
   };
 }
 
-export function useAnalyticsConsent(): AnalyticsPreference {
-  return useSyncExternalStore(subscribe, readConsent, () => "pending");
+export function useAnalyticsConsent(): AnalyticsConsentSnapshot {
+  // SSR cannot read localStorage. Keep consent UI hidden until hydration resolves it.
+  return useSyncExternalStore<AnalyticsConsentSnapshot>(subscribe, readConsent, () => "unresolved");
 }
 
 function removeAnalyticsCookies() {
@@ -87,7 +89,7 @@ export function AnalyticsConsent({ settings = false }: { settings?: boolean }) {
   const isAdmin = pathname === "/admin" || pathname?.startsWith("/admin/");
 
   // Allow consent preference testing in development, without loading GA requests.
-  if (!pathname || isAdmin || (!settings && preference !== "pending")) return null;
+  if (!pathname || isAdmin || preference === "unresolved" || (!settings && preference !== "pending")) return null;
   const t = (key: Parameters<typeof getAnalyticsText>[0]) => getAnalyticsText(key, language);
 
   return (

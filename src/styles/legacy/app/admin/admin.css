@@ -3580,5 +3580,5 @@ dialog.admin-post-import-dialog::backdrop {
   margin: 0;
 }
 .admin-statistics-refresh > svg { display: block; flex: none; }
-.admin-statistics-placeholder { display: inline-block; width: 2em; height: .8em; border-radius: 4px; background: var(--shivanya-color-border, #dbe2ea); vertical-align: middle; }
-.admin-statistics-placeholder-small { width: 5em; height: .85em; }
+.admin-statistics-card button > strong { min-height: 1.1em; }
+.admin-statistics-card .admin-statistics-comparison { min-height: 16px; }

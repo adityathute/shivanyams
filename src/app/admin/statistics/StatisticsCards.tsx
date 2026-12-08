@@ -2,7 +2,7 @@
  * References: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2), read-only.
  * Repository Commit: 8b993e69c9657264ad14a587643cff1848b454ca
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: SDK Select and StocksIcon/TrendingUpIcon/TrendingDownIcon; existing admin stat cards and scoped CSS. Account-scoped session cache, rolling 24-hour refresh, app-local AnimatedNumber from current value, SDK RefreshIcon; two trend icons and zero fallback retained. Runtime pending.
+ * Cleanup Info: SDK Select and StocksIcon/TrendingUpIcon/TrendingDownIcon; existing admin stat cards and scoped CSS. Account-scoped session cache, rolling 24-hour refresh, app-local AnimatedNumber from current value, SDK RefreshIcon; two trend icons and zero fallback retained. Keep the last available period visible on cache misses; no skeletons or fabricated initial counts. Runtime pending.
  */
 "use client";
 
@@ -32,7 +32,7 @@ const PERIODS = [
 ];
 
 type Metrics = Record<MetricKey, Metric>;
-type StatisticsCache = { period: Period; data: Partial<Record<Period, Metrics>> };
+type StatisticsCache = { period: Period; data: Partial<Record<Period, Metrics>>; lastPeriod?: Period };
 
 function validMetrics(value: unknown): value is Metrics {
   if (!value || typeof value !== "object") return false;
@@ -54,7 +54,8 @@ function readCache(key: string): StatisticsCache {
         const period = option.value as Period;
         if (validMetrics(raw.data?.[period])) data[period] = raw.data[period];
       }
-      return { period: "30", data };
+      const lastPeriod = PERIODS.find(option => option.value === raw.lastPeriod)?.value as Period | undefined;
+      return { period: "30", data, lastPeriod };
     }
   } catch { /* Storage may be unavailable. */ }
   return { period: "30", data: {} };
@@ -108,9 +109,9 @@ export function StatisticsCards({ refreshKey, accountId, onOpen }: { refreshKey:
         if (controller.signal.aborted) return;
         setCache(current => {
           const old = current.data[period];
-          if (old && ITEMS.every(([key]) => old[key].value === metrics[key].value &&
+          if (current.lastPeriod === period && old && ITEMS.every(([key]) => old[key].value === metrics[key].value &&
               old[key].previous === metrics[key].previous && old[key].snapshot === metrics[key].snapshot)) return current;
-          return { ...current, data: { ...current.data, [period]: metrics } };
+          return { ...current, lastPeriod: period, data: { ...current.data, [period]: metrics } };
         });
         setFailedPeriod(null);
         setError("");
@@ -129,8 +130,11 @@ export function StatisticsCards({ refreshKey, accountId, onOpen }: { refreshKey:
       });
     return () => { controller.abort(); if (pending.current === controller) pending.current = null; };
   }, [period, refreshKey, retry]);
-  const metrics = cache.data[period];
-  const loading = !metrics && failedPeriod !== period;
+  const requestedMetrics = cache.data[period];
+  const fallbackPeriod = cache.lastPeriod && cache.data[cache.lastPeriod] ? cache.lastPeriod : PERIODS.find(option => cache.data[option.value as Period])?.value as Period | undefined;
+  const displayedPeriod = requestedMetrics ? period : fallbackPeriod;
+  const metrics = displayedPeriod ? cache.data[displayedPeriod] : undefined;
+  const loading = !requestedMetrics && failedPeriod !== period;
   return (
     <>
       <header className="admin-topbar admin-statistics-header">
@@ -144,7 +148,7 @@ export function StatisticsCards({ refreshKey, accountId, onOpen }: { refreshKey:
           <button type="button" className="admin-refresh-button admin-statistics-refresh" aria-label="Refresh statistics" title="Refresh statistics" disabled={refreshing} onClick={() => { if (!pending.current) setRetry(value => value + 1); }}><RefreshIcon size={16} /></button>
         </div>
       </header>
-      <p className="admin-statistics-note" title="Status totals are current snapshots; 0.0% is a fallback for undefined comparisons. Engagement counts use retained records; detail views show all-time history.">{period === "all" ? "All-time statistics." : "Compared to the previous period."}</p>
+      <p className="admin-statistics-note" title="Status totals are current snapshots; 0.0% is a fallback for undefined comparisons. Engagement counts use retained records; detail views show all-time history.">{displayedPeriod && displayedPeriod !== period ? `Showing ${PERIODS.find(option => option.value === displayedPeriod)?.label} until updated.` : period === "all" ? "All-time statistics." : "Compared to the previous period."}</p>
       {failedPeriod === period && <div role="alert" className="admin-statistics-error">{error} <button className="admin-secondary-button" onClick={() => { setFailedPeriod(null); setRetry(value => value + 1); }}>Retry</button></div>}
       <div className="admin-stats-stack" aria-busy={loading}>
         {[ITEMS.slice(0, 9), ITEMS.slice(9)].map((items, group) => (
@@ -158,13 +162,13 @@ export function StatisticsCards({ refreshKey, accountId, onOpen }: { refreshKey:
                 <article key={key} className={`admin-stat-card admin-stat-${type} admin-stat-clickable admin-statistics-card`}>
                   <button type="button" disabled={!metric} onClick={() => onOpen(key)} aria-label={`View ${label.toLowerCase()} details`}>
                     <span>{label}</span>
-                    <strong>{metric ? <AnimatedNumber value={metric.value} fromCurrent /> : <span className="admin-statistics-placeholder" aria-hidden="true" />}</strong>
+                    <strong>{metric ? <AnimatedNumber value={metric.value} fromCurrent /> : null}</strong>
                     {metric ? (
                       <small className={`admin-statistics-comparison trend-${trend}`} title={change === null ? "Display fallback: historical comparison unavailable or previous count is zero." : undefined}>
                         {trend === "down" ? <TrendingDownIcon size={16} /> : <TrendingUpIcon size={16} />}
                         {`${Math.abs(change ?? 0).toFixed(1)}%`}{previous != null && previous > 0 ? ` (${formatCompactNumber(previous)})` : ""}
                       </small>
-                    ) : <small className="admin-statistics-comparison"><span className="admin-statistics-placeholder admin-statistics-placeholder-small" aria-hidden="true" /></small>}
+                    ) : <small className="admin-statistics-comparison" aria-hidden="true" />}
                   </button>
                 </article>
               );

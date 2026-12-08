@@ -4,7 +4,7 @@ Reference Repositories:
   shivanya-sdk v1.0.0 (branch sdk-v2)
   shivanya-auth v1.0.0 (branch auth-v2)
 
-Repository Commit: 1e41466238ee4fc00827d9583c7b1e2d8be8c205
+Repository Commit: a296c0adc6fb6fcf3d8b016e97d71694e275b35f
 Both repositories are read-only references.
 Cleanup Status: Clean
 Cleanup Info: Verified Python cleanup and initial service inventory. UI/SDK/custom components/CSS selectors: 0.
@@ -78,7 +78,7 @@ Step 12.5.4.2 completed in automated scope at `ab5272e249fbf3723db29a937e844d908
 
 ## Step 12.5.4.3 — Backend utility, performance and authorization closeout (A–V)
 
-**Scope:** A–U implementation and owner regression verification complete; V documentation and final owner verification pending. This closes the planned backend optimization subphase only, not the complete repository cleanup or production release audit.
+**Scope:** A–V complete; owner confirmed final Ruff, Git, Django system/schema/migration checks, running image equality and five healthy containers after a296c0ad (documentation-only). This closes the planned backend optimization subphase only, not the complete repository cleanup or production release audit.
 
 - A–E: service inventory, duplicate utility detection, validation normalization, shared workflow/publication policy and visibility predicates.
 - F–I: eager loading of read metadata, FAQ counts, published ancestor traversal and descendant metadata batching.
@@ -126,10 +126,20 @@ Five-post query counts from O to U: 41→21 public, 46→22 admin. Fifteen-post 
 ### V final verification gates
 
 - Reconcile exact tree and register: 461 paths, 83 Clean, 321 Cleanup Pending, 57 Not Reviewed, 90 Organized, 371 Legacy. No classification changes; documentation-only work is not a new code-cleanup batch.
-- Owner rerun Ruff, Git diff check, 152 regression tests and both dedicated profiles (42 scenarios) against the unchanged application/test source. Fresh test DB migration chain has passed; confirm live local migration checks separately.
-- Confirm running API image equals rebuilt image, all five containers healthy, temporary DB/network removed and Git clean. Exact image equality and live migration-check output were not supplied for U.
+- Owner verified Ruff and Git diff check at a296c0ad. Step U's unchanged source passed 152 regression tests and 42 scenarios; fresh test DB migrations passed.
+- Owner confirmed Django check: zero issues, makemigrations: no changes, migrate --check: no pending output, image equality True, five healthy containers and clean Git. A–V complete. Temporary resource absence not independently inspected.
 - Production deployment, representative existing database migration/rollback, full token/CSRF integration, dependency vulnerability scanning, browser/build and remaining register review are separate open gates. Do not mark the entire project clean or deploy/merge based on this closeout.
 
+
+## Step 12.5.4.4 — Backend dependency and deployment security audit
+
+1. Python dependency vulnerability audit: owner ran pip check and pip-audit 2.10.1 against all 14 installed pinned Python distributions on Python 3.12.16; no broken requirements, no known vulnerabilities, exit 0. Snapshot only; not an OS/container or comprehensive security audit.
+2. Unused dependency cleanup: owner backend git grep found Simple JWT only in requirements.txt; inspected pinned branch settings/authentication/Dockerfile and 12 non-backend deployment, configuration and CI files, no JWT library references found there. Remove only djangorestframework-simplejwt from direct requirements. Existing external Auth token validation and CSRF policy unchanged; PyJWT expected to disappear on clean rebuild if no other dependency requires it. All other dependency ranges unchanged. Rebuild, pip check/freeze, vulnerability audit, 152 regression tests, 42 performance scenarios and live image checks pending. No schema/UI changes.
+3. Django production security settings — pending.
+4. Authentication, permissions and CSRF — pending.
+5. API validation and sensitive data protection — pending.
+6. Docker and container security — pending.
+7. Final security verification and documentation — pending.
 
 ## Recent implementation update
 

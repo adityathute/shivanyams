@@ -3,14 +3,13 @@
 #   shivanya-sdk v1.0.0 (branch sdk-v2)
 #   shivanya-auth v1.0.0 (branch auth-v2)
 #
-# Repository Commit: bef6193cde7c33c35629c475a4d4abaf3536fad2
+# Repository Commit: a296c0adc6fb6fcf3d8b016e97d71694e275b35f
 # Both repositories are read-only references.
 # Cleanup Status: Clean
-# Cleanup Info: Audited direct Django API dependencies and bounded major-version ranges; removed retired PDF processor dependency and retained other compatibility ranges without introducing unverified pins. No UI/CSS applies.
+# Cleanup Info: Remove unused Simple JWT direct dependency; portal delegates token validation to Shivanya Auth. Other ranges unchanged; image rebuild, runtime tests and installed-package re-audit pending. UI/SDK/custom/CSS: 0.
 
 Django>=5.1,<6.1
 djangorestframework>=3.15,<4
-djangorestframework-simplejwt>=5.3,<6
 psycopg[binary]>=3.2,<4
 python-decouple>=3.8,<4
 django-cors-headers>=4.6,<5

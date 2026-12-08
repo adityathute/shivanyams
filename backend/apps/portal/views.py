@@ -3,10 +3,10 @@
 #   shivanya-sdk v1.0.0 (branch sdk-v2)
 #   shivanya-auth v1.0.0 (branch auth-v2)
 #
-# Repository Commit: 392bd24e4e7ec3c0f0f437bd9eca3650e788c246
+# Repository Commit: 181d7f8c6c579ab5db16e78a29dadbb070df7b8f
 # Both repositories are read-only references.
 # Cleanup Status: Cleanup Pending
-# Cleanup Info: Automatic post newsletter delivery disabled; compact version reads retain the active working snapshot and publish can omit history. Full history and contact email retained. UI/CSS: 0. Runtime checks pending. Workflow publication refreshes active published ancestors in both endpoints, including former parents when a revision moves/removes a link and parents when a child is unpublished. Strict category direction; no pending parent version applied. Optional IndexNow notification after successful publication/status transitions and deletion, including old/new public paths and linked ancestors. UI/CSS: 0. Runtime verification pending. Quick Use post analytics source tracking; runtime checks pending. Public/admin database revision endpoints and private no-store public content responses; no migration or UI/CSS changes. Runtime tests pending. Django cleanup A: removed four unused imports, unused reaction post-id set and unused helpful-vote bindings; database calls, response and permissions retained. UI/SDK/CSS: 0. Runtime pending.
+# Cleanup Info: Automatic post newsletter delivery disabled; compact version reads retain the active working snapshot and publish can omit history. Full history and contact email retained. UI/CSS: 0. Runtime checks pending. Workflow publication refreshes active published ancestors in both endpoints, including former parents when a revision moves/removes a link and parents when a child is unpublished. Strict category direction; no pending parent version applied. Optional IndexNow notification after successful publication/status transitions and deletion, including old/new public paths and linked ancestors. UI/CSS: 0. Runtime verification pending. Quick Use post analytics source tracking; runtime checks pending. Public/admin database revision endpoints and private no-store public content responses; no migration or UI/CSS changes. Runtime tests pending. Django cleanup A: removed four unused imports, unused reaction post-id set and unused helpful-vote bindings; database calls, response and permissions retained. UI/SDK/CSS: 0. Runtime pending. Follow-up: removed the remaining unused comment post-id set reported by Ruff; query and response logic preserved.
 
 from django.db import transaction
 from django.core import signing
@@ -3020,7 +3020,6 @@ class AdminDashboardStats(AdminIdentityDisplayMixin, APIView):
                     auth_user_id__in=auth_ids
                 ).order_by("-last_seen_at").values("auth_user_id", "visitor_id"):
                     user_visitors.setdefault(visitor["auth_user_id"], visitor["visitor_id"])
-                post_ids = {comment.post_id for comment in comments}
                 for subscription in NewsletterSubscription.objects.filter(
                     user_auth_id__in=auth_ids
                 ).exclude(email="").order_by("-updated_at").values("user_auth_id", "email"):

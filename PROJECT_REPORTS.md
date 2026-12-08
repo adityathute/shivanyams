@@ -4,7 +4,7 @@ Reference Repositories:
   shivanya-sdk v1.0.0 (branch sdk-v2)
   shivanya-auth v1.0.0 (branch auth-v2)
 
-Repository Commit: 392bd24e4e7ec3c0f0f437bd9eca3650e788c246
+Repository Commit: 181d7f8c6c579ab5db16e78a29dadbb070df7b8f
 Both repositories are read-only references.
 Cleanup Status: Clean
 Cleanup Info: Backend unused imports and variables; no inventory changes. UI/CSS: 0.
@@ -23,7 +23,7 @@ Cleanup Info: Backend unused imports and variables; no inventory changes. UI/CSS
 | package.json version | `1.0.2` |
 | Framework | Next.js `16.4.6` |
 | React | `19.2.8` |
-| Last audited branch snapshot | `392bd24e4e7ec3c0f0f437bd9eca3650e788c246` plus backend unused-code cleanup A |
+| Last audited branch snapshot | `181d7f8c6c579ab5db16e78a29dadbb070df7b8f` plus final unused local removal |
 
 Product/repository identity is SHIVANYAMS V2. The npm package metadata records release `1.0.2` and supplies the sidebar version at build time; V2 remains the product/repository identity.
 
@@ -73,6 +73,8 @@ All 231 eligible source, stylesheet, configuration and project-document files no
 **Batch 43:** Audited Portal migrations `0024`–`0032`, including duplicate-number branches, merge points and guarded legacy-column cleanup. No further safe source edit was justified from static inspection alone. All ten files remain Cleanup Pending / Legacy.
 
 ## Recent implementation update
+
+**12.5.4.2 A follow-up:** Owner's targeted Ruff run found one remaining F841 in the comments analytics branch. Removed only the unused post_ids assignment; existing queries and response unchanged. Duplicate newsletter lookup noticed and retained for later query audit. Targeted rerun pending. Inventory unchanged.
 
 **12.5.4.2 A — Backend unused code:** Owner confirmed frontend regression 87/87, strict TypeScript, lint and build passed. Backend baseline: 117 files, 110 Python files, 71 numbered migrations; Ruff 0.17.6 reported 274 diagnostics including framework declarations. Removed five unused imports, unused helpful-vote bindings (preserved get_or_create and created flag), and unused reaction post-id set. No migration edits. Remaining Ruff configuration, import ordering, mutable declarations and exception review pending. Local backend tests pending.
 
@@ -167,9 +169,9 @@ Local SDK package versions in `package.json`: `shivanya-core 1.1.0`, `shivanya-a
 
 | Commit | Changes |
 |---|---|
-| `392bd24e4e7ec3c0f0f437bd9eca3650e788c246` | Frontend regression runner; owner verified 87 tests |
+| `181d7f8c6c579ab5db16e78a29dadbb070df7b8f` | Backend unused imports and local bindings |
+| `392bd24e4e7ec3c0f0f437bd9eca3650e788c246` | Frontend regression runner; 87 tests verified |
 | `83620f1a6248839ec0c578fdf53fc32e6e969b86` | Shared raw localized text |
-| `e547fa45200d704a88d60d2558ddb48b3cff732e` | Shared post display helpers |
 
 **Latest owner evidence:** Portal registry migration commit `0679dd39aab9b6dae3af3b1018988429f5dbe400`: clean npm install (360 packages), both QPDF assets present, ESLint and TypeScript passed, production build and dev server succeeded (admin edit route HTTP 200). Previous crawler revision passed Django check and 5/5 IndexNow tests. Auth registry install/build and 32/32 backend tests passed per owner. All six SDK versions are published; no local SDK build or tarball lock rewriting is necessary. ESLint 9 emitted an install-time deprecation warning, not a lint failure. New CI and Docker configuration need runtime verification; no deployment performed. Ports and dependency versions unchanged.
 

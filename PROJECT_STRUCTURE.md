@@ -4,7 +4,7 @@ Reference Repositories:
   shivanya-sdk v1.0.0 (branch sdk-v2)
   shivanya-auth v1.0.0 (branch auth-v2)
 
-Repository Commit: 322395b32d8f6cecc68787948d3756ce7a473225
+Repository Commit: 575307c413405d8d5315462cc33127c02b4a3526
 Both repositories are read-only references.
 Cleanup Status: Clean
 Cleanup Info: Register shared workflow service; existing classifications retained. UI/SDK/custom/CSS: 0.
@@ -13,7 +13,7 @@ Cleanup Info: Register shared workflow service; existing classifications retaine
 
 **Repository:** `adityathute/shivanyams`  
 **Branch:** `shiv-v2`  
-**Source snapshot:** `322395b32d8f6cecc68787948d3756ce7a473225` (465 tracked paths, reconciled for targeted frontend utility closeout; classifications retained).
+**Source snapshot:** `575307c413405d8d5315462cc33127c02b4a3526` (465 tracked paths; React architecture baseline, classifications retained).
 **Inventory rule:** Every tracked file in the source snapshot plus this inventory file itself is listed below. New or moved files must be added/updated in the next report refresh.
 
 ## Summary
@@ -68,6 +68,10 @@ Reference headers are standardized across all 231 eligible files. The four batch
 ## Frontend architecture inventory
 
 Step 12.5.5.1: exact src inventory 283 files (183 non-test JS/TS-family sources, 11 tests, 81 CSS, eight other); 29 public files. Within src: 49 Clean, 199 Cleanup Pending, 35 Not Reviewed; 50 Organized and 233 Legacy. Representative architecture boundaries and audit priorities recorded in PROJECT_REPORTS.md. Inventory only, no classification promotions or source changes. Owner baseline passed 87 tests, zero-warning ESLint and strict TypeScript. Step 12.5.5.3 A adds two files and reviews contact moderation; current src inventory 285 files, 48 Clean, 203 Cleanup Pending, 34 Not Reviewed; 52 Organized, 233 Legacy. Batch A verified: 91 tests and build passed. Batch B adds two files; current src inventory 287 files, 47 Clean, 206 Cleanup Pending, 34 Not Reviewed; 54 Organized and 233 Legacy. Batch B corrected and owner verified: 95 tests, strict TypeScript, zero-warning ESLint and production build passed. Batch C2 removes only unused shivanya-ai from Portal manifest and lockfile after owner tracked-reference audit. Current direct declarations 18, lockfile entries 414 including root; all other package records unchanged. Owner verified 18 installed direct packages, AI absent, 95 regression tests and production build passed, Git clean. Batch D shares repeated live-sky JSX in HeroSection without removing reversible legacy artwork, astronomy or active components. Owner verified D: 95 tests, strict TypeScript, zero-warning ESLint, asset preparation and production build passed. E reconciles all 465 paths and 18 direct dependency declarations; 414 lockfile entries including root. Targeted utility cleanup A–E complete in local automated scope. No file classification changes. Whole-app unused-component reachability review, visual/browser and production verification remain open.
+
+## React optimization baseline
+
+Step 12.5.5.4 A records the server/client provider chain, existing request deduplication and state reuse, representative component hot spots and measurement protocol at 575307c4. Source-only baseline, no application or classification changes. 185 non-test sources, 13 tests, 95 previously verified regression tests, 18 direct dependencies. Browser request counts and React profiling are not yet measured. B prioritizes PortalDataProvider initial hydration and refresh lifecycle without weakening revision consistency. See PROJECT_REPORTS.md for ten-batch sequence and outstanding gates.
 
 ## Backend security closeout
 

@@ -4,7 +4,7 @@ Reference Repositories:
   shivanya-sdk v1.0.0 (branch sdk-v2)
   shivanya-auth v1.0.0 (branch auth-v2)
 
-Repository Commit: 322395b32d8f6cecc68787948d3756ce7a473225
+Repository Commit: 575307c413405d8d5315462cc33127c02b4a3526
 Both repositories are read-only references.
 Cleanup Status: Clean
 Cleanup Info: Verified Python cleanup and initial service inventory. UI/SDK/custom components/CSS selectors: 0.
@@ -330,6 +330,31 @@ Existing verify-frontend runner inspects function declarations, selected unique/
 
 Targeted utility cleanup A–E complete within the documented local automated scope (5/5); frontend audit 3/8 stages complete within that scope. Desktop/mobile visual and Sky Tester interactions, authenticated API/browser integration, complete unused-component/asset review, production checks and controlled performance measurement remain outstanding. No new test or build executed by this documentation-only closeout. Next 12.5.5.4 begins with React render/state/request baseline and evidence-driven small changes. Preserve existing UI and SDK/Auth contracts.
 
+### 12.5.5.4 A — React rendering and request architecture baseline
+
+Owner fast-forwarded to 575307c4; HEAD and origin/shiv-v2 match, git diff --check and git status --short empty. Baseline is pinned to this commit; no executable changes in A. Existing owner baseline: 95/95 automated regression tests, strict TypeScript, zero-warning ESLint, successful production build. No React Profiler or network trace supplied yet.
+
+Root layout awaits getPublicPortalData (seo.ts), which requests enabled public categories in parallel, with per-category pagination bounded by fetchPublicPosts(kind, 20). Server data flows into PortalLayout → SDK AuthProvider → PortalAuthProvider → PortalDataProvider → PortalLanguageProvider → PortalShell → SDK DashboardShell. Root server fetches are no-store. Client provider initial data is used immediately, but loadedRevisionRef starts null, so the first successful revision response can trigger another full public-list fetch. This is a source-identified candidate, not a measured duplicate count; server and client list completeness and snapshot revision consistency must be checked before suppressing it.
+
+| Surface | Existing optimization / boundary | Candidate for measurement |
+|---|---|---|
+| PortalDataProvider | Stable refresh callback, active promise deduplication, revision/view revision checks, two-minute anonymous session cache, partial category merge, unchanged row/array reuse | Initial server/client overlap, mutation during active refresh, focus/navigation/30s poll, broad context invalidation, JSON serialization costs |
+| PortalShell | Auth resume single-flight and one-second guard, effect cleanup, route view deduplication | Navigation/branding identity, SDK shell render behavior, preserve cookie/CSRF and tracking |
+| PortalAuthProvider / PortalLanguageProvider | Memoized context values | Measure actual context consumer fan-out before splitting |
+| HomePage / HeroSection | Memoized ticker/sidebar derivation and memoized hero, live clock/scene timers | Ticker-driven parent commits, per-category filtering, observer/layout work and sky tester; preserve active astronomy |
+| UpdatesSection / SearchPage | Memoized matching/filtering; category request abort controller | Repeated category endpoint loads and search matching; distinguish enabled categories, filtering and pagination |
+| PortalPostDetail | Memoized selected post, sidebar/category/recommended lists; abortable detail request and mutation subscription | Detail/list revision overlap, unrelated context updates, large component boundaries |
+| Admin dashboard | Abortable requests, mutation subscription, 60s visible polling, memoized filtering/analytics | Request fan-out, modal-specific state and identity stability; never alter permissions or analytics semantics |
+| PostEditor | Abortable related-library requests, memoized payload | Large form state/payload recomputation, keystroke cost, multilingual field and validation isolation |
+| PostCommentsSection / engagement | Memoized sorted comments | Actual comment/reply render costs and per-action requests; preserve moderation and auth |
+| UtilityWorkspace | Static workspace imports | Tool entry chunks and execution latency; measure before lazy loading, preserve worker and offline asset behavior |
+
+Source landmarks (1-based lines, pinned snapshot): portal-data.tsx 919–989 refresh, 991–1027 hydration and triggers, 1029–1030 context value; seo.ts 283–338 server aggregate; PortalLayout.tsx 58–81 session resume, 101–151 view tracking, 169–189 shell; HomePage.tsx 77–119 ticker/sidebar; HeroSection.tsx 61 onward memoized scene; PortalPostDetail.tsx 1054 onward data/detail refresh; PostEditor.tsx 2130 payload; admin/page.tsx 469 onward request fan-out and 779 onward filtered posts. Source line counts: PortalPostDetail 3557, PostEditor 4265, admin page 3321, PortalDataProvider module 1052, HomePage 465, HeroSection 401, UpdatesSection 438, SearchPage 195, PostCommentsSection 887, UtilityWorkspace 49 (split on LF, including final empty line when present). Source length is not bundle size or render cost.
+
+Measurement protocol for subsequent batches: use same commit, representative seeded content, same browser/device/viewport, locale and auth state. Record Network request count by endpoint/status and transferred bytes for cold direct load, warm navigation, focus/visibility and a successful content mutation; separate dev Strict Mode effects, Next prefetch/RSC, tracking and Auth from public data reads. Use React DevTools Profiler in development to capture commits and actual duration for the relevant component tree; compare like-for-like runs, not dev versus production. Repeat three times with consistent cache conditions and record median/range. For production browser load use production build, same throttling and cache policy; record route, build ID/commit and data volume. Never capture session tokens or private request bodies. Browser evidence and measured baseline pending; existing source audit is not proof of render or latency improvement.
+
+Batch order: B provider/API lifecycle; C homepage/hero; D category/updates/search; E post detail; F admin dashboard; G editor/forms; H comments/FAQ/engagement; I tool workspaces; J consolidated verification. B priority: trace revision/list consistency, initial hydration and overlapping refresh triggers, then add deterministic tests for any lifecycle change. Preserve partial-failure recovery, latest published content and authenticated/private boundaries. No blind memoization, global cache or polling removal. Whole-app unused export/asset reachability remains open. No classification promotions from this baseline.
+
 ### Remaining frontend stages
 
 | Stage | Scope |
@@ -342,7 +367,7 @@ Targeted utility cleanup A–E complete within the documented local automated sc
 | 12.5.5.7 | Frontend dependency and browser security, authenticated integration |
 | 12.5.5.8 | Full automated/browser verification and documentation closeout |
 
-Stages 1–3 complete in targeted local automated scope; broader reachability, visual/browser and production gates retained. Stages 4–8 pending. Production gates from 12.5.4.4 remain open. Production gates from 12.5.4.4 remain open.
+Stages 1–3 complete in targeted local automated scope; stage 4 A source architecture baseline recorded, measured browser baseline and B–J pending; stages 5–8 pending. Broader reachability, visual/browser and production gates retained. Production gates from 12.5.4.4 remain open. Production gates from 12.5.4.4 remain open.
 
 ## Recent implementation update
 

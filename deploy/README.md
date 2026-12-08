@@ -1,8 +1,8 @@
 <!-- File Location: shivanyams/deploy/README.md
 References: shivanya-sdk (sdk-v2); shivanya-auth (auth-v2), read-only.
-Repository Commit: 09c6b93761a7c12e96e9ca7ae90df7b6b1e78e48
+Repository Commit: 55cf7bc411eeeeaa52591797124884939a49082b
 Cleanup Status: Cleanup Pending
-Cleanup Info: Production transport, proxy and cookie acceptance checklist; live VPS verification pending. UI/SDK/custom/CSS: 0. -->
+Cleanup Info: Container security acceptance and production transport checklist; runtime and VPS verification pending. UI/SDK/custom/CSS: 0. -->
 # Manual Docker deployment
 
 Use the Portal `shiv-v2` and Auth `auth-v2` checkouts. Auth must have the companion Docker files. The SDK is installed from the committed registry lockfiles. Existing CI checks are unchanged; there is no automatic deploy.
@@ -42,6 +42,15 @@ Before deployment, verify the real env file locally on the VPS without printing 
 - In the TLS API reverse proxy location, overwrite `proxy_set_header X-Forwarded-Proto $scheme;` and `proxy_set_header Host $host;`. Verify the HTTP listener redirects to HTTPS. Keep the API loopback-bound and the shared container network restricted to trusted services. Django trusts the forwarded scheme when explicitly enabled; it does not use PORTAL_TRUSTED_PROXY_NETWORKS to validate that header. Never forward an untrusted client-supplied scheme. The existing internal health probe supplies the HTTPS scheme intentionally.
 - Preserve the shared CSRF cookie domain only if Auth and Portal frontends need it; verify login, refresh and authenticated writes from each approved frontend, and reject unapproved origins. A broad cookie domain trusts sibling hosts; do not add wildcard CORS or CSRF origins.
 - Verify valid HTTPS on the API host, redirects, cookies and proxy configuration before enabling HSTS. Increase duration from 300 to 86400 to 604800 to 31536000 seconds after observation at each stage. Keep includeSubDomains and preload disabled until their scope and requirements are reviewed. An API-host HSTS policy does not cover sibling hosts. Preload is a separate browser-list submission, not simply a Django setting; do not submit automatically.
+
+## Portal container security acceptance
+
+The Portal API and web run as non-root users and drop all Linux capabilities in Compose, with no-new-privileges and bounded process/thread counts (API 128, web 256). API application source is root-owned; static collection retains the writable static directory. The web image retains its existing standalone ownership for Next.js runtime writes and explicitly creates a writable image/cache directory. Keep loopback port bindings and existing log rotation. Do not grant privileged mode or mount the Docker socket into application containers.
+
+- Inspect the effective container user, security options, capabilities, PID limits and port bindings using selected Docker inspect fields, not a full inspect dump (environment values may include secrets). Verify `NoNewPrivs: 1` and zero effective capabilities in `/proc/1/status`, and a nonzero UID. Confirm API source is not writable by the runtime user; collectstatic and Next.js cache/image behavior must still work.
+- Build both Portal images and verify health, isolated Django tests, frontend page rendering and application authentication before activation. Review `docker stats --no-stream` under representative load before setting hard CPU or memory limits on the small VPS. Do not apply Portal capability restrictions to PostgreSQL's initialization/ownership entrypoint without separate tests. The existing shared Docker network is a trust boundary, not isolation between Portal, Auth and database peers.
+- Scan exact candidate image IDs with a current image scanner (e.g. Docker Scout or Trivy) for operating-system and application dependencies; record scanner/database date and findings. Python pip-audit alone does not cover the OS. Base tags remain mutable; use reviewed digests when establishing a reproducible release and refresh them deliberately for security updates. Rebuild with `--pull` during planned base-image refreshes and re-audit packages.
+- Build exclusions are defense in depth, not secret storage. Keep real credentials outside the build context, do not pass secrets as build args, and do not publish raw env files, image history containing secrets or full inspection output. Rotate any previously exposed secret. Keep existing static and database volumes intact.
 
 ## Local Docker testing
 

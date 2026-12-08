@@ -1,3 +1,9 @@
+# File Location: shivanyams/backend/.dockerignore
+# References: shivanya-sdk (sdk-v2); shivanya-auth (auth-v2), read-only.
+# Repository Commit: 55cf7bc411eeeeaa52591797124884939a49082b
+# Cleanup Status: Cleanup Pending
+# Cleanup Info: Exclude nested credentials, local caches, logs and backup files from API build context. Runtime verification pending. UI/SDK/custom/CSS: 0.
+
 .env
 .env.*
 .git
@@ -12,3 +18,19 @@ venv
 htmlcov
 staticfiles
 media
+
+**/.env
+**/.env.*
+**/.git
+**/.npmrc
+**/.netrc
+**/.pypirc
+**/.ssh
+**/*.pem
+**/*.key
+**/*.p12
+**/*.pfx
+**/*.log
+**/*.dump
+**/*.sql.gz
+**/.venv

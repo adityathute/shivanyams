@@ -4,7 +4,7 @@ Reference Repositories:
   shivanya-sdk v1.0.0 (branch sdk-v2)
   shivanya-auth v1.0.0 (branch auth-v2)
 
-Repository Commit: 6d46cf2f9c13fe926ae3b7253f2bd349d49a05e9
+Repository Commit: 55cf7bc411eeeeaa52591797124884939a49082b
 Both repositories are read-only references.
 Cleanup Status: Clean
 Cleanup Info: Register shared workflow service; existing classifications retained. UI/SDK/custom/CSS: 0.
@@ -22,11 +22,11 @@ Cleanup Info: Register shared workflow service; existing classifications retaine
 |---|---:|
 | Total tracked files | 461 |
 | Clean | 83 |
-| Cleanup Pending | 323 |
-| Not Reviewed | 55 |
+| Cleanup Pending | 325 |
+| Not Reviewed | 53 |
 | Organized | 90 |
 | Legacy | 371 |
-| Reviewed files | 406 |
+| Reviewed files | 408 |
 
 **Classification note:** `Organized` means the file has been inspected, corrected and brought in line with current project standards; folder location alone does not determine this label. `Legacy` means older, incomplete, unmodernized or unmigrated code. `Not Reviewed` files remain provisionally `Legacy` until their audit. Cleanup Status and Structure Status are related but separately tracked.
 
@@ -69,7 +69,7 @@ Reference headers are standardized across all 231 eligible files. The four batch
 
 | # | Tracked file | Cleanup status | Structure |
 |---:|---|---|---|
-| 1 | `shivanyams/.dockerignore` | Not Reviewed | Legacy |
+| 1 | `shivanyams/.dockerignore` | Cleanup Pending | Legacy |
 | 2 | `shivanyams/.env.db.example` | Cleanup Pending | Legacy |
 | 3 | `shivanyams/.env.local.example` | Cleanup Pending | Organized |
 | 4 | `shivanyams/.env.production.example` | Cleanup Pending | Legacy |
@@ -82,7 +82,7 @@ Reference headers are standardized across all 231 eligible files. The four batch
 | 11 | `shivanyams/PROJECT_REPORTS.md` | Clean | Organized |
 | 12 | `shivanyams/PROJECT_STRUCTURE.md` | Clean | Organized |
 | 13 | `shivanyams/README.md` | Clean | Organized |
-| 14 | `shivanyams/backend/.dockerignore` | Not Reviewed | Legacy |
+| 14 | `shivanyams/backend/.dockerignore` | Cleanup Pending | Legacy |
 | 15 | `shivanyams/backend/.env.example` | Clean | Organized |
 | 16 | `shivanyams/backend/.gitignore` | Clean | Organized |
 | 17 | `shivanyams/backend/Dockerfile` | Cleanup Pending | Legacy |

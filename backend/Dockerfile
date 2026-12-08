@@ -1,8 +1,8 @@
 # File Location: shivanyams/backend/Dockerfile
 # References: shivanya-sdk (sdk-v2); shivanya-auth (auth-v2), read-only.
-# Repository Commit: 883a0c41b258e96f6c0661a24e9aa7e1bc9d4ea4
+# Repository Commit: 55cf7bc411eeeeaa52591797124884939a49082b
 # Cleanup Status: Cleanup Pending
-# Cleanup Info: Upgrade pip to address installed-version audit findings; preserve nonroot UID/GID and static files. Image rebuild and re-audit pending. UI components: 0; SDK/custom components: 0; CSS selectors: 0; duplicate UI/CSS: 0.
+# Cleanup Info: Root-owned application source; retain writable staticfiles and nonroot UID/GID. Runtime verification pending. UI/SDK/custom/CSS: 0.
 
 FROM python:3.12-slim
 
@@ -17,8 +17,9 @@ RUN python -m pip install --no-cache-dir --upgrade "pip>=26.2,<27" \
     && groupadd --gid 10001 portal \
     && useradd --system --uid 10001 --gid 10001 portal
 
-COPY --chown=portal:portal . ./
-RUN mkdir -p /app/staticfiles && chown portal:portal /app/staticfiles
+COPY --chown=0:0 . ./
+RUN chmod -R go-w /app \
+    && mkdir -p /app/staticfiles && chown portal:portal /app/staticfiles
 USER portal
 
 EXPOSE 8000

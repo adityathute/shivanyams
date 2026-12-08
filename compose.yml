@@ -1,14 +1,19 @@
 # File Location: shivanyams/compose.yml
 # References: shivanya-sdk (sdk-v2); shivanya-auth (auth-v2), read-only.
-# Repository Commit: 242c8dc67ae4fe9bee727b883d9a0100b808eed7
+# Repository Commit: 55cf7bc411eeeeaa52591797124884939a49082b
 # Cleanup Status: Cleanup Pending
-# Cleanup Info: Manual Docker deployment integration; runtime validation pending. UI/CSS: 0.
+# Cleanup Info: Drop all capabilities, prevent privilege escalation and bound PID counts for Portal services; preserve ports, volumes, health and logging. Runtime verification pending. UI/SDK/custom/CSS: 0.
 
 name: shivanyams
 services:
   api:
     build: ./backend
     restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    pids_limit: 128
     env_file: ${SHIV_ENV_FILE:-.env.production}
     ports: ['127.0.0.1:8001:8000']
     networks:
@@ -34,6 +39,11 @@ services:
         NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL:?Set public site URL}
         NEXT_PUBLIC_AUTH_BASE_URL: ${NEXT_PUBLIC_AUTH_BASE_URL:?Set public Auth API URL}
     restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    pids_limit: 256
     ports: ['127.0.0.1:3000:3000']
     environment:
       PORTAL_API_URL: ${PORTAL_API_URL:-${NEXT_PUBLIC_PORTAL_API_URL}}

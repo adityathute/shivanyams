@@ -1,8 +1,8 @@
 # File Location: shivanyams/Dockerfile
 # References: shivanya-sdk (sdk-v2); shivanya-auth (auth-v2), read-only.
-# Repository Commit: 242c8dc67ae4fe9bee727b883d9a0100b808eed7
+# Repository Commit: 55cf7bc411eeeeaa52591797124884939a49082b
 # Cleanup Status: Cleanup Pending
-# Cleanup Info: Explicit Auth and Portal public build URLs; existing npm registry standalone build retained. Runtime validation pending. UI/CSS: 0.
+# Cleanup Info: Ensure Next.js cache directory writable by node; retain nonroot runtime and standalone ownership. Runtime verification pending. UI/SDK/custom/CSS: 0.
 
 FROM node:24-bookworm-slim AS build
 WORKDIR /portal
@@ -20,6 +20,7 @@ WORKDIR /portal
 COPY --from=build --chown=node:node /portal/.next/standalone ./
 COPY --from=build /portal/.next/static ./.next/static
 COPY --from=build /portal/public ./public
+RUN mkdir -p /portal/.next/cache && chown node:node /portal/.next/cache
 ENV HOSTNAME=0.0.0.0
 USER node
 EXPOSE 3000

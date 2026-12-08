@@ -3,10 +3,10 @@
 #   shivanya-sdk v1.0.0 (branch sdk-v2)
 #   shivanya-auth v1.0.0 (branch auth-v2)
 #
-# Repository Commit: 87e1106c72fb60c800d40769a8a0fc2b75a1092a
+# Repository Commit: c81bd45adf715f6cc738650db7276ec341db8de1
 # Both repositories are read-only references.
 # Cleanup Status: Cleanup Pending
-# Cleanup Info: Automatic post newsletter delivery disabled; compact version reads retain the active working snapshot and publish can omit history. Full history and contact email retained. UI/CSS: 0. Runtime checks pending. Workflow publication refreshes active published ancestors in both endpoints, including former parents when a revision moves/removes a link and parents when a child is unpublished. Strict category direction; no pending parent version applied. Optional IndexNow notification after successful publication/status transitions and deletion, including old/new public paths and linked ancestors. UI/CSS: 0. Runtime verification pending. Quick Use post analytics source tracking; runtime checks pending. Public/admin database revision endpoints and private no-store public content responses; no migration or UI/CSS changes. Runtime tests pending. Django cleanup A: removed four unused imports, unused reaction post-id set and unused helpful-vote bindings; database calls, response and permissions retained. UI/SDK/CSS: 0. Runtime pending. Follow-up: removed the remaining unused comment post-id set reported by Ruff; query and response logic preserved. D2: 39 intentional DRF policy declarations retain identical values with scoped RUF012 annotations; review status membership set made immutable. UI/SDK/custom/CSS: 0. Runtime verification pending. E: preserve retryable email failure response and log only exception type, without message or credentials. UI/SDK/CSS: 0. Regression pending. F: Consolidate website path prefixes and Quick Use condition; preserve short-circuit evaluation, query and validation response. UI/SDK/custom/CSS: 0. Local verification pending. C: Share video HTTP URL pattern across listing and revision queries; retain PostgreSQL iregex. UI/SDK/custom/CSS: 0. New regression execution pending. D: Extract existing publication services unchanged; retain endpoint transactions and IndexNow calls. UI/SDK/custom/CSS: 0. Local runtime verification pending. E: shared publication query predicates or duplicate-query removal; UI/SDK/custom/CSS: 0; local runtime verification pending. F: eager-load read-only detail relations and nested metadata; query-count regression pending. UI/SDK/custom/CSS: 0. G: remove redundant read relation prefetch or batch FAQ helpful counts; UI/SDK/custom/CSS: 0; local verification pending. J: public thread depth batching and reaction/report annotations; UI/SDK/custom/CSS: 0; local verification pending.
+# Cleanup Info: Automatic post newsletter delivery disabled; compact version reads retain the active working snapshot and publish can omit history. Full history and contact email retained. UI/CSS: 0. Runtime checks pending. Workflow publication refreshes active published ancestors in both endpoints, including former parents when a revision moves/removes a link and parents when a child is unpublished. Strict category direction; no pending parent version applied. Optional IndexNow notification after successful publication/status transitions and deletion, including old/new public paths and linked ancestors. UI/CSS: 0. Runtime verification pending. Quick Use post analytics source tracking; runtime checks pending. Public/admin database revision endpoints and private no-store public content responses; no migration or UI/CSS changes. Runtime tests pending. Django cleanup A: removed four unused imports, unused reaction post-id set and unused helpful-vote bindings; database calls, response and permissions retained. UI/SDK/CSS: 0. Runtime pending. Follow-up: removed the remaining unused comment post-id set reported by Ruff; query and response logic preserved. D2: 39 intentional DRF policy declarations retain identical values with scoped RUF012 annotations; review status membership set made immutable. UI/SDK/custom/CSS: 0. Runtime verification pending. E: preserve retryable email failure response and log only exception type, without message or credentials. UI/SDK/CSS: 0. Regression pending. F: Consolidate website path prefixes and Quick Use condition; preserve short-circuit evaluation, query and validation response. UI/SDK/custom/CSS: 0. Local verification pending. C: Share video HTTP URL pattern across listing and revision queries; retain PostgreSQL iregex. UI/SDK/custom/CSS: 0. New regression execution pending. D: Extract existing publication services unchanged; retain endpoint transactions and IndexNow calls. UI/SDK/custom/CSS: 0. Local runtime verification pending. E: shared publication query predicates or duplicate-query removal; UI/SDK/custom/CSS: 0; local runtime verification pending. F: eager-load read-only detail relations and nested metadata; query-count regression pending. UI/SDK/custom/CSS: 0. G: remove redundant read relation prefetch or batch FAQ helpful counts; UI/SDK/custom/CSS: 0; local verification pending. J: public thread depth batching and reaction/report annotations; UI/SDK/custom/CSS: 0; local verification pending. K: batch admin comment report rows and reporter snapshots; UI/SDK/custom/CSS: 0; local verification pending.
 
 import hashlib
 import logging
@@ -1781,6 +1781,34 @@ class PostShares(APIView):
 class AdminComments(AdminIdentityDisplayMixin, APIView):
     permission_classes = [IsPortalAdmin]  # noqa: RUF012 - DRF class policy
 
+    @staticmethod
+    def _load_comment_reports(comments):
+        rows = {}
+        for report in CommentReport.objects.filter(comment_id__in=[comment.pk for comment in comments]).order_by(
+            "-created_at"
+        ).values("comment_id", "id", "reporter_auth_id", "reason", "details", "status", "created_at"):
+            rows.setdefault(report.pop("comment_id"), []).append(report)
+        return rows
+
+    @staticmethod
+    def _reporter_profiles(reporter_ids):
+        """Resolve snapshots in the existing author, visitor, view priority."""
+        profiles = {}
+        if not reporter_ids:
+            return profiles
+        for author in Comment.objects.filter(user_auth_id__in=reporter_ids).exclude(author_name="").order_by(
+            "-created_at"
+        ).values("user_auth_id", "author_name", "author_avatar"):
+            profiles.setdefault(author["user_auth_id"], {
+                "reporter_name": author["author_name"], "reporter_avatar": author["author_avatar"],
+            })
+        for model, date_field in ((WebsiteVisitor, "-last_seen_at"), (WebsiteView, "-viewed_at")):
+            for snapshot in model.objects.filter(auth_user_id__in=reporter_ids).exclude(full_name="").order_by(
+                date_field
+            ).values("auth_user_id", "full_name"):
+                profiles.setdefault(snapshot["auth_user_id"], {}).setdefault("reporter_name", snapshot["full_name"])
+        return profiles
+
     def get(self, request):
         queryset = Comment.objects.select_related("post", "parent").all()
         post_id = request.query_params.get("post")
@@ -1795,56 +1823,21 @@ class AdminComments(AdminIdentityDisplayMixin, APIView):
             queryset = queryset.filter(reports__status=CommentReport.Status.OPEN).distinct()
         if search:
             queryset = queryset.filter(Q(content__icontains=search) | Q(user_auth_id__icontains=search) | Q(post__title_en__icontains=search))
+        comments = list(queryset.order_by("-created_at")[:250])
+        reports_by_comment = self._load_comment_reports(comments)
+        reporter_ids = {
+            str(report["reporter_auth_id"])
+            for reports in reports_by_comment.values()
+            for report in reports
+            if report["reporter_auth_id"]
+        }
+        reporter_profiles = self._reporter_profiles(reporter_ids)
         rows = []
-        for comment in queryset.order_by("-created_at")[:250]:
+        for comment in comments:
             data = CommentSerializer(comment, context={"request": request}).data
             data["post_title"] = comment.post.title_en
-            data["report_count"] = comment.reports.exclude(status=CommentReport.Status.DISMISSED).count()
-            report_rows = list(
-                comment.reports.order_by("-created_at").values(
-                    "id", "reporter_auth_id", "reason", "details", "status", "created_at"
-                )
-            )
-
-            # Resolve each reporter to the same profile name/avatar used by
-            # the Comments & Replies table. Comment author snapshots are the
-            # primary source; visitor profile snapshots cover users who have
-            # not authored a comment on this post.
-            reporter_ids = {
-                str(report.get("reporter_auth_id") or "")
-                for report in report_rows
-                if report.get("reporter_auth_id")
-            }
-            reporter_profiles = {}
-            if reporter_ids:
-                for author in Comment.objects.filter(
-                    user_auth_id__in=reporter_ids
-                ).exclude(author_name="").order_by("-created_at").values(
-                    "user_auth_id", "author_name", "author_avatar"
-                ):
-                    reporter_profiles.setdefault(
-                        author["user_auth_id"],
-                        {
-                            "reporter_name": author["author_name"],
-                            "reporter_avatar": author["author_avatar"],
-                        },
-                    )
-
-                for visitor in WebsiteVisitor.objects.filter(
-                    auth_user_id__in=reporter_ids
-                ).exclude(full_name="").order_by("-last_seen_at").values(
-                    "auth_user_id", "full_name"
-                ):
-                    profile = reporter_profiles.setdefault(visitor["auth_user_id"], {})
-                    profile.setdefault("reporter_name", visitor["full_name"])
-
-                for visit in WebsiteView.objects.filter(
-                    auth_user_id__in=reporter_ids
-                ).exclude(full_name="").order_by("-viewed_at").values(
-                    "auth_user_id", "full_name"
-                ):
-                    profile = reporter_profiles.setdefault(visit["auth_user_id"], {})
-                    profile.setdefault("reporter_name", visit["full_name"])
+            report_rows = reports_by_comment.get(comment.pk, [])
+            data["report_count"] = sum(report["status"] != CommentReport.Status.DISMISSED for report in report_rows)
 
             for report in report_rows:
                 profile = reporter_profiles.get(str(report.get("reporter_auth_id") or ""), {})
@@ -1881,16 +1874,7 @@ class AdminComments(AdminIdentityDisplayMixin, APIView):
 
             post_report_rows = list(post_reports[:500])
             post_reporter_ids = {str(item.reporter_auth_id) for item in post_report_rows if item.reporter_auth_id}
-            post_reporter_profiles = {}
-            if post_reporter_ids:
-                for author in Comment.objects.filter(user_auth_id__in=post_reporter_ids).exclude(author_name="").order_by("-created_at").values("user_auth_id", "author_name", "author_avatar"):
-                    post_reporter_profiles.setdefault(author["user_auth_id"], {"reporter_name": author["author_name"], "reporter_avatar": author["author_avatar"]})
-                for visitor in WebsiteVisitor.objects.filter(auth_user_id__in=post_reporter_ids).exclude(full_name="").order_by("-last_seen_at").values("auth_user_id", "full_name"):
-                    profile = post_reporter_profiles.setdefault(visitor["auth_user_id"], {})
-                    profile.setdefault("reporter_name", visitor["full_name"])
-                for visit in WebsiteView.objects.filter(auth_user_id__in=post_reporter_ids).exclude(full_name="").order_by("-viewed_at").values("auth_user_id", "full_name"):
-                    profile = post_reporter_profiles.setdefault(visit["auth_user_id"], {})
-                    profile.setdefault("reporter_name", visit["full_name"])
+            post_reporter_profiles = self._reporter_profiles(post_reporter_ids)
 
             for report in post_report_rows:
                 profile = post_reporter_profiles.get(str(report.reporter_auth_id), {})

@@ -1,9 +1,9 @@
 # File Location: shivanyams/backend/apps/portal/tests/test_category_workflows.py
 # Reference Repositories: shivanya-sdk v1.0.0 (branch sdk-v2); shivanya-auth v1.0.0 (branch auth-v2)
-# Repository Commit: 87e1106c72fb60c800d40769a8a0fc2b75a1092a
+# Repository Commit: c81bd45adf715f6cc738650db7276ec341db8de1
 # Both repositories are read-only references.
 # Cleanup Status: Cleanup Pending
-# Cleanup Info: Category workflow tests retained; added linked tools visibility, validation and version snapshot regression coverage. Added structured instruction translation persistence, public visibility and invalid payload tests. UI/CSS: 0. Compact version responses and disabled post newsletter regression coverage added. Registry key/type tests added for eight extra tools. Runtime execution pending. Document Generator registration; runtime verification pending. Board-exam metadata, unknown/tentative date and reciprocal relationship regression tests; runtime pending. Job linked exam summary and date separation; runtime verification pending. Independent exam nested data, translations, partial update preservation and invalid fees regression coverage; not executed. Regression coverage for recursive version publication, review publish/archive, draft protection and reparenting; runtime pending. Linked exam summary regression covers exam type, custom Other dates, range and exclusion of recruitment application dates; not executed. Regression reproduces notification/application-only exam schedule and compares parent summary to public exam dates; mixed schedule, localization, revised dates and archive coverage retained. UI/CSS: 0. Not executed. Admit Card and Result multilingual fixture coverage plus published-only nested workflow summary, fallback dates/links and archive regression. UI/CSS: 0. Runtime pending. Extended linked exam regression for active links, saved group/action translations, fallback website and URL deduplication against detail fields. Existing publication and child regressions retained. UI/CSS: 0. Not executed. Added scheme public round-trip, invalid benefit row and partial update preservation regression. UI/CSS: 0. Not run. D: Add exact workflow graph and relation-type policy regression. UI/SDK/custom/CSS: 0. Local runtime verification pending. Ruff I001 workflow import formatting corrected; UI/SDK/custom/CSS: 0; runtime verification pending. E: shared publication query predicates or duplicate-query removal; UI/SDK/custom/CSS: 0; local runtime verification pending. F: eager-load read-only detail relations and nested metadata; query-count regression pending. UI/SDK/custom/CSS: 0. G: remove redundant read relation prefetch or batch FAQ helpful counts; UI/SDK/custom/CSS: 0; local verification pending. H: direct public ancestor lookup and reciprocal query-count regression; UI/SDK/custom/CSS: 0; local verification pending. I: batch public descendant dates, active links and category details; UI/SDK/custom/CSS: 0; runtime verification pending. J: public thread depth batching and reaction/report annotations; UI/SDK/custom/CSS: 0; local verification pending.
+# Cleanup Info: Category workflow tests retained; added linked tools visibility, validation and version snapshot regression coverage. Added structured instruction translation persistence, public visibility and invalid payload tests. UI/CSS: 0. Compact version responses and disabled post newsletter regression coverage added. Registry key/type tests added for eight extra tools. Runtime execution pending. Document Generator registration; runtime verification pending. Board-exam metadata, unknown/tentative date and reciprocal relationship regression tests; runtime pending. Job linked exam summary and date separation; runtime verification pending. Independent exam nested data, translations, partial update preservation and invalid fees regression coverage; not executed. Regression coverage for recursive version publication, review publish/archive, draft protection and reparenting; runtime pending. Linked exam summary regression covers exam type, custom Other dates, range and exclusion of recruitment application dates; not executed. Regression reproduces notification/application-only exam schedule and compares parent summary to public exam dates; mixed schedule, localization, revised dates and archive coverage retained. UI/CSS: 0. Not executed. Admit Card and Result multilingual fixture coverage plus published-only nested workflow summary, fallback dates/links and archive regression. UI/CSS: 0. Runtime pending. Extended linked exam regression for active links, saved group/action translations, fallback website and URL deduplication against detail fields. Existing publication and child regressions retained. UI/CSS: 0. Not executed. Added scheme public round-trip, invalid benefit row and partial update preservation regression. UI/CSS: 0. Not run. D: Add exact workflow graph and relation-type policy regression. UI/SDK/custom/CSS: 0. Local runtime verification pending. Ruff I001 workflow import formatting corrected; UI/SDK/custom/CSS: 0; runtime verification pending. E: shared publication query predicates or duplicate-query removal; UI/SDK/custom/CSS: 0; local runtime verification pending. F: eager-load read-only detail relations and nested metadata; query-count regression pending. UI/SDK/custom/CSS: 0. G: remove redundant read relation prefetch or batch FAQ helpful counts; UI/SDK/custom/CSS: 0; local verification pending. H: direct public ancestor lookup and reciprocal query-count regression; UI/SDK/custom/CSS: 0; local verification pending. I: batch public descendant dates, active links and category details; UI/SDK/custom/CSS: 0; runtime verification pending. J: public thread depth batching and reaction/report annotations; UI/SDK/custom/CSS: 0; local verification pending. K: batch admin comment report rows and reporter snapshots; UI/SDK/custom/CSS: 0; local verification pending.
 
 from datetime import timedelta
 
@@ -34,7 +34,7 @@ from apps.portal.serializers import (
     PostSerializer,
     RelatedPostSerializer,
 )
-from apps.portal.views import public_posts_for_kind
+from apps.portal.views import AdminComments, public_posts_for_kind
 from apps.portal.workflow import (
     WORKFLOW_CATEGORY_PAIRS,
     WORKFLOW_CATEGORY_RANKS,
@@ -417,6 +417,36 @@ class RemainingCategoryWorkflowTests(APITestCase):
             self.assertGreater(parent.published_at, past)
         self.assertEqual(self.client.get(self.detail_url("jobs", old, public=True)).data["related_posts"], [])
         self.assertEqual(self.client.get(self.detail_url("jobs", new, public=True)).data["related_posts"][0]["post"]["id"], exam.pk)
+
+    def test_admin_comment_report_batch_preserves_rows_and_profiles(self):
+        post = self.create_post("exams", "examination_details", {"exam_type": "recruitment"}, "admin-report-batch")
+        comments = [
+            Comment.objects.create(post=post, user_auth_id="author", content=f"Comment {index}",
+                                   status=Comment.Status.APPROVED)
+            for index in range(3)
+        ]
+        Comment.objects.create(post=post, user_auth_id="reporter", author_name="Reporter",
+                               author_avatar="https://example.com/avatar.png", content="Profile")
+        for comment in comments:
+            CommentReport.objects.create(comment=comment, reporter_auth_id="reporter", reason="spam")
+            CommentReport.objects.create(comment=comment, reporter_auth_id="reporter", reason="other",
+                                         status=CommentReport.Status.DISMISSED)
+        expected = {
+            comment.pk: list(comment.reports.order_by("-created_at").values(
+                "id", "reporter_auth_id", "reason", "details", "status", "created_at",
+            ))
+            for comment in comments
+        }
+        with self.assertNumQueries(1):
+            reports = AdminComments._load_comment_reports(comments)
+        self.assertEqual(reports, expected)
+        with self.assertNumQueries(3):
+            profiles = AdminComments._reporter_profiles({"reporter", "unknown"})
+        self.assertEqual(profiles, {"reporter": {
+            "reporter_name": "Reporter", "reporter_avatar": "https://example.com/avatar.png",
+        }})
+        for rows in reports.values():
+            self.assertEqual(sum(row["status"] != CommentReport.Status.DISMISSED for row in rows), 1)
 
     def test_public_comment_thread_batch_matches_recursive_serialization(self):
         post = self.create_post("exams", "examination_details", {"exam_type": "recruitment"}, "thread-query-exam")

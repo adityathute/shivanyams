@@ -4,7 +4,7 @@ Reference Repositories:
   shivanya-sdk v1.0.0 (branch sdk-v2)
   shivanya-auth v1.0.0 (branch auth-v2)
 
-Repository Commit: 87e1106c72fb60c800d40769a8a0fc2b75a1092a
+Repository Commit: c81bd45adf715f6cc738650db7276ec341db8de1
 Both repositories are read-only references.
 Cleanup Status: Clean
 Cleanup Info: Verified Python cleanup and initial service inventory. UI/SDK/custom components/CSS selectors: 0.
@@ -23,7 +23,7 @@ Cleanup Info: Verified Python cleanup and initial service inventory. UI/SDK/cust
 | package.json version | `1.0.2` |
 | Framework | Next.js `16.4.6` |
 | React | `19.2.8` |
-| Last audited branch snapshot | `87e1106c72fb60c800d40769a8a0fc2b75a1092a` plus J query changes |
+| Last audited branch snapshot | `c81bd45adf715f6cc738650db7276ec341db8de1` plus K query changes |
 
 Product/repository identity is SHIVANYAMS V2. The npm package metadata records release `1.0.2` and supplies the sidebar version at build time; V2 remains the product/repository identity.
 
@@ -133,7 +133,11 @@ Deduplicated public examination descendants before batching ordered dates, activ
 
 ### J — Public comment thread query optimization
 
-Load approved public replies breadth-first by depth and annotate distinct reaction/report counts and authenticated viewer reaction/report counts. Preserve existing recursive response, approved-only reply visibility, ordering and all-report counts including dismissed reports. Write and admin paths retain original serializer fallbacks. Added four-query three-level fixture with zero subsequent serialization queries and recursive response parity, including multiple reactions/reports and hidden replies. Runtime checks pending; join cost and full endpoint profiling remain unmeasured. No schema, dependency, UI or inventory changes.
+Load approved public replies breadth-first by depth and annotate distinct reaction/report counts and authenticated viewer reaction/report counts. Preserve existing recursive response, approved-only reply visibility, ordering and all-report counts including dismissed reports. Write and admin paths retain original serializer fallbacks. Added four-query three-level fixture with zero subsequent serialization queries and recursive response parity, including multiple reactions/reports and hidden replies. Owner verified commit c81bd45a: Ruff zero errors, 141/141 tests in 15.277 seconds on isolated PostgreSQL 16, four-query thread load and zero-query serialization parity passed, system and migration checks passed, API activated, all five services healthy, temporary resources removed and Git clean. Join cost and full endpoint profiling remain unmeasured. No schema, dependency, UI or inventory changes.
+
+### K — Admin comment report and profile batching
+
+Load report rows for the selected 250 comments in one ordered query and derive non-dismissed counts from those rows. Resolve reporter snapshots across the selected comments using three shared queries and reuse the same resolver for optional post reports. Preserve all report statuses, response fields, ordering, snapshot priority, filters, identity enrichment and permissions. Existing recursive admin comment serializer retained to limit scope. Added report-row parity and profile query-count fixture; local Ruff and runtime checks pending. Full endpoint profiling remains pending. No schema, dependency, UI or inventory changes.
 
 ## Recent implementation update
 

@@ -4,7 +4,7 @@ Reference Repositories:
   shivanya-sdk v1.0.0 (branch sdk-v2)
   shivanya-auth v1.0.0 (branch auth-v2)
 
-Repository Commit: 5238db95aac68d1aa6ef4a58fdced4f0a3c55b10
+Repository Commit: 502bf4d2ece356471e0203f75d9f3cc56f106d0c
 Both repositories are read-only references.
 Cleanup Status: Clean
 Cleanup Info: Verified Python cleanup and initial service inventory. UI/SDK/custom components/CSS selectors: 0.
@@ -23,7 +23,7 @@ Cleanup Info: Verified Python cleanup and initial service inventory. UI/SDK/cust
 | package.json version | `1.0.2` |
 | Framework | Next.js `16.4.6` |
 | React | `19.2.8` |
-| Last audited branch snapshot | `5238db95aac68d1aa6ef4a58fdced4f0a3c55b10` plus H query changes |
+| Last audited branch snapshot | `502bf4d2ece356471e0203f75d9f3cc56f106d0c` plus I query changes |
 
 Product/repository identity is SHIVANYAMS V2. The npm package metadata records release `1.0.2` and supplies the sidebar version at build time; V2 remains the product/repository identity.
 
@@ -125,7 +125,11 @@ Read serializers always use filtered outgoing-relation querysets, bypassing the 
 
 ### H — Recruitment ancestor query optimization
 
-Replaced the two-stage relation-ID and public-parent lookup with a single distinct parent queryset per eligible traversal node. Both stored directions, allowed relation types, rank/category rules, active publication state, active category and visited deduplication retained. Existing related-post serialization and publication transactions unchanged. Added three-query chain regression with reciprocal links, draft/inactive and unrelated relation exclusions. Expected reduction from six to three queries for this fixture; runtime assertion and endpoint timing pending. No schema, dependency, UI or inventory changes.
+Replaced the two-stage relation-ID and public-parent lookup with a single distinct parent queryset per eligible traversal node. Both stored directions, allowed relation types, rank/category rules, active publication state, active category and visited deduplication retained. Existing related-post serialization and publication transactions unchanged. Added three-query chain regression with reciprocal links, draft/inactive and unrelated relation exclusions. Owner verified commit 502bf4d2: Ruff zero errors, 139/139 tests in 14.857 seconds on isolated PostgreSQL 16, three-query ancestor assertion passed, system and migration checks passed, candidate API activated, all five services healthy, temporary resources removed and Git clean. Endpoint timing pending. No schema, dependency, UI or inventory changes.
+
+### I — Related-post descendant metadata batching
+
+Deduplicated public examination descendants before batching ordered dates, active ordered links and category-specific detail objects. Summary serialization uses loaded rows with exact fallback queries for other callers. Existing graph traversal, publication rules, translation, date and link fallbacks and update sorting retained. Added three-result fixture with three batch queries, zero subsequent summary queries, inactive-link exclusion and direct serialization parity. Local Ruff and runtime assertions pending; full endpoint profiling remains pending. No schema, dependency, UI or inventory changes.
 
 ## Recent implementation update
 

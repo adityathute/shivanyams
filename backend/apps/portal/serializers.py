@@ -3,14 +3,14 @@
 #   shivanya-sdk v1.0.0 (branch sdk-v2)
 #   shivanya-auth v1.0.0 (branch auth-v2)
 #
-# Repository Commit: 72c79cdd2ab22de7840da37ad609a8a85c6442fc
+# Repository Commit: 502bf4d2ece356471e0203f75d9f3cc56f106d0c
 # Both repositories are read-only references.
 # Cleanup Status: Cleanup Pending
-# Cleanup Info: Existing tool metadata validation retained; related tool metadata, active/public filtering and target/category/duplicate validation added. Validated structured instruction shapes within existing configuration JSON; no migration. UI/CSS: 0. Runtime checks pending. Document Generator registration; runtime verification pending. Validated exam relationships and reciprocal published links; admin edits only outgoing relationships. Job linked exam summary and date separation; runtime verification pending. Nested exam groups, subjects and fee serializers with name and nonnegative amount validation; omitted lists preserve existing records; explicit empty lists clear them. Runtime verification pending. Linked examination summary includes exam type and custom Other Important Date rows; recruitment application dates remain excluded. Runtime verification pending. Linked exam summary mirrors all saved examination dates in admin order, including notification and application schedule; parent job dates are independent. UI/CSS: 0. Runtime verification pending. Published exam summaries include deduplicated admit-card/result descendants; child summaries expose all saved dates and active links plus detail-field fallbacks. Independent serializer fields included automatically. UI/CSS: 0. Runtime pending. Published examination summaries include active important links and official website fallback through the same workflow link helper as admit cards/results. Group keys, translations and ordering preserved. UI/CSS: 0; runtime pending. Validated localized benefit rows; existing generic nested save and public serialization handle all scheme fields. UI/CSS: 0. Runtime pending. Validated guide section types, localized text, stable unique IDs, HTTPS images, table shapes and bounded nesting. Generic detail save/public serializer reused. UI/CSS: 0. Runtime pending. Import ordering only; application body unchanged. UI/SDK/CSS: 0. Ruff and Django verification pending. D3: preserve ImportantLink fields and explicit JobPostFee validators override with targeted RUF012 annotations. UI/SDK/CSS: 0. Runtime pending. D: Reuse shared graph, ranks and relation types; retain neighbour traversal and write validation. UI/SDK/custom/CSS: 0. Local runtime verification pending. Ruff I001 workflow import formatting corrected; UI/SDK/custom/CSS: 0; runtime verification pending. G: remove redundant read relation prefetch or batch FAQ helpful counts; UI/SDK/custom/CSS: 0; local verification pending.
+# Cleanup Info: Existing tool metadata validation retained; related tool metadata, active/public filtering and target/category/duplicate validation added. Validated structured instruction shapes within existing configuration JSON; no migration. UI/CSS: 0. Runtime checks pending. Document Generator registration; runtime verification pending. Validated exam relationships and reciprocal published links; admin edits only outgoing relationships. Job linked exam summary and date separation; runtime verification pending. Nested exam groups, subjects and fee serializers with name and nonnegative amount validation; omitted lists preserve existing records; explicit empty lists clear them. Runtime verification pending. Linked examination summary includes exam type and custom Other Important Date rows; recruitment application dates remain excluded. Runtime verification pending. Linked exam summary mirrors all saved examination dates in admin order, including notification and application schedule; parent job dates are independent. UI/CSS: 0. Runtime verification pending. Published exam summaries include deduplicated admit-card/result descendants; child summaries expose all saved dates and active links plus detail-field fallbacks. Independent serializer fields included automatically. UI/CSS: 0. Runtime pending. Published examination summaries include active important links and official website fallback through the same workflow link helper as admit cards/results. Group keys, translations and ordering preserved. UI/CSS: 0; runtime pending. Validated localized benefit rows; existing generic nested save and public serialization handle all scheme fields. UI/CSS: 0. Runtime pending. Validated guide section types, localized text, stable unique IDs, HTTPS images, table shapes and bounded nesting. Generic detail save/public serializer reused. UI/CSS: 0. Runtime pending. Import ordering only; application body unchanged. UI/SDK/CSS: 0. Ruff and Django verification pending. D3: preserve ImportantLink fields and explicit JobPostFee validators override with targeted RUF012 annotations. UI/SDK/CSS: 0. Runtime pending. D: Reuse shared graph, ranks and relation types; retain neighbour traversal and write validation. UI/SDK/custom/CSS: 0. Local runtime verification pending. Ruff I001 workflow import formatting corrected; UI/SDK/custom/CSS: 0; runtime verification pending. G: remove redundant read relation prefetch or batch FAQ helpful counts; UI/SDK/custom/CSS: 0; local verification pending. I: batch public descendant dates, active links and category details; UI/SDK/custom/CSS: 0; runtime verification pending.
 
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import transaction
-from django.db.models import Q
+from django.db.models import Prefetch, Q, prefetch_related_objects
 from rest_framework import serializers
 
 from .comment_moderation import validate_comment_content
@@ -249,8 +249,7 @@ class RelatedPostSerializer(serializers.ModelSerializer):
         # Every date belongs to this published exam, including its notification
         # and application schedule. Never filter by the parent job's date types.
         dates = obj.important_dates.order_by("sort_order", "id")
-        updates = []
-        seen = set()
+        targets = {}
         for child, direction, _ in PostSerializer._workflow_neighbours(obj):
             if direction != "child":
                 continue
@@ -259,12 +258,9 @@ class RelatedPostSerializer(serializers.ModelSerializer):
                 candidates.extend(target for target, child_direction, _ in PostSerializer._workflow_neighbours(child)
                                   if child_direction == "child" and target.category.slug == "results")
             for target in candidates:
-                if target.pk in seen:
-                    continue
-                update = self.get_workflow_update(target)
-                if update:
-                    seen.add(target.pk)
-                    updates.append(update)
+                targets.setdefault(target.pk, target)
+        self._load_workflow_metadata(list(targets.values()))
+        updates = [update for target in targets.values() if (update := self.get_workflow_update(target))]
         updates.sort(key=lambda update: (update["category_slug"] != "admit-cards", update["id"]))
         return {
             "exam_type": detail.exam_type if detail else "",
@@ -275,13 +271,29 @@ class RelatedPostSerializer(serializers.ModelSerializer):
             "updates": updates,
         }
 
+    @staticmethod
+    def _load_workflow_metadata(posts):
+        """Batch the exact ordered date and active-link rows for public descendants."""
+        prefetch_related_objects(
+            posts,
+            Prefetch("important_dates", queryset=PostDate.objects.order_by("sort_order", "id"),
+                     to_attr="workflow_dates"),
+            Prefetch("important_links", queryset=PostLink.objects.filter(is_active=True).order_by("sort_order", "id"),
+                     to_attr="workflow_links"),
+        )
+        for kind, detail in (("admit-cards", "admit_card_details"), ("results", "result_details")):
+            prefetch_related_objects([post for post in posts if post.category.slug == kind], detail)
+
     def get_workflow_update(self, obj):
         """Small public child summary; never expose draft or inactive content."""
         kind = obj.category.slug
         if (kind not in ("admit-cards", "results") or obj.status != Post.Status.PUBLISHED
                 or not obj.published_at or not obj.is_active or not obj.category.is_active):
             return None
-        dates = list(PostDateSerializer(obj.important_dates.order_by("sort_order", "id"), many=True).data)
+        date_rows = getattr(obj, "workflow_dates", None)
+        if date_rows is None:
+            date_rows = obj.important_dates.order_by("sort_order", "id")
+        dates = list(PostDateSerializer(date_rows, many=True).data)
         admit = getattr(obj, "admit_card_details", None) if kind == "admit-cards" else None
         result = getattr(obj, "result_details", None) if kind == "results" else None
 
@@ -319,7 +331,10 @@ class RelatedPostSerializer(serializers.ModelSerializer):
     @staticmethod
     def _workflow_links(obj, detail):
         # Preserve saved groups and translations; detail URLs are fallbacks.
-        links = list(PostLinkSerializer(obj.important_links.filter(is_active=True).order_by("sort_order", "id"), many=True).data)
+        link_rows = getattr(obj, "workflow_links", None)
+        if link_rows is None:
+            link_rows = obj.important_links.filter(is_active=True).order_by("sort_order", "id")
+        links = list(PostLinkSerializer(link_rows, many=True).data)
         def add_link(url, en, mr, hi):
             if url and not any(row["url"] == url for row in links):
                 links.append({"url": url, "name_en": en, "name_mr": mr, "name_hi": hi,

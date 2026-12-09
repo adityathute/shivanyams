@@ -1297,3 +1297,16 @@
     text-align: center;
   }
 }
+
+/* Admit Card: date and badge share the same semantic status color, following
+   Jobs/Exams. Scope to the admit-specific tone so their styling is unchanged. */
+.update-row .update-workflow-date.update-workflow-tone-info > .update-application-deadline { color:#1d4ed8; }
+.update-row .update-workflow-date.update-workflow-tone-success > .update-application-deadline { color:#15803d; }
+.update-row .update-workflow-date.update-workflow-tone-warning > .update-application-deadline { color:#c2410c; }
+.update-row .update-workflow-date.update-workflow-tone-danger > .update-application-deadline { color:#b91c1c; }
+.update-row .update-workflow-date.update-workflow-tone-secondary > .update-application-deadline { color:#64748b; }
+[data-theme="dark"] .update-row .update-workflow-date.update-workflow-tone-info > .update-application-deadline { color:#93c5fd; }
+[data-theme="dark"] .update-row .update-workflow-date.update-workflow-tone-success > .update-application-deadline { color:#86efac; }
+[data-theme="dark"] .update-row .update-workflow-date.update-workflow-tone-warning > .update-application-deadline { color:#fdba74; }
+[data-theme="dark"] .update-row .update-workflow-date.update-workflow-tone-danger > .update-application-deadline { color:#fca5a5; }
+[data-theme="dark"] .update-row .update-workflow-date.update-workflow-tone-secondary > .update-application-deadline { color:#cbd5e1; }

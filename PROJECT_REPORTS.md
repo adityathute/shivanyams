@@ -872,3 +872,7 @@ Account/browser event grouping, original snapshots preserved; IP informational o
 - Root metadata now declares exactly one versioned 32x32 PNG browser-tab icon and one versioned Apple touch icon. Previous multiple PNG and ICO metadata candidates were removed to avoid conflicting tab-icon choices; physical `public/favicon.ico` remains for legacy browsers and direct requests, and manifest PWA icons are unchanged.
 - Favicon verifier now checks icon-link count and exact v3 URL across home, about, jobs and tools. Verify with a freshly built dev/standalone server; stale production builds and Chrome favicon caches may retain old links.
 - Browser UI observation remains unverified via connector. No assets deleted or renamed because the original ICO is a legitimate compatibility fallback.
+
+### Favicon verifier regex correction
+
+- Corrected double-escaped `\\b` in the JavaScript regular expressions used to inspect rendered `<link>` elements. The previous verifier incorrectly reported zero icon links even when icons were present. This correction changes the test only; browser-tab behavior still needs fresh verification.

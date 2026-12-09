@@ -40,9 +40,9 @@ for (const page of ["/", "/about", "/jobs", "/tools"]) {
   try {
     const response = await fetch(new URL(page, base), { signal: AbortSignal.timeout(12000) });
     const html = await response.text();
-    const links = [...html.matchAll(/<link\\b[^>]*>/gi)].map(match => match[0]);
-    const browserIcons = links.filter(tag => /\\brel=["']icon["']/i.test(tag));
-    const appleIcons = links.filter(tag => /\\brel=["']apple-touch-icon["']/i.test(tag));
+    const links = [...html.matchAll(/<link\b[^>]*>/gi)].map(match => match[0]);
+    const browserIcons = links.filter(tag => /\brel=["']icon["']/i.test(tag));
+    const appleIcons = links.filter(tag => /\brel=["']apple-touch-icon["']/i.test(tag));
     const expected = "/favicons/v2/favicon-32x32.png?v=3";
     const correct = response.ok && browserIcons.length === 1 && browserIcons[0].includes(expected)
       && appleIcons.length === 1 && appleIcons[0].includes("favicon-180x180.png?v=3");

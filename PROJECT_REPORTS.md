@@ -931,3 +931,9 @@ Account/browser event grouping, original snapshots preserved; IP informational o
 - Replaced home column transforms with bounded direction-aware native sticky insets, avoiding translated overflow, layout-height feedback, and repeated viewport bounding-rectangle reads.
 - Keep post-detail sidebar skeleton mounted while a direct-route detail fetch is pending and initial SSR post is absent, preventing a blank right column before data arrives.
 - Browser and production build verification remain pending.
+
+### Post detail refresh sidebar stabilization
+
+- Keep right-sidebar skeleton in normal document flow until post content is ready, rather than applying a sticky offset during initial hydration.
+- Ignore browser scroll-restoration events when computing negative right-sidebar sticky inset; only respond after wheel, touch or keyboard scroll interaction.
+- Existing post data fetching and sidebar content remain unchanged. Runtime/browser validation pending.

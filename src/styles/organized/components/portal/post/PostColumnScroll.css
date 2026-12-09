@@ -21,3 +21,13 @@
     overflow-anchor: none;
   }
 }
+
+/* Loading sidebars stay in normal flow until the actual post is ready.
+   A tall skeleton must never be positioned outside the initial viewport. */
+@media (min-width: 761px) {
+  .portal-post-detail .content-layout.post-sidebar-pending > .right-column {
+    position: relative !important;
+    top: 0 !important;
+    transform: none !important;
+  }
+}

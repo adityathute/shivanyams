@@ -1121,7 +1121,14 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
     let frame = 0;
     // Start at the visible top edge on route changes, not the negative bottom inset.
     let rightInset = 16;
+    let userScrolled = false;
     let resizeFrame = 0;
+    // Scroll restoration and hydration can emit scroll events before interaction.
+    // Do not translate the sidebar off-screen on those initial events.
+    const markUserScroll = () => { userScrolled = true; };
+    const onKeyScroll = (event: KeyboardEvent) => {
+      if (["ArrowDown", "ArrowUp", "PageDown", "PageUp", "Home", "End", " "].includes(event.key)) markUserScroll();
+    };
     const scheduleResize = () => {
       if (!resizeFrame) resizeFrame = window.requestAnimationFrame(() => {
         resizeFrame = 0;
@@ -1136,7 +1143,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
         const y = readY();
         const delta = y - lastY;
         lastY = y;
-        if (!delta || !media.matches) return;
+        if (!delta || !media.matches || !userScrolled) return;
         const right = layout.querySelector<HTMLElement>(":scope > .right-column");
         if (!right) return;
         const viewport = scrollRoot ? scrollRoot.clientHeight : document.documentElement.clientHeight;
@@ -1165,6 +1172,9 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
     observer.observe(layout);
     if (scrollRoot) observer.observe(scrollRoot);
     scrollTarget.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("wheel", markUserScroll, { passive: true });
+    window.addEventListener("touchmove", markUserScroll, { passive: true });
+    window.addEventListener("keydown", onKeyScroll);
     window.addEventListener("resize", scheduleResize);
     media.addEventListener("change", scheduleResize);
     update();
@@ -1173,6 +1183,9 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
       mutation.disconnect();
       if (resizeFrame) window.cancelAnimationFrame(resizeFrame);
       scrollTarget.removeEventListener("scroll", onScroll);
+      window.removeEventListener("wheel", markUserScroll);
+      window.removeEventListener("touchmove", markUserScroll);
+      window.removeEventListener("keydown", onKeyScroll);
       if (frame) window.cancelAnimationFrame(frame);
       window.removeEventListener("resize", scheduleResize);
       media.removeEventListener("change", scheduleResize);
@@ -2534,7 +2547,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
         <div className="portal-post-detail-inner">
           <div
             ref={postLayoutRef}
-            className={`content-layout ${data.loading || detailPending || post || recommendedPosts.length > 0 ? "has-sidebar" : "no-sidebar"}${!post && !data.loading && !detailPending && recommendedPosts.length > 0 ? " not-found-fit-layout" : ""}`}
+            className={`content-layout ${data.loading || detailPending || post || recommendedPosts.length > 0 ? "has-sidebar" : "no-sidebar"}${(data.loading || detailPending) && !post ? " post-sidebar-pending" : ""}${!post && !data.loading && !detailPending && recommendedPosts.length > 0 ? " not-found-fit-layout" : ""}`}
           >
             <div className="post-detail-main">
               {(data.loading || detailPending) && !post ? (

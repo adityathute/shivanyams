@@ -34,7 +34,7 @@ import { NewsletterSubscribeButton } from "../post/NewsletterSubscribeButton";
 import { POST_DETAIL_SIDEBAR_CATEGORY_ORDER } from "../post/post-sidebar-config";
 import { getSidebarTools, getSidebarToolCountLabel } from "../../tools/utilities";
 import { isPortalCategoryEnabled } from "../../../features/category-access";
-import { formatJobApplicationDeadline, getJobApplicationDeadline, getJobDeadlineStatus, hasActiveExtendedDeadline, getExtendedDeadlineLabel } from "../utils/job-deadline";
+import { SidebarListingBadge } from "../utils/SidebarListingBadge";
 import "./../../../styles/legacy/components/portal/post/PortalPostDetail.css";
 
 function layoutTicker(natural: number[], available: number, limit: number) {
@@ -423,16 +423,7 @@ export function HomePage() {
                     >
                       <CategoryBadge category={section.slug} label="" toolKey={item.tool_details?.tool_key ?? null} />
                       <span>{getHomePostTitle(item, selectedLanguage)}</span>
-                      {item.type === "job" && getJobApplicationDeadline(item) ? (
-                        <span className="post-sidebar-deadline-group">
-                            {hasActiveExtendedDeadline(item) && (
-                              <span className="post-sidebar-deadline-extended">{getExtendedDeadlineLabel(selectedLanguage)}</span>
-                            )}
-                            <time className={`post-sidebar-job-deadline deadline-${getJobDeadlineStatus(getJobApplicationDeadline(item))}`}>
-                          {formatJobApplicationDeadline(getJobApplicationDeadline(item))}
-                        </time>
-                          </span>
-                      ) : null}
+                      <SidebarListingBadge item={item} language={selectedLanguage} />
                     </a>
                   ))}
                 </div>

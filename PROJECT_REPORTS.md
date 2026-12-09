@@ -745,3 +745,9 @@ Account/browser event grouping, original snapshots preserved; IP informational o
 
 
 **v1.0.5 Linux image permission hotfix:** VPS candidate v1.0.4 built but Django checks failed because five Python files were mode 0600 and root-owned. Normalize copied source permissions and assert non-root readability, directory traversal and source write protection during image build; retain writable staticfiles. No schema or dependency changes. Linux rebuild and runtime verification pending; production activation not performed.
+
+### Phase 1C — initial catalogue correctness follow-up
+
+- Fixed strict TypeScript/ESLint regression in `src/lib/seo.ts`: removing detail-only fields now uses `delete` on an explicitly copied mapped item rather than unused destructured bindings.
+- User measured a stable standalone production baseline of 512.1 KB decoded HTML / 382.2 KB inline Flight after Phase 1B, versus earlier 628.4 KB / 498.5 KB (earlier runtime comparability not guaranteed).
+- Per-route catalogue loading is **not implemented** in this change: shared homepage, sidebar, category, search and refresh dependencies require further regression-safe redesign. Local automated verification and runtime checks remain pending for this commit.

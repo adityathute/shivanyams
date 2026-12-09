@@ -14,6 +14,7 @@ const removed = ["public/images/404-img.png","public/images/admits-image007.png"
 const files = execFileSync("git", ["ls-files", "-z"], { cwd: root, encoding: "utf8" })
   .split("\0").filter(Boolean);
 const textFiles = files.filter(path =>
+  path !== "scripts/audit-html-payload.mjs" &&
   /^(src|scripts|public)\//.test(path) &&
   /\.(?:[cm]?[jt]sx?|css|json|webmanifest|html|svg|md)$/.test(path)
 );

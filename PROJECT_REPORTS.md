@@ -793,3 +793,9 @@ Account/browser event grouping, original snapshots preserved; IP informational o
 - Recursively omit only null/undefined **object properties** inside populated category-detail objects in the initial public SSR catalogue. Preserve arrays (including positions), empty strings, zero, false, all non-null data, translations and search fields. Full post detail API responses are unchanged.
 - This is an incremental SSR serialization optimization; it does not yet replace the shared catalogue with separate listing endpoints. Baseline after 1H: 504.7 KB HTML / 374.8 KB Flight. Actual reduction depends on nullable values in published records.
 - Local tests and browser smoke checks pending: `npm run verify:frontend`, payload audit, EN/MR/HI homepage/category/search/sidebar and post-detail routes.
+
+### Phase 1J — Remove full tool instructions from SSR listing catalogue
+
+- Inspected homepage `HomePage.tsx`, `ToolsPage.tsx`, `PortalPostDetail.tsx` and `portal-content.ts`: homepage badges use `tool_key`; tool listings/quick utility selection consume tool metadata. Preserve `tool_key`, `is_interactive` and `configuration`, and remove only `instructions_en`, `instructions_mr`, `instructions_hi` from SSR listing copies.
+- Full tool post detail pages use their dedicated detail API response; client catalogue refresh remains unchanged. No job or other populated detail objects were removed because listing/filter dependencies have not been fully audited.
+- Baseline after 1I: 503.0 KB HTML / 373.1 KB Flight. Savings are content-dependent; run `npm run verify:frontend` and the payload audit locally, plus tool quick-utility and EN/MR/HI post detail smoke checks.

@@ -376,6 +376,16 @@ async function loadPublicPortalSnapshot(enabledKinds: typeof portalContentKinds)
           (item as Record<string, unknown>)[key] = omitNullishDetailProperties(item[key]);
         }
       }
+      // Homepage, tool listings and quick-utility selection need the tool key,
+      // interactivity flag and configuration, but not the long-form translated
+      // instructions. Full post pages load their own complete API detail.
+      if (type === "tool" && item.tool_details) {
+        const { instructions_en, instructions_mr, instructions_hi, ...listingToolDetails } = item.tool_details;
+        void instructions_en;
+        void instructions_mr;
+        void instructions_hi;
+        item.tool_details = listingToolDetails;
+      }
       items.push(item);
 
       if (type === "video") {

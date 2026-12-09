@@ -4041,18 +4041,18 @@
   }
 }
 
-/* Exams sidebar (homepage + details): consistent compact date/badge axis.
-   The previous 112px column left excess right-side space even with zero
-   row padding. 100px keeps badge labels readable and centers both lines. */
-.right-column .post-sidebar-category-exams .post-sidebar-category-link > .post-sidebar-deadline-group.post-sidebar-status-compact,
-.portal-post-detail .right-column .post-sidebar-category-exams .post-sidebar-category-link > .post-sidebar-deadline-group.post-sidebar-status-compact {
+/* All dated sidebar rows (homepage and post details) use one wider,
+   vertically centered status column. A consistent axis centers the
+   date and badge even when badge labels have different lengths. */
+.right-column .post-sidebar-category-link > .post-sidebar-deadline-group.post-sidebar-status,
+.portal-post-detail .right-column .post-sidebar-category-link > .post-sidebar-deadline-group.post-sidebar-status {
   display: flex;
   flex-direction: column-reverse;
-  flex: 0 0 100px;
+  flex: 0 0 108px;
   box-sizing: border-box;
-  width: 100px;
-  min-width: 100px;
-  max-width: 100px;
+  width: 108px;
+  min-width: 108px;
+  max-width: 108px;
   align-self: center;
   align-items: center;
   justify-content: center;
@@ -4060,7 +4060,7 @@
   gap: 3px;
   text-align: center;
 }
-.right-column .post-sidebar-category-exams .post-sidebar-category-link > .post-sidebar-status-compact > .post-sidebar-status-date {
+.right-column .post-sidebar-category-link > .post-sidebar-status > .post-sidebar-status-date {
   display: block;
   flex: 0 0 auto;
   width: 100%;
@@ -4069,21 +4069,20 @@
   text-align: center;
   white-space: nowrap;
 }
-.right-column .post-sidebar-category-exams .post-sidebar-category-link > .post-sidebar-status-compact > .post-sidebar-status-badge {
+.right-column .post-sidebar-category-link > .post-sidebar-status > .post-sidebar-status-badge {
   display: inline-flex;
   flex: 0 0 auto;
-  width: max-content;
-  max-width: 100%;
   align-self: center;
   align-items: center;
   justify-content: center;
+  width: max-content;
+  max-width: 100%;
   margin: 0;
   text-align: center;
   white-space: normal;
   overflow-wrap: normal;
   word-break: normal;
 }
-
 /* Shared homepage and post-detail sidebar: only rows that actually
    render a date/status lose right padding. Undated rows retain the
    original spacing, regardless of category. */

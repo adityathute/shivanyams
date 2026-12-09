@@ -31,7 +31,16 @@ for (const path of textFiles) {
 console.log("Removed legacy image references:", references.length);
 for (const item of references) console.log(" ", item.path, "->", item.asset);
 
+// Optional regression budgets: node scripts/audit-html-payload.mjs URL --max-html-kb=520 --max-flight-kb=390
+const budgetArgs = process.argv.slice(3);
+const budgets = new Map();
+for (const arg of budgetArgs) {
+  const match = /^--max-(html|flight)-kb=(\d+(?:\.\d+)?)$/.exec(arg);
+  if (!match) throw new Error("Unknown audit argument: " + arg);
+  budgets.set(match[1], Number(match[2]));
+}
 const url = process.argv[2];
+if (budgets.size && !url) throw new Error("A URL is required for payload budgets.");
 if (url) {
   const parsed = new URL(url);
   if (!["http:", "https:"].includes(parsed.protocol)) throw new Error("Expected HTTP(S) URL");
@@ -43,6 +52,8 @@ if (url) {
     .map(match => match[1])
     .filter(body => body.includes("self.__next_f.push"));
   const flightBytes = flightScripts.reduce((sum, body) => sum + bytes(body), 0);
+  const htmlKB = bytes(html) / 1024;
+  const flightKB = flightBytes / 1024;
   console.table({
     "Decoded HTML KB": +(bytes(html) / 1024).toFixed(1),
     "Inline Next Flight script KB": +(flightBytes / 1024).toFixed(1),
@@ -51,5 +62,12 @@ if (url) {
     "HTTP status": response.status,
   });
   console.log("Note: Flight bytes are embedded in HTML; do not add them to total HTML. Fetch transparently decompresses responses.");
+  for (const [metric, maximum] of budgets) {
+    const measured = metric === "html" ? htmlKB : flightKB;
+    if (measured > maximum) {
+      console.error(`Payload budget exceeded: ${metric} ${measured.toFixed(1)} KB > ${maximum} KB`);
+      process.exitCode = 1;
+    }
+  }
 }
 if (references.length) process.exitCode = 1;

@@ -763,3 +763,10 @@ Account/browser event grouping, original snapshots preserved; IP informational o
 - Added tracked automated regression covering eight detail-route variants (including trailing slash), listing/home/search/update routes, admin exclusions and preview behavior.
 - Explicitly asserts that detail pages skip initial SSR catalogue serialization **without** disabling client-side public-data refresh.
 - This is a route-policy regression safeguard, not yet a category-specific API-loading migration. Frontend test/build and browser runtime verification pending.
+
+### Phase 1E — Payload regression budget tooling (first slice)
+
+- Extended the existing read-only HTML payload audit with optional `--max-html-kb` and `--max-flight-kb` limits, failing on exceeded budgets. Existing diagnostics and removed-image checks remain unchanged.
+- Local baseline (user-measured, 2026-12-09): homepage 512.1 KB HTML / 382.2 KB Flight; published job detail 244.1 KB HTML / 111.3 KB Flight, both HTTP 200.
+- Suggested local guardrails: homepage 520/390 KB; job detail 250/120 KB. These are regression budgets, not performance targets or proof of reduction.
+- **Not implemented yet:** category-specific SSR/API loading and browser hydration fixes. Build/test execution pending on local workstation.

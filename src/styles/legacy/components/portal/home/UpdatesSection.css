@@ -1480,3 +1480,64 @@
     max-width: 116px;
   }
 }
+
+/* Jobs, Exams, Admit Cards and Results listing pages: match the homepage
+   Latest Updates centered 116px date/badge column. Scoped to dated rows
+   only; undated rows and other category listings retain their layout. */
+:is(.jobs-page, .exams-page, .exam-page, .admit-page, .results-page) #updates .update-list > .update-row.update-row-has-deadline {
+  grid-template-columns: max-content minmax(0, 1fr) 116px;
+  align-items: center;
+}
+:is(.jobs-page, .exams-page, .exam-page, .admit-page, .results-page) #updates .update-list > .update-row.update-row-has-deadline > .update-deadline-group {
+  display: flex;
+  flex-direction: column-reverse;
+  grid-column: 3;
+  flex: 0 0 116px;
+  box-sizing: border-box;
+  width: 116px;
+  min-width: 116px;
+  max-width: 116px;
+  align-self: center;
+  align-items: center;
+  justify-content: center;
+  justify-self: end;
+  margin-block: auto;
+  gap: 4px;
+  text-align: center;
+}
+:is(.jobs-page, .exams-page, .exam-page, .admit-page, .results-page) #updates .update-list > .update-row.update-row-has-deadline > .update-deadline-group > .update-application-deadline {
+  display: block;
+  flex: 0 0 auto;
+  width: 100%;
+  max-width: 100%;
+  margin: 0;
+  text-align: center;
+}
+:is(.jobs-page, .exams-page, .exam-page, .admit-page, .results-page) #updates .update-list > .update-row.update-row-has-deadline > .update-deadline-group > .update-deadline-extended {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-self: center;
+  align-items: center;
+  justify-content: center;
+  width: max-content;
+  max-width: 100%;
+  margin: 0;
+  text-align: center;
+  white-space: normal;
+}
+:is(.jobs-page, .exams-page, .exam-page, .admit-page, .results-page) #updates .update-list > .update-row.update-row-has-deadline .update-workflow-schedule {
+  display: block;
+  width: 100%;
+  text-align: center;
+}
+@media (max-width: 760px) {
+  :is(.jobs-page, .exams-page, .exam-page, .admit-page, .results-page) #updates .update-list > .update-row.update-row-has-deadline {
+    grid-template-columns: minmax(0, 1fr) 116px;
+  }
+  :is(.jobs-page, .exams-page, .exam-page, .admit-page, .results-page) #updates .update-list > .update-row.update-row-has-deadline > .update-deadline-group {
+    grid-column: 2;
+    width: 116px;
+    min-width: 116px;
+    max-width: 116px;
+  }
+}

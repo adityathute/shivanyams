@@ -822,3 +822,10 @@ Account/browser event grouping, original snapshots preserved; IP informational o
 - Reviewed `PortalDataProvider` revision-based loading, cache restoration, shared refresh coordinator and the 30-second visible-tab polling interval. Existing coordinator already deduplicates overlapping requests; avoid replacing it.
 - Increased the focus/visibility resume-event deduplication window from 1 to 5 seconds to prevent rapid tab/window switching from issuing redundant revision checks. Explicit publication invalidations and periodic polling are unchanged.
 - This reduces potential revision API traffic only; no homepage SSR payload reduction is expected. Local `npm run verify:frontend` and browser checks for tab switching, publication updates and public routes remain pending.
+
+### Phase 1N — Public route runtime smoke audit
+
+- Added read-only `scripts/audit-public-routes.mjs`: requests homepage, all eight public category listing routes and search; checks HTTP 200 and complete HTML document, reports approximate response sizes, and exits nonzero on failures. Does not require browser dependencies or alter application behavior.
+- Local run: `node scripts/audit-public-routes.mjs http://127.0.0.1:3000`, alongside the existing `npm run verify:frontend` and `scripts/audit-html-payload.mjs` checks.
+- Browser-only acceptance still pending: test widths 320px, 375px, 768px, desktop; EN/MR/HI language switching; category filters and search; published job details including vacancy/education/fee tables; loading/empty states; focus/visibility refresh and touch targets. Automated HTTP checks do **not** claim responsive or hydration coverage.
+- Baseline after Phase 1L: 476.7 KB HTML / 346.8 KB Flight. Phase 1M intentionally did not alter initial HTML.

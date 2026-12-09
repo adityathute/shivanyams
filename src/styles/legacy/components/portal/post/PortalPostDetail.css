@@ -3988,3 +3988,57 @@
   word-break: normal;
   text-align: center;
 }
+
+/* Sidebar rows share one right-aligned status column. Each date and badge
+   centers on the SAME axis across rows, regardless of label length.
+   Keep Admit Cards on one line when room permits, with safe wrapping on
+   narrow screens instead of overflowing the sidebar. */
+.right-column .post-sidebar-category-link > .post-sidebar-deadline-group.post-sidebar-status,
+.post-sidebar-category-link > .post-sidebar-deadline-group.post-sidebar-status {
+  display: flex;
+  flex-direction: column-reverse;
+  flex: 0 0 132px;
+  width: 132px;
+  min-width: 132px;
+  max-width: 132px;
+  margin-left: auto;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  text-align: center;
+}
+.right-column .post-sidebar-category-link > .post-sidebar-deadline-group.post-sidebar-status > .post-sidebar-status-date,
+.post-sidebar-category-link > .post-sidebar-deadline-group.post-sidebar-status > .post-sidebar-status-date {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  margin: 0;
+  text-align: center;
+  white-space: normal;
+  overflow-wrap: normal;
+  word-break: normal;
+}
+.right-column .post-sidebar-category-link > .post-sidebar-deadline-group.post-sidebar-status > .post-sidebar-status-badge,
+.post-sidebar-category-link > .post-sidebar-deadline-group.post-sidebar-status > .post-sidebar-status-badge {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-self: center;
+  justify-content: center;
+  width: max-content;
+  max-width: 100%;
+  margin: 0;
+  text-align: center;
+  white-space: normal;
+  overflow-wrap: normal;
+  word-break: normal;
+}
+@media (max-width: 390px) {
+  .right-column .post-sidebar-category-link > .post-sidebar-deadline-group.post-sidebar-status,
+  .post-sidebar-category-link > .post-sidebar-deadline-group.post-sidebar-status {
+    flex-basis: 120px;
+    width: 120px;
+    min-width: 120px;
+    max-width: 120px;
+  }
+}

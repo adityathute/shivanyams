@@ -14,6 +14,7 @@
     "test:format": "node --test src/lib/format-number.test.mjs",
     "test:slug": "node --test src/lib/slugify.test.mjs",
     "test:post-display": "node --test src/components/portal/utils/post-display.test.mjs",
+    "test:latest-updates": "node --test src/components/portal/utils/latest-updates-sort.test.mjs",
     "verify:frontend": "node scripts/verify-frontend.mjs",
     "verify:performance-release": "node scripts/verify-performance-release.mjs",
     "audit:all-html": "node scripts/audit-all-html-sizes.mjs",

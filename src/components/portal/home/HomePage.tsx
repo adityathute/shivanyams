@@ -338,7 +338,7 @@ export function HomePage() {
         else if (height <= viewport - 32) offset = top;
         else if (changed) offset = Math.min(offset, top);
         else if (delta > 0) offset = Math.max(offset, bottom);
-        else if (delta < 0) offset = Math.min(offset, top);
+        else if (delta < 0) offset = top;
         offset = Math.max(0, Math.min(Math.max(layout.scrollHeight, rect.height) - height, offset));
         offsets[index] = offset;
         column.style.setProperty("--home-column-offset", `${offset}px`);

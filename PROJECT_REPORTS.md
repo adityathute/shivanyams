@@ -894,3 +894,9 @@ Account/browser event grouping, original snapshots preserved; IP informational o
 - `DashboardShell` has independent `.shivanya-shell-main` and `.shivanya-shell-nav` scroll containers. Previously scrolling the main page upward left the desktop navigation parked at its bottom.
 - Added a passive main-scroll listener in `PortalLayout` to move the desktop navigation by the same scroll delta in either direction, and reset it to the top when the main page reaches the top. Mobile drawer scroll remains independent; listener is cleaned up on unmount.
 - No changes to read-only SDK. Browser, TypeScript and responsive runtime verification pending on local checkout.
+
+### Right-hand content sidebar upward-scroll correction
+
+- Screenshot shows the right-side category cards beside Latest Updates, not the global left navigation. The earlier shell navigation synchronization therefore did not address this issue.
+- Homepage `HomePage` observer now returns the right column to its top alignment when main content scrolls upward; downward scrolling retains existing bottom tracking. Post details `PortalPostDetail` resets the right-column top inset to 16px on upward scroll while preserving its downward range.
+- Runtime scroll and responsive checks pending; no SDK changes.

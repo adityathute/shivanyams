@@ -1132,7 +1132,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
         const viewport = scrollRoot ? scrollRoot.clientHeight : document.documentElement.clientHeight;
         const lower = Math.min(16, viewport - right.offsetHeight - 16);
         const current = rightInset ?? lower;
-        rightInset = Math.max(lower, Math.min(16, current - delta));
+        rightInset = delta < 0 ? 16 : Math.max(lower, Math.min(16, current - delta));
         const value = `${rightInset}px`;
         if (right.style.getPropertyValue("--post-sticky-top") !== value) right.style.setProperty("--post-sticky-top", value);
       });

@@ -37,7 +37,7 @@ import { getPublicPostHref } from "../../../lib/post-presentation";
 import { authenticatedFetch } from "../../../lib/authenticated-fetch";
 import { getUpdateItemCategory as getItemCategory, getUpdateItemTitle as getItemTitle, getUpdateItemDescription as getItemDescription } from "../utils/post-display";
 import { PortalEmptyState } from "../category/PortalEmptyState";
-import { getJobApplicationDeadline, getJobDeadlineStatus, formatJobApplicationDeadline, isJobDeadlineRevised, hasActiveExtendedDeadline, getJobListingBadge, getWorkflowListingDate } from "../utils/job-deadline";
+import { getJobApplicationDeadline, getJobDeadlineStatus, formatJobApplicationDeadline, isJobDeadlineRevised, getJobListingBadge, getWorkflowListingDate } from "../utils/job-deadline";
 import { WorkflowListingDateBadge } from "../utils/WorkflowListingDate";
 import { formatCompactCount, createPostSearchMatcher, sortPostsByDate } from "../search/search-utils";
 import { paginateLatestUpdates, sortLatestUpdates } from "../utils/latest-updates-sort";

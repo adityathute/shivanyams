@@ -40,6 +40,7 @@ import { PortalEmptyState } from "../category/PortalEmptyState";
 import { getJobApplicationDeadline, getJobDeadlineStatus, formatJobApplicationDeadline, isJobDeadlineRevised, hasActiveExtendedDeadline, getJobListingBadge, getWorkflowListingDate } from "../utils/job-deadline";
 import { WorkflowListingDateBadge } from "../utils/WorkflowListingDate";
 import { formatCompactCount, createPostSearchMatcher, sortPostsByDate } from "../search/search-utils";
+import { sortLatestUpdates } from "../utils/latest-updates-sort";
 import { isPortalCategoryEnabled } from "../../../../src/features/category-access";
 
 type Props = {
@@ -117,7 +118,7 @@ export function UpdatesSection({
 
   const [categories, setCategories] = useState<Category[]>(STATIC_PORTAL_CATEGORIES.filter((category) => isPortalCategoryEnabled(category.slug)));
   const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(15);
+  const [pageSize, setPageSize] = useState(homePagination ? 50 : 15);
 
   const sectionTitle = title ?? getPortalText("updatesTitle", language);
   const isSearching = searchAllFields || query.trim().length > 0;
@@ -221,9 +222,10 @@ export function UpdatesSection({
   }, [activeType, type, onTypeChange]);
 
   const filtered = useMemo(() => {
-    const sorted = sortPostsByDate(matchingItems.filter(item => activeType === "all" || item.type === activeType));
+    const selected = matchingItems.filter(item => activeType === "all" || item.type === activeType);
+    const sorted = homePagination ? sortLatestUpdates(selected, activeType === "all") : sortPostsByDate(selected);
     return limit == null ? sorted : sorted.slice(0, limit);
-  }, [matchingItems, activeType, limit]);
+  }, [matchingItems, activeType, limit, homePagination]);
 
   const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize));
   const visibleItems = (paginate || homePagination)
@@ -312,7 +314,7 @@ export function UpdatesSection({
       <div className="update-list">
         {data.loading && (showLoadingSkeleton || filtered.length === 0) ? (
           <div className="update-skeleton-list" aria-label="Loading updates" aria-busy="true">
-            {Array.from({ length: homePagination ? 15 : 5 }, (_, index) => (
+            {Array.from({ length: homePagination ? 10 : 5 }, (_, index) => (
               <div className="update-skeleton-row" key={index} aria-hidden="true">
                 <span className="update-skeleton-badge" />
                 <span className="update-skeleton-copy">
@@ -405,7 +407,7 @@ export function UpdatesSection({
         )}
       </div>
 
-      {(paginate || (homePagination && filtered.length > 15)) && (
+      {(paginate || (homePagination && filtered.length > pageSize)) && (
         <div className="updates-admin-pagination admin-table-footer">
           <span>
             Showing {firstItem.toLocaleString("en-IN")}–{lastItem.toLocaleString("en-IN")} of {formatCompactCount(filtered.length)}

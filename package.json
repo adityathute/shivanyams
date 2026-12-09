@@ -15,7 +15,8 @@
     "test:slug": "node --test src/lib/slugify.test.mjs",
     "test:post-display": "node --test src/components/portal/utils/post-display.test.mjs",
     "verify:frontend": "node scripts/verify-frontend.mjs",
-    "verify:performance-release": "node scripts/verify-performance-release.mjs"
+    "verify:performance-release": "node scripts/verify-performance-release.mjs",
+    "audit:all-html": "node scripts/audit-all-html-sizes.mjs"
   },
   "dependencies": {
     "@mediapipe/tasks-vision": "0.10.21",

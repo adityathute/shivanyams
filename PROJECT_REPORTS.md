@@ -841,3 +841,9 @@ Account/browser event grouping, original snapshots preserved; IP informational o
 
 - Removed an unused `resolve` import in `scripts/verify-performance-release.mjs` after the extended local release check reported a zero-warning ESLint failure. No runtime application changes.
 - User-confirmed basic consolidated audit: 10/10 routes passed; 476.7 KB HTML and 346.8 KB Flight within budgets. Extended frontend verification must be rerun after this fix.
+
+### v1.0.7 preparation — All public HTML size audit
+
+- Added read-only `scripts/audit-all-html-sizes.mjs` and `npm run audit:all-html`. Discovers public routes through sitemap indexes, sitemap URLs and category listing links; measures decoded HTML, inline Flight and other HTML, HTTP status, and optional Content-Length transfer estimate. Exports sorted `reports/all-html-sizes.csv`.
+- Usage: `node scripts/audit-all-html-sizes.mjs http://127.0.0.1:3000` (optional second argument max pages, default 2000). Run against an already running standalone server; do not rebuild concurrently. Discovery is not a guarantee of all client-only or unlinked routes.
+- No local runtime execution performed by connector; user must run and inspect CSV before v1.0.7 release.

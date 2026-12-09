@@ -1,0 +1,32 @@
+/* File Location: shivanyams/src/components/portal/utils/SidebarListingBadge.tsx
+ * Shared homepage and post-detail sidebar date/status display.
+ */
+import type { Item } from "../data/portal-data";
+import { formatJobApplicationDeadline, getJobApplicationDeadline, getJobListingBadge, getWorkflowListingDate } from "./job-deadline";
+
+export function SidebarListingBadge({ item, language }: { item: Item; language: string }) {
+  if (item.type === "job") {
+    const date = getJobApplicationDeadline(item);
+    const badge = getJobListingBadge(item, language);
+    if (!date || !badge) return null;
+    return (
+      <span className="post-sidebar-deadline-group post-sidebar-status">
+        <span className={`post-sidebar-status-badge post-sidebar-status-${badge.status}`}>{badge.label}</span>
+        <time className={`post-sidebar-job-deadline post-sidebar-status-date post-sidebar-status-${badge.status}`} dateTime={date}>
+          {formatJobApplicationDeadline(date)}
+        </time>
+      </span>
+    );
+  }
+  const value = getWorkflowListingDate(item, language);
+  if (!value) return null;
+  const tone = value.badgeTone || (value.status === "expired" ? "secondary" : value.status === "urgent" ? "danger" : value.status === "soon" ? "warning" : value.status === "open" ? "success" : value.status === "upcoming" ? "info" : "secondary");
+  return (
+    <span className={`post-sidebar-deadline-group post-sidebar-status post-sidebar-tone-${tone}`}>
+      <span className={`post-sidebar-status-badge post-sidebar-tone-${tone}`}>{value.label}</span>
+      <span className={`post-sidebar-status-date post-sidebar-tone-${tone}${value.status === "expired" ? " is-expired" : ""}`}>
+        {value.displayDate || formatJobApplicationDeadline(value.date)}
+      </span>
+    </span>
+  );
+}

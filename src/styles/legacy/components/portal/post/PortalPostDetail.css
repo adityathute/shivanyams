@@ -4089,3 +4089,9 @@
 .right-column .post-sidebar-category-link:has(> .post-sidebar-deadline-group > .post-sidebar-status-date) {
   padding-right: 0;
 }
+
+/* Admit Cards only: retain 5px of right breathing room for dated
+   sidebar entries on both homepage and post details. */
+.right-column .post-sidebar-category-admit-cards .post-sidebar-category-link:has(> .post-sidebar-deadline-group > .post-sidebar-status-date) {
+  padding-right: 5px;
+}

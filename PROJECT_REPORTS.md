@@ -912,3 +912,10 @@ Account/browser event grouping, original snapshots preserved; IP informational o
 - Homepage desktop column offsets now use `translate3d` instead of relative `top`, avoiding layout shifts on every scroll update. Removed pagination bounding-rectangle reads from the scroll hot path and skip identical offset writes.
 - Post detail ResizeObserver and layout class MutationObserver now coalesce recalculation into one animation frame; cleanup cancels pending callbacks. Existing bounded bidirectional sticky behavior retained.
 - No SDK changes. Live browser, typecheck and production build validation remain pending.
+
+### Scroll route-transition stabilization and organized CSS migration
+
+- Post detail sticky positioning migrated from legacy `PortalPostDetail.css` to organized `PostColumnScroll.css`; obsolete legacy sticky/base declarations removed.
+- Post scroll positioning initializes at the visible top inset and resets per category/slug in a layout effect, avoiding a negative initial sidebar offset during navigation.
+- Homepage column heights cached between ResizeObserver invalidations, removing repeated column geometry reads on scroll; dead native-sticky CSS removed.
+- Browser, build and runtime regression checks not executed in connector-only environment.

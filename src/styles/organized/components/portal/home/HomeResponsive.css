@@ -64,12 +64,6 @@
     box-shadow: none;
     overflow: visible;
   }
-  .portal > main > .content-layout > .home-updates-stretch[data-home-native-sticky="true"] {
-    position: sticky !important;
-    top: var(--home-native-sticky-top, 16px) !important;
-    bottom: auto;
-    align-self: start;
-  }
   .portal > main > .content-layout > .home-updates-stretch > .updates-panel-home {
     position: static;
     margin: 0;

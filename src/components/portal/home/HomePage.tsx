@@ -282,6 +282,7 @@ export function HomePage() {
     const media = window.matchMedia("(min-width: 1101px)");
     const offsets = columns.map(() => 0);
     const heights = columns.map(() => 0);
+    let geometryDirty = true;
     const updatesColumn = columns.find(column => column.classList.contains("home-updates-stretch"));
     const sidebar = columns.find(column => column.classList.contains("right-column"));
     let updatesMinimumHeight = 0;
@@ -306,6 +307,11 @@ export function HomePage() {
         if (nextMinimumHeight > 0) updatesColumn.style.setProperty("--home-updates-min-height", `${nextMinimumHeight}px`);
         else updatesColumn.style.removeProperty("--home-updates-min-height");
       }
+      // Scroll frames reuse measured column heights; only resize/content changes invalidate them.
+      if (geometryDirty) {
+        columns.forEach((column, index) => { heights[index] = Math.max(column.offsetHeight, column.scrollHeight); });
+        geometryDirty = false;
+      }
       const rect = layout.getBoundingClientRect();
       const viewport = scrollRoot ? scrollRoot.clientHeight : document.documentElement.clientHeight;
       const viewportTop = scrollRoot ? scrollRoot.getBoundingClientRect().top + scrollRoot.clientTop : 0;
@@ -313,24 +319,17 @@ export function HomePage() {
         if (!media.matches) {
           offsets[index] = 0;
           column.style.removeProperty("--home-column-offset");
-          column.removeAttribute("data-home-native-sticky");
-          column.style.removeProperty("--home-native-sticky-top");
           return;
         }
         // Transform does not affect layout; use stable intrinsic height only.
-        const height = Math.max(column.offsetHeight, column.scrollHeight);
-        const changed = heights[index] !== height;
-        heights[index] = height;
+        const height = heights[index];
         const top = viewportTop + 16 - rect.top;
         const bottom = viewportTop + viewport - 16 - height - rect.top;
         // Both columns track the viewport independently. A shorter column
         // stops at its end on the way down and returns gradually on the way up.
         // Never jump to the opposite edge when scroll direction reverses.
-        column.removeAttribute("data-home-native-sticky");
-        column.style.removeProperty("--home-native-sticky-top");
         let offset = offsets[index];
         if (height <= viewport - 32) offset = top;
-        else if (changed) offset = Math.min(offset, top);
         else if (delta > 0) offset = Math.max(offset, bottom);
         else if (delta < 0) offset = Math.min(offset, top);
         offset = Math.max(0, Math.min(Math.max(layout.scrollHeight, rect.height) - height, offset));
@@ -344,25 +343,24 @@ export function HomePage() {
     const schedule = () => {
       if (!frame) frame = window.requestAnimationFrame(update);
     };
-    const observer = new ResizeObserver(schedule);
+    const invalidateGeometry = () => { geometryDirty = true; schedule(); };
+    const observer = new ResizeObserver(invalidateGeometry);
     observer.observe(layout);
     if (scrollRoot) observer.observe(scrollRoot);
     columns.forEach(column => observer.observe(column));
     scrollTarget.addEventListener("scroll", schedule, { passive: true });
-    window.addEventListener("resize", schedule);
-    media.addEventListener("change", schedule);
+    window.addEventListener("resize", invalidateGeometry);
+    media.addEventListener("change", invalidateGeometry);
     update();
     return () => {
       observer.disconnect();
       scrollTarget.removeEventListener("scroll", schedule);
-      window.removeEventListener("resize", schedule);
-      media.removeEventListener("change", schedule);
+      window.removeEventListener("resize", invalidateGeometry);
+      media.removeEventListener("change", invalidateGeometry);
       if (frame) window.cancelAnimationFrame(frame);
       updatesColumn?.style.removeProperty("--home-updates-min-height");
       columns.forEach(column => {
         column.style.removeProperty("--home-column-offset");
-        column.removeAttribute("data-home-native-sticky");
-          column.style.removeProperty("--home-native-sticky-top");
       });
     };
   }, []);

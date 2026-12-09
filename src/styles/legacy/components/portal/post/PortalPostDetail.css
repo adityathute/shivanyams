@@ -29,14 +29,6 @@
   align-items: start;
 }
 
-.portal-post-detail .post-detail-main,
-.portal-post-detail .right-column {
-  position: relative;
-  top: var(--post-sticky-top, 0px);
-  align-self: start;
-  min-width: 0;
-}
-
 .portal-post-detail .right-column {
   display: grid;
   gap: 12px;
@@ -2748,20 +2740,6 @@
   }
   .portal-post-detail .post-detail-category-count-1 .category-grid {
     grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-/* Isolate post scrolling from shared legacy sticky selectors. */
-@media (min-width: 761px) {
-  .portal-post-detail .content-layout.has-sidebar > .post-detail-main,
-  .portal-post-detail .content-layout.has-sidebar > .right-column {
-    position: sticky !important;
-    top: var(--post-sticky-top, 16px) !important;
-    bottom: auto !important;
-    transform: none !important;
-    transition: none !important;
-    overflow-anchor: none;
-    align-self: start;
   }
 }
 

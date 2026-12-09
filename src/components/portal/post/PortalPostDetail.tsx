@@ -1104,7 +1104,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
   const { language } = usePortalLanguage();
   const { links, getLinkTitle } = useImportantLinks(true);
   const postLayoutRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const currentLayout = postLayoutRef.current;
     if (!currentLayout) return;
     const layout: HTMLDivElement = currentLayout;
@@ -1117,7 +1117,8 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
     const readY = () => scrollRoot ? scrollRoot.scrollTop : window.scrollY;
     let lastY = readY();
     let frame = 0;
-    let rightInset: number | undefined;
+    // Start at the visible top edge on route changes, not the negative bottom inset.
+    let rightInset = 16;
     let resizeFrame = 0;
     const scheduleResize = () => {
       if (!resizeFrame) resizeFrame = window.requestAnimationFrame(() => {
@@ -1138,8 +1139,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
         if (!right) return;
         const viewport = scrollRoot ? scrollRoot.clientHeight : document.documentElement.clientHeight;
         const lower = Math.min(16, viewport - right.offsetHeight - 16);
-        const current = rightInset ?? lower;
-        rightInset = Math.max(lower, Math.min(16, current - delta));
+        rightInset = Math.max(lower, Math.min(16, rightInset - delta));
         const value = `${rightInset}px`;
         if (right.style.getPropertyValue("--post-sticky-top") !== value) right.style.setProperty("--post-sticky-top", value);
       });
@@ -1153,7 +1153,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
           return;
         }
         const lower = Math.min(16, viewport - column.offsetHeight - 16);
-        const inset = column.classList.contains("right-column") ? (rightInset = Math.max(lower, Math.min(16, rightInset ?? lower))) : lower;
+        const inset = column.classList.contains("right-column") ? (rightInset = Math.max(lower, Math.min(16, rightInset))) : lower;
         const value = `${inset}px`;
         if (column.style.getPropertyValue("--post-sticky-top") !== value) column.style.setProperty("--post-sticky-top", value);
       });
@@ -1176,7 +1176,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
       media.removeEventListener("change", scheduleResize);
       observed.forEach(column => column.style.removeProperty("--post-sticky-top"));
     };
-  }, []);
+  }, [category, slug]);
   const jobInfoGridRef = useRef<HTMLDivElement | null>(null);
   const jobAgeFeeGridRef = useRef<HTMLDivElement | null>(null);
   const [videoStarted, setVideoStarted] = useState(false);

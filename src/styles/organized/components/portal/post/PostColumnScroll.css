@@ -1,0 +1,23 @@
+/*
+ * File Location: shivanyams/src/styles/organized/components/portal/post/PostColumnScroll.css
+ * Reference Repositories: shivanya-sdk sdk-v2; shivanya-auth auth-v2 (read-only)
+ * Cleanup Status: Organized
+ * Cleanup Info: Owns post detail column positioning; migrated from legacy stylesheet.
+ */
+.portal-post-detail .content-layout > .post-detail-main,
+.portal-post-detail .content-layout > .right-column {
+  min-width: 0;
+  align-self: start;
+}
+
+@media (min-width: 761px) {
+  .portal-post-detail .content-layout.has-sidebar > .post-detail-main,
+  .portal-post-detail .content-layout.has-sidebar > .right-column {
+    position: sticky !important;
+    top: var(--post-sticky-top, 16px) !important;
+    bottom: auto !important;
+    transform: none !important;
+    transition: none !important;
+    overflow-anchor: none;
+  }
+}

@@ -116,3 +116,10 @@ test("jobs display exactly one priority badge for each deadline state", () => {
   assert.equal(getJobListingBadge(job("revised", { old_date: "2026-12-10", new_date: "2026-12-15" }), "en", now).kind, "today");
   assert.equal(getJobListingBadge(job("month_year", { month: "December", year: "2026" }), "en", now), null);
 });
+
+
+test("jobs badge uses actual ISO date regex, not escaped backslashes", () => {
+  const now = Date.parse("2026-12-15T06:00:00Z");
+  const item = { type: "job", important_dates: [{ date_type: "application_end", date_format: "single", date: "2026-12-25" }] };
+  assert.deepEqual(getJobListingBadge(item, "en", now), { label: "Last Date", status: "open", kind: "last-date" });
+});

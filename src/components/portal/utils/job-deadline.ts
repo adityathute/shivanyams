@@ -87,7 +87,7 @@ export function getJobDeadlineStatus(dateValue: string, now = Date.now()): JobDe
 /** One exclusive job-listing badge, ordered by the most actionable state. */
 export function getJobListingBadge(item: Item, language: string, now = Date.now()): { label: string; status: JobDeadlineStatus; kind: "closed" | "today" | "extended" | "soon" | "last-date" } | null {
   const date = getJobApplicationDeadline(item);
-  if (!date || !/^\\d{4}-\\d{2}-\\d{2}$/.test(date.slice(0, 10))) return null;
+  if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date.slice(0, 10))) return null;
   const status = getJobDeadlineStatus(date, now);
   const translate = (en: string, mr: string, hi: string) => language === "mr" ? mr : language === "hi" ? hi : en;
   if (status === "expired") return { label: translate("Applications Closed", "अर्ज बंद", "आवेदन बंद"), status, kind: "closed" };

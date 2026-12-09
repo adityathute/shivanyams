@@ -1165,3 +1165,61 @@
   line-height:1.3;
   text-align:center;
 }
+
+/* Keep compact exam schedules and the single status badge on the same center
+   axis at every breakpoint, without inheriting mobile time hiding rules. */
+.update-row.update-row-workflow-date > .update-deadline-group.update-workflow-date {
+  box-sizing: border-box;
+  width: 144px;
+  min-width: 144px;
+  max-width: 144px;
+  align-items: center;
+  text-align: center;
+}
+.update-row.update-row-workflow-date > .update-deadline-group.update-workflow-date > .update-application-deadline {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  text-align: center;
+}
+.update-row.update-row-workflow-date > .update-deadline-group.update-workflow-date > .update-deadline-extended {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: fit-content;
+  max-width: 100%;
+  margin-inline: auto;
+  text-align: center;
+}
+.update-row.update-row-workflow-date .update-workflow-schedule {
+  display: block;
+  width: 100%;
+  white-space: normal;
+  overflow-wrap: normal;
+  word-break: normal;
+  text-align: center;
+}
+@media (max-width: 760px) {
+  .update-list > .update-row.update-row-workflow-date {
+    grid-template-columns: minmax(0, 1fr) 144px;
+  }
+  .update-row.update-row-workflow-date > .update-deadline-group.update-workflow-date {
+    grid-column: 2;
+    width: 144px;
+    min-width: 144px;
+    max-width: 144px;
+    justify-self: end;
+    align-items: center;
+  }
+}
+@media (max-width: 360px) {
+  .update-list > .update-row.update-row-workflow-date {
+    grid-template-columns: minmax(0, 1fr) 128px;
+  }
+  .update-row.update-row-workflow-date > .update-deadline-group.update-workflow-date {
+    width: 128px;
+    min-width: 128px;
+    max-width: 128px;
+  }
+}

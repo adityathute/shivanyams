@@ -240,8 +240,8 @@ export function getWorkflowListingDate(item: Item, language: string, now = Date.
       badge = label("Exam Completed", "परीक्षा पूर्ण", "परीक्षा समाप्त");
       status = "expired";
       displayDate = schedule[schedule.length - 1].end;
-    } else if (!released) {
-      const remaining = release ? daysUntil(release) : null;
+    } else if (!released && release && daysUntil(release) > 0) {
+      const remaining = daysUntil(release);
       badge = remaining !== null && remaining > 1
         ? label(`Admit Card in ${remaining} Days`, `${remaining} दिवसांत हॉल तिकीट`, `${remaining} दिन में एडमिट कार्ड`)
         : remaining === 1
@@ -266,14 +266,19 @@ export function getWorkflowListingDate(item: Item, language: string, now = Date.
         : label(`Exam in ${delta} Days`, `परीक्षा ${delta} दिवसांत`, `परीक्षा ${delta} दिन में`);
       status = "soon";
       displayDate = next!;
-    } else {
+    } else if (released) {
       badge = label("Admit Card Released", "हॉल तिकीट प्रसिद्ध", "एडमिट कार्ड जारी");
       status = "open";
       displayDate = release;
+    } else {
+      // A missing release date or download link must not hide a confirmed exam
+      // schedule behind a misleading blue "Coming Soon" status.
+      badge = label("Coming Soon", "लवकरच उपलब्ध", "जल्द उपलब्ध");
+      status = "declared";
     }
     if (!displayDate) return null;
     const badgeTone = status === "expired" ? "secondary" : status === "urgent" ? "danger"
-      : status === "upcoming" ? "info" : status === "open" ? "success" : "warning";
+      : status === "upcoming" ? "info" : status === "open" ? "success" : status === "declared" ? "secondary" : "warning";
     return { label: badge, date: displayDate, displayDate: displaySchedule || undefined,
       status, extended: false, badgeTone };
   }

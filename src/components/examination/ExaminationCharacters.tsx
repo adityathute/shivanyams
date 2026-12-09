@@ -25,14 +25,13 @@ export function ExaminationCharacters() {
       <div className="examination-character-circle" />
 
       <Image
-        src="/images/exam-image.png"
+        src="/images/exams/exams-960.webp"
         alt="Students preparing for examinations"
-        width={1536}
-        height={1024}
+        width={960}
+        height={480}
+        sizes="(max-width: 600px) 480px, (max-width: 900px) 640px, 960px"
         priority
-        unoptimized
-        decoding="sync"
-        className="examination-characters-image"
+                        className="examination-characters-image"
       />
 
       <div className="examination-character-badge examination-badge-job">

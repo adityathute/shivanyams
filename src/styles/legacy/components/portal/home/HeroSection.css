@@ -1262,7 +1262,7 @@
   z-index: 3;
   pointer-events: none;
   isolation: isolate;
-  --landscape-image: url("/images/hero-landscape-v2.png");
+  --landscape-image: url("/images/hero/hero-2048.webp");
 }
 .home-scene-hero.hero-illustration-mode .hero-landscape-lighting {
   position: absolute;
@@ -1573,4 +1573,15 @@
 .hero.home-scene-hero:not(.scene-transitions-ready),
 .home-scene-hero:not(.scene-transitions-ready) * {
   transition: none !important;
+}
+
+@media (max-width: 1440px) {
+  .home-scene-hero.hero-illustration-mode .hero-landscape-illustration {
+    --landscape-image: url("/images/hero/hero-1440.webp");
+  }
+}
+@media (max-width: 640px) {
+  .home-scene-hero.hero-illustration-mode .hero-landscape-illustration {
+    --landscape-image: url("/images/hero/hero-960.webp");
+  }
 }

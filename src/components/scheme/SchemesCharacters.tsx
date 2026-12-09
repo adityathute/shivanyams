@@ -23,10 +23,11 @@ export function SchemesCharacters() {
       <div className="schemes-character-circle" />
 
       <Image
-        src="/images/scheme-image.png"
+        src="/images/schemes/schemes-960.webp"
         alt="Students exploring government schemes and benefits"
-        width={1600}
-        height={1024}
+        width={960}
+        height={480}
+        sizes="(max-width: 600px) 480px, (max-width: 900px) 640px, 960px"
         priority
         className="schemes-characters-image"
       />

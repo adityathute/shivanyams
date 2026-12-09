@@ -21,10 +21,11 @@ export function VideosCharacters() {
       <div className="videos-character-circle" />
 
       <Image
-        src="/images/videos-image.png"
+        src="/images/videos/videos-960.webp"
         alt="Students watching educational videos"
-        width={1600}
-        height={1024}
+        width={960}
+        height={480}
+        sizes="(max-width: 600px) 480px, (max-width: 900px) 640px, 960px"
         priority
         className="videos-characters-image"
       />

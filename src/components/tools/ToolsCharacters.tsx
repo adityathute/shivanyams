@@ -20,10 +20,11 @@ export function ToolsCharacters() {
       <div className="tools-character-circle" />
 
       <Image
-        src="/images/tools-image.png"
+        src="/images/tools/tools-960.webp"
         alt="Students exploring useful online tools and calculators"
-        width={1728}
-        height={832}
+        width={960}
+        height={480}
+        sizes="(max-width: 600px) 480px, (max-width: 900px) 640px, 960px"
         priority
         className="tools-characters-image"
       />

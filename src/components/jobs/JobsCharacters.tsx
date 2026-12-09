@@ -24,14 +24,13 @@ export function JobsCharacters() {
       <div className="jobs-character-circle" />
 
       <Image
-        src="/images/jobs-image.png"
+        src="/images/jobs/jobs-960.webp"
         alt="Students exploring government job opportunities"
-        width={1728}
-        height={832}
+        width={960}
+        height={480}
+        sizes="(max-width: 600px) 480px, (max-width: 900px) 640px, 960px"
         priority
-        unoptimized
-        decoding="sync"
-        className="jobs-characters-image"
+                        className="jobs-characters-image"
       />
 
       <div className="jobs-character-badge jobs-badge-job">

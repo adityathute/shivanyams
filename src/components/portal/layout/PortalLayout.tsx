@@ -196,7 +196,7 @@ function PortalShell({ children }: { children: ReactNode }) {
       branding={{
         name: "SHIVANYAMS",
         subtitle: "Your Digital Partner",
-        src: "/shiv-logo.png",
+        src: "/images/logo/logo-128.webp",
         alt: "SHIVANYAMS",
         href: "/",
       }}

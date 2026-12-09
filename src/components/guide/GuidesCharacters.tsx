@@ -24,14 +24,13 @@ export function GuidesCharacters() {
       <div className="guides-character-circle" />
 
       <Image
-        src="/images/guides-image.png"
+        src="/images/guides/guides-960.webp"
         alt="Students learning through educational guides"
-        width={1600}
-        height={1024}
+        width={960}
+        height={480}
+        sizes="(max-width: 600px) 480px, (max-width: 900px) 640px, 960px"
         priority
-        unoptimized
-        decoding="sync"
-        className="guides-characters-image"
+                        className="guides-characters-image"
       />
 
       <div className="guides-character-badge guides-badge-guide">

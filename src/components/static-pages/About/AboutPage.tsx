@@ -58,7 +58,7 @@ export function AboutPage() {
           <div className="about-hero-visual">
             <div className="about-visual-card">
               <Image
-                src="/shiv-logo.png"
+                src="/images/logo/logo-256.webp"
                 alt="SHIVANYAMS Logo"
                 width={80}
                 height={80}
@@ -110,7 +110,7 @@ export function AboutPage() {
 
           <div className="about-founder-badge">
             <Image
-              src="/shiv-logo.png"
+              src="/images/logo/logo-256.webp"
               alt="SHIVANYAMS"
               width={80}
               height={80}

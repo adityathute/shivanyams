@@ -56,10 +56,11 @@ export function PortalContentNotFound({
 
       <div className="portal-not-found-visual" aria-hidden="true">
         <Image
-          src="/images/404-img.png"
+          src="/images/404/404-960.webp"
           alt=""
-          width={1700}
-          height={900}
+          width={960}
+          height={480}
+          sizes="(max-width: 600px) 480px, (max-width: 900px) 640px, 960px"
           priority
           className="portal-not-found-image"
         />

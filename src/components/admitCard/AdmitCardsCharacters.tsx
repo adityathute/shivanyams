@@ -26,14 +26,13 @@ export function AdmitCardsCharacters() {
       <div className="admit-character-circle" />
 
       <Image
-        src="/images/admits-image007.png"
+        src="/images/admit-cards/admit-cards-960.webp"
         alt="Students preparing for examinations"
-        width={1600}
-        height={1024}
+        width={960}
+        height={480}
+        sizes="(max-width: 600px) 480px, (max-width: 900px) 640px, 960px"
         priority
-        unoptimized
-        decoding="sync"
-        className="admit-characters-image"
+                        className="admit-characters-image"
       />
 
       <div className="admit-character-badge admit-badge-card">

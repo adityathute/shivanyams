@@ -29,14 +29,13 @@ export function ResultsCharacters() {
       <div className="results-character-circle" />
 
       <Image
-        src="/images/result-image.png"
+        src="/images/results/results-960.webp"
         alt="Students celebrating examination results"
-        width={1536}
-        height={1024}
+        width={960}
+        height={480}
+        sizes="(max-width: 600px) 480px, (max-width: 900px) 640px, 960px"
         priority
-        unoptimized
-        decoding="sync"
-        className="results-characters-image"
+                        className="results-characters-image"
       />
 
       <div className="results-character-badge results-badge-job">

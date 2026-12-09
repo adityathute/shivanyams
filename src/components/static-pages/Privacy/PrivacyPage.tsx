@@ -93,6 +93,18 @@ export function PrivacyPage() {
           <p>{t("section5Paragraph1")}</p>
           <p>{t("section5Paragraph2")}</p>
 
+          <h3>{t("toolDataTitle")}</h3>
+          <p>{t("toolDataParagraph")}</p>
+
+          <h3>{t("accountDataTitle")}</h3>
+          <p>{t("accountDataParagraph")}</p>
+
+          <h3>{t("communityDataTitle")}</h3>
+          <p>{t("communityDataParagraph")}</p>
+
+          <h3>{t("advertisingDataTitle")}</h3>
+          <p>{t("advertisingDataParagraph")}</p>
+
           <h3>{t("section6Title")}</h3>
           <p>{t("section6Paragraph")}</p>
 

@@ -847,3 +847,8 @@ Account/browser event grouping, original snapshots preserved; IP informational o
 - Added read-only `scripts/audit-all-html-sizes.mjs` and `npm run audit:all-html`. Discovers public routes through sitemap indexes, sitemap URLs and category listing links; measures decoded HTML, inline Flight and other HTML, HTTP status, and optional Content-Length transfer estimate. Exports sorted `reports/all-html-sizes.csv`.
 - Usage: `node scripts/audit-all-html-sizes.mjs http://127.0.0.1:3000` (optional second argument max pages, default 2000). Run against an already running standalone server; do not rebuild concurrently. Discovery is not a guarantee of all client-only or unlinked routes.
 - No local runtime execution performed by connector; user must run and inspect CSV before v1.0.7 release.
+
+### All HTML size audit follow-up — Static App Router coverage
+
+- Added tracked `src/app/**/page.tsx` static-route discovery to the HTML size audit, including About, Contact, legal, Saved, Updates, Tags and other public pages. Dynamic segments still require actual sitemap or listing URLs; private admin and ledger routes are excluded. No application behavior changes.
+- The earlier 49-URL audit was incomplete for static pages; rerun `npm run audit:all-html -- http://127.0.0.1:3000` after pulling to obtain the expanded list. Audit execution pending on user's machine.

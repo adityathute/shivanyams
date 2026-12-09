@@ -4,6 +4,8 @@
  * Cleanup Info: Read-only public HTML size audit, sitemap and public-link discovery.
  */
 import { mkdir, writeFile } from "node:fs/promises";
+import { execFileSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import { resolve } from "node:path";
 
 const origin = process.argv[2] || "http://127.0.0.1:3000";
@@ -16,6 +18,19 @@ if (!Number.isSafeInteger(maxPages) || maxPages < 1 || maxPages > 10000)
 const root = base.origin;
 const paths = new Set(["/", "/jobs", "/schemes", "/exams", "/admit-cards", "/results", "/guides", "/videos", "/tools", "/search"]);
 const categories = new Set(["jobs", "schemes", "exams", "admit-cards", "results", "guides", "videos", "tools"]);
+// Enumerate actual public static App Router pages from tracked source files.
+// Dynamic segments are discovered from real URLs, never guessed from folder names.
+const repositoryRoot = fileURLToPath(new URL("../", import.meta.url));
+const tracked = execFileSync("git", ["ls-files", "-z", "src/app"], { cwd: repositoryRoot, encoding: "utf8" })
+  .split("\0").filter(Boolean);
+const excludedRoots = new Set(["admin", "ledger"]);
+for (const file of tracked) {
+  if (!/^src\/app\/(?:.*\/)?page\.[cm]?[jt]sx?$/.test(file)) continue;
+  const segments = file.replace(/^src\/app\//, "").replace(/\/page\.[cm]?[jt]sx?$/, "").split("/").filter(Boolean);
+  if (excludedRoots.has(segments[0]) || segments.some(segment => segment.startsWith("[") || segment.startsWith("(") && segment.endsWith(")"))) continue;
+  paths.add("/" + segments.join("/"));
+}
+
 const sitemapQueue = ["/sitemap.xml"];
 const seenSitemaps = new Set();
 const decodeXml = value => value.replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&apos;/g, "'");

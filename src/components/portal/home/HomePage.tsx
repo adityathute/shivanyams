@@ -317,8 +317,8 @@ export function HomePage() {
           column.style.removeProperty("--home-native-sticky-top");
           return;
         }
-        const pagination = column.querySelector<HTMLElement>(".updates-admin-pagination");
-        const height = Math.max(column.offsetHeight, column.scrollHeight, pagination ? Math.ceil(pagination.getBoundingClientRect().bottom - column.getBoundingClientRect().top) : 0);
+        // Transform does not affect layout; use stable intrinsic height only.
+        const height = Math.max(column.offsetHeight, column.scrollHeight);
         const changed = heights[index] !== height;
         heights[index] = height;
         const top = viewportTop + 16 - rect.top;
@@ -335,7 +335,10 @@ export function HomePage() {
         else if (delta < 0) offset = Math.min(offset, top);
         offset = Math.max(0, Math.min(Math.max(layout.scrollHeight, rect.height) - height, offset));
         offsets[index] = offset;
-        column.style.setProperty("--home-column-offset", `${offset}px`);
+        const nextOffset = `${Math.round(offset * 10) / 10}px`;
+        if (column.style.getPropertyValue("--home-column-offset") !== nextOffset) {
+          column.style.setProperty("--home-column-offset", nextOffset);
+        }
       });
     };
     const schedule = () => {

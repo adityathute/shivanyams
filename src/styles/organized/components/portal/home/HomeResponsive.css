@@ -52,7 +52,8 @@
   .portal > main > .content-layout > .home-updates-stretch,
   .portal > main > .content-layout > .right-column {
     position: relative;
-    top: var(--home-column-offset, 0px);
+    top: 0;
+    transform: translate3d(0, var(--home-column-offset, 0px), 0);
     align-self: start;
     min-width: 0;
   }

@@ -906,3 +906,9 @@ Account/browser event grouping, original snapshots preserved; IP informational o
 - Home: removed asymmetric native sticky treatment of the left updates column; both columns now use bounded offsets, advancing only as far as needed to keep their respective top/bottom visible. Reversing direction does not jump a column immediately to its top.
 - Post detail: removed the upward-scroll snap-to-16px override. The right sidebar inset now advances by actual scroll delta and clamps to its natural top and bottom bounds.
 - Preserves mobile single-column layout and SDK shell. Runtime visual validation and type checks pending.
+
+### Two-column scroll jitter reduction
+
+- Homepage desktop column offsets now use `translate3d` instead of relative `top`, avoiding layout shifts on every scroll update. Removed pagination bounding-rectangle reads from the scroll hot path and skip identical offset writes.
+- Post detail ResizeObserver and layout class MutationObserver now coalesce recalculation into one animation frame; cleanup cancels pending callbacks. Existing bounded bidirectional sticky behavior retained.
+- No SDK changes. Live browser, typecheck and production build validation remain pending.

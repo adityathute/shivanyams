@@ -1118,7 +1118,14 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
     let lastY = readY();
     let frame = 0;
     let rightInset: number | undefined;
-    const observer = new ResizeObserver(update);
+    let resizeFrame = 0;
+    const scheduleResize = () => {
+      if (!resizeFrame) resizeFrame = window.requestAnimationFrame(() => {
+        resizeFrame = 0;
+        update();
+      });
+    };
+    const observer = new ResizeObserver(scheduleResize);
     function onScroll() {
       if (frame) return;
       frame = window.requestAnimationFrame(() => {
@@ -1151,21 +1158,22 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
         if (column.style.getPropertyValue("--post-sticky-top") !== value) column.style.setProperty("--post-sticky-top", value);
       });
     }
-    const mutation = new MutationObserver(update);
+    const mutation = new MutationObserver(scheduleResize);
     mutation.observe(layout, { childList: true, attributes: true, attributeFilter: ["class"] });
     observer.observe(layout);
     if (scrollRoot) observer.observe(scrollRoot);
     scrollTarget.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("resize", update);
-    media.addEventListener("change", update);
+    window.addEventListener("resize", scheduleResize);
+    media.addEventListener("change", scheduleResize);
     update();
     return () => {
       observer.disconnect();
       mutation.disconnect();
+      if (resizeFrame) window.cancelAnimationFrame(resizeFrame);
       scrollTarget.removeEventListener("scroll", onScroll);
       if (frame) window.cancelAnimationFrame(frame);
-      window.removeEventListener("resize", update);
-      media.removeEventListener("change", update);
+      window.removeEventListener("resize", scheduleResize);
+      media.removeEventListener("change", scheduleResize);
       observed.forEach(column => column.style.removeProperty("--post-sticky-top"));
     };
   }, []);

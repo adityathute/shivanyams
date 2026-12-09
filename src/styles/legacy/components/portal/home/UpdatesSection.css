@@ -1310,3 +1310,11 @@
 [data-theme="dark"] .update-row .update-workflow-date.update-workflow-tone-warning > .update-application-deadline { color:#fdba74; }
 [data-theme="dark"] .update-row .update-workflow-date.update-workflow-tone-danger > .update-application-deadline { color:#fca5a5; }
 [data-theme="dark"] .update-row .update-workflow-date.update-workflow-tone-secondary > .update-application-deadline { color:#cbd5e1; }
+
+/* Neutral status for unknown admit-card availability; do not color all
+   confirmed examination dates blue just because the release is unverified. */
+.update-row .update-workflow-date.update-workflow-tone-secondary > .update-deadline-extended {
+  border-color:#cbd5e1;
+  background:#f1f5f9;
+  color:#64748b;
+}

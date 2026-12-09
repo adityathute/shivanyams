@@ -149,7 +149,7 @@ export function ExaminationPage() {
                   const workflowDate = getWorkflowListingDate(item, language);
                   return (
                   <a
-                    className={`update-row${workflowDate ? " update-row-has-deadline update-row-workflow-date" : ""}`}
+                    className={`update-row${workflowDate ? " update-row-has-deadline update-row-workflow-date update-row-exam-application" : ""}`}
                     key={item.id}
                     href={`/exams/${item.slug || createPostSlug(item.title)}`}
                   >

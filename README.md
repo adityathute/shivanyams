@@ -11,7 +11,7 @@ Cleanup Info: Published npm installation and owner-confirmed checks; production 
 
 ShivanyaMS is an independent public-information website for government jobs, schemes, examinations, admit cards, results, guides, videos and online utilities. It is not a government department or official recruitment authority. Always verify official notices and links before publishing.
 
-The frontend is Next.js 16.4.6 with React 19.2.8; the separate Django REST API stores Portal content and engagement. Authentication is delegated to Shivanya Auth. SDK packages provide shared UI, authentication and other primitives. V2 is the repository/architecture identity; the intended first stable product release is V1.0.0. The npm package is still 0.1.0.
+The frontend is Next.js 16.4.6 with React 19.2.8; the separate Django REST API stores Portal content and engagement. Authentication is delegated to Shivanya Auth. SDK packages provide shared UI, authentication and other primitives. V2 is the repository/architecture identity; the current npm application version is 1.0.7 (release preparation, not confirmation of production deployment).
 
 ## Repositories and local services
 
@@ -35,7 +35,7 @@ The Auth frontend's committed default can differ from the owner's local override
 
 ## Local development (PowerShell)
 
-Requirements: Node.js 24, npm, Python 3.12 recommended (backend CI uses 3.12), PostgreSQL. All six SDK packages are installed from npm at the exact versions in `package.json` (ai 0.1.2, auth 1.0.2, core 1.1.0, i18n 1.0.0, shell 1.1.1, ui 1.1.1). No sibling SDK checkout, pnpm, local tarballs or SDK build is required. Keep `package-lock.json` committed and use `npm ci` for clean installs. Update the manifest and lockfile together for intentional dependency upgrades.
+Requirements: Node.js 24, npm, Python 3.12 recommended (backend CI uses 3.12), PostgreSQL. All six SDK packages are installed from npm at the exact versions in `package.json` (ai 0.1.2, auth 1.0.4, core 1.1.0, i18n 1.0.0, shell 1.1.1, ui 1.1.1). No sibling SDK checkout, pnpm, local tarballs or SDK build is required. Keep `package-lock.json` committed and use `npm ci` for clean installs. Update the manifest and lockfile together for intentional dependency upgrades.
 
 ~~~powershell
 Copy-Item .env.local.example .env.local

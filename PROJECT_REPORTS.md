@@ -1,4 +1,4 @@
-﻿<!--
+<!--
 File Location: shivanyams/PROJECT_REPORTS.md
 Reference Repositories:
   shivanya-sdk v1.0.0 (branch sdk-v2)
@@ -9,7 +9,7 @@ Both repositories are read-only references.
 Cleanup Status: Clean
 Cleanup Info: Verified Python cleanup and initial service inventory. UI/SDK/custom components/CSS selectors: 0.
 -->
-# SHIVANYAMS V2 â€” Project Reports
+# SHIVANYAMS V2 — Project Reports
 
 ## Project identity and versions
 
@@ -40,33 +40,33 @@ Product/repository identity is SHIVANYAMS V2. The npm package metadata records r
 | Organized | 106 |
 | Legacy | 400 |
 
-## Phase 1B â€” reduce initial server catalogue detail fields
+## Phase 1B — reduce initial server catalogue detail fields
 
 - In `src/lib/seo.ts`, the initial server snapshot omits repeated full article bodies, FAQs, required-document/photo/signature rows and related-post objects from the React Flight catalogue. Titles, three-language summaries, search index, important dates, category filters, video metadata and listing counts remain in the initial snapshot.
 - The individual post-detail route still fetches its own full post; the client-side catalogue refresh continues to load complete items. This is a bounded first reduction, **not yet** a complete per-route data-fetching redesign.
 - Verify `npm run verify:frontend` and compare `node scripts/audit-html-payload.mjs http://127.0.0.1:3000/` before claiming byte savings. Browser hydration, search, category filters and post detail regressions remain to be tested locally.
 
-## Phase 1 HTML diagnostic and legacy asset cleanup â€” shiv-v2
+## Phase 1 HTML diagnostic and legacy asset cleanup — shiv-v2
 
 - At owner commit `d6737b83`, 11 tracked legacy PNG files (including the old 404 and root logo) were removed. Inventory reconciled against the Git tree: 505 files after deletion; this change adds one read-only diagnostic script (506 files).
 - Added `scripts/audit-html-payload.mjs`: checks tracked source/public/script text for references to removed assets, and optionally fetches a running HTML page to measure decoded document and embedded Next Flight script sizes. It does **not** alter SSR, client hydration, pagination, or SEO markup.
 - Run `node scripts/audit-html-payload.mjs http://localhost:3000/` against standalone production mode, and `npm run verify:frontend`. Runtime measurements and local test execution remain pending; no payload reduction is claimed.
 - Previous project-report statements that legacy PNG assets were retained are historical and superseded by the deletion commit.
 
-## Phase 1 + Phase 3 kickoff â€” HTML audit and Organization schema logo
+## Phase 1 + Phase 3 kickoff — HTML audit and Organization schema logo
 
 - Phase 3: homepage Organization JSON-LD logo now references the dedicated 512px PNG at `/images/logo/logo-512.png`; WebSite publisher link, canonical origin and existing metadata remain unchanged.
 - Phase 1: audited root layout -> `getPublicPortalData` -> `PortalLayout` -> `PortalDataProvider`; SSR currently loads up to 100 jobs and 20 records per other enabled category. No field removal or limit reduction without byte attribution and client behavior tests. Owner-reported standalone baseline: 628.4 KB decoded HTML, 83.3 KB HTML transfer, 989.9 KB total transfer.
 - Source review only; no local TypeScript, lint, build, SEO validator, browser or API test executed for this change. Production unchanged.
 
-## Optimized public image integration â€” shiv-v2
+## Optimized public image integration — shiv-v2
 
 - Asset commit `c5ccf795`: 34 image files in 11 folders. Integration commit `877c6846`: eight category illustration components, 404, header/footer/about logos, and hero responsive CSS updated to WebP.
 - Next.js Image `sizes` hints added for category/404 assets; legacy PNG assets retained for compatibility. Three hero widths are selected through CSS media queries.
 - Repository inventory: 516 tracked files; new 34 binary assets provisionally Cleanup Pending / Legacy pending visual, browser and performance verification. Source-only review performed; TypeScript, lint, production build, browser responsive behavior, image optimization endpoints, structured-data schema and SEO validation not executed.
 - Follow-up: verify exact image intrinsic dimensions, real device rendering, image preloading and Organization schema logo reference before legacy asset cleanup.
 
-## v1.0.6 candidate â€” Jobs listing and optional GA4
+## v1.0.6 candidate — Jobs listing and optional GA4
 
 - Source baseline: `de5e2a56` on `shiv-v2`. Jobs snapshot readiness and loading fixes were already committed by the owner; this update does not change the Jobs implementation.
 - GA4: consent preferences in English/Marathi/Hindi, persistent Accept/Reject choices, Privacy Settings entry, opt-in-only Google tag loading, route-based public page views, and opt-out disablement. Browser/network verification, consent withdrawal testing and GA4 Realtime confirmation remain pending.
@@ -99,34 +99,34 @@ All 231 eligible source, stylesheet, configuration and project-document files no
 
 **Batch 46:** Audited the four Hind font binaries by parsing their OpenType name and glyph tables: all identify the Hind family with the expected Regular, Medium, SemiBold and Bold styles (1,006 glyphs each). Confirmed the four weights are declared through `@font-face` in `src/app/portal-base.css`, with `font-display: swap`; Regular and Bold are preloaded by the root layout. The included `OFL-Hind.txt` provides the SIL Open Font License 1.1 notice. These four font assets are Clean / Organized. Reviewed the two logo assets and their repository references: `/shiv-logo.png` is used by the Portal layout, About page and footer; `shivanya-logo-light.png` has no code references. Both remain Cleanup Pending / Legacy pending a broader branding, asset optimization and removal/retention decision. Four other unreviewed category images could not be retrieved as binary image data through the available GitHub connector and remain Not Reviewed; no unsupported visual-quality claim was made. No application code or binary assets were modified.
 
-**Batch 45:** Reviewed the Portal migration package marker, migrations `0044`â€“`0050`, and the root npm lockfile. The empty migration `__init__.py` is a normal package marker. Migrations `0044`â€“`0050` form a sequential PostQuestion/ToolDetails schema chain; the visibility data migration maps existing false visibility values to private before removing the interim boolean field. The helpful-vote migrations add visitor uniqueness and a conditional per-user uniqueness constraint. Their field definitions align with the current `models.py`. The lockfile root metadata and dependency/devDependency declarations exactly match `package.json`. No static inconsistency justified editing generated migrations or the lockfile. Migration execution, rollback, fresh/existing database compatibility and `npm ci` were not run. Seven migrations remain Cleanup Pending / Legacy; `__init__.py` and `package-lock.json` are Clean / Organized.
+**Batch 45:** Reviewed the Portal migration package marker, migrations `0044`–`0050`, and the root npm lockfile. The empty migration `__init__.py` is a normal package marker. Migrations `0044`–`0050` form a sequential PostQuestion/ToolDetails schema chain; the visibility data migration maps existing false visibility values to private before removing the interim boolean field. The helpful-vote migrations add visitor uniqueness and a conditional per-user uniqueness constraint. Their field definitions align with the current `models.py`. The lockfile root metadata and dependency/devDependency declarations exactly match `package.json`. No static inconsistency justified editing generated migrations or the lockfile. Migration execution, rollback, fresh/existing database compatibility and `npm ci` were not run. Seven migrations remain Cleanup Pending / Legacy; `__init__.py` and `package-lock.json` are Clean / Organized.
 
-**Batch 44:** Audited Portal migrations `0033`â€“`0041` and `0043`. Several operations remove legacy columns, including dynamic schema cleanup in `0041`; some operations are intentionally irreversible. No safe migration edit was justified without representative database verification. All ten files remain Cleanup Pending / Legacy.
+**Batch 44:** Audited Portal migrations `0033`–`0041` and `0043`. Several operations remove legacy columns, including dynamic schema cleanup in `0041`; some operations are intentionally irreversible. No safe migration edit was justified without representative database verification. All ten files remain Cleanup Pending / Legacy.
 
-**Batch 43:** Audited Portal migrations `0024`â€“`0032`, including duplicate-number branches, merge points and guarded legacy-column cleanup. No further safe source edit was justified from static inspection alone. All ten files remain Cleanup Pending / Legacy.
+**Batch 43:** Audited Portal migrations `0024`–`0032`, including duplicate-number branches, merge points and guarded legacy-column cleanup. No further safe source edit was justified from static inspection alone. All ten files remain Cleanup Pending / Legacy.
 
 ## Current backend cleanup verification
 
-Step 12.5.4.2 completed in automated scope at `ab5272e249fbf3723db29a937e844d908cf78cf8`: owner confirmed zero Ruff diagnostics across 39 non-migration Python files, 134/134 Django tests in 9.381 seconds on isolated PostgreSQL 16, system and migration-drift checks passed, no known vulnerabilities in the candidate dependency audit, and no broken requirements. Local migrations 0063â€“0066 applied after verified backup; migrate --check exit 0. Tested image activated locally and all five containers healthy. Previous API image retained. Git clean. Historical migrations unchanged; no production deployment or version bump. Live browser/authenticated API integration and hash-pinned dependencies remain pending.
+Step 12.5.4.2 completed in automated scope at `ab5272e249fbf3723db29a937e844d908cf78cf8`: owner confirmed zero Ruff diagnostics across 39 non-migration Python files, 134/134 Django tests in 9.381 seconds on isolated PostgreSQL 16, system and migration-drift checks passed, no known vulnerabilities in the candidate dependency audit, and no broken requirements. Local migrations 0063–0066 applied after verified backup; migrate --check exit 0. Tested image activated locally and all five containers healthy. Previous API image retained. Git clean. Historical migrations unchanged; no production deployment or version bump. Live browser/authenticated API integration and hash-pinned dependencies remain pending.
 
-## Step 12.5.4.3 â€” Backend utility, performance and authorization closeout (Aâ€“V)
+## Step 12.5.4.3 — Backend utility, performance and authorization closeout (A–V)
 
-**Scope:** Aâ€“V complete; owner confirmed final Ruff, Git, Django system/schema/migration checks, running image equality and five healthy containers after a296c0ad (documentation-only). This closes the planned backend optimization subphase only, not the complete repository cleanup or production release audit.
+**Scope:** A–V complete; owner confirmed final Ruff, Git, Django system/schema/migration checks, running image equality and five healthy containers after a296c0ad (documentation-only). This closes the planned backend optimization subphase only, not the complete repository cleanup or production release audit.
 
-- Aâ€“E: service inventory, duplicate utility detection, validation normalization, shared workflow/publication policy and visibility predicates.
-- Fâ€“I: eager loading of read metadata, FAQ counts, published ancestor traversal and descendant metadata batching.
-- Jâ€“L: public and admin comment thread loading and report/profile batching.
-- Mâ€“S: repeatable endpoint profiling, distinct viewer subquery, request-local relationship/summary reuse, batched adjacency and narrow related-post projection.
-- Tâ€“U: all eight category profiles and authorization/publication regression matrix.
+- A–E: service inventory, duplicate utility detection, validation normalization, shared workflow/publication policy and visibility predicates.
+- F–I: eager loading of read metadata, FAQ counts, published ancestor traversal and descendant metadata batching.
+- J–L: public and admin comment thread loading and report/profile batching.
+- M–S: repeatable endpoint profiling, distinct viewer subquery, request-local relationship/summary reuse, batched adjacency and narrow related-post projection.
+- T–U: all eight category profiles and authorization/publication regression matrix.
 - V: reconcile reports against the live Git tree, record verified baseline and remaining acceptance gates; documentation only.
 
 ### Latest three implementation commits
 
 | Commit | Scope | Owner verification |
 |---|---|---|
-| `9de675ac` | S â€” narrow relationship projections | 150/150 tests, 15.701 s; 26 scenarios, 4.624 s |
-| `96f7817d` | T â€” remaining category benchmarks | 151/151 tests, 17.348 s; 42 scenarios, 6.116 s |
-| `1e414662` | U â€” authorization and publication visibility | 152/152 tests, 19.900 s; 42 scenarios, 6.220 s; Ruff passed; five local containers healthy |
+| `9de675ac` | S — narrow relationship projections | 150/150 tests, 15.701 s; 26 scenarios, 4.624 s |
+| `96f7817d` | T — remaining category benchmarks | 151/151 tests, 17.348 s; 42 scenarios, 6.116 s |
+| `1e414662` | U — authorization and publication visibility | 152/152 tests, 19.900 s; 42 scenarios, 6.220 s; Ruff passed; five local containers healthy |
 
 The U matrix tests eight categories and three unauthorized identity types across five admin operations (120 denial assertions), plus publication visibility, no-store policy, unchanged draft title and authorized admin draft reads. Authentication identities are forced for authenticated cases; real token/CSRF integration is not established by this matrix.
 
@@ -151,30 +151,30 @@ Dedicated U profile, three measured in-process requests after warmup, synthetic 
 | 15 linked admit posts | 21 / 61.75 | 22 / 69.26 |
 | 3 comment roots | 5 / 10.48 | 9 / 19.25 |
 | 15 comment roots | 5 / 23.37 | 9 / 52.02 |
-| Reported comments, 3 roots | â€” | 11 / 19.88 |
-| Reported comments, 15 roots | â€” | 11 / 34.20 |
+| Reported comments, 3 roots | — | 11 / 19.88 |
+| Reported comments, 15 roots | — | 11 / 34.20 |
 
-Five-post query counts from O to U: 41â†’21 public, 46â†’22 admin. Fifteen-post SQL time from R to U: 44â†’10 ms public, 79â†’12 ms admin. Query counts are stable only for tested shared-parent fixtures; repeated response payloads and arbitrary graph shapes remain outside that claim. Single-post admin content medians improved substantially from M to U; timing varies with environment.
+Five-post query counts from O to U: 41→21 public, 46→22 admin. Fifteen-post SQL time from R to U: 44→10 ms public, 79→12 ms admin. Query counts are stable only for tested shared-parent fixtures; repeated response payloads and arbitrary graph shapes remain outside that claim. Single-post admin content medians improved substantially from M to U; timing varies with environment.
 
 ### V final verification gates
 
 - Reconcile exact tree and register: 461 paths, 83 Clean, 321 Cleanup Pending, 57 Not Reviewed, 90 Organized, 371 Legacy. No classification changes; documentation-only work is not a new code-cleanup batch.
 - Owner verified Ruff and Git diff check at a296c0ad. Step U's unchanged source passed 152 regression tests and 42 scenarios; fresh test DB migrations passed.
-- Owner confirmed Django check: zero issues, makemigrations: no changes, migrate --check: no pending output, image equality True, five healthy containers and clean Git. Aâ€“V complete. Temporary resource absence not independently inspected.
+- Owner confirmed Django check: zero issues, makemigrations: no changes, migrate --check: no pending output, image equality True, five healthy containers and clean Git. A–V complete. Temporary resource absence not independently inspected.
 - Production deployment, representative existing database migration/rollback, full token/CSRF integration, dependency vulnerability scanning, browser/build and remaining register review are separate open gates. Do not mark the entire project clean or deploy/merge based on this closeout.
 
 
-## Step 12.5.4.4 â€” Backend dependency and deployment security audit
+## Step 12.5.4.4 — Backend dependency and deployment security audit
 
 1. Python dependency vulnerability audit: owner ran pip check and pip-audit 2.10.1 against all 14 installed pinned Python distributions on Python 3.12.16; no broken requirements, no known vulnerabilities, exit 0. Snapshot only; not an OS/container or comprehensive security audit.
 2. Unused dependency cleanup: owner backend git grep found Simple JWT only in requirements.txt; inspected pinned branch settings/authentication/Dockerfile and 12 non-backend deployment, configuration and CI files, no JWT library references found there. Remove only djangorestframework-simplejwt from direct requirements. Existing external Auth token validation and CSRF policy unchanged; PyJWT expected to disappear on clean rebuild if no other dependency requires it. All other dependency ranges unchanged. Owner verified 09c6b937: 12 installed distributions (Simple JWT and PyJWT absent; other versions unchanged), pip check clean, no known vulnerabilities, 152 tests in 18.842 s, 42 scenarios in 6.039 s, image identity True, five healthy services and clean Git. Query counts unchanged. Complete; no schema/UI changes.
-3. Django production security settings â€” owner local check had expected W004/W008/W012/W016/W018; simulated HTTPS production settings left W005/W021. Validate HSTS duration/preload prerequisites, normalize blank cookie domain, document proxy trust and staged HSTS, preserve current production template values and local HTTP defaults. Three isolated settings tests added. Owner verified dc1f8070: Ruff passed, 155 tests in 18.835 s, 42 scenarios in 6.105 s, five local containers healthy and clean Git. Latest simulated deploy output and exact image equality not supplied. Local implementation verification complete; live VPS Nginx/TLS, secret and cross-origin cookie verification pending; warnings not suppressed. No deployment.
-4. Authentication, permissions and CSRF â€” inspected Portal Auth boundary, role policy and routes plus read-only Auth /me serializer at d13f4657. Reject upstream redirects and non-boolean success, validate scalar identity (bounded, printable, nonblank), preserve valid legacy ID fallback when id key absent. Existing permission policy retained. Add seven tests for malformed payloads, redirect, credential precedence, trusted/untrusted origins and mismatched CSRF, and actual admin bulk writes with mocked upstream. Owner reported 162-test regression and 42 performance scenarios with five healthy containers and clean Git; targeted report explicitly confirms 28 tests passed in 0.252 s. Local verification complete; exact image equality and live checks not supplied. Existing FAQ helpful-vote CSRF exception remains unchanged and requires separate frontend compatibility review before removal; it allows cross-site authenticated vote attempts. Real Auth service JWT/refresh/revocation and browser cross-origin verification remain open. No schema or dependency changes.
-5. API validation and sensitive data protection â€” align search suggestions with active categories and playable video visibility; reject malformed search history inputs, casefold expansion beyond storage bounds and invalid delete IDs; mark personal history reads private/no-store; validate contact field types, NUL and database length limits, bound verified profile names and validate substituted email. Owner verified 55cf7bc4: Ruff clean, 23 targeted tests in 1.597 s, 166 regression tests in 19.640 s, 42 scenarios in 6.145 s, five healthy local services and clean Git. Local verification complete; exact image equality not supplied. No schema/dependency changes. Broader serializer/HTML rendering, public identity exposure, other input endpoints and historical content remain separate review items; no claim of complete API security.
-6. Docker and container security â€” reviewed Portal Dockerfiles, build contexts, Compose and database deployment config. Drop all capabilities, enable no-new-privileges and bound PIDs for Portal API/web; retain non-root users, root-own API application source and preserve writable staticfiles and web cache. Extend build exclusions for nested credentials, logs and backup artifacts. Preserve existing network, ports, volumes and log rotation; PostgreSQL configuration unchanged. Owner verified 67a4f932 static checks, both builds, non-root UID/GID and candidate file permissions. Scout 1.24.0 reported API digest a057a6871f35: 46 findings (0 critical/4 high/2 medium/39 low/1 unspecified); web digest 24ea913a7620: 83 (0 critical/26 high/14 medium/43 low). Remediation A: explicit Trixie bases for Python 3.12 and Node 24, apt upgrades in build, remove global npm/Yarn from web runtime only; retain npm ci and lockfile. Inspected lockfile: no tar/glob entries, minimatch entries dev-only. Owner rescans after fa3dbb34: API caf581998d01 31 findings (0 critical/1 high/2 medium/28 low), web f83b7bd2d8d8 28 (0 critical/0 high/1 medium/27 low), 70 fewer findings combined; 29 of 30 high findings removed. API setuptools 70.3.0 is evidenced solely by pip/_vendor/bom.cdx.json; all other remaining reported findings have no fixed version in the supplied reports. Remediation B: uninstall actual pip package after installation and build-time pip check; assert not importable, preserve dependency ranges and ensurepip standard library. Runtime pip commands replaced by distribution metadata inventory and external audit. No scanner metadata edited. Owner verified 5e759d33: final API digest acc84f999672 and unchanged web digest f83b7bd2d8d8 each report 28 findings (0 critical/0 high/1 medium/27 low); 73/129 findings removed, all 30 high findings absent. Both images activated locally; runtime privilege restrictions, 166 regression tests, 42 performance scenarios, external Python audit and 11 HTTP routes passed. Both running image comparisons True; system and migration checks clean; collectstatic dry-run identified 157 files. Five healthy containers, isolated test database/network removed, clean Git. Actual static write and browser authentication not yet verified. Local automated scope complete. No deployment, migrations or dependency changes. Hard memory/CPU limits and read-only web filesystem deferred until measured workload and runtime-write compatibility review.
-7. Final security verification and documentation â€” complete in the planned local automated scope (7/7 stages). Reconciled exact branch tree, verified owner-supplied reports and terminal evidence, retained remaining risk and production gates below. Documentation-only; no new build, deployment, schema change or runtime test performed by this closeout. Not a comprehensive security certification.
+3. Django production security settings — owner local check had expected W004/W008/W012/W016/W018; simulated HTTPS production settings left W005/W021. Validate HSTS duration/preload prerequisites, normalize blank cookie domain, document proxy trust and staged HSTS, preserve current production template values and local HTTP defaults. Three isolated settings tests added. Owner verified dc1f8070: Ruff passed, 155 tests in 18.835 s, 42 scenarios in 6.105 s, five local containers healthy and clean Git. Latest simulated deploy output and exact image equality not supplied. Local implementation verification complete; live VPS Nginx/TLS, secret and cross-origin cookie verification pending; warnings not suppressed. No deployment.
+4. Authentication, permissions and CSRF — inspected Portal Auth boundary, role policy and routes plus read-only Auth /me serializer at d13f4657. Reject upstream redirects and non-boolean success, validate scalar identity (bounded, printable, nonblank), preserve valid legacy ID fallback when id key absent. Existing permission policy retained. Add seven tests for malformed payloads, redirect, credential precedence, trusted/untrusted origins and mismatched CSRF, and actual admin bulk writes with mocked upstream. Owner reported 162-test regression and 42 performance scenarios with five healthy containers and clean Git; targeted report explicitly confirms 28 tests passed in 0.252 s. Local verification complete; exact image equality and live checks not supplied. Existing FAQ helpful-vote CSRF exception remains unchanged and requires separate frontend compatibility review before removal; it allows cross-site authenticated vote attempts. Real Auth service JWT/refresh/revocation and browser cross-origin verification remain open. No schema or dependency changes.
+5. API validation and sensitive data protection — align search suggestions with active categories and playable video visibility; reject malformed search history inputs, casefold expansion beyond storage bounds and invalid delete IDs; mark personal history reads private/no-store; validate contact field types, NUL and database length limits, bound verified profile names and validate substituted email. Owner verified 55cf7bc4: Ruff clean, 23 targeted tests in 1.597 s, 166 regression tests in 19.640 s, 42 scenarios in 6.145 s, five healthy local services and clean Git. Local verification complete; exact image equality not supplied. No schema/dependency changes. Broader serializer/HTML rendering, public identity exposure, other input endpoints and historical content remain separate review items; no claim of complete API security.
+6. Docker and container security — reviewed Portal Dockerfiles, build contexts, Compose and database deployment config. Drop all capabilities, enable no-new-privileges and bound PIDs for Portal API/web; retain non-root users, root-own API application source and preserve writable staticfiles and web cache. Extend build exclusions for nested credentials, logs and backup artifacts. Preserve existing network, ports, volumes and log rotation; PostgreSQL configuration unchanged. Owner verified 67a4f932 static checks, both builds, non-root UID/GID and candidate file permissions. Scout 1.24.0 reported API digest a057a6871f35: 46 findings (0 critical/4 high/2 medium/39 low/1 unspecified); web digest 24ea913a7620: 83 (0 critical/26 high/14 medium/43 low). Remediation A: explicit Trixie bases for Python 3.12 and Node 24, apt upgrades in build, remove global npm/Yarn from web runtime only; retain npm ci and lockfile. Inspected lockfile: no tar/glob entries, minimatch entries dev-only. Owner rescans after fa3dbb34: API caf581998d01 31 findings (0 critical/1 high/2 medium/28 low), web f83b7bd2d8d8 28 (0 critical/0 high/1 medium/27 low), 70 fewer findings combined; 29 of 30 high findings removed. API setuptools 70.3.0 is evidenced solely by pip/_vendor/bom.cdx.json; all other remaining reported findings have no fixed version in the supplied reports. Remediation B: uninstall actual pip package after installation and build-time pip check; assert not importable, preserve dependency ranges and ensurepip standard library. Runtime pip commands replaced by distribution metadata inventory and external audit. No scanner metadata edited. Owner verified 5e759d33: final API digest acc84f999672 and unchanged web digest f83b7bd2d8d8 each report 28 findings (0 critical/0 high/1 medium/27 low); 73/129 findings removed, all 30 high findings absent. Both images activated locally; runtime privilege restrictions, 166 regression tests, 42 performance scenarios, external Python audit and 11 HTTP routes passed. Both running image comparisons True; system and migration checks clean; collectstatic dry-run identified 157 files. Five healthy containers, isolated test database/network removed, clean Git. Actual static write and browser authentication not yet verified. Local automated scope complete. No deployment, migrations or dependency changes. Hard memory/CPU limits and read-only web filesystem deferred until measured workload and runtime-write compatibility review.
+7. Final security verification and documentation — complete in the planned local automated scope (7/7 stages). Reconciled exact branch tree, verified owner-supplied reports and terminal evidence, retained remaining risk and production gates below. Documentation-only; no new build, deployment, schema change or runtime test performed by this closeout. Not a comprehensive security certification.
 
-### Final security baseline â€” 2026-12-08
+### Final security baseline — 2026-12-08
 
 | Evidence | Owner result |
 |---|---|
@@ -222,8 +222,8 @@ Synthetic isolated in-process fixtures, query counts / median ms, not production
 | 15 linked admits | 21 / 59.73 | 22 / 72.58 |
 | 3 comment roots | 5 / 10.29 | 9 / 17.02 |
 | 15 comment roots | 5 / 22.75 | 9 / 51.23 |
-| Reported comments, 3 roots | â€” | 11 / 16.41 |
-| Reported comments, 15 roots | â€” | 11 / 36.65 |
+| Reported comments, 3 roots | — | 11 / 16.41 |
+| Reported comments, 15 roots | — | 11 / 36.65 |
 
 Query counts unchanged from prior security stage. Dedicated optimized SQL plan 0.280 ms vs legacy 0.335 ms, both 30 shared buffer hits; tiny fixture, timing not a capacity guarantee. Local memory snapshot: Portal API 78.27 MiB, web 71.71 MiB; all five services 468.18 MiB. No hard memory/CPU limit changes; idle figures cannot justify production limits.
 
@@ -235,9 +235,9 @@ Query counts unchanged from prior security stage. Dedicated optimized SQL plan 0
 - Reproducible hash-locked Python dependencies and reviewed base digests, refresh scans on new builds and advisories; review unfixed Debian risks before production, separate Auth/database image audits. Runtime web writable paths and shared network isolation review, representative resource/load tests.
 - Repository review/cleanup/organization are separate: 408/461 reviewed, 83 Clean, 325 Cleanup Pending, 53 Not Reviewed, 90 Organized, 371 Legacy. No new code-cleanup batch or release tag; no Master or production changes.
 
-## Step 12.5.5 â€” Frontend code quality, optimization and security
+## Step 12.5.5 — Frontend code quality, optimization and security
 
-### 12.5.5.1 â€” Inventory and architecture review
+### 12.5.5.1 — Inventory and architecture review
 
 Baseline pinned to `a1ec7611d18f0d17b5a0f5b34ee06478d56102cd`. Exact Git tree and register reconciled (461 tracked files). Inspected configuration, existing verification runner, CI and representative route, data, auth, layout, category, CSS and tool entry points. This is an inventory and architecture-boundary review, not a line-by-line audit of all frontend files. No executable code, dependency, UI, API, CSS or feature changes.
 
@@ -287,17 +287,17 @@ Large files are prioritization signals, not proven defects. Preserve existing be
 
 **Acceptance:** tree and representative architecture review complete; fresh local automated baseline required before code changes. Run Node/npm version checks, npm ci if dependencies need synchronization, npm run verify:frontend and Git status. No local lint, tsc, tests, bundle analysis or build executed by this documentation change; no claim that current diagnostics are zero.
 
-### 12.5.5.2 â€” Verified frontend baseline
+### 12.5.5.2 — Verified frontend baseline
 
 Owner report: strict TypeScript (including unused locals/parameters), zero-warning ESLint, selected unique helpers, local import resolution, 87/87 tests across 11 test files (656.1743 ms), Next.js production compile 1561 ms, TypeScript 1913 ms, static generation 40/40 in 484 ms. No correction required. Dynamic routes and browser/API behavior remain separate checks.
 
-### 12.5.5.3 A â€” Shared moderation matcher
+### 12.5.5.3 A — Shared moderation matcher
 
 Inspected both contact and comment moderation implementations. They duplicate the bounded eight-token matching and prefix-index construction but differ in tokenization, normalization, and URL policy. Extract only the common algorithm to src/lib/moderation-matcher.ts; retain consumer-specific normalization, token boundaries, dictionary sources, and comment URL validation. Four regression tests added for matching boundaries, policy distinctions and allowed/external links. No dependencies removed, no backend moderation changed. Six pass-through route layouts reviewed; retain independent metadata and robots policies rather than abstract trivial children returns. Repeated names alone do not justify deletion. Full branch-wide dependency/animation reference audit and other repeated utilities remain pending. Local verification required (expected 91 tests, 12 test files). No production deployment.
 
 Owner verified A: 91/91 tests (607.3919 ms), all four moderation regressions, strict TypeScript, ESLint zero warnings, 184 sources and 12 test files, production build passed.
 
-### 12.5.5.3 B â€” Post presentation utility consolidation
+### 12.5.5.3 B — Post presentation utility consolidation
 
 Compared CategoryPage and PortalPostDetail date formatters: identical local-noon date parsing, different month lengths and missing/invalid fallbacks. Extract parameterized formatting; preserve short listing labels and long detail dates. Compared UpdatesSection and SavedPostsPage route helpers: retain /exams versus /examination, title slug versus ID fallback and # versus / unknown-type behavior. UpdatesSection now imports the lightweight helper instead of importing PortalPostDetail solely for its slugify alias. Keep existing public createPostSlug export for other consumers. Four regression tests added; expected 95 tests in 13 test files, 185 non-test source files. No route, dependency, CSS or backend changes. Local verification pending. No measured bundle reduction claim; full branch-wide dependency and animation reference audit still pending.
 
@@ -305,7 +305,7 @@ Batch B owner verification stopped at strict TypeScript TS6196: unused Item type
 
 Owner verified corrected Batch B at 3475559d: 95/95 regression tests (814.8906 ms), all four presentation tests, 185 non-test sources, 13 test files, strict TypeScript and zero-warning ESLint, production compilation 14.7 s, TypeScript 4.6 s and static generation 40/40 in 594 ms. Duplicate formatDate/getPostHref declarations no longer reported. Timings not a controlled performance comparison.
 
-### 12.5.5.3 C â€” Direct dependency inventory and removal gate
+### 12.5.5.3 C — Direct dependency inventory and removal gate
 
 Reviewed package.json, lockfile v3 (415 package entries including root), asset preparation, worker, representative SDK consumers, framework/type/lint configuration and regression runner. Root dependency and devDependency maps match the committed manifest exactly. All 19 direct declarations resolve in the lockfile. This is a manifest/lockfile and representative usage audit, not yet an exhaustive branch-wide reference scan.
 
@@ -333,13 +333,13 @@ Reviewed package.json, lockfile v3 (415 package entries including root), asset p
 
 No package removal justified yet. Do not treat lack of incoming lockfile edge as lack of source usage, or missing static imports as unused assets. Next step: owner run exact tracked-reference inventory on pinned branch, including source, scripts, CSS, worker and config; review AI/core results and SDK peer/asset relationships before proposing manifest/lockfile changes. npm ls and npm explain establish installed dependency relationships, not usage. Security audit, license review and measured bundle size are separate. No npm install/uninstall, version changes or runtime verification performed in this documentation batch.
 
-### 12.5.5.3 C2 â€” Remove unused Portal AI dependency
+### 12.5.5.3 C2 — Remove unused Portal AI dependency
 
 Owner tracked-reference report at 3f3536fc: Node 24.18.0, npm 11.16.0, all 19 direct packages installed; shivanya-ai appeared only in package.json within the scanned source, scripts, public and configuration scope. Pinned lockfile confirms no incoming dependency edges for AI and its sole dependency is shivanya-core, which remains directly declared and required by Auth. Remove only shivanya-ai 0.1.2 from the manifest, root lockfile declaration and its package entry. All other locked entries and dependency versions preserved exactly. Direct dependencies 19 to 18 (production 13 to 12, development six unchanged); lockfile entries 415 to 414 including root. No SDK/Auth repository changes, no npm registry removal, no application or CSS changes. Lockfile edited deterministically from verified dependency graph; clean npm ci, installed dependency inventory and 95-test frontend verification pending on owner machine. No claim of runtime bundle savings. Retain astronomy-engine until separate reachability review.
 
 Owner verified C2: 95/95 tests (696.0563 ms), strict TypeScript, zero-warning ESLint, asset preparation and production build passed (compile 1559 ms, TypeScript 2.4 s, static generation 40/40 in 1894 ms). Installed inventory confirms 18 direct packages, Test-Path node_modules/shivanya-ai False, core retained, Git clean. Batch C complete in local automated scope.
 
-### 12.5.5.3 D â€” Hero animation reachability and shared rendering
+### 12.5.5.3 D — Hero animation reachability and shared rendering
 
 Actual HeroSection imports all seven animation components. USE_ILLUSTRATED_LANDSCAPE is a source-level constant true, not an exposed tester switch. Both illustration and reversible legacy branches render Stars, Sun, Moon and palette-dependent Clouds; PortalClock renders in the copy, useSky computes active scene and eclipse data via moon-astronomy.mjs and astronomy-engine. Root bootstraps scene and palette before paint; legacy CSS still supports reversible artwork and active illustration/celestial layers. No evidence that active sky components or astronomy dependency are unused; retain them, the eight astronomy regression tests, the seasonal palette and hero-landscape-v2.png. BanyanTree and LandscapeTerrain belong only to the disabled fallback within inspected HeroSection; preserve the documented reversible fallback rather than silently deleting it. No repository-wide component deletion based on this limited review.
 
@@ -347,7 +347,7 @@ Consolidate identical live sky JSX into one shared render sequence in HeroSectio
 
 Owner verified D at 322395b3: 95/95 regression tests, including all eight astronomical tests; duration 631.3705 ms; strict TypeScript and zero-warning ESLint passed; asset preparation passed; Next.js production compile 11.3 s, TypeScript 1915 ms, static generation 40/40 in 390 ms. No reported failures, cancellations or skips. Visual/browser checks remain open.
 
-### 12.5.5.3 E â€” Targeted utility cleanup closeout
+### 12.5.5.3 E — Targeted utility cleanup closeout
 
 Reconciled all 465 tracked paths against the file register at 322395b3. Current inventory: 185 non-test JS/TS-family source files, 13 test files; 12 production and six development direct dependencies, 414 lockfile package entries including root. Manifest and root lock declarations match, all direct packages resolve, AI absent from lock and owner installed inventory. No new executable changes in E.
 
@@ -361,13 +361,13 @@ Reconciled all 465 tracked paths against the file register at 322395b3. Current 
 
 Existing verify-frontend runner inspects function declarations, selected unique/removed helpers, literal local imports/exports and dynamic import/require expressions using TypeScript AST and module resolution; all checked references passed in owner run. It does NOT establish whole-application reachability, unused exports, nonliteral imports, CSS/asset usage or runtime side effects. Remaining repeated names: PrivateSectionLayout 4, generateMetadata 19, Page 11, NonIndexableSectionLayout 2, normalizeWord 2. These were reviewed in A/B as route-specific or deliberately separate policies; no forced unification. Full branch-wide unused-component reachability sweep is not complete and is explicitly carried into 12.5.5.4 and 12.5.5.5; no speculative deletions. Maintain all legacy fallback code until a deliberate removal decision. No classification promotion from automated checks alone.
 
-Targeted utility cleanup Aâ€“E complete within the documented local automated scope (5/5); frontend audit 3/8 stages complete within that scope. Desktop/mobile visual and Sky Tester interactions, authenticated API/browser integration, complete unused-component/asset review, production checks and controlled performance measurement remain outstanding. No new test or build executed by this documentation-only closeout. Next 12.5.5.4 begins with React render/state/request baseline and evidence-driven small changes. Preserve existing UI and SDK/Auth contracts.
+Targeted utility cleanup A–E complete within the documented local automated scope (5/5); frontend audit 3/8 stages complete within that scope. Desktop/mobile visual and Sky Tester interactions, authenticated API/browser integration, complete unused-component/asset review, production checks and controlled performance measurement remain outstanding. No new test or build executed by this documentation-only closeout. Next 12.5.5.4 begins with React render/state/request baseline and evidence-driven small changes. Preserve existing UI and SDK/Auth contracts.
 
-### 12.5.5.4 A â€” React rendering and request architecture baseline
+### 12.5.5.4 A — React rendering and request architecture baseline
 
 Owner fast-forwarded to 575307c4; HEAD and origin/shiv-v2 match, git diff --check and git status --short empty. Baseline is pinned to this commit; no executable changes in A. Existing owner baseline: 95/95 automated regression tests, strict TypeScript, zero-warning ESLint, successful production build. No React Profiler or network trace supplied yet.
 
-Root layout awaits getPublicPortalData (seo.ts), which requests enabled public categories in parallel, with per-category pagination bounded by fetchPublicPosts(kind, 20). Server data flows into PortalLayout â†’ SDK AuthProvider â†’ PortalAuthProvider â†’ PortalDataProvider â†’ PortalLanguageProvider â†’ PortalShell â†’ SDK DashboardShell. Root server fetches are no-store. Client provider initial data is used immediately, but loadedRevisionRef starts null, so the first successful revision response can trigger another full public-list fetch. This is a source-identified candidate, not a measured duplicate count; server and client list completeness and snapshot revision consistency must be checked before suppressing it.
+Root layout awaits getPublicPortalData (seo.ts), which requests enabled public categories in parallel, with per-category pagination bounded by fetchPublicPosts(kind, 20). Server data flows into PortalLayout → SDK AuthProvider → PortalAuthProvider → PortalDataProvider → PortalLanguageProvider → PortalShell → SDK DashboardShell. Root server fetches are no-store. Client provider initial data is used immediately, but loadedRevisionRef starts null, so the first successful revision response can trigger another full public-list fetch. This is a source-identified candidate, not a measured duplicate count; server and client list completeness and snapshot revision consistency must be checked before suppressing it.
 
 | Surface | Existing optimization / boundary | Candidate for measurement |
 |---|---|---|
@@ -382,13 +382,13 @@ Root layout awaits getPublicPortalData (seo.ts), which requests enabled public c
 | PostCommentsSection / engagement | Memoized sorted comments | Actual comment/reply render costs and per-action requests; preserve moderation and auth |
 | UtilityWorkspace | Static workspace imports | Tool entry chunks and execution latency; measure before lazy loading, preserve worker and offline asset behavior |
 
-Source landmarks (1-based lines, pinned snapshot): portal-data.tsx 919â€“989 refresh, 991â€“1027 hydration and triggers, 1029â€“1030 context value; seo.ts 283â€“338 server aggregate; PortalLayout.tsx 58â€“81 session resume, 101â€“151 view tracking, 169â€“189 shell; HomePage.tsx 77â€“119 ticker/sidebar; HeroSection.tsx 61 onward memoized scene; PortalPostDetail.tsx 1054 onward data/detail refresh; PostEditor.tsx 2130 payload; admin/page.tsx 469 onward request fan-out and 779 onward filtered posts. Source line counts: PortalPostDetail 3557, PostEditor 4265, admin page 3321, PortalDataProvider module 1052, HomePage 465, HeroSection 401, UpdatesSection 438, SearchPage 195, PostCommentsSection 887, UtilityWorkspace 49 (split on LF, including final empty line when present). Source length is not bundle size or render cost.
+Source landmarks (1-based lines, pinned snapshot): portal-data.tsx 919–989 refresh, 991–1027 hydration and triggers, 1029–1030 context value; seo.ts 283–338 server aggregate; PortalLayout.tsx 58–81 session resume, 101–151 view tracking, 169–189 shell; HomePage.tsx 77–119 ticker/sidebar; HeroSection.tsx 61 onward memoized scene; PortalPostDetail.tsx 1054 onward data/detail refresh; PostEditor.tsx 2130 payload; admin/page.tsx 469 onward request fan-out and 779 onward filtered posts. Source line counts: PortalPostDetail 3557, PostEditor 4265, admin page 3321, PortalDataProvider module 1052, HomePage 465, HeroSection 401, UpdatesSection 438, SearchPage 195, PostCommentsSection 887, UtilityWorkspace 49 (split on LF, including final empty line when present). Source length is not bundle size or render cost.
 
 Measurement protocol for subsequent batches: use same commit, representative seeded content, same browser/device/viewport, locale and auth state. Record Network request count by endpoint/status and transferred bytes for cold direct load, warm navigation, focus/visibility and a successful content mutation; separate dev Strict Mode effects, Next prefetch/RSC, tracking and Auth from public data reads. Use React DevTools Profiler in development to capture commits and actual duration for the relevant component tree; compare like-for-like runs, not dev versus production. Repeat three times with consistent cache conditions and record median/range. For production browser load use production build, same throttling and cache policy; record route, build ID/commit and data volume. Never capture session tokens or private request bodies. Browser evidence and measured baseline pending; existing source audit is not proof of render or latency improvement.
 
 Batch order: B provider/API lifecycle; C homepage/hero; D category/updates/search; E post detail; F admin dashboard; G editor/forms; H comments/FAQ/engagement; I tool workspaces; J consolidated verification. B priority: trace revision/list consistency, initial hydration and overlapping refresh triggers, then add deterministic tests for any lifecycle change. Preserve partial-failure recovery, latest published content and authenticated/private boundaries. No blind memoization, global cache or polling removal. Whole-app unused export/asset reachability remains open. No classification promotions from this baseline.
 
-### 12.5.5.4 B â€” Public provider refresh coordination
+### 12.5.5.4 B — Public provider refresh coordination
 
 Owner pulled baseline 6ecd7790 with clean working tree. Verified that server SEO aggregate uses a maximum 20 posts per category while client fetchList traverses full pagination. Do not mark initial server data as a complete revision snapshot or suppress the initial client full load. Preserve anonymous no-store reads, existing revision and view-count logic, timeouts, partial failure recovery, two-minute cache, navigation/focus refresh, 30-second visible polling, Auth/CSRF contracts and provider context shape.
 
@@ -398,7 +398,7 @@ Five deterministic tests: ordinary single flight, mutation burst coalescing, mut
 
 Owner verified B: 100/100 regression tests (644.4443 ms), all five refresh/identity tests, strict TypeScript, zero-warning ESLint, asset preparation and production build passed; compile 13.8 s, TypeScript 7.8 s, static generation 40/40 in 1805 ms. 186 non-test source files and 14 test files.
 
-### 12.5.5.4 C â€” Homepage ticker render boundary
+### 12.5.5.4 C — Homepage ticker render boundary
 
 HomePage previously owned six ticker state values (pause, scroll availability, pages, current page, widths, measurement identity), its measurement observer and 10-second autoplay. Each ticker state update therefore scheduled HomePage rendering, including category grids, UpdatesSection, sidebar, videos and footer; HeroSection was already memoized. Extract a module-level memoized HomeUpdatesTicker inside the existing file, receiving only memoized tickerItems, language and loading. Preserve the exact ticker element structure, CSS classes, title fallback order, href slug algorithm, hidden/tabindex/aria flags, skeleton, responsive 2/4/6 item limits, pointer pause, focus/hover/visibility/reduced-motion behavior, interval, ResizeObserver and font-ready cleanup. Parent keeps the data and sidebar memoization, filter state and layout observer. No added DOM wrappers. Guard measured-state identity so repeated measurements with identical item reference and language do not create a new state object. Use existing slugify directly instead of importing its alias from the large post detail module. Share the original home title fallback through a module-level function; no generic-title fallback introduced.
 
@@ -406,7 +406,7 @@ No changes to hero astronomy, clock, sky palette, sidebar date computation or st
 
 Owner verified C: 100/100 tests (796.6469 ms), strict TypeScript, zero-warning ESLint, asset preparation and production build passed (compile 2.3 s, TypeScript 2.6 s, static generation 40/40 in 948 ms). Ticker-specific browser and profiler checks remain pending.
 
-### 12.5.5.4 D â€” Listing and multilingual search calculation optimization
+### 12.5.5.4 D — Listing and multilingual search calculation optimization
 
 Reviewed shared UpdatesSection, SearchPage, CategoryPage and representative Jobs, Examination, Tools and Videos listing derivations. Specialized pages already use memoized category-specific lists; retain their independent filters and sorting. One attempted category-access file retrieval returned 404, so no change to feature gating or assumption of equivalent category slug mapping. Preserve existing category predicates in each consumer; do not pass SearchPage results into UpdatesSection because their gating/fallback policies may differ.
 
@@ -416,7 +416,7 @@ Three regression tests in search-utils.test.mjs use existing TypeScript transpil
 
 Owner verified D: 103/103 tests (748.8188 ms), all three new search/sort tests, strict TypeScript, zero-warning ESLint, asset preparation and production build passed; compile 1456 ms, TypeScript 3.2 s, static generation 40/40 in 836 ms, cache compaction 12.5 s. Browser measurement pending.
 
-### 12.5.5.4 E â€” Post detail selection and related listing derivations
+### 12.5.5.4 E — Post detail selection and related listing derivations
 
 Reviewed viewer-scoped detail request, abort/visibility/mutation/revision triggers, authoritative 404, admin preview, initial/list timestamp selection, related recruitment/tools/videos mapping, sidebar category lists, missing-post recommendations and layout observers. Preserve request lifecycle (no new cache or request suppression), viewer key, preview priority, authoritative null, special video-only fallback, exact slug/id matching and original updated_at/published_at comparison. Extract selectPostDetailItem into existing post-presentation helper. Memoize selected item separately from the expensive localized detail transformation, so unchanged selected item references do not require rebuilding transformed content on unrelated listing refreshes. Group shared public rows by exact item type once per items-array change; use groups for selection, sidebar lists and missing-post recommendations. Preserve row order, current-post exclusion, category counts, tools popularity and date sorting. No changes to actual linked-job/exam/admit/result transformations, FAQ permissions, tracking, JSON-LD, layout or CSS. Existing selected detail request guard may ignore overlapping focus/mutation events; revision change restarts the effect, but broader request timing review remains open rather than alter viewer lifecycle without browser coverage.
 
@@ -424,7 +424,7 @@ Three new regression tests in existing post-presentation.test.ts cover preview/v
 
 Owner verified E: 106/106 tests (812.3777 ms), three new detail/grouping tests, strict TypeScript, zero-warning ESLint, PDF assets and production build passed; compile 4.1 s, TypeScript 18.6 s, static generation 40/40 in 381 ms. Browser verification pending.
 
-### 12.5.5.4 F â€” Admin dashboard filter and analytics derivations
+### 12.5.5.4 F — Admin dashboard filter and analytics derivations
 
 Reviewed admin revision/list pagination, statistics, abortable effects, 60-second visible polling and mutation refresh, modal analytics, filtered/sorted posts and bulk selection. Keep existing admin permissions, API contracts, polling, revision, writes, analytics refresh and modal behavior unchanged. Extract pure admin filter predicate: prepare normalized search and day interval once per scan; short-circuit rejected category/status/activity rows, skip timestamp parsing for unrestricted date filter; retain exact old title_en/title_mr/slug matching, activity defaults, timestamp boundary and future-date policy. Keep existing timestamp refresh effect and sorting comparators. Count published/draft/review and views in one pass; memoize independently of edited count (server-derived). Memoize website analytics page sort by array and share one post-view map among reaction/comment/report aggregations. No measured latency/network claim; request fan-out and nested modal races remain separate browser review candidates.
 
@@ -432,7 +432,7 @@ Three regression tests cover 576 filter combinations (3 categories x 4 statuses 
 
 Owner verified F: 109/109 tests (736.8405 ms), all three admin derivation tests including 576 filter combinations, strict TypeScript, zero-warning ESLint, asset preparation and production build passed; compile 1249 ms, TypeScript 3.3 s, static generation 40/40 in 1370 ms. 187 non-test source files, 16 test files. Browser admin workflows still pending.
 
-### 12.5.5.4 G â€” PostEditor payload serialization and linked selectors
+### 12.5.5.4 G — PostEditor payload serialization and linked selectors
 
 Inspected multilingual form state, version hydration, relation-library effects, normalized category-dependent payload, draft/autosave baseline and save callback. Preserve all payload normalization, required/incomplete row exclusion, slug validation, versioning, one-second debounce, pending-save flag, save and publish workflow, narrow settings PATCH/PUT serialization and permission contracts. Memoize currentSnapshot on existing memoized payload; reuse that exact captured string for autosave dirty comparison, version POST bodies and last-saved/action baseline updates. Retain distinct serialization for settings-only or slug-augmented request. Include currentSnapshot in save callback dependencies; do not read a mutable latest-render value after an asynchronous save. No change to effect dependencies beyond removing redundant direct payload dependency (captured persistPost and snapshot already depend on payload). Automatic age/fee common-mode comparison serializes first normalized row once, retains empty and per-post policies and exact JSON equality. LinkedPostPicker memoizes active options, computes search only while open and normalizes query once, uses first-occurrence ID map for selected titles (including inactive existing selection) and Set membership for visible rows; retains selected order, parent replacement and functional state updates. Parent inline option arrays may still invalidate memoization; no global cache or API changes.
 
@@ -450,7 +450,7 @@ No new files or test cases in this narrowly scoped batch; existing 109 tests, 18
 | 12.5.5.7 | Frontend dependency and browser security, authenticated integration |
 | 12.5.5.8 | Full automated/browser verification and documentation closeout |
 
-Stages 1â€“3 complete in targeted local automated scope; stage 4 A source architecture baseline recorded, Bâ€“F automated verification passed, G editor snapshot and selector optimization implemented, verification and measured browser baseline pending; Hâ€“J pending; stages 5â€“8 pending. Broader reachability, visual/browser and production gates retained. Production gates from 12.5.4.4 remain open. Production gates from 12.5.4.4 remain open.
+Stages 1–3 complete in targeted local automated scope; stage 4 A source architecture baseline recorded, B–F automated verification passed, G editor snapshot and selector optimization implemented, verification and measured browser baseline pending; H–J pending; stages 5–8 pending. Broader reachability, visual/browser and production gates retained. Production gates from 12.5.4.4 remain open. Production gates from 12.5.4.4 remain open.
 
 ## Recent implementation update
 
@@ -476,11 +476,11 @@ Stages 1â€“3 complete in targeted local automated scope; stage 4 A source a
 
 **12.5.4.2 A follow-up:** Owner's targeted Ruff run found one remaining F841 in the comments analytics branch. Removed only the unused post_ids assignment; existing queries and response unchanged. Duplicate newsletter lookup noticed and retained for later query audit. Targeted rerun pending. Inventory unchanged.
 
-**12.5.4.2 A â€” Backend unused code:** Owner confirmed frontend regression 87/87, strict TypeScript, lint and build passed. Backend baseline: 117 files, 110 Python files, 71 numbered migrations; Ruff 0.17.6 reported 274 diagnostics including framework declarations. Removed five unused imports, unused helpful-vote bindings (preserved get_or_create and created flag), and unused reaction post-id set. No migration edits. Remaining Ruff configuration, import ordering, mutable declarations and exception review pending. Local backend tests pending.
+**12.5.4.2 A — Backend unused code:** Owner confirmed frontend regression 87/87, strict TypeScript, lint and build passed. Backend baseline: 117 files, 110 Python files, 71 numbered migrations; Ruff 0.17.6 reported 274 diagnostics including framework declarations. Removed five unused imports, unused helpful-vote bindings (preserved get_or_create and created flag), and unused reaction post-id set. No migration edits. Remaining Ruff configuration, import ordering, mutable declarations and exception review pending. Local backend tests pending.
 
 **Step 12.5.3.7:** Owner confirmed D5 ten targeted tests, zero lint warnings/errors, TypeScript and production build (40/40 static pages). Added npm run verify:frontend to run strict source unused checks, tracked local reference checks, targeted duplicate declarations, all tracked frontend tests including three TS test files, zero-warning ESLint and production build. No application behavior changes. Full runner and browser checks pending; step not marked fully verified.
 
-**D5 â€” Localization and date review:** Removed the unused Item type import reported by owner ESLint after D4 (all nine targeted tests and build passed). Detail, FAQ and RelatedTools use one raw-text helper in post-display.ts, preserving original selected whitespace and language fallback order. RelatedJobsPage localization remains separate because it accepts truthy whitespace; date formatters remain separate because short versus long month, missing-date labels and locale fallback differ. Added one regression test to test:post-display. Existing routes, UI and CSS unchanged. Local tests/lint/typecheck/build pending.
+**D5 — Localization and date review:** Removed the unused Item type import reported by owner ESLint after D4 (all nine targeted tests and build passed). Detail, FAQ and RelatedTools use one raw-text helper in post-display.ts, preserving original selected whitespace and language fallback order. RelatedJobsPage localization remains separate because it accepts truthy whitespace; date formatters remain separate because short versus long month, missing-date labels and locale fallback differ. Added one regression test to test:post-display. Existing routes, UI and CSS unchanged. Local tests/lint/typecheck/build pending.
 
 **Shared post display (D4):** Extracted identical localization engine and original listing/updates helpers into post-display.ts; selected-language and fallback order unchanged, listing raw fallbacks and updates trimmed/empty fallbacks retained. Existing createPostSlug delegates to shared slugify. Saved/updates routing deliberately unchanged (different examination paths, slug fallbacks and unknown-category destinations). Added test:post-display for multilingual fallback parity. D3 local checks passed; D4 local tests/build and browser verification pending. Two files added; no UI/CSS or dependency changes.
 
@@ -494,7 +494,7 @@ Stages 1â€“3 complete in targeted local automated scope; stage 4 A source a
 
 **Internal utility encapsulation (C1):** Removed only export modifiers from ten internally used symbols across CategoryGrid, portal-data, hero-scene-config, PortalPostDetail, not-found-recommendations-config, imageProcessing and authenticated-fetch. Owner's TypeScript symbol audit and full src/scripts textual reference check found no external consumers of these symbols. Ledger storage keys and hero preview storage key retained. No function bodies, constants, rendered markup, CSS, imports or other exports changed. Existing status classifications retained; source checks passed, local lint/typecheck/build and targeted functional regression pending. Seven dictionary objects remain for C2.
 
-**Unused utility cleanup:** Removed PORTAL_CATEGORY_ORDER, refreshAuthSession and getPublicCategoryItems after ownerâ€™s TypeScript reference audit and Git grep found no consumers. Branch changes since those audits were limited to the unused animation cleanup and reports. Exact source-block removal verified; canonical category order, shared refresh handler and lock, authenticated fetch, public pagination and metadata remain intact. No file inventory or status changes; local lint, typecheck, build and live authentication/SEO checks pending.
+**Unused utility cleanup:** Removed PORTAL_CATEGORY_ORDER, refreshAuthSession and getPublicCategoryItems after owner’s TypeScript reference audit and Git grep found no consumers. Branch changes since those audits were limited to the unused animation cleanup and reports. Exact source-block removal verified; canonical category order, shared refresh handler and lock, authenticated fetch, public pagination and metadata remain intact. No file inventory or status changes; local lint, typecheck, build and live authentication/SEO checks pending.
 
 **Unused animation cleanup:** Removed Birds, GovernmentBuilding and HillFlowers TSX modules and the latter two exclusive CSS files. Owner's TypeScript graph and Git grep at this snapshot found no active consumers. Removed two commented HillFlowers references in LandscapeTerrain without changing active markup. All assets retained, including three parrot image paths referenced by Birds. No SDK replacement needed for unused decorative components; SDK inventory reviewed read-only. Expected 451 tracked files, 193 JS/TS sources, 104 component sources and 81 CSS files. All eight tests retained. Local lint, typecheck, build, tests and browser verification pending; no production change.
 
@@ -526,7 +526,7 @@ Stages 1â€“3 complete in targeted local automated scope; stage 4 A source a
 
 **Job examination details:** Published linked exam summaries include mode and structured lifecycle dates. The Job detail renders one existing-style table per linked exam before Important Dates, with an internal View Exam link. Matching legacy job exam dates are hidden from Important Dates without deleting data; unmatched or ambiguous dates remain separately visible within Examination Details. No linked exam retains the existing dates layout. Exams quick shortcut is conditional; Tools shortcut removed, Suggested Tools unchanged. EN/MR/HI labels and existing table styles retained; regression coverage added. Recursive parent publication and full runtime checks remain pending.
 
-**Workflow linking â€” first step:** Parent-only Admin pickers for Exams â†’ Job, Admit Cards â†’ Exam and Results â†’ Admit Card or Exam. Jobs are roots. New canonical parent selections are validated on the API; existing connections are retained and displayed separately as read-only Admin connection information; public direct reciprocal links include Admit Cards â†” Results. Existing video/tool selectors retained. No migration required. Parent date replacement, recursive publication synchronization, stage matching, transitive display, and browser/API verification remain pending. Do not mark Exams accepted.
+**Workflow linking — first step:** Parent-only Admin pickers for Exams → Job, Admit Cards → Exam and Results → Admit Card or Exam. Jobs are roots. New canonical parent selections are validated on the API; existing connections are retained and displayed separately as read-only Admin connection information; public direct reciprocal links include Admit Cards ↔ Results. Existing video/tool selectors retained. No migration required. Parent date replacement, recursive publication synchronization, stage matching, transitive display, and browser/API verification remain pending. Do not mark Exams accepted.
 
 **Exams workflow:** Expanded 10 exam types, optional multilingual metadata, repeatable dates (including tentative/unknown), confirmed status filters, Admin linked-post selectors and reciprocal published links. Public exam details now retain and render the structured API data. Migration 0058 and regression tests added. Dedicated stage entities, subject-wise timetable editor, configurable exam taxonomy, database migration, full build and browser/manual acceptance remain pending. No fabricated public posts. Tools remain owner-confirmed 21/21.
 
@@ -546,7 +546,7 @@ Stages 1â€“3 complete in targeted local automated scope; stage 4 A source a
 
 **Expanded browser utilities (partial requested 20-tool scope):** Added Image Compressor, Image Converter, Image Resizer, Passport Photo Sheet Maker, basic solid-color Background Remover, manual-crop/grayscale Document Scanner, single-image A4 Image to PDF and QR Code Generator. All use local browser processing and existing upload/validation/cleanup policies. QR version 4-L supports 78 ASCII or 77 UTF-8 bytes, not unrestricted text. PDF import/rendering, general PDF compression, resize, merge, split, rotate, remove/reorder pages, password protect/unlock and PDF-to-image remain unimplemented because no installed PDF engine is present and npm installation could not be verified. No packages, migrations or production posts added. Ten isolated image/PDF byte-layout checks passed with simulated file/blob/encoders; three QR matrices matched independently generated references. Full TypeScript build, actual canvas integration and Django workflow tests remain pending.
 
-**Shared Passport and Signature Image Editor:** Renamed the five existing passport-photo implementation files into `src/components/tools/images/image-editor/`. Both registered tools use one editor, processing utility, translations and responsive stylesheet; Signature Resizer defaults to 140 Ã— 60 px and 1â€“20 KB, with adjustable dimensions and range. Single-image selection, 2 MiB upload cap, extension/MIME/header verification, decoded image checks, localized shared SDK validation alerts and temporary object URL cleanup after download/reset/unmount. No image upload endpoint, database image persistence or browser persistent storage introduced. Separate download URL revoked after 30 seconds; browser download completion cannot be observed. Signature generator registration and API workflow tests added; no migration or production post. Isolated processing checks used simulated File/Blob/encoders; full browser, Django and production build verification pending. Inventory remains 407 files.
+**Shared Passport and Signature Image Editor:** Renamed the five existing passport-photo implementation files into `src/components/tools/images/image-editor/`. Both registered tools use one editor, processing utility, translations and responsive stylesheet; Signature Resizer defaults to 140 × 60 px and 1–20 KB, with adjustable dimensions and range. Single-image selection, 2 MiB upload cap, extension/MIME/header verification, decoded image checks, localized shared SDK validation alerts and temporary object URL cleanup after download/reset/unmount. No image upload endpoint, database image persistence or browser persistent storage introduced. Separate download URL revoked after 30 seconds; browser download completion cannot be observed. Signature generator registration and API workflow tests added; no migration or production post. Isolated processing checks used simulated File/Blob/encoders; full browser, Django and production build verification pending. Inventory remains 407 files.
 
 **Passport Size Photo Maker:** Dedicated image tool under `src/components/tools/images/passport-photo/`. Reuses SDK FileUpload, ImageCropper, Input, Select, Button, Alert and icons; supports browser-only crop/rotation, pixel/physical dimensions, JPEG/PNG density metadata, JPEG/PNG/WebP output and actual-byte range checks. No new dependencies, schema migrations or production posts. Admin uses existing Generator tool type and shared registry; Django validates the new key/type. Five isolated processing test groups passed using the fetched logic with TypeScript annotations removed and simulated Blob/encoder implementations; Node test runner, full browser/SDK integration, Django workflow tests and production build were not run. New files remain Cleanup Pending / Legacy pending runtime verification.
 
@@ -579,7 +579,7 @@ Local SDK package versions in `package.json`: `shivanya-core 1.1.0`, `shivanya-a
 
 **Age Calculator refactor:** Dedicated UI, result CSS, pure calculation and regression tests under `src/components/tools/calculators/age/`. All three isolated Node test groups passed (eight assertions), with local source copies verified against Git blob hashes. No database changes, full build or browser tests. Inventory reconciled against the prior Git snapshot; four new files remain Cleanup Pending / Legacy until integration audit is complete.
 
-**Favicon correction:** Replace the two identical source ICO files and missing SVG references with one public multi-resolution ICO and ten transparent, versioned PNG files (16â€“512 px), derived from the original `public/shiv-logo.png`. Preserve the logo artwork and original header logo file; remove isolated artifacts and tighten transparent margins, with brighter small-size purple colors. All PNG dimensions, alpha ranges, and encode/decode pixel round-trips verified; ICO contains six resolutions. Root metadata and PWA manifest point to existing assets. Browser, installed PWA and full production build verification remain pending. New icon assets and manifest retain Cleanup Pending pending runtime verification.
+**Favicon correction:** Replace the two identical source ICO files and missing SVG references with one public multi-resolution ICO and ten transparent, versioned PNG files (16–512 px), derived from the original `public/shiv-logo.png`. Preserve the logo artwork and original header logo file; remove isolated artifacts and tighten transparent margins, with brighter small-size purple colors. All PNG dimensions, alpha ranges, and encode/decode pixel round-trips verified; ICO contains six resolutions. Root metadata and PWA manifest point to existing assets. Browser, installed PWA and full production build verification remain pending. New icon assets and manifest retain Cleanup Pending pending runtime verification.
 
 ## V1.0.0 release completion roadmap
 
@@ -630,18 +630,18 @@ Owner-confirmed checklist is not an automated test result. Preserve completion s
 | 11 | QR Code Generator | Done |
 | 12 | Protect PDF | Done |
 | 13 | Unlock PDF | Done |
-| 14 | PDF Compressor | Done â€” owner confirmed |
-| 15 | PDF Resizer | Done â€” owner confirmed |
-| 16 | Merge PDF | Done â€” owner confirmed |
-| 17 | Split PDF | Done â€” owner confirmed |
-| 18 | Rotate PDF | Done â€” owner confirmed |
-| 19 | Remove PDF Pages | Done â€” owner confirmed |
-| 20 | PDF Page Organizer | Done â€” owner confirmed |
-| 21 | Document Generator | Done â€” owner confirmed; release tests pending |
+| 14 | PDF Compressor | Done — owner confirmed |
+| 15 | PDF Resizer | Done — owner confirmed |
+| 16 | Merge PDF | Done — owner confirmed |
+| 17 | Split PDF | Done — owner confirmed |
+| 18 | Rotate PDF | Done — owner confirmed |
+| 19 | Remove PDF Pages | Done — owner confirmed |
+| 20 | PDF Page Organizer | Done — owner confirmed |
+| 21 | Document Generator | Done — owner confirmed; release tests pending |
 
 Manual progress: 21/21 (100%), none remain. Registry: 21/21 implemented in source. Release validation of all tools remains open.
 
-### Document Generator â€” implemented scope and verification
+### Document Generator — implemented scope and verification
 
 - Purpose: prepare application documents from multiple PDFs and JPEG/PNG images, individually or as a combined PDF; optional public-post checklist is sourced from actual required_documents, photo_requirements and signature_requirements. No fabricated requirements or public posts.
 - Local workspace: 10 source files, 10 MiB per file, 40 MiB total source/output limit, up to 100 selected pages. Per-file size, count, encryption/signature inspection, exact filename password matching and manual verification, file reorder, page selection/order, omission, rotation, paper presets/custom size and individual-page splitting.
@@ -725,7 +725,7 @@ Track each stage as Not Started, In Review, Fix Required, Awaiting Runtime Verif
 
 **Post transfer:** Serializer-derived contracts and category templates, draft-only admin import and saved working-copy export. Runtime tests pending.
 
-## Targeted release performance â€” Step 1
+## Targeted release performance — Step 1
 
 Baseline source `020453bb`, Portal manifest 1.0.2, 470 Git tree blobs matched the existing register exactly. Owner development-mode warm HTML: home 460 ms / 699347 bytes; jobs 525 ms / 621424 bytes; schemes 425 ms / 616115 bytes; tools 530 ms / 639093 bytes; admin 449 ms / 592831 bytes. Jobs API averaged 169 ms; revision API 50 ms. Browser rendering and production timings not measured.
 
@@ -746,109 +746,109 @@ Account/browser event grouping, original snapshots preserved; IP informational o
 
 **v1.0.5 Linux image permission hotfix:** VPS candidate v1.0.4 built but Django checks failed because five Python files were mode 0600 and root-owned. Normalize copied source permissions and assert non-root readability, directory traversal and source write protection during image build; retain writable staticfiles. No schema or dependency changes. Linux rebuild and runtime verification pending; production activation not performed.
 
-### Phase 1C â€” initial catalogue correctness follow-up
+### Phase 1C — initial catalogue correctness follow-up
 
 - Fixed strict TypeScript/ESLint regression in `src/lib/seo.ts`: removing detail-only fields now uses `delete` on an explicitly copied mapped item rather than unused destructured bindings.
 - User measured a stable standalone production baseline of 512.1 KB decoded HTML / 382.2 KB inline Flight after Phase 1B, versus earlier 628.4 KB / 498.5 KB (earlier runtime comparability not guaranteed).
 - Per-route catalogue loading is **not implemented** in this change: shared homepage, sidebar, category, search and refresh dependencies require further regression-safe redesign. Local automated verification and runtime checks remain pending for this commit.
 
-### Phase 1C â€” detail-route initial catalogue boundary
+### Phase 1C — detail-route initial catalogue boundary
 
 - On eight known public category detail route patterns (`/jobs/[slug]`, `/schemes/[slug]`, `/exams/[slug]`, `/admit-cards/[slug]`, `/results/[slug]`, `/guides/[slug]`, `/videos/[slug]`, `/tools/[slug]`), the proxy marks the initial shared public catalogue as unnecessary for SSR serialization. Detail pages continue to fetch their own post independently.
 - Home, listings, search and other public routes retain their prior SSR catalogue; client-side provider refresh remains enabled on all public routes. No authentication/authorization logic changed.
 - Caveat: detail-route shared sidebar content may populate after hydration and API refresh; browser, SEO, API and production runtime checks are pending. No measured post-change payload claim. Full category-specific API loading remains pending.
 
-### Phase 1D â€” SSR route boundary regression guard
+### Phase 1D — SSR route boundary regression guard
 
 - Added tracked automated regression covering eight detail-route variants (including trailing slash), listing/home/search/update routes, admin exclusions and preview behavior.
 - Explicitly asserts that detail pages skip initial SSR catalogue serialization **without** disabling client-side public-data refresh.
 - This is a route-policy regression safeguard, not yet a category-specific API-loading migration. Frontend test/build and browser runtime verification pending.
 
-### Phase 1E â€” Payload regression budget tooling (first slice)
+### Phase 1E — Payload regression budget tooling (first slice)
 
 - Extended the existing read-only HTML payload audit with optional `--max-html-kb` and `--max-flight-kb` limits, failing on exceeded budgets. Existing diagnostics and removed-image checks remain unchanged.
 - Local baseline (user-measured, 2026-12-09): homepage 512.1 KB HTML / 382.2 KB Flight; published job detail 244.1 KB HTML / 111.3 KB Flight, both HTTP 200.
 - Suggested local guardrails: homepage 520/390 KB; job detail 250/120 KB. These are regression budgets, not performance targets or proof of reduction.
 - **Not implemented yet:** category-specific SSR/API loading and browser hydration fixes. Build/test execution pending on local workstation.
 
-### Phase 1F â€” Homepage Flight catalogue field diagnostic
+### Phase 1F — Homepage Flight catalogue field diagnostic
 
 - Added opt-in `--field-breakdown` to the existing read-only HTML payload audit to count selected serialized catalogue field-name occurrences inside inline Flight scripts. This is diagnostic only; counts are not byte attribution and are not a reliable measure of optimization savings.
 - Inspected root layout, SSR snapshot mapping and client catalogue provider. Shared catalogue fields serve homepage, search, category and sidebar consumers; no unverified field removals were made.
 - Run `node scripts/audit-html-payload.mjs http://127.0.0.1:3000/ --field-breakdown --max-html-kb=520 --max-flight-kb=390` after a fresh production build. Automated and browser checks pending.
 
-### Phase 1G â€” Flight string-value diagnostic
+### Phase 1G — Flight string-value diagnostic
 
 - Extended opt-in `--field-breakdown` to estimate escaped byte sizes of selected quoted string values in the inline Flight stream, alongside existing field-name counts. Nested objects and arrays are deliberately excluded. This is a diagnostic estimate, not a total byte breakdown.
 - Homepage 512.1 KB HTML / 382.2 KB Flight remains the measured baseline; no application payload optimization or UI change in this commit. Run frontend verification and the audit locally before selecting a field to optimize.
 
-### Phase 1H â€” Trim null optional category detail keys from SSR catalogue
+### Phase 1H — Trim null optional category detail keys from SSR catalogue
 
 - In `loadPublicPortalSnapshot`, omit null/undefined optional category-detail properties after mapping each published list item. Preserve every populated detail object, translations, search index, dates, links, category and sidebar metadata. Detail pages continue to load their own full API records.
 - This is a conservative real serialization change, not a category-specific fetch redesign. Payload savings depend on the number of null detail properties; previous homepage baseline: 512.1 KB decoded HTML and 382.2 KB inline Flight.
 - Local verification pending: `npm run verify:frontend`, homepage payload audit, homepage/category/search/sidebar browser smoke checks in EN/MR/HI.
 
-### Phase 1I â€” Compact populated SSR category-detail objects
+### Phase 1I — Compact populated SSR category-detail objects
 
 - Recursively omit only null/undefined **object properties** inside populated category-detail objects in the initial public SSR catalogue. Preserve arrays (including positions), empty strings, zero, false, all non-null data, translations and search fields. Full post detail API responses are unchanged.
 - This is an incremental SSR serialization optimization; it does not yet replace the shared catalogue with separate listing endpoints. Baseline after 1H: 504.7 KB HTML / 374.8 KB Flight. Actual reduction depends on nullable values in published records.
 - Local tests and browser smoke checks pending: `npm run verify:frontend`, payload audit, EN/MR/HI homepage/category/search/sidebar and post-detail routes.
 
-### Phase 1J â€” Remove full tool instructions from SSR listing catalogue
+### Phase 1J — Remove full tool instructions from SSR listing catalogue
 
 - Inspected homepage `HomePage.tsx`, `ToolsPage.tsx`, `PortalPostDetail.tsx` and `portal-content.ts`: homepage badges use `tool_key`; tool listings/quick utility selection consume tool metadata. Preserve `tool_key`, `is_interactive` and `configuration`, and remove only `instructions_en`, `instructions_mr`, `instructions_hi` from SSR listing copies.
 - Full tool post detail pages use their dedicated detail API response; client catalogue refresh remains unchanged. No job or other populated detail objects were removed because listing/filter dependencies have not been fully audited.
 - Baseline after 1I: 503.0 KB HTML / 373.1 KB Flight. Savings are content-dependent; run `npm run verify:frontend` and the payload audit locally, plus tool quick-utility and EN/MR/HI post detail smoke checks.
 
-### Phase 1K â€” Optional nested Flight span diagnostics
+### Phase 1K — Optional nested Flight span diagnostics
 
 - Added `--nested-breakdown` to `scripts/audit-html-payload.mjs`, reporting approximate escaped script span sizes for populated category details and important links, plus object counts, largest span and incomplete scans. This is read-only and does not change public page data.
 - Results are **diagnostic**, not decoded JSON sizes or additive byte attribution. Script escaping and Flight framing may affect counts. Compare with `--field-breakdown` before deciding whether any populated fields can safely be omitted.
 - Last measured baseline (Phase 1J): 501.5 KB HTML / 371.6 KB Flight. Local run pending: `node scripts/audit-html-payload.mjs http://127.0.0.1:3000/ --field-breakdown --nested-breakdown --max-html-kb=520 --max-flight-kb=390`.
 
-### Phase 1L â€” Compact job details in initial SSR catalogue
+### Phase 1L — Compact job details in initial SSR catalogue
 
 - In `src/lib/seo.ts`, remove nested `job_details.posts` (vacancy/education/fee rows) and duplicate `job_details.important_links` **only** from the initial server-side listing snapshot. Keep job summary fields and top-level `important_links` for listing/search consumers. Full job details continue to come from dedicated detail requests.
 - Phase 1K baseline: 501.5 KB HTML / 371.6 KB Flight. Nested `job_details` measured 30.6 KB, with a 26.2 KB largest object; these are approximate encoded spans, not guaranteed savings.
 - Pending local verification: frontend checks, homepage payload budget audit, Jobs filters, multilingual search, and full job-detail pages including vacancy/education/fee tables. Avoid treating a successful push as passing browser regressions.
 
-### Phase 1L follow-up â€” TypeScript required property fix
+### Phase 1L follow-up — TypeScript required property fix
 
 - Corrected SSR compact `JobDetails` to retain `important_links: []` because the shared `JobDetails` interface requires the property. Top-level `item.important_links` remains unchanged, and full job-detail API data remains unaffected.
 - Reported local `npm run verify:frontend` failure TS2741 at `src/lib/seo.ts:387`; local rerun and fresh standalone rebuild required after pulling this fix.
 
-### Phase 1M â€” Coalesce rapid client resume refreshes
+### Phase 1M — Coalesce rapid client resume refreshes
 
 - Reviewed `PortalDataProvider` revision-based loading, cache restoration, shared refresh coordinator and the 30-second visible-tab polling interval. Existing coordinator already deduplicates overlapping requests; avoid replacing it.
 - Increased the focus/visibility resume-event deduplication window from 1 to 5 seconds to prevent rapid tab/window switching from issuing redundant revision checks. Explicit publication invalidations and periodic polling are unchanged.
 - This reduces potential revision API traffic only; no homepage SSR payload reduction is expected. Local `npm run verify:frontend` and browser checks for tab switching, publication updates and public routes remain pending.
 
-### Phase 1N â€” Public route runtime smoke audit
+### Phase 1N — Public route runtime smoke audit
 
 - Added read-only `scripts/audit-public-routes.mjs`: requests homepage, all eight public category listing routes and search; checks HTTP 200 and complete HTML document, reports approximate response sizes, and exits nonzero on failures. Does not require browser dependencies or alter application behavior.
 - Local run: `node scripts/audit-public-routes.mjs http://127.0.0.1:3000`, alongside the existing `npm run verify:frontend` and `scripts/audit-html-payload.mjs` checks.
 - Browser-only acceptance still pending: test widths 320px, 375px, 768px, desktop; EN/MR/HI language switching; category filters and search; published job details including vacancy/education/fee tables; loading/empty states; focus/visibility refresh and touch targets. Automated HTTP checks do **not** claim responsive or hydration coverage.
 - Baseline after Phase 1L: 476.7 KB HTML / 346.8 KB Flight. Phase 1M intentionally did not alter initial HTML.
 
-### Phase 1O â€” Consolidated performance release gate
+### Phase 1O — Consolidated performance release gate
 
 - Added `scripts/verify-performance-release.mjs` and `npm run verify:performance-release`. Runs existing public-route smoke audit (10 routes) and homepage payload budget audit (520 KB decoded HTML, 390 KB inline Flight) against an explicit origin; `--with-frontend` additionally runs tracked frontend tests and production build. Read-only: no deployment or application behavior changes.
 - Run: `npm run verify:performance-release -- http://127.0.0.1:3000` or `npm run verify:performance-release -- http://127.0.0.1:3000 --with-frontend`. The server must already be running, and frontend build may require restart to test fresh artifacts.
 - Latest user-reported verified baseline: 476.7 KB HTML, 346.8 KB Flight; 10/10 public route HTTP checks and frontend automated regression passed. New consolidated runner execution is pending.
 - **Not production sign-off:** Browser hydration and responsive widths (320/375/768/desktop), touch targets, EN/MR/HI, search/filter interaction, post-detail API tables, admin authentication/IP access, SEO and deployment runtime still require separate verification. Do not deploy based solely on this script.
 
-### Phase 1O follow-up â€” ESLint correction
+### Phase 1O follow-up — ESLint correction
 
 - Removed an unused `resolve` import in `scripts/verify-performance-release.mjs` after the extended local release check reported a zero-warning ESLint failure. No runtime application changes.
 - User-confirmed basic consolidated audit: 10/10 routes passed; 476.7 KB HTML and 346.8 KB Flight within budgets. Extended frontend verification must be rerun after this fix.
 
-### v1.0.7 preparation â€” All public HTML size audit
+### v1.0.7 preparation — All public HTML size audit
 
 - Added read-only `scripts/audit-all-html-sizes.mjs` and `npm run audit:all-html`. Discovers public routes through sitemap indexes, sitemap URLs and category listing links; measures decoded HTML, inline Flight and other HTML, HTTP status, and optional Content-Length transfer estimate. Exports sorted `reports/all-html-sizes.csv`.
 - Usage: `node scripts/audit-all-html-sizes.mjs http://127.0.0.1:3000` (optional second argument max pages, default 2000). Run against an already running standalone server; do not rebuild concurrently. Discovery is not a guarantee of all client-only or unlinked routes.
 - No local runtime execution performed by connector; user must run and inspect CSV before v1.0.7 release.
 
-### All HTML size audit follow-up â€” Static App Router coverage
+### All HTML size audit follow-up — Static App Router coverage
 
 - Added tracked `src/app/**/page.tsx` static-route discovery to the HTML size audit, including About, Contact, legal, Saved, Updates, Tags and other public pages. Dynamic segments still require actual sitemap or listing URLs; private admin and ledger routes are excluded. No application behavior changes.
 - The earlier 49-URL audit was incomplete for static pages; rerun `npm run audit:all-html -- http://127.0.0.1:3000` after pulling to obtain the expanded list. Audit execution pending on user's machine.

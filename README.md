@@ -1,4 +1,4 @@
-﻿<!--
+<!--
 File Location: shivanyams/README.md
 Reference Repositories: shivanya-sdk (sdk-v2); shivanya-auth (auth-v2)
 Repository Commit: 0679dd39aab9b6dae3af3b1018988429f5dbe400
@@ -7,7 +7,7 @@ Cleanup Status: Clean
 Cleanup Info: Published npm installation and owner-confirmed checks; production validation pending. UI/CSS: 0.
 -->
 
-# ShivanyaMS V2 â€” Public Information Portal
+# ShivanyaMS V2 — Public Information Portal
 
 ShivanyaMS is an independent public-information website for government jobs, schemes, examinations, admit cards, results, guides, videos and online utilities. It is not a government department or official recruitment authority. Always verify official notices and links before publishing.
 
@@ -31,7 +31,7 @@ The Auth frontend's committed default can differ from the owner's local override
 - English, Marathi and Hindi content, category-specific forms, important dates/links, documents, FAQs and related posts.
 - Admin add/edit, draft/autosave, preview, version history and publish; published parent workflow dates refresh when related Exams, Admit Cards and Results are published or withdrawn.
 - Browser-local image/PDF and calculation utilities, shared authentication, saved posts and engagement/moderation.
-- Admin SEO section: live 0â€“100 advisory checklist, effective metadata counters, focus keyword (first related tag), search preview and category-specific checks. Guides expose language-specific SEO metadata; other categories retain English metadata with multilingual content analysis.
+- Admin SEO section: live 0–100 advisory checklist, effective metadata counters, focus keyword (first related tag), search preview and category-specific checks. Guides expose language-specific SEO metadata; other categories retain English metadata with multilingual content analysis.
 
 ## Local development (PowerShell)
 
@@ -67,8 +67,8 @@ Use HTTPS, trusted reverse-proxy settings, secure cookies, appropriate CORS/CSRF
 
 ## Project documentation
 
-- [Repository rules](AGENTS.md) â€” owner-controlled rules; preserve.
-- [Project reports](PROJECT_REPORTS.md) and [file inventory](PROJECT_STRUCTURE.md) â€” historical review status and current evidence.
+- [Repository rules](AGENTS.md) — owner-controlled rules; preserve.
+- [Project reports](PROJECT_REPORTS.md) and [file inventory](PROJECT_STRUCTURE.md) — historical review status and current evidence.
 - [CSS organization](src/styles/organized/AI-GUIDE.md) and [comment moderation](src/config/COMMENT-MODERATION.md).
 
 Active branch: `shiv-v2`. Keep changes scoped, review diffs, and verify before release.

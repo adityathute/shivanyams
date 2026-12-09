@@ -133,7 +133,7 @@ export function VideosPage() {
         <section className="videos-panel" ref={panelRef} aria-busy={isLoading}>
           <header className="videos-panel-header">
             <div className="videos-panel-heading">
-              <h2>{t("latestVideosGuides")}</h2>
+              <h2><span className="videos-title-desktop">{t("latestVideosGuides")}</span><span className="videos-title-mobile">{language === "mr" ? "नवीन व्हिडिओ" : language === "hi" ? "नए वीडियो" : "Latest Videos"}</span></h2>
               <span>{videos.length} {t("videosCount")}</span>
             </div>
             <Select

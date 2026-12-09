@@ -36,7 +36,7 @@ const budgetArgs = process.argv.slice(3);
 const budgets = new Map();
 for (const arg of budgetArgs) {
   const match = /^--max-(html|flight)-kb=(\d+(?:\.\d+)?)$/.exec(arg);
-  if (!match) { if (arg === "--field-breakdown") continue; throw new Error("Unknown audit argument: " + arg); }
+  if (!match) { if (arg === "--field-breakdown" || arg === "--nested-breakdown") continue; throw new Error("Unknown audit argument: " + arg); }
   budgets.set(match[1], Number(match[2]));
 }
 const url = process.argv[2];
@@ -94,6 +94,58 @@ if (url) {
       console.log("Quoted Flight field values (approximate escaped bytes; excludes nested objects):");
       console.table(quotedValueRows.sort((a, b) => b.encodedValueKB - a.encodedValueKB));
     }
+  }
+  // Estimate escaped serialized spans of populated nested catalogue objects.
+  // Flight uses a JavaScript string wrapper; scan that wrapper without eval,
+  // accounting for quoted strings so braces inside text do not end an object.
+  // These are raw script spans, not decoded JSON sizes or exclusive attribution.
+  if (process.argv.includes("--nested-breakdown")) {
+    const fields = ["job_details", "scheme_details", "examination_details",
+      "admit_card_details", "result_details", "article_guide_details",
+      "tool_details", "important_links"];
+    const rows = [];
+    for (const field of fields) {
+      const keyPattern = new RegExp('\\\\?"' + field + '\\\\?"\\s*:\\s*', "g");
+      let count = 0;
+      let total = 0;
+      let largest = 0;
+      let incomplete = 0;
+      for (const script of flightScripts) {
+        for (const match of script.matchAll(keyPattern)) {
+          let start = match.index + match[0].length;
+          if (script[start] === "\\") start++;
+          if (script[start] !== "{" && script[start] !== "[") continue;
+          const stack = [script[start] === "{" ? "}" : "]"];
+          let quoted = false;
+          let escaped = false;
+          let end = -1;
+          for (let i = start + 1; i < script.length; i++) {
+            const char = script[i];
+            if (escaped) { escaped = false; continue; }
+            if (char === "\\") { escaped = true; continue; }
+            if (char === '"') { quoted = !quoted; continue; }
+            if (quoted) continue;
+            if (char === "{" || char === "[") stack.push(char === "{" ? "}" : "]");
+            else if (char === "}" || char === "]") {
+              if (stack.pop() !== char) break;
+              if (!stack.length) { end = i + 1; break; }
+            }
+          }
+          if (end < 0) { incomplete++; continue; }
+          const size = bytes(script.slice(start, end));
+          count++;
+          total += size;
+          largest = Math.max(largest, size);
+        }
+      }
+      if (count || incomplete) rows.push({
+        field, objects: count, encodedSpanKB: +(total / 1024).toFixed(1),
+        largestKB: +(largest / 1024).toFixed(1), incomplete,
+      });
+    }
+    console.log("Nested Flight spans (approximate; encoded script bytes, not additive):");
+    console.table(rows.sort((a, b) => b.encodedSpanKB - a.encodedSpanKB));
+    console.log("Incomplete spans may indicate Flight chunk boundaries or alternate escaping; do not treat them as zero-byte values.");
   }
   for (const [metric, maximum] of budgets) {
     const measured = metric === "html" ? htmlKB : flightKB;

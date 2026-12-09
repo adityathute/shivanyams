@@ -799,3 +799,9 @@ Account/browser event grouping, original snapshots preserved; IP informational o
 - Inspected homepage `HomePage.tsx`, `ToolsPage.tsx`, `PortalPostDetail.tsx` and `portal-content.ts`: homepage badges use `tool_key`; tool listings/quick utility selection consume tool metadata. Preserve `tool_key`, `is_interactive` and `configuration`, and remove only `instructions_en`, `instructions_mr`, `instructions_hi` from SSR listing copies.
 - Full tool post detail pages use their dedicated detail API response; client catalogue refresh remains unchanged. No job or other populated detail objects were removed because listing/filter dependencies have not been fully audited.
 - Baseline after 1I: 503.0 KB HTML / 373.1 KB Flight. Savings are content-dependent; run `npm run verify:frontend` and the payload audit locally, plus tool quick-utility and EN/MR/HI post detail smoke checks.
+
+### Phase 1K — Optional nested Flight span diagnostics
+
+- Added `--nested-breakdown` to `scripts/audit-html-payload.mjs`, reporting approximate escaped script span sizes for populated category details and important links, plus object counts, largest span and incomplete scans. This is read-only and does not change public page data.
+- Results are **diagnostic**, not decoded JSON sizes or additive byte attribution. Script escaping and Flight framing may affect counts. Compare with `--field-breakdown` before deciding whether any populated fields can safely be omitted.
+- Last measured baseline (Phase 1J): 501.5 KB HTML / 371.6 KB Flight. Local run pending: `node scripts/audit-html-payload.mjs http://127.0.0.1:3000/ --field-breakdown --nested-breakdown --max-html-kb=520 --max-flight-kb=390`.

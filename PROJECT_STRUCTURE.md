@@ -13,19 +13,19 @@ Cleanup Info: Register shared workflow service; existing classifications retaine
 
 **Repository:** `adityathute/shivanyams`  
 **Branch:** `shiv-v2`  
-**Source snapshot:** `de5e2a56eea778efb4e4cd5b1759a0358c9ef5d0` plus GA4 v1.0.6 candidate changes (482 tracked paths).
+**Source snapshot:** `877c6846b9b10b8c84149f11a844bcf8034d5be9` (516 tracked paths).
 **Inventory rule:** Every tracked file in the source snapshot plus this inventory file itself is listed below. New or moved files must be added/updated in the next report refresh.
 
 ## Summary
 
 | Metric | Count |
 |---|---:|
-| Total tracked files | 482 |
+| Total tracked files | 516 |
 | Clean | 81 |
-| Cleanup Pending | 349 |
+| Cleanup Pending | 383 |
 | Not Reviewed | 52 |
 | Organized | 105 |
-| Legacy | 377 |
+| Legacy | 411 |
 | Reviewed files | 430 |
 
 **Classification note:** `Organized` means the file has been inspected, corrected and brought in line with current project standards; folder location alone does not determine this label. `Legacy` means older, incomplete, unmodernized or unmigrated code. `Not Reviewed` files remain provisionally `Legacy` until their audit. Cleanup Status and Structure Status are related but separately tracked.
@@ -558,8 +558,43 @@ Step 12.5.4.4 stages 1–7 completed in local automated scope; final evidence an
 | 475 | `shivanyams/src/app/admin/statistics/page.tsx` | Cleanup Pending | Organized |
 | 476 | `shivanyams/src/app/admin/statistics/StatisticsCards.tsx` | Cleanup Pending | Organized |
 | 477 | `shivanyams/backend/apps/portal/statistics.py` | Cleanup Pending | Organized |
-| 482 | `shivanyams/src/app/admin/AdminDashboard.tsx` | Cleanup Pending | Legacy |
+| 478 | `shivanyams/src/app/admin/AdminDashboard.tsx` | Cleanup Pending | Legacy |
 | 479 | `shivanyams/src/components/analytics/AnalyticsConsent.tsx` | Cleanup Pending | Legacy |
 | 480 | `shivanyams/src/components/analytics/GoogleAnalytics.tsx` | Cleanup Pending | Legacy |
 | 481 | `shivanyams/src/i18n/dictionaries/AnalyticsDictionary.ts` | Cleanup Pending | Legacy |
 | 482 | `shivanyams/src/styles/legacy/components/analytics/AnalyticsConsent.css` | Cleanup Pending | Legacy |
+
+| 483 | `shivanyams/public/images/404/404-480.webp` | Cleanup Pending | Legacy |
+| 484 | `shivanyams/public/images/404/404-640.webp` | Cleanup Pending | Legacy |
+| 485 | `shivanyams/public/images/404/404-960.webp` | Cleanup Pending | Legacy |
+| 486 | `shivanyams/public/images/admit-cards/admit-cards-480.webp` | Cleanup Pending | Legacy |
+| 487 | `shivanyams/public/images/admit-cards/admit-cards-640.webp` | Cleanup Pending | Legacy |
+| 488 | `shivanyams/public/images/admit-cards/admit-cards-960.webp` | Cleanup Pending | Legacy |
+| 489 | `shivanyams/public/images/exams/exams-480.webp` | Cleanup Pending | Legacy |
+| 490 | `shivanyams/public/images/exams/exams-640.webp` | Cleanup Pending | Legacy |
+| 491 | `shivanyams/public/images/exams/exams-960.webp` | Cleanup Pending | Legacy |
+| 492 | `shivanyams/public/images/guides/guides-480.webp` | Cleanup Pending | Legacy |
+| 493 | `shivanyams/public/images/guides/guides-640.webp` | Cleanup Pending | Legacy |
+| 494 | `shivanyams/public/images/guides/guides-960.webp` | Cleanup Pending | Legacy |
+| 495 | `shivanyams/public/images/hero/hero-1440.webp` | Cleanup Pending | Legacy |
+| 496 | `shivanyams/public/images/hero/hero-2048.webp` | Cleanup Pending | Legacy |
+| 497 | `shivanyams/public/images/hero/hero-960.webp` | Cleanup Pending | Legacy |
+| 498 | `shivanyams/public/images/jobs/jobs-480.webp` | Cleanup Pending | Legacy |
+| 499 | `shivanyams/public/images/jobs/jobs-640.webp` | Cleanup Pending | Legacy |
+| 500 | `shivanyams/public/images/jobs/jobs-960.webp` | Cleanup Pending | Legacy |
+| 501 | `shivanyams/public/images/logo/logo-1263.webp` | Cleanup Pending | Legacy |
+| 502 | `shivanyams/public/images/logo/logo-128.webp` | Cleanup Pending | Legacy |
+| 503 | `shivanyams/public/images/logo/logo-256.webp` | Cleanup Pending | Legacy |
+| 504 | `shivanyams/public/images/logo/logo-512.png` | Cleanup Pending | Legacy |
+| 505 | `shivanyams/public/images/results/results-480.webp` | Cleanup Pending | Legacy |
+| 506 | `shivanyams/public/images/results/results-640.webp` | Cleanup Pending | Legacy |
+| 507 | `shivanyams/public/images/results/results-960.webp` | Cleanup Pending | Legacy |
+| 508 | `shivanyams/public/images/schemes/schemes-480.webp` | Cleanup Pending | Legacy |
+| 509 | `shivanyams/public/images/schemes/schemes-640.webp` | Cleanup Pending | Legacy |
+| 510 | `shivanyams/public/images/schemes/schemes-960.webp` | Cleanup Pending | Legacy |
+| 511 | `shivanyams/public/images/tools/tools-480.webp` | Cleanup Pending | Legacy |
+| 512 | `shivanyams/public/images/tools/tools-640.webp` | Cleanup Pending | Legacy |
+| 513 | `shivanyams/public/images/tools/tools-960.webp` | Cleanup Pending | Legacy |
+| 514 | `shivanyams/public/images/videos/videos-480.webp` | Cleanup Pending | Legacy |
+| 515 | `shivanyams/public/images/videos/videos-640.webp` | Cleanup Pending | Legacy |
+| 516 | `shivanyams/public/images/videos/videos-960.webp` | Cleanup Pending | Legacy |

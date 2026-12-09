@@ -31,14 +31,21 @@ Product/repository identity is SHIVANYAMS V2. The npm package metadata records r
 
 | Metric | Count |
 |---|---:|
-| Total tracked files | 482 |
+| Total tracked files | 516 |
 | Clean | 81 |
-| Cleanup Pending | 349 |
+| Cleanup Pending | 383 |
 | Not Reviewed | 52 |
 | Reviewed files | 430 |
 | Review completion | 89.2% |
 | Organized | 105 |
-| Legacy | 377 |
+| Legacy | 411 |
+
+## Optimized public image integration — shiv-v2
+
+- Asset commit `c5ccf795`: 34 image files in 11 folders. Integration commit `877c6846`: eight category illustration components, 404, header/footer/about logos, and hero responsive CSS updated to WebP.
+- Next.js Image `sizes` hints added for category/404 assets; legacy PNG assets retained for compatibility. Three hero widths are selected through CSS media queries.
+- Repository inventory: 516 tracked files; new 34 binary assets provisionally Cleanup Pending / Legacy pending visual, browser and performance verification. Source-only review performed; TypeScript, lint, production build, browser responsive behavior, image optimization endpoints, structured-data schema and SEO validation not executed.
+- Follow-up: verify exact image intrinsic dimensions, real device rendering, image preloading and Organization schema logo reference before legacy asset cleanup.
 
 ## v1.0.6 candidate — Jobs listing and optional GA4
 

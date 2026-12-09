@@ -812,3 +812,53 @@ a.videos-card {
     --video-state-min: max(252px, calc(56.25cqi + 196px));
   }
 }
+
+/* Videos listing: same compact mobile title/count and full-width filter
+   arrangement as the other category pages. Desktop remains unchanged. */
+.videos-title-mobile { display: none; }
+@media (max-width: 760px) {
+  .videos-panel-header {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+  .videos-panel-heading {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-width: 0;
+    width: 100%;
+  }
+  .videos-panel-heading h2 {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    font-size: 16px;
+  }
+  .videos-title-desktop { display: none; }
+  .videos-title-mobile {
+    display: block;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .videos-panel-heading > span {
+    flex: 0 0 auto;
+    white-space: nowrap;
+    font-size: 11px;
+  }
+  .videos-panel-header > .shivanya-select-field {
+    width: 100%;
+    max-width: none;
+    flex: 0 0 auto;
+  }
+  .videos-panel-header .videos-sort-select {
+    width: 100%;
+    min-height: 40px;
+  }
+}

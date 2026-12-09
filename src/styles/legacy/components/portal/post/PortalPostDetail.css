@@ -3944,3 +3944,28 @@
     max-width: 104px;
   }
 }
+
+/* Compact sidebar rows (Jobs, Exams, Results) use their content width instead
+   of reserving Admit Cards' 112px schedule column. Shared by home/detail. */
+.post-sidebar-category-link > .post-sidebar-deadline-group.post-sidebar-status-compact,
+.right-column .post-sidebar-category-link > .post-sidebar-deadline-group.post-sidebar-status-compact,
+.portal-post-detail .right-column .post-sidebar-category-link > .post-sidebar-deadline-group.post-sidebar-status-compact {
+  flex: 0 0 auto;
+  width: max-content;
+  min-width: 0;
+  max-width: 112px;
+  margin-left: auto;
+  align-items: flex-end;
+  text-align: right;
+}
+.post-sidebar-category-link > .post-sidebar-status-compact > .post-sidebar-status-date,
+.right-column .post-sidebar-status-compact > .post-sidebar-status-date {
+  width: auto;
+  max-width: 100%;
+  text-align: right;
+}
+.post-sidebar-category-link > .post-sidebar-status-compact > .post-sidebar-status-badge,
+.right-column .post-sidebar-status-compact > .post-sidebar-status-badge {
+  align-self: flex-end;
+  text-align: center;
+}

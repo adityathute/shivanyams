@@ -33,9 +33,9 @@ const privacyPageDictionary = {
     hi: "अंतिम अपडेट:",
   },
 updatedDate: {
-  en: "8 December 2026",
-  mr: "८ डिसेंबर २०२६",
-  hi: "8 दिसंबर 2026",
+  en: "9 December 2026",
+  mr: "९ डिसेंबर २०२६",
+  hi: "9 दिसंबर 2026",
 },
 
   welcomeParagraph: {
@@ -158,6 +158,46 @@ section5Paragraph1: {
     hi: "SHIVANYAMS का तृतीय-पक्ष वेबसाइटों या सेवाओं की गोपनीयता प्रक्रियाओं पर नियंत्रण नहीं है। उनका उपयोग करने से पहले कृपया उनकी गोपनीयता नीतियां पढ़ें।",
   },
 
+  toolDataTitle: {
+    en: "Online File and Document Tools",
+    mr: "ऑनलाइन फाइल आणि दस्तऐवज टूल्स",
+    hi: "ऑनलाइन फ़ाइल और दस्तावेज़ टूल्स",
+  },
+  toolDataParagraph: {
+    en: "Image, signature and PDF tools may access files you select to perform the requested operation. Handling varies by tool and may involve processing in your browser or an external service. Do not assume every tool is browser-only or that uploaded files are immediately deleted unless that tool expressly confirms it. Avoid uploading sensitive documents unless necessary.",
+    mr: "प्रतिमा, स्वाक्षरी आणि PDF टूल्स निवडलेल्या फाइल्सवर आवश्यक प्रक्रिया करू शकतात. टूलनुसार प्रक्रिया ब्राउझरमध्ये किंवा बाह्य सेवेद्वारे होऊ शकते. प्रत्येक टूल फक्त ब्राउझरमध्ये चालते किंवा अपलोड केलेल्या फाइल्स लगेच हटवल्या जातात असे स्पष्ट पुष्टीशिवाय गृहीत धरू नका. आवश्यक नसल्यास संवेदनशील कागदपत्रे अपलोड करू नका.",
+    hi: "इमेज, हस्ताक्षर और PDF टूल्स चुनी गई फ़ाइलों पर आवश्यक कार्रवाई कर सकते हैं। टूल के अनुसार प्रक्रिया ब्राउज़र या बाहरी सेवा में हो सकती है। स्पष्ट पुष्टि के बिना यह न मानें कि हर टूल केवल ब्राउज़र में चलता है या अपलोड की गई फ़ाइलें तुरंत मिटा दी जाती हैं। अनावश्यक रूप से संवेदनशील दस्तावेज़ अपलोड न करें।",
+  },
+  accountDataTitle: {
+    en: "Accounts and Saved Posts",
+    mr: "खाती आणि जतन केलेल्या पोस्ट",
+    hi: "खाते और सेव की गई पोस्ट",
+  },
+  accountDataParagraph: {
+    en: "When account features are used, we may store your name, email address, account identifier, authentication or session records, and saved jobs, schemes or other posts. Authentication information is used to manage access; do not send passwords by email. To request deletion of account and related portal records, contact hello@shivanyams.com. Some records may be retained for security, backups or legal obligations.",
+    mr: "खाते सुविधा वापरताना नाव, ईमेल, खाते ओळख, प्रमाणीकरण किंवा सत्र नोंदी आणि जतन केलेल्या नोकऱ्या, योजना किंवा इतर पोस्ट साठवल्या जाऊ शकतात. प्रवेश व्यवस्थापनासाठी प्रमाणीकरण माहिती वापरली जाते; पासवर्ड ईमेलने पाठवू नका. खाते आणि संबंधित पोर्टल नोंदी हटवण्याची विनंती hello@shivanyams.com वर करा. सुरक्षा, बॅकअप किंवा कायदेशीर कारणांसाठी काही नोंदी ठेवाव्या लागू शकतात.",
+    hi: "खाता सुविधाओं के उपयोग पर नाम, ईमेल, खाता पहचान, प्रमाणीकरण या सत्र रिकॉर्ड और सेव की गई नौकरियां, योजनाएं या अन्य पोस्ट संग्रहीत हो सकती हैं। प्रवेश प्रबंधन के लिए प्रमाणीकरण जानकारी उपयोग होती है; पासवर्ड ईमेल से न भेजें। खाते और संबंधित पोर्टल रिकॉर्ड हटाने के लिए hello@shivanyams.com पर संपर्क करें। सुरक्षा, बैकअप या कानूनी कारणों से कुछ रिकॉर्ड रखे जा सकते हैं।",
+  },
+  communityDataTitle: {
+    en: "Comments, Reports and Feedback",
+    mr: "टिप्पण्या, तक्रारी आणि अभिप्राय",
+    hi: "टिप्पणियां, रिपोर्ट और फ़ीडबैक",
+  },
+  communityDataParagraph: {
+    en: "Comments, questions, error reports and feedback you submit may be stored with relevant account, contact and submission details. Submissions may be reviewed, moderated or removed to prevent abuse and address reports. Public comments may be visible to other visitors; avoid sharing personal or sensitive information.",
+    mr: "तुमच्या टिप्पण्या, प्रश्न, त्रुटी अहवाल आणि अभिप्राय संबंधित खाते, संपर्क व सादरीकरण तपशीलांसह साठवले जाऊ शकतात. गैरवापर रोखण्यासाठी आणि तक्रारी सोडवण्यासाठी त्यांचे पुनरावलोकन, नियंत्रण किंवा हटवणे होऊ शकते. सार्वजनिक टिप्पण्या इतरांना दिसू शकतात; संवेदनशील माहिती देऊ नका.",
+    hi: "आपकी टिप्पणियां, प्रश्न, त्रुटि रिपोर्ट और फ़ीडबैक संबंधित खाते, संपर्क और सबमिशन विवरण के साथ संग्रहीत हो सकते हैं। दुरुपयोग रोकने और रिपोर्ट का समाधान करने के लिए उनकी समीक्षा, मॉडरेशन या हटाना संभव है। सार्वजनिक टिप्पणियां अन्य लोगों को दिख सकती हैं; संवेदनशील जानकारी साझा न करें।",
+  },
+  advertisingDataTitle: {
+    en: "Advertising and Third-Party Cookies",
+    mr: "जाहिराती आणि तृतीय-पक्ष कुकीज",
+    hi: "विज्ञापन और तृतीय-पक्ष कुकीज़",
+  },
+  advertisingDataParagraph: {
+    en: "If third-party advertising is enabled, providers such as Google AdSense may use cookies or similar identifiers to deliver, measure and, where permitted, personalize ads under their own policies. Ad-related consent choices will depend on the advertising services actually enabled. Newsletter subscriptions are optional and can be stopped using the unsubscribe option.",
+    mr: "तृतीय-पक्ष जाहिराती सुरू असल्यास Google AdSense सारखे प्रदाते त्यांच्या धोरणांनुसार जाहिराती दाखवण्यासाठी, मोजण्यासाठी आणि परवानगी असल्यास वैयक्तिकृत करण्यासाठी कुकीज वापरू शकतात. जाहिरातींचे संमती पर्याय प्रत्यक्ष सुरू असलेल्या सेवांवर अवलंबून असतात. वृत्तपत्र सदस्यत्व ऐच्छिक आहे आणि सदस्यत्व रद्द करता येते.",
+    hi: "तृतीय-पक्ष विज्ञापन चालू होने पर Google AdSense जैसे प्रदाता अपनी नीतियों के अनुसार विज्ञापन दिखाने, मापने और अनुमति होने पर वैयक्तिकृत करने के लिए कुकीज़ इस्तेमाल कर सकते हैं। विज्ञापन सहमति विकल्प वास्तव में सक्रिय सेवाओं पर निर्भर हैं। न्यूज़लेटर सदस्यता वैकल्पिक है और अनसब्सक्राइब की जा सकती है।",
+  },
   section6Title: {
     en: "6. External Links",
     mr: "6. बाह्य लिंक",

@@ -247,6 +247,7 @@ export function HomePage() {
       results: "result",
       "admit-cards": "admit",
       guides: "guide",
+      videos: "video",
       tools: "tool",
     } as const;
 

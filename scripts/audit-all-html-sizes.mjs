@@ -7,6 +7,7 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { resolve } from "node:path";
+import { gzipSync, brotliCompressSync } from "node:zlib";
 
 const origin = process.argv[2] || "http://127.0.0.1:3000";
 const base = new URL(origin);
@@ -26,7 +27,7 @@ const tracked = execFileSync("git", ["ls-files", "-z", "src/app"], { cwd: reposi
 const excludedRoots = new Set(["admin", "ledger"]);
 for (const file of tracked) {
   if (!/^src\/app\/(?:.*\/)?page\.[cm]?[jt]sx?$/.test(file)) continue;
-  const segments = file.replace(/^src\/app\//, "").replace(/\/page\.[cm]?[jt]sx?$/, "").split("/").filter(Boolean);
+  const segments = file.replace(/^src\/app\//, "").replace(/(?:^|\/)page\.[cm]?[jt]sx?$/, "").split("/").filter(Boolean);
   if (excludedRoots.has(segments[0]) || segments.some(segment => segment.startsWith("[") || segment.startsWith("(") && segment.endsWith(")"))) continue;
   paths.add("/" + segments.join("/"));
 }
@@ -87,20 +88,26 @@ for (const path of all.slice(0, maxPages)) {
       .map(match => match[1]).filter(body => body.includes("self.__next_f.push"));
     const bytes = value => Buffer.byteLength(value, "utf8");
     const htmlBytes = bytes(html);
+    const encoding = response.headers.get("content-encoding") || "identity";
+    // Content-Length can be absent for chunked responses. Compression estimates
+    // use the decoded HTML and are not measurements of bytes sent on the wire.
+    const estimatedCompressedBytes = encoding === "br" ? brotliCompressSync(Buffer.from(html)).length
+      : encoding === "gzip" ? gzipSync(Buffer.from(html)).length : htmlBytes;
     const flightBytes = scripts.reduce((sum, body) => sum + bytes(body), 0);
     const valid = response.ok && /<html\b/i.test(html) && /<body\b/i.test(html);
     results.push({ path, status: response.status, htmlKB: +(htmlBytes / 1024).toFixed(1),
       flightKB: +(flightBytes / 1024).toFixed(1), otherKB: +((htmlBytes - flightBytes) / 1024).toFixed(1),
       transferKB: compressedHeader && /^\d+$/.test(compressedHeader) ? +(Number(compressedHeader) / 1024).toFixed(1) : "",
-      encoding: response.headers.get("content-encoding") || "identity", result: valid ? "PASS" : "FAIL" });
+      estimatedTransferKB: +(estimatedCompressedBytes / 1024).toFixed(1),
+      encoding, result: valid ? "PASS" : "FAIL" });
   } catch (error) {
-    results.push({ path, status: "ERR", htmlKB: 0, flightKB: 0, otherKB: 0, transferKB: "", encoding: "", result: "FAIL" });
+    results.push({ path, status: "ERR", htmlKB: 0, flightKB: 0, otherKB: 0, transferKB: "", estimatedTransferKB: "", encoding: "", result: "FAIL" });
     console.warn("Failed:", path, String(error));
   }
 }
 results.sort((a, b) => b.htmlKB - a.htmlKB);
 const csvCell = value => '"' + String(value).replace(/"/g, '""') + '"';
-const columns = ["path", "status", "htmlKB", "flightKB", "otherKB", "transferKB", "encoding", "result"];
+const columns = ["path", "status", "htmlKB", "flightKB", "otherKB", "transferKB", "estimatedTransferKB", "encoding", "result"];
 const csv = [columns.join(","), ...results.map(row => columns.map(key => csvCell(row[key])).join(","))].join("\r\n") + "\r\n";
 const directory = resolve("reports");
 await mkdir(directory, { recursive: true });
@@ -108,6 +115,6 @@ const output = resolve(directory, "all-html-sizes.csv");
 await writeFile(output, csv, "utf8");
 console.table(results.slice(0, 30));
 console.log("Audited", results.length, "of", all.length, "discovered URLs. Full report:", output);
-console.log("Transfer KB is only populated when Content-Length is provided; it is not a measured wire byte count.");
-console.log("Discovery covers sitemap URLs and links in initial category HTML, not private, client-only or unlinked routes.");
+console.log("Transfer KB uses Content-Length when supplied. estimatedTransferKB recompresses decoded HTML and is NOT measured wire traffic.");
+console.log("Discovery covers tracked public static routes, sitemap URLs and initial category links; private, client-only and unlinked dynamic routes may be absent.");
 if (results.some(row => row.result === "FAIL") || all.length > maxPages) process.exitCode = 1;

@@ -852,3 +852,10 @@ Account/browser event grouping, original snapshots preserved; IP informational o
 
 - Added tracked `src/app/**/page.tsx` static-route discovery to the HTML size audit, including About, Contact, legal, Saved, Updates, Tags and other public pages. Dynamic segments still require actual sitemap or listing URLs; private admin and ledger routes are excluded. No application behavior changes.
 - The earlier 49-URL audit was incomplete for static pages; rerun `npm run audit:all-html -- http://127.0.0.1:3000` after pulling to obtain the expanded list. Audit execution pending on user's machine.
+
+### HTML audit root-route and compression correction
+
+- Fixed static App Router discovery: `src/app/page.tsx` maps to `/` rather than bogus `/page.tsx` (which previously produced a false HTTP 404).
+- Added `estimatedTransferKB` (gzip/Brotli recompression estimate) when HTTP Content-Length is absent; `transferKB` retains actual Content-Length if provided. Estimates are explicitly not measured network transfer bytes.
+- Investigation: `src/app/layout.tsx` passes `getPublicPortalData()` into shared `PortalLayout` for normal public requests. The repeated ~345 KB Flight payload may be linked to this shared data, but its precise attribution and any safe optimization require further profiling. No runtime data-flow changes made.
+- Run locally: `npm run audit:all-html -- http://127.0.0.1:3000`; connector cannot execute the user's local server.

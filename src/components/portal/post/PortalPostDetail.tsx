@@ -1534,7 +1534,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
     : "";
 
   const sidebarCategorySections = useMemo(() => {
-    const orderKey = category === "videos" ? "jobs" : category;
+    const orderKey = category;
     const categoryOrder = POST_DETAIL_SIDEBAR_CATEGORY_ORDER[orderKey];
     return categoryOrder.filter((entry) => isPortalCategoryEnabled(entry)).map((entry) => {
       const type = categoryItemTypes[entry];

@@ -3945,47 +3945,39 @@
   }
 }
 
-/* Compact sidebar rows (Jobs, Exams, Results) use their content width instead
-   of reserving Admit Cards' 112px schedule column. Shared by home/detail. */
+/* Intrinsic-size sidebar status: the widest of the date or badge sets the
+   column width. Both children share one centered grid track, so short and
+   long labels always align without a fixed empty right-side column. */
 .post-sidebar-category-link > .post-sidebar-deadline-group.post-sidebar-status-compact,
 .right-column .post-sidebar-category-link > .post-sidebar-deadline-group.post-sidebar-status-compact,
 .portal-post-detail .right-column .post-sidebar-category-link > .post-sidebar-deadline-group.post-sidebar-status-compact {
-  flex: 0 0 auto;
+  display: grid;
+  grid-template-columns: minmax(0, max-content);
+  grid-template-rows: auto auto;
+  justify-items: center;
+  align-content: center;
+  flex: 0 1 auto;
   width: max-content;
   min-width: 0;
   max-width: 112px;
   margin-left: auto;
-  align-items: flex-end;
-  text-align: right;
-}
-.post-sidebar-category-link > .post-sidebar-status-compact > .post-sidebar-status-date,
-.right-column .post-sidebar-status-compact > .post-sidebar-status-date {
-  width: auto;
-  max-width: 100%;
-  text-align: right;
-}
-.post-sidebar-category-link > .post-sidebar-status-compact > .post-sidebar-status-badge,
-.right-column .post-sidebar-status-compact > .post-sidebar-status-badge {
-  align-self: flex-end;
-  text-align: center;
-}
-
-/* Keep compact sidebar groups flush to the right edge, but center the date
-   and badge against each other within that content-sized group. */
-.post-sidebar-category-link > .post-sidebar-deadline-group.post-sidebar-status-compact,
-.right-column .post-sidebar-category-link > .post-sidebar-deadline-group.post-sidebar-status-compact,
-.portal-post-detail .right-column .post-sidebar-category-link > .post-sidebar-deadline-group.post-sidebar-status-compact {
-  align-items: center;
+  gap: 3px;
   text-align: center;
 }
 .post-sidebar-category-link > .post-sidebar-status-compact > .post-sidebar-status-date,
 .right-column .post-sidebar-status-compact > .post-sidebar-status-date {
+  grid-column: 1;
+  grid-row: 1;
   width: 100%;
+  min-width: 0;
   text-align: center;
 }
 .post-sidebar-category-link > .post-sidebar-status-compact > .post-sidebar-status-badge,
 .right-column .post-sidebar-status-compact > .post-sidebar-status-badge {
+  grid-column: 1;
+  grid-row: 2;
+  justify-self: center;
   align-self: center;
-  margin-inline: auto;
+  margin: 0;
   text-align: center;
 }

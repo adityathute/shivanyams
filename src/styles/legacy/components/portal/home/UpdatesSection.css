@@ -1066,3 +1066,16 @@
     max-width: 112px;
   }
 }
+
+/* Job deadline: date above exactly one badge on desktop and mobile. */
+.update-row.update-row-has-deadline:not(.update-row-workflow-date) > .update-deadline-group { display:flex; flex-direction:column-reverse; align-items:center; justify-content:center; justify-self:end; gap:4px; min-width:100px; }
+.update-row.update-row-has-deadline:not(.update-row-workflow-date) > .update-deadline-group > .update-application-deadline { width:100%; text-align:center; }
+.update-row.update-row-has-deadline:not(.update-row-workflow-date) > .update-deadline-group > .update-deadline-extended { align-self:center; max-width:112px; padding:3px 7px; font-size:10px; line-height:1.2; text-align:center; white-space:normal; }
+.update-row .update-job-badge-closed { border-color:#cbd5e1; background:#f1f5f9; color:#64748b; }
+.update-row .update-job-badge-today { border-color:#fecaca; background:#fef2f2; color:#b91c1c; }
+.update-row .update-job-badge-soon { border-color:#fed7aa; background:#fff7ed; color:#c2410c; }
+.update-row .update-job-badge-last-date { border-color:#bbf7d0; background:#f0fdf4; color:#15803d; }
+[data-theme="dark"] .update-row .update-job-badge-closed { border-color:#475569; background:#1e293b; color:#cbd5e1; }
+[data-theme="dark"] .update-row .update-job-badge-today { border-color:#991b1b; background:#450a0a; color:#fca5a5; }
+[data-theme="dark"] .update-row .update-job-badge-soon { border-color:#9a3412; background:#431407; color:#fdba74; }
+[data-theme="dark"] .update-row .update-job-badge-last-date { border-color:#166534; background:#052e16; color:#86efac; }

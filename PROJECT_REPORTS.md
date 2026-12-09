@@ -883,3 +883,8 @@ Account/browser event grouping, original snapshots preserved; IP informational o
 - On tablet/desktop, the category hero illustration now shrinks within a bounded flex column while text uses the remaining width; at <=760px the existing hide-illustration policy is preserved.
 - Click-count ranking is **not** implemented: current category data only exposes tag occurrences, not trustworthy per-tag click counts. Adding a real ranking requires backend event aggregation and privacy/rate-limit design.
 - Browser responsive testing and local build pending; check jobs, schemes, exams, admit cards, results, guides, videos and tools at 320/375/768/1024/1440px.
+
+### Development preload warning cleanup
+
+- Removed unconditional Hind-Regular and Hind-Bold TTF preload links from the root layout. English is the default language, so Chrome reported unused font preloads; fonts remain available for Marathi/Hindi via CSS on demand.
+- React DevTools and HMR messages are expected in development. Chrome extension async listener errors and forced-reflow warnings require browser profiling/extension isolation, not speculative source changes. Next.js development CSS preload warnings must be checked in a production build before changing CSS loading.

@@ -112,20 +112,6 @@ export default async function RootLayout({
             __html: HOME_SCENE_BOOTSTRAP + SKY_PALETTE_BOOTSTRAP,
           }}
         />
-        <link
-          rel="preload"
-          href="/fonts/Hind-Regular.ttf"
-          as="font"
-          type="font/ttf"
-          crossOrigin="anonymous"
-        />
-        <link
-          rel="preload"
-          href="/fonts/Hind-Bold.ttf"
-          as="font"
-          type="font/ttf"
-          crossOrigin="anonymous"
-        />
       </head>
       <body>
         <PortalLayout

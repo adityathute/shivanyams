@@ -836,3 +836,8 @@ Account/browser event grouping, original snapshots preserved; IP informational o
 - Run: `npm run verify:performance-release -- http://127.0.0.1:3000` or `npm run verify:performance-release -- http://127.0.0.1:3000 --with-frontend`. The server must already be running, and frontend build may require restart to test fresh artifacts.
 - Latest user-reported verified baseline: 476.7 KB HTML, 346.8 KB Flight; 10/10 public route HTTP checks and frontend automated regression passed. New consolidated runner execution is pending.
 - **Not production sign-off:** Browser hydration and responsive widths (320/375/768/desktop), touch targets, EN/MR/HI, search/filter interaction, post-detail API tables, admin authentication/IP access, SEO and deployment runtime still require separate verification. Do not deploy based solely on this script.
+
+### Phase 1O follow-up — ESLint correction
+
+- Removed an unused `resolve` import in `scripts/verify-performance-release.mjs` after the extended local release check reported a zero-warning ESLint failure. No runtime application changes.
+- User-confirmed basic consolidated audit: 10/10 routes passed; 476.7 KB HTML and 346.8 KB Flight within budgets. Extended frontend verification must be rerun after this fix.

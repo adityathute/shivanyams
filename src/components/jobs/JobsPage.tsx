@@ -42,8 +42,7 @@ import {
   formatJobApplicationDeadline,
   getJobApplicationDeadline,
   getJobDeadlineStatus,
-  hasActiveExtendedDeadline,
-  getExtendedDeadlineLabel,
+  getJobListingBadge,
 } from "../portal/utils/job-deadline";
 import { PortalEmptyState } from "../portal/category/PortalEmptyState";
 
@@ -180,8 +179,7 @@ export function JobsPage() {
                   const deadlineStatus = applicationDeadline
                     ? getJobDeadlineStatus(applicationDeadline)
                     : "";
-                  const deadlineRevised =
-                    applicationDeadline && hasActiveExtendedDeadline(item);
+                  const jobBadge = applicationDeadline ? getJobListingBadge(item, language) : null;
 
                   return (
                     <a
@@ -201,9 +199,9 @@ export function JobsPage() {
 
                       {applicationDeadline ? (
                         <span className="update-deadline-group">
-                          {deadlineRevised && (
-                            <span className="update-deadline-extended">
-                              {getExtendedDeadlineLabel(language)}
+                          {jobBadge && (
+                            <span className={`update-deadline-extended update-job-badge-${jobBadge.kind}`}>
+                              {jobBadge.label}
                             </span>
                           )}
                           <time

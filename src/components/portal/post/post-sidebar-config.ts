@@ -16,6 +16,7 @@ export type PostSidebarCategory =
   | "results"
   | "admit-cards"
   | "guides"
+  | "videos"
   | "tools";
 
 // Edit these arrays to change the related-category sequence for each post type.
@@ -23,11 +24,12 @@ export const POST_DETAIL_SIDEBAR_CATEGORY_ORDER: Record<
   PostSidebarCategory,
   PostSidebarCategory[]
 > = {
-  jobs: ["jobs", "schemes", "exams", "admit-cards", "results", "guides", "tools"],
-  schemes: ["schemes", "jobs", "exams", "admit-cards", "results", "guides", "tools"],
-  exams: ["exams", "jobs", "schemes", "admit-cards", "results", "guides", "tools"],
-  results: ["results", "jobs", "schemes", "exams", "admit-cards", "guides", "tools"],
-  "admit-cards": ["admit-cards", "jobs", "schemes", "exams", "results", "guides", "tools"],
-  guides: ["guides", "jobs", "schemes", "exams", "admit-cards", "results", "tools"],
-  tools: ["tools", "jobs", "schemes", "exams", "admit-cards", "results", "guides"],
+  jobs: ["jobs", "schemes", "exams", "admit-cards", "results", "guides", "videos", "tools"],
+  schemes: ["schemes", "jobs", "exams", "admit-cards", "results", "guides", "videos", "tools"],
+  exams: ["exams", "jobs", "schemes", "admit-cards", "results", "guides", "videos", "tools"],
+  results: ["results", "jobs", "schemes", "exams", "admit-cards", "guides", "videos", "tools"],
+  "admit-cards": ["admit-cards", "jobs", "schemes", "exams", "results", "guides", "videos", "tools"],
+  guides: ["guides", "jobs", "schemes", "exams", "admit-cards", "results", "videos", "tools"],
+  tools: ["tools", "jobs", "schemes", "exams", "admit-cards", "results", "guides", "videos"],
+  videos: ["videos", "jobs", "schemes", "exams", "admit-cards", "results", "guides", "tools"],
 };

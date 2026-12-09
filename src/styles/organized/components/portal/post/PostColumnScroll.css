@@ -31,3 +31,14 @@
     transform: none !important;
   }
 }
+
+/* Do not apply an early negative sticky inset to the main column during hydration.
+   Keep the sidebar visible in its natural position until content settles. */
+@media (min-width: 761px) {
+  .portal-post-detail .content-layout.has-sidebar > .post-detail-main {
+    top: 16px !important;
+  }
+  .portal-post-detail .content-layout.has-sidebar > .right-column {
+    top: var(--post-sticky-top, 16px) !important;
+  }
+}

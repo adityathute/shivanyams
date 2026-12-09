@@ -3403,6 +3403,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                 {(data.loading || detailPending) && !post ? <PortalSidebarSkeleton /> : post ? (
                 <>
                 <NewsletterSubscribeButton language={language as "en" | "mr" | "hi"} />
+                {data.loading && sidebarCategorySections.length === 0 ? <PortalSidebarSkeleton /> : null}
                 {!previewItem && post?.relatedVideos?.length ? (
                       <section className="portal-post-related-videos">
                         <h2>{renderPostSectionHeading("relatedVideos", language, post.relatedVideos.length)}</h2>

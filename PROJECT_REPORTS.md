@@ -937,3 +937,9 @@ Account/browser event grouping, original snapshots preserved; IP informational o
 - Keep right-sidebar skeleton in normal document flow until post content is ready, rather than applying a sticky offset during initial hydration.
 - Ignore browser scroll-restoration events when computing negative right-sidebar sticky inset; only respond after wheel, touch or keyboard scroll interaction.
 - Existing post data fetching and sidebar content remain unchanged. Runtime/browser validation pending.
+
+### Post refresh sidebar async catalogue placeholders
+
+- Post sidebar now renders an explicit skeleton while the public catalogue is loading and no category sections are ready, even when SSR already provided the post body.
+- Keep main post sticky inset at 16px rather than the large negative value derived from its full height.
+- Full browser verification pending; this is a scoped fix for blank loading intervals, not a claim that the API latency has disappeared.

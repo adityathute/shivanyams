@@ -21,12 +21,19 @@ Make real published information accessible, accurate, useful and attributable to
 | Training choice | Set `AI_TRAINING_CRAWL=deny` before building to disallow GPTBot while keeping OAI-SearchBot allowed. This does not control all AI providers or previously collected data. |
 | XML sitemap | `src/app/sitemap.ts`: enabled categories, published posts, static public pages, last-modified dates; excludes noindex tag pages and unavailable video posts. A production API failure fails generation instead of publishing a partial successful sitemap; development may return available entries. Current cap is 49,990 URLs; split into sitemap indexes before approaching it. |
 | Metadata | Root defaults and `src/lib/seo.ts`: canonical paths, saved SEO title/description, social previews, category features; video thumbnails reused. Missing public posts use the not-found route; API outages are errors, not false 404s. Validate actual response codes because streaming can affect status. |
-| Structured data | Homepage Organization/WebSite; public detail BreadcrumbList; Article for editorial posts, WebPage for tools, conditional JobPosting for a confirmed unexpired single-position recruitment; VideoObject only when name/description, image and playable embed are available. |
+| Structured data | Homepage Organization/WebSite (512px organization logo at `/images/logo/logo-512.png`); public detail BreadcrumbList; Article for editorial posts, WebPage for tools, conditional JobPosting for a confirmed unexpired single-position recruitment; VideoObject only when name/description, image and playable embed are available. |
 | Video limitation | Original video upload date is not stored in the existing model. Do not substitute the portal publication date. VideoObject can be descriptive but is not eligible for a complete Google video rich result until genuine upload date and remaining requirements are verified. |
 | Admin SEO | Live ten-check score, effective title/description, first related tag as focus phrase, search snippet preview, category-aware checks; Guides can edit EN/MR/HI metadata. The score is advisory, not a Google ranking signal. |
 | Private routes | Admin, saved, ledger and search use noindex/nofollow; tag and related-job pages use noindex/follow. Authentication, API permissions and private response handling—not robots.txt—protect confidential data. |
 
 Keep a single canonical HTTPS origin. Cookie-selected language content is not equivalent to separate locale URLs; do not add false hreflang URLs. Dedicated locale URLs, editorial attribution, authentic verification dates and AI referral analytics remain future work.
+
+## Phase 1 — homepage HTML payload audit (pending runtime measurements)
+
+- Owner's standalone browser baseline: 628.4 KB decoded document, 83.3 KB transferred HTML, 989.9 KB total transfer, 199.5 KB images. These are browser measurements, not reproduced in this repository session.
+- `src/app/layout.tsx` currently passes `getPublicPortalData()` into the client `PortalDataProvider` through `PortalLayout`; `src/lib/seo.ts` loads up to 100 jobs and 20 records for each other enabled category and maps full public post objects. The `PortalDataProvider` also separately maintains a video listing. These are candidate contributors to serialized React payload, not yet measured byte-level causes.
+- **No unsafe reduction of SSR data was made:** limiting jobs to 20 could break `jobsReady` complete-snapshot semantics and listing filters; dropping fields could break detail, search or localization. First compare HTML/RSC payload with populated and empty API, identify duplicated field bytes, then add regression tests before changing payload shape.
+- Verify compressed and decoded HTML, RSC flight data, server-rendered public links, client hydration, pagination, language switching and category filtering in a real standalone browser. Browser and API checks remain pending.
 
 ## Optional IndexNow setup (production only)
 

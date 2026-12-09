@@ -40,6 +40,12 @@ Product/repository identity is SHIVANYAMS V2. The npm package metadata records r
 | Organized | 105 |
 | Legacy | 411 |
 
+## Phase 1 + Phase 3 kickoff — HTML audit and Organization schema logo
+
+- Phase 3: homepage Organization JSON-LD logo now references the dedicated 512px PNG at `/images/logo/logo-512.png`; WebSite publisher link, canonical origin and existing metadata remain unchanged.
+- Phase 1: audited root layout -> `getPublicPortalData` -> `PortalLayout` -> `PortalDataProvider`; SSR currently loads up to 100 jobs and 20 records per other enabled category. No field removal or limit reduction without byte attribution and client behavior tests. Owner-reported standalone baseline: 628.4 KB decoded HTML, 83.3 KB HTML transfer, 989.9 KB total transfer.
+- Source review only; no local TypeScript, lint, build, SEO validator, browser or API test executed for this change. Production unchanged.
+
 ## Optimized public image integration — shiv-v2
 
 - Asset commit `c5ccf795`: 34 image files in 11 folders. Integration commit `877c6846`: eight category illustration components, 404, header/footer/about logos, and hero responsive CSS updated to WebP.

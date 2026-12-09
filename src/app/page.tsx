@@ -15,7 +15,7 @@ export const metadata = getStaticPageMetadata(
  * Both repositories are read-only references.
  */
 // Cleanup Status: Clean
-// Cleanup Info: Clean. Thin Next.js route wrapper delegates to components/portal/home/HomePage.tsx; no duplicate route logic or local CSS. UI component audit is recorded on the implementation component; shared legacy CSS and shivanya-ui primitives are used there. Home adds Organization and WebSite JSON-LD using the existing logo and canonical host.
+// Cleanup Info: Clean. Thin Next.js route wrapper delegates to components/portal/home/HomePage.tsx; no duplicate route logic or local CSS. UI component audit is recorded on the implementation component; shared legacy CSS and shivanya-ui primitives are used there. Home adds Organization and WebSite JSON-LD using the dedicated 512px organization logo and canonical host.
 
 import { HomePage } from "../components/portal/home/HomePage";
 
@@ -25,7 +25,7 @@ export default function Page() {
     "@id": SITE_URL + "/#organization",
     name: "ShivanyaMS",
     url: SITE_URL,
-    logo: SITE_URL + "/favicons/v2/favicon-180x180.png",
+    logo: SITE_URL + "/images/logo/logo-512.png",
   };
   const schema = {
     "@context": "https://schema.org",

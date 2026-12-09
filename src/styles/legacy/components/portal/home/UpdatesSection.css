@@ -1079,3 +1079,8 @@
 [data-theme="dark"] .update-row .update-job-badge-today { border-color:#991b1b; background:#450a0a; color:#fca5a5; }
 [data-theme="dark"] .update-row .update-job-badge-soon { border-color:#9a3412; background:#431407; color:#fdba74; }
 [data-theme="dark"] .update-row .update-job-badge-last-date { border-color:#166534; background:#052e16; color:#86efac; }
+
+/* Exams use the same date-above-single-badge presentation as Jobs. */
+.update-row.update-row-workflow-date > .update-workflow-date { display:flex; flex-direction:column-reverse; align-items:center; justify-content:center; justify-self:end; gap:4px; min-width:100px; }
+.update-row.update-row-workflow-date > .update-workflow-date > .update-application-deadline { width:100%; text-align:center; }
+.update-row.update-row-workflow-date > .update-workflow-date > .update-deadline-extended { align-self:center; max-width:112px; padding:3px 7px; font-size:10px; line-height:1.2; text-align:center; white-space:normal; }

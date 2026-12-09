@@ -123,3 +123,16 @@ test("jobs badge uses actual ISO date regex, not escaped backslashes", () => {
   const item = { type: "job", important_dates: [{ date_type: "application_end", date_format: "single", date: "2026-12-25" }] };
   assert.deepEqual(getJobListingBadge(item, "en", now), { label: "Last Date", status: "open", kind: "last-date" });
 });
+
+
+test("exam listing uses application end only and one five-state badge", () => {
+  const now = Date.parse("2026-12-15T06:00:00Z");
+  const exam = (format, fields) => ({ type: "examination", important_dates: [{ date_type: "application_end", date_format: format, ...fields }, { date_type: "exam_date", date_format: "single", date: "2027-01-20" }] });
+  assert.equal(getWorkflowListingDate(exam("single", { date: "2026-12-25" }), "en", now).label, "Last Date");
+  assert.equal(getWorkflowListingDate(exam("single", { date: "2026-12-17" }), "en", now).label, "Closing Soon");
+  assert.equal(getWorkflowListingDate(exam("single", { date: "2026-12-15" }), "en", now).label, "Last Day Today");
+  assert.equal(getWorkflowListingDate(exam("single", { date: "2026-12-10" }), "en", now).label, "Applications Closed");
+  assert.equal(getWorkflowListingDate(exam("revised", { old_date: "2026-12-10", new_date: "2026-12-25" }), "en", now).label, "Date Extended");
+  assert.equal(getWorkflowListingDate(exam("revised", { old_date: "2026-12-10", new_date: "2026-12-15" }), "mr", now).label, "आज शेवटचा दिवस");
+  assert.equal(getWorkflowListingDate(exam("month_year", { month: "December", year: "2026" }), "en", now), null);
+});

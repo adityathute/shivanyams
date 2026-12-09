@@ -170,7 +170,16 @@ export function getWorkflowListingDate(item: Item, language: string, now = Date.
       : status === "upcoming" ? label("Result Date", "निकालाची तारीख", "परिणाम की तिथि") : label("Result Declared", "निकाल जाहीर", "परिणाम घोषित");
   }
   const extended = exam && window.revised && hasActiveExtendedDeadline(item, now);
-  return { label: extended ? getExtendedDeadlineLabel(language) : badge, start: admit ? window.start : undefined, date, status, extended };
+  if (exam) {
+    // Examination listing always represents the application closing date, not the exam date.
+    // Match the exclusive Jobs badge priority, including a same-day time cutoff.
+    if (status === "expired") badge = label("Applications Closed", "अर्ज बंद", "आवेदन बंद");
+    else if (status === "urgent") badge = label("Last Day Today", "आज शेवटचा दिवस", "आज अंतिम दिन");
+    else if (extended) badge = getExtendedDeadlineLabel(language);
+    else if (status === "soon") badge = label("Closing Soon", "लवकरच संपणार", "जल्द समाप्त");
+    else badge = label("Last Date", "शेवटची तारीख", "अंतिम तिथि");
+  }
+  return { label: badge, start: admit ? window.start : undefined, date, status, extended: exam ? extended && status !== "urgent" && status !== "expired" : extended };
 }
 
 

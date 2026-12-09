@@ -955,3 +955,9 @@ Account/browser event grouping, original snapshots preserved; IP informational o
 - Jobs listing now renders exactly one deadline badge by priority: Applications Closed, Last Day Today, Date Extended, Closing Soon, Last Date. Marathi/Hindi translations included.
 - Existing India-calendar deadline status and revised-with-time cutoff are reused. Other workflow categories remain unchanged; date is still shown above badge on mobile.
 - Regression cases added for badge priority, revised deadline, localization and missing confirmed dates. Local test/build execution pending.
+
+### Examination listing deadline badge alignment
+
+- Exams now display the application_end date only, with one prioritized localized badge: Applications Closed, Last Day Today, Date Extended, Closing Soon, Last Date.
+- Existing confirmed-date extraction, revised-with-time cutoff and missing-date suppression remain intact. Admit Card and Result behavior unchanged.
+- Shared WorkflowListingDateBadge styling stacks date above badge for exam listing on homepage and /exams. Regression cases added; browser/build verification pending.

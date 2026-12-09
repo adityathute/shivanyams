@@ -12,6 +12,7 @@
 
 import type { ReactNode } from "react";
 import type { Metadata } from "next";
+import Script from "next/script";
 import { cookies, headers } from "next/headers";
 import type { Language } from "shivanya-i18n";
 import { PortalLayout } from "../components/portal/layout/PortalLayout";
@@ -106,7 +107,8 @@ export default async function RootLayout({
       suppressHydrationWarning
     >
       <head>
-        <script
+        <Script
+          strategy="beforeInteractive"
           id="shivanyams-home-scene-bootstrap"
           dangerouslySetInnerHTML={{
             __html: HOME_SCENE_BOOTSTRAP + SKY_PALETTE_BOOTSTRAP,

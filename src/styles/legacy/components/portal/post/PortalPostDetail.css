@@ -3945,39 +3945,46 @@
   }
 }
 
-/* Intrinsic-size sidebar status: the widest of the date or badge sets the
-   column width. Both children share one centered grid track, so short and
-   long labels always align without a fixed empty right-side column. */
+/* Compact Jobs / Exams / Results: size to the wider of date and badge,
+   center both, and never squeeze badge text into a vertical stack.
+   Admit Cards intentionally retain their existing schedule layout. */
 .post-sidebar-category-link > .post-sidebar-deadline-group.post-sidebar-status-compact,
 .right-column .post-sidebar-category-link > .post-sidebar-deadline-group.post-sidebar-status-compact,
 .portal-post-detail .right-column .post-sidebar-category-link > .post-sidebar-deadline-group.post-sidebar-status-compact {
-  display: grid;
-  grid-template-columns: minmax(0, max-content);
-  grid-template-rows: auto auto;
-  justify-items: center;
-  align-content: center;
-  flex: 0 1 auto;
+  display: flex;
+  flex-direction: column-reverse;
+  flex: 0 0 auto;
   width: max-content;
-  min-width: 0;
-  max-width: 112px;
+  min-width: max-content;
+  max-width: none;
   margin-left: auto;
+  align-items: center;
+  justify-content: center;
   gap: 3px;
   text-align: center;
 }
 .post-sidebar-category-link > .post-sidebar-status-compact > .post-sidebar-status-date,
 .right-column .post-sidebar-status-compact > .post-sidebar-status-date {
-  grid-column: 1;
-  grid-row: 1;
-  width: 100%;
-  min-width: 0;
+  display: block;
+  flex: 0 0 auto;
+  width: auto;
+  max-width: none;
+  margin: 0;
+  white-space: nowrap;
+  overflow-wrap: normal;
+  word-break: normal;
   text-align: center;
 }
 .post-sidebar-category-link > .post-sidebar-status-compact > .post-sidebar-status-badge,
 .right-column .post-sidebar-status-compact > .post-sidebar-status-badge {
-  grid-column: 1;
-  grid-row: 2;
-  justify-self: center;
+  display: inline-flex;
+  flex: 0 0 auto;
   align-self: center;
+  width: max-content;
+  max-width: none;
   margin: 0;
+  white-space: nowrap;
+  overflow-wrap: normal;
+  word-break: normal;
   text-align: center;
 }

@@ -54,6 +54,19 @@ export function reuseUnchangedRows<T>(current: T[], next: T[], key: (row: T) => 
 // A route marker controls public-data work only; it is not an authorization check.
 export const PORTAL_DATA_REQUEST_HEADER = "x-shivanya-public-data";
 
+/** Detail routes fetch their own post on the server; do not serialize the entire
+ * catalogue into their initial HTML. Client-side catalogue refresh remains enabled.
+ * Match only known public post routes; preserve listing/search/home SSR behavior.
+ */
+export function shouldEmbedPublicPortalData(pathname: string | null): boolean {
+  if (!shouldLoadPublicPortalData(pathname)) return false;
+  const segments = (pathname || "/").split("/").filter(Boolean);
+  return !(
+    segments.length === 2 &&
+    ["jobs", "schemes", "exams", "admit-cards", "results", "guides", "videos", "tools"].includes(segments[0])
+  );
+}
+
 export function shouldLoadPublicPortalData(pathname: string | null): boolean {
   const path = pathname || "/";
   const admin = path === "/admin" || path.startsWith("/admin/");

@@ -5,12 +5,12 @@
  * Cleanup Info: Request-only public-data marker; no redirects, auth changes or network calls. UI/SDK/custom/CSS: 0. Browser/build pending.
  */
 import { NextResponse, type NextRequest } from "next/server";
-import { PORTAL_DATA_REQUEST_HEADER, shouldLoadPublicPortalData } from "./lib/portal-refresh";
+import { PORTAL_DATA_REQUEST_HEADER, shouldEmbedPublicPortalData } from "./lib/portal-refresh";
 
 export function proxy(request: NextRequest) {
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set(PORTAL_DATA_REQUEST_HEADER,
-    shouldLoadPublicPortalData(request.nextUrl.pathname) ? "load" : "skip");
+    shouldEmbedPublicPortalData(request.nextUrl.pathname) ? "load" : "skip");
   return NextResponse.next({ request: { headers: requestHeaders } });
 }
 

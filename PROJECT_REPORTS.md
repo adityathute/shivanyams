@@ -751,3 +751,9 @@ Account/browser event grouping, original snapshots preserved; IP informational o
 - Fixed strict TypeScript/ESLint regression in `src/lib/seo.ts`: removing detail-only fields now uses `delete` on an explicitly copied mapped item rather than unused destructured bindings.
 - User measured a stable standalone production baseline of 512.1 KB decoded HTML / 382.2 KB inline Flight after Phase 1B, versus earlier 628.4 KB / 498.5 KB (earlier runtime comparability not guaranteed).
 - Per-route catalogue loading is **not implemented** in this change: shared homepage, sidebar, category, search and refresh dependencies require further regression-safe redesign. Local automated verification and runtime checks remain pending for this commit.
+
+### Phase 1C — detail-route initial catalogue boundary
+
+- On eight known public category detail route patterns (`/jobs/[slug]`, `/schemes/[slug]`, `/exams/[slug]`, `/admit-cards/[slug]`, `/results/[slug]`, `/guides/[slug]`, `/videos/[slug]`, `/tools/[slug]`), the proxy marks the initial shared public catalogue as unnecessary for SSR serialization. Detail pages continue to fetch their own post independently.
+- Home, listings, search and other public routes retain their prior SSR catalogue; client-side provider refresh remains enabled on all public routes. No authentication/authorization logic changed.
+- Caveat: detail-route shared sidebar content may populate after hydration and API refresh; browser, SEO, API and production runtime checks are pending. No measured post-change payload claim. Full category-specific API loading remains pending.

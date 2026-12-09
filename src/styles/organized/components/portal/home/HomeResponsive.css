@@ -183,3 +183,39 @@
     align-self: center;
   }
 }
+
+/* Examination workflow rows: override older homepage mobile right-alignment.
+   Keep the date and badge centered within the same fixed lane, as on Jobs. */
+@media (max-width: 760px) {
+  .home-updates-stretch .updates-panel-home .update-list > .update-row.update-row-workflow-date,
+  .examination-page #updates .update-list > .update-row.update-row-workflow-date {
+    grid-template-columns: minmax(0, 1fr) 108px;
+    column-gap: 8px;
+    align-items: center;
+  }
+  .home-updates-stretch .updates-panel-home .update-list > .update-row.update-row-workflow-date > .update-deadline-group.update-workflow-date,
+  .examination-page #updates .update-list > .update-row.update-row-workflow-date > .update-deadline-group.update-workflow-date {
+    grid-column: 2;
+    grid-row: 1;
+    width: 108px;
+    min-width: 0;
+    max-width: 108px;
+    display: flex;
+    flex-direction: column-reverse;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+  }
+  .home-updates-stretch .updates-panel-home .update-list > .update-row.update-row-workflow-date > .update-workflow-date > .update-application-deadline,
+  .examination-page #updates .update-list > .update-row.update-row-workflow-date > .update-workflow-date > .update-application-deadline {
+    width: 100%;
+    text-align: center;
+  }
+  .home-updates-stretch .updates-panel-home .update-list > .update-row.update-row-workflow-date > .update-workflow-date > .update-deadline-extended,
+  .examination-page #updates .update-list > .update-row.update-row-workflow-date > .update-workflow-date > .update-deadline-extended {
+    align-self: center;
+    width: fit-content;
+    max-width: 108px;
+    text-align: center;
+  }
+}

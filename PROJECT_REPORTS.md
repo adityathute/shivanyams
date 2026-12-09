@@ -900,3 +900,9 @@ Account/browser event grouping, original snapshots preserved; IP informational o
 - Screenshot shows the right-side category cards beside Latest Updates, not the global left navigation. The earlier shell navigation synchronization therefore did not address this issue.
 - Homepage `HomePage` observer now returns the right column to its top alignment when main content scrolls upward; downward scrolling retains existing bottom tracking. Post details `PortalPostDetail` resets the right-column top inset to 16px on upward scroll while preserving its downward range.
 - Runtime scroll and responsive checks pending; no SDK changes.
+
+### Bidirectional two-column scroll correction
+
+- Home: removed asymmetric native sticky treatment of the left updates column; both columns now use bounded offsets, advancing only as far as needed to keep their respective top/bottom visible. Reversing direction does not jump a column immediately to its top.
+- Post detail: removed the upward-scroll snap-to-16px override. The right sidebar inset now advances by actual scroll delta and clamps to its natural top and bottom bounds.
+- Preserves mobile single-column layout and SDK shell. Runtime visual validation and type checks pending.

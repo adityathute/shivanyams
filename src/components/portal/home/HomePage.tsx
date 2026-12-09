@@ -323,22 +323,16 @@ export function HomePage() {
         heights[index] = height;
         const top = viewportTop + 16 - rect.top;
         const bottom = viewportTop + viewport - 16 - height - rect.top;
-        if (index === 0) {
-          offsets[index] = 0;
-          column.style.removeProperty("--home-column-offset");
-          column.setAttribute("data-home-native-sticky", "true");
-          column.style.setProperty("--home-native-sticky-top", `${Math.min(16, viewport - 16 - height)}px`);
-          return;
-        }
+        // Both columns track the viewport independently. A shorter column
+        // stops at its end on the way down and returns gradually on the way up.
+        // Never jump to the opposite edge when scroll direction reverses.
         column.removeAttribute("data-home-native-sticky");
         column.style.removeProperty("--home-native-sticky-top");
         let offset = offsets[index];
-        if (index === 0 && changed) offset = delta > 0 ? Math.max(0, bottom) : 0;
-        else if (delta === 0) offset = offsets[index];
-        else if (height <= viewport - 32) offset = top;
+        if (height <= viewport - 32) offset = top;
         else if (changed) offset = Math.min(offset, top);
         else if (delta > 0) offset = Math.max(offset, bottom);
-        else if (delta < 0) offset = top;
+        else if (delta < 0) offset = Math.min(offset, top);
         offset = Math.max(0, Math.min(Math.max(layout.scrollHeight, rect.height) - height, offset));
         offsets[index] = offset;
         column.style.setProperty("--home-column-offset", `${offset}px`);

@@ -1612,3 +1612,23 @@
     padding-inline: 10px 30px;
   }
 }
+
+/* Mobile category header height fix: flex-basis percentages from desktop
+   filter layouts must not become vertical heights in column direction.
+   This particularly affected Schemes (three Selects) and Exams. */
+@media (max-width: 760px) {
+  .section-heading.category-listing-heading .category-listing-controls,
+  .section-heading.category-listing-heading-multiple .category-listing-controls,
+  .section-heading.category-listing-heading > .shivanya-select-field,
+  .section-heading.category-listing-heading .category-listing-controls > .shivanya-select-field {
+    flex: 0 0 auto;
+    flex-basis: auto;
+    height: auto;
+    min-height: 0;
+    max-height: none;
+  }
+  .section-heading.category-listing-heading .category-listing-controls > .shivanya-select-field {
+    width: 100%;
+    max-width: none;
+  }
+}

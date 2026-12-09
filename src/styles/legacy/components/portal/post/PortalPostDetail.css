@@ -3969,3 +3969,23 @@
   align-self: flex-end;
   text-align: center;
 }
+
+/* Keep compact sidebar groups flush to the right edge, but center the date
+   and badge against each other within that content-sized group. */
+.post-sidebar-category-link > .post-sidebar-deadline-group.post-sidebar-status-compact,
+.right-column .post-sidebar-category-link > .post-sidebar-deadline-group.post-sidebar-status-compact,
+.portal-post-detail .right-column .post-sidebar-category-link > .post-sidebar-deadline-group.post-sidebar-status-compact {
+  align-items: center;
+  text-align: center;
+}
+.post-sidebar-category-link > .post-sidebar-status-compact > .post-sidebar-status-date,
+.right-column .post-sidebar-status-compact > .post-sidebar-status-date {
+  width: 100%;
+  text-align: center;
+}
+.post-sidebar-category-link > .post-sidebar-status-compact > .post-sidebar-status-badge,
+.right-column .post-sidebar-status-compact > .post-sidebar-status-badge {
+  align-self: center;
+  margin-inline: auto;
+  text-align: center;
+}

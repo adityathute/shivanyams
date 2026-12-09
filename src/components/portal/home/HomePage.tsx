@@ -307,9 +307,10 @@ export function HomePage() {
         if (nextMinimumHeight > 0) updatesColumn.style.setProperty("--home-updates-min-height", `${nextMinimumHeight}px`);
         else updatesColumn.style.removeProperty("--home-updates-min-height");
       }
-      // Scroll frames reuse measured column heights; only resize/content changes invalidate them.
+      // Measure intrinsic box sizes only when the actual content changes.
+      // scrollHeight may include translated overflow and must not feed back into geometry.
       if (geometryDirty) {
-        columns.forEach((column, index) => { heights[index] = Math.max(column.offsetHeight, column.scrollHeight); });
+        columns.forEach((column, index) => { heights[index] = column.offsetHeight; });
         geometryDirty = false;
       }
       const rect = layout.getBoundingClientRect();
@@ -332,7 +333,10 @@ export function HomePage() {
         if (height <= viewport - 32) offset = top;
         else if (delta > 0) offset = Math.max(offset, bottom);
         else if (delta < 0) offset = Math.min(offset, top);
-        offset = Math.max(0, Math.min(Math.max(layout.scrollHeight, rect.height) - height, offset));
+        // The translated children can increase layout.scrollHeight. Never use that
+        // moving measurement as a boundary: it creates a scroll/transform feedback loop.
+        const travel = Math.max(0, Math.max(...heights) - height);
+        offset = Math.max(0, Math.min(travel, offset));
         offsets[index] = offset;
         const nextOffset = `${Math.round(offset * 10) / 10}px`;
         if (column.style.getPropertyValue("--home-column-offset") !== nextOffset) {

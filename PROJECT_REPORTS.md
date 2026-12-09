@@ -919,3 +919,9 @@ Account/browser event grouping, original snapshots preserved; IP informational o
 - Post scroll positioning initializes at the visible top inset and resets per category/slug in a layout effect, avoiding a negative initial sidebar offset during navigation.
 - Homepage column heights cached between ResizeObserver invalidations, removing repeated column geometry reads on scroll; dead native-sticky CSS removed.
 - Browser, build and runtime regression checks not executed in connector-only environment.
+
+### Homepage transform feedback-loop correction
+
+- Desktop home column travel is now bounded by the difference between the two intrinsic column heights, not `layout.scrollHeight`, which can grow as translated children move.
+- Cached geometry uses `offsetHeight` on resize/content changes only; avoids feeding transformed scroll overflow back into scroll positioning.
+- Preserves direction-aware top/bottom stopping behavior; browser verification pending.

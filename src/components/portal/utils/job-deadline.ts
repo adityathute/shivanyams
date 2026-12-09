@@ -84,6 +84,19 @@ export function getJobDeadlineStatus(dateValue: string, now = Date.now()): JobDe
   return "expired";
 }
 
+/** One exclusive job-listing badge, ordered by the most actionable state. */
+export function getJobListingBadge(item: Item, language: string, now = Date.now()): { label: string; status: JobDeadlineStatus; kind: "closed" | "today" | "extended" | "soon" | "last-date" } | null {
+  const date = getJobApplicationDeadline(item);
+  if (!date || !/^\\d{4}-\\d{2}-\\d{2}$/.test(date.slice(0, 10))) return null;
+  const status = getJobDeadlineStatus(date, now);
+  const translate = (en: string, mr: string, hi: string) => language === "mr" ? mr : language === "hi" ? hi : en;
+  if (status === "expired") return { label: translate("Applications Closed", "अर्ज बंद", "आवेदन बंद"), status, kind: "closed" };
+  if (status === "urgent") return { label: translate("Last Day Today", "आज शेवटचा दिवस", "आज अंतिम दिन"), status, kind: "today" };
+  if (hasActiveExtendedDeadline(item, now)) return { label: getExtendedDeadlineLabel(language), status, kind: "extended" };
+  if (status === "soon") return { label: translate("Closing Soon", "लवकरच संपणार", "जल्द समाप्त"), status, kind: "soon" };
+  return { label: translate("Last Date", "शेवटची तारीख", "अंतिम तिथि"), status, kind: "last-date" };
+}
+
 export function formatJobApplicationDeadline(dateValue: string): string {
   const [year, month, day] = dateValue.slice(0, 10).split("-");
   return year && month && day ? [day, month, year].join("/") : "";

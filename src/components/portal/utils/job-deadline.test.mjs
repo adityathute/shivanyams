@@ -14,7 +14,7 @@ const source = await readFile(new URL("./job-deadline.ts", import.meta.url), "ut
 const { outputText } = ts.transpileModule(source, {
   compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
 });
-const { getJobApplicationDeadline, getJobDeadlineStatus, isJobDeadlineRevised, hasActiveExtendedDeadline, getWorkflowListingDate, getCurrentRecruitmentDeadline } = await import(
+const { getJobApplicationDeadline, getJobDeadlineStatus, isJobDeadlineRevised, hasActiveExtendedDeadline, getWorkflowListingDate, getCurrentRecruitmentDeadline, getJobListingBadge } = await import(
   "data:text/javascript;base64," + Buffer.from(outputText).toString("base64")
 );
 
@@ -99,4 +99,20 @@ test("current recruitment uses confirmed open deadlines and India time", () => {
   assert.equal(getCurrentRecruitmentDeadline(revised, now), "2026-12-03");
   assert.equal(getCurrentRecruitmentDeadline(revised, Date.parse("2026-12-03T11:30:00Z")), "");
   assert.equal(getCurrentRecruitmentDeadline({ type: "result", end_date: "2026-12-05" }, now), "");
+});
+
+
+test("jobs display exactly one priority badge for each deadline state", () => {
+  const now = Date.parse("2026-12-15T06:00:00Z");
+  const job = (date_format, fields) => ({ type: "job", important_dates: [{ date_type: "application_end", date_format, ...fields }] });
+  const single = (date) => job("single", { date });
+  assert.equal(getJobListingBadge(single("2026-12-10"), "en", now).kind, "closed");
+  assert.equal(getJobListingBadge(single("2026-12-15"), "en", now).kind, "today");
+  assert.equal(getJobListingBadge(single("2026-12-17"), "en", now).kind, "soon");
+  assert.equal(getJobListingBadge(single("2026-12-25"), "en", now).kind, "last-date");
+  const extended = job("revised", { old_date: "2026-12-10", new_date: "2026-12-17" });
+  assert.equal(getJobListingBadge(extended, "en", now).kind, "extended");
+  assert.equal(getJobListingBadge(extended, "mr", now).label, "मुदतवाढ");
+  assert.equal(getJobListingBadge(job("revised", { old_date: "2026-12-10", new_date: "2026-12-15" }), "en", now).kind, "today");
+  assert.equal(getJobListingBadge(job("month_year", { month: "December", year: "2026" }), "en", now), null);
 });

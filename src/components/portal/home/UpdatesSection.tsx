@@ -37,7 +37,7 @@ import { getPublicPostHref } from "../../../lib/post-presentation";
 import { authenticatedFetch } from "../../../lib/authenticated-fetch";
 import { getUpdateItemCategory as getItemCategory, getUpdateItemTitle as getItemTitle, getUpdateItemDescription as getItemDescription } from "../utils/post-display";
 import { PortalEmptyState } from "../category/PortalEmptyState";
-import { getJobApplicationDeadline, getJobDeadlineStatus, formatJobApplicationDeadline, isJobDeadlineRevised, hasActiveExtendedDeadline, getExtendedDeadlineLabel, getWorkflowListingDate } from "../utils/job-deadline";
+import { getJobApplicationDeadline, getJobDeadlineStatus, formatJobApplicationDeadline, isJobDeadlineRevised, hasActiveExtendedDeadline, getJobListingBadge, getWorkflowListingDate } from "../utils/job-deadline";
 import { WorkflowListingDateBadge } from "../utils/WorkflowListingDate";
 import { formatCompactCount, createPostSearchMatcher, sortPostsByDate } from "../search/search-utils";
 import { isPortalCategoryEnabled } from "../../../../src/features/category-access";
@@ -342,8 +342,7 @@ export function UpdatesSection({
             const deadlineStatus = applicationDeadline
               ? getJobDeadlineStatus(applicationDeadline)
               : "";
-            const deadlineRevised =
-              applicationDeadline && hasActiveExtendedDeadline(item);
+            const jobBadge = applicationDeadline ? getJobListingBadge(item, language) : null;
 
             return (
               <Link
@@ -368,9 +367,9 @@ export function UpdatesSection({
 
                 {workflowDate ? <WorkflowListingDateBadge value={workflowDate} /> : applicationDeadline ? (
                   <span className="update-deadline-group">
-                    {deadlineRevised && (
-                      <span className="update-deadline-extended">
-                        {getExtendedDeadlineLabel(language)}
+                    {jobBadge && (
+                      <span className={`update-deadline-extended update-job-badge-${jobBadge.kind}`}>
+                        {jobBadge.label}
                       </span>
                     )}
                     <time className={`update-application-deadline deadline-${deadlineStatus}`}>

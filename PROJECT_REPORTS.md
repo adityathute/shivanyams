@@ -949,3 +949,9 @@ Account/browser event grouping, original snapshots preserved; IP informational o
 - PostEditor now suggests relevant date types for Jobs, Exams, Admit Cards, Results, Schemes and Guides; other categories retain the full list.
 - Show all date types checkbox reveals every existing option. Previously saved out-of-category date types remain selectable and are not deleted or migrated.
 - New date rows start with the category's first suggested date type; all seven date formats and API payloads remain unchanged. Browser/build verification pending.
+
+### Jobs listing exclusive deadline badges
+
+- Jobs listing now renders exactly one deadline badge by priority: Applications Closed, Last Day Today, Date Extended, Closing Soon, Last Date. Marathi/Hindi translations included.
+- Existing India-calendar deadline status and revised-with-time cutoff are reused. Other workflow categories remain unchanged; date is still shown above badge on mobile.
+- Regression cases added for badge priority, revised deadline, localization and missing confirmed dates. Local test/build execution pending.

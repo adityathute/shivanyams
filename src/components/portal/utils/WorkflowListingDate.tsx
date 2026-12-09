@@ -9,7 +9,7 @@ import { formatJobApplicationDeadline, type WorkflowListingDate } from "./job-de
 export function WorkflowListingDateBadge({ value }: { value: WorkflowListingDate }) {
   return (
     <span className="update-deadline-group update-workflow-date">
-      <span className="update-deadline-extended">{value.label}</span>
+      <span className={`update-deadline-extended${value.status === "expired" ? " update-job-badge-closed" : value.status === "urgent" ? " update-job-badge-today" : value.extended ? " update-job-badge-extended" : value.status === "soon" ? " update-job-badge-soon" : value.status === "open" ? " update-job-badge-last-date" : ""}`}>{value.label}</span>
       <span className={`update-application-deadline deadline-${value.status}`}>
         {value.start && <><time dateTime={value.start}>{formatJobApplicationDeadline(value.start)}</time><span className="update-workflow-date-separator"> – </span></>}
         <time dateTime={value.date}>{formatJobApplicationDeadline(value.date)}</time>

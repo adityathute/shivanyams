@@ -1084,3 +1084,7 @@
 .update-row.update-row-workflow-date > .update-workflow-date { display:flex; flex-direction:column-reverse; align-items:center; justify-content:center; justify-self:end; gap:4px; min-width:100px; }
 .update-row.update-row-workflow-date > .update-workflow-date > .update-application-deadline { width:100%; text-align:center; }
 .update-row.update-row-workflow-date > .update-workflow-date > .update-deadline-extended { align-self:center; max-width:112px; padding:3px 7px; font-size:10px; line-height:1.2; text-align:center; white-space:normal; }
+
+/* Examination deadline badge colors follow the same state palette as Jobs. */
+.update-row .update-job-badge-extended { border-color:#c4b5fd; background:#f5f3ff; color:#6d28d9; }
+[data-theme="dark"] .update-row .update-job-badge-extended { border-color:#6d28d9; background:#2e1065; color:#ddd6fe; }

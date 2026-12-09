@@ -31,7 +31,7 @@ import { isBackToTopPostCategory } from "../layout/back-to-top";
 import { PortalContentNotFound } from "./PortalContentNotFound";
 import { UtilityWorkspace } from "../../tools/UtilityWorkspace";
 import { RelatedTools } from "../../tools/RelatedTools";
-import { getInteractiveUtility, localizeToolInstructions, getSidebarTools, getSidebarToolCountLabel } from "../../tools/utilities";
+import { getInteractiveUtility, localizeToolInstructions, getSidebarToolCountLabel } from "../../tools/utilities";
 import "./../../../styles/legacy/components/portal/post/PortalPostDetail.css";
 import {
   CategoryGrid,
@@ -91,6 +91,7 @@ import { NewsletterSubscribeButton } from "./NewsletterSubscribeButton";
 import { POST_DETAIL_SIDEBAR_CATEGORY_ORDER } from "./post-sidebar-config";
 import { isPortalCategoryEnabled } from "../../../features/category-access";
 import { SidebarListingBadge } from "../utils/SidebarListingBadge";
+import { selectSmartSidebarPosts } from "../utils/sidebar-smart-sort";
 import { getJobApplicationDeadline, getJobDeadlineStatus, hasActiveExtendedDeadline } from "../utils/job-deadline";
 
 export type CategorySlug =
@@ -1539,9 +1540,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
       const type = categoryItemTypes[entry];
       const matchingPosts = rowsByType.get(type) || [];
       const eligiblePosts = matchingPosts.filter((item) => String(item.id) !== String(post?.postId));
-      const posts = entry === "tools"
-        ? getSidebarTools(eligiblePosts)
-        : eligiblePosts.sort((a, b) => (b.date || "").localeCompare(a.date || "")).slice(0, 5);
+      const posts = selectSmartSidebarPosts(eligiblePosts, entry);
       const categorySlug = entry;
       const categoryDefinition = STATIC_PORTAL_CATEGORIES.find(
         (item) => item.slug === categorySlug,

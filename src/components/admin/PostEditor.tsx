@@ -224,6 +224,16 @@ const DATE_TYPE_OPTIONS = [
   "other",
 ] as const;
 
+// Category-specific suggested dates; the full list remains available for legacy/rare cases.
+const DATE_TYPES_BY_CATEGORY: Record<string, readonly string[]> = {
+  jobs: ["notification", "application_start", "application_end", "fee_last_date", "correction_window", "application_reopening", "exam_date", "admit_card", "result", "interview", "document_verification", "other"],
+  exams: ["notification", "application_start", "application_end", "fee_last_date", "correction_window", "exam_city", "preliminary_exam", "main_exam", "exam_date", "admit_card", "answer_key", "objection_window", "result", "other"],
+  "admit-cards": ["admit_card", "exam_date", "exam_city", "other"],
+  results: ["result", "answer_key", "objection_window", "document_verification", "interview", "counselling", "other"],
+  schemes: ["notification", "application_start", "application_end", "other"],
+  guides: ["other"],
+};
+
 const DATE_FORMAT_OPTIONS = [
   { value: "single", label: "Single date" },
   { value: "range", label: "Date range" },
@@ -1292,6 +1302,7 @@ export default function PostEditor({
   const [expandedFaqQuestionLanguages, setExpandedFaqQuestionLanguages] = useState<number[]>([]);
   const [expandedFaqAnswerLanguages, setExpandedFaqAnswerLanguages] = useState<number[]>([]);
   const [importantDates, setImportantDates] = useState<DateInput[]>([]);
+  const [showAllDateTypes, setShowAllDateTypes] = useState(false);
 
   const [loading, setLoading] = useState(editing);
   const [saving, setSaving] = useState(false);
@@ -3674,12 +3685,16 @@ export default function PostEditor({
           <section className="post-editor-important-dates">
             <div className="post-editor-section-heading">
               <h2>Important Dates</h2>
+              <label className="post-editor-date-type-toggle" style={{ display: "inline-flex", alignItems: "center", gap: 6, marginInlineStart: "auto", fontSize: 12 }}>
+                <input type="checkbox" checked={showAllDateTypes} onChange={(event) => setShowAllDateTypes(event.target.checked)} />
+                Show all date types
+              </label>
               <button
                 type="button"
                 onClick={() =>
                   setImportantDates((items) => [
                     ...items,
-                    createEmptyDate(items.length),
+                    { ...createEmptyDate(items.length), date_type: (DATE_TYPES_BY_CATEGORY[kind.api] ?? DATE_TYPE_OPTIONS)[0] },
                   ])
                 }
               >
@@ -3729,7 +3744,7 @@ export default function PostEditor({
                     <Select
                       label="Date type"
                       value={item.date_type}
-                      options={DATE_TYPE_OPTIONS.map((value) => ({ value, label: detailLabel(value) }))}
+                      options={DATE_TYPE_OPTIONS.filter((value) => showAllDateTypes || (DATE_TYPES_BY_CATEGORY[kind.api] ?? DATE_TYPE_OPTIONS).includes(value) || value === item.date_type).map((value) => ({ value, label: detailLabel(value) }))}
                       onChange={(event) => updateDate({ date_type: event.target.value })}
                       fullWidth
                       size="sm"

@@ -943,3 +943,9 @@ Account/browser event grouping, original snapshots preserved; IP informational o
 - Post sidebar now renders an explicit skeleton while the public catalogue is loading and no category sections are ready, even when SSR already provided the post body.
 - Keep main post sticky inset at 16px rather than the large negative value derived from its full height.
 - Full browser verification pending; this is a scoped fix for blank loading intervals, not a claim that the API latency has disappeared.
+
+### Admin Important Dates category filtering
+
+- PostEditor now suggests relevant date types for Jobs, Exams, Admit Cards, Results, Schemes and Guides; other categories retain the full list.
+- Show all date types checkbox reveals every existing option. Previously saved out-of-category date types remain selectable and are not deleted or migrated.
+- New date rows start with the category's first suggested date type; all seven date formats and API payloads remain unchanged. Browser/build verification pending.

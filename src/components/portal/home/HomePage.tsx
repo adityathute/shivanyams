@@ -32,9 +32,10 @@ import { slugify as createPostSlug } from "../../../lib/slugify";
 import { PortalSidebarSkeleton } from "../post/PortalSidebarSkeleton";
 import { NewsletterSubscribeButton } from "../post/NewsletterSubscribeButton";
 import { POST_DETAIL_SIDEBAR_CATEGORY_ORDER } from "../post/post-sidebar-config";
-import { getSidebarTools, getSidebarToolCountLabel } from "../../tools/utilities";
+import { getSidebarToolCountLabel } from "../../tools/utilities";
 import { isPortalCategoryEnabled } from "../../../features/category-access";
 import { SidebarListingBadge } from "../utils/SidebarListingBadge";
+import { selectSmartSidebarPosts } from "../utils/sidebar-smart-sort";
 import "./../../../styles/legacy/components/portal/post/PortalPostDetail.css";
 
 function layoutTicker(natural: number[], available: number, limit: number) {
@@ -252,9 +253,7 @@ export function HomePage() {
     return POST_DETAIL_SIDEBAR_CATEGORY_ORDER.jobs.map((slug) => {
       const type = categoryTypes[slug];
       const matchingPosts = data.items.filter((item) => item.type === type);
-      const posts = slug === "tools"
-        ? getSidebarTools(matchingPosts)
-        : matchingPosts.sort((a, b) => (b.date || "").localeCompare(a.date || "")).slice(0, 5);
+      const posts = selectSmartSidebarPosts(matchingPosts, slug);
       const categorySlug = slug;
       const categoryDefinition = STATIC_PORTAL_CATEGORIES.find(
         (item) => item.slug === categorySlug,

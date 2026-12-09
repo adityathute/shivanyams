@@ -829,3 +829,10 @@ Account/browser event grouping, original snapshots preserved; IP informational o
 - Local run: `node scripts/audit-public-routes.mjs http://127.0.0.1:3000`, alongside the existing `npm run verify:frontend` and `scripts/audit-html-payload.mjs` checks.
 - Browser-only acceptance still pending: test widths 320px, 375px, 768px, desktop; EN/MR/HI language switching; category filters and search; published job details including vacancy/education/fee tables; loading/empty states; focus/visibility refresh and touch targets. Automated HTTP checks do **not** claim responsive or hydration coverage.
 - Baseline after Phase 1L: 476.7 KB HTML / 346.8 KB Flight. Phase 1M intentionally did not alter initial HTML.
+
+### Phase 1O — Consolidated performance release gate
+
+- Added `scripts/verify-performance-release.mjs` and `npm run verify:performance-release`. Runs existing public-route smoke audit (10 routes) and homepage payload budget audit (520 KB decoded HTML, 390 KB inline Flight) against an explicit origin; `--with-frontend` additionally runs tracked frontend tests and production build. Read-only: no deployment or application behavior changes.
+- Run: `npm run verify:performance-release -- http://127.0.0.1:3000` or `npm run verify:performance-release -- http://127.0.0.1:3000 --with-frontend`. The server must already be running, and frontend build may require restart to test fresh artifacts.
+- Latest user-reported verified baseline: 476.7 KB HTML, 346.8 KB Flight; 10/10 public route HTTP checks and frontend automated regression passed. New consolidated runner execution is pending.
+- **Not production sign-off:** Browser hydration and responsive widths (320/375/768/desktop), touch targets, EN/MR/HI, search/filter interaction, post-detail API tables, admin authentication/IP access, SEO and deployment runtime still require separate verification. Do not deploy based solely on this script.

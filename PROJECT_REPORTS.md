@@ -888,3 +888,9 @@ Account/browser event grouping, original snapshots preserved; IP informational o
 
 - Removed unconditional Hind-Regular and Hind-Bold TTF preload links from the root layout. English is the default language, so Chrome reported unused font preloads; fonts remain available for Marathi/Hindi via CSS on demand.
 - React DevTools and HMR messages are expected in development. Chrome extension async listener errors and forced-reflow warnings require browser profiling/extension isolation, not speculative source changes. Next.js development CSS preload warnings must be checked in a production build before changing CSS loading.
+
+### Desktop navigation reverse-scroll synchronization
+
+- `DashboardShell` has independent `.shivanya-shell-main` and `.shivanya-shell-nav` scroll containers. Previously scrolling the main page upward left the desktop navigation parked at its bottom.
+- Added a passive main-scroll listener in `PortalLayout` to move the desktop navigation by the same scroll delta in either direction, and reset it to the top when the main page reaches the top. Mobile drawer scroll remains independent; listener is cleaned up on unmount.
+- No changes to read-only SDK. Browser, TypeScript and responsive runtime verification pending on local checkout.

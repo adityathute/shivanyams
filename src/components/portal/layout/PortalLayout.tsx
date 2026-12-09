@@ -189,6 +189,33 @@ function PortalShell({ children }: { children: ReactNode }) {
     };
   }, [pathname]);
 
+  // Keep the desktop navigation in step with main-page scrolling in both directions.
+  // The SDK shell gives main content and navigation separate scroll containers.
+  useEffect(() => {
+    const main = document.querySelector<HTMLElement>(
+      ".shivanya-dashboard-shell .shivanya-shell-body > .shivanya-shell-main",
+    );
+    const nav = document.querySelector<HTMLElement>(
+      ".shivanya-dashboard-shell .shivanya-shell-desktop-sidebar .shivanya-shell-nav",
+    );
+    if (!main || !nav) return;
+
+    let previousTop = main.scrollTop;
+    const onScroll = () => {
+      const nextTop = main.scrollTop;
+      const delta = nextTop - previousTop;
+      previousTop = nextTop;
+      if (window.matchMedia("(max-width: 767px)").matches) return;
+      if (nextTop <= 0) {
+        nav.scrollTop = 0;
+      } else if (delta !== 0) {
+        nav.scrollTop += delta;
+      }
+    };
+    main.addEventListener("scroll", onScroll, { passive: true });
+    return () => main.removeEventListener("scroll", onScroll);
+  }, []);
+
   const navigation = getPortalNavigation(language, loading ? null : user);
 
   return (

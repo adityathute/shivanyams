@@ -147,6 +147,32 @@ export function getWorkflowListingDate(item: Item, language: string, now = Date.
   const fallbackAllowed = !entry || (!exam && ["tentative", "announced_later", "month_year"].includes(entry.date_format));
   const date = window.date || (fallbackAllowed ? confirmedDay(detailDate) : "");
   if (!date) return null;
+  // Admit cards use the official download window, never a common examination date.
+  if (admit) {
+    const today = new Date(now + 19800000).toISOString().slice(0, 10);
+    const release = window.start || (entry?.date_format === "range" ? "" : date);
+    const downloadEnd = window.start ? window.date : "";
+    const remaining = downloadEnd
+      ? (Date.parse(downloadEnd + "T00:00:00Z") - Date.parse(today + "T00:00:00Z")) / 86400000
+      : null;
+    const available = Boolean(release && release <= today);
+    const badge = !available
+      ? label("Coming Soon", "लवकरच उपलब्ध", "जल्द उपलब्ध")
+      : remaining !== null && remaining < 0
+        ? label("Download Closed", "डाउनलोड बंद", "डाउनलोड बंद")
+        : remaining === 0
+          ? label("Last Date Today", "आज शेवटचा दिवस", "आज अंतिम दिन")
+          : remaining === 1
+            ? label("Last Date Tomorrow", "उद्या शेवटचा दिवस", "कल अंतिम दिन")
+            : remaining !== null && remaining <= 7
+              ? label(`${remaining} Days Left`, `${remaining} दिवस शिल्लक`, `${remaining} दिन शेष`)
+              : label("Download Open", "डाउनलोड सुरू", "डाउनलोड चालू");
+    const status: WorkflowListingDate["status"] = !available ? "upcoming"
+      : remaining !== null && remaining < 0 ? "expired"
+      : remaining === 0 ? "urgent"
+      : remaining !== null && remaining <= 7 ? "soon" : "open";
+    return { label: badge, date: downloadEnd || release, status, extended: false };
+  }
   let status: WorkflowListingDate["status"] = getJobDeadlineStatus(date, now);
   const cutoffTime = entry?.date_format === "revised_with_time" ? entry.new_time : entry?.date_format === "single" ? entry.time : null;
   if ((exam || (admit && window.start)) && cutoffTime && /^(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d{1,6})?)?$/.test(cutoffTime)) {

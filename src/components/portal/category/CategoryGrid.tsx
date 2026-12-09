@@ -350,6 +350,16 @@ export function useCategoryListingFilter(items: Item[], defaultFilter: CategoryF
   return { filter, setFilter, visiblePosts };
 }
 
+const compactCategoryTitles: Record<CategoryFilterType, Record<Language, string>> = {
+  job: { en: "Latest Jobs", mr: "नवीन नोकऱ्या", hi: "नई नौकरियां" },
+  scheme: { en: "Latest Schemes", mr: "नवीन योजना", hi: "नई योजनाएं" },
+  examination: { en: "Latest Exams", mr: "नवीन परीक्षा", hi: "नई परीक्षाएं" },
+  admit: { en: "Latest Admit Cards", mr: "नवीन हॉल तिकीट", hi: "नए एडमिट कार्ड" },
+  result: { en: "Latest Results", mr: "नवीन निकाल", hi: "नए रिजल्ट" },
+  guide: { en: "Useful Guides", mr: "उपयुक्त मार्गदर्शक", hi: "उपयोगी मार्गदर्शिकाएं" },
+  tool: { en: "Useful Tools", mr: "उपयुक्त टूल्स", hi: "उपयोगी टूल्स" },
+};
+
 export function CategoryListingHeader({ title, count, countLabel, type, language, filter, onChange, additionalFilter }: {
   title: string;
   count: number;
@@ -382,7 +392,7 @@ export function CategoryListingHeader({ title, count, countLabel, type, language
   return (
     <div className={`section-heading category-listing-heading${additionalFilter ? " category-listing-heading-multiple" : ""}`}>
       <div className="category-listing-copy">
-        <h2>{title}</h2>
+        <h2><span className="category-listing-title-desktop">{title}</span><span className="category-listing-title-mobile">{compactCategoryTitles[type][language]}</span></h2>
         <span>{count} {countLabel}</span>
       </div>
       {additionalFilter ? (

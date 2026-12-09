@@ -360,7 +360,7 @@ const compactCategoryTitles: Record<CategoryFilterType, Record<Language, string>
   tool: { en: "Useful Tools", mr: "उपयुक्त टूल्स", hi: "उपयोगी टूल्स" },
 };
 
-export function CategoryListingHeader({ title, count, countLabel, type, language, filter, onChange, additionalFilter }: {
+export function CategoryListingHeader({ count, countLabel, type, language, filter, onChange, additionalFilter }: {
   title: string;
   count: number;
   countLabel: string;

@@ -35,6 +35,10 @@ Keep a single canonical HTTPS origin. Cookie-selected language content is not eq
 - **No unsafe reduction of SSR data was made:** limiting jobs to 20 could break `jobsReady` complete-snapshot semantics and listing filters; dropping fields could break detail, search or localization. First compare HTML/RSC payload with populated and empty API, identify duplicated field bytes, then add regression tests before changing payload shape.
 - Verify compressed and decoded HTML, RSC flight data, server-rendered public links, client hydration, pagination, language switching and category filtering in a real standalone browser. Browser and API checks remain pending.
 
+### Repeatable HTML payload measurement
+
+Run `node scripts/audit-html-payload.mjs http://localhost:3000/` with the standalone server running. The script measures decoded HTML and the subset of inline scripts containing Next Flight data, without treating the Flight bytes as extra network transfer. It also checks remaining tracked source/public/script references to the 11 removed legacy PNG paths. Compare results with the browser Network panel and test pagination, multilingual pages, SEO and hydration before changing the server snapshot shape.
+
 ## Optional IndexNow setup (production only)
 
 The Portal backend submits public changed URLs to the fixed IndexNow endpoint after database commit when an administrator publishes, changes review status, directly updates or deletes content. Both prior and new public URL paths are considered, as are affected workflow ancestors. Draft-only edits are not submitted. No content bodies, credentials, drafts or admin URLs are sent.

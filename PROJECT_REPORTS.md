@@ -31,14 +31,21 @@ Product/repository identity is SHIVANYAMS V2. The npm package metadata records r
 
 | Metric | Count |
 |---|---:|
-| Total tracked files | 516 |
+| Total tracked files | 506 |
 | Clean | 81 |
-| Cleanup Pending | 383 |
-| Not Reviewed | 52 |
-| Reviewed files | 430 |
-| Review completion | 89.2% |
-| Organized | 105 |
-| Legacy | 411 |
+| Cleanup Pending | 374 |
+| Not Reviewed | 51 |
+| Reviewed files | 455 |
+| Review completion | 89.9% |
+| Organized | 106 |
+| Legacy | 400 |
+
+## Phase 1 HTML diagnostic and legacy asset cleanup — shiv-v2
+
+- At owner commit `d6737b83`, 11 tracked legacy PNG files (including the old 404 and root logo) were removed. Inventory reconciled against the Git tree: 505 files after deletion; this change adds one read-only diagnostic script (506 files).
+- Added `scripts/audit-html-payload.mjs`: checks tracked source/public/script text for references to removed assets, and optionally fetches a running HTML page to measure decoded document and embedded Next Flight script sizes. It does **not** alter SSR, client hydration, pagination, or SEO markup.
+- Run `node scripts/audit-html-payload.mjs http://localhost:3000/` against standalone production mode, and `npm run verify:frontend`. Runtime measurements and local test execution remain pending; no payload reduction is claimed.
+- Previous project-report statements that legacy PNG assets were retained are historical and superseded by the deletion commit.
 
 ## Phase 1 + Phase 3 kickoff — HTML audit and Organization schema logo
 

@@ -346,7 +346,7 @@ export function UpdatesSection({
 
             return (
               <Link
-                className={`update-row${paginate ? " related-job-row" : ""}${applicationDeadline || workflowDate ? " update-row-has-deadline" : ""}${workflowDate ? " update-row-workflow-date" : ""}${workflowDate && (item.type === "examination" || item.type === "exam") ? " update-row-exam-application" : ""}${showDateAndNewBadge && item.type !== "job" && !workflowDate ? " update-row-no-published-date" : ""}`}
+                className={`update-row${paginate ? " related-job-row" : ""}${applicationDeadline || workflowDate ? " update-row-has-deadline" : ""}${workflowDate ? " update-row-workflow-date" : ""}${workflowDate && (item.type === "examination" || item.type === "exam") ? " update-row-exam-application" : ""}${workflowDate && item.type === "admit" ? " update-row-admit-schedule" : ""}${showDateAndNewBadge && item.type !== "job" && !workflowDate ? " update-row-no-published-date" : ""}`}
                 key={item.id}
                 href={getPublicPostHref(item, "updates")}
               >

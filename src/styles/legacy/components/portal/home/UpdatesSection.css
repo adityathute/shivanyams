@@ -1363,3 +1363,10 @@
     justify-self: end;
   }
 }
+
+/* Results use the same compact centered date-above-badge layout as Jobs.
+   Admit Cards retain their separate multi-date schedule sizing. */
+.update-list > .update-row.update-row-workflow-date:not(.update-row-exam-application):has(.update-workflow-tone-success) > .update-deadline-group.update-workflow-date,
+.update-list > .update-row.update-row-workflow-date:not(.update-row-exam-application):has(.update-workflow-tone-warning) > .update-deadline-group.update-workflow-date {
+  justify-self: end;
+}

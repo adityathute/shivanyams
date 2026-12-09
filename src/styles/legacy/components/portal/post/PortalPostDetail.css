@@ -3873,3 +3873,74 @@
 :root[data-theme="dark"] .right-column .post-sidebar-category-heading a.post-sidebar-category-count:focus-visible {
   color: #aab8c8;
 }
+
+/* Shared sidebar statuses: same date-above-badge semantics as listing rows.
+   Scoped to the new renderer so legacy Job-only sidebar styles cannot override
+   the layout; title retains its available width on mobile. */
+.right-column .post-sidebar-category-link > .post-sidebar-deadline-group.post-sidebar-status {
+  display: flex;
+  flex: 0 0 112px;
+  flex-direction: column-reverse;
+  align-items: center;
+  justify-content: center;
+  justify-self: end;
+  gap: 3px;
+  width: 112px;
+  min-width: 0;
+  max-width: 112px;
+  margin-left: auto;
+  text-align: center;
+}
+.right-column .post-sidebar-status > .post-sidebar-status-date {
+  display: block;
+  width: 100%;
+  font-size: 12px;
+  font-weight: 750;
+  line-height: 1.3;
+  text-align: center;
+  white-space: normal;
+  overflow-wrap: normal;
+}
+.right-column .post-sidebar-status > .post-sidebar-status-badge {
+  display: inline-flex;
+  width: fit-content;
+  max-width: 100%;
+  box-sizing: border-box;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid;
+  border-radius: 999px;
+  padding: 2px 5px;
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+  white-space: normal;
+}
+.right-column .post-sidebar-status > .post-sidebar-status-date.post-sidebar-status-open,
+.right-column .post-sidebar-status > .post-sidebar-status-date.post-sidebar-tone-success { color: #15803d; }
+.right-column .post-sidebar-status > .post-sidebar-status-date.post-sidebar-status-soon,
+.right-column .post-sidebar-status > .post-sidebar-status-date.post-sidebar-tone-warning { color: #c2410c; }
+.right-column .post-sidebar-status > .post-sidebar-status-date.post-sidebar-status-urgent,
+.right-column .post-sidebar-status > .post-sidebar-status-date.post-sidebar-tone-danger { color: #b91c1c; }
+.right-column .post-sidebar-status > .post-sidebar-status-date.post-sidebar-tone-info { color: #1d4ed8; }
+.right-column .post-sidebar-status > .post-sidebar-status-date.post-sidebar-status-expired,
+.right-column .post-sidebar-status > .post-sidebar-status-date.post-sidebar-tone-secondary { color: #64748b; }
+.right-column .post-sidebar-status > .post-sidebar-status-date.is-expired,
+.right-column .post-sidebar-status > .post-sidebar-status-date.post-sidebar-status-expired { text-decoration: line-through; }
+.right-column .post-sidebar-status > .post-sidebar-status-badge.post-sidebar-status-open,
+.right-column .post-sidebar-status > .post-sidebar-status-badge.post-sidebar-tone-success { color:#15803d; background:#f0fdf4; border-color:#bbf7d0; }
+.right-column .post-sidebar-status > .post-sidebar-status-badge.post-sidebar-status-soon,
+.right-column .post-sidebar-status > .post-sidebar-status-badge.post-sidebar-tone-warning { color:#c2410c; background:#fff7ed; border-color:#fed7aa; }
+.right-column .post-sidebar-status > .post-sidebar-status-badge.post-sidebar-status-urgent,
+.right-column .post-sidebar-status > .post-sidebar-status-badge.post-sidebar-tone-danger { color:#b91c1c; background:#fef2f2; border-color:#fecaca; }
+.right-column .post-sidebar-status > .post-sidebar-status-badge.post-sidebar-tone-info { color:#1d4ed8; background:#eff6ff; border-color:#bfdbfe; }
+.right-column .post-sidebar-status > .post-sidebar-status-badge.post-sidebar-status-expired,
+.right-column .post-sidebar-status > .post-sidebar-status-badge.post-sidebar-tone-secondary { color:#64748b; background:#f1f5f9; border-color:#cbd5e1; }
+@media (max-width: 390px) {
+  .right-column .post-sidebar-category-link > .post-sidebar-deadline-group.post-sidebar-status {
+    flex-basis: 104px;
+    width: 104px;
+    max-width: 104px;
+  }
+}

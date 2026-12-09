@@ -168,3 +168,18 @@
     text-align: center;
   }
 }
+
+/* Center the Date Extended pill directly beneath its date, not against the
+   outer right edge of the fixed date lane. Keep the lane itself right aligned. */
+@media (max-width: 760px) {
+  :is(.jobs-page #updates, .home-updates-stretch .updates-panel-home) .update-list > .update-row.update-row-has-deadline:not(.update-row-workflow-date) > .update-deadline-group {
+    align-items: center;
+  }
+  :is(.jobs-page #updates, .home-updates-stretch .updates-panel-home) .update-list > .update-row.update-row-has-deadline:not(.update-row-workflow-date) .update-application-deadline {
+    width: 100%;
+    text-align: center;
+  }
+  :is(.jobs-page #updates, .home-updates-stretch .updates-panel-home) .update-list > .update-row.update-row-has-deadline:not(.update-row-workflow-date) .update-deadline-extended {
+    align-self: center;
+  }
+}

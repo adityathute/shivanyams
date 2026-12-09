@@ -12,16 +12,16 @@ import { resolve } from "node:path";
 const root = fileURLToPath(new URL("../", import.meta.url));
 const removed = ["public/images/404-img.png","public/images/admits-image007.png","public/images/exam-image.png","public/images/guides-image.png","public/images/hero-landscape-v2.png","public/images/jobs-image.png","public/images/result-image.png","public/images/scheme-image.png","public/images/tools-image.png","public/images/videos-image.png","public/shiv-logo.png"];
 const files = execFileSync("git", ["ls-files", "-z"], { cwd: root, encoding: "utf8" })
-  .split("\\0").filter(Boolean);
+  .split("\0").filter(Boolean);
 const textFiles = files.filter(path =>
-  /^(src|scripts|public)\\//.test(path) &&
-  /\\.(?:[cm]?[jt]sx?|css|json|webmanifest|html|svg|md)$/.test(path)
+  /^(src|scripts|public)\//.test(path) &&
+  /\.(?:[cm]?[jt]sx?|css|json|webmanifest|html|svg|md)$/.test(path)
 );
 const references = [];
 for (const path of textFiles) {
   const content = readFileSync(resolve(root, path), "utf8");
   for (const asset of removed) {
-    const absolute = "/" + asset.replace(/^public\\//, "");
+    const absolute = "/" + asset.replace(/^public\//, "");
     if (content.includes(absolute) || content.includes(asset)) {
       references.push({ path, asset });
     }
@@ -38,7 +38,7 @@ if (url) {
   if (!response.ok) throw new Error("HTML request failed: " + response.status);
   const html = await response.text();
   const bytes = value => Buffer.byteLength(value, "utf8");
-  const flightScripts = [...html.matchAll(/<script\\b[^>]*>([\\s\\S]*?)<\\/script>/gi)]
+  const flightScripts = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)]
     .map(match => match[1])
     .filter(body => body.includes("self.__next_f.push"));
   const flightBytes = flightScripts.reduce((sum, body) => sum + bytes(body), 0);

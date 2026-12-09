@@ -82,3 +82,45 @@
     flex: 1 0 auto;
   }
 }
+
+/* Compact mobile Jobs rows: a stable date column keeps every date aligned,
+   regardless of whether a revised-deadline badge is present. */
+@media (max-width: 760px) {
+  .home-updates-stretch .updates-panel-home .update-row.update-row-has-deadline:not(.update-row-workflow-date) {
+    grid-template-columns: minmax(0, 1fr) 108px;
+    column-gap: 8px;
+    align-items: center;
+  }
+  .home-updates-stretch .updates-panel-home .update-row.update-row-has-deadline > .update-title {
+    grid-column: 1;
+    min-width: 0;
+  }
+  .home-updates-stretch .updates-panel-home .update-row.update-row-has-deadline > .update-deadline-group {
+    grid-column: 2;
+    grid-row: 1;
+    width: 108px;
+    min-width: 0;
+    display: flex;
+    flex-direction: column-reverse;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 4px;
+  }
+  .home-updates-stretch .updates-panel-home .update-row .update-application-deadline {
+    font-size: 13px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    text-align: right;
+  }
+  .home-updates-stretch .updates-panel-home .update-row .update-deadline-extended {
+    box-sizing: border-box;
+    max-width: 108px;
+    padding: 3px 7px;
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 1.2;
+    text-align: center;
+    white-space: nowrap;
+  }
+}

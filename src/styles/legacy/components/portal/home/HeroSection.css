@@ -1546,8 +1546,11 @@
   --text-color: var(--scene-copy-color, var(--initial-scene-copy-color, #000000));
   --muted-color: var(--scene-copy-muted, var(--initial-scene-copy-muted, #333333));
 }
+/* Match the scene's contrast-aware copy color instead of fixed blue.
+   The initial value is provided before paint; React updates it as the
+   sunrise/day/sunset/night palette changes. */
 .hero.home-scene-hero.hero-illustration-mode .eyebrow {
-  color: #075be8;
+  color: var(--scene-copy-color, var(--initial-scene-copy-color, #000000));
 }
 
 .hero.home-scene-hero.hero-illustration-mode .hero-copy :is(.home-hero-title, .home-hero-title > span, p) {

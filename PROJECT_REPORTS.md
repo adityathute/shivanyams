@@ -805,3 +805,9 @@ Account/browser event grouping, original snapshots preserved; IP informational o
 - Added `--nested-breakdown` to `scripts/audit-html-payload.mjs`, reporting approximate escaped script span sizes for populated category details and important links, plus object counts, largest span and incomplete scans. This is read-only and does not change public page data.
 - Results are **diagnostic**, not decoded JSON sizes or additive byte attribution. Script escaping and Flight framing may affect counts. Compare with `--field-breakdown` before deciding whether any populated fields can safely be omitted.
 - Last measured baseline (Phase 1J): 501.5 KB HTML / 371.6 KB Flight. Local run pending: `node scripts/audit-html-payload.mjs http://127.0.0.1:3000/ --field-breakdown --nested-breakdown --max-html-kb=520 --max-flight-kb=390`.
+
+### Phase 1L — Compact job details in initial SSR catalogue
+
+- In `src/lib/seo.ts`, remove nested `job_details.posts` (vacancy/education/fee rows) and duplicate `job_details.important_links` **only** from the initial server-side listing snapshot. Keep job summary fields and top-level `important_links` for listing/search consumers. Full job details continue to come from dedicated detail requests.
+- Phase 1K baseline: 501.5 KB HTML / 371.6 KB Flight. Nested `job_details` measured 30.6 KB, with a 26.2 KB largest object; these are approximate encoded spans, not guaranteed savings.
+- Pending local verification: frontend checks, homepage payload budget audit, Jobs filters, multilingual search, and full job-detail pages including vacancy/education/fee tables. Avoid treating a successful push as passing browser regressions.

@@ -376,6 +376,16 @@ async function loadPublicPortalSnapshot(enabledKinds: typeof portalContentKinds)
           (item as Record<string, unknown>)[key] = omitNullishDetailProperties(item[key]);
         }
       }
+      // Job vacancy rows, education/fee breakdowns and duplicate nested links
+      // are only rendered by the dedicated post detail page. Keep the summary
+      // fields for listing cards and filters, and keep top-level important_links.
+      // Detail pages fetch the complete job payload independently.
+      if (type === "job" && item.job_details) {
+        const { posts, important_links, ...listingJobDetails } = item.job_details;
+        void posts;
+        void important_links;
+        item.job_details = listingJobDetails;
+      }
       // Homepage, tool listings and quick-utility selection need the tool key,
       // interactivity flag and configuration, but not the long-form translated
       // instructions. Full post pages load their own complete API detail.

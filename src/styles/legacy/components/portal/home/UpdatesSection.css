@@ -1414,3 +1414,69 @@
     overflow-wrap: normal;
   }
 }
+
+/* Homepage Latest Updates: one consistent, wider date/badge axis for Jobs,
+   Exams, Admit Cards and Results. The status stack is centered vertically
+   in the row and horizontally inside its own column. Undated rows retain
+   their existing layout. */
+.updates-panel-home .update-list > .update-row.update-row-has-deadline {
+  grid-template-columns: max-content minmax(0, 1fr) 116px;
+  align-items: center;
+}
+.updates-panel-home .update-list > .update-row.update-row-has-deadline > .update-deadline-group,
+.updates-panel-home .update-list > .update-row.update-row-workflow-date > .update-deadline-group.update-workflow-date {
+  display: flex;
+  flex-direction: column-reverse;
+  grid-column: 3;
+  flex: 0 0 116px;
+  box-sizing: border-box;
+  width: 116px;
+  min-width: 116px;
+  max-width: 116px;
+  align-self: center;
+  align-items: center;
+  justify-content: center;
+  justify-self: end;
+  margin-block: auto;
+  gap: 4px;
+  text-align: center;
+}
+.updates-panel-home .update-list > .update-row.update-row-has-deadline > .update-deadline-group > .update-application-deadline,
+.updates-panel-home .update-list > .update-row.update-row-workflow-date > .update-deadline-group.update-workflow-date > .update-application-deadline {
+  display: block;
+  flex: 0 0 auto;
+  width: 100%;
+  max-width: 100%;
+  margin: 0;
+  text-align: center;
+}
+.updates-panel-home .update-list > .update-row.update-row-has-deadline > .update-deadline-group > .update-deadline-extended,
+.updates-panel-home .update-list > .update-row.update-row-workflow-date > .update-deadline-group.update-workflow-date > .update-deadline-extended {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-self: center;
+  align-items: center;
+  justify-content: center;
+  width: max-content;
+  max-width: 100%;
+  margin: 0;
+  text-align: center;
+  white-space: normal;
+}
+.updates-panel-home .update-list > .update-row.update-row-workflow-date > .update-deadline-group.update-workflow-date .update-workflow-schedule {
+  display: block;
+  width: 100%;
+  text-align: center;
+}
+@media (max-width: 760px) {
+  .updates-panel-home .update-list > .update-row.update-row-has-deadline {
+    grid-template-columns: max-content minmax(0, 1fr) 116px;
+  }
+  .updates-panel-home .update-list > .update-row.update-row-has-deadline > .update-deadline-group,
+  .updates-panel-home .update-list > .update-row.update-row-workflow-date > .update-deadline-group.update-workflow-date {
+    grid-column: 3;
+    width: 116px;
+    min-width: 116px;
+    max-width: 116px;
+  }
+}

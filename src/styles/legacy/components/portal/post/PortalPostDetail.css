@@ -3995,10 +3995,10 @@
 .post-sidebar-category-link > .post-sidebar-deadline-group.post-sidebar-status {
   display: flex;
   flex-direction: column-reverse;
-  flex: 0 0 108px;
-  width: 108px;
-  min-width: 108px;
-  max-width: 108px;
+  flex: 0 0 96px;
+  width: 96px;
+  min-width: 96px;
+  max-width: 96px;
   margin-left: auto;
   align-items: center;
   justify-content: center;
@@ -4034,9 +4034,9 @@
 @media (max-width: 390px) {
   .right-column .post-sidebar-category-link > .post-sidebar-deadline-group.post-sidebar-status,
   .post-sidebar-category-link > .post-sidebar-deadline-group.post-sidebar-status {
-    flex-basis: 104px;
-    width: 104px;
-    min-width: 104px;
-    max-width: 104px;
+    flex-basis: 92px;
+    width: 92px;
+    min-width: 92px;
+    max-width: 92px;
   }
 }

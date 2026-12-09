@@ -340,6 +340,17 @@ async function loadPublicPortalSnapshot(enabledKinds: typeof portalContentKinds)
       delete item.photo_requirements;
       delete item.signature_requirements;
       delete item.related_posts;
+      // The mapped list item contains optional detail keys for every content
+      // kind, even when Django supplied null. Omit only nullish values in the
+      // SSR catalogue; populated category details remain available to lists,
+      // filters and the sidebar, and post pages still fetch full documents.
+      for (const key of [
+        "job_details", "scheme_details", "examination_details",
+        "admit_card_details", "result_details", "article_guide_details",
+        "tool_details",
+      ] as const) {
+        if (item[key] == null) delete item[key];
+      }
       items.push(item);
 
       if (type === "video") {

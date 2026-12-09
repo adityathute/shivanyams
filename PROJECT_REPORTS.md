@@ -781,3 +781,9 @@ Account/browser event grouping, original snapshots preserved; IP informational o
 
 - Extended opt-in `--field-breakdown` to estimate escaped byte sizes of selected quoted string values in the inline Flight stream, alongside existing field-name counts. Nested objects and arrays are deliberately excluded. This is a diagnostic estimate, not a total byte breakdown.
 - Homepage 512.1 KB HTML / 382.2 KB Flight remains the measured baseline; no application payload optimization or UI change in this commit. Run frontend verification and the audit locally before selecting a field to optimize.
+
+### Phase 1H — Trim null optional category detail keys from SSR catalogue
+
+- In `loadPublicPortalSnapshot`, omit null/undefined optional category-detail properties after mapping each published list item. Preserve every populated detail object, translations, search index, dates, links, category and sidebar metadata. Detail pages continue to load their own full API records.
+- This is a conservative real serialization change, not a category-specific fetch redesign. Payload savings depend on the number of null detail properties; previous homepage baseline: 512.1 KB decoded HTML and 382.2 KB inline Flight.
+- Local verification pending: `npm run verify:frontend`, homepage payload audit, homepage/category/search/sidebar browser smoke checks in EN/MR/HI.

@@ -5,12 +5,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import vm from "node:vm";
 import ts from "typescript";
 
-const require = createRequire(import.meta.url);
 const source = readFileSync(fileURLToPath(new URL("./latest-updates-sort.ts", import.meta.url)), "utf8");
 const js = ts.transpileModule(source, {
   compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },

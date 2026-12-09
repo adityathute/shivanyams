@@ -1318,3 +1318,26 @@
   background:#f1f5f9;
   color:#64748b;
 }
+
+/* Examinations: restore the Jobs-sized right column. Admit Cards alone need
+   the wider schedule column for multiline ranges and separate dates. */
+@media (min-width: 761px) {
+  .update-list > .update-row.update-row-exam-application > .update-deadline-group.update-workflow-date {
+    width: 100px;
+    min-width: 100px;
+    max-width: 100px;
+    justify-self: end;
+  }
+}
+@media (max-width: 760px) {
+  .update-list > .update-row.update-row-exam-application.update-row-workflow-date {
+    grid-template-columns: minmax(0, 1fr) 100px;
+  }
+  .updates-panel .update-list > .update-row.update-row-exam-application > .update-deadline-group.update-workflow-date {
+    grid-column: 2;
+    width: 100px;
+    min-width: 100px;
+    max-width: 100px;
+    justify-self: end;
+  }
+}

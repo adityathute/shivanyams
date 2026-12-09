@@ -70,7 +70,7 @@ function rank(item: Item, index: number, today: number, all: boolean): Ranked {
     group = all ? 8 : 3;
     distance = target !== null ? today - target : today - (schedule[schedule.length - 1]?.end ?? today);
   } else if (result && declared) {
-    group = all ? (today - target! <= FRESH_DAYS ? 3 : 6) : 0;
+    group = all ? (today - target! <= FRESH_DAYS ? 3 : 6) : (today - target! <= FRESH_DAYS ? 0 : 2);
     distance = -target!;
   } else if (delta !== null && delta >= 0) {
     if (!all) { group = result ? 1 : 0; distance = delta; }

@@ -1541,3 +1541,74 @@
     max-width: 116px;
   }
 }
+
+/* Category listing headers: keep desktop unchanged. Mobile places the
+   compact localized title and count on one row, with each SDK Select
+   occupying a separate full-width row (including multiple filters). */
+.category-listing-title-mobile { display: none; }
+@media (max-width: 760px) {
+  .section-heading.category-listing-heading {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    padding: 12px;
+  }
+  .category-listing-heading > .category-listing-copy,
+  .category-listing-heading-multiple > .category-listing-copy {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    width: 100%;
+    min-width: 0;
+  }
+  .category-listing-copy > h2 {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    font-size: 16px;
+    line-height: 1.3;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .category-listing-title-desktop { display: none; }
+  .category-listing-title-mobile {
+    display: block;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .category-listing-copy > span {
+    flex: 0 0 auto;
+    white-space: nowrap;
+    font-size: 11px;
+    text-align: right;
+  }
+  .category-listing-heading > .shivanya-select-field,
+  .category-listing-heading-multiple > .shivanya-select-field,
+  .category-listing-heading .category-listing-controls,
+  .category-listing-heading-multiple .category-listing-controls {
+    display: flex;
+    flex: 0 0 auto;
+    flex-direction: column;
+    align-items: stretch;
+    width: 100%;
+    max-width: none;
+    min-width: 0;
+    gap: 8px;
+  }
+  .category-listing-heading .category-listing-controls > .shivanya-select-field {
+    flex: 0 0 auto;
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+  }
+  .category-listing-heading .category-listing-select {
+    width: 100%;
+    min-height: 40px;
+    font-size: 13px;
+    padding-inline: 10px 30px;
+  }
+}

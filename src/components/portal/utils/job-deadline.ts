@@ -282,6 +282,33 @@ export function getWorkflowListingDate(item: Item, language: string, now = Date.
     return { label: badge, date: displayDate, displayDate: displaySchedule || undefined,
       status, extended: false, badgeTone };
   }
+  if (result && !answerKey) {
+    const today = new Date(now + 19800000).toISOString().slice(0, 10);
+    const dayDelta = Math.round((Date.parse(date + "T00:00:00Z") - Date.parse(today + "T00:00:00Z")) / 86400000);
+    const confirmedRelease = Boolean(item.result_details?.result_url || item.result_details?.merit_list_url ||
+      item.result_details?.scorecard_url || item.result_details?.cut_off_url);
+    let badge: string;
+    let status: WorkflowListingDate["status"];
+    let badgeTone: WorkflowListingDate["badgeTone"];
+    if (dayDelta > 1) {
+      badge = label(`Result in ${dayDelta} Days`, `${dayDelta} दिवसांत निकाल`, `${dayDelta} दिन में रिजल्ट`);
+      status = "upcoming";
+      badgeTone = "info";
+    } else if (dayDelta === 1) {
+      badge = label("Result Tomorrow", "उद्या निकाल", "कल रिजल्ट");
+      status = "soon";
+      badgeTone = "warning";
+    } else if (confirmedRelease) {
+      badge = label("Result Declared", "निकाल जाहीर", "रिजल्ट घोषित");
+      status = "open";
+      badgeTone = "success";
+    } else {
+      badge = label("Result Awaited", "निकाल प्रतीक्षेत", "रिजल्ट प्रतीक्षित");
+      status = "declared";
+      badgeTone = "secondary";
+    }
+    return { label: badge, date, status, badgeTone, extended: false };
+  }
   let status: WorkflowListingDate["status"] = getJobDeadlineStatus(date, now);
   const cutoffTime = entry?.date_format === "revised_with_time" ? entry.new_time : entry?.date_format === "single" ? entry.time : null;
   if ((exam || (admit && window.start)) && cutoffTime && /^(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d{1,6})?)?$/.test(cutoffTime)) {

@@ -1112,3 +1112,7 @@
   width: fit-content;
   max-width: 112px;
 }
+
+/* Upcoming admit-card release uses the same centered badge/date layout as Jobs and Exams. */
+.update-row .update-job-badge-upcoming { border-color:#bfdbfe; background:#eff6ff; color:#1d4ed8; }
+[data-theme="dark"] .update-row .update-job-badge-upcoming { border-color:#1d4ed8; background:#172554; color:#93c5fd; }

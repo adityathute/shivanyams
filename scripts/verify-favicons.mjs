@@ -3,7 +3,7 @@
  * Cleanup Status: Cleanup Pending
  * Cleanup Info: Read-only local and HTTP favicon/manifest diagnostics.
  */
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { resolve } from "node:path";
 
@@ -36,13 +36,21 @@ for (const path of paths) {
   if (!local || !valid) failed = true;
   results.push({ path, local, standalone: copied, status, contentType, valid: valid ? "PASS" : "FAIL" });
 }
-try {
-  const response = await fetch(new URL("/", base), { signal: AbortSignal.timeout(12000) });
-  const html = await response.text();
-  const references = [...html.matchAll(/<link\b[^>]*rel=["'](?:icon|apple-touch-icon)["'][^>]*>/gi)].map(m => m[0]);
-  console.log("Rendered icon link tags:", references.length);
-  if (!references.length) { console.error("No icon link tags in homepage HTML"); failed = true; }
-} catch (error) { console.error("Homepage inspection failed:", String(error)); failed = true; }
+for (const page of ["/", "/about", "/jobs", "/tools"]) {
+  try {
+    const response = await fetch(new URL(page, base), { signal: AbortSignal.timeout(12000) });
+    const html = await response.text();
+    const links = [...html.matchAll(/<link\\b[^>]*>/gi)].map(match => match[0]);
+    const browserIcons = links.filter(tag => /\\brel=["']icon["']/i.test(tag));
+    const appleIcons = links.filter(tag => /\\brel=["']apple-touch-icon["']/i.test(tag));
+    const expected = "/favicons/v2/favicon-32x32.png?v=3";
+    const correct = response.ok && browserIcons.length === 1 && browserIcons[0].includes(expected)
+      && appleIcons.length === 1 && appleIcons[0].includes("favicon-180x180.png?v=3");
+    console.log(page, "tab icons:", browserIcons.length, "apple icons:", appleIcons.length,
+      "expected version:", correct ? "PASS" : "FAIL");
+    if (!correct) { failed = true; console.log("Browser icon tags:", browserIcons); }
+  } catch (error) { console.error(page, "HTML inspection failed:", String(error)); failed = true; }
+}
 try {
   const response = await fetch(new URL("/manifest.webmanifest", base), { signal: AbortSignal.timeout(12000) });
   const manifest = await response.json();

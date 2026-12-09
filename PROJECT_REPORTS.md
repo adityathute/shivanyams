@@ -866,3 +866,9 @@ Account/browser event grouping, original snapshots preserved; IP informational o
 - Added `npm run prepare:standalone` to copy `public/` and `.next/static` into a built `.next/standalone` tree, preventing missing icons when running standalone locally. Run only after build with server stopped.
 - Added `npm run verify:favicons -- http://127.0.0.1:3000` to check source and standalone asset presence, HTTP responses, PNG/ICO signatures, rendered icon links and manifest icon references. Existing ICO retained for browser fallback; unused duplicate identity cannot be safely inferred from filenames alone.
 - Browser tab verification and local execution pending; clear browser favicon cache if HTTP assets pass but old icon persists.
+
+### v1.0.7 favicon selection correction
+
+- Root metadata now declares exactly one versioned 32x32 PNG browser-tab icon and one versioned Apple touch icon. Previous multiple PNG and ICO metadata candidates were removed to avoid conflicting tab-icon choices; physical `public/favicon.ico` remains for legacy browsers and direct requests, and manifest PWA icons are unchanged.
+- Favicon verifier now checks icon-link count and exact v3 URL across home, about, jobs and tools. Verify with a freshly built dev/standalone server; stale production builds and Chrome favicon caches may retain old links.
+- Browser UI observation remains unverified via connector. No assets deleted or renamed because the original ICO is a legitimate compatibility fallback.

@@ -38,36 +38,9 @@ export const metadata: Metadata = {
   applicationName: "SHIVANYAMS",
   manifest: "/manifest.webmanifest",
   icons: {
-    icon: [
-      { url: "/favicon.ico?v=2", type: "image/x-icon" },
-      {
-        url: "/favicons/v2/favicon-16x16.png",
-        sizes: "16x16",
-        type: "image/png",
-      },
-      {
-        url: "/favicons/v2/favicon-32x32.png",
-        sizes: "32x32",
-        type: "image/png",
-      },
-      {
-        url: "/favicons/v2/favicon-48x48.png",
-        sizes: "48x48",
-        type: "image/png",
-      },
-      {
-        url: "/favicons/v2/favicon-96x96.png",
-        sizes: "96x96",
-        type: "image/png",
-      },
-    ],
-    apple: [
-      {
-        url: "/favicons/v2/favicon-180x180.png",
-        sizes: "180x180",
-        type: "image/png",
-      },
-    ],
+    // One browser-tab icon avoids conflicting choices and stale ICO selection.
+    icon: [{ url: "/favicons/v2/favicon-32x32.png?v=3", sizes: "32x32", type: "image/png" }],
+    apple: [{ url: "/favicons/v2/favicon-180x180.png?v=3", sizes: "180x180", type: "image/png" }],
   },
   robots: {
     index: true,

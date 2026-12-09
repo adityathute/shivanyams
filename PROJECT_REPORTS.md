@@ -859,3 +859,10 @@ Account/browser event grouping, original snapshots preserved; IP informational o
 - Added `estimatedTransferKB` (gzip/Brotli recompression estimate) when HTTP Content-Length is absent; `transferKB` retains actual Content-Length if provided. Estimates are explicitly not measured network transfer bytes.
 - Investigation: `src/app/layout.tsx` passes `getPublicPortalData()` into shared `PortalLayout` for normal public requests. The repeated ~345 KB Flight payload may be linked to this shared data, but its precise attribution and any safe optimization require further profiling. No runtime data-flow changes made.
 - Run locally: `npm run audit:all-html -- http://127.0.0.1:3000`; connector cannot execute the user's local server.
+
+### v1.0.7 favicon and local standalone diagnostics
+
+- Confirmed versioned PNG favicon assets and ICO fallback exist in `public/`; root metadata and manifest reference them. Docker runtime already copies `public/` and `.next/static`.
+- Added `npm run prepare:standalone` to copy `public/` and `.next/static` into a built `.next/standalone` tree, preventing missing icons when running standalone locally. Run only after build with server stopped.
+- Added `npm run verify:favicons -- http://127.0.0.1:3000` to check source and standalone asset presence, HTTP responses, PNG/ICO signatures, rendered icon links and manifest icon references. Existing ICO retained for browser fallback; unused duplicate identity cannot be safely inferred from filenames alone.
+- Browser tab verification and local execution pending; clear browser favicon cache if HTTP assets pass but old icon persists.

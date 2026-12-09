@@ -1223,3 +1223,40 @@
     max-width: 128px;
   }
 }
+
+/* Final alignment override: use a single centered grid axis for both the
+   schedule and the badge. Earlier mobile selectors set justify-self:end. */
+.update-list > .update-row.update-row-workflow-date > .update-deadline-group.update-workflow-date {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  justify-items: center;
+  align-content: center;
+  justify-content: center;
+  gap: 4px;
+}
+.update-list > .update-row.update-row-workflow-date > .update-deadline-group.update-workflow-date > .update-application-deadline {
+  grid-column: 1;
+  grid-row: 1;
+  justify-self: stretch;
+  align-self: center;
+  width: 100%;
+  margin: 0;
+  text-align: center;
+}
+.update-list > .update-row.update-row-workflow-date > .update-deadline-group.update-workflow-date > .update-deadline-extended {
+  grid-column: 1;
+  grid-row: 2;
+  justify-self: center;
+  align-self: center;
+  margin: 0 auto;
+  width: fit-content;
+  max-width: 100%;
+  text-align: center;
+}
+.update-list > .update-row.update-row-workflow-date .update-application-deadline > .update-workflow-schedule {
+  width: 100%;
+  margin-inline: auto;
+  text-align: center;
+  text-wrap: balance;
+}

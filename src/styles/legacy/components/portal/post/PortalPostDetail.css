@@ -4041,44 +4041,45 @@
   }
 }
 
-/* Exams sidebar only (homepage + post details): share one centered
-   column for date and badge. The column sizes to its widest child;
-   both children occupy that width and are centered independently. */
+/* Exams sidebar (homepage + details): reserve the SAME date/badge axis
+   for every row. Size it for the longest existing status label rather
+   than letting each badge's text create a different column width. */
 .right-column .post-sidebar-category-exams .post-sidebar-category-link > .post-sidebar-deadline-group.post-sidebar-status-compact,
 .portal-post-detail .right-column .post-sidebar-category-exams .post-sidebar-category-link > .post-sidebar-deadline-group.post-sidebar-status-compact {
-  display: grid;
-  grid-template-columns: max-content;
-  grid-template-rows: auto auto;
-  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column-reverse;
+  flex: 0 0 112px;
+  box-sizing: border-box;
+  width: 112px;
+  min-width: 112px;
+  max-width: 112px;
   align-self: center;
   align-items: center;
-  justify-items: center;
   justify-content: center;
-  width: max-content;
-  min-width: max-content;
-  max-width: none;
   margin: auto 0 auto auto;
   gap: 3px;
   text-align: center;
 }
-.right-column .post-sidebar-category-exams .post-sidebar-category-link > .post-sidebar-status-compact > .post-sidebar-status-date,
-.right-column .post-sidebar-category-exams .post-sidebar-category-link > .post-sidebar-status-compact > .post-sidebar-status-badge {
-  grid-column: 1;
+.right-column .post-sidebar-category-exams .post-sidebar-category-link > .post-sidebar-status-compact > .post-sidebar-status-date {
+  display: block;
+  flex: 0 0 auto;
   width: 100%;
-  min-width: 0;
-  max-width: none;
+  max-width: 100%;
   margin: 0;
-  justify-self: center;
-  align-self: center;
   text-align: center;
   white-space: nowrap;
 }
-.right-column .post-sidebar-category-exams .post-sidebar-category-link > .post-sidebar-status-compact > .post-sidebar-status-date {
-  grid-row: 1;
-}
 .right-column .post-sidebar-category-exams .post-sidebar-category-link > .post-sidebar-status-compact > .post-sidebar-status-badge {
-  grid-row: 2;
   display: inline-flex;
+  flex: 0 0 auto;
+  width: max-content;
+  max-width: 100%;
+  align-self: center;
   align-items: center;
   justify-content: center;
+  margin: 0;
+  text-align: center;
+  white-space: normal;
+  overflow-wrap: normal;
+  word-break: normal;
 }

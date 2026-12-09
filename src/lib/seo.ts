@@ -384,7 +384,7 @@ async function loadPublicPortalSnapshot(enabledKinds: typeof portalContentKinds)
         const { posts, important_links, ...listingJobDetails } = item.job_details;
         void posts;
         void important_links;
-        item.job_details = listingJobDetails;
+        item.job_details = { ...listingJobDetails, important_links: [] };
       }
       // Homepage, tool listings and quick-utility selection need the tool key,
       // interactivity flag and configuration, but not the long-form translated

@@ -811,3 +811,8 @@ Account/browser event grouping, original snapshots preserved; IP informational o
 - In `src/lib/seo.ts`, remove nested `job_details.posts` (vacancy/education/fee rows) and duplicate `job_details.important_links` **only** from the initial server-side listing snapshot. Keep job summary fields and top-level `important_links` for listing/search consumers. Full job details continue to come from dedicated detail requests.
 - Phase 1K baseline: 501.5 KB HTML / 371.6 KB Flight. Nested `job_details` measured 30.6 KB, with a 26.2 KB largest object; these are approximate encoded spans, not guaranteed savings.
 - Pending local verification: frontend checks, homepage payload budget audit, Jobs filters, multilingual search, and full job-detail pages including vacancy/education/fee tables. Avoid treating a successful push as passing browser regressions.
+
+### Phase 1L follow-up — TypeScript required property fix
+
+- Corrected SSR compact `JobDetails` to retain `important_links: []` because the shared `JobDetails` interface requires the property. Top-level `item.important_links` remains unchanged, and full job-detail API data remains unaffected.
+- Reported local `npm run verify:frontend` failure TS2741 at `src/lib/seo.ts:387`; local rerun and fresh standalone rebuild required after pulling this fix.

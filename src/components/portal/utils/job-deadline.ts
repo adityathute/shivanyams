@@ -193,9 +193,49 @@ export function getWorkflowListingDate(item: Item, language: string, now = Date.
     let badge: string;
     let status: WorkflowListingDate["status"];
     let displayDate = release || schedule[0]?.start || "";
-    const showDay = (value: string) => { const [y, m, d] = value.split("-"); return `${d}/${m}/${y}`; };
-    const displaySchedule = schedule.map(row => row.range
-      ? `${showDay(row.start)}–${showDay(row.end)}` : showDay(row.start)).join(", ");
+    const monthNames = language === "mr"
+      ? ["जानेवारी", "फेब्रुवारी", "मार्च", "एप्रिल", "मे", "जून", "जुलै", "ऑगस्ट", "सप्टेंबर", "ऑक्टोबर", "नोव्हेंबर", "डिसेंबर"]
+      : language === "hi"
+        ? ["जनवरी", "फ़रवरी", "मार्च", "अप्रैल", "मई", "जून", "जुलाई", "अगस्त", "सितंबर", "अक्टूबर", "नवंबर", "दिसंबर"]
+        : ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+    const parts = (value: string) => {
+      const [year, month, day] = value.split("-");
+      return { year, month, day, monthLabel: monthNames[Number(month) - 1] };
+    };
+    const full = (value: string) => {
+      const p = parts(value);
+      return `${p.day} ${p.monthLabel} ${p.year}`;
+    };
+    const rangeJoin = language === "mr" ? " ते " : language === "hi" ? " से " : " to ";
+    const dateJoin = " & ";
+    const formatted: string[] = [];
+    for (let i = 0; i < schedule.length;) {
+      const current = schedule[i];
+      if (current.range) {
+        const a = parts(current.start), b = parts(current.end);
+        formatted.push(a.year === b.year && a.month === b.month
+          ? `${a.day}${rangeJoin}${b.day} ${b.monthLabel} ${b.year}`
+          : a.year === b.year
+            ? `${a.day} ${a.monthLabel}${rangeJoin}${full(current.end)}`
+            : `${full(current.start)}${rangeJoin}${full(current.end)}`);
+        i++;
+        continue;
+      }
+      let end = i + 1;
+      const first = parts(current.start);
+      while (end < schedule.length && !schedule[end].range) {
+        const next = parts(schedule[end].start);
+        if (next.month !== first.month || next.year !== first.year) break;
+        end++;
+      }
+      const days = schedule.slice(i, end).map(row => parts(row.start).day);
+      const joined = days.length === 1 ? days[0]
+        : days.length === 2 ? days.join(dateJoin)
+        : `${days.slice(0, -1).join(", ")}${dateJoin}${days[days.length - 1]}`;
+      formatted.push(`${joined} ${first.monthLabel} ${first.year}`);
+      i = end;
+    }
+    const displaySchedule = formatted.join(dateJoin);
     if (allCompleted) {
       badge = label("Exam Completed", "परीक्षा पूर्ण", "परीक्षा समाप्त");
       status = "expired";

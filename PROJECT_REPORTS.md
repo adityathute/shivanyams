@@ -816,3 +816,9 @@ Account/browser event grouping, original snapshots preserved; IP informational o
 
 - Corrected SSR compact `JobDetails` to retain `important_links: []` because the shared `JobDetails` interface requires the property. Top-level `item.important_links` remains unchanged, and full job-detail API data remains unaffected.
 - Reported local `npm run verify:frontend` failure TS2741 at `src/lib/seo.ts:387`; local rerun and fresh standalone rebuild required after pulling this fix.
+
+### Phase 1M — Coalesce rapid client resume refreshes
+
+- Reviewed `PortalDataProvider` revision-based loading, cache restoration, shared refresh coordinator and the 30-second visible-tab polling interval. Existing coordinator already deduplicates overlapping requests; avoid replacing it.
+- Increased the focus/visibility resume-event deduplication window from 1 to 5 seconds to prevent rapid tab/window switching from issuing redundant revision checks. Explicit publication invalidations and periodic polling are unchanged.
+- This reduces potential revision API traffic only; no homepage SSR payload reduction is expected. Local `npm run verify:frontend` and browser checks for tab switching, publication updates and public routes remain pending.

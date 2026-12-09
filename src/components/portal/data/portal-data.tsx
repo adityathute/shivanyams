@@ -1193,10 +1193,13 @@ export function PortalDataProvider({
   }, [pathname, loadPublicData, refresh]);
   useEffect(() => {
     if (!loadPublicData) return;
+    // Focus and visibilitychange frequently fire together, and tab switching
+    // can emit several resume events in quick succession. Keep mutation
+    // invalidation independent so published changes are never suppressed.
     let lastResume = 0;
     const onVisible = () => {
       const now = Date.now();
-      if (document.visibilityState !== "visible" || now - lastResume < 1000)
+      if (document.visibilityState !== "visible" || now - lastResume < 5000)
         return;
       lastResume = now;
       void refresh();

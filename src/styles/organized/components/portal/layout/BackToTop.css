@@ -3,12 +3,12 @@
  * Repository Commit: 0bf2f18fbb6f03a181fa328a772cbaec057fe6e7
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: 7 selector-list blocks, 7 distinct, no repeated selector lists; fixed wrapper, visible state, button base/hover/focus, icon motion and reduced motion. SDK IconButton override. Browser verification pending. Raised base bottom clearance to 88px and honors measured footer offset; selector count unchanged.
+ * Cleanup Info: 7 selector-list blocks, 7 distinct, no repeated selector lists; fixed wrapper, visible state, button base/hover/focus, icon motion and reduced motion. SDK IconButton override. Browser verification pending. Responsive positions: >1440px 42px/80px, 426–1440px 32px/84px, <=425px 24px/120px; footer clearance retained.
  */
 .portal-back-to-top {
   position: fixed;
-  right: calc(18px + env(safe-area-inset-right, 0px));
-  bottom: max(calc(88px + env(safe-area-inset-bottom, 0px)), var(--portal-back-to-top-footer-offset, 0px));
+  right: calc(42px + env(safe-area-inset-right, 0px));
+  bottom: max(calc(80px + env(safe-area-inset-bottom, 0px)), var(--portal-back-to-top-footer-offset, 0px));
   z-index: 19;
   opacity: 0;
   visibility: hidden;
@@ -55,5 +55,21 @@
   .portal-back-to-top, .portal-back-to-top .portal-back-to-top-button, .portal-back-to-top-button .shivanya-icon-button-icon {
     transition: none;
     transform: none;
+  }
+}
+
+/* 1440px, 1024px and 768px share the same placement. */
+@media (max-width: 1440px) {
+  .portal-back-to-top {
+    right: calc(32px + env(safe-area-inset-right, 0px));
+    bottom: max(calc(84px + env(safe-area-inset-bottom, 0px)), var(--portal-back-to-top-footer-offset, 0px));
+  }
+}
+
+/* 425px, 375px and 320px share the mobile placement. */
+@media (max-width: 425px) {
+  .portal-back-to-top {
+    right: calc(24px + env(safe-area-inset-right, 0px));
+    bottom: max(calc(120px + env(safe-area-inset-bottom, 0px)), var(--portal-back-to-top-footer-offset, 0px));
   }
 }

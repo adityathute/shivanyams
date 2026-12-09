@@ -328,7 +328,16 @@ async function loadPublicPortalSnapshot(enabledKinds: typeof portalContentKinds)
 
     page.posts.forEach((post) => {
       if (type === "video" && !isPublicVideoAvailable(post)) return;
-      const item = mapPost(post, type);
+      const mapped = mapPost(post, type);
+      // Public listings use summaries, dates, search text and filter metadata.
+      // Detail-only documents are fetched by the dedicated post page instead
+      // of being repeated in every route's initial React Flight payload.
+      const {
+        body, body_en, body_mr, body_hi,
+        faqs, required_documents, photo_requirements,
+        signature_requirements, related_posts,
+        ...item
+      } = mapped;
       items.push(item);
 
       if (type === "video") {

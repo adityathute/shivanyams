@@ -40,6 +40,12 @@ Product/repository identity is SHIVANYAMS V2. The npm package metadata records r
 | Organized | 106 |
 | Legacy | 400 |
 
+## Phase 1B — reduce initial server catalogue detail fields
+
+- In `src/lib/seo.ts`, the initial server snapshot omits repeated full article bodies, FAQs, required-document/photo/signature rows and related-post objects from the React Flight catalogue. Titles, three-language summaries, search index, important dates, category filters, video metadata and listing counts remain in the initial snapshot.
+- The individual post-detail route still fetches its own full post; the client-side catalogue refresh continues to load complete items. This is a bounded first reduction, **not yet** a complete per-route data-fetching redesign.
+- Verify `npm run verify:frontend` and compare `node scripts/audit-html-payload.mjs http://127.0.0.1:3000/` before claiming byte savings. Browser hydration, search, category filters and post detail regressions remain to be tested locally.
+
 ## Phase 1 HTML diagnostic and legacy asset cleanup — shiv-v2
 
 - At owner commit `d6737b83`, 11 tracked legacy PNG files (including the old 404 and root logo) were removed. Inventory reconciled against the Git tree: 505 files after deletion; this change adds one read-only diagnostic script (506 files).

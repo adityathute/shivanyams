@@ -31,7 +31,10 @@ ENV NODE_ENV=production
 WORKDIR /portal
 COPY --from=build --chown=node:node /portal/.next/standalone ./
 COPY --from=build /portal/.next/static ./.next/static
-COPY --from=build /portal/public ./public
+# Public assets must be readable by the non-root Next.js runtime.
+COPY --from=build --chown=node:node /portal/public ./public
+RUN find /portal/public -type d -exec chmod 755 {} + \
+    && find /portal/public -type f -exec chmod 644 {} +
 RUN mkdir -p /portal/.next/cache && chown node:node /portal/.next/cache
 ENV HOSTNAME=0.0.0.0
 USER node

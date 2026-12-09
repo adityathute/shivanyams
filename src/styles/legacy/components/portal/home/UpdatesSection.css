@@ -1260,3 +1260,40 @@
   text-align: center;
   text-wrap: balance;
 }
+
+/* Mobile homepage: center the rendered date text and badge independently of
+   legacy right-aligned deadline rules, including multiline date schedules. */
+@media (max-width: 760px) {
+  .updates-panel .update-list > .update-row.update-row-workflow-date > .update-deadline-group.update-workflow-date {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    justify-self: end;
+    gap: 4px;
+  }
+  .updates-panel .update-list > .update-row.update-row-workflow-date > .update-deadline-group.update-workflow-date > .update-application-deadline {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    justify-self: center;
+    width: 100%;
+    margin: 0;
+    text-align: center;
+  }
+  .updates-panel .update-list > .update-row.update-row-workflow-date > .update-deadline-group.update-workflow-date > .update-application-deadline > .update-workflow-schedule,
+  .updates-panel .update-list > .update-row.update-row-workflow-date > .update-deadline-group.update-workflow-date > .update-application-deadline > time {
+    display: block;
+    width: 100%;
+    margin: 0 auto;
+    text-align: center;
+  }
+  .updates-panel .update-list > .update-row.update-row-workflow-date > .update-deadline-group.update-workflow-date > .update-deadline-extended {
+    display: inline-flex;
+    align-self: center;
+    justify-self: center;
+    margin: 0 auto;
+    text-align: center;
+  }
+}

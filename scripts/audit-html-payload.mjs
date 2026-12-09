@@ -75,6 +75,25 @@ if (url) {
     }
     console.log("Flight catalogue field occurrences (diagnostic; not byte attribution):");
     console.table(rows.filter(row => row.occurrences).sort((a, b) => b.occurrences - a.occurrences));
+    // Capture quoted JSON string values only. This excludes objects/arrays,
+    // and is intentionally an estimate rather than a parser for Flight.
+    const quotedValueRows = [];
+    for (const field of fields) {
+      const pattern = new RegExp('(?:\\\\")' + field + '(?:\\\\")\\s*:\\s*(?:\\\\")((?:\\\\\\\\.|[^"\\\\])*)(?:\\\\")', "g");
+      let count = 0;
+      let valueBytes = 0;
+      for (const body of flightScripts) {
+        for (const match of body.matchAll(pattern)) {
+          count++;
+          valueBytes += bytes(match[1]);
+        }
+      }
+      if (count) quotedValueRows.push({ field, stringValues: count, encodedValueKB: +(valueBytes / 1024).toFixed(1) });
+    }
+    if (quotedValueRows.length) {
+      console.log("Quoted Flight field values (approximate escaped bytes; excludes nested objects):");
+      console.table(quotedValueRows.sort((a, b) => b.encodedValueKB - a.encodedValueKB));
+    }
   }
   for (const [metric, maximum] of budgets) {
     const measured = metric === "html" ? htmlKB : flightKB;

@@ -776,3 +776,8 @@ Account/browser event grouping, original snapshots preserved; IP informational o
 - Added opt-in `--field-breakdown` to the existing read-only HTML payload audit to count selected serialized catalogue field-name occurrences inside inline Flight scripts. This is diagnostic only; counts are not byte attribution and are not a reliable measure of optimization savings.
 - Inspected root layout, SSR snapshot mapping and client catalogue provider. Shared catalogue fields serve homepage, search, category and sidebar consumers; no unverified field removals were made.
 - Run `node scripts/audit-html-payload.mjs http://127.0.0.1:3000/ --field-breakdown --max-html-kb=520 --max-flight-kb=390` after a fresh production build. Automated and browser checks pending.
+
+### Phase 1G — Flight string-value diagnostic
+
+- Extended opt-in `--field-breakdown` to estimate escaped byte sizes of selected quoted string values in the inline Flight stream, alongside existing field-name counts. Nested objects and arrays are deliberately excluded. This is a diagnostic estimate, not a total byte breakdown.
+- Homepage 512.1 KB HTML / 382.2 KB Flight remains the measured baseline; no application payload optimization or UI change in this commit. Run frontend verification and the audit locally before selecting a field to optimize.

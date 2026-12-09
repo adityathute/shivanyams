@@ -4041,18 +4041,18 @@
   }
 }
 
-/* Exams sidebar (homepage + details): reserve the SAME date/badge axis
-   for every row. Size it for the longest existing status label rather
-   than letting each badge's text create a different column width. */
+/* Exams sidebar (homepage + details): consistent compact date/badge axis.
+   The previous 112px column left excess right-side space even with zero
+   row padding. 100px keeps badge labels readable and centers both lines. */
 .right-column .post-sidebar-category-exams .post-sidebar-category-link > .post-sidebar-deadline-group.post-sidebar-status-compact,
 .portal-post-detail .right-column .post-sidebar-category-exams .post-sidebar-category-link > .post-sidebar-deadline-group.post-sidebar-status-compact {
   display: flex;
   flex-direction: column-reverse;
-  flex: 0 0 112px;
+  flex: 0 0 100px;
   box-sizing: border-box;
-  width: 112px;
-  min-width: 112px;
-  max-width: 112px;
+  width: 100px;
+  min-width: 100px;
+  max-width: 100px;
   align-self: center;
   align-items: center;
   justify-content: center;

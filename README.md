@@ -11,7 +11,7 @@ Cleanup Info: Published npm installation and owner-confirmed checks; production 
 
 ShivanyaMS is an independent public-information website for government jobs, schemes, examinations, admit cards, results, guides, videos and online utilities. It is not a government department or official recruitment authority. Always verify official notices and links before publishing.
 
-The frontend is Next.js 16.4.6 with React 19.2.8; the separate Django REST API stores Portal content and engagement. Authentication is delegated to Shivanya Auth. SDK packages provide shared UI, authentication and other primitives. V2 is the repository/architecture identity; the current npm application version is 1.0.8 (release preparation, not confirmation of production deployment).
+The frontend is Next.js 16.4.6 with React 19.2.8; the separate Django REST API stores Portal content and engagement. Authentication is delegated to Shivanya Auth. SDK packages provide shared UI, authentication and other primitives. V2 is the repository/architecture identity; the current npm application version is 1.0.9 (release preparation, not confirmation of production deployment).
 
 ## Repositories and local services
 

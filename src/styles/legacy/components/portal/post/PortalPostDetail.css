@@ -3991,8 +3991,8 @@
 
 /* Compact shared sidebar axis: keep dates/badges centered without
    reserving the oversized 132px column next to post titles. */
-.right-column .post-sidebar-category-link > .post-sidebar-deadline-group.post-sidebar-status,
-.post-sidebar-category-link > .post-sidebar-deadline-group.post-sidebar-status {
+.right-column .post-sidebar-category-link > .post-sidebar-deadline-group.post-sidebar-status:not(.post-sidebar-status-compact),
+.post-sidebar-category-link > .post-sidebar-deadline-group.post-sidebar-status:not(.post-sidebar-status-compact) {
   display: flex;
   flex-direction: column-reverse;
   flex: 0 0 96px;
@@ -4005,8 +4005,8 @@
   gap: 3px;
   text-align: center;
 }
-.right-column .post-sidebar-category-link > .post-sidebar-deadline-group.post-sidebar-status > .post-sidebar-status-date,
-.post-sidebar-category-link > .post-sidebar-deadline-group.post-sidebar-status > .post-sidebar-status-date {
+.right-column .post-sidebar-category-link > .post-sidebar-deadline-group.post-sidebar-status:not(.post-sidebar-status-compact) > .post-sidebar-status-date,
+.post-sidebar-category-link > .post-sidebar-deadline-group.post-sidebar-status:not(.post-sidebar-status-compact) > .post-sidebar-status-date {
   display: block;
   width: 100%;
   min-width: 0;
@@ -4017,8 +4017,8 @@
   overflow-wrap: normal;
   word-break: normal;
 }
-.right-column .post-sidebar-category-link > .post-sidebar-deadline-group.post-sidebar-status > .post-sidebar-status-badge,
-.post-sidebar-category-link > .post-sidebar-deadline-group.post-sidebar-status > .post-sidebar-status-badge {
+.right-column .post-sidebar-category-link > .post-sidebar-deadline-group.post-sidebar-status:not(.post-sidebar-status-compact) > .post-sidebar-status-badge,
+.post-sidebar-category-link > .post-sidebar-deadline-group.post-sidebar-status:not(.post-sidebar-status-compact) > .post-sidebar-status-badge {
   display: inline-flex;
   flex: 0 0 auto;
   align-self: center;
@@ -4032,8 +4032,8 @@
   word-break: normal;
 }
 @media (max-width: 390px) {
-  .right-column .post-sidebar-category-link > .post-sidebar-deadline-group.post-sidebar-status,
-  .post-sidebar-category-link > .post-sidebar-deadline-group.post-sidebar-status {
+  .right-column .post-sidebar-category-link > .post-sidebar-deadline-group.post-sidebar-status:not(.post-sidebar-status-compact),
+  .post-sidebar-category-link > .post-sidebar-deadline-group.post-sidebar-status:not(.post-sidebar-status-compact) {
     flex-basis: 92px;
     width: 92px;
     min-width: 92px;

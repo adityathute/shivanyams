@@ -40,7 +40,7 @@ import { PortalEmptyState } from "../category/PortalEmptyState";
 import { getJobApplicationDeadline, getJobDeadlineStatus, formatJobApplicationDeadline, isJobDeadlineRevised, hasActiveExtendedDeadline, getJobListingBadge, getWorkflowListingDate } from "../utils/job-deadline";
 import { WorkflowListingDateBadge } from "../utils/WorkflowListingDate";
 import { formatCompactCount, createPostSearchMatcher, sortPostsByDate } from "../search/search-utils";
-import { sortLatestUpdates } from "../utils/latest-updates-sort";
+import { paginateLatestUpdates, sortLatestUpdates } from "../utils/latest-updates-sort";
 import { isPortalCategoryEnabled } from "../../../../src/features/category-access";
 
 type Props = {
@@ -229,7 +229,7 @@ export function UpdatesSection({
 
   const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize));
   const visibleItems = (paginate || homePagination)
-    ? filtered.slice((page - 1) * pageSize, page * pageSize)
+    ? paginateLatestUpdates(filtered, page, pageSize)
     : filtered;
   const firstItem = filtered.length ? (page - 1) * pageSize + 1 : 0;
   const lastItem = Math.min(page * pageSize, filtered.length);

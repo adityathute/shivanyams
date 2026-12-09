@@ -285,12 +285,28 @@ export function getWorkflowListingDate(item: Item, language: string, now = Date.
   if (result && !answerKey) {
     const today = new Date(now + 19800000).toISOString().slice(0, 10);
     const dayDelta = Math.round((Date.parse(date + "T00:00:00Z") - Date.parse(today + "T00:00:00Z")) / 86400000);
-    const confirmedRelease = Boolean(item.result_details?.result_url || item.result_details?.merit_list_url ||
-      item.result_details?.scorecard_url || item.result_details?.cut_off_url);
+    // A published Result post with a usable result link takes precedence over
+    // a scheduled date: official results can be declared earlier than expected.
+    const confirmedRelease = [
+      item.result_details?.result_url,
+      item.result_details?.merit_list_url,
+      item.result_details?.scorecard_url,
+      item.result_details?.cut_off_url,
+    ].some(value => {
+      try {
+        return ["https:", "http:"].includes(new URL(value || "").protocol);
+      } catch {
+        return false;
+      }
+    });
     let badge: string;
     let status: WorkflowListingDate["status"];
     let badgeTone: WorkflowListingDate["badgeTone"];
-    if (dayDelta > 1) {
+    if (confirmedRelease) {
+      badge = label("Result Declared", "निकाल जाहीर", "रिजल्ट घोषित");
+      status = "open";
+      badgeTone = "success";
+    } else if (dayDelta > 1) {
       badge = label(`Result in ${dayDelta} Days`, `${dayDelta} दिवसांत निकाल`, `${dayDelta} दिन में रिजल्ट`);
       status = "upcoming";
       badgeTone = "info";
@@ -298,10 +314,6 @@ export function getWorkflowListingDate(item: Item, language: string, now = Date.
       badge = label("Result Tomorrow", "उद्या निकाल", "कल रिजल्ट");
       status = "soon";
       badgeTone = "warning";
-    } else if (confirmedRelease) {
-      badge = label("Result Declared", "निकाल जाहीर", "रिजल्ट घोषित");
-      status = "open";
-      badgeTone = "success";
     } else {
       badge = label("Result Awaited", "निकाल प्रतीक्षेत", "रिजल्ट प्रतीक्षित");
       status = "declared";

@@ -770,3 +770,9 @@ Account/browser event grouping, original snapshots preserved; IP informational o
 - Local baseline (user-measured, 2026-12-09): homepage 512.1 KB HTML / 382.2 KB Flight; published job detail 244.1 KB HTML / 111.3 KB Flight, both HTTP 200.
 - Suggested local guardrails: homepage 520/390 KB; job detail 250/120 KB. These are regression budgets, not performance targets or proof of reduction.
 - **Not implemented yet:** category-specific SSR/API loading and browser hydration fixes. Build/test execution pending on local workstation.
+
+### Phase 1F — Homepage Flight catalogue field diagnostic
+
+- Added opt-in `--field-breakdown` to the existing read-only HTML payload audit to count selected serialized catalogue field-name occurrences inside inline Flight scripts. This is diagnostic only; counts are not byte attribution and are not a reliable measure of optimization savings.
+- Inspected root layout, SSR snapshot mapping and client catalogue provider. Shared catalogue fields serve homepage, search, category and sidebar consumers; no unverified field removals were made.
+- Run `node scripts/audit-html-payload.mjs http://127.0.0.1:3000/ --field-breakdown --max-html-kb=520 --max-flight-kb=390` after a fresh production build. Automated and browser checks pending.

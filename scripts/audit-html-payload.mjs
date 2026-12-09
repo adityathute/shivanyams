@@ -36,7 +36,7 @@ const budgetArgs = process.argv.slice(3);
 const budgets = new Map();
 for (const arg of budgetArgs) {
   const match = /^--max-(html|flight)-kb=(\d+(?:\.\d+)?)$/.exec(arg);
-  if (!match) throw new Error("Unknown audit argument: " + arg);
+  if (!match) { if (arg === "--field-breakdown") continue; throw new Error("Unknown audit argument: " + arg); }
   budgets.set(match[1], Number(match[2]));
 }
 const url = process.argv[2];
@@ -62,6 +62,20 @@ if (url) {
     "HTTP status": response.status,
   });
   console.log("Note: Flight bytes are embedded in HTML; do not add them to total HTML. Fetch transparently decompresses responses.");
+  // Diagnostic only: estimate how much of the serialized Flight stream is
+  // attributable to each catalogue field. These values are not additive:
+  // the stream also contains React protocol framing and escaped strings.
+  if (process.argv.includes("--field-breakdown")) {
+    const fields = ["search_index", "job_details", "scheme_details", "examination_details", "admit_card_details", "result_details", "article_guide_details", "tool_details", "important_links", "title_en", "title_mr", "title_hi", "summary_en", "summary_mr", "summary_hi"];
+    const rows = [];
+    for (const field of fields) {
+      const expression = new RegExp('(?:"|\\\\")' + field + '(?:"|\\\\")\\s*:', "g");
+      const occurrences = flightScripts.reduce((sum, body) => sum + [...body.matchAll(expression)].length, 0);
+      rows.push({ field, occurrences });
+    }
+    console.log("Flight catalogue field occurrences (diagnostic; not byte attribution):");
+    console.table(rows.filter(row => row.occurrences).sort((a, b) => b.occurrences - a.occurrences));
+  }
   for (const [metric, maximum] of budgets) {
     const measured = metric === "html" ? htmlKB : flightKB;
     if (measured > maximum) {

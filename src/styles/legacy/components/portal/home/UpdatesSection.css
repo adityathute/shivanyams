@@ -1370,3 +1370,47 @@
 .update-list > .update-row.update-row-workflow-date:not(.update-row-exam-application):has(.update-workflow-tone-warning) > .update-deadline-group.update-workflow-date {
   justify-self: end;
 }
+
+/* Admit Card listings: use the same right-edge alignment as Exam/Jobs.
+   Keep compact schedules readable and avoid wrapping short countdown badges. */
+.update-list > .update-row.update-row-admit-schedule > .update-deadline-group.update-workflow-date {
+  box-sizing: border-box;
+  width: 112px;
+  min-width: 112px;
+  max-width: 112px;
+  justify-self: end;
+  align-items: center;
+  text-align: center;
+}
+.update-list > .update-row.update-row-admit-schedule > .update-deadline-group.update-workflow-date > .update-application-deadline {
+  width: 100%;
+  text-align: center;
+}
+.update-list > .update-row.update-row-admit-schedule > .update-deadline-group.update-workflow-date > .update-deadline-extended {
+  align-self: center;
+  justify-self: center;
+  margin-inline: auto;
+  padding-inline: 4px;
+  font-size: 9px;
+  line-height: 1.2;
+  max-width: 112px;
+  white-space: nowrap;
+}
+@media (max-width: 760px) {
+  .update-list > .update-row.update-row-admit-schedule.update-row-workflow-date {
+    grid-template-columns: minmax(0, 1fr) 112px;
+  }
+  .updates-panel .update-list > .update-row.update-row-admit-schedule > .update-deadline-group.update-workflow-date {
+    grid-column: 2;
+    width: 112px;
+    min-width: 112px;
+    max-width: 112px;
+    justify-self: end;
+  }
+}
+@media (max-width: 360px) {
+  .update-list > .update-row.update-row-admit-schedule > .update-deadline-group.update-workflow-date > .update-deadline-extended {
+    white-space: normal;
+    overflow-wrap: normal;
+  }
+}

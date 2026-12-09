@@ -91,6 +91,7 @@ import { NewsletterSubscribeButton } from "./NewsletterSubscribeButton";
 import { POST_DETAIL_SIDEBAR_CATEGORY_ORDER } from "./post-sidebar-config";
 import { isPortalCategoryEnabled } from "../../../features/category-access";
 import { SidebarListingBadge } from "../utils/SidebarListingBadge";
+import { getJobApplicationDeadline, getJobDeadlineStatus, hasActiveExtendedDeadline } from "../utils/job-deadline";
 
 export type CategorySlug =
   | "jobs"

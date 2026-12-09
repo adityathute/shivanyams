@@ -280,92 +280,68 @@ export function HomePage() {
     if (!layout) return;
     const columns = Array.from(layout.children).filter((child): child is HTMLElement => child instanceof HTMLElement);
     const media = window.matchMedia("(min-width: 1101px)");
-    const offsets = columns.map(() => 0);
-    const heights = columns.map(() => 0);
-    let geometryDirty = true;
     const updatesColumn = columns.find(column => column.classList.contains("home-updates-stretch"));
     const sidebar = columns.find(column => column.classList.contains("right-column"));
-    let updatesMinimumHeight = 0;
-    let scrollParent: HTMLElement | null = layout.parentElement;
-    while (scrollParent && scrollParent !== document.body && !/(auto|scroll|hidden|overlay)/.test(getComputedStyle(scrollParent).overflowY)) {
-      scrollParent = scrollParent.parentElement;
-    }
-    const scrollRoot = scrollParent && scrollParent !== document.body && scrollParent !== document.documentElement ? scrollParent : null;
-    const scrollTarget = scrollRoot ?? window;
-    const readScroll = () => scrollRoot ? scrollRoot.scrollTop : window.scrollY;
-    let lastY = readScroll();
+    const insets = columns.map(() => 16);
+    const heights = columns.map(() => 0);
+    let minimumHeight = -1;
+    let dirty = true;
     let frame = 0;
+    let root: HTMLElement | null = layout.parentElement;
+    while (root && root !== document.body && !/(auto|scroll|hidden|overlay)/.test(getComputedStyle(root).overflowY)) root = root.parentElement;
+    const scrollRoot = root && root !== document.body && root !== document.documentElement ? root : null;
+    const scrollTarget = scrollRoot ?? window;
+    const readY = () => scrollRoot ? scrollRoot.scrollTop : window.scrollY;
+    let lastY = readY();
     const update = () => {
       frame = 0;
-      const y = readScroll();
+      const y = readY();
       const delta = y - lastY;
       lastY = y;
-      // Stretch short feeds to the independent sidebar height, without capping long feeds.
-      const nextMinimumHeight = media.matches && sidebar ? Math.min(500, sidebar.offsetHeight) : 0;
-      if (updatesColumn && nextMinimumHeight !== updatesMinimumHeight) {
-        updatesMinimumHeight = nextMinimumHeight;
-        if (nextMinimumHeight > 0) updatesColumn.style.setProperty("--home-updates-min-height", `${nextMinimumHeight}px`);
-        else updatesColumn.style.removeProperty("--home-updates-min-height");
+      if (!media.matches) {
+        columns.forEach(column => column.style.removeProperty("--home-sticky-top"));
+        updatesColumn?.style.removeProperty("--home-updates-min-height");
+        dirty = true;
+        return;
       }
-      // Measure intrinsic box sizes only when the actual content changes.
-      // scrollHeight may include translated overflow and must not feed back into geometry.
-      if (geometryDirty) {
-        columns.forEach((column, index) => { heights[index] = column.offsetHeight; });
-        geometryDirty = false;
-      }
-      const rect = layout.getBoundingClientRect();
-      const viewport = scrollRoot ? scrollRoot.clientHeight : document.documentElement.clientHeight;
-      const viewportTop = scrollRoot ? scrollRoot.getBoundingClientRect().top + scrollRoot.clientTop : 0;
-      columns.forEach((column, index) => {
-        if (!media.matches) {
-          offsets[index] = 0;
-          column.style.removeProperty("--home-column-offset");
-          return;
+      if (dirty) {
+        const nextMinimum = sidebar ? Math.min(500, sidebar.offsetHeight) : 0;
+        if (updatesColumn && minimumHeight !== nextMinimum) {
+          minimumHeight = nextMinimum;
+          updatesColumn.style.setProperty("--home-updates-min-height", `${nextMinimum}px`);
         }
-        // Transform does not affect layout; use stable intrinsic height only.
-        const height = heights[index];
-        const top = viewportTop + 16 - rect.top;
-        const bottom = viewportTop + viewport - 16 - height - rect.top;
-        // Both columns track the viewport independently. A shorter column
-        // stops at its end on the way down and returns gradually on the way up.
-        // Never jump to the opposite edge when scroll direction reverses.
-        let offset = offsets[index];
-        if (height <= viewport - 32) offset = top;
-        else if (delta > 0) offset = Math.max(offset, bottom);
-        else if (delta < 0) offset = Math.min(offset, top);
-        // The translated children can increase layout.scrollHeight. Never use that
-        // moving measurement as a boundary: it creates a scroll/transform feedback loop.
-        const travel = Math.max(0, Math.max(...heights) - height);
-        offset = Math.max(0, Math.min(travel, offset));
-        offsets[index] = offset;
-        const nextOffset = `${Math.round(offset * 10) / 10}px`;
-        if (column.style.getPropertyValue("--home-column-offset") !== nextOffset) {
-          column.style.setProperty("--home-column-offset", nextOffset);
+        columns.forEach((column, i) => { heights[i] = column.offsetHeight; });
+        dirty = false;
+      }
+      const viewport = scrollRoot ? scrollRoot.clientHeight : document.documentElement.clientHeight;
+      columns.forEach((column, i) => {
+        const lower = Math.min(16, viewport - heights[i] - 16);
+        // Native sticky positioning avoids moving the grid's scrollable overflow.
+        // Change the inset only by actual scroll distance, with bounded endpoints.
+        insets[i] = Math.max(lower, Math.min(16, insets[i] - delta));
+        const value = `${Math.round(insets[i] * 10) / 10}px`;
+        if (column.style.getPropertyValue("--home-sticky-top") !== value) {
+          column.style.setProperty("--home-sticky-top", value);
         }
       });
     };
-    const schedule = () => {
-      if (!frame) frame = window.requestAnimationFrame(update);
-    };
-    const invalidateGeometry = () => { geometryDirty = true; schedule(); };
-    const observer = new ResizeObserver(invalidateGeometry);
-    observer.observe(layout);
-    if (scrollRoot) observer.observe(scrollRoot);
+    const schedule = () => { if (!frame) frame = window.requestAnimationFrame(update); };
+    const invalidate = () => { dirty = true; schedule(); };
+    const observer = new ResizeObserver(invalidate);
     columns.forEach(column => observer.observe(column));
+    if (scrollRoot) observer.observe(scrollRoot);
     scrollTarget.addEventListener("scroll", schedule, { passive: true });
-    window.addEventListener("resize", invalidateGeometry);
-    media.addEventListener("change", invalidateGeometry);
+    window.addEventListener("resize", invalidate);
+    media.addEventListener("change", invalidate);
     update();
     return () => {
       observer.disconnect();
       scrollTarget.removeEventListener("scroll", schedule);
-      window.removeEventListener("resize", invalidateGeometry);
-      media.removeEventListener("change", invalidateGeometry);
+      window.removeEventListener("resize", invalidate);
+      media.removeEventListener("change", invalidate);
       if (frame) window.cancelAnimationFrame(frame);
       updatesColumn?.style.removeProperty("--home-updates-min-height");
-      columns.forEach(column => {
-        column.style.removeProperty("--home-column-offset");
-      });
+      columns.forEach(column => column.style.removeProperty("--home-sticky-top"));
     };
   }, []);
   return (

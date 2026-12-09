@@ -1057,6 +1057,8 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
   const detailKey = `${category}/${slug}:${viewerKey}`;
   const [detailState, setDetailState] = useState<{ key: string; item: Item | null } | null>(null);
   const verifiedDetail = detailState?.key === detailKey ? detailState : null;
+  // The route may hydrate before the public catalogue finishes loading.
+  const detailPending = !previewItem && !initialItem && !verifiedDetail && !data.loading;
   const currentItem = verifiedDetail ? verifiedDetail.item : initialItem;
 
   // Refresh just this post, not the route or the tool workspace. Admin preview
@@ -2532,10 +2534,10 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
         <div className="portal-post-detail-inner">
           <div
             ref={postLayoutRef}
-            className={`content-layout ${data.loading || post || recommendedPosts.length > 0 ? "has-sidebar" : "no-sidebar"}${!post && !data.loading && recommendedPosts.length > 0 ? " not-found-fit-layout" : ""}`}
+            className={`content-layout ${data.loading || detailPending || post || recommendedPosts.length > 0 ? "has-sidebar" : "no-sidebar"}${!post && !data.loading && !detailPending && recommendedPosts.length > 0 ? " not-found-fit-layout" : ""}`}
           >
             <div className="post-detail-main">
-              {data.loading && !post ? (
+              {(data.loading || detailPending) && !post ? (
                 <div className="portal-post-skeleton" role="status" aria-label="Loading post">
                   <span className="portal-post-skeleton-line portal-post-skeleton-meta" />
                   <span className="portal-post-skeleton-line portal-post-skeleton-title" />
@@ -3375,7 +3377,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                     categoryLabel={label || category}
                     categoryHref={`/${category}`}
                   />
-                  {!data.loading && recommendedPosts.length === 0 ? (
+                  {!data.loading && !detailPending && recommendedPosts.length === 0 ? (
                     <NewsletterSubscribeButton className="not-found-subscribe-panel" language={language as "en" | "mr" | "hi"} />
                   ) : null}
                 </>
@@ -3383,9 +3385,9 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
             </div>
 
             {/* Right sidebar: useful links for a post, or category recommendations for a 404. */}
-            {(data.loading || post || recommendedPosts.length > 0) && (
+            {(data.loading || detailPending || post || recommendedPosts.length > 0) && (
               <aside className="right-column">
-                {data.loading && !post ? <PortalSidebarSkeleton /> : post ? (
+                {(data.loading || detailPending) && !post ? <PortalSidebarSkeleton /> : post ? (
                 <>
                 <NewsletterSubscribeButton language={language as "en" | "mr" | "hi"} />
                 {!previewItem && post?.relatedVideos?.length ? (

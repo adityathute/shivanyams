@@ -51,9 +51,9 @@
 @media (min-width: 1101px) {
   .portal > main > .content-layout > .home-updates-stretch,
   .portal > main > .content-layout > .right-column {
-    position: relative;
-    top: 0;
-    transform: translate3d(0, var(--home-column-offset, 0px), 0);
+    position: sticky;
+    top: var(--home-sticky-top, 16px);
+    transform: none;
     align-self: start;
     min-width: 0;
   }

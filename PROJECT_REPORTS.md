@@ -925,3 +925,9 @@ Account/browser event grouping, original snapshots preserved; IP informational o
 - Desktop home column travel is now bounded by the difference between the two intrinsic column heights, not `layout.scrollHeight`, which can grow as translated children move.
 - Cached geometry uses `offsetHeight` on resize/content changes only; avoids feeding transformed scroll overflow back into scroll positioning.
 - Preserves direction-aware top/bottom stopping behavior; browser verification pending.
+
+### Homepage native-sticky and post refresh placeholder stabilization
+
+- Replaced home column transforms with bounded direction-aware native sticky insets, avoiding translated overflow, layout-height feedback, and repeated viewport bounding-rectangle reads.
+- Keep post-detail sidebar skeleton mounted while a direct-route detail fetch is pending and initial SSR post is absent, preventing a blank right column before data arrives.
+- Browser and production build verification remain pending.

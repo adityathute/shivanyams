@@ -392,7 +392,7 @@ export function CategoryListingHeader({ title, count, countLabel, type, language
   return (
     <div className={`section-heading category-listing-heading${additionalFilter ? " category-listing-heading-multiple" : ""}`}>
       <div className="category-listing-copy">
-        <h2><span className="category-listing-title-desktop">{title}</span><span className="category-listing-title-mobile">{compactCategoryTitles[type][language]}</span></h2>
+        <h2>{compactCategoryTitles[type][language]}</h2>
         <span>{count} {countLabel}</span>
       </div>
       {additionalFilter ? (

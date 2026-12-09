@@ -287,6 +287,25 @@ const portalContentKinds: {
     { kind: "tools", type: "tool" },
   ];
 
+/**
+ * Compact nullable properties in populated SSR detail objects only.
+ * Keep arrays, empty strings, false and zero intact: listing filters and
+ * multilingual fallbacks may depend on those values.
+ */
+function omitNullishDetailProperties<T>(value: T): T {
+  if (Array.isArray(value)) {
+    return value.map((entry) => omitNullishDetailProperties(entry)) as T;
+  }
+  if (value === null || typeof value !== "object") return value;
+  const compact: Record<string, unknown> = {};
+  for (const [key, entry] of Object.entries(value)) {
+    if (entry !== null && entry !== undefined) {
+      compact[key] = omitNullishDetailProperties(entry);
+    }
+  }
+  return compact as T;
+}
+
 type PublicPortalSnapshot = { data: PortalData; complete: boolean };
 const publicSnapshotCache = createRevisionSnapshotCache<PublicPortalSnapshot>(15_000);
 
@@ -349,7 +368,13 @@ async function loadPublicPortalSnapshot(enabledKinds: typeof portalContentKinds)
         "admit_card_details", "result_details", "article_guide_details",
         "tool_details",
       ] as const) {
-        if (item[key] == null) delete item[key];
+        if (item[key] == null) {
+          delete item[key];
+        } else {
+          // Preserve every populated field value and array position.
+          // Only nested null/undefined object properties are omitted.
+          (item as Record<string, unknown>)[key] = omitNullishDetailProperties(item[key]);
+        }
       }
       items.push(item);
 

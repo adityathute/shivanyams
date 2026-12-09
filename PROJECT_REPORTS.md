@@ -787,3 +787,9 @@ Account/browser event grouping, original snapshots preserved; IP informational o
 - In `loadPublicPortalSnapshot`, omit null/undefined optional category-detail properties after mapping each published list item. Preserve every populated detail object, translations, search index, dates, links, category and sidebar metadata. Detail pages continue to load their own full API records.
 - This is a conservative real serialization change, not a category-specific fetch redesign. Payload savings depend on the number of null detail properties; previous homepage baseline: 512.1 KB decoded HTML and 382.2 KB inline Flight.
 - Local verification pending: `npm run verify:frontend`, homepage payload audit, homepage/category/search/sidebar browser smoke checks in EN/MR/HI.
+
+### Phase 1I — Compact populated SSR category-detail objects
+
+- Recursively omit only null/undefined **object properties** inside populated category-detail objects in the initial public SSR catalogue. Preserve arrays (including positions), empty strings, zero, false, all non-null data, translations and search fields. Full post detail API responses are unchanged.
+- This is an incremental SSR serialization optimization; it does not yet replace the shared catalogue with separate listing endpoints. Baseline after 1H: 504.7 KB HTML / 374.8 KB Flight. Actual reduction depends on nullable values in published records.
+- Local tests and browser smoke checks pending: `npm run verify:frontend`, payload audit, EN/MR/HI homepage/category/search/sidebar and post-detail routes.

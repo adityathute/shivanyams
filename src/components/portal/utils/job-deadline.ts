@@ -109,6 +109,8 @@ export type WorkflowListingDate = {
   date: string;
   status: JobDeadlineStatus | "declared" | "upcoming";
   extended: boolean;
+  displayDate?: string;
+  badgeTone?: "info" | "success" | "warning" | "danger" | "secondary";
 };
 
 function confirmedDay(value?: string | null): string {
@@ -146,7 +148,7 @@ export function getWorkflowListingDate(item: Item, language: string, now = Date.
   // but never an incomplete revised date or an incomplete download range.
   const fallbackAllowed = !entry || (!exam && ["tentative", "announced_later", "month_year"].includes(entry.date_format));
   const date = window.date || (fallbackAllowed ? confirmedDay(detailDate) : "");
-  if (!date) return null;
+  if (!date && !admit) return null;
   // Admit card listings switch from the release date to the examination schedule.
   // Never interpret an unknown month/year or tentative day as an exact deadline.
   if (admit) {
@@ -163,27 +165,37 @@ export function getWorkflowListingDate(item: Item, language: string, now = Date.
     });
     const released = Boolean(release && release <= today && hasLink);
     const examKinds = new Set(["exam_date", "preliminary_exam", "main_exam", "other_exam"]);
-    const schedule = (item.important_dates || [])
-      .filter(row => examKinds.has(row.date_type))
-      .flatMap(row => {
-        const bounds = confirmedWindow(row);
-        if (!bounds.date) return [];
-        return [{ start: bounds.start || bounds.date, end: bounds.date, range: Boolean(bounds.start && bounds.start !== bounds.date) }];
-      });
-    if (!schedule.length && !(item.important_dates || []).some(row => examKinds.has(row.date_type))) {
-      const fallback = confirmedDay(detail?.examination_date || item.event_date);
+    const ownDates = (item.important_dates || []).filter(row => examKinds.has(row.date_type));
+    const parent = item.related_posts?.find(row =>
+      row.post.category?.slug === "exams" && row.post.examination_summary
+    )?.post.examination_summary;
+    // Prefer the admit card's own confirmed schedule. If absent, inherit the
+    // linked published examination's dates (including multiple dates/ranges).
+    const examDates = ownDates.length ? ownDates
+      : (parent?.important_dates || []).filter(row => examKinds.has(row.date_type));
+    const schedule = examDates.flatMap(row => {
+      const bounds = confirmedWindow(row);
+      if (!bounds.date) return [];
+      return [{ start: bounds.start || bounds.date, end: bounds.date,
+        range: Boolean(bounds.start && bounds.start !== bounds.date) }];
+    });
+    if (!examDates.length) {
+      const fallback = confirmedDay(detail?.examination_date || item.event_date || parent?.event_date);
       if (fallback) schedule.push({ start: fallback, end: fallback, range: false });
     }
     schedule.sort((a, b) => a.start.localeCompare(b.start));
     const future = schedule.find(row => row.end >= today);
-    const allCompleted = schedule.length > 0 && !future;
+    const allCompleted = schedule.length > 0 && !future && examDates.every(row => Boolean(confirmedWindow(row).date));
     const next = future && (future.start > today ? future.start : today);
     const delta = next ? daysUntil(next) : null;
     const between = Boolean(future && !future.range && schedule.some(row => row.end < today));
     const ongoing = Boolean(future?.range && future.start <= today);
     let badge: string;
     let status: WorkflowListingDate["status"];
-    let displayDate = release;
+    let displayDate = release || schedule[0]?.start || "";
+    const showDay = (value: string) => { const [y, m, d] = value.split("-"); return `${d}/${m}/${y}`; };
+    const displaySchedule = schedule.map(row => row.range
+      ? `${showDay(row.start)}–${showDay(row.end)}` : showDay(row.start)).join(", ");
     if (allCompleted) {
       badge = label("Exam Completed", "परीक्षा पूर्ण", "परीक्षा समाप्त");
       status = "expired";
@@ -220,7 +232,10 @@ export function getWorkflowListingDate(item: Item, language: string, now = Date.
       displayDate = release;
     }
     if (!displayDate) return null;
-    return { label: badge, date: displayDate, status, extended: false };
+    const badgeTone = status === "expired" ? "secondary" : status === "urgent" ? "danger"
+      : status === "upcoming" ? "info" : status === "open" ? "success" : "warning";
+    return { label: badge, date: displayDate, displayDate: displaySchedule || undefined,
+      status, extended: false, badgeTone };
   }
   let status: WorkflowListingDate["status"] = getJobDeadlineStatus(date, now);
   const cutoffTime = entry?.date_format === "revised_with_time" ? entry.new_time : entry?.date_format === "single" ? entry.time : null;

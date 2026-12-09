@@ -147,31 +147,80 @@ export function getWorkflowListingDate(item: Item, language: string, now = Date.
   const fallbackAllowed = !entry || (!exam && ["tentative", "announced_later", "month_year"].includes(entry.date_format));
   const date = window.date || (fallbackAllowed ? confirmedDay(detailDate) : "");
   if (!date) return null;
-  // Admit cards use the official download window, never a common examination date.
+  // Admit card listings switch from the release date to the examination schedule.
+  // Never interpret an unknown month/year or tentative day as an exact deadline.
   if (admit) {
     const today = new Date(now + 19800000).toISOString().slice(0, 10);
-    const release = window.start || (entry?.date_format === "range" ? "" : date);
-    const downloadEnd = window.start ? window.date : "";
-    const remaining = downloadEnd
-      ? (Date.parse(downloadEnd + "T00:00:00Z") - Date.parse(today + "T00:00:00Z")) / 86400000
-      : null;
-    const available = Boolean(release && release <= today);
-    const badge = !available
-      ? label("Coming Soon", "लवकरच उपलब्ध", "जल्द उपलब्ध")
-      : remaining !== null && remaining < 0
-        ? label("Download Closed", "डाउनलोड बंद", "डाउनलोड बंद")
-        : remaining === 0
-          ? label("Last Date Today", "आज शेवटचा दिवस", "आज अंतिम दिन")
-          : remaining === 1
-            ? label("Last Date Tomorrow", "उद्या शेवटचा दिवस", "कल अंतिम दिन")
-            : remaining !== null && remaining <= 7
-              ? label(`${remaining} Days Left`, `${remaining} दिवस शिल्लक`, `${remaining} दिन शेष`)
-              : label("Download Open", "डाउनलोड सुरू", "डाउनलोड चालू");
-    const status: WorkflowListingDate["status"] = !available ? "upcoming"
-      : remaining !== null && remaining < 0 ? "expired"
-      : remaining === 0 ? "urgent"
-      : remaining !== null && remaining <= 7 ? "soon" : "open";
-    return { label: badge, date: downloadEnd || release, status, extended: false };
+    const dayNumber = (day: string) => Date.parse(day + "T00:00:00Z") / 86400000;
+    const daysUntil = (day: string) => dayNumber(day) - dayNumber(today);
+    const release = entry?.date_format === "range"
+      ? confirmedDay(entry.start_date)
+      : date;
+    const detail = item.admit_card_details;
+    const hasLink = [detail?.download_url, detail?.login_url].some(value => {
+      try { return ["https:", "http:"].includes(new URL(value || "").protocol); }
+      catch { return false; }
+    });
+    const released = Boolean(release && release <= today && hasLink);
+    const examKinds = new Set(["exam_date", "preliminary_exam", "main_exam", "other_exam"]);
+    const schedule = (item.important_dates || [])
+      .filter(row => examKinds.has(row.date_type))
+      .flatMap(row => {
+        const bounds = confirmedWindow(row);
+        if (!bounds.date) return [];
+        return [{ start: bounds.start || bounds.date, end: bounds.date, range: Boolean(bounds.start && bounds.start !== bounds.date) }];
+      });
+    if (!schedule.length && !(item.important_dates || []).some(row => examKinds.has(row.date_type))) {
+      const fallback = confirmedDay(detail?.examination_date || item.event_date);
+      if (fallback) schedule.push({ start: fallback, end: fallback, range: false });
+    }
+    schedule.sort((a, b) => a.start.localeCompare(b.start));
+    const future = schedule.find(row => row.end >= today);
+    const allCompleted = schedule.length > 0 && !future;
+    const next = future && (future.start > today ? future.start : today);
+    const delta = next ? daysUntil(next) : null;
+    const between = Boolean(future && !future.range && schedule.some(row => row.end < today));
+    const ongoing = Boolean(future?.range && future.start <= today);
+    let badge: string;
+    let status: WorkflowListingDate["status"];
+    let displayDate = release;
+    if (allCompleted) {
+      badge = label("Exam Completed", "परीक्षा पूर्ण", "परीक्षा समाप्त");
+      status = "expired";
+      displayDate = schedule[schedule.length - 1].end;
+    } else if (!released) {
+      const remaining = release ? daysUntil(release) : null;
+      badge = remaining !== null && remaining > 1
+        ? label(`Admit Card in ${remaining} Days`, `${remaining} दिवसांत हॉल तिकीट`, `${remaining} दिन में एडमिट कार्ड`)
+        : remaining === 1
+          ? label("Admit Card Tomorrow", "उद्या हॉल तिकीट", "कल एडमिट कार्ड")
+          : label("Coming Soon", "लवकरच उपलब्ध", "जल्द उपलब्ध");
+      status = "upcoming";
+    } else if (ongoing) {
+      badge = label("Exam Ongoing", "परीक्षा सुरू", "परीक्षा जारी");
+      status = "soon";
+      displayDate = future!.end;
+    } else if (delta === 0) {
+      badge = label("Exam Today", "आज परीक्षा", "आज परीक्षा");
+      status = "urgent";
+      displayDate = next!;
+    } else if (delta === 1) {
+      badge = label("Exam Tomorrow", "उद्या परीक्षा", "कल परीक्षा");
+      status = "soon";
+      displayDate = next!;
+    } else if (delta !== null && delta <= 7) {
+      badge = between
+        ? label(`Next Exam in ${delta} Days`, `पुढील परीक्षा ${delta} दिवसांत`, `अगली परीक्षा ${delta} दिन में`)
+        : label(`Exam in ${delta} Days`, `परीक्षा ${delta} दिवसांत`, `परीक्षा ${delta} दिन में`);
+      status = "soon";
+      displayDate = next!;
+    } else {
+      badge = label("Admit Card Released", "हॉल तिकीट प्रसिद्ध", "एडमिट कार्ड जारी");
+      status = "open";
+      displayDate = release;
+    }
+    if (!displayDate) return null;
+    return { label: badge, date: displayDate, status, extended: false };
   }
   let status: WorkflowListingDate["status"] = getJobDeadlineStatus(date, now);
   const cutoffTime = entry?.date_format === "revised_with_time" ? entry.new_time : entry?.date_format === "single" ? entry.time : null;

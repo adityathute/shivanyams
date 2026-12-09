@@ -376,19 +376,72 @@
   }
 }
 
-/* Examination tags must grow with wrapped rows instead of clipping chips. */
+/* All category hero tags: exactly two compact rows, never expand the hero.
+   Long tags truncate inside their own chip; the highest-frequency tags come first. */
+.jobs-popular-tags.portal-post-taxonomy,
 .jobs-popular-tags.portal-post-taxonomy.examination-popular-tags {
-  height: auto;
-  max-height: none;
-  overflow: visible;
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  align-items: flex-start;
+  gap: 7px;
+  width: 100%;
+  height: 74px;
+  max-height: 74px;
+  overflow: hidden;
 }
+.jobs-popular-tags.portal-post-taxonomy a,
 .jobs-popular-tags.portal-post-taxonomy.examination-popular-tags a {
+  flex: 0 1 auto;
   max-width: 100%;
+  min-width: 0;
   box-sizing: border-box;
-  white-space: normal;
-  overflow-wrap: anywhere;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
+/* Give the copy and artwork independent shrinkable columns on tablets. */
+.category-listing-page .jobs-hero,
+.jobs-listing-page .jobs-hero {
+  gap: clamp(12px, 2vw, 32px);
+}
+.category-listing-page .jobs-hero-content,
+.jobs-listing-page .jobs-hero-content {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.category-listing-page .jobs-hero-visual,
+.jobs-listing-page .jobs-hero-visual {
+  flex: 0 1 44%;
+  width: min(44%, 445px);
+  min-width: 0;
+  max-width: 445px;
+  transform: none;
+  margin-left: 0;
+}
+.category-listing-page .jobs-hero-visual > *,
+.jobs-listing-page .jobs-hero-visual > * {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+@media (min-width: 761px) and (max-width: 1100px) {
+  .category-listing-page .jobs-hero,
+  .jobs-listing-page .jobs-hero {
+    padding: 24px 3%;
+  }
+  .category-listing-page .jobs-hero h1,
+  .jobs-listing-page .jobs-hero h1 {
+    font-size: clamp(23px, 2.8vw, 32px);
+  }
+}
+@media (max-width: 760px) {
+  .category-listing-page .jobs-hero-visual,
+  .jobs-listing-page .jobs-hero-visual {
+    display: none;
+  }
+}
 /* Jobs listing only: share the viewport-filling layout used by Saved and Tags.
    Keep real job rows at their natural height; distribute only the placeholders. */
 .jobs-listing-page,

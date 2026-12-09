@@ -876,3 +876,10 @@ Account/browser event grouping, original snapshots preserved; IP informational o
 ### Favicon verifier regex correction
 
 - Corrected double-escaped `\\b` in the JavaScript regular expressions used to inspect rendered `<link>` elements. The previous verifier incorrectly reported zero icon links even when icons were present. This correction changes the test only; browser-tab behavior still needs fresh verification.
+
+### Responsive category hero / tag layout
+
+- Fixed examination tags escaping their intended two-row area; all category popular-tag strips now share two compact rows, ellipsize long chips, and hide overflow rather than stretching the hero. Existing per-category frequency sorting (descending post tag occurrence, alphabetic tie-break) remains in place.
+- On tablet/desktop, the category hero illustration now shrinks within a bounded flex column while text uses the remaining width; at <=760px the existing hide-illustration policy is preserved.
+- Click-count ranking is **not** implemented: current category data only exposes tag occurrences, not trustworthy per-tag click counts. Adding a real ranking requires backend event aggregation and privacy/rate-limit design.
+- Browser responsive testing and local build pending; check jobs, schemes, exams, admit cards, results, guides, videos and tools at 320/375/768/1024/1440px.

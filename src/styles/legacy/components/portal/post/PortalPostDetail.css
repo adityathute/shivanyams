@@ -4083,3 +4083,10 @@
   overflow-wrap: normal;
   word-break: normal;
 }
+
+/* Exams only: remove row right padding when an actual date is rendered.
+   Rows without a date retain the standard sidebar padding. Shared by
+   homepage and post-detail sidebars. */
+.right-column .post-sidebar-category-exams .post-sidebar-category-link:has(> .post-sidebar-deadline-group > .post-sidebar-status-date) {
+  padding-right: 0;
+}

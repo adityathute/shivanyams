@@ -4040,3 +4040,29 @@
     max-width: 92px;
   }
 }
+
+/* Sidebar compact status vertical alignment (Home + Post Details).
+   Override the legacy detail-only flex-end rule and center the complete
+   date/badge stack in the row, including when the title wraps. */
+.right-column .post-sidebar-category-exams .post-sidebar-category-link {
+  align-items: center;
+}
+.right-column .post-sidebar-category-exams .post-sidebar-category-link > .post-sidebar-deadline-group.post-sidebar-status-compact,
+.portal-post-detail .right-column .post-sidebar-category-exams .post-sidebar-category-link > .post-sidebar-deadline-group.post-sidebar-status-compact {
+  display: flex;
+  flex-direction: column-reverse;
+  flex: 0 0 auto;
+  align-self: center;
+  align-items: center;
+  justify-content: center;
+  height: auto;
+  margin-block: auto;
+  margin-left: auto;
+  gap: 3px;
+}
+.right-column .post-sidebar-category-exams .post-sidebar-status-compact > .post-sidebar-status-date,
+.right-column .post-sidebar-category-exams .post-sidebar-status-compact > .post-sidebar-status-badge {
+  align-self: center;
+  margin: 0;
+  text-align: center;
+}

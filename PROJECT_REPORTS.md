@@ -757,3 +757,9 @@ Account/browser event grouping, original snapshots preserved; IP informational o
 - On eight known public category detail route patterns (`/jobs/[slug]`, `/schemes/[slug]`, `/exams/[slug]`, `/admit-cards/[slug]`, `/results/[slug]`, `/guides/[slug]`, `/videos/[slug]`, `/tools/[slug]`), the proxy marks the initial shared public catalogue as unnecessary for SSR serialization. Detail pages continue to fetch their own post independently.
 - Home, listings, search and other public routes retain their prior SSR catalogue; client-side provider refresh remains enabled on all public routes. No authentication/authorization logic changed.
 - Caveat: detail-route shared sidebar content may populate after hydration and API refresh; browser, SEO, API and production runtime checks are pending. No measured post-change payload claim. Full category-specific API loading remains pending.
+
+### Phase 1D — SSR route boundary regression guard
+
+- Added tracked automated regression covering eight detail-route variants (including trailing slash), listing/home/search/update routes, admin exclusions and preview behavior.
+- Explicitly asserts that detail pages skip initial SSR catalogue serialization **without** disabling client-side public-data refresh.
+- This is a route-policy regression safeguard, not yet a category-specific API-loading migration. Frontend test/build and browser runtime verification pending.

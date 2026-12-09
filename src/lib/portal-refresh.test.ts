@@ -7,7 +7,7 @@
  */
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { applyViewCounts, createPortalRefreshCoordinator, createRevisionSnapshotCache, isCompletePortalPage, reuseUnchangedRows, shouldLoadPublicPortalData } from "./portal-refresh";
+import { applyViewCounts, createPortalRefreshCoordinator, createRevisionSnapshotCache, isCompletePortalPage, reuseUnchangedRows, shouldEmbedPublicPortalData, shouldLoadPublicPortalData } from "./portal-refresh";
 
 function deferred() {
   let finish!: () => void;
@@ -149,4 +149,22 @@ test("cached content uses fresh valid view counts without mutating the shared sn
   assert.equal(next[0].views_count, 7);
   assert.equal(next[1], rows[1]);
   assert.equal(rows[0].views_count, 2);
+});
+
+test("detail pages omit the SSR catalogue without disabling client refresh", () => {
+  const kinds = ["jobs", "schemes", "exams", "admit-cards", "results", "guides", "videos", "tools"];
+  for (const kind of kinds) {
+    for (const path of [`/${kind}/published-post`, `/${kind}/published-post/`]) {
+      assert.equal(shouldEmbedPublicPortalData(path), false, path);
+      assert.equal(shouldLoadPublicPortalData(path), true, path);
+    }
+    assert.equal(shouldEmbedPublicPortalData(`/${kind}`), true);
+    assert.equal(shouldEmbedPublicPortalData(`/${kind}/`), true);
+  }
+  for (const path of [null, "/", "/search", "/updates", "/useful-links", "/jobs/example/extra", "/admin/preview/jobs/example"]) {
+    assert.equal(shouldEmbedPublicPortalData(path), true, String(path));
+  }
+  for (const path of ["/admin", "/admin/comments"]) {
+    assert.equal(shouldEmbedPublicPortalData(path), false, path);
+  }
 });

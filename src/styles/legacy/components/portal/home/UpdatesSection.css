@@ -1116,3 +1116,32 @@
 /* Upcoming admit-card release uses the same centered badge/date layout as Jobs and Exams. */
 .update-row .update-job-badge-upcoming { border-color:#bfdbfe; background:#eff6ff; color:#1d4ed8; }
 [data-theme="dark"] .update-row .update-job-badge-upcoming { border-color:#1d4ed8; background:#172554; color:#93c5fd; }
+
+/* Mobile: reserve a stable right-hand date/badge column for every workflow row.
+   Prevent long admit-card titles from pushing the date or badge off-screen. */
+@media (max-width: 760px) {
+  .update-list > .update-row.update-row-workflow-date {
+    grid-template-columns: minmax(0, 1fr) 112px;
+    column-gap: 8px;
+    min-width: 0;
+  }
+  .update-row.update-row-workflow-date > .update-deadline-group.update-workflow-date {
+    grid-column: 2;
+    width: 112px;
+    min-width: 0;
+    max-width: 112px;
+    justify-self: end;
+    align-items: center;
+    text-align: center;
+  }
+  .update-row.update-row-workflow-date > .update-deadline-group.update-workflow-date > .update-deadline-extended {
+    box-sizing: border-box;
+    max-width: 112px;
+    overflow-wrap: break-word;
+    line-height: 1.3;
+  }
+  .update-row.update-row-workflow-date > .update-title {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+}

@@ -1,7 +1,14 @@
 from django.test import TestCase
 from django.utils import timezone
 
-from apps.portal.models import Category, Post, PostView, PostVisitor, WebsiteView, WebsiteVisitor
+from apps.portal.models import (
+    Category,
+    Post,
+    PostView,
+    PostVisitor,
+    WebsiteView,
+    WebsiteVisitor,
+)
 from apps.portal.visitor_analytics import VisitorAnalytics, account_key, browser_key
 
 

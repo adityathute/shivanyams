@@ -5,8 +5,10 @@
 # Cleanup Info: Period statistics, current-state counters and real event counts; UI/CSS: 0. Runtime pending.
 from datetime import timedelta
 
-from django.db.models import Count, OuterRef, Subquery
-from django.db.models.functions import TruncDate, ExtractHour, ExtractIsoWeekDay
+from django.db.models import Count, Min, OuterRef, Subquery
+from django.db.models.functions import (
+    ExtractHour, ExtractIsoWeekDay, TruncDate, TruncMonth, TruncWeek, TruncYear,
+)
 from django.utils import timezone
 
 from .models import (
@@ -30,6 +32,37 @@ from .visitor_analytics import VisitorAnalytics, browser_key
 PERIODS = {"24h": 1, "7": 7, "30": 30, "180": 180, "365": 365, "all": None}
 
 
+def visitor_cohorts(calendar, start, identities):
+    """Classify identities by first recorded website event, not account creation."""
+    first_seen = {}
+    rows = calendar.order_by().values(
+        "browser_key", "visitor__visitor_id", "auth_user_id",
+    ).annotate(first=Min("viewed_at"))
+    for row in rows.iterator(chunk_size=2000):
+        auth = row["auth_user_id"]
+        browser = identities.web_browser(row["browser_key"], row["visitor__visitor_id"], auth)
+        key, _ = identities.identity(browser, auth)
+        if key:
+            first_seen[key] = min(first_seen.get(key, row["first"]), row["first"])
+    selected = calendar.filter(viewed_at__gte=start) if start is not None else calendar
+    keys = set()
+    for stored, raw, auth in selected.order_by().values_list(
+        "browser_key", "visitor__visitor_id", "auth_user_id",
+    ).distinct().iterator(chunk_size=2000):
+        key, _ = identities.identity(identities.web_browser(stored, raw, auth), auth)
+        if key:
+            keys.add(key)
+    new = sum(start is None or first_seen[key] >= start for key in keys)
+    registered = sum(key.startswith("user:") for key in keys)
+    return {
+        "unique_visitors": len(keys),
+        "new_visitors": new,
+        "returning_visitors": len(keys) - new,
+        "registered_visitors": registered,
+        "anonymous_visitors": len(keys) - registered,
+        "definition": "First recorded public website view per resolved identity; all-time has no previous period.",
+    }
+
 
 def dashboard_breakdowns(start, now, identities):
     """Recorded public website events only; post events are a separate source."""
@@ -39,8 +72,7 @@ def dashboard_breakdowns(start, now, identities):
     tz = timezone.get_current_timezone()
 
     def grouped(query, field):
-        return list(query.order_by().values(field).annotate(views=Count("pk"))
-                    .order_by("-views", field))
+        return query.order_by().values(field).annotate(views=Count("pk")).order_by("-views", field)
 
     today = timezone.localtime(now, tz).replace(hour=0, minute=0, second=0, microsecond=0)
     yesterday = today - timedelta(days=1)
@@ -49,17 +81,47 @@ def dashboard_breakdowns(start, now, identities):
     daily = web.annotate(day=TruncDate("viewed_at", tzinfo=tz))
     hourly = web.annotate(hour=ExtractHour("viewed_at", tzinfo=tz))
     weekdays = web.annotate(weekday=ExtractIsoWeekDay("viewed_at", tzinfo=tz))
+    post = PostView.objects.filter(viewed_at__lt=now)
+    if start is not None:
+        post = post.filter(viewed_at__gte=start)
+
+    def series(truncation):
+        return list(web.annotate(bucket=truncation("viewed_at", tzinfo=tz))
+                    .order_by().values("bucket").annotate(views=Count("pk"))
+                    .order_by("bucket"))
+
+    current_views = web.count()
+    previous_views = None
+    if start is not None:
+        previous_views = calendar.filter(
+            viewed_at__gte=start - (now - start), viewed_at__lt=start,
+        ).count()
+    growth = (
+        round((current_views - previous_views) * 100 / previous_views, 2)
+        if previous_views else None
+    )
     return {
         "timezone": str(tz),
         "source": "website",
         "today_views": calendar.filter(viewed_at__gte=today).count(),
         "yesterday_views": calendar.filter(viewed_at__gte=yesterday, viewed_at__lt=today).count(),
         "daily": list(daily.order_by().values("day").annotate(views=Count("pk")).order_by("day")),
-        "hours": grouped(hourly, "hour"),
-        "weekdays": grouped(weekdays, "weekday"),
-        "devices": grouped(web, "device"),
-        "browsers": grouped(web, "browser"),
-        "languages": grouped(web, "language"),
+        "weekly": series(TruncWeek),
+        "monthly": series(TruncMonth),
+        "yearly": series(TruncYear),
+        "growth": {"current_views": current_views, "previous_views": previous_views,
+                   "percentage": growth},
+        "visitors": visitor_cohorts(calendar, start, identities),
+        "most_viewed_pages": list(grouped(web, "path")[:10]),
+        "most_viewed_posts": list(post.order_by().values(
+            "post_id", "post__slug", "post__title_en", "post__category__slug",
+        ).annotate(views=Count("pk")).order_by("-views", "post_id")[:10]),
+        "category_views": list(grouped(post, "post__category__slug")),
+        "hours": list(grouped(hourly, "hour")),
+        "weekdays": list(grouped(weekdays, "weekday")),
+        "devices": list(grouped(web, "device")),
+        "browsers": list(grouped(web, "browser")),
+        "languages": list(grouped(web, "language")),
         "active_last_5_minutes": identities.event_identity_count(
             calendar.filter(viewed_at__gte=now - timedelta(minutes=5))
         ),
@@ -72,6 +134,7 @@ def dashboard_breakdowns(start, now, identities):
             "average_engagement_time": "Requires engagement tracking.",
         },
     }
+
 
 def statistics_payload(period, now=None):
     now = now or timezone.now()

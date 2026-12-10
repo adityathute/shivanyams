@@ -5,7 +5,7 @@
 # Cleanup Info: Period statistics, current-state counters and real event counts; UI/CSS: 0. Runtime pending.
 from datetime import timedelta
 
-from django.db.models import Count, Min, OuterRef, Subquery
+from django.db.models import Count, Min, OuterRef, Q, Subquery
 from django.db.models.functions import (
     ExtractHour, ExtractIsoWeekDay, TruncDate, TruncMonth, TruncWeek, TruncYear,
 )
@@ -136,6 +136,80 @@ def dashboard_breakdowns(start, now, identities):
     }
 
 
+
+def content_engagement(start, now):
+    """Current content inventory and surviving interaction records in the period."""
+    def scope(model, field="created_at"):
+        query = model.objects.filter(**{f"{field}__lt": now})
+        return query.filter(**{f"{field}__gte": start}) if start is not None else query
+
+    def breakdown(query, *fields):
+        return list(query.order_by().values(*fields).annotate(total=Count("pk"))
+                    .order_by("-total", *fields))
+
+    def top(query, post_field="post"):
+        fields = (f"{post_field}_id", f"{post_field}__slug", f"{post_field}__title_en")
+        return list(query.order_by().values(*fields).annotate(total=Count("pk"))
+                    .order_by("-total", fields[0])[:10])
+
+    posts = Post.objects.all()
+    published = posts.filter(status=Post.Status.PUBLISHED, is_active=True)
+    reactions = scope(PostReaction)
+    comments = scope(Comment)
+    questions = scope(PostQuestion).filter(status=PostQuestion.Status.ACTIVE)
+    shares = scope(PostShare)
+    saved = scope(SavedPost)
+    subscribers = NewsletterSubscription.objects.all()
+    return {
+        "inventory": {
+            "total_posts": posts.count(),
+            "active_published_posts": published.count(),
+            "posts_by_status": breakdown(posts, "status"),
+            "posts_by_category": breakdown(posts, "category__slug"),
+            "published_by_category": breakdown(published, "category__slug"),
+            "created_in_period": scope(Post).count(),
+            "published_in_period": scope(Post, "published_at").count(),
+        },
+        "interactions": {
+            "post_reactions": breakdown(reactions, "reaction"),
+            "comment_reactions": breakdown(scope(CommentReaction), "reaction"),
+            "comment_status": breakdown(comments, "status"),
+            "comments": comments.filter(parent__isnull=True).count(),
+            "replies": comments.filter(parent__isnull=False).count(),
+            "questions": questions.aggregate(
+                total=Count("pk"),
+                answered=Count("pk", filter=Q(answered_at__isnull=False)),
+                unanswered=Count("pk", filter=Q(answered_at__isnull=True)),
+            ),
+            "shares": shares.count(),
+            "share_channels": breakdown(shares, "channel"),
+            "saved_posts": saved.count(),
+            "post_reports": breakdown(scope(PostReport), "status"),
+            "comment_reports": breakdown(scope(CommentReport), "status"),
+        },
+        "rankings": {
+            "most_liked_posts": top(reactions.filter(reaction=PostReaction.ReactionType.LIKE)),
+            "most_disliked_posts": top(reactions.filter(reaction=PostReaction.ReactionType.DISLIKE)),
+            "most_commented_posts": top(comments.filter(status=Comment.Status.APPROVED, parent__isnull=True)),
+            "most_shared_posts": top(shares),
+            "most_saved_posts": top(saved),
+            "most_questioned_posts": top(questions),
+        },
+        "newsletter": {
+            "active_subscribers": subscribers.filter(is_active=True).count(),
+            "inactive_subscribers": subscribers.filter(is_active=False).count(),
+            "active_created_in_period": scope(NewsletterSubscription).filter(is_active=True).count(),
+            "active_by_language": breakdown(subscribers.filter(is_active=True), "language"),
+        },
+        "definitions": {
+            "inventory": "Current state except explicitly period-labelled fields.",
+            "interactions": "Surviving records created in period; reactions and saves are mutable.",
+            "audience": "Content interactions are not public traffic metrics; historical admin roles are not recorded.",
+            "newsletter": "Current subscriber state, not historical subscribe or unsubscribe events.",
+        },
+    }
+
+
 def statistics_payload(period, now=None):
     now = now or timezone.now()
     days = PERIODS[period]
@@ -193,7 +267,10 @@ def statistics_payload(period, now=None):
     )
     return {
         "period": period, "start": start, "end": now, "previous_start": previous_start,
-        "dashboard_v2": dashboard_breakdowns(start, now, identities),
+        "dashboard_v2": {
+            **dashboard_breakdowns(start, now, identities),
+            "content_engagement": content_engagement(start, now),
+        },
         "traffic": traffic_totals(identities, lower=start, upper=now),
         "previous_traffic": traffic_totals(identities, lower=previous_start, upper=start) if start else None,
         "metrics": {key: {"value": value, "previous": previous.get(key),

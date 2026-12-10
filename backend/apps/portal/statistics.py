@@ -9,7 +9,12 @@ from urllib.parse import urlsplit
 
 from django.db.models import Count, Min, OuterRef, Q, Subquery
 from django.db.models.functions import (
-    ExtractHour, ExtractIsoWeekDay, TruncDate, TruncMonth, TruncWeek, TruncYear,
+    ExtractHour,
+    ExtractIsoWeekDay,
+    TruncDate,
+    TruncMonth,
+    TruncWeek,
+    TruncYear,
 )
 from django.utils import timezone
 

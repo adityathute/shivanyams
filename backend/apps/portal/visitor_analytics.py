@@ -70,11 +70,31 @@ class VisitorAnalytics:
             return account_key(owner), owner
         return key, ""
 
-    def count(self, post=False):
+    def identity_keys(self, post=False):
+        """Distinct resolved identities within a single event source."""
         if post:
-            return len({self.identity(browser_key(raw), auth)[0] for raw, auth in self.post_pairs})
-        return len({self.identity(self.web_browser(stored, raw, auth), auth)[0]
-                    for stored, raw, auth in self.website_pairs})
+            return {self.identity(browser_key(raw), auth)[0] for raw, auth in self.post_pairs}
+        return {
+            self.identity(self.web_browser(stored, raw, auth), auth)[0]
+            for stored, raw, auth in self.website_pairs
+        }
+
+    def count(self, post=False):
+        return len(self.identity_keys(post=post))
+
+    def combined_count(self):
+        """Count the union, never add website and post visitor counts."""
+        return len(self.identity_keys() | self.identity_keys(post=True))
+
+    def post_identity_counts(self):
+        """Resolve each post's distinct identities using site-wide ownership evidence."""
+        grouped = defaultdict(set)
+        pairs = PostView.objects.order_by().values_list(
+            "post_id", "visitor__visitor_id", "auth_user_id",
+        ).distinct()
+        for post_id, raw, auth in pairs.iterator(chunk_size=2000):
+            grouped[post_id].add(self.identity(browser_key(raw), auth)[0])
+        return {post_id: len(keys) for post_id, keys in grouped.items()}
 
     def users_count(self):
         return len({auth for _, _, auth in self.website_pairs if auth})

@@ -46,3 +46,7 @@ Added Anthropic shared range feed for ClaudeBot, Claude-SearchBot and Claude-Use
 ## Phase 3C — scheduled feed refresh preparation
 
 Added --due-only per-provider 24-hour freshness gate and three mocked refresh tests. Hourly systemd timer template retries failed feeds; no production timer enabled. Existing 48-hour expiration and one snapshot per feed retained. DNS automation/persistent IP cache deferred pending privacy and local resolver verification. Runtime tests pending.
+
+## Phase 4 — resolved visitor identities
+
+Reused existing event identity resolution and added cross-source union and per-post resolved distinct counts. Admin post analytics now uses resolved per-post identities instead of raw visitor rows. Admin summary exposes additive combined_visitors_count; existing website and post counts retain scope. No event or historical counter rewrite, no migration, no frontend changes. Shared-browser anonymous history remains separate if multiple accounts have used it. IP is never an identity. Four regression tests added; runtime verification pending. Denormalized public post counters remain Phase 5 scope.

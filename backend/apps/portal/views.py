@@ -2524,10 +2524,10 @@ class AdminWebsiteAnalytics(AdminIdentityDisplayMixin, APIView):
                     "events": identities.event_rows(events, post=True),
                 })
 
+            unique_counts = identities.post_identity_counts()
             posts = (
                 Post.objects.select_related("category").annotate(
                     total_views=Count("view_events"),
-                    unique_visitors=Count("view_events__visitor", distinct=True),
                     last_viewed=Max("view_events__viewed_at"),
                 ).filter(total_views__gt=0).order_by("-total_views", "title_en")
             )
@@ -2535,7 +2535,7 @@ class AdminWebsiteAnalytics(AdminIdentityDisplayMixin, APIView):
                 "views_count": PostView.objects.count(),
                 "posts": [{
                     "id": post.id, "title": post.title_en, "slug": post.slug, "category": post.category.slug,
-                    "views": post.total_views, "unique_visitors": post.unique_visitors,
+                    "views": post.total_views, "unique_visitors": unique_counts.get(post.pk, 0),
                     "last_viewed": post.last_viewed,
                 } for post in posts],
             })
@@ -2934,6 +2934,7 @@ class AdminDashboardStats(AdminIdentityDisplayMixin, APIView):
             "users_count": users_count,
             "website_views_count": WebsiteView.objects.count(),
             "website_visitors_count": identities.count(),
+            "combined_visitors_count": identities.combined_count(),
             "questions_count": PostQuestion.objects.count(),
             # Count each visitor once across all posts, not once per post.
             "post_visitors_count": identities.count(post=True),

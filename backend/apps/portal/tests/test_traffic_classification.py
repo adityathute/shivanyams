@@ -38,12 +38,13 @@ class TrafficClassificationTests(APITestCase):
         self.assertEqual(PostView.objects.count(), 2)
         self.assertEqual(ExcludedTrafficEvent.objects.count(), 0)
 
-    def test_admin_is_not_recorded(self):
+    def test_admin_is_recorded_separately(self):
         self.client.force_authenticate(user=ExternalAuthUser("admin", {"roles": ["admin"]}))
         self.track("Mozilla/5.0 Chrome/130.0", False)
         self.assertEqual(WebsiteView.objects.count(), 0)
         self.assertEqual(PostView.objects.count(), 0)
-        self.assertEqual(ExcludedTrafficEvent.objects.count(), 0)
+        self.assertEqual(ExcludedTrafficEvent.objects.filter(kind="admin").count(), 2)
+        self.assertEqual(ExcludedTrafficEvent.objects.exclude(identity_key="").count(), 2)
         self.post.refresh_from_db()
         self.assertEqual(self.post.views_count, 0)
 

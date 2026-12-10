@@ -89,6 +89,7 @@ from .serializers import (
 )
 from .statistics import PERIODS, statistics_payload
 from .traffic_classification import TrafficKind, classify_traffic
+from .traffic_statistics import traffic_totals
 from .visitor_analytics import VisitorAnalytics, account_key, browser_key
 from .workflow import (
     is_public_workflow_post,
@@ -2286,14 +2287,16 @@ class PostReactions(APIView):
         )
 
 
-def skip_non_public_tracking(request, source):
+def skip_non_public_tracking(request, source, *, path="", post=None):
     traffic = classify_traffic(request)
     if traffic.public:
         return None
-    # Administrators are excluded entirely, including from diagnostic storage.
-    if traffic.kind != TrafficKind.ADMIN:
-        ExcludedTrafficEvent.objects.create(kind=traffic.kind.value, agent=traffic.agent, source=source,
-                                            verification=traffic.verification)
+    identity = account_key(str(request.user.id)) if traffic.kind == TrafficKind.ADMIN else ""
+    ExcludedTrafficEvent.objects.create(
+        kind=traffic.kind.value, agent=traffic.agent, source=source,
+        verification=traffic.verification, identity_key=identity,
+        path=path.split("?", 1)[0].split("#", 1)[0], post=post,
+    )
     return Response({"tracked": False})
 
 
@@ -2341,7 +2344,7 @@ class TrackPostView(APIView):
         if not isinstance(referrer_url, str):
             referrer_url = ""
 
-        skipped = skip_non_public_tracking(request, "post")
+        skipped = skip_non_public_tracking(request, "post", post=post)
         if skipped is not None:
             return skipped
 
@@ -2415,7 +2418,7 @@ class TrackWebsiteView(APIView):
             raise ValidationError({"visitor_id": "Maximum length is 128 characters."})
         if path.startswith(("/admin", "/api/")):
             return Response({"tracked": False})
-        skipped = skip_non_public_tracking(request, "website")
+        skipped = skip_non_public_tracking(request, "website", path=path)
         if skipped is not None:
             return skipped
 
@@ -2513,6 +2516,8 @@ class AdminWebsiteAnalytics(AdminIdentityDisplayMixin, APIView):
         path = request.query_params.get("path")
         post_id = request.query_params.get("post_id")
 
+        if analytics_type == "traffic":
+            return Response(traffic_totals())
         identities = VisitorAnalytics()
         if analytics_type == "posts":
             if post_id:
@@ -2935,6 +2940,7 @@ class AdminDashboardStats(AdminIdentityDisplayMixin, APIView):
             "website_views_count": WebsiteView.objects.count(),
             "website_visitors_count": identities.count(),
             "combined_visitors_count": identities.combined_count(),
+            "traffic": traffic_totals(identities=identities),
             "questions_count": PostQuestion.objects.count(),
             # Count each visitor once across all posts, not once per post.
             "post_visitors_count": identities.count(post=True),

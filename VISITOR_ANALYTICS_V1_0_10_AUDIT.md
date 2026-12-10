@@ -50,3 +50,7 @@ Added --due-only per-provider 24-hour freshness gate and three mocked refresh te
 ## Phase 4 — resolved visitor identities
 
 Reused existing event identity resolution and added cross-source union and per-post resolved distinct counts. Admin post analytics now uses resolved per-post identities instead of raw visitor rows. Admin summary exposes additive combined_visitors_count; existing website and post counts retain scope. No event or historical counter rewrite, no migration, no frontend changes. Shared-browser anonymous history remains separate if multiple accounts have used it. IP is never an identity. Four regression tests added; runtime verification pending. Denormalized public post counters remain Phase 5 scope.
+
+## Phase 5A — all recorded traffic versus public counts
+
+Admin public-route tracking now writes a classified non-public event, with hashed account identity, optional post relation and path without query/fragment. Existing non-public events are retained; new fields are additive. Public counters and public event tables remain unchanged. Admin dashboard has additive traffic payload and admin website analytics type=traffic endpoint. Bot/unknown views have no persistent identity and are not falsely counted as unique visitors. Website and post events remain separate (not added as pageviews). Old top-level and period fields retain existing meaning until explicit UI integration. Admin internal routes and uninstrumented crawler HTTP requests remain out of scope; historical classification and retention policy pending. Runtime verification pending.

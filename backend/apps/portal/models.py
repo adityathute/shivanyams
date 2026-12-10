@@ -2019,12 +2019,15 @@ class PostView(models.Model):
 
 
 class ExcludedTrafficEvent(models.Model):
-    """Non-public tracking attempts; no browser/account identity is retained."""
+    """Non-public tracking events; only authenticated admin identities are retained."""
 
     kind = models.CharField(max_length=24)
     agent = models.CharField(max_length=64, blank=True)
     source = models.CharField(max_length=16)
     verification = models.CharField(max_length=24, default="unverified")
+    identity_key = models.CharField(max_length=76, blank=True, default="")
+    path = models.CharField(max_length=1000, blank=True, default="")
+    post = models.ForeignKey(Post, null=True, blank=True, on_delete=models.SET_NULL)
     viewed_at = models.DateTimeField(auto_now_add=True, db_index=True)
 
 

@@ -5,6 +5,7 @@
 # Cleanup Info: Period statistics, current-state counters and real event counts; UI/CSS: 0. Runtime pending.
 from collections import Counter
 from datetime import timedelta
+from urllib.parse import urlsplit
 
 from django.db.models import Count, Min, OuterRef, Q, Subquery
 from django.db.models.functions import (
@@ -18,13 +19,17 @@ from .models import (
     Comment,
     CommentReaction,
     CommentReport,
+    ContactMessage,
     ExcludedTrafficEvent,
     NewsletterSubscription,
+    NewsletterSubscriptionEvent,
+    OutboundLinkClick,
     Post,
     PostQuestion,
     PostReaction,
     PostReport,
     PostShare,
+    PostStatusHistory,
     PostVersion,
     PostView,
     SavedPost,
@@ -357,6 +362,94 @@ def visitor_behaviour(start, now, identities):
     }
 
 
+
+def additional_reports(start, now):
+    """Aggregate reports without exposing raw referrer URLs or personal records."""
+    web = traffic_scope(WebsiteView.objects.all(), start, now)
+    post = traffic_scope(PostView.objects.all(), start, now)
+
+    def scope(model, field="created_at"):
+        query = model.objects.filter(**{f"{field}__lt": now})
+        return query.filter(**{f"{field}__gte": start}) if start is not None else query
+
+    def breakdown(query, *fields):
+        return list(query.order_by().values(*fields).annotate(total=Count("pk"))
+                    .order_by("-total", *fields))
+
+    def hostname(url):
+        if not url:
+            return ""
+        try:
+            parsed = urlsplit(url)
+            return (parsed.hostname or "").lower().rstrip(".") if parsed.scheme in ("http", "https") else ""
+        except ValueError:
+            return ""
+
+    referrers = Counter()
+    sources = Counter()
+    for url, count in web.order_by().values("referrer_url").annotate(
+        total=Count("pk"),
+    ).values_list("referrer_url", "total").iterator(chunk_size=2000):
+        host = hostname(url)
+        if not url:
+            sources["no_referrer"] += count
+        elif not host:
+            sources["unknown"] += count
+        elif host == "shivanyams.com" or host.endswith(".shivanyams.com"):
+            sources["internal"] += count
+        else:
+            sources["external"] += count
+            referrers[host] += count
+
+    newsletter_events = scope(NewsletterSubscriptionEvent)
+    subscription_counts = newsletter_events.aggregate(
+        subscriptions=Count("pk", filter=Q(event_type="subscribed")),
+        unsubscriptions=Count("pk", filter=Q(event_type="unsubscribed")),
+    )
+    clicks = scope(OutboundLinkClick, "clicked_at")
+    click_domains = Counter()
+    for url, count in clicks.order_by().values("target_url").annotate(
+        total=Count("pk"),
+    ).values_list("target_url", "total").iterator(chunk_size=2000):
+        click_domains[hostname(url) or "unknown"] += count
+
+    def ranked(counter):
+        return [{"domain": domain, "total": count} for domain, count in
+                sorted(counter.items(), key=lambda item: (-item[1], item[0]))[:10]]
+
+    return {
+        "referrals": {
+            "website_views_by_referrer_type": dict(sources),
+            "top_external_referrer_domains": ranked(referrers),
+        },
+        "post_traffic": {
+            "view_types": breakdown(post, "view_type"),
+            "devices": breakdown(post, "device"),
+            "languages": breakdown(post, "language"),
+            "quick_use_by_post": list(post.filter(view_type=PostView.ViewType.QUICK_USE)
+                .order_by().values("post_id", "post__slug", "post__title_en")
+                .annotate(total=Count("pk")).order_by("-total", "post_id")[:10]),
+        },
+        "newsletter_events": {
+            **subscription_counts,
+            "net_subscription_events": subscription_counts["subscriptions"] - subscription_counts["unsubscriptions"],
+        },
+        "content_workflow": breakdown(scope(PostStatusHistory), "previous_status", "new_status"),
+        "contact_submissions": breakdown(scope(ContactMessage), "submission_type", "status"),
+        "outbound_links": {
+            "recorded_clicks": clicks.count(),
+            "top_target_domains": ranked(click_domains),
+            "public_only": False,
+        },
+        "definitions": {
+            "referrals": "Recorded page referrers, not session acquisition; no referrer does not prove direct traffic.",
+            "outbound_links": "Raw recorded click events; historical admin and bot roles unavailable.",
+            "newsletter": "Recorded subscription transitions, not unique people or current subscriber count.",
+            "contact_submissions": "Current status of submissions created in the selected period.",
+        },
+    }
+
+
 def statistics_payload(period, now=None):
     now = now or timezone.now()
     days = PERIODS[period]
@@ -419,6 +512,7 @@ def statistics_payload(period, now=None):
             "content_engagement": content_engagement(start, now),
             "non_public": non_public_statistics(start, now),
             "visitor_behaviour": visitor_behaviour(start, now, identities),
+            "reports": additional_reports(start, now),
         },
         "traffic": traffic_totals(identities, lower=start, upper=now),
         "previous_traffic": traffic_totals(identities, lower=previous_start, upper=start) if start else None,

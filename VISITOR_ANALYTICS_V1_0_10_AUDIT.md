@@ -42,3 +42,7 @@ Added explicit refresh_bot_ranges command for Google common crawlers, Bingbot an
 ## Phase 3B — additional provider feeds and bounded DNS diagnostics
 
 Added Anthropic shared range feed for ClaudeBot, Claude-SearchBot and Claude-User, plus separate PerplexityBot and Perplexity-User feeds. Shared range membership is provider evidence only. Added explicit verify_bot_dns management command for Googlebot and Bingbot with suffix boundary check, forward confirmation, public IP validation and eight-second subprocess timeout. DNS runs only when the command is invoked; it does not persist or alter event classifications. No schema change. DNS automated integration/caching and scheduled feed refresh remain pending; local tests and live refresh remain unverified.
+
+## Phase 3C — scheduled feed refresh preparation
+
+Added --due-only per-provider 24-hour freshness gate and three mocked refresh tests. Hourly systemd timer template retries failed feeds; no production timer enabled. Existing 48-hour expiration and one snapshot per feed retained. DNS automation/persistent IP cache deferred pending privacy and local resolver verification. Runtime tests pending.

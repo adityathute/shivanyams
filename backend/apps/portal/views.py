@@ -2703,7 +2703,12 @@ class AdminDashboardStats(AdminIdentityDisplayMixin, APIView):
             period = request.query_params.get("period", "30")
             if period not in PERIODS:
                 raise ValidationError({"period": "Invalid statistics period."})
-            return Response(statistics_payload(period))
+            version = request.query_params.get("version", "1")
+            if version not in {"1", "2"}:
+                raise ValidationError({"version": "Invalid statistics version."})
+            response = Response(statistics_payload(period, include_v2=version == "2"))
+            response["Cache-Control"] = "private, no-store"
+            return response
         if reaction_filter == "saved":
             saved_rows = list(SavedPost.objects.values("post_id", "post__title_en", "post__slug").annotate(saves=Count("id"), users=Count("user_auth_id", filter=~Q(user_auth_id=""), distinct=True)).order_by("-saves", "post__title_en"))
             return Response({

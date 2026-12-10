@@ -450,7 +450,7 @@ def additional_reports(start, now):
     }
 
 
-def statistics_payload(period, now=None):
+def statistics_payload(period, now=None, *, include_v2=False):
     now = now or timezone.now()
     days = PERIODS[period]
     start = now - timedelta(days=days) if days else None
@@ -505,18 +505,27 @@ def statistics_payload(period, now=None):
         drafts=Post.objects.filter(status=Post.Status.DRAFT).count(),
         review=Post.objects.filter(status=Post.Status.PENDING_REVIEW).count(),
     )
-    return {
+    payload = {
         "period": period, "start": start, "end": now, "previous_start": previous_start,
-        "dashboard_v2": {
-            **dashboard_breakdowns(start, now, identities),
-            "content_engagement": content_engagement(start, now),
-            "non_public": non_public_statistics(start, now),
-            "visitor_behaviour": visitor_behaviour(start, now, identities),
-            "reports": additional_reports(start, now),
-        },
         "traffic": traffic_totals(identities, lower=start, upper=now),
         "previous_traffic": traffic_totals(identities, lower=previous_start, upper=start) if start else None,
         "metrics": {key: {"value": value, "previous": previous.get(key),
                           "snapshot": key in {"edited", "drafts", "review"}}
                     for key, value in current.items()},
     }
+    if include_v2:
+        payload["dashboard_v2"] = {
+            "schema_version": 2,
+            **dashboard_breakdowns(start, now, identities),
+            "content_engagement": content_engagement(start, now),
+            "non_public": non_public_statistics(start, now),
+            "visitor_behaviour": visitor_behaviour(start, now, identities),
+            "reports": additional_reports(start, now),
+            "data_quality": {
+                "public_traffic": "Recorded public-classified events; historical traffic may include unclassified admin or bot activity.",
+                "identity": "Resolved browser and account identities, not verified individual people.",
+                "period": "Start inclusive, end exclusive; trends include partial calendar buckets.",
+                "session_metrics": "Estimated from recorded page views, not actual engagement.",
+            },
+        }
+    return payload

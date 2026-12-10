@@ -14,7 +14,11 @@ FEEDS = {
     "gptbot": "https://openai.com/gptbot.json",
     "oai-searchbot": "https://openai.com/searchbot.json",
     "chatgpt-user": "https://openai.com/chatgpt-user.json",
+    "claudebot": "https://claude.com/crawling/bots.json",
+    "perplexitybot": "https://www.perplexity.ai/perplexitybot.json",
+    "perplexity-user": "https://www.perplexity.ai/perplexity-user.json",
 }
+FEED_ALIASES = {"claude-searchbot": "claudebot", "claude-user": "claudebot"}
 MAX_AGE = timedelta(hours=48)
 CACHE_SECONDS = 300
 
@@ -52,6 +56,7 @@ def cache_key(agent):
 
 
 def verify_bot_ip(agent, address):
+    agent = FEED_ALIASES.get(agent, agent)
     if agent not in FEEDS or not address:
         return "unverified"
     try:

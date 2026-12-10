@@ -38,3 +38,7 @@ Both tracking endpoints use a shared classifier. Authenticated admin/staff/super
 ## Phase 3A — official range verification
 
 Added explicit refresh_bot_ranges command for Google common crawlers, Bingbot and three OpenAI agents. Snapshots expire after 48 hours; request cache TTL is five minutes. A range match is evidence of provider network membership, not absolute proof of a particular crawler; a mismatch is not proof of malicious spoofing. Unsupported or stale feeds remain unverified. No outbound network lookups on tracking requests. No crawler blocking. Migration 0069 adds snapshot table and verification label. DNS diagnostics, scheduled refresh deployment, additional provider feeds and real traffic validation remain pending. Refresh command must be invoked after migration; local runtime tests have not been executed.
+
+## Phase 3B — additional provider feeds and bounded DNS diagnostics
+
+Added Anthropic shared range feed for ClaudeBot, Claude-SearchBot and Claude-User, plus separate PerplexityBot and Perplexity-User feeds. Shared range membership is provider evidence only. Added explicit verify_bot_dns management command for Googlebot and Bingbot with suffix boundary check, forward confirmation, public IP validation and eight-second subprocess timeout. DNS runs only when the command is invoked; it does not persist or alter event classifications. No schema change. DNS automated integration/caching and scheduled feed refresh remain pending; local tests and live refresh remain unverified.

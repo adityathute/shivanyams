@@ -62,3 +62,7 @@ Shared traffic_totals now supports inclusive lower/exclusive upper event windows
 ## Phase 6A — internal Django admin page activity
 
 Added middleware for successful authenticated staff GET HTML pages in the Django admin namespace, recording only route names and namespaced hashed local account IDs. Login, redirects, HEAD, API calls and anonymous requests are excluded. Separate admin_panel source is exposed in traffic totals and admin-only classified details. Local Django and external Auth accounts are not assumed to be the same person. Public counters unchanged. External admin multiple-device and logout tests plus staff/superuser classification tests added. Next.js admin SPA navigation is not captured by this middleware and requires separate explicit instrumentation. No migration or frontend change. Runtime verification pending.
+
+## Phase 6B — custom admin navigation
+
+Existing website tracking endpoint accepts authenticated external admin route events separately under custom_admin, storing only allowlisted section names. Anonymous/member internal routes remain excluded. PortalShell emits nonvisual authenticated route tracking without guest fallback; no CSS or design changes. Separate custom admin totals and detail source, plus external admin account union across public and custom routes. Local Django accounts remain separate. No schema change. Backend and frontend runtime verification pending; browser route delivery is best effort and depends on valid session and browser storage.

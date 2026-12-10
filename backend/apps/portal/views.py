@@ -2417,7 +2417,25 @@ class TrackWebsiteView(APIView):
         visitor_id = visitor_id.strip()
         if len(visitor_id) > 128:
             raise ValidationError({"visitor_id": "Maximum length is 128 characters."})
-        if path.startswith(("/admin", "/api/")):
+        route = path.split("?", 1)[0].split("#", 1)[0].rstrip("/")
+        if route == "/admin" or route.startswith("/admin/"):
+            if IsPortalAdmin().has_permission(request, self):
+                # Keep only the top-level section, never draft slugs or object IDs.
+                section = route.split("/")[2:3]
+                allowed = {
+                    "add-content", "add-post", "comments", "contact-messages",
+                    "edit-post", "engagement", "preview", "questions", "reports",
+                    "statistics", "tags",
+                }
+                safe_path = "/admin"
+                if section:
+                    safe_path += "/" + (section[0] if section[0] in allowed else "other")
+                ExcludedTrafficEvent.objects.create(
+                    kind="admin", source="custom_admin",
+                    identity_key=account_key(str(request.user.id)), path=safe_path,
+                )
+            return Response({"tracked": False})
+        if route == "/api" or route.startswith("/api/"):
             return Response({"tracked": False})
         skipped = skip_non_public_tracking(request, "website", path=path)
         if skipped is not None:
@@ -2528,7 +2546,7 @@ class AdminWebsiteAnalytics(AdminIdentityDisplayMixin, APIView):
                 return Response(traffic_totals(lower=lower, upper=now))
             source = request.query_params.get("source", "website")
             kind = request.query_params.get("kind", "admin")
-            if source not in ("website", "post", "admin_panel"):
+            if source not in ("website", "post", "admin_panel", "custom_admin"):
                 raise ValidationError({"source": "Invalid traffic source."})
             if kind not in ("admin", "search_bot", "ai_bot", "other_bot", "unknown"):
                 raise ValidationError({"kind": "Invalid classified traffic kind."})

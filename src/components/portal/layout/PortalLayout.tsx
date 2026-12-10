@@ -29,6 +29,7 @@ import { PortalDataProvider, type PortalData } from "../data/portal-data";
 import { getPortalApiUrl } from "../category/CategoryGrid";
 import {
   trackPublicView,
+  authenticatedFetch,
   getAnalyticsVisitorId,
   setAuthRefreshHandler,
   getRouteAttribution,
@@ -58,6 +59,7 @@ function PortalShell({ children }: { children: ReactNode }) {
   }, [client]);
   const { language, setLanguage } = usePortalLanguage();
   const lastTrackedPath = useRef<string | null>(null);
+  const lastAdminPath = useRef<string | null>(null);
 
   // Revalidate the shared cookie session when this application becomes active.
   // Avoid duplicate focus/visibility events and do not rotate tokens eagerly.
@@ -109,7 +111,7 @@ function PortalShell({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!pathname || lastTrackedPath.current === pathname) return;
     lastTrackedPath.current = pathname;
-    if (pathname.startsWith("/admin")) return;
+    if (pathname === "/admin" || pathname.startsWith("/admin/")) return;
 
     const visitorId = getAnalyticsVisitorId();
     if (!visitorId) return;
@@ -151,6 +153,27 @@ function PortalShell({ children }: { children: ReactNode }) {
         console.warn("Website view tracking failed:", error);
       });
   }, [pathname]);
+
+  // Admin navigation is separate from public traffic and never retries as a guest.
+  useEffect(() => {
+    const adminRoute = pathname === "/admin" || pathname?.startsWith("/admin/");
+    if (!adminRoute || !user) {
+      lastAdminPath.current = null;
+      return;
+    }
+    if (loading || !pathname || lastAdminPath.current === pathname) return;
+    lastAdminPath.current = pathname;
+    const visitorId = getAnalyticsVisitorId();
+    if (!visitorId) return;
+    void authenticatedFetch(getPortalApiUrl("website-views/"), {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ visitor_id: visitorId, path: pathname }),
+      keepalive: true,
+    }).catch(() => {
+      // Analytics must not interrupt navigation.
+    });
+  }, [pathname, loading, user]);
 
   useEffect(() => {
     if (!pathname || pathname.startsWith("/admin")) return;

@@ -1,6 +1,6 @@
 """All recorded traffic, with human-only public metrics kept separate."""
 
-from django.db.models import Count
+from django.db.models import Count, Q
 
 from .models import ExcludedTrafficEvent, PostView, WebsiteView
 from .visitor_analytics import VisitorAnalytics, browser_key
@@ -33,14 +33,18 @@ def traffic_totals(identities=None, *, lower=None, upper=None):
                 identities.identity(identities.web_browser(stored, raw, auth), auth)[0]
                 for stored, raw, auth in pairs
             }
-        public = {
-            "registered": events.exclude(auth_user_id="").count(),
-            "anonymous": events.filter(auth_user_id="").count(),
-        }
+        public = events.aggregate(
+            registered=Count("pk", filter=~Q(auth_user_id="")),
+            anonymous=Count("pk", filter=Q(auth_user_id="")),
+        )
         excluded = traffic_scope(ExcludedTrafficEvent.objects.filter(source=source), lower, upper)
         breakdown = {kind: 0 for kind in ("admin", "search_bot", "ai_bot", "other_bot", "unknown")}
-        for row in excluded.order_by().values("kind").annotate(views=Count("pk")):
+        unidentified = 0
+        for row in excluded.order_by().values("kind").annotate(
+            views=Count("pk"), unidentified=Count("pk", filter=Q(identity_key="")),
+        ):
             breakdown[row["kind"]] = row["views"]
+            unidentified += row["unidentified"]
         admin_keys = set(excluded.filter(kind="admin").exclude(identity_key="").order_by().values_list(
             "identity_key", flat=True,
         ).distinct())
@@ -55,7 +59,7 @@ def traffic_totals(identities=None, *, lower=None, upper=None):
             "anonymous_unique_visitors": sum(not key.startswith("user:") for key in keys),
             "admin_unique_visitors": len(admin_keys),
             "total_measurable_identities": len(keys | admin_keys),
-            "unidentified_non_public_views": excluded.filter(identity_key="").count(),
+            "unidentified_non_public_views": unidentified,
             "views_by_kind": {**public, **breakdown},
             "bot_verification": list(excluded.exclude(kind="admin").exclude(kind="unknown")
                                      .order_by().values("kind", "agent", "verification")

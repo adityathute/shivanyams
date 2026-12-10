@@ -2012,6 +2012,7 @@ class PostView(models.Model):
             models.Index(fields=("language", "viewed_at")),
             models.Index(fields=("device", "viewed_at")),
             models.Index(fields=("visitor", "viewed_at"), name="portal_web_visit_view_idx"),
+            models.Index(fields=("viewed_at",), name="portal_post_time_idx"),
         ]
 
     def __str__(self):
@@ -2029,6 +2030,11 @@ class ExcludedTrafficEvent(models.Model):
     path = models.CharField(max_length=1000, blank=True, default="")
     post = models.ForeignKey(Post, null=True, blank=True, on_delete=models.SET_NULL)
     viewed_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        indexes = [  # noqa: RUF012 - Django model Meta declaration
+            models.Index(fields=("source", "kind", "-viewed_at", "-id"), name="portal_traffic_detail_idx"),
+        ]
 
 
 class BotRangeSnapshot(models.Model):
@@ -2091,6 +2097,7 @@ class WebsiteView(models.Model):
         indexes = [  # noqa: RUF012 - Django model Meta declaration
             models.Index(fields=("path", "viewed_at"), name="portal_web_path_view_idx"),
             models.Index(fields=("visitor", "viewed_at"), name="portal_site_visit_view_idx"),
+            models.Index(fields=("viewed_at",), name="portal_website_time_idx"),
         ]
 
     def __str__(self):

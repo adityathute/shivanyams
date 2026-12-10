@@ -61,6 +61,16 @@ def traffic_totals(identities=None, *, lower=None, upper=None):
                                      .order_by().values("kind", "agent", "verification")
                                      .annotate(views=Count("pk"))),
         }
+    panel = traffic_scope(
+        ExcludedTrafficEvent.objects.filter(source="admin_panel", kind="admin"), lower, upper,
+    )
+    result["admin_panel"] = {
+        "total_views": panel.count(),
+        "unique_local_admin_accounts": panel.exclude(identity_key="").order_by()
+        .values("identity_key").distinct().count(),
+    }
+    # Local Django accounts and external Auth accounts are separate namespaces.
+    # Do not infer a person-level link between them.
     result["combined_public_unique_visitors"] = len(all_public_keys)
     result["combined_measurable_identities"] = len(all_public_keys | all_admin_keys)
     return result

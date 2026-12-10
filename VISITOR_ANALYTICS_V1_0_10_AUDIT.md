@@ -58,3 +58,7 @@ Admin public-route tracking now writes a classified non-public event, with hashe
 ## Phase 5B — period-consistent traffic and classified drill-down
 
 Shared traffic_totals now supports inclusive lower/exclusive upper event windows, including resolved unique identities and cross-source unions within the window. Existing statistics period response gains traffic and previous_traffic. Admin website analytics supports type=traffic with period and type=traffic-details for paginated non-public event history. Existing public fields remain compatible. No migration, frontend changes or historical rewrite. Public category detail integration, internal admin route tracking, bot identities and historical correctness remain outstanding. Runtime tests pending.
+
+## Phase 6A — internal Django admin page activity
+
+Added middleware for successful authenticated staff GET HTML pages in the Django admin namespace, recording only route names and namespaced hashed local account IDs. Login, redirects, HEAD, API calls and anonymous requests are excluded. Separate admin_panel source is exposed in traffic totals and admin-only classified details. Local Django and external Auth accounts are not assumed to be the same person. Public counters unchanged. External admin multiple-device and logout tests plus staff/superuser classification tests added. Next.js admin SPA navigation is not captured by this middleware and requires separate explicit instrumentation. No migration or frontend change. Runtime verification pending.

@@ -13,6 +13,7 @@ import { fetchStatisticsV2, isStatisticsV2, type StatisticsV2 } from "./statisti
 import { TrafficStatistics } from "./TrafficStatistics";
 import { VisitorBehaviour } from "./VisitorBehaviour";
 import { AudienceStatistics } from "./AudienceStatistics";
+import { ContentStatistics } from "./ContentStatistics";
 import { AnimatedNumber } from "../../../components/admin/AnimatedNumber";
 
 const ITEMS = [
@@ -173,6 +174,7 @@ export function StatisticsCards({ refreshKey, accountId, onOpen }: { refreshKey:
         <TrafficStatistics key={displayedPeriod ?? "pending"} dashboard={dashboard} />
         <VisitorBehaviour dashboard={dashboard} />
         <AudienceStatistics dashboard={dashboard} />
+        <ContentStatistics dashboard={dashboard} />
         <h2>Existing Statistics &amp; Details</h2>
         {[ITEMS.slice(0, 9), ITEMS.slice(9)].map((items, group) => (
           <section key={group} className={`admin-stats${group ? " admin-stats-secondary" : ""}`} aria-label={group ? "Engagement statistics" : "Website and content statistics"}>

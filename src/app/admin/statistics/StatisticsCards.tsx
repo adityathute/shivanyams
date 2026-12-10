@@ -15,6 +15,7 @@ import { VisitorBehaviour } from "./VisitorBehaviour";
 import { AudienceStatistics } from "./AudienceStatistics";
 import { ContentStatistics } from "./ContentStatistics";
 import { EngagementReports } from "./EngagementReports";
+import { NonPublicStatistics } from "./NonPublicStatistics";
 import { AnimatedNumber } from "../../../components/admin/AnimatedNumber";
 
 const ITEMS = [
@@ -177,6 +178,7 @@ export function StatisticsCards({ refreshKey, accountId, onOpen }: { refreshKey:
         <AudienceStatistics dashboard={dashboard} />
         <ContentStatistics dashboard={dashboard} />
         <EngagementReports dashboard={dashboard} />
+        <NonPublicStatistics key={displayedPeriod ?? "pending"} dashboard={dashboard} />
         <h2>Existing Statistics &amp; Details</h2>
         {[ITEMS.slice(0, 9), ITEMS.slice(9)].map((items, group) => (
           <section key={group} className={`admin-stats${group ? " admin-stats-secondary" : ""}`} aria-label={group ? "Engagement statistics" : "Website and content statistics"}>

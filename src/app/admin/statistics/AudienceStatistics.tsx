@@ -1,0 +1,63 @@
+"use client";
+
+import { DonutChart, PieChart } from "shivanya-ui";
+import type { StatisticsV2 } from "./statistics-api";
+
+type Distribution = { id: string; label: string; value: number }[];
+
+function distribution<T extends { views: number }>(rows: T[], label: (row: T) => string): Distribution {
+  const counts = new Map<string, number>();
+  for (const row of rows) {
+    const name = label(row)?.trim() || "Unknown";
+    counts.set(name, (counts.get(name) ?? 0) + row.views);
+  }
+  return Array.from(counts, ([name, value]) => ({ id: name, label: name, value }))
+    .filter(row => row.value > 0)
+    .sort((a, b) => b.value - a.value || a.label.localeCompare(b.label));
+}
+
+export function AudienceStatistics({ dashboard }: { dashboard?: StatisticsV2 }) {
+  const groups = [
+    { title: "Device Statistics", data: distribution(dashboard?.devices ?? [], row => row.device), chart: "donut" },
+    { title: "Browser Statistics", data: distribution(dashboard?.browsers ?? [], row => row.browser), chart: "donut" },
+    { title: "Language Statistics", data: distribution(dashboard?.languages ?? [], row => row.language), chart: "pie" },
+  ];
+
+  return (
+    <>
+      <h2>Device, Browser &amp; Language Statistics</h2>
+      <p className="admin-statistics-note">Distribution of recorded public website views in the displayed period, not unique people. Missing values are shown as Unknown.</p>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 280px), 1fr))", gap: 14 }}>
+        {groups.map(({ title, data, chart }) => {
+          const total = data.reduce((sum, row) => sum + row.value, 0);
+          return (
+            <section key={title} className="admin-stat-card" style={{ minWidth: 0 }} aria-label={title}>
+              <div className="admin-panel-heading">
+                <div><h2>{title}</h2><p>{dashboard ? total.toLocaleString("en-IN") + " recorded views" : "Data not available yet"}</p></div>
+              </div>
+              <div style={{ padding: 16, minWidth: 0, overflowX: "auto" }}>
+                {!dashboard ? <p className="admin-statistics-note">Waiting for statistics.</p> : data.length === 0 ? (
+                  <p className="admin-statistics-note">No recorded views in this period.</p>
+                ) : chart === "pie" && data.length > 1 ? (
+                  <PieChart data={data} size="sm" showLabels={false} showLegend legendPosition="bottom" aria-label={title} valueFormatter={value => Number(value).toLocaleString("en-IN")} />
+                ) : (
+                  <DonutChart data={data} size="sm" showLegend legendPosition="bottom" showCenterValue showCenterLabel centerLabel="Views" animate={false} aria-label={title} valueFormatter={value => Number(value).toLocaleString("en-IN")} />
+                )}
+                {dashboard && data.length > 0 && (
+                  <div style={{ display: "grid", gap: 6, marginTop: 12 }}>
+                    {data.map(row => (
+                      <div key={row.id} style={{ display: "flex", justifyContent: "space-between", gap: 12 }}>
+                        <span style={{ overflowWrap: "anywhere" }}>{row.label}</span>
+                        <small style={{ flexShrink: 0 }}>{row.value.toLocaleString("en-IN")} ({(100 * row.value / total).toFixed(1)}%)</small>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </section>
+          );
+        })}
+      </div>
+    </>
+  );
+}

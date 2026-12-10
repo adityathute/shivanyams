@@ -36,6 +36,10 @@ class BotVerificationTests(TestCase):
         self.assertEqual(parse_prefixes({"prefixes": [{"ipv4Prefix": "66.249.75.0/24"}]}),
                          ["66.249.75.0/24"])
         for payload in ({}, {"prefixes": []}, {"prefixes": [{"ipv4Prefix": "0.0.0.0/0"}]},
-                        {"prefixes": [{"ipv4Prefix": "66.249.75.1/24"}]}):
+                        {"prefixes": [{"ipv4Prefix": "66.249.75.1/24"}]},
+                        {"prefixes": [{"ipv6Prefix": "::/0"}]},
+                        {"prefixes": [{"ipv4Prefix": "224.0.0.0/4"}]},
+                        {"prefixes": [{"ipv6Prefix": "ff00::/8"}]},
+                        {"prefixes": [{"ipv4Prefix": "0.0.0.0/1"}]}):
             with self.assertRaises(ValueError):
                 parse_prefixes(payload)

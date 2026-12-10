@@ -34,7 +34,14 @@ def parse_prefixes(payload):
         if not isinstance(value, str) or "/" not in value:
             raise ValueError("Invalid network")
         network = ip_network(value, strict=True)
-        if network.version != (4 if key == "ipv4Prefix" else 6) or not network.is_global:
+        if (
+            network.version != (4 if key == "ipv4Prefix" else 6)
+            or network.prefixlen == 0
+            or not network.network_address.is_global
+            or not network.broadcast_address.is_global
+            or network.overlaps(ip_network("224.0.0.0/4" if network.version == 4 else "ff00::/8"))
+            or not network.is_global
+        ):
             raise ValueError("Invalid public crawler network")
         networks.add(str(network))
     return sorted(networks)

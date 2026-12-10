@@ -1,0 +1,28 @@
+# Visitor Analytics v1.0.10 — Phase 1 static audit
+
+Scope: development branch shiv-v2; backend correction project. Documentation only; no runtime changes or migrations.
+
+## Findings
+
+| Priority | Evidence | Finding |
+| --- | --- | --- |
+| High | backend/apps/portal/views.py: TrackPostView, TrackWebsiteView | Both accept public tracking requests without a bot classification gate. User-Agent is used for website browser labels, not bot verification. |
+| High | views.py: TrackPostView, TrackWebsiteView; permissions.py: IsPortalAdmin | Tracking does not apply the existing authenticated admin role check. Website tracking excludes paths starting /admin and /api/ only; public routes visited by administrators can still count. |
+| High | views.py: TrackPostView, AdminWebsiteAnalytics; models.py: PostVisitor; visitor_analytics.py; statistics.py | Post unique counters are based on post/browser creation, admin per-post summaries count distinct visitor rows, and period statistics resolve browser/account identities. These definitions can disagree for multi-device accounts and login transitions. |
+| Medium | visitor_analytics.py: VisitorAnalytics | Identity resolution already hashes browser IDs and account IDs and merges anonymous histories only for browsers with one known account. Preserve this shared-browser protection. Identity construction scans distinct historical event pairs across both event tables even for bounded reporting periods. Measure cost before optimization. |
+| Medium | views.py: both tracking endpoints | Each accepted request creates an event. Replay and concurrent event semantics need explicit tests; page refresh is not itself an additional unique visitor when the identifier remains stable. |
+| Existing control | client_ip.py; config/settings.py | Client IP accepts X-Real-IP only from configured trusted immediate proxy networks. Actual production proxy settings and Nginx overwrite behavior require live verification. IP is not the primary visitor identity. |
+| Existing control | models.py; views.py | WebsiteVisitor has a unique visitor key; PostVisitor has a unique post/browser constraint. Atomic tracking and F-expression counters already exist. |
+
+## Next phase acceptance criteria
+
+- Define shared traffic classification for website and post events, including Quick Use; verified admin role exclusion; recognized bots, verified bots, unverified/suspicious traffic and public human candidates. Do not block crawlers from public content.
+- Preserve existing API contract and browser/account grouping; do not identify people by IP or silently merge shared browser accounts.
+- Audit frontend identifier persistence and auth propagation read-only before asserting backend-only feasibility. Inspect deployed Nginx settings and actual database aggregates without modifying production.
+- Plan event classification storage and consistent reporting filters, indexes and migrations before implementation. Do not delete historical data or infer bot identity from IP alone.
+- Add tests for same-browser repeat requests, same IP with different browsers, changed IP, cross-device account, login transition, shared browser, admin public route, fake bot UA, verified bot, trusted proxy spoofing, concurrency and API compatibility.
+- Keep remote DNS/network lookups off the synchronous tracking hot path; use bounded verification and cache with explicit unknown states.
+
+## Verification status
+
+Static source review of views.py, models.py, statistics.py, visitor_analytics.py, client_ip.py, permissions.py, urls.py, settings.py and selected test names. Frontend identifier lifecycle, live database records, actual visitor counts, production proxy configuration, runtime tests and performance measurements have not been verified. The screenshot cannot establish the real number of humans or verify bot ownership. No production deployment, schema change, frontend change or historical correction in this phase.

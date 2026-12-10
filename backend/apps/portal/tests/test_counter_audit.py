@@ -2,7 +2,13 @@ from django.test import TestCase
 from django.utils import timezone
 
 from apps.portal.counter_audit import counter_audit
-from apps.portal.models import Category, ExcludedTrafficEvent, Post, PostView, PostVisitor
+from apps.portal.models import (
+    Category,
+    ExcludedTrafficEvent,
+    Post,
+    PostView,
+    PostVisitor,
+)
 
 
 class CounterAuditTests(TestCase):

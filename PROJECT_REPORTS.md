@@ -20,12 +20,12 @@ Cleanup Info: Verified Python cleanup and initial service inventory. UI/SDK/cust
 | Repository | `adityathute/shivanyams` |
 | Branch | `shiv-v2` |
 | Package name | `shivanyams` |
-| package.json version | `1.0.9` |
+| package.json version | `1.0.10` |
 | Framework | Next.js `16.4.6` |
 | React | `19.2.8` |
 | Last audited branch snapshot | `5e759d33cd2678576801c26a7d508fc804847cd1` plus security documentation closeout |
 
-Product/repository identity is SHIVANYAMS V2. The npm package metadata records release candidate `1.0.9` and supplies the sidebar version at build time; V2 remains the product/repository identity.
+Product/repository identity is SHIVANYAMS V2. The npm package metadata records release candidate `1.0.10` and supplies the sidebar version at build time; V2 remains the product/repository identity.
 
 ## Current repository metrics
 
@@ -961,3 +961,7 @@ Account/browser event grouping, original snapshots preserved; IP informational o
 - Exams now display the application_end date only, with one prioritized localized badge: Applications Closed, Last Day Today, Date Extended, Closing Soon, Last Date.
 - Existing confirmed-date extraction, revised-with-time cutoff and missing-date suppression remain intact. Admit Card and Result behavior unchanged.
 - Shared WorkflowListingDateBadge styling stacks date above badge for exam listing on homepage and /exams. Regression cases added; browser/build verification pending.
+
+## v1.0.10 release candidate
+
+See RELEASE_V1_0_10.md for owner-reported verification and outstanding deployment gates. Version metadata updated only; production unchanged.

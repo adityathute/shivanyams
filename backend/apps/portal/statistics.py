@@ -11,10 +11,13 @@ from django.db.models.functions import (
 )
 from django.utils import timezone
 
+from .bot_verification import FEEDS, MAX_AGE
 from .models import (
+    BotRangeSnapshot,
     Comment,
     CommentReaction,
     CommentReport,
+    ExcludedTrafficEvent,
     NewsletterSubscription,
     Post,
     PostQuestion,
@@ -26,7 +29,7 @@ from .models import (
     SavedPost,
     WebsiteView,
 )
-from .traffic_statistics import traffic_totals
+from .traffic_statistics import traffic_scope, traffic_totals
 from .visitor_analytics import VisitorAnalytics, browser_key
 
 PERIODS = {"24h": 1, "7": 7, "30": 30, "180": 180, "365": 365, "all": None}
@@ -210,6 +213,67 @@ def content_engagement(start, now):
     }
 
 
+
+def non_public_statistics(start, now):
+    """Report classified tracking events, not all HTTP crawler requests."""
+    events = traffic_scope(ExcludedTrafficEvent.objects.all(), start, now)
+    bots = events.filter(kind__in=("search_bot", "ai_bot", "other_bot"))
+    admins = events.filter(kind="admin")
+    tz = timezone.get_current_timezone()
+
+    def breakdown(query, *fields):
+        return list(query.order_by().values(*fields).annotate(views=Count("pk"))
+                    .order_by("-views", *fields))
+
+    def daily(query):
+        return list(query.annotate(day=TruncDate("viewed_at", tzinfo=tz))
+                    .order_by().values("day", "source", "kind")
+                    .annotate(views=Count("pk")).order_by("day", "source", "kind"))
+
+    snapshots = BotRangeSnapshot.objects.in_bulk(FEEDS.keys())
+    feeds = []
+    for agent in FEEDS:
+        row = snapshots.get(agent)
+        feeds.append({
+            "agent": agent,
+            "fetched_at": row.fetched_at if row else None,
+            "network_count": len(row.prefixes) if row else 0,
+            "status": ("missing" if row is None else
+                       "stale" if now - row.fetched_at > MAX_AGE else "fresh"),
+        })
+    return {
+        "excluded_by_source_and_kind": breakdown(events, "source", "kind"),
+        "daily_excluded_traffic": daily(events),
+        "bots": {
+            "events_by_source_and_kind": breakdown(bots, "source", "kind"),
+            "agents": breakdown(bots, "agent", "kind", "source"),
+            "verification": breakdown(bots, "verification", "source"),
+            "top_paths": breakdown(bots.filter(source="website").exclude(path=""), "path")[:10],
+        },
+        "admins": {
+            "events_by_source": breakdown(admins, "source"),
+            "unique_accounts_by_source": list(
+                admins.exclude(identity_key="").order_by().values("source")
+                .annotate(accounts=Count("identity_key", distinct=True)).order_by("source")
+            ),
+            "daily": daily(admins),
+            "top_paths_by_source": {
+                source: breakdown(admins.filter(source=source).exclude(path=""), "path")[:10]
+                for source in ("website", "post", "custom_admin", "admin_panel")
+            },
+        },
+        "unknown_by_source": breakdown(events.filter(kind="unknown"), "source"),
+        "crawler_feeds": feeds,
+        "definitions": {
+            "events": "Website and post tracking events can describe the same page visit; do not sum as unique requests.",
+            "bots": "Classification includes user-agent claims; only range_match indicates a matching official IP range.",
+            "coverage": "Exclusions recorded since tracking rollout; requests without tracking calls are not counted.",
+            "admins": "Local Django and external Auth accounts are separate namespaces.",
+            "feeds": "Current snapshot status independent of selected period; not a live scheduler health check.",
+        },
+    }
+
+
 def statistics_payload(period, now=None):
     now = now or timezone.now()
     days = PERIODS[period]
@@ -270,6 +334,7 @@ def statistics_payload(period, now=None):
         "dashboard_v2": {
             **dashboard_breakdowns(start, now, identities),
             "content_engagement": content_engagement(start, now),
+            "non_public": non_public_statistics(start, now),
         },
         "traffic": traffic_totals(identities, lower=start, upper=now),
         "previous_traffic": traffic_totals(identities, lower=previous_start, upper=start) if start else None,

@@ -33,7 +33,7 @@
     "shivanya-core": "1.1.0",
     "shivanya-i18n": "1.0.0",
     "shivanya-shell": "1.1.1",
-    "shivanya-ui": "1.1.1"
+    "shivanya-ui": "1.1.2"
   },
   "devDependencies": {
     "@types/node": "^20",

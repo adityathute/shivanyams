@@ -8,8 +8,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { RefreshIcon, Select, StocksIcon, TrendingDownIcon, TrendingUpIcon } from "shivanya-ui";
-import { API_URL } from "../../../components/portal/category/CategoryGrid";
-import { adminFetch, formatCompactNumber } from "../admin-utils";
+import { formatCompactNumber } from "../admin-utils";
+import { fetchStatisticsV2, isStatisticsV2, type StatisticsV2 } from "./statistics-api";
 import { AnimatedNumber } from "../../../components/admin/AnimatedNumber";
 
 const ITEMS = [
@@ -32,7 +32,8 @@ const PERIODS = [
 ];
 
 type Metrics = Record<MetricKey, Metric>;
-type StatisticsCache = { period: Period; data: Partial<Record<Period, Metrics>>; lastPeriod?: Period };
+type StatisticsEntry = { metrics: Metrics; dashboard: StatisticsV2 };
+type StatisticsCache = { period: Period; data: Partial<Record<Period, StatisticsEntry>>; lastPeriod?: Period };
 
 function validMetrics(value: unknown): value is Metrics {
   if (!value || typeof value !== "object") return false;
@@ -52,7 +53,8 @@ function readCache(key: string): StatisticsCache {
       const data: StatisticsCache["data"] = {};
       for (const option of PERIODS) {
         const period = option.value as Period;
-        if (validMetrics(raw.data?.[period])) data[period] = raw.data[period];
+        const entry = raw.data?.[period];
+        if (validMetrics(entry?.metrics) && isStatisticsV2(entry?.dashboard)) data[period] = entry;
       }
       const lastPeriod = PERIODS.find(option => option.value === raw.lastPeriod)?.value as Period | undefined;
       return { period: "30", data, lastPeriod };
@@ -63,7 +65,7 @@ function readCache(key: string): StatisticsCache {
 
 export function StatisticsCards({ refreshKey, accountId, onOpen }: { refreshKey: number; accountId: string; onOpen: (key: MetricKey) => void }) {
   // This component mounts only after verified admin authorization.
-  const cacheKey = "shivanyams:admin-statistics:v1:" + accountId;
+  const cacheKey = "shivanyams:admin-statistics:v2:" + accountId;
   const [cache, setCache] = useState(() => readCache(cacheKey));
   const [error, setError] = useState("");
   const [failedPeriod, setFailedPeriod] = useState<Period | null>(null);
@@ -98,21 +100,12 @@ export function StatisticsCards({ refreshKey, accountId, onOpen }: { refreshKey:
     lastRequest.current = Date.now();
     // Defer synchronous state changes so the previous successful values stay mounted.
     queueMicrotask(() => { if (!controller.signal.aborted) setRefreshing(true); });
-    adminFetch(API_URL + "/admin/stats/?type=statistics&period=" + period, { cache: "no-store", signal: controller.signal })
-      .then(async response => {
-        if (!response.ok) throw new Error("Unable to load statistics (" + response.status + ").");
-        const payload = await response.json();
-        if (payload.period !== period || !validMetrics(payload.metrics)) throw new Error("Invalid statistics response.");
-        return payload.metrics as Metrics;
-      })
-      .then(metrics => {
+    fetchStatisticsV2(period, controller.signal)
+      .then(payload => {
         if (controller.signal.aborted) return;
-        setCache(current => {
-          const old = current.data[period];
-          if (current.lastPeriod === period && old && ITEMS.every(([key]) => old[key].value === metrics[key].value &&
-              old[key].previous === metrics[key].previous && old[key].snapshot === metrics[key].snapshot)) return current;
-          return { ...current, lastPeriod: period, data: { ...current.data, [period]: metrics } };
-        });
+        if (!validMetrics(payload.metrics)) throw new Error("Invalid statistics metrics.");
+        const entry = { metrics: payload.metrics, dashboard: payload.dashboard_v2 };
+        setCache(current => ({ ...current, lastPeriod: period, data: { ...current.data, [period]: entry } }));
         setFailedPeriod(null);
         setError("");
       })
@@ -133,7 +126,19 @@ export function StatisticsCards({ refreshKey, accountId, onOpen }: { refreshKey:
   const requestedMetrics = cache.data[period];
   const fallbackPeriod = cache.lastPeriod && cache.data[cache.lastPeriod] ? cache.lastPeriod : PERIODS.find(option => cache.data[option.value as Period])?.value as Period | undefined;
   const displayedPeriod = requestedMetrics ? period : fallbackPeriod;
-  const metrics = displayedPeriod ? cache.data[displayedPeriod] : undefined;
+  const entry = displayedPeriod ? cache.data[displayedPeriod] : undefined;
+  const metrics = entry?.metrics;
+  const dashboard = entry?.dashboard;
+  const mainCards = [
+    { label: "Total Website Views", value: dashboard?.growth.current_views, note: "Selected period · public traffic", type: "website" },
+    { label: "Unique Visitors", value: dashboard?.visitors.unique_visitors, note: "Resolved browser and account identities", type: "website" },
+    { label: "Total Registered Users", value: null, note: dashboard?.unavailable.total_registered_users ?? "Authoritative Auth totals unavailable", type: "users" },
+    { label: "Registered Visitors", value: dashboard?.visitors.registered_visitors, note: "Selected period · resolved accounts", type: "users" },
+    { label: "Anonymous Visitors", value: dashboard?.visitors.anonymous_visitors, note: "Selected period · anonymous identities", type: "users" },
+    { label: "New Registrations", value: null, note: dashboard?.unavailable.new_registrations ?? "Authoritative Auth registration events unavailable", type: "users" },
+    { label: "Newsletter Subscribers", value: dashboard?.content_engagement.newsletter.active_subscribers, note: "Current active subscribers · all time", type: "content" },
+    { label: "Active Visitors — Last 5 Min", value: dashboard?.active_last_5_minutes, note: "Recent recorded views, not live presence", type: "website" },
+  ];
   const loading = !requestedMetrics && failedPeriod !== period;
   return (
     <>
@@ -151,6 +156,18 @@ export function StatisticsCards({ refreshKey, accountId, onOpen }: { refreshKey:
       <p className="admin-statistics-note" title="Status totals are current snapshots; 0.0% is a fallback for undefined comparisons. Engagement counts use retained records; detail views show all-time history.">{displayedPeriod && displayedPeriod !== period ? `Showing ${PERIODS.find(option => option.value === displayedPeriod)?.label} until updated.` : period === "all" ? "All-time statistics." : "Compared to the previous period."}</p>
       {failedPeriod === period && <div role="alert" className="admin-statistics-error">{error} <button className="admin-secondary-button" onClick={() => { setFailedPeriod(null); setRetry(value => value + 1); }}>Retry</button></div>}
       <div className="admin-stats-stack" aria-busy={loading}>
+        <h2>Main Statistics</h2>
+        <section className="admin-stats" aria-label="Main statistics">
+          {mainCards.map(({ label, value, note, type }) => (
+            <article key={label} className={`admin-stat-card admin-stat-${type}`}>
+              <span>{label}</span>
+              <strong>{typeof value === "number" && Number.isFinite(value) ? <AnimatedNumber value={value} fromCurrent /> : value === null || dashboard ? "N/A" : "—"}</strong>
+              <small>{note}</small>
+            </article>
+          ))}
+        </section>
+        <p className="admin-statistics-note">{dashboard?.data_quality.public_traffic}</p>
+        <h2>Existing Statistics &amp; Details</h2>
         {[ITEMS.slice(0, 9), ITEMS.slice(9)].map((items, group) => (
           <section key={group} className={`admin-stats${group ? " admin-stats-secondary" : ""}`} aria-label={group ? "Engagement statistics" : "Website and content statistics"}>
             {items.map(([key, label, type]) => {

@@ -15,6 +15,7 @@ import { ToolIcon } from "./icons";
 import { titles, type Utility } from "./utilities";
 import { getPortalApiUrl } from "../portal/category/CategoryGrid";
 import { recordPostView } from "../../lib/authenticated-fetch";
+import { useAuth } from "shivanya-auth";
 
 const closeLabels = { en: "Close", mr: "बंद करा", hi: "बंद करें" } as const;
 
@@ -24,6 +25,8 @@ export function ToolQuickUseDialog({ tool, instanceKey, onClose }: {
   onClose: () => void;
 }) {
   const { language } = usePortalLanguage();
+  const { loading: authLoading } = useAuth();
+  const trackedInstance = useRef<string | null>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const languageIndex = language === "mr" ? 1 : language === "hi" ? 2 : 0;
@@ -34,14 +37,22 @@ export function ToolQuickUseDialog({ tool, instanceKey, onClose }: {
     if (!dialog) return;
     if (tool && !dialog.open) {
       dialog.showModal();
-      const postId = Number(instanceKey);
-      if (Number.isSafeInteger(postId) && postId > 0) {
-        void recordPostView(getPortalApiUrl(`content/${postId}/views/`), language, "quick_use")
-          .catch(error => console.warn("Quick Use view tracking failed:", error));
-      }
-    }
+     }
     if (!tool && dialog.open) dialog.close();
-  }, [tool, instanceKey, language]);
+  }, [tool]);
+
+  useEffect(() => {
+    if (!tool) {
+      trackedInstance.current = null;
+      return;
+    }
+    if (authLoading || !instanceKey || trackedInstance.current === instanceKey) return;
+    const postId = Number(instanceKey);
+    if (!Number.isSafeInteger(postId) || postId <= 0) return;
+    trackedInstance.current = instanceKey;
+    void recordPostView(getPortalApiUrl(`content/${postId}/views/`), language, "quick_use")
+      .catch(error => console.warn("Quick Use view tracking failed:", error));
+  }, [tool, instanceKey, language, authLoading]);
 
   return (
     <dialog ref={dialogRef} className="utility-dialog tools-quick-dialog" aria-labelledby={titleId} onClose={onClose}>

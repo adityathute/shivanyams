@@ -186,20 +186,14 @@ async function fetchWithRefresh(request: Request): Promise<Response> {
 }
 
 /**
- * Public view analytics may continue as a guest after session refresh fails.
- * Never retry a forbidden request or an uncertain network/server failure.
+ * A failed authenticated analytics request must not become a guest event.
+ * Genuine guests already receive normal AllowAny tracking responses.
  */
 export async function trackPublicView(
   url: string,
   init: RequestInit,
 ): Promise<Response> {
-  const response = await authenticatedFetch(url, init);
-  if (response.status !== 401) return response;
-
-  const headers = new Headers(init.headers);
-  headers.delete("Authorization");
-  headers.delete("X-CSRFToken");
-  return fetch(url, { ...init, headers, credentials: "omit" });
+  return authenticatedFetch(url, init);
 }
 
 export { getAnalyticsVisitorId } from "./visitor-id";

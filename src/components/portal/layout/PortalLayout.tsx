@@ -109,7 +109,7 @@ function PortalShell({ children }: { children: ReactNode }) {
 
   // Record each public route visit for website-wide analytics.
   useEffect(() => {
-    if (!pathname || lastTrackedPath.current === pathname) return;
+    if (loading || !pathname || lastTrackedPath.current === pathname) return;
     lastTrackedPath.current = pathname;
     if (pathname === "/admin" || pathname.startsWith("/admin/")) return;
 
@@ -148,11 +148,9 @@ function PortalShell({ children }: { children: ReactNode }) {
           throw new Error(`Website view tracking failed (${response.status}).`);
       })
       .catch((error) => {
-        if (lastTrackedPath.current === pathname)
-          lastTrackedPath.current = null;
         console.warn("Website view tracking failed:", error);
       });
-  }, [pathname]);
+  }, [pathname, loading]);
 
   // Admin navigation is separate from public traffic and never retries as a guest.
   useEffect(() => {

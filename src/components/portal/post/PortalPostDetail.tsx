@@ -1510,7 +1510,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
   const trackedPostIdRef = useRef<number | null>(null);
 
   useEffect(() => {
-    if (previewItem) return;
+    if (previewItem || authLoading) return;
     const postId = post?.postId;
     if (!postId || !Number.isSafeInteger(postId) || postId <= 0) return;
     if (trackedPostIdRef.current === postId) return;
@@ -1518,12 +1518,9 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
     trackedPostIdRef.current = postId;
 
     void recordPostView(getPortalApiUrl(`content/${postId}/views/`), language, "page").catch((error) => {
-      if (trackedPostIdRef.current === postId) {
-        trackedPostIdRef.current = null;
-      }
       console.warn("Post view tracking failed:", error);
     });
-  }, [post?.postId, language, previewItem]);
+  }, [post?.postId, language, previewItem, authLoading]);
 
   const categoryApiSlug = category;
   const categoryRecord = categories.find(

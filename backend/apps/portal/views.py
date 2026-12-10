@@ -2292,7 +2292,8 @@ def skip_non_public_tracking(request, source):
         return None
     # Administrators are excluded entirely, including from diagnostic storage.
     if traffic.kind != TrafficKind.ADMIN:
-        ExcludedTrafficEvent.objects.create(kind=traffic.kind.value, agent=traffic.agent, source=source)
+        ExcludedTrafficEvent.objects.create(kind=traffic.kind.value, agent=traffic.agent, source=source,
+                                            verification=traffic.verification)
     return Response({"tracked": False})
 
 

@@ -3,6 +3,8 @@
 from dataclasses import dataclass
 from enum import StrEnum
 
+from .bot_verification import verify_bot_ip
+from .client_ip import get_client_ip
 from .permissions import IsPortalAdmin
 
 
@@ -20,13 +22,14 @@ class TrafficKind(StrEnum):
 class Traffic:
     kind: TrafficKind
     agent: str = ""
+    verification: str = "unverified"
 
     @property
     def public(self):
         return self.kind in (TrafficKind.ANONYMOUS, TrafficKind.REGISTERED)
 
 
-# User-Agent claims are not verified identities. Phase 3 adds verification.
+# User-Agent claims are evaluated against separately refreshed official ranges.
 AGENTS = (
     (TrafficKind.AI_BOT, ("gptbot", "oai-searchbot", "chatgpt-user", "claudebot",
                           "claude-searchbot", "claude-user", "perplexitybot",
@@ -54,7 +57,7 @@ def classify_traffic(request):
     for kind, names in AGENTS:
         for name in names:
             if name in ua:
-                return Traffic(kind, name)
+                return Traffic(kind, name, verify_bot_ip(name, get_client_ip(request)))
     if any(marker in ua for marker in ("bot", "crawler", "spider", "headlesschrome",
                                        "python-requests", "curl/", "wget/", "scrapy")):
         return Traffic(TrafficKind.OTHER_BOT, "generic")

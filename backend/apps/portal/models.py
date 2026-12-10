@@ -2024,7 +2024,16 @@ class ExcludedTrafficEvent(models.Model):
     kind = models.CharField(max_length=24)
     agent = models.CharField(max_length=64, blank=True)
     source = models.CharField(max_length=16)
+    verification = models.CharField(max_length=24, default="unverified")
     viewed_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+
+class BotRangeSnapshot(models.Model):
+    """Last successfully validated official crawler network list."""
+
+    agent = models.CharField(max_length=64, primary_key=True)
+    prefixes = models.JSONField(default=list)
+    fetched_at = models.DateTimeField()
 
 
 class AdminIdentity(models.Model):

@@ -96,6 +96,24 @@ class VisitorAnalytics:
             grouped[post_id].add(self.identity(browser_key(raw), auth)[0])
         return {post_id: len(keys) for post_id, keys in grouped.items()}
 
+    def website_page_identity_counts(self):
+        """Use the same resolved identities for each public page and its history."""
+        grouped = defaultdict(set)
+        pairs = WebsiteView.objects.order_by().values_list(
+            "path", "browser_key", "visitor__visitor_id", "auth_user_id",
+        ).distinct()
+        for path, stored, raw, auth in pairs.iterator(chunk_size=2000):
+            grouped[path].add(self.identity(self.web_browser(stored, raw, auth), auth)[0])
+        return {path: len(keys) for path, keys in grouped.items()}
+
+    def event_identity_count(self, events, post=False):
+        """Count distinct resolved visitors before truncating a detail response."""
+        if post:
+            pairs = events.order_by().values_list("visitor__visitor_id", "auth_user_id").distinct()
+            return len({self.identity(browser_key(raw), auth)[0] for raw, auth in pairs})
+        pairs = events.order_by().values_list("browser_key", "visitor__visitor_id", "auth_user_id").distinct()
+        return len({self.identity(self.web_browser(stored, raw, auth), auth)[0] for stored, raw, auth in pairs})
+
     def users_count(self):
         return len({auth for _, _, auth in self.website_pairs if auth})
 

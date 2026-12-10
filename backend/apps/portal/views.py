@@ -2568,6 +2568,7 @@ class AdminWebsiteAnalytics(AdminIdentityDisplayMixin, APIView):
                 return Response({
                     "post": {"id": post.id, "title": post.title_en, "slug": post.slug, "category": post.category.slug},
                     "views": post.view_events.count(),
+                    "unique_visitors": identities.event_identity_count(post.view_events.all(), post=True),
                     "events": identities.event_rows(events, post=True),
                 })
 
@@ -2629,14 +2630,15 @@ class AdminWebsiteAnalytics(AdminIdentityDisplayMixin, APIView):
             return Response({
                 "path": path,
                 "views": events.count(),
+                "unique_visitors": identities.event_identity_count(events, post=post_history),
                 "events": identities.event_rows(events.select_related("visitor").order_by("-viewed_at")[:500], post=post_history),
             })
 
+        page_counts = identities.website_page_identity_counts()
         page_rows = (
             WebsiteView.objects.values("path")
             .annotate(
                 views=Count("id"),
-                unique_visitors=Count("visitor", distinct=True),
                 last_viewed=Max("viewed_at"),
             )
             .order_by("-views", "path")
@@ -2644,7 +2646,7 @@ class AdminWebsiteAnalytics(AdminIdentityDisplayMixin, APIView):
         return Response({
             "views_count": WebsiteView.objects.count(),
             "visitors_count": identities.count(),
-            "pages": list(page_rows),
+            "pages": [{**row, "unique_visitors": page_counts.get(row["path"], 0)} for row in page_rows],
             "outbound_clicks": list(OutboundLinkClick.objects.values("target_url").annotate(clicks=Count("id"), last_clicked=Max("clicked_at")).order_by("-clicks", "target_url")[:500]),
             "outbound_clicks_count": OutboundLinkClick.objects.count(),
         })

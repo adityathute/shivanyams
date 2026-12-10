@@ -3,6 +3,7 @@
 # Repository Commit: 8b993e69c9657264ad14a587643cff1848b454ca
 # Cleanup Status: Cleanup Pending
 # Cleanup Info: Period statistics, current-state counters and real event counts; UI/CSS: 0. Runtime pending.
+from collections import Counter
 from datetime import timedelta
 
 from django.db.models import Count, Min, OuterRef, Q, Subquery
@@ -274,6 +275,88 @@ def non_public_statistics(start, now):
     }
 
 
+
+def visitor_behaviour(start, now, identities):
+    """Estimate browser sessions from recorded page views, not foreground activity."""
+    web = traffic_scope(WebsiteView.objects.all(), start, now)
+    states = {}
+    entry = Counter()
+    exit_pages = Counter()
+    page_views = Counter()
+    visitor_keys = set()
+    sessions = single_page_sessions = duration_seconds = measured_sessions = 0
+    missing_browser_views = 0
+    timeout = timedelta(minutes=30)
+
+    def finish(state):
+        nonlocal sessions, single_page_sessions, duration_seconds, measured_sessions
+        first, last, first_path, last_path, views = state
+        sessions += 1
+        entry[first_path] += 1
+        exit_pages[last_path] += 1
+        if views == 1:
+            single_page_sessions += 1
+        else:
+            duration_seconds += (last - first).total_seconds()
+            measured_sessions += 1
+
+    rows = web.order_by("viewed_at", "pk").values_list(
+        "browser_key", "visitor__visitor_id", "auth_user_id", "path", "viewed_at",
+    )
+    for stored, raw, auth, path, viewed_at in rows.iterator(chunk_size=2000):
+        browser = identities.web_browser(stored, raw, auth)
+        identity, _ = identities.identity(browser, auth)
+        if identity:
+            visitor_keys.add(identity)
+        if not browser:
+            missing_browser_views += 1
+            continue
+        # Keep devices separate, and do not merge two accounts sharing a browser.
+        key = (browser, identity)
+        page_views[path] += 1
+        state = states.get(key)
+        if state is None or viewed_at - state[1] >= timeout:
+            if state is not None:
+                finish(state)
+            states[key] = (viewed_at, viewed_at, path, path, 1)
+        else:
+            states[key] = (state[0], viewed_at, state[2], path, state[4] + 1)
+    for state in states.values():
+        finish(state)
+
+    def ratio(numerator, denominator):
+        return round(numerator / denominator, 2) if denominator else None
+
+    def ranked(counts, name):
+        return [{"path": path, name: count} for path, count in
+                sorted(counts.items(), key=lambda item: (-item[1], item[0]))[:10]]
+
+    total_views = sum(page_views.values()) + missing_browser_views
+    return {
+        "views_per_visitor": ratio(total_views, len(visitor_keys)),
+        "estimated_sessions": sessions,
+        "estimated_single_view_sessions": single_page_sessions,
+        "estimated_single_view_session_rate": ratio(single_page_sessions * 100, sessions),
+        "estimated_mean_observed_span_seconds": ratio(duration_seconds, measured_sessions),
+        "sessions_with_measurable_span": measured_sessions,
+        "estimated_views_per_session": ratio(sum(page_views.values()), sessions),
+        "entry_pages": ranked(entry, "entries"),
+        "exit_pages": [
+            {**row, "estimated_exit_rate": ratio(row["exits"] * 100, page_views[row["path"]])}
+            for row in ranked(exit_pages, "exits")
+        ],
+        "missing_browser_views": missing_browser_views,
+        "session_timeout_minutes": 30,
+        "definitions": {
+            "sessions": "Estimated browser and resolved identity groups, split after 30 minutes of inactivity; selected period boundaries truncate sessions.",
+            "single_view_rate": "Share of estimated sessions with one recorded view; not an engagement-based bounce rate.",
+            "observed_span": "Mean first-to-last view span among multi-view sessions only; excludes time after the final view.",
+            "entry_exit": "First and last recorded page within estimated sessions, not confirmed arrivals or departures.",
+            "coverage": "Public website events only; legacy views without browser identity excluded from sessions.",
+        },
+    }
+
+
 def statistics_payload(period, now=None):
     now = now or timezone.now()
     days = PERIODS[period]
@@ -335,6 +418,7 @@ def statistics_payload(period, now=None):
             **dashboard_breakdowns(start, now, identities),
             "content_engagement": content_engagement(start, now),
             "non_public": non_public_statistics(start, now),
+            "visitor_behaviour": visitor_behaviour(start, now, identities),
         },
         "traffic": traffic_totals(identities, lower=start, upper=now),
         "previous_traffic": traffic_totals(identities, lower=previous_start, upper=start) if start else None,

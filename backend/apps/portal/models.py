@@ -2018,6 +2018,15 @@ class PostView(models.Model):
         return f"{self.post.title_en} - {self.viewed_at}"
 
 
+class ExcludedTrafficEvent(models.Model):
+    """Non-public tracking attempts; no browser/account identity is retained."""
+
+    kind = models.CharField(max_length=24)
+    agent = models.CharField(max_length=64, blank=True)
+    source = models.CharField(max_length=16)
+    viewed_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+
 class AdminIdentity(models.Model):
     """Verified Auth profile snapshot for administrator-only identity display."""
 

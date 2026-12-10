@@ -5,7 +5,7 @@
 # Cleanup Info: Visitor grouping, ambiguity, preserved snapshots, dashboard totals and scoped history regression; UI/SDK/custom/CSS: 0. Runtime pending.
 from django.urls import reverse
 from django.utils import timezone
-from rest_framework.test import APITestCase
+from rest_framework.test import APIClient, APITestCase
 
 from apps.portal.authentication import ExternalAuthUser
 from apps.portal.models import (
@@ -21,7 +21,17 @@ from apps.portal.models import (
 )
 
 
-class SharedInteractionTests(APITestCase):
+class BrowserAPIClient(APIClient):
+    def __init__(self, **defaults):
+        defaults.setdefault("HTTP_USER_AGENT", "Mozilla/5.0 Chrome/130.0")
+        super().__init__(**defaults)
+
+
+class BrowserAPITestCase(APITestCase):
+    client_class = BrowserAPIClient
+
+
+class SharedInteractionTests(BrowserAPITestCase):
     @classmethod
     def setUpTestData(cls):
         cls.posts = []
@@ -184,7 +194,7 @@ class SharedInteractionTests(APITestCase):
         self.assertFalse(NewsletterSubscription.objects.get().is_active)
 
 
-class ToolViewTests(APITestCase):
+class ToolViewTests(BrowserAPITestCase):
     def test_quick_use_and_page_share_post_counter(self):
         category = Category.objects.create(name_en="Tools", slug="tools")
         post = Post.objects.create(category=category, owner_auth_id="admin", title_en="Age Calculator", slug="age-calculator", status=Post.Status.PUBLISHED, published_at=timezone.now(), is_active=True)
@@ -216,7 +226,7 @@ class ToolViewTests(APITestCase):
         self.assertEqual(PostView.objects.get(post=post).view_type, "page")
 
 
-class OutboundAnalyticsTests(APITestCase):
+class OutboundAnalyticsTests(BrowserAPITestCase):
     def test_link_clicks_are_separate_and_rankable(self):
         link = ImportantLink.objects.create(name_en="Official site", name_mr="Official site", name_hi="Official site", url="https://example.org/apply", sort_order=2)
         url = reverse("track-outbound-link")
@@ -238,7 +248,7 @@ class OutboundAnalyticsTests(APITestCase):
         self.assertEqual(event.attribution, {"utm_campaign": "launch"})
 
 
-class ClientIPTests(APITestCase):
+class ClientIPTests(BrowserAPITestCase):
     def test_trusted_proxy_and_spoofing(self):
         from django.test import RequestFactory, override_settings
 
@@ -262,7 +272,7 @@ class ClientIPTests(APITestCase):
             self.assertEqual(OutboundLinkClick.objects.get().ip_address, "2001:db8::2")
 
 
-class AdminIdentityTests(APITestCase):
+class AdminIdentityTests(BrowserAPITestCase):
     def test_verified_name_and_email_fallback(self):
         from apps.portal.admin_identity import (
             capture_admin_identity,
@@ -291,7 +301,7 @@ class AdminIdentityTests(APITestCase):
         self.assertEqual(result["visitors"][0]["full_name"], "member@example.com")
 
 
-class VisitorGroupingTests(APITestCase):
+class VisitorGroupingTests(BrowserAPITestCase):
     def test_login_combines_browser_history_without_merging_shared_ip_accounts(self):
         category = Category.objects.create(name_en="Jobs", slug="jobs")
         post = Post.objects.create(category=category, title_en="Job", slug="grouping-job",
@@ -343,7 +353,7 @@ class VisitorGroupingTests(APITestCase):
         self.assertEqual(stats["post_visitors_count"], 3)
 
 
-class ImportantLinkFreshnessTests(APITestCase):
+class ImportantLinkFreshnessTests(BrowserAPITestCase):
     def test_public_directory_reflects_database_changes(self):
         url = reverse("important-links")
         self.assertEqual(self.client.get(url).data, [])
@@ -368,7 +378,7 @@ class ImportantLinkFreshnessTests(APITestCase):
         self.assertEqual(self.client.get(url).data, [])
 
 
-class PeriodStatisticsTests(APITestCase):
+class PeriodStatisticsTests(BrowserAPITestCase):
     def test_period_counts_and_current_status(self):
         from datetime import timedelta
 

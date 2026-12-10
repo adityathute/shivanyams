@@ -49,6 +49,7 @@ from .models import (
     CommentReaction,
     CommentReport,
     ContactMessage,
+    ExcludedTrafficEvent,
     ImportantLink,
     JobPost,
     JobPostFee,
@@ -87,6 +88,7 @@ from .serializers import (
     RelatedPostSerializer,
 )
 from .statistics import PERIODS, statistics_payload
+from .traffic_classification import TrafficKind, classify_traffic
 from .visitor_analytics import VisitorAnalytics, account_key, browser_key
 from .workflow import (
     is_public_workflow_post,
@@ -2284,6 +2286,16 @@ class PostReactions(APIView):
         )
 
 
+def skip_non_public_tracking(request, source):
+    traffic = classify_traffic(request)
+    if traffic.public:
+        return None
+    # Administrators are excluded entirely, including from diagnostic storage.
+    if traffic.kind != TrafficKind.ADMIN:
+        ExcludedTrafficEvent.objects.create(kind=traffic.kind.value, agent=traffic.agent, source=source)
+    return Response({"tracked": False})
+
+
 class TrackPostView(APIView):
     permission_classes = [permissions.AllowAny]  # noqa: RUF012 - DRF class policy
 
@@ -2327,6 +2339,10 @@ class TrackPostView(APIView):
         referrer_url = request.data.get("referrer_url", "")
         if not isinstance(referrer_url, str):
             referrer_url = ""
+
+        skipped = skip_non_public_tracking(request, "post")
+        if skipped is not None:
+            return skipped
 
         # Identity is read only from the authenticated server-side session.
         auth_user_id = (
@@ -2398,6 +2414,9 @@ class TrackWebsiteView(APIView):
             raise ValidationError({"visitor_id": "Maximum length is 128 characters."})
         if path.startswith(("/admin", "/api/")):
             return Response({"tracked": False})
+        skipped = skip_non_public_tracking(request, "website")
+        if skipped is not None:
+            return skipped
 
         language = request.data.get("language", LanguageChoices.ENGLISH)
         if language not in {choice[0] for choice in LanguageChoices.choices}:

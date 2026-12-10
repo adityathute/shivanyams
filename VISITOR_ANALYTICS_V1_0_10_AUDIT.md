@@ -30,3 +30,7 @@ Static source review of views.py, models.py, statistics.py, visitor_analytics.py
 ## Follow-up: split browser identifiers
 
 Frontend read-only review confirmed PortalLayout uses shivanyams-visitor-id while recordPostView in authenticated-fetch uses shivanyams_visitor_id. Both now use a shared resolver, preferring the existing website ID, adopting the legacy post ID if alone, and retaining any distinct legacy value for future reconciliation. Storage failure skips tracking instead of minting per-event IDs. Historical events are not rewritten. Runtime/build verification pending.
+
+## Phase 2 — shared traffic classification
+
+Both tracking endpoints use a shared classifier. Authenticated admin/staff/superuser traffic is skipped without diagnostic storage. Claimed search, AI and other bots and empty User-Agent requests are kept outside public event tables in ExcludedTrafficEvent (category, agent label, source, time only). Existing browser/account identities and historical events are unchanged. User-Agent labels are unverified, not proof of bot ownership. Unknown browser-like traffic can still be counted; Phase 3 adds verification. Diagnostic counts cover tracking endpoint attempts only, not all crawler HTTP requests. Migration 0068 is additive; deploy before new code serves requests. Runtime verification and diagnostic retention/aggregation are pending.

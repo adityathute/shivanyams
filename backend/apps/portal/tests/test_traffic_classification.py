@@ -1,0 +1,56 @@
+from django.urls import reverse
+from django.utils import timezone
+from rest_framework.test import APITestCase
+
+from apps.portal.authentication import ExternalAuthUser
+from apps.portal.models import Category, ExcludedTrafficEvent, Post, PostView, WebsiteView
+
+
+class TrafficClassificationTests(APITestCase):
+    @classmethod
+    def setUpTestData(cls):
+        category = Category.objects.create(name_en="Jobs", slug="jobs")
+        cls.post = Post.objects.create(
+            category=category, title_en="Job", slug="traffic-job",
+            status=Post.Status.PUBLISHED, published_at=timezone.now(), is_active=True,
+        )
+
+    def track(self, ua, expected):
+        for url, data in (
+            (reverse("track-website-view"), {"visitor_id": "browser", "path": "/jobs"}),
+            (reverse("track-post-view", kwargs={"post_id": self.post.pk}), {"visitor_id": "browser"}),
+        ):
+            response = self.client.post(url, data, format="json", HTTP_USER_AGENT=ua)
+            self.assertEqual(response.data["tracked"], expected)
+            self.assertEqual(response.status_code, 201 if expected else 200)
+
+    def test_public_anonymous_and_registered(self):
+        self.track("Mozilla/5.0 Chrome/130.0", True)
+        self.client.force_authenticate(user=ExternalAuthUser("member", {"roles": ["user"]}))
+        self.track("Mozilla/5.0 Chrome/130.0", True)
+        self.assertEqual(WebsiteView.objects.count(), 2)
+        self.assertEqual(PostView.objects.count(), 2)
+        self.assertEqual(ExcludedTrafficEvent.objects.count(), 0)
+
+    def test_admin_is_not_recorded(self):
+        self.client.force_authenticate(user=ExternalAuthUser("admin", {"roles": ["admin"]}))
+        self.track("Mozilla/5.0 Chrome/130.0", False)
+        self.assertEqual(WebsiteView.objects.count(), 0)
+        self.assertEqual(PostView.objects.count(), 0)
+        self.assertEqual(ExcludedTrafficEvent.objects.count(), 0)
+        self.post.refresh_from_db()
+        self.assertEqual(self.post.views_count, 0)
+
+    def test_claimed_bots_and_unknown_are_separate(self):
+        for ua, kind in (
+            ("Mozilla/5.0 Googlebot/2.1", "search_bot"),
+            ("GPTBot/1.0", "ai_bot"),
+            ("AhrefsBot/7.0", "other_bot"),
+            ("", "unknown"),
+        ):
+            self.track(ua, False)
+            self.assertEqual(ExcludedTrafficEvent.objects.filter(kind=kind).count(), 2)
+        self.assertEqual(WebsiteView.objects.count(), 0)
+        self.assertEqual(PostView.objects.count(), 0)
+        self.post.refresh_from_db()
+        self.assertEqual(self.post.views_count, 0)

@@ -6,6 +6,7 @@
 from datetime import timedelta
 
 from django.db.models import Count, OuterRef, Subquery
+from django.db.models.functions import TruncDate, ExtractHour, ExtractIsoWeekDay
 from django.utils import timezone
 
 from .models import (
@@ -28,6 +29,49 @@ from .visitor_analytics import VisitorAnalytics, browser_key
 
 PERIODS = {"24h": 1, "7": 7, "30": 30, "180": 180, "365": 365, "all": None}
 
+
+
+def dashboard_breakdowns(start, now, identities):
+    """Recorded public website events only; post events are a separate source."""
+    web = WebsiteView.objects.filter(viewed_at__lt=now)
+    if start is not None:
+        web = web.filter(viewed_at__gte=start)
+    tz = timezone.get_current_timezone()
+
+    def grouped(query, field):
+        return list(query.order_by().values(field).annotate(views=Count("pk"))
+                    .order_by("-views", field))
+
+    today = timezone.localtime(now, tz).replace(hour=0, minute=0, second=0, microsecond=0)
+    yesterday = today - timedelta(days=1)
+    # Calendar-day cards are independent of the selected dashboard period.
+    calendar = WebsiteView.objects.filter(viewed_at__lt=now)
+    daily = web.annotate(day=TruncDate("viewed_at", tzinfo=tz))
+    hourly = web.annotate(hour=ExtractHour("viewed_at", tzinfo=tz))
+    weekdays = web.annotate(weekday=ExtractIsoWeekDay("viewed_at", tzinfo=tz))
+    return {
+        "timezone": str(tz),
+        "source": "website",
+        "today_views": calendar.filter(viewed_at__gte=today).count(),
+        "yesterday_views": calendar.filter(viewed_at__gte=yesterday, viewed_at__lt=today).count(),
+        "daily": list(daily.order_by().values("day").annotate(views=Count("pk")).order_by("day")),
+        "hours": grouped(hourly, "hour"),
+        "weekdays": grouped(weekdays, "weekday"),
+        "devices": grouped(web, "device"),
+        "browsers": grouped(web, "browser"),
+        "languages": grouped(web, "language"),
+        "active_last_5_minutes": identities.event_identity_count(
+            calendar.filter(viewed_at__gte=now - timedelta(minutes=5))
+        ),
+        "active_definition": "Distinct resolved identities with a recorded website view in the last five minutes; not live presence.",
+        "unavailable": {
+            "total_registered_users": "Requires authoritative Auth account totals.",
+            "new_registrations": "Requires authoritative Auth registration events.",
+            "bounce_rate": "Requires session tracking.",
+            "average_session_duration": "Requires session tracking.",
+            "average_engagement_time": "Requires engagement tracking.",
+        },
+    }
 
 def statistics_payload(period, now=None):
     now = now or timezone.now()
@@ -86,6 +130,7 @@ def statistics_payload(period, now=None):
     )
     return {
         "period": period, "start": start, "end": now, "previous_start": previous_start,
+        "dashboard_v2": dashboard_breakdowns(start, now, identities),
         "traffic": traffic_totals(identities, lower=start, upper=now),
         "previous_traffic": traffic_totals(identities, lower=previous_start, upper=start) if start else None,
         "metrics": {key: {"value": value, "previous": previous.get(key),

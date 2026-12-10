@@ -3,7 +3,13 @@ from django.utils import timezone
 from rest_framework.test import APITestCase
 
 from apps.portal.authentication import ExternalAuthUser
-from apps.portal.models import Category, ExcludedTrafficEvent, Post, PostView, WebsiteView
+from apps.portal.models import (
+    Category,
+    ExcludedTrafficEvent,
+    Post,
+    PostView,
+    WebsiteView,
+)
 
 
 class TrafficClassificationTests(APITestCase):

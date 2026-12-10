@@ -26,3 +26,7 @@ Scope: development branch shiv-v2; backend correction project. Documentation onl
 ## Verification status
 
 Static source review of views.py, models.py, statistics.py, visitor_analytics.py, client_ip.py, permissions.py, urls.py, settings.py and selected test names. Frontend identifier lifecycle, live database records, actual visitor counts, production proxy configuration, runtime tests and performance measurements have not been verified. The screenshot cannot establish the real number of humans or verify bot ownership. No production deployment, schema change, frontend change or historical correction in this phase.
+
+## Follow-up: split browser identifiers
+
+Frontend read-only review confirmed PortalLayout uses shivanyams-visitor-id while recordPostView in authenticated-fetch uses shivanyams_visitor_id. Both now use a shared resolver, preferring the existing website ID, adopting the legacy post ID if alone, and retaining any distinct legacy value for future reconciliation. Storage failure skips tracking instead of minting per-event IDs. Historical events are not rewritten. Runtime/build verification pending.

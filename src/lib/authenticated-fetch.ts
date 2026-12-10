@@ -202,33 +202,19 @@ export async function trackPublicView(
   return fetch(url, { ...init, headers, credentials: "omit" });
 }
 
-function getAnalyticsVisitorId() {
-  const storageKey = "shivanyams_visitor_id";
+export { getAnalyticsVisitorId } from "./visitor-id";
+import { getAnalyticsVisitorId } from "./visitor-id";
 
-  try {
-    const existing = window.localStorage.getItem(storageKey);
-    if (existing) return existing;
-
-    const visitorId =
-      typeof window.crypto?.randomUUID === "function"
-        ? window.crypto.randomUUID()
-        : `visitor-${Date.now()}-${Math.random().toString(36).slice(2)}`;
-
-    window.localStorage.setItem(storageKey, visitorId);
-    return visitorId;
-  } catch {
-    return `visitor-${Date.now()}-${Math.random().toString(36).slice(2)}`;
-  }
-}
-
-/** Shared post analytics payload; website route analytics remain independent. */
+/** Post events share browser identity with website route analytics. */
 export async function recordPostView(url: string, language: string, viewType: "page" | "quick_use"): Promise<void> {
+  const visitorId = getAnalyticsVisitorId();
+  if (!visitorId) return;
   const userAgent = navigator.userAgent;
   const device = /ipad|tablet/i.test(userAgent) ? "tablet" : /mobile|android|iphone|ipod/i.test(userAgent) ? "mobile" : "desktop";
   const response = await trackPublicView(url, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ visitor_id: getAnalyticsVisitorId(), language, device,
+    body: JSON.stringify({ visitor_id: visitorId, language, device,
       ...getRouteAttribution(),
       ...(viewType === "quick_use" ? { referrer_url: window.location.origin + window.location.pathname } : {}),
       view_type: viewType }),

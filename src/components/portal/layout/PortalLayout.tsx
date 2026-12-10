@@ -29,6 +29,7 @@ import { PortalDataProvider, type PortalData } from "../data/portal-data";
 import { getPortalApiUrl } from "../category/CategoryGrid";
 import {
   trackPublicView,
+  getAnalyticsVisitorId,
   setAuthRefreshHandler,
   getRouteAttribution,
   trackOutboundClick,
@@ -110,19 +111,8 @@ function PortalShell({ children }: { children: ReactNode }) {
     lastTrackedPath.current = pathname;
     if (pathname.startsWith("/admin")) return;
 
-    let visitorId = "";
-    try {
-      visitorId = localStorage.getItem("shivanyams-visitor-id") || "";
-      if (!visitorId) {
-        visitorId =
-          typeof crypto !== "undefined" && "randomUUID" in crypto
-            ? crypto.randomUUID()
-            : `visitor-${Date.now()}-${Math.random().toString(36).slice(2)}`;
-        localStorage.setItem("shivanyams-visitor-id", visitorId);
-      }
-    } catch {
-      return;
-    }
+    const visitorId = getAnalyticsVisitorId();
+    if (!visitorId) return;
 
     const userAgent = navigator.userAgent;
     const device = /ipad|tablet/i.test(userAgent)

@@ -10,6 +10,7 @@ import { useEffect, useRef, useState } from "react";
 import { RefreshIcon, Select, StocksIcon, TrendingDownIcon, TrendingUpIcon } from "shivanya-ui";
 import { formatCompactNumber } from "../admin-utils";
 import { fetchStatisticsV2, isStatisticsV2, type StatisticsV2 } from "./statistics-api";
+import { TrafficStatistics } from "./TrafficStatistics";
 import { AnimatedNumber } from "../../../components/admin/AnimatedNumber";
 
 const ITEMS = [
@@ -167,6 +168,7 @@ export function StatisticsCards({ refreshKey, accountId, onOpen }: { refreshKey:
           ))}
         </section>
         <p className="admin-statistics-note">{dashboard?.data_quality.public_traffic}</p>
+        <TrafficStatistics key={displayedPeriod ?? "pending"} dashboard={dashboard} />
         <h2>Existing Statistics &amp; Details</h2>
         {[ITEMS.slice(0, 9), ITEMS.slice(9)].map((items, group) => (
           <section key={group} className={`admin-stats${group ? " admin-stats-secondary" : ""}`} aria-label={group ? "Engagement statistics" : "Website and content statistics"}>

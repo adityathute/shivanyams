@@ -3,26 +3,49 @@
 from django.db.models import Count
 
 from .models import ExcludedTrafficEvent, PostView, WebsiteView
-from .visitor_analytics import VisitorAnalytics
+from .visitor_analytics import VisitorAnalytics, browser_key
 
 
-def traffic_totals(identities=None):
+def traffic_scope(query, lower=None, upper=None):
+    if lower is not None:
+        query = query.filter(viewed_at__gte=lower)
+    if upper is not None:
+        query = query.filter(viewed_at__lt=upper)
+    return query
+
+
+def traffic_totals(identities=None, *, lower=None, upper=None):
     identities = identities if identities is not None else VisitorAnalytics()
     result = {}
+    all_public_keys = set()
+    all_admin_keys = set()
     for source, model in (("website", WebsiteView), ("post", PostView)):
         post = source == "post"
-        keys = identities.identity_keys(post=post)
+        events = traffic_scope(model.objects.all(), lower, upper)
+        if lower is None and upper is None:
+            keys = identities.identity_keys(post=post)
+        elif post:
+            pairs = events.order_by().values_list("visitor__visitor_id", "auth_user_id").distinct()
+            keys = {identities.identity(browser_key(raw), auth)[0] for raw, auth in pairs}
+        else:
+            pairs = events.order_by().values_list("browser_key", "visitor__visitor_id", "auth_user_id").distinct()
+            keys = {
+                identities.identity(identities.web_browser(stored, raw, auth), auth)[0]
+                for stored, raw, auth in pairs
+            }
         public = {
-            "registered": model.objects.exclude(auth_user_id="").count(),
-            "anonymous": model.objects.filter(auth_user_id="").count(),
+            "registered": events.exclude(auth_user_id="").count(),
+            "anonymous": events.filter(auth_user_id="").count(),
         }
-        excluded = ExcludedTrafficEvent.objects.filter(source=source)
+        excluded = traffic_scope(ExcludedTrafficEvent.objects.filter(source=source), lower, upper)
         breakdown = {kind: 0 for kind in ("admin", "search_bot", "ai_bot", "other_bot", "unknown")}
         for row in excluded.order_by().values("kind").annotate(views=Count("pk")):
             breakdown[row["kind"]] = row["views"]
         admin_keys = set(excluded.filter(kind="admin").exclude(identity_key="").order_by().values_list(
             "identity_key", flat=True,
         ).distinct())
+        all_public_keys.update(keys)
+        all_admin_keys.update(admin_keys)
         public_views = sum(public.values())
         result[source] = {
             "total_views": public_views + sum(breakdown.values()),
@@ -38,9 +61,24 @@ def traffic_totals(identities=None):
                                      .order_by().values("kind", "agent", "verification")
                                      .annotate(views=Count("pk"))),
         }
-    admin_keys = set(ExcludedTrafficEvent.objects.filter(kind="admin").exclude(identity_key="")
-                     .order_by().values_list("identity_key", flat=True).distinct())
-    public_keys = identities.identity_keys() | identities.identity_keys(post=True)
-    result["combined_public_unique_visitors"] = len(public_keys)
-    result["combined_measurable_identities"] = len(public_keys | admin_keys)
+    result["combined_public_unique_visitors"] = len(all_public_keys)
+    result["combined_measurable_identities"] = len(all_public_keys | all_admin_keys)
     return result
+
+
+def classified_traffic_details(source, kind, *, lower=None, upper=None, offset=0, limit=100):
+    """Paginated non-public event history. Unknown identities remain blank."""
+    events = traffic_scope(
+        ExcludedTrafficEvent.objects.filter(source=source, kind=kind), lower, upper,
+    )
+    return {
+        "source": source,
+        "kind": kind,
+        "total": events.count(),
+        "offset": offset,
+        "limit": limit,
+        "events": list(events.order_by("-viewed_at", "-pk").values(
+            "id", "kind", "source", "agent", "verification", "identity_key",
+            "path", "post_id", "viewed_at",
+        )[offset:offset + limit]),
+    }

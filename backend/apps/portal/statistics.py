@@ -23,6 +23,7 @@ from .models import (
     SavedPost,
     WebsiteView,
 )
+from .traffic_statistics import traffic_totals
 from .visitor_analytics import VisitorAnalytics, browser_key
 
 PERIODS = {"24h": 1, "7": 7, "30": 30, "180": 180, "365": 365, "all": None}
@@ -85,6 +86,8 @@ def statistics_payload(period, now=None):
     )
     return {
         "period": period, "start": start, "end": now, "previous_start": previous_start,
+        "traffic": traffic_totals(identities, lower=start, upper=now),
+        "previous_traffic": traffic_totals(identities, lower=previous_start, upper=start) if start else None,
         "metrics": {key: {"value": value, "previous": previous.get(key),
                           "snapshot": key in {"edited", "drafts", "review"}}
                     for key, value in current.items()},

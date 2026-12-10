@@ -11,6 +11,7 @@
 
 import hashlib
 import logging
+from datetime import timedelta
 from urllib.parse import urlsplit, urlunsplit
 
 from django.core import signing
@@ -89,7 +90,7 @@ from .serializers import (
 )
 from .statistics import PERIODS, statistics_payload
 from .traffic_classification import TrafficKind, classify_traffic
-from .traffic_statistics import traffic_totals
+from .traffic_statistics import classified_traffic_details, traffic_totals
 from .visitor_analytics import VisitorAnalytics, account_key, browser_key
 from .workflow import (
     is_public_workflow_post,
@@ -2516,8 +2517,31 @@ class AdminWebsiteAnalytics(AdminIdentityDisplayMixin, APIView):
         path = request.query_params.get("path")
         post_id = request.query_params.get("post_id")
 
-        if analytics_type == "traffic":
-            return Response(traffic_totals())
+        if analytics_type in ("traffic", "traffic-details"):
+            period = request.query_params.get("period", "all")
+            if period not in PERIODS:
+                raise ValidationError({"period": "Invalid statistics period."})
+            now = timezone.now()
+            days = PERIODS[period]
+            lower = now - timedelta(days=days) if days else None
+            if analytics_type == "traffic":
+                return Response(traffic_totals(lower=lower, upper=now))
+            source = request.query_params.get("source", "website")
+            kind = request.query_params.get("kind", "admin")
+            if source not in ("website", "post"):
+                raise ValidationError({"source": "Invalid traffic source."})
+            if kind not in ("admin", "search_bot", "ai_bot", "other_bot", "unknown"):
+                raise ValidationError({"kind": "Invalid classified traffic kind."})
+            try:
+                offset = int(request.query_params.get("offset", "0"))
+                limit = int(request.query_params.get("limit", "100"))
+            except ValueError as exc:
+                raise ValidationError({"pagination": "Invalid pagination."}) from exc
+            if not 0 <= offset <= 1000000 or not 1 <= limit <= 500:
+                raise ValidationError({"pagination": "Invalid pagination bounds."})
+            return Response(classified_traffic_details(
+                source, kind, lower=lower, upper=now, offset=offset, limit=limit,
+            ))
         identities = VisitorAnalytics()
         if analytics_type == "posts":
             if post_id:

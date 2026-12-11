@@ -1581,6 +1581,57 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
     ? getCategoryTitle(categoryRecord, language as CategoryLanguage)
     : "";
 
+  const suggestedPosts = useMemo(() => {
+    if (!selectedItem || previewItem) return [];
+    const source = selectedItem;
+    const normalize = (value: string) => value.normalize("NFKC").trim().toLowerCase();
+    const generic = /^(?:\\d{4}|government|jobs?|latest jobs?|recruitment|india|सरकारी|नोकरी|नौकरी)$/i;
+    const tags = new Set(source.tags.map(normalize).filter(tag => tag && !generic.test(tag)));
+    const words = (value: string) => new Set(normalize(value).split(/[^\\p{L}\\p{M}\\p{N}]+/u).filter(word => word.length > 2 && !generic.test(word)));
+    const sourceWords = words([source.title_en, source.title_mr, source.title_hi].filter(Boolean).join(" "));
+    const related = source.related_posts || [];
+    const excluded = new Set([String(source.id), ...related.filter(row => row.relation_type === "video").map(row => String(row.post.id))]);
+    const manual = new Map(related.filter(row => row.relation_type === "suggested").map((row, index) => [String(row.post.id), row.sort_order ?? index]));
+    const connected = new Set(related.filter(row => ["job", "examination", "admit_card", "result", "related", "guide", "scheme", "tool"].includes(row.relation_type)).map(row => String(row.post.id)));
+    const candidates = new Map<string, { item: Item; path: CategorySlug }>();
+    for (const [path, type] of Object.entries(categoryItemTypes) as [CategorySlug, Item["type"]][]) {
+      if (!isPortalCategoryEnabled(path)) continue;
+      for (const item of rowsByType.get(type) || []) {
+        if (!excluded.has(String(item.id))) candidates.set(String(item.id), { item, path });
+      }
+    }
+    // Explicit choices may be outside the current paginated public listing.
+    for (const relation of related) {
+      if (relation.relation_type !== "suggested" || excluded.has(String(relation.post.id))) continue;
+      const target = relation.post;
+      const path = target.category?.slug as CategorySlug;
+      if (!path || !(path in categoryItemTypes) || !isPortalCategoryEnabled(path) || candidates.has(String(target.id))) continue;
+      candidates.set(String(target.id), { item: mapPost({ ...target, meta_keywords: target.meta_keywords || [] }, categoryItemTypes[path]), path });
+    }
+    return [...candidates.values()].map(row => {
+      const { item } = row;
+      const id = String(item.id);
+      const overlap = item.tags.map(normalize).filter(tag => tags.has(tag)).length;
+      const titleOverlap = [...words([item.title_en, item.title_mr, item.title_hi].filter(Boolean).join(" "))].filter(word => sourceWords.has(word)).length;
+      const toolKey = (item.tool_details?.tool_key || "").replace(/_/g, "-");
+      const job = source.job_details;
+      const usefulTool = (toolKey === "passport-photo-maker" && Boolean(source.photo_requirements?.length))
+        || (toolKey === "signature-resizer" && Boolean(source.signature_requirements?.length))
+        || (toolKey === "age-calculator" && Boolean(job?.age_min != null || job?.age_max != null || job?.age_limit));
+      const relevance = (connected.has(id) ? 100 : 0) + overlap * 35 + Math.min(titleOverlap, 5) * 5 + (usefulTool ? 35 : 0);
+      let score = relevance;
+      if (relevance >= 15 && source.organization_type && source.organization_type === item.organization_type && source.organization_type !== "other") score += 5;
+      if (relevance >= 15 && source.state && source.state === item.state) score += 5;
+      if (item.type === "job" && getJobApplicationDeadline(item) && getJobDeadlineStatus(getJobApplicationDeadline(item)) === "expired" && !connected.has(id)) score -= 25;
+      return { ...row, score, priority: manual.get(id) };
+    }).filter(row => row.priority !== undefined || row.score >= 20)
+      .sort((a, b) => (a.priority !== undefined ? 0 : 1) - (b.priority !== undefined ? 0 : 1)
+        || (a.priority !== undefined && b.priority !== undefined ? a.priority - b.priority : b.score - a.score)
+        || (Date.parse(b.item.updated_at || b.item.date) || 0) - (Date.parse(a.item.updated_at || a.item.date) || 0)
+        || String(a.item.id).localeCompare(String(b.item.id)))
+      .slice(0, 8);
+  }, [selectedItem, previewItem, rowsByType]);
+
   const sidebarCategorySections = useMemo(() => {
     const orderKey = category;
     const categoryOrder = POST_DETAIL_SIDEBAR_CATEGORY_ORDER[orderKey];
@@ -3511,29 +3562,19 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                         </div>
                       </section>
                     ) : null}
-                {links.slice(0, POST_PAGE_USEFUL_LINKS_DISPLAY_LIMIT).length > 0 ? (
-                  <section className="panelin important-panel">
-                    <div className="section-heading">
-                      <h2>{t("usefulLinks")}</h2>
-                      <Link className="updates-view-all" href="/useful-links">{getPortalText("viewAll", language)}<ArrowRightIcon size={15} /></Link>
-                    </div>
-
-                    {links.slice(0, POST_PAGE_USEFUL_LINKS_DISPLAY_LIMIT).map((link) => (
-                      <a
-                        className="important-link"
-                        href={withOutboundUtm(link.url, "post_sidebar")}
-                         data-useful-link-id={link.id}
-                        key={link.id}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                      >
-                        <LinkIcon size={16} />
-                        {getLinkTitle(link, language)}
-                        <b>›</b>
-                      </a>
-                    ))}
-                  </section>
-                ) : null}
+                {suggestedPosts.length > 0 && <section className="panelin post-sidebar-category post-sidebar-suggested">
+                  <div className="post-sidebar-category-heading">
+                    <strong>{language === "mr" ? "सुचवलेल्या पोस्ट" : language === "hi" ? "सुझाई गई पोस्ट" : "Suggested Posts"}</strong>
+                    <span className="post-sidebar-category-count">{suggestedPosts.length}</span>
+                  </div>
+                  <div className="post-sidebar-category-list">
+                    {suggestedPosts.map(({item, path}) => <Link className="post-sidebar-category-link" key={item.id} href={`/${path}/${item.slug || createPostSlug(item.title)}`}>
+                      <CategoryBadge category={path} label="" toolKey={item.tool_details?.tool_key ?? null} />
+                      <span>{getLocalizedText(language, item.title_en, item.title_mr, item.title_hi) || item.title}</span>
+                      <SidebarListingBadge item={item} language={language} />
+                    </Link>)}
+                  </div>
+                </section>}
                 {enabledCategoryCount > 0 && enabledCategoryCount <= 2 && (
                   <div className={`portal post-detail-category-sidebar post-detail-category-count-${enabledCategoryCount}`}>
                     <CategoryGrid language={language as CategoryLanguage} />
@@ -3562,6 +3603,29 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                     </div>
                   </section>
                 ))}
+                {links.slice(0, POST_PAGE_USEFUL_LINKS_DISPLAY_LIMIT).length > 0 ? (
+                  <section className="panelin important-panel">
+                    <div className="section-heading">
+                      <h2>{t("usefulLinks")}</h2>
+                      <Link className="updates-view-all" href="/useful-links">{getPortalText("viewAll", language)}<ArrowRightIcon size={15} /></Link>
+                    </div>
+
+                    {links.slice(0, POST_PAGE_USEFUL_LINKS_DISPLAY_LIMIT).map((link) => (
+                      <a
+                        className="important-link"
+                        href={withOutboundUtm(link.url, "post_sidebar")}
+                         data-useful-link-id={link.id}
+                        key={link.id}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        <LinkIcon size={16} />
+                        {getLinkTitle(link, language)}
+                        <b>›</b>
+                      </a>
+                    ))}
+                  </section>
+                ) : null}
 
                 </>
                 ) : (

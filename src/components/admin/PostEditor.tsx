@@ -1106,7 +1106,7 @@ type EditorLibraryRow = {
 type LinkedPostOption = { id: number; title_en: string; toolKey?: string | null; isActive?: boolean };
 
 function LinkedPostPicker({ kind, options, selectedIds, setSelectedIds, error, loading = false, parent = false }: {
-  kind: "video" | "tool" | "job" | "admit_card" | "result" | "examination" | "related";
+  kind: "video" | "tool" | "job" | "admit_card" | "result" | "examination" | "related" | "suggested";
   options: LinkedPostOption[];
   selectedIds: number[];
   setSelectedIds: Dispatch<SetStateAction<number[]>>;
@@ -1117,7 +1117,7 @@ function LinkedPostPicker({ kind, options, selectedIds, setSelectedIds, error, l
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
   const isTool = kind === "tool";
-  const names = { video: "Videos", tool: "Tools", job: "Jobs", admit_card: "Admit Cards", result: "Results", examination: "Exams", related: "Related Posts" };
+  const names = { video: "Videos", tool: "Tools", job: "Jobs", admit_card: "Admit Cards", result: "Results", examination: "Exams", related: "Related Posts", suggested: "Suggested Posts" };
   const plural = names[kind].toLowerCase();
   const available = useMemo(() => options.filter(item => item.isActive !== false), [options]);
   const matches = useMemo(() => {
@@ -1136,7 +1136,7 @@ function LinkedPostPicker({ kind, options, selectedIds, setSelectedIds, error, l
     <section className="post-editor-videos">
       <div className="post-editor-section-heading">
         <div>
-          <h2>{parent ? `Parent ${{job:"Job", examination:"Exam", admit_card:"Admit Card", result:"Result", tool:"Tool", video:"Video", related:"Post"}[kind]} (Optional)` : kind === "video" ? "Videos" : `Linked ${names[kind]}`}</h2>
+          <h2>{parent ? `Parent ${{job:"Job", examination:"Exam", admit_card:"Admit Card", result:"Result", tool:"Tool", video:"Video", related:"Post", suggested:"Post"}[kind]} (Optional)` : kind === "video" ? "Videos" : kind === "suggested" ? "Suggested Posts" : `Linked ${names[kind]}`}</h2>
           <p className="post-editor-section-description">{parent ? "Select an existing published parent. Leave empty for an independent post." : `Link existing ${kind} posts to this post. The same ${kind} can be reused on multiple posts.`}</p>
         </div>
         <span className="post-editor-video-count">{selectedIds.length} selected</span>
@@ -1147,6 +1147,7 @@ function LinkedPostPicker({ kind, options, selectedIds, setSelectedIds, error, l
           return (
             <div className="post-editor-video-selected-row" key={id}>
               {isTool && <ToolIcon toolKey={item?.toolKey} />}
+              {kind === "suggested" && <button type="button" disabled={selectedIds[0] === id} onClick={() => setSelectedIds(current => { const next = [...current]; const index = next.indexOf(id); if (index > 0) [next[index - 1], next[index]] = [next[index], next[index - 1]]; return next; })}>↑</button>}
               <span className="post-editor-video-selected-title">{item?.title_en || `${names[kind]} #${id}`}</span>
               <button type="button" className="post-editor-video-remove" aria-label={`Remove ${item?.title_en || "selected " + kind}`} onClick={() => setSelectedIds(current => current.filter(value => value !== id))}>Remove</button>
             </div>
@@ -1318,8 +1319,8 @@ export default function PostEditor({
       const old = current.filter(row => row.relation_type === type).map(row => row.target_post_id);
       const ids = typeof action === "function" ? action(old) : action;
       // Selecting either result parent clears the other parent type.
-      const replacedTypes = ids.length && kind.api === "results" ? ["admit_card", "examination"] : [type];
-      return [...current.filter(row => !replacedTypes.includes(row.relation_type)), ...[...new Set(ids)].map((id, index) => ({target_post_id:id, relation_type:type, sort_order:index}))];
+      const replacedTypes = ids.length && kind.api === "results" && ["admit_card", "examination"].includes(type) ? ["admit_card", "examination"] : [type];
+      return [...current.filter(row => !replacedTypes.includes(row.relation_type)), ...[...new Set(ids)].slice(0, type === "suggested" ? 8 : undefined).map((id, index) => ({target_post_id:id, relation_type:type, sort_order:index}))];
     });
   }
   const [faqs, setFaqs] = useState<FAQInput[]>([]);
@@ -3925,6 +3926,7 @@ export default function PostEditor({
             })}
           </section>
           )}
+<LinkedPostPicker kind="suggested" options={postLibrary.filter(item => item.id !== renderedPostId).map(item => ({ id: item.id, title_en: `${item.category__slug} · ${item.title_en || item.slug}`, isActive: item.is_active !== false && item.status === "published" && Boolean(item.published_at) }))} selectedIds={otherRelations.filter(row => row.relation_type === "suggested").map(row => row.target_post_id)} setSelectedIds={action => updateExamRelations("suggested", action)} loading={libraryState === "loading"} error={libraryState === "error" ? "Unable to load suggested posts." : undefined} />
 {parentKinds.map(type => <LinkedPostPicker key={type} parent kind={type} options={(examLibraries[type] || []).filter(item=>item.id !== renderedPostId)} selectedIds={otherRelations.filter(row=>row.relation_type===type).map(row=>row.target_post_id)} setSelectedIds={action=>updateExamRelations(type, action)} loading={examLibraryLoading} error={examLibraryError} />)}
           {["schemes", "guides"].includes(kind.api) && <LinkedPostPicker kind="related" options={(examLibraries.related || []).filter(item => item.id !== renderedPostId)} selectedIds={otherRelations.filter(row => row.relation_type === "related").map(row => row.target_post_id)} setSelectedIds={action => updateExamRelations("related", action)} loading={examLibraryLoading} error={examLibraryError} />}
           {kind.api === "results" && <p className="post-editor-section-description">Select either a parent admit card or a parent exam, not both.</p>}

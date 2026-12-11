@@ -12,6 +12,8 @@
 
 "use client";
 
+import { AdminLoadingSkeleton } from "../../../../components/admin/AdminLoadingSkeleton";
+
 import { useEffect, useMemo, useState } from "react";
 import { AnimatedNumber } from "../../../../components/admin/AnimatedNumber";
 import type { ReactNode } from "react";
@@ -257,7 +259,8 @@ export default function AdminPostEngagementPage() {
       .sort((a, b) => b.count - a.count || a.channel.localeCompare(b.channel));
   }, [payload]);
 
-  if (loading || !isAdmin) return null;
+  if (loading) return <AdminLoadingSkeleton fullPage />;
+  if (!isAdmin) return null;
 
   const tableRows: DetailRow[] = selectedRows.map((row) => {
     const content = getRowContent(row);
@@ -351,7 +354,7 @@ export default function AdminPostEngagementPage() {
         </header>
 
         {error ? <div className="admin-error">{error}</div> : null}
-        {!payload && loadingData ? <div className="admin-empty">Loading engagement...</div> : payload ? (
+        {!payload && loadingData ? <AdminLoadingSkeleton /> : payload ? (
           <>
             <section className="admin-engagement-stats" aria-label="Post statistics">
               {statLabels.map((item) => {

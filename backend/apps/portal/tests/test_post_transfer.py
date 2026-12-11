@@ -1,6 +1,10 @@
 # File Location: shivanyams/backend/apps/portal/tests/test_post_transfer.py
 # Cleanup Status: Cleanup Pending
 # Cleanup Info: All-category transfer and draft safety regression tests; not executed.
+import json
+from io import BytesIO
+from zipfile import ZipFile
+
 from django.urls import reverse
 from rest_framework.test import APITestCase
 
@@ -76,3 +80,22 @@ class PostTransferTests(APITestCase):
     def test_non_admin_denied(self):
         self.client.force_authenticate(user=ExternalAuthUser("member", {"roles": ["user"]}))
         self.assertEqual(self.client.post(reverse("post-transfer-import"), self.payload("jobs"), format="json").status_code, 403)
+
+    def test_bulk_export_matches_single_export(self):
+        posts = [Post.objects.create(category=Category.objects.get(slug=kind), title_en=kind,
+            slug=f"bulk-{kind}", owner_auth_id="admin") for kind in ("jobs", "tools")]
+        url = reverse("post-transfer-bulk-export")
+        single = self.client.post(url, {"ids": [posts[0].pk]}, format="json")
+        self.assertEqual(single.status_code, 200)
+        self.assertEqual(single.data, self.client.get(reverse("post-transfer-export", args=["jobs", posts[0].slug])).data)
+        response = self.client.post(url, {"ids": [post.pk for post in posts]}, format="json")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response["Content-Type"], "application/zip")
+        with ZipFile(BytesIO(response.content)) as archive:
+            self.assertEqual(len(archive.namelist()), 2)
+            for post in posts:
+                payload = json.loads(archive.read(f"{post.category.slug}/{post.pk}-{post.slug}.json"))
+                self.assertEqual(payload["post"]["slug"], post.slug)
+        self.assertEqual(self.client.post(url, {"ids": []}, format="json").status_code, 400)
+        self.client.force_authenticate(user=ExternalAuthUser("member", {"roles": ["user"]}))
+        self.assertEqual(self.client.post(url, {"ids": [posts[0].pk]}, format="json").status_code, 403)

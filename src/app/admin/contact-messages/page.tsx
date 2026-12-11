@@ -1,5 +1,7 @@
 "use client";
 
+import { AdminLoadingSkeleton } from "../../../components/admin/AdminLoadingSkeleton";
+
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -163,7 +165,8 @@ export default function AdminContactMessagesPage() {
     }
   }
 
-  if (loading || !isAdmin) return null;
+  if (loading) return <AdminLoadingSkeleton fullPage />;
+  if (!isAdmin) return null;
 
   return (
     <main className="admin-page admin-contact-messages-page">
@@ -200,7 +203,7 @@ export default function AdminContactMessagesPage() {
           </div>
 
           {error ? <div className="admin-error" role="alert">{error}</div> : null}
-          {loadingRows ? <div className="admin-empty">Loading messages...</div> : filteredRows.length === 0 ? (
+          {loadingRows ? <AdminLoadingSkeleton /> : filteredRows.length === 0 ? (
             <div className="admin-empty">No contact messages or feedback found.</div>
           ) : (
             <div className="admin-table-wrap admin-contact-messages-table-wrap">

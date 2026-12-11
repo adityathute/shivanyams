@@ -749,6 +749,13 @@ class AdminPostListing(APIView):
     permission_classes = (IsPortalAdmin,)
 
     def get(self, request):
+        if request.query_params.get("library") == "1":
+            rows = Post.objects.filter(category__is_active=True, category__slug__in=SUPPORTED_CONTENT_KINDS).values(
+                "id", "slug", "title_en", "category__slug", "status", "is_active", "published_at", "featured_image_url", "tool_details__tool_key",
+            ).order_by("pk")
+            response = Response(list(rows))
+            response["Cache-Control"] = "private, no-store"
+            return response
         posts = annotate_admin_post_rows(
             Post.objects.filter(category__is_active=True, category__slug__in=(
                 "jobs", "schemes", "exams", "admit-cards", "results", "guides", "videos", "tools",

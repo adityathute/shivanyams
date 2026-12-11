@@ -12,6 +12,8 @@
 
 "use client";
 
+import { AdminLoadingSkeleton } from "../../../components/admin/AdminLoadingSkeleton";
+
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AnimatedNumber } from "../../../components/admin/AnimatedNumber";
 import Link from "next/link";
@@ -133,7 +135,8 @@ export default function AdminReportsPage() {
     } finally { setBusyId(null); }
   }
 
-  if (loading || !isAdmin) return null;
+  if (loading) return <AdminLoadingSkeleton fullPage />;
+  if (!isAdmin) return null;
   return (
     <main className="admin-page admin-reports-page">
       <div className="admin-shell">
@@ -160,7 +163,7 @@ export default function AdminReportsPage() {
             <Select size="sm" fullWidth value={typeFilter} onChange={(event) => { setTypeFilter(event.target.value); setPage(1); }} aria-label="Filter reported content type" options={[{ value: "all", label: "All types" }, { value: "posts", label: "Posts only" }, { value: "comments", label: "Comments only" }, { value: "replies", label: "Replies only" }]} />
           </div>
           {error ? <div className="admin-error" role="alert">{error}</div> : null}
-          {loadingRows ? <div className="admin-empty">Loading reports...</div> : filteredReports.length === 0 ? <div className="admin-empty">No reports match these filters.</div> : (
+          {loadingRows ? <AdminLoadingSkeleton /> : filteredReports.length === 0 ? <div className="admin-empty">No reports match these filters.</div> : (
             <div className="admin-table-wrap admin-reports-table-wrap">
               <table className="admin-post-table admin-reports-table">
                 <thead><tr><th>ID</th><th>Reason</th><th>Reported item</th><th>Reported content</th><th>User</th><th>Status</th><th>Date</th><th>Actions</th></tr></thead>

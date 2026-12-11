@@ -1091,6 +1091,12 @@ function Textarea(props: ComponentPropsWithoutRef<typeof SDKTextarea>) {
   return <SDKTextarea {...props} ref={ref} style={{ ...props.style, maxHeight: ADMIN_TEXTAREA_MAX_HEIGHT }} />;
 }
 
+type EditorLibraryRow = {
+  id: number; slug: string; title_en: string; category__slug: string;
+  status: string; is_active: boolean; published_at: string | null;
+  featured_image_url: string | null; tool_details__tool_key: string | null;
+};
+
 type LinkedPostOption = { id: number; title_en: string; toolKey?: string | null; isActive?: boolean };
 
 function LinkedPostPicker({ kind, options, selectedIds, setSelectedIds, error, loading = false, parent = false }: {
@@ -1255,36 +1261,52 @@ export default function PostEditor({
   const [examLibraries, setExamLibraries] = useState<Partial<Record<"job" | "admit_card" | "result" | "examination" | "related", LinkedPostOption[]>>>({});
   const [examLibraryLoading, setExamLibraryLoading] = useState(() => ["exams", "admit-cards", "results", "schemes", "guides"].includes(kind.api));
   const [examLibraryError, setExamLibraryError] = useState("");
+  const [postLibrary, setPostLibrary] = useState<EditorLibraryRow[]>([]);
+  const [libraryState, setLibraryState] = useState<"loading" | "ready" | "error">("loading");
+  useEffect(() => {
+    const controller = new AbortController();
+    void adminFetch(`${API_URL}/admin/post-listing/?library=1`, { signal: controller.signal, cache: "no-store" })
+      .then(async response => {
+        if (!response.ok) throw new Error("Unable to load linked posts.");
+        const rows: unknown = await response.json();
+        if (!Array.isArray(rows)) throw new Error("Invalid post library.");
+        if (!controller.signal.aborted) {
+          setPostLibrary(rows as EditorLibraryRow[]);
+          setLibraryState("ready");
+        }
+      })
+      .catch(() => { if (!controller.signal.aborted) setLibraryState("error"); });
+    return () => controller.abort();
+  }, []);
+
   useEffect(() => {
     const categories = kind.api === "exams" ? [["job", "jobs"]] as const
       : kind.api === "admit-cards" ? [["examination", "exams"]] as const
       : kind.api === "results" ? [["admit_card", "admit-cards"], ["examination", "exams"]] as const : kind.api === "schemes" ? [["related", "schemes"], ["related", "guides"]] as const : kind.api === "guides" ? [["related", "guides"], ["related", "schemes"], ["related", "jobs"], ["related", "exams"], ["related", "admit-cards"], ["related", "results"]] as const : [];
     if (!categories.length) return;
-    const controller = new AbortController();
-    async function load() {
+    let active = true;
+    queueMicrotask(() => {
+      if (!active) return;
+      if (libraryState === "loading") return;
+      if (libraryState === "error") {
+        setExamLibraryError("Unable to load related posts. Refresh to retry.");
+        setExamLibraryLoading(false);
+        return;
+      }
       const result: Partial<Record<"job" | "admit_card" | "result" | "examination" | "related", LinkedPostOption[]>> = {};
       for (const [type, endpoint] of categories) {
-        const options = new Map<number, LinkedPostOption>();
-        for (let page = 1; ; page++) {
-          const response = await adminFetch(`${API_URL}/admin/content/${endpoint}/?page_size=100&page=${page}`, { signal: controller.signal });
-          if (!response.ok) throw new Error("Could not load related posts.");
-          const payload = await response.json();
-          const rows = Array.isArray(payload) ? payload : payload.results;
-          if (!Array.isArray(rows)) throw new Error("Invalid post list.");
-          for (const item of rows) {
-            const id = Number(item.id);
-            if (Number.isSafeInteger(id) && id > 0) options.set(id, { id, title_en: String(item.title_en || item.slug || id), isActive: item.is_active !== false && item.status === "published" && Boolean(item.published_at) });
-          }
-          if (Array.isArray(payload) || !payload.next) break;
-          if (page >= 1000) throw new Error("Post library pagination limit exceeded.");
-        }
-        result[type] = [...(result[type] || []), ...options.values()];
+        const options = postLibrary.filter(item => item.category__slug === endpoint).map(item => ({
+          id: item.id, title_en: item.title_en || item.slug,
+          isActive: item.is_active !== false && item.status === "published" && Boolean(item.published_at),
+        }));
+        result[type] = [...(result[type] || []), ...options];
       }
-      if (!controller.signal.aborted) setExamLibraries(result);
-    }
-    void load().catch(() => { if (!controller.signal.aborted) setExamLibraryError("Unable to load related posts. Refresh to retry."); }).finally(() => { if (!controller.signal.aborted) setExamLibraryLoading(false); });
-    return () => controller.abort();
-  }, [kind.api]);
+      setExamLibraries(result);
+      setExamLibraryError("");
+      setExamLibraryLoading(false);
+    });
+    return () => { active = false; };
+  }, [kind.api, libraryState, postLibrary]);
   function updateExamRelations(type: string, action: SetStateAction<number[]>) {
     setOtherRelations(current => {
       const old = current.filter(row => row.relation_type === type).map(row => row.target_post_id);
@@ -1370,59 +1392,26 @@ export default function PostEditor({
   >([]);
 
   useEffect(() => {
-    const controller = new AbortController();
-    async function loadTools() {
-      try {
-        const options: LinkedPostOption[] = [];
-        for (let page = 1; ; page++) {
-          const response = await adminFetch(`${API_URL}/admin/content/tools/?page_size=100&page=${page}`, { signal: controller.signal });
-          if (!response.ok) throw new Error("Unable to load tool posts.");
-          const payload = await response.json();
-          const rows = Array.isArray(payload) ? payload : (payload.results ?? []);
-          for (const item of rows) {
-            const id = Number(item.id);
-            if (Number.isFinite(id) && id > 0) options.push({
-              id, title_en: String(item.title_en || "Untitled tool"),
-              toolKey: item.tool_details?.tool_key, isActive: item.is_active !== false,
-            });
-          }
-          if (Array.isArray(payload) || !payload.next) break;
-        }
-        if (!controller.signal.aborted) setAvailableTools(options);
-      } catch {
-        if (!controller.signal.aborted) setToolLibraryError("Unable to load tool posts. Refresh the editor to try again.");
-      } finally {
-        if (!controller.signal.aborted) setToolLibraryLoading(false);
+    let active = true;
+    queueMicrotask(() => {
+      if (!active || libraryState === "loading") return;
+      if (libraryState === "error") {
+        setToolLibraryError("Unable to load tool posts. Refresh the editor to try again.");
+        setToolLibraryLoading(false);
+        return;
       }
-    }
-    void loadTools();
-    return () => controller.abort();
-  }, []);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    async function loadVideos() {
-      try {
-        const response = await adminFetch(`${API_URL}/admin/content/videos/?page_size=100`, { signal: controller.signal });
-        if (!response.ok) throw new Error("Unable to load video posts.");
-        const payload = await response.json();
-        const rows = Array.isArray(payload) ? payload : (payload.results ?? []);
-        setAvailableVideos(rows
-          .filter((item: Record<string, unknown>) => item.is_active !== false)
-          .map((item: Record<string, unknown>) => ({
-            id: Number(item.id),
-            title_en: String(item.title_en || "Untitled video"),
-            slug: String(item.slug || ""),
-            featured_image_url: String(item.featured_image_url || ""),
-          }))
-          .filter((item: { id: number }) => Number.isFinite(item.id) && item.id > 0));
-      } catch (error) {
-        if (!controller.signal.aborted) console.error("Video library error:", error);
-      }
-    }
-    void loadVideos();
-    return () => controller.abort();
-  }, []);
+      setAvailableTools(postLibrary.filter(item => item.category__slug === "tools").map(item => ({
+        id: item.id, title_en: item.title_en || "Untitled tool",
+        toolKey: item.tool_details__tool_key || undefined, isActive: item.is_active !== false,
+      })));
+      setAvailableVideos(postLibrary.filter(item => item.category__slug === "videos" && item.is_active !== false).map(item => ({
+        id: item.id, title_en: item.title_en || "Untitled video",
+        slug: item.slug, featured_image_url: item.featured_image_url || "",
+      })));
+      setToolLibraryLoading(false);
+    });
+    return () => { active = false; };
+  }, [libraryState, postLibrary]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -2472,6 +2461,7 @@ export default function PostEditor({
 
   async function changePostStatus(status: "draft" | "published") {
     if (saveInFlightRef.current || (status === "published" && !canPublish)) return;
+    saveInFlightRef.current = true;
     setSaving(true);
     setNotice("");
     try {
@@ -2513,6 +2503,7 @@ export default function PostEditor({
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "Unable to update post.");
     } finally {
+      saveInFlightRef.current = false;
       setSaving(false);
     }
   }
@@ -2520,6 +2511,7 @@ export default function PostEditor({
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (saveInFlightRef.current) return;
+    saveInFlightRef.current = true;
     setNotice("");
     setSaving(true);
     try {
@@ -2528,6 +2520,7 @@ export default function PostEditor({
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "Unable to save post.");
     } finally {
+      saveInFlightRef.current = false;
       setSaving(false);
     }
   }

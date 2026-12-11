@@ -12,6 +12,8 @@
 
 "use client";
 
+import { AdminLoadingSkeleton } from "../../../components/admin/AdminLoadingSkeleton";
+
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AnimatedNumber } from "../../../components/admin/AnimatedNumber";
 import Link from "next/link";
@@ -145,7 +147,8 @@ export default function AdminCommentsPage() {
     finally { setBusyId(null); }
   }
 
-  if (loading || !isAdmin) return null;
+  if (loading) return <AdminLoadingSkeleton fullPage />;
+  if (!isAdmin) return null;
   return (
     <main className="admin-page admin-comments-page">
       <div className="admin-shell">
@@ -170,7 +173,7 @@ export default function AdminCommentsPage() {
             <Select size="sm" fullWidth value={typeFilter} onChange={(event) => { setTypeFilter(event.target.value); setPage(1); }} aria-label="Filter type" options={[{ value: "all", label: "All types" }, { value: "comments", label: "Comments only" }, { value: "replies", label: "Replies only" }]} />
           </div>
           {error ? <div className="admin-error" role="alert">{error}</div> : null}
-          {loadingRows ? <div className="admin-empty">Loading comments...</div> : filteredComments.length === 0 ? <div className="admin-empty">No comments or replies match these filters.</div> : (
+          {loadingRows ? <AdminLoadingSkeleton /> : filteredComments.length === 0 ? <div className="admin-empty">No comments or replies match these filters.</div> : (
             <div className="admin-table-wrap admin-comments-table-wrap">
               <table className="admin-post-table admin-comments-table">
                 <thead><tr><th>Type</th><th>Content</th><th>Author</th><th>Post</th><th>Status</th><th>Date</th><th>Reactions</th><th>Actions</th></tr></thead>

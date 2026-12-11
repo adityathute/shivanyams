@@ -12,6 +12,8 @@
 
 "use client";
 
+import { AdminLoadingSkeleton } from "../../../components/admin/AdminLoadingSkeleton";
+
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AnimatedNumber } from "../../../components/admin/AnimatedNumber";
 import Link from "next/link";
@@ -175,7 +177,8 @@ export default function AdminTagsPage() {
     }
   }
 
-  if (loading || !isAdmin) return null;
+  if (loading) return <AdminLoadingSkeleton fullPage />;
+  if (!isAdmin) return null;
 
   return (
     <main className="admin-page admin-tags-page">
@@ -236,7 +239,7 @@ export default function AdminTagsPage() {
           {error && !editingTag && deleteTarget === null ? <div className="admin-error" role="alert">{error}</div> : null}
 
           {loadingTags ? (
-            <div className="admin-empty">Loading tags...</div>
+            <AdminLoadingSkeleton />
           ) : visibleTags.length ? (
             <div className="admin-table-wrap admin-tags-table-wrap">
               <table className="admin-post-table admin-tags-table">

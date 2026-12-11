@@ -2910,6 +2910,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                         <div className="portal-post-wise-details" id={category === "jobs" ? getShortcutTargetId("postDetails") : undefined} data-job-shortcut-target={category === "jobs" || undefined}>
                           <h2>{renderPostSectionHeading("postDetails", language)}</h2>
                           {(() => {
+                            const hasValue = (value: unknown) => value != null && String(value).trim() !== "" && !["—", "-"].includes(String(value).trim());
                             const rows = jobDetails.posts.map((entry) => {
                               const postName = getLocalizedText(
                                 language,
@@ -2961,13 +2962,13 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                                   fee.fee_note_mr,
                                   fee.fee_note_hi,
                                 );
-                                const amount = fee.fee_amount != null && fee.fee_amount !== ""
+                                const amount = hasValue(fee.fee_amount) && Number.isFinite(Number(fee.fee_amount))
                                   ? `₹${Number(fee.fee_amount).toLocaleString("en-IN")}`
-                                  : "—";
+                                  : "";
                                 return [categoryName || fee.category_name_en, amount, feeNote]
-                                  .filter(Boolean)
+                                  .filter(hasValue)
                                   .join(": ");
-                              });
+                              }).filter(hasValue);
                               return {
                                 entry,
                                 postName: postName || entry.post_name_en || "—",
@@ -2982,14 +2983,15 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                               };
                             });
 
-                            const showDepartment = rows.some((row) => row.department);
+                            const showDepartment = rows.some((row) => hasValue(row.department));
+                            const showVacancies = rows.some((row) => hasValue(row.entry.vacancies));
                             const showAge =
                               jobDetails.age_mode === "per_post" &&
-                              !rows.some((row) => row.ageValue);
+                              rows.some((row) => hasValue(row.ageValue));
                             const showAgeNote =
                               jobDetails.age_mode === "per_post" &&
-                              !rows.some((row) => row.ageNote);
-                            const showPostFees = rows.some(
+                              rows.some((row) => hasValue(row.ageNote));
+                            const showPostFees = jobDetails.fee_mode === "per_post" && rows.some(
                               (row) => row.fees.length > 0,
                             );
                             const totalVacancies = rows.reduce(
@@ -3023,7 +3025,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                                       <th className="portal-post-wise-number">{getDetailLabel("postNumber", language)}</th>
                                       <th className="portal-post-wise-name">{getDetailLabel("postName", language)}</th>
                                       {showDepartment ? <th className="portal-post-wise-department">{getDetailLabel("department", language)}</th> : null}
-                                      <th className="portal-post-wise-vacancies"><span className="portal-post-wise-vacancies-full">{getDetailLabel("vacancies", language)}</span><span className="portal-post-wise-vacancies-short">{getDetailLabel("vacanciesShort", language)}</span></th>
+                                      {showVacancies ? <th className="portal-post-wise-vacancies"><span className="portal-post-wise-vacancies-full">{getDetailLabel("vacancies", language)}</span><span className="portal-post-wise-vacancies-short">{getDetailLabel("vacanciesShort", language)}</span></th> : null}
                                       {showAge ? <th>{getDetailLabel("ageLimit", language)}</th> : null}
                                       {showAgeNote ? <th>{getDetailLabel("ageNote", language)}</th> : null}
                                       {showPostFees ? <th>{getDetailLabel("fee", language)}</th> : null}
@@ -3051,15 +3053,15 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                                             {row.postName}
                                           </button>
                                         </td>
-                                        {showDepartment ? <td className="portal-post-wise-department">{row.department || "—"}</td> : null}
-                                        <td className="portal-post-wise-vacancies">{row.entry.vacancies != null ? Number(row.entry.vacancies).toLocaleString("en-IN") : "—"}</td>
-                                        {showAge ? <td>{row.ageValue || "—"}</td> : null}
-                                        {showAgeNote ? <td>{row.ageNote || "—"}</td> : null}
+                                        {showDepartment ? <td className="portal-post-wise-department">{hasValue(row.department) ? row.department : "—"}</td> : null}
+                                        {showVacancies ? <td className="portal-post-wise-vacancies">{hasValue(row.entry.vacancies) ? Number(row.entry.vacancies).toLocaleString("en-IN") : "—"}</td> : null}
+                                        {showAge ? <td>{hasValue(row.ageValue) ? row.ageValue : "—"}</td> : null}
+                                        {showAgeNote ? <td>{hasValue(row.ageNote) ? row.ageNote : "—"}</td> : null}
                                         {showPostFees ? <td>{row.fees.length ? row.fees.join("; ") : "—"}</td> : null}
                                       </tr>
                                     ))}
                                   </tbody>
-                                  <tfoot>
+                                  {showVacancies ? <tfoot>
                                     <tr>
                                       <td></td>
                                       <th className="portal-post-wise-name portal-post-wise-total-label">{getDetailLabel("total", language)}</th>
@@ -3069,7 +3071,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                                       {showAgeNote ? <td></td> : null}
                                       {showPostFees ? <td></td> : null}
                                     </tr>
-                                  </tfoot>
+                                  </tfoot> : null}
                                 </table>
                               </div>
                               {jobDetails.education_mode === "common" && commonEducationItems.length ? (

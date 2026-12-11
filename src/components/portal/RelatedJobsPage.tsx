@@ -22,7 +22,8 @@ import { formatCompactCount } from "./search/search-utils";
 import { usePortalLanguage } from "./context/PortalLanguageContext";
 import { isPortalCategoryEnabled, getPortalCategoryForType } from "../../features/category-access";
 import { CategoryBadge, categoryConfig, getCategorySlugForType, getLocalizedCategoryLabel } from "./category/CategoryGrid";
-import { formatJobApplicationDeadline, getJobApplicationDeadline, getJobDeadlineStatus, hasActiveExtendedDeadline, getExtendedDeadlineLabel } from "./utils/job-deadline";
+import { formatJobApplicationDeadline, getJobApplicationDeadline, getJobDeadlineStatus, getJobListingBadge, getWorkflowListingDate } from "./utils/job-deadline";
+import { WorkflowListingDateBadge } from "./utils/WorkflowListingDate";
 import "./../../styles/legacy/components/portal/saved/SavedPostsPage.css";
 import "./../../styles/legacy/components/jobs/JobsPage.css";
 
@@ -179,7 +180,7 @@ export function RelatedJobsPage() {
   }, [filterType, relatedItems, language, slug]);
 
   return (
-    <div className={`saved-page related-saved-page${filterType === "tag" ? " tag-detail-page" : filterType === "organization" ? " organization-detail-page" : ""}`}>
+    <div className={`saved-page related-saved-page unified-post-listing${filterType === "tag" ? " tag-detail-page" : filterType === "organization" ? " organization-detail-page" : ""}`}>
       <header className="portal-page-heading saved-page-heading">
         <span className="saved-eyebrow">{labels.eyebrow}</span>
         <h1>{labels.title}</h1>
@@ -238,7 +239,8 @@ export function RelatedJobsPage() {
               const categoryLabel = getLocalizedCategoryLabel(item, language);
               const applicationDeadline = item.type === "job" ? getJobApplicationDeadline(item) : "";
               const deadlineStatus = applicationDeadline ? getJobDeadlineStatus(applicationDeadline) : "";
-              const deadlineRevised = Boolean(applicationDeadline && hasActiveExtendedDeadline(item));
+              const jobBadge = applicationDeadline ? getJobListingBadge(item, language) : null;
+              const workflowDate = getWorkflowListingDate(item, language);
 
               const hrefByType: Record<string, string> = {
                 job: "/jobs", scheme: "/schemes", examination: "/examination", exam: "/examination",
@@ -246,15 +248,15 @@ export function RelatedJobsPage() {
               };
               const href = `${hrefByType[item.type] || "/"}/${item.slug || slugify(item.title)}`;
               return (
-                <Link className={`update-row related-job-row${applicationDeadline ? " update-row-has-deadline" : ""}`} href={href} key={`${item.type}-${item.id}`}>
+                <Link className={`update-row${applicationDeadline || workflowDate ? " update-row-has-deadline" : ""}${workflowDate ? " update-row-workflow-date" : ""}${workflowDate && (item.type === "exam" || item.type === "examination") ? " update-row-exam-application" : ""}${workflowDate && item.type === "admit" ? " update-row-admit-schedule" : ""}`} href={href} key={`${item.type}-${item.id}`}>
                   <CategoryBadge category={categorySlug} label={categoryLabel} toolKey={item.tool_details?.tool_key ?? null} />
                   <span className="update-title">
                     {title}
                     {summary ? <small>{summary}</small> : null}
                   </span>
-                  {applicationDeadline ? (
+                  {workflowDate ? <WorkflowListingDateBadge value={workflowDate} /> : applicationDeadline ? (
                     <span className="update-deadline-group">
-                      {deadlineRevised ? <span className="update-deadline-extended">{getExtendedDeadlineLabel(language)}</span> : null}
+                      {jobBadge ? <span className={`update-deadline-extended update-job-badge-${jobBadge.kind}`}>{jobBadge.label}</span> : null}
                       <time className={`update-application-deadline deadline-${deadlineStatus}`} dateTime={applicationDeadline}>{formatJobApplicationDeadline(applicationDeadline)}</time>
                     </span>
                   ) : null}

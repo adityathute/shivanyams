@@ -13,7 +13,7 @@
 
 import "./../../../styles/legacy/components/portal/layout/PortalShell.css";
 
-import { type ReactNode, useEffect, useLayoutEffect, useRef } from "react";
+import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { getDisabledFeatureForPath } from "../../../features/category-access";
 import Link from "next/link";
@@ -35,6 +35,7 @@ import {
   getRouteAttribution,
   trackOutboundClick,
 } from "../../../lib/authenticated-fetch";
+import { browserLanguage, detectVisitorLanguage, isPortalLanguage, readSavedLanguage } from "../../../lib/visitor-language";
 import { PortalAuthProvider } from "../context/PortalAuthContext";
 import {
   PortalLanguageProvider,
@@ -58,6 +59,9 @@ function PortalShell({ children }: { children: ReactNode }) {
     return () => setAuthRefreshHandler(null);
   }, [client]);
   const { language, setLanguage } = usePortalLanguage();
+  const [languageReady, setLanguageReady] = useState(false);
+  const hasAccount = Boolean(user);
+  const accountLanguage = user?.settings?.language;
   const lastTrackedPath = useRef<string | null>(null);
   const lastAdminPath = useRef<string | null>(null);
 
@@ -97,15 +101,45 @@ function PortalShell({ children }: { children: ReactNode }) {
     setLanguage(user.settings.language);
   }, [loading, user?.settings?.language, setLanguage]);
 
-  // Keep the browser preference in sync for logged-in and anonymous visitors.
+  // Only a browser without a saved language is eligible for automatic selection.
+  // Wait for authentication; do not overwrite an account or a manual selection.
   useEffect(() => {
+    if (loading || languageReady) return;
+    const saved = readSavedLanguage();
+    if (isPortalLanguage(accountLanguage) || saved || hasAccount ||
+        pathname === "/admin" || pathname?.startsWith("/admin/")) {
+      if (isPortalLanguage(accountLanguage)) setLanguage(accountLanguage);
+      else if (saved) setLanguage(saved);
+      setLanguageReady(true);
+      return;
+    }
+    const controller = new AbortController();
+    const initialize = async () => {
+      let detected: Language | null = null;
+      try {
+        detected = await detectVisitorLanguage(getPortalApiUrl("visitor-language/"), controller.signal);
+      } catch {
+        // Missing API configuration must not prevent rendering.
+      }
+      if (controller.signal.aborted) return;
+      setLanguage(readSavedLanguage() ?? detected ?? browserLanguage(navigator.languages || [navigator.language]));
+      setLanguageReady(true);
+    };
+    void initialize();
+    return () => controller.abort();
+  }, [loading, languageReady, hasAccount, accountLanguage, pathname, setLanguage]);
+
+  // Preserve existing persistence, but do not save the provisional English
+  // before a first-visit lookup or a stored preference has been resolved.
+  useEffect(() => {
+    if (!languageReady) return;
     document.documentElement.lang = language;
 
     try {
       localStorage.setItem("shivanya-language", language);
       document.cookie = `shivanya-language=${language}; Path=/; Max-Age=31536000; SameSite=Lax`;
     } catch {}
-  }, [language]);
+  }, [language, languageReady]);
 
   // Record each public route visit for website-wide analytics.
   useEffect(() => {

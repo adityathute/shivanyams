@@ -192,11 +192,11 @@ export function UpdatesSection({
 
     return data.items.filter((item) => {
       if (excludedTypes?.includes(item.type)) return false;
-      // Homepage only: match the existing Applications Closed badge semantics.
-      // Expired admit-card schedules and result statuses are not applications.
+      // Homepage only: hide closed applications and completed exam schedules.
+      // Match existing badge semantics without excluding result statuses.
       if (homePagination) {
         if (item.type === "job" && getJobListingBadge(item, language)?.kind === "closed") return false;
-        if ((item.type === "exam" || item.type === "examination") &&
+        if ((item.type === "exam" || item.type === "examination" || item.type === "admit") &&
             getWorkflowListingDate(item, language)?.status === "expired") return false;
       }
       if (!isPortalCategoryEnabled(getCategorySlugForType(item.type))) return false;

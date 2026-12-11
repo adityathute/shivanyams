@@ -3617,7 +3617,7 @@ dialog.admin-post-import-dialog::backdrop {
 .admin-post-table.admin-post-table-stable { table-layout: fixed; min-width: 1120px; }
 .admin-post-table-stable td { overflow-wrap: anywhere; }
 .admin-post-table-stable .admin-post-select-row > div { min-width: 0; }
-.admin-post-table-stable .admin-row-actions { flex-wrap: wrap; }
+.admin-post-table-stable .admin-row-actions { flex-wrap: nowrap; white-space: nowrap; justify-content: center; }
 .admin-post-skeleton .admin-selection-placeholder-control { width: 58px; height: 36px; }
 .admin-post-skeleton .admin-selection-placeholder-count { width: 78px; height: 13px; }
 .admin-post-skeleton .admin-selection-placeholder-button { width: 86px; height: 36px; }
@@ -3633,4 +3633,12 @@ dialog.admin-post-import-dialog::backdrop {
 }
 
 .admin-selection-actions .admin-refresh-button { display: inline-flex; align-items: center; gap: 6px; }
-.admin-post-table.admin-post-table-stable { min-width: 960px; }
+.admin-post-table.admin-post-table-stable { min-width: 1280px; }
+
+/* Keep selection labels and per-post actions on a single line. */
+.admin-selection-menu { width: max-content !important; min-width: 260px; white-space: nowrap; }
+.admin-selection-menu [role="menuitem"], .admin-selection-menu button, .admin-selection-menu span { white-space: nowrap; overflow-wrap: normal; }
+.admin-post-table-stable td:last-child { white-space: nowrap; overflow-wrap: normal; }
+.admin-post-table-stable .admin-row-actions { gap: 8px; }
+.admin-post-table-stable .admin-row-actions > * { flex-shrink: 0; white-space: nowrap; }
+.admin-post-table-stable .admin-post-placeholder-action { width: 28px; }

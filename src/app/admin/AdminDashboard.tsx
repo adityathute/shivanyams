@@ -329,7 +329,7 @@ function AdminPostsSkeleton({ pageSize }: { pageSize: number }) {
   return (
     <div className="admin-table-wrap" role="status" aria-label="Loading posts" aria-busy="true">
               <table className="admin-post-table admin-post-table-stable admin-post-skeleton" aria-hidden="true">
-                <colgroup>{[34,9,9,9,12,12,15].map((width, index) => <col key={index} style={{ width: `${width}%` }} />)}</colgroup><thead>
+                <colgroup>{[30,7,9,6,13,13,22].map((width, index) => <col key={index} style={{ width: `${width}%` }} />)}</colgroup><thead>
                   <tr>{["Post", "Category", "Status", "Activity", "Published", "Last Changed", "Actions"].map(label => <th key={label}>{label}</th>)}</tr>
                 </thead>
                 <tbody>
@@ -344,7 +344,7 @@ function AdminPostsSkeleton({ pageSize }: { pageSize: number }) {
                       </div></td>
                       {Array.from({ length: 3 }, (_, column) => <td key={column}><span className="admin-post-placeholder admin-post-placeholder-badge" /></td>)}
                       {Array.from({ length: 2 }, (_, column) => <td key={column}><span className="admin-post-placeholder admin-post-placeholder-date" /></td>)}
-                      <td><div className="admin-row-actions">{Array.from({ length: 3 }, (_, column) => <span key={column} className="admin-post-placeholder admin-post-placeholder-action" />)}</div></td>
+                      <td><div className="admin-row-actions">{Array.from({ length: 5 }, (_, column) => <span key={column} className="admin-post-placeholder admin-post-placeholder-action" />)}</div></td>
                     </tr>
                   ))}
                 </tbody>
@@ -1752,7 +1752,7 @@ export default function AdminDashboard({ statisticsMode = false }: { statisticsM
                 <Checkbox size="sm" aria-label="Select current page" checked={allPageSelected} disabled={selectionLocked || !visiblePosts.length} onChange={(event) => selectPosts(visiblePosts, event.target.checked)} />
                 <Dropdown placement="bottom-start" closeOnOutsideClick closeOnEscape closeOnSelect>
                   <DropdownTrigger className="admin-selection-trigger" aria-label="Selection options" disabled={selectionLocked || !filteredPosts.length}>{null}</DropdownTrigger>
-                  <DropdownContent>
+                  <DropdownContent className="admin-selection-menu">
                     <DropdownItem onClick={() => { if (!selectionLocked) selectPosts(visiblePosts, true); }}>Select current page ({visiblePosts.length})</DropdownItem>
                     <DropdownItem onClick={() => { if (!selectionLocked) selectPosts(filteredPosts, true); }}>Select all matching posts ({filteredPosts.length})</DropdownItem>
                     <DropdownItem onClick={() => { if (!selectionLocked) setSelectedIds(new Set()); }}>Clear selection</DropdownItem>
@@ -1776,7 +1776,7 @@ export default function AdminDashboard({ statisticsMode = false }: { statisticsM
           ) : (
             <div className="admin-table-wrap">
               <table className="admin-post-table admin-post-table-stable">
-                <colgroup>{[34,9,9,9,12,12,15].map((width, index) => <col key={index} style={{ width: `${width}%` }} />)}</colgroup>
+                <colgroup>{[30,7,9,6,13,13,22].map((width, index) => <col key={index} style={{ width: `${width}%` }} />)}</colgroup>
                 <thead>
                   <tr>
                     <th>Post</th>

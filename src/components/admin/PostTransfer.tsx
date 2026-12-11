@@ -65,6 +65,15 @@ export function ImportPostButton() {
   const [errorMatches, setErrorMatches] = useState<DuplicateMatch[]>([]);
   const [confirmed, setConfirmed] = useState(false);
   const [raw, setRaw] = useState("");
+  const zipFile = files.length === 1 && files[0].name.toLowerCase().endsWith(".zip") ? files[0] : null;
+  function importBody(content: string): RequestInit {
+    if (zipFile) {
+      const body = new FormData();
+      body.append("archive", zipFile);
+      return { method: "POST", body };
+    }
+    return { method: "POST", headers: { "Content-Type": "application/json" }, body: content };
+  }
   const [busy, setBusy] = useState(false);
   const [uploadKey, setUploadKey] = useState(0);
   const [pendingAction, setPendingAction] = useState<string | null>(null);
@@ -85,6 +94,11 @@ export function ImportPostButton() {
         setValidated(null);
         setConfirmed(false);
         if (!files.length) throw new Error("Choose JSON files first.");
+        if (zipFile) {
+          const result = await requestJson("import/?validate=1&mode=" + mode, importBody(""));
+          setValidated(result.results || [result]);
+          return;
+        }
         const docs: unknown[] = [];
         for (const file of files) {
           if (file.size > 2 * 1024 * 1024 || !file.name.toLowerCase().endsWith(".json")) throw new Error("Choose JSON files up to 2 MB each.");
@@ -98,8 +112,8 @@ export function ImportPostButton() {
         setValidated(result.results || [result]);
         return;
       }
-      if (!validated || !raw) throw new Error("Validate the file first.");
-      const result = await requestJson("import/?mode=" + mode + (confirmed ? "&confirm_duplicates=1" : ""), { method: "POST", headers: { "Content-Type": "application/json" }, body: raw });
+      if (!validated || (!raw && !zipFile)) throw new Error("Validate the file first.");
+      const result = await requestJson("import/?mode=" + mode + (confirmed ? "&confirm_duplicates=1" : ""), importBody(raw));
       const rows = result.results || [result];
       setValidated(rows);
       setCompleted(true);
@@ -117,10 +131,10 @@ export function ImportPostButton() {
 
   function chooseFile(next: File[]) {
     resetValidation();
-    if (next.length > 100 || next.some(file => !file.name.toLowerCase().endsWith(".json"))) {
+    if (next.length > 100 || (next.some(file => file.name.toLowerCase().endsWith(".zip")) ? next.length !== 1 || next[0].size > 40 * 1024 * 1024 : next.some(file => !file.name.toLowerCase().endsWith(".json") || file.size > 2 * 1024 * 1024))) {
       setFiles([]);
       setUploadKey(key => key + 1);
-      setError("Choose up to 100 JSON files.");
+      setError("Choose one ZIP up to 40 MB or up to 100 JSON files (2 MB each).");
       return;
     }
     setFiles(next);
@@ -156,10 +170,10 @@ export function ImportPostButton() {
         </section>
         <section className="post-import-upload" aria-label="Upload JSON">
           <h3>Upload Post File</h3>
-          <FileUpload key={uploadKey} files={files} accept=".json,application/json" maxFiles={100} maxFileSize={2 * 1024 * 1024} disabled={busy} removable={!busy} onChange={chooseFile} onError={message => { setFiles([]); setCompleted(false); setValidated(null); setRaw(""); setUploadKey(key => key + 1); setError(message); }}>
+          <FileUpload key={uploadKey} files={files} accept=".json,.zip,application/json,application/zip,application/x-zip-compressed" maxFiles={100} maxFileSize={40 * 1024 * 1024} disabled={busy} removable={!busy} onChange={chooseFile} onError={message => { setFiles([]); setCompleted(false); setValidated(null); setRaw(""); setUploadKey(key => key + 1); setError(message); }}>
             <span className="post-import-upload-icon"><UploadIcon size={24} /></span>
-            <strong>{files.length ? `${files.length} JSON file(s) selected` : "Click to upload or drag and drop"}</strong>
-            <span>Up to 100 JSON files · 2 MB each · mixed categories allowed</span>
+            <strong>{files.length ? zipFile ? zipFile.name : `${files.length} JSON file(s) selected` : "Click to upload or drag and drop"}</strong>
+            <span>One ZIP or up to 100 JSON files · 2 MB per JSON · mixed categories allowed</span>
           </FileUpload>
         </section>
         {error && <Alert color="danger" title="Unable to complete action"><pre className="post-import-error">{error}</pre>{errorMatches.length > 0 && <DuplicateMatches matches={errorMatches} />}</Alert>}

@@ -145,7 +145,7 @@ export function SearchPage() {
   };
 
   return (
-    <div className="saved-page related-saved-page search-results-page search-directory-page">
+    <div className="saved-page related-saved-page search-results-page search-directory-page unified-post-listing">
       <header className="portal-page-heading saved-page-heading">
         <span className="saved-eyebrow">{text.eyebrow}</span>
         <h1>{text.title}</h1>
@@ -199,7 +199,6 @@ export function SearchPage() {
         paginate
         searchAllFields
         showJobDeadlines
-        showExtendedJobDeadlinesOnly
         showLoadingSkeleton
       />}
     </div>

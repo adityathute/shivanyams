@@ -15,7 +15,7 @@ import "./../../../styles/legacy/components/portal/layout/PortalShell.css";
 
 import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { beginPortalProgress, getPortalProgress, setPortalProgressRoute, subscribePortalProgress } from "../../../lib/portal-progress";
+import { beginPortalProgress, clearPortalProgress, needsListingProgress, getPortalProgress, setPortalProgressRoute, subscribePortalProgress } from "../../../lib/portal-progress";
 import { getDisabledFeatureForPath } from "../../../features/category-access";
 import Link from "next/link";
 import { AnalyticsConsent } from "../../analytics/AnalyticsConsent";
@@ -82,10 +82,13 @@ function PortalShell({ children }: { children: ReactNode }) {
       if (window.location.pathname !== lastPath.current) start(window.location.pathname);
     };
     const onPageShow = (event: PageTransitionEvent) => { if (event.persisted) finish(); };
+    const onOffline = () => { finish(); clearPortalProgress(); };
+    window.addEventListener("offline", onOffline);
     document.addEventListener("click", onNavigate, true);
     window.addEventListener("popstate", onPop);
     window.addEventListener("pageshow", onPageShow);
     return () => {
+      window.removeEventListener("offline", onOffline);
       document.removeEventListener("click", onNavigate, true);
       window.removeEventListener("popstate", onPop);
       window.removeEventListener("pageshow", onPageShow);
@@ -96,10 +99,9 @@ function PortalShell({ children }: { children: ReactNode }) {
     setPortalProgressRoute(pathname || "/");
   }, [pathname]);
   useLayoutEffect(() => {
-    const listing = /^\/(?:jobs|schemes|exams|examination|admit-cards|results|guides|videos|tools|search)\/?$/.test(pathname || "") || pathname === "/";
-    if (!listing || (!data.loading && !(pathname === "/jobs" && data.jobsReady === false))) return;
+    if (!needsListingProgress(pathname || "/", data.loading, data.jobsReady, Boolean(data.error) && !data.loading)) return;
     return beginPortalProgress(pathname || "/");
-  }, [pathname, data.loading, data.jobsReady]);
+  }, [pathname, data.loading, data.jobsReady, data.error]);
 
   useEffect(() => {
     const changed = lastPath.current !== pathname;

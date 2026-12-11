@@ -1689,3 +1689,88 @@
     max-width: none;
   }
 }
+
+/* Shared secondary listings: use the category listing date axis, not legacy related rows. */
+.unified-post-listing .update-list > a.update-row {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  align-items: center;
+  min-width: 0;
+  text-decoration: none;
+}
+.unified-post-listing .update-list > a.update-row.update-row-has-deadline {
+  grid-template-columns: max-content minmax(0, 1fr) 116px;
+}
+.unified-post-listing .update-list > a.update-row > .update-title {
+  min-width: 0;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.unified-post-listing .update-list > a.update-row > .update-title small {
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.unified-post-listing .update-list > a.update-row.update-row-has-deadline > .update-deadline-group {
+  display: flex;
+  flex-direction: column-reverse;
+  grid-column: 3;
+  grid-row: 1;
+  box-sizing: border-box;
+  width: 116px;
+  min-width: 0;
+  max-width: 116px;
+  align-items: center;
+  justify-content: center;
+  justify-self: end;
+  align-self: center;
+  gap: 4px;
+  margin: 0;
+  text-align: center;
+}
+.unified-post-listing .update-list > a.update-row.update-row-has-deadline > .update-deadline-group > .update-application-deadline {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  margin: 0;
+  text-align: center;
+  white-space: normal;
+}
+.unified-post-listing .update-list > a.update-row.update-row-has-deadline > .update-deadline-group > .update-application-deadline time {
+  display: inline;
+  white-space: nowrap;
+}
+.unified-post-listing .update-list > a.update-row.update-row-has-deadline .update-workflow-schedule {
+  display: block;
+  width: 100%;
+  white-space: normal;
+  overflow-wrap: normal;
+  text-align: center;
+}
+.unified-post-listing .update-list > a.update-row.update-row-has-deadline > .update-deadline-group > .update-deadline-extended {
+  display: inline-flex;
+  width: fit-content;
+  min-width: 0;
+  max-width: 100%;
+  margin: 0;
+  align-self: center;
+  justify-content: center;
+  text-align: center;
+  white-space: normal;
+}
+@media (max-width: 760px) {
+  .unified-post-listing .update-list > a.update-row:not(:has(> .utility-tool-icon)) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .unified-post-listing .update-list > a.update-row.update-row-has-deadline:not(:has(> .utility-tool-icon)) {
+    grid-template-columns: minmax(0, 1fr) 116px;
+  }
+  .unified-post-listing .update-list > a.update-row > .portal-post-category-badge { display: none; }
+  .unified-post-listing .update-list > a.update-row:not(:has(> .utility-tool-icon)) > .update-title { grid-column: 1; grid-row: 1; }
+  .unified-post-listing .update-list > a.update-row > .update-title small { display: none; }
+  .unified-post-listing .update-list > a.update-row.update-row-has-deadline > .update-deadline-group { grid-column: 2; }
+  .unified-post-listing .update-list > a.update-row:not(:hover):not(:focus-visible):not(:active) > .update-title { color: var(--blue, #075be8); }
+  [data-theme="dark"] .unified-post-listing .update-list > a.update-row:not(:hover):not(:focus-visible):not(:active) > .update-title { color: #93c5fd; }
+}

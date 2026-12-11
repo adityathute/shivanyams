@@ -1730,3 +1730,32 @@ html
     flex-wrap: nowrap;
   }
 }
+
+/* Non-blocking content progress, anchored immediately beneath the shell topbar. */
+.shivanya-dashboard-shell .shivanya-shell-header-inner {
+  position: relative;
+}
+.shivanya-dashboard-shell.portal-content-progress-active .shivanya-shell-header-inner::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  z-index: 20;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent 0%, #2563eb 30%, #7c3aed 65%, transparent 100%);
+  background-size: 45% 100%;
+  background-repeat: no-repeat;
+  animation: portal-content-progress 1.1s ease-in-out infinite;
+}
+@keyframes portal-content-progress {
+  from { background-position: -82% 0; }
+  to { background-position: 182% 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .shivanya-dashboard-shell.portal-content-progress-active .shivanya-shell-header-inner::after {
+    animation: none;
+    background: #2563eb;
+  }
+}

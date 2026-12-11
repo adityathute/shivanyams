@@ -23,7 +23,16 @@ class TransferError extends Error {
 }
 
 function DuplicateMatches({ matches }: { matches: DuplicateMatch[] }) {
-  return <ul>{matches.map(match => <li key={match.slug}>
+  const grouped = new Map<string, DuplicateMatch>();
+  for (const match of matches) {
+    const key = JSON.stringify([match.category, match.slug]);
+    const previous = grouped.get(key);
+    grouped.set(key, {
+      ...match,
+      reasons: [...new Set([...(previous?.reasons || []), ...match.reasons])],
+    });
+  }
+  return <ul>{Array.from(grouped, ([key, match]) => <li key={key}>
     <a href={`/admin/edit-post/${encodeURIComponent(match.category)}/${encodeURIComponent(match.slug)}`} target="_blank" rel="noopener noreferrer"><strong>{match.title}</strong></a>
     <div>{match.category} / {match.slug} · {match.status}</div>
     <small>{match.reasons.join(" · ")}</small>

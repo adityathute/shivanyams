@@ -1568,7 +1568,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
     : "";
 
   const suggestedPosts = useMemo(() => {
-    if (!selectedItem || previewItem) return [];
+    if (!selectedItem) return [];
     const source = selectedItem;
     const normalize = (value: string) => value.normalize("NFKC").trim().toLowerCase();
     const generic = /^(?:\\d{4}|government|jobs?|latest jobs?|recruitment|india|सरकारी|नोकरी|नौकरी)$/i;
@@ -1616,7 +1616,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
         || (Date.parse(b.item.updated_at || b.item.date) || 0) - (Date.parse(a.item.updated_at || a.item.date) || 0)
         || String(a.item.id).localeCompare(String(b.item.id)))
       .slice(0, 8);
-  }, [selectedItem, previewItem, rowsByType]);
+  }, [selectedItem, rowsByType]);
 
   const sidebarCategorySections = useMemo(() => {
     const orderKey = category;
@@ -1847,7 +1847,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
     if (post.importantLinks.length) jobShortcutKeys.push("importantLinks");
     if (linkedExams.length) jobShortcutKeys.push("examinationDetails");
     if (post.requiredDocuments?.length || post.photoRequirements?.length || post.signatureRequirements?.length) jobShortcutKeys.push("requirements");
-    if (!previewItem && post.relatedVideos?.length) jobShortcutKeys.push("relatedVideos");
+    if (post.relatedVideos?.length) jobShortcutKeys.push("relatedVideos");
   }
   if ((category === "admit-cards" || category === "results") && post) {
     if (admitCard || result) jobShortcutKeys.push("examinationDetails");
@@ -1886,7 +1886,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
     if (post.importantLinks.length) jobShortcutKeys.push("importantLinks");
     if (post.requiredDocuments?.length || post.photoRequirements?.length || post.signatureRequirements?.length) jobShortcutKeys.push("requirements");
     if (post.relatedTools.length && isPortalCategoryEnabled("tools")) jobShortcutKeys.push("relatedTools");
-    if (!previewItem && post.relatedVideos?.length) jobShortcutKeys.push("relatedVideos");
+    if (post.relatedVideos?.length) jobShortcutKeys.push("relatedVideos");
     if (!previewItem) jobShortcutKeys.push("faqs");
   }
   const shortcutLabels = {
@@ -3385,8 +3385,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                   </div>
                 ) : null}
                 </article>
-                {!previewItem ? (
-                  <>
+                <>
                     {post.relatedVideos?.length ? (
                       <section className="portal-post-related-videos" id={getShortcutTargetId("relatedVideos")} data-job-shortcut-target>
                         <h2>{renderPostSectionHeading("relatedVideos", language, post.relatedVideos.length)}</h2>
@@ -3455,6 +3454,9 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                         </div>
                       </section>
                     ) : null}
+                </>
+                {!previewItem ? (
+                  <>
                     {post.comments_enabled !== false ? <PostCommentsSection postId={post.postId} language={language} /> : null}
                     <div id={getShortcutTargetId("faqs")} data-job-shortcut-target><PostFAQSection postId={post.postId} faqs={post.faqs} language={language} /></div>
                   </>
@@ -3480,7 +3482,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                 <>
                 <NewsletterSubscribeButton language={language as "en" | "mr" | "hi"} />
                 {data.loading && sidebarCategorySections.length === 0 ? <PortalSidebarSkeleton /> : null}
-                {!previewItem && post?.relatedVideos?.length ? (
+                {post?.relatedVideos?.length ? (
                       <section className="portal-post-related-videos">
                         <h2>{renderPostSectionHeading("relatedVideos", language, post.relatedVideos.length)}</h2>
                         <div className="portal-post-related-videos-list">

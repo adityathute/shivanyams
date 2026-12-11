@@ -1062,6 +1062,7 @@ export function PortalDataProvider({
   const hydratedRef = useRef(false);
 
   const checkAndApply = useCallback(async (allowFallback: boolean) => {
+    const requestPath = window.location.pathname;
     let version: PortalRevision | null = null;
     try {
       const url = new URL(getPortalApiUrl("content-revision/"));
@@ -1113,7 +1114,8 @@ export function PortalDataProvider({
     }
 
     // Only confirmed content revision changes trigger background progress; silent polls and view-count updates do not.
-    const finishProgress = version && loadedRevisionRef.current !== version.revision ? beginPortalProgress() : undefined;
+    const isListing = /^\/(?:jobs|schemes|exams|examination|admit-cards|results|guides|videos|tools|search)?\/?$/.test(requestPath);
+    const finishProgress = isListing && version && loadedRevisionRef.current !== version.revision && window.location.pathname === requestPath ? beginPortalProgress(requestPath) : undefined;
     try {
       const nextData = await loadPortalData(AbortSignal.timeout(30000));
       if (!nextData.error && !nextData.failedTypes?.length) {

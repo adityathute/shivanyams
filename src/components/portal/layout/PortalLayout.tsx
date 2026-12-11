@@ -105,16 +105,19 @@ function PortalShell({ children }: { children: ReactNode }) {
   // Wait for authentication; do not overwrite an account or a manual selection.
   useEffect(() => {
     if (loading || languageReady) return;
-    const saved = readSavedLanguage();
-    if (isPortalLanguage(accountLanguage) || saved || hasAccount ||
-        pathname === "/admin" || pathname?.startsWith("/admin/")) {
-      if (isPortalLanguage(accountLanguage)) setLanguage(accountLanguage);
-      else if (saved) setLanguage(saved);
-      setLanguageReady(true);
-      return;
-    }
     const controller = new AbortController();
     const initialize = async () => {
+      // Defer initialization until after the effect; cleanup cancels stale work.
+      await Promise.resolve();
+      if (controller.signal.aborted) return;
+      const saved = readSavedLanguage();
+      if (isPortalLanguage(accountLanguage) || saved || hasAccount ||
+          pathname === "/admin" || pathname?.startsWith("/admin/")) {
+        if (isPortalLanguage(accountLanguage)) setLanguage(accountLanguage);
+        else if (saved) setLanguage(saved);
+        setLanguageReady(true);
+        return;
+      }
       let detected: Language | null = null;
       try {
         detected = await detectVisitorLanguage(getPortalApiUrl("visitor-language/"), controller.signal);

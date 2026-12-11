@@ -1,24 +1,27 @@
-// Client-only progress signals. No network interception or analytics tracking.
-let pending = 0;
+// Client-only progress signals, scoped to the page that requested the work.
+const pending = new Map<symbol, string>();
 const listeners = new Set<() => void>();
+let route = "";
 
 export function subscribePortalProgress(listener: () => void) {
   listeners.add(listener);
   return () => { listeners.delete(listener); };
 }
 
-export function getPortalProgress() {
-  return pending > 0;
+export function setPortalProgressRoute(path: string) {
+  route = path;
+  listeners.forEach(listener => listener());
 }
 
-export function beginPortalProgress() {
-  pending += 1;
+export function getPortalProgress() {
+  return [...pending.values()].some(path => path === route);
+}
+
+export function beginPortalProgress(path = typeof window === "undefined" ? "" : window.location.pathname) {
+  const token = Symbol();
+  pending.set(token, path);
   listeners.forEach(listener => listener());
-  let finished = false;
   return () => {
-    if (finished) return;
-    finished = true;
-    pending = Math.max(0, pending - 1);
-    listeners.forEach(listener => listener());
+    if (pending.delete(token)) listeners.forEach(listener => listener());
   };
 }

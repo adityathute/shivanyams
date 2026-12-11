@@ -156,7 +156,7 @@ export function getWorkflowListingDate(item: Item, language: string, now = Date.
     const dayNumber = (day: string) => Date.parse(day + "T00:00:00Z") / 86400000;
     const daysUntil = (day: string) => dayNumber(day) - dayNumber(today);
     const release = entry?.date_format === "range"
-      ? confirmedDay(entry.start_date)
+      ? (window.date ? window.start || "" : "")
       : date;
     const detail = item.admit_card_details;
     const hasLink = [detail?.download_url, detail?.login_url].some(value => {

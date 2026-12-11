@@ -14,7 +14,7 @@ export function setPortalProgressRoute(path: string) {
 }
 
 export function getPortalProgress() {
-  return [...pending.values()].some(path => path === route);
+  return [...pending.values()].some(path => path === route || path === "*");
 }
 
 export function beginPortalProgress(path = typeof window === "undefined" ? "" : window.location.pathname) {

@@ -21,11 +21,23 @@ export function setPortalProgressRoute(path: string) {
   notify();
 }
 
+export function clearPortalProgress() {
+  for (const entry of pending.values()) clearTimeout(entry.timer);
+  pending.clear();
+  notify();
+}
+
+export function needsListingProgress(path: string, loading: boolean, jobsReady?: boolean, failed = false) {
+  const listing = path === "/" || /^\/(?:jobs|schemes|exams|examination|admit-cards|results|guides|videos|tools|search)\/?$/.test(path);
+  return listing && !failed && (loading || (path === "/jobs" && jobsReady === false));
+}
+
 export function getPortalProgress() {
   return [...pending.values()].some(entry => entry.path === route || entry.path === "*");
 }
 
 export function beginPortalProgress(path = typeof window === "undefined" ? "" : window.location.pathname, timeout = 45000) {
+  if (typeof navigator !== "undefined" && navigator.onLine === false) return () => {};
   const token = Symbol();
   const finish = () => {
     const entry = pending.get(token);

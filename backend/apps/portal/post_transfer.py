@@ -33,7 +33,7 @@ MAX_ROWS = 500
 TRANSLATION = {"type": "object", "properties": {key: {"type": "string"} for key in ("en", "mr", "hi")}, "additionalProperties": False}
 RELATION = {"type": "object", "additionalProperties": False, "required": ["category", "slug", "relation_type"], "properties": {
     "category": {"enum": list(CATEGORIES)}, "slug": {"type": "string"},
-    "relation_type": {"enum": ["related", "job", "examination", "admit_card", "result", "video", "tool", "guide", "scheme"]},
+    "relation_type": {"enum": ["suggested", "related", "job", "examination", "admit_card", "result", "video", "tool", "guide", "scheme"]},
     "sort_order": {"type": "integer", "minimum": 0, "maximum": 32767},
 }}
 JSON_SCHEMAS = {

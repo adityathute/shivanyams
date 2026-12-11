@@ -12,6 +12,8 @@
 
 "use client";
 
+import { AdminLoadingSkeleton } from "../../../components/admin/AdminLoadingSkeleton";
+
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -169,7 +171,8 @@ export default function AdminQuestionsPage() {
     }
   }
 
-  if (loading || !isAdmin) return null;
+  if (loading) return <AdminLoadingSkeleton fullPage />;
+  if (!isAdmin) return null;
 
   return (
     <main className="admin-page admin-questions-page">
@@ -225,7 +228,7 @@ export default function AdminQuestionsPage() {
           </div>
 
           {error ? <div className="admin-error" role="alert">{error}</div> : null}
-          {loadingRows ? <div className="admin-empty">Loading questions...</div> : filteredRows.length === 0 ? (
+          {loadingRows ? <AdminLoadingSkeleton /> : filteredRows.length === 0 ? (
             <div className="admin-empty">No questions match these filters.</div>
           ) : (
             <div className="admin-table-wrap admin-questions-table-wrap">

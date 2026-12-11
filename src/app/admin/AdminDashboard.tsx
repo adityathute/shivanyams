@@ -55,7 +55,6 @@ import type { Category } from "../../components/portal/category/CategoryGrid";
 
 import "./../../styles/legacy/app/admin/admin.css";
 
-type PaginatedPosts = { results?: AdminPost[]; next?: string | null };
 
 type WebsiteAnalyticsPage = {
   path: string;
@@ -316,6 +315,61 @@ function retainEqual<T>(current: T, next: T): T {
   return JSON.stringify(current) === JSON.stringify(next) ? current : next;
 }
 
+function AdminSelectionSkeleton() {
+  return <div className="admin-toolbar-actions admin-bulk-activity admin-selection-toolbar admin-post-skeleton" aria-hidden="true">
+    <span className="admin-post-placeholder admin-selection-placeholder-control" />
+    <span className="admin-post-placeholder admin-selection-placeholder-count" />
+    <div className="admin-selection-actions">
+      {Array.from({ length: 4 }, (_, index) => <span key={index} className="admin-post-placeholder admin-selection-placeholder-button" />)}
+    </div>
+  </div>;
+}
+
+function AdminPostsSkeleton({ pageSize }: { pageSize: number }) {
+  return (
+    <div className="admin-table-wrap" role="status" aria-label="Loading posts" aria-busy="true">
+              <table className="admin-post-table admin-post-table-stable admin-post-skeleton" aria-hidden="true">
+                <colgroup>{[30,7,9,6,13,13,22].map((width, index) => <col key={index} style={{ width: `${width}%` }} />)}</colgroup><thead>
+                  <tr>{["Post", "Category", "Status", "Activity", "Published", "Last Changed", "Actions"].map(label => <th key={label}>{label}</th>)}</tr>
+                </thead>
+                <tbody>
+                  {Array.from({ length: Math.min(pageSize, 15) }, (_, index) => (
+                    <tr key={index}>
+                      <td><div className="admin-post-select-row">
+                        <span className="admin-post-placeholder admin-post-placeholder-check" />
+                        <div>
+                          <span className="admin-post-placeholder admin-post-placeholder-title" />
+                          <span className="admin-post-placeholder admin-post-placeholder-slug" />
+                        </div>
+                      </div></td>
+                      {Array.from({ length: 3 }, (_, column) => <td key={column}><span className="admin-post-placeholder admin-post-placeholder-badge" /></td>)}
+                      {Array.from({ length: 2 }, (_, column) => <td key={column}><span className="admin-post-placeholder admin-post-placeholder-date" /></td>)}
+                      <td><div className="admin-row-actions">{Array.from({ length: 5 }, (_, column) => <span key={column} className="admin-post-placeholder admin-post-placeholder-action" />)}</div></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+  );
+}
+
+function AdminInitialSkeleton() {
+  return <main className="admin-page" aria-busy="true" aria-label="Checking access">
+    <div className="admin-shell admin-post-skeleton">
+      <header className="admin-topbar">
+        <div><span className="admin-post-placeholder admin-auth-eyebrow" /><span className="admin-post-placeholder admin-auth-title" /><span className="admin-post-placeholder admin-auth-description" /></div>
+        <div className="admin-top-actions">{Array.from({ length: 4 }, (_, index) => <span key={index} className="admin-post-placeholder admin-selection-placeholder-button" />)}</div>
+      </header>
+      <section className="admin-post-panel">
+        <div className="admin-panel-heading"><span className="admin-post-placeholder admin-auth-title" /></div>
+        <div className="admin-filters">{Array.from({ length: 6 }, (_, index) => <span key={index} className="admin-post-placeholder admin-selection-placeholder-filter" />)}</div>
+        <AdminSelectionSkeleton />
+        <AdminPostsSkeleton pageSize={15} />
+      </section>
+    </div>
+  </main>;
+}
+
 function DashboardNumber({ value }: { value: number }) {
   return <>{formatCompactNumber(value)}</>;
 }
@@ -395,6 +449,7 @@ export default function AdminDashboard({ statisticsMode = false }: { statisticsM
   const [visitorPagesPage, setVisitorPagesPage] = useState(1);
   const [analyticsEventsPage, setAnalyticsEventsPage] = useState(1);
   const [analyticsPageSize, setAnalyticsPageSize] = useState(10);
+  const [exportingJson, setExportingJson] = useState(false);
   const [postsLoading, setPostsLoading] = useState(true);
   const [postsRefreshing, setPostsRefreshing] = useState(false);
   const adminRevisionRef = useRef<string | null>(null);
@@ -459,52 +514,15 @@ export default function AdminDashboard({ statisticsMode = false }: { statisticsM
         }
       } catch { /* fall back to fresh lists if revision endpoint is unavailable */ }
       if (signal.aborted || (revision !== null && revision === adminRevisionRef.current)) return;
-      const responses = await Promise.all(
-        CONTENT_KINDS.map(async (kind) => {
-          let url: string | null = `${API_URL}/admin/content/${kind.api}/`;
-          const rows: AdminPost[] = [];
-          while (url) {
-            const requestUrl: string = url;
-            const response: Response = await adminFetch(requestUrl, {
-              cache: "no-store", signal,
-            });
-            if (!response.ok) {
-              const body = await response.json().catch(() => ({}));
-              throw new Error(
-                body.detail ||
-                  `Unable to load ${kind.label} (${response.status}).`,
-              );
-            }
-            const payload: AdminPost[] | PaginatedPosts = await response.json();
-            const isPaginated = !Array.isArray(payload);
-            const pageRows: AdminPost[] = isPaginated
-              ? ((payload as PaginatedPosts).results ?? [])
-              : (payload as AdminPost[]);
-            rows.push(...pageRows);
-            const nextPage = isPaginated
-              ? (payload as PaginatedPosts).next
-              : null;
-            url = nextPage ? new URL(nextPage, API_URL).toString() : null;
-          }
-          return rows.map((post) => ({
-            ...post,
-            category:
-              post.category ??
-              ({
-                id: 0,
-                slug: kind.slug,
-                name_en: kind.label,
-                name_mr: kind.label,
-                name_hi: kind.label,
-                description_en: "",
-                description_mr: "",
-                description_hi: "",
-              } as Category),
-          }));
-        }),
-      );
+      const response = await adminFetch(API_URL + "/admin/post-listing/", { cache: "no-store", signal });
+      if (!response.ok) {
+        const body = await response.json().catch(() => ({}));
+        throw new Error(body.detail || `Unable to load posts (${response.status}).`);
+      }
+      const payload: unknown = await response.json();
+      if (!Array.isArray(payload)) throw new Error("Invalid admin post listing response.");
       if (signal.aborted) return;
-      const rows = responses.flat().sort(compareLastChangedDates);
+      const rows = (payload as AdminPost[]).sort(compareLastChangedDates);
       setPosts((current) => {
         const byId = new Map(current.map((row) => [row.id, row]));
         const next = rows.map((row) => {
@@ -1461,55 +1479,64 @@ export default function AdminDashboard({ statisticsMode = false }: { statisticsM
     }
   }
 
-  function exportCsv() {
-    const columns = [
-      "id",
-      "title_en",
-      "slug",
-      "category",
-      "category_slug",
-      "status",
-      "is_active",
-      "views_count",
-      "unique_visitors_count",
-      "users_count",
-      "published_at",
-      "created_at",
-      "updated_at",
-    ];
-    const rows = sortedPosts.map((post) => [
-      post.id,
-      post.title_en,
-      post.slug,
-      post.category.name_en,
-      post.category.slug,
-      post.status,
-      post.is_active ?? "",
-      post.views_count ?? 0,
-      post.unique_visitors_count ?? 0,
-      post.users_count ?? 0,
-      post.published_at ?? "",
-      post.created_at ?? "",
-      getLastChangedDate(post) ?? "",
-    ]);
-    const csv = [columns, ...rows]
-      .map((row) =>
-        row
-          .map((value) => `"${String(value ?? "").replaceAll('"', '""')}"`)
-          .join(","),
-      )
-      .join("\r\n");
-
-    // UTF-8 BOM helps Excel correctly recognize Marathi/Hindi and other Unicode text.
-    const blob = new Blob(["\uFEFF", csv], {
-      type: "text/csv;charset=utf-8;",
-    });
+  function saveExport(blob: Blob, filename: string) {
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement("a");
     anchor.href = url;
-    anchor.download = "shivanyams-posts.csv";
+    anchor.download = filename;
+    document.body.appendChild(anchor);
     anchor.click();
-    URL.revokeObjectURL(url);
+    anchor.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  function exportCsv() {
+    const selected = sortedPosts.filter(post => selectedIds.has(post.id));
+    if (!selected.length) return;
+    const columns = ["Post ID", "Post Title", "Slug", "Category", "Publishing Status", "Activity Status", "Total Views", "Unique Visitors", "Registered Viewers", "Created Date", "Published Date", "Last Changed Date", "Latest Version", "Published Version", "Unpublished Changes"];
+    const rows = selected.map(post => [
+      post.id, post.title_en, post.slug, post.category.name_en, post.status,
+      post.is_active === false ? "Inactive" : "Active",
+      post.views_count ?? 0, post.unique_visitors_count ?? 0, post.users_count ?? 0,
+      post.created_at ?? "", post.published_at ?? "", getLastChangedDate(post) ?? "",
+      post.latest_version_number ?? "", post.published_version_number ?? "", post.has_unpublished_changes ? "Yes" : "No",
+    ]);
+    const totals = ["TOTAL (sum of post counters)", "", "", "", "", "",
+      selected.reduce((sum, post) => sum + (post.views_count ?? 0), 0),
+      selected.reduce((sum, post) => sum + (post.unique_visitors_count ?? 0), 0),
+      selected.reduce((sum, post) => sum + (post.users_count ?? 0), 0),
+      "", "", "", "", "", ""];
+    const csv = [columns, ...rows, totals].map(row => row.map(value => {
+      const raw = String(value ?? "");
+      const safe = typeof value === "string" && /^[\\s]*[=+@-]/.test(raw) ? "'" + raw : raw;
+      return '"' + safe.replaceAll('"', '""') + '"';
+    }).join(",")).join("\r\n");
+    saveExport(new Blob(["\uFEFF", csv], { type: "text/csv;charset=utf-8;" }), "shivanyams-posts.csv");
+  }
+
+  async function exportJson(rows: AdminPost[]) {
+    if (!rows.length || exportingJson) return;
+    setExportingJson(true);
+    setError("");
+    try {
+      const response = await adminFetch(API_URL + "/admin/post-transfer/bulk-export/", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ids: rows.map(post => post.id) }),
+      });
+      if (!response.ok) {
+        const body = await response.json().catch(() => ({}));
+        throw new Error(body.detail || `Export failed (${response.status}).`);
+      }
+      const filename = rows.length === 1
+        ? `shivanyams-${rows[0].category.slug}-${rows[0].slug}.json`
+        : "shivanyams-posts.zip";
+      saveExport(await response.blob(), filename);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Export failed.");
+    } finally {
+      setExportingJson(false);
+    }
   }
 
   const dashboardActions = [
@@ -1520,7 +1547,8 @@ export default function AdminDashboard({ statisticsMode = false }: { statisticsM
     { href: "/admin/reports", label: "Reports", icon: <ReportIcon size={16} color="#F59E0B" /> },
   ];
 
-  if (loading || !isAdmin) return null;
+  if (loading) return <AdminInitialSkeleton />;
+  if (!isAdmin) return null;
 
   return (
     <main className="admin-page">
@@ -1594,22 +1622,12 @@ export default function AdminDashboard({ statisticsMode = false }: { statisticsM
               <p>View, search, edit and manage every category.</p>
             </div>
             <div className="admin-toolbar-actions">
-              <button
-                type="button"
-                className="admin-refresh-button admin-toolbar-action admin-export-button"
-                onClick={exportCsv}
-                aria-label="Export posts as CSV"
-                title="Export CSV"
-              >
-                <DownloadIcon size={16} />
-                <span>Export CSV</span>
-              </button>
               <div className="admin-posts-total" aria-live="polite">
-                <strong><DashboardNumber value={counts.published} /></strong>
+                <strong>{postsLoading ? <span className="admin-post-skeleton"><span className="admin-post-placeholder admin-selection-placeholder-number" /></span> : <DashboardNumber value={posts.filter(post => post.status === "published" && post.is_active !== false && Boolean(post.published_at)).length} />}</strong>
                 <span>Published posts</span>
               </div>
               <div className="admin-posts-total" aria-live="polite">
-                <strong><DashboardNumber value={posts.length} /></strong>
+                <strong>{postsLoading ? <span className="admin-post-skeleton"><span className="admin-post-placeholder admin-selection-placeholder-number" /></span> : <DashboardNumber value={posts.length} />}</strong>
                 <span>Total posts</span>
               </div>
               <button
@@ -1728,32 +1746,43 @@ export default function AdminDashboard({ statisticsMode = false }: { statisticsM
 
           {error && <div className="admin-error">{error}</div>}
           {bulkNotice && <p role="status">{bulkNotice}</p>}
-          {!postsLoading && filteredPosts.length > 0 && (
-            <div className="admin-toolbar-actions admin-bulk-activity">
-              <Checkbox size="sm" label="Select page" checked={allPageSelected} disabled={selectionLocked} onChange={(event) => selectPosts(visiblePosts, event.target.checked)} />
-              <button type="button" className="admin-refresh-button" disabled={selectionLocked} onClick={() => selectPosts(filteredPosts, true)}>Select all {filteredPosts.length} matching posts</button>
+          {postsLoading ? <AdminSelectionSkeleton /> : (
+            <div className="admin-toolbar-actions admin-bulk-activity admin-selection-toolbar">
+              <div className="admin-selection-control">
+                <Checkbox size="sm" aria-label="Select current page" checked={allPageSelected} disabled={selectionLocked || !visiblePosts.length} onChange={(event) => selectPosts(visiblePosts, event.target.checked)} />
+                <Dropdown placement="bottom-start" closeOnOutsideClick closeOnEscape closeOnSelect>
+                  <DropdownTrigger className="admin-selection-trigger" aria-label="Selection options" disabled={selectionLocked || !filteredPosts.length}>{null}</DropdownTrigger>
+                  <DropdownContent className="admin-selection-menu">
+                    <DropdownItem onClick={() => { if (!selectionLocked) selectPosts(visiblePosts, true); }}>Select current page ({visiblePosts.length})</DropdownItem>
+                    <DropdownItem onClick={() => { if (!selectionLocked) selectPosts(filteredPosts, true); }}>Select all matching posts ({filteredPosts.length})</DropdownItem>
+                    <DropdownItem onClick={() => { if (!selectionLocked) setSelectedIds(new Set()); }}>Clear selection</DropdownItem>
+                  </DropdownContent>
+                </Dropdown>
+              </div>
               <span aria-live="polite">{selectedMatching.length} selected</span>
-              <button type="button" className="admin-refresh-button" disabled={selectionLocked || !selectedMatching.length} onClick={() => setSelectedIds(new Set())}>Clear</button>
-              <button type="button" className="admin-refresh-button" disabled={selectionLocked || !selectedMatching.length} onClick={() => setBulkTarget({ ids: selectedMatching.map((post) => post.id), active: true })}>Activate</button>
-              <button type="button" className="admin-refresh-button" disabled={selectionLocked || !selectedMatching.length} onClick={() => setBulkTarget({ ids: selectedMatching.map((post) => post.id), active: false })}>Deactivate</button>
+              {selectedMatching.length > 0 && <button type="button" className="admin-selection-clear" aria-label="Clear selection" title="Clear selection" disabled={selectionLocked} onClick={() => setSelectedIds(new Set())}><CloseIcon size={14} /></button>}
+              <div className="admin-selection-actions">
+                <button type="button" className="admin-refresh-button" disabled={selectionLocked || !selectedMatching.length} onClick={exportCsv}><DownloadIcon size={16} /> Export CSV</button>
+                <button type="button" className="admin-refresh-button" disabled={selectionLocked || exportingJson || !selectedMatching.length} onClick={() => void exportJson(selectedMatching)}><DownloadIcon size={16} /> {exportingJson ? "Exporting…" : "Export JSON"}</button>
+                <button type="button" className="admin-refresh-button" disabled={selectionLocked || !selectedMatching.length} onClick={() => setBulkTarget({ ids: selectedMatching.map((post) => post.id), active: true })}>Activate</button>
+                <button type="button" className="admin-refresh-button" disabled={selectionLocked || !selectedMatching.length} onClick={() => setBulkTarget({ ids: selectedMatching.map((post) => post.id), active: false })}>Deactivate</button>
+              </div>
             </div>
           )}
           {postsLoading ? (
-            <div className="admin-empty">Loading posts...</div>
+            <AdminPostsSkeleton pageSize={pageSize} />
           ) : filteredPosts.length === 0 ? (
             <div className="admin-empty">No posts found for these filters.</div>
           ) : (
             <div className="admin-table-wrap">
-              <table className="admin-post-table">
+              <table className="admin-post-table admin-post-table-stable">
+                <colgroup>{[30,7,9,6,13,13,22].map((width, index) => <col key={index} style={{ width: `${width}%` }} />)}</colgroup>
                 <thead>
                   <tr>
                     <th>Post</th>
                     <th>Category</th>
                     <th>Status</th>
                     <th>Activity</th>
-                    <th>Views</th>
-                    <th>Visitors</th>
-                    <th>Users</th>
                     <th>Published</th>
                     <th>Last Changed</th>
                     <th>Actions</th>
@@ -1796,11 +1825,6 @@ export default function AdminDashboard({ statisticsMode = false }: { statisticsM
                             {post.is_active === false ? "Inactive" : "Active"}
                           </span>
                         </td>
-                        <td>{formatCompactNumber(post.views_count)}</td>
-                        <td>
-                          {formatCompactNumber(post.unique_visitors_count)}
-                        </td>
-                        <td>{formatCompactNumber(post.users_count)}</td>
                         <td>
                           {formatAdminDateTime(post.published_at)}
                         </td>
@@ -1845,6 +1869,7 @@ export default function AdminDashboard({ statisticsMode = false }: { statisticsM
                                 Publish
                               </button>
                             )}
+                            <button type="button" disabled={exportingJson || selectionLocked} onClick={() => void exportJson([post])}>JSON</button>
                             <button
                               className="danger"
                               disabled={bulkBusy || bulkTarget !== null || busyPost === post.id}
@@ -1861,15 +1886,15 @@ export default function AdminDashboard({ statisticsMode = false }: { statisticsM
               </table>
             </div>
           )}
-          <div className="admin-table-footer">
-            <span>
+          <div className="admin-table-footer" aria-busy={postsLoading}>
+            {postsLoading ? <span className="admin-post-skeleton"><span className="admin-post-placeholder admin-auth-description" /></span> : <span>
               Showing {sortedPosts.length ? (page - 1) * pageSize + 1 : 0}–
               {Math.min(page * pageSize, sortedPosts.length)} of{" "}
               {formatCompactNumber(sortedPosts.length)} filtered posts ·{" "}
               {formatCompactNumber(posts.filter((post) => post.is_active !== false).length)} active ·{" "}
               {formatCompactNumber(posts.filter((post) => post.is_active === false).length)} inactive
               · <DashboardNumber value={posts.length} /> total
-            </span>
+            </span>}
             <div className="admin-pagination">
               <select
                 value={pageSize}
@@ -1885,7 +1910,7 @@ export default function AdminDashboard({ statisticsMode = false }: { statisticsM
                 <option value={50}>50 rows</option>
               </select>
               <button
-                disabled={page <= 1}
+                disabled={postsLoading || page <= 1}
                 onClick={() => setPage((value) => value - 1)}
               >
                 Previous
@@ -1894,7 +1919,7 @@ export default function AdminDashboard({ statisticsMode = false }: { statisticsM
                 Page {page} of {pageCount}
               </span>
               <button
-                disabled={page >= pageCount}
+                disabled={postsLoading || page >= pageCount}
                 onClick={() => setPage((value) => value + 1)}
               >
                 Next

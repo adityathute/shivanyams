@@ -6,9 +6,13 @@
 import json
 import re
 from difflib import SequenceMatcher
+from io import BytesIO
 from urllib.parse import urlsplit
+from zipfile import ZIP_DEFLATED, BadZipFile, ZipFile
 
+from django.core.serializers.json import DjangoJSONEncoder
 from django.db import IntegrityError, transaction
+from django.http import HttpResponse
 from django.shortcuts import get_object_or_404
 from rest_framework import serializers, status
 from rest_framework.exceptions import ValidationError
@@ -29,7 +33,7 @@ MAX_ROWS = 500
 TRANSLATION = {"type": "object", "properties": {key: {"type": "string"} for key in ("en", "mr", "hi")}, "additionalProperties": False}
 RELATION = {"type": "object", "additionalProperties": False, "required": ["category", "slug", "relation_type"], "properties": {
     "category": {"enum": list(CATEGORIES)}, "slug": {"type": "string"},
-    "relation_type": {"enum": ["related", "job", "examination", "admit_card", "result", "video", "tool", "guide", "scheme"]},
+    "relation_type": {"enum": ["suggested", "related", "job", "examination", "admit_card", "result", "video", "tool", "guide", "scheme"]},
     "sort_order": {"type": "integer", "minimum": 0, "maximum": 32767},
 }}
 JSON_SCHEMAS = {
@@ -238,8 +242,8 @@ def check_duplicate_slug(payload):
         }]})
 
 
-def prepare(request):
-    data = request.data
+def prepare(request, data=None, mode="create", batch_ids=None):
+    data = request.data if data is None else data
     limit_structure(data)
     if len(json.dumps(data, ensure_ascii=False).encode("utf-8")) > MAX_BYTES:
         raise ValidationError({"file": "Maximum file size is 2 MB."})
@@ -251,18 +255,64 @@ def prepare(request):
     payload = dict(data["post"])
     if not payload["title_en"].strip() or not payload["slug"].strip():
         raise ValidationError({"title_en": "English title and unique slug are required."})
-    check_duplicate_slug(payload)
+    target_id = request.query_params.get("target_id")
+    if target_id:
+        if mode != "update" or not target_id.isdecimal():
+            raise ValidationError({"file": "Invalid update target."})
+        existing = get_object_or_404(Post.objects.select_for_update(), pk=int(target_id), category=category)
+        if Post.objects.filter(slug__iexact=payload["slug"]).exclude(pk=existing.pk).exists():
+            check_duplicate_slug(payload)
+    else:
+        existing = Post.objects.select_for_update().filter(slug__iexact=payload["slug"]).first()
+    if existing and (mode == "create" or existing.category_id != category.pk):
+        check_duplicate_slug(payload)
+    if mode == "update" and not existing:
+        raise ValidationError({"slug": "Existing post not found."})
     relations = []
     for item in payload.get("related_posts", []):
-        target = Post.objects.filter(category__slug=item["category"], slug=item["slug"], status=Post.Status.PUBLISHED, is_active=True, published_at__isnull=False, category__is_active=True).first()
-        if not target:
-            raise ValidationError({"related_posts": "Active published target not found: " + item["slug"]})
+        target = Post.objects.filter(category__slug=item["category"], slug=item["slug"], is_active=True, category__is_active=True).first()
+        if not target or not ((target.status == Post.Status.PUBLISHED and target.published_at) or target.pk in (batch_ids or set())):
+            raise ValidationError({"related_posts": "Active published or earlier batch target not found: " + item["slug"]})
         relations.append({"target_post_id": target.pk, "relation_type": item["relation_type"], "sort_order": item.get("sort_order", 0)})
     if "related_posts" in payload:
         payload["related_posts"] = relations
-    writer = PostWriteSerializer(data=payload, context={"request": request})
+    if existing:
+        baseline = dict(PostWriteSerializer(existing).data)
+        published_number = max(existing.versions.filter(is_published=True).values_list("version_number", flat=True), default=0)
+        pending = existing.versions.filter(is_published=False, version_number__gt=published_number).order_by("-version_number").first()
+        if pending:
+            baseline.update(pending.payload)
+        baseline.update(payload)
+        payload = baseline
+    writer = PostWriteSerializer(instance=existing, data=payload, context={"request": request, "batch_draft_ids": batch_ids or set()})
     writer.is_valid(raise_exception=True)
-    return category, writer
+    return category, writer, payload
+
+
+def save_import(request, category, writer, payload):
+    actor = str(request.user.id)
+    post = writer.instance
+    if post is None:
+        post = writer.save(category=category, owner_auth_id=actor, status=Post.Status.DRAFT, published_at=None, published_by_auth_id="")
+        snapshot = PostWriteSerializer(post).data
+    elif post.status != Post.Status.PUBLISHED or not post.published_at:
+        post = writer.save()
+        snapshot = PostWriteSerializer(post).data
+    else:
+        snapshot = payload
+        if not post.versions.filter(is_published=True).exists():
+            latest = max(post.versions.values_list("version_number", flat=True), default=0)
+            PostVersion.objects.create(post=post, version_number=latest + 1, payload=PostWriteSerializer(post).data, is_published=True, created_by_auth_id=actor, published_at=post.published_at, published_by_auth_id=post.published_by_auth_id)
+    published_number = max(post.versions.filter(is_published=True).values_list("version_number", flat=True), default=0)
+    pending = post.versions.filter(is_published=False, version_number__gt=published_number).order_by("-version_number").first()
+    if pending:
+        pending.payload = snapshot
+        pending.created_by_auth_id = actor
+        pending.save(update_fields=["payload", "created_by_auth_id", "updated_at"])
+    else:
+        latest = max(post.versions.values_list("version_number", flat=True), default=0)
+        PostVersion.objects.create(post=post, version_number=latest + 1, payload=snapshot, is_published=False, created_by_auth_id=actor)
+    return post
 
 
 def project(value, schema):
@@ -290,50 +340,151 @@ class PostTransferContract(APIView):
             "Related posts must reference existing published category and slug, never database IDs. "
             "Tool instructions belong in tool_details.configuration.instructions. "
             "Do not include status, ownership, analytics or database IDs (guide section IDs are allowed). "
-            "Return one valid JSON file, maximum 2 MB. Import creates a draft only. "
+            "Return one valid JSON file, maximum 2 MB. Import creates or updates draft revisions. Bulk import accepts up to 100 posts in a JSON array or ZIP of JSON files. Use existing category and slug for updates. Publish linked parents before children. "
             "The template is an inventory, not a publishable example; remove unused optional fields before upload.\n"
         )
         return Response({"schema": schema, "template": template(kind), "instructions": instructions})
+
+
+def read_import_archive(upload):
+    if upload.size > 20 * MAX_BYTES:
+        raise ValidationError({"file": "ZIP exceeds 40 MB."})
+    try:
+        with ZipFile(upload) as archive:
+            entries = [entry for entry in archive.infolist() if not entry.is_dir()]
+            if not entries or len(entries) > 100:
+                raise ValidationError({"file": "ZIP must contain 1 to 100 JSON files."})
+            if sum(entry.file_size for entry in entries) > 20 * MAX_BYTES:
+                raise ValidationError({"file": "Extracted ZIP exceeds 40 MB."})
+            documents = []
+            for entry in entries:
+                if not entry.filename.lower().endswith(".json") or entry.file_size > MAX_BYTES or entry.flag_bits & 1:
+                    raise ValidationError({"file": "Only unencrypted JSON files up to 2 MB are allowed in ZIP."})
+                with archive.open(entry) as stream:
+                    content = stream.read(MAX_BYTES + 1)
+                if len(content) > MAX_BYTES:
+                    raise ValidationError({"file": "JSON entry exceeds 2 MB."})
+                try:
+                    parsed = json.loads(content.decode("utf-8-sig"))
+                except (UnicodeError, ValueError) as exc:
+                    raise ValidationError({"file": "Invalid JSON in " + entry.filename}) from exc
+                documents.extend(parsed if isinstance(parsed, list) else [parsed])
+                if len(documents) > 100:
+                    raise ValidationError({"file": "Maximum 100 posts per import."})
+            return documents
+    except (BadZipFile, OSError, RuntimeError, NotImplementedError) as exc:
+        raise ValidationError({"file": "Invalid or unsupported ZIP archive."}) from exc
 
 
 class PostTransferImport(APIView):
     permission_classes = [IsPortalAdmin]  # noqa: RUF012 - DRF class policy
 
     def post(self, request):
-        category, writer = prepare(request)
-        matches = duplicate_matches(category, writer.validated_data)
-        if any(row["blocking"] for row in matches):
-            raise ValidationError({"file": ["Matching post content already exists."], "matches": matches[:10]})
-        if request.query_params.get("validate") == "1":
-            return Response({"valid": True, "category": category.slug, "title": writer.validated_data["title_en"], "slug": writer.validated_data["slug"], "status": "draft", "matches": matches[:10]})
-        if matches and request.query_params.get("confirm_duplicates") != "1":
-            raise ValidationError({"file": ["Review possible duplicate posts before importing."], "matches": matches[:10]})
+        mode = request.query_params.get("mode", "create")
+        if mode not in ("create", "update", "upsert"):
+            raise ValidationError({"mode": "Unsupported import mode."})
+        validate_only = request.query_params.get("validate") == "1"
+        upload = request.FILES.get("archive")
+        data = read_import_archive(upload) if upload is not None else request.data
+        batch = isinstance(data, list)
+        documents = data if batch else [data]
+        if not documents or len(documents) > 100 or any(not isinstance(row, dict) for row in documents):
+            raise ValidationError({"file": "Provide one post or an array of up to 100 posts."})
+        if len(json.dumps(data, ensure_ascii=False).encode("utf-8")) > 20 * MAX_BYTES:
+            raise ValidationError({"file": "Batch exceeds 40 MB."})
+        if request.query_params.get("target_id") and (batch or len(documents) != 1):
+            raise ValidationError({"file": "Import exactly one JSON post when editing an existing post."})
+        order = {"jobs": 0, "exams": 1, "admit-cards": 2, "results": 3}
+        documents = sorted(documents, key=lambda row: order.get(str(row.get("category")), 4))
+        seen = set()
+        results = []
+        batch_ids = set()
         try:
             with transaction.atomic():
-                post = writer.save(category=category, owner_auth_id=str(request.user.id), status=Post.Status.DRAFT, published_at=None, published_by_auth_id="")
-                PostVersion.objects.create(post=post, version_number=1, payload=PostWriteSerializer(post).data, is_published=False, created_by_auth_id=str(request.user.id))
+                for document in documents:
+                    category, writer, payload = prepare(request, document, mode, batch_ids)
+                    slug = writer.validated_data["slug"]
+                    if slug.casefold() in seen:
+                        raise ValidationError({"slug": "Duplicate slug in batch: " + slug})
+                    seen.add(slug.casefold())
+                    matches = [] if writer.instance else duplicate_matches(category, writer.validated_data)
+                    if any(row["blocking"] for row in matches):
+                        raise ValidationError({"file": ["Matching post content already exists."], "matches": matches[:10]})
+                    if matches and not validate_only and request.query_params.get("confirm_duplicates") != "1":
+                        raise ValidationError({"file": ["Review possible duplicate posts before importing."], "matches": matches[:10]})
+                    action = "update" if writer.instance else "create"
+                    post = save_import(request, category, writer, payload)
+                    batch_ids.add(post.pk)
+                    results.append({"id": post.pk, "slug": post.slug, "category": category.slug, "title": writer.validated_data["title_en"], "status": "draft", "action": action, "matches": matches[:10]})
+                if validate_only:
+                    transaction.set_rollback(True)
         except IntegrityError:
             raise ValidationError({"file": "A conflicting slug, tool key or other unique field already exists."})
-        return Response({"id": post.pk, "slug": post.slug, "category": category.slug, "status": "draft"}, status=status.HTTP_201_CREATED)
+        if batch:
+            return Response({"valid": True, "count": len(results), "results": results}, status=status.HTTP_200_OK if validate_only else status.HTTP_201_CREATED)
+        result = results[0]
+        if validate_only:
+            result.pop("id", None)
+        return Response({"valid": True, **result}, status=status.HTTP_200_OK if validate_only else status.HTTP_201_CREATED)
+
+
+def export_post_payload(post):
+    kind = post.category.slug
+    schema = contract(kind)
+    data = dict(PostWriteSerializer(post).data)
+    published_number = max(post.versions.filter(is_published=True).values_list("version_number", flat=True), default=0)
+    pending = post.versions.filter(is_published=False, version_number__gt=published_number).order_by("-version_number").first()
+    if pending:
+        data.update(pending.payload)
+    relations = []
+    for row in data.get("related_posts", []):
+        target = Post.objects.filter(pk=row.get("target_post_id") or (row.get("target_post") or row.get("post") or {}).get("id")).select_related("category").first()
+        if target:
+            relations.append({"category": target.category.slug, "slug": target.slug, "relation_type": row["relation_type"], "sort_order": row.get("sort_order", 0)})
+    data["related_posts"] = relations
+    clean = project(data, schema["properties"]["post"])
+    clean = {key: value for key, value in clean.items() if key not in DETAIL_SERIALIZERS or value is not None}
+    return {"schema_version": VERSION, "category": kind, "post": clean}
 
 
 class PostTransferExport(APIView):
-    permission_classes = [IsPortalAdmin]  # noqa: RUF012 - DRF class policy
+    permission_classes = (IsPortalAdmin,)
 
     def get(self, request, kind, slug):
-        schema = contract(kind)
-        post = get_object_or_404(Post, category__slug=kind, slug=slug)
-        data = dict(PostWriteSerializer(post).data)
-        published_number = max(post.versions.filter(is_published=True).values_list("version_number", flat=True), default=0)
-        pending = post.versions.filter(is_published=False, version_number__gt=published_number).order_by("-version_number").first()
-        if pending:
-            data.update(pending.payload)
-        relations = []
-        for row in data.get("related_posts", []):
-            target = Post.objects.filter(pk=row.get("target_post_id") or (row.get("target_post") or row.get("post") or {}).get("id")).select_related("category").first()
-            if target:
-                relations.append({"category": target.category.slug, "slug": target.slug, "relation_type": row["relation_type"], "sort_order": row.get("sort_order", 0)})
-        data["related_posts"] = relations
-        clean = project(data, schema["properties"]["post"])
-        clean = {key: value for key, value in clean.items() if key not in DETAIL_SERIALIZERS or value is not None}
-        return Response({"schema_version": VERSION, "category": kind, "post": clean})
+        contract(kind)
+        post = get_object_or_404(Post.objects.select_related("category"), category__slug=kind, slug=slug)
+        response = Response(export_post_payload(post))
+        response["Cache-Control"] = "private, no-store"
+        return response
+
+
+class PostTransferBulkExport(APIView):
+    permission_classes = (IsPortalAdmin,)
+
+    def post(self, request):
+        ids = request.data.get("ids")
+        if not isinstance(ids, list) or not ids or len(ids) > 500 or any(
+            type(pk) is not int or pk <= 0 for pk in ids
+        ):
+            raise ValidationError({"detail": "Select 1–500 valid post IDs."})
+        ids = set(ids)
+        posts = list(Post.objects.filter(pk__in=ids, category__slug__in=CATEGORIES).select_related("category").order_by("pk"))
+        if len(posts) != len(ids):
+            raise ValidationError({"detail": "Some selected posts no longer exist."})
+        if len(posts) == 1:
+            post = posts[0]
+            response = Response(export_post_payload(post))
+            response["Cache-Control"] = "private, no-store"
+            return response
+        output = BytesIO()
+        with ZipFile(output, "w", compression=ZIP_DEFLATED) as archive:
+            for post in posts:
+                payload = export_post_payload(post)
+                archive.writestr(
+                    f"{post.category.slug}/{post.pk}-{post.slug}.json",
+                    json.dumps(payload, cls=DjangoJSONEncoder, ensure_ascii=False, indent=2),
+                )
+        response = HttpResponse(output.getvalue(), content_type="application/zip")
+        response["Content-Disposition"] = 'attachment; filename="shivanyams-posts.zip"'
+        response["Cache-Control"] = "private, no-store"
+        return response

@@ -11,6 +11,7 @@
  */
 "use client";
 
+import { beginPortalProgress } from "../../../lib/portal-progress";
 import { getPortalText } from "../../../i18n/dictionaries/portal-dictionary";
 import { withOutboundUtm } from "../utils/outbound-utm";
 
@@ -414,6 +415,16 @@ function renderGuideText(value: string) {
   return guideLinkParts(value).map((part, index) => part.href
     ? <a key={index} className="portal-guide-inline-link" href={withOutboundUtm(part.href, "guide_inline")} target="_blank" rel="noopener noreferrer">{part.text}</a>
     : part.text);
+}
+
+function WorkflowGuidePoints({ value, numbered = false }: { value: string; numbered?: boolean }) {
+  const lines = value.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+  const explicitSteps = numbered ? getExamApplicationSteps(value) : [];
+  const items = explicitSteps.length ? explicitSteps.map(step => step.text) : lines.map(line => line.replace(/^(?:[•●▪-]\s+|[0-9०-९]+[.)]\s+)/, ""));
+  return <div className="portal-education-post-card portal-guide-list">
+    {numbered ? <ol className="portal-exam-application-steps" role="list">{items.map((item, index) => <li key={index}><span className="portal-exam-step-number" aria-hidden="true">{index + 1}</span><div className="portal-exam-step-text"><p className="portal-guide-text">{renderGuideText(item)}</p></div></li>)}</ol>
+      : <ul className="portal-guide-point-list" role="list">{items.map((item, index) => <li key={index}><span className="portal-guide-point-marker" aria-hidden="true">•</span><div><p className="portal-guide-text">{renderGuideText(item)}</p></div></li>)}</ul>}
+  </div>;
 }
 
 function guideHeading(section: GuideSection, language: CategoryLanguage) {
@@ -1062,19 +1073,60 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
   // The route may hydrate before the public catalogue finishes loading.
   const detailPending = !previewItem && !initialItem && !verifiedDetail && !data.loading;
   const currentItem = verifiedDetail ? verifiedDetail.item : initialItem;
+  const postRevisionRef = useRef<{ key: string; value: string } | null>(null);
+  const readyDetailRef = useRef<string | null>(null);
+  const progressRef = useRef<(() => void) | undefined>(undefined);
 
-  // Refresh just this post, not the route or the tool workspace. Admin preview
-  // remains isolated and private FAQs are never shared between viewer identities.
+  // End tracked work after React commits the verified detail (including 404).
+  useLayoutEffect(() => {
+    if (verifiedDetail) {
+      readyDetailRef.current = detailKey;
+      progressRef.current?.();
+      progressRef.current = undefined;
+    }
+  }, [verifiedDetail, detailKey]);
+
+  // Check the current post independently of catalogue changes. Only a confirmed
+  // change or a missing essential detail starts visible progress.
   useEffect(() => {
     if (previewItem || authLoading || !slug || !isPortalCategoryEnabled(category)) return;
     const controller = new AbortController();
     let inFlight = false;
-    async function updateDetail() {
-      if (inFlight || controller.signal.aborted) return;
+    let queued = false;
+    const stop = () => {
+      progressRef.current?.();
+      progressRef.current = undefined;
+    };
+    async function updateDetail(force = false) {
+      if (controller.signal.aborted || navigator.onLine === false) return;
+      if (inFlight) { queued = true; return; }
       inFlight = true;
+      let awaitingCommit = false;
       try {
+        const prior = postRevisionRef.current?.key === detailKey ? postRevisionRef.current.value : null;
+        const missing = !initialItem && readyDetailRef.current !== detailKey;
+        if (missing && !progressRef.current) progressRef.current = beginPortalProgress();
+        const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(30000)]);
+        const revisionUrl = new URL(getPortalApiUrl("content-revision/"));
+        revisionUrl.searchParams.set("kind", category);
+        revisionUrl.searchParams.set("slug", slug);
+        let nextRevision: string | null = null;
+        try {
+          const response = await fetch(revisionUrl, { cache: "no-store", credentials: "omit", signal });
+          if (response.ok) {
+            const payload = await response.json() as { post_revision?: string };
+            if (typeof payload.post_revision === "string") nextRevision = payload.post_revision;
+          }
+        } catch {
+          // Older deployments or failed revision checks fall back to a silent detail read.
+        }
+        if (controller.signal.aborted) return;
+        if (!force && !missing && prior && nextRevision === prior) return;
+        if (prior && nextRevision && prior !== nextRevision && !progressRef.current) {
+          progressRef.current = beginPortalProgress();
+        }
         const url = getPortalApiUrl(`content/${category}/${encodeURIComponent(slug)}/`);
-        const options = { cache: "no-store" as const, signal: controller.signal };
+        const options = { cache: "no-store" as const, signal };
         const response = viewerKey
           ? await authenticatedFetch(url, options)
           : await fetch(url, { ...options, credentials: "omit" });
@@ -1085,115 +1137,123 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
           if (!payload?.slug || payload.slug !== slug) throw new Error("Invalid post response.");
           item = category === "videos" && !isPublicVideoAvailable(payload) ? null : mapPost(payload, categoryItemTypes[category]);
         }
-        if (!controller.signal.aborted) setDetailState((old) =>
-          old?.key === detailKey && JSON.stringify(old.item) === JSON.stringify(item) ? old : { key: detailKey, item });
+        if (controller.signal.aborted) return;
+        if (nextRevision) postRevisionRef.current = { key: detailKey, value: nextRevision };
+        awaitingCommit = true;
+        setDetailState({ key: detailKey, item });
       } catch (error) {
-        if (!controller.signal.aborted) console.warn("Post data refresh failed:", error);
+        if (!controller.signal.aborted) {
+          console.warn("Post data refresh failed:", error);
+          // Retain an existing post on transient failure, but settle an empty initial load.
+          if (!initialItem && readyDetailRef.current !== detailKey) setDetailState({ key: detailKey, item: null });
+        }
       } finally {
         inFlight = false;
+        if (!awaitingCommit) stop();
+        if (queued && !controller.signal.aborted) {
+          queued = false;
+          void updateDetail();
+        }
       }
     }
     const onVisible = () => { if (document.visibilityState === "visible") void updateDetail(); };
-    void updateDetail();
-    const unsubscribe = subscribePortalDataChanges(onVisible);
+    const onMutation = () => { if (document.visibilityState === "visible") void updateDetail(true); };
+    void updateDetail(true);
+    const unsubscribe = subscribePortalDataChanges(onMutation);
     window.addEventListener("focus", onVisible);
+    window.addEventListener("online", onVisible);
+    window.addEventListener("shivanya-post-revision", onVisible);
     document.addEventListener("visibilitychange", onVisible);
     return () => {
       controller.abort();
+      stop();
       unsubscribe();
       window.removeEventListener("focus", onVisible);
+      window.removeEventListener("online", onVisible);
+      window.removeEventListener("shivanya-post-revision", onVisible);
       document.removeEventListener("visibilitychange", onVisible);
     };
-  }, [category, slug, detailKey, previewItem, viewerKey, authLoading, revision]);
+  }, [category, slug, detailKey, previewItem, viewerKey, authLoading, initialItem]);
+  useEffect(() => {
+    // A catalogue revision triggers the same lightweight scoped check through
+    // the event below, without forcing a full detail read for unrelated posts.
+    if (revision && !previewItem) window.dispatchEvent(new Event("shivanya-post-revision"));
+  }, [revision, previewItem]);
   const { language } = usePortalLanguage();
   const { links, getLinkTitle } = useImportantLinks(true);
   const postLayoutRef = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
-    const currentLayout = postLayoutRef.current;
-    if (!currentLayout) return;
-    const layout: HTMLDivElement = currentLayout;
+    const layout = postLayoutRef.current;
+    if (!layout) return;
     const media = window.matchMedia("(min-width: 761px)");
     let root = layout.parentElement;
     while (root && root !== document.body && !/(auto|scroll|hidden|overlay)/.test(getComputedStyle(root).overflowY)) root = root.parentElement;
     const scrollRoot = root && root !== document.body && root !== document.documentElement ? root : null;
-    const observed = new Set<HTMLElement>();
     const scrollTarget = scrollRoot ?? window;
     const readY = () => scrollRoot ? scrollRoot.scrollTop : window.scrollY;
+    const columns = new Map<HTMLElement, { inset: number; height: number }>();
     let lastY = readY();
+    let dirty = true;
     let frame = 0;
-    // Start at the visible top edge on route changes, not the negative bottom inset.
-    let rightInset = 16;
-    let userScrolled = false;
-    let resizeFrame = 0;
-    // Scroll restoration and hydration can emit scroll events before interaction.
-    // Do not translate the sidebar off-screen on those initial events.
-    const markUserScroll = () => { userScrolled = true; };
-    const onKeyScroll = (event: KeyboardEvent) => {
-      if (["ArrowDown", "ArrowUp", "PageDown", "PageUp", "Home", "End", " "].includes(event.key)) markUserScroll();
-    };
-    const scheduleResize = () => {
-      if (!resizeFrame) resizeFrame = window.requestAnimationFrame(() => {
-        resizeFrame = 0;
-        update();
-      });
-    };
-    const observer = new ResizeObserver(scheduleResize);
-    function onScroll() {
-      if (frame) return;
-      frame = window.requestAnimationFrame(() => {
-        frame = 0;
-        const y = readY();
-        const delta = y - lastY;
-        lastY = y;
-        if (!delta || !media.matches || !userScrolled) return;
-        const right = layout.querySelector<HTMLElement>(":scope > .right-column");
-        if (!right) return;
-        const viewport = scrollRoot ? scrollRoot.clientHeight : document.documentElement.clientHeight;
-        const lower = Math.min(16, viewport - right.offsetHeight - 16);
-        rightInset = Math.max(lower, Math.min(16, rightInset - delta));
-        const value = `${rightInset}px`;
-        if (right.style.getPropertyValue("--post-sticky-top") !== value) right.style.setProperty("--post-sticky-top", value);
-      });
-    }
-    function update() {
-      const viewport = scrollRoot ? scrollRoot.clientHeight : document.documentElement.clientHeight;
-      layout.querySelectorAll<HTMLElement>(":scope > .post-detail-main, :scope > .right-column").forEach(column => {
-        if (!observed.has(column)) { observed.add(column); observer.observe(column); }
-        if (!media.matches || !layout.classList.contains("has-sidebar")) {
-          column.style.removeProperty("--post-sticky-top");
-          return;
+    const update = () => {
+      frame = 0;
+      const y = readY();
+      const delta = y - lastY;
+      lastY = y;
+      if (dirty) {
+        const current = new Set(layout.querySelectorAll<HTMLElement>(":scope > .post-detail-main, :scope > .right-column"));
+        for (const column of columns.keys()) {
+          if (!current.has(column)) {
+            observer.unobserve(column);
+            column.style.removeProperty("--post-sticky-top");
+            columns.delete(column);
+          }
         }
-        const lower = Math.min(16, viewport - column.offsetHeight - 16);
-        const inset = column.classList.contains("right-column") ? (rightInset = Math.max(lower, Math.min(16, rightInset))) : lower;
-        const value = `${inset}px`;
+        for (const column of current) {
+          const state = columns.get(column);
+          if (state) state.height = column.offsetHeight;
+          else {
+            columns.set(column, { inset: 16, height: column.offsetHeight });
+            observer.observe(column);
+          }
+        }
+        dirty = false;
+      }
+      const enabled = media.matches && layout.classList.contains("has-sidebar") && !layout.classList.contains("post-sidebar-pending");
+      const viewport = scrollRoot ? scrollRoot.clientHeight : document.documentElement.clientHeight;
+      for (const [column, state] of columns) {
+        if (!enabled) {
+          state.inset = 16;
+          column.style.removeProperty("--post-sticky-top");
+          continue;
+        }
+        const lower = Math.min(16, viewport - state.height - 16);
+        state.inset = Math.max(lower, Math.min(16, state.inset - delta));
+        const value = `${Math.round(state.inset * 10) / 10}px`;
         if (column.style.getPropertyValue("--post-sticky-top") !== value) column.style.setProperty("--post-sticky-top", value);
-      });
-    }
-    const mutation = new MutationObserver(scheduleResize);
+      }
+    };
+    const schedule = () => { if (!frame) frame = window.requestAnimationFrame(update); };
+    const invalidate = () => { dirty = true; schedule(); };
+    const observer = new ResizeObserver(invalidate);
+    const mutation = new MutationObserver(invalidate);
     mutation.observe(layout, { childList: true, attributes: true, attributeFilter: ["class"] });
     observer.observe(layout);
     if (scrollRoot) observer.observe(scrollRoot);
-    scrollTarget.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("wheel", markUserScroll, { passive: true });
-    window.addEventListener("touchmove", markUserScroll, { passive: true });
-    window.addEventListener("keydown", onKeyScroll);
-    window.addEventListener("resize", scheduleResize);
-    media.addEventListener("change", scheduleResize);
+    scrollTarget.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", invalidate);
+    media.addEventListener("change", invalidate);
     update();
     return () => {
       observer.disconnect();
       mutation.disconnect();
-      if (resizeFrame) window.cancelAnimationFrame(resizeFrame);
-      scrollTarget.removeEventListener("scroll", onScroll);
-      window.removeEventListener("wheel", markUserScroll);
-      window.removeEventListener("touchmove", markUserScroll);
-      window.removeEventListener("keydown", onKeyScroll);
+      scrollTarget.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", invalidate);
+      media.removeEventListener("change", invalidate);
       if (frame) window.cancelAnimationFrame(frame);
-      window.removeEventListener("resize", scheduleResize);
-      media.removeEventListener("change", scheduleResize);
-      observed.forEach(column => column.style.removeProperty("--post-sticky-top"));
+      for (const column of columns.keys()) column.style.removeProperty("--post-sticky-top");
     };
-  }, [category, slug]);
+  }, [category, slug, previewItem]);
   const jobInfoGridRef = useRef<HTMLDivElement | null>(null);
   const jobAgeFeeGridRef = useRef<HTMLDivElement | null>(null);
   const [videoStarted, setVideoStarted] = useState(false);
@@ -1385,7 +1445,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
           ).trim() : "",
           guideRelations: ["schemes", "guides", "exams", "admit-cards", "results"].includes(category) ? (item.related_posts || []).flatMap(({post: target, relation_type}) => {
             const path = target?.category?.slug;
-            if (relation_type === "video" || relation_type === "tool" || !path || !target.slug || !(path in categoryTypes)) return [];
+            if (relation_type === "suggested" || relation_type === "video" || relation_type === "tool" || !path || !target.slug || !(path in categoryTypes)) return [];
             if (category === "schemes" && (!["schemes", "guides"].includes(path) || String(target.id) === String(item.id) || !isPortalCategoryEnabled(path as CategorySlug))) return [];
             if (category !== "guides" && category !== "schemes" && (!["jobs", "admit-cards", "results", "exams", "guides"].includes(path) || path === category || !isPortalCategoryEnabled(path as CategorySlug))) return [];
             return [{ href: `/${path}/${encodeURIComponent(target.slug)}`, title: getLocalizedText(language, target.title_en, target.title_mr, target.title_hi) || target.slug, update: target.workflow_update, examination: path === "exams" && target.examination_summary ? { dates: getLinkedExamDates(target), links: target.examination_summary.important_links || [] } : null }];
@@ -1444,8 +1504,8 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
           eventDate: item.event_date || "",
           importantDates: item.important_dates || [],
           relatedExams: category === "jobs" && isPortalCategoryEnabled("exams")
-            ? [...new Map((item.related_posts || []).filter(({post: target}) =>
-                target?.category?.slug === "exams" && target.slug && target.examination_summary && String(target.id) !== String(item.id)
+            ? [...new Map((item.related_posts || []).filter(({post: target, relation_type}) =>
+                relation_type !== "suggested" && target?.category?.slug === "exams" && target.slug && target.examination_summary && String(target.id) !== String(item.id)
               ).map(({post: target}) => [target.id, target] as const)).values()]
             : [],
           relatedTools: (item.related_posts || [])
@@ -1498,6 +1558,57 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
       : null;
   }, [category, language, selectedItem, selectedVideo, useVideoFallback]);
 
+  const postTaxonomyRef = useRef<HTMLDivElement>(null);
+
+  // Keep complete taxonomy chips within the responsive row budget.
+  useLayoutEffect(() => {
+    const taxonomy = postTaxonomyRef.current;
+    if (!taxonomy || previewItem) return;
+    const media = window.matchMedia("(max-width: 760px)");
+    const chips = Array.from(taxonomy.querySelectorAll<HTMLAnchorElement>(":scope > a"));
+    let active = true;
+    let lastWidth = -1;
+
+    const fitTags = () => {
+      if (!active || taxonomy.clientWidth === 0) return;
+      lastWidth = taxonomy.clientWidth;
+      const maxRows = media.matches ? 3 : 2;
+      chips.forEach(chip => { chip.style.removeProperty("display"); });
+      let rowCount = 0;
+      let rowBottom = -Infinity;
+      let firstHidden = chips.length;
+
+      for (let index = 0; index < chips.length; index++) {
+        const chip = chips[index];
+        const top = chip.offsetTop;
+        const bottom = top + chip.offsetHeight;
+        if (top >= rowBottom) rowCount++;
+        if (rowCount > maxRows) {
+          firstHidden = index;
+          break;
+        }
+        rowBottom = Math.max(rowBottom, bottom);
+      }
+
+      chips.slice(firstHidden).forEach(chip => { chip.style.display = "none"; });
+    };
+
+    fitTags();
+    const observer = new ResizeObserver(() => {
+      if (taxonomy.clientWidth !== lastWidth) fitTags();
+    });
+    observer.observe(taxonomy);
+    media.addEventListener("change", fitTags);
+    void document.fonts?.ready.then(fitTags);
+
+    return () => {
+      active = false;
+      observer.disconnect();
+      media.removeEventListener("change", fitTags);
+      chips.forEach(chip => { chip.style.removeProperty("display"); });
+    };
+  }, [post, language, previewItem]);
+
   const hasPostBeenUpdated = Boolean(
     post?.createdAt &&
       post?.updatedAt &&
@@ -1529,6 +1640,57 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
   const label = categoryRecord
     ? getCategoryTitle(categoryRecord, language as CategoryLanguage)
     : "";
+
+  const suggestedPosts = useMemo(() => {
+    if (!selectedItem) return [];
+    const source = selectedItem;
+    const normalize = (value: string) => value.normalize("NFKC").trim().toLowerCase();
+    const generic = /^(?:\\d{4}|government|jobs?|latest jobs?|recruitment|india|सरकारी|नोकरी|नौकरी)$/i;
+    const tags = new Set(source.tags.map(normalize).filter(tag => tag && !generic.test(tag)));
+    const words = (value: string) => new Set(normalize(value).split(/[^\\p{L}\\p{M}\\p{N}]+/u).filter(word => word.length > 2 && !generic.test(word)));
+    const sourceWords = words([source.title_en, source.title_mr, source.title_hi].filter(Boolean).join(" "));
+    const related = source.related_posts || [];
+    const excluded = new Set([String(source.id), ...related.filter(row => row.relation_type === "video").map(row => String(row.post.id))]);
+    const manual = new Map(related.filter(row => row.relation_type === "suggested").map((row, index) => [String(row.post.id), row.sort_order ?? index]));
+    const connected = new Set(related.filter(row => ["job", "examination", "admit_card", "result", "related", "guide", "scheme", "tool"].includes(row.relation_type)).map(row => String(row.post.id)));
+    const candidates = new Map<string, { item: Item; path: CategorySlug }>();
+    for (const [path, type] of Object.entries(categoryItemTypes) as [CategorySlug, Item["type"]][]) {
+      if (!isPortalCategoryEnabled(path)) continue;
+      for (const item of rowsByType.get(type) || []) {
+        if (!excluded.has(String(item.id))) candidates.set(String(item.id), { item, path });
+      }
+    }
+    // Explicit choices may be outside the current paginated public listing.
+    for (const relation of related) {
+      if (relation.relation_type !== "suggested" || excluded.has(String(relation.post.id))) continue;
+      const target = relation.post;
+      const path = target.category?.slug as CategorySlug;
+      if (!path || !(path in categoryItemTypes) || !isPortalCategoryEnabled(path) || candidates.has(String(target.id))) continue;
+      candidates.set(String(target.id), { item: mapPost({ ...target, meta_keywords: target.meta_keywords || [] }, categoryItemTypes[path]), path });
+    }
+    return [...candidates.values()].map(row => {
+      const { item } = row;
+      const id = String(item.id);
+      const overlap = item.tags.map(normalize).filter(tag => tags.has(tag)).length;
+      const titleOverlap = [...words([item.title_en, item.title_mr, item.title_hi].filter(Boolean).join(" "))].filter(word => sourceWords.has(word)).length;
+      const toolKey = (item.tool_details?.tool_key || "").replace(/_/g, "-");
+      const job = source.job_details;
+      const usefulTool = (toolKey === "passport-photo-maker" && Boolean(source.photo_requirements?.length))
+        || (toolKey === "signature-resizer" && Boolean(source.signature_requirements?.length))
+        || (toolKey === "age-calculator" && Boolean(job?.age_min != null || job?.age_max != null || job?.age_limit));
+      const relevance = (connected.has(id) ? 100 : 0) + overlap * 35 + Math.min(titleOverlap, 5) * 5 + (usefulTool ? 35 : 0);
+      let score = relevance;
+      if (relevance >= 15 && source.organization_type && source.organization_type === item.organization_type && source.organization_type !== "other") score += 5;
+      if (relevance >= 15 && source.state && source.state === item.state) score += 5;
+      if (item.type === "job" && getJobApplicationDeadline(item) && getJobDeadlineStatus(getJobApplicationDeadline(item)) === "expired" && !connected.has(id)) score -= 25;
+      return { ...row, score, priority: manual.get(id) };
+    }).filter(row => row.priority !== undefined || row.score >= 20)
+      .sort((a, b) => (a.priority !== undefined ? 0 : 1) - (b.priority !== undefined ? 0 : 1)
+        || (a.priority !== undefined && b.priority !== undefined ? a.priority - b.priority : b.score - a.score)
+        || (Date.parse(b.item.updated_at || b.item.date) || 0) - (Date.parse(a.item.updated_at || a.item.date) || 0)
+        || String(a.item.id).localeCompare(String(b.item.id)))
+      .slice(0, 8);
+  }, [selectedItem, rowsByType]);
 
   const sidebarCategorySections = useMemo(() => {
     const orderKey = category;
@@ -1744,6 +1906,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
   ].filter(row => row[1]);
   const schemeBenefitRows = (scheme?.benefit_rows || []).map(row => [getLocalizedText(language, row.name_en, row.name_mr, row.name_hi), getLocalizedText(language, row.value_en, row.value_mr, row.value_hi)]).filter(row => row[0] && row[1]);
   const schemeDocumentText = schemeText("required_documents");
+  const schemeDocumentRows = schemeDocumentText.split(/\r?\n/).map(line => line.trim().replace(/^(?:[•●▪-]\s+|[0-9०-९]+[.)]\s+)/, "")).filter(Boolean);
   const jobShortcutKeys: JobShortcutKey[] = [];
   if (category === "jobs" && post) {
     const hasEducation = Boolean(jobDetails && (
@@ -1759,7 +1922,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
     if (post.importantLinks.length) jobShortcutKeys.push("importantLinks");
     if (linkedExams.length) jobShortcutKeys.push("examinationDetails");
     if (post.requiredDocuments?.length || post.photoRequirements?.length || post.signatureRequirements?.length) jobShortcutKeys.push("requirements");
-    if (!previewItem && post.relatedVideos?.length) jobShortcutKeys.push("relatedVideos");
+    if (post.relatedVideos?.length) jobShortcutKeys.push("relatedVideos");
   }
   if ((category === "admit-cards" || category === "results") && post) {
     if (admitCard || result) jobShortcutKeys.push("examinationDetails");
@@ -1798,7 +1961,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
     if (post.importantLinks.length) jobShortcutKeys.push("importantLinks");
     if (post.requiredDocuments?.length || post.photoRequirements?.length || post.signatureRequirements?.length) jobShortcutKeys.push("requirements");
     if (post.relatedTools.length && isPortalCategoryEnabled("tools")) jobShortcutKeys.push("relatedTools");
-    if (!previewItem && post.relatedVideos?.length) jobShortcutKeys.push("relatedVideos");
+    if (post.relatedVideos?.length) jobShortcutKeys.push("relatedVideos");
     if (!previewItem) jobShortcutKeys.push("faqs");
   }
   const shortcutLabels = {
@@ -2076,7 +2239,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                     </section>
                   );
 
-  const examInstructionsSection = examInstructions && <section className="portal-post-wise-details" id={getShortcutTargetId("examInstructions")} data-job-shortcut-target><h2>{renderPostSectionHeading("examInstructions", language)}</h2><div className="portal-education-post-card"><p style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere", margin: 0 }}>{examInstructions}</p></div></section>;
+  const examInstructionsSection = examInstructions && <section className="portal-post-wise-details portal-guide-content-section portal-guide-notice portal-guide-tips" id={getShortcutTargetId("examInstructions")} data-job-shortcut-target><h2>{renderPostSectionHeading("examInstructions", language)}</h2><ul className="portal-guide-notice-list" role="list">{examInstructions.split(/\r?\n/).map(line => line.trim()).filter(Boolean).map((line, index) => <li key={index}><span className="portal-guide-notice-marker" aria-hidden="true">•</span><span>{renderGuideText(line.replace(/^(?:[•●▪-]\s+|[0-9०-९]+[.)]\s+)/, ""))}</span></li>)}</ul></section>;
 
   const hasRequirementType = Boolean(
     post?.photoRequirements?.some(row => row.photo_type?.trim()) ||
@@ -2091,9 +2254,8 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
   const requirementsSection = post && ((schemeDocumentText || post.requiredDocuments?.length || post.photoRequirements?.length || post.signatureRequirements?.length) ? (
                     <section className="portal-post-wise-details portal-requirements-section" id={getShortcutTargetId("requirements")} data-job-shortcut-target>
                       <h2>{renderPostSectionHeading("requirements", language)}</h2>
-                      {schemeDocumentText && <div className="portal-education-post-card"><p className="portal-exam-syllabus-text">{schemeDocumentText}</p></div>}
-                      {(post.requiredDocuments?.length || post.photoRequirements?.length || post.signatureRequirements?.length) ? <div className="portal-post-wise-table-wrap">
-                        <table className={`portal-post-wise-table${!hasRequirementType || !hasRequirementDetails ? " portal-requirements-compact" : ""}`}>
+                      {(schemeDocumentRows.length || post.requiredDocuments?.length || post.photoRequirements?.length || post.signatureRequirements?.length) ? <div className="portal-post-wise-table-wrap">
+                        <table className={`portal-post-wise-table${!hasRequirementType || !hasRequirementDetails ? " portal-requirements-compact" : ""}${hasRequirementType ? " portal-requirements-has-type" : ""}${hasRequirementDetails ? " portal-requirements-has-details" : ""}`}>
                           <thead>
                           <tr>
                             <th>{getDetailLabel("requirement", language)}</th>
@@ -2102,6 +2264,13 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                           </tr>
                         </thead>
                         <tbody>
+                          {schemeDocumentRows.map((name, index) => (
+                            <tr key={`legacy-document-${index}`}>
+                              <td><strong>{name}</strong></td>
+                              {hasRequirementType && <td>—</td>}
+                              {hasRequirementDetails && <td>—</td>}
+                            </tr>
+                          ))}
                           {post.photoRequirements?.map((row, index) => {
                             const instructions = getLocalizedText(language, row.instructions_en, row.instructions_mr, row.instructions_hi);
                             const details = [
@@ -2116,7 +2285,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                               <tr key={row.id || `photo-${index}`}>
                                 <td><strong>{getDetailLabel("photograph", language)}</strong></td>
                                 {hasRequirementType && <td>{capitalizeFirst(row.photo_type || "") || "—"}</td>}
-                                {hasRequirementDetails && <td>
+                                {hasRequirementDetails && <td className="portal-requirement-detail-cell">
                                   {details.length ? (
                                     <div className="portal-requirement-details-list">
                                       {details.map((value) => capitalizeFirst(value)).join(" · ")}
@@ -2150,7 +2319,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                               <tr key={row.id || `signature-${index}`}>
                                 <td><strong>{getDetailLabel("signature", language)}</strong></td>
                                 {hasRequirementType && <td>{capitalizeFirst(row.signature_type || "") || "—"}</td>}
-                                {hasRequirementDetails && <td>
+                                {hasRequirementDetails && <td className="portal-requirement-detail-cell">
                                   {details.length ? (
                                     <div className="portal-requirement-details-list">
                                       {details.map((value) => capitalizeFirst(value)).join(" · ")}
@@ -2198,7 +2367,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                                   ) : null}
                                 </td>
                                 {hasRequirementType && <td>{row.category ? (REQUIRED_DOCUMENT_CATEGORY_LABELS[row.category]?.[language] || capitalizeFirst(row.category)) : "—"}</td>}
-                                {hasRequirementDetails && <td>
+                                {hasRequirementDetails && <td className="portal-requirement-detail-cell">
                                   {details.length ? (
                                     <div className="portal-requirement-details-list">
                                       {details.map((value) => capitalizeFirst(value)).join(" · ")}
@@ -2276,43 +2445,33 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
     jobAgeDetails?.application_fee_note_hi,
   );
 
-  const overallPostAgeLimitValue = (() => {
-    if (jobDetails?.age_mode !== "per_post" || !jobDetails.posts?.length) {
-      return ageLimitValue;
-    }
-
-    const minimumAges = jobDetails.posts
-      .map((entry) => entry.age_min)
-      .filter((value): value is number => value != null && Number.isFinite(Number(value)))
-      .map(Number);
-    const maximumAges = jobDetails.posts
-      .map((entry) => entry.age_max)
-      .filter((value): value is number => value != null && Number.isFinite(Number(value)))
-      .map(Number);
-
-    if (!minimumAges.length && !maximumAges.length) return ageLimitValue;
-
-    const min = minimumAges.length ? Math.min(...minimumAges) : null;
-    const max = maximumAges.length ? Math.max(...maximumAges) : null;
-
-    if (min != null && max != null) {
-      return `${min} – ${max} ${getDetailLabel("years", language)}`;
-    }
-    if (min != null) return `${min}+ ${getDetailLabel("years", language)}`;
-    return `${getDetailLabel("upTo", language)} ${max} ${getDetailLabel("years", language)}`;
-  })();
-
+  // Compare age limits (including their reference date) and notes independently.
+  const commonPostAgeLimit = jobPosts.length > 0 && jobPosts.every(entry =>
+    entry.age_criteria_type === jobPosts[0].age_criteria_type &&
+    entry.age_min === jobPosts[0].age_min &&
+    entry.age_max === jobPosts[0].age_max &&
+    (entry.age_as_on_date || "") === (jobPosts[0].age_as_on_date || "") &&
+    (entry.eligible_dob_from || "") === (jobPosts[0].eligible_dob_from || "") &&
+    (entry.eligible_dob_to || "") === (jobPosts[0].eligible_dob_to || "")
+  );
+  const commonPostAgeNote = jobPosts.length > 0 && jobPosts.every(entry =>
+    (entry.age_limit_note_en || "").trim() === (jobPosts[0].age_limit_note_en || "").trim() &&
+    (entry.age_limit_note_mr || "").trim() === (jobPosts[0].age_limit_note_mr || "").trim() &&
+    (entry.age_limit_note_hi || "").trim() === (jobPosts[0].age_limit_note_hi || "").trim()
+  );
+  const showCommonAgeLimit = jobDetails?.age_mode !== "per_post" || commonPostAgeLimit;
+  const showCommonAgeNote = jobDetails?.age_mode !== "per_post" || commonPostAgeNote;
   const ageInfoRows: [string, string][] = [
-    ...(overallPostAgeLimitValue
+    ...(showCommonAgeLimit && ageLimitValue
       ? [
-          [getDetailLabel("ageLimit", language), overallPostAgeLimitValue] as [
+          [getDetailLabel("ageLimit", language), ageLimitValue] as [
             string,
             string,
           ],
         ]
       : []),
 
-    ...(jobAgeDetails?.age_as_on_date
+    ...(showCommonAgeLimit && !isTextOnlyAgeCriteria && jobAgeDetails?.age_as_on_date
       ? [
           [
             getDetailLabel("ageAsOn", language),
@@ -2321,11 +2480,11 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
         ]
       : []),
 
-    ...(ageLimitNote
+    ...(showCommonAgeNote && ageLimitNote
       ? [
           [
             getDetailLabel(
-              isTextOnlyAgeCriteria ? "ageLimit" : "ageNote",
+              isTextOnlyAgeCriteria && showCommonAgeLimit ? "ageLimit" : "ageNote",
               language,
             ),
             ageLimitNote,
@@ -2338,7 +2497,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
     [getDetailLabel("advertisementNo", language) ?? "", post?.jobDetails?.advertisement_no] as [string, string | number | null | undefined],
     [
       getDetailLabel("total", language) ?? "",
-      post?.jobDetails?.total_posts != null && Number(post.jobDetails.total_posts) > 0
+      post?.jobDetails?.total_posts != null && String(post.jobDetails.total_posts).trim() !== "" && Number.isFinite(Number(post.jobDetails.total_posts))
         ? `${post.jobDetails.total_posts} ${getDetailLabel("totalPostsUnit", language)}`
         : "",
     ] as [string, string | number | null | undefined],
@@ -2538,7 +2697,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
         {previewItem ? (
           <div className="portal-preview-banner" role="status">
             <strong>Preview mode</strong>
-            <span>This post is not published. Only authorized admins can view this preview.</span>
+            <span>Only authorized admins can view this preview.</span>
           </div>
         ) : null}
         <div className="portal-post-detail-inner">
@@ -2658,7 +2817,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                   ) : null}
 
                   {post.organization || post.tags.length > 0 ? (
-                    <div className="portal-post-context portal-post-taxonomy">
+                    <div ref={postTaxonomyRef} className={`portal-post-context portal-post-taxonomy${previewItem ? "" : " portal-post-taxonomy-limited"}`}>
                       {post.organization ? (
                         <a
                           className="portal-organization-tag"
@@ -2910,6 +3069,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                         <div className="portal-post-wise-details" id={category === "jobs" ? getShortcutTargetId("postDetails") : undefined} data-job-shortcut-target={category === "jobs" || undefined}>
                           <h2>{renderPostSectionHeading("postDetails", language)}</h2>
                           {(() => {
+                            const hasValue = (value: unknown) => value != null && String(value).trim() !== "" && !["—", "-"].includes(String(value).trim());
                             const rows = jobDetails.posts.map((entry) => {
                               const postName = getLocalizedText(
                                 language,
@@ -2961,13 +3121,13 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                                   fee.fee_note_mr,
                                   fee.fee_note_hi,
                                 );
-                                const amount = fee.fee_amount != null && fee.fee_amount !== ""
+                                const amount = hasValue(fee.fee_amount) && Number.isFinite(Number(fee.fee_amount))
                                   ? `₹${Number(fee.fee_amount).toLocaleString("en-IN")}`
-                                  : "—";
+                                  : "";
                                 return [categoryName || fee.category_name_en, amount, feeNote]
-                                  .filter(Boolean)
+                                  .filter(hasValue)
                                   .join(": ");
-                              });
+                              }).filter(hasValue);
                               return {
                                 entry,
                                 postName: postName || entry.post_name_en || "—",
@@ -2982,20 +3142,20 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                               };
                             });
 
-                            const showDepartment = rows.some((row) => row.department);
+                            const showDepartment = rows.some((row) => hasValue(row.department));
+                            const showVacancies = rows.some((row) => hasValue(row.entry.vacancies));
                             const showAge =
-                              jobDetails.age_mode === "per_post" &&
-                              !rows.some((row) => row.ageValue);
+                              !showCommonAgeLimit &&
+                              rows.some((row) => hasValue(row.ageValue) || hasValue(row.ageAsOn));
                             const showAgeNote =
-                              jobDetails.age_mode === "per_post" &&
-                              !rows.some((row) => row.ageNote);
-                            const showPostFees = rows.some(
+                              !showCommonAgeNote &&
+                              rows.some((row) => hasValue(row.ageNote));
+                            const showPostFees = jobDetails.fee_mode === "per_post" && rows.some(
                               (row) => row.fees.length > 0,
                             );
-                            const totalVacancies = rows.reduce(
-                              (total, row) => total + (Number(row.entry.vacancies) || 0),
-                              0,
-                            );
+                            const totalVacancies = rows.every(row => hasValue(row.entry.vacancies))
+                              ? rows.reduce((total, row) => total + Number(row.entry.vacancies), 0)
+                              : hasValue(jobDetails.total_posts) ? Number(jobDetails.total_posts) : null;
                             const commonEducationItems = getCommonJobEducationItems(jobDetails, rows[0]?.educationItems || []);
 
                             const scrollToEducation = (index: number) => {
@@ -3017,16 +3177,16 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                             return (
                               <>
                                 <div className="portal-post-wise-table-wrap">
-                                <table className={`portal-post-wise-table ${showDepartment ? "has-department" : "without-department"}`}>
+                                <table className={`portal-post-wise-table portal-job-vacancy-table ${showDepartment ? "has-department" : "without-department"}`}>
                                   <thead>
                                     <tr>
                                       <th className="portal-post-wise-number">{getDetailLabel("postNumber", language)}</th>
                                       <th className="portal-post-wise-name">{getDetailLabel("postName", language)}</th>
                                       {showDepartment ? <th className="portal-post-wise-department">{getDetailLabel("department", language)}</th> : null}
-                                      <th className="portal-post-wise-vacancies"><span className="portal-post-wise-vacancies-full">{getDetailLabel("vacancies", language)}</span><span className="portal-post-wise-vacancies-short">{getDetailLabel("vacanciesShort", language)}</span></th>
-                                      {showAge ? <th>{getDetailLabel("ageLimit", language)}</th> : null}
-                                      {showAgeNote ? <th>{getDetailLabel("ageNote", language)}</th> : null}
-                                      {showPostFees ? <th>{getDetailLabel("fee", language)}</th> : null}
+                                      {showVacancies ? <th className="portal-post-wise-vacancies"><span className="portal-post-wise-vacancies-full">{getDetailLabel("vacancies", language)}</span><span className="portal-post-wise-vacancies-short">{getDetailLabel("vacanciesShort", language)}</span></th> : null}
+                                      {showAge ? <th className="portal-job-vacancy-age">{getDetailLabel("ageLimit", language)}</th> : null}
+                                      {showAgeNote ? <th className="portal-job-vacancy-age-note">{getDetailLabel("ageNote", language)}</th> : null}
+                                      {showPostFees ? <th className="portal-job-vacancy-fee">{getDetailLabel("fee", language)}</th> : null}
                                     </tr>
                                   </thead>
                                   <tbody>
@@ -3051,15 +3211,15 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                                             {row.postName}
                                           </button>
                                         </td>
-                                        {showDepartment ? <td className="portal-post-wise-department">{row.department || "—"}</td> : null}
-                                        <td className="portal-post-wise-vacancies">{row.entry.vacancies != null ? Number(row.entry.vacancies).toLocaleString("en-IN") : "—"}</td>
-                                        {showAge ? <td>{row.ageValue || "—"}</td> : null}
-                                        {showAgeNote ? <td>{row.ageNote || "—"}</td> : null}
-                                        {showPostFees ? <td>{row.fees.length ? row.fees.join("; ") : "—"}</td> : null}
+                                        {showDepartment ? <td className="portal-post-wise-department">{hasValue(row.department) ? row.department : "—"}</td> : null}
+                                        {showVacancies ? <td className="portal-post-wise-vacancies">{hasValue(row.entry.vacancies) ? Number(row.entry.vacancies).toLocaleString("en-IN") : "—"}</td> : null}
+                                        {showAge ? <td className="portal-job-vacancy-age">{[row.ageValue, row.ageAsOn ? `${getDetailLabel("ageAsOn", language)}: ${row.ageAsOn}` : ""].filter(hasValue).join(" · ") || "—"}</td> : null}
+                                        {showAgeNote ? <td className="portal-job-vacancy-age-note">{hasValue(row.ageNote) ? row.ageNote : "—"}</td> : null}
+                                        {showPostFees ? <td className="portal-job-vacancy-fee">{row.fees.length ? row.fees.join("; ") : "—"}</td> : null}
                                       </tr>
                                     ))}
                                   </tbody>
-                                  <tfoot>
+                                  {totalVacancies !== null && showVacancies ? <tfoot>
                                     <tr>
                                       <td></td>
                                       <th className="portal-post-wise-name portal-post-wise-total-label">{getDetailLabel("total", language)}</th>
@@ -3069,7 +3229,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                                       {showAgeNote ? <td></td> : null}
                                       {showPostFees ? <td></td> : null}
                                     </tr>
-                                  </tfoot>
+                                  </tfoot> : null}
                                 </table>
                               </div>
                               {jobDetails.education_mode === "common" && commonEducationItems.length ? (
@@ -3270,8 +3430,8 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                   ) : null}
 
                   {examHowToApply && <section className="portal-post-wise-details"><h2><GuideIcon size={16} color="current" decorative /> {examLabel("How to Apply", "अर्ज कसा करावा", "आवेदन कैसे करें")}</h2><div className="portal-education-post-card">{renderNumberedExamInstructions(examHowToApply)}</div></section>}
-                  {workflowCredentials && <section className="portal-post-wise-details" id={getShortcutTargetId("workflowCredentials")} data-job-shortcut-target><h2>{renderPostSectionHeading("workflowCredentials", language)}</h2><div className="portal-education-post-card"><p style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere", margin: 0 }}>{workflowCredentials}</p></div></section>}
-                  {workflowDownload && <section className="portal-post-wise-details" id={getShortcutTargetId("workflowDownload")} data-job-shortcut-target><h2>{category === "results" ? <><GuideIcon size={16} color="current" decorative /> {examLabel("How to Check Result", "निकाल कसा पहावा", "परिणाम कैसे देखें")}</> : renderPostSectionHeading("workflowDownload", language)}</h2><div className="portal-education-post-card">{renderNumberedExamInstructions(workflowDownload)}</div></section>}
+                  {workflowCredentials && <section className="portal-post-wise-details portal-guide-content-section portal-guide-bullets" id={getShortcutTargetId("workflowCredentials")} data-job-shortcut-target><h2>{renderPostSectionHeading("workflowCredentials", language)}</h2><WorkflowGuidePoints value={workflowCredentials} /></section>}
+                  {workflowDownload && <section className="portal-post-wise-details portal-guide-content-section portal-guide-steps" id={getShortcutTargetId("workflowDownload")} data-job-shortcut-target><h2>{category === "results" ? <><GuideIcon size={16} color="current" decorative /> {examLabel("How to Check Result", "निकाल कसा पहावा", "परिणाम कैसे देखें")}</> : renderPostSectionHeading("workflowDownload", language)}</h2><WorkflowGuidePoints value={workflowDownload} numbered /></section>}
                   {category === "schemes" && <>
                     {schemeText("application_process") && <section className="portal-post-wise-details" id={getShortcutTargetId("schemeApply")} data-job-shortcut-target><h2>{renderPostSectionHeading("schemeApply", language)}</h2><div className="portal-education-post-card portal-scheme-apply-steps">{renderNumberedExamInstructions(schemeText("application_process"), true)}</div></section>}
                     {([
@@ -3306,8 +3466,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                   </div>
                 ) : null}
                 </article>
-                {!previewItem ? (
-                  <>
+                <>
                     {post.relatedVideos?.length ? (
                       <section className="portal-post-related-videos" id={getShortcutTargetId("relatedVideos")} data-job-shortcut-target>
                         <h2>{renderPostSectionHeading("relatedVideos", language, post.relatedVideos.length)}</h2>
@@ -3376,6 +3535,9 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                         </div>
                       </section>
                     ) : null}
+                </>
+                {!previewItem ? (
+                  <>
                     {post.comments_enabled !== false ? <PostCommentsSection postId={post.postId} language={language} /> : null}
                     <div id={getShortcutTargetId("faqs")} data-job-shortcut-target><PostFAQSection postId={post.postId} faqs={post.faqs} language={language} /></div>
                   </>
@@ -3401,7 +3563,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                 <>
                 <NewsletterSubscribeButton language={language as "en" | "mr" | "hi"} />
                 {data.loading && sidebarCategorySections.length === 0 ? <PortalSidebarSkeleton /> : null}
-                {!previewItem && post?.relatedVideos?.length ? (
+                {post?.relatedVideos?.length ? (
                       <section className="portal-post-related-videos">
                         <h2>{renderPostSectionHeading("relatedVideos", language, post.relatedVideos.length)}</h2>
                         <div className="portal-post-related-videos-list">
@@ -3469,29 +3631,19 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                         </div>
                       </section>
                     ) : null}
-                {links.slice(0, POST_PAGE_USEFUL_LINKS_DISPLAY_LIMIT).length > 0 ? (
-                  <section className="panelin important-panel">
-                    <div className="section-heading">
-                      <h2>{t("usefulLinks")}</h2>
-                      <Link className="updates-view-all" href="/useful-links">{getPortalText("viewAll", language)}<ArrowRightIcon size={15} /></Link>
-                    </div>
-
-                    {links.slice(0, POST_PAGE_USEFUL_LINKS_DISPLAY_LIMIT).map((link) => (
-                      <a
-                        className="important-link"
-                        href={withOutboundUtm(link.url, "post_sidebar")}
-                         data-useful-link-id={link.id}
-                        key={link.id}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                      >
-                        <LinkIcon size={16} />
-                        {getLinkTitle(link, language)}
-                        <b>›</b>
-                      </a>
-                    ))}
-                  </section>
-                ) : null}
+                {suggestedPosts.length > 0 && <section className="panelin post-sidebar-category post-sidebar-suggested">
+                  <div className="post-sidebar-category-heading">
+                    <strong>{language === "mr" ? "सुचवलेल्या पोस्ट" : language === "hi" ? "सुझाई गई पोस्ट" : "Suggested Posts"}</strong>
+                    <span className="post-sidebar-category-count">{suggestedPosts.length}</span>
+                  </div>
+                  <div className="post-sidebar-category-list">
+                    {suggestedPosts.map(({item, path}) => <Link className="post-sidebar-category-link" key={item.id} href={`/${path}/${item.slug || createPostSlug(item.title)}`}>
+                      <CategoryBadge category={path} label="" toolKey={item.tool_details?.tool_key ?? null} />
+                      <span>{getLocalizedText(language, item.title_en, item.title_mr, item.title_hi) || item.title}</span>
+                      <SidebarListingBadge item={item} language={language} />
+                    </Link>)}
+                  </div>
+                </section>}
                 {enabledCategoryCount > 0 && enabledCategoryCount <= 2 && (
                   <div className={`portal post-detail-category-sidebar post-detail-category-count-${enabledCategoryCount}`}>
                     <CategoryGrid language={language as CategoryLanguage} />
@@ -3520,6 +3672,29 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                     </div>
                   </section>
                 ))}
+                {links.slice(0, POST_PAGE_USEFUL_LINKS_DISPLAY_LIMIT).length > 0 ? (
+                  <section className="panelin important-panel">
+                    <div className="section-heading">
+                      <h2>{t("usefulLinks")}</h2>
+                      <Link className="updates-view-all" href="/useful-links">{getPortalText("viewAll", language)}<ArrowRightIcon size={15} /></Link>
+                    </div>
+
+                    {links.slice(0, POST_PAGE_USEFUL_LINKS_DISPLAY_LIMIT).map((link) => (
+                      <a
+                        className="important-link"
+                        href={withOutboundUtm(link.url, "post_sidebar")}
+                         data-useful-link-id={link.id}
+                        key={link.id}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        <LinkIcon size={16} />
+                        {getLinkTitle(link, language)}
+                        <b>›</b>
+                      </a>
+                    ))}
+                  </section>
+                ) : null}
 
                 </>
                 ) : (
@@ -3561,7 +3736,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
       </main>
 
       <PortalFooter />
-      {post && !previewItem && isBackToTopPostCategory(category) && <BackToTop key={`${category}/${slug}`} language={language} />}
+      {post && isBackToTopPostCategory(category) && <BackToTop key={`${category}/${slug}`} language={language} />}
     </>
   );
 }

@@ -12,6 +12,8 @@
 
 "use client";
 
+import { AdminLoadingSkeleton } from "../../../../components/admin/AdminLoadingSkeleton";
+
 import { useEffect, useMemo, useState } from "react";
 import { AnimatedNumber } from "../../../../components/admin/AnimatedNumber";
 import type { ReactNode } from "react";
@@ -257,7 +259,8 @@ export default function AdminPostEngagementPage() {
       .sort((a, b) => b.count - a.count || a.channel.localeCompare(b.channel));
   }, [payload]);
 
-  if (loading || !isAdmin) return null;
+  if (loading) return <AdminLoadingSkeleton fullPage />;
+  if (!isAdmin) return null;
 
   const tableRows: DetailRow[] = selectedRows.map((row) => {
     const content = getRowContent(row);
@@ -351,7 +354,7 @@ export default function AdminPostEngagementPage() {
         </header>
 
         {error ? <div className="admin-error">{error}</div> : null}
-        {!payload && loadingData ? <div className="admin-empty">Loading engagement...</div> : payload ? (
+        {!payload && loadingData ? <AdminLoadingSkeleton /> : payload ? (
           <>
             <section className="admin-engagement-stats" aria-label="Post statistics">
               {statLabels.map((item) => {
@@ -372,6 +375,7 @@ export default function AdminPostEngagementPage() {
                     type="button"
                     key={item.key}
                     className={"admin-engagement-stat stat-" + item.color + (selected === item.key ? " is-selected" : "")}
+                    aria-pressed={selected === item.key}
                     onClick={() => { setSelected(item.key); setPage(1); }}
                   >
                     {content}
@@ -420,7 +424,7 @@ export default function AdminPostEngagementPage() {
                         <tr key={String(row.id ?? row.user_auth_id ?? row.reporter_auth_id ?? index) + "-" + index}>
                           {columns.map((column) => {
                             const value = displayValue(row[column]);
-                            return <td key={column} className={column === "user" ? "admin-engagement-user-cell" : isContentColumn(column) ? "admin-engagement-content-cell" : undefined}><span className={"admin-engagement-cell-value" + (isContentColumn(column) ? " is-content" : "")} title={value}>{value}</span></td>;
+                            return <td key={column} data-label={column === "content" ? "Content" : column === "user" ? "User" : column.replaceAll("_", " ")} className={column === "user" ? "admin-engagement-user-cell" : isContentColumn(column) ? "admin-engagement-content-cell" : undefined}><span className={"admin-engagement-cell-value" + (isContentColumn(column) ? " is-content" : "")} title={value}>{value}</span></td>;
                           })}
                         </tr>
                       ))}

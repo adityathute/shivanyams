@@ -1730,3 +1730,48 @@ html
     flex-wrap: nowrap;
   }
 }
+
+/* Continuous travelling progress segment, confined to the outer topbar. */
+.shivanya-dashboard-shell .shivanya-shell-header {
+  isolation: isolate;
+}
+.shivanya-dashboard-shell.portal-content-progress-active .shivanya-shell-header::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  height: 2px;
+  z-index: 20;
+  pointer-events: none;
+  background: linear-gradient(90deg,
+    transparent 0%,
+    var(--shivanya-color-royal1, #8235F5) 20%,
+    var(--shivanya-color-royal0, #963BFF) 35%,
+    #B16BFF 50%,
+    var(--shivanya-color-royal0, #963BFF) 65%,
+    var(--shivanya-color-royal1, #8235F5) 80%,
+    transparent 100%);
+  background-repeat: no-repeat;
+  background-size: 28% 100%;
+  animation: portal-content-progress 1.2s linear infinite,
+    portal-content-shine .7s ease-in-out infinite alternate;
+}
+@keyframes portal-content-progress {
+  from { background-position: -65% 0; }
+  to { background-position: 165% 0; }
+}
+@keyframes portal-content-shine {
+  from { filter: brightness(1); }
+  to { filter: brightness(1.2); }
+}
+@media (max-width: 767px) {
+  .shivanya-dashboard-shell.portal-content-progress-active .shivanya-shell-header::after {
+    background-size: 38% 100%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .shivanya-dashboard-shell.portal-content-progress-active .shivanya-shell-header::after {
+    animation: none;
+    background-position: center;
+  }
+}

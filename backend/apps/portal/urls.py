@@ -11,7 +11,13 @@
 from django.urls import include, path
 from rest_framework.routers import DefaultRouter
 
-from .post_transfer import PostTransferContract, PostTransferExport, PostTransferImport
+from .geoip_language import VisitorLanguage
+from .post_transfer import (
+    PostTransferBulkExport,
+    PostTransferContract,
+    PostTransferExport,
+    PostTransferImport,
+)
 from .views import (
     AdminBulkPostActivity,
     AdminComments,
@@ -21,6 +27,7 @@ from .views import (
     AdminDashboardStats,
     AdminOrganizationTypes,
     AdminPostEngagement,
+    AdminPostListing,
     AdminPostReview,
     AdminPostVersionPublish,
     AdminPostVersions,
@@ -72,6 +79,7 @@ admin_content_detail = AdminContent.as_view(
 
 urlpatterns = [
     path("", include(router.urls)),
+    path("visitor-language/", VisitorLanguage.as_view(), name="visitor-language"),
     # Search suggestions and authenticated search history
     path("search/suggestions/", SearchSuggestions.as_view(), name="search-suggestions"),
     path("search/history/", SearchHistoryView.as_view(), name="search-history"),
@@ -142,11 +150,13 @@ urlpatterns = [
     path("admin/website-analytics/", AdminWebsiteAnalytics.as_view(), name="admin-website-analytics"),
     # Admin dashboard statistics
     path("admin/stats/", AdminDashboardStats.as_view(), name="admin-dashboard-stats"),
+    path("admin/post-listing/", AdminPostListing.as_view(), name="admin-post-listing"),
     path("admin/content-revision/", AdminContentRevision.as_view(), name="admin-content-revision"),
     path("admin/shares/", AdminSharesAnalytics.as_view(), name="admin-shares-analytics"),
     # Admin post transfer (draft-only)
     path("admin/post-transfer/contract/<str:kind>/", PostTransferContract.as_view(), name="post-transfer-contract"),
     path("admin/post-transfer/import/", PostTransferImport.as_view(), name="post-transfer-import"),
+    path("admin/post-transfer/bulk-export/", PostTransferBulkExport.as_view(), name="post-transfer-bulk-export"),
     path("admin/post-transfer/export/<str:kind>/<slug:slug>/", PostTransferExport.as_view(), name="post-transfer-export"),
     # Admin content management
     path("admin/tags/", AdminTags.as_view(), name="admin-tags"),

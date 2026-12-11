@@ -130,6 +130,12 @@ type JobPostEducationInput = {
   sort_order: number;
 };
 
+function resolveJobVacancyTotal(posts: JobPostInput[], declared: unknown): number | null {
+  const complete = posts.length > 0 && posts.every(post => post.vacancies != null);
+  if (complete) return posts.reduce((total, post) => total + Number(post.vacancies), 0);
+  return declared == null || declared === "" ? null : Number(declared);
+}
+
 type JobPostInput = {
   post_number: string;
   post_name_en: string;
@@ -1091,10 +1097,16 @@ function Textarea(props: ComponentPropsWithoutRef<typeof SDKTextarea>) {
   return <SDKTextarea {...props} ref={ref} style={{ ...props.style, maxHeight: ADMIN_TEXTAREA_MAX_HEIGHT }} />;
 }
 
+type EditorLibraryRow = {
+  id: number; slug: string; title_en: string; category__slug: string;
+  status: string; is_active: boolean; published_at: string | null;
+  featured_image_url: string | null; tool_details__tool_key: string | null;
+};
+
 type LinkedPostOption = { id: number; title_en: string; toolKey?: string | null; isActive?: boolean };
 
 function LinkedPostPicker({ kind, options, selectedIds, setSelectedIds, error, loading = false, parent = false }: {
-  kind: "video" | "tool" | "job" | "admit_card" | "result" | "examination" | "related";
+  kind: "video" | "tool" | "job" | "admit_card" | "result" | "examination" | "related" | "suggested";
   options: LinkedPostOption[];
   selectedIds: number[];
   setSelectedIds: Dispatch<SetStateAction<number[]>>;
@@ -1105,7 +1117,7 @@ function LinkedPostPicker({ kind, options, selectedIds, setSelectedIds, error, l
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
   const isTool = kind === "tool";
-  const names = { video: "Videos", tool: "Tools", job: "Jobs", admit_card: "Admit Cards", result: "Results", examination: "Exams", related: "Related Posts" };
+  const names = { video: "Videos", tool: "Tools", job: "Jobs", admit_card: "Admit Cards", result: "Results", examination: "Exams", related: "Related Posts", suggested: "Suggested Posts" };
   const plural = names[kind].toLowerCase();
   const available = useMemo(() => options.filter(item => item.isActive !== false), [options]);
   const matches = useMemo(() => {
@@ -1124,7 +1136,7 @@ function LinkedPostPicker({ kind, options, selectedIds, setSelectedIds, error, l
     <section className="post-editor-videos">
       <div className="post-editor-section-heading">
         <div>
-          <h2>{parent ? `Parent ${{job:"Job", examination:"Exam", admit_card:"Admit Card", result:"Result", tool:"Tool", video:"Video", related:"Post"}[kind]} (Optional)` : kind === "video" ? "Videos" : `Linked ${names[kind]}`}</h2>
+          <h2>{parent ? `Parent ${{job:"Job", examination:"Exam", admit_card:"Admit Card", result:"Result", tool:"Tool", video:"Video", related:"Post", suggested:"Post"}[kind]} (Optional)` : kind === "video" ? "Videos" : kind === "suggested" ? "Suggested Posts" : `Linked ${names[kind]}`}</h2>
           <p className="post-editor-section-description">{parent ? "Select an existing published parent. Leave empty for an independent post." : `Link existing ${kind} posts to this post. The same ${kind} can be reused on multiple posts.`}</p>
         </div>
         <span className="post-editor-video-count">{selectedIds.length} selected</span>
@@ -1135,6 +1147,7 @@ function LinkedPostPicker({ kind, options, selectedIds, setSelectedIds, error, l
           return (
             <div className="post-editor-video-selected-row" key={id}>
               {isTool && <ToolIcon toolKey={item?.toolKey} />}
+              {kind === "suggested" && <button type="button" disabled={selectedIds[0] === id} onClick={() => setSelectedIds(current => { const next = [...current]; const index = next.indexOf(id); if (index > 0) [next[index - 1], next[index]] = [next[index], next[index - 1]]; return next; })}>↑</button>}
               <span className="post-editor-video-selected-title">{item?.title_en || `${names[kind]} #${id}`}</span>
               <button type="button" className="post-editor-video-remove" aria-label={`Remove ${item?.title_en || "selected " + kind}`} onClick={() => setSelectedIds(current => current.filter(value => value !== id))}>Remove</button>
             </div>
@@ -1255,43 +1268,59 @@ export default function PostEditor({
   const [examLibraries, setExamLibraries] = useState<Partial<Record<"job" | "admit_card" | "result" | "examination" | "related", LinkedPostOption[]>>>({});
   const [examLibraryLoading, setExamLibraryLoading] = useState(() => ["exams", "admit-cards", "results", "schemes", "guides"].includes(kind.api));
   const [examLibraryError, setExamLibraryError] = useState("");
+  const [postLibrary, setPostLibrary] = useState<EditorLibraryRow[]>([]);
+  const [libraryState, setLibraryState] = useState<"loading" | "ready" | "error">("loading");
+  useEffect(() => {
+    const controller = new AbortController();
+    void adminFetch(`${API_URL}/admin/post-listing/?library=1`, { signal: controller.signal, cache: "no-store" })
+      .then(async response => {
+        if (!response.ok) throw new Error("Unable to load linked posts.");
+        const rows: unknown = await response.json();
+        if (!Array.isArray(rows)) throw new Error("Invalid post library.");
+        if (!controller.signal.aborted) {
+          setPostLibrary(rows as EditorLibraryRow[]);
+          setLibraryState("ready");
+        }
+      })
+      .catch(() => { if (!controller.signal.aborted) setLibraryState("error"); });
+    return () => controller.abort();
+  }, []);
+
   useEffect(() => {
     const categories = kind.api === "exams" ? [["job", "jobs"]] as const
       : kind.api === "admit-cards" ? [["examination", "exams"]] as const
       : kind.api === "results" ? [["admit_card", "admit-cards"], ["examination", "exams"]] as const : kind.api === "schemes" ? [["related", "schemes"], ["related", "guides"]] as const : kind.api === "guides" ? [["related", "guides"], ["related", "schemes"], ["related", "jobs"], ["related", "exams"], ["related", "admit-cards"], ["related", "results"]] as const : [];
     if (!categories.length) return;
-    const controller = new AbortController();
-    async function load() {
+    let active = true;
+    queueMicrotask(() => {
+      if (!active) return;
+      if (libraryState === "loading") return;
+      if (libraryState === "error") {
+        setExamLibraryError("Unable to load related posts. Refresh to retry.");
+        setExamLibraryLoading(false);
+        return;
+      }
       const result: Partial<Record<"job" | "admit_card" | "result" | "examination" | "related", LinkedPostOption[]>> = {};
       for (const [type, endpoint] of categories) {
-        const options = new Map<number, LinkedPostOption>();
-        for (let page = 1; ; page++) {
-          const response = await adminFetch(`${API_URL}/admin/content/${endpoint}/?page_size=100&page=${page}`, { signal: controller.signal });
-          if (!response.ok) throw new Error("Could not load related posts.");
-          const payload = await response.json();
-          const rows = Array.isArray(payload) ? payload : payload.results;
-          if (!Array.isArray(rows)) throw new Error("Invalid post list.");
-          for (const item of rows) {
-            const id = Number(item.id);
-            if (Number.isSafeInteger(id) && id > 0) options.set(id, { id, title_en: String(item.title_en || item.slug || id), isActive: item.is_active !== false && item.status === "published" && Boolean(item.published_at) });
-          }
-          if (Array.isArray(payload) || !payload.next) break;
-          if (page >= 1000) throw new Error("Post library pagination limit exceeded.");
-        }
-        result[type] = [...(result[type] || []), ...options.values()];
+        const options = postLibrary.filter(item => item.category__slug === endpoint).map(item => ({
+          id: item.id, title_en: item.title_en || item.slug,
+          isActive: item.is_active !== false && item.status === "published" && Boolean(item.published_at),
+        }));
+        result[type] = [...(result[type] || []), ...options];
       }
-      if (!controller.signal.aborted) setExamLibraries(result);
-    }
-    void load().catch(() => { if (!controller.signal.aborted) setExamLibraryError("Unable to load related posts. Refresh to retry."); }).finally(() => { if (!controller.signal.aborted) setExamLibraryLoading(false); });
-    return () => controller.abort();
-  }, [kind.api]);
+      setExamLibraries(result);
+      setExamLibraryError("");
+      setExamLibraryLoading(false);
+    });
+    return () => { active = false; };
+  }, [kind.api, libraryState, postLibrary]);
   function updateExamRelations(type: string, action: SetStateAction<number[]>) {
     setOtherRelations(current => {
       const old = current.filter(row => row.relation_type === type).map(row => row.target_post_id);
       const ids = typeof action === "function" ? action(old) : action;
       // Selecting either result parent clears the other parent type.
-      const replacedTypes = ids.length && kind.api === "results" ? ["admit_card", "examination"] : [type];
-      return [...current.filter(row => !replacedTypes.includes(row.relation_type)), ...[...new Set(ids)].map((id, index) => ({target_post_id:id, relation_type:type, sort_order:index}))];
+      const replacedTypes = ids.length && kind.api === "results" && ["admit_card", "examination"].includes(type) ? ["admit_card", "examination"] : [type];
+      return [...current.filter(row => !replacedTypes.includes(row.relation_type)), ...[...new Set(ids)].slice(0, type === "suggested" ? 8 : undefined).map((id, index) => ({target_post_id:id, relation_type:type, sort_order:index}))];
     });
   }
   const [faqs, setFaqs] = useState<FAQInput[]>([]);
@@ -1370,59 +1399,26 @@ export default function PostEditor({
   >([]);
 
   useEffect(() => {
-    const controller = new AbortController();
-    async function loadTools() {
-      try {
-        const options: LinkedPostOption[] = [];
-        for (let page = 1; ; page++) {
-          const response = await adminFetch(`${API_URL}/admin/content/tools/?page_size=100&page=${page}`, { signal: controller.signal });
-          if (!response.ok) throw new Error("Unable to load tool posts.");
-          const payload = await response.json();
-          const rows = Array.isArray(payload) ? payload : (payload.results ?? []);
-          for (const item of rows) {
-            const id = Number(item.id);
-            if (Number.isFinite(id) && id > 0) options.push({
-              id, title_en: String(item.title_en || "Untitled tool"),
-              toolKey: item.tool_details?.tool_key, isActive: item.is_active !== false,
-            });
-          }
-          if (Array.isArray(payload) || !payload.next) break;
-        }
-        if (!controller.signal.aborted) setAvailableTools(options);
-      } catch {
-        if (!controller.signal.aborted) setToolLibraryError("Unable to load tool posts. Refresh the editor to try again.");
-      } finally {
-        if (!controller.signal.aborted) setToolLibraryLoading(false);
+    let active = true;
+    queueMicrotask(() => {
+      if (!active || libraryState === "loading") return;
+      if (libraryState === "error") {
+        setToolLibraryError("Unable to load tool posts. Refresh the editor to try again.");
+        setToolLibraryLoading(false);
+        return;
       }
-    }
-    void loadTools();
-    return () => controller.abort();
-  }, []);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    async function loadVideos() {
-      try {
-        const response = await adminFetch(`${API_URL}/admin/content/videos/?page_size=100`, { signal: controller.signal });
-        if (!response.ok) throw new Error("Unable to load video posts.");
-        const payload = await response.json();
-        const rows = Array.isArray(payload) ? payload : (payload.results ?? []);
-        setAvailableVideos(rows
-          .filter((item: Record<string, unknown>) => item.is_active !== false)
-          .map((item: Record<string, unknown>) => ({
-            id: Number(item.id),
-            title_en: String(item.title_en || "Untitled video"),
-            slug: String(item.slug || ""),
-            featured_image_url: String(item.featured_image_url || ""),
-          }))
-          .filter((item: { id: number }) => Number.isFinite(item.id) && item.id > 0));
-      } catch (error) {
-        if (!controller.signal.aborted) console.error("Video library error:", error);
-      }
-    }
-    void loadVideos();
-    return () => controller.abort();
-  }, []);
+      setAvailableTools(postLibrary.filter(item => item.category__slug === "tools").map(item => ({
+        id: item.id, title_en: item.title_en || "Untitled tool",
+        toolKey: item.tool_details__tool_key || undefined, isActive: item.is_active !== false,
+      })));
+      setAvailableVideos(postLibrary.filter(item => item.category__slug === "videos" && item.is_active !== false).map(item => ({
+        id: item.id, title_en: item.title_en || "Untitled video",
+        slug: item.slug, featured_image_url: item.featured_image_url || "",
+      })));
+      setToolLibraryLoading(false);
+    });
+    return () => { active = false; };
+  }, [libraryState, postLibrary]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -2104,7 +2100,6 @@ export default function PostEditor({
       age_limit_note_hi: post.age_limit_note_hi.trim(),
     }));
     const hasAgeData = ageValues.some((item) =>
-      item.age_criteria_type ||
       item.age_min !== null ||
       item.age_max !== null ||
       item.age_as_on_date ||
@@ -2145,7 +2140,7 @@ export default function PostEditor({
       feeValues.every((fees, index) => index === 0 || JSON.stringify(fees) === firstFees);
 
     return {
-      age_mode: hasAgeData && sameAge ? "common" : "per_post",
+      age_mode: !hasAgeData || sameAge ? "common" : "per_post",
       fee_mode: hasFeeData && sameFees ? "common" : "per_post",
     };
   }
@@ -2174,9 +2169,9 @@ export default function PostEditor({
             ? {
                 ...details,
                 ...getAutomaticJobModes((details.posts as JobPostInput[]) || []),
-                total_vacancies: ((details.posts as JobPostInput[]) || []).reduce(
-                  (total, post) => total + Number(post.vacancies || 0),
-                  0,
+                total_vacancies: resolveJobVacancyTotal(
+                  ((details.posts as JobPostInput[]) || []).filter(post => post.post_number.trim() && post.post_name_en.trim()),
+                  details.total_vacancies,
                 ),
                 age_as_on_date: normalizeApiDate(details.age_as_on_date),
                 eligible_dob_from: normalizeApiDate(details.eligible_dob_from),
@@ -2472,6 +2467,7 @@ export default function PostEditor({
 
   async function changePostStatus(status: "draft" | "published") {
     if (saveInFlightRef.current || (status === "published" && !canPublish)) return;
+    saveInFlightRef.current = true;
     setSaving(true);
     setNotice("");
     try {
@@ -2513,6 +2509,7 @@ export default function PostEditor({
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "Unable to update post.");
     } finally {
+      saveInFlightRef.current = false;
       setSaving(false);
     }
   }
@@ -2520,6 +2517,7 @@ export default function PostEditor({
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (saveInFlightRef.current) return;
+    saveInFlightRef.current = true;
     setNotice("");
     setSaving(true);
     try {
@@ -2528,6 +2526,7 @@ export default function PostEditor({
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "Unable to save post.");
     } finally {
+      saveInFlightRef.current = false;
       setSaving(false);
     }
   }
@@ -2552,7 +2551,7 @@ export default function PostEditor({
             </p>
           </div>
           <div className="post-editor-header-actions">
-            {!editing && !postCreated && !currentTitle && <ImportPostButton />}
+            
             {(editing || postCreated) && <span className={`post-editor-status-badge post-editor-status-badge--${postStatus.toLowerCase().replaceAll("_", "-")}`}>{postStatus === "published" ? <>Published{postVersions.some((item) => item.is_published) && <> · v{Math.max(...postVersions.filter((item) => item.is_published).map((item) => item.version_number))}</>}</> : postStatus.replaceAll("_", " ")}</span>}
             {(editing || postCreated) && postVersions.length > 0 && <div className="post-editor-publication-status">
               {postStatus === "published" ? (
@@ -2834,8 +2833,14 @@ export default function PostEditor({
                     </div>
                     <div className="post-editor-vacancy-total">
                       <span>Total vacancies</span>
-                      <strong>{formatCompactNumber(((details.posts as JobPostInput[]) || []).reduce((total, post) => total + Number(post.vacancies || 0), 0))}</strong>
-                      <small>Calculated from individual posts</small>
+                      {((details.posts as JobPostInput[]) || []).length > 0 && ((details.posts as JobPostInput[]) || []).every(post => post.vacancies != null) ? (
+                        <><strong>{formatCompactNumber(resolveJobVacancyTotal((details.posts as JobPostInput[]) || [], details.total_vacancies) ?? 0)}</strong><small>Calculated from individual posts</small></>
+                      ) : (
+                        <><Input type="number" label="Total vacancies as per notification" min={0} step={1}
+                          value={details.total_vacancies == null ? "" : String(details.total_vacancies)}
+                          onChange={event => updateDetail("total_vacancies", event.target.value === "" ? null : Number(event.target.value))}
+                          fullWidth size="sm" /><small>Leave individual vacancies blank when not announced. Leave total blank if unknown.</small></>
+                      )}
                     </div>
                   </div>
 
@@ -2891,7 +2896,7 @@ export default function PostEditor({
                 {(details.posts as JobPostInput[]).map((post, postIndex) => (
                   <details className="post-editor-repeat-card post-editor-job-post-card post-editor-collapsible" key={postIndex}>
                     <summary className="post-editor-card-summary">
-                      <span><strong>{post.post_number ? `Post ${post.post_number}` : `Post ${postIndex + 1}`} · {post.post_name_en || "Untitled post"}</strong><small>{post.vacancies ?? 0} vacancies <span aria-hidden="true">·</span> {(post.educations || []).length} education <span aria-hidden="true">·</span> {(post.fees || []).length} fee categories</small></span>
+                      <span><strong>{post.post_number ? `Post ${post.post_number}` : `Post ${postIndex + 1}`} · {post.post_name_en || "Untitled post"}</strong><small>{post.vacancies == null ? "Vacancies not specified" : `${post.vacancies} vacancies`} <span aria-hidden="true">·</span> {(post.educations || []).length} education <span aria-hidden="true">·</span> {(post.fees || []).length} fee categories</small></span>
                       
                     </summary>
                     <div className="post-editor-post-body">
@@ -3021,7 +3026,7 @@ export default function PostEditor({
 
                     <div className="post-editor-age-note-section">
                       <div className="post-editor-translation-heading">
-                        <span>Age Limit Note</span>
+                        <span>{post.age_criteria_type === "text_only" ? "Age Criteria (Text)" : "Age Limit Note"}</span>
                         <button
                           type="button"
                           className="post-editor-show-translations"
@@ -3041,7 +3046,7 @@ export default function PostEditor({
                           : [])] as ContentLanguage[]).map((lang) => (
                           <Textarea
                             key={lang}
-                            label={`Age Limit Note (${lang.toUpperCase()})`}
+                            label={`${post.age_criteria_type === "text_only" ? "Age Criteria" : "Age Limit Note"} (${lang.toUpperCase()})`}
                             rows={2}
                             value={String(post[`age_limit_note_${lang}`] ?? "")}
                             onChange={(event) => updateJobPost(postIndex, `age_limit_note_${lang}`, event.target.value)}
@@ -3921,6 +3926,7 @@ export default function PostEditor({
             })}
           </section>
           )}
+<LinkedPostPicker kind="suggested" options={postLibrary.filter(item => item.id !== renderedPostId).map(item => ({ id: item.id, title_en: `${item.category__slug} · ${item.title_en || item.slug}`, isActive: item.is_active !== false && item.status === "published" && Boolean(item.published_at) }))} selectedIds={otherRelations.filter(row => row.relation_type === "suggested").map(row => row.target_post_id)} setSelectedIds={action => updateExamRelations("suggested", action)} loading={libraryState === "loading"} error={libraryState === "error" ? "Unable to load suggested posts." : undefined} />
 {parentKinds.map(type => <LinkedPostPicker key={type} parent kind={type} options={(examLibraries[type] || []).filter(item=>item.id !== renderedPostId)} selectedIds={otherRelations.filter(row=>row.relation_type===type).map(row=>row.target_post_id)} setSelectedIds={action=>updateExamRelations(type, action)} loading={examLibraryLoading} error={examLibraryError} />)}
           {["schemes", "guides"].includes(kind.api) && <LinkedPostPicker kind="related" options={(examLibraries.related || []).filter(item => item.id !== renderedPostId)} selectedIds={otherRelations.filter(row => row.relation_type === "related").map(row => row.target_post_id)} setSelectedIds={action => updateExamRelations("related", action)} loading={examLibraryLoading} error={examLibraryError} />}
           {kind.api === "results" && <p className="post-editor-section-description">Select either a parent admit card or a parent exam, not both.</p>}
@@ -4274,7 +4280,10 @@ export default function PostEditor({
               <small>Checks consider English, Marathi and Hindi editorial content and adapt to the selected post category.</small>
             </div>
           </section>
-          <div className="post-editor-actions post-editor-actions-draft">
+          <div className="post-editor-actions post-editor-actions-draft" style={{ justifyContent: "space-between", flexWrap: "wrap", gap: 8 }}>
+            <div style={{ marginInlineEnd: "auto" }}>
+              <ImportPostButton key={renderedPostId || kind.api} target={renderedPostId ? { id: renderedPostId, category: kind.api } : undefined} initialCategory={kind.api} singleCreate={!renderedPostId} disabled={Boolean((editing && !renderedPostId) || hasUnsavedChanges || autosaveBusy || autosaveState === "saving" || saving)} />
+            </div>
             <div className="post-editor-action-buttons">
               <button type="button" disabled={saving || autosaveBusy || autosaveState === "saving"} onClick={() => void leaveEditor()}>Cancel</button>
               {(editing || postCreated) && <ExportPostButton category={kind.api} getSlug={() => currentSlugRef.current} disabled={hasUnsavedChanges || autosaveBusy || autosaveState === "saving" || saving} />}

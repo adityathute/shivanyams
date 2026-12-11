@@ -13,8 +13,9 @@
 
 import "./../../../styles/legacy/components/portal/layout/PortalShell.css";
 
-import { type ReactNode, useEffect, useLayoutEffect, useRef } from "react";
+import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
+import { beginPortalProgress, clearPortalProgress, needsListingProgress, getPortalProgress, setPortalProgressRoute, subscribePortalProgress } from "../../../lib/portal-progress";
 import { getDisabledFeatureForPath } from "../../../features/category-access";
 import Link from "next/link";
 import { AnalyticsConsent } from "../../analytics/AnalyticsConsent";
@@ -25,7 +26,7 @@ import { GoogleAnalytics } from "../../analytics/GoogleAnalytics";
 import SiteMobileFooter from "./footer/SiteMobileFooter";
 import { PortalHeader } from "./header/PortalHeader";
 import { getPortalNavigation } from "./sidebar/PortalSidebar";
-import { PortalDataProvider, type PortalData } from "../data/portal-data";
+import { PortalDataProvider, usePortalData, type PortalData } from "../data/portal-data";
 import { getPortalApiUrl } from "../category/CategoryGrid";
 import {
   trackPublicView,
@@ -35,6 +36,7 @@ import {
   getRouteAttribution,
   trackOutboundClick,
 } from "../../../lib/authenticated-fetch";
+import { browserLanguage, detectVisitorLanguage, isPortalLanguage, readSavedLanguage } from "../../../lib/visitor-language";
 import { PortalAuthProvider } from "../context/PortalAuthContext";
 import {
   PortalLanguageProvider,
@@ -46,6 +48,95 @@ function PortalShell({ children }: { children: ReactNode }) {
   const router = useRouter();
   const { user, loading, refreshUser, client } = useAuth();
   const disabledFeature = getDisabledFeatureForPath(pathname || "");
+  const { data } = usePortalData();
+  const navigationProgress = useRef<(() => void) | null>(null);
+  const destination = useRef<string | null>(null);
+  const navigationTimer = useRef<number | undefined>(undefined);
+  const lastPath = useRef(pathname);
+  const finishNavigation = useRef<() => void>(() => {});
+  useEffect(() => {
+    const finish = () => {
+      navigationProgress.current?.();
+      navigationProgress.current = null;
+      destination.current = null;
+      window.clearTimeout(navigationTimer.current);
+    };
+    finishNavigation.current = finish;
+    const start = (path: string) => {
+      const previous = navigationProgress.current;
+      navigationProgress.current = beginPortalProgress("*");
+      previous?.();
+      destination.current = path;
+      window.clearTimeout(navigationTimer.current);
+      navigationTimer.current = window.setTimeout(finish, 45000);
+    };
+    const onNavigate = (event: MouseEvent) => {
+      if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.defaultPrevented) return;
+      const anchor = event.target instanceof Element ? event.target.closest("a[href]") : null;
+      if (!(anchor instanceof HTMLAnchorElement) || anchor.hasAttribute("download") || (anchor.target && anchor.target !== "_self")) return;
+      const next = new URL(anchor.href, window.location.href);
+      if (next.origin !== window.location.origin || next.pathname === window.location.pathname) return;
+      start(next.pathname);
+    };
+    const onPop = () => {
+      if (window.location.pathname !== lastPath.current) start(window.location.pathname);
+    };
+    const onPageShow = (event: PageTransitionEvent) => { if (event.persisted) finish(); };
+    const onOffline = () => { finish(); clearPortalProgress(); };
+    window.addEventListener("offline", onOffline);
+    document.addEventListener("click", onNavigate, true);
+    window.addEventListener("popstate", onPop);
+    window.addEventListener("pageshow", onPageShow);
+    return () => {
+      window.removeEventListener("offline", onOffline);
+      document.removeEventListener("click", onNavigate, true);
+      window.removeEventListener("popstate", onPop);
+      window.removeEventListener("pageshow", onPageShow);
+      finish();
+    };
+  }, []);
+  useLayoutEffect(() => {
+    setPortalProgressRoute(pathname || "/");
+  }, [pathname]);
+  useLayoutEffect(() => {
+    if (!needsListingProgress(pathname || "/", data.loading, data.jobsReady, Boolean(data.error) && !data.loading)) return;
+    return beginPortalProgress(pathname || "/");
+  }, [pathname, data.loading, data.jobsReady, data.error]);
+
+  useEffect(() => {
+    const changed = lastPath.current !== pathname;
+    lastPath.current = pathname;
+    if (!navigationProgress.current) return;
+    if (!changed && destination.current !== pathname) return;
+    // Redirects also commit a destination. Never wait forever for the original URL.
+    destination.current = pathname;
+    finishNavigation.current();
+  }, [pathname]);
+
+  useEffect(() => {
+    let activation: number | undefined;
+    const sync = () => {
+      const shell = document.querySelector(".shivanya-dashboard-shell");
+      if (!getPortalProgress()) {
+        window.clearTimeout(activation);
+        activation = undefined;
+        shell?.classList.remove("portal-content-progress-active");
+      } else if (!shell?.classList.contains("portal-content-progress-active") && activation === undefined) {
+        activation = window.setTimeout(() => {
+          activation = undefined;
+          if (getPortalProgress()) document.querySelector(".shivanya-dashboard-shell")?.classList.add("portal-content-progress-active");
+        }, 80);
+      }
+    };
+    const unsubscribe = subscribePortalProgress(sync);
+    sync();
+    return () => {
+      unsubscribe();
+      window.clearTimeout(activation);
+      document.querySelector(".shivanya-dashboard-shell")?.classList.remove("portal-content-progress-active");
+    };
+  }, []);
+
 
   useEffect(() => {
     if (disabledFeature) router.replace("/jobs");
@@ -58,6 +149,9 @@ function PortalShell({ children }: { children: ReactNode }) {
     return () => setAuthRefreshHandler(null);
   }, [client]);
   const { language, setLanguage } = usePortalLanguage();
+  const [languageReady, setLanguageReady] = useState(false);
+  const hasAccount = Boolean(user);
+  const accountLanguage = user?.settings?.language;
   const lastTrackedPath = useRef<string | null>(null);
   const lastAdminPath = useRef<string | null>(null);
 
@@ -97,15 +191,48 @@ function PortalShell({ children }: { children: ReactNode }) {
     setLanguage(user.settings.language);
   }, [loading, user?.settings?.language, setLanguage]);
 
-  // Keep the browser preference in sync for logged-in and anonymous visitors.
+  // Only a browser without a saved language is eligible for automatic selection.
+  // Wait for authentication; do not overwrite an account or a manual selection.
   useEffect(() => {
+    if (loading || languageReady) return;
+    const controller = new AbortController();
+    const initialize = async () => {
+      // Defer initialization until after the effect; cleanup cancels stale work.
+      await Promise.resolve();
+      if (controller.signal.aborted) return;
+      const saved = readSavedLanguage();
+      if (isPortalLanguage(accountLanguage) || saved || hasAccount ||
+          pathname === "/admin" || pathname?.startsWith("/admin/")) {
+        if (isPortalLanguage(accountLanguage)) setLanguage(accountLanguage);
+        else if (saved) setLanguage(saved);
+        setLanguageReady(true);
+        return;
+      }
+      let detected: Language | null = null;
+      try {
+        detected = await detectVisitorLanguage(getPortalApiUrl("visitor-language/"), controller.signal);
+      } catch {
+        // Missing API configuration must not prevent rendering.
+      }
+      if (controller.signal.aborted) return;
+      setLanguage(readSavedLanguage() ?? detected ?? browserLanguage(navigator.languages || [navigator.language]));
+      setLanguageReady(true);
+    };
+    void initialize();
+    return () => controller.abort();
+  }, [loading, languageReady, hasAccount, accountLanguage, pathname, setLanguage]);
+
+  // Preserve existing persistence, but do not save the provisional English
+  // before a first-visit lookup or a stored preference has been resolved.
+  useEffect(() => {
+    if (!languageReady) return;
     document.documentElement.lang = language;
 
     try {
       localStorage.setItem("shivanya-language", language);
       document.cookie = `shivanya-language=${language}; Path=/; Max-Age=31536000; SameSite=Lax`;
     } catch {}
-  }, [language]);
+  }, [language, languageReady]);
 
   // Record each public route visit for website-wide analytics.
   useEffect(() => {

@@ -1111,6 +1111,8 @@ export function PortalDataProvider({
       return;
     }
 
+    // Global revision changes alone cannot prove the visible page is stale.
+    // Keep existing usable content visible during catalogue revalidation.
     try {
       const nextData = await loadPortalData(AbortSignal.timeout(30000));
       if (!nextData.error && !nextData.failedTypes?.length) {

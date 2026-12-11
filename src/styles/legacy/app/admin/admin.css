@@ -3582,3 +3582,69 @@ dialog.admin-post-import-dialog::backdrop {
 .admin-statistics-refresh > svg { display: block; flex: none; }
 .admin-statistics-card button > strong { min-height: 1.1em; }
 .admin-statistics-card .admin-statistics-comparison { min-height: 16px; }
+
+
+/* Admin posts: match the real table while the first listing is loading. */
+.admin-post-skeleton .admin-post-placeholder {
+  display: block;
+  height: 12px;
+  border-radius: 5px;
+  background: currentColor;
+  opacity: .12;
+  animation: admin-post-placeholder-pulse 1.4s ease-in-out infinite;
+}
+.admin-post-skeleton .admin-post-placeholder-check { width: 14px; height: 14px; flex: 0 0 14px; }
+.admin-post-skeleton .admin-post-placeholder-title { width: 90%; min-width: 100px; height: 14px; }
+.admin-post-skeleton .admin-post-placeholder-slug { width: 55%; height: 9px; margin-top: 6px; }
+.admin-post-skeleton .admin-post-placeholder-badge { width: 64px; height: 20px; border-radius: 999px; }
+.admin-post-skeleton .admin-post-placeholder-count { width: 24px; }
+.admin-post-skeleton .admin-post-placeholder-date { width: 92px; }
+.admin-post-skeleton .admin-post-placeholder-action { width: 32px; height: 24px; }
+@keyframes admin-post-placeholder-pulse {
+  0%, 100% { opacity: .09; }
+  50% { opacity: .20; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .admin-post-skeleton .admin-post-placeholder { animation: none; }
+}
+
+/* Compact bulk-selection toolbar and stable initial loading layout. */
+.admin-bulk-activity.admin-selection-toolbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; min-height: 68px; }
+.admin-selection-control { display: inline-flex; align-items: center; gap: 5px; padding: 4px 8px; border: 1px solid var(--admin-border, #dce1e8); border-radius: 7px; min-height: 36px; }
+.admin-selection-trigger, .admin-selection-clear { display: inline-flex; align-items: center; justify-content: center; min-width: 26px; min-height: 26px; background: transparent; border: 0; color: inherit; cursor: pointer; }
+.admin-selection-trigger:disabled, .admin-selection-clear:disabled { opacity: .45; cursor: not-allowed; }
+.admin-selection-actions { display: flex; gap: 8px; margin-inline-start: auto; align-items: center; flex-wrap: wrap; }
+.admin-post-table.admin-post-table-stable { table-layout: fixed; min-width: 1120px; }
+.admin-post-table-stable td { overflow-wrap: anywhere; }
+.admin-post-table-stable .admin-post-select-row > div { min-width: 0; }
+.admin-post-table-stable .admin-row-actions { flex-wrap: nowrap; white-space: nowrap; justify-content: center; }
+.admin-post-skeleton .admin-selection-placeholder-control { width: 58px; height: 36px; }
+.admin-post-skeleton .admin-selection-placeholder-count { width: 78px; height: 13px; }
+.admin-post-skeleton .admin-selection-placeholder-button { width: 86px; height: 36px; }
+.admin-post-skeleton .admin-selection-placeholder-number { width: 26px; height: 16px; }
+.admin-post-skeleton .admin-selection-placeholder-filter { width: 100%; height: 38px; }
+.admin-post-skeleton .admin-auth-eyebrow { width: 170px; height: 10px; margin-bottom: 12px; }
+.admin-post-skeleton .admin-auth-title { width: 210px; max-width: 100%; height: 28px; margin-bottom: 8px; }
+.admin-post-skeleton .admin-auth-description { width: 250px; max-width: 100%; height: 12px; }
+@media (max-width: 600px) {
+  .admin-bulk-activity.admin-selection-toolbar { min-height: 68px; gap: 8px; }
+  .admin-selection-actions { gap: 5px; }
+  .admin-selection-actions .admin-refresh-button { padding-inline: 8px; }
+}
+
+.admin-selection-actions .admin-refresh-button { display: inline-flex; align-items: center; gap: 6px; }
+.admin-post-table.admin-post-table-stable { min-width: 1280px; }
+
+/* Keep selection labels and per-post actions on a single line. */
+.admin-selection-menu { width: max-content !important; min-width: 260px; white-space: nowrap; }
+.admin-selection-menu [role="menuitem"], .admin-selection-menu button, .admin-selection-menu span { white-space: nowrap; overflow-wrap: normal; }
+.admin-post-table-stable td:last-child { white-space: nowrap; overflow-wrap: normal; }
+.admin-post-table-stable .admin-row-actions { gap: 8px; }
+.admin-post-table-stable .admin-row-actions > * { flex-shrink: 0; white-space: nowrap; }
+.admin-post-table-stable .admin-post-placeholder-action { width: 28px; }
+
+.admin-generic-loading { padding: 12px 16px; }
+.admin-generic-loading-row { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 16px; padding: 18px 0; border-bottom: 1px solid #edf1f6; }
+.admin-generic-loading-row > span { width: 85%; }
+.admin-generic-loading-heading { padding: 24px 0; }
+.admin-generic-loading-heading > span { width: 200px; max-width: 100%; height: 28px !important; }

@@ -71,6 +71,28 @@ class CategorySerializer(serializers.ModelSerializer):
         read_only_fields = ("id",)
 
 
+class AdminPostListingSerializer(serializers.ModelSerializer):
+    """Only fields consumed by the admin dashboard table and its filters."""
+
+    category = CategorySerializer(read_only=True)
+    users_count = serializers.IntegerField(read_only=True)
+    has_unpublished_changes = serializers.BooleanField(read_only=True)
+    latest_version_number = serializers.IntegerField(read_only=True, allow_null=True)
+    latest_version_updated_at = serializers.DateTimeField(read_only=True, allow_null=True)
+    published_version_number = serializers.IntegerField(read_only=True, allow_null=True)
+
+    class Meta:
+        model = Post
+        fields = (
+            "id", "slug", "title_en", "title_mr", "category", "status",
+            "published_at", "created_at", "updated_at", "views_count",
+            "unique_visitors_count", "users_count", "is_active",
+            "has_unpublished_changes", "latest_version_number",
+            "published_version_number", "latest_version_updated_at",
+        )
+        read_only_fields = fields
+
+
 class ImportantLinkSerializer(serializers.ModelSerializer):
     click_count = serializers.IntegerField(read_only=True, default=0)
 
@@ -629,8 +651,9 @@ class JobDetailsSerializer(serializers.ModelSerializer):
     @staticmethod
     def sync_total_vacancies(job):
         vacancies = list(job.posts.values_list("vacancies", flat=True))
-        entered_vacancies = [value for value in vacancies if value is not None]
-        job.total_vacancies = sum(entered_vacancies) if entered_vacancies else None
+        if vacancies and all(value is not None for value in vacancies):
+            job.total_vacancies = sum(vacancies)
+        # With incomplete or absent post-wise counts, retain the supplied notification total.
         job.save(update_fields=("total_vacancies", "updated_at"))
 
     @classmethod
@@ -1456,6 +1479,7 @@ class PostWriteSerializer(serializers.ModelSerializer):
             )
 
         tool_ids = set()
+        suggested_count = 0
         seen_relations = set()
         expected_categories = {"job": "jobs", "examination": "exams", "admit_card": "admit-cards", "result": "results"}
         for relation in attrs.get("outgoing_relations", []):
@@ -1463,6 +1487,12 @@ class PostWriteSerializer(serializers.ModelSerializer):
             relation_type = relation.get("relation_type", "related")
             if self.instance and target.pk == self.instance.pk:
                 raise serializers.ValidationError({"related_posts": "A post cannot link to itself."})
+            if relation_type == "suggested":
+                suggested_count += 1
+                if suggested_count > 8:
+                    raise serializers.ValidationError({"related_posts": "Select at most eight suggested posts."})
+                if target.pk not in self.context.get("batch_draft_ids", set()) and (not target.is_active or target.status != Post.Status.PUBLISHED or not target.published_at or not target.category.is_active):
+                    raise serializers.ValidationError({"related_posts": "Suggested posts must be active and published."})
             pair = (target.pk, relation_type)
             if pair in seen_relations:
                 raise serializers.ValidationError({"related_posts": "Duplicate post relationship."})
@@ -1501,7 +1531,7 @@ class PostWriteSerializer(serializers.ModelSerializer):
                     raise serializers.ValidationError({"related_posts": "Select only one parent post."})
                 for row in selected:
                     target = row["target_post"]
-                    if (target.pk, row["relation_type"]) not in existing and (
+                    if (target.pk, row["relation_type"]) not in existing and target.pk not in self.context.get("batch_draft_ids", set()) and (
                         target.status != Post.Status.PUBLISHED or not target.published_at
                         or not target.is_active or not target.category.is_active
                     ):

@@ -58,6 +58,7 @@ type Props = {
   viewAllHref?: string;
   paginate?: boolean;
   homePagination?: boolean;
+  excludedTypes?: readonly ItemType[];
   hideEmptyCategories?: boolean;
   searchAllFields?: boolean;
   showJobDeadlines?: boolean;
@@ -108,6 +109,7 @@ export function UpdatesSection({
   viewAllHref = "/updates",
   paginate = false,
   homePagination = false,
+  excludedTypes,
   hideEmptyCategories = false,
   searchAllFields = false,
   showJobDeadlines = false,
@@ -189,6 +191,14 @@ export function UpdatesSection({
     const matchesAllFields = searchAllFields ? createPostSearchMatcher(query) : null;
 
     return data.items.filter((item) => {
+      if (excludedTypes?.includes(item.type)) return false;
+      // Homepage only: hide closed applications and completed exam schedules.
+      // Match existing badge semantics without excluding result statuses.
+      if (homePagination) {
+        if (item.type === "job" && getJobListingBadge(item, language)?.kind === "closed") return false;
+        if ((item.type === "exam" || item.type === "examination" || item.type === "admit") &&
+            getWorkflowListingDate(item, language)?.status === "expired") return false;
+      }
       if (!isPortalCategoryEnabled(getCategorySlugForType(item.type))) return false;
       if (matchesAllFields) return matchesAllFields(item);
       if (!term) return true;
@@ -196,7 +206,7 @@ export function UpdatesSection({
       return [getItemTitle(item, language), getItemDescription(item, language), getItemCategory(item, language)]
         .some((value) => value.toLocaleLowerCase().includes(term));
     });
-  }, [data.items, query, language, searchAllFields]);
+  }, [data.items, query, language, searchAllFields, excludedTypes, homePagination]);
 
   const filterCounts = useMemo(() => {
     const byType = new Map<ItemType, number>();
@@ -210,7 +220,7 @@ export function UpdatesSection({
   const visibleCategories = categories.filter((category) => {
     const slug = normalizeCategorySlug(category.slug);
     const config = categoryConfig[slug];
-    return Boolean(config && (!restrictCategories ||
+    return Boolean(config && !excludedTypes?.includes(config.type) && (!restrictCategories ||
       (isPortalCategoryEnabled(slug) && (filterCounts.byType.get(config.type) ?? 0) > 0)));
   });
   const activeType = restrictCategories && !data.loading && type !== "all" &&
@@ -348,7 +358,7 @@ export function UpdatesSection({
 
             return (
               <Link
-                className={`update-row${paginate ? " related-job-row" : ""}${applicationDeadline || workflowDate ? " update-row-has-deadline" : ""}${workflowDate ? " update-row-workflow-date" : ""}${workflowDate && (item.type === "examination" || item.type === "exam") ? " update-row-exam-application" : ""}${workflowDate && item.type === "admit" ? " update-row-admit-schedule" : ""}${showDateAndNewBadge && item.type !== "job" && !workflowDate ? " update-row-no-published-date" : ""}`}
+                className={`update-row${paginate && !searchAllFields ? " related-job-row" : ""}${applicationDeadline || workflowDate ? " update-row-has-deadline" : ""}${workflowDate ? " update-row-workflow-date" : ""}${workflowDate && (item.type === "examination" || item.type === "exam") ? " update-row-exam-application" : ""}${workflowDate && item.type === "admit" ? " update-row-admit-schedule" : ""}${showDateAndNewBadge && item.type !== "job" && !workflowDate ? " update-row-no-published-date" : ""}`}
                 key={item.id}
                 href={getPublicPostHref(item, "updates")}
               >

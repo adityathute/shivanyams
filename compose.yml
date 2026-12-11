@@ -15,12 +15,15 @@ services:
       - ALL
     pids_limit: 128
     env_file: ${SHIV_ENV_FILE:-.env.production}
+    environment:
+      PORTAL_GEOIP_CITY_PATH: /app/geoip/GeoLite2-City.mmdb
     ports: ['127.0.0.1:8001:8000']
     networks:
       shared:
         aliases: [portal-api]
     volumes:
       - ${SHIV_DATA_ROOT:-/opt/shivanya/data}/portal/static:/app/staticfiles
+      - ${SHIV_GEOIP_DIR:-/opt/shivanya/geoip}:/app/geoip:ro
     command: [gunicorn, '--bind', '0.0.0.0:8000', '--workers', '1', '--threads', '2', '--timeout', '60', '--access-logfile', '-', 'config.wsgi:application']
     healthcheck:
       test: [CMD, python, '-c', 'import urllib.request; urllib.request.urlopen(urllib.request.Request("http://127.0.0.1:8000/health/", headers={"X-Forwarded-Proto":"https"}), timeout=5).close()']

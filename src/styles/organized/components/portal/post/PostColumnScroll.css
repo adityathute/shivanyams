@@ -22,23 +22,12 @@
   }
 }
 
-/* Loading sidebars stay in normal flow until the actual post is ready.
-   A tall skeleton must never be positioned outside the initial viewport. */
+/* Keep skeleton columns in normal flow until the post is ready. */
 @media (min-width: 761px) {
+  .portal-post-detail .content-layout.post-sidebar-pending > .post-detail-main,
   .portal-post-detail .content-layout.post-sidebar-pending > .right-column {
     position: relative !important;
     top: 0 !important;
     transform: none !important;
-  }
-}
-
-/* Do not apply an early negative sticky inset to the main column during hydration.
-   Keep the sidebar visible in its natural position until content settles. */
-@media (min-width: 761px) {
-  .portal-post-detail .content-layout.has-sidebar > .post-detail-main {
-    top: 16px !important;
-  }
-  .portal-post-detail .content-layout.has-sidebar > .right-column {
-    top: var(--post-sticky-top, 16px) !important;
   }
 }

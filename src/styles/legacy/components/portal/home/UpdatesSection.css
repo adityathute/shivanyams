@@ -818,23 +818,11 @@
   .update-skeleton-pill { animation: none; }
 }
 
-/* Mobile homepage updates: reserve the former category badge space for titles. */
+/* Mobile homepage: hide category badges; row placement is defined with the
+   homepage date column below so dated and undated rows share one layout. */
 @media (max-width: 760px) {
-  .home-updates-stretch .updates-panel-home .update-row:not(:has(> .utility-tool-icon)) {
-    grid-template-columns: minmax(0, 1fr) max-content;
-  }
   .home-updates-stretch .updates-panel-home .update-row > .portal-post-category-badge {
     display: none;
-  }
-  .home-updates-stretch .updates-panel-home .update-row:not(:has(> .utility-tool-icon)) > .update-title {
-    grid-column: 1;
-    min-width: 0;
-  }
-  .home-updates-stretch .updates-panel-home .update-row > .update-deadline-group {
-    grid-column: 2;
-    flex-direction: column-reverse;
-    align-items: flex-end;
-    gap: 4px;
   }
 }
 
@@ -1420,19 +1408,21 @@
    in the row and horizontally inside its own column. Undated rows retain
    their existing layout. */
 .updates-panel-home .update-list > .update-row.update-row-has-deadline {
-  grid-template-columns: max-content minmax(0, 1fr) 116px;
+  --home-update-date-width: 180px;
+  grid-template-columns: max-content minmax(0, 1fr) var(--home-update-date-width);
   align-items: center;
+  padding-right: 5px;
 }
 .updates-panel-home .update-list > .update-row.update-row-has-deadline > .update-deadline-group,
 .updates-panel-home .update-list > .update-row.update-row-workflow-date > .update-deadline-group.update-workflow-date {
   display: flex;
   flex-direction: column-reverse;
   grid-column: 3;
-  flex: 0 0 116px;
+  flex: 0 0 var(--home-update-date-width);
   box-sizing: border-box;
-  width: 116px;
-  min-width: 116px;
-  max-width: 116px;
+  width: var(--home-update-date-width);
+  min-width: var(--home-update-date-width);
+  max-width: var(--home-update-date-width);
   align-self: center;
   align-items: center;
   justify-content: center;
@@ -1450,34 +1440,101 @@
   margin: 0;
   text-align: center;
 }
-.updates-panel-home .update-list > .update-row.update-row-has-deadline > .update-deadline-group > .update-deadline-extended,
-.updates-panel-home .update-list > .update-row.update-row-workflow-date > .update-deadline-group.update-workflow-date > .update-deadline-extended {
+.home-updates-stretch #updates.updates-panel-home .update-list > .update-row.update-row-has-deadline > .update-deadline-group > .update-deadline-extended {
+  box-sizing: border-box;
   display: inline-flex;
   flex: 0 0 auto;
   align-self: center;
   align-items: center;
   justify-content: center;
-  width: max-content;
+  width: fit-content;
+  min-width: 0;
   max-width: 100%;
   margin: 0;
+  padding: 3px 7px;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.2;
   text-align: center;
   white-space: normal;
+  overflow-wrap: anywhere;
 }
 .updates-panel-home .update-list > .update-row.update-row-workflow-date > .update-deadline-group.update-workflow-date .update-workflow-schedule {
   display: block;
   width: 100%;
   text-align: center;
 }
-@media (max-width: 760px) {
+@media (min-width: 761px) and (max-width: 1100px) {
   .updates-panel-home .update-list > .update-row.update-row-has-deadline {
-    grid-template-columns: max-content minmax(0, 1fr) 116px;
+    --home-update-date-width: 160px;
   }
-  .updates-panel-home .update-list > .update-row.update-row-has-deadline > .update-deadline-group,
-  .updates-panel-home .update-list > .update-row.update-row-workflow-date > .update-deadline-group.update-workflow-date {
-    grid-column: 3;
-    width: 116px;
-    min-width: 116px;
-    max-width: 116px;
+}
+@media (min-width: 761px) {
+  .updates-panel-home .update-list > .update-row.update-row-workflow-date .update-application-deadline > .update-workflow-schedule {
+    text-wrap: wrap;
+    white-space: normal;
+    overflow-wrap: normal;
+  }
+}
+@media (max-width: 760px) {
+  .home-updates-stretch .updates-panel-home .update-list > .update-row:not(:has(> .utility-tool-icon)) {
+    grid-template-columns: minmax(0, 1fr);
+    align-items: center;
+    align-content: center;
+    min-width: 0;
+  }
+  .home-updates-stretch .updates-panel-home .update-list > .update-row.update-row-has-deadline:not(:has(> .utility-tool-icon)) {
+    --home-update-date-width: 116px;
+    grid-template-columns: minmax(0, 1fr) var(--home-update-date-width);
+    padding-right: 5px;
+  }
+  .home-updates-stretch .updates-panel-home .update-list > .update-row:not(:has(> .utility-tool-icon)) > .update-title {
+    grid-column: 1;
+    grid-row: 1;
+    align-self: center;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .home-updates-stretch #updates.updates-panel-home .update-list > .update-row.update-row-has-deadline > .update-deadline-group {
+    display: flex;
+    flex-direction: column-reverse;
+    grid-column: 2;
+    grid-row: 1;
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    padding: 0;
+    align-self: center;
+    justify-self: center;
+    align-items: center;
+    justify-content: center;
+    margin: 0;
+    text-align: center;
+    gap: 4px;
+  }
+  /* Keep every category on the same column axis, including legacy workflow
+     status selectors with category-specific width and alignment rules. */
+  .home-updates-stretch #updates.updates-panel-home .update-list > .update-row.update-row-has-deadline > .update-deadline-group > .update-application-deadline {
+    box-sizing: border-box;
+    display: block;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    margin: 0;
+    padding: 0;
+    text-align: center;
+  }
+  .home-updates-stretch #updates.updates-panel-home .update-list > .update-row.update-row-has-deadline > .update-deadline-group > .update-deadline-extended {
+    padding: 2px 5px;
+    font-size: 9px;
+  }
+  .home-updates-stretch #updates.updates-panel-home .update-list > .update-row.update-row-has-deadline > .update-deadline-group .update-workflow-schedule {
+    width: 100%;
+    margin: 0;
+    text-align: center;
+    text-wrap: wrap;
+    overflow-wrap: anywhere;
   }
 }
 
@@ -1631,4 +1688,89 @@
     width: 100%;
     max-width: none;
   }
+}
+
+/* Shared secondary listings: use the category listing date axis, not legacy related rows. */
+.unified-post-listing .update-list > a.update-row {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  align-items: center;
+  min-width: 0;
+  text-decoration: none;
+}
+.unified-post-listing .update-list > a.update-row.update-row-has-deadline {
+  grid-template-columns: max-content minmax(0, 1fr) 116px;
+}
+.unified-post-listing .update-list > a.update-row > .update-title {
+  min-width: 0;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.unified-post-listing .update-list > a.update-row > .update-title small {
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.unified-post-listing .update-list > a.update-row.update-row-has-deadline > .update-deadline-group {
+  display: flex;
+  flex-direction: column-reverse;
+  grid-column: 3;
+  grid-row: 1;
+  box-sizing: border-box;
+  width: 116px;
+  min-width: 0;
+  max-width: 116px;
+  align-items: center;
+  justify-content: center;
+  justify-self: end;
+  align-self: center;
+  gap: 4px;
+  margin: 0;
+  text-align: center;
+}
+.unified-post-listing .update-list > a.update-row.update-row-has-deadline > .update-deadline-group > .update-application-deadline {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  margin: 0;
+  text-align: center;
+  white-space: normal;
+}
+.unified-post-listing .update-list > a.update-row.update-row-has-deadline > .update-deadline-group > .update-application-deadline time {
+  display: inline;
+  white-space: nowrap;
+}
+.unified-post-listing .update-list > a.update-row.update-row-has-deadline .update-workflow-schedule {
+  display: block;
+  width: 100%;
+  white-space: normal;
+  overflow-wrap: normal;
+  text-align: center;
+}
+.unified-post-listing .update-list > a.update-row.update-row-has-deadline > .update-deadline-group > .update-deadline-extended {
+  display: inline-flex;
+  width: fit-content;
+  min-width: 0;
+  max-width: 100%;
+  margin: 0;
+  align-self: center;
+  justify-content: center;
+  text-align: center;
+  white-space: normal;
+}
+@media (max-width: 760px) {
+  .unified-post-listing .update-list > a.update-row:not(:has(> .utility-tool-icon)) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .unified-post-listing .update-list > a.update-row.update-row-has-deadline:not(:has(> .utility-tool-icon)) {
+    grid-template-columns: minmax(0, 1fr) 116px;
+  }
+  .unified-post-listing .update-list > a.update-row > .portal-post-category-badge { display: none; }
+  .unified-post-listing .update-list > a.update-row:not(:has(> .utility-tool-icon)) > .update-title { grid-column: 1; grid-row: 1; }
+  .unified-post-listing .update-list > a.update-row > .update-title small { display: none; }
+  .unified-post-listing .update-list > a.update-row.update-row-has-deadline > .update-deadline-group { grid-column: 2; }
+  .unified-post-listing .update-list > a.update-row:not(:hover):not(:focus-visible):not(:active) > .update-title { color: var(--blue, #075be8); }
+  [data-theme="dark"] .unified-post-listing .update-list > a.update-row:not(:hover):not(:focus-visible):not(:active) > .update-title { color: #93c5fd; }
 }

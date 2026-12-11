@@ -1287,8 +1287,10 @@
   position: absolute;
   inset: 0;
   background:
-    radial-gradient(ellipse 2.2% 7% at 85.4% 64%, rgb(255 205 115 / .45), transparent 100%),
-    radial-gradient(ellipse 4% 13% at 85.4% 66%, rgb(255 170 68 / .19), transparent 100%);
+    /* Window centers measured against the 960 × 320 landscape artwork. */
+    radial-gradient(ellipse .48% 1.7% at 85.35% 61.2%, rgb(255 220 150 / .65), transparent 100%),
+    radial-gradient(ellipse .55% 1.8% at 88.15% 61.2%, rgb(255 211 125 / .6), transparent 100%),
+    radial-gradient(ellipse 2.25% 4.3% at 86.75% 62%, rgb(255 177 75 / .18), transparent 100%);
   mask: var(--landscape-image) right bottom / 100% auto no-repeat;
   mix-blend-mode: screen;
   opacity: var(--landscape-house, var(--initial-landscape-house, 0));
@@ -1560,9 +1562,11 @@
   isolation: isolate;
   contain: layout paint;
 }
-.hero.home-scene-hero.hero-illustration-mode .hero-landscape-lighting::after,
-.hero.home-scene-hero.hero-illustration-mode .hero-treehouse-light {
+.hero.home-scene-hero.hero-illustration-mode .hero-landscape-lighting::after {
   mix-blend-mode: normal;
+}
+.hero.home-scene-hero.hero-illustration-mode .hero-treehouse-light {
+  mix-blend-mode: screen;
 }
 .hero.home-scene-hero.hero-illustration-mode .hero-cloud {
   filter: none;

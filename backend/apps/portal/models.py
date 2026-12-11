@@ -1685,6 +1685,7 @@ class PostRelation(TimestampedModel):
 
     class RelationType(models.TextChoices):
         RELATED = "related", "Related Post"
+        SUGGESTED = "suggested", "Suggested Post"
         JOB = "job", "Job"
         EXAMINATION = "examination", "Examination"
         ADMIT_CARD = "admit_card", "Admit Card"

@@ -255,7 +255,15 @@ def prepare(request, data=None, mode="create", batch_ids=None):
     payload = dict(data["post"])
     if not payload["title_en"].strip() or not payload["slug"].strip():
         raise ValidationError({"title_en": "English title and unique slug are required."})
-    existing = Post.objects.select_for_update().filter(slug__iexact=payload["slug"]).first()
+    target_id = request.query_params.get("target_id")
+    if target_id:
+        if mode != "update" or not target_id.isdecimal():
+            raise ValidationError({"file": "Invalid update target."})
+        existing = get_object_or_404(Post.objects.select_for_update(), pk=int(target_id), category=category)
+        if Post.objects.filter(slug__iexact=payload["slug"]).exclude(pk=existing.pk).exists():
+            check_duplicate_slug(payload)
+    else:
+        existing = Post.objects.select_for_update().filter(slug__iexact=payload["slug"]).first()
     if existing and (mode == "create" or existing.category_id != category.pk):
         check_duplicate_slug(payload)
     if mode == "update" and not existing:
@@ -384,6 +392,8 @@ class PostTransferImport(APIView):
             raise ValidationError({"file": "Provide one post or an array of up to 100 posts."})
         if len(json.dumps(data, ensure_ascii=False).encode("utf-8")) > 20 * MAX_BYTES:
             raise ValidationError({"file": "Batch exceeds 40 MB."})
+        if request.query_params.get("target_id") and (batch or len(documents) != 1):
+            raise ValidationError({"file": "Import exactly one JSON post when editing an existing post."})
         order = {"jobs": 0, "exams": 1, "admit-cards": 2, "results": 3}
         documents = sorted(documents, key=lambda row: order.get(str(row.get("category")), 4))
         seen = set()

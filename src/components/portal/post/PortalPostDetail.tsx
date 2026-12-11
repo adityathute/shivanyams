@@ -1498,6 +1498,57 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
       : null;
   }, [category, language, selectedItem, selectedVideo, useVideoFallback]);
 
+  const postTaxonomyRef = useRef<HTMLDivElement>(null);
+
+  // Keep complete taxonomy chips within the responsive row budget.
+  useLayoutEffect(() => {
+    const taxonomy = postTaxonomyRef.current;
+    if (!taxonomy || previewItem) return;
+    const media = window.matchMedia("(max-width: 760px)");
+    const chips = Array.from(taxonomy.querySelectorAll<HTMLAnchorElement>(":scope > a"));
+    let active = true;
+    let lastWidth = -1;
+
+    const fitTags = () => {
+      if (!active || taxonomy.clientWidth === 0) return;
+      lastWidth = taxonomy.clientWidth;
+      const maxRows = media.matches ? 3 : 2;
+      chips.forEach(chip => { chip.style.removeProperty("display"); });
+      let rowCount = 0;
+      let rowBottom = -Infinity;
+      let firstHidden = chips.length;
+
+      for (let index = 0; index < chips.length; index++) {
+        const chip = chips[index];
+        const top = chip.offsetTop;
+        const bottom = top + chip.offsetHeight;
+        if (top >= rowBottom) rowCount++;
+        if (rowCount > maxRows) {
+          firstHidden = index;
+          break;
+        }
+        rowBottom = Math.max(rowBottom, bottom);
+      }
+
+      chips.slice(firstHidden).forEach(chip => { chip.style.display = "none"; });
+    };
+
+    fitTags();
+    const observer = new ResizeObserver(() => {
+      if (taxonomy.clientWidth !== lastWidth) fitTags();
+    });
+    observer.observe(taxonomy);
+    media.addEventListener("change", fitTags);
+    void document.fonts?.ready.then(fitTags);
+
+    return () => {
+      active = false;
+      observer.disconnect();
+      media.removeEventListener("change", fitTags);
+      chips.forEach(chip => { chip.style.removeProperty("display"); });
+    };
+  }, [post, language, previewItem]);
+
   const hasPostBeenUpdated = Boolean(
     post?.createdAt &&
       post?.updatedAt &&
@@ -2648,7 +2699,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                   ) : null}
 
                   {post.organization || post.tags.length > 0 ? (
-                    <div className="portal-post-context portal-post-taxonomy">
+                    <div ref={postTaxonomyRef} className="portal-post-context portal-post-taxonomy">
                       {post.organization ? (
                         <a
                           className="portal-organization-tag"

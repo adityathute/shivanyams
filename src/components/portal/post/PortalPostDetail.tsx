@@ -1073,25 +1073,60 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
   // The route may hydrate before the public catalogue finishes loading.
   const detailPending = !previewItem && !initialItem && !verifiedDetail && !data.loading;
   const currentItem = verifiedDetail ? verifiedDetail.item : initialItem;
-  const detailRevisionRef = useRef<{ key: string; revision: string | null } | null>(null);
+  const postRevisionRef = useRef<{ key: string; value: string } | null>(null);
+  const readyDetailRef = useRef<string | null>(null);
+  const progressRef = useRef<(() => void) | undefined>(undefined);
 
-  // Refresh just this post, not the route or the tool workspace. Admin preview
-  // remains isolated and private FAQs are never shared between viewer identities.
+  // End tracked work after React commits the verified detail (including 404).
+  useLayoutEffect(() => {
+    if (verifiedDetail) {
+      readyDetailRef.current = detailKey;
+      progressRef.current?.();
+      progressRef.current = undefined;
+    }
+  }, [verifiedDetail, detailKey]);
+
+  // Check the current post independently of catalogue changes. Only a confirmed
+  // change or a missing essential detail starts visible progress.
   useEffect(() => {
     if (previewItem || authLoading || !slug || !isPortalCategoryEnabled(category)) return;
     const controller = new AbortController();
     let inFlight = false;
-    const prior = detailRevisionRef.current;
-    const showProgress = !initialItem && prior?.key !== detailKey;
-    detailRevisionRef.current = { key: detailKey, revision };
-    let finishProgress: (() => void) | undefined;
-    async function updateDetail(track = false) {
-      if (inFlight || controller.signal.aborted) return;
+    let queued = false;
+    const stop = () => {
+      progressRef.current?.();
+      progressRef.current = undefined;
+    };
+    async function updateDetail(force = false) {
+      if (controller.signal.aborted || navigator.onLine === false) return;
+      if (inFlight) { queued = true; return; }
       inFlight = true;
-      if (track) finishProgress = beginPortalProgress();
+      let awaitingCommit = false;
       try {
+        const prior = postRevisionRef.current?.key === detailKey ? postRevisionRef.current.value : null;
+        const missing = !initialItem && readyDetailRef.current !== detailKey;
+        if (missing && !progressRef.current) progressRef.current = beginPortalProgress();
+        const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(30000)]);
+        const revisionUrl = new URL(getPortalApiUrl("content-revision/"));
+        revisionUrl.searchParams.set("kind", category);
+        revisionUrl.searchParams.set("slug", slug);
+        let nextRevision: string | null = null;
+        try {
+          const response = await fetch(revisionUrl, { cache: "no-store", credentials: "omit", signal });
+          if (response.ok) {
+            const payload = await response.json() as { post_revision?: string };
+            if (typeof payload.post_revision === "string") nextRevision = payload.post_revision;
+          }
+        } catch {
+          // Older deployments or failed revision checks fall back to a silent detail read.
+        }
+        if (controller.signal.aborted) return;
+        if (!force && !missing && prior && nextRevision === prior) return;
+        if (prior && nextRevision && prior !== nextRevision && !progressRef.current) {
+          progressRef.current = beginPortalProgress();
+        }
         const url = getPortalApiUrl(`content/${category}/${encodeURIComponent(slug)}/`);
-        const options = { cache: "no-store" as const, signal: AbortSignal.any([controller.signal, AbortSignal.timeout(30000)]) };
+        const options = { cache: "no-store" as const, signal };
         const response = viewerKey
           ? await authenticatedFetch(url, options)
           : await fetch(url, { ...options, credentials: "omit" });
@@ -1102,29 +1137,48 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
           if (!payload?.slug || payload.slug !== slug) throw new Error("Invalid post response.");
           item = category === "videos" && !isPublicVideoAvailable(payload) ? null : mapPost(payload, categoryItemTypes[category]);
         }
-        if (!controller.signal.aborted) setDetailState((old) =>
-          old?.key === detailKey && JSON.stringify(old.item) === JSON.stringify(item) ? old : { key: detailKey, item });
+        if (controller.signal.aborted) return;
+        if (nextRevision) postRevisionRef.current = { key: detailKey, value: nextRevision };
+        awaitingCommit = true;
+        setDetailState({ key: detailKey, item });
       } catch (error) {
-        if (!controller.signal.aborted) console.warn("Post data refresh failed:", error);
+        if (!controller.signal.aborted) {
+          console.warn("Post data refresh failed:", error);
+          // Retain an existing post on transient failure, but settle an empty initial load.
+          if (!initialItem && readyDetailRef.current !== detailKey) setDetailState({ key: detailKey, item: null });
+        }
       } finally {
         inFlight = false;
-        finishProgress?.();
-        finishProgress = undefined;
+        if (!awaitingCommit) stop();
+        if (queued && !controller.signal.aborted) {
+          queued = false;
+          void updateDetail();
+        }
       }
     }
     const onVisible = () => { if (document.visibilityState === "visible") void updateDetail(); };
-    void updateDetail(showProgress);
-    const unsubscribe = subscribePortalDataChanges(onVisible);
+    const onMutation = () => { if (document.visibilityState === "visible") void updateDetail(true); };
+    void updateDetail(true);
+    const unsubscribe = subscribePortalDataChanges(onMutation);
     window.addEventListener("focus", onVisible);
+    window.addEventListener("online", onVisible);
+    window.addEventListener("shivanya-post-revision", onVisible);
     document.addEventListener("visibilitychange", onVisible);
     return () => {
       controller.abort();
-      finishProgress?.();
+      stop();
       unsubscribe();
       window.removeEventListener("focus", onVisible);
+      window.removeEventListener("online", onVisible);
+      window.removeEventListener("shivanya-post-revision", onVisible);
       document.removeEventListener("visibilitychange", onVisible);
     };
-  }, [category, slug, detailKey, previewItem, viewerKey, authLoading, revision, initialItem]);
+  }, [category, slug, detailKey, previewItem, viewerKey, authLoading, initialItem]);
+  useEffect(() => {
+    // A catalogue revision triggers the same lightweight scoped check through
+    // the event below, without forcing a full detail read for unrelated posts.
+    if (revision && !previewItem) window.dispatchEvent(new Event("shivanya-post-revision"));
+  }, [revision, previewItem]);
   const { language } = usePortalLanguage();
   const { links, getLinkTitle } = useImportantLinks(true);
   const postLayoutRef = useRef<HTMLDivElement>(null);

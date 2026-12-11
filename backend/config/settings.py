@@ -17,6 +17,9 @@ ALLOWED_HOSTS = config(
 )
 
 PORTAL_TRUSTED_PROXY_NETWORKS = config("PORTAL_TRUSTED_PROXY_NETWORKS", default="", cast=Csv())
+PORTAL_GEOIP_CITY_PATH = config(
+    "PORTAL_GEOIP_CITY_PATH", default=str(BASE_DIR / "geoip" / "GeoLite2-City.mmdb")
+)
 
 INSTALLED_APPS = [
     "django.contrib.admin",

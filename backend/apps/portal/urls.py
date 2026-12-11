@@ -11,6 +11,7 @@
 from django.urls import include, path
 from rest_framework.routers import DefaultRouter
 
+from .geoip_language import VisitorLanguage
 from .post_transfer import PostTransferContract, PostTransferExport, PostTransferImport
 from .views import (
     AdminBulkPostActivity,
@@ -72,6 +73,7 @@ admin_content_detail = AdminContent.as_view(
 
 urlpatterns = [
     path("", include(router.urls)),
+    path("visitor-language/", VisitorLanguage.as_view(), name="visitor-language"),
     # Search suggestions and authenticated search history
     path("search/suggestions/", SearchSuggestions.as_view(), name="search-suggestions"),
     path("search/history/", SearchHistoryView.as_view(), name="search-history"),

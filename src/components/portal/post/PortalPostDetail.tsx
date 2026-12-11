@@ -1109,91 +1109,77 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
   const { links, getLinkTitle } = useImportantLinks(true);
   const postLayoutRef = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
-    const currentLayout = postLayoutRef.current;
-    if (!currentLayout) return;
-    const layout: HTMLDivElement = currentLayout;
+    const layout = postLayoutRef.current;
+    if (!layout) return;
     const media = window.matchMedia("(min-width: 761px)");
     let root = layout.parentElement;
     while (root && root !== document.body && !/(auto|scroll|hidden|overlay)/.test(getComputedStyle(root).overflowY)) root = root.parentElement;
     const scrollRoot = root && root !== document.body && root !== document.documentElement ? root : null;
-    const observed = new Set<HTMLElement>();
     const scrollTarget = scrollRoot ?? window;
     const readY = () => scrollRoot ? scrollRoot.scrollTop : window.scrollY;
+    const columns = new Map<HTMLElement, { inset: number; height: number }>();
     let lastY = readY();
+    let dirty = true;
     let frame = 0;
-    // Start at the visible top edge on route changes, not the negative bottom inset.
-    let rightInset = 16;
-    let userScrolled = false;
-    let resizeFrame = 0;
-    // Scroll restoration and hydration can emit scroll events before interaction.
-    // Do not translate the sidebar off-screen on those initial events.
-    const markUserScroll = () => { userScrolled = true; };
-    const onKeyScroll = (event: KeyboardEvent) => {
-      if (["ArrowDown", "ArrowUp", "PageDown", "PageUp", "Home", "End", " "].includes(event.key)) markUserScroll();
-    };
-    const scheduleResize = () => {
-      if (!resizeFrame) resizeFrame = window.requestAnimationFrame(() => {
-        resizeFrame = 0;
-        update();
-      });
-    };
-    const observer = new ResizeObserver(scheduleResize);
-    function onScroll() {
-      if (frame) return;
-      frame = window.requestAnimationFrame(() => {
-        frame = 0;
-        const y = readY();
-        const delta = y - lastY;
-        lastY = y;
-        if (!delta || !media.matches || !userScrolled) return;
-        const right = layout.querySelector<HTMLElement>(":scope > .right-column");
-        if (!right) return;
-        const viewport = scrollRoot ? scrollRoot.clientHeight : document.documentElement.clientHeight;
-        const lower = Math.min(16, viewport - right.offsetHeight - 16);
-        rightInset = Math.max(lower, Math.min(16, rightInset - delta));
-        const value = `${rightInset}px`;
-        if (right.style.getPropertyValue("--post-sticky-top") !== value) right.style.setProperty("--post-sticky-top", value);
-      });
-    }
-    function update() {
-      const viewport = scrollRoot ? scrollRoot.clientHeight : document.documentElement.clientHeight;
-      layout.querySelectorAll<HTMLElement>(":scope > .post-detail-main, :scope > .right-column").forEach(column => {
-        if (!observed.has(column)) { observed.add(column); observer.observe(column); }
-        if (!media.matches || !layout.classList.contains("has-sidebar")) {
-          column.style.removeProperty("--post-sticky-top");
-          return;
+    const update = () => {
+      frame = 0;
+      const y = readY();
+      const delta = y - lastY;
+      lastY = y;
+      if (dirty) {
+        const current = new Set(layout.querySelectorAll<HTMLElement>(":scope > .post-detail-main, :scope > .right-column"));
+        for (const column of columns.keys()) {
+          if (!current.has(column)) {
+            observer.unobserve(column);
+            column.style.removeProperty("--post-sticky-top");
+            columns.delete(column);
+          }
         }
-        const lower = Math.min(16, viewport - column.offsetHeight - 16);
-        const inset = column.classList.contains("right-column") ? (rightInset = Math.max(lower, Math.min(16, rightInset))) : lower;
-        const value = `${inset}px`;
+        for (const column of current) {
+          const state = columns.get(column);
+          if (state) state.height = column.offsetHeight;
+          else {
+            columns.set(column, { inset: 16, height: column.offsetHeight });
+            observer.observe(column);
+          }
+        }
+        dirty = false;
+      }
+      const enabled = media.matches && layout.classList.contains("has-sidebar") && !layout.classList.contains("post-sidebar-pending");
+      const viewport = scrollRoot ? scrollRoot.clientHeight : document.documentElement.clientHeight;
+      for (const [column, state] of columns) {
+        if (!enabled) {
+          state.inset = 16;
+          column.style.removeProperty("--post-sticky-top");
+          continue;
+        }
+        const lower = Math.min(16, viewport - state.height - 16);
+        state.inset = Math.max(lower, Math.min(16, state.inset - delta));
+        const value = `${Math.round(state.inset * 10) / 10}px`;
         if (column.style.getPropertyValue("--post-sticky-top") !== value) column.style.setProperty("--post-sticky-top", value);
-      });
-    }
-    const mutation = new MutationObserver(scheduleResize);
+      }
+    };
+    const schedule = () => { if (!frame) frame = window.requestAnimationFrame(update); };
+    const invalidate = () => { dirty = true; schedule(); };
+    const observer = new ResizeObserver(invalidate);
+    const mutation = new MutationObserver(invalidate);
     mutation.observe(layout, { childList: true, attributes: true, attributeFilter: ["class"] });
     observer.observe(layout);
     if (scrollRoot) observer.observe(scrollRoot);
-    scrollTarget.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("wheel", markUserScroll, { passive: true });
-    window.addEventListener("touchmove", markUserScroll, { passive: true });
-    window.addEventListener("keydown", onKeyScroll);
-    window.addEventListener("resize", scheduleResize);
-    media.addEventListener("change", scheduleResize);
+    scrollTarget.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", invalidate);
+    media.addEventListener("change", invalidate);
     update();
     return () => {
       observer.disconnect();
       mutation.disconnect();
-      if (resizeFrame) window.cancelAnimationFrame(resizeFrame);
-      scrollTarget.removeEventListener("scroll", onScroll);
-      window.removeEventListener("wheel", markUserScroll);
-      window.removeEventListener("touchmove", markUserScroll);
-      window.removeEventListener("keydown", onKeyScroll);
+      scrollTarget.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", invalidate);
+      media.removeEventListener("change", invalidate);
       if (frame) window.cancelAnimationFrame(frame);
-      window.removeEventListener("resize", scheduleResize);
-      media.removeEventListener("change", scheduleResize);
-      observed.forEach(column => column.style.removeProperty("--post-sticky-top"));
+      for (const column of columns.keys()) column.style.removeProperty("--post-sticky-top");
     };
-  }, [category, slug]);
+  }, [category, slug, previewItem]);
   const jobInfoGridRef = useRef<HTMLDivElement | null>(null);
   const jobAgeFeeGridRef = useRef<HTMLDivElement | null>(null);
   const [videoStarted, setVideoStarted] = useState(false);

@@ -242,8 +242,8 @@ def check_duplicate_slug(payload):
         }]})
 
 
-def prepare(request):
-    data = request.data
+def prepare(request, data=None, mode="create", batch_ids=None):
+    data = request.data if data is None else data
     limit_structure(data)
     if len(json.dumps(data, ensure_ascii=False).encode("utf-8")) > MAX_BYTES:
         raise ValidationError({"file": "Maximum file size is 2 MB."})
@@ -255,18 +255,56 @@ def prepare(request):
     payload = dict(data["post"])
     if not payload["title_en"].strip() or not payload["slug"].strip():
         raise ValidationError({"title_en": "English title and unique slug are required."})
-    check_duplicate_slug(payload)
+    existing = Post.objects.select_for_update().filter(slug__iexact=payload["slug"]).first()
+    if existing and (mode == "create" or existing.category_id != category.pk):
+        check_duplicate_slug(payload)
+    if mode == "update" and not existing:
+        raise ValidationError({"slug": "Existing post not found."})
     relations = []
     for item in payload.get("related_posts", []):
-        target = Post.objects.filter(category__slug=item["category"], slug=item["slug"], status=Post.Status.PUBLISHED, is_active=True, published_at__isnull=False, category__is_active=True).first()
-        if not target:
-            raise ValidationError({"related_posts": "Active published target not found: " + item["slug"]})
+        target = Post.objects.filter(category__slug=item["category"], slug=item["slug"], is_active=True, category__is_active=True).first()
+        if not target or not ((target.status == Post.Status.PUBLISHED and target.published_at) or target.pk in (batch_ids or set())):
+            raise ValidationError({"related_posts": "Active published or earlier batch target not found: " + item["slug"]})
         relations.append({"target_post_id": target.pk, "relation_type": item["relation_type"], "sort_order": item.get("sort_order", 0)})
     if "related_posts" in payload:
         payload["related_posts"] = relations
-    writer = PostWriteSerializer(data=payload, context={"request": request})
+    if existing:
+        baseline = dict(PostWriteSerializer(existing).data)
+        published_number = max(existing.versions.filter(is_published=True).values_list("version_number", flat=True), default=0)
+        pending = existing.versions.filter(is_published=False, version_number__gt=published_number).order_by("-version_number").first()
+        if pending:
+            baseline.update(pending.payload)
+        baseline.update(payload)
+        payload = baseline
+    writer = PostWriteSerializer(instance=existing, data=payload, context={"request": request, "batch_draft_ids": batch_ids or set()})
     writer.is_valid(raise_exception=True)
-    return category, writer
+    return category, writer, payload
+
+
+def save_import(request, category, writer, payload):
+    actor = str(request.user.id)
+    post = writer.instance
+    if post is None:
+        post = writer.save(category=category, owner_auth_id=actor, status=Post.Status.DRAFT, published_at=None, published_by_auth_id="")
+        snapshot = PostWriteSerializer(post).data
+    elif post.status != Post.Status.PUBLISHED or not post.published_at:
+        post = writer.save()
+        snapshot = PostWriteSerializer(post).data
+    else:
+        snapshot = payload
+        if not post.versions.filter(is_published=True).exists():
+            latest = max(post.versions.values_list("version_number", flat=True), default=0)
+            PostVersion.objects.create(post=post, version_number=latest + 1, payload=PostWriteSerializer(post).data, is_published=True, created_by_auth_id=actor, published_at=post.published_at, published_by_auth_id=post.published_by_auth_id)
+    published_number = max(post.versions.filter(is_published=True).values_list("version_number", flat=True), default=0)
+    pending = post.versions.filter(is_published=False, version_number__gt=published_number).order_by("-version_number").first()
+    if pending:
+        pending.payload = snapshot
+        pending.created_by_auth_id = actor
+        pending.save(update_fields=["payload", "created_by_auth_id", "updated_at"])
+    else:
+        latest = max(post.versions.values_list("version_number", flat=True), default=0)
+        PostVersion.objects.create(post=post, version_number=latest + 1, payload=snapshot, is_published=False, created_by_auth_id=actor)
+    return post
 
 
 def project(value, schema):
@@ -304,21 +342,49 @@ class PostTransferImport(APIView):
     permission_classes = [IsPortalAdmin]  # noqa: RUF012 - DRF class policy
 
     def post(self, request):
-        category, writer = prepare(request)
-        matches = duplicate_matches(category, writer.validated_data)
-        if any(row["blocking"] for row in matches):
-            raise ValidationError({"file": ["Matching post content already exists."], "matches": matches[:10]})
-        if request.query_params.get("validate") == "1":
-            return Response({"valid": True, "category": category.slug, "title": writer.validated_data["title_en"], "slug": writer.validated_data["slug"], "status": "draft", "matches": matches[:10]})
-        if matches and request.query_params.get("confirm_duplicates") != "1":
-            raise ValidationError({"file": ["Review possible duplicate posts before importing."], "matches": matches[:10]})
+        mode = request.query_params.get("mode", "create")
+        if mode not in ("create", "update", "upsert"):
+            raise ValidationError({"mode": "Unsupported import mode."})
+        validate_only = request.query_params.get("validate") == "1"
+        data = request.data
+        batch = isinstance(data, list)
+        documents = data if batch else [data]
+        if not documents or len(documents) > 100 or any(not isinstance(row, dict) for row in documents):
+            raise ValidationError({"file": "Provide one post or an array of up to 100 posts."})
+        if len(json.dumps(data, ensure_ascii=False).encode("utf-8")) > 20 * MAX_BYTES:
+            raise ValidationError({"file": "Batch exceeds 40 MB."})
+        order = {"jobs": 0, "exams": 1, "admit-cards": 2, "results": 3}
+        documents = sorted(documents, key=lambda row: order.get(str(row.get("category")), 4))
+        seen = set()
+        results = []
+        batch_ids = set()
         try:
             with transaction.atomic():
-                post = writer.save(category=category, owner_auth_id=str(request.user.id), status=Post.Status.DRAFT, published_at=None, published_by_auth_id="")
-                PostVersion.objects.create(post=post, version_number=1, payload=PostWriteSerializer(post).data, is_published=False, created_by_auth_id=str(request.user.id))
+                for document in documents:
+                    category, writer, payload = prepare(request, document, mode, batch_ids)
+                    slug = writer.validated_data["slug"]
+                    if slug.casefold() in seen:
+                        raise ValidationError({"slug": "Duplicate slug in batch: " + slug})
+                    seen.add(slug.casefold())
+                    matches = [] if writer.instance else duplicate_matches(category, writer.validated_data)
+                    if any(row["blocking"] for row in matches):
+                        raise ValidationError({"file": ["Matching post content already exists."], "matches": matches[:10]})
+                    if matches and not validate_only and request.query_params.get("confirm_duplicates") != "1":
+                        raise ValidationError({"file": ["Review possible duplicate posts before importing."], "matches": matches[:10]})
+                    action = "update" if writer.instance else "create"
+                    post = save_import(request, category, writer, payload)
+                    batch_ids.add(post.pk)
+                    results.append({"id": post.pk, "slug": post.slug, "category": category.slug, "title": writer.validated_data["title_en"], "status": "draft", "action": action, "matches": matches[:10]})
+                if validate_only:
+                    transaction.set_rollback(True)
         except IntegrityError:
             raise ValidationError({"file": "A conflicting slug, tool key or other unique field already exists."})
-        return Response({"id": post.pk, "slug": post.slug, "category": category.slug, "status": "draft"}, status=status.HTTP_201_CREATED)
+        if batch:
+            return Response({"valid": True, "count": len(results), "results": results}, status=status.HTTP_200_OK if validate_only else status.HTTP_201_CREATED)
+        result = results[0]
+        if validate_only:
+            result.pop("id", None)
+        return Response({"valid": True, **result}, status=status.HTTP_200_OK if validate_only else status.HTTP_201_CREATED)
 
 
 def export_post_payload(post):

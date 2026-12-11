@@ -95,6 +95,12 @@ function PortalShell({ children }: { children: ReactNode }) {
   useLayoutEffect(() => {
     setPortalProgressRoute(pathname || "/");
   }, [pathname]);
+  useLayoutEffect(() => {
+    const listing = /^\/(?:jobs|schemes|exams|examination|admit-cards|results|guides|videos|tools|search)\/?$/.test(pathname || "") || pathname === "/";
+    if (!listing || (!data.loading && !(pathname === "/jobs" && data.jobsReady === false))) return;
+    return beginPortalProgress(pathname || "/");
+  }, [pathname, data.loading, data.jobsReady]);
+
   useEffect(() => {
     const changed = lastPath.current !== pathname;
     lastPath.current = pathname;
@@ -104,12 +110,6 @@ function PortalShell({ children }: { children: ReactNode }) {
     destination.current = pathname;
     finishNavigation.current();
   }, [pathname]);
-
-  useEffect(() => {
-    const listing = /^\/(?:jobs|schemes|exams|examination|admit-cards|results|guides|videos|tools|search)\/?$/.test(pathname || "") || pathname === "/";
-    if (!listing || !data.loading) return;
-    return beginPortalProgress(pathname || "/");
-  }, [pathname, data.loading]);
 
   useEffect(() => {
     let activation: number | undefined;

@@ -58,6 +58,7 @@ type Props = {
   viewAllHref?: string;
   paginate?: boolean;
   homePagination?: boolean;
+  excludedTypes?: readonly ItemType[];
   hideEmptyCategories?: boolean;
   searchAllFields?: boolean;
   showJobDeadlines?: boolean;
@@ -108,6 +109,7 @@ export function UpdatesSection({
   viewAllHref = "/updates",
   paginate = false,
   homePagination = false,
+  excludedTypes,
   hideEmptyCategories = false,
   searchAllFields = false,
   showJobDeadlines = false,
@@ -189,6 +191,7 @@ export function UpdatesSection({
     const matchesAllFields = searchAllFields ? createPostSearchMatcher(query) : null;
 
     return data.items.filter((item) => {
+      if (excludedTypes?.includes(item.type)) return false;
       if (!isPortalCategoryEnabled(getCategorySlugForType(item.type))) return false;
       if (matchesAllFields) return matchesAllFields(item);
       if (!term) return true;
@@ -196,7 +199,7 @@ export function UpdatesSection({
       return [getItemTitle(item, language), getItemDescription(item, language), getItemCategory(item, language)]
         .some((value) => value.toLocaleLowerCase().includes(term));
     });
-  }, [data.items, query, language, searchAllFields]);
+  }, [data.items, query, language, searchAllFields, excludedTypes]);
 
   const filterCounts = useMemo(() => {
     const byType = new Map<ItemType, number>();
@@ -210,7 +213,7 @@ export function UpdatesSection({
   const visibleCategories = categories.filter((category) => {
     const slug = normalizeCategorySlug(category.slug);
     const config = categoryConfig[slug];
-    return Boolean(config && (!restrictCategories ||
+    return Boolean(config && !excludedTypes?.includes(config.type) && (!restrictCategories ||
       (isPortalCategoryEnabled(slug) && (filterCounts.byType.get(config.type) ?? 0) > 0)));
   });
   const activeType = restrictCategories && !data.loading && type !== "all" &&

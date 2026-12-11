@@ -416,6 +416,16 @@ function renderGuideText(value: string) {
     : part.text);
 }
 
+function WorkflowGuidePoints({ value, numbered = false }: { value: string; numbered?: boolean }) {
+  const lines = value.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+  const explicitSteps = numbered ? getExamApplicationSteps(value) : [];
+  const items = explicitSteps.length ? explicitSteps.map(step => step.text) : lines.map(line => line.replace(/^(?:[•●▪-]\s+|[0-9०-९]+[.)]\s+)/, ""));
+  return <div className="portal-education-post-card portal-guide-list">
+    {numbered ? <ol className="portal-exam-application-steps" role="list">{items.map((item, index) => <li key={index}><span className="portal-exam-step-number" aria-hidden="true">{index + 1}</span><div className="portal-exam-step-text"><p className="portal-guide-text">{renderGuideText(item)}</p></div></li>)}</ol>
+      : <ul className="portal-guide-point-list" role="list">{items.map((item, index) => <li key={index}><span className="portal-guide-point-marker" aria-hidden="true">•</span><div><p className="portal-guide-text">{renderGuideText(item)}</p></div></li>)}</ul>}
+  </div>;
+}
+
 function guideHeading(section: GuideSection, language: CategoryLanguage) {
   return guideText(section, "title", language) || guideSectionTypes[section.type]?.[language] || "";
 }
@@ -2164,7 +2174,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                     </section>
                   );
 
-  const examInstructionsSection = examInstructions && <section className="portal-post-wise-details" id={getShortcutTargetId("examInstructions")} data-job-shortcut-target><h2>{renderPostSectionHeading("examInstructions", language)}</h2><div className="portal-education-post-card"><p style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere", margin: 0 }}>{examInstructions}</p></div></section>;
+  const examInstructionsSection = examInstructions && <section className="portal-post-wise-details portal-guide-content-section portal-guide-notice portal-guide-tips" id={getShortcutTargetId("examInstructions")} data-job-shortcut-target><h2>{renderPostSectionHeading("examInstructions", language)}</h2><ul className="portal-guide-notice-list" role="list">{examInstructions.split(/\r?\n/).map(line => line.trim()).filter(Boolean).map((line, index) => <li key={index}><span className="portal-guide-notice-marker" aria-hidden="true">•</span><span>{renderGuideText(line.replace(/^(?:[•●▪-]\s+|[0-9०-९]+[.)]\s+)/, ""))}</span></li>)}</ul></section>;
 
   const hasRequirementType = Boolean(
     post?.photoRequirements?.some(row => row.photo_type?.trim()) ||
@@ -3349,8 +3359,8 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                   ) : null}
 
                   {examHowToApply && <section className="portal-post-wise-details"><h2><GuideIcon size={16} color="current" decorative /> {examLabel("How to Apply", "अर्ज कसा करावा", "आवेदन कैसे करें")}</h2><div className="portal-education-post-card">{renderNumberedExamInstructions(examHowToApply)}</div></section>}
-                  {workflowCredentials && <section className="portal-post-wise-details" id={getShortcutTargetId("workflowCredentials")} data-job-shortcut-target><h2>{renderPostSectionHeading("workflowCredentials", language)}</h2><div className="portal-education-post-card"><p style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere", margin: 0 }}>{workflowCredentials}</p></div></section>}
-                  {workflowDownload && <section className="portal-post-wise-details" id={getShortcutTargetId("workflowDownload")} data-job-shortcut-target><h2>{category === "results" ? <><GuideIcon size={16} color="current" decorative /> {examLabel("How to Check Result", "निकाल कसा पहावा", "परिणाम कैसे देखें")}</> : renderPostSectionHeading("workflowDownload", language)}</h2><div className="portal-education-post-card">{renderNumberedExamInstructions(workflowDownload)}</div></section>}
+                  {workflowCredentials && <section className="portal-post-wise-details portal-guide-content-section portal-guide-bullets" id={getShortcutTargetId("workflowCredentials")} data-job-shortcut-target><h2>{renderPostSectionHeading("workflowCredentials", language)}</h2><WorkflowGuidePoints value={workflowCredentials} /></section>}
+                  {workflowDownload && <section className="portal-post-wise-details portal-guide-content-section portal-guide-steps" id={getShortcutTargetId("workflowDownload")} data-job-shortcut-target><h2>{category === "results" ? <><GuideIcon size={16} color="current" decorative /> {examLabel("How to Check Result", "निकाल कसा पहावा", "परिणाम कैसे देखें")}</> : renderPostSectionHeading("workflowDownload", language)}</h2><WorkflowGuidePoints value={workflowDownload} numbered /></section>}
                   {category === "schemes" && <>
                     {schemeText("application_process") && <section className="portal-post-wise-details" id={getShortcutTargetId("schemeApply")} data-job-shortcut-target><h2>{renderPostSectionHeading("schemeApply", language)}</h2><div className="portal-education-post-card portal-scheme-apply-steps">{renderNumberedExamInstructions(schemeText("application_process"), true)}</div></section>}
                     {([

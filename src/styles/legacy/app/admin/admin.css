@@ -3631,3 +3631,6 @@ dialog.admin-post-import-dialog::backdrop {
   .admin-selection-actions { gap: 5px; }
   .admin-selection-actions .admin-refresh-button { padding-inline: 8px; }
 }
+
+.admin-selection-actions .admin-refresh-button { display: inline-flex; align-items: center; gap: 6px; }
+.admin-post-table.admin-post-table-stable { min-width: 960px; }

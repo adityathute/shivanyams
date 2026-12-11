@@ -12,7 +12,7 @@ from django.urls import include, path
 from rest_framework.routers import DefaultRouter
 
 from .geoip_language import VisitorLanguage
-from .post_transfer import PostTransferContract, PostTransferExport, PostTransferImport
+from .post_transfer import PostTransferBulkExport, PostTransferContract, PostTransferExport, PostTransferImport
 from .views import (
     AdminBulkPostActivity,
     AdminComments,
@@ -151,6 +151,7 @@ urlpatterns = [
     # Admin post transfer (draft-only)
     path("admin/post-transfer/contract/<str:kind>/", PostTransferContract.as_view(), name="post-transfer-contract"),
     path("admin/post-transfer/import/", PostTransferImport.as_view(), name="post-transfer-import"),
+    path("admin/post-transfer/bulk-export/", PostTransferBulkExport.as_view(), name="post-transfer-bulk-export"),
     path("admin/post-transfer/export/<str:kind>/<slug:slug>/", PostTransferExport.as_view(), name="post-transfer-export"),
     # Admin content management
     path("admin/tags/", AdminTags.as_view(), name="admin-tags"),

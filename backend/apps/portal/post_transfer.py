@@ -6,9 +6,13 @@
 import json
 import re
 from difflib import SequenceMatcher
+from io import BytesIO
 from urllib.parse import urlsplit
+from zipfile import ZIP_DEFLATED, ZipFile
 
+from django.core.serializers.json import DjangoJSONEncoder
 from django.db import IntegrityError, transaction
+from django.http import HttpResponse
 from django.shortcuts import get_object_or_404
 from rest_framework import serializers, status
 from rest_framework.exceptions import ValidationError
@@ -317,23 +321,63 @@ class PostTransferImport(APIView):
         return Response({"id": post.pk, "slug": post.slug, "category": category.slug, "status": "draft"}, status=status.HTTP_201_CREATED)
 
 
+def export_post_payload(post):
+    kind = post.category.slug
+    schema = contract(kind)
+    data = dict(PostWriteSerializer(post).data)
+    published_number = max(post.versions.filter(is_published=True).values_list("version_number", flat=True), default=0)
+    pending = post.versions.filter(is_published=False, version_number__gt=published_number).order_by("-version_number").first()
+    if pending:
+        data.update(pending.payload)
+    relations = []
+    for row in data.get("related_posts", []):
+        target = Post.objects.filter(pk=row.get("target_post_id") or (row.get("target_post") or row.get("post") or {}).get("id")).select_related("category").first()
+        if target:
+            relations.append({"category": target.category.slug, "slug": target.slug, "relation_type": row["relation_type"], "sort_order": row.get("sort_order", 0)})
+    data["related_posts"] = relations
+    clean = project(data, schema["properties"]["post"])
+    clean = {key: value for key, value in clean.items() if key not in DETAIL_SERIALIZERS or value is not None}
+    return {"schema_version": VERSION, "category": kind, "post": clean}
+
+
 class PostTransferExport(APIView):
-    permission_classes = [IsPortalAdmin]  # noqa: RUF012 - DRF class policy
+    permission_classes = (IsPortalAdmin,)
 
     def get(self, request, kind, slug):
-        schema = contract(kind)
-        post = get_object_or_404(Post, category__slug=kind, slug=slug)
-        data = dict(PostWriteSerializer(post).data)
-        published_number = max(post.versions.filter(is_published=True).values_list("version_number", flat=True), default=0)
-        pending = post.versions.filter(is_published=False, version_number__gt=published_number).order_by("-version_number").first()
-        if pending:
-            data.update(pending.payload)
-        relations = []
-        for row in data.get("related_posts", []):
-            target = Post.objects.filter(pk=row.get("target_post_id") or (row.get("target_post") or row.get("post") or {}).get("id")).select_related("category").first()
-            if target:
-                relations.append({"category": target.category.slug, "slug": target.slug, "relation_type": row["relation_type"], "sort_order": row.get("sort_order", 0)})
-        data["related_posts"] = relations
-        clean = project(data, schema["properties"]["post"])
-        clean = {key: value for key, value in clean.items() if key not in DETAIL_SERIALIZERS or value is not None}
-        return Response({"schema_version": VERSION, "category": kind, "post": clean})
+        contract(kind)
+        post = get_object_or_404(Post.objects.select_related("category"), category__slug=kind, slug=slug)
+        response = Response(export_post_payload(post))
+        response["Cache-Control"] = "private, no-store"
+        return response
+
+
+class PostTransferBulkExport(APIView):
+    permission_classes = (IsPortalAdmin,)
+
+    def post(self, request):
+        ids = request.data.get("ids")
+        if not isinstance(ids, list) or not ids or len(ids) > 500 or any(
+            type(pk) is not int or pk <= 0 for pk in ids
+        ):
+            raise ValidationError({"detail": "Select 1–500 valid post IDs."})
+        ids = set(ids)
+        posts = list(Post.objects.filter(pk__in=ids, category__slug__in=CATEGORIES).select_related("category").order_by("pk"))
+        if len(posts) != len(ids):
+            raise ValidationError({"detail": "Some selected posts no longer exist."})
+        if len(posts) == 1:
+            post = posts[0]
+            response = Response(export_post_payload(post))
+            response["Cache-Control"] = "private, no-store"
+            return response
+        output = BytesIO()
+        with ZipFile(output, "w", compression=ZIP_DEFLATED) as archive:
+            for post in posts:
+                payload = export_post_payload(post)
+                archive.writestr(
+                    f"{post.category.slug}/{post.pk}-{post.slug}.json",
+                    json.dumps(payload, cls=DjangoJSONEncoder, ensure_ascii=False, indent=2),
+                )
+        response = HttpResponse(output.getvalue(), content_type="application/zip")
+        response["Content-Disposition"] = 'attachment; filename="shivanyams-posts.zip"'
+        response["Cache-Control"] = "private, no-store"
+        return response

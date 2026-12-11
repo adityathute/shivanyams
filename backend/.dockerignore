@@ -34,3 +34,7 @@ media
 **/*.dump
 **/*.sql.gz
 **/.venv
+
+# GeoIP databases are mounted at runtime, never copied into images.
+geoip/
+**/*.mmdb

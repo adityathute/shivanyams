@@ -2144,7 +2144,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                       <h2>{renderPostSectionHeading("requirements", language)}</h2>
                       {schemeDocumentText && <div className="portal-education-post-card"><p className="portal-exam-syllabus-text">{schemeDocumentText}</p></div>}
                       {(post.requiredDocuments?.length || post.photoRequirements?.length || post.signatureRequirements?.length) ? <div className="portal-post-wise-table-wrap">
-                        <table className={`portal-post-wise-table${!hasRequirementType || !hasRequirementDetails ? " portal-requirements-compact" : ""}`}>
+                        <table className={`portal-post-wise-table${!hasRequirementType || !hasRequirementDetails ? " portal-requirements-compact" : ""}${hasRequirementType ? " portal-requirements-has-type" : ""}${hasRequirementDetails ? " portal-requirements-has-details" : ""}`}>
                           <thead>
                           <tr>
                             <th>{getDetailLabel("requirement", language)}</th>
@@ -2167,7 +2167,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                               <tr key={row.id || `photo-${index}`}>
                                 <td><strong>{getDetailLabel("photograph", language)}</strong></td>
                                 {hasRequirementType && <td>{capitalizeFirst(row.photo_type || "") || "—"}</td>}
-                                {hasRequirementDetails && <td>
+                                {hasRequirementDetails && <td className="portal-requirement-detail-cell">
                                   {details.length ? (
                                     <div className="portal-requirement-details-list">
                                       {details.map((value) => capitalizeFirst(value)).join(" · ")}
@@ -2201,7 +2201,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                               <tr key={row.id || `signature-${index}`}>
                                 <td><strong>{getDetailLabel("signature", language)}</strong></td>
                                 {hasRequirementType && <td>{capitalizeFirst(row.signature_type || "") || "—"}</td>}
-                                {hasRequirementDetails && <td>
+                                {hasRequirementDetails && <td className="portal-requirement-detail-cell">
                                   {details.length ? (
                                     <div className="portal-requirement-details-list">
                                       {details.map((value) => capitalizeFirst(value)).join(" · ")}
@@ -2249,7 +2249,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                                   ) : null}
                                 </td>
                                 {hasRequirementType && <td>{row.category ? (REQUIRED_DOCUMENT_CATEGORY_LABELS[row.category]?.[language] || capitalizeFirst(row.category)) : "—"}</td>}
-                                {hasRequirementDetails && <td>
+                                {hasRequirementDetails && <td className="portal-requirement-detail-cell">
                                   {details.length ? (
                                     <div className="portal-requirement-details-list">
                                       {details.map((value) => capitalizeFirst(value)).join(" · ")}

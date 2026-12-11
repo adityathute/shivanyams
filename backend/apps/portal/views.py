@@ -81,6 +81,7 @@ from .models import (
 from .permissions import IsPortalAdmin, IsPortalIdentity
 from .public_content import public_post_filter, public_video_filter
 from .serializers import (
+    AdminPostListingSerializer,
     CategorySerializer,
     CommentSerializer,
     ImportantLinkSerializer,
@@ -707,6 +708,61 @@ class AdminTags(APIView):
         return Response({"tags": self.get_tag_rows()})
 
 
+def annotate_admin_post_rows(queryset):
+    latest_published_number = PostVersion.objects.filter(
+        post_id=OuterRef(OuterRef("pk")), is_published=True
+    ).order_by("-version_number").values("version_number")[:1]
+    latest_post_version_number = PostVersion.objects.filter(
+        post_id=OuterRef("pk")
+    ).order_by("-version_number").values("version_number")[:1]
+    latest_post_version_updated_at = PostVersion.objects.filter(
+        post_id=OuterRef("pk")
+    ).order_by("-version_number").values("updated_at")[:1]
+    latest_published_for_post = PostVersion.objects.filter(
+        post_id=OuterRef("pk"), is_published=True
+    ).order_by("-version_number").values("version_number")[:1]
+    active_unpublished_revision = PostVersion.objects.filter(
+        post_id=OuterRef("pk"),
+        is_published=False,
+        version_number__gt=Subquery(latest_published_number),
+    )
+
+    # Keep the distinct viewer aggregate independent of the wide post/detail
+    # joins so PostgreSQL does not group every selected metadata column.
+    distinct_viewers = (
+        PostView.objects.filter(post_id=OuterRef("pk")).exclude(auth_user_id="")
+        .order_by().values("post_id")
+        .annotate(total=Count("auth_user_id", distinct=True)).values("total")
+    )
+    return queryset.annotate(
+        has_unpublished_changes=Exists(active_unpublished_revision),
+        latest_version_number=Subquery(latest_post_version_number),
+        latest_version_updated_at=Subquery(latest_post_version_updated_at),
+        published_version_number=Subquery(latest_published_for_post),
+        users_count=Coalesce(Subquery(distinct_viewers), Value(0)),
+    )
+
+
+class AdminPostListing(APIView):
+    """Compact cross-category dashboard rows; no nested content serialization."""
+
+    permission_classes = (IsPortalAdmin,)
+
+    def get(self, request):
+        posts = annotate_admin_post_rows(
+            Post.objects.filter(category__is_active=True, category__slug__in=(
+                "jobs", "schemes", "exams", "admit-cards", "results", "guides", "videos", "tools",
+            ))
+        ).select_related("category").only(
+            "id", "slug", "title_en", "title_mr", "category", "status",
+            "published_at", "created_at", "updated_at", "views_count",
+            "unique_visitors_count", "is_active",
+        ).order_by("-published_at", "-created_at", "-pk")
+        response = Response(AdminPostListingSerializer(posts, many=True).data)
+        response["Cache-Control"] = "private, no-store"
+        return response
+
+
 class AdminContent(viewsets.ModelViewSet):
     permission_classes = [IsPortalAdmin]  # noqa: RUF012 - DRF class policy
     lookup_field = "slug"
@@ -726,40 +782,8 @@ class AdminContent(viewsets.ModelViewSet):
     def get_queryset(self):
         category = get_content_category(self.kwargs["kind"])
 
-        latest_published_number = PostVersion.objects.filter(
-            post_id=OuterRef(OuterRef("pk")), is_published=True
-        ).order_by("-version_number").values("version_number")[:1]
-        latest_post_version_number = PostVersion.objects.filter(
-            post_id=OuterRef("pk")
-        ).order_by("-version_number").values("version_number")[:1]
-        latest_post_version_updated_at = PostVersion.objects.filter(
-            post_id=OuterRef("pk")
-        ).order_by("-version_number").values("updated_at")[:1]
-        latest_published_for_post = PostVersion.objects.filter(
-            post_id=OuterRef("pk"), is_published=True
-        ).order_by("-version_number").values("version_number")[:1]
-        active_unpublished_revision = PostVersion.objects.filter(
-            post_id=OuterRef("pk"),
-            is_published=False,
-            version_number__gt=Subquery(latest_published_number),
-        )
-
-        # Keep the distinct viewer aggregate independent of the wide post/detail
-        # joins so PostgreSQL does not group every selected metadata column.
-        distinct_viewers = (
-            PostView.objects.filter(post_id=OuterRef("pk")).exclude(auth_user_id="")
-            .order_by().values("post_id")
-            .annotate(total=Count("auth_user_id", distinct=True)).values("total")
-        )
         posts = (
-            Post.objects.filter(category=category)
-            .annotate(
-                has_unpublished_changes=Exists(active_unpublished_revision),
-                latest_version_number=Subquery(latest_post_version_number),
-                latest_version_updated_at=Subquery(latest_post_version_updated_at),
-                published_version_number=Subquery(latest_published_for_post),
-                users_count=Coalesce(Subquery(distinct_viewers), Value(0)),
-            )
+            annotate_admin_post_rows(Post.objects.filter(category=category))
             .select_related(
                 "category",
                 "job_details",

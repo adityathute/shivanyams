@@ -71,6 +71,28 @@ class CategorySerializer(serializers.ModelSerializer):
         read_only_fields = ("id",)
 
 
+class AdminPostListingSerializer(serializers.ModelSerializer):
+    """Only fields consumed by the admin dashboard table and its filters."""
+
+    category = CategorySerializer(read_only=True)
+    users_count = serializers.IntegerField(read_only=True)
+    has_unpublished_changes = serializers.BooleanField(read_only=True)
+    latest_version_number = serializers.IntegerField(read_only=True, allow_null=True)
+    latest_version_updated_at = serializers.DateTimeField(read_only=True, allow_null=True)
+    published_version_number = serializers.IntegerField(read_only=True, allow_null=True)
+
+    class Meta:
+        model = Post
+        fields = (
+            "id", "slug", "title_en", "title_mr", "category", "status",
+            "published_at", "created_at", "updated_at", "views_count",
+            "unique_visitors_count", "users_count", "is_active",
+            "has_unpublished_changes", "latest_version_number",
+            "published_version_number", "latest_version_updated_at",
+        )
+        read_only_fields = fields
+
+
 class ImportantLinkSerializer(serializers.ModelSerializer):
     click_count = serializers.IntegerField(read_only=True, default=0)
 

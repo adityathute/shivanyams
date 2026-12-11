@@ -22,6 +22,7 @@ from .views import (
     AdminDashboardStats,
     AdminOrganizationTypes,
     AdminPostEngagement,
+    AdminPostListing,
     AdminPostReview,
     AdminPostVersionPublish,
     AdminPostVersions,
@@ -144,6 +145,7 @@ urlpatterns = [
     path("admin/website-analytics/", AdminWebsiteAnalytics.as_view(), name="admin-website-analytics"),
     # Admin dashboard statistics
     path("admin/stats/", AdminDashboardStats.as_view(), name="admin-dashboard-stats"),
+    path("admin/post-listing/", AdminPostListing.as_view(), name="admin-post-listing"),
     path("admin/content-revision/", AdminContentRevision.as_view(), name="admin-content-revision"),
     path("admin/shares/", AdminSharesAnalytics.as_view(), name="admin-shares-analytics"),
     # Admin post transfer (draft-only)

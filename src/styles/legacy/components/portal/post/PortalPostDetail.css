@@ -4241,3 +4241,9 @@
     min-width: max-content;
   }
 }
+
+/* Center all vacancy table headings and values, including age notes and fees. */
+.portal-post-wise-table.portal-job-vacancy-table :is(th, td) {
+  text-align: center;
+  vertical-align: middle;
+}

@@ -2276,8 +2276,24 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
     jobAgeDetails?.application_fee_note_hi,
   );
 
-  const ageInfoRows: [string, string][] = jobDetails?.age_mode === "per_post" ? [] : [
-    ...(ageLimitValue
+  // Compare age limits (including their reference date) and notes independently.
+  const commonPostAgeLimit = jobPosts.length > 0 && jobPosts.every(entry =>
+    entry.age_criteria_type === jobPosts[0].age_criteria_type &&
+    entry.age_min === jobPosts[0].age_min &&
+    entry.age_max === jobPosts[0].age_max &&
+    (entry.age_as_on_date || "") === (jobPosts[0].age_as_on_date || "") &&
+    (entry.eligible_dob_from || "") === (jobPosts[0].eligible_dob_from || "") &&
+    (entry.eligible_dob_to || "") === (jobPosts[0].eligible_dob_to || "")
+  );
+  const commonPostAgeNote = jobPosts.length > 0 && jobPosts.every(entry =>
+    (entry.age_limit_note_en || "").trim() === (jobPosts[0].age_limit_note_en || "").trim() &&
+    (entry.age_limit_note_mr || "").trim() === (jobPosts[0].age_limit_note_mr || "").trim() &&
+    (entry.age_limit_note_hi || "").trim() === (jobPosts[0].age_limit_note_hi || "").trim()
+  );
+  const showCommonAgeLimit = jobDetails?.age_mode !== "per_post" || commonPostAgeLimit;
+  const showCommonAgeNote = jobDetails?.age_mode !== "per_post" || commonPostAgeNote;
+  const ageInfoRows: [string, string][] = [
+    ...(showCommonAgeLimit && ageLimitValue
       ? [
           [getDetailLabel("ageLimit", language), ageLimitValue] as [
             string,
@@ -2286,7 +2302,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
         ]
       : []),
 
-    ...(!isTextOnlyAgeCriteria && jobAgeDetails?.age_as_on_date
+    ...(showCommonAgeLimit && !isTextOnlyAgeCriteria && jobAgeDetails?.age_as_on_date
       ? [
           [
             getDetailLabel("ageAsOn", language),
@@ -2295,11 +2311,11 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
         ]
       : []),
 
-    ...(ageLimitNote
+    ...(showCommonAgeNote && ageLimitNote
       ? [
           [
             getDetailLabel(
-              isTextOnlyAgeCriteria ? "ageLimit" : "ageNote",
+              isTextOnlyAgeCriteria && showCommonAgeLimit ? "ageLimit" : "ageNote",
               language,
             ),
             ageLimitNote,
@@ -2960,10 +2976,10 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                             const showDepartment = rows.some((row) => hasValue(row.department));
                             const showVacancies = rows.some((row) => hasValue(row.entry.vacancies));
                             const showAge =
-                              jobDetails.age_mode === "per_post" &&
-                              rows.some((row) => hasValue(row.ageValue));
+                              !showCommonAgeLimit &&
+                              rows.some((row) => hasValue(row.ageValue) || hasValue(row.ageAsOn));
                             const showAgeNote =
-                              jobDetails.age_mode === "per_post" &&
+                              !showCommonAgeNote &&
                               rows.some((row) => hasValue(row.ageNote));
                             const showPostFees = jobDetails.fee_mode === "per_post" && rows.some(
                               (row) => row.fees.length > 0,
@@ -3028,7 +3044,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                                         </td>
                                         {showDepartment ? <td className="portal-post-wise-department">{hasValue(row.department) ? row.department : "—"}</td> : null}
                                         {showVacancies ? <td className="portal-post-wise-vacancies">{hasValue(row.entry.vacancies) ? Number(row.entry.vacancies).toLocaleString("en-IN") : "—"}</td> : null}
-                                        {showAge ? <td className="portal-job-vacancy-age">{hasValue(row.ageValue) ? row.ageValue : "—"}</td> : null}
+                                        {showAge ? <td className="portal-job-vacancy-age">{[row.ageValue, row.ageAsOn ? `${getDetailLabel("ageAsOn", language)}: ${row.ageAsOn}` : ""].filter(hasValue).join(" · ") || "—"}</td> : null}
                                         {showAgeNote ? <td className="portal-job-vacancy-age-note">{hasValue(row.ageNote) ? row.ageNote : "—"}</td> : null}
                                         {showPostFees ? <td className="portal-job-vacancy-fee">{row.fees.length ? row.fees.join("; ") : "—"}</td> : null}
                                       </tr>

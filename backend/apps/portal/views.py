@@ -512,6 +512,23 @@ class PublicContentRevision(APIView):
             ~Q(category__slug="videos") | public_video_filter(),
             category__is_active=True,
         )
+        # Optional lightweight signal scoped to a single public post.
+        kind = request.query_params.get("kind")
+        slug = request.query_params.get("slug")
+        if kind is not None or slug is not None:
+            if kind not in SUPPORTED_CONTENT_KINDS or not slug or len(slug) > 300:
+                raise ValidationError("A valid content kind and slug are required.")
+            category_slug = CONTENT_CATEGORY_SLUGS.get(kind, kind)
+            selected = posts.filter(category__slug=category_slug, slug=slug)
+            digest = hashlib.sha256()
+            _revision_rows(digest, selected.order_by("pk").values_list(
+                "pk", "updated_at", "published_at", "video_details__updated_at",
+            ))
+            _revision_rows(digest, PostQuestion.objects.filter(
+                post_id__in=selected.values("pk"), status=PostQuestion.Status.ACTIVE,
+                answer_visibility=PostQuestion.AnswerVisibility.PUBLIC,
+            ).exclude(answer="").exclude(question="").order_by("pk").values_list("pk", "updated_at"))
+            return _revision_response({"post_revision": digest.hexdigest()})
         content = hashlib.sha256()
         views = hashlib.sha256()
         _revision_rows(content, Category.objects.filter(is_active=True).order_by("pk").values_list("pk", "slug", "updated_at"))

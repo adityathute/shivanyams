@@ -1385,7 +1385,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
           ).trim() : "",
           guideRelations: ["schemes", "guides", "exams", "admit-cards", "results"].includes(category) ? (item.related_posts || []).flatMap(({post: target, relation_type}) => {
             const path = target?.category?.slug;
-            if (relation_type === "video" || relation_type === "tool" || !path || !target.slug || !(path in categoryTypes)) return [];
+            if (relation_type === "suggested" || relation_type === "video" || relation_type === "tool" || !path || !target.slug || !(path in categoryTypes)) return [];
             if (category === "schemes" && (!["schemes", "guides"].includes(path) || String(target.id) === String(item.id) || !isPortalCategoryEnabled(path as CategorySlug))) return [];
             if (category !== "guides" && category !== "schemes" && (!["jobs", "admit-cards", "results", "exams", "guides"].includes(path) || path === category || !isPortalCategoryEnabled(path as CategorySlug))) return [];
             return [{ href: `/${path}/${encodeURIComponent(target.slug)}`, title: getLocalizedText(language, target.title_en, target.title_mr, target.title_hi) || target.slug, update: target.workflow_update, examination: path === "exams" && target.examination_summary ? { dates: getLinkedExamDates(target), links: target.examination_summary.important_links || [] } : null }];
@@ -1444,8 +1444,8 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
           eventDate: item.event_date || "",
           importantDates: item.important_dates || [],
           relatedExams: category === "jobs" && isPortalCategoryEnabled("exams")
-            ? [...new Map((item.related_posts || []).filter(({post: target}) =>
-                target?.category?.slug === "exams" && target.slug && target.examination_summary && String(target.id) !== String(item.id)
+            ? [...new Map((item.related_posts || []).filter(({post: target, relation_type}) =>
+                relation_type !== "suggested" && target?.category?.slug === "exams" && target.slug && target.examination_summary && String(target.id) !== String(item.id)
               ).map(({post: target}) => [target.id, target] as const)).values()]
             : [],
           relatedTools: (item.related_posts || [])

@@ -64,7 +64,7 @@ function PortalShell({ children }: { children: ReactNode }) {
       if (next.origin !== window.location.origin || next.pathname === window.location.pathname) return;
       finish();
       navigationProgress.current = beginPortalProgress();
-      navigationTimer.current = window.setTimeout(finish, 15000);
+      navigationTimer.current = window.setTimeout(finish, 120000);
     };
     document.addEventListener("click", onNavigate, true);
     return () => {
@@ -79,34 +79,14 @@ function PortalShell({ children }: { children: ReactNode }) {
   }, [pathname]);
 
   useEffect(() => {
-    let timer: number | undefined;
-    let hideTimer: number | undefined;
-    let shownAt = 0;
-    const setVisible = (visible: boolean) => {
-      document.querySelector(".shivanya-dashboard-shell")?.classList.toggle("portal-content-progress-active", visible);
-    };
     const sync = () => {
-      window.clearTimeout(timer);
-      window.clearTimeout(hideTimer);
-      if (getPortalProgress()) {
-        if (!shownAt) timer = window.setTimeout(() => {
-          shownAt = Date.now();
-          setVisible(true);
-        }, 120);
-      } else if (shownAt) {
-        hideTimer = window.setTimeout(() => {
-          shownAt = 0;
-          setVisible(false);
-        }, Math.max(0, 250 - (Date.now() - shownAt)));
-      }
+      document.querySelector(".shivanya-dashboard-shell")?.classList.toggle("portal-content-progress-active", getPortalProgress());
     };
     const unsubscribe = subscribePortalProgress(sync);
     sync();
     return () => {
       unsubscribe();
-      window.clearTimeout(timer);
-      window.clearTimeout(hideTimer);
-      setVisible(false);
+      document.querySelector(".shivanya-dashboard-shell")?.classList.remove("portal-content-progress-active");
     };
   }, []);
 

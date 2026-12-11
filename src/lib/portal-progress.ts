@@ -1,7 +1,8 @@
-// Client-only progress signals, scoped to the page that requested the work.
-const pending = new Map<symbol, string>();
+// Client-only essential page progress. Tokens are independently cancellable.
+const pending = new Map<symbol, { path: string; timer: ReturnType<typeof setTimeout> }>();
 const listeners = new Set<() => void>();
 let route = "";
+const notify = () => listeners.forEach(listener => listener());
 
 export function subscribePortalProgress(listener: () => void) {
   listeners.add(listener);
@@ -9,19 +10,31 @@ export function subscribePortalProgress(listener: () => void) {
 }
 
 export function setPortalProgressRoute(path: string) {
+  if (route === path) return;
   route = path;
-  listeners.forEach(listener => listener());
+  for (const [token, entry] of pending) {
+    if (entry.path !== "*" && entry.path !== path) {
+      clearTimeout(entry.timer);
+      pending.delete(token);
+    }
+  }
+  notify();
 }
 
 export function getPortalProgress() {
-  return [...pending.values()].some(path => path === route || path === "*");
+  return [...pending.values()].some(entry => entry.path === route || entry.path === "*");
 }
 
-export function beginPortalProgress(path = typeof window === "undefined" ? "" : window.location.pathname) {
+export function beginPortalProgress(path = typeof window === "undefined" ? "" : window.location.pathname, timeout = 45000) {
   const token = Symbol();
-  pending.set(token, path);
-  listeners.forEach(listener => listener());
-  return () => {
-    if (pending.delete(token)) listeners.forEach(listener => listener());
+  const finish = () => {
+    const entry = pending.get(token);
+    if (!entry) return;
+    clearTimeout(entry.timer);
+    pending.delete(token);
+    notify();
   };
+  pending.set(token, { path, timer: setTimeout(finish, timeout) });
+  notify();
+  return finish;
 }

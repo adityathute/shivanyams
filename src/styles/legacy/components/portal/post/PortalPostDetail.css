@@ -4153,3 +4153,65 @@
   .portal-post-wise-table.portal-job-vacancy-table .portal-post-wise-name { min-width: 100px; }
   .portal-post-wise-table.portal-job-vacancy-table .portal-post-wise-department { min-width: 90px; }
 }
+
+
+/* Mobile requirements: keep name/type together and give lengthy details
+   the entire available row width. Desktop retains its three-column table. */
+@media (max-width: 760px) {
+  .portal-requirements-section .portal-post-wise-table {
+    display: block;
+    width: 100%;
+    font-size: 13px;
+    min-width: 0;
+  }
+  .portal-requirements-section .portal-post-wise-table :is(thead, tbody) {
+    display: block;
+    width: 100%;
+  }
+  .portal-requirements-section .portal-post-wise-table tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .portal-requirements-section .portal-post-wise-table.portal-requirements-has-type tr {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  }
+  .portal-requirements-section .portal-post-wise-table tr > :is(th, td) {
+    box-sizing: border-box;
+    width: auto;
+    min-width: 0;
+    max-width: none;
+    padding: 8px 10px;
+    text-align: left;
+    word-break: normal;
+    overflow-wrap: break-word;
+    white-space: normal;
+    vertical-align: middle;
+  }
+  .portal-requirements-section .portal-post-wise-table.portal-requirements-has-details thead tr > th:last-child {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .portal-requirements-section .portal-post-wise-table tr > td.portal-requirement-detail-cell {
+    grid-column: 1 / -1;
+    text-align: left;
+    font-weight: 400;
+    line-height: 1.5;
+  }
+  .portal-requirements-section .portal-post-wise-table tbody tr {
+    border-bottom: 1px solid var(--line, #e5e7eb);
+  }
+  .portal-requirements-section .portal-post-wise-table tbody tr:last-child {
+    border-bottom: 0;
+  }
+  .portal-requirements-section .portal-requirement-description,
+  .portal-requirements-section .portal-requirement-note {
+    font-size: 12px;
+    line-height: 1.5;
+    overflow-wrap: break-word;
+  }
+}

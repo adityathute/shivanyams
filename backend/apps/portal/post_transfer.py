@@ -8,7 +8,7 @@ import re
 from difflib import SequenceMatcher
 from io import BytesIO
 from urllib.parse import urlsplit
-from zipfile import ZIP_DEFLATED, ZipFile
+from zipfile import ZIP_DEFLATED, BadZipFile, ZipFile
 
 from django.core.serializers.json import DjangoJSONEncoder
 from django.db import IntegrityError, transaction
@@ -332,10 +332,40 @@ class PostTransferContract(APIView):
             "Related posts must reference existing published category and slug, never database IDs. "
             "Tool instructions belong in tool_details.configuration.instructions. "
             "Do not include status, ownership, analytics or database IDs (guide section IDs are allowed). "
-            "Return one valid JSON file, maximum 2 MB. Import creates a draft only. "
+            "Return one valid JSON file, maximum 2 MB. Import creates or updates draft revisions. Bulk import accepts up to 100 posts in a JSON array or ZIP of JSON files. Use existing category and slug for updates. Publish linked parents before children. "
             "The template is an inventory, not a publishable example; remove unused optional fields before upload.\n"
         )
         return Response({"schema": schema, "template": template(kind), "instructions": instructions})
+
+
+def read_import_archive(upload):
+    if upload.size > 20 * MAX_BYTES:
+        raise ValidationError({"file": "ZIP exceeds 40 MB."})
+    try:
+        with ZipFile(upload) as archive:
+            entries = [entry for entry in archive.infolist() if not entry.is_dir()]
+            if not entries or len(entries) > 100:
+                raise ValidationError({"file": "ZIP must contain 1 to 100 JSON files."})
+            if sum(entry.file_size for entry in entries) > 20 * MAX_BYTES:
+                raise ValidationError({"file": "Extracted ZIP exceeds 40 MB."})
+            documents = []
+            for entry in entries:
+                if not entry.filename.lower().endswith(".json") or entry.file_size > MAX_BYTES or entry.flag_bits & 1:
+                    raise ValidationError({"file": "Only unencrypted JSON files up to 2 MB are allowed in ZIP."})
+                with archive.open(entry) as stream:
+                    content = stream.read(MAX_BYTES + 1)
+                if len(content) > MAX_BYTES:
+                    raise ValidationError({"file": "JSON entry exceeds 2 MB."})
+                try:
+                    parsed = json.loads(content.decode("utf-8-sig"))
+                except (UnicodeError, ValueError) as exc:
+                    raise ValidationError({"file": "Invalid JSON in " + entry.filename}) from exc
+                documents.extend(parsed if isinstance(parsed, list) else [parsed])
+                if len(documents) > 100:
+                    raise ValidationError({"file": "Maximum 100 posts per import."})
+            return documents
+    except (BadZipFile, OSError, RuntimeError, NotImplementedError) as exc:
+        raise ValidationError({"file": "Invalid or unsupported ZIP archive."}) from exc
 
 
 class PostTransferImport(APIView):
@@ -346,7 +376,8 @@ class PostTransferImport(APIView):
         if mode not in ("create", "update", "upsert"):
             raise ValidationError({"mode": "Unsupported import mode."})
         validate_only = request.query_params.get("validate") == "1"
-        data = request.data
+        upload = request.FILES.get("archive")
+        data = read_import_archive(upload) if upload is not None else request.data
         batch = isinstance(data, list)
         documents = data if batch else [data]
         if not documents or len(documents) > 100 or any(not isinstance(row, dict) for row in documents):

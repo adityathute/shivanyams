@@ -76,12 +76,16 @@ test("workflow listing dates use confirmed category-specific data", () => {
   assert.equal(getWorkflowListingDate(exam, "en", Date.parse("2026-12-06T00:00:00Z")).status, "expired");
   assert.equal(getWorkflowListingDate({ type: "examination", important_dates: [{ date_type: "application_end", date_format: "tentative", date: "2026-12-05" }] }, "en", now), null);
   const admit = { type: "admit", important_dates: [{ date_type: "admit_card", date_format: "range", start_date: "2026-12-01", end_date: "2026-12-05" }] };
-  assert.deepEqual(getWorkflowListingDate(admit, "en", now), { label: "Download Period", start: "2026-12-01", date: "2026-12-05", status: "soon", extended: false });
-  assert.equal(getWorkflowListingDate({ type: "admit", admit_card_details: { release_date: "2026-12-01" } }, "en", now).status, "declared");
+  assert.deepEqual(getWorkflowListingDate(admit, "en", now), { label: "Coming Soon", date: "2026-12-01", displayDate: undefined, status: "declared", extended: false, badgeTone: "secondary" });
+  const released = { ...admit, admit_card_details: { download_url: "https://example.com/admit" } };
+  assert.equal(getWorkflowListingDate(released, "en", now).label, "Admit Card Released");
+  assert.equal(getWorkflowListingDate(released, "en", now).status, "open");
+  assert.equal(getWorkflowListingDate({ type: "admit", admit_card_details: { release_date: "2026-12-01" } }, "en", now).label, "Coming Soon");
   assert.equal(getWorkflowListingDate({ type: "admit", important_dates: [{ date_type: "admit_card", date_format: "range", start_date: "2026-12-01" }] }, "en", now), null);
-  const result = { type: "result", result_details: { result_date: "2026-12-01" } };
+  const result = { type: "result", result_details: { result_date: "2026-12-01", result_url: "https://example.com/result" } };
   assert.equal(getWorkflowListingDate(result, "en", now).label, "Result Declared");
-  assert.equal(getWorkflowListingDate(result, "hi", now).label, "परिणाम घोषित");
+  assert.equal(getWorkflowListingDate(result, "hi", now).label, "रिजल्ट घोषित");
+  assert.equal(getWorkflowListingDate({ type: "result", result_details: { result_date: "2026-12-01" } }, "en", now).label, "Result Awaited");
   assert.equal(getWorkflowListingDate({ type: "result", result_details: { result_date: "2026-12-05" } }, "en", now).status, "upcoming");
   assert.equal(getWorkflowListingDate({ type: "result", date: "2026-12-01" }, "en", now), null);
   assert.equal(getWorkflowListingDate({ type: "job", end_date: "2026-12-05" }, "en", now), null);
@@ -135,4 +139,16 @@ test("exam listing uses application end only and one five-state badge", () => {
   assert.equal(getWorkflowListingDate(exam("revised", { old_date: "2026-12-10", new_date: "2026-12-25" }), "en", now).label, "Date Extended");
   assert.equal(getWorkflowListingDate(exam("revised", { old_date: "2026-12-10", new_date: "2026-12-15" }), "mr", now).label, "आज शेवटचा दिवस");
   assert.equal(getWorkflowListingDate(exam("month_year", { month: "December", year: "2026" }), "en", now), null);
+});
+
+test("admit card badges prioritize confirmed exam schedules and valid release links", () => {
+  const now = Date.parse("2026-12-03T08:00:00Z");
+  const admit = (examDate) => ({ type: "admit", admit_card_details: { release_date: "2026-12-01", download_url: "https://example.com/admit", examination_date: examDate } });
+  assert.equal(getWorkflowListingDate(admit("2026-12-02"), "en", now).label, "Exam Completed");
+  assert.equal(getWorkflowListingDate(admit("2026-12-03"), "en", now).label, "Exam Today");
+  assert.equal(getWorkflowListingDate(admit("2026-12-04"), "en", now).label, "Exam Tomorrow");
+  assert.equal(getWorkflowListingDate(admit("2026-12-07"), "en", now).label, "Exam in 4 Days");
+  assert.equal(getWorkflowListingDate(admit("2026-12-20"), "en", now).label, "Admit Card Released");
+  assert.equal(getWorkflowListingDate({ type: "admit", admit_card_details: { release_date: "2026-12-04" } }, "en", now).label, "Admit Card Tomorrow");
+  assert.equal(getWorkflowListingDate({ type: "admit", admit_card_details: { release_date: "2026-12-01", download_url: "javascript:alert(1)" } }, "en", now).label, "Coming Soon");
 });

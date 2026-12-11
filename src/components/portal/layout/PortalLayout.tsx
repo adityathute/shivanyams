@@ -26,7 +26,7 @@ import { GoogleAnalytics } from "../../analytics/GoogleAnalytics";
 import SiteMobileFooter from "./footer/SiteMobileFooter";
 import { PortalHeader } from "./header/PortalHeader";
 import { getPortalNavigation } from "./sidebar/PortalSidebar";
-import { PortalDataProvider, type PortalData } from "../data/portal-data";
+import { PortalDataProvider, usePortalData, type PortalData } from "../data/portal-data";
 import { getPortalApiUrl } from "../category/CategoryGrid";
 import {
   trackPublicView,
@@ -48,12 +48,17 @@ function PortalShell({ children }: { children: ReactNode }) {
   const router = useRouter();
   const { user, loading, refreshUser, client } = useAuth();
   const disabledFeature = getDisabledFeatureForPath(pathname || "");
+  const { data } = usePortalData();
   const navigationProgress = useRef<(() => void) | null>(null);
+  const destination = useRef<string | null>(null);
+  const committed = useRef(false);
   const navigationTimer = useRef<number | undefined>(undefined);
   useEffect(() => {
     const finish = () => {
       navigationProgress.current?.();
       navigationProgress.current = null;
+      destination.current = null;
+      committed.current = false;
       window.clearTimeout(navigationTimer.current);
     };
     const onNavigate = (event: MouseEvent) => {
@@ -63,7 +68,8 @@ function PortalShell({ children }: { children: ReactNode }) {
       const next = new URL(anchor.href, window.location.href);
       if (next.origin !== window.location.origin || next.pathname === window.location.pathname) return;
       finish();
-      navigationProgress.current = beginPortalProgress();
+      destination.current = next.pathname;
+      navigationProgress.current = beginPortalProgress("*");
       navigationTimer.current = window.setTimeout(finish, 120000);
     };
     document.addEventListener("click", onNavigate, true);
@@ -74,10 +80,23 @@ function PortalShell({ children }: { children: ReactNode }) {
   }, []);
   useLayoutEffect(() => {
     setPortalProgressRoute(pathname || "/");
-    navigationProgress.current?.();
-    navigationProgress.current = null;
-    window.clearTimeout(navigationTimer.current);
+    if (destination.current === pathname) committed.current = true;
   }, [pathname]);
+
+  useEffect(() => {
+    if (!committed.current || !navigationProgress.current) return;
+    const listing = /^\/(?:jobs|schemes|exams|examination|admit-cards|results|guides|videos|tools|search)?\/?$/.test(pathname || "/");
+    if (listing && data.loading) return;
+    // Child effects register required detail requests before this frame.
+    const frame = window.requestAnimationFrame(() => {
+      navigationProgress.current?.();
+      navigationProgress.current = null;
+      destination.current = null;
+      committed.current = false;
+      window.clearTimeout(navigationTimer.current);
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [pathname, data.loading]);
 
   useEffect(() => {
     const sync = () => {

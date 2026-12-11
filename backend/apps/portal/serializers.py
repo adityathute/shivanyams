@@ -1491,7 +1491,7 @@ class PostWriteSerializer(serializers.ModelSerializer):
                 suggested_count += 1
                 if suggested_count > 8:
                     raise serializers.ValidationError({"related_posts": "Select at most eight suggested posts."})
-                if not target.is_active or target.status != Post.Status.PUBLISHED or not target.published_at or not target.category.is_active:
+                if target.pk not in self.context.get("batch_draft_ids", set()) and (not target.is_active or target.status != Post.Status.PUBLISHED or not target.published_at or not target.category.is_active):
                     raise serializers.ValidationError({"related_posts": "Suggested posts must be active and published."})
             pair = (target.pk, relation_type)
             if pair in seen_relations:
@@ -1531,7 +1531,7 @@ class PostWriteSerializer(serializers.ModelSerializer):
                     raise serializers.ValidationError({"related_posts": "Select only one parent post."})
                 for row in selected:
                     target = row["target_post"]
-                    if (target.pk, row["relation_type"]) not in existing and (
+                    if (target.pk, row["relation_type"]) not in existing and target.pk not in self.context.get("batch_draft_ids", set()) and (
                         target.status != Post.Status.PUBLISHED or not target.published_at
                         or not target.is_active or not target.category.is_active
                     ):

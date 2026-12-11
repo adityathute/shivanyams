@@ -1740,7 +1740,7 @@ html
   position: absolute;
   inset-inline: 0;
   bottom: 0;
-  height: 3px;
+  height: 1.5px;
   z-index: 20;
   pointer-events: none;
   background: linear-gradient(90deg,
@@ -1751,16 +1751,16 @@ html
     var(--shivanya-color-royal2, #6725F2) 90%,
     transparent);
   background-repeat: no-repeat;
-  background-size: 48% 100%;
+  background-size: 28% 100%;
   animation: portal-content-progress 1.2s linear infinite;
 }
 @keyframes portal-content-progress {
-  from { background-position: -90% 0; }
-  to { background-position: 190% 0; }
+  from { background-position: -65% 0; }
+  to { background-position: 165% 0; }
 }
 @media (max-width: 767px) {
   .shivanya-dashboard-shell.portal-content-progress-active .shivanya-shell-header::after {
-    background-size: 58% 100%;
+    background-size: 38% 100%;
   }
 }
 @media (prefers-reduced-motion: reduce) {

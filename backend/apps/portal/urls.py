@@ -12,7 +12,12 @@ from django.urls import include, path
 from rest_framework.routers import DefaultRouter
 
 from .geoip_language import VisitorLanguage
-from .post_transfer import PostTransferBulkExport, PostTransferContract, PostTransferExport, PostTransferImport
+from .post_transfer import (
+    PostTransferBulkExport,
+    PostTransferContract,
+    PostTransferExport,
+    PostTransferImport,
+)
 from .views import (
     AdminBulkPostActivity,
     AdminComments,

@@ -8,7 +8,7 @@
  */
 // Cleanup Status: Cleanup Pending
 // Step 1: omit initial public catalogue on ordinary admin requests; preserve PortalLayout (one app-local component), native html/head/body/script/link, no direct SDK components or CSS changes. CSS imports: globals.css, shivanya-ui/styles, portal-base.css, organized/index.css. Browser/build pending.
-// Cleanup Information: Root head runs a small trusted scene bootstrap synchronously before body paint; existing html hydration suppression covers the scene attribute. Server layout only, no client-rendered script. Existing metadata, theme, language, providers and styles retained. Browser/build pending.
+// Cleanup Information: Next Script loads the trusted scene bootstrap after hydration rather than rendering a beforeInteractive script element during client reconciliation. Existing metadata, theme, language, providers and styles retained. First-paint scene timing requires browser verification.
 
 import type { ReactNode } from "react";
 import type { Metadata } from "next";
@@ -106,16 +106,14 @@ export default async function RootLayout({
       style={{ colorScheme: initialTheme }}
       suppressHydrationWarning
     >
-      <head>
+      <body>
         <Script
-          strategy="beforeInteractive"
+          strategy="afterInteractive"
           id="shivanyams-home-scene-bootstrap"
           dangerouslySetInnerHTML={{
             __html: HOME_SCENE_BOOTSTRAP + SKY_PALETTE_BOOTSTRAP,
           }}
         />
-      </head>
-      <body>
         <PortalLayout
           initialLanguage={initialLanguage}
           initialData={initialPortalData}

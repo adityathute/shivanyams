@@ -30,6 +30,9 @@ pnpm-debug.log*
 .DS_Store
 Thumbs.db
 
+# MaxMind GeoIP databases
+/backend/geoip/*.mmdb
+
 # IDE
 .vscode/*
 !.vscode/settings.json

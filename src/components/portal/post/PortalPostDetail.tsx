@@ -2699,7 +2699,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                   ) : null}
 
                   {post.organization || post.tags.length > 0 ? (
-                    <div ref={postTaxonomyRef} className="portal-post-context portal-post-taxonomy">
+                    <div ref={postTaxonomyRef} className={`portal-post-context portal-post-taxonomy${previewItem ? "" : " portal-post-taxonomy-limited"}`}>
                       {post.organization ? (
                         <a
                           className="portal-organization-tag"

@@ -38,7 +38,8 @@ import {
   type Item,
   type ItemType,
 } from "../data/portal-data";
-import { formatJobApplicationDeadline, getJobApplicationDeadline, getJobDeadlineStatus, isJobDeadlineRevised, hasActiveExtendedDeadline, getExtendedDeadlineLabel } from "../utils/job-deadline";
+import { formatJobApplicationDeadline, getJobApplicationDeadline, getJobDeadlineStatus, getJobListingBadge, getWorkflowListingDate } from "../utils/job-deadline";
+import { WorkflowListingDateBadge } from "../utils/WorkflowListingDate";
 import { usePortalLanguage } from "../context/PortalLanguageContext";
 import { usePortalAuth } from "../context/PortalAuthContext";
 import { authenticatedFetch, subscribePortalDataChanges } from "../../../lib/authenticated-fetch";
@@ -257,7 +258,7 @@ export function SavedPostsPage() {
 
   if (authLoading || (user && loading)) {
     return (
-      <div className="saved-page saved-posts-page">
+      <div className="saved-page saved-posts-page unified-post-listing">
         <header className="saved-page-heading">
           <span className="saved-eyebrow">{text.eyebrow}</span>
           <h1>{text.title}</h1>
@@ -297,7 +298,7 @@ export function SavedPostsPage() {
 
   if (!user) {
     return (
-      <div className="saved-page saved-posts-page">
+      <div className="saved-page saved-posts-page unified-post-listing">
         <header className="saved-page-heading">
           <span className="saved-eyebrow">{text.eyebrow}</span>
           <h1>{text.title}</h1>
@@ -316,7 +317,7 @@ export function SavedPostsPage() {
   }
 
   return (
-    <div className="saved-page saved-posts-page">
+    <div className="saved-page saved-posts-page unified-post-listing">
       <header className="saved-page-heading">
         <span className="saved-eyebrow">{text.eyebrow}</span>
         <h1>{text.title}</h1>
@@ -372,31 +373,30 @@ export function SavedPostsPage() {
                 hi: item.summary_hi,
               }) || item.description;
               const category = getLocalizedCategoryLabel(item, language);
-              const hasRevisedDeadline = isJobDeadlineRevised(item);
-              const applicationDeadline = item.type === "job" && hasRevisedDeadline
+              const applicationDeadline = item.type === "job"
                 ? getJobApplicationDeadline(item)
                 : "";
               const deadlineStatus = applicationDeadline
                 ? getJobDeadlineStatus(applicationDeadline)
                 : "";
+              const jobBadge = applicationDeadline ? getJobListingBadge(item, language) : null;
+              const workflowDate = getWorkflowListingDate(item, language);
 
               return (
-                <Link className="saved-update-row" href={getPublicPostHref(item, "saved")} key={item.id}>
+                <Link className={`update-row${applicationDeadline || workflowDate ? " update-row-has-deadline" : ""}${workflowDate ? " update-row-workflow-date" : ""}${workflowDate && (item.type === "exam" || item.type === "examination") ? " update-row-exam-application" : ""}${workflowDate && item.type === "admit" ? " update-row-admit-schedule" : ""}`} href={getPublicPostHref(item, "saved")} key={item.id}>
                   <CategoryBadge
                     category={getCategorySlugForType(item.type)}
                     label={category || item.category}
                     toolKey={item.tool_details?.tool_key ?? null}
                   />
-                  <span className="saved-update-content">
-                    <span className="saved-update-title">
+                  <span className="update-title">
                       {title}
                       {summary && <small>{summary}</small>}
-                    </span>
                   </span>
-                  {applicationDeadline ? (
+                  {workflowDate ? <WorkflowListingDateBadge value={workflowDate} /> : applicationDeadline ? (
                     <span className="update-deadline-group">
-                      {hasActiveExtendedDeadline(item) && (
-                        <span className="update-deadline-extended">{getExtendedDeadlineLabel(language)}</span>
+                      {jobBadge && (
+                        <span className={`update-deadline-extended update-job-badge-${jobBadge.kind}`}>{jobBadge.label}</span>
                       )}
                       <time className={`update-application-deadline deadline-${deadlineStatus}`}>
                         {formatJobApplicationDeadline(applicationDeadline)}

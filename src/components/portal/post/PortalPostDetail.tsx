@@ -1842,6 +1842,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
   ].filter(row => row[1]);
   const schemeBenefitRows = (scheme?.benefit_rows || []).map(row => [getLocalizedText(language, row.name_en, row.name_mr, row.name_hi), getLocalizedText(language, row.value_en, row.value_mr, row.value_hi)]).filter(row => row[0] && row[1]);
   const schemeDocumentText = schemeText("required_documents");
+  const schemeDocumentRows = schemeDocumentText.split(/\r?\n/).map(line => line.trim().replace(/^(?:[•●▪-]\s+|[0-9०-९]+[.)]\s+)/, "")).filter(Boolean);
   const jobShortcutKeys: JobShortcutKey[] = [];
   if (category === "jobs" && post) {
     const hasEducation = Boolean(jobDetails && (
@@ -2189,8 +2190,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
   const requirementsSection = post && ((schemeDocumentText || post.requiredDocuments?.length || post.photoRequirements?.length || post.signatureRequirements?.length) ? (
                     <section className="portal-post-wise-details portal-requirements-section" id={getShortcutTargetId("requirements")} data-job-shortcut-target>
                       <h2>{renderPostSectionHeading("requirements", language)}</h2>
-                      {schemeDocumentText && <div className="portal-education-post-card"><p className="portal-exam-syllabus-text">{schemeDocumentText}</p></div>}
-                      {(post.requiredDocuments?.length || post.photoRequirements?.length || post.signatureRequirements?.length) ? <div className="portal-post-wise-table-wrap">
+                      {(schemeDocumentRows.length || post.requiredDocuments?.length || post.photoRequirements?.length || post.signatureRequirements?.length) ? <div className="portal-post-wise-table-wrap">
                         <table className={`portal-post-wise-table${!hasRequirementType || !hasRequirementDetails ? " portal-requirements-compact" : ""}${hasRequirementType ? " portal-requirements-has-type" : ""}${hasRequirementDetails ? " portal-requirements-has-details" : ""}`}>
                           <thead>
                           <tr>
@@ -2200,6 +2200,13 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                           </tr>
                         </thead>
                         <tbody>
+                          {schemeDocumentRows.map((name, index) => (
+                            <tr key={`legacy-document-${index}`}>
+                              <td><strong>{name}</strong></td>
+                              {hasRequirementType && <td>—</td>}
+                              {hasRequirementDetails && <td>—</td>}
+                            </tr>
+                          ))}
                           {post.photoRequirements?.map((row, index) => {
                             const instructions = getLocalizedText(language, row.instructions_en, row.instructions_mr, row.instructions_hi);
                             const details = [

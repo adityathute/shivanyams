@@ -3018,16 +3018,16 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                             return (
                               <>
                                 <div className="portal-post-wise-table-wrap">
-                                <table className={`portal-post-wise-table ${showDepartment ? "has-department" : "without-department"}`}>
+                                <table className={`portal-post-wise-table portal-job-vacancy-table ${showDepartment ? "has-department" : "without-department"}`}>
                                   <thead>
                                     <tr>
                                       <th className="portal-post-wise-number">{getDetailLabel("postNumber", language)}</th>
                                       <th className="portal-post-wise-name">{getDetailLabel("postName", language)}</th>
                                       {showDepartment ? <th className="portal-post-wise-department">{getDetailLabel("department", language)}</th> : null}
                                       {showVacancies ? <th className="portal-post-wise-vacancies"><span className="portal-post-wise-vacancies-full">{getDetailLabel("vacancies", language)}</span><span className="portal-post-wise-vacancies-short">{getDetailLabel("vacanciesShort", language)}</span></th> : null}
-                                      {showAge ? <th>{getDetailLabel("ageLimit", language)}</th> : null}
-                                      {showAgeNote ? <th>{getDetailLabel("ageNote", language)}</th> : null}
-                                      {showPostFees ? <th>{getDetailLabel("fee", language)}</th> : null}
+                                      {showAge ? <th className="portal-job-vacancy-age">{getDetailLabel("ageLimit", language)}</th> : null}
+                                      {showAgeNote ? <th className="portal-job-vacancy-age-note">{getDetailLabel("ageNote", language)}</th> : null}
+                                      {showPostFees ? <th className="portal-job-vacancy-fee">{getDetailLabel("fee", language)}</th> : null}
                                     </tr>
                                   </thead>
                                   <tbody>
@@ -3054,9 +3054,9 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                                         </td>
                                         {showDepartment ? <td className="portal-post-wise-department">{hasValue(row.department) ? row.department : "—"}</td> : null}
                                         {showVacancies ? <td className="portal-post-wise-vacancies">{hasValue(row.entry.vacancies) ? Number(row.entry.vacancies).toLocaleString("en-IN") : "—"}</td> : null}
-                                        {showAge ? <td>{hasValue(row.ageValue) ? row.ageValue : "—"}</td> : null}
-                                        {showAgeNote ? <td>{hasValue(row.ageNote) ? row.ageNote : "—"}</td> : null}
-                                        {showPostFees ? <td>{row.fees.length ? row.fees.join("; ") : "—"}</td> : null}
+                                        {showAge ? <td className="portal-job-vacancy-age">{hasValue(row.ageValue) ? row.ageValue : "—"}</td> : null}
+                                        {showAgeNote ? <td className="portal-job-vacancy-age-note">{hasValue(row.ageNote) ? row.ageNote : "—"}</td> : null}
+                                        {showPostFees ? <td className="portal-job-vacancy-fee">{row.fees.length ? row.fees.join("; ") : "—"}</td> : null}
                                       </tr>
                                     ))}
                                   </tbody>

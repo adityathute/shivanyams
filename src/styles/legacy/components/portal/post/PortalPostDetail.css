@@ -4095,3 +4095,61 @@
 .right-column .post-sidebar-category-admit-cards .post-sidebar-category-link:has(> .post-sidebar-deadline-group > .post-sidebar-status-date) {
   padding-right: 5px;
 }
+
+
+/* Recruitment positions: let visible columns share space according to content.
+   A wide table scrolls inside its own wrapper rather than crushing words. */
+.portal-post-wise-table.portal-job-vacancy-table {
+  table-layout: auto;
+  width: 100%;
+  min-width: 0;
+}
+.portal-post-wise-table.portal-job-vacancy-table :is(th, td) {
+  overflow-wrap: break-word;
+  word-break: normal;
+  padding: 9px 10px;
+}
+.portal-job-vacancy-table .portal-post-wise-number {
+  width: 1%;
+  min-width: 54px;
+}
+.portal-job-vacancy-table .portal-post-wise-vacancies {
+  width: 1%;
+  min-width: 65px;
+}
+.portal-post-wise-table.portal-job-vacancy-table .portal-post-wise-name {
+  width: auto;
+  min-width: 110px;
+}
+.portal-post-wise-table.portal-job-vacancy-table .portal-post-wise-department {
+  width: auto;
+  min-width: 96px;
+}
+.portal-job-vacancy-table .portal-job-vacancy-age {
+  width: auto;
+  min-width: 100px;
+}
+.portal-job-vacancy-table .portal-job-vacancy-age-note {
+  width: auto;
+  min-width: 160px;
+  text-align: left;
+}
+.portal-job-vacancy-table .portal-job-vacancy-fee {
+  width: auto;
+  min-width: 140px;
+  text-align: left;
+}
+.portal-job-vacancy-table thead :is(.portal-job-vacancy-age-note, .portal-job-vacancy-fee) {
+  text-align: center;
+}
+@media (max-width: 600px) {
+  .portal-post-wise-table.portal-job-vacancy-table {
+    font-size: 12px;
+    line-height: 1.4;
+  }
+  .portal-post-wise-table.portal-job-vacancy-table :is(th, td) { padding: 8px 7px; }
+  .portal-job-vacancy-table .portal-post-wise-number { min-width: 42px; }
+  .portal-job-vacancy-table .portal-post-wise-vacancies { min-width: 46px; }
+  .portal-post-wise-table.portal-job-vacancy-table .portal-post-wise-name { min-width: 100px; }
+  .portal-post-wise-table.portal-job-vacancy-table .portal-post-wise-department { min-width: 90px; }
+}

@@ -11,6 +11,7 @@
  */
 "use client";
 
+import { beginPortalProgress } from "../../../lib/portal-progress";
 import { getPortalText } from "../../../i18n/dictionaries/portal-dictionary";
 import { withOutboundUtm } from "../utils/outbound-utm";
 
@@ -1072,6 +1073,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
   // The route may hydrate before the public catalogue finishes loading.
   const detailPending = !previewItem && !initialItem && !verifiedDetail && !data.loading;
   const currentItem = verifiedDetail ? verifiedDetail.item : initialItem;
+  const detailRevisionRef = useRef<{ key: string; revision: string | null } | null>(null);
 
   // Refresh just this post, not the route or the tool workspace. Admin preview
   // remains isolated and private FAQs are never shared between viewer identities.
@@ -1079,9 +1081,14 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
     if (previewItem || authLoading || !slug || !isPortalCategoryEnabled(category)) return;
     const controller = new AbortController();
     let inFlight = false;
-    async function updateDetail() {
+    const prior = detailRevisionRef.current;
+    const showProgress = (!initialItem && !prior) || Boolean(prior && prior.key === detailKey && prior.revision !== revision && revision);
+    detailRevisionRef.current = { key: detailKey, revision };
+    let finishProgress: (() => void) | undefined;
+    async function updateDetail(track = false) {
       if (inFlight || controller.signal.aborted) return;
       inFlight = true;
+      if (track) finishProgress = beginPortalProgress();
       try {
         const url = getPortalApiUrl(`content/${category}/${encodeURIComponent(slug)}/`);
         const options = { cache: "no-store" as const, signal: controller.signal };
@@ -1101,20 +1108,23 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
         if (!controller.signal.aborted) console.warn("Post data refresh failed:", error);
       } finally {
         inFlight = false;
+        finishProgress?.();
+        finishProgress = undefined;
       }
     }
     const onVisible = () => { if (document.visibilityState === "visible") void updateDetail(); };
-    void updateDetail();
+    void updateDetail(showProgress);
     const unsubscribe = subscribePortalDataChanges(onVisible);
     window.addEventListener("focus", onVisible);
     document.addEventListener("visibilitychange", onVisible);
     return () => {
       controller.abort();
+      finishProgress?.();
       unsubscribe();
       window.removeEventListener("focus", onVisible);
       document.removeEventListener("visibilitychange", onVisible);
     };
-  }, [category, slug, detailKey, previewItem, viewerKey, authLoading, revision]);
+  }, [category, slug, detailKey, previewItem, viewerKey, authLoading, revision, initialItem]);
   const { language } = usePortalLanguage();
   const { links, getLinkTitle } = useImportantLinks(true);
   const postLayoutRef = useRef<HTMLDivElement>(null);

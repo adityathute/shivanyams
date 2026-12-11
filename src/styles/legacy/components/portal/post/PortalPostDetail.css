@@ -4276,3 +4276,30 @@
   width: 24px;
   height: 24px;
 }
+
+/* Guide tables keep readable columns on narrow screens; scroll only the table. */
+@media (max-width: 760px) {
+  .portal-guide-content-section:is(.portal-guide-table, .portal-guide-comparison) {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .portal-guide-content-section:is(.portal-guide-table, .portal-guide-comparison) .portal-post-wise-table-wrap {
+    min-width: 0;
+    max-width: 100%;
+    overflow-x: auto;
+  }
+  .portal-guide-content-section:is(.portal-guide-table, .portal-guide-comparison) .portal-post-wise-table {
+    table-layout: auto;
+    width: 100%;
+    font-size: 12px;
+    line-height: 1.45;
+  }
+  .portal-guide-content-section:is(.portal-guide-table, .portal-guide-comparison) .portal-post-wise-table :is(th, td) {
+    min-width: 96px;
+    padding: 9px 10px;
+    word-break: normal;
+    overflow-wrap: break-word;
+    white-space: normal;
+    vertical-align: middle;
+  }
+}

@@ -56,8 +56,12 @@ export function ImportPostButton() {
   const router = useRouter();
   const dialog = useRef<HTMLDialogElement>(null);
   const [category, setCategory] = useState("jobs");
-  const [file, setFile] = useState<File | null>(null);
-  const [validated, setValidated] = useState<{ title: string; slug: string; category: string; matches?: DuplicateMatch[] } | null>(null);
+  const [files, setFiles] = useState<File[]>([]);
+  const [mode, setMode] = useState("create");
+  const [completed, setCompleted] = useState(false);
+  const [validated, setValidated] = useState<{ title: string; slug: string; category: string; action?: string; matches?: DuplicateMatch[] }[] | null>(null);
+  const matches = validated?.flatMap(row => row.matches || []) || [];
+  const resetValidation = () => { setValidated(null); setRaw(""); setConfirmed(false); setCompleted(false); setError(""); setErrorMatches([]); };
   const [errorMatches, setErrorMatches] = useState<DuplicateMatch[]>([]);
   const [confirmed, setConfirmed] = useState(false);
   const [raw, setRaw] = useState("");
@@ -80,19 +84,27 @@ export function ImportPostButton() {
       if (action === "validate") {
         setValidated(null);
         setConfirmed(false);
-        if (!file || file.size > 2 * 1024 * 1024 || !file.name.toLowerCase().endsWith(".json")) throw new Error("Choose a JSON file up to 2 MB.");
-        const content = await file.text();
-        const parsed = JSON.parse(content);
-        if (parsed?.category !== category) throw new Error("File category does not match the selected category.");
-        const result = await requestJson("import/?validate=1", { method: "POST", headers: { "Content-Type": "application/json" }, body: content });
+        if (!files.length) throw new Error("Choose JSON files first.");
+        const docs: unknown[] = [];
+        for (const file of files) {
+          if (file.size > 2 * 1024 * 1024 || !file.name.toLowerCase().endsWith(".json")) throw new Error("Choose JSON files up to 2 MB each.");
+          const parsed = JSON.parse(await file.text());
+          docs.push(...(Array.isArray(parsed) ? parsed : [parsed]));
+        }
+        if (!docs.length || docs.length > 100) throw new Error("Select between 1 and 100 posts.");
+        const content = JSON.stringify(docs.length === 1 ? docs[0] : docs);
+        const result = await requestJson("import/?validate=1&mode=" + mode, { method: "POST", headers: { "Content-Type": "application/json" }, body: content });
         setRaw(content);
-        setValidated(result);
+        setValidated(result.results || [result]);
         return;
       }
       if (!validated || !raw) throw new Error("Validate the file first.");
-      const result = await requestJson(confirmed ? "import/?confirm_duplicates=1" : "import/", { method: "POST", headers: { "Content-Type": "application/json" }, body: raw });
-      dialog.current?.close();
-      router.push("/admin/edit-post/" + encodeURIComponent(result.category) + "/" + encodeURIComponent(result.slug));
+      const result = await requestJson("import/?mode=" + mode + (confirmed ? "&confirm_duplicates=1" : ""), { method: "POST", headers: { "Content-Type": "application/json" }, body: raw });
+      const rows = result.results || [result];
+      setValidated(rows);
+      setCompleted(true);
+      setRaw("");
+      router.refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Post transfer failed.");
       if (err instanceof TransferError) setErrorMatches(err.matches);
@@ -103,35 +115,31 @@ export function ImportPostButton() {
     }
   }
 
-  function chooseFile(files: File[]) {
-    const next = files[0] ?? null;
-    setErrorMatches([]);
-    setConfirmed(false);
-    setValidated(null);
-    setRaw("");
-    setError("");
-    if (next && !next.name.toLowerCase().endsWith(".json")) {
-      setFile(null);
+  function chooseFile(next: File[]) {
+    resetValidation();
+    if (next.length > 100 || next.some(file => !file.name.toLowerCase().endsWith(".json"))) {
+      setFiles([]);
       setUploadKey(key => key + 1);
-      setError("Choose a .json file.");
+      setError("Choose up to 100 JSON files.");
       return;
     }
-    setFile(next);
-    if (!next) setUploadKey(key => key + 1);
+    setFiles(next);
+    if (!next.length) setUploadKey(key => key + 1);
   }
 
   return <>
-    <Button type="button" variant="outline-primary" className="admin-post-import-trigger" startIcon={<UploadIcon size={16} />} onClick={() => { setFile(null); setUploadKey(key => key + 1); setRaw(""); setValidated(null); setError(""); setErrorMatches([]); setConfirmed(false); dialog.current?.showModal(); }}>Import Post</Button>
+    <Button type="button" variant="outline-primary" className="admin-post-import-trigger" startIcon={<UploadIcon size={16} />} onClick={() => { setFiles([]); setCompleted(false); setUploadKey(key => key + 1); setRaw(""); setValidated(null); setError(""); setErrorMatches([]); setConfirmed(false); dialog.current?.showModal(); }}>Import Post</Button>
     <dialog ref={dialog} className="admin-analytics-modal admin-post-import-dialog" aria-labelledby="import-post-title" onCancel={event => { if (busy) event.preventDefault(); }}>
       <header className="admin-analytics-header">
         <div className="post-import-heading">
           <span className="post-import-heading-icon"><UploadIcon size={22} /></span>
-          <div><h2 id="import-post-title">Import Post</h2><p>Upload a structured JSON file to create a draft.</p></div>
+          <div><h2 id="import-post-title">Import Post</h2><p>Create or update drafts from one or multiple JSON files.</p></div>
         </div>
         <button type="button" disabled={busy} aria-label="Close" onClick={() => dialog.current?.close()}><CloseIcon size={18} /></button>
       </header>
       <div className="post-import-body">
-        <Select label="Post Category" value={category} fullWidth size="md" disabled={busy}
+        <Select label="Import Mode" value={mode} fullWidth size="md" disabled={busy} options={[{value:"create",label:"Create new posts"},{value:"update",label:"Update existing posts"},{value:"upsert",label:"Create or update"}]} onChange={event => { setMode(event.target.value); resetValidation(); }} />
+        <Select label="Schema / Template Category" value={category} fullWidth size="md" disabled={busy}
           options={categories.map(([value, label]) => ({ value, label }))}
           onChange={event => { setCategory(event.target.value); setValidated(null); setRaw(""); setError(""); setErrorMatches([]); setConfirmed(false); }} />
         <section className="post-import-resources" aria-label="AI resources">
@@ -148,22 +156,22 @@ export function ImportPostButton() {
         </section>
         <section className="post-import-upload" aria-label="Upload JSON">
           <h3>Upload Post File</h3>
-          <FileUpload key={uploadKey} files={file ? [file] : []} accept=".json,application/json" maxFiles={1} maxFileSize={2 * 1024 * 1024} disabled={busy} removable={!busy} onChange={chooseFile} onError={message => { setFile(null); setValidated(null); setRaw(""); setUploadKey(key => key + 1); setError(message); }}>
+          <FileUpload key={uploadKey} files={files} accept=".json,application/json" maxFiles={100} maxFileSize={2 * 1024 * 1024} disabled={busy} removable={!busy} onChange={chooseFile} onError={message => { setFiles([]); setCompleted(false); setValidated(null); setRaw(""); setUploadKey(key => key + 1); setError(message); }}>
             <span className="post-import-upload-icon"><UploadIcon size={24} /></span>
-            <strong>{file ? "Choose another JSON file" : "Click to upload or drag and drop"}</strong>
-            <span>JSON files only · Maximum 2 MB</span>
+            <strong>{files.length ? `${files.length} JSON file(s) selected` : "Click to upload or drag and drop"}</strong>
+            <span>Up to 100 JSON files · 2 MB each · mixed categories allowed</span>
           </FileUpload>
         </section>
         {error && <Alert color="danger" title="Unable to complete action"><pre className="post-import-error">{error}</pre>{errorMatches.length > 0 && <DuplicateMatches matches={errorMatches} />}</Alert>}
-        {validated && <Alert color="success" icon={<CheckCircleIcon size={18} />} title="File validated successfully"><strong>{validated.title}</strong><p>{validated.category} / {validated.slug}</p><p>Ready to create an unpublished draft.</p></Alert>}
-        {Boolean(validated?.matches?.length) && <Alert color="warning" title="Possible duplicate posts"><DuplicateMatches matches={validated?.matches ?? []} /><label><input type="checkbox" checked={confirmed} disabled={busy} onChange={event => setConfirmed(event.target.checked)} /> I reviewed the matches and this is a different post.</label></Alert>}
+        {validated && <Alert color="success" icon={<CheckCircleIcon size={18} />} title={completed ? "Import completed" : "Validation successful"}><p>{validated.length} posts · {validated.filter(row => row.action === "update").length} updates · {validated.filter(row => row.action === "create").length} new posts</p><ul>{validated.map(row => <li key={row.slug}>{completed ? <a href={`/admin/edit-post/${encodeURIComponent(row.category)}/${encodeURIComponent(row.slug)}`}>{row.title}</a> : row.title} · {row.category} · {row.action}</li>)}</ul></Alert>}
+        {!completed && matches.length > 0 && <Alert color="warning" title="Possible duplicate posts"><DuplicateMatches matches={matches} /><label><input type="checkbox" checked={confirmed} disabled={busy} onChange={event => setConfirmed(event.target.checked)} /> I reviewed the matches and want to proceed.</label></Alert>}
         <Alert color="info" size="sm" icon={<ShieldCheckIcon size={18} />} title="Draft only">Imported posts remain unpublished until you review and publish them manually.</Alert>
       </div>
       <footer className="post-import-footer">
         <Button type="button" variant="outline" disabled={busy} onClick={() => dialog.current?.close()}>Cancel</Button>
         <div className="post-import-actions">
-          <Button type="button" variant="outline-primary" disabled={busy || !file || Boolean(validated)} loading={pendingAction === "validate"} onClick={() => void run("validate")}>{validated ? "Validated" : "Validate File"}</Button>
-          <Button type="button" variant="primary" endIcon={<ArrowRightIcon size={16} />} disabled={busy || !validated || (Boolean(validated?.matches?.length) && !confirmed)} loading={pendingAction === "import"} onClick={() => void run("import")}>Import Draft</Button>
+          <Button type="button" variant="outline-primary" disabled={busy || !files.length || Boolean(validated)} loading={pendingAction === "validate"} onClick={() => void run("validate")}>{validated ? "Validated" : "Validate File"}</Button>
+          <Button type="button" variant="primary" endIcon={<ArrowRightIcon size={16} />} disabled={busy || completed || !validated || (matches.length > 0 && !confirmed)} loading={pendingAction === "import"} onClick={() => void run("import")}>Import Drafts</Button>
         </div>
       </footer>
     </dialog>

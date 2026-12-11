@@ -94,10 +94,10 @@ input {
   font: inherit;
 }
 
-/* Restore native touch feedback without changing mouse hover behavior. */
+/* Suppress the purple native tap flash; retain subtle pressed feedback. */
 @media (any-pointer: coarse) {
   html body .shivanya-dashboard-shell :is(a[href], button:not(:disabled), [role="button"]:not([aria-disabled="true"]), [role="link"]) {
-    -webkit-tap-highlight-color: rgba(103, 37, 242, 0.22);
+    -webkit-tap-highlight-color: transparent;
   }
 
   html body .shivanya-dashboard-shell :is(a[href], button:not(:disabled), [role="button"]:not([aria-disabled="true"]), [role="link"]):active {

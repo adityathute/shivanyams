@@ -52,12 +52,13 @@ function download(name: string, content: unknown, type = "application/json") {
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-export function ImportPostButton() {
+export function ImportPostButton({ target, disabled = false }: { target?: { id: number; category: string }; disabled?: boolean } = {}) {
   const router = useRouter();
   const dialog = useRef<HTMLDialogElement>(null);
-  const [category, setCategory] = useState("jobs");
+  const [category, setCategory] = useState(target?.category || "jobs");
   const [files, setFiles] = useState<File[]>([]);
-  const [mode, setMode] = useState("create");
+  const [mode, setMode] = useState(target ? "update" : "create");
+  const importMode = target ? "update&target_id=" + encodeURIComponent(String(target.id)) : mode;
   const [completed, setCompleted] = useState(false);
   const [validated, setValidated] = useState<{ title: string; slug: string; category: string; action?: string; matches?: DuplicateMatch[] }[] | null>(null);
   const matches = validated?.flatMap(row => row.matches || []) || [];
@@ -86,7 +87,7 @@ export function ImportPostButton() {
     setErrorMatches([]);
     try {
       if (action === "schema" || action === "template" || action === "instructions") {
-        const data = await requestJson("contract/" + category + "/");
+        const data = await requestJson("contract/" + (target?.category || category) + "/");
         download(action === "instructions" ? "SHIVANYAMS-AI-INSTRUCTIONS.md" : "shivanyams-" + category + "-" + action + ".json", data[action], action === "instructions" ? "text/markdown" : "application/json");
         return;
       }
@@ -95,7 +96,7 @@ export function ImportPostButton() {
         setConfirmed(false);
         if (!files.length) throw new Error("Choose JSON files first.");
         if (zipFile) {
-          const result = await requestJson("import/?validate=1&mode=" + mode, importBody(""));
+          const result = await requestJson("import/?validate=1&mode=" + importMode, importBody(""));
           setValidated(result.results || [result]);
           return;
         }
@@ -105,20 +106,22 @@ export function ImportPostButton() {
           const parsed = JSON.parse(await file.text());
           docs.push(...(Array.isArray(parsed) ? parsed : [parsed]));
         }
+        if (target && (docs.length !== 1 || Array.isArray(docs[0]) || (docs[0] as { category?: string })?.category !== target.category)) throw new Error("Choose one JSON file for the current post category.");
         if (!docs.length || docs.length > 100) throw new Error("Select between 1 and 100 posts.");
         const content = JSON.stringify(docs.length === 1 ? docs[0] : docs);
-        const result = await requestJson("import/?validate=1&mode=" + mode, { method: "POST", headers: { "Content-Type": "application/json" }, body: content });
+        const result = await requestJson("import/?validate=1&mode=" + importMode, { method: "POST", headers: { "Content-Type": "application/json" }, body: content });
         setRaw(content);
         setValidated(result.results || [result]);
         return;
       }
       if (!validated || (!raw && !zipFile)) throw new Error("Validate the file first.");
-      const result = await requestJson("import/?mode=" + mode + (confirmed ? "&confirm_duplicates=1" : ""), importBody(raw));
+      const result = await requestJson("import/?mode=" + importMode + (confirmed ? "&confirm_duplicates=1" : ""), importBody(raw));
       const rows = result.results || [result];
       setValidated(rows);
       setCompleted(true);
       setRaw("");
-      router.refresh();
+      if (target) window.location.reload();
+      else router.refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Post transfer failed.");
       if (err instanceof TransferError) setErrorMatches(err.matches);
@@ -131,6 +134,9 @@ export function ImportPostButton() {
 
   function chooseFile(next: File[]) {
     resetValidation();
+    if (target && (next.length > 1 || next.some(file => !file.name.toLowerCase().endsWith(".json")))) {
+      setFiles([]); setUploadKey(key => key + 1); setError("Choose one JSON file for this post."); return;
+    }
     if (next.length > 100 || (next.some(file => file.name.toLowerCase().endsWith(".zip")) ? next.length !== 1 || next[0].size > 40 * 1024 * 1024 : next.some(file => !file.name.toLowerCase().endsWith(".json") || file.size > 2 * 1024 * 1024))) {
       setFiles([]);
       setUploadKey(key => key + 1);
@@ -142,7 +148,7 @@ export function ImportPostButton() {
   }
 
   return <>
-    <Button type="button" variant="outline-primary" className="admin-post-import-trigger" startIcon={<UploadIcon size={16} />} onClick={() => { setFiles([]); setCompleted(false); setUploadKey(key => key + 1); setRaw(""); setValidated(null); setError(""); setErrorMatches([]); setConfirmed(false); dialog.current?.showModal(); }}>Import Post</Button>
+    <Button type="button" variant="outline-primary" className="admin-post-import-trigger" disabled={disabled} startIcon={<UploadIcon size={16} />} onClick={() => { setFiles([]); setCompleted(false); setUploadKey(key => key + 1); setRaw(""); setValidated(null); setError(""); setErrorMatches([]); setConfirmed(false); dialog.current?.showModal(); }}>{target ? "Import JSON" : "Import Post"}</Button>
     <dialog ref={dialog} className="admin-analytics-modal admin-post-import-dialog" aria-labelledby="import-post-title" onCancel={event => { if (busy) event.preventDefault(); }}>
       <header className="admin-analytics-header">
         <div className="post-import-heading">
@@ -152,8 +158,8 @@ export function ImportPostButton() {
         <button type="button" disabled={busy} aria-label="Close" onClick={() => dialog.current?.close()}><CloseIcon size={18} /></button>
       </header>
       <div className="post-import-body">
-        <Select label="Import Mode" value={mode} fullWidth size="md" disabled={busy} options={[{value:"create",label:"Create new posts"},{value:"update",label:"Update existing posts"},{value:"upsert",label:"Create or update"}]} onChange={event => { setMode(event.target.value); resetValidation(); }} />
-        <Select label="Schema / Template Category" value={category} fullWidth size="md" disabled={busy}
+        {target ? <Alert color="info" title="Update current post">Only this existing post will be updated. Published content remains unchanged until you publish the revision.</Alert> : <Select label="Import Mode" value={mode} fullWidth size="md" disabled={busy} options={[{value:"create",label:"Create new posts"},{value:"update",label:"Update existing posts"},{value:"upsert",label:"Create or update"}]} onChange={event => { setMode(event.target.value); resetValidation(); }} />}
+        <Select label="Schema / Template Category" value={target?.category || category} fullWidth size="md" disabled={busy || Boolean(target)}
           options={categories.map(([value, label]) => ({ value, label }))}
           onChange={event => { setCategory(event.target.value); setValidated(null); setRaw(""); setError(""); setErrorMatches([]); setConfirmed(false); }} />
         <section className="post-import-resources" aria-label="AI resources">
@@ -170,10 +176,10 @@ export function ImportPostButton() {
         </section>
         <section className="post-import-upload" aria-label="Upload JSON">
           <h3>Upload Post File</h3>
-          <FileUpload key={uploadKey} files={files} accept=".json,.zip,application/json,application/zip,application/x-zip-compressed" maxFiles={100} maxFileSize={40 * 1024 * 1024} disabled={busy} removable={!busy} onChange={chooseFile} onError={message => { setFiles([]); setCompleted(false); setValidated(null); setRaw(""); setUploadKey(key => key + 1); setError(message); }}>
+          <FileUpload key={uploadKey} files={files} accept={target ? ".json,application/json" : ".json,.zip,application/json,application/zip,application/x-zip-compressed"} maxFiles={target ? 1 : 100} maxFileSize={(target ? 2 : 40) * 1024 * 1024} disabled={busy} removable={!busy} onChange={chooseFile} onError={message => { setFiles([]); setCompleted(false); setValidated(null); setRaw(""); setUploadKey(key => key + 1); setError(message); }}>
             <span className="post-import-upload-icon"><UploadIcon size={24} /></span>
             <strong>{files.length ? zipFile ? zipFile.name : `${files.length} JSON file(s) selected` : "Click to upload or drag and drop"}</strong>
-            <span>One ZIP or up to 100 JSON files · 2 MB per JSON · mixed categories allowed</span>
+            <span>{target ? "One JSON file · maximum 2 MB" : "One ZIP or up to 100 JSON files · 2 MB per JSON · mixed categories allowed"}</span>
           </FileUpload>
         </section>
         {error && <Alert color="danger" title="Unable to complete action"><pre className="post-import-error">{error}</pre>{errorMatches.length > 0 && <DuplicateMatches matches={errorMatches} />}</Alert>}

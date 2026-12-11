@@ -315,6 +315,63 @@ function retainEqual<T>(current: T, next: T): T {
   return JSON.stringify(current) === JSON.stringify(next) ? current : next;
 }
 
+function AdminSelectionSkeleton() {
+  return <div className="admin-toolbar-actions admin-bulk-activity admin-selection-toolbar admin-post-skeleton" aria-hidden="true">
+    <span className="admin-post-placeholder admin-selection-placeholder-control" />
+    <span className="admin-post-placeholder admin-selection-placeholder-count" />
+    <div className="admin-selection-actions">
+      <span className="admin-post-placeholder admin-selection-placeholder-button" />
+      <span className="admin-post-placeholder admin-selection-placeholder-button" />
+    </div>
+  </div>;
+}
+
+function AdminPostsSkeleton({ pageSize }: { pageSize: number }) {
+  return (
+    <div className="admin-table-wrap" role="status" aria-label="Loading posts" aria-busy="true">
+              <table className="admin-post-table admin-post-table-stable admin-post-skeleton" aria-hidden="true">
+                <colgroup>{[29,8,8,7,5,6,5,10,11,11].map((width, index) => <col key={index} style={{ width: `${width}%` }} />)}</colgroup><thead>
+                  <tr>{["Post", "Category", "Status", "Activity", "Views", "Visitors", "Users", "Published", "Last Changed", "Actions"].map(label => <th key={label}>{label}</th>)}</tr>
+                </thead>
+                <tbody>
+                  {Array.from({ length: Math.min(pageSize, 15) }, (_, index) => (
+                    <tr key={index}>
+                      <td><div className="admin-post-select-row">
+                        <span className="admin-post-placeholder admin-post-placeholder-check" />
+                        <div>
+                          <span className="admin-post-placeholder admin-post-placeholder-title" />
+                          <span className="admin-post-placeholder admin-post-placeholder-slug" />
+                        </div>
+                      </div></td>
+                      {Array.from({ length: 3 }, (_, column) => <td key={column}><span className="admin-post-placeholder admin-post-placeholder-badge" /></td>)}
+                      {Array.from({ length: 3 }, (_, column) => <td key={column}><span className="admin-post-placeholder admin-post-placeholder-count" /></td>)}
+                      {Array.from({ length: 2 }, (_, column) => <td key={column}><span className="admin-post-placeholder admin-post-placeholder-date" /></td>)}
+                      <td><div className="admin-row-actions">{Array.from({ length: 3 }, (_, column) => <span key={column} className="admin-post-placeholder admin-post-placeholder-action" />)}</div></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+  );
+}
+
+function AdminInitialSkeleton() {
+  return <main className="admin-page" aria-busy="true" aria-label="Checking access">
+    <div className="admin-shell admin-post-skeleton">
+      <header className="admin-topbar">
+        <div><span className="admin-post-placeholder admin-auth-eyebrow" /><span className="admin-post-placeholder admin-auth-title" /><span className="admin-post-placeholder admin-auth-description" /></div>
+        <div className="admin-top-actions">{Array.from({ length: 4 }, (_, index) => <span key={index} className="admin-post-placeholder admin-selection-placeholder-button" />)}</div>
+      </header>
+      <section className="admin-post-panel">
+        <div className="admin-panel-heading"><span className="admin-post-placeholder admin-auth-title" /></div>
+        <div className="admin-filters">{Array.from({ length: 6 }, (_, index) => <span key={index} className="admin-post-placeholder admin-selection-placeholder-filter" />)}</div>
+        <AdminSelectionSkeleton />
+        <AdminPostsSkeleton pageSize={15} />
+      </section>
+    </div>
+  </main>;
+}
+
 function DashboardNumber({ value }: { value: number }) {
   return <>{formatCompactNumber(value)}</>;
 }
@@ -1482,7 +1539,8 @@ export default function AdminDashboard({ statisticsMode = false }: { statisticsM
     { href: "/admin/reports", label: "Reports", icon: <ReportIcon size={16} color="#F59E0B" /> },
   ];
 
-  if (loading || !isAdmin) return null;
+  if (loading) return <AdminInitialSkeleton />;
+  if (!isAdmin) return null;
 
   return (
     <main className="admin-page">
@@ -1560,6 +1618,7 @@ export default function AdminDashboard({ statisticsMode = false }: { statisticsM
                 type="button"
                 className="admin-refresh-button admin-toolbar-action admin-export-button"
                 onClick={exportCsv}
+                disabled={postsLoading}
                 aria-label="Export posts as CSV"
                 title="Export CSV"
               >
@@ -1567,11 +1626,11 @@ export default function AdminDashboard({ statisticsMode = false }: { statisticsM
                 <span>Export CSV</span>
               </button>
               <div className="admin-posts-total" aria-live="polite">
-                <strong><DashboardNumber value={counts.published} /></strong>
+                <strong>{postsLoading ? <span className="admin-post-skeleton"><span className="admin-post-placeholder admin-selection-placeholder-number" /></span> : <DashboardNumber value={counts.published} />}</strong>
                 <span>Published posts</span>
               </div>
               <div className="admin-posts-total" aria-live="polite">
-                <strong><DashboardNumber value={posts.length} /></strong>
+                <strong>{postsLoading ? <span className="admin-post-skeleton"><span className="admin-post-placeholder admin-selection-placeholder-number" /></span> : <DashboardNumber value={posts.length} />}</strong>
                 <span>Total posts</span>
               </div>
               <button
@@ -1690,46 +1749,35 @@ export default function AdminDashboard({ statisticsMode = false }: { statisticsM
 
           {error && <div className="admin-error">{error}</div>}
           {bulkNotice && <p role="status">{bulkNotice}</p>}
-          {!postsLoading && filteredPosts.length > 0 && (
-            <div className="admin-toolbar-actions admin-bulk-activity">
-              <Checkbox size="sm" label="Select page" checked={allPageSelected} disabled={selectionLocked} onChange={(event) => selectPosts(visiblePosts, event.target.checked)} />
-              <button type="button" className="admin-refresh-button" disabled={selectionLocked} onClick={() => selectPosts(filteredPosts, true)}>Select all {filteredPosts.length} matching posts</button>
+          {postsLoading ? <AdminSelectionSkeleton /> : (
+            <div className="admin-toolbar-actions admin-bulk-activity admin-selection-toolbar">
+              <div className="admin-selection-control">
+                <Checkbox size="sm" aria-label="Select current page" checked={allPageSelected} disabled={selectionLocked || !visiblePosts.length} onChange={(event) => selectPosts(visiblePosts, event.target.checked)} />
+                <Dropdown placement="bottom-start" closeOnOutsideClick closeOnEscape closeOnSelect>
+                  <DropdownTrigger className="admin-selection-trigger" aria-label="Selection options" disabled={selectionLocked || !filteredPosts.length}>⌄</DropdownTrigger>
+                  <DropdownContent>
+                    <DropdownItem onClick={() => { if (!selectionLocked) selectPosts(visiblePosts, true); }}>Select current page ({visiblePosts.length})</DropdownItem>
+                    <DropdownItem onClick={() => { if (!selectionLocked) selectPosts(filteredPosts, true); }}>Select all matching posts ({filteredPosts.length})</DropdownItem>
+                    <DropdownItem onClick={() => { if (!selectionLocked) setSelectedIds(new Set()); }}>Clear selection</DropdownItem>
+                  </DropdownContent>
+                </Dropdown>
+              </div>
               <span aria-live="polite">{selectedMatching.length} selected</span>
-              <button type="button" className="admin-refresh-button" disabled={selectionLocked || !selectedMatching.length} onClick={() => setSelectedIds(new Set())}>Clear</button>
-              <button type="button" className="admin-refresh-button" disabled={selectionLocked || !selectedMatching.length} onClick={() => setBulkTarget({ ids: selectedMatching.map((post) => post.id), active: true })}>Activate</button>
-              <button type="button" className="admin-refresh-button" disabled={selectionLocked || !selectedMatching.length} onClick={() => setBulkTarget({ ids: selectedMatching.map((post) => post.id), active: false })}>Deactivate</button>
+              {selectedMatching.length > 0 && <button type="button" className="admin-selection-clear" aria-label="Clear selection" title="Clear selection" disabled={selectionLocked} onClick={() => setSelectedIds(new Set())}><CloseIcon size={14} /></button>}
+              <div className="admin-selection-actions">
+                <button type="button" className="admin-refresh-button" disabled={selectionLocked || !selectedMatching.length} onClick={() => setBulkTarget({ ids: selectedMatching.map((post) => post.id), active: true })}>Activate</button>
+                <button type="button" className="admin-refresh-button" disabled={selectionLocked || !selectedMatching.length} onClick={() => setBulkTarget({ ids: selectedMatching.map((post) => post.id), active: false })}>Deactivate</button>
+              </div>
             </div>
           )}
           {postsLoading ? (
-            <div className="admin-table-wrap" role="status" aria-label="Loading posts" aria-busy="true">
-              <table className="admin-post-table admin-post-skeleton" aria-hidden="true">
-                <thead>
-                  <tr>{["Post", "Category", "Status", "Activity", "Views", "Visitors", "Users", "Published", "Last Changed", "Actions"].map(label => <th key={label}>{label}</th>)}</tr>
-                </thead>
-                <tbody>
-                  {Array.from({ length: Math.min(pageSize, 15) }, (_, index) => (
-                    <tr key={index}>
-                      <td><div className="admin-post-select-row">
-                        <span className="admin-post-placeholder admin-post-placeholder-check" />
-                        <div>
-                          <span className="admin-post-placeholder admin-post-placeholder-title" />
-                          <span className="admin-post-placeholder admin-post-placeholder-slug" />
-                        </div>
-                      </div></td>
-                      {Array.from({ length: 3 }, (_, column) => <td key={column}><span className="admin-post-placeholder admin-post-placeholder-badge" /></td>)}
-                      {Array.from({ length: 3 }, (_, column) => <td key={column}><span className="admin-post-placeholder admin-post-placeholder-count" /></td>)}
-                      {Array.from({ length: 2 }, (_, column) => <td key={column}><span className="admin-post-placeholder admin-post-placeholder-date" /></td>)}
-                      <td><div className="admin-row-actions">{Array.from({ length: 3 }, (_, column) => <span key={column} className="admin-post-placeholder admin-post-placeholder-action" />)}</div></td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <AdminPostsSkeleton pageSize={pageSize} />
           ) : filteredPosts.length === 0 ? (
             <div className="admin-empty">No posts found for these filters.</div>
           ) : (
             <div className="admin-table-wrap">
-              <table className="admin-post-table">
+              <table className="admin-post-table admin-post-table-stable">
+                <colgroup>{[29,8,8,7,5,6,5,10,11,11].map((width, index) => <col key={index} style={{ width: `${width}%` }} />)}</colgroup>
                 <thead>
                   <tr>
                     <th>Post</th>
@@ -1846,15 +1894,15 @@ export default function AdminDashboard({ statisticsMode = false }: { statisticsM
               </table>
             </div>
           )}
-          <div className="admin-table-footer">
-            <span>
+          <div className="admin-table-footer" aria-busy={postsLoading}>
+            {postsLoading ? <span className="admin-post-skeleton"><span className="admin-post-placeholder admin-auth-description" /></span> : <span>
               Showing {sortedPosts.length ? (page - 1) * pageSize + 1 : 0}–
               {Math.min(page * pageSize, sortedPosts.length)} of{" "}
               {formatCompactNumber(sortedPosts.length)} filtered posts ·{" "}
               {formatCompactNumber(posts.filter((post) => post.is_active !== false).length)} active ·{" "}
               {formatCompactNumber(posts.filter((post) => post.is_active === false).length)} inactive
               · <DashboardNumber value={posts.length} /> total
-            </span>
+            </span>}
             <div className="admin-pagination">
               <select
                 value={pageSize}
@@ -1870,7 +1918,7 @@ export default function AdminDashboard({ statisticsMode = false }: { statisticsM
                 <option value={50}>50 rows</option>
               </select>
               <button
-                disabled={page <= 1}
+                disabled={postsLoading || page <= 1}
                 onClick={() => setPage((value) => value - 1)}
               >
                 Previous
@@ -1879,7 +1927,7 @@ export default function AdminDashboard({ statisticsMode = false }: { statisticsM
                 Page {page} of {pageCount}
               </span>
               <button
-                disabled={page >= pageCount}
+                disabled={postsLoading || page >= pageCount}
                 onClick={() => setPage((value) => value + 1)}
               >
                 Next

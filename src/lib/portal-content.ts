@@ -10,6 +10,19 @@ import type { ApiPost, Item, ItemType } from "../components/portal/data/portal-d
 import { isPublicVideoAvailable, getVideoThumbnail, validVideoUrl } from "./video-availability";
 import { createPostSearchIndex } from "../components/portal/search/search-utils";
 
+export function normalizePostTags(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  const seen = new Set<string>();
+  return value.flatMap((tag: unknown) => {
+    if (typeof tag !== "string") return [];
+    const label = tag.normalize("NFC").trim().replace(/\s+/g, " ");
+    const key = label.toLowerCase();
+    if (!label || seen.has(key)) return [];
+    seen.add(key);
+    return [label];
+  });
+}
+
 function getDate(value?: string | null) {
   return value ? value.slice(0, 10) : "";
 }
@@ -162,11 +175,7 @@ export function mapPost(post: ApiPost, type: ItemType): Item {
 
     organization_type: post.organization_type || "",
     organization: post.organization_type || "",
-    tags: Array.isArray(post.meta_keywords)
-      ? post.meta_keywords.filter(
-          (tag) => typeof tag === "string" && tag.trim(),
-        )
-      : [],
+    tags: normalizePostTags(post.meta_keywords),
 
     location: post.location || "",
     state: post.state || "",

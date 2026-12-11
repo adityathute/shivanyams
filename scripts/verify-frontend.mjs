@@ -96,7 +96,7 @@ try {
     // dependency graph to an isolated CommonJS directory; leave source files untouched.
     const testProgram = ts.createProgram([resolve(path)], {
       ...parsed.options, module: ts.ModuleKind.CommonJS, moduleResolution: ts.ModuleResolutionKind.Node10,
-      noEmit: false, incremental: false, declaration: false, sourceMap: false,
+      noEmit: false, allowImportingTsExtensions: false, incremental: false, declaration: false, sourceMap: false,
       rootDir: root, outDir: temporary, noEmitOnError: true, isolatedModules: false,
     });
     const errors = ts.getPreEmitDiagnostics(testProgram);

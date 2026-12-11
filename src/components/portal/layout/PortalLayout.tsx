@@ -15,6 +15,7 @@ import "./../../../styles/legacy/components/portal/layout/PortalShell.css";
 
 import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
+import { beginPortalProgress, getPortalProgress, subscribePortalProgress } from "../../../lib/portal-progress";
 import { getDisabledFeatureForPath } from "../../../features/category-access";
 import Link from "next/link";
 import { AnalyticsConsent } from "../../analytics/AnalyticsConsent";
@@ -47,6 +48,68 @@ function PortalShell({ children }: { children: ReactNode }) {
   const router = useRouter();
   const { user, loading, refreshUser, client } = useAuth();
   const disabledFeature = getDisabledFeatureForPath(pathname || "");
+  const navigationProgress = useRef<(() => void) | null>(null);
+  const navigationTimer = useRef<number | undefined>(undefined);
+  useEffect(() => {
+    const finish = () => {
+      navigationProgress.current?.();
+      navigationProgress.current = null;
+      window.clearTimeout(navigationTimer.current);
+    };
+    const onNavigate = (event: MouseEvent) => {
+      if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.defaultPrevented) return;
+      const anchor = event.target instanceof Element ? event.target.closest("a[href]") : null;
+      if (!(anchor instanceof HTMLAnchorElement) || anchor.hasAttribute("download") || (anchor.target && anchor.target !== "_self")) return;
+      const next = new URL(anchor.href, window.location.href);
+      if (next.origin !== window.location.origin || next.pathname === window.location.pathname) return;
+      finish();
+      navigationProgress.current = beginPortalProgress();
+      navigationTimer.current = window.setTimeout(finish, 15000);
+    };
+    document.addEventListener("click", onNavigate, true);
+    return () => {
+      document.removeEventListener("click", onNavigate, true);
+      finish();
+    };
+  }, []);
+  useEffect(() => {
+    navigationProgress.current?.();
+    navigationProgress.current = null;
+    window.clearTimeout(navigationTimer.current);
+  }, [pathname]);
+
+  useEffect(() => {
+    let timer: number | undefined;
+    let hideTimer: number | undefined;
+    let shownAt = 0;
+    const setVisible = (visible: boolean) => {
+      document.querySelector(".shivanya-dashboard-shell")?.classList.toggle("portal-content-progress-active", visible);
+    };
+    const sync = () => {
+      window.clearTimeout(timer);
+      window.clearTimeout(hideTimer);
+      if (getPortalProgress()) {
+        if (!shownAt) timer = window.setTimeout(() => {
+          shownAt = Date.now();
+          setVisible(true);
+        }, 120);
+      } else if (shownAt) {
+        hideTimer = window.setTimeout(() => {
+          shownAt = 0;
+          setVisible(false);
+        }, Math.max(0, 250 - (Date.now() - shownAt)));
+      }
+    };
+    const unsubscribe = subscribePortalProgress(sync);
+    sync();
+    return () => {
+      unsubscribe();
+      window.clearTimeout(timer);
+      window.clearTimeout(hideTimer);
+      setVisible(false);
+    };
+  }, []);
+
 
   useEffect(() => {
     if (disabledFeature) router.replace("/jobs");

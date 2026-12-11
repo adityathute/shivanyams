@@ -130,9 +130,13 @@ export function ImportPostButton({ target, initialCategory = "jobs", disabled = 
       setValidated(rows);
       setCompleted(true);
       setRaw("");
-      if (target) window.location.assign("/admin/edit-post/" + encodeURIComponent(target.category) + "/" + encodeURIComponent(result.slug));
-      else if (singleCreate) window.location.assign("/admin/edit-post/" + encodeURIComponent(result.category) + "/" + encodeURIComponent(result.slug));
-      else router.refresh();
+      if (target || singleCreate) {
+        const editorPath = "/admin/edit-post/" + encodeURIComponent(target?.category || result.category) + "/" + encodeURIComponent(result.slug);
+        // Reload even on the same slug: the editor holds local draft state that
+        // must be reinitialized after the server-side import replaces the draft.
+        // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+        window.location.assign(editorPath);
+      } else router.refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Post transfer failed.");
       if (err instanceof TransferError) setErrorMatches(err.matches);

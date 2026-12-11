@@ -4280,7 +4280,8 @@ export default function PostEditor({
               <small>Checks consider English, Marathi and Hindi editorial content and adapt to the selected post category.</small>
             </div>
           </section>
-          <div className="post-editor-actions post-editor-actions-draft">
+          <div className="post-editor-actions post-editor-actions-draft" style={editing && renderedPostId ? { justifyContent: "space-between", flexWrap: "wrap", gap: 8 } : undefined}>
+            {editing && renderedPostId ? <div style={{ marginInlineEnd: "auto" }}><ImportPostButton target={{ id: renderedPostId, category: kind.api }} disabled={hasUnsavedChanges || autosaveBusy || autosaveState === "saving" || saving} /></div> : null}
             <div className="post-editor-action-buttons">
               <button type="button" disabled={saving || autosaveBusy || autosaveState === "saving"} onClick={() => void leaveEditor()}>Cancel</button>
               {(editing || postCreated) && <ExportPostButton category={kind.api} getSlug={() => currentSlugRef.current} disabled={hasUnsavedChanges || autosaveBusy || autosaveState === "saving" || saving} />}

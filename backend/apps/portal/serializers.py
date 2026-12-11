@@ -1479,6 +1479,7 @@ class PostWriteSerializer(serializers.ModelSerializer):
             )
 
         tool_ids = set()
+        suggested_count = 0
         seen_relations = set()
         expected_categories = {"job": "jobs", "examination": "exams", "admit_card": "admit-cards", "result": "results"}
         for relation in attrs.get("outgoing_relations", []):
@@ -1486,6 +1487,12 @@ class PostWriteSerializer(serializers.ModelSerializer):
             relation_type = relation.get("relation_type", "related")
             if self.instance and target.pk == self.instance.pk:
                 raise serializers.ValidationError({"related_posts": "A post cannot link to itself."})
+            if relation_type == "suggested":
+                suggested_count += 1
+                if suggested_count > 8:
+                    raise serializers.ValidationError({"related_posts": "Select at most eight suggested posts."})
+                if not target.is_active or target.status != Post.Status.PUBLISHED or not target.published_at or not target.category.is_active:
+                    raise serializers.ValidationError({"related_posts": "Suggested posts must be active and published."})
             pair = (target.pk, relation_type)
             if pair in seen_relations:
                 raise serializers.ValidationError({"related_posts": "Duplicate post relationship."})

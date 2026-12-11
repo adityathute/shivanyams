@@ -4247,3 +4247,14 @@
   text-align: center;
   vertical-align: middle;
 }
+
+/* Guide bullets: center the marker vertically beside the complete item. */
+.portal-guide-content-section .portal-guide-point-list > li {
+  align-items: center;
+}
+.portal-guide-content-section .portal-guide-bullets .portal-guide-point-marker,
+.portal-guide-content-section.portal-guide-bullets .portal-guide-point-marker {
+  font-size: 24px;
+  line-height: 1;
+  align-self: center;
+}

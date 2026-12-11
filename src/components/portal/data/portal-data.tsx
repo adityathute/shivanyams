@@ -31,6 +31,7 @@ import {
   validVideoUrl,
 } from "../../../lib/video-availability";
 import { subscribePortalDataChanges } from "../../../lib/authenticated-fetch";
+import { beginPortalProgress } from "../../../lib/portal-progress";
 import { mapPost } from "../../../lib/portal-content";
 import {
   applyViewCounts,
@@ -1111,6 +1112,8 @@ export function PortalDataProvider({
       return;
     }
 
+    // Only confirmed content revision changes trigger background progress; silent polls and view-count updates do not.
+    const finishProgress = version && loadedRevisionRef.current !== version.revision ? beginPortalProgress() : undefined;
     try {
       const nextData = await loadPortalData(AbortSignal.timeout(30000));
       if (!nextData.error && !nextData.failedTypes?.length) {
@@ -1162,6 +1165,8 @@ export function PortalDataProvider({
             : "Unable to load portal content.",
         failedTypes: getEnabledContentKinds().map(({ type }) => type),
       }));
+    } finally {
+      finishProgress?.();
     }
   }, []);
   const coordinator = useMemo(

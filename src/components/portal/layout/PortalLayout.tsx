@@ -51,15 +51,24 @@ function PortalShell({ children }: { children: ReactNode }) {
   const { data } = usePortalData();
   const navigationProgress = useRef<(() => void) | null>(null);
   const destination = useRef<string | null>(null);
-  const committed = useRef(false);
   const navigationTimer = useRef<number | undefined>(undefined);
+  const lastPath = useRef(pathname);
+  const finishNavigation = useRef<() => void>(() => {});
   useEffect(() => {
     const finish = () => {
       navigationProgress.current?.();
       navigationProgress.current = null;
       destination.current = null;
-      committed.current = false;
       window.clearTimeout(navigationTimer.current);
+    };
+    finishNavigation.current = finish;
+    const start = (path: string) => {
+      const previous = navigationProgress.current;
+      navigationProgress.current = beginPortalProgress("*");
+      previous?.();
+      destination.current = path;
+      window.clearTimeout(navigationTimer.current);
+      navigationTimer.current = window.setTimeout(finish, 45000);
     };
     const onNavigate = (event: MouseEvent) => {
       if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.defaultPrevented) return;
@@ -67,45 +76,61 @@ function PortalShell({ children }: { children: ReactNode }) {
       if (!(anchor instanceof HTMLAnchorElement) || anchor.hasAttribute("download") || (anchor.target && anchor.target !== "_self")) return;
       const next = new URL(anchor.href, window.location.href);
       if (next.origin !== window.location.origin || next.pathname === window.location.pathname) return;
-      finish();
-      destination.current = next.pathname;
-      navigationProgress.current = beginPortalProgress("*");
-      navigationTimer.current = window.setTimeout(finish, 120000);
+      start(next.pathname);
     };
+    const onPop = () => {
+      if (window.location.pathname !== lastPath.current) start(window.location.pathname);
+    };
+    const onPageShow = (event: PageTransitionEvent) => { if (event.persisted) finish(); };
     document.addEventListener("click", onNavigate, true);
+    window.addEventListener("popstate", onPop);
+    window.addEventListener("pageshow", onPageShow);
     return () => {
       document.removeEventListener("click", onNavigate, true);
+      window.removeEventListener("popstate", onPop);
+      window.removeEventListener("pageshow", onPageShow);
       finish();
     };
   }, []);
   useLayoutEffect(() => {
     setPortalProgressRoute(pathname || "/");
-    if (destination.current === pathname) committed.current = true;
+  }, [pathname]);
+  useEffect(() => {
+    const changed = lastPath.current !== pathname;
+    lastPath.current = pathname;
+    if (!navigationProgress.current) return;
+    if (!changed && destination.current !== pathname) return;
+    // Redirects also commit a destination. Never wait forever for the original URL.
+    destination.current = pathname;
+    finishNavigation.current();
   }, [pathname]);
 
   useEffect(() => {
-    if (!committed.current || !navigationProgress.current) return;
-    const listing = /^\/(?:jobs|schemes|exams|examination|admit-cards|results|guides|videos|tools|search)?\/?$/.test(pathname || "/");
-    if (listing && data.loading) return;
-    // Child effects register required detail requests before this frame.
-    const frame = window.requestAnimationFrame(() => {
-      navigationProgress.current?.();
-      navigationProgress.current = null;
-      destination.current = null;
-      committed.current = false;
-      window.clearTimeout(navigationTimer.current);
-    });
-    return () => window.cancelAnimationFrame(frame);
+    const listing = /^\/(?:jobs|schemes|exams|examination|admit-cards|results|guides|videos|tools|search)\/?$/.test(pathname || "") || pathname === "/";
+    if (!listing || !data.loading) return;
+    return beginPortalProgress(pathname || "/");
   }, [pathname, data.loading]);
 
   useEffect(() => {
+    let activation: number | undefined;
     const sync = () => {
-      document.querySelector(".shivanya-dashboard-shell")?.classList.toggle("portal-content-progress-active", getPortalProgress());
+      const shell = document.querySelector(".shivanya-dashboard-shell");
+      if (!getPortalProgress()) {
+        window.clearTimeout(activation);
+        activation = undefined;
+        shell?.classList.remove("portal-content-progress-active");
+      } else if (!shell?.classList.contains("portal-content-progress-active") && activation === undefined) {
+        activation = window.setTimeout(() => {
+          activation = undefined;
+          if (getPortalProgress()) document.querySelector(".shivanya-dashboard-shell")?.classList.add("portal-content-progress-active");
+        }, 80);
+      }
     };
     const unsubscribe = subscribePortalProgress(sync);
     sync();
     return () => {
       unsubscribe();
+      window.clearTimeout(activation);
       document.querySelector(".shivanya-dashboard-shell")?.classList.remove("portal-content-progress-active");
     };
   }, []);

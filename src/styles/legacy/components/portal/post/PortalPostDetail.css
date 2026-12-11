@@ -4258,3 +4258,21 @@
   line-height: 1;
   align-self: center;
 }
+
+/* Center guide step numbers and troubleshooting icons beside the full text block. */
+.portal-guide-content-section .portal-guide-list .portal-exam-application-steps > li,
+.portal-guide-content-section .portal-guide-list .portal-guide-point-list > li {
+  align-items: center;
+}
+.portal-guide-content-section .portal-guide-list .portal-exam-step-number,
+.portal-guide-content-section.portal-guide-troubleshooting .portal-guide-point-marker {
+  align-self: center;
+}
+.portal-guide-content-section.portal-guide-troubleshooting .portal-guide-point-marker {
+  flex-basis: 26px;
+  min-height: 26px;
+}
+.portal-guide-content-section.portal-guide-troubleshooting .portal-guide-point-marker svg {
+  width: 24px;
+  height: 24px;
+}

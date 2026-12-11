@@ -192,6 +192,13 @@ export function UpdatesSection({
 
     return data.items.filter((item) => {
       if (excludedTypes?.includes(item.type)) return false;
+      // Homepage only: match the existing Applications Closed badge semantics.
+      // Expired admit-card schedules and result statuses are not applications.
+      if (homePagination) {
+        if (item.type === "job" && getJobListingBadge(item, language)?.kind === "closed") return false;
+        if ((item.type === "exam" || item.type === "examination") &&
+            getWorkflowListingDate(item, language)?.status === "expired") return false;
+      }
       if (!isPortalCategoryEnabled(getCategorySlugForType(item.type))) return false;
       if (matchesAllFields) return matchesAllFields(item);
       if (!term) return true;
@@ -199,7 +206,7 @@ export function UpdatesSection({
       return [getItemTitle(item, language), getItemDescription(item, language), getItemCategory(item, language)]
         .some((value) => value.toLocaleLowerCase().includes(term));
     });
-  }, [data.items, query, language, searchAllFields, excludedTypes]);
+  }, [data.items, query, language, searchAllFields, excludedTypes, homePagination]);
 
   const filterCounts = useMemo(() => {
     const byType = new Map<ItemType, number>();

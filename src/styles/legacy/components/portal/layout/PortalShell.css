@@ -1740,7 +1740,7 @@ html
   position: absolute;
   inset-inline: 0;
   bottom: 0;
-  height: 1.5px;
+  height: 2px;
   z-index: 20;
   pointer-events: none;
   background: linear-gradient(90deg,

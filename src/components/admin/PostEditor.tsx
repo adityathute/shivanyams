@@ -130,6 +130,12 @@ type JobPostEducationInput = {
   sort_order: number;
 };
 
+function resolveJobVacancyTotal(posts: JobPostInput[], declared: unknown): number | null {
+  const complete = posts.length > 0 && posts.every(post => post.vacancies != null);
+  if (complete) return posts.reduce((total, post) => total + Number(post.vacancies), 0);
+  return declared == null || declared === "" ? null : Number(declared);
+}
+
 type JobPostInput = {
   post_number: string;
   post_name_en: string;
@@ -2163,9 +2169,9 @@ export default function PostEditor({
             ? {
                 ...details,
                 ...getAutomaticJobModes((details.posts as JobPostInput[]) || []),
-                total_vacancies: ((details.posts as JobPostInput[]) || []).reduce(
-                  (total, post) => total + Number(post.vacancies || 0),
-                  0,
+                total_vacancies: resolveJobVacancyTotal(
+                  ((details.posts as JobPostInput[]) || []).filter(post => post.post_number.trim() && post.post_name_en.trim()),
+                  details.total_vacancies,
                 ),
                 age_as_on_date: normalizeApiDate(details.age_as_on_date),
                 eligible_dob_from: normalizeApiDate(details.eligible_dob_from),
@@ -2827,8 +2833,14 @@ export default function PostEditor({
                     </div>
                     <div className="post-editor-vacancy-total">
                       <span>Total vacancies</span>
-                      <strong>{formatCompactNumber(((details.posts as JobPostInput[]) || []).reduce((total, post) => total + Number(post.vacancies || 0), 0))}</strong>
-                      <small>Calculated from individual posts</small>
+                      {((details.posts as JobPostInput[]) || []).length > 0 && ((details.posts as JobPostInput[]) || []).every(post => post.vacancies != null) ? (
+                        <><strong>{formatCompactNumber(resolveJobVacancyTotal((details.posts as JobPostInput[]) || [], details.total_vacancies) ?? 0)}</strong><small>Calculated from individual posts</small></>
+                      ) : (
+                        <><Input type="number" label="Total vacancies as per notification" min={0} step={1}
+                          value={details.total_vacancies == null ? "" : String(details.total_vacancies)}
+                          onChange={event => updateDetail("total_vacancies", event.target.value === "" ? null : Number(event.target.value))}
+                          fullWidth size="sm" /><small>Leave individual vacancies blank when not announced. Leave total blank if unknown.</small></>
+                      )}
                     </div>
                   </div>
 
@@ -2884,7 +2896,7 @@ export default function PostEditor({
                 {(details.posts as JobPostInput[]).map((post, postIndex) => (
                   <details className="post-editor-repeat-card post-editor-job-post-card post-editor-collapsible" key={postIndex}>
                     <summary className="post-editor-card-summary">
-                      <span><strong>{post.post_number ? `Post ${post.post_number}` : `Post ${postIndex + 1}`} · {post.post_name_en || "Untitled post"}</strong><small>{post.vacancies ?? 0} vacancies <span aria-hidden="true">·</span> {(post.educations || []).length} education <span aria-hidden="true">·</span> {(post.fees || []).length} fee categories</small></span>
+                      <span><strong>{post.post_number ? `Post ${post.post_number}` : `Post ${postIndex + 1}`} · {post.post_name_en || "Untitled post"}</strong><small>{post.vacancies == null ? "Vacancies not specified" : `${post.vacancies} vacancies`} <span aria-hidden="true">·</span> {(post.educations || []).length} education <span aria-hidden="true">·</span> {(post.fees || []).length} fee categories</small></span>
                       
                     </summary>
                     <div className="post-editor-post-body">

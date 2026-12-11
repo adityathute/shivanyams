@@ -651,8 +651,9 @@ class JobDetailsSerializer(serializers.ModelSerializer):
     @staticmethod
     def sync_total_vacancies(job):
         vacancies = list(job.posts.values_list("vacancies", flat=True))
-        entered_vacancies = [value for value in vacancies if value is not None]
-        job.total_vacancies = sum(entered_vacancies) if entered_vacancies else None
+        if vacancies and all(value is not None for value in vacancies):
+            job.total_vacancies = sum(vacancies)
+        # With incomplete or absent post-wise counts, retain the supplied notification total.
         job.save(update_fields=("total_vacancies", "updated_at"))
 
     @classmethod

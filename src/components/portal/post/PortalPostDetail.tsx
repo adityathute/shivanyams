@@ -2338,7 +2338,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
     [getDetailLabel("advertisementNo", language) ?? "", post?.jobDetails?.advertisement_no] as [string, string | number | null | undefined],
     [
       getDetailLabel("total", language) ?? "",
-      post?.jobDetails?.total_posts != null && Number(post.jobDetails.total_posts) > 0
+      post?.jobDetails?.total_posts != null && String(post.jobDetails.total_posts).trim() !== "" && Number.isFinite(Number(post.jobDetails.total_posts))
         ? `${post.jobDetails.total_posts} ${getDetailLabel("totalPostsUnit", language)}`
         : "",
     ] as [string, string | number | null | undefined],
@@ -2994,10 +2994,9 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                             const showPostFees = jobDetails.fee_mode === "per_post" && rows.some(
                               (row) => row.fees.length > 0,
                             );
-                            const totalVacancies = rows.reduce(
-                              (total, row) => total + (Number(row.entry.vacancies) || 0),
-                              0,
-                            );
+                            const totalVacancies = rows.every(row => hasValue(row.entry.vacancies))
+                              ? rows.reduce((total, row) => total + Number(row.entry.vacancies), 0)
+                              : hasValue(jobDetails.total_posts) ? Number(jobDetails.total_posts) : null;
                             const commonEducationItems = getCommonJobEducationItems(jobDetails, rows[0]?.educationItems || []);
 
                             const scrollToEducation = (index: number) => {
@@ -3061,7 +3060,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                                       </tr>
                                     ))}
                                   </tbody>
-                                  {showVacancies ? <tfoot>
+                                  {totalVacancies !== null && showVacancies ? <tfoot>
                                     <tr>
                                       <td></td>
                                       <th className="portal-post-wise-name portal-post-wise-total-label">{getDetailLabel("total", language)}</th>

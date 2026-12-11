@@ -2538,7 +2538,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
         {previewItem ? (
           <div className="portal-preview-banner" role="status">
             <strong>Preview mode</strong>
-            <span>This post is not published. Only authorized admins can view this preview.</span>
+            <span>Only authorized admins can view this preview.</span>
           </div>
         ) : null}
         <div className="portal-post-detail-inner">
@@ -3561,7 +3561,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
       </main>
 
       <PortalFooter />
-      {post && !previewItem && isBackToTopPostCategory(category) && <BackToTop key={`${category}/${slug}`} language={language} />}
+      {post && isBackToTopPostCategory(category) && <BackToTop key={`${category}/${slug}`} language={language} />}
     </>
   );
 }

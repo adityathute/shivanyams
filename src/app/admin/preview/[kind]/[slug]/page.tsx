@@ -34,27 +34,28 @@ import {
 } from "../../../../../components/portal/post/PortalPostDetail";
 import { adminFetch } from "../../../admin-utils";
 
-const API_KINDS: Record<string, string> = {
-  jobs: "jobs",
-  schemes: "schemes",
-  examination: "examination",
-  "admit-cards": "admit-card",
-  results: "results",
-  guides: "articles",
-  videos: "videos",
-  tools: "tools",
-};
-
-const ITEM_TYPES: Record<string, ItemType> = {
+const PREVIEW_CATEGORIES: Record<CategorySlug, ItemType> = {
   jobs: "job",
   schemes: "scheme",
-  examination: "examination",
+  exams: "examination",
   "admit-cards": "admit",
   results: "result",
   guides: "guide",
   videos: "video",
   tools: "tool",
 };
+
+const LEGACY_CATEGORIES: Readonly<Record<string, CategorySlug>> = {
+  examination: "exams",
+  "admit-card": "admit-cards",
+  articles: "guides",
+  "articles-guides": "guides",
+};
+
+function resolvePreviewCategory(kind: string): CategorySlug | null {
+  if (Object.hasOwn(PREVIEW_CATEGORIES, kind)) return kind as CategorySlug;
+  return Object.hasOwn(LEGACY_CATEGORIES, kind) ? LEGACY_CATEGORIES[kind] : null;
+}
 
 type VersionPreview = {
   id: number;
@@ -64,6 +65,7 @@ type VersionPreview = {
 
 export default function AdminPostPreviewPage() {
   const params = useParams<{ kind: string; slug: string }>();
+  const category = resolvePreviewCategory(params.kind);
   const searchParams = useSearchParams();
   const versionId = searchParams.get("version");
   const router = useRouter();
@@ -80,9 +82,7 @@ export default function AdminPostPreviewPage() {
       return;
     }
 
-    const apiKind = API_KINDS[params.kind];
-    const itemType = ITEM_TYPES[params.kind];
-    if (!apiKind || !itemType || !params.slug) {
+    if (!category || !params.slug) {
       let active = true;
       queueMicrotask(() => {
         if (!active) return;
@@ -92,6 +92,8 @@ export default function AdminPostPreviewPage() {
       return () => { active = false; };
     }
 
+    const apiKind = category;
+    const itemType = PREVIEW_CATEGORIES[category];
     const controller = new AbortController();
     queueMicrotask(() => {
       if (controller.signal.aborted) return;
@@ -154,7 +156,7 @@ export default function AdminPostPreviewPage() {
 
     void loadPreview();
     return () => controller.abort();
-  }, [authLoading, isAdmin, params.kind, params.slug, router, versionId]);
+  }, [authLoading, isAdmin, category, params.slug, router, versionId]);
 
   if (authLoading || !isAdmin) return null;
 
@@ -162,7 +164,7 @@ export default function AdminPostPreviewPage() {
     return <main className="portal-post-detail"><div className="portal-post-loading">Loading preview...</div></main>;
   }
 
-  if (error || !previewItem) {
+  if (error || !previewItem || !category) {
     return (
       <main className="portal-post-detail">
         <div className="portal-post-detail-inner">
@@ -181,7 +183,7 @@ export default function AdminPostPreviewPage() {
         </div>
       )}
       <PortalPostDetail
-        category={params.kind as CategorySlug}
+        category={category}
         previewItem={previewItem}
       />
     </>

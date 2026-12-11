@@ -2551,7 +2551,7 @@ export default function PostEditor({
             </p>
           </div>
           <div className="post-editor-header-actions">
-            {!editing && !postCreated && !currentTitle && <ImportPostButton />}
+            
             {(editing || postCreated) && <span className={`post-editor-status-badge post-editor-status-badge--${postStatus.toLowerCase().replaceAll("_", "-")}`}>{postStatus === "published" ? <>Published{postVersions.some((item) => item.is_published) && <> · v{Math.max(...postVersions.filter((item) => item.is_published).map((item) => item.version_number))}</>}</> : postStatus.replaceAll("_", " ")}</span>}
             {(editing || postCreated) && postVersions.length > 0 && <div className="post-editor-publication-status">
               {postStatus === "published" ? (
@@ -4280,8 +4280,10 @@ export default function PostEditor({
               <small>Checks consider English, Marathi and Hindi editorial content and adapt to the selected post category.</small>
             </div>
           </section>
-          <div className="post-editor-actions post-editor-actions-draft" style={editing && renderedPostId ? { justifyContent: "space-between", flexWrap: "wrap", gap: 8 } : undefined}>
-            {editing && renderedPostId ? <div style={{ marginInlineEnd: "auto" }}><ImportPostButton target={{ id: renderedPostId, category: kind.api }} disabled={hasUnsavedChanges || autosaveBusy || autosaveState === "saving" || saving} /></div> : null}
+          <div className="post-editor-actions post-editor-actions-draft" style={{ justifyContent: "space-between", flexWrap: "wrap", gap: 8 }}>
+            <div style={{ marginInlineEnd: "auto" }}>
+              <ImportPostButton key={renderedPostId || kind.api} target={renderedPostId ? { id: renderedPostId, category: kind.api } : undefined} initialCategory={kind.api} singleCreate={!renderedPostId} disabled={Boolean((editing && !renderedPostId) || hasUnsavedChanges || autosaveBusy || autosaveState === "saving" || saving)} />
+            </div>
             <div className="post-editor-action-buttons">
               <button type="button" disabled={saving || autosaveBusy || autosaveState === "saving"} onClick={() => void leaveEditor()}>Cancel</button>
               {(editing || postCreated) && <ExportPostButton category={kind.api} getSlug={() => currentSlugRef.current} disabled={hasUnsavedChanges || autosaveBusy || autosaveState === "saving" || saving} />}

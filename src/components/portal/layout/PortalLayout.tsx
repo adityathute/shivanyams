@@ -15,7 +15,7 @@ import "./../../../styles/legacy/components/portal/layout/PortalShell.css";
 
 import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { beginPortalProgress, getPortalProgress, subscribePortalProgress } from "../../../lib/portal-progress";
+import { beginPortalProgress, getPortalProgress, setPortalProgressRoute, subscribePortalProgress } from "../../../lib/portal-progress";
 import { getDisabledFeatureForPath } from "../../../features/category-access";
 import Link from "next/link";
 import { AnalyticsConsent } from "../../analytics/AnalyticsConsent";
@@ -72,7 +72,8 @@ function PortalShell({ children }: { children: ReactNode }) {
       finish();
     };
   }, []);
-  useEffect(() => {
+  useLayoutEffect(() => {
+    setPortalProgressRoute(pathname || "/");
     navigationProgress.current?.();
     navigationProgress.current = null;
     window.clearTimeout(navigationTimer.current);

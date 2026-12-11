@@ -1731,7 +1731,7 @@ html
   }
 }
 
-/* Full-width royal-purple progress directly below the outer topbar, not its padded inner grid. */
+/* Full-width royal-purple progress beneath the outer topbar. */
 .shivanya-dashboard-shell .shivanya-shell-header {
   isolation: isolate;
 }
@@ -1744,31 +1744,20 @@ html
   z-index: 20;
   pointer-events: none;
   background: linear-gradient(90deg,
-    transparent 0%,
-    var(--shivanya-color-royal4, #210078) 12%,
-    var(--shivanya-color-royal3, #4C16D8) 30%,
-    var(--shivanya-color-royal2, #6725F2) 48%,
-    var(--shivanya-color-royal1, #8235F5) 62%,
-    var(--shivanya-color-royal0, #963BFF) 75%,
-    var(--shivanya-color-royal3, #4C16D8) 90%,
-    transparent 100%);
-  background-size: 45% 100%;
-  background-repeat: no-repeat;
-  animation: portal-content-progress 1.1s ease-in-out infinite;
+    var(--shivanya-color-royal2, #6725F2),
+    var(--shivanya-color-royal1, #8235F5),
+    var(--shivanya-color-royal0, #963BFF),
+    var(--shivanya-color-royal1, #8235F5),
+    var(--shivanya-color-royal2, #6725F2));
+  background-size: 200% 100%;
+  animation: portal-content-progress 1.1s linear infinite;
 }
 @keyframes portal-content-progress {
-  from { background-position: -82% 0; }
-  to { background-position: 182% 0; }
-}
-@media (max-width: 767px) {
-  .shivanya-dashboard-shell.portal-content-progress-active .shivanya-shell-header::after {
-    width: 100%;
-    background-size: 55% 100%;
-  }
+  from { background-position: 0% 0; }
+  to { background-position: 200% 0; }
 }
 @media (prefers-reduced-motion: reduce) {
   .shivanya-dashboard-shell.portal-content-progress-active .shivanya-shell-header::after {
     animation: none;
-    background: var(--shivanya-color-royal3, #4C16D8);
   }
 }

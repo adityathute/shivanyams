@@ -55,7 +55,6 @@ import type { Category } from "../../components/portal/category/CategoryGrid";
 
 import "./../../styles/legacy/app/admin/admin.css";
 
-type PaginatedPosts = { results?: AdminPost[]; next?: string | null };
 
 type WebsiteAnalyticsPage = {
   path: string;
@@ -459,52 +458,15 @@ export default function AdminDashboard({ statisticsMode = false }: { statisticsM
         }
       } catch { /* fall back to fresh lists if revision endpoint is unavailable */ }
       if (signal.aborted || (revision !== null && revision === adminRevisionRef.current)) return;
-      const responses = await Promise.all(
-        CONTENT_KINDS.map(async (kind) => {
-          let url: string | null = `${API_URL}/admin/content/${kind.api}/`;
-          const rows: AdminPost[] = [];
-          while (url) {
-            const requestUrl: string = url;
-            const response: Response = await adminFetch(requestUrl, {
-              cache: "no-store", signal,
-            });
-            if (!response.ok) {
-              const body = await response.json().catch(() => ({}));
-              throw new Error(
-                body.detail ||
-                  `Unable to load ${kind.label} (${response.status}).`,
-              );
-            }
-            const payload: AdminPost[] | PaginatedPosts = await response.json();
-            const isPaginated = !Array.isArray(payload);
-            const pageRows: AdminPost[] = isPaginated
-              ? ((payload as PaginatedPosts).results ?? [])
-              : (payload as AdminPost[]);
-            rows.push(...pageRows);
-            const nextPage = isPaginated
-              ? (payload as PaginatedPosts).next
-              : null;
-            url = nextPage ? new URL(nextPage, API_URL).toString() : null;
-          }
-          return rows.map((post) => ({
-            ...post,
-            category:
-              post.category ??
-              ({
-                id: 0,
-                slug: kind.slug,
-                name_en: kind.label,
-                name_mr: kind.label,
-                name_hi: kind.label,
-                description_en: "",
-                description_mr: "",
-                description_hi: "",
-              } as Category),
-          }));
-        }),
-      );
+      const response = await adminFetch(API_URL + "/admin/post-listing/", { cache: "no-store", signal });
+      if (!response.ok) {
+        const body = await response.json().catch(() => ({}));
+        throw new Error(body.detail || `Unable to load posts (${response.status}).`);
+      }
+      const payload: unknown = await response.json();
+      if (!Array.isArray(payload)) throw new Error("Invalid admin post listing response.");
       if (signal.aborted) return;
-      const rows = responses.flat().sort(compareLastChangedDates);
+      const rows = (payload as AdminPost[]).sort(compareLastChangedDates);
       setPosts((current) => {
         const byId = new Map(current.map((row) => [row.id, row]));
         const next = rows.map((row) => {
@@ -1739,7 +1701,30 @@ export default function AdminDashboard({ statisticsMode = false }: { statisticsM
             </div>
           )}
           {postsLoading ? (
-            <div className="admin-empty">Loading posts...</div>
+            <div className="admin-table-wrap" role="status" aria-label="Loading posts" aria-busy="true">
+              <table className="admin-post-table admin-post-skeleton" aria-hidden="true">
+                <thead>
+                  <tr>{["Post", "Category", "Status", "Activity", "Views", "Visitors", "Users", "Published", "Last Changed", "Actions"].map(label => <th key={label}>{label}</th>)}</tr>
+                </thead>
+                <tbody>
+                  {Array.from({ length: Math.min(pageSize, 15) }, (_, index) => (
+                    <tr key={index}>
+                      <td><div className="admin-post-select-row">
+                        <span className="admin-post-placeholder admin-post-placeholder-check" />
+                        <div>
+                          <span className="admin-post-placeholder admin-post-placeholder-title" />
+                          <span className="admin-post-placeholder admin-post-placeholder-slug" />
+                        </div>
+                      </div></td>
+                      {Array.from({ length: 3 }, (_, column) => <td key={column}><span className="admin-post-placeholder admin-post-placeholder-badge" /></td>)}
+                      {Array.from({ length: 3 }, (_, column) => <td key={column}><span className="admin-post-placeholder admin-post-placeholder-count" /></td>)}
+                      {Array.from({ length: 2 }, (_, column) => <td key={column}><span className="admin-post-placeholder admin-post-placeholder-date" /></td>)}
+                      <td><div className="admin-row-actions">{Array.from({ length: 3 }, (_, column) => <span key={column} className="admin-post-placeholder admin-post-placeholder-action" />)}</div></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           ) : filteredPosts.length === 0 ? (
             <div className="admin-empty">No posts found for these filters.</div>
           ) : (

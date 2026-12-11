@@ -3582,3 +3582,28 @@ dialog.admin-post-import-dialog::backdrop {
 .admin-statistics-refresh > svg { display: block; flex: none; }
 .admin-statistics-card button > strong { min-height: 1.1em; }
 .admin-statistics-card .admin-statistics-comparison { min-height: 16px; }
+
+
+/* Admin posts: match the real table while the first listing is loading. */
+.admin-post-skeleton .admin-post-placeholder {
+  display: block;
+  height: 12px;
+  border-radius: 5px;
+  background: currentColor;
+  opacity: .12;
+  animation: admin-post-placeholder-pulse 1.4s ease-in-out infinite;
+}
+.admin-post-skeleton .admin-post-placeholder-check { width: 14px; height: 14px; flex: 0 0 14px; }
+.admin-post-skeleton .admin-post-placeholder-title { width: 90%; min-width: 100px; height: 14px; }
+.admin-post-skeleton .admin-post-placeholder-slug { width: 55%; height: 9px; margin-top: 6px; }
+.admin-post-skeleton .admin-post-placeholder-badge { width: 64px; height: 20px; border-radius: 999px; }
+.admin-post-skeleton .admin-post-placeholder-count { width: 24px; }
+.admin-post-skeleton .admin-post-placeholder-date { width: 92px; }
+.admin-post-skeleton .admin-post-placeholder-action { width: 32px; height: 24px; }
+@keyframes admin-post-placeholder-pulse {
+  0%, 100% { opacity: .09; }
+  50% { opacity: .20; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .admin-post-skeleton .admin-post-placeholder { animation: none; }
+}

@@ -1082,7 +1082,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
     const controller = new AbortController();
     let inFlight = false;
     const prior = detailRevisionRef.current;
-    const showProgress = (!initialItem && !prior) || Boolean(prior && prior.key === detailKey && prior.revision !== revision && revision);
+    const showProgress = !initialItem && prior?.key !== detailKey;
     detailRevisionRef.current = { key: detailKey, revision };
     let finishProgress: (() => void) | undefined;
     async function updateDetail(track = false) {
@@ -1091,7 +1091,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
       if (track) finishProgress = beginPortalProgress();
       try {
         const url = getPortalApiUrl(`content/${category}/${encodeURIComponent(slug)}/`);
-        const options = { cache: "no-store" as const, signal: controller.signal };
+        const options = { cache: "no-store" as const, signal: AbortSignal.any([controller.signal, AbortSignal.timeout(30000)]) };
         const response = viewerKey
           ? await authenticatedFetch(url, options)
           : await fetch(url, { ...options, credentials: "omit" });

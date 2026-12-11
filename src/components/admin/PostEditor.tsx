@@ -2099,7 +2099,6 @@ export default function PostEditor({
       age_limit_note_hi: post.age_limit_note_hi.trim(),
     }));
     const hasAgeData = ageValues.some((item) =>
-      item.age_criteria_type ||
       item.age_min !== null ||
       item.age_max !== null ||
       item.age_as_on_date ||
@@ -2140,7 +2139,7 @@ export default function PostEditor({
       feeValues.every((fees, index) => index === 0 || JSON.stringify(fees) === firstFees);
 
     return {
-      age_mode: hasAgeData && sameAge ? "common" : "per_post",
+      age_mode: !hasAgeData || sameAge ? "common" : "per_post",
       fee_mode: hasFeeData && sameFees ? "common" : "per_post",
     };
   }
@@ -3026,7 +3025,7 @@ export default function PostEditor({
 
                     <div className="post-editor-age-note-section">
                       <div className="post-editor-translation-heading">
-                        <span>Age Limit Note</span>
+                        <span>{post.age_criteria_type === "text_only" ? "Age Criteria (Text)" : "Age Limit Note"}</span>
                         <button
                           type="button"
                           className="post-editor-show-translations"
@@ -3046,7 +3045,7 @@ export default function PostEditor({
                           : [])] as ContentLanguage[]).map((lang) => (
                           <Textarea
                             key={lang}
-                            label={`Age Limit Note (${lang.toUpperCase()})`}
+                            label={`${post.age_criteria_type === "text_only" ? "Age Criteria" : "Age Limit Note"} (${lang.toUpperCase()})`}
                             rows={2}
                             value={String(post[`age_limit_note_${lang}`] ?? "")}
                             onChange={(event) => updateJobPost(postIndex, `age_limit_note_${lang}`, event.target.value)}

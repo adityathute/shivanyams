@@ -2276,43 +2276,17 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
     jobAgeDetails?.application_fee_note_hi,
   );
 
-  const overallPostAgeLimitValue = (() => {
-    if (jobDetails?.age_mode !== "per_post" || !jobDetails.posts?.length) {
-      return ageLimitValue;
-    }
-
-    const minimumAges = jobDetails.posts
-      .map((entry) => entry.age_min)
-      .filter((value): value is number => value != null && Number.isFinite(Number(value)))
-      .map(Number);
-    const maximumAges = jobDetails.posts
-      .map((entry) => entry.age_max)
-      .filter((value): value is number => value != null && Number.isFinite(Number(value)))
-      .map(Number);
-
-    if (!minimumAges.length && !maximumAges.length) return ageLimitValue;
-
-    const min = minimumAges.length ? Math.min(...minimumAges) : null;
-    const max = maximumAges.length ? Math.max(...maximumAges) : null;
-
-    if (min != null && max != null) {
-      return `${min} – ${max} ${getDetailLabel("years", language)}`;
-    }
-    if (min != null) return `${min}+ ${getDetailLabel("years", language)}`;
-    return `${getDetailLabel("upTo", language)} ${max} ${getDetailLabel("years", language)}`;
-  })();
-
-  const ageInfoRows: [string, string][] = [
-    ...(overallPostAgeLimitValue
+  const ageInfoRows: [string, string][] = jobDetails?.age_mode === "per_post" ? [] : [
+    ...(ageLimitValue
       ? [
-          [getDetailLabel("ageLimit", language), overallPostAgeLimitValue] as [
+          [getDetailLabel("ageLimit", language), ageLimitValue] as [
             string,
             string,
           ],
         ]
       : []),
 
-    ...(jobAgeDetails?.age_as_on_date
+    ...(!isTextOnlyAgeCriteria && jobAgeDetails?.age_as_on_date
       ? [
           [
             getDetailLabel("ageAsOn", language),

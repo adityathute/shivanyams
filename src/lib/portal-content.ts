@@ -76,6 +76,12 @@ export function mapPost(post: ApiPost, type: ItemType): Item {
           normalizeComparable(entry.educational_qualification_hi),
         ]];
   });
+  const hasPostAgeData = jobPosts.some(entry =>
+    entry.age_min != null || entry.age_max != null ||
+    Boolean(entry.age_as_on_date || entry.eligible_dob_from || entry.eligible_dob_to ||
+      entry.age_limit_note_en?.trim() || entry.age_limit_note_mr?.trim() || entry.age_limit_note_hi?.trim())
+  );
+  const commonAgeSource = hasPostAgeData ? jobPosts[0] : job;
   const ageIsCommon = sameForEveryPost(jobPosts, (entry) => [
     normalizeComparable(entry.age_criteria_type),
     entry.age_min ?? null,
@@ -197,7 +203,7 @@ export function mapPost(post: ApiPost, type: ItemType): Item {
               ? "common"
               : "per_post",
           education_is_common_field: job.education_mode === "common",
-          age_mode: ageIsCommon ? "common" : "per_post",
+          age_mode: !hasPostAgeData || ageIsCommon ? "common" : "per_post",
           fee_mode: feesAreCommon ? "common" : "per_post",
           educational_qualification:
             job.education_mode === "common"
@@ -206,25 +212,17 @@ export function mapPost(post: ApiPost, type: ItemType): Item {
                 job.posts?.[0]?.educational_qualification_en ||
                 job.educational_qualification || "",
           location: post.location || "",
-          age_limit: [job.posts?.[0]?.age_min, job.posts?.[0]?.age_max]
-            .filter((value) => value != null)
-            .join(" - "),
-          age_criteria_type:
-            job.posts?.[0]?.age_criteria_type || job.age_criteria_type || "age_range",
-          age_min: job.posts?.[0]?.age_min ?? job.age_min ?? null,
-          age_max: job.posts?.[0]?.age_max ?? job.age_max ?? null,
-          age_as_on_date:
-            getDate(job.posts?.[0]?.age_as_on_date) || job.age_as_on_date || null,
-          eligible_dob_from:
-            getDate(job.posts?.[0]?.eligible_dob_from) || job.eligible_dob_from || null,
-          eligible_dob_to:
-            getDate(job.posts?.[0]?.eligible_dob_to) || job.eligible_dob_to || null,
-          age_limit_note_en:
-            job.posts?.[0]?.age_limit_note_en || job.age_limit_note_en || "",
-          age_limit_note_mr:
-            job.posts?.[0]?.age_limit_note_mr || job.age_limit_note_mr || "",
-          age_limit_note_hi:
-            job.posts?.[0]?.age_limit_note_hi || job.age_limit_note_hi || "",
+          age_limit: [commonAgeSource?.age_min, commonAgeSource?.age_max]
+            .filter(value => value != null).join(" - "),
+          age_criteria_type: commonAgeSource?.age_criteria_type || "age_range",
+          age_min: commonAgeSource?.age_min ?? null,
+          age_max: commonAgeSource?.age_max ?? null,
+          age_as_on_date: getDate(commonAgeSource?.age_as_on_date) || null,
+          eligible_dob_from: getDate(commonAgeSource?.eligible_dob_from) || null,
+          eligible_dob_to: getDate(commonAgeSource?.eligible_dob_to) || null,
+          age_limit_note_en: commonAgeSource?.age_limit_note_en || "",
+          age_limit_note_mr: commonAgeSource?.age_limit_note_mr || "",
+          age_limit_note_hi: commonAgeSource?.age_limit_note_hi || "",
           application_fee:
             (job.posts?.[0]?.fees || [])
               .map((fee) => {

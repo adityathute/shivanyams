@@ -372,6 +372,7 @@ export default function AdminPostEngagementPage() {
                     type="button"
                     key={item.key}
                     className={"admin-engagement-stat stat-" + item.color + (selected === item.key ? " is-selected" : "")}
+                    aria-pressed={selected === item.key}
                     onClick={() => { setSelected(item.key); setPage(1); }}
                   >
                     {content}
@@ -420,7 +421,7 @@ export default function AdminPostEngagementPage() {
                         <tr key={String(row.id ?? row.user_auth_id ?? row.reporter_auth_id ?? index) + "-" + index}>
                           {columns.map((column) => {
                             const value = displayValue(row[column]);
-                            return <td key={column} className={column === "user" ? "admin-engagement-user-cell" : isContentColumn(column) ? "admin-engagement-content-cell" : undefined}><span className={"admin-engagement-cell-value" + (isContentColumn(column) ? " is-content" : "")} title={value}>{value}</span></td>;
+                            return <td key={column} data-label={column === "content" ? "Content" : column === "user" ? "User" : column.replaceAll("_", " ")} className={column === "user" ? "admin-engagement-user-cell" : isContentColumn(column) ? "admin-engagement-content-cell" : undefined}><span className={"admin-engagement-cell-value" + (isContentColumn(column) ? " is-content" : "")} title={value}>{value}</span></td>;
                           })}
                         </tr>
                       ))}

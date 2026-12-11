@@ -4191,3 +4191,38 @@
     overflow-x: auto;
   }
 }
+
+
+/* Apply the public tag row budget before hydration. Fixed chip height makes
+   the CSS fallback exact; the layout effect then removes overflow links. */
+.portal-post-taxonomy.portal-post-taxonomy-limited {
+  --post-tag-height: 30px;
+  --post-tag-gap: 8px;
+  --post-tag-rows: 2;
+  align-content: flex-start;
+  align-items: flex-start;
+  gap: var(--post-tag-gap);
+  max-height: calc(var(--post-tag-rows) * var(--post-tag-height) + (var(--post-tag-rows) - 1) * var(--post-tag-gap));
+  overflow: hidden;
+  min-width: 0;
+}
+.portal-post-taxonomy.portal-post-taxonomy-limited > a {
+  box-sizing: border-box;
+  height: var(--post-tag-height);
+  min-height: var(--post-tag-height);
+  flex: 0 0 auto;
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+}
+@media (max-width: 760px) {
+  .portal-post-taxonomy.portal-post-taxonomy-limited {
+    --post-tag-rows: 3;
+  }
+}
+@media (max-width: 600px) {
+  .portal-post-taxonomy.portal-post-taxonomy-limited {
+    --post-tag-height: 28px;
+    --post-tag-gap: 7px;
+  }
+}

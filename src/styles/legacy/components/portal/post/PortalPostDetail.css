@@ -4226,3 +4226,8 @@
     --post-tag-gap: 7px;
   }
 }
+
+/* Suggested rows with dates reserve only 5px at the right edge. */
+.portal-post-detail .right-column .post-sidebar-suggested .post-sidebar-category-link:has(> .post-sidebar-deadline-group) {
+  padding-right: 5px;
+}

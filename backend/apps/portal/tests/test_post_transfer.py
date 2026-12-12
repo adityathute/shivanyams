@@ -50,6 +50,23 @@ class PostTransferTests(APITestCase):
                 self.assertNotIn("status", export.data["post"])
                 self.assertEqual(self.client.post(reverse("post-transfer-import"), payload, format="json").status_code, 400)
 
+    def test_optional_choice_contract_accepts_blank(self):
+        from rest_framework import serializers
+        from rest_framework.exceptions import ValidationError
+
+        from apps.portal.post_transfer import contract, field_schema, inspect_value
+
+        schema = contract("jobs")["properties"]["post"]["properties"]["job_details"]
+        age_schema = schema["properties"]["age_criteria_type"]
+        self.assertIn("", age_schema["enum"])
+        inspect_value("", age_schema)
+        inspect_value("age_range", age_schema)
+        with self.assertRaises(ValidationError):
+            inspect_value("invalid_age_type", age_schema)
+        required_choice = field_schema(serializers.ChoiceField(choices=["valid"]))
+        with self.assertRaises(ValidationError):
+            inspect_value("", required_choice)
+
     def test_update_omits_unrelated_category_details(self):
         url = reverse("post-transfer-import")
         for kind, detail_key in CATEGORIES.items():

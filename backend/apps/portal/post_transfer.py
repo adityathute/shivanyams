@@ -284,6 +284,11 @@ def prepare(request, data=None, mode="create", batch_ids=None):
             baseline.update(pending.payload)
         baseline.update(payload)
         payload = baseline
+    # Read snapshots include null reverse relations for unrelated categories.
+    # Keep only the detail object supported by this import category.
+    for detail_key in DETAIL_SERIALIZERS:
+        if detail_key != CATEGORIES[kind] or payload.get(detail_key) is None:
+            payload.pop(detail_key, None)
     writer = PostWriteSerializer(instance=existing, data=payload, context={"request": request, "batch_draft_ids": batch_ids or set()})
     writer.is_valid(raise_exception=True)
     return category, writer, payload

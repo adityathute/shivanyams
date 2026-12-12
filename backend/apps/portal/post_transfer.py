@@ -6,6 +6,7 @@
 import json
 import re
 from difflib import SequenceMatcher
+from hashlib import sha256
 from io import BytesIO
 from urllib.parse import urlsplit
 from zipfile import ZIP_DEFLATED, BadZipFile, ZipFile
@@ -384,6 +385,41 @@ def read_import_archive(upload):
         raise ValidationError({"file": "Invalid or unsupported ZIP archive."}) from exc
 
 
+def review_changes(before, after):
+    """Compare exportable draft values, including nested rows and translations."""
+    changes = []
+
+    def add(path, old, new, kind):
+        changes.append({"path": path, "before": old, "after": new, "kind": kind})
+
+    def empty(value):
+        return value is None or value == "" or value == [] or value == {}
+
+    def walk(old, new, path):
+        if old == new:
+            return
+        if isinstance(old, dict) and isinstance(new, dict):
+            for key in sorted(old.keys() | new.keys()):
+                walk(old.get(key), new.get(key), [*path, key])
+        elif isinstance(old, list) and isinstance(new, list):
+            for index in range(max(len(old), len(new))):
+                walk(old[index] if index < len(old) else None,
+                     new[index] if index < len(new) else None, [*path, index])
+        else:
+            kind = "added" if empty(old) and not empty(new) else "removed" if empty(new) and not empty(old) else "modified"
+            add(path, old, new, kind)
+
+    walk(before, after, [])
+    return changes
+
+
+def review_token(results):
+    reviews = [{"category": row["category"], "slug": row["slug"], "changes": row.get("changes", [])}
+               for row in results if row["action"] == "update"]
+    encoded = json.dumps(reviews, cls=DjangoJSONEncoder, sort_keys=True, ensure_ascii=False).encode("utf-8")
+    return sha256(encoded).hexdigest()
+
+
 class PostTransferImport(APIView):
     permission_classes = [IsPortalAdmin]  # noqa: RUF012 - DRF class policy
 
@@ -421,19 +457,27 @@ class PostTransferImport(APIView):
                     if matches and not validate_only and request.query_params.get("confirm_duplicates") != "1":
                         raise ValidationError({"file": ["Review possible duplicate posts before importing."], "matches": matches[:10]})
                     action = "update" if writer.instance else "create"
+                    before = export_post_payload(writer.instance)["post"] if writer.instance else None
                     post = save_import(request, category, writer, payload)
                     batch_ids.add(post.pk)
-                    results.append({"id": post.pk, "slug": post.slug, "category": category.slug, "title": writer.validated_data["title_en"], "status": "draft", "action": action, "matches": matches[:10]})
+                    row = {"id": post.pk, "slug": post.slug, "category": category.slug, "title": writer.validated_data["title_en"], "status": "draft", "action": action, "matches": matches[:10]}
+                    if before is not None:
+                        row["changes"] = review_changes(before, export_post_payload(post)["post"])
+                    results.append(row)
+                token = review_token(results)
+                expected = request.query_params.get("review_token")
+                if not validate_only and expected is not None and expected != token:
+                    raise ValidationError({"file": "Saved data changed after validation. Validate and review again."})
                 if validate_only:
                     transaction.set_rollback(True)
         except IntegrityError:
             raise ValidationError({"file": "A conflicting slug, tool key or other unique field already exists."})
         if batch:
-            return Response({"valid": True, "count": len(results), "results": results}, status=status.HTTP_200_OK if validate_only else status.HTTP_201_CREATED)
+            return Response({"valid": True, "count": len(results), "results": results, "review_token": token}, status=status.HTTP_200_OK if validate_only else status.HTTP_201_CREATED)
         result = results[0]
         if validate_only:
             result.pop("id", None)
-        return Response({"valid": True, **result}, status=status.HTTP_200_OK if validate_only else status.HTTP_201_CREATED)
+        return Response({"valid": True, **result, "review_token": token}, status=status.HTTP_200_OK if validate_only else status.HTTP_201_CREATED)
 
 
 def export_post_payload(post):

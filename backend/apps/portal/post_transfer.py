@@ -66,7 +66,10 @@ def field_schema(field, name=""):
     elif isinstance(field, serializers.ListField):
         result = {"type": "array", "items": field_schema(field.child), "maxItems": min(field.max_length or MAX_ROWS, MAX_ROWS)}
     elif isinstance(field, serializers.ChoiceField):
-        result = {"enum": list(field.choices)}
+        choices = list(field.choices)
+        if field.allow_blank and "" not in choices:
+            choices.append("")
+        result = {"enum": choices}
     elif isinstance(field, serializers.BooleanField):
         result = {"type": "boolean"}
     elif isinstance(field, serializers.IntegerField):

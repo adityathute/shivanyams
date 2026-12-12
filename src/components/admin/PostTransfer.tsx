@@ -16,6 +16,57 @@ import { adminFetch } from "../../app/admin/admin-utils";
 const categories = [["jobs", "Jobs"], ["schemes", "Schemes"], ["exams", "Exams"], ["admit-cards", "Admit Cards"], ["results", "Results"], ["guides", "Guides"], ["videos", "Videos"], ["tools", "Tools"]];
 const base = API_URL + "/admin/post-transfer/";
 
+type ReviewChange = { path: (string | number)[]; before: unknown; after: unknown; kind: "added" | "modified" | "removed" };
+type ImportRow = { title: string; slug: string; category: string; action?: string; matches?: DuplicateMatch[]; changes?: ReviewChange[] };
+
+function reviewLabel(path: (string | number)[]) {
+  return path.map(part => typeof part === "number" ? `Row ${part + 1}` : part.replace(/_/g, " ").replace(/^./, char => char.toUpperCase())).join(" / ");
+}
+
+function reviewValue(value: unknown) {
+  if (value === null || value === undefined || value === "") return "—";
+  return typeof value === "string" ? value : JSON.stringify(value, null, 2);
+}
+
+function ReviewChanges({ rows }: { rows: ImportRow[] }) {
+  const [language, setLanguage] = useState("all");
+  return <section className="post-import-review" aria-label="Review changes">
+    <h3>Review changes</h3>
+    <Select label="Language" value={language} fullWidth size="md" options={[{value:"all",label:"All languages"},{value:"en",label:"English"},{value:"mr",label:"Marathi"},{value:"hi",label:"Hindi"}]} onChange={event => setLanguage(event.target.value)} />
+    {rows.filter(row => row.action === "update").map(row => {
+      const changes = row.changes || [];
+      const visible = changes.filter(change => {
+        const key = String(change.path[change.path.length - 1]);
+        const suffix = key.match(/_(en|mr|hi)$/)?.[1];
+        return language === "all" || !suffix || suffix === language;
+      });
+      const groups = new Map<string, ReviewChange[]>();
+      for (const change of visible) {
+        const section = String(change.path[0]);
+        groups.set(section, [...(groups.get(section) || []), change]);
+      }
+      return <article key={row.category + "/" + row.slug} className="post-import-review-post">
+        <h4>{row.title}</h4>
+        {row.changes === undefined ? <p>Change preview unavailable. Check that the API is updated.</p> : !changes.length ? <p>No changes found.</p> : <>
+          <p className="post-import-review-counts">{(["added","modified","removed"] as const).map(kind => <span key={kind} data-kind={kind}>{changes.filter(change => change.kind === kind).length} {kind}</span>)}</p>
+          {changes.some(change => change.kind === "removed") && <Alert color="warning" title="Existing information will be removed">Review the removed values before confirming.</Alert>}
+          {!visible.length && <p>No changes for this language.</p>}
+          {Array.from(groups, ([section, items]) => <details key={section} className="post-import-review-section">
+            <summary>{reviewLabel([section])} ({items.length})</summary>
+            {items.map(change => <div key={JSON.stringify(change.path)} className="post-import-review-change">
+              <strong>{reviewLabel(change.path)} · <span data-kind={change.kind}>{change.kind}</span></strong>
+              <div className="post-import-review-values">
+                <div><small>Existing value</small><pre>{reviewValue(change.before)}</pre></div>
+                <div><small>Updated value</small><pre>{reviewValue(change.after)}</pre></div>
+              </div>
+            </div>)}
+          </details>)}
+        </>}
+      </article>;
+    })}
+  </section>;
+}
+
 type DuplicateMatch = { title: string; slug: string; category: string; status: string; reasons: string[] };
 
 class TransferError extends Error {
@@ -70,7 +121,10 @@ export function ImportPostButton({ target, initialCategory = "jobs", disabled = 
   const [mode, setMode] = useState(target ? "update" : "create");
   const importMode = target ? "update&target_id=" + encodeURIComponent(String(target.id)) : singleCreate ? "create" : mode;
   const [completed, setCompleted] = useState(false);
-  const [validated, setValidated] = useState<{ title: string; slug: string; category: string; action?: string; matches?: DuplicateMatch[] }[] | null>(null);
+  const [validated, setValidated] = useState<ImportRow[] | null>(null);
+  const [reviewToken, setReviewToken] = useState("");
+  const [reviewConfirmed, setReviewConfirmed] = useState(false);
+  const updates = validated?.filter(row => row.action === "update") || [];
   const matches = validated?.flatMap(row => row.matches || []) || [];
   const resetValidation = () => { setValidated(null); setRaw(""); setConfirmed(false); setCompleted(false); setError(""); setErrorMatches([]); };
   const [errorMatches, setErrorMatches] = useState<DuplicateMatch[]>([]);
@@ -104,9 +158,12 @@ export function ImportPostButton({ target, initialCategory = "jobs", disabled = 
       if (action === "validate") {
         setValidated(null);
         setConfirmed(false);
+        setReviewConfirmed(false);
+        setReviewToken("");
         if (!files.length) throw new Error("Choose JSON files first.");
         if (zipFile) {
           const result = await requestJson("import/?validate=1&mode=" + importMode, importBody(""));
+          setReviewToken(result.review_token || "");
           setValidated(result.results || [result]);
           return;
         }
@@ -121,11 +178,13 @@ export function ImportPostButton({ target, initialCategory = "jobs", disabled = 
         const content = JSON.stringify(docs.length === 1 ? docs[0] : docs);
         const result = await requestJson("import/?validate=1&mode=" + importMode, { method: "POST", headers: { "Content-Type": "application/json" }, body: content });
         setRaw(content);
+        setReviewToken(result.review_token || "");
         setValidated(result.results || [result]);
         return;
       }
       if (!validated || (!raw && !zipFile)) throw new Error("Validate the file first.");
-      const result = await requestJson("import/?mode=" + importMode + (confirmed ? "&confirm_duplicates=1" : ""), importBody(raw));
+      if (updates.length && (!reviewConfirmed || !reviewToken)) throw new Error("Review and confirm the changes first.");
+      const result = await requestJson("import/?mode=" + importMode + (confirmed ? "&confirm_duplicates=1" : "") + (updates.length ? "&review_token=" + encodeURIComponent(reviewToken) : ""), importBody(raw));
       const rows = result.results || [result];
       setValidated(rows);
       setCompleted(true);
@@ -199,6 +258,7 @@ export function ImportPostButton({ target, initialCategory = "jobs", disabled = 
         </section>
         {error && <Alert color="danger" title="Unable to complete action"><pre className="post-import-error">{error}</pre>{errorMatches.length > 0 && <DuplicateMatches matches={errorMatches} />}</Alert>}
         {validated && <Alert color="success" icon={<CheckCircleIcon size={18} />} title={completed ? "Import completed" : "Validation successful"}><p>{validated.length} posts · {validated.filter(row => row.action === "update").length} updates · {validated.filter(row => row.action === "create").length} new posts</p><ul>{validated.map(row => <li key={row.slug}>{completed ? <a href={`/admin/edit-post/${encodeURIComponent(row.category)}/${encodeURIComponent(row.slug)}`}>{row.title}</a> : row.title} · {row.category} · {row.action}</li>)}</ul></Alert>}
+        {!completed && updates.length > 0 && <><ReviewChanges rows={updates} /><label className="post-import-review-confirm"><input type="checkbox" checked={reviewConfirmed} disabled={busy || !reviewToken || updates.some(row => row.changes === undefined)} onChange={event => setReviewConfirmed(event.target.checked)} /> I reviewed the changes and want to update the draft.</label></>}
         {!completed && matches.length > 0 && <Alert color="warning" title="Possible duplicate posts"><DuplicateMatches matches={matches} /><label><input type="checkbox" checked={confirmed} disabled={busy} onChange={event => setConfirmed(event.target.checked)} /> I reviewed the matches and want to proceed.</label></Alert>}
         <Alert color="info" size="sm" icon={<ShieldCheckIcon size={18} />} title="Draft only">Imported posts remain unpublished until you review and publish them manually.</Alert>
       </div>
@@ -206,7 +266,7 @@ export function ImportPostButton({ target, initialCategory = "jobs", disabled = 
         <Button type="button" variant="outline" disabled={busy} onClick={() => dialog.current?.close()}>Cancel</Button>
         <div className="post-import-actions">
           <Button type="button" variant="outline-primary" disabled={busy || !files.length || Boolean(validated)} loading={pendingAction === "validate"} onClick={() => void run("validate")}>{validated ? "Validated" : "Validate File"}</Button>
-          <Button type="button" variant="primary" endIcon={<ArrowRightIcon size={16} />} disabled={busy || completed || !validated || (matches.length > 0 && !confirmed)} loading={pendingAction === "import"} onClick={() => void run("import")}>Import Drafts</Button>
+          <Button type="button" variant="primary" endIcon={<ArrowRightIcon size={16} />} disabled={busy || completed || !validated || (matches.length > 0 && !confirmed) || (updates.length > 0 && (!reviewConfirmed || !reviewToken || updates.some(row => row.changes === undefined)))} loading={pendingAction === "import"} onClick={() => void run("import")}>{updates.length ? "Update Drafts" : "Import Drafts"}</Button>
         </div>
       </footer>
     </dialog>

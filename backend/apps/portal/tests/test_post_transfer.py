@@ -50,6 +50,75 @@ class PostTransferTests(APITestCase):
                 self.assertNotIn("status", export.data["post"])
                 self.assertEqual(self.client.post(reverse("post-transfer-import"), payload, format="json").status_code, 400)
 
+    def test_optional_choice_contract_accepts_blank(self):
+        from rest_framework import serializers
+        from rest_framework.exceptions import ValidationError
+
+        from apps.portal.post_transfer import contract, field_schema, inspect_value
+
+        schema = contract("jobs")["properties"]["post"]["properties"]["job_details"]
+        age_schema = schema["properties"]["age_criteria_type"]
+        self.assertIn("", age_schema["enum"])
+        inspect_value("", age_schema)
+        inspect_value("age_range", age_schema)
+        with self.assertRaises(ValidationError):
+            inspect_value("invalid_age_type", age_schema)
+        required_choice = field_schema(serializers.ChoiceField(choices=["valid"]))
+        with self.assertRaises(ValidationError):
+            inspect_value("", required_choice)
+
+    def test_update_omits_unrelated_category_details(self):
+        url = reverse("post-transfer-import")
+        for kind, detail_key in CATEGORIES.items():
+            with self.subTest(kind=kind):
+                payload = self.payload(kind)
+                payload["post"].pop(detail_key)
+                created = self.client.post(url, payload, format="json")
+                self.assertEqual(created.status_code, 201, created.data)
+                post = Post.objects.get(pk=created.data["id"])
+                pending = PostVersion.objects.get(post=post, is_published=False)
+                snapshot = dict(pending.payload)
+                for unrelated in CATEGORIES.values():
+                    if unrelated != detail_key:
+                        snapshot[unrelated] = None
+                pending.payload = snapshot
+                pending.save(update_fields=["payload"])
+                payload["post"]["title_mr"] = "सुधारित"
+                update_url = url + f"?mode=update&target_id={post.pk}"
+                validated = self.client.post(update_url + "&validate=1", payload, format="json")
+                self.assertEqual(validated.status_code, 200, validated.data)
+                updated = self.client.post(update_url, payload, format="json")
+                self.assertIn(updated.status_code, (200, 201), updated.data)
+                post.refresh_from_db()
+                self.assertEqual(post.title_mr, "सुधारित")
+                for unrelated in CATEGORIES.values():
+                    if unrelated != detail_key:
+                        self.assertIsNone(getattr(post, unrelated, None))
+
+    def test_review_changes_and_stale_token(self):
+        url = reverse("post-transfer-import")
+        payload = self.payload("jobs")
+        payload["post"].pop("job_details")
+        created = self.client.post(url, payload, format="json")
+        self.assertEqual(created.status_code, 201, created.data)
+        post = Post.objects.get(pk=created.data["id"])
+        update_url = url + f"?mode=update&target_id={post.pk}"
+        payload["post"]["title_mr"] = "सुधारित"
+        validated = self.client.post(update_url + "&validate=1", payload, format="json")
+        self.assertEqual(validated.status_code, 200, validated.data)
+        self.assertIn({"path": ["title_mr"], "before": "उदाहरण", "after": "सुधारित", "kind": "modified"}, validated.data["changes"])
+        post.refresh_from_db()
+        self.assertEqual(post.title_mr, "उदाहरण")
+        rejected = self.client.post(update_url + "&review_token=stale", payload, format="json")
+        self.assertEqual(rejected.status_code, 400, rejected.data)
+        applied = self.client.post(update_url + "&review_token=" + validated.data["review_token"], payload, format="json")
+        self.assertEqual(applied.status_code, 201, applied.data)
+        post.refresh_from_db()
+        self.assertEqual(post.title_mr, "सुधारित")
+        unchanged = self.client.post(update_url + "&validate=1", payload, format="json")
+        self.assertEqual(unchanged.status_code, 200, unchanged.data)
+        self.assertEqual(unchanged.data["changes"], [])
+
     def test_rejects_publication_unknown_fields_and_unsafe_urls(self):
         url = reverse("post-transfer-import")
         for key, value in (("status", "published"), ("owner_auth_id", "other"), ("tool_details", {}), ("featured_image_url", "javascript:alert(1)"), ("body_en", "<script>alert(1)</script>")):

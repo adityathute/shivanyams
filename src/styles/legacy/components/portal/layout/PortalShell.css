@@ -1753,12 +1753,24 @@ html
     transparent 100%);
   background-repeat: no-repeat;
   background-size: 28% 100%;
+  /* Keep the gradient centre on screen from edge to edge. */
+  --portal-travel-edge: 19.4444%;
+  transition: opacity 80ms ease-out;
   animation: portal-content-progress 1.2s linear infinite,
-    portal-content-shine .7s ease-in-out infinite alternate;
+    portal-content-shine .7s ease-in-out infinite alternate,
+    portal-content-enter 80ms ease-out;
+}
+.shivanya-dashboard-shell.portal-content-progress-active[data-progress-fading] .shivanya-shell-header::after {
+  opacity: 0;
+  transition-duration: 150ms;
+}
+@keyframes portal-content-enter {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 @keyframes portal-content-progress {
-  from { background-position: -65% 0; }
-  to { background-position: 165% 0; }
+  from { background-position: calc(0% - var(--portal-travel-edge)) 0; }
+  to { background-position: calc(100% + var(--portal-travel-edge)) 0; }
 }
 @keyframes portal-content-shine {
   from { filter: brightness(1); }
@@ -1767,6 +1779,7 @@ html
 @media (max-width: 767px) {
   .shivanya-dashboard-shell.portal-content-progress-active .shivanya-shell-header::after {
     background-size: 38% 100%;
+    --portal-travel-edge: 30.6452%;
   }
 }
 @media (prefers-reduced-motion: reduce) {

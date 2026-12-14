@@ -113,3 +113,64 @@ export function bindPortalProgress(shell: HTMLElement, setActive: (active: boole
     window.cancelAnimationFrame(frame);
   };
 }
+
+// Keep readiness independent from presentation. A new request can take over
+// the existing CSS animation even during the final fade.
+export function animatePortalProgress(shell: HTMLElement, setVisible: (visible: boolean) => void) {
+  let visible = shell.classList.contains("portal-content-progress-active");
+  let since = performance.now();
+  let finishTimer: number | undefined;
+  let fadeTimer: number | undefined;
+  let travel: Animation | undefined;
+
+  const cancelFinish = () => {
+    window.clearTimeout(finishTimer);
+    window.clearTimeout(fadeTimer);
+    finishTimer = fadeTimer = undefined;
+    shell.removeAttribute("data-progress-fading");
+    if (travel) {
+      travel.effect?.updateTiming({ iterations: Infinity, fill: "none" });
+      travel.playbackRate = 1;
+      travel = undefined;
+    }
+  };
+  const finish = () => {
+    const header = shell.querySelector(".shivanya-shell-header");
+    travel = header?.getAnimations?.({ subtree: true }).find(animation =>
+      "animationName" in animation && animation.animationName === "portal-content-progress"
+    );
+    const timing = travel?.effect?.getComputedTiming();
+    let duration = 150;
+    if (travel && timing && typeof timing.duration === "number" && timing.progress != null) {
+      // Finish the current pass without wrapping to the left during fade-out.
+      const remaining = timing.duration * (1 - timing.progress);
+      duration = Math.max(200, Math.min(350, remaining));
+      travel.effect?.updateTiming({ iterations: (timing.currentIteration ?? 0) + 1, fill: "forwards" });
+      travel.playbackRate = Math.max(remaining / duration, 0.01);
+    }
+    fadeTimer = window.setTimeout(() => shell.setAttribute("data-progress-fading", ""), duration - 150);
+    finishTimer = window.setTimeout(() => {
+      finishTimer = fadeTimer = undefined;
+      travel = undefined;
+      visible = false;
+      setVisible(false);
+    }, duration);
+  };
+  const unbind = bindPortalProgress(shell, active => {
+    if (active) {
+      if (finishTimer !== undefined || !visible) cancelFinish();
+      if (!visible) {
+        since = performance.now();
+        visible = true;
+        setVisible(true);
+      }
+    } else if (visible && finishTimer === undefined) {
+      // Let React commit overlapping work before starting the final pass.
+      finishTimer = window.setTimeout(finish, Math.max(0, 400 - (performance.now() - since)));
+    }
+  });
+  return () => {
+    unbind();
+    cancelFinish();
+  };
+}

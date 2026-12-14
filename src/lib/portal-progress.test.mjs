@@ -7,7 +7,7 @@ const source = await readFile(new URL("./portal-progress.ts", import.meta.url), 
 const { outputText } = ts.transpileModule(source, {
   compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
 });
-const { bindPortalProgress, beginPortalProgress, clearPortalProgress, getPortalProgress, needsListingProgress, setPortalProgressRoute, subscribePortalProgress } = await import(
+const { animatePortalProgress, bindPortalProgress, beginPortalProgress, clearPortalProgress, getPortalProgress, needsListingProgress, setPortalProgressRoute, subscribePortalProgress } = await import(
   "data:text/javascript;base64," + Buffer.from(outputText).toString("base64")
 );
 
@@ -131,4 +131,64 @@ test("page skeletons outlive navigation, ignore hidden content and settle indepe
   nextFrame = undefined;
   window.dispatchEvent(new Event("load"));
   assert.equal(nextFrame, undefined);
+});
+
+test("a new navigation during fade resumes the same pass and cancels stale completion", t => {
+  const timers = new Map();
+  let frame;
+  let fading = false;
+  let iterations = Infinity;
+  const travel = {
+    animationName: "portal-content-progress",
+    playbackRate: 1,
+    effect: {
+      getComputedTiming: () => ({ duration: 1200, progress: 0.5, currentIteration: 2 }),
+      updateTiming: timing => { iterations = timing.iterations; },
+    },
+  };
+  const shell = {
+    classList: { contains: () => true },
+    querySelector: selector => selector === ".shivanya-shell-header" ? { getAnimations: () => [travel] } : null,
+    setAttribute: () => { fading = true; },
+    removeAttribute: () => { fading = false; },
+  };
+  globalThis.document = { readyState: "complete" };
+  globalThis.window = Object.assign(new EventTarget(), {
+    setTimeout: (fn, delay) => { timers.set(fn, delay); return fn; },
+    clearTimeout: fn => timers.delete(fn),
+    requestAnimationFrame: fn => { frame = fn; return 1; },
+    cancelAnimationFrame: () => {},
+  });
+  globalThis.MutationObserver = class { disconnect() {} };
+  const changes = [];
+  const dispose = animatePortalProgress(shell, value => changes.push(value));
+  t.after(() => {
+    dispose();
+    clearPortalProgress();
+    delete globalThis.window;
+    delete globalThis.document;
+    delete globalThis.MutationObserver;
+  });
+  const runNext = () => {
+    const [fn, delay] = [...timers].sort((a, b) => a[1] - b[1])[0];
+    timers.delete(fn);
+    fn();
+    return delay;
+  };
+  assert.ok(runNext() <= 400);
+  assert.equal(iterations, 3);
+  assert.equal(runNext(), 200);
+  assert.equal(fading, true);
+  const stop = beginPortalProgress("*");
+  assert.equal(fading, false);
+  assert.equal(iterations, Infinity);
+  assert.equal(travel.playbackRate, 1);
+  assert.equal(timers.size, 0);
+  assert.deepEqual(changes, []);
+  stop();
+  frame();
+  runNext();
+  runNext();
+  assert.equal(runNext(), 350);
+  assert.deepEqual(changes, [false]);
 });

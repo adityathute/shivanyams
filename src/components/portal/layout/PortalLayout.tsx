@@ -15,7 +15,7 @@ import "./../../../styles/legacy/components/portal/layout/PortalShell.css";
 
 import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { beginPortalProgress, clearPortalProgress, needsListingProgress, bindPortalProgress, setPortalProgressRoute } from "../../../lib/portal-progress";
+import { beginPortalProgress, clearPortalProgress, needsListingProgress, animatePortalProgress, setPortalProgressRoute } from "../../../lib/portal-progress";
 import { getDisabledFeatureForPath } from "../../../features/category-access";
 import Link from "next/link";
 import { AnalyticsConsent } from "../../analytics/AnalyticsConsent";
@@ -117,7 +117,7 @@ function PortalShell({ children }: { children: ReactNode }) {
 
   useLayoutEffect(() => {
     const shell = document.querySelector<HTMLElement>(".shivanya-dashboard-shell");
-    if (shell) return bindPortalProgress(shell, setProgressActive);
+    if (shell) return animatePortalProgress(shell, setProgressActive);
   }, []);
 
   useEffect(() => {

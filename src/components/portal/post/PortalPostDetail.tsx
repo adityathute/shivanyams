@@ -11,6 +11,7 @@
  */
 "use client";
 
+import { splitRequirement, vacancyGroups } from "./vacancy-layout";
 import { beginPortalProgress } from "../../../lib/portal-progress";
 import { getPortalText } from "../../../i18n/dictionaries/portal-dictionary";
 import { withOutboundUtm } from "../utils/outbound-utm";
@@ -584,6 +585,7 @@ const detailLabels = {
     mr: "जाहिरात क्रमांक",
     hi: "विज्ञापन संख्या",
   },
+  subtotal: { en: "Subtotal", mr: "उपएकूण", hi: "उप-योग" },
   total: { en: "Total Posts", mr: "एकूण पदे", hi: "कुल पद" },
   vacancy: { en: "Vacancy", mr: "रिक्त पद", hi: "रिक्ति" },
   vacancies: { en: "Vacancies", mr: "रिक्त पदे", hi: "रिक्तियां" },
@@ -1830,7 +1832,6 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
   }, [post, data.loading, recommendedPosts, language]);
 
 
-  const jobAgeDetails = post?.jobDetails;
   const jobDetails = post?.jobDetails;
   const jobPosts = jobDetails?.posts || [];
   const linkedExams = category === "jobs" ? post?.relatedExams || [] : [];
@@ -2402,103 +2403,54 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                     </section>
                   ) : null);
 
-  const isTextOnlyAgeCriteria =
-    jobAgeDetails?.age_criteria_type === "text_only";
+  const perPostAge = jobDetails?.age_mode === "per_post" && jobPosts.length > 0;
+  const perPostFee = jobDetails?.fee_mode === "per_post" && jobPosts.length > 0;
+  const isTextOnlyAgeCriteria = perPostAge
+    ? jobPosts.every(entry => entry.age_criteria_type === "text_only")
+    : jobDetails?.age_criteria_type === "text_only";
 
-  const ageLimitValue = (() => {
-    if (!jobAgeDetails || isTextOnlyAgeCriteria) return "";
-
-    const min = jobAgeDetails.age_min;
-    const max = jobAgeDetails.age_max;
-
-    if (min != null && max != null) {
-      return `${min} – ${max} ${getDetailLabel("years", language)}`;
-    }
-
-    if (min != null) {
-      return `${min}+ ${getDetailLabel("years", language)}`;
-    }
-
-    if (max != null) {
-      return `${getDetailLabel("upTo", language)} ${max} ${getDetailLabel("years", language)}`;
-    }
-
-    const dobFrom = jobAgeDetails.eligible_dob_from
-      ? formatDetailDate(jobAgeDetails.eligible_dob_from, language)
-      : "";
-
-    const dobTo = jobAgeDetails.eligible_dob_to
-      ? formatDetailDate(jobAgeDetails.eligible_dob_to, language)
-      : "";
-
-    if (dobFrom || dobTo) {
-      return [dobFrom, dobTo].filter(Boolean).join(" – ");
-    }
-
-    return "";
-  })();
-
-  const ageLimitNote = getLocalizedText(
-    language,
-    jobAgeDetails?.age_limit_note_en,
-    jobAgeDetails?.age_limit_note_mr,
-    jobAgeDetails?.age_limit_note_hi,
-  );
-
-  const applicationFeeNote = getLocalizedText(
-    language,
-    jobAgeDetails?.application_fee_note_en,
-    jobAgeDetails?.application_fee_note_mr,
-    jobAgeDetails?.application_fee_note_hi,
-  );
-
-  // Compare age limits (including their reference date) and notes independently.
-  const commonPostAgeLimit = jobPosts.length > 0 && jobPosts.every(entry =>
-    entry.age_criteria_type === jobPosts[0].age_criteria_type &&
-    entry.age_min === jobPosts[0].age_min &&
-    entry.age_max === jobPosts[0].age_max &&
-    (entry.age_as_on_date || "") === (jobPosts[0].age_as_on_date || "") &&
-    (entry.eligible_dob_from || "") === (jobPosts[0].eligible_dob_from || "") &&
-    (entry.eligible_dob_to || "") === (jobPosts[0].eligible_dob_to || "")
-  );
-  const commonPostAgeNote = jobPosts.length > 0 && jobPosts.every(entry =>
-    (entry.age_limit_note_en || "").trim() === (jobPosts[0].age_limit_note_en || "").trim() &&
-    (entry.age_limit_note_mr || "").trim() === (jobPosts[0].age_limit_note_mr || "").trim() &&
-    (entry.age_limit_note_hi || "").trim() === (jobPosts[0].age_limit_note_hi || "").trim()
-  );
-  const showCommonAgeLimit = jobDetails?.age_mode !== "per_post" || commonPostAgeLimit;
-  const showCommonAgeNote = jobDetails?.age_mode !== "per_post" || commonPostAgeNote;
-  const ageInfoRows: [string, string][] = [
-    ...(showCommonAgeLimit && ageLimitValue
-      ? [
-          [getDetailLabel("ageLimit", language), ageLimitValue] as [
-            string,
-            string,
-          ],
-        ]
-      : []),
-
-    ...(showCommonAgeLimit && !isTextOnlyAgeCriteria && jobAgeDetails?.age_as_on_date
-      ? [
-          [
-            getDetailLabel("ageAsOn", language),
-            formatDetailDate(jobAgeDetails.age_as_on_date, language),
-          ] as [string, string],
-        ]
-      : []),
-
-    ...(showCommonAgeNote && ageLimitNote
-      ? [
-          [
-            getDetailLabel(
-              isTextOnlyAgeCriteria && showCommonAgeLimit ? "ageLimit" : "ageNote",
-              language,
-            ),
-            ageLimitNote,
-          ] as [string, string],
-        ]
-      : []),
-  ];
+  const ageText = (entry: JobDetails | JobPost) => {
+    if (entry.age_criteria_type === "text_only") return "";
+    const { age_min: min, age_max: max } = entry;
+    const years = getDetailLabel("years", language);
+    if (min != null && max != null) return `${min} – ${max} ${years}`;
+    if (min != null) return `${min}+ ${years}`;
+    if (max != null) return `${getDetailLabel("upTo", language)} ${max} ${years}`;
+    return [entry.eligible_dob_from, entry.eligible_dob_to]
+      .map(date => date ? formatDetailDate(date, language) : "").filter(Boolean).join(" – ");
+  };
+  const ageSources = perPostAge ? jobPosts : jobDetails ? [jobDetails] : [];
+  const age = splitRequirement(ageSources.map(ageText));
+  const ageDate = splitRequirement(ageSources.map(entry =>
+    entry.age_as_on_date ? formatDetailDate(entry.age_as_on_date, language) : ""
+  ));
+  const ageNote = splitRequirement(ageSources.map(entry => getLocalizedText(
+    language, entry.age_limit_note_en, entry.age_limit_note_mr, entry.age_limit_note_hi,
+  )));
+  const feeRows = perPostFee ? jobPosts.map(entry => (entry.fees || []).map(fee => ({
+    category: getLocalizedText(language, fee.category_name_en, fee.category_name_mr, fee.category_name_hi),
+    amount: String(fee.fee_amount ?? "").trim() && Number.isFinite(Number(fee.fee_amount))
+      ? `₹${Number(fee.fee_amount).toLocaleString("en-IN")}` : "",
+    note: getLocalizedText(language, fee.fee_note_en, fee.fee_note_mr, fee.fee_note_hi),
+  }))) : [];
+  const fee = splitRequirement(feeRows.map(items => items.map(item =>
+    [item.category, item.amount].filter(Boolean).join(": ")
+  ).filter(Boolean).join("; ")), formatApplicationFee(jobDetails?.application_fee));
+  const feeNote = splitRequirement(feeRows.map(items => items.filter(item => item.note).map(item =>
+    [item.category, item.note].filter(Boolean).join(": ")
+  ).join("; ")));
+  const applicationFeeNote = Array.from(new Set([
+    getLocalizedText(language, jobDetails?.application_fee_note_en, jobDetails?.application_fee_note_mr, jobDetails?.application_fee_note_hi),
+    feeNote.common,
+  ].filter(Boolean))).join(" · ");
+  const ageFields = [
+    { key: "ageLimit", field: age },
+    { key: "ageAsOn", field: ageDate },
+    { key: isTextOnlyAgeCriteria ? "ageLimit" : "ageNote", field: ageNote },
+  ] as const;
+  const requirementFields = [...ageFields, { key: "fee", field: fee }, { key: "feeNote", field: feeNote }] as const;
+  const ageInfoRows: [string, string][] = ageFields.filter(({ field }) => field.common)
+    .map(({ key, field }) => [getDetailLabel(key, language), field.common]);
 
   const primarySummaryRows: [string, string | number | null | undefined][] = [
     [getDetailLabel("advertisementNo", language) ?? "", post?.jobDetails?.advertisement_no] as [string, string | number | null | undefined],
@@ -2533,16 +2485,16 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
     })}
   </div>
 ) : null}
-{jobDetails?.application_fee || applicationFeeNote ? (
+{fee.common || applicationFeeNote ? (
   <div className="portal-job-info-group portal-job-info-fee-grid">
-    {jobDetails?.application_fee ? (
+    {fee.common ? (
       <div className={`portal-job-info-item ${applicationFeeNote ? "portal-job-info-item-fee" : "portal-job-info-item-fee-full"}`}>
         <span className="portal-job-info-label">{renderJobInfoLabel(getDetailLabel("fee", language), language)}</span>
-        <strong className="portal-job-info-value">{formatApplicationFee(jobDetails.application_fee)}</strong>
+        <strong className="portal-job-info-value">{fee.common}</strong>
       </div>
     ) : null}
     {applicationFeeNote ? (
-      <div className={`portal-job-info-item ${jobDetails?.application_fee ? "portal-job-info-item-fee-note" : "portal-job-info-item-fee-full"}`}>
+      <div className={`portal-job-info-item ${fee.common ? "portal-job-info-item-fee-note" : "portal-job-info-item-fee-full"}`}>
         <span className="portal-job-info-label">{renderJobInfoLabel(getDetailLabel("feeNote", language), language)}</span>
         <strong className="portal-job-info-value">{applicationFeeNote}</strong>
       </div>
@@ -3068,7 +3020,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                           </div>
                         ))} */}
 
-                      {category === "jobs" && (ageInfoRows.length > 0 || jobDetails?.application_fee || applicationFeeNote) ? (
+                      {category === "jobs" && (ageInfoRows.length > 0 || fee.common || applicationFeeNote) ? (
                         <div className="portal-job-info-grid" ref={jobAgeFeeGridRef}>{jobAgeFeeGroups}</div>
                       ) : null}
 
@@ -3077,89 +3029,33 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                           <h2>{renderPostSectionHeading("postDetails", language)}</h2>
                           {(() => {
                             const hasValue = (value: unknown) => value != null && String(value).trim() !== "" && !["—", "-"].includes(String(value).trim());
-                            const rows = jobDetails.posts.map((entry) => {
-                              const postName = getLocalizedText(
-                                language,
-                                entry.post_name_en,
-                                entry.post_name_mr,
-                                entry.post_name_hi,
-                              );
-                              const educationItems = getJobPostEducationItems(entry, language);
-                              const department = getLocalizedText(
-                                language,
-                                entry.department_en,
-                                entry.department_mr,
-                                entry.department_hi,
-                              );
-                              const ageType = entry.age_criteria_type;
-                              const ageValue =
-                                ageType === "text_only"
-                                  ? ""
-                                  : entry.age_min != null && entry.age_max != null
-                                    ? `${entry.age_min} – ${entry.age_max} ${getDetailLabel("years", language)}`
-                                    : entry.age_min != null
-                                      ? `${entry.age_min}+ ${getDetailLabel("years", language)}`
-                                      : entry.age_max != null
-                                        ? `${getDetailLabel("upTo", language)} ${entry.age_max} ${getDetailLabel("years", language)}`
-                                        : [
-                                            entry.eligible_dob_from
-                                              ? formatDetailDate(entry.eligible_dob_from, language)
-                                              : "",
-                                            entry.eligible_dob_to
-                                              ? formatDetailDate(entry.eligible_dob_to, language)
-                                              : "",
-                                          ].filter(Boolean).join(" – ");
-                              const ageNote = getLocalizedText(
-                                language,
-                                entry.age_limit_note_en,
-                                entry.age_limit_note_mr,
-                                entry.age_limit_note_hi,
-                              );
-                              const fees = (entry.fees || []).map((fee) => {
-                                const categoryName = getLocalizedText(
-                                  language,
-                                  fee.category_name_en,
-                                  fee.category_name_mr,
-                                  fee.category_name_hi,
-                                );
-                                const feeNote = getLocalizedText(
-                                  language,
-                                  fee.fee_note_en,
-                                  fee.fee_note_mr,
-                                  fee.fee_note_hi,
-                                );
-                                const amount = hasValue(fee.fee_amount) && Number.isFinite(Number(fee.fee_amount))
-                                  ? `₹${Number(fee.fee_amount).toLocaleString("en-IN")}`
-                                  : "";
-                                return [categoryName || fee.category_name_en, amount, feeNote]
-                                  .filter(hasValue)
-                                  .join(": ");
-                              }).filter(hasValue);
+                            const rows = jobPosts.map((entry, index) => {
+                              const postName = getLocalizedText(language, entry.post_name_en, entry.post_name_mr, entry.post_name_hi);
+                              const department = getLocalizedText(language, entry.department_en, entry.department_mr, entry.department_hi);
                               return {
                                 entry,
-                                postName: postName || entry.post_name_en || "—",
-                                educationItems,
-                                department,
-                                ageValue,
-                                ageAsOn: entry.age_as_on_date
-                                  ? formatDetailDate(entry.age_as_on_date, language)
-                                  : "",
-                                ageNote,
-                                fees,
+                                identity: hasValue(postName) ? JSON.stringify([entry.post_name_en, entry.post_name_mr, entry.post_name_hi]) : "",
+                                sourceNumber: entry.post_number?.trim() || String(index + 1),
+                                vacancies: hasValue(entry.vacancies) ? entry.vacancies : null,
+                                postName: postName || "—",
+                                department: hasValue(department) ? department : "",
+                                educationItems: getJobPostEducationItems(entry, language),
                               };
                             });
-
-                            const showDepartment = rows.some((row) => hasValue(row.department));
-                            const showVacancies = rows.some((row) => hasValue(row.entry.vacancies));
-                            const showAge =
-                              !showCommonAgeLimit &&
-                              rows.some((row) => hasValue(row.ageValue) || hasValue(row.ageAsOn));
-                            const showAgeNote =
-                              !showCommonAgeNote &&
-                              rows.some((row) => hasValue(row.ageNote));
-                            const showPostFees = jobDetails.fee_mode === "per_post" && rows.some(
-                              (row) => row.fees.length > 0,
-                            );
+                            const groups = vacancyGroups(rows);
+                            const groupNumbers = groups.flatMap(group => Array<string>(group.size).fill(group.number));
+                            const showDepartment = rows.some(row => row.department);
+                            const showVacancies = rows.some(row => row.vacancies != null);
+                            const describePosts = (indexes: number[]) => {
+                              const selected = new Set(indexes);
+                              return groups.map(group => {
+                                const members = rows.slice(group.start, group.start + group.size);
+                                const matches = members.filter((_, offset) => selected.has(group.start + offset));
+                                if (!matches.length) return "";
+                                const departments = matches.length === group.size ? "" : ` (${matches.map(row => row.department).join(", ")})`;
+                                return `${getDetailLabel("postNumber", language)} ${group.number} — ${members[0].postName}${departments}`;
+                              }).filter(Boolean).join(" · ");
+                            };
                             const totalVacancies = rows.every(row => hasValue(row.entry.vacancies))
                               ? rows.reduce((total, row) => total + Number(row.entry.vacancies), 0)
                               : hasValue(jobDetails.total_posts) ? Number(jobDetails.total_posts) : null;
@@ -3181,64 +3077,76 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                               setEducationHighlight({ category, slug, index });
                             };
 
+                            const jump = (index: number, text: string) => {
+                              const enabled = jobDetails.education_mode === "common" ? commonEducationItems.length : rows[index].educationItems.length;
+                              return enabled ? (
+                                <button type="button" className="portal-post-wise-education-jump" onClick={() => scrollToEducation(index)}>
+                                  {text}
+                                </button>
+                              ) : text;
+                            };
+
                             return (
                               <>
                                 <div className="portal-post-wise-table-wrap">
-                                <table className={`portal-post-wise-table portal-job-vacancy-table ${showDepartment ? "has-department" : "without-department"}`}>
-                                  <thead>
-                                    <tr>
-                                      <th className="portal-post-wise-number">{getDetailLabel("postNumber", language)}</th>
-                                      <th className="portal-post-wise-name">{getDetailLabel("postName", language)}</th>
-                                      {showDepartment ? <th className="portal-post-wise-department">{getDetailLabel("department", language)}</th> : null}
-                                      {showVacancies ? <th className="portal-post-wise-vacancies"><span className="portal-post-wise-vacancies-full">{getDetailLabel("vacancies", language)}</span><span className="portal-post-wise-vacancies-short">{getDetailLabel("vacanciesShort", language)}</span></th> : null}
-                                      {showAge ? <th className="portal-job-vacancy-age">{getDetailLabel("ageLimit", language)}</th> : null}
-                                      {showAgeNote ? <th className="portal-job-vacancy-age-note">{getDetailLabel("ageNote", language)}</th> : null}
-                                      {showPostFees ? <th className="portal-job-vacancy-fee">{getDetailLabel("fee", language)}</th> : null}
-                                    </tr>
-                                  </thead>
-                                  <tbody>
-                                    {rows.map((row, index) => (
-                                      <tr key={row.entry.id || `${row.entry.post_number}-${index}`}>
-                                        <td className="portal-post-wise-number">
-                                          <button
-                                            type="button"
-                                            className="portal-post-wise-education-jump"
-                                            onClick={() => scrollToEducation(index)}
-                                            aria-label={`View educational qualification for post ${row.entry.post_number ?? index + 1}`}
-                                          >
-                                            {row.entry.post_number ?? index + 1}
-                                          </button>
-                                        </td>
-                                        <td className="portal-post-wise-name">
-                                          <button
-                                            type="button"
-                                            className="portal-post-wise-education-jump"
-                                            onClick={() => scrollToEducation(index)}
-                                          >
-                                            {row.postName}
-                                          </button>
-                                        </td>
-                                        {showDepartment ? <td className="portal-post-wise-department">{hasValue(row.department) ? row.department : "—"}</td> : null}
-                                        {showVacancies ? <td className="portal-post-wise-vacancies">{hasValue(row.entry.vacancies) ? Number(row.entry.vacancies).toLocaleString("en-IN") : "—"}</td> : null}
-                                        {showAge ? <td className="portal-job-vacancy-age">{[row.ageValue, row.ageAsOn ? `${getDetailLabel("ageAsOn", language)}: ${row.ageAsOn}` : ""].filter(hasValue).join(" · ") || "—"}</td> : null}
-                                        {showAgeNote ? <td className="portal-job-vacancy-age-note">{hasValue(row.ageNote) ? row.ageNote : "—"}</td> : null}
-                                        {showPostFees ? <td className="portal-job-vacancy-fee">{row.fees.length ? row.fees.join("; ") : "—"}</td> : null}
+                                  <table className={`portal-post-wise-table portal-job-vacancy-table ${showDepartment ? "has-department" : "without-department"}`}>
+                                    <thead>
+                                      <tr>
+                                        <th className="portal-post-wise-number">{getDetailLabel("postNumber", language)}</th>
+                                        <th className="portal-post-wise-name">{getDetailLabel("postName", language)}</th>
+                                        {showDepartment && <th className="portal-post-wise-department">{getDetailLabel("department", language)}</th>}
+                                        {showVacancies && (
+                                          <th className="portal-post-wise-vacancies">
+                                            <span className="portal-post-wise-vacancies-full">{getDetailLabel("vacancies", language)}</span>
+                                            <span className="portal-post-wise-vacancies-short">{getDetailLabel("vacanciesShort", language)}</span>
+                                          </th>
+                                        )}
                                       </tr>
+                                    </thead>
+                                    {groups.map(({ start, size, number, subtotal }) => (
+                                      <tbody key={start}>
+                                        {rows.slice(start, start + size).map((row, offset) => (
+                                          <tr key={start + offset}>
+                                            {offset === 0 && (
+                                              <>
+                                                <td rowSpan={size} className="portal-post-wise-number">{size === 1 ? jump(start, number) : number}</td>
+                                                <th rowSpan={size} scope={size > 1 ? "rowgroup" : "row"} className="portal-post-wise-name">
+                                                  {size === 1 ? jump(start, row.postName) : row.postName}
+                                                </th>
+                                              </>
+                                            )}
+                                            {showDepartment && <td className="portal-post-wise-department">{row.department ? jump(start + offset, row.department) : "—"}</td>}
+                                            {showVacancies && <td className="portal-post-wise-vacancies">{row.vacancies == null ? "—" : Number(row.vacancies).toLocaleString("en-IN")}</td>}
+                                          </tr>
+                                        ))}
+                                        {subtotal != null && groups.length > 1 && (
+                                          <tr className="job-group-subtotal">
+                                            <th colSpan={3} scope="row">{getDetailLabel("subtotal", language)}</th>
+                                            <td>{subtotal.toLocaleString("en-IN")}</td>
+                                          </tr>
+                                        )}
+                                      </tbody>
                                     ))}
-                                  </tbody>
-                                  {totalVacancies !== null && showVacancies ? <tfoot>
-                                    <tr>
-                                      <td></td>
-                                      <th className="portal-post-wise-name portal-post-wise-total-label">{getDetailLabel("total", language)}</th>
-                                      {showDepartment ? <td className="portal-post-wise-department"></td> : null}
-                                      <th className="portal-post-wise-vacancies">{totalVacancies.toLocaleString("en-IN")}</th>
-                                      {showAge ? <td></td> : null}
-                                      {showAgeNote ? <td></td> : null}
-                                      {showPostFees ? <td></td> : null}
-                                    </tr>
-                                  </tfoot> : null}
-                                </table>
-                              </div>
+                                    {totalVacancies !== null && showVacancies && (
+                                      <tfoot>
+                                        <tr>
+                                          <th scope="row" colSpan={showDepartment ? 3 : 2}>{getDetailLabel("total", language)}</th>
+                                          <th className="portal-post-wise-vacancies">{totalVacancies.toLocaleString("en-IN")}</th>
+                                        </tr>
+                                      </tfoot>
+                                    )}
+                                  </table>
+                                </div>
+                                {requirementFields.map(({ key, field }) => field.entries.length > 0 && (
+                                  <section className="job-post-requirements" key={key}>
+                                    <h3>{renderJobInfoLabel(getDetailLabel(key, language), language)}</h3>
+                                    <ul>
+                                      {field.entries.map(({ value, indexes }) => (
+                                        <li key={indexes[0]}><strong>{describePosts(indexes)}</strong> — {value}</li>
+                                      ))}
+                                    </ul>
+                                  </section>
+                                ))}
                               {jobDetails.education_mode === "common" && commonEducationItems.length ? (
                                 <div id={getShortcutTargetId("qualification")} className="portal-job-detail-group portal-education-details" data-job-shortcut-target={category === "jobs" || undefined}>
                                   <h2>{renderPostSectionHeading("qualification", language)}</h2>
@@ -3263,7 +3171,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                                       <div className="portal-education-post-heading">
                                         <strong className={educationHighlight?.category === category && educationHighlight.slug === slug && educationHighlight.index === rowIndex ? "portal-education-post-highlight" : undefined}>
                                           <span className="portal-education-post-number-label">{getDetailLabel("postNumber", language)}</span>{" "}
-                                          <span className="portal-education-post-number">{row.entry.post_number ?? rowIndex + 1}.</span>{" "}
+                                          <span className="portal-education-post-number">{groupNumbers[rowIndex]}.</span>{" "}
                                           <span className="portal-education-post-name">{row.postName || "—"}</span>
                                         </strong>
                                         {row.entry.vacancies != null ? (

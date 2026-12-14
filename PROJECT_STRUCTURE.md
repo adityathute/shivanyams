@@ -11,6 +11,11 @@ Cleanup Info: Register shared workflow service; existing classifications retaine
 -->
 # SHIVANYAMS V2 — Complete Project Structure
 
+## Job vacancy display
+
+- `src/components/portal/post/vacancy-layout.ts` groups adjacent departments and separates shared and varying values.
+- `src/components/portal/post/vacancy-layout.test.mjs` covers grouping, missing data and totals.
+
 **Repository:** `adityathute/shivanyams`  
 **Branch:** `shiv-v2`  
 **Source snapshot:** `d6737b8380a245c92a7f70fef4ed9b268a43bb67` (505 tracked paths before the new HTML audit script).

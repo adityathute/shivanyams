@@ -12,11 +12,11 @@ function label(value: string) {
 
 function ContentChart({ title, description, data }: { title: string; description: string; data: ChartRow[] }) {
   return (
-    <section className="admin-stat-card" style={{ minWidth: 0 }} aria-label={title}>
+    <section className="admin-stat-card" aria-label={title}>
       <div className="admin-panel-heading">
         <div><h2>{title}</h2><p>{description}</p></div>
       </div>
-      <div style={{ padding: 16, minWidth: 0 }}>
+      <div className="statistics-chart-body">
         <BarChart data={data} direction="horizontal" showValues animate={false} aria-label={title} />
       </div>
     </section>
@@ -46,7 +46,7 @@ export function ContentStatistics({ dashboard }: { dashboard?: StatisticsV2 }) {
       {dashboard && inventory && (
         <>
           <p className="admin-statistics-note">{dashboard.content_engagement.definitions.inventory}</p>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 320px), 1fr))", gap: 14 }}>
+          <div className="statistics-chart-grid">
             <ContentChart title="Posts by Status" description="Current content inventory" data={inventory.posts_by_status.map(row => ({ id: row.status, label: label(row.status), value: row.total }))} />
             <ContentChart title="Posts by Category" description="All current posts" data={inventory.posts_by_category.map(row => ({ id: row.category__slug, label: label(row.category__slug), value: row.total }))} />
             <ContentChart title="Published Posts by Category" description="Current active published content" data={inventory.published_by_category.map(row => ({ id: row.category__slug, label: label(row.category__slug), value: row.total }))} />

@@ -46,7 +46,7 @@ export function VisitorBehaviour({ dashboard }: { dashboard?: StatisticsV2 }) {
             <div className="admin-panel-heading">
               <div><h2>Entry Pages</h2><p>First recorded page in estimated sessions</p></div>
             </div>
-            <div style={{ padding: 16, minWidth: 0 }}>
+            <div className="statistics-chart-body">
               <BarChart data={behaviour.entry_pages.map(row => ({ id: row.path, label: row.path, value: row.entries }))} direction="horizontal" showValues animate={false} aria-label="Estimated session entry pages" />
             </div>
           </section>
@@ -54,7 +54,7 @@ export function VisitorBehaviour({ dashboard }: { dashboard?: StatisticsV2 }) {
             <div className="admin-panel-heading">
               <div><h2>Exit Pages</h2><p>Last recorded page in estimated sessions</p></div>
             </div>
-            <div style={{ padding: 16, minWidth: 0 }}>
+            <div className="statistics-chart-body">
               <BarChart data={behaviour.exit_pages.map(row => ({ id: row.path, label: row.path, value: row.exits }))} direction="horizontal" showValues animate={false} aria-label="Estimated session exit pages" />
               <h3>Estimated Exit Rate</h3>
               {behaviour.exit_pages.length ? (

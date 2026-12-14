@@ -113,6 +113,13 @@ export interface StatisticsV2 {
     definitions: Definitions;
   };
   data_quality: Definitions;
+  auth_accounts?: {
+    total_registered_users: number | null;
+    new_registrations: number | null;
+    available: boolean;
+    reason: string | null;
+    new_registrations_reason: string;
+  };
 }
 
 export type StatisticsMetric = { value: number; previous: number | null; snapshot: boolean };
@@ -142,8 +149,54 @@ export async function fetchStatisticsV2(period: StatisticsPeriod, signal: AbortS
   const response = await adminFetch(API_URL + "/admin/stats/?" + params.toString(), { cache: "no-store", signal });
   if (!response.ok) throw new Error("Unable to load statistics (" + response.status + ").");
   const payload: unknown = await response.json();
-  if (!record(payload) || payload.period !== period || !record(payload.metrics) || !isStatisticsV2(payload.dashboard_v2)) {
+  if (!record(payload) || payload.period !== period || !isTimestamp(payload.end) || !record(payload.metrics) || !isStatisticsV2(payload.dashboard_v2)) {
     throw new Error("Invalid statistics V2 response.");
   }
   return payload as unknown as StatisticsResponse;
+}
+
+export function isTimestamp(value: unknown): value is string {
+  return typeof value === "string" && /(?:Z|[+-]\d{2}:\d{2})$/i.test(value) && Number.isFinite(Date.parse(value));
+}
+
+export type StatisticsRow = Record<string, unknown>;
+export type StatisticsRecords = {
+  total: number; results: StatisticsRow[]; end: string; start: string | null;
+  snapshot: boolean; offset: number; limit: number; next_offset: number | null;
+};
+export type AuthAccountRecords = {
+  available: boolean; total: number | null; page?: number; has_next?: boolean;
+  reason?: string; results?: StatisticsRow[];
+};
+
+export async function fetchStatisticRecords(
+  metric: string, period: StatisticsPeriod, asOf: string | undefined,
+  offset: number, limit: number, signal: AbortSignal,
+): Promise<StatisticsRecords> {
+  const params = new URLSearchParams({ metric, period, offset: String(offset), limit: String(limit) });
+  if (asOf) params.set("as_of", asOf);
+  const response = await adminFetch(API_URL + "/admin/statistics/records/?" + params, { cache: "no-store", signal });
+  if (!response.ok) throw new Error("Unable to load records (" + response.status + ").");
+  const payload: unknown = await response.json();
+  if (!record(payload) || payload.metric !== metric || payload.period !== period ||
+    !isTimestamp(payload.end) || typeof payload.snapshot !== "boolean" ||
+    typeof payload.total !== "number" || !Number.isSafeInteger(payload.total) || payload.total < 0 ||
+    payload.offset !== offset || payload.limit !== limit ||
+    !(payload.next_offset === null || (typeof payload.next_offset === "number" && payload.next_offset === offset + limit)) ||
+    !Array.isArray(payload.results) || !payload.results.every(record)) {
+    throw new Error("Invalid statistics record response.");
+  }
+  return payload as StatisticsRecords;
+}
+
+export async function fetchAuthAccountRecords(page: number, signal: AbortSignal): Promise<AuthAccountRecords> {
+  const response = await adminFetch(API_URL + "/admin/statistics/auth-accounts/?page=" + page, { cache: "no-store", signal });
+  if (!response.ok) throw new Error("Unable to load Auth accounts (" + response.status + ").");
+  const payload: unknown = await response.json();
+  if (!record(payload) || typeof payload.available !== "boolean") throw new Error("Invalid Auth response.");
+  if (payload.available && (typeof payload.total !== "number" || !Number.isSafeInteger(payload.total) ||
+    payload.total < 0 || payload.page !== page || !Array.isArray(payload.results) || !payload.results.every(record))) {
+    throw new Error("Invalid Auth account records.");
+  }
+  return payload as AuthAccountRecords;
 }

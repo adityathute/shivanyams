@@ -23,11 +23,11 @@ function rows<T>(data: T[], name: (row: T) => string, value: (row: T) => number)
 
 function Report({ title, description, data }: { title: string; description: string; data: Row[] }) {
   return (
-    <section className="admin-stat-card" style={{ minWidth: 0 }} aria-label={title}>
+    <section className="admin-stat-card" aria-label={title}>
       <div className="admin-panel-heading">
         <div><h2>{title}</h2><p>{description}</p></div>
       </div>
-      <div style={{ padding: 16, minWidth: 0 }}>
+      <div className="statistics-chart-body">
         <BarChart data={data} direction="horizontal" showValues animate={false} aria-label={title} />
       </div>
     </section>
@@ -75,7 +75,7 @@ export function NonPublicStatistics({ dashboard }: { dashboard?: StatisticsV2 })
           <div><h2>Daily Excluded Traffic</h2><p>Recorded events by selected source · {dashboard?.timezone}</p></div>
           <Select size="sm" options={SOURCES} value={source} aria-label="Excluded traffic source" onChange={event => { setSource(event.target.value as Source); setPage(0); }} />
         </div>
-        <div style={{ padding: 16, minWidth: 0 }}>
+        <div className="statistics-chart-body">
           <BarChart data={daily.slice(Math.max(0, end - 14), end)} direction="horizontal" showValues animate={false} aria-label="Daily excluded events" />
           {pageCount > 1 && <div className="admin-top-actions">
             <button type="button" className="admin-secondary-button" disabled={currentPage >= pageCount - 1} onClick={() => setPage(currentPage + 1)}>Older</button>
@@ -85,14 +85,14 @@ export function NonPublicStatistics({ dashboard }: { dashboard?: StatisticsV2 })
         </div>
       </section>
       <h2>Admin Activity</h2>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 320px), 1fr))", gap: 14 }}>
+      <div className="statistics-chart-grid">
         <Report title="Admin Events by Source" description="Recorded admin tracking events" data={rows(traffic.admins.events_by_source, row => label(row.source), row => row.views)} />
         <Report title="Unique Admin Accounts by Source" description="Distinct recorded account identities per source; not additive" data={rows(traffic.admins.unique_accounts_by_source, row => label(row.source), row => row.accounts)} />
       </div>
       <Report title="Top Admin Paths" description={"Recorded admin events · " + label(source)} data={rows(traffic.admins.top_paths_by_source[source] ?? [], row => row.path, row => row.views)} />
       <p className="admin-statistics-note">{traffic.definitions.admins}</p>
       <h2>Bot &amp; Crawler Activity</h2>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 320px), 1fr))", gap: 14 }}>
+      <div className="statistics-chart-grid">
         <Report title="Bot Events by Source and Kind" description="Recorded classified bot events" data={rows(traffic.bots.events_by_source_and_kind, row => label(row.source) + " · " + label(row.kind), row => row.views)} />
         <Report title="Bot Agents" description="Recorded agent classifications, not confirmed identities" data={rows(traffic.bots.agents, row => (row.agent || "Unknown") + " · " + label(row.kind) + " · " + label(row.source), row => row.views)} />
         <Report title="Bot Verification" description="Verification method by tracking source" data={rows(traffic.bots.verification, row => label(row.verification) + " · " + label(row.source), row => row.views)} />
@@ -102,8 +102,8 @@ export function NonPublicStatistics({ dashboard }: { dashboard?: StatisticsV2 })
       <p className="admin-statistics-note">{traffic.definitions.bots}</p>
       <section className="admin-stat-card" aria-label="Crawler feed status">
         <div className="admin-panel-heading"><div><h2>Crawler Feed Status</h2><p>Current official range snapshot status</p></div></div>
-        <div style={{ padding: 16, overflowX: "auto" }}>
-          <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left" }}>
+        <div className="statistics-chart-body">
+          <table className="statistics-table">
             <thead><tr><th scope="col">Agent</th><th scope="col">Status</th><th scope="col">Networks</th><th scope="col">Fetched at</th></tr></thead>
             <tbody>{traffic.crawler_feeds.map(feed => (
               <tr key={feed.agent}>

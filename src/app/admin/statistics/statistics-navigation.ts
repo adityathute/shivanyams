@@ -1,0 +1,70 @@
+import type { StatisticsPeriod } from "./statistics-api";
+
+export const PERIOD_OPTIONS: { value: StatisticsPeriod; label: string }[] = [
+  { value: "24h", label: "Last 24 Hours" },
+  { value: "7", label: "Last 7 Days" },
+  { value: "30", label: "Last 30 Days" },
+  { value: "180", label: "Last 6 Months" },
+  { value: "365", label: "Last 1 Year" },
+  { value: "all", label: "All Time" },
+];
+
+export const STATISTICS_SECTIONS = [
+  { value: "overview", label: "Overview" },
+  { value: "traffic", label: "Traffic" },
+  { value: "behaviour", label: "Visitor Behaviour" },
+  { value: "audience", label: "Audience" },
+  { value: "content", label: "Content & Posts" },
+  { value: "engagement", label: "Engagement & Reports" },
+  { value: "excluded", label: "Admin & Bots" },
+  { value: "details", label: "Detailed Records" },
+  { value: "quality", label: "Data Quality" },
+] as const;
+export type StatisticsSection = typeof STATISTICS_SECTIONS[number]["value"];
+
+export const RECORD_METRICS = [
+  ["users", "Registered website visitors", "users"],
+  ["website_views", "Website views", "website"],
+  ["website_visitors", "Website visitors", "website"],
+  ["questions", "Questions", "content"],
+  ["post_views", "Post views", "posts"],
+  ["post_visitors", "Post visitors", "posts"],
+  ["edited", "Edited posts", "content"],
+  ["drafts", "Drafts", "content"],
+  ["review", "Pending review", "content"],
+  ["likes", "Likes", "posts"],
+  ["dislikes", "Dislikes", "posts"],
+  ["comments", "Comments", "posts"],
+  ["replies", "Replies", "posts"],
+  ["tags", "Tags", "content"],
+  ["shares", "Shares", "posts"],
+  ["saved", "Saved posts", "posts"],
+  ["reports", "Reports", "posts"],
+  ["subscribers", "Active subscribers", "users"],
+] as const;
+export type MetricKey = typeof RECORD_METRICS[number][0];
+export type RecordKey = MetricKey | "auth-accounts";
+
+export function isRecordKey(value: string): value is RecordKey {
+  return value === "auth-accounts" || RECORD_METRICS.some(([key]) => key === value);
+}
+export function recordTitle(key: RecordKey) {
+  return key === "auth-accounts" ? "Registered Auth accounts" : RECORD_METRICS.find(([metric]) => metric === key)?.[1] ?? key;
+}
+export function parsePeriod(value: string | null): StatisticsPeriod {
+  return PERIOD_OPTIONS.find(option => option.value === value)?.value ?? "30";
+}
+export function parseSection(value: string | null): StatisticsSection {
+  return STATISTICS_SECTIONS.find(section => section.value === value)?.value ?? "overview";
+}
+export function periodLabel(period: StatisticsPeriod) {
+  return PERIOD_OPTIONS.find(option => option.value === period)?.label ?? "Last 30 Days";
+}
+export function statisticsHref(section: StatisticsSection, period: StatisticsPeriod) {
+  return "/admin/statistics?" + new URLSearchParams({ section, period }).toString();
+}
+export function recordHref(metric: RecordKey, period: StatisticsPeriod, asOf?: string) {
+  const params = new URLSearchParams({ period });
+  if (asOf && metric !== "auth-accounts") params.set("as_of", asOf);
+  return "/admin/statistics/records/" + metric + "?" + params.toString();
+}

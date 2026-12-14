@@ -27,15 +27,15 @@ export function AudienceStatistics({ dashboard }: { dashboard?: StatisticsV2 }) 
     <>
       <h2>Device, Browser &amp; Language Statistics</h2>
       <p className="admin-statistics-note">Distribution of recorded public website views in the displayed period, not unique people. Missing values are shown as Unknown.</p>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 280px), 1fr))", gap: 14 }}>
+      <div className="statistics-chart-grid">
         {groups.map(({ title, data, chart }) => {
           const total = data.reduce((sum, row) => sum + row.value, 0);
           return (
-            <section key={title} className="admin-stat-card" style={{ minWidth: 0 }} aria-label={title}>
+            <section key={title} className="admin-stat-card" aria-label={title}>
               <div className="admin-panel-heading">
                 <div><h2>{title}</h2><p>{dashboard ? total.toLocaleString("en-IN") + " recorded views" : "Data not available yet"}</p></div>
               </div>
-              <div style={{ padding: 16, minWidth: 0, overflowX: "auto" }}>
+              <div className="statistics-chart-body">
                 {!dashboard ? <p className="admin-statistics-note">Waiting for statistics.</p> : data.length === 0 ? (
                   <p className="admin-statistics-note">No recorded views in this period.</p>
                 ) : chart === "pie" && data.length > 1 ? (

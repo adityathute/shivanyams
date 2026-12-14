@@ -71,7 +71,7 @@ export function TrafficStatistics({ dashboard }: { dashboard?: StatisticsV2 }) {
           </div>
           <Select size="sm" aria-label="Traffic interval" value={interval} options={INTERVALS} onChange={event => { setInterval(event.target.value as Interval); setPage(0); }} />
         </div>
-        <div style={{ padding: 16, minWidth: 0 }}>
+        <div className="statistics-chart-body">
           {dashboard ? (
             <>
               <BarChart data={visibleSeries} direction="horizontal" showValues animate={false} aria-label={`${interval} website traffic`} />

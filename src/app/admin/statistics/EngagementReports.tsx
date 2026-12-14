@@ -25,11 +25,11 @@ function countRows<T extends { total: number }>(rows: T[], name: (row: T) => str
 
 function ReportChart({ title, description, data }: { title: string; description: string; data: ChartRow[] }) {
   return (
-    <section className="admin-stat-card" style={{ minWidth: 0 }} aria-label={title}>
+    <section className="admin-stat-card" aria-label={title}>
       <div className="admin-panel-heading">
         <div><h2>{title}</h2><p>{description}</p></div>
       </div>
-      <div style={{ padding: 16, minWidth: 0 }}>
+      <div className="statistics-chart-body">
         <BarChart data={data} direction="horizontal" showValues animate={false} aria-label={title} />
       </div>
     </section>
@@ -77,7 +77,7 @@ export function EngagementReports({ dashboard }: { dashboard?: StatisticsV2 }) {
       {engagement && interactions && reports && (
         <>
           <p className="admin-statistics-note">{engagement.definitions.interactions} {engagement.definitions.audience}</p>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 320px), 1fr))", gap: 14 }}>
+          <div className="statistics-chart-grid">
             <ReportChart title="Post Reactions" description="Retained post reactions" data={countRows(interactions.post_reactions, row => label(row.reaction))} />
             <ReportChart title="Comment Reactions" description="Retained comment reactions" data={countRows(interactions.comment_reactions, row => label(row.reaction))} />
             <ReportChart title="Comment Status" description="Current status of recorded comments" data={countRows(interactions.comment_status, row => label(row.status))} />
@@ -90,7 +90,7 @@ export function EngagementReports({ dashboard }: { dashboard?: StatisticsV2 }) {
               <div><h2>Post Rankings</h2><p>Top 10 by selected interaction</p></div>
               <Select size="sm" aria-label="Post ranking metric" options={RANKINGS} value={ranking} onChange={event => setRanking(event.target.value as Ranking)} />
             </div>
-            <div style={{ padding: 16, minWidth: 0 }}>
+            <div className="statistics-chart-body">
               <BarChart data={engagement.rankings[ranking].map(row => ({ id: row.post_id, label: row.post__title_en || row.post__slug, value: row.total }))} direction="horizontal" showValues animate={false} aria-label={RANKINGS.find(option => option.value === ranking)?.label} />
             </div>
           </section>
@@ -114,7 +114,7 @@ export function EngagementReports({ dashboard }: { dashboard?: StatisticsV2 }) {
       <h2>Referral &amp; Additional Reports</h2>
       {reports ? (
         <>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 320px), 1fr))", gap: 14 }}>
+          <div className="statistics-chart-grid">
             <ReportChart title="Website Referrer Types" description="Recorded page views, not session acquisition" data={Object.entries(reports.referrals.website_views_by_referrer_type).map(([key, value]) => ({ id: key, label: label(key), value }))} />
             <ReportChart title="Top External Referrer Domains" description="Recorded referrers; domain only" data={countRows(reports.referrals.top_external_referrer_domains, row => row.domain)} />
             <ReportChart title="Post View Types" description="Recorded post view events" data={countRows(reports.post_traffic.view_types, row => label(row.view_type))} />

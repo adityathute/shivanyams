@@ -164,7 +164,7 @@ export function AnomalyStatistics({data}:Props) {
       {label:"Yesterday's Unknown Events",value:a.yesterday_unknown_events,note:"Excluded website tracking"},
     ]}/>
     <section className="statistics-definition-panel" aria-label="Current anomaly alerts">
-      <dl>{a.alerts.length?a.alerts.map(alert=><div key={alert.code}><dt>{title(alert.code)} · Review</dt><dd>{alert.message}</dd></div>):<div><dt>No thresholds triggered</dt><dd>There may be insufficient data. This is not confirmation that traffic is abuse-free.</dd></div>}
+      <dl>{a.alerts.length?a.alerts.map(alert=><div key={alert.code}><dt>{title(alert.code)} · Review</dt><dd>{alert.message}</dd></div>):<div><dt>{a.baseline_daily_median < 10 ? "Limited traffic baseline" : "No configured alerts triggered"}</dt><dd>{a.baseline_daily_median < 10 ? "The seven-day median is below 10 views. Spike/drop rules require more recorded traffic." : "The recorded traffic did not meet the configured alert thresholds."}</dd></div>}
       {!data?.geography.available&&<div><dt>GeoIP unavailable</dt><dd>Location data cannot be classified without the local database.</dd></div>}
       <div><dt>Proxy / VPN detection</dt><dd>Unavailable: trusted proxy headers and IP addresses do not establish whether the visitor uses a VPN or proxy.</dd></div></dl>
     </section>

@@ -207,8 +207,13 @@ export function StatisticsCards({ accountId, refreshKey = 0 }: {
       {section === "quality" && <>
         <h2>Data Quality &amp; Definitions</h2>
         {dashboard ? <section className="statistics-definition-panel"><dl>{Object.entries(dashboard.data_quality).map(([key, value]) => <div key={key}><dt>{key.replaceAll("_", " ")}</dt><dd>{value}</dd></div>)}</dl></section> : <p className="admin-statistics-note">Waiting for statistics.</p>}
-        <h2>Unavailable or Estimated Statistics</h2>
-        {dashboard && <section className="statistics-definition-panel"><dl>{Object.entries(dashboard.unavailable).filter(([key]) => key !== "total_registered_users" || !dashboard.auth_accounts?.available).map(([key, value]) => <div key={key}><dt>{key.replaceAll("_", " ")}</dt><dd>{value}</dd></div>)}</dl></section>}
+        <h2>Measurement Coverage &amp; Limitations</h2>
+        {dashboard && <section className="statistics-definition-panel"><dl>
+          <div><dt>Auth registrations</dt><dd>{dashboard.auth_accounts?.new_registrations != null ? "Available from existing Auth accounts in the selected period." : dashboard.auth_accounts?.new_registrations_reason ?? "Auth registration endpoint unavailable."}</dd></div>
+          <div><dt>Measured engagement</dt><dd>{dashboard.advanced?.activity.measured_page_visits.toLocaleString("en-IN") ?? "0"} consented page samples. Session span and active time use these samples only.</dd></div>
+          <div><dt>Site-wide bounce rate</dt><dd>Not measured for every visitor. The Behaviour section reports the short single-page rate among completed consented samples separately.</dd></div>
+          {Object.entries(dashboard.unavailable).filter(([key]) => !["new_registrations","bounce_rate","average_session_duration","average_engagement_time"].includes(key) && (key !== "total_registered_users" || !dashboard.auth_accounts?.available)).map(([key, value]) => <div key={key}><dt>{key.replaceAll("_", " ")}</dt><dd>{value}</dd></div>)}
+        </dl></section>}
       </>}
     </div>
   </div>;

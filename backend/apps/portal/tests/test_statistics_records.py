@@ -262,3 +262,21 @@ class StatisticsAuthTests(TestCase):
         self.assertEqual(request.full_url, "https://auth.example.invalid/api/v1/users/?page=2")
         self.assertEqual(request.get_header("Authorization"), "Bearer verified-token")
         self.assertIsNone(auth_account_page(None)["total"])
+
+
+    @override_settings(AUTH_ME_URL="https://auth.example.invalid/api/v1/auth/me/")
+    @patch("apps.portal.statistics_auth.urlopen")
+    def test_registration_statistics_contract(self, opened):
+        from apps.portal.statistics_auth import auth_statistics
+
+        end = timezone.now()
+        start = end - timedelta(days=7)
+        result = MagicMock()
+        result.__enter__.return_value.read.return_value = json.dumps({
+            "schema_version": 1, "total_registered_users": 10, "new_registrations": 2,
+        }).encode()
+        opened.return_value = result
+        payload = auth_statistics("verified-token", start, end)
+        self.assertEqual(payload["new_registrations"], 2)
+        self.assertIn("/api/v1/users/statistics/?", opened.call_args.args[0].full_url)
+        self.assertIn("start=", opened.call_args.args[0].full_url)

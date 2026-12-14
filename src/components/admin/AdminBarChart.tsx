@@ -19,19 +19,18 @@ export function AdminBarChart({ data = [], ...props }: Props) {
     observer.observe(node);
     return () => observer.disconnect();
   }, []);
-  const chars = Math.max(8, Math.floor((Math.max(width, 260) - 24) / 13));
-  let truncated = false;
+  const chars = Math.max(8, Math.floor((Math.max(width, 260) - 24) / 8));
+  const truncated = data.some(row => Array.from(row.label ?? row.name ?? "").length > chars);
   const display = data.map((row) => {
     const label = row.label ?? row.name ?? "";
     const letters = Array.from(label);
     if (letters.length <= chars) return row;
-    truncated = true;
     return { ...row, label: letters.slice(0, chars - 1).join("") + "…" };
   });
   return <div ref={container} className="admin-sdk-chart">
     <div className="admin-sdk-chart-scroll">
       <BarChart {...props} data={display} direction="horizontal" labelPosition="top"
-        padding={{ top: 28, right: 10, bottom: 16, left: 8 }} rowHeight={27} showXAxis />
+        padding={{ top: 24, right: 4, bottom: 12, left: 4 }} rowHeight={33} showXAxis />
     </div>
     {truncated && <details className="admin-sdk-chart-details"><summary>Full chart labels and values</summary>
       <dl>{data.map((row, index) => <div key={row.id ?? index}><dt>{row.label ?? row.name ?? ""}</dt>

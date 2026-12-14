@@ -26,3 +26,9 @@ Live browser and deployment tests required; run migrations before using the new 
 - All statistics record tables use the existing compact admin pagination styles and a single controls row.
 - Per-guide, native-video and scheme path reports use actual consented samples; top 20 each. Job open-by-date and explicit admit-card range snapshots added. A release date alone does not imply a download window.
 - Auth registration history, embedded media and exact all-visitor bounce rate remain unavailable; no inference from partial samples.
+
+## Final follow-up
+- Record details use a native modal with Escape, backdrop close and focus restoration. Compact responsive filters, headers and table sizing corrected.
+- Registration counts now use the dedicated Auth users/statistics endpoint on auth-v2 (users.read required). Deleted accounts are not an event ledger; old Auth deployments return N/A for registration totals.
+- Observed session duration, active engagement and short single-page sample rate are shown on the behaviour overview. Do not treat the latter as site-wide bounce rate.
+- Alert empty states distinguish insufficient baseline from no matching rule.

@@ -45,14 +45,39 @@ def auth_account_page(token, page=1):
     }
 
 
-def auth_statistics(token):
+def auth_statistics(token, start=None, end=None):
+    # New dedicated endpoint prevents an older Auth server silently ignoring
+    # a date query and returning an incorrect all-time registration count.
+    base = urlsplit(settings.AUTH_ME_URL)
+    suffix = "/auth/me/"
+    if (isinstance(token, str) and token and not any(char.isspace() for char in token)
+            and base.scheme in ("http", "https") and base.netloc and base.path.endswith(suffix) and end):
+        params = {"end": end.isoformat()}
+        if start is not None:
+            params["start"] = start.isoformat()
+        path = base.path[:-len(suffix)] + "/users/statistics/"
+        endpoint = urlunsplit((base.scheme, base.netloc, path, urlencode(params), ""))
+        request = Request(endpoint, headers={"Authorization": f"Bearer {token}", "Accept": "application/json"})
+        try:
+            with urlopen(request, timeout=settings.AUTH_REQUEST_TIMEOUT) as response:
+                payload = json.loads(response.read().decode("utf-8"))
+            if (isinstance(payload, dict) and payload.get("schema_version") == 1
+                    and type(payload.get("total_registered_users")) is int
+                    and type(payload.get("new_registrations")) is int
+                    and 0 <= payload["new_registrations"] <= payload["total_registered_users"]):
+                return {"total_registered_users": payload["total_registered_users"],
+                        "new_registrations": payload["new_registrations"],
+                        "available": True, "reason": None,
+                        "new_registrations_reason": "Existing Auth accounts created in the selected period; deleted accounts are not retained."}
+        except (HTTPError, URLError, OSError, ValueError):
+            pass
     page = auth_account_page(token)
     return {
         "total_registered_users": page["total"],
         "new_registrations": None,
         "available": page["available"],
         "reason": page.get("reason"),
-        "new_registrations_reason": "Auth account list has no server-side registration date filter.",
+        "new_registrations_reason": "Registration statistics require the updated Auth service and users.read permission.",
     }
 
 

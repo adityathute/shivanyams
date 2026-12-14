@@ -17,10 +17,11 @@ function durationLabel(value: number | null | undefined) {
 
 export function VisitorBehaviour({ dashboard }: { dashboard?: StatisticsV2 }) {
   const behaviour = dashboard?.visitor_behaviour;
+  const measured = dashboard?.advanced?.activity;
   const cards = [
-    { label: "Bounce Rate", value: "N/A", note: dashboard?.unavailable.bounce_rate ?? "Actual session tracking required" },
-    { label: "Average Session Duration", value: "N/A", note: dashboard?.unavailable.average_session_duration ?? "Actual session tracking required" },
-    { label: "Average Engagement Time", value: "N/A", note: dashboard?.unavailable.average_engagement_time ?? "Engagement tracking required" },
+    { label: "Sample Short Single-page Rate", value: numberLabel(measured?.short_single_page_percent, "%"), note: "Consented ended sessions; not site-wide bounce rate" },
+    { label: "Average Observed Session Duration", value: durationLabel(measured?.average_observed_session_seconds), note: "Consented session samples" },
+    { label: "Average Measured Engagement Time", value: durationLabel(measured?.average_engagement_seconds), note: "Foreground active time per measured page" },
     { label: "Views per Visitor", value: numberLabel(behaviour?.views_per_visitor), note: "Recorded views per resolved identity" },
     { label: "Estimated Sessions", value: numberLabel(behaviour?.estimated_sessions), note: "30-minute inactivity rule" },
     { label: "Estimated Single-view Rate", value: numberLabel(behaviour?.estimated_single_view_session_rate, "%"), note: "Not actual bounce rate" },

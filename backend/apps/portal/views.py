@@ -2742,7 +2742,7 @@ class AdminDashboardStats(AdminIdentityDisplayMixin, APIView):
                 raise ValidationError({"version": "Invalid statistics version."})
             payload = statistics_payload(period, include_v2=version == "2")
             if version == "2":
-                payload["dashboard_v2"]["auth_accounts"] = auth_statistics(request.auth)
+                payload["dashboard_v2"]["auth_accounts"] = auth_statistics(request.auth, payload["start"], payload["end"])
             response = Response(payload)
             response["Cache-Control"] = "private, no-store"
             return response

@@ -486,7 +486,7 @@ def statistics_payload(period, now=None, *, include_v2=False):
                 "users": "Resolved registered website visitors; not all Auth accounts.",
                 "snapshots": "Edited posts, drafts, review, tags and active subscribers are current state, independent of period.",
                 "post_views": "Recorded post tracking events, including quick use; not website page views.",
-                "records": "Use admin/statistics/records/ with the same period and as_of timestamp for matching event windows.",
+                "records": "Record links preserve the selected date window and cutoff. Snapshot counts reflect current data.",
             },
         }
     return payload

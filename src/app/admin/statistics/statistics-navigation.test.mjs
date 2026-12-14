@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { RECORD_METRICS, STATISTICS_SECTIONS, isRecordKey, parsePeriod, parseSection, recordHref, statisticsHref } from "./statistics-navigation.ts";
+import { RECORD_COLUMNS, RECORD_FILTERS, readNestedScope, rowPostId, sortOptions } from "./statistics-record-config.ts";
 
 test("all 18 metric routes plus the separate Auth directory are unique", () => {
   assert.equal(RECORD_METRICS.length, 18);
@@ -47,4 +48,22 @@ test("nested record links preserve scope and exact cutoff", () => {
   assert.equal(url.searchParams.get("path"),"/jobs");
   const tag = new URL(recordHref("tags","30",stamp,undefined,{tag:"Maharashtra Jobs"}),"https://example.invalid");
   assert.equal(tag.searchParams.get("tag"),"Maharashtra Jobs");
+});
+
+test("all primary record pages have dedicated table, filter and ordering definitions", () => {
+  for (const [key] of RECORD_METRICS) {
+    assert.ok(RECORD_COLUMNS[key].length > 0);
+    assert.ok(Array.isArray(RECORD_FILTERS[key]));
+    assert.ok(sortOptions(key).length >= 2);
+  }
+  assert.equal(sortOptions("tags")[0].value,"count_desc");
+  assert.equal(sortOptions("tags","Jobs")[0].value,"newest");
+});
+test("nested filters are validated and post IDs remain correct", () => {
+  assert.deepEqual(readNestedScope("website_views",new URLSearchParams({visitor_id:"anon-client:abc",path:"/jobs",post_id:"2",tag:"Jobs"})),{visitor_id:"anon-client:abc",path:"/jobs"});
+  assert.deepEqual(readNestedScope("replies",new URLSearchParams({post_id:"42",comment_id:"8",visitor_id:"x"})),{post_id:"42",comment_id:"8"});
+  assert.deepEqual(readNestedScope("tags",new URLSearchParams({tag:"Jobs",comment_id:"8"})),{tag:"Jobs"});
+  assert.equal(rowPostId("reports",{comment__post_id:42},{}),"42");
+  assert.equal(rowPostId("tags",{id:42},{tag:"Jobs"}),"42");
+  assert.equal(rowPostId("likes",{id:42},{}),undefined);
 });

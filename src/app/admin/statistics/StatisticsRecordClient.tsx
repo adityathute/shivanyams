@@ -1,12 +1,12 @@
 "use client";
 
-import { Fragment, useEffect, useState, type FormEvent } from "react";
+import { Fragment, useEffect, useMemo, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { RefreshIcon, Select } from "shivanya-ui";
 import { StatisticsAccess } from "./StatisticsAccess";
 import { fetchAuthAccountRecords, fetchStatisticRecords, isTimestamp, type AuthAccountRecords, type StatisticsRecords, type StatisticsPeriod, type StatisticsRow } from "./statistics-api";
-import { PERIOD_OPTIONS, parsePeriod, periodLabel, recordHref, recordTitle, statisticsHref, type RecordKey, type VisitorScope, type NestedRecordScope } from "./statistics-navigation";
+import { PERIOD_OPTIONS, parsePeriod, periodLabel, recordHref, recordTitle, statisticsHref, type RecordKey, type VisitorScope, type NestedRecordScope, RECORD_METRICS, isRecordKey } from "./statistics-navigation";
 
 import { RECORD_COLUMNS, RECORD_FILTERS, POST_COLUMNS, VISITOR_METRICS, sortOptions, readNestedScope, rowPostId, type Column } from "./statistics-record-config";
 
@@ -127,11 +127,11 @@ function RecordTable({ metric, period, initialCutoff, visitorScope, nested }: {
     <section className="statistics-record-panel" aria-label={recordTitle(metric)} aria-busy={loading}>
       <div className="statistics-table-scroll" tabIndex={0} role="region" aria-label="Scrollable records table">
         <table className="statistics-table statistics-detail-table">
-          <thead><tr>{columns.map(column => <th scope="col" key={column.label}>{column.label}</th>)}<th scope="col">Details</th></tr></thead>
+          <thead><tr><th scope="col" className="statistics-action-cell">Details</th>{columns.map(column => <th scope="col" key={column.label}>{column.label}</th>)}</tr></thead>
           <tbody>
             {rows.map((row,index)=>{
               const key=String(row.source??"")+":"+String(row.id??row.visitor_id??row.name??index);
-              return <Fragment key={key}><tr>{columns.map(column=><td key={column.label}>{cell(row,column)}</td>)}<td><button type="button" className="statistics-row-toggle" aria-expanded={expanded===key} onClick={()=>setExpanded(current=>current===key?null:key)}>{expanded===key?"Close":"View details"}</button></td></tr>
+              return <Fragment key={key}><tr><td className="statistics-action-cell"><button type="button" className="statistics-row-toggle" aria-expanded={expanded===key} onClick={()=>setExpanded(current=>current===key?null:key)}>{expanded===key?"Close":"View details"}</button></td>{columns.map(column=><td key={column.label}>{cell(row,column)}</td>)}</tr>
               {expanded===key&&<tr><td colSpan={columns.length+1}><RowDetails row={row} metric={metric} period={period} cutoff={request.asOf??detail?.end} nested={nested} visitorScope={visitorScope}/></td></tr>}</Fragment>;
             })}
             {!rows.length && <tr><td colSpan={columns.length+1} className="statistics-empty">{loading ? "Loading records…" : error || accounts?.available === false ? "Records unavailable." : "No records match this scope or filter."}</td></tr>}
@@ -159,10 +159,16 @@ function RecordWorkspace({ metric, accountId }: { metric: RecordKey; accountId: 
   const cutoff = isTimestamp(raw) ? raw : undefined;
   const requestedScope = params.get("visitor_scope");
   const visitorScope = (metric === "website_visitors" && requestedScope === "anonymous") || (["website_visitors","website_views"].includes(metric) && requestedScope === "active") ? requestedScope : undefined;
-  const nested = readNestedScope(metric,params);
+  const nested = useMemo(() => readNestedScope(metric, params), [metric, params]);
   const title = nested.tag ? "Posts tagged “"+nested.tag+"”" : visitorScope === "anonymous" ? "Anonymous Visitors" : visitorScope === "active" ? (metric==="website_views"?"Recent visitor history":"Active Visitors — Last 5 Min") : recordTitle(metric);
   return <div className="statistics-dashboard">
-    <Link className="statistics-back" href={statisticsHref("details", period)}>← Back to Statistics</Link>
+    <div className="statistics-record-nav">
+      <Link className="statistics-back" href={statisticsHref("details", period)}>← Back to Statistics</Link>
+      <Select size="sm" aria-label="Open another record page" value={metric} options={[...RECORD_METRICS.map(([value,label])=>({value,label})),{value:"auth-accounts",label:"Registered Auth accounts"}]} onChange={event=>{
+        const next = event.target.value;
+        if (isRecordKey(next)) router.push(recordHref(next,period,cutoff));
+      }} />
+    </div>
     <header className="admin-topbar statistics-header">
       <div><span className="admin-eyebrow">DETAILED RECORDS</span><h1>{title}</h1><p>Administrator-only statistics records.</p></div>
       {metric !== "auth-accounts" && <div className="statistics-controls"><Select size="sm" aria-label="Statistics period" value={period} options={PERIOD_OPTIONS} onChange={event => router.push(recordHref(metric, parsePeriod(event.target.value), undefined, visitorScope,nested))} /></div>}

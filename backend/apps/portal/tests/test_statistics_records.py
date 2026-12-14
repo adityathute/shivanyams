@@ -206,6 +206,16 @@ class StatisticsRecordTests(TestCase):
         self.assertEqual(result["scope_total"], 2)
         self.assertEqual(result["total"], 1)
 
+    def test_every_primary_metric_supports_full_scope_search(self):
+        self.website_event("browser", self.end - timedelta(minutes=1))
+        payload = statistics_payload("24h", now=self.end)
+        for metric in METRICS:
+            with self.subTest(metric=metric):
+                result = self.records(metric, q="no-match-xyz-999")
+                self.assertEqual(result["scope_total"], payload["metrics"][metric]["value"])
+                self.assertEqual(result["total"], 0)
+                self.assertEqual(result["results"], [])
+
     def test_filter_validation(self):
         for params in ({"sort": "invalid"}, {"device": "desktop"}, {"post_id": -1},
                        {"q": "x" * 201}, {"comment_id": 1}, {"tag": ""}):

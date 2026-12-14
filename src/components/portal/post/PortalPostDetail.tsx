@@ -3173,12 +3173,12 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                                         ) : null}
                                       </div>
                                       {jobDetails.education_mode === "per_post" && row.educationItems.length > 0 && (
-                                        <>
-                                          {row.details.length > 0 && <strong className="job-card-qualification">{getDetailLabel("qualification", language)}</strong>}
+                                        <div className={row.details.length ? "job-card-qualification" : undefined}>
+                                          {row.details.length > 0 && <strong>{getDetailLabel("qualification", language)}</strong>}
                                           <ul>
                                             {row.educationItems.map((item, itemIndex) => <li key={itemIndex}>{item}</li>)}
                                           </ul>
-                                        </>
+                                        </div>
                                       )}
                                       {row.details.length > 0 && (
                                         <dl className="job-card-requirements">

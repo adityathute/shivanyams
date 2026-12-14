@@ -39,6 +39,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from .activity_tracking import operating_system
 from .admin_identity import AdminIdentityDisplayMixin
 from .authentication import ShivanyaAuthNoCSRFAuthentication
 from .client_ip import get_client_ip
@@ -2551,6 +2552,7 @@ class TrackWebsiteView(APIView):
                 full_name=full_name[:240],
                 ip_address=ip_address,
                 browser=browser,
+                operating_system=operating_system(user_agent),
                 language=language,
                 device=device,
             )

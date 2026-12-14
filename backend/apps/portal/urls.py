@@ -11,6 +11,7 @@
 from django.urls import include, path
 from rest_framework.routers import DefaultRouter
 
+from .activity_tracking import TrackPortalActivity
 from .geoip_language import VisitorLanguage
 from .post_transfer import (
     PostTransferBulkExport,
@@ -149,6 +150,7 @@ urlpatterns = [
 
     # Website-wide page analytics
     path("website-views/", TrackWebsiteView.as_view(), name="track-website-view"),
+    path("portal-activity/", TrackPortalActivity.as_view(), name="track-portal-activity"),
     path("admin/website-analytics/", AdminWebsiteAnalytics.as_view(), name="admin-website-analytics"),
     # Admin dashboard statistics
     path("admin/stats/", AdminDashboardStats.as_view(), name="admin-dashboard-stats"),

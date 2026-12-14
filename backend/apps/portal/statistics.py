@@ -18,6 +18,7 @@ from django.db.models.functions import (
 )
 from django.utils import timezone
 
+from .advanced_statistics import advanced_statistics
 from .bot_verification import FEEDS, MAX_AGE
 from .models import (
     BotRangeSnapshot,
@@ -476,6 +477,7 @@ def statistics_payload(period, now=None, *, include_v2=False):
             "non_public": non_public_statistics(start, now),
             "visitor_behaviour": visitor_behaviour(start, now, identities),
             "reports": additional_reports(start, now),
+            "advanced": advanced_statistics(start, now, identities),
             "data_quality": {
                 "public_traffic": "Recorded public-classified events; historical traffic may include unclassified admin or bot activity.",
                 "identity": "Resolved browser and account identities, not verified individual people.",

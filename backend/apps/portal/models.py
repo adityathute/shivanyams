@@ -2084,6 +2084,7 @@ class WebsiteView(models.Model):
     full_name = models.CharField(max_length=240, blank=True)
     ip_address = models.GenericIPAddressField(null=True, blank=True)
     browser = models.CharField(max_length=40, default="Unknown")
+    operating_system = models.CharField(max_length=24, default="Unknown")
     language = models.CharField(
         max_length=2,
         choices=LanguageChoices.choices,
@@ -2277,3 +2278,25 @@ class ContactMessage(TimestampedModel):
     def __str__(self):
         return f"{self.get_submission_type_display()}: {self.subject}"
 
+
+
+class PortalActivity(models.Model):
+    """Optional, bounded first-party usage measurements; no tool inputs or file contents."""
+
+    id = models.UUIDField(primary_key=True, editable=False)
+    kind = models.CharField(max_length=16)
+    browser_key = models.CharField(max_length=76)
+    identity_key = models.CharField(max_length=76)
+    path = models.CharField(max_length=300, blank=True)
+    tool_key = models.CharField(max_length=120, blank=True)
+    started_at = models.DateTimeField(auto_now_add=True)
+    elapsed_seconds = models.PositiveIntegerField(default=0)
+    active_seconds = models.PositiveIntegerField(default=0)
+    scroll_percent = models.PositiveSmallIntegerField(null=True, blank=True)
+    video_percent = models.PositiveSmallIntegerField(null=True, blank=True)
+    ended = models.BooleanField(default=False)
+
+    class Meta:
+        indexes = [  # noqa: RUF012 - Django model Meta declaration
+            models.Index(fields=("kind", "started_at"), name="portal_activity_kind_time"),
+        ]

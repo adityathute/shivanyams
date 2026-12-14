@@ -12,12 +12,20 @@ from rest_framework.test import APIClient
 from apps.portal.authentication import ExternalAuthUser
 from apps.portal.models import (
     Category,
+    Comment,
+    CommentReaction,
+    CommentReport,
     ExcludedTrafficEvent,
     NewsletterSubscription,
     Post,
     PostQuestion,
+    PostReaction,
+    PostReport,
+    PostShare,
+    PostVersion,
     PostView,
     PostVisitor,
+    SavedPost,
     WebsiteView,
     WebsiteVisitor,
 )
@@ -85,6 +93,49 @@ class StatisticsRecordTests(TestCase):
         self.assertEqual(payload["metrics"]["subscribers"]["value"], 1)
         self.assertEqual(payload["traffic"]["website"]["views_by_kind"]["admin"], 1)
 
+    def test_nested_traffic_history_uses_same_period(self):
+        self.website_event("visitor", self.end - timedelta(days=2))
+        self.website_event("visitor", self.end - timedelta(minutes=2))
+        self.website_event("other", self.end - timedelta(minutes=1))
+        result = self.records("website_views", visitor_id=browser_key("visitor"), path="/jobs")
+        self.assertEqual(result["total"], 1)
+        self.assertEqual(result["results"][0]["visitor_id"], browser_key("visitor"))
+        self.assertEqual(result["filters"]["path"], "/jobs")
+
+    def test_nonempty_engagement_and_status_records(self):
+        comment = Comment.objects.create(post=self.post, user_auth_id="one", content="Question")
+        Comment.objects.create(post=self.post, user_auth_id="two", parent=comment, content="Reply")
+        PostReaction.objects.create(post=self.post, user_auth_id="one", reaction="like")
+        CommentReaction.objects.create(comment=comment, user_auth_id="two", reaction="like")
+        PostReaction.objects.create(post=self.post, user_auth_id="two", reaction="dislike")
+        PostReport.objects.create(post=self.post, reporter_auth_id="one", reason="other")
+        CommentReport.objects.create(comment=comment, reporter_auth_id="two", reason="other")
+        PostShare.objects.create(post=self.post, channel="copy")
+        SavedPost.objects.create(post=self.post, user_auth_id="one")
+        for model in (Comment, PostReaction, CommentReaction, PostReport, CommentReport, PostShare, SavedPost):
+            model.objects.all().update(created_at=self.end - timedelta(minutes=1))
+        published = Post.objects.create(
+            category=self.category, title_en="Edited fixture", slug="edited-fixture",
+            owner_auth_id="owner", status=Post.Status.PUBLISHED,
+        )
+        PostVersion.objects.create(post=published, version_number=1, is_published=True, created_by_auth_id="owner")
+        PostVersion.objects.create(post=published, version_number=2, created_by_auth_id="owner")
+        Post.objects.create(category=self.category, title_en="Review", slug="review-fixture",
+                            owner_auth_id="owner", status=Post.Status.PENDING_REVIEW)
+        payload = statistics_payload("24h", now=self.end)
+        expected = {"likes": 2, "dislikes": 1, "comments": 1, "replies": 1,
+                    "reports": 2, "shares": 1, "saved": 1, "edited": 1, "drafts": 1, "review": 1}
+        for metric, count in expected.items():
+            with self.subTest(metric=metric):
+                result = self.records(metric, limit=1)
+                self.assertEqual(payload["metrics"][metric]["value"], count)
+                self.assertEqual(result["total"], count)
+                self.assertEqual(len(result["results"]), 1)
+                if count > 1:
+                    next_result = self.records(metric, limit=1, offset=result["next_offset"])
+                    self.assertEqual(len(next_result["results"]), 1)
+                    self.assertNotEqual(result["results"][0]["source"], next_result["results"][0]["source"])
+
     def test_pagination_beyond_legacy_limit(self):
         visitor = WebsiteVisitor.objects.create(visitor_id=browser_key("many"))
         WebsiteView.objects.bulk_create([
@@ -101,7 +152,8 @@ class StatisticsRecordTests(TestCase):
 
     def test_validation_and_permissions(self):
         for params in ({"metric": "bad"}, {"period": "bad"}, {"limit": 501},
-                       {"offset": -1}, {"as_of": "2026-01-01"}, {"as_of": "bad"}):
+                       {"offset": -1}, {"offset": 2147483648}, {"as_of": "2026-01-01"}, {"as_of": "bad"},
+                       {"metric": "tags", "visitor_id": "x"}):
             with self.subTest(params=params):
                 response = self.client.get(self.url, {"metric": "tags", **params})
                 self.assertEqual(response.status_code, 400)

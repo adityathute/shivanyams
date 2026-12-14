@@ -22,7 +22,8 @@ def traffic_totals(identities=None, *, lower=None, upper=None):
     for source, model in (("website", WebsiteView), ("post", PostView)):
         post = source == "post"
         events = traffic_scope(model.objects.all(), lower, upper)
-        keys = identities.event_identity_keys(events, post=post)
+        keys = (identities.identity_keys(post=post) if lower is None and upper is None
+                else identities.event_identity_keys(events, post=post))
         public = events.aggregate(
             registered=Count("pk", filter=~Q(auth_user_id="")),
             anonymous=Count("pk", filter=Q(auth_user_id="")),

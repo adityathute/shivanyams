@@ -9,6 +9,8 @@ are changed.
 - GET admin/statistics/records/?metric=website_views&period=30&as_of=<end>&offset=0&limit=50
   accepts all 18 metric keys and returns total, results, next_offset, snapshot,
   start and end. Limit is 1–500 per request; there is no 500-record total cap.
+  For nested traffic records, use visitor_id, website path, or post_id filters
+  with the original period and cutoff.
 - GET admin/statistics/auth-accounts/?page=1
   uses the existing Auth users.read endpoint with the verified caller's token.
   If Auth is unavailable or access is denied, total is null, never zero.

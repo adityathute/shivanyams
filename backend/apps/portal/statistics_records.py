@@ -42,8 +42,8 @@ def pagination(params):
         limit = int(params.get("limit", "50"))
     except (TypeError, ValueError) as exc:
         raise ValidationError({"pagination": "Invalid offset or limit."}) from exc
-    if offset < 0 or not 1 <= limit <= 500:
-        raise ValidationError({"pagination": "Offset must be nonnegative and limit between 1 and 500."})
+    if not 0 <= offset <= 2147483647 or not 1 <= limit <= 500:
+        raise ValidationError({"pagination": "Offset outside supported range or limit not between 1 and 500."})
     return offset, limit
 
 
@@ -51,7 +51,7 @@ def pagination(params):
 POST_FIELDS = ("post_id", "post__title_en", "post__slug", "post__category__slug")
 COMMENT_FIELDS = ("comment_id", "comment__parent_id", "comment__post_id", "comment__post__title_en", "comment__post__slug")
 FIELDS = {
-    "question": (*POST_FIELDS, "status", "user_auth_id", "author_name", "question", "answered_at"),
+    "question": (*POST_FIELDS, "status", "user_auth_id", "author_name", "question", "answer", "answer_visibility", "answered_at"),
     "post_reaction": (*POST_FIELDS, "user_auth_id", "reaction"),
     "comment_reaction": (*COMMENT_FIELDS, "user_auth_id", "reaction"),
     "comment": (*POST_FIELDS, "parent_id", "user_auth_id", "author_name", "content", "status"),
@@ -73,13 +73,42 @@ def tagged_records(source, query):
         yield {**row, "source": source}
 
 
-def metric_records(scope, metric, offset, limit):
+def traffic_records_query(scope, metric, params):
+    """Allow nested histories without dropping the parent dashboard window."""
+    post = metric in ("post_views", "post_visitors")
+    query = scope.views(post=post)
+    visitor = params.get("visitor_id")
+    path = params.get("path")
+    post_id = params.get("post_id")
+    if visitor is not None:
+        if not visitor or len(visitor) > 128:
+            raise ValidationError({"visitor_id": "Invalid visitor identity."})
+        query = query.filter(pk__in=scope.identities.event_query(visitor, post=post).values("pk"))
+    if path is not None:
+        if post or not path.startswith("/") or len(path) > 1000:
+            raise ValidationError({"path": "Use a website path for website traffic."})
+        query = query.filter(path=path)
+    if post_id is not None:
+        try:
+            pk = int(post_id)
+        except (TypeError, ValueError) as exc:
+            raise ValidationError({"post_id": "Invalid post ID."}) from exc
+        if not post or not 1 <= pk <= 9223372036854775807:
+            raise ValidationError({"post_id": "Use a valid post ID for post traffic."})
+        query = query.filter(post_id=pk)
+    return query
+
+
+def metric_records(scope, metric, offset, limit, params):
+    traffic_metrics = ("users", "website_visitors", "post_visitors", "website_views", "post_views")
+    if metric not in traffic_metrics and any(key in params for key in ("visitor_id", "path", "post_id")):
+        raise ValidationError({"filters": "Traffic filters require a traffic metric."})
     if metric == "tags":
         rows = tag_rows()
         return len(rows), rows[offset:offset + limit]
     if metric in ("users", "website_visitors", "post_visitors"):
         post = metric == "post_visitors"
-        rows = scope.identities.rows(post=post, events=scope.views(post=post))
+        rows = scope.identities.rows(post=post, events=traffic_records_query(scope, metric, params))
         if metric == "users":
             rows = [row for row in rows if row["auth_user_id"]]
         total = len(rows)
@@ -89,11 +118,12 @@ def metric_records(scope, metric, offset, limit):
         return total, result
     if metric in ("website_views", "post_views"):
         post = metric == "post_views"
-        query = scope.views(post=post)
+        query = traffic_records_query(scope, metric, params)
         total = query.count()
-        events = list(query.select_related(
-            "visitor", *("post__category",) if post else (),
-        ).order_by("-viewed_at", "-pk")[offset:offset + limit])
+        relations = ("visitor", "post__category") if post else ("visitor",)
+        events = list(query.select_related(*relations).order_by(
+            "-viewed_at", "-pk",
+        )[offset:offset + limit])
         rows = scope.identities.event_rows(events, post=post)
         for row, event in zip(rows, events, strict=True):
             row["id"] = event.pk
@@ -112,6 +142,11 @@ def metric_records(scope, metric, offset, limit):
         streams = [tagged_records(source, query) for source, query in sources]
         ordered = merge(*streams, key=lambda row: (row["created_at"], row["source"], row["id"]), reverse=True)
         rows = list(islice(ordered, offset, offset + limit))
+    for row in rows:
+        if row.get("user_auth_id") and "author_name" not in row:
+            row["user_name"] = ""
+        if row.get("reporter_auth_id"):
+            row["reporter_name"] = ""
     return total, rows
 
 
@@ -126,11 +161,12 @@ class AdminStatisticsRecords(AdminIdentityDisplayMixin, APIView):
         period, lower, upper = record_window(params)
         offset, limit = pagination(params)
         scope = StatisticsScope(lower, upper)
-        total, rows = metric_records(scope, metric, offset, limit)
+        total, rows = metric_records(scope, metric, offset, limit, params)
         response = Response({
             "metric": metric, "period": period, "start": lower, "end": upper,
             "snapshot": metric in SNAPSHOTS, "total": total, "offset": offset,
             "limit": limit, "next_offset": offset + limit if offset + limit < total else None,
+            "filters": {key: params[key] for key in ("visitor_id", "path", "post_id") if key in params},
             "results": rows,
         })
         response["Cache-Control"] = "private, no-store"

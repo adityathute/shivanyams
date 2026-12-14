@@ -11,6 +11,10 @@ Cleanup Info: Verified Python cleanup and initial service inventory. UI/SDK/cust
 -->
 # SHIVANYAMS V2 — Project Reports
 
+## v1.0.14 development — Exam and admit card listings
+
+Responsive date columns on Home, category pages and shared sidebars. Same-month runs of three or more single exam dates collapse for display only. Ten deadline tests passed using Node type stripping. Browser verification pending.
+
 ## v1.0.14 development — Mobile popular tags
 
 Admit Cards and Exams use single-line ellipsis within two mobile rows. CSS sizing checks passed. Device verification pending.

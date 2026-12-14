@@ -152,3 +152,18 @@ test("admit card badges prioritize confirmed exam schedules and valid release li
   assert.equal(getWorkflowListingDate({ type: "admit", admit_card_details: { release_date: "2026-12-04" } }, "en", now).label, "Admit Card Tomorrow");
   assert.equal(getWorkflowListingDate({ type: "admit", admit_card_details: { release_date: "2026-12-01", download_url: "javascript:alert(1)" } }, "en", now).label, "Coming Soon");
 });
+
+test("admit schedules compact runs of three or more without changing exam status", () => {
+  const listing = (days, language = "en") => getWorkflowListingDate({
+    type: "admit",
+    important_dates: days.map(day => ({
+      date_type: "exam_date", date_format: "single", date: `2026-12-${day}`,
+    })),
+  }, language, Date.parse("2026-12-16T05:00:00Z"));
+  const run = listing([21, 18, 16, 14, 15, 17, 16]);
+  assert.equal(run.displayDate, "14-18 & 21 Dec 2026");
+  assert.equal(run.label, "Exam Today");
+  assert.equal(listing([14, 15, 18, 21]).displayDate, "14, 15, 18 & 21 Dec 2026");
+  assert.equal(listing([14, 15, 16, 19, 20, 21], "mr").displayDate, "14-16 & 19-21 डिसेंबर 2026");
+  assert.equal(listing([14, 15], "hi").displayDate, "14 & 15 दिसंबर 2026");
+});

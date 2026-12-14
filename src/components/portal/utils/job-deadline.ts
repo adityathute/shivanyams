@@ -228,7 +228,16 @@ export function getWorkflowListingDate(item: Item, language: string, now = Date.
         if (next.month !== first.month || next.year !== first.year) break;
         end++;
       }
-      const days = schedule.slice(i, end).map(row => parts(row.start).day);
+      // Compact only the label. Keep every sitting for today's badge and the next exam.
+      const dates = [...new Set(schedule.slice(i, end).map(row => parts(row.start).day))];
+      const days: string[] = [];
+      for (let start = 0; start < dates.length;) {
+        let last = start;
+        while (last + 1 < dates.length && Number(dates[last + 1]) === Number(dates[last]) + 1) last++;
+        if (last - start >= 2) days.push(`${dates[start]}-${dates[last]}`);
+        else days.push(...dates.slice(start, last + 1));
+        start = last + 1;
+      }
       const joined = days.length === 1 ? days[0]
         : days.length === 2 ? days.join(dateJoin)
         : `${days.slice(0, -1).join(", ")}${dateJoin}${days[days.length - 1]}`;

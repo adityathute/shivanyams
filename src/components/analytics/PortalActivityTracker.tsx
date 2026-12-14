@@ -87,6 +87,8 @@ export function PortalActivityTracker() {
       } catch { /* Ignore malformed links. */ }
     };
     flush();
+    // Capture short real foreground visits before the regular heartbeat.
+    const firstSample = window.setTimeout(() => { if (visible) flush(); }, 2000);
     const interval = window.setInterval(() => {
       if (visible) flush();
     }, 15_000);
@@ -100,6 +102,7 @@ export function PortalActivityTracker() {
     document.addEventListener("auxclick", onSchemeClick);
     window.addEventListener("pagehide", onPageHide);
     return () => {
+      window.clearTimeout(firstSample);
       window.clearInterval(interval);
       document.removeEventListener("pointerdown", interact);
       document.removeEventListener("keydown", interact);

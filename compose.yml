@@ -17,6 +17,7 @@ services:
     env_file: ${SHIV_ENV_FILE:-.env.production}
     environment:
       PORTAL_GEOIP_CITY_PATH: /app/geoip/GeoLite2-City.mmdb
+      PORTAL_GEOIP_ANONYMOUS_PATH: /app/geoip/GeoIP2-Anonymous-IP.mmdb
     ports: ['127.0.0.1:8001:8000']
     networks:
       shared:

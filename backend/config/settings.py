@@ -21,7 +21,9 @@ PORTAL_GEOIP_CITY_PATH = config(
     "PORTAL_GEOIP_CITY_PATH", default=str(BASE_DIR / "geoip" / "GeoLite2-City.mmdb")
 )
 # Optional locally licensed Anonymous IP database. Never transmit visitor IPs.
-PORTAL_GEOIP_ANONYMOUS_PATH = config("PORTAL_GEOIP_ANONYMOUS_PATH", default="")
+PORTAL_GEOIP_ANONYMOUS_PATH = config(
+    "PORTAL_GEOIP_ANONYMOUS_PATH", default=str(BASE_DIR / "geoip" / "GeoIP2-Anonymous-IP.mmdb")
+)
 
 INSTALLED_APPS = [
     "django.contrib.admin",

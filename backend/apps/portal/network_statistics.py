@@ -67,12 +67,15 @@ def anonymous_network_report(web):
                     listed += views
                 for name in flags:
                     counts[name] += views
+    except FileNotFoundError:
+        result["reason"] = "Anonymous IP database file is missing. Place GeoIP2-Anonymous-IP.mmdb in the configured geoip directory."
+        return result
     except (OSError, ValueError, maxminddb.InvalidDatabaseError):
         result["reason"] = "Anonymous IP database could not be opened or read."
         return result
     result.update(
         available=True, checked_views=checked, unclassified_views=total - checked,
-        listed_views=listed, not_listed_views=checked - listed,
+        listed_views=listed if checked else None, not_listed_views=checked - listed if checked else None,
         categories=[{"category": name, "views": count} for name, count in counts.items()],
         reason=None if checked else "Database loaded, but no eligible public IP views were checked.",
     )

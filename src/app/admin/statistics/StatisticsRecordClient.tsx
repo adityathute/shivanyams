@@ -80,7 +80,6 @@ function RecordModal({ row, metric, period, cutoff, nested, visitorScope, onDism
       <header className="statistics-modal-header"><div><span>DETAILED RECORD</span><h2 id="statistics-record-modal-title">{recordTitle(metric)}</h2></div>
       <button type="button" aria-label="Close record details" className="statistics-modal-close" onClick={onDismiss}>×</button></header>
       <div className="statistics-modal-body"><RowDetails row={row} metric={metric} period={period} cutoff={cutoff} nested={nested} visitorScope={visitorScope}/></div>
-      <footer className="statistics-modal-footer"><button type="button" className="admin-secondary-button" onClick={onDismiss}>Close</button></footer>
     </section>
   </dialog>;
 }

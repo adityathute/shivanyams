@@ -150,6 +150,65 @@ class StatisticsRecordTests(TestCase):
                     self.assertEqual(len(next_result["results"]), 1)
                     self.assertNotEqual(result["results"][0]["source"], next_result["results"][0]["source"])
 
+    def test_search_filter_sort_and_nested_scope(self):
+        other = Post.objects.create(category=self.category, owner_auth_id="owner",
+                                    title_en="Different", slug="different", meta_keywords=["JOBs"])
+        first = PostShare.objects.create(post=self.post, channel="copy")
+        second = PostShare.objects.create(post=self.post, channel="whatsapp")
+        third = PostShare.objects.create(post=other, channel="copy")
+        for event, minutes in ((first, 3), (second, 2), (third, 1)):
+            PostShare.objects.filter(pk=event.pk).update(created_at=self.end - timedelta(minutes=minutes))
+        result = self.records("shares", q="Fixture", channel="copy", sort="oldest")
+        self.assertEqual(result["scope_total"], 3)
+        self.assertEqual(result["total"], 1)
+        self.assertEqual(result["results"][0]["id"], first.pk)
+        scoped = self.records("shares", post_id=self.post.pk, sort="oldest")
+        self.assertEqual(scoped["total"], 2)
+        self.assertEqual([row["id"] for row in scoped["results"]], [first.pk, second.pk])
+        tags = self.records("tags", q="jobs", sort="name_asc")
+        self.assertEqual(tags["total"], 1)
+        self.assertEqual(tags["scope_total"], 2)
+        self.assertEqual(tags["results"][0]["count"], 2)
+        nested = self.records("tags", tag="jObS", sort="newest", limit=1)
+        self.assertEqual(nested["total"], 2)
+        self.assertEqual(nested["next_offset"], 1)
+        self.assertEqual(len(self.records("tags", tag="jobs", offset=1, limit=1)["results"]), 1)
+
+    def test_visitor_filters_and_order_apply_before_pagination(self):
+        for minute in (5, 3):
+            self.website_event("many", self.end - timedelta(minutes=minute))
+        self.website_event("one", self.end - timedelta(minutes=1))
+        result = self.records("website_visitors", sort="views_desc", limit=1)
+        self.assertEqual(result["total"], 2)
+        self.assertEqual(result["results"][0]["total_views"], 2)
+        result = self.records("website_views", q="/jobs", sort="oldest", limit=1)
+        self.assertEqual(result["total"], 3)
+        self.assertEqual(result["scope_total"], 3)
+        result = self.records("website_visitors", q="no-such-visitor")
+        self.assertEqual(result["total"], 0)
+        self.assertEqual(result["scope_total"], 2)
+
+    def test_nested_comment_and_mixed_sources(self):
+        parent = Comment.objects.create(post=self.post, user_auth_id="a", content="Parent")
+        child = Comment.objects.create(post=self.post, user_auth_id="b", content="Reply", parent=parent)
+        reaction = CommentReaction.objects.create(comment=parent, user_auth_id="b", reaction="like")
+        PostReaction.objects.create(post=self.post, user_auth_id="a", reaction="like")
+        for model in (Comment, CommentReaction, PostReaction):
+            model.objects.all().update(created_at=self.end - timedelta(minutes=1))
+        result = self.records("replies", comment_id=parent.pk)
+        self.assertEqual(result["results"][0]["id"], child.pk)
+        result = self.records("likes", comment_id=parent.pk, target="comment")
+        self.assertEqual(result["total"], 1)
+        self.assertEqual(result["results"][0]["id"], reaction.pk)
+        result = self.records("likes", target="post")
+        self.assertEqual(result["scope_total"], 2)
+        self.assertEqual(result["total"], 1)
+
+    def test_filter_validation(self):
+        for params in ({"sort": "invalid"}, {"device": "desktop"}, {"post_id": -1},
+                       {"q": "x" * 201}, {"comment_id": 1}, {"tag": ""}):
+            self.assertEqual(self.client.get(self.url, {"metric": "tags", **params}).status_code, 400)
+
     def test_pagination_beyond_legacy_limit(self):
         visitor = WebsiteVisitor.objects.create(visitor_id=browser_key("many"))
         WebsiteView.objects.bulk_create([

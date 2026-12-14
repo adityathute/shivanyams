@@ -13,6 +13,7 @@ from rest_framework.views import APIView
 from .admin_identity import AdminIdentityDisplayMixin
 from .permissions import IsPortalAdmin
 from .statistics_scope import METRICS, PERIODS, SNAPSHOTS, StatisticsScope, period_bounds, tag_rows
+from .statistics_record_filters import RecordFilters
 
 
 def record_window(params):
@@ -50,27 +51,28 @@ def pagination(params):
 
 # Explicit fields: never expose arbitrary model columns through the API.
 POST_FIELDS = ("post_id", "post__title_en", "post__slug", "post__category__slug")
-COMMENT_FIELDS = ("comment_id", "comment__parent_id", "comment__post_id", "comment__post__title_en", "comment__post__slug")
+COMMENT_FIELDS = ("comment_id", "comment__parent_id", "comment__post_id", "comment__post__title_en", "comment__post__slug", "comment__post__category__slug", "comment__content")
 FIELDS = {
-    "question": (*POST_FIELDS, "status", "user_auth_id", "author_name", "question", "answer", "answer_visibility", "answered_at"),
+    "question": (*POST_FIELDS, "status", "user_auth_id", "author_name", "question", "answer", "answer_visibility", "answered_at", "language"),
     "post_reaction": (*POST_FIELDS, "user_auth_id", "reaction"),
     "comment_reaction": (*COMMENT_FIELDS, "user_auth_id", "reaction"),
-    "comment": (*POST_FIELDS, "parent_id", "user_auth_id", "author_name", "content", "status"),
+    "comment": (*POST_FIELDS, "parent_id", "user_auth_id", "author_name", "content", "status", "language", "is_admin_reply", "edited"),
     "share": (*POST_FIELDS, "user_auth_id", "visitor_id", "channel"),
     "saved": (*POST_FIELDS, "user_auth_id"),
     "post_report": (*POST_FIELDS, "reporter_auth_id", "reason", "details", "status"),
     "comment_report": (*COMMENT_FIELDS, "reporter_auth_id", "reason", "details", "status"),
     "subscriber": ("email", "user_auth_id", "language", "is_active", "updated_at"),
-    "post": ("title_en", "slug", "category__slug", "status", "updated_at"),
+    "post": ("title_en", "slug", "category__slug", "status", "updated_at", "owner_auth_id", "published_at", "is_active"),
 }
 
 
-def source_records(source, query):
-    return query.order_by("-created_at", "-pk").values("id", "created_at", *FIELDS[source])
+def source_records(source, query, newest=True):
+    order = ("-created_at", "-pk") if newest else ("created_at", "pk")
+    return query.order_by(*order).values("id", "created_at", *FIELDS[source])
 
 
-def tagged_records(source, query):
-    for row in source_records(source, query).iterator(chunk_size=500):
+def tagged_records(source, query, newest):
+    for row in source_records(source, query, newest).iterator(chunk_size=500):
         yield {**row, "source": source}
 
 
@@ -103,15 +105,17 @@ def traffic_records_query(scope, metric, params):
 
 
 def metric_records(scope, metric, offset, limit, params):
-    traffic_metrics = ("users", "website_visitors", "post_visitors", "website_views", "post_views")
-    if metric not in traffic_metrics and any(key in params for key in ("visitor_id", "path", "post_id")):
-        raise ValidationError({"filters": "Traffic filters require a traffic metric."})
+    filters = RecordFilters(metric, params)
     visitor_scope = params.get("visitor_scope")
     if visitor_scope is not None and (metric != "website_visitors" or visitor_scope not in ("anonymous", "active")):
         raise ValidationError({"visitor_scope": "Use anonymous or active for website visitors."})
     if metric == "tags":
+        if filters.tag:
+            return filters.tag_posts(offset, limit)
         rows = tag_rows()
-        return len(rows), rows[offset:offset + limit]
+        scope_total = len(rows)
+        rows = filters.tag_rows(rows)
+        return len(rows), rows[offset:offset + limit], scope_total
     if metric in ("users", "website_visitors", "post_visitors"):
         post = metric == "post_visitors"
         rows = scope.identities.rows(post=post, events=traffic_records_query(scope, metric, params))
@@ -119,19 +123,22 @@ def metric_records(scope, metric, offset, limit, params):
             rows = [row for row in rows if row["auth_user_id"]]
         elif visitor_scope == "anonymous":
             rows = [row for row in rows if not row["auth_user_id"]]
+        scope_total = len(rows)
+        rows = filters.visitor_rows(rows)
         total = len(rows)
         result = []
         for row in rows[offset:offset + limit]:
             result.append({key: value for key, value in row.items() if key != "pages"})
-        return total, result
+        return total, result, scope_total
     if metric in ("website_views", "post_views"):
         post = metric == "post_views"
         query = traffic_records_query(scope, metric, params)
-        total = query.count()
+        scope_total = query.count()
+        query = filters.view_query(query, post)
+        total = query.count() if filters.narrowed else scope_total
         relations = ("visitor", "post__category") if post else ("visitor",)
-        events = list(query.select_related(*relations).order_by(
-            "-viewed_at", "-pk",
-        )[offset:offset + limit])
+        order = ("-viewed_at", "-pk") if filters.sort == "newest" else ("viewed_at", "pk")
+        events = list(query.select_related(*relations).order_by(*order)[offset:offset + limit])
         rows = scope.identities.event_rows(events, post=post)
         for row, event in zip(rows, events, strict=True):
             row["id"] = event.pk
@@ -140,22 +147,25 @@ def metric_records(scope, metric, offset, limit, params):
                            path=f"/{event.post.category.slug}/{event.post.slug}")
             else:
                 row["path"] = event.path
-        return total, rows
-    sources = scope.sources(metric)
-    total = sum(query.count() for _, query in sources)
+        return total, rows, scope_total
+    sources = [(source, filters.nested_source(source, query)) for source, query in scope.sources(metric)]
+    scope_total = sum(query.count() for _, query in sources)
+    sources = [(source, filters.source_query(source, query)) for source, query in sources]
+    total = sum(query.count() for _, query in sources) if filters.narrowed else scope_total
+    newest = filters.sort == "newest"
     if len(sources) == 1:
         source, query = sources[0]
-        rows = [{**row, "source": source} for row in source_records(source, query)[offset:offset + limit]]
+        rows = [{**row, "source": source} for row in source_records(source, query, newest)[offset:offset + limit]]
     else:
-        streams = [tagged_records(source, query) for source, query in sources]
-        ordered = merge(*streams, key=lambda row: (row["created_at"], row["source"], row["id"]), reverse=True)
+        streams = [tagged_records(source, query, newest) for source, query in sources]
+        ordered = merge(*streams, key=lambda row: (row["created_at"], row["source"], row["id"]), reverse=newest)
         rows = list(islice(ordered, offset, offset + limit))
     for row in rows:
         if row.get("user_auth_id") and "author_name" not in row:
             row["user_name"] = ""
         if row.get("reporter_auth_id"):
             row["reporter_name"] = ""
-    return total, rows
+    return total, rows, scope_total
 
 
 class AdminStatisticsRecords(AdminIdentityDisplayMixin, APIView):
@@ -169,12 +179,14 @@ class AdminStatisticsRecords(AdminIdentityDisplayMixin, APIView):
         period, lower, upper = record_window(params)
         offset, limit = pagination(params)
         scope = StatisticsScope(lower, upper)
-        total, rows = metric_records(scope, metric, offset, limit, params)
+        total, rows, scope_total = metric_records(scope, metric, offset, limit, params)
         response = Response({
             "metric": metric, "period": period, "start": lower, "end": upper,
-            "snapshot": metric in SNAPSHOTS, "total": total, "offset": offset,
+            "snapshot": metric in SNAPSHOTS, "total": total, "scope_total": scope_total, "offset": offset,
             "limit": limit, "next_offset": offset + limit if offset + limit < total else None,
-            "filters": {key: params[key] for key in ("visitor_id", "path", "post_id", "visitor_scope") if key in params},
+            "filters": {key: params[key] for key in ("visitor_id", "path", "post_id", "visitor_scope", "comment_id", "tag",
+                                                          "q", "sort", "device", "language", "visitor_type", "view_type",
+                                                          "category", "answered", "target", "status", "channel") if key in params},
             "results": rows,
         })
         response["Cache-Control"] = "private, no-store"

@@ -111,7 +111,7 @@ function RecordTable({ metric, period, initialCutoff, visitorScope, nested }: {
     }).finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
   }, [auth, registrations, metric, period, request, visitorScope, nestedKey]);
-  const detail = result && "snapshot" in result ? result : null;
+  const detail = result && "next_offset" in result ? result : null;
   const accounts = result && "available" in result ? result : null;
   const rows = loading ? [] : result?.results ?? [];
   const total = loading ? undefined : result?.total;

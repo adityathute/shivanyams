@@ -4348,10 +4348,16 @@
   font-size: 14px;
   line-height: 1.5;
 }
-.job-card-requirements {
-  margin: 9px 0 0;
+.job-card-qualification {
+  display: block;
+}
+.job-card-qualification,
+.portal-education-post-heading + .job-card-requirements {
   padding-top: 8px;
   border-top: 1px solid var(--border-color, #e5e7eb);
+}
+.job-card-requirements {
+  margin: 9px 0 0;
   overflow-wrap: anywhere;
 }
 .job-card-requirements > div {

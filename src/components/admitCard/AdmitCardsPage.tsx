@@ -46,7 +46,7 @@ export function AdmitCardsPage() {
     [data.items],
   );
 
-  const { filter, setFilter, visiblePosts } = useCategoryListingFilter(admitCards);
+  const { filter, setFilter, visiblePosts, now } = useCategoryListingFilter(admitCards, "exam-priority");
 
   const popularTags = useMemo(() => {
     const counts = new Map<string, number>();
@@ -110,7 +110,7 @@ export function AdmitCardsPage() {
             <div className="update-list">
               {visiblePosts.length ? (
                 visiblePosts.map((item) => {
-                  const workflowDate = getWorkflowListingDate(item, language);
+                  const workflowDate = getWorkflowListingDate(item, language, now);
                   return (
                   <a
                     className={`update-row${workflowDate ? " update-row-has-deadline update-row-workflow-date" : ""}`}
@@ -145,7 +145,7 @@ export function AdmitCardsPage() {
               ) : data.failedTypes?.includes("admit") && data.error ? (
                 <PortalEmptyState title={data.error || "Unable to load content right now."} icon={categoryConfig["admit-cards"].icon} />
               ) : (
-                <PortalEmptyState title={filter !== "latest" ? getCategoryFilterEmptyText(language) : t("noAdmitCardsAvailable")} description={language === "en" ? "New admit cards will appear here as soon as they are published." : language === "mr" ? "नवीन हॉल तिकीट प्रकाशित झाल्यावर येथे दिसतील." : "नए एडमिट कार्ड प्रकाशित होते ही यहाँ दिखाई देंगे।"} icon={categoryConfig["admit-cards"].icon} />
+                <PortalEmptyState title={filter !== "latest" && filter !== "exam-priority" ? getCategoryFilterEmptyText(language) : t("noAdmitCardsAvailable")} description={language === "en" ? "New admit cards will appear here as soon as they are published." : language === "mr" ? "नवीन हॉल तिकीट प्रकाशित झाल्यावर येथे दिसतील." : "नए एडमिट कार्ड प्रकाशित होते ही यहाँ दिखाई देंगे।"} icon={categoryConfig["admit-cards"].icon} />
               )}
             </div>
           </section>

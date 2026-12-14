@@ -27,7 +27,7 @@ import {
 } from "shivanya-ui";
 
 import type { ImportantDate, Item, ItemType } from "../data/portal-data";
-import { getJobApplicationDeadline, getCurrentRecruitmentDeadline } from "../utils/job-deadline";
+import { sortAdmitCards, getJobApplicationDeadline, getCurrentRecruitmentDeadline } from "../utils/job-deadline";
 import { isPortalCategoryEnabled } from "../../../features/category-access";
 import { ToolIcon } from "../../tools/icons";
 import "../../tools/utilities.css";
@@ -202,7 +202,7 @@ export function CategoryGrid({ language = "mr" }: { language?: Language }) {
 }
 
 type CategoryFilterType = "job" | "scheme" | "examination" | "admit" | "result" | "guide" | "tool";
-type CategoryFilter = "current-recruitment" | "latest" | "popular" | "oldest" | "active" | "closing" | "closed" | "upcoming" | "completed" | "available" | "ongoing" | "postponed" | "cancelled" | "admit_card_released" | "result_declared";
+type CategoryFilter = "exam-priority" | "today" | "current-recruitment" | "latest" | "popular" | "oldest" | "active" | "closing" | "closed" | "upcoming" | "completed" | "available" | "ongoing" | "postponed" | "cancelled" | "admit_card_released" | "result_declared";
 type FilterLabels = Record<Language, string>;
 
 const latestFilterLabels: Record<CategoryFilterType, FilterLabels> = {
@@ -241,7 +241,13 @@ const categoryStatusOptions: Partial<Record<CategoryFilterType, { value: Categor
     { value: "postponed", label: { en: "Postponed", mr: "पुढे ढकललेल्या परीक्षा", hi: "स्थगित" } },
     { value: "cancelled", label: { en: "Cancelled", mr: "रद्द झालेल्या परीक्षा", hi: "रद्द" } },
   ],
-  admit: [{ value: "available", label: { en: "Available Now", mr: "सध्या उपलब्ध", hi: "अभी उपलब्ध" } }],
+  admit: [
+    { value: "available", label: { en: "Available Now", mr: "सध्या उपलब्ध", hi: "अभी उपलब्ध" } },
+    { value: "today", label: { en: "Exam Today", mr: "आज परीक्षा", hi: "आज परीक्षा" } },
+    { value: "ongoing", label: { en: "Ongoing Exams", mr: "सुरू असलेल्या परीक्षा", hi: "चल रही परीक्षाएँ" } },
+    { value: "upcoming", label: { en: "Upcoming Exams", mr: "आगामी परीक्षा", hi: "आगामी परीक्षाएँ" } },
+    { value: "completed", label: { en: "Completed Exams", mr: "पूर्ण झालेल्या परीक्षा", hi: "समाप्त परीक्षाएँ" } },
+  ],
 };
 
 const examDateTypes = new Set(["preliminary_exam", "main_exam", "other_exam", "exam_date"]);
@@ -299,24 +305,14 @@ function matchesCategoryStatus(item: Item, filter: CategoryFilter, today: number
     if (filter === "upcoming") return ranges.some((range) => range !== null && (item.type === "examination" ? range.start > today : range.end >= today));
     return ranges.length > 0 && ranges.every((range) => range !== null && range.end < today);
   }
-  if (filter === "available") {
-    const details = item.admit_card_details;
-    const releaseEntry = item.important_dates?.find((entry) => entry.date_type === "admit_card");
-    const release = releaseEntry ? dateBounds(releaseEntry)?.start ?? null : calendarDay(details?.release_date);
-    const examEntries = (item.important_dates || []).filter((entry) => examDateTypes.has(entry.date_type));
-    const examEnds = examEntries.map((entry) => dateBounds(entry)?.end ?? null);
-    const expiry = calendarDay(item.end_date) ?? (examEntries.length
-      ? (examEnds.every((end) => end !== null) ? Math.max(...examEnds.map((end) => end!)) : null)
-      : calendarDay(details?.examination_date || item.event_date));
-    const hasLink = [details?.download_url, details?.login_url].some((value) => {
-      try { return ["http:", "https:"].includes(new URL(value || "").protocol); } catch { return false; }
-    });
-    return hasLink && release !== null && expiry !== null && release <= today && expiry >= today;
-  }
   return true;
 }
 
 function filterCategoryPosts(items: Item[], filter: CategoryFilter, now: number): Item[] {
+  if (filter === "exam-priority" || filter === "today" || filter === "available"
+    || (items[0]?.type === "admit" && (filter === "ongoing" || filter === "upcoming" || filter === "completed"))) {
+    return sortAdmitCards(items, filter, now);
+  }
   if (filter === "current-recruitment") {
     return items.map(item => ({ item, deadline: getCurrentRecruitmentDeadline(item, now) }))
       .filter(entry => entry.deadline)
@@ -347,7 +343,7 @@ export function useCategoryListingFilter(items: Item[], defaultFilter: CategoryF
     return () => window.clearInterval(timer);
   }, []);
   const visiblePosts = useMemo(() => filterCategoryPosts(items, filter, now), [items, filter, now]);
-  return { filter, setFilter, visiblePosts };
+  return { filter, setFilter, visiblePosts, now };
 }
 
 const compactCategoryTitles: Record<CategoryFilterType, Record<Language, string>> = {
@@ -373,6 +369,7 @@ export function CategoryListingHeader({ count, countLabel, type, language, filte
   const oldest = oldestFilterLabels[type];
   const options: { value: CategoryFilter; label: FilterLabels }[] = [
     ...(type === "job" ? [{ value: "current-recruitment" as const, label: { en: "Current Recruitment", mr: "वर्तमान भरती", hi: "वर्तमान भर्ती" } }] : []),
+    ...(type === "admit" ? [{ value: "exam-priority" as const, label: { en: "Exam Priority", mr: "परीक्षेनुसार प्राधान्य", hi: "परीक्षा के अनुसार प्राथमिकता" } }] : []),
     { value: "latest", label: latestFilterLabels[type] },
     ...(categoryStatusOptions[type] || []),
     { value: "popular", label: popularFilterLabel },

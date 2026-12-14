@@ -14,7 +14,7 @@ const source = await readFile(new URL("./job-deadline.ts", import.meta.url), "ut
 const { outputText } = ts.transpileModule(source, {
   compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
 });
-const { getJobApplicationDeadline, getJobDeadlineStatus, isJobDeadlineRevised, hasActiveExtendedDeadline, getWorkflowListingDate, getCurrentRecruitmentDeadline, getJobListingBadge } = await import(
+const { sortAdmitCards, getJobApplicationDeadline, getJobDeadlineStatus, isJobDeadlineRevised, hasActiveExtendedDeadline, getWorkflowListingDate, getCurrentRecruitmentDeadline, getJobListingBadge } = await import(
   "data:text/javascript;base64," + Buffer.from(outputText).toString("base64")
 );
 
@@ -166,4 +166,41 @@ test("admit schedules compact runs of three or more without changing exam status
   assert.equal(listing([14, 15, 18, 21]).displayDate, "14, 15, 18 & 21 Dec 2026");
   assert.equal(listing([14, 15, 16, 19, 20, 21], "mr").displayDate, "14-16 & 19-21 डिसेंबर 2026");
   assert.equal(listing([14, 15], "hi").displayDate, "14 & 15 दिसंबर 2026");
+});
+
+const day = date => ({ date_type: "exam_date", date_format: "single", date });
+const card = (id, ...important_dates) => ({ id, type: "admit", important_dates });
+const noon = Date.parse("2026-12-14T12:00:00+05:30");
+
+test("exam priority uses IST, next sitting, ongoing ranges and last completed date", () => {
+  const rows = [
+    { ...card(1, day("2026-09-13")), updated_at: "2026-12-14" },
+    card(2, day("2026-12-06"), day("2026-12-13")),
+    card(3, day("2026-12-19")), card(4, day("2026-12-14")),
+    card(5, { date_type: "exam_date", date_format: "range", start_date: "2026-12-03", end_date: "2026-12-31" }),
+    card(6, day("2026-12-07"), day("2026-12-16")),
+    card(7, { ...day("2026-09-02"), date_format: "tentative" }),
+  ];
+  const ids = filter => sortAdmitCards(rows, filter, noon).map(row => row.id);
+  assert.deepEqual(ids("exam-priority"), [4, 5, 6, 3, 7, 2, 1]);
+  assert.deepEqual(ids("today"), [4]);
+  assert.deepEqual(ids("ongoing"), [5]);
+  assert.deepEqual(ids("upcoming"), [6, 3]);
+  assert.deepEqual(ids("completed"), [2, 1]);
+  assert.equal(rows[0].id, 1);
+  assert.equal(sortAdmitCards(rows, "today", Date.parse("2026-12-13T18:29:59Z"))[0].id, 2);
+});
+
+test("availability respects inherited dates, revised schedules and download expiry", () => {
+  const details = { release_date: "2026-12-01", login_url: "https://example.org/login" };
+  const parent = { category: { slug: "exams" }, examination_summary: { important_dates: [day("2026-12-17")] } };
+  const rows = [
+    { ...card(1), related_posts: [{ post: parent }] },
+    card(2, { ...day("2026-11-20"), date_format: "revised", new_date: "2026-12-15" }),
+    card(3, day("2026-12-13")),
+    card(4, day("2026-12-16"), { date_type: "admit_card", date_format: "range", start_date: "2026-12-01", end_date: "2026-12-12" }),
+    { ...card(5, day("2026-12-19")), end_date: "2026-12-10" },
+  ].map(row => ({ ...row, admit_card_details: details }));
+  rows.push(card(6, day("2026-12-21")));
+  assert.deepEqual(sortAdmitCards(rows, "available", noon).map(row => row.id), [2, 1]);
 });

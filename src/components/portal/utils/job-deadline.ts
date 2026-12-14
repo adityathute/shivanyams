@@ -133,6 +133,77 @@ function confirmedWindow(entry?: ImportantDate): { date: string; start?: string;
   return { date: entry.date_format === "single" ? confirmedDay(entry.date) : "", revised: false };
 }
 
+function admitSchedule(item: Item, now: number) {
+  const entry = item.important_dates?.find(row => row.date_type === "admit_card");
+  const window = confirmedWindow(entry);
+  const fallback = !entry || ["tentative", "announced_later", "month_year"].includes(entry.date_format);
+  const date = window.date || (fallback ? confirmedDay(item.admit_card_details?.release_date) : "");
+  const today = new Date(now + 19800000).toISOString().slice(0, 10);
+  const dayNumber = (day: string) => Date.parse(day + "T00:00:00Z") / 86400000;
+  const daysUntil = (day: string) => dayNumber(day) - dayNumber(today);
+  const release = entry?.date_format === "range"
+    ? (window.date ? window.start || "" : "")
+    : date;
+  const detail = item.admit_card_details;
+  const hasLink = [detail?.download_url, detail?.login_url].some(value => {
+    try { return ["https:", "http:"].includes(new URL(value || "").protocol); }
+    catch { return false; }
+  });
+  const released = Boolean(release && release <= today && hasLink);
+  const examKinds = new Set(["exam_date", "preliminary_exam", "main_exam", "other_exam"]);
+  const ownDates = (item.important_dates || []).filter(row => examKinds.has(row.date_type));
+  const parent = item.related_posts?.find(row =>
+    row.post.category?.slug === "exams" && row.post.examination_summary
+  )?.post.examination_summary;
+  // Prefer the admit card's own confirmed schedule. If absent, inherit the
+  // linked published examination's dates (including multiple dates/ranges).
+  const examDates = ownDates.length ? ownDates
+    : (parent?.important_dates || []).filter(row => examKinds.has(row.date_type));
+  const schedule = examDates.flatMap(row => {
+    const bounds = confirmedWindow(row);
+    if (!bounds.date) return [];
+    return [{ start: bounds.start || bounds.date, end: bounds.date,
+      range: Boolean(bounds.start && bounds.start !== bounds.date) }];
+  });
+  if (!examDates.length) {
+    const examDay = confirmedDay(detail?.examination_date || item.event_date || parent?.event_date);
+    if (examDay) schedule.push({ start: examDay, end: examDay, range: false });
+  }
+  schedule.sort((a, b) => a.start.localeCompare(b.start));
+  const future = schedule.find(row => row.end >= today);
+  const completeSchedule = !examDates.length || schedule.length === examDates.length;
+  const allCompleted = schedule.length > 0 && !future && completeSchedule;
+  const next = future && (future.start > today ? future.start : today);
+  const delta = next ? daysUntil(next) : null;
+  const between = Boolean(future && !future.range && schedule.some(row => row.end < today));
+  const ongoing = Boolean(future?.range && future.start <= today);
+  const last = schedule.reduce((end, row) => row.end > end ? row.end : end, "");
+  const expiry = [confirmedDay(item.end_date), window.start ? window.date : "",
+    completeSchedule ? last : ""].filter(Boolean).sort()[0];
+  const available = Boolean(released && !allCompleted && expiry && expiry >= today);
+  return { release, released, schedule, future, allCompleted, next, delta, between, ongoing, daysUntil, last, available };
+}
+
+const admitOrder = { today: 0, ongoing: 1, upcoming: 2, undated: 3, completed: 4 };
+export type AdmitFilter = "exam-priority" | "today" | "ongoing" | "upcoming" | "completed" | "available";
+
+export function sortAdmitCards(items: Item[], filter: AdmitFilter, now: number) {
+  // Resolve each schedule once. Publication time only breaks ties within a group.
+  return items.map(item => {
+    const { ongoing, delta, next, future, last, allCompleted, available, release } = admitSchedule(item, now);
+    const group: keyof typeof admitOrder = allCompleted ? "completed" : ongoing ? "ongoing"
+      : delta === 0 ? "today" : next ? "upcoming" : "undated";
+    const day = allCompleted ? last : ongoing ? future!.end : next || release;
+    const recency = Math.max(Date.parse(item.published_at || "") || 0, Date.parse(item.updated_at || "") || 0)
+      || Date.parse(item.date || "") || 0;
+    return { item, group, available, day, recency };
+  }).filter(row => filter === "exam-priority" || (filter === "available" ? row.available : row.group === filter))
+    .sort((a, b) => admitOrder[a.group] - admitOrder[b.group]
+      || (a.group === "completed" || a.group === "undated" ? b.day.localeCompare(a.day) : a.day.localeCompare(b.day))
+      || b.recency - a.recency)
+    .map(row => row.item);
+}
+
 export function getWorkflowListingDate(item: Item, language: string, now = Date.now()): WorkflowListingDate | null {
   const label = (en: string, mr: string, hi: string) => language === "mr" ? mr : language === "hi" ? hi : en;
   const exam = item.type === "examination" || item.type === "exam";
@@ -140,56 +211,10 @@ export function getWorkflowListingDate(item: Item, language: string, now = Date.
   const result = item.type === "result";
   if (!exam && !admit && !result) return null;
   const answerKey = result && item.result_details?.result_type === "answer_key";
-  const kind = exam ? "application_end" : admit ? "admit_card" : answerKey ? "answer_key" : "result";
-  const entry = item.important_dates?.find(row => row.date_type === kind);
-  const window = confirmedWindow(entry);
-  const detailDate = admit ? item.admit_card_details?.release_date : result ? item.result_details?.result_date : item.end_date;
-  // A confirmed detail date may replace an explicitly tentative/unknown release,
-  // but never an incomplete revised date or an incomplete download range.
-  const fallbackAllowed = !entry || (!exam && ["tentative", "announced_later", "month_year"].includes(entry.date_format));
-  const date = window.date || (fallbackAllowed ? confirmedDay(detailDate) : "");
-  if (!date && !admit) return null;
   // Admit card listings switch from the release date to the examination schedule.
   // Never interpret an unknown month/year or tentative day as an exact deadline.
   if (admit) {
-    const today = new Date(now + 19800000).toISOString().slice(0, 10);
-    const dayNumber = (day: string) => Date.parse(day + "T00:00:00Z") / 86400000;
-    const daysUntil = (day: string) => dayNumber(day) - dayNumber(today);
-    const release = entry?.date_format === "range"
-      ? (window.date ? window.start || "" : "")
-      : date;
-    const detail = item.admit_card_details;
-    const hasLink = [detail?.download_url, detail?.login_url].some(value => {
-      try { return ["https:", "http:"].includes(new URL(value || "").protocol); }
-      catch { return false; }
-    });
-    const released = Boolean(release && release <= today && hasLink);
-    const examKinds = new Set(["exam_date", "preliminary_exam", "main_exam", "other_exam"]);
-    const ownDates = (item.important_dates || []).filter(row => examKinds.has(row.date_type));
-    const parent = item.related_posts?.find(row =>
-      row.post.category?.slug === "exams" && row.post.examination_summary
-    )?.post.examination_summary;
-    // Prefer the admit card's own confirmed schedule. If absent, inherit the
-    // linked published examination's dates (including multiple dates/ranges).
-    const examDates = ownDates.length ? ownDates
-      : (parent?.important_dates || []).filter(row => examKinds.has(row.date_type));
-    const schedule = examDates.flatMap(row => {
-      const bounds = confirmedWindow(row);
-      if (!bounds.date) return [];
-      return [{ start: bounds.start || bounds.date, end: bounds.date,
-        range: Boolean(bounds.start && bounds.start !== bounds.date) }];
-    });
-    if (!examDates.length) {
-      const fallback = confirmedDay(detail?.examination_date || item.event_date || parent?.event_date);
-      if (fallback) schedule.push({ start: fallback, end: fallback, range: false });
-    }
-    schedule.sort((a, b) => a.start.localeCompare(b.start));
-    const future = schedule.find(row => row.end >= today);
-    const allCompleted = schedule.length > 0 && !future && examDates.every(row => Boolean(confirmedWindow(row).date));
-    const next = future && (future.start > today ? future.start : today);
-    const delta = next ? daysUntil(next) : null;
-    const between = Boolean(future && !future.range && schedule.some(row => row.end < today));
-    const ongoing = Boolean(future?.range && future.start <= today);
+    const { release, released, schedule, future, allCompleted, next, delta, between, ongoing, daysUntil, last } = admitSchedule(item, now);
     let badge: string;
     let status: WorkflowListingDate["status"];
     let displayDate = release || schedule[0]?.start || "";
@@ -248,7 +273,7 @@ export function getWorkflowListingDate(item: Item, language: string, now = Date.
     if (allCompleted) {
       badge = label("Exam Completed", "परीक्षा पूर्ण", "परीक्षा समाप्त");
       status = "expired";
-      displayDate = schedule[schedule.length - 1].end;
+      displayDate = last;
     } else if (!released && release && daysUntil(release) > 0) {
       const remaining = daysUntil(release);
       badge = remaining !== null && remaining > 1
@@ -291,6 +316,15 @@ export function getWorkflowListingDate(item: Item, language: string, now = Date.
     return { label: badge, date: displayDate, displayDate: displaySchedule || undefined,
       status, extended: false, badgeTone };
   }
+  const kind = exam ? "application_end" : answerKey ? "answer_key" : "result";
+  const entry = item.important_dates?.find(row => row.date_type === kind);
+  const window = confirmedWindow(entry);
+  const detailDate = result ? item.result_details?.result_date : item.end_date;
+  // A confirmed detail date may replace an explicitly tentative/unknown release,
+  // but never an incomplete revised date or an incomplete download range.
+  const fallbackAllowed = !entry || (!exam && ["tentative", "announced_later", "month_year"].includes(entry.date_format));
+  const date = window.date || (fallbackAllowed ? confirmedDay(detailDate) : "");
+  if (!date) return null;
   if (result && !answerKey) {
     const today = new Date(now + 19800000).toISOString().slice(0, 10);
     const dayDelta = Math.round((Date.parse(date + "T00:00:00Z") - Date.parse(today + "T00:00:00Z")) / 86400000);
@@ -332,21 +366,13 @@ export function getWorkflowListingDate(item: Item, language: string, now = Date.
   }
   let status: WorkflowListingDate["status"] = getJobDeadlineStatus(date, now);
   const cutoffTime = entry?.date_format === "revised_with_time" ? entry.new_time : entry?.date_format === "single" ? entry.time : null;
-  if ((exam || (admit && window.start)) && cutoffTime && /^(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d{1,6})?)?$/.test(cutoffTime)) {
+  if (exam && cutoffTime && /^(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d{1,6})?)?$/.test(cutoffTime)) {
     const cutoff = Date.parse(date + "T" + (cutoffTime.length === 5 ? cutoffTime + ":00" : cutoffTime) + "+05:30");
     if (Number.isFinite(cutoff) && now >= cutoff) status = "expired";
   }
   const future = (day: string) => ["soon", "open"].includes(getJobDeadlineStatus(day, now));
   let badge = label("Last Date", "अंतिम तारीख", "अंतिम तिथि");
-  if (admit) {
-    if (window.start) {
-      badge = label("Download Period", "डाउनलोड कालावधी", "डाउनलोड अवधि");
-      if (future(window.start)) status = "upcoming";
-    } else {
-      status = future(date) ? "upcoming" : "declared";
-      badge = status === "upcoming" ? label("Release Date", "प्रसिद्धी तारीख", "जारी होने की तिथि") : label("Admit Card Released", "हॉल तिकीट प्रसिद्ध", "एडमिट कार्ड जारी");
-    }
-  } else if (result) {
+  if (result) {
     status = future(date) ? "upcoming" : "declared";
     badge = answerKey
       ? status === "upcoming" ? label("Answer Key Date", "उत्तरतालिका तारीख", "उत्तर कुंजी तिथि") : label("Answer Key Released", "उत्तरतालिका प्रसिद्ध", "उत्तर कुंजी जारी")
@@ -362,7 +388,7 @@ export function getWorkflowListingDate(item: Item, language: string, now = Date.
     else if (status === "soon") badge = label("Closing Soon", "लवकरच संपणार", "जल्द समाप्त");
     else badge = label("Last Date", "शेवटची तारीख", "अंतिम तिथि");
   }
-  return { label: badge, start: admit ? window.start : undefined, date, status, extended: exam ? extended && status !== "urgent" && status !== "expired" : extended };
+  return { label: badge, date, status, extended: exam ? extended && status !== "urgent" && status !== "expired" : extended };
 }
 
 

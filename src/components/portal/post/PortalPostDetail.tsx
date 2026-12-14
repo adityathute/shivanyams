@@ -1904,7 +1904,14 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
     [examLabel("Income Limit", "उत्पन्न मर्यादा", "आय सीमा"), schemeText("income_limit")],
     [examLabel("Residence Requirements", "रहिवास अटी", "निवास आवश्यकताएँ"), schemeText("residence_requirements")],
   ].filter(row => row[1]);
-  const schemeBenefitRows = (scheme?.benefit_rows || []).map(row => [getLocalizedText(language, row.name_en, row.name_mr, row.name_hi), getLocalizedText(language, row.value_en, row.value_mr, row.value_hi)]).filter(row => row[0] && row[1]);
+  const schemeBenefitRows = (scheme?.benefit_rows || []).map(row => ({
+    label: getLocalizedText(language, row.name_en, row.name_mr, row.name_hi),
+    value: getLocalizedText(language, row.value_en, row.value_mr, row.value_hi),
+    // Monetary emphasis belongs to the benefit regardless of translation or word order.
+    monetary: [row.value_en, row.value_mr, row.value_hi].some(text =>
+      /[₹$€£]|(?:\bINR|\bRs\.?|रु\.?)\s*[0-9०-९]|[0-9०-९]\s*(?:रुपये|रुपए|रु\.)/i.test(text || "")
+    ),
+  })).filter(row => row.label && row.value);
   const schemeDocumentText = schemeText("required_documents");
   const schemeDocumentRows = schemeDocumentText.split(/\r?\n/).map(line => line.trim().replace(/^(?:[•●▪-]\s+|[0-9०-९]+[.)]\s+)/, "")).filter(Boolean);
   const jobShortcutKeys: JobShortcutKey[] = [];
@@ -3303,7 +3310,16 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                     </section>}
                     {(schemeBenefitRows.length > 0 || schemeText("benefits")) && <section className="portal-post-wise-details" id={getShortcutTargetId("schemeBenefits")} data-job-shortcut-target>
                       <h2>{renderPostSectionHeading("schemeBenefits", language)}</h2>
-                      {schemeBenefitRows.length > 0 && <div className="portal-scheme-benefits-grid">{schemeBenefitRows.map(([label, value], index) => <div className={`portal-job-info-item${/^\s*[₹$€£]/.test(value) ? " is-monetary" : ""}`} key={index}><span className="portal-job-info-label">{label}</span><strong className="portal-job-info-value">{value}</strong></div>)}</div>}
+                      {schemeBenefitRows.length > 0 && (
+                        <div className="portal-scheme-benefits-grid">
+                          {schemeBenefitRows.map(({ label, value, monetary }, index) => (
+                            <div className={`portal-job-info-item${monetary ? " is-monetary" : ""}`} key={index}>
+                              <span className="portal-job-info-label">{label}</span>
+                              <strong className="portal-job-info-value">{value}</strong>
+                            </div>
+                          ))}
+                        </div>
+                      )}
                       {schemeText("benefits") && <p className="portal-exam-syllabus-text portal-scheme-paragraph">{schemeText("benefits")}</p>}
                     </section>}
                     {(schemeEligibilityRows.length > 0 || schemeText("eligibility")) && <section className="portal-post-wise-details" id={getShortcutTargetId("schemeEligibility")} data-job-shortcut-target>

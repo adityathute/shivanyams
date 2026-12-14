@@ -22,8 +22,10 @@ import { LanguageDropdown } from "../../language/LanguageDropdown";
 import { PortalUserDropdown } from "./PortalUserDropdown";
 import { usePortalAuth } from "../../context/PortalAuthContext";
 import "../../../../styles/legacy/components/portal/layout/PortalShell.css";
+import { usePortalSearchNavigation } from "../../../../lib/use-portal-search-navigation";
 
 export function PortalHeader() {
+  const { navigateSearch } = usePortalSearchNavigation();
   const { openLogin, openRegister } = usePortalAuth();
   const pathname = usePathname();
   const router = useRouter();
@@ -106,14 +108,16 @@ export function PortalHeader() {
         .slice(0, 8)
     : [];
 
-  const chooseSearch = async (value: string) => {
+  const chooseSearch = (value: string) => {
     const nextQuery = value.trim();
+
     if (!nextQuery) return;
+
     setSearchQuery(nextQuery);
     setSearchDropdownOpen(false);
     setSearchOpen(false);
-    await recordSearch(nextQuery);
-    router.push("/search?q=" + encodeURIComponent(nextQuery));
+
+    navigateSearch(nextQuery);
   };
 
   const renderSearchDropdown = () => {
@@ -178,17 +182,20 @@ export function PortalHeader() {
     );
   };
 
-  const submitSearch = async (event: FormEvent<HTMLFormElement>) => {
+  const submitSearch = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+
     const query = searchQuery.trim();
+
     if (!query) {
       event.currentTarget.querySelector("input")?.focus();
       return;
     }
+
     setSearchOpen(false);
     setSearchDropdownOpen(false);
-    await recordSearch(query);
-    router.push(`/search?q=${encodeURIComponent(query)}`);
+
+    navigateSearch(query);
   };
 
   useEffect(() => {

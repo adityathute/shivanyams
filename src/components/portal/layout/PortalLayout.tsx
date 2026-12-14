@@ -50,7 +50,7 @@ function PortalShell({ children }: { children: ReactNode }) {
   const disabledFeature = getDisabledFeatureForPath(pathname || "");
   const { data } = usePortalData();
   // Render the original bar during SSR too, before the first client effects can run.
-  const [progressActive, setProgressActive] = useState(true);
+  const [progressActive, setProgressActive] = useState(false);
   const navigationProgress = useRef<(() => void) | null>(null);
   const destination = useRef<string | null>(null);
   const navigationTimer = useRef<number | undefined>(undefined);

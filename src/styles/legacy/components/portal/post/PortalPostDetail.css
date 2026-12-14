@@ -4402,3 +4402,13 @@
   .portal-post-wise-table.portal-job-vacancy-table .portal-post-wise-department { min-width: 82px; }
   .portal-post-wise-table.portal-job-vacancy-table :is(th, td) { padding-inline: 4px; }
 }
+
+.portal-scheme-support a:hover,
+.portal-scheme-support a:focus-visible {
+  color: #2563eb;
+  text-decoration: underline;
+}
+
+.portal-scheme-support a {
+  overflow-wrap: anywhere;
+}

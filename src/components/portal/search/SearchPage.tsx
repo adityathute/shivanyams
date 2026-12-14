@@ -18,6 +18,7 @@ import { formatCompactCount, getSearchablePostText, createPostSearchMatcher, nor
 import { isPortalCategoryEnabled, getPortalCategoryForType } from "../../../features/category-access";
 import "../../../styles/legacy/components/portal/saved/SavedPostsPage.css";
 import "./SearchPage.css";
+import { usePortalSearchNavigation } from "../../../lib/use-portal-search-navigation";
 
 const copy = {
   en: {
@@ -103,7 +104,7 @@ function getSuggestions(items: Item[], query: string): string[] {
 
 export function SearchPage() {
   const searchParams = useSearchParams();
-  const router = useRouter();
+  const { navigateSearch } = usePortalSearchNavigation();
   const query = searchParams.get("q")?.trim() || "";
   const { language } = usePortalLanguage();
   const { data } = usePortalData();
@@ -141,7 +142,7 @@ export function SearchPage() {
     const nextQuery = value.trim();
     if (!nextQuery) return;
     setActiveCategory("all");
-    router.push(`/search?q=${encodeURIComponent(nextQuery)}`);
+    navigateSearch(nextQuery);
   };
 
   return (

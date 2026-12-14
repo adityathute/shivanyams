@@ -101,3 +101,22 @@ test("mobile preserves two readable columns and fills the last single card", () 
   assert.deepEqual(statisticsGridRows(3,260,8),[1,1,1]);
   assert.deepEqual(statisticsGridRows(0,350,8),[]);
 });
+
+test("statistics progress distinguishes manual actions from background sync", async () => {
+  const {statisticsRequestIsForeground: foreground} = await import("./statistics-refresh.ts");
+  const initial = {period:"30",refreshKey:0,intent:{sequence:0,foreground:true}};
+  assert.equal(foreground(null,initial),true);
+  const initialStarted={...initial,foreground:true};
+  assert.equal(foreground(initialStarted,initial),true,"effect replay");
+  const background={...initial,intent:{sequence:1,foreground:false}};
+  assert.equal(foreground(initialStarted,background),false);
+  const backgroundStarted={...background,foreground:false};
+  assert.equal(foreground(backgroundStarted,background),false,"background effect replay");
+  const period={...background,period:"7"};
+  assert.equal(foreground(backgroundStarted,period),true,"cached or uncached period change");
+  assert.equal(foreground({...period,foreground:true},period),true,"period effect replay");
+  const manual={...period,intent:{sequence:2,foreground:true}};
+  assert.equal(foreground({...period,foreground:true},manual),true,"refresh or retry");
+  const external={...background,refreshKey:1};
+  assert.equal(foreground(backgroundStarted,external),true,"explicit refresh key");
+});

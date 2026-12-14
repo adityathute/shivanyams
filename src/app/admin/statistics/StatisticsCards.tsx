@@ -15,6 +15,8 @@ import { EngagementReports } from "./EngagementReports";
 import { NonPublicStatistics } from "./NonPublicStatistics";
 import { RetentionStatistics, MeasuredBehaviour, AudienceExtensions, CategoryActivity, UsageStatistics, AnomalyStatistics } from "./AdvancedStatistics";
 import { subscribePortalDataChanges } from "../../../lib/authenticated-fetch";
+import { beginPortalProgress } from "../../../lib/portal-progress";
+import { statisticsRequestIsForeground, type RefreshIntent, type StartedStatisticsRequest } from "./statistics-refresh";
 
 type Metrics = Record<MetricKey, StatisticsMetric>;
 type Entry = { metrics: Metrics; dashboard: StatisticsV2; end: string };
@@ -83,15 +85,17 @@ export function StatisticsCards({ accountId, refreshKey = 0 }: {
   const [cache, setCache] = useState(() => readCache(cacheKey));
   const [lastPeriod, setLastPeriod] = useState<StatisticsPeriod | undefined>(undefined);
   const [failure, setFailure] = useState<{ period: StatisticsPeriod; message: string } | null>(null);
-  const [retry, setRetry] = useState(0);
-  const [refreshing, setRefreshing] = useState(false);
+  const [intent, setIntent] = useState<RefreshIntent>({ sequence: 0, foreground: true });
+  const [refreshState, setRefreshState] = useState<"idle" | "foreground" | "background">("idle");
+  const refreshing = refreshState !== "idle";
+  const lastStarted = useRef<StartedStatisticsRequest | null>(null);
   const pending = useRef<AbortController | null>(null);
   const lastRequest = useRef(0);
 
   useEffect(() => {
     const refreshVisible = () => {
       if (document.visibilityState !== "visible" || pending.current || Date.now() - lastRequest.current < 4000) return;
-      setRetry(value => value + 1);
+      setIntent(current => ({ sequence: current.sequence + 1, foreground: false }));
     };
     const timer = window.setInterval(refreshVisible, 60000);
     const unsubscribe = subscribePortalDataChanges(refreshVisible);
@@ -111,9 +115,15 @@ export function StatisticsCards({ accountId, refreshKey = 0 }: {
   }, [cache, cacheKey]);
   useEffect(() => {
     const controller = new AbortController();
+    const request = { period, refreshKey, intent };
+    const foreground = statisticsRequestIsForeground(lastStarted.current, request);
+    lastStarted.current = { ...request, foreground };
     pending.current = controller;
     lastRequest.current = Date.now();
-    queueMicrotask(() => { if (!controller.signal.aborted) setRefreshing(true); });
+    const finishProgress = foreground ? beginPortalProgress() : undefined;
+    queueMicrotask(() => {
+      if (!controller.signal.aborted) setRefreshState(foreground ? "foreground" : "background");
+    });
     fetchStatisticsV2(period, controller.signal).then(payload => {
       if (controller.signal.aborted) return;
       if (!validMetrics(payload.metrics)) throw new Error("Invalid statistics metrics.");
@@ -126,14 +136,16 @@ export function StatisticsCards({ accountId, refreshKey = 0 }: {
     }).finally(() => {
       if (pending.current === controller) {
         pending.current = null;
-        setRefreshing(false);
+        setRefreshState("idle");
       }
+      finishProgress?.();
     });
     return () => {
       controller.abort();
+      finishProgress?.();
       if (pending.current === controller) pending.current = null;
     };
-  }, [period, refreshKey, retry]);
+  }, [period, refreshKey, intent]);
 
   const selected = cache[period];
   const fallback = lastPeriod && cache[lastPeriod] ? lastPeriod : PERIOD_OPTIONS.find(option => cache[option.value])?.value;
@@ -170,7 +182,7 @@ export function StatisticsCards({ accountId, refreshKey = 0 }: {
       </div>
       <div className="statistics-controls">
         <Select size="sm" aria-label="Statistics period" value={period} options={PERIOD_OPTIONS} onChange={event => router.push(statisticsHref(section, parsePeriod(event.target.value)), { scroll: false })} />
-        <button type="button" className="admin-refresh-button statistics-refresh" aria-label="Refresh statistics" title="Refresh statistics" disabled={refreshing} onClick={() => { if (!pending.current) setRetry(value => value + 1); }}><RefreshIcon size={16} /></button>
+        <button type="button" className="admin-refresh-button statistics-refresh" aria-label="Refresh statistics" title="Refresh statistics" disabled={refreshing} onClick={() => { if (!pending.current) setIntent(current => ({ sequence: current.sequence + 1, foreground: true })); }}><RefreshIcon size={16} /></button>
       </div>
     </header>
     <nav className="statistics-nav" aria-label="Statistics sections">
@@ -180,8 +192,8 @@ export function StatisticsCards({ accountId, refreshKey = 0 }: {
       <span>{displayedPeriod && displayedPeriod !== period ? "Showing " + periodLabel(displayedPeriod) + " until the selected period is available. Record links are temporarily disabled." : periodLabel(period) + " · current snapshots are labelled separately."}</span>
       <small>{refreshing ? "Updating…" : entry ? "Updated " + new Date(entry.end).toLocaleString("en-IN", { timeZone: dashboard?.timezone }) : ""}</small>
     </div>
-    {failed && <div className="statistics-error" role="alert">{failure.message}<button type="button" className="admin-secondary-button" onClick={() => setRetry(value => value + 1)}>Retry</button></div>}
-    <div className="statistics-stack" aria-busy={loading}>
+    {failed && <div className="statistics-error" role="alert">{failure.message}<button type="button" className="admin-secondary-button" onClick={() => setIntent(current => ({ sequence: current.sequence + 1, foreground: true }))}>Retry</button></div>}
+    <div className="statistics-stack" aria-busy={loading || refreshState === "foreground"}>
       {section === "overview" && <>
         <h2>Main Statistics</h2>
         <MetricGrid label="Main statistics" cards={mainCards} />

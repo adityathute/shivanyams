@@ -168,6 +168,18 @@ function RecordTable({ metric, period, initialCutoff, visitorScope, nested }: {
           </tbody>
         </table>
       </div>
+      <div className="statistics-mobile-records">
+        {rows.map((row,index)=>{
+          const key=String(row.source??"")+":"+String(row.id??row.visitor_id??row.name??index);
+          const preview=columns.filter((column,i)=>i<3 || (i===columns.length-1 && i>=3));
+          return <article className="statistics-mobile-record" key={key}>
+            <div className="statistics-mobile-record-head"><div><small>{columns[0].label}</small><strong>{cell(row,columns[0])}</strong></div>
+              <button type="button" className="statistics-row-toggle" aria-haspopup="dialog" onClick={()=>setSelectedRow(row)}>View details</button></div>
+            <dl>{preview.slice(1).map(column=><div key={column.label}><dt>{column.label}</dt><dd>{cell(row,column)}</dd></div>)}</dl>
+          </article>;
+        })}
+        {!rows.length && <p className="statistics-empty">{loading ? "Loading records…" : error || accounts?.available === false ? "Records unavailable." : "No records match this scope or filter."}</p>}
+      </div>
       <div className="admin-table-footer statistics-pagination">
         <span>{loading ? "Loading page…" : auth ? total == null ? "Accounts unavailable" : total.toLocaleString("en-IN") + " total accounts" : total == null ? "—" : rows.length === 0 ? "0 records on this page · " + total.toLocaleString("en-IN") + " total" : "Showing " + (request.offset + 1).toLocaleString("en-IN") + "–" + (request.offset + rows.length).toLocaleString("en-IN") + " of " + total.toLocaleString("en-IN")}</span>
         <div className="admin-pagination">

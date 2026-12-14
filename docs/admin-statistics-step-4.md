@@ -32,3 +32,6 @@ Live browser and deployment tests required; run migrations before using the new 
 - Registration counts now use the dedicated Auth users/statistics endpoint on auth-v2 (users.read required). Deleted accounts are not an event ledger; old Auth deployments return N/A for registration totals.
 - Observed session duration, active engagement and short single-page sample rate are shown on the behaviour overview. Do not treat the latter as site-wide bounce rate.
 - Alert empty states distinguish insufficient baseline from no matching rule.
+
+- Mobile record cards show primary fields without horizontal scrolling; full details remain in the modal.
+- Optional VPN/proxy classifications use an administrator-supplied compatible local Anonymous IP MMDB via PORTAL_GEOIP_ANONYMOUS_PATH; no external IP calls, no new tracking, no claims for unchecked IPs. A City database is not a substitute.

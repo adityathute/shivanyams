@@ -322,12 +322,14 @@ def anomaly_report(now):
         alerts.append({"code": "admin_share", "severity": "review", "message": "At least half of yesterday's classified website events were admin events; excluded from public totals."})
     return {"alerts": alerts, "yesterday_views": last, "baseline_daily_median": baseline,
             "yesterday_bot_events": bot, "yesterday_admin_events": admin, "yesterday_unknown_events": unknown,
-            "definition": "Heuristic alerts for yesterday versus seven preceding complete days. Minimum sample thresholds avoid small-volume noise. No alert does not prove absence of abuse; proxy/VPN detection is not supported."}
+            "definition": "Heuristic alerts for yesterday versus seven preceding complete days. Minimum sample thresholds avoid small-volume noise. No alert does not prove absence of abuse. IP classification coverage is reported separately."}
 
 
 def advanced_statistics(start, now, identities):
+    from apps.portal.network_statistics import anonymous_network_report
     web = scoped(WebsiteView.objects.all(), start, now, "viewed_at")
     operating_systems = list(web.order_by().values("operating_system").annotate(views=Count("pk")).order_by("-views", "operating_system"))
     return {"retention": retention(now, identities), "geography": geographic(web),
             "operating_systems": operating_systems, "category_activity": category_activity(start, now, identities),
-            "activity": measured_activity(start, now), "anomalies": anomaly_report(now)}
+            "activity": measured_activity(start, now), "anomalies": anomaly_report(now),
+            "anonymous_networks": anonymous_network_report(web)}

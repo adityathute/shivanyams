@@ -166,8 +166,18 @@ export function AnomalyStatistics({data}:Props) {
     <section className="statistics-definition-panel" aria-label="Current anomaly alerts">
       <dl>{a.alerts.length?a.alerts.map(alert=><div key={alert.code}><dt>{title(alert.code)} · Review</dt><dd>{alert.message}</dd></div>):<div><dt>{a.baseline_daily_median < 10 ? "Limited traffic baseline" : "No configured alerts triggered"}</dt><dd>{a.baseline_daily_median < 10 ? "The seven-day median is below 10 views. Spike/drop rules require more recorded traffic." : "The recorded traffic did not meet the configured alert thresholds."}</dd></div>}
       {!data?.geography.available&&<div><dt>GeoIP unavailable</dt><dd>Location data cannot be classified without the local database.</dd></div>}
-      <div><dt>Proxy / VPN detection</dt><dd>Unavailable: trusted proxy headers and IP addresses do not establish whether the visitor uses a VPN or proxy.</dd></div></dl>
+      </dl>
     </section>
     <Note>{a.definition}</Note>
+    <h2>Proxy &amp; VPN Classification</h2>
+    <Cards label="Anonymous network coverage" cards={[
+      {label:"Checked Website Views",value:data?.anonymous_networks?.checked_views,note:"Public IP lookups in the selected period"},
+      {label:"Listed Anonymous Network Views",value:data?.anonymous_networks?.listed_views,note:"Listed by the configured local database"},
+      {label:"Not Listed",value:data?.anonymous_networks?.not_listed_views,note:"Not proof of a direct connection"},
+      {label:"Unclassified Views",value:data?.anonymous_networks?.unclassified_views,note:"Missing, private or unchecked addresses"},
+    ]}/>
+    {data?.anonymous_networks?.available ? <Chart label="Network classifications" note="Categories may overlap" rows={data.anonymous_networks.categories.map(row=>({id:row.category,label:title(row.category),value:row.views}))}/> :
+      <div className="statistics-error" role="status">{data?.anonymous_networks?.reason ?? "Configure a compatible local Anonymous IP database."}</div>}
+    {data?.anonymous_networks && <Note>{data.anonymous_networks.definition}</Note>}
   </>;
 }

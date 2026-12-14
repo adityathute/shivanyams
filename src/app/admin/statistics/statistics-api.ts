@@ -32,6 +32,11 @@ export type AdvancedStatistics = {
     video_paths?: {path:string;samples:number;average_watched:number}[];
     scheme_paths?: {path:string;clicks:number}[];
   };
+  anonymous_networks?: {
+    available:boolean; total_views:number; checked_views:number; unclassified_views:number;
+    listed_views:number|null; not_listed_views:number|null;
+    categories:{category:string;views:number}[]; reason?:string|null; definition:string;
+  };
   anomalies: {
     alerts:{code:string;severity:string;message:string}[]; yesterday_views:number; baseline_daily_median:number;
     yesterday_bot_events:number; yesterday_admin_events:number; yesterday_unknown_events:number; definition:string;

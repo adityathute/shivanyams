@@ -77,15 +77,14 @@ test("orphaned progress expires and notifies subscribers", async () => {
 
 test("page skeletons outlive navigation, ignore hidden content and settle independently", t => {
   const target = new EventTarget();
+  let active;
+  globalThis.document = { readyState: "loading" };
   let nextFrame;
   let mutated;
   const markers = [];
   const main = { querySelectorAll: () => markers };
   const shell = {
-    dataset: {},
     querySelector: selector => selector === ".shivanya-shell-main" ? main : null,
-    setAttribute: (_, value) => { shell.dataset.portalProgress = value; },
-    removeAttribute: () => { delete shell.dataset.portalProgress; },
   };
   const marker = visible => ({ closest: () => null, getClientRects: () => visible ? [{}] : [] });
   globalThis.window = Object.assign(target, {
@@ -99,6 +98,7 @@ test("page skeletons outlive navigation, ignore hidden content and settle indepe
     disconnect() {}
   };
   t.after(() => {
+    delete globalThis.document;
     delete globalThis.window;
     delete globalThis.MutationObserver;
     clearPortalProgress();
@@ -106,23 +106,29 @@ test("page skeletons outlive navigation, ignore hidden content and settle indepe
   setPortalProgressRoute("/results");
   const finish = beginPortalProgress("*");
   markers.push(marker(true), marker(true), marker(false));
-  const unbind = bindPortalProgress(shell);
-  assert.equal(shell.dataset.portalProgress, "active");
+  const unbind = bindPortalProgress(shell, value => { active = value; });
+  assert.equal(active, true);
   finish();
   nextFrame();
-  assert.equal(shell.dataset.portalProgress, "active");
+  assert.equal(active, true);
   markers.shift();
   mutated([]);
   nextFrame();
-  assert.equal(shell.dataset.portalProgress, "active");
+  assert.equal(active, true);
   markers.shift();
   mutated([]);
   nextFrame();
-  assert.equal(shell.dataset.portalProgress, "idle");
+  assert.equal(active, true, "initial document still loading");
+  document.readyState = "complete";
+  window.dispatchEvent(new Event("load"));
+  nextFrame();
+  assert.equal(active, false);
   markers.push(marker(true));
   mutated([{ type: "attributes", target: { matches: () => true } }]);
   nextFrame();
-  assert.equal(shell.dataset.portalProgress, "active");
+  assert.equal(active, true);
   unbind();
-  assert.equal(shell.dataset.portalProgress, undefined);
+  nextFrame = undefined;
+  window.dispatchEvent(new Event("load"));
+  assert.equal(nextFrame, undefined);
 });

@@ -54,6 +54,8 @@ export const PortalClock = memo(function PortalClock({ previewDate = "" }: { pre
       if (mobileRef.current) mobileRef.current.textContent = preview ? label : short.format(date);
     };
     update();
+    // Only the initial placeholder is pending. Live seconds are not page loads.
+    timeRef.current?.setAttribute("aria-busy", "false");
     if (preview) return;
     const interval = window.setInterval(update, 1000);
     document.addEventListener("visibilitychange", update);
@@ -65,7 +67,7 @@ export const PortalClock = memo(function PortalClock({ previewDate = "" }: { pre
 
   return (
     <div className="portal-clock">
-      <time ref={timeRef} className="portal-clock-time">
+      <time ref={timeRef} className="portal-clock-time" aria-busy="true">
         {"--:--:--".split("").map((character, index) => (
           <span key={index} className={character === ":" ? "portal-clock-colon" : "portal-clock-digit"} aria-hidden="true" ref={node => { if (node) digitsRef.current[index] = node; }}>{character}</span>
         ))}

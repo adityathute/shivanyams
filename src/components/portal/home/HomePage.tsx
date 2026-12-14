@@ -157,13 +157,14 @@ const HomeUpdatesTicker = memo(function HomeUpdatesTicker({
     return () => window.clearInterval(interval);
   }, [tickerReady, tickerCanScroll, tickerPaused, tickerPages, advanceTicker]);
 
+  const tickerPending = tickerItems.length ? !tickerReady : loading;
   const handleNextTicker = () => {
     const track = tickerTrackRef.current;
     if (track) advanceTicker();
   };
 
   return (
-  <div className="ticker" aria-label="Latest updates">
+  <div className="ticker" aria-label="Latest updates" aria-busy={tickerPending}>
     <span className="ticker-label">
       <span className="ticker-label-icon">⚑</span>
       Latest Updates
@@ -202,7 +203,7 @@ const HomeUpdatesTicker = memo(function HomeUpdatesTicker({
         ) : !loading ? (
           <span className="ticker-empty-state">No updates available</span>
         ) : null}
-        {(loading && !tickerItems.length || tickerItems.length > 0 && !tickerReady) ? (
+        {tickerPending ? (
           Array.from({ length: 3 }, (_, index) => (
             <span
               key={`ticker-skeleton-${index}`}

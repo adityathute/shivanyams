@@ -53,28 +53,15 @@ export function beginPortalProgress(path = typeof window === "undefined" ? "" : 
 
 // A rendered placeholder is owned by the page, not by a request timeout.
 // Observe only ShellMain so header actions and background sync cannot hold the bar.
-const loadingSelector = '[aria-busy="true"], .portal-post-skeleton, .related-post-skeleton-list, .update-skeleton-list, .portal-sidebar-skeleton';
+const loadingSelector = '.ticker-skeleton, [aria-busy="true"], .portal-post-skeleton, .related-post-skeleton-list, .update-skeleton-list, .portal-sidebar-skeleton';
 
-export function bindPortalProgress(shell: HTMLElement) {
+export function bindPortalProgress(shell: HTMLElement, setActive: (active: boolean) => void) {
   const main = shell.querySelector(".shivanya-shell-main");
-  let activation: number | undefined;
   let frame = 0;
   let busy = false;
-  const show = () => shell.setAttribute("data-portal-progress", "active");
   const sync = () => {
-    const online = navigator.onLine !== false;
-    if (!online || busy || !getPortalProgress()) {
-      window.clearTimeout(activation);
-      activation = undefined;
-      if (online && busy) show();
-      else shell.setAttribute("data-portal-progress", "idle");
-    } else if (shell.dataset.portalProgress !== "active" && activation === undefined) {
-      // Debounce fast navigations, but never delay a skeleton already on screen.
-      activation = window.setTimeout(() => {
-        activation = undefined;
-        if (navigator.onLine !== false && getPortalProgress()) show();
-      }, 80);
-    }
+    setActive(navigator.onLine !== false &&
+      (document.readyState !== "complete" || busy || getPortalProgress()));
   };
   const measure = () => {
     frame = 0;
@@ -104,7 +91,12 @@ export function bindPortalProgress(shell: HTMLElement) {
     subtree: true, childList: true, attributes: true,
     attributeFilter: ["aria-busy", "hidden", "inert", "class", "style"],
   });
-  const unsubscribe = subscribePortalProgress(schedule);
+  // Start immediately. Recheck after the DOM commit before finishing a handoff.
+  const unsubscribe = subscribePortalProgress(() => {
+    if (getPortalProgress()) sync();
+    else schedule();
+  });
+  window.addEventListener("load", schedule);
   window.addEventListener("resize", schedule);
   window.addEventListener("online", schedule);
   window.addEventListener("offline", sync);
@@ -117,8 +109,7 @@ export function bindPortalProgress(shell: HTMLElement) {
     window.removeEventListener("online", schedule);
     window.removeEventListener("offline", sync);
     window.removeEventListener("pageshow", schedule);
-    window.clearTimeout(activation);
+    window.removeEventListener("load", schedule);
     window.cancelAnimationFrame(frame);
-    shell.removeAttribute("data-portal-progress");
   };
 }

@@ -1731,14 +1731,11 @@ html
   }
 }
 
-/* The :has fallback covers initial skeletons before the shell hydrates. */
+/* Continuous travelling progress segment, confined to the outer topbar. */
 .shivanya-dashboard-shell .shivanya-shell-header {
   isolation: isolate;
 }
-.shivanya-dashboard-shell:is(
-  [data-portal-progress="active"],
-  :not([data-portal-progress]):has(.shivanya-shell-main :is([aria-busy="true"], .portal-post-skeleton, .related-post-skeleton-list, .update-skeleton-list, .portal-sidebar-skeleton))
-) > .shivanya-shell-header::after {
+.shivanya-dashboard-shell.portal-content-progress-active .shivanya-shell-header::after {
   content: "";
   position: absolute;
   inset-inline: 0;
@@ -1750,28 +1747,31 @@ html
     transparent 0%,
     var(--shivanya-color-royal1, #8235F5) 20%,
     var(--shivanya-color-royal0, #963BFF) 35%,
-    rgba(255, 255, 255, .68) 50%,
+    #B16BFF 50%,
     var(--shivanya-color-royal0, #963BFF) 65%,
     var(--shivanya-color-royal1, #8235F5) 80%,
     transparent 100%);
   background-repeat: no-repeat;
-  background-color: var(--shivanya-color-royal2, #6725F2);
-  background-size: var(--portal-progress-width, 32%) 100%;
-  animation: var(--portal-progress-motion, portal-content-progress 1.2s linear infinite,
-    portal-content-shine .7s ease-in-out infinite alternate);
-  background-position: center;
+  background-size: 28% 100%;
+  animation: portal-content-progress 1.2s linear infinite,
+    portal-content-shine .7s ease-in-out infinite alternate;
 }
 @keyframes portal-content-progress {
-  from { background-position: -32% 0; }
-  to { background-position: 132% 0; }
+  from { background-position: -65% 0; }
+  to { background-position: 165% 0; }
 }
 @keyframes portal-content-shine {
   from { filter: brightness(1); }
   to { filter: brightness(1.2); }
 }
 @media (max-width: 767px) {
-  .shivanya-dashboard-shell { --portal-progress-width: 38%; }
+  .shivanya-dashboard-shell.portal-content-progress-active .shivanya-shell-header::after {
+    background-size: 38% 100%;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
-  .shivanya-dashboard-shell { --portal-progress-motion: none; }
+  .shivanya-dashboard-shell.portal-content-progress-active .shivanya-shell-header::after {
+    animation: none;
+    background-position: center;
+  }
 }

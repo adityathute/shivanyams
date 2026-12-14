@@ -49,6 +49,8 @@ function PortalShell({ children }: { children: ReactNode }) {
   const { user, loading, refreshUser, client } = useAuth();
   const disabledFeature = getDisabledFeatureForPath(pathname || "");
   const { data } = usePortalData();
+  // Render the original bar during SSR too, before the first client effects can run.
+  const [progressActive, setProgressActive] = useState(true);
   const navigationProgress = useRef<(() => void) | null>(null);
   const destination = useRef<string | null>(null);
   const navigationTimer = useRef<number | undefined>(undefined);
@@ -115,7 +117,7 @@ function PortalShell({ children }: { children: ReactNode }) {
 
   useLayoutEffect(() => {
     const shell = document.querySelector<HTMLElement>(".shivanya-dashboard-shell");
-    if (shell) return bindPortalProgress(shell);
+    if (shell) return bindPortalProgress(shell, setProgressActive);
   }, []);
 
   useEffect(() => {
@@ -333,6 +335,7 @@ function PortalShell({ children }: { children: ReactNode }) {
 
   return (
     <DashboardShell
+      className={progressActive ? "portal-content-progress-active" : undefined}
       branding={{
         name: "SHIVANYAMS",
         subtitle: "Your Digital Partner",

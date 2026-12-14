@@ -79,6 +79,22 @@ export const HeroSection = memo(function HeroSection() {
 
   const [scene, setScene] = useState<{ time: SceneTime; preview: PreviewTime } | null>(null);
   const preview = scene?.preview ?? "auto";
+  const [artReady, setArtReady] = useState(false);
+  useEffect(() => {
+    let cancelled = false;
+    // Read the responsive CSS selection rather than fetching every landscape size.
+    const lighting = heroRef.current?.querySelector(".hero-landscape-lighting");
+    const background = lighting ? getComputedStyle(lighting).backgroundImage : "";
+    const url = background.match(/^url\(["']?(.+?)["']?\)$/)?.[1];
+    const artwork = new Image();
+    if (url) artwork.src = url;
+    const decoded = url ? artwork.decode() : Promise.resolve();
+    // Failed assets also settle so a missing illustration cannot block the page.
+    void Promise.allSettled([decoded, document.fonts.ready]).then(() => {
+      if (!cancelled) setArtReady(true);
+    });
+    return () => { cancelled = true; };
+  }, []);
   const [sceneTransitionsReady, setSceneTransitionsReady] = useState(false);
   const [moonPreviewDate, setMoonPreviewDate] = useState("");
   const [moonPreviewPhase, setMoonPreviewPhase] = useState("");
@@ -266,7 +282,7 @@ export const HeroSection = memo(function HeroSection() {
   }, [scene, sceneTransitionsReady]);
 
   return (
-    <section ref={heroRef} className={`hero home-scene-hero${USE_ILLUSTRATED_LANDSCAPE ? " hero-illustration-mode" : ""} ${activeScene ? `scene-${activeScene}` : "scene-pending"}${sceneTransitionsReady ? " scene-transitions-ready" : ""}${USE_ILLUSTRATED_LANDSCAPE ? " sky-v2-ready" : ""}`} style={USE_ILLUSTRATED_LANDSCAPE ? skyStyle : undefined}>
+    <section ref={heroRef} aria-busy={!activeScene || !sky || !artReady} className={`hero home-scene-hero${USE_ILLUSTRATED_LANDSCAPE ? " hero-illustration-mode" : ""} ${activeScene ? `scene-${activeScene}` : "scene-pending"}${sceneTransitionsReady ? " scene-transitions-ready" : ""}${USE_ILLUSTRATED_LANDSCAPE ? " sky-v2-ready" : ""}`} style={USE_ILLUSTRATED_LANDSCAPE ? skyStyle : undefined}>
       {ENABLE_SCENE_TESTER && (
         <div className="scene-tester" ref={testerRef}>
           <button type="button" className="scene-tester-toggle" aria-expanded={testerOpen} onClick={() => setTesterOpen(open => !open)}>Sky Tester {testerOpen ? "▴" : "▾"}</button>

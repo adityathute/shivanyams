@@ -277,6 +277,17 @@ def measured_activity(start, now):
     scheme_paths = list(samples.filter(kind="scheme_click").order_by().values("path").annotate(
         clicks=Count("pk"),
     ).order_by("-clicks", "path")[:20])
+    completed_guides = samples.filter(kind="guide_complete")
+    embedded = samples.filter(kind="youtube_sample", video_percent__isnull=False)
+    embedded_paths = list(embedded.order_by().values("path").annotate(
+        samples=Count("pk"), average_watched=Avg("video_percent"),
+    ).order_by("-samples", "path")[:20])
+    for row in embedded_paths:
+        row["average_watched"] = round(row["average_watched"], 2)
+    guide_completion_paths = list(completed_guides.order_by().values("path").annotate(
+        confirmations=Count("pk"),
+    ).order_by("-confirmations", "path")[:20])
+    embedded_average = embedded.aggregate(average=Avg("video_percent"))["average"]
     tools = list(samples.filter(kind="tool").order_by().values("tool_key").annotate(total=Count("pk")).order_by("-total", "tool_key"))
     return {"measured_page_visits": count, "foreground_seconds": active_seconds,
             "average_engagement_seconds": ratio(active_seconds, count),
@@ -290,7 +301,10 @@ def measured_activity(start, now):
             "tool_runs": sum(row["total"] for row in tools), "tools": tools,
             "scheme_external_clicks": samples.filter(kind="scheme_click").count(),
             "guide_paths": guide_paths, "video_paths": video_paths, "scheme_paths": scheme_paths,
-            "definition": "Optional client-reported measurements only, not all traffic. Foreground active time pauses after inactivity. Observed sessions group browser and account samples with 30-minute gaps; incomplete/period-truncated sessions are not an exact session ledger. Short single-page rate is measured only among ended sample sessions idle for at least 30 minutes, not a site-wide bounce rate. Guide scroll is a proxy, not reading completion. Video watch uses native HTML5 played ranges; external embeds are unsupported. Tool runs are successful output actions; scheme clicks are external link activations, not applications."}
+            "guide_completion_confirmations": completed_guides.count(), "guide_completion_paths": guide_completion_paths,
+            "youtube_samples": embedded.count(), "youtube_average_coverage": round(embedded_average, 2) if embedded_average is not None else None,
+            "youtube_paths": embedded_paths,
+            "definition": "Optional client-reported measurements only, not all traffic. Foreground active time pauses after inactivity. Observed sessions group browser and account samples with 30-minute gaps; incomplete/period-truncated sessions are not an exact session ledger. Short single-page rate is measured only among ended sample sessions idle for at least 30 minutes, not a site-wide bounce rate. Guide scroll is a proxy; explicit mark-as-read confirmations are self-reported. Native playback uses HTML5 played ranges. YouTube coverage estimates foreground playback intervals via the player API; other embedded providers are not measured. Tool runs are successful output actions; scheme clicks are external link activations, not applications."}
 
 
 def anomaly_report(now):

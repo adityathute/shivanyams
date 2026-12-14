@@ -7,7 +7,7 @@ import type { Utility } from "../components/tools/utilities";
 import { isActivityPath } from "./activity-math";
 
 type Sample = {
-  id: string; kind: "page" | "tool" | "scheme_click"; path?: string; tool_key?: Utility;
+  id: string; kind: "page" | "tool" | "scheme_click" | "guide_complete" | "youtube_sample"; path?: string; tool_key?: Utility;
   elapsed_seconds?: number; active_seconds?: number; scroll_percent?: number | null;
   video_percent?: number | null; ended?: boolean;
 };

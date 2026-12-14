@@ -102,3 +102,20 @@ class AdvancedStatisticsTests(TestCase):
         self.assertEqual(data["scheme_paths"], [])
         self.assertEqual(operating_system("Mozilla Android Linux"), "Android")
         self.assertEqual(operating_system("iPhone like Mac OS X"), "iOS")
+
+
+    def test_guide_confirmations_and_embedded_samples(self):
+        guide = str(uuid4())
+        youtube = str(uuid4())
+        self.assertTrue(self.activity(id=guide, kind="guide_complete", path="/guides/example").data["tracked"])
+        self.assertTrue(self.activity(id=guide, kind="guide_complete", path="/guides/example").data["tracked"])
+        self.assertEqual(self.activity(kind="guide_complete", path="/jobs/example").status_code, 400)
+        self.assertTrue(self.activity(id=youtube, kind="youtube_sample", path="/videos/example", video_percent=25).data["tracked"])
+        self.assertTrue(self.activity(id=youtube, kind="youtube_sample", path="/videos/example", video_percent=10).data["tracked"])
+        self.assertEqual(self.activity(kind="youtube_sample", path="/videos/example").status_code, 400)
+        PortalActivity.objects.all().update(started_at=self.now - timedelta(minutes=1))
+        data = statistics_payload("24h", now=self.now, include_v2=True)["dashboard_v2"]["advanced"]["activity"]
+        self.assertEqual(data["guide_completion_confirmations"], 1)
+        self.assertEqual(data["youtube_samples"], 1)
+        self.assertEqual(data["youtube_average_coverage"], 25)
+        self.assertEqual(data["video_samples"], 0)

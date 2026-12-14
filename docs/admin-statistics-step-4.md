@@ -35,3 +35,9 @@ Live browser and deployment tests required; run migrations before using the new 
 
 - Mobile record cards show primary fields without horizontal scrolling; full details remain in the modal.
 - Optional VPN/proxy classifications use an administrator-supplied compatible local Anonymous IP MMDB via PORTAL_GEOIP_ANONYMOUS_PATH; no external IP calls, no new tracking, no claims for unchecked IPs. A City database is not a substitute.
+
+## Final test preparation
+- Desktop record action column is last; mobile cards retain their details action.
+- Auth account search/sort, active/verified filters, pagination and registration drill-down use the updated auth-v2 API and exact cutoff.
+- Guide completion is explicitly self-reported (one action per mounted guide; retries share a UUID). YouTube playback coverage is sampled, not inferred from iframe loads or seeks, and remains separate from native video metrics. Optional consent and admin/bot exclusions still apply. Other embedded providers require their own APIs.
+- No new migrations: activity kinds reuse the existing bounded activity table. Historic measurements cannot be backfilled. VPN/GeoIP require locally configured databases. Site-wide bounce rate is not measurable for non-consenting users.

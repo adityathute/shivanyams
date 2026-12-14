@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {activeDelta,scrollDepth,playedPercent,isActivityPath} from "./activity-math.ts";
+import {activeDelta,scrollDepth,playedPercent,isActivityPath,addObservedPlayback,observedPlaybackPercent} from "./activity-math.ts";
 
 test("foreground time stops after inactivity and ignores hidden time",()=>{
   assert.equal(activeDelta(0,10000,0,true),10000);
@@ -21,4 +21,16 @@ test("private routes and query strings never qualify",()=>{
   assert.equal(isActivityPath("/admin/statistics"),false);
   assert.equal(isActivityPath("/api/private"),false);
   assert.equal(isActivityPath("/jobs?q=secret"),false);
+});
+
+test("embedded player coverage ignores seeks and repeated intervals",()=>{
+  let ranges=addObservedPlayback([],0,1,1,1);
+  ranges=addObservedPlayback(ranges,1,2,1,1);
+  ranges=addObservedPlayback(ranges,2,80,1,1);
+  ranges=addObservedPlayback(ranges,80,81,1,1);
+  ranges=addObservedPlayback(ranges,0,1,1,1);
+  ranges=addObservedPlayback(ranges,81,90,9,1);
+  assert.deepEqual(ranges,[[0,2],[80,81]]);
+  assert.equal(observedPlaybackPercent(100,ranges),3);
+  assert.equal(observedPlaybackPercent(0,ranges),null);
 });

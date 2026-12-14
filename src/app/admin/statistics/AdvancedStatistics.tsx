@@ -135,15 +135,19 @@ export function UsageStatistics({data}:Props) {
       {label:"Average Guide Engagement",value:a.guide_average_engagement_seconds,suffix:" s",note:"Foreground active time"},
       {label:"Guide Visits Reaching 90% Scroll",value:a.guide_scroll_90_count,note:"Scroll proxy; not reading completion"},
       {label:"Guide 90% Scroll Rate",value:a.guide_scroll_90_percent,suffix:"%",note:"Among guides with measured scroll depth"},
+      {label:"Guide Read Confirmations",value:a.guide_completion_confirmations,note:"Explicit consented mark-as-read actions; not verified reading"},
     ]}/>
     <Panel label="Guide engagement by page" head={["Guide path","Measured visits","90% scroll visits"]} rows={(a.guide_paths??[]).map(row=>({key:row.path,cells:[row.path,number(row.samples),number(row.reached_90)]}))}/>
+    <Panel label="Guide read confirmations by page" head={["Guide path","Confirmations"]} rows={(a.guide_completion_paths??[]).map(row=>({key:row.path,cells:[row.path,number(row.confirmations)]}))}/>
     <h2>Video Engagement</h2>
     <Cards label="Video usage" cards={[
       {label:"Native Video Samples",value:a.video_samples,note:"Native HTML5 playback only"},
       {label:"Average Native Video Watched",value:a.average_native_video_watched_percent,suffix:"%",note:"Played media ranges; seeking alone does not count"},
-      {label:"Embedded Video Watch Rate",value:null,note:"External players require provider-specific integrations"},
+      {label:"YouTube Playback Samples",value:a.youtube_samples,note:"Consented foreground playing intervals"},
+      {label:"Average YouTube Playback Coverage",value:a.youtube_average_coverage,suffix:"%",note:"Sampled timeline coverage; other embedded providers unavailable"},
     ]}/>
     <Panel label="Native video engagement by page" head={["Video path","Playback samples","Average watched"]} rows={(a.video_paths??[]).map(row=>({key:row.path,cells:[row.path,number(row.samples),number(row.average_watched,"%")]}))}/>
+    <Panel label="YouTube playback by page" head={["Video path","Playback samples","Average coverage"]} rows={(a.youtube_paths??[]).map(row=>({key:row.path,cells:[row.path,number(row.samples),number(row.average_watched,"%")]}))}/>
     <h2>Scheme Engagement</h2>
     <Cards label="Scheme external links" cards={[{label:"Recorded Scheme External Clicks",value:a.scheme_external_clicks,note:"Consented external links on scheme detail pages; not completed applications"}]}/>
     <Panel label="Scheme external clicks by page" head={["Scheme path","Recorded clicks"]} rows={(a.scheme_paths??[]).map(row=>({key:row.path,cells:[row.path,number(row.clicks)]}))}/>

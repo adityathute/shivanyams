@@ -29,3 +29,22 @@ export function isActivityPath(path: string) {
   return /^\/(?:[a-zA-Z0-9_-]+(?:\/[a-zA-Z0-9_-]+)?)?$/.test(path) &&
     ["", "jobs", "schemes", "exams", "examination", "admit-cards", "results", "guides", "videos", "tools", "search", "tags", "saved", "about", "contact", "privacy", "terms", "disclaimer"].includes(path.split("/")[1]);
 }
+
+
+export type MediaRange = [number, number];
+/** Merge observed contiguous playing intervals; seeks and hidden gaps do not add coverage. */
+export function addObservedPlayback(ranges: MediaRange[], previous: number, current: number, wallSeconds: number, rate: number): MediaRange[] {
+  if (![previous,current,wallSeconds,rate].every(Number.isFinite) || previous < 0 || current <= previous ||
+      wallSeconds <= 0 || wallSeconds > 3 || rate <= 0 || rate > 4 || current-previous > wallSeconds*rate+0.35) return ranges;
+  const sorted: MediaRange[] = [...ranges,[previous,current] as MediaRange].sort((a,b)=>a[0]-b[0]);
+  const merged: MediaRange[] = [];
+  for (const [start,end] of sorted) {
+    const last=merged[merged.length-1];
+    if(last && start <= last[1]) last[1]=Math.max(last[1],end);
+    else merged.push([start,end]);
+  }
+  return merged;
+}
+export function observedPlaybackPercent(duration: number, ranges: MediaRange[]): number | null {
+  return playedPercent(duration,{length:ranges.length,start:i=>ranges[i][0],end:i=>ranges[i][1]});
+}

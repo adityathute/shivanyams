@@ -4412,3 +4412,6 @@
 .portal-scheme-support a {
   overflow-wrap: anywhere;
 }
+/* Existing player dimensions are unchanged; the wrapper owns the optional player API. */
+.portal-post-detail-video > .portal-measured-youtube, .portal-measured-youtube > iframe { position: absolute; inset: 0; display: block; width: 100%; height: 100%; border: 0; }
+.portal-guide-completion { display: flex; justify-content: flex-end; margin: 12px 0; }

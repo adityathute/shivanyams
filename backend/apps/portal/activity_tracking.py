@@ -83,7 +83,7 @@ class TrackPortalActivity(APIView):
         if sample_id.version != 4:
             raise ValidationError({"id": "A version 4 UUID is required."})
         kind, path, tool = data.get("kind"), data.get("path", ""), data.get("tool_key", "")
-        if kind not in ("page", "tool", "scheme_click"):
+        if kind not in ("page", "tool", "scheme_click", "guide_complete", "youtube_sample"):
             raise ValidationError({"kind": "Invalid activity type."})
         if not isinstance(path, str) or len(path) > 300 or not isinstance(tool, str):
             raise ValidationError({"path": "Invalid activity scope."})
@@ -91,7 +91,9 @@ class TrackPortalActivity(APIView):
             if tool not in TOOL_KEYS or path:
                 raise ValidationError({"tool_key": "Invalid tool measurement."})
         elif (tool or not PATH_PATTERN.fullmatch(path) or path.split("/")[1] not in ROOTS
-              or (kind == "scheme_click" and not re.fullmatch(r"/schemes/[a-zA-Z0-9_-]+", path))):
+              or (kind == "scheme_click" and not re.fullmatch(r"/schemes/[a-zA-Z0-9_-]+", path))
+              or (kind == "guide_complete" and not re.fullmatch(r"/guides/[a-zA-Z0-9_-]+", path))
+              or (kind == "youtube_sample" and not re.fullmatch(r"/videos/[a-zA-Z0-9_-]+", path))):
             raise ValidationError({"path": "Invalid public activity path."})
         elapsed = number(data, "elapsed_seconds", MAX_SECONDS)
         active = number(data, "active_seconds", MAX_SECONDS)
@@ -102,7 +104,10 @@ class TrackPortalActivity(APIView):
             raise ValidationError({"activity": "Invalid duration or completion."})
         if video is not None and not path.startswith("/videos/"):
             raise ValidationError({"video_percent": "Video measurement requires a video page."})
-        if kind != "page" and (elapsed or active or scroll is not None or video is not None or ended):
+        if kind == "youtube_sample":
+            if elapsed or active or scroll is not None or ended or video is None:
+                raise ValidationError({"activity": "YouTube samples require playback coverage only."})
+        elif kind != "page" and (elapsed or active or scroll is not None or video is not None or ended):
             raise ValidationError({"activity": "Only page samples have duration or progress."})
         browser = browser_key(raw.strip())
         identity = account_key(str(request.user.id)) if request.user.is_authenticated else browser
@@ -123,4 +128,7 @@ class TrackPortalActivity(APIView):
                     row.video_percent = max(row.video_percent or 0, video)
                 row.ended = row.ended or ended
                 row.save(update_fields=("elapsed_seconds", "active_seconds", "scroll_percent", "video_percent", "ended"))
+            elif kind == "youtube_sample":
+                row.video_percent = max(row.video_percent or 0, video)
+                row.save(update_fields=("video_percent",))
         return Response({"tracked": True})

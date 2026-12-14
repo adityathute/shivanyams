@@ -74,6 +74,8 @@ import {
   WalletIcon,
 } from "shivanya-ui";
 import { getVideoLanguageLabels, getVideoProvider } from "../../videos/VideoCard";
+import { GuideCompletion } from "../../analytics/GuideCompletion";
+import { MeasuredYouTube } from "../../analytics/MeasuredYouTube";
 import { VideosSection } from "../../videos/VideosSection";
 import { getYouTubeThumbnail, isPublicVideoAvailable, validVideoUrl } from "../../../lib/video-availability";
 import { POST_PAGE_USEFUL_LINKS_DISPLAY_LIMIT } from "../utils/important-links-config";
@@ -2715,13 +2717,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                     <section className="portal-post-detail-video" id={getShortcutTargetId("watchVideo")} data-job-shortcut-target aria-label={post.title}>
                       {(getYouTubeEmbedUrl(post.embedUrl) || getYouTubeEmbedUrl(post.link)) ? (
                         videoStarted ? (
-                          <iframe
-                            src={`${(getYouTubeEmbedUrl(post.embedUrl) || getYouTubeEmbedUrl(post.link))}&autoplay=1&mute=1`}
-                            title={post.title}
-                            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                            referrerPolicy="strict-origin-when-cross-origin"
-                            allowFullScreen
-                          />
+                          <MeasuredYouTube src={`${(getYouTubeEmbedUrl(post.embedUrl) || getYouTubeEmbedUrl(post.link))}&autoplay=1&mute=1`} title={post.title} path={`/videos/${slug}`} />
                         ) : (
                           <button
                             type="button"
@@ -3413,6 +3409,9 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                   {isExamWorkflow ? relatedGuidesSection : null}
                   {category === "jobs" || category === "schemes" || isExamWorkflow ? suggestedToolsSection : null}
 
+                {!previewItem && category === "guides" && <GuideCompletion key={slug} path={`/guides/${slug}`}
+                  label={examLabel("Mark guide as read","मार्गदर्शिका वाचली असे नोंदवा","मार्गदर्शिका पढ़ी हुई चिह्नित करें")}
+                  completedLabel={examLabel("Marked as read","वाचली असे नोंदवले","पढ़ी हुई चिह्नित")} />}
                 {!previewItem ? (
                   <div className="portal-post-card-footer">
                     <PostEngagementActions postId={post.postId} title={post.title} placement="footer" />

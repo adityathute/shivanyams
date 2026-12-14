@@ -31,6 +31,8 @@ export type AdvancedStatistics = {
     guide_paths?: {path:string;samples:number;reached_90:number}[];
     video_paths?: {path:string;samples:number;average_watched:number}[];
     scheme_paths?: {path:string;clicks:number}[];
+    guide_completion_confirmations?:number; guide_completion_paths?:{path:string;confirmations:number}[];
+    youtube_samples?:number; youtube_average_coverage?:number|null; youtube_paths?:{path:string;samples:number;average_watched:number}[];
   };
   anonymous_networks?: {
     available:boolean; total_views:number; checked_views:number; unclassified_views:number;

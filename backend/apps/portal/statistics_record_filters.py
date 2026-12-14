@@ -1,7 +1,6 @@
 """Allowlisted server-side search, ordering and record filters."""
 
 from django.db.models import Q
-
 from rest_framework.exceptions import ValidationError
 
 from .admin_identity import enrich_admin_identities

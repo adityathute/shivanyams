@@ -8,7 +8,15 @@ from rest_framework.test import APIClient
 
 from apps.portal.activity_tracking import operating_system
 from apps.portal.authentication import ExternalAuthUser
-from apps.portal.models import Category, ExcludedTrafficEvent, PortalActivity, Post, PostDate, WebsiteView, WebsiteVisitor
+from apps.portal.models import (
+    Category,
+    ExcludedTrafficEvent,
+    PortalActivity,
+    Post,
+    PostDate,
+    WebsiteView,
+    WebsiteVisitor,
+)
 from apps.portal.statistics import statistics_payload
 from apps.portal.visitor_analytics import account_key, browser_key
 

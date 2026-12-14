@@ -11,7 +11,14 @@ from django.db.models import Avg, Count, Min, Q
 from django.db.models.functions import TruncDate
 from django.utils import timezone
 
-from .models import ExcludedTrafficEvent, PortalActivity, Post, PostDate, PostView, WebsiteView
+from .models import (
+    ExcludedTrafficEvent,
+    PortalActivity,
+    Post,
+    PostDate,
+    PostView,
+    WebsiteView,
+)
 from .statistics_scope import scoped
 from .visitor_analytics import browser_key
 

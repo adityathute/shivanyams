@@ -12,8 +12,15 @@ from rest_framework.views import APIView
 
 from .admin_identity import AdminIdentityDisplayMixin
 from .permissions import IsPortalAdmin
-from .statistics_scope import METRICS, PERIODS, SNAPSHOTS, StatisticsScope, period_bounds, tag_rows
 from .statistics_record_filters import RecordFilters
+from .statistics_scope import (
+    METRICS,
+    PERIODS,
+    SNAPSHOTS,
+    StatisticsScope,
+    period_bounds,
+    tag_rows,
+)
 
 
 def record_window(params):

@@ -207,7 +207,39 @@ export function StatisticsCards({ accountId, refreshKey = 0 }: {
       </>}
       {section === "quality" && <>
         <h2>Data Quality &amp; Definitions</h2>
-        {dashboard ? <section className="statistics-definition-panel"><dl>{Object.entries(dashboard.data_quality).map(([key, value]) => <div key={key}><dt>{key.replaceAll("_", " ")}</dt><dd>{value}</dd></div>)}</dl></section> : <p className="admin-statistics-note">Waiting for statistics.</p>}
+        {dashboard?.quality_report && <>
+          <MetricGrid label="Data consistency" cards={[
+            {label:"Checks matched",value:dashboard.quality_report.matched_checks,note:"Aggregate checks at the displayed cutoff",type:"website"},
+            {label:"Checks to review",value:dashboard.quality_report.review_checks,note:"Refresh before investigating differences",type:"content"},
+            {label:"Checks performed",value:dashboard.quality_report.checks.length,note:"Read-only reconciliation",type:"users"},
+          ]}/>
+          <section className="statistics-record-panel" aria-label="Data consistency checks">
+            <div className="statistics-table-scroll" tabIndex={0} role="region" aria-label="Consistency check results">
+              <table className="statistics-table statistics-quality-table">
+                <thead><tr><th scope="col">Check</th><th scope="col">Expected</th><th scope="col">Reported</th><th scope="col">Status</th></tr></thead>
+                <tbody>{dashboard.quality_report.checks.map(check=><tr key={check.code}>
+                  <td>{check.label}</td><td>{check.expected.toLocaleString("en-IN")}</td><td>{check.actual.toLocaleString("en-IN")}</td>
+                  <td><span className={"statistics-quality-status statistics-quality-"+check.status}>{check.status==="match"?"Matched":"Review"}</span></td>
+                </tr>)}</tbody>
+              </table>
+            </div>
+          </section>
+          <p className="admin-statistics-note">{dashboard.quality_report.definition}</p>
+          <h2>Recorded Traffic Coverage</h2>
+          <MetricGrid label="Recorded traffic coverage" cards={[
+            ...Object.entries(dashboard.quality_report.coverage).map(([key,value])=>({label:key.replaceAll("_"," ").replace(/^./,letter=>letter.toUpperCase()),value,note:key.includes("feeds")?"Current official range snapshot":"Selected period · recorded events",type:key.includes("excluded")?"content":"website"})),
+          ]}/>
+          <h2>Integration &amp; Measurement Status</h2>
+          <section className="statistics-definition-panel"><dl>
+            <div><dt>Auth account directory</dt><dd>{dashboard.auth_accounts?.available?"Available":dashboard.auth_accounts?.reason??"Unavailable"}</dd></div>
+            <div><dt>Registration records</dt><dd>{dashboard.auth_accounts?.new_registrations != null ? dashboard.auth_accounts.new_registrations.toLocaleString("en-IN")+" existing accounts registered in this period." : dashboard.auth_accounts?.new_registrations_reason??"Unavailable"}</dd></div>
+            <div><dt>Activity samples</dt><dd>{dashboard.advanced?.activity.page_samples_received?.toLocaleString("en-IN")??"—"} received · {dashboard.advanced?.activity.measured_page_visits.toLocaleString("en-IN")??"—"} with duration · {dashboard.advanced?.activity.ended_sample_sessions.toLocaleString("en-IN")??"—"} completed inactive sessions</dd></div>
+            <div><dt>GeoIP location</dt><dd>{dashboard.advanced?.geography.available?"Database readable":"Database unavailable"} · {dashboard.advanced?.geography.located_views.toLocaleString("en-IN")??"—"} located website views</dd></div>
+            <div><dt>Anonymous IP database</dt><dd>{dashboard.advanced?.anonymous_networks?.available?"Database readable":"Database unavailable"} · {dashboard.advanced?.anonymous_networks?.checked_views.toLocaleString("en-IN")??"—"} checked website views</dd></div>
+          </dl></section>
+          <h2>Definitions</h2>
+        </>}
+        {dashboard ? <section className="statistics-definition-panel"><dl>{Object.entries(dashboard.data_quality).map(([key, value]) => <div key={key}><dt>{key.replaceAll("_", " ").replace(/^./,letter=>letter.toUpperCase())}</dt><dd>{value}</dd></div>)}</dl></section> : <p className="admin-statistics-note">Waiting for statistics.</p>}
         <h2>Measurement Coverage &amp; Limitations</h2>
         {dashboard && <section className="statistics-definition-panel"><dl>
           <div><dt>Auth registrations</dt><dd>{dashboard.auth_accounts?.new_registrations != null ? "Available from existing Auth accounts in the selected period." : dashboard.auth_accounts?.new_registrations_reason ?? "Auth registration endpoint unavailable."}</dd></div>

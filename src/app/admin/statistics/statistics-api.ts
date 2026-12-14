@@ -153,6 +153,12 @@ export interface StatisticsV2 {
     definitions: Definitions;
   };
   data_quality: Definitions;
+  quality_report?: {
+    checks: {code:string;label:string;expected:number;actual:number;status:"match"|"review"}[];
+    matched_checks:number; review_checks:number;
+    coverage: Record<string,number>;
+    definition:string;
+  };
   advanced?: AdvancedStatistics;
   auth_accounts?: {
     total_registered_users: number | null;

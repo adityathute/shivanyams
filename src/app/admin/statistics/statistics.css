@@ -275,3 +275,19 @@ body:has(.statistics-record-modal[open]) { overflow: hidden; }
 .statistics-workspace .statistics-card-slot .statistics-metric-body { min-width: 0; }
 .statistics-workspace .statistics-card-slot .statistics-card-label,
 .statistics-workspace .statistics-card-slot .statistics-card-note { overflow-wrap: anywhere; }
+
+/* Read-only Data Quality reconciliation table. */
+.statistics-workspace .statistics-quality-table { width: 100%; min-width: 420px; }
+.statistics-workspace .statistics-quality-table :is(th,td):nth-child(2),
+.statistics-workspace .statistics-quality-table :is(th,td):nth-child(3) { text-align: right; font-variant-numeric: tabular-nums; }
+.statistics-workspace .statistics-quality-table td:last-child { white-space: nowrap; }
+.statistics-quality-status { font-weight: 600; font-size: 12px; }
+.statistics-quality-match { color: var(--stats-text); }
+.statistics-quality-review { color: var(--stats-text); text-decoration: underline; text-decoration-color: #d97706; text-underline-offset: 3px; }
+@media (max-width:760px) {
+  .statistics-workspace .statistics-quality-table { min-width: 0; table-layout: fixed; }
+  .statistics-workspace .statistics-quality-table :is(th,td) { padding: 9px 6px; font-size: 11px; white-space: normal; overflow-wrap: anywhere; }
+  .statistics-workspace .statistics-quality-table th:first-child { width: 43%; }
+  .statistics-workspace .statistics-quality-table th:last-child { width: 20%; }
+  .statistics-workspace .statistics-quality-table .statistics-quality-status { font-size: 11px; }
+}

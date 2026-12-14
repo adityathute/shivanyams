@@ -40,6 +40,7 @@ from .models import (
     SavedPost,
     WebsiteView,
 )
+from .statistics_quality import quality_report
 from .statistics_scope import PERIODS as PERIODS
 from .statistics_scope import SNAPSHOTS, StatisticsScope, period_bounds
 from .traffic_statistics import traffic_scope, traffic_totals
@@ -487,6 +488,12 @@ def statistics_payload(period, now=None, *, include_v2=False):
                 "snapshots": "Edited posts, drafts, review, tags and active subscribers are current state, independent of period.",
                 "post_views": "Recorded post tracking events, including quick use; not website page views.",
                 "records": "Record links preserve the selected date window and cutoff. Snapshot counts reflect current data.",
+                "engagement_records": "Reactions, saved posts and questions reflect retained records and may change or be removed after creation.",
+                "activity_consent": "Foreground, scroll, tool, guide and playback samples require optional analytics consent; excluded admin and bot activity is not measured.",
+                "network_coverage": "GeoIP and anonymous-network classification use optional local databases and public IPs. Unclassified does not imply a direct connection.",
+                "bot_verification": "User-agent classifications and official range matches are distinct. Missing or stale official feeds reduce verification coverage.",
+                "alerts": "Traffic alerts are threshold-based notices, not proof of fraud or absence of abuse.",
             },
         }
+        payload["dashboard_v2"]["quality_report"] = quality_report(payload)
     return payload

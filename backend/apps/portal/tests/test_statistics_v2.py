@@ -132,3 +132,25 @@ class StatisticsV2Tests(TestCase):
         self.assertEqual(refs["top_external_referrer_domains"], [
             {"domain": "example.org", "total": 1},
         ])
+
+
+    def test_quality_report_matches_and_detects_mismatch(self):
+        from apps.portal.statistics_quality import quality_report
+
+        self.view("browser", 2)
+        self.view("browser", 1, auth="member")
+        payload = statistics_payload("24h", now=self.now, include_v2=True)
+        quality = payload["dashboard_v2"]["quality_report"]
+        self.assertGreater(len(quality["checks"]), 25)
+        self.assertEqual(quality["review_checks"], 0)
+        self.assertEqual(quality["matched_checks"], len(quality["checks"]))
+        self.assertEqual(quality["coverage"]["public_website_views"], 2)
+        payload["dashboard_v2"]["growth"]["current_views"] += 1
+        changed = quality_report(payload)
+        self.assertEqual(changed["review_checks"], 1)
+        self.assertEqual([row["code"] for row in changed["checks"] if row["status"] == "review"], ["website_growth"])
+
+    def test_quality_report_empty_has_no_false_mismatches(self):
+        quality = self.dashboard()["quality_report"]
+        self.assertEqual(quality["review_checks"], 0)
+        self.assertEqual(quality["coverage"]["public_website_views"], 0)

@@ -20,3 +20,9 @@ All 21 currently registered tool keys are covered by the five shared successful-
 New registrations and authoritative Auth search still require changes to the separate Auth API. No exact VPN/proxy detection. Embed watch percentages and true reading completion unavailable. Date stats do not claim admit-card download availability without a reliable structured window.
 The original exact 98-item selection was not available as a verifiable full checklist, so this report tracks implemented feature groups rather than falsely certifying 98/98.
 Live browser and deployment tests required; run migrations before using the new backend.
+
+## Follow-up UI and report improvements
+- All admin horizontal charts use SDK labelPosition=top and the existing x-axis. Long labels are shortened only when needed, with exact labels/values available in an expandable text list. Grid tracks and chart containers are constrained.
+- All statistics record tables use the existing compact admin pagination styles and a single controls row.
+- Per-guide, native-video and scheme path reports use actual consented samples; top 20 each. Job open-by-date and explicit admit-card range snapshots added. A release date alone does not imply a download window.
+- Auth registration history, embedded media and exact all-visitor bounce rate remain unavailable; no inference from partial samples.

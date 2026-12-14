@@ -3665,3 +3665,16 @@ dialog.admin-post-import-dialog::backdrop {
 .post-import-review-values pre { font: inherit; margin: 4px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 240px; overflow: auto; }
 .post-import-review-confirm { display: flex; gap: 8px; align-items: flex-start; }
 @media (max-width: 600px) { .post-import-review-values { grid-template-columns: 1fr; } }
+
+/* Shared admin-only SDK charts: contain intrinsic SVG width and keep long labels accessible. */
+.admin-page .admin-sdk-chart, .admin-analytics-modal .admin-sdk-chart {
+  width: 100%; min-width: 0; max-width: 100%; box-sizing: border-box;
+}
+.admin-sdk-chart-scroll { width: 100%; min-width: 0; max-width: 100%; overflow-x: auto; }
+.admin-sdk-chart-scroll > .shivanya-bar-chart { width: 100%; min-width: 260px; max-width: none; }
+.admin-sdk-chart-details { margin-top: 8px; color: var(--shivanya-color-text-secondary, #64748b); font-size: 12px; }
+.admin-sdk-chart-details summary { cursor: pointer; }
+.admin-sdk-chart-details dl { margin: 8px 0 0; }
+.admin-sdk-chart-details dl > div { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 5px 0; }
+.admin-sdk-chart-details dt { min-width: 0; overflow-wrap: anywhere; }
+.admin-sdk-chart-details dd { margin: 0; flex-shrink: 0; font-variant-numeric: tabular-nums; }

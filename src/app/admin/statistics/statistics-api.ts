@@ -28,6 +28,9 @@ export type AdvancedStatistics = {
     guide_samples:number; guide_scroll_samples?:number; guide_scroll_90_count:number; guide_average_engagement_seconds:number|null;
     guide_scroll_90_percent:number|null; video_samples:number; average_native_video_watched_percent:number|null;
     tool_runs:number; tools:{tool_key:string;total:number}[]; scheme_external_clicks:number; definition:string;
+    guide_paths?: {path:string;samples:number;reached_90:number}[];
+    video_paths?: {path:string;samples:number;average_watched:number}[];
+    scheme_paths?: {path:string;clicks:number}[];
   };
   anomalies: {
     alerts:{code:string;severity:string;message:string}[]; yesterday_views:number; baseline_daily_median:number;

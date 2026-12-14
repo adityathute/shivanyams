@@ -1,6 +1,6 @@
 "use client";
 
-import { BarChart } from "shivanya-ui";
+import { AdminBarChart } from "../../../components/admin/AdminBarChart";
 import type { StatisticsV2 } from "./statistics-api";
 
 function numberLabel(value: number | null | undefined, suffix = "") {
@@ -47,7 +47,7 @@ export function VisitorBehaviour({ dashboard }: { dashboard?: StatisticsV2 }) {
               <div><h2>Entry Pages</h2><p>First recorded page in estimated sessions</p></div>
             </div>
             <div className="statistics-chart-body">
-              <BarChart data={behaviour.entry_pages.map(row => ({ id: row.path, label: row.path, value: row.entries }))} direction="horizontal" showValues animate={false} aria-label="Estimated session entry pages" />
+              <AdminBarChart data={behaviour.entry_pages.map(row => ({ id: row.path, label: row.path, value: row.entries }))} direction="horizontal" showValues animate={false} aria-label="Estimated session entry pages" />
             </div>
           </section>
           <section className="admin-stat-card" aria-label="Exit pages and estimated exit rates">
@@ -55,10 +55,10 @@ export function VisitorBehaviour({ dashboard }: { dashboard?: StatisticsV2 }) {
               <div><h2>Exit Pages</h2><p>Last recorded page in estimated sessions</p></div>
             </div>
             <div className="statistics-chart-body">
-              <BarChart data={behaviour.exit_pages.map(row => ({ id: row.path, label: row.path, value: row.exits }))} direction="horizontal" showValues animate={false} aria-label="Estimated session exit pages" />
+              <AdminBarChart data={behaviour.exit_pages.map(row => ({ id: row.path, label: row.path, value: row.exits }))} direction="horizontal" showValues animate={false} aria-label="Estimated session exit pages" />
               <h3>Estimated Exit Rate</h3>
               {behaviour.exit_pages.length ? (
-                <BarChart data={behaviour.exit_pages.filter(row => row.estimated_exit_rate !== null).map(row => ({ id: row.path, label: row.path, value: row.estimated_exit_rate ?? 0 }))} direction="horizontal" showValues animate={false} valueFormatter={value => `${value}%`} aria-label="Estimated exit rate by page" />
+                <AdminBarChart data={behaviour.exit_pages.filter(row => row.estimated_exit_rate !== null).map(row => ({ id: row.path, label: row.path, value: row.estimated_exit_rate ?? 0 }))} direction="horizontal" showValues animate={false} valueFormatter={value => `${value}%`} aria-label="Estimated exit rate by page" />
               ) : <p className="admin-statistics-note">No recorded exit pages.</p>}
               <p className="admin-statistics-note">{behaviour.definitions.entry_exit} Exit rates are based on recorded views with browser identity.</p>
             </div>

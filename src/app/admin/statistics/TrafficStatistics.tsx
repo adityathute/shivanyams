@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { BarChart, Select } from "shivanya-ui";
+import { Select } from "shivanya-ui";
+import { AdminBarChart } from "../../../components/admin/AdminBarChart";
 import { AnimatedNumber } from "../../../components/admin/AnimatedNumber";
 import type { StatisticsV2 } from "./statistics-api";
 
@@ -74,7 +75,7 @@ export function TrafficStatistics({ dashboard }: { dashboard?: StatisticsV2 }) {
         <div className="statistics-chart-body">
           {dashboard ? (
             <>
-              <BarChart data={visibleSeries} direction="horizontal" showValues animate={false} aria-label={`${interval} website traffic`} />
+              <AdminBarChart data={visibleSeries} direction="horizontal" showValues animate={false} aria-label={`${interval} website traffic`} />
               {pageCount > 1 && (
                 <div className="admin-top-actions">
                   <button type="button" className="admin-secondary-button" disabled={currentPage >= pageCount - 1} onClick={() => setPage(currentPage + 1)}>Older</button>

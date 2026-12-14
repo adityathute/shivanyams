@@ -39,8 +39,8 @@ import {
   QuestionMarkCircleIcon,
   TagIcon,
   AnalyticsIcon,
-  BarChart
 } from "shivanya-ui";
+import { AdminBarChart } from "../../components/admin/AdminBarChart";
 import {
   API_URL,
   categoryConfig,
@@ -2184,7 +2184,7 @@ export default function AdminDashboard({ statisticsMode = false }: { statisticsM
                 </div>
                 <section className="admin-share-post-chart-section">
                   <h3>Sharing methods</h3>
-                  <BarChart
+                  <AdminBarChart
                     data={selectedSharePostStats.channels}
                     direction="horizontal"
                     size="lg"
@@ -2278,7 +2278,7 @@ export default function AdminDashboard({ statisticsMode = false }: { statisticsM
                             <CloseIcon />
                           </IconButton>
                         </div>
-                        <BarChart
+                        <AdminBarChart
                           data={Object.entries(shareAnalytics.channels).map(([channel, value]) => ({
                             id: channel,
                             label: SHARE_CHANNEL_LABELS[channel] || statusLabel(channel || "other"),

@@ -97,5 +97,8 @@ class AdvancedStatisticsTests(TestCase):
         self.assertEqual(data["guide_scroll_90_count"], 1)
         self.assertEqual(data["average_native_video_watched_percent"], 40)
         self.assertEqual(data["tool_runs"], 1)
+        self.assertEqual(data["guide_paths"], [{"path": "/guides/test", "samples": 1, "reached_90": 1}])
+        self.assertEqual(data["video_paths"], [{"path": "/videos/example", "samples": 1, "average_watched": 40}])
+        self.assertEqual(data["scheme_paths"], [])
         self.assertEqual(operating_system("Mozilla Android Linux"), "Android")
         self.assertEqual(operating_system("iPhone like Mac OS X"), "iOS")

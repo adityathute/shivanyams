@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { BarChart, Select } from "shivanya-ui";
+import { Select } from "shivanya-ui";
+import { AdminBarChart } from "../../../components/admin/AdminBarChart";
 import type { StatisticsV2 } from "./statistics-api";
 
 type ChartRow = { id: string | number; label: string; value: number };
@@ -30,7 +31,7 @@ function ReportChart({ title, description, data }: { title: string; description:
         <div><h2>{title}</h2><p>{description}</p></div>
       </div>
       <div className="statistics-chart-body">
-        <BarChart data={data} direction="horizontal" showValues animate={false} aria-label={title} />
+        <AdminBarChart data={data} direction="horizontal" showValues animate={false} aria-label={title} />
       </div>
     </section>
   );
@@ -91,7 +92,7 @@ export function EngagementReports({ dashboard }: { dashboard?: StatisticsV2 }) {
               <Select size="sm" aria-label="Post ranking metric" options={RANKINGS} value={ranking} onChange={event => setRanking(event.target.value as Ranking)} />
             </div>
             <div className="statistics-chart-body">
-              <BarChart data={engagement.rankings[ranking].map(row => ({ id: row.post_id, label: row.post__title_en || row.post__slug, value: row.total }))} direction="horizontal" showValues animate={false} aria-label={RANKINGS.find(option => option.value === ranking)?.label} />
+              <AdminBarChart data={engagement.rankings[ranking].map(row => ({ id: row.post_id, label: row.post__title_en || row.post__slug, value: row.total }))} direction="horizontal" showValues animate={false} aria-label={RANKINGS.find(option => option.value === ranking)?.label} />
             </div>
           </section>
         </>

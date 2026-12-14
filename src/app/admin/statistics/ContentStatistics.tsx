@@ -1,6 +1,6 @@
 "use client";
 
-import { BarChart } from "shivanya-ui";
+import { AdminBarChart } from "../../../components/admin/AdminBarChart";
 import { AnimatedNumber } from "../../../components/admin/AnimatedNumber";
 import type { StatisticsV2 } from "./statistics-api";
 
@@ -17,7 +17,7 @@ function ContentChart({ title, description, data }: { title: string; description
         <div><h2>{title}</h2><p>{description}</p></div>
       </div>
       <div className="statistics-chart-body">
-        <BarChart data={data} direction="horizontal" showValues animate={false} aria-label={title} />
+        <AdminBarChart data={data} direction="horizontal" showValues animate={false} aria-label={title} />
       </div>
     </section>
   );

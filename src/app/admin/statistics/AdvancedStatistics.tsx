@@ -1,6 +1,6 @@
 "use client";
 
-import { BarChart } from "shivanya-ui";
+import { AdminBarChart } from "../../../components/admin/AdminBarChart";
 import type { AdvancedStatistics } from "./statistics-api";
 
 type Props = {data?: AdvancedStatistics};
@@ -18,7 +18,7 @@ function Cards({label,cards}:{label:string;cards:Card[]}) {
 }
 function Chart({label,note,rows}:{label:string;note:string;rows:{id:string;label:string;value:number}[]}) {
   return <section className="admin-stat-card" aria-label={label}><div className="admin-panel-heading"><div><h2>{label}</h2><p>{note}</p></div></div>
-    <div className="statistics-chart-body">{rows.length?<BarChart data={rows} direction="horizontal" showValues animate={false} aria-label={label}/>:<p className="admin-statistics-note">No recorded data for this report.</p>}</div>
+    <div className="statistics-chart-body">{rows.length?<AdminBarChart data={rows} direction="horizontal" showValues animate={false} aria-label={label}/>:<p className="admin-statistics-note">No recorded data for this report.</p>}</div>
   </section>;
 }
 function Note({children}:{children:string}) {return <p className="admin-statistics-note">{children}</p>;}
@@ -98,6 +98,8 @@ export function AudienceExtensions({data}:Props) {
 }
 
 const scheduleLabels:Record<string,string>={
+  jobs_open_by_dates:"Jobs — Open by Recorded Dates",admit_release_today:"Admit Cards — Release Dated Today",
+  admit_download_window_today:"Admit Cards — Recorded Download Window Today",admit_download_window_past:"Admit Cards — Past Recorded Download Window",
   jobs_deadline_today:"Jobs — Last Date Today", jobs_deadline_next_7_days:"Jobs — Deadlines Next 7 Days",jobs_closed_by_date:"Jobs — Past Deadline",
   exams_today:"Exams Today",exams_next_7_days:"Exams Overlapping Next 7 Days",exams_past_last_recorded_date:"Exams — Past Last Recorded Date",
   admit_exam_today:"Admit Cards — Exam Today",admit_exam_past:"Admit Cards — Past Recorded Exam",
@@ -134,14 +136,17 @@ export function UsageStatistics({data}:Props) {
       {label:"Guide Visits Reaching 90% Scroll",value:a.guide_scroll_90_count,note:"Scroll proxy; not reading completion"},
       {label:"Guide 90% Scroll Rate",value:a.guide_scroll_90_percent,suffix:"%",note:"Among guides with measured scroll depth"},
     ]}/>
+    <Panel label="Guide engagement by page" head={["Guide path","Measured visits","90% scroll visits"]} rows={(a.guide_paths??[]).map(row=>({key:row.path,cells:[row.path,number(row.samples),number(row.reached_90)]}))}/>
     <h2>Video Engagement</h2>
     <Cards label="Video usage" cards={[
       {label:"Native Video Samples",value:a.video_samples,note:"Native HTML5 playback only"},
       {label:"Average Native Video Watched",value:a.average_native_video_watched_percent,suffix:"%",note:"Played media ranges; seeking alone does not count"},
       {label:"Embedded Video Watch Rate",value:null,note:"External players require provider-specific integrations"},
     ]}/>
+    <Panel label="Native video engagement by page" head={["Video path","Playback samples","Average watched"]} rows={(a.video_paths??[]).map(row=>({key:row.path,cells:[row.path,number(row.samples),number(row.average_watched,"%")]}))}/>
     <h2>Scheme Engagement</h2>
     <Cards label="Scheme external links" cards={[{label:"Recorded Scheme External Clicks",value:a.scheme_external_clicks,note:"Consented external links on scheme detail pages; not completed applications"}]}/>
+    <Panel label="Scheme external clicks by page" head={["Scheme path","Recorded clicks"]} rows={(a.scheme_paths??[]).map(row=>({key:row.path,cells:[row.path,number(row.clicks)]}))}/>
     <Note>{a.definition}</Note>
   </>;
 }

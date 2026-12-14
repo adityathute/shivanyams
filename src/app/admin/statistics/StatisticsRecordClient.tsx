@@ -139,12 +139,15 @@ function RecordTable({ metric, period, initialCutoff, visitorScope, nested }: {
           </tbody>
         </table>
       </div>
-      <div className="statistics-pagination">
-        <span>{loading ? "Loading page…" : auth ? "Page " + request.page : total == null ? "—" : rows.length === 0 ? "0 records on this page · " + total.toLocaleString("en-IN") + " total" : (request.offset + 1) + "–" + (request.offset + rows.length) + " of " + total.toLocaleString("en-IN")}</span>
-        <div>
-          {!auth && <Select size="sm" aria-label="Records per page" value={String(request.limit)} options={[25, 50, 100, 250, 500].map(value => ({ value: String(value), label: String(value) + " rows" }))} onChange={event=>changeRequest({offset:0,limit:Number(event.target.value)})} />}
-          <button type="button" className="admin-secondary-button" disabled={loading || !previous} onClick={() => move(-1)}>Previous</button>
-          <button type="button" className="admin-secondary-button" disabled={loading || !next} onClick={() => move(1)}>Next</button>
+      <div className="admin-table-footer statistics-pagination">
+        <span>{loading ? "Loading page…" : auth ? total == null ? "Accounts unavailable" : total.toLocaleString("en-IN") + " total accounts" : total == null ? "—" : rows.length === 0 ? "0 records on this page · " + total.toLocaleString("en-IN") + " total" : "Showing " + (request.offset + 1).toLocaleString("en-IN") + "–" + (request.offset + rows.length).toLocaleString("en-IN") + " of " + total.toLocaleString("en-IN")}</span>
+        <div className="admin-pagination">
+          {!auth && <select aria-label="Rows per page" value={request.limit} disabled={loading} onChange={event=>changeRequest({offset:0,limit:Number(event.target.value)})}>
+            {[10,15,25,50,100,250,500].map(value=><option key={value} value={value}>{value} rows</option>)}
+          </select>}
+          <button type="button" disabled={loading || !previous} onClick={() => move(-1)}>Previous</button>
+          <span>{auth ? "Page " + request.page : "Page " + (Math.floor(request.offset/request.limit)+1) + " of " + (total == null ? "—" : Math.max(1,Math.ceil(total/request.limit)))}</span>
+          <button type="button" disabled={loading || !next} onClick={() => move(1)}>Next</button>
         </div>
       </div>
     </section>

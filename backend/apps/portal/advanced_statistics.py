@@ -7,7 +7,7 @@ from statistics import median
 
 import maxminddb
 from django.conf import settings
-from django.db.models import Count, Min, Q
+from django.db.models import Avg, Count, Min, Q
 from django.db.models.functions import TruncDate
 from django.utils import timezone
 
@@ -169,6 +169,7 @@ def category_activity(start, now, identities):
             groups[category]["visitors"] = len(keys)
 
     deadlines, exams, results, admit_exams = defaultdict(list), defaultdict(list), defaultdict(list), defaultdict(list)
+    application_starts, admit_windows, admit_releases = defaultdict(list), defaultdict(list), defaultdict(list)
     records = PostDate.objects.filter(post__in=posts).values(
         "post_id", "post__category__slug", "date_type", "date_format", "date", "start_date", "end_date", "new_date",
     )
@@ -179,6 +180,12 @@ def category_activity(start, now, identities):
         category, date_type, key = row["post__category__slug"], row["date_type"], row["post_id"]
         if category == "jobs" and date_type == "application_end":
             deadlines[key].append(last)
+        if category == "jobs" and date_type == "application_start":
+            application_starts[key].append(first)
+        if category == "admit-cards" and date_type == "admit_card":
+            admit_releases[key].append(first)
+            if row["date_format"] == "range":
+                admit_windows[key].append((first, last))
         if date_type in ("preliminary_exam", "main_exam", "other_exam", "exam_date"):
             if category == "exams":
                 exams[key].append((first, last))
@@ -187,6 +194,11 @@ def category_activity(start, now, identities):
         if category == "results" and date_type == "result":
             results[key].append((first, last))
     schedule = {
+        "jobs_open_by_dates": sum(key in application_starts and min(application_starts[key]) <= today <= max(dates)
+                                  for key, dates in deadlines.items()),
+        "admit_release_today": sum(today in dates for dates in admit_releases.values()),
+        "admit_download_window_today": sum(any(first <= today <= last for first, last in dates) for dates in admit_windows.values()),
+        "admit_download_window_past": sum(max(last for _, last in dates) < today for dates in admit_windows.values()),
         "jobs_deadline_today": sum(max(dates) == today for dates in deadlines.values()),
         "jobs_deadline_next_7_days": sum(today < max(dates) <= week for dates in deadlines.values()),
         "jobs_closed_by_date": sum(max(dates) < today for dates in deadlines.values()),
@@ -253,6 +265,18 @@ def measured_activity(start, now):
                 state = (state[0], max(last, state[1]), state[2] + 1, state[3] + active, state[4] and ended)
         if state is not None:
             finish(state)
+    # Top recorded content-level samples, rather than inventing completion events.
+    guide_paths = list(pages.filter(path__startswith="/guides/").order_by().values("path").annotate(
+        samples=Count("pk"), reached_90=Count("pk", filter=Q(scroll_percent__gte=90)),
+    ).order_by("-samples", "path")[:20])
+    video_paths = list(pages.filter(video_percent__isnull=False).order_by().values("path").annotate(
+        samples=Count("pk"), average_watched=Avg("video_percent"),
+    ).order_by("-samples", "path")[:20])
+    for row in video_paths:
+        row["average_watched"] = round(row["average_watched"], 2)
+    scheme_paths = list(samples.filter(kind="scheme_click").order_by().values("path").annotate(
+        clicks=Count("pk"),
+    ).order_by("-clicks", "path")[:20])
     tools = list(samples.filter(kind="tool").order_by().values("tool_key").annotate(total=Count("pk")).order_by("-total", "tool_key"))
     return {"measured_page_visits": count, "foreground_seconds": active_seconds,
             "average_engagement_seconds": ratio(active_seconds, count),
@@ -265,6 +289,7 @@ def measured_activity(start, now):
             "video_samples": video_count, "average_native_video_watched_percent": ratio(video_total, video_count),
             "tool_runs": sum(row["total"] for row in tools), "tools": tools,
             "scheme_external_clicks": samples.filter(kind="scheme_click").count(),
+            "guide_paths": guide_paths, "video_paths": video_paths, "scheme_paths": scheme_paths,
             "definition": "Optional client-reported measurements only, not all traffic. Foreground active time pauses after inactivity. Observed sessions group browser and account samples with 30-minute gaps; incomplete/period-truncated sessions are not an exact session ledger. Short single-page rate is measured only among ended sample sessions idle for at least 30 minutes, not a site-wide bounce rate. Guide scroll is a proxy, not reading completion. Video watch uses native HTML5 played ranges; external embeds are unsupported. Tool runs are successful output actions; scheme clicks are external link activations, not applications."}
 
 

@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { BarChart, Select } from "shivanya-ui";
+import { Select } from "shivanya-ui";
+import { AdminBarChart } from "../../../components/admin/AdminBarChart";
 import type { StatisticsV2 } from "./statistics-api";
 
 type Row = { id: string | number; label: string; value: number };
@@ -28,7 +29,7 @@ function Report({ title, description, data }: { title: string; description: stri
         <div><h2>{title}</h2><p>{description}</p></div>
       </div>
       <div className="statistics-chart-body">
-        <BarChart data={data} direction="horizontal" showValues animate={false} aria-label={title} />
+        <AdminBarChart data={data} direction="horizontal" showValues animate={false} aria-label={title} />
       </div>
     </section>
   );
@@ -76,7 +77,7 @@ export function NonPublicStatistics({ dashboard }: { dashboard?: StatisticsV2 })
           <Select size="sm" options={SOURCES} value={source} aria-label="Excluded traffic source" onChange={event => { setSource(event.target.value as Source); setPage(0); }} />
         </div>
         <div className="statistics-chart-body">
-          <BarChart data={daily.slice(Math.max(0, end - 14), end)} direction="horizontal" showValues animate={false} aria-label="Daily excluded events" />
+          <AdminBarChart data={daily.slice(Math.max(0, end - 14), end)} direction="horizontal" showValues animate={false} aria-label="Daily excluded events" />
           {pageCount > 1 && <div className="admin-top-actions">
             <button type="button" className="admin-secondary-button" disabled={currentPage >= pageCount - 1} onClick={() => setPage(currentPage + 1)}>Older</button>
             <small>{currentPage + 1} / {pageCount}</small>

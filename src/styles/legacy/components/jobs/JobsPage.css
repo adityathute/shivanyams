@@ -401,6 +401,13 @@
   white-space: nowrap;
 }
 
+@media (max-width: 760px) {
+  .jobs-popular-tags.portal-post-taxonomy.examination-popular-tags a {
+    display: block;
+    line-height: 18px;
+  }
+}
+
 /* Give the copy and artwork independent shrinkable columns on tablets. */
 .category-listing-page .jobs-hero,
 .jobs-listing-page .jobs-hero {

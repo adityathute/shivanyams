@@ -317,13 +317,17 @@
   .admit-popular-tags.portal-post-taxonomy {
     gap: 7px;
     margin-top: 12px;
-    height: 76px;
+    height: 74px;
   }
 
   .admit-popular-tags.portal-post-taxonomy a {
-    min-height: 30px;
-    padding: 5px 11px;
-    font-size: 12px;
+    display: block;
+    box-sizing: border-box;
+    max-width: 100%;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    line-height: 18px;
   }
 }
 

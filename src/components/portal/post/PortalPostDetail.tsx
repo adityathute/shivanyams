@@ -3061,29 +3061,33 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                               : hasValue(jobDetails.total_posts) ? Number(jobDetails.total_posts) : null;
                             const commonEducationItems = getCommonJobEducationItems(jobDetails, rows[0]?.educationItems || []);
 
+                            const commonEducation = jobDetails.education_mode === "common";
+                            const activeEducation = educationHighlight?.category === category && educationHighlight.slug === slug
+                              ? educationHighlight.index : null;
                             const scrollToEducation = (index: number) => {
-                              const targetId = jobDetails.education_mode === "common"
+                              const target = document.getElementById(commonEducation
                                 ? getShortcutTargetId("qualification")
-                                : `portal-education-post-${index}`;
-                              const target = document.getElementById(targetId);
-                              target?.scrollIntoView({
-                                behavior: "smooth",
-                                block: "start",
-                              });
-                              if (!target || jobDetails.education_mode === "common") {
-                                setEducationHighlight(null);
-                                return;
-                              }
+                                : `portal-education-post-${index}`);
+                              if (!target) return;
+                              scrollToShortcutTarget(target);
                               setEducationHighlight({ category, slug, index });
                             };
 
-                            const jump = (index: number, text: string) => {
-                              const enabled = jobDetails.education_mode === "common" ? commonEducationItems.length : rows[index].educationItems.length;
-                              return enabled ? (
+                            // A merged title opens the first available qualification inside its own group.
+                            const jump = (start: number, text: string, size = 1) => {
+                              let index = start;
+                              if (commonEducation) {
+                                if (!commonEducationItems.length) return text;
+                              } else {
+                                if (jobDetails.education_mode !== "per_post") return text;
+                                while (index < start + size && !rows[index].educationItems.length) index++;
+                                if (index === start + size) return text;
+                              }
+                              return (
                                 <button type="button" className="portal-post-wise-education-jump" onClick={() => scrollToEducation(index)}>
                                   {text}
                                 </button>
-                              ) : text;
+                              );
                             };
 
                             return (
@@ -3109,9 +3113,9 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                                           <tr key={start + offset}>
                                             {offset === 0 && (
                                               <>
-                                                <td rowSpan={size} className="portal-post-wise-number">{size === 1 ? jump(start, number) : number}</td>
+                                                <td rowSpan={size} className="portal-post-wise-number">{jump(start, number, size)}</td>
                                                 <th rowSpan={size} scope={size > 1 ? "rowgroup" : "row"} className="portal-post-wise-name">
-                                                  {size === 1 ? jump(start, row.postName) : row.postName}
+                                                  {jump(start, row.postName, size)}
                                                 </th>
                                               </>
                                             )}
@@ -3150,7 +3154,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                               {jobDetails.education_mode === "common" && commonEducationItems.length ? (
                                 <div id={getShortcutTargetId("qualification")} className="portal-job-detail-group portal-education-details" data-job-shortcut-target={category === "jobs" || undefined}>
                                   <h2>{renderPostSectionHeading("qualification", language)}</h2>
-                                  <div className="portal-job-detail-row">
+                                  <div className="portal-job-detail-row" data-education-active={activeEducation !== null || undefined}>
                                     <ul>
                                       {commonEducationItems.map((item, itemIndex) => (
                                         <li key={itemIndex}>{item}</li>
@@ -3169,7 +3173,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                                       key={row.entry.id || row.entry.post_number || rowIndex}
                                     >
                                       <div className="portal-education-post-heading">
-                                        <strong className={educationHighlight?.category === category && educationHighlight.slug === slug && educationHighlight.index === rowIndex ? "portal-education-post-highlight" : undefined}>
+                                        <strong className={activeEducation === rowIndex ? "portal-education-post-highlight" : undefined}>
                                           <span className="portal-education-post-number-label">{getDetailLabel("postNumber", language)}</span>{" "}
                                           <span className="portal-education-post-number">{groupNumbers[rowIndex]}.</span>{" "}
                                           <span className="portal-education-post-name">{row.postName || "—"}</span>

@@ -90,6 +90,8 @@ from .serializers import (
     RelatedPostSerializer,
 )
 from .statistics import PERIODS, statistics_payload
+from .statistics_auth import auth_statistics
+from .statistics_scope import tag_rows
 from .traffic_classification import TrafficKind, classify_traffic
 from .traffic_statistics import classified_traffic_details, traffic_totals
 from .visitor_analytics import VisitorAnalytics, account_key, browser_key
@@ -624,25 +626,7 @@ class AdminTags(APIView):
 
     @staticmethod
     def get_tag_rows():
-        rows = {}
-        for keywords in Post.objects.values_list("meta_keywords", flat=True):
-            if not isinstance(keywords, list):
-                continue
-            seen = set()
-            for raw_tag in keywords:
-                if not isinstance(raw_tag, str):
-                    continue
-                label = raw_tag.strip()
-                if not label:
-                    continue
-                key = label.casefold()
-                if key in seen:
-                    continue
-                seen.add(key)
-                if key not in rows:
-                    rows[key] = {"name": label, "count": 0}
-                rows[key]["count"] += 1
-        return sorted(rows.values(), key=lambda item: (-item["count"], item["name"].casefold()))
+        return tag_rows()
 
     @staticmethod
     def bulk_update_tag_batch(posts):
@@ -2754,7 +2738,10 @@ class AdminDashboardStats(AdminIdentityDisplayMixin, APIView):
             version = request.query_params.get("version", "1")
             if version not in {"1", "2"}:
                 raise ValidationError({"version": "Invalid statistics version."})
-            response = Response(statistics_payload(period, include_v2=version == "2"))
+            payload = statistics_payload(period, include_v2=version == "2")
+            if version == "2":
+                payload["dashboard_v2"]["auth_accounts"] = auth_statistics(request.auth)
+            response = Response(payload)
             response["Cache-Control"] = "private, no-store"
             return response
         if reaction_filter == "saved":

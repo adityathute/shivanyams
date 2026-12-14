@@ -25,15 +25,20 @@ def account_key(auth_id):
 class VisitorAnalytics:
     """Resolve browser ownership from verified event identities, never IP alone."""
 
-    def __init__(self):
+    def __init__(self, upper=None):
         self.owners = defaultdict(set)
         self.post_browsers = defaultdict(set)
         self.legacy_browsers = defaultdict(set)
         self.account_ids = {}
-        self.post_pairs = list(PostView.objects.order_by().values_list(
+        post_events = PostView.objects.all()
+        web_events = WebsiteView.objects.all()
+        if upper is not None:
+            post_events = post_events.filter(viewed_at__lt=upper)
+            web_events = web_events.filter(viewed_at__lt=upper)
+        self.post_pairs = list(post_events.order_by().values_list(
             "visitor__visitor_id", "auth_user_id",
         ).distinct())
-        self.website_pairs = list(WebsiteView.objects.order_by().values_list(
+        self.website_pairs = list(web_events.order_by().values_list(
             "browser_key", "visitor__visitor_id", "auth_user_id",
         ).distinct())
         for raw, auth in self.post_pairs:
@@ -106,13 +111,16 @@ class VisitorAnalytics:
             grouped[path].add(self.identity(self.web_browser(stored, raw, auth), auth)[0])
         return {path: len(keys) for path, keys in grouped.items()}
 
-    def event_identity_count(self, events, post=False):
-        """Count distinct resolved visitors before truncating a detail response."""
+    def event_identity_keys(self, events, post=False):
+        """Resolve distinct identities in an explicitly scoped event queryset."""
         if post:
             pairs = events.order_by().values_list("visitor__visitor_id", "auth_user_id").distinct()
-            return len({self.identity(browser_key(raw), auth)[0] for raw, auth in pairs})
+            return {self.identity(browser_key(raw), auth)[0] for raw, auth in pairs}
         pairs = events.order_by().values_list("browser_key", "visitor__visitor_id", "auth_user_id").distinct()
-        return len({self.identity(self.web_browser(stored, raw, auth), auth)[0] for stored, raw, auth in pairs})
+        return {self.identity(self.web_browser(stored, raw, auth), auth)[0] for stored, raw, auth in pairs}
+
+    def event_identity_count(self, events, post=False):
+        return len(self.event_identity_keys(events, post=post))
 
     def users_count(self):
         return len({auth for _, _, auth in self.website_pairs if auth})
@@ -143,10 +151,11 @@ class VisitorAnalytics:
             profiles.setdefault(visitor.auth_user_id, visitor)
         return profiles
 
-    def rows(self, post=False, selected=None):
+    def rows(self, post=False, selected=None, *, events=None):
         # Aggregate per browser/account/page in SQL, rather than loading every event.
         model = PostView if post else WebsiteView
-        events = self.event_query(selected, post) if selected else model.objects.all()
+        if events is None:
+            events = self.event_query(selected, post) if selected else model.objects.all()
         dimensions = ["visitor__visitor_id", "auth_user_id"]
         dimensions += ["post_id", "post__slug", "post__category__slug"] if post else ["browser_key", "path"]
         aggregates = events.order_by().values(*dimensions).annotate(
@@ -177,7 +186,7 @@ class VisitorAnalytics:
             page = row["pages"].setdefault(path, {"path": path, "views": 0, "last_viewed": entry["last_seen"]})
             page["views"] += entry["total_views"]
             page["last_viewed"] = max(page["last_viewed"], entry["last_seen"])
-        rows = sorted(grouped.values(), key=lambda row: row["last_seen"], reverse=True)
+        rows = sorted(grouped.values(), key=lambda row: (row["last_seen"], row["visitor_id"]), reverse=True)
         latest = model.objects.in_bulk([row["latest_id"] for row in rows])
         profiles = self.profiles({row["auth_user_id"] for row in rows if row["auth_user_id"]})
         for row in rows:

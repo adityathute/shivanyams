@@ -3,7 +3,7 @@
 from django.db.models import Count, Q
 
 from .models import ExcludedTrafficEvent, PostView, WebsiteView
-from .visitor_analytics import VisitorAnalytics, browser_key
+from .visitor_analytics import VisitorAnalytics
 
 
 def traffic_scope(query, lower=None, upper=None):
@@ -15,24 +15,14 @@ def traffic_scope(query, lower=None, upper=None):
 
 
 def traffic_totals(identities=None, *, lower=None, upper=None):
-    identities = identities if identities is not None else VisitorAnalytics()
+    identities = identities if identities is not None else VisitorAnalytics(upper=upper)
     result = {}
     all_public_keys = set()
     all_admin_keys = set()
     for source, model in (("website", WebsiteView), ("post", PostView)):
         post = source == "post"
         events = traffic_scope(model.objects.all(), lower, upper)
-        if lower is None and upper is None:
-            keys = identities.identity_keys(post=post)
-        elif post:
-            pairs = events.order_by().values_list("visitor__visitor_id", "auth_user_id").distinct()
-            keys = {identities.identity(browser_key(raw), auth)[0] for raw, auth in pairs}
-        else:
-            pairs = events.order_by().values_list("browser_key", "visitor__visitor_id", "auth_user_id").distinct()
-            keys = {
-                identities.identity(identities.web_browser(stored, raw, auth), auth)[0]
-                for stored, raw, auth in pairs
-            }
+        keys = identities.event_identity_keys(events, post=post)
         public = events.aggregate(
             registered=Count("pk", filter=~Q(auth_user_id="")),
             anonymous=Count("pk", filter=Q(auth_user_id="")),

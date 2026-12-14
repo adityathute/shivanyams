@@ -1,0 +1,127 @@
+"""Regression coverage for the dashboard/records contract."""
+
+import json
+from datetime import timedelta
+from unittest.mock import MagicMock, patch
+
+from django.test import TestCase, override_settings
+from django.urls import reverse
+from django.utils import timezone
+from rest_framework.test import APIClient
+
+from apps.portal.authentication import ExternalAuthUser
+from apps.portal.models import (
+    Category,
+    ExcludedTrafficEvent,
+    NewsletterSubscription,
+    Post,
+    PostQuestion,
+    PostView,
+    PostVisitor,
+    WebsiteView,
+    WebsiteVisitor,
+)
+from apps.portal.statistics import statistics_payload
+from apps.portal.statistics_auth import auth_account_page
+from apps.portal.statistics_scope import METRICS, SNAPSHOTS
+from apps.portal.visitor_analytics import account_key, browser_key
+
+
+class StatisticsRecordTests(TestCase):
+    def setUp(self):
+        self.end = timezone.now()
+        self.client = APIClient()
+        self.client.force_authenticate(user=ExternalAuthUser("admin", {"roles": ["admin"]}))
+        self.url = reverse("admin-statistics-records")
+        self.category = Category.objects.create(name_en="Jobs", slug="jobs")
+        self.post = Post.objects.create(
+            category=self.category, title_en="Fixture", slug="fixture",
+            owner_auth_id="owner", status=Post.Status.DRAFT, meta_keywords=[" Jobs ", "jobs", "Exam"],
+        )
+        Post.objects.filter(pk=self.post.pk).update(created_at=self.end - timedelta(days=60))
+        NewsletterSubscription.objects.create(email="test@example.invalid")
+        PostQuestion.objects.create(post=self.post, question="Active question", author_name="Visitor")
+        PostQuestion.objects.create(post=self.post, question="Deleted question", status=PostQuestion.Status.DELETED)
+        PostQuestion.objects.all().update(created_at=self.end - timedelta(minutes=2))
+
+    def website_event(self, raw, stamp, auth=""):
+        key = browser_key(raw)
+        visitor, _ = WebsiteVisitor.objects.get_or_create(visitor_id=account_key(auth) if auth else key)
+        event = WebsiteView.objects.create(visitor=visitor, browser_key=key, auth_user_id=auth, path="/jobs")
+        WebsiteView.objects.filter(pk=event.pk).update(viewed_at=stamp)
+
+    def records(self, metric, **params):
+        response = self.client.get(self.url, {
+            "metric": metric, "period": "24h", "as_of": self.end.isoformat(), **params,
+        })
+        self.assertEqual(response.status_code, 200, response.data)
+        return response.data
+
+    def test_all_eighteen_metrics_match_same_window(self):
+        lower = self.end - timedelta(days=1)
+        self.website_event("browser", lower - timedelta(seconds=1))
+        self.website_event("browser", lower)
+        self.website_event("browser", self.end - timedelta(minutes=1), auth="account")
+        self.website_event("other", self.end - timedelta(minutes=1))
+        self.website_event("outside", self.end)
+        visitor = PostVisitor.objects.create(post=self.post, visitor_id="browser")
+        event = PostView.objects.create(post=self.post, visitor=visitor, auth_user_id="account")
+        PostView.objects.filter(pk=event.pk).update(viewed_at=lower)
+        excluded = ExcludedTrafficEvent.objects.create(source="website", kind="admin")
+        ExcludedTrafficEvent.objects.filter(pk=excluded.pk).update(viewed_at=lower)
+        payload = statistics_payload("24h", now=self.end, include_v2=True)
+        for metric in METRICS:
+            with self.subTest(metric=metric):
+                detail = self.records(metric)
+                card = payload["metrics"][metric]
+                self.assertEqual(detail["total"], card["value"])
+                self.assertEqual(detail["snapshot"], metric in SNAPSHOTS)
+                self.assertEqual(len(detail["results"]), detail["total"])
+        self.assertEqual(payload["metrics"]["website_views"]["value"], 3)
+        self.assertEqual(payload["metrics"]["website_visitors"]["value"], 2)
+        self.assertEqual(payload["metrics"]["users"]["value"], 1)
+        self.assertEqual(payload["metrics"]["tags"]["value"], 2)
+        self.assertEqual(payload["metrics"]["questions"]["value"], 1)
+        self.assertEqual(payload["metrics"]["subscribers"]["value"], 1)
+        self.assertEqual(payload["traffic"]["website"]["views_by_kind"]["admin"], 1)
+
+    def test_pagination_beyond_legacy_limit(self):
+        visitor = WebsiteVisitor.objects.create(visitor_id=browser_key("many"))
+        WebsiteView.objects.bulk_create([
+            WebsiteView(visitor=visitor, browser_key=visitor.visitor_id, path="/jobs")
+            for _ in range(503)
+        ])
+        WebsiteView.objects.filter(visitor=visitor).update(viewed_at=self.end - timedelta(minutes=1))
+        first = self.records("website_views", limit=500)
+        second = self.records("website_views", offset=first["next_offset"], limit=500)
+        self.assertEqual(first["total"], 503)
+        self.assertEqual(len(second["results"]), 3)
+        self.assertIsNone(second["next_offset"])
+        self.assertFalse({row["id"] for row in first["results"]} & {row["id"] for row in second["results"]})
+
+    def test_validation_and_permissions(self):
+        for params in ({"metric": "bad"}, {"period": "bad"}, {"limit": 501},
+                       {"offset": -1}, {"as_of": "2026-01-01"}, {"as_of": "bad"}):
+            with self.subTest(params=params):
+                response = self.client.get(self.url, {"metric": "tags", **params})
+                self.assertEqual(response.status_code, 400)
+        self.client.force_authenticate(user=ExternalAuthUser("visitor", {"roles": ["customer"]}))
+        self.assertEqual(self.client.get(self.url, {"metric": "tags"}).status_code, 403)
+
+
+class StatisticsAuthTests(TestCase):
+    @override_settings(AUTH_ME_URL="https://auth.example.invalid/api/v1/auth/me/")
+    @patch("apps.portal.statistics_auth.urlopen")
+    def test_authoritative_count_and_forwarding(self, opened):
+        result = MagicMock()
+        result.__enter__.return_value.read.return_value = json.dumps({
+            "count": 120, "next": "https://untrusted.example.invalid/", "results": [{"id": "one"}],
+        }).encode()
+        opened.return_value = result
+        page = auth_account_page("verified-token", 2)
+        self.assertTrue(page["available"])
+        self.assertEqual(page["total"], 120)
+        request = opened.call_args.args[0]
+        self.assertEqual(request.full_url, "https://auth.example.invalid/api/v1/users/?page=2")
+        self.assertEqual(request.get_header("Authorization"), "Bearer verified-token")
+        self.assertIsNone(auth_account_page(None)["total"])

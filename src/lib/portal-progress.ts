@@ -50,3 +50,75 @@ export function beginPortalProgress(path = typeof window === "undefined" ? "" : 
   notify();
   return finish;
 }
+
+// A rendered placeholder is owned by the page, not by a request timeout.
+// Observe only ShellMain so header actions and background sync cannot hold the bar.
+const loadingSelector = '[aria-busy="true"], .portal-post-skeleton, .related-post-skeleton-list, .update-skeleton-list, .portal-sidebar-skeleton';
+
+export function bindPortalProgress(shell: HTMLElement) {
+  const main = shell.querySelector(".shivanya-shell-main");
+  let activation: number | undefined;
+  let frame = 0;
+  let busy = false;
+  const show = () => shell.setAttribute("data-portal-progress", "active");
+  const sync = () => {
+    const online = navigator.onLine !== false;
+    if (!online || busy || !getPortalProgress()) {
+      window.clearTimeout(activation);
+      activation = undefined;
+      if (online && busy) show();
+      else shell.setAttribute("data-portal-progress", "idle");
+    } else if (shell.dataset.portalProgress !== "active" && activation === undefined) {
+      // Debounce fast navigations, but never delay a skeleton already on screen.
+      activation = window.setTimeout(() => {
+        activation = undefined;
+        if (navigator.onLine !== false && getPortalProgress()) show();
+      }, 80);
+    }
+  };
+  const measure = () => {
+    frame = 0;
+    const markers = main?.querySelectorAll<HTMLElement>(loadingSelector);
+    busy = Boolean(markers && Array.from(markers).some(node =>
+      !node.closest('[hidden], [inert]') && node.getClientRects().length > 0 &&
+      window.getComputedStyle(node).visibility !== "hidden"
+    ));
+    sync();
+  };
+  const schedule = () => {
+    if (!frame) frame = window.requestAnimationFrame(measure);
+  };
+  const observer = new MutationObserver(records => {
+    // Avoid scanning the page for unrelated animations and text changes.
+    if (busy || records.some(record => {
+      if (record.type === "attributes") {
+        const target = record.target as Element;
+        return target.matches(loadingSelector) || Boolean(target.querySelector(loadingSelector));
+      }
+      return Array.from(record.addedNodes).some(node =>
+        node instanceof Element && (node.matches(loadingSelector) || node.querySelector(loadingSelector))
+      );
+    })) schedule();
+  });
+  if (main) observer.observe(main, {
+    subtree: true, childList: true, attributes: true,
+    attributeFilter: ["aria-busy", "hidden", "inert", "class", "style"],
+  });
+  const unsubscribe = subscribePortalProgress(schedule);
+  window.addEventListener("resize", schedule);
+  window.addEventListener("online", schedule);
+  window.addEventListener("offline", sync);
+  window.addEventListener("pageshow", schedule);
+  measure();
+  return () => {
+    unsubscribe();
+    observer.disconnect();
+    window.removeEventListener("resize", schedule);
+    window.removeEventListener("online", schedule);
+    window.removeEventListener("offline", sync);
+    window.removeEventListener("pageshow", schedule);
+    window.clearTimeout(activation);
+    window.cancelAnimationFrame(frame);
+    shell.removeAttribute("data-portal-progress");
+  };
+}

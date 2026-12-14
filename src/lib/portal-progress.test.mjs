@@ -7,7 +7,7 @@ const source = await readFile(new URL("./portal-progress.ts", import.meta.url), 
 const { outputText } = ts.transpileModule(source, {
   compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
 });
-const { beginPortalProgress, clearPortalProgress, getPortalProgress, needsListingProgress, setPortalProgressRoute, subscribePortalProgress } = await import(
+const { bindPortalProgress, beginPortalProgress, clearPortalProgress, getPortalProgress, needsListingProgress, setPortalProgressRoute, subscribePortalProgress } = await import(
   "data:text/javascript;base64," + Buffer.from(outputText).toString("base64")
 );
 
@@ -73,4 +73,56 @@ test("orphaned progress expires and notifies subscribers", async () => {
     unsubscribe();
     clearPortalProgress();
   }
+});
+
+test("page skeletons outlive navigation, ignore hidden content and settle independently", t => {
+  const target = new EventTarget();
+  let nextFrame;
+  let mutated;
+  const markers = [];
+  const main = { querySelectorAll: () => markers };
+  const shell = {
+    dataset: {},
+    querySelector: selector => selector === ".shivanya-shell-main" ? main : null,
+    setAttribute: (_, value) => { shell.dataset.portalProgress = value; },
+    removeAttribute: () => { delete shell.dataset.portalProgress; },
+  };
+  const marker = visible => ({ closest: () => null, getClientRects: () => visible ? [{}] : [] });
+  globalThis.window = Object.assign(target, {
+    clearTimeout, setTimeout, getComputedStyle: () => ({ visibility: "visible" }),
+    requestAnimationFrame: callback => { nextFrame = callback; return 1; },
+    cancelAnimationFrame: () => {},
+  });
+  globalThis.MutationObserver = class {
+    constructor(callback) { mutated = callback; }
+    observe(node) { assert.equal(node, main); }
+    disconnect() {}
+  };
+  t.after(() => {
+    delete globalThis.window;
+    delete globalThis.MutationObserver;
+    clearPortalProgress();
+  });
+  setPortalProgressRoute("/results");
+  const finish = beginPortalProgress("*");
+  markers.push(marker(true), marker(true), marker(false));
+  const unbind = bindPortalProgress(shell);
+  assert.equal(shell.dataset.portalProgress, "active");
+  finish();
+  nextFrame();
+  assert.equal(shell.dataset.portalProgress, "active");
+  markers.shift();
+  mutated([]);
+  nextFrame();
+  assert.equal(shell.dataset.portalProgress, "active");
+  markers.shift();
+  mutated([]);
+  nextFrame();
+  assert.equal(shell.dataset.portalProgress, "idle");
+  markers.push(marker(true));
+  mutated([{ type: "attributes", target: { matches: () => true } }]);
+  nextFrame();
+  assert.equal(shell.dataset.portalProgress, "active");
+  unbind();
+  assert.equal(shell.dataset.portalProgress, undefined);
 });

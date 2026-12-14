@@ -36,7 +36,7 @@ import {
   getRouteAttribution,
   trackOutboundClick,
 } from "../../../lib/authenticated-fetch";
-import { browserLanguage, detectVisitorLanguage, isPortalLanguage, readSavedLanguage } from "../../../lib/visitor-language";
+import { browserLanguage, detectVisitorLanguage, getRegistrationLanguage, isPortalLanguage, persistLanguage, readSavedLanguage } from "../../../lib/visitor-language";
 import { PortalAuthProvider } from "../context/PortalAuthContext";
 import {
   PortalLanguageProvider,
@@ -226,12 +226,7 @@ function PortalShell({ children }: { children: ReactNode }) {
   // before a first-visit lookup or a stored preference has been resolved.
   useEffect(() => {
     if (!languageReady) return;
-    document.documentElement.lang = language;
-
-    try {
-      localStorage.setItem("shivanya-language", language);
-      document.cookie = `shivanya-language=${language}; Path=/; Max-Age=31536000; SameSite=Lax`;
-    } catch {}
+    persistLanguage(language);
   }, [language, languageReady]);
 
   // Record each public route visit for website-wide analytics.
@@ -387,14 +382,14 @@ export function PortalLayout({
   initialLanguage: Language;
   initialData?: PortalData | null;
 }) {
+  const authConfig = {
+    baseUrl: process.env.NEXT_PUBLIC_AUTH_BASE_URL ?? "http://localhost:8000",
+    mode: "cookie" as const,
+    getRegistrationLanguage,
+  };
+
   return (
-    <AuthProvider
-      config={{
-        baseUrl:
-          process.env.NEXT_PUBLIC_AUTH_BASE_URL ?? "http://localhost:8000",
-        mode: "cookie",
-      }}
-    >
+    <AuthProvider config={authConfig}>
       <PortalAuthProvider>
         <PortalDataProvider initialData={initialData}>
           <PortalLanguageProvider initialLanguage={initialLanguage}>

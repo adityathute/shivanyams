@@ -11,6 +11,10 @@ Cleanup Info: Verified Python cleanup and initial service inventory. UI/SDK/cust
 -->
 # SHIVANYAMS V2 — Project Reports
 
+## v1.0.14 development — Signup language
+
+Portal preferences initialize new accounts through a language-only hint for Auth 1.0.4 and the V2 SDK callback. The public location endpoint accepts credential-free hosted Auth lookups. Existing profile language retains priority. Real Google and live MMDB verification pending.
+
 ## v1.0.14 development — Grouped qualifications
 
 Qualification cards now group titles and specialties, show shared requirements once and keep links by source index. Nine unit tests passed. Isolated React and Chromium checks covered six recruitment exports, three languages, four viewport widths and both themes. Full application build pending.

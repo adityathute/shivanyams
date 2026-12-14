@@ -11,6 +11,10 @@ Cleanup Info: Register shared workflow service; existing classifications retaine
 -->
 # SHIVANYAMS V2 — Complete Project Structure
 
+## Visitor language
+
+- `src/lib/visitor-language.test.mjs` checks registration preferences, cookie scope and blocked local storage.
+
 ## Job vacancy display
 
 - `src/components/portal/post/vacancy-layout.ts` groups adjacent departments and separates shared and varying values.

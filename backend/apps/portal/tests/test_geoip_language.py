@@ -45,3 +45,12 @@ class GeoIPLanguageTests(SimpleTestCase):
         detect.assert_called_once_with("8.8.8.8")
         self.assertEqual(response.data, {"language": "mr"})
         self.assertEqual(response["Cache-Control"], "private, no-store")
+
+    @override_settings(DEBUG=False)
+    @patch("apps.portal.geoip_language.detect_language", return_value="hi")
+    def test_public_lookup_for_hosted_auth(self, _detect):
+        for origin in ("https://auth.shivanyams.com", "https://unrelated.example", "http://localhost:3001"):
+            request = APIRequestFactory().get("/visitor-language/", HTTP_ORIGIN=origin)
+            response = VisitorLanguage.as_view()(request)
+            expected = origin if origin == "https://auth.shivanyams.com" else None
+            self.assertEqual(response.get("Access-Control-Allow-Origin"), expected)

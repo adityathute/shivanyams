@@ -13,18 +13,9 @@ import type { Language } from "shivanya-i18n";
 import { useAuth } from "shivanya-auth";
 import { Dropdown, Select } from "shivanya-ui";
 
+import { persistLanguage } from "../../../lib/visitor-language";
 import { usePortalLanguage } from "../context/PortalLanguageContext";
 import "./../../../styles/legacy/components/portal/language/LanguageDropdown.css";
-
-function persistLanguage(language: Language) {
-  try {
-    localStorage.setItem("shivanya-language", language);
-    document.cookie =
-      `shivanya-language=${language}; Path=/; Max-Age=31536000; SameSite=Lax`;
-  } catch {}
-
-  document.documentElement.lang = language;
-}
 
 const desktopLanguages: { value: Language; label: string }[] = [
   { value: "en", label: "English" },

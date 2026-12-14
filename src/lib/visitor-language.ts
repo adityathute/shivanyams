@@ -5,8 +5,10 @@ export function isPortalLanguage(value: unknown): value is Language {
 }
 
 export function readSavedLanguage(): Language | null {
-  const cookie = document.cookie.split("; ").find(value => value.startsWith("shivanya-language="))?.slice("shivanya-language=".length);
-  if (isPortalLanguage(cookie)) return cookie;
+  try {
+    const cookie = document.cookie.split("; ").find(value => value.startsWith("shivanya-language="))?.slice("shivanya-language=".length);
+    if (isPortalLanguage(cookie)) return cookie;
+  } catch { /* Storage may still be available. */ }
   try {
     const stored = localStorage.getItem("shivanya-language");
     return isPortalLanguage(stored) ? stored : null;
@@ -36,4 +38,23 @@ export async function detectVisitorLanguage(url: string, signal: AbortSignal): P
   } catch {
     return null;
   }
+}
+
+// The published SDK uses credentialed requests. Share only a language hint
+// with the sibling Auth host, leaving the main preference host-only.
+export function persistLanguage(language: Language) {
+  document.documentElement.lang = language;
+  try {
+    localStorage.setItem("shivanya-language", language);
+  } catch { /* Browsers may block local storage independently of cookies. */ }
+  try {
+    const production = location.protocol === "https:" && /^(www\.)?shivanyams\.com$/.test(location.hostname);
+    const options = "Path=/; Max-Age=31536000; SameSite=Lax";
+    document.cookie = `shivanya-language=${language}; ${options}`;
+    document.cookie = `shivanya-signup-language=${language}; ${options}${production ? "; Domain=shivanyams.com; Secure" : ""}`;
+  } catch { /* Keep the in-memory choice when cookies are disabled. */ }
+}
+
+export function getRegistrationLanguage(): Language {
+  return readSavedLanguage() ?? browserLanguage(navigator.languages || [navigator.language]);
 }

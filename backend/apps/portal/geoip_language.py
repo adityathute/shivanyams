@@ -3,6 +3,7 @@ from ipaddress import ip_address
 
 import maxminddb
 from django.conf import settings
+from django.utils.cache import patch_vary_headers
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -43,4 +44,11 @@ class VisitorLanguage(APIView):
     def get(self, request):
         response = Response({"language": detect_language(get_client_ip(request))})
         response["Cache-Control"] = "private, no-store"
+        # Only this anonymous lookup is shared with the hosted signup page.
+        origin = request.headers.get("Origin")
+        if origin == "https://auth.shivanyams.com" or (
+            settings.DEBUG and origin == "http://localhost:3001"
+        ):
+            response["Access-Control-Allow-Origin"] = origin
+        patch_vary_headers(response, ["Origin"])
         return response

@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useEffect, useMemo, useState, type FormEvent } from "react";
+import { Fragment, useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { RefreshIcon, Select } from "shivanya-ui";
@@ -59,6 +59,7 @@ function RecordTable({ metric, period, initialCutoff, visitorScope, nested }: {
   metric: RecordKey; period: StatisticsPeriod; initialCutoff?: string; visitorScope?: VisitorScope; nested: NestedRecordScope;
 }) {
   const auth = metric === "auth-accounts";
+  const nestedKey = JSON.stringify(nested);
   const sorting = sortOptions(metric,nested.tag);
   const defaultFilters = () => ({sort:sorting[0].value});
   const [draft, setDraft] = useState<Record<string,string>>(defaultFilters);
@@ -71,14 +72,14 @@ function RecordTable({ metric, period, initialCutoff, visitorScope, nested }: {
     const controller = new AbortController();
     queueMicrotask(() => { if (!controller.signal.aborted) { setLoading(true); setError(""); } });
     const pending = auth ? fetchAuthAccountRecords(request.page, controller.signal)
-      : fetchStatisticRecords(metric, period, request.asOf, request.offset, request.limit, controller.signal, visitorScope, {...nested,...request.filters});
+      : fetchStatisticRecords(metric, period, request.asOf, request.offset, request.limit, controller.signal, visitorScope, {...JSON.parse(nestedKey),...request.filters});
     pending.then(payload => {
       if (!controller.signal.aborted) setResult(payload);
     }).catch(error => {
       if (!controller.signal.aborted) { setResult(null); setError(error instanceof Error ? error.message : "Unable to load records."); }
     }).finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
-  }, [auth, metric, period, request, visitorScope, nested]);
+  }, [auth, metric, period, request, visitorScope, nestedKey]);
   const detail = result && "snapshot" in result ? result : null;
   const accounts = result && "available" in result ? result : null;
   const rows = loading ? [] : result?.results ?? [];
@@ -159,7 +160,7 @@ function RecordWorkspace({ metric, accountId }: { metric: RecordKey; accountId: 
   const cutoff = isTimestamp(raw) ? raw : undefined;
   const requestedScope = params.get("visitor_scope");
   const visitorScope = (metric === "website_visitors" && requestedScope === "anonymous") || (["website_visitors","website_views"].includes(metric) && requestedScope === "active") ? requestedScope : undefined;
-  const nested = useMemo(() => readNestedScope(metric, params), [metric, params]);
+  const nested = readNestedScope(metric, params);
   const title = nested.tag ? "Posts tagged “"+nested.tag+"”" : visitorScope === "anonymous" ? "Anonymous Visitors" : visitorScope === "active" ? (metric==="website_views"?"Recent visitor history":"Active Visitors — Last 5 Min") : recordTitle(metric);
   return <div className="statistics-dashboard">
     <div className="statistics-record-nav">

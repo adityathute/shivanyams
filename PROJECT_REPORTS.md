@@ -11,6 +11,10 @@ Cleanup Info: Verified Python cleanup and initial service inventory. UI/SDK/cust
 -->
 # SHIVANYAMS V2 — Project Reports
 
+## v1.0.14 development — Mobile popular tags
+
+Admit Cards and Exams use single-line ellipsis within two mobile rows. CSS sizing checks passed. Device verification pending.
+
 ## Project identity and versions
 
 | Field | Value |

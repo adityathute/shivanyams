@@ -93,6 +93,24 @@ class StatisticsRecordTests(TestCase):
         self.assertEqual(payload["metrics"]["subscribers"]["value"], 1)
         self.assertEqual(payload["traffic"]["website"]["views_by_kind"]["admin"], 1)
 
+    def test_final_audit_checks_all_periods_and_omits_record_data(self):
+        from apps.portal.statistics_audit import audit_statistics
+        from apps.portal.statistics_scope import PERIODS
+
+        for index in range(28):
+            self.website_event("audit-browser", self.end - timedelta(minutes=index + 1))
+        report = audit_statistics(tuple(PERIODS), now=self.end)
+        self.assertTrue(report["read_only"])
+        self.assertEqual(report["record_checks"], 120)
+        self.assertEqual(report["review_count"], 0)
+        self.assertEqual(len(report["periods"]), 6)
+        for period in report["periods"]:
+            self.assertEqual(len(period["record_checks"]), 20)
+            self.assertEqual(period["record_review"], [])
+        serialized = json.dumps(report)
+        self.assertNotIn("audit-browser", serialized)
+        self.assertNotIn("test@example.invalid", serialized)
+
     def test_filtered_main_visitor_cards_match_dashboard(self):
         self.website_event("old-anon", self.end - timedelta(hours=1))
         self.website_event("recent-anon", self.end - timedelta(minutes=2))

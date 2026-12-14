@@ -67,3 +67,12 @@ test("nested filters are validated and post IDs remain correct", () => {
   assert.equal(rowPostId("tags",{id:42},{tag:"Jobs"}),"42");
   assert.equal(rowPostId("likes",{id:42},{}),undefined);
 });
+
+test("registration drilldown preserves its selected cutoff", () => {
+  const stamp = "2026-12-14T12:00:00Z";
+  assert.ok(isRecordKey("auth-registrations"));
+  const url = new URL(recordHref("auth-registrations","7",stamp),"https://example.invalid");
+  assert.equal(url.searchParams.get("as_of"),stamp);
+  assert.equal(url.searchParams.get("period"),"7");
+  assert.ok(RECORD_COLUMNS["auth-registrations"].length > 0);
+});

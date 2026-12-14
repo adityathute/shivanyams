@@ -201,7 +201,8 @@ export type StatisticsRecords = {
   snapshot: boolean; offset: number; limit: number; next_offset: number | null;
 };
 export type AuthAccountRecords = {
-  available: boolean; total: number | null; page?: number; has_next?: boolean;
+  available: boolean; total: number | null; scope_total?: number; page?: number; has_next?: boolean;
+  limit?: number; end?: string; snapshot?: boolean;
   reason?: string; results?: StatisticsRow[];
 };
 
@@ -231,8 +232,11 @@ export async function fetchStatisticRecords(
   return payload as StatisticsRecords;
 }
 
-export async function fetchAuthAccountRecords(page: number, signal: AbortSignal): Promise<AuthAccountRecords> {
-  const response = await adminFetch(API_URL + "/admin/statistics/auth-accounts/?page=" + page, { cache: "no-store", signal });
+export async function fetchAuthAccountRecords(page: number, signal: AbortSignal, period: StatisticsPeriod, cutoff: string | undefined, registrations: boolean, filters: Record<string,string>, limit: number): Promise<AuthAccountRecords> {
+  const params = new URLSearchParams({page:String(page),limit:String(limit),period,scope:registrations?"registrations":"all"});
+  if (cutoff) params.set("as_of",cutoff);
+  for (const key of ["q","sort","active","verified"]) if(filters[key]) params.set(key,filters[key]);
+  const response = await adminFetch(API_URL + "/admin/statistics/auth-accounts/?" + params, { cache: "no-store", signal });
   if (!response.ok) throw new Error("Unable to load Auth accounts (" + response.status + ").");
   const payload: unknown = await response.json();
   if (!record(payload) || typeof payload.available !== "boolean") throw new Error("Invalid Auth response.");

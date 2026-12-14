@@ -133,7 +133,7 @@ a.statistics-metric-body:focus-visible { outline-offset: -3px; }
 .statistics-nested-scope a, .statistics-related-links a, .statistics-row-toggle { color: var(--stats-accent); font-size: 12px; font-weight: 600; }
 .statistics-detail-table { min-width: max-content; }
 .statistics-detail-table td { min-width: 90px; max-width: 320px; white-space: normal; }
-.statistics-detail-table .statistics-action-cell { min-width: 105px; position: sticky; left: 0; z-index: 1; background: var(--stats-surface); }
+.statistics-detail-table .statistics-action-cell { min-width: 105px; position: sticky; right: 0; z-index: 1; background: var(--stats-surface); }
 .statistics-detail-table th.statistics-action-cell { background: var(--stats-hover); z-index: 2; }
 .statistics-record-nav { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; min-width: 0; }
 .statistics-record-nav .shivanya-select-field { width: min(100%, 260px); min-width: 0; }

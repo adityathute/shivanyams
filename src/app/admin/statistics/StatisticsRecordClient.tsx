@@ -88,7 +88,8 @@ function RecordModal({ row, metric, period, cutoff, nested, visitorScope, onDism
 function RecordTable({ metric, period, initialCutoff, visitorScope, nested }: {
   metric: RecordKey; period: StatisticsPeriod; initialCutoff?: string; visitorScope?: VisitorScope; nested: NestedRecordScope;
 }) {
-  const auth = metric === "auth-accounts";
+  const registrations = metric === "auth-registrations";
+  const auth = metric === "auth-accounts" || registrations;
   const nestedKey = JSON.stringify(nested);
   const sorting = sortOptions(metric,nested.tag);
   const defaultFilters = () => ({sort:sorting[0].value});
@@ -101,7 +102,7 @@ function RecordTable({ metric, period, initialCutoff, visitorScope, nested }: {
   useEffect(() => {
     const controller = new AbortController();
     queueMicrotask(() => { if (!controller.signal.aborted) { setLoading(true); setError(""); } });
-    const pending = auth ? fetchAuthAccountRecords(request.page, controller.signal)
+    const pending = auth ? fetchAuthAccountRecords(request.page, controller.signal, period, request.asOf, registrations, request.filters, request.limit)
       : fetchStatisticRecords(metric, period, request.asOf, request.offset, request.limit, controller.signal, visitorScope, {...JSON.parse(nestedKey),...request.filters});
     pending.then(payload => {
       if (!controller.signal.aborted) setResult(payload);
@@ -109,7 +110,7 @@ function RecordTable({ metric, period, initialCutoff, visitorScope, nested }: {
       if (!controller.signal.aborted) { setResult(null); setError(error instanceof Error ? error.message : "Unable to load records."); }
     }).finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
-  }, [auth, metric, period, request, visitorScope, nestedKey]);
+  }, [auth, registrations, metric, period, request, visitorScope, nestedKey]);
   const detail = result && "snapshot" in result ? result : null;
   const accounts = result && "available" in result ? result : null;
   const rows = loading ? [] : result?.results ?? [];
@@ -120,19 +121,19 @@ function RecordTable({ metric, period, initialCutoff, visitorScope, nested }: {
   const changeRequest = (changes: Partial<typeof request>) => {
     setLoading(true);
     setSelectedRow(null);
-    setRequest(current => ({ ...current, asOf: current.asOf ?? detail?.end, ...changes }));
+    setRequest(current => ({ ...current, asOf: current.asOf ?? detail?.end ?? accounts?.end, ...changes }));
   };
   const move = (direction: -1 | 1) => changeRequest({page: auth ? Math.max(1, request.page + direction) : request.page, offset:auth ? request.offset : Math.max(0,request.offset + direction*request.limit)});
   const refresh = () => changeRequest({retry:request.retry+1});
   const apply = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const filters = Object.fromEntries(Object.entries(draft).map(([key,value])=>[key,value.trim()]).filter(([,value])=>value));
-    changeRequest({offset:0,filters});
+    changeRequest({offset:0,page:1,filters});
   };
   const reset = () => {
     const filters = defaultFilters();
     setDraft(filters);
-    changeRequest({offset:0,filters});
+    changeRequest({offset:0,page:1,filters});
   };
   const filterControls = RECORD_FILTERS[metric].filter(filter => !(filter.key === "visitor_type" && visitorScope === "anonymous"));
   const setValue = (key: string,value: string) => setDraft(current=>({...current,[key]:value}));
@@ -140,29 +141,29 @@ function RecordTable({ metric, period, initialCutoff, visitorScope, nested }: {
   return <div className="statistics-stack">
     <div className="statistics-record-summary">
       <div><small>Matching records</small><strong>{total == null ? result && !loading ? "N/A" : "—" : total.toLocaleString("en-IN")}</strong></div>
-      {!auth && <div><small>Total in this scope</small><strong>{!loading && detail ? detail.scope_total.toLocaleString("en-IN") : "—"}</strong></div>}
-      <p>{auth || detail?.snapshot ? "Current snapshot · all time" : (visitorScope === "active" ? "Last 5 minutes at the cutoff" : periodLabel(period) + (visitorScope === "anonymous" ? " · anonymous visitors" : "")) + " · " + (detail ? "cutoff " + new Date(detail.end).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" }) + " IST" : "selected event window")}</p>
+      <div><small>Total in this scope</small><strong>{!loading && (detail?.scope_total ?? accounts?.scope_total) != null ? (detail?.scope_total ?? accounts?.scope_total)?.toLocaleString("en-IN") : "—"}</strong></div>
+      <p>{(auth && !registrations) || detail?.snapshot ? "Current snapshot · all time" : (visitorScope === "active" ? "Last 5 minutes at the cutoff" : periodLabel(period) + (visitorScope === "anonymous" ? " · anonymous visitors" : "")) + " · " + ((detail?.end ?? accounts?.end) ? "cutoff " + new Date((detail?.end ?? accounts?.end)!).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" }) + " IST" : "selected event window")}</p>
       <button type="button" className="admin-refresh-button statistics-refresh" aria-label="Refresh records" title="Refresh records" disabled={loading} onClick={refresh}><RefreshIcon size={16} /></button>
     </div>
     {Object.keys(nested).length > 0 && <div className="statistics-nested-scope"><span>Nested scope: {Object.entries(nested).map(([key,value])=>key.replaceAll("_"," ")+": "+value).join(" · ")}</span><Link href={recordHref(metric,period,request.asOf ?? detail?.end,visitorScope)}>Clear nested scope</Link></div>}
-    {!auth && <form className="statistics-record-filters" onSubmit={apply}>
+    {<form className="statistics-record-filters" onSubmit={apply}>
       <label className="statistics-search-field"><span>Search records</span><input type="search" maxLength={200} value={draft.q ?? ""} onChange={event=>setValue("q",event.target.value)} placeholder={VISITOR_METRICS.has(metric)?"Name, email, identity or path":metric==="tags"&&!nested.tag?"Search tags":"Search record text or account"} /></label>
       {filterControls.map(filter=>filter.options ? <Select key={filter.key} size="sm" label={filter.label} value={draft[filter.key]??""} options={[{value:"",label:"All"},...filter.options]} onChange={event=>setValue(filter.key,event.target.value)} /> : <label key={filter.key}><span>{filter.label}</span><input type="text" maxLength={100} value={draft[filter.key]??""} onChange={event=>setValue(filter.key,event.target.value)} placeholder="All channels"/></label>)}
       <Select size="sm" label="Sort by" value={draft.sort??sorting[0].value} options={sorting} onChange={event=>setValue("sort",event.target.value)} />
       <div className="statistics-filter-actions"><button type="submit" className="admin-primary-button" disabled={loading}>Apply</button><button type="button" className="admin-secondary-button" disabled={loading} onClick={reset}>Reset</button></div>
       {activeFilterCount>0 && <small className="statistics-filter-status">{activeFilterCount} search/filter selections applied</small>}
     </form>}
-    {auth && <p className="admin-statistics-note">Auth accounts are paginated by the Auth service. Server-side account search and sorting are not exposed by its current API.</p>}
+    {auth && <p className="admin-statistics-note">Authoritative Auth account records. Deleted accounts are not included in registration history.</p>}
     {error && <div className="statistics-error" role="alert">{error}<button type="button" className="admin-secondary-button" onClick={refresh}>Retry</button></div>}
     {accounts && !accounts.available && <p className="statistics-error" role="status">{accounts.reason ?? "Authoritative Auth account data is unavailable."}</p>}
     <section className="statistics-record-panel" aria-label={recordTitle(metric)} aria-busy={loading}>
       <div className="statistics-table-scroll" tabIndex={0} role="region" aria-label="Scrollable records table">
         <table className="statistics-table statistics-detail-table">
-          <thead><tr><th scope="col" className="statistics-action-cell">Details</th>{columns.map(column => <th scope="col" key={column.label}>{column.label}</th>)}</tr></thead>
+          <thead><tr>{columns.map(column => <th scope="col" key={column.label}>{column.label}</th>)}<th scope="col" className="statistics-action-cell">Details</th></tr></thead>
           <tbody>
             {rows.map((row,index)=>{
               const key=String(row.source??"")+":"+String(row.id??row.visitor_id??row.name??index);
-              return <tr key={key}><td className="statistics-action-cell"><button type="button" className="statistics-row-toggle" aria-haspopup="dialog" onClick={()=>setSelectedRow(row)}>View details</button></td>{columns.map(column=><td key={column.label}>{cell(row,column)}</td>)}</tr>;
+              return <tr key={key}>{columns.map(column=><td key={column.label}>{cell(row,column)}</td>)}<td className="statistics-action-cell"><button type="button" className="statistics-row-toggle" aria-haspopup="dialog" onClick={()=>setSelectedRow(row)}>View details</button></td></tr>;
             })}
             {!rows.length && <tr><td colSpan={columns.length+1} className="statistics-empty">{loading ? "Loading records…" : error || accounts?.available === false ? "Records unavailable." : "No records match this scope or filter."}</td></tr>}
           </tbody>
@@ -183,11 +184,11 @@ function RecordTable({ metric, period, initialCutoff, visitorScope, nested }: {
       <div className="admin-table-footer statistics-pagination">
         <span>{loading ? "Loading page…" : auth ? total == null ? "Accounts unavailable" : total.toLocaleString("en-IN") + " total accounts" : total == null ? "—" : rows.length === 0 ? "0 records on this page · " + total.toLocaleString("en-IN") + " total" : "Showing " + (request.offset + 1).toLocaleString("en-IN") + "–" + (request.offset + rows.length).toLocaleString("en-IN") + " of " + total.toLocaleString("en-IN")}</span>
         <div className="admin-pagination">
-          {!auth && <select aria-label="Rows per page" value={request.limit} disabled={loading} onChange={event=>changeRequest({offset:0,limit:Number(event.target.value)})}>
-            {[10,15,25,50,100,250,500].map(value=><option key={value} value={value}>{value} rows</option>)}
-          </select>}
+          <select aria-label="Rows per page" value={request.limit} disabled={loading} onChange={event=>changeRequest({offset:0,page:1,limit:Number(event.target.value)})}>
+            {(auth?[10,15,25,50,100]:[10,15,25,50,100,250,500]).map(value=><option key={value} value={value}>{value} rows</option>)}
+          </select>
           <button type="button" disabled={loading || !previous} onClick={() => move(-1)}>Previous</button>
-          <span>{auth ? "Page " + request.page : "Page " + (Math.floor(request.offset/request.limit)+1) + " of " + (total == null ? "—" : Math.max(1,Math.ceil(total/request.limit)))}</span>
+          <span>{"Page " + (auth?request.page:Math.floor(request.offset/request.limit)+1) + " of " + (total == null ? "—" : Math.max(1,Math.ceil(total/request.limit)))}</span>
           <button type="button" disabled={loading || !next} onClick={() => move(1)}>Next</button>
         </div>
       </div>
@@ -210,7 +211,7 @@ function RecordWorkspace({ metric, accountId }: { metric: RecordKey; accountId: 
   return <div className="statistics-dashboard">
     <div className="statistics-record-nav">
       <Link className="statistics-back" href={statisticsHref("details", period)}>← Back to Statistics</Link>
-      <Select size="sm" aria-label="Open another record page" value={metric} options={[...RECORD_METRICS.map(([value,label])=>({value,label})),{value:"auth-accounts",label:"Registered Auth accounts"}]} onChange={event=>{
+      <Select size="sm" aria-label="Open another record page" value={metric} options={[...RECORD_METRICS.map(([value,label])=>({value,label})),{value:"auth-accounts",label:"Registered Auth accounts"},{value:"auth-registrations",label:"New registrations"}]} onChange={event=>{
         const next = event.target.value;
         if (isRecordKey(next)) router.push(recordHref(next,period,cutoff));
       }} />

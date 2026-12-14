@@ -46,14 +46,14 @@ export const RECORD_METRICS = [
   ["subscribers", "Active subscribers", "users"],
 ] as const;
 export type MetricKey = typeof RECORD_METRICS[number][0];
-export type RecordKey = MetricKey | "auth-accounts";
+export type RecordKey = MetricKey | "auth-accounts" | "auth-registrations";
 export type VisitorScope = "anonymous" | "active";
 
 export function isRecordKey(value: string): value is RecordKey {
-  return value === "auth-accounts" || RECORD_METRICS.some(([key]) => key === value);
+  return value === "auth-accounts" || value === "auth-registrations" || RECORD_METRICS.some(([key]) => key === value);
 }
 export function recordTitle(key: RecordKey) {
-  return key === "auth-accounts" ? "Registered Auth accounts" : RECORD_METRICS.find(([metric]) => metric === key)?.[1] ?? key;
+  return key === "auth-accounts" ? "Registered Auth accounts" : key === "auth-registrations" ? "New registrations" : RECORD_METRICS.find(([metric]) => metric === key)?.[1] ?? key;
 }
 export function parsePeriod(value: string | null): StatisticsPeriod {
   return PERIOD_OPTIONS.find(option => option.value === value)?.value ?? "30";
@@ -73,7 +73,7 @@ export function recordHref(metric: RecordKey, period: StatisticsPeriod, asOf?: s
   const params = new URLSearchParams({ period });
   if (asOf && metric !== "auth-accounts") params.set("as_of", asOf);
   if ((metric === "website_visitors" || (metric === "website_views" && visitorScope === "active")) && visitorScope) params.set("visitor_scope", visitorScope);
-  if (metric !== "auth-accounts") {
+  if (metric !== "auth-accounts" && metric !== "auth-registrations") {
     for (const key of ["visitor_id", "path", "post_id", "comment_id", "tag"] as const) {
       if (nested[key]) params.set(key, nested[key]);
     }

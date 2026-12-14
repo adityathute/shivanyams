@@ -280,3 +280,23 @@ class StatisticsAuthTests(TestCase):
         self.assertEqual(payload["new_registrations"], 2)
         self.assertIn("/api/v1/users/statistics/?", opened.call_args.args[0].full_url)
         self.assertIn("start=", opened.call_args.args[0].full_url)
+
+
+    @override_settings(AUTH_ME_URL="https://auth.example.invalid/api/v1/auth/me/")
+    @patch("apps.portal.statistics_auth.urlopen")
+    def test_filtered_registration_records_contract(self, opened):
+        from apps.portal.statistics_auth import filtered_auth_account_page
+
+        end = timezone.now()
+        start = end - timedelta(days=7)
+        result = MagicMock()
+        result.__enter__.return_value.read.return_value = json.dumps({
+            "schema_version": 1, "scope": "registrations", "count": 1, "scope_total": 3,
+            "page": 1, "limit": 25, "has_next": False, "results": [{"id": "one"}],
+        }).encode()
+        opened.return_value = result
+        payload = filtered_auth_account_page("verified-token", 1, 25,
+            {"scope": "registrations", "q": "one", "sort": "oldest"}, start, end)
+        self.assertEqual((payload["total"], payload["scope_total"]), (1, 3))
+        self.assertIn("/api/v1/users/statistics/records/?", opened.call_args.args[0].full_url)
+        self.assertIn("scope=registrations", opened.call_args.args[0].full_url)

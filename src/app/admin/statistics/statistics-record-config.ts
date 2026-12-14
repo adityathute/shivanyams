@@ -29,6 +29,7 @@ export const RECORD_COLUMNS: Record<RecordKey, Column[]> = {
   reports: [post, user, col("Target", "source"), col("Reason", "reason"), col("Status", "status"), created],
   subscribers: [col("Email", "email"), user, col("Language", "language"), col("Active", "is_active"), created, date("Updated", "updated_at")],
   "auth-accounts": [col("Email", "email"), col("First name", "first_name"), col("Last name", "last_name"), col("Roles", "roles"), col("Active", "is_active"), col("Email verified", "email_verified"), date("Registered", "date_joined")],
+  "auth-registrations": [col("Email", "email"), col("First name", "first_name"), col("Last name", "last_name"), col("Roles", "roles"), col("Active", "is_active"), col("Email verified", "email_verified"), date("Registered", "date_joined")],
 };
 
 const options = (values: string[]): Option[] => values.map(value => ({ value, label: value.replaceAll("_", " ").replaceAll("-", " ").replace(/\b\w/g, char => char.toUpperCase()) }));
@@ -48,7 +49,8 @@ export const RECORD_FILTERS: Record<RecordKey, Filter[]> = {
   comments: [status, language, categoryFilter], replies: [status, language, categoryFilter],
   tags: [], shares: [{key:"channel",label:"Share channel"}, categoryFilter],
   saved: [categoryFilter], reports: [target,{key:"status",label:"Status",options:options(["open","reviewed","dismissed"])},categoryFilter],
-  subscribers: [language], "auth-accounts": [],
+  subscribers: [language], "auth-accounts": [{key:"active",label:"Account active",options:options(["yes","no"])},{key:"verified",label:"Email verified",options:options(["yes","no"])}],
+  "auth-registrations": [{key:"active",label:"Account active",options:options(["yes","no"])},{key:"verified",label:"Email verified",options:options(["yes","no"])}],
 };
 export const VISITOR_METRICS = new Set<RecordKey>(["users","website_visitors","post_visitors"]);
 
@@ -58,6 +60,7 @@ export function sortOptions(metric: RecordKey, tag?: string): Option[] {
     {value:"name_asc",label:"Tag A–Z"},{value:"name_desc",label:"Tag Z–A"},
   ];
   const result = [{value:"newest",label:VISITOR_METRICS.has(metric)?"Most recent visit":"Newest first"},{value:"oldest",label:VISITOR_METRICS.has(metric)?"Oldest last visit":"Oldest first"}];
+  if (metric === "auth-accounts" || metric === "auth-registrations") result.push({value:"email_asc",label:"Email A–Z"},{value:"email_desc",label:"Email Z–A"});
   if (VISITOR_METRICS.has(metric)) result.push({value:"views_desc",label:"Most views"},{value:"views_asc",label:"Fewest views"});
   return result;
 }
@@ -65,7 +68,7 @@ export function sortOptions(metric: RecordKey, tag?: string): Option[] {
 export function readNestedScope(metric: RecordKey, params: {get(key: string): string | null}): NestedRecordScope {
   const nested: NestedRecordScope = {};
   const isTraffic = VISITOR_METRICS.has(metric) || metric === "website_views" || metric === "post_views";
-  const isPostMetric = !["users","website_visitors","website_views","subscribers","tags","auth-accounts"].includes(metric);
+  const isPostMetric = !["users","website_visitors","website_views","subscribers","tags","auth-accounts","auth-registrations"].includes(metric);
   const validId = (value: string | null): value is string => Boolean(value && /^[1-9]\d{0,18}$/.test(value));
   const visitor = params.get("visitor_id"), path = params.get("path"), postId = params.get("post_id"), commentId = params.get("comment_id"), tag = params.get("tag");
   if (isTraffic && visitor && visitor.length <= 128) nested.visitor_id = visitor;

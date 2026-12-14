@@ -1,0 +1,22 @@
+# Admin Statistics Step 4 — advanced reports and optional measurements
+
+## Existing records
+- Rolling DAU (24 hours), WAU (7 days), MAU (30 days), ratios, repeat-day visitors.
+- Exact D1/D7/D30 return rates for first-recorded cohorts from the last 60 complete local days, excluding immature denominators.
+- All eight category traffic and active published inventory. Date snapshots from explicit structured single/range/revised dates only. Date-only counters do not certify real-world completion or availability.
+- Country/region view counts via the configured local GeoIP city database, with Unknown coverage and a bounded 2,000 most frequent distinct-IP lookup. No new external IP lookup service.
+- New coarse OS snapshots; historical OS remains Unknown.
+- Yesterday versus seven complete prior days: transparent spike/drop and bot/admin/unknown traffic threshold alerts. Not a proxy/VPN or fraud detector.
+
+## New optional measurements
+Migration 0073 adds PortalActivity and WebsiteView.operating_system. Existing rows are preserved; no data migration or historical measurement fabrication.
+The revised optional analytics consent has a new version. Prior Google-only acceptance is not reused; rejection is honored. Privacy and consent copy are updated in English, Marathi and Hindi.
+The browser records cumulative foreground active duration (30-second idle rule), maximum scroll depth, native HTML5 played ranges, successful tool output actions and external scheme link activations. Idempotent UUID samples are bounded, authenticated/classified with existing public traffic rules, and independent of existing page views.
+Only allowlisted measurement fields are accepted; files, filenames, document contents, tool values, credentials and target URLs are never sent by these hooks.
+Samples are best effort, not all traffic. No historical session or engagement measurements. Observed session spans and short single-page rates are explicitly scoped to samples. Guide scroll is a proxy, not confirmed completion. Third-party iframe playback requires separate provider integration. Scheme clicks are not confirmed applications.
+All 21 currently registered tool keys are covered by the five shared successful-result hooks, including selected PDF compression output.
+
+## Limits
+New registrations and authoritative Auth search still require changes to the separate Auth API. No exact VPN/proxy detection. Embed watch percentages and true reading completion unavailable. Date stats do not claim admit-card download availability without a reliable structured window.
+The original exact 98-item selection was not available as a verifiable full checklist, so this report tracks implemented feature groups rather than falsely certifying 98/98.
+Live browser and deployment tests required; run migrations before using the new backend.

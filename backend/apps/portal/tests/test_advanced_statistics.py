@@ -75,6 +75,17 @@ class AdvancedStatisticsTests(TestCase):
         self.assertEqual(data["operating_systems"], [{"operating_system": "Windows", "views": 1}])
         self.assertIsNone(data["activity"]["average_engagement_seconds"])
 
+    def test_exact_day_cohorts_and_immature_denominator(self):
+        today = timezone.localtime(self.now).replace(hour=0, minute=0, second=0, microsecond=0)
+        self.view("cohort", today - timedelta(days=10))
+        self.view("cohort", today - timedelta(days=9))
+        self.view("cohort", today - timedelta(days=3))
+        self.view("immature", today - timedelta(days=1))
+        data = statistics_payload("24h", now=self.now, include_v2=True)["dashboard_v2"]["advanced"]["retention"]["cohorts"]
+        self.assertEqual(data[0], {"day": 1, "eligible": 1, "returned": 1, "percentage": 100})
+        self.assertEqual(data[1], {"day": 7, "eligible": 1, "returned": 1, "percentage": 100})
+        self.assertIsNone(data[2]["percentage"])
+
     def test_measured_data_and_os(self):
         self.activity(elapsed_seconds=10, active_seconds=8, scroll_percent=95, ended=True)
         self.activity(path="/videos/example", elapsed_seconds=10, active_seconds=6, video_percent=40, ended=True)

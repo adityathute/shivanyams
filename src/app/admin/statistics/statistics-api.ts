@@ -8,6 +8,33 @@ type Definitions = Record<string, string>;
 type PostRank = { post_id: number | string; post__slug: string; post__title_en: string; total: number };
 type DomainRank = { domain: string; total: number };
 
+export type AdvancedStatistics = {
+  retention: {
+    dau: number; wau: number; mau: number; dau_mau_percent: number | null; wau_mau_percent: number | null;
+    repeat_day_visitors_30d: number; daily_unique: {day:string; visitors:number}[];
+    cohorts?: {day:number; eligible:number; returned:number; percentage:number|null}[];
+    definition: string;
+  };
+  geography: {available:boolean; located_views:number; unknown_views:number; countries:Views<"country">[]; regions:Views<"region">[]; definition:string};
+  operating_systems: Views<"operating_system">[];
+  category_activity: {
+    categories: {category:string; published:number; views:number; visitors:number; quick_use:number; published_today:number; published_last_7_days:number}[];
+    schedule: Record<string,number>; definition:string;
+  };
+  activity: {
+    measured_page_visits:number; foreground_seconds:number; average_engagement_seconds:number|null;
+    measured_sessions:number; average_observed_session_seconds:number|null; ended_sample_sessions:number;
+    short_single_page_percent:number|null; scroll_samples:number; average_scroll_percent:number|null;
+    guide_samples:number; guide_scroll_samples?:number; guide_scroll_90_count:number; guide_average_engagement_seconds:number|null;
+    guide_scroll_90_percent:number|null; video_samples:number; average_native_video_watched_percent:number|null;
+    tool_runs:number; tools:{tool_key:string;total:number}[]; scheme_external_clicks:number; definition:string;
+  };
+  anomalies: {
+    alerts:{code:string;severity:string;message:string}[]; yesterday_views:number; baseline_daily_median:number;
+    yesterday_bot_events:number; yesterday_admin_events:number; yesterday_unknown_events:number; definition:string;
+  };
+};
+
 export interface StatisticsV2 {
   schema_version: 2;
   timezone: string;
@@ -113,6 +140,7 @@ export interface StatisticsV2 {
     definitions: Definitions;
   };
   data_quality: Definitions;
+  advanced?: AdvancedStatistics;
   auth_accounts?: {
     total_registered_users: number | null;
     new_registrations: number | null;

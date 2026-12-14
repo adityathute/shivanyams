@@ -13,10 +13,13 @@ export const STATISTICS_SECTIONS = [
   { value: "overview", label: "Overview" },
   { value: "traffic", label: "Traffic" },
   { value: "behaviour", label: "Visitor Behaviour" },
+  { value: "retention", label: "Retention" },
   { value: "audience", label: "Audience" },
   { value: "content", label: "Content & Posts" },
   { value: "engagement", label: "Engagement & Reports" },
+  { value: "usage", label: "Tool, Guide & Video Usage" },
   { value: "excluded", label: "Admin & Bots" },
+  { value: "alerts", label: "Alerts & Anomalies" },
   { value: "details", label: "Detailed Records" },
   { value: "quality", label: "Data Quality" },
 ] as const;

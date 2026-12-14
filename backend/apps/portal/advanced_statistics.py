@@ -7,7 +7,7 @@ from statistics import median
 
 import maxminddb
 from django.conf import settings
-from django.db.models import Count, Q
+from django.db.models import Count, Min, Q
 from django.db.models.functions import TruncDate
 from django.utils import timezone
 
@@ -50,7 +50,39 @@ def retention(now, identities):
             "wau_mau_percent": ratio(wau * 100, mau),
             "repeat_day_visitors_30d": sum(count > 1 for count in repeats.values()),
             "daily_unique": [{"day": day.isoformat(), "visitors": len(keys)} for day, keys in sorted(days.items())],
+            "cohorts": cohort_retention(now, identities),
             "definition": "Rolling 24 hours, 7 days and 30 days ending at the dashboard cutoff. Repeat-day visitors visited on at least two local dates within 30 days."}
+
+
+def cohort_retention(now, identities):
+    """Exact-day returns for first-recorded cohorts in the last 60 complete local days."""
+    local_today = timezone.localtime(now).replace(hour=0, minute=0, second=0, microsecond=0)
+    cohort_start = local_today - timedelta(days=60)
+    calendar = WebsiteView.objects.filter(viewed_at__lt=now)
+    first_seen = {}
+    rows = calendar.order_by().values("browser_key", "visitor__visitor_id", "auth_user_id").annotate(first=Min("viewed_at"))
+    for row in rows.iterator(chunk_size=2000):
+        key, _ = identities.identity(identities.web_browser(row["browser_key"], row["visitor__visitor_id"], row["auth_user_id"]), row["auth_user_id"])
+        if key:
+            first_seen[key] = min(first_seen.get(key, row["first"]), row["first"])
+    cohorts = {key: timezone.localtime(stamp).date() for key, stamp in first_seen.items()
+               if cohort_start <= stamp < local_today}
+    offsets = (1, 7, 30)
+    eligible = {offset: sum(day + timedelta(days=offset) < local_today.date() for day in cohorts.values()) for offset in offsets}
+    returned = {offset: set() for offset in offsets}
+    recent = calendar.filter(viewed_at__gte=cohort_start, viewed_at__lt=local_today)
+    daily = recent.annotate(day=TruncDate("viewed_at", tzinfo=timezone.get_current_timezone())).order_by().values_list(
+        "browser_key", "visitor__visitor_id", "auth_user_id", "day",
+    ).distinct()
+    for stored, raw, auth, day in daily.iterator(chunk_size=2000):
+        key, _ = identities.identity(identities.web_browser(stored, raw, auth), auth)
+        first = cohorts.get(key)
+        if first is not None:
+            offset = (day - first).days
+            if offset in returned:
+                returned[offset].add(key)
+    return [{"day": offset, "eligible": eligible[offset], "returned": len(returned[offset]),
+             "percentage": ratio(len(returned[offset]) * 100, eligible[offset])} for offset in offsets]
 
 
 def geographic(web):
@@ -175,7 +207,7 @@ def measured_activity(start, now):
     pages = samples.filter(kind="page", elapsed_seconds__gt=0)
     session_groups = defaultdict(list)
     count = active_seconds = scroll_total = scroll_count = guide_count = guide_end = video_count = video_total = 0
-    guide_active = 0
+    guide_active = guide_scroll_samples = 0
     for row in pages.order_by("started_at", "pk").values(
         "browser_key", "identity_key", "started_at", "elapsed_seconds", "active_seconds", "scroll_percent",
         "video_percent", "path", "ended",
@@ -194,6 +226,7 @@ def measured_activity(start, now):
         if row["path"].startswith("/guides/"):
             guide_count += 1
             guide_active += active
+            guide_scroll_samples += scroll is not None
             guide_end += scroll is not None and scroll >= 90
         if row["video_percent"] is not None:
             video_count += 1
@@ -205,7 +238,7 @@ def measured_activity(start, now):
         first, last, views, active, all_ended = state
         sessions += 1
         span += (last - first).total_seconds()
-        if all_ended:
+        if all_ended and now - last >= timedelta(minutes=30):
             completed += 1
             short += views == 1 and active < 10
 
@@ -226,13 +259,13 @@ def measured_activity(start, now):
             "measured_sessions": sessions, "average_observed_session_seconds": ratio(span, sessions),
             "ended_sample_sessions": completed, "short_single_page_percent": ratio(short * 100, completed),
             "scroll_samples": scroll_count, "average_scroll_percent": ratio(scroll_total, scroll_count),
-            "guide_samples": guide_count, "guide_scroll_90_count": guide_end,
+            "guide_samples": guide_count, "guide_scroll_samples": guide_scroll_samples, "guide_scroll_90_count": guide_end,
             "guide_average_engagement_seconds": ratio(guide_active, guide_count),
-            "guide_scroll_90_percent": ratio(guide_end * 100, guide_count),
+            "guide_scroll_90_percent": ratio(guide_end * 100, guide_scroll_samples),
             "video_samples": video_count, "average_native_video_watched_percent": ratio(video_total, video_count),
             "tool_runs": sum(row["total"] for row in tools), "tools": tools,
             "scheme_external_clicks": samples.filter(kind="scheme_click").count(),
-            "definition": "Optional client-reported measurements only, not all traffic. Foreground active time pauses after inactivity. Observed sessions group browser and account samples with 30-minute gaps; incomplete/period-truncated sessions are not an exact session ledger. Short single-page rate is measured only among ended samples, not a site-wide bounce rate. Guide scroll is a proxy, not reading completion. Video watch uses native HTML5 played ranges; external embeds are unsupported. Tool runs are successful output actions; scheme clicks are external link activations, not applications."}
+            "definition": "Optional client-reported measurements only, not all traffic. Foreground active time pauses after inactivity. Observed sessions group browser and account samples with 30-minute gaps; incomplete/period-truncated sessions are not an exact session ledger. Short single-page rate is measured only among ended sample sessions idle for at least 30 minutes, not a site-wide bounce rate. Guide scroll is a proxy, not reading completion. Video watch uses native HTML5 played ranges; external embeds are unsupported. Tool runs are successful output actions; scheme clicks are external link activations, not applications."}
 
 
 def anomaly_report(now):
@@ -260,6 +293,8 @@ def anomaly_report(now):
         alerts.append({"code": "bot_share", "severity": "review", "message": "At least half of yesterday's classified website tracking events were bot events."})
     if unknown >= 20 and denominator and unknown / denominator >= 0.25:
         alerts.append({"code": "unknown_share", "severity": "review", "message": "At least 25% of yesterday's classified website tracking events were unknown."})
+    if admin >= 20 and denominator and admin / denominator >= 0.5:
+        alerts.append({"code": "admin_share", "severity": "review", "message": "At least half of yesterday's classified website events were admin events; excluded from public totals."})
     return {"alerts": alerts, "yesterday_views": last, "baseline_daily_median": baseline,
             "yesterday_bot_events": bot, "yesterday_admin_events": admin, "yesterday_unknown_events": unknown,
             "definition": "Heuristic alerts for yesterday versus seven preceding complete days. Minimum sample thresholds avoid small-volume noise. No alert does not prove absence of abuse; proxy/VPN detection is not supported."}

@@ -1,0 +1,168 @@
+"use client";
+
+import { BarChart } from "shivanya-ui";
+import type { AdvancedStatistics } from "./statistics-api";
+
+type Props = {data?: AdvancedStatistics};
+type Card = {label:string;value:number|null|undefined;note:string;suffix?:string};
+const title = (value:string) => value.replaceAll("_"," ").replaceAll("-"," ").replace(/\b\w/g,char=>char.toUpperCase());
+const number = (value:number|null|undefined,suffix="") => value === undefined ? "—" : value === null ? "N/A" : value.toLocaleString("en-IN",{maximumFractionDigits:2})+suffix;
+
+function Cards({label,cards}:{label:string;cards:Card[]}) {
+  return <section className="statistics-metric-grid" aria-label={label}>
+    {cards.map(card=><article className="statistics-metric statistics-metric-website" key={card.label}>
+      <div className="statistics-metric-body"><span className="statistics-card-label">{card.label}</span>
+      <strong className="statistics-card-value">{number(card.value,card.suffix)}</strong><small className="statistics-card-note">{card.note}</small></div>
+    </article>)}
+  </section>;
+}
+function Chart({label,note,rows}:{label:string;note:string;rows:{id:string;label:string;value:number}[]}) {
+  return <section className="admin-stat-card" aria-label={label}><div className="admin-panel-heading"><div><h2>{label}</h2><p>{note}</p></div></div>
+    <div className="statistics-chart-body">{rows.length?<BarChart data={rows} direction="horizontal" showValues animate={false} aria-label={label}/>:<p className="admin-statistics-note">No recorded data for this report.</p>}</div>
+  </section>;
+}
+function Note({children}:{children:string}) {return <p className="admin-statistics-note">{children}</p>;}
+function Missing() {return <p className="admin-statistics-note">Advanced statistics not available yet. Refresh after the backend is updated.</p>;}
+function Panel({label,head,rows}:{label:string;head:string[];rows:{key:string;cells:string[]}[]}) {
+  return <section className="statistics-record-panel" aria-label={label}>
+    <div className="admin-panel-heading"><div><h2>{label}</h2></div></div>
+    <div className="statistics-table-scroll" role="region" aria-label={label+" table"} tabIndex={0}><table className="statistics-table">
+      <thead><tr>{head.map(name=><th key={name} scope="col">{name}</th>)}</tr></thead>
+      <tbody>{rows.map(row=><tr key={row.key}>{row.cells.map((cell,index)=><td key={index}>{cell}</td>)}</tr>)}
+      {!rows.length&&<tr><td colSpan={head.length} className="statistics-empty">No recorded data.</td></tr>}</tbody>
+    </table></div>
+  </section>;
+}
+
+export function RetentionStatistics({data}:Props) {
+  const r=data?.retention;
+  if(!r)return <><h2>Visitor Retention</h2><Missing/></>;
+  return <>
+    <h2>Rolling Active Visitors</h2>
+    <Cards label="Active visitor windows" cards={[
+      {label:"DAU",value:r.dau,note:"Distinct resolved visitors · last 24 hours"},
+      {label:"WAU",value:r.wau,note:"Distinct resolved visitors · last 7 days"},
+      {label:"MAU",value:r.mau,note:"Distinct resolved visitors · last 30 days"},
+      {label:"DAU / MAU",value:r.dau_mau_percent,suffix:"%",note:"Daily-to-monthly visitor ratio"},
+      {label:"WAU / MAU",value:r.wau_mau_percent,suffix:"%",note:"Weekly-to-monthly visitor ratio"},
+      {label:"Repeat-day visitors",value:r.repeat_day_visitors_30d,note:"At least two local dates · last 30 days"},
+    ]}/>
+    <Note>{r.definition}</Note>
+    <Chart label="Daily Unique Visitors" note="Calendar dates within rolling 30-day window; first/last buckets may be partial." rows={r.daily_unique.map(row=>({id:row.day,label:row.day,value:row.visitors}))}/>
+    <h2>First-recorded Visitor Cohorts</h2>
+    <Cards label="Exact-day cohort retention" cards={(r.cohorts??[]).map(row=>({label:"Day "+row.day+" return rate",value:row.percentage,suffix:"%",note:number(row.returned)+" of "+number(row.eligible)+" eligible identities"}))}/>
+    <Panel label="Cohort return counts" head={["Return day","Eligible first-recorded visitors","Returned on exact day","Return rate"]} rows={(r.cohorts??[]).map(row=>({key:String(row.day),cells:["Day "+row.day,number(row.eligible),number(row.returned),number(row.percentage,"%")]}))}/>
+    <Note>First-recorded cohorts in the last 60 complete local dates. A cohort enters each denominator only after its return day has fully elapsed. This is observed retention, not proof of an individual's first-ever visit.</Note>
+  </>;
+}
+
+export function MeasuredBehaviour({data}:Props) {
+  const a=data?.activity;
+  if(!a)return <><h2>Measured Visitor Behaviour</h2><Missing/></>;
+  return <>
+    <h2>Measured Visitor Behaviour · Optional Analytics</h2>
+    <Cards label="Measured foreground activity" cards={[
+      {label:"Measured Page Visits",value:a.measured_page_visits,note:"Consented samples with observed duration"},
+      {label:"Observed Sessions",value:a.measured_sessions,note:"Measured browser/account sample groups"},
+      {label:"Foreground Active Time",value:a.foreground_seconds,suffix:" s",note:"Observed foreground activity"},
+      {label:"Average Engagement Time",value:a.average_engagement_seconds,suffix:" s",note:"Per measured page visit"},
+      {label:"Average Observed Session Span",value:a.average_observed_session_seconds,suffix:" s",note:"First-to-last sampled activity"},
+      {label:"Ended & Inactive Sample Sessions",value:a.ended_sample_sessions,note:"All page samples ended; 30 minutes inactive"},
+      {label:"Short Single-page Rate",value:a.short_single_page_percent,suffix:"%",note:"Under 10 active seconds, one measured page; not all-site bounce rate"},
+      {label:"Scroll Samples",value:a.scroll_samples,note:"Page visits with measured scroll"},
+      {label:"Average Maximum Scroll",value:a.average_scroll_percent,suffix:"%",note:"Average maximum recorded scroll per measured page"},
+    ]}/>
+    <Note>{a.definition}</Note>
+  </>;
+}
+
+export function AudienceExtensions({data}:Props) {
+  if(!data)return <><h2>Operating System &amp; Geography</h2><Missing/></>;
+  const g=data.geography;
+  const os=data.operating_systems;
+  return <>
+    <h2>Operating System &amp; Geographic Statistics</h2>
+    <Chart label="Operating Systems" note="Coarse user-agent classification for new website view events. Older events remain Unknown." rows={os.map(row=>({id:row.operating_system,label:row.operating_system,value:row.views}))}/>
+    <Cards label="GeoIP coverage" cards={[
+      {label:"Located Website Views",value:g.located_views,note:g.available?"Approximate local GeoIP lookup":"GeoIP database unavailable"},
+      {label:"Unknown Location Views",value:g.unknown_views,note:"Missing, private, unknown or unprocessed address"},
+    ]}/>
+    {!g.available&&<div className="statistics-error" role="status">Local GeoIP city database unavailable. Configure the existing GeoIP database path to enable approximate country and region reports.</div>}
+    <div className="statistics-chart-grid">
+      <Chart label="Countries" note="Website events, not unique people" rows={g.countries.map(row=>({id:row.country,label:row.country,value:row.views}))}/>
+      <Chart label="Regions" note="Country and subdivision codes" rows={g.regions.slice(0,20).map(row=>({id:row.region,label:row.region,value:row.views}))}/>
+    </div>
+    <Panel label="All recorded geographic regions" head={["Region","Views"]} rows={g.regions.map(row=>({key:row.region,cells:[row.region,number(row.views)]}))}/>
+    <Note>{g.definition}</Note>
+  </>;
+}
+
+const scheduleLabels:Record<string,string>={
+  jobs_deadline_today:"Jobs — Last Date Today", jobs_deadline_next_7_days:"Jobs — Deadlines Next 7 Days",jobs_closed_by_date:"Jobs — Past Deadline",
+  exams_today:"Exams Today",exams_next_7_days:"Exams Overlapping Next 7 Days",exams_past_last_recorded_date:"Exams — Past Last Recorded Date",
+  admit_exam_today:"Admit Cards — Exam Today",admit_exam_past:"Admit Cards — Past Recorded Exam",
+  results_dated_today:"Results Dated Today",results_dated_last_7_days:"Results Dated Last 7 Days",
+};
+export function CategoryActivity({data}:Props) {
+  const a=data?.category_activity;
+  if(!a)return <><h2>Category Activity</h2><Missing/></>;
+  return <>
+    <h2>All Eight Categories</h2>
+    <Panel label="Category inventory and traffic" head={["Category","Active published","Published today","Published last 7 days","Post views","Unique post visitors","Quick use opens"]}
+      rows={a.categories.map(row=>({key:row.category,cells:[title(row.category),number(row.published),number(row.published_today),number(row.published_last_7_days),number(row.views),number(row.visitors),number(row.quick_use)]}))}/>
+    <Chart label="Unique Post Visitors by Category" note="Distinct identities within each category; category totals are not additive." rows={a.categories.map(row=>({id:row.category,label:title(row.category),value:row.visitors}))}/>
+    <h2>Structured Date Statistics · Current Snapshot</h2>
+    <Cards label="Category date statistics" cards={Object.entries(a.schedule).map(([key,value])=>({label:scheduleLabels[key]??title(key),value,note:"Explicit structured dates only · not selected-period traffic"}))}/>
+    <Note>{a.definition}</Note>
+  </>;
+}
+
+export function UsageStatistics({data}:Props) {
+  const a=data?.activity;
+  if(!a)return <><h2>Tool, Guide, Video &amp; Scheme Usage</h2><Missing/></>;
+  return <>
+    <h2>Tool Usage · Successful Output Actions</h2>
+    <Cards label="Tool usage" cards={[
+      {label:"Recorded Successful Tool Runs",value:a.tool_runs,note:"Optional analytics; successful output actions only"},
+      {label:"Tool Types Used",value:a.tools.length,note:"Distinct tool keys with recorded successful actions"},
+    ]}/>
+    <Panel label="Tool usage by type" head={["Tool","Successful output actions"]} rows={a.tools.map(row=>({key:row.tool_key,cells:[title(row.tool_key),number(row.total)]}))}/>
+    <h2>Guide Engagement</h2>
+    <Cards label="Guide engagement" cards={[
+      {label:"Measured Guide Visits",value:a.guide_samples,note:"Consented visits with measured time"},
+      {label:"Average Guide Engagement",value:a.guide_average_engagement_seconds,suffix:" s",note:"Foreground active time"},
+      {label:"Guide Visits Reaching 90% Scroll",value:a.guide_scroll_90_count,note:"Scroll proxy; not reading completion"},
+      {label:"Guide 90% Scroll Rate",value:a.guide_scroll_90_percent,suffix:"%",note:"Among guides with measured scroll depth"},
+    ]}/>
+    <h2>Video Engagement</h2>
+    <Cards label="Video usage" cards={[
+      {label:"Native Video Samples",value:a.video_samples,note:"Native HTML5 playback only"},
+      {label:"Average Native Video Watched",value:a.average_native_video_watched_percent,suffix:"%",note:"Played media ranges; seeking alone does not count"},
+      {label:"Embedded Video Watch Rate",value:null,note:"External players require provider-specific integrations"},
+    ]}/>
+    <h2>Scheme Engagement</h2>
+    <Cards label="Scheme external links" cards={[{label:"Recorded Scheme External Clicks",value:a.scheme_external_clicks,note:"Consented external links on scheme detail pages; not completed applications"}]}/>
+    <Note>{a.definition}</Note>
+  </>;
+}
+
+export function AnomalyStatistics({data}:Props) {
+  const a=data?.anomalies;
+  if(!a)return <><h2>Alerts &amp; Anomalies</h2><Missing/></>;
+  return <>
+    <h2>Traffic Alerts &amp; Anomalies</h2>
+    <Cards label="Anomaly baseline" cards={[
+      {label:"Yesterday's Public Views",value:a.yesterday_views,note:"Last complete local calendar day"},
+      {label:"Previous Seven-day Median",value:a.baseline_daily_median,note:"Seven complete days before yesterday"},
+      {label:"Yesterday's Bot Events",value:a.yesterday_bot_events,note:"Excluded website tracking"},
+      {label:"Yesterday's Admin Events",value:a.yesterday_admin_events,note:"Excluded website tracking"},
+      {label:"Yesterday's Unknown Events",value:a.yesterday_unknown_events,note:"Excluded website tracking"},
+    ]}/>
+    <section className="statistics-definition-panel" aria-label="Current anomaly alerts">
+      <dl>{a.alerts.length?a.alerts.map(alert=><div key={alert.code}><dt>{title(alert.code)} · Review</dt><dd>{alert.message}</dd></div>):<div><dt>No thresholds triggered</dt><dd>There may be insufficient data. This is not confirmation that traffic is abuse-free.</dd></div>}
+      {!data?.geography.available&&<div><dt>GeoIP unavailable</dt><dd>Location data cannot be classified without the local database.</dd></div>}
+      <div><dt>Proxy / VPN detection</dt><dd>Unavailable: trusted proxy headers and IP addresses do not establish whether the visitor uses a VPN or proxy.</dd></div></dl>
+    </section>
+    <Note>{a.definition}</Note>
+  </>;
+}

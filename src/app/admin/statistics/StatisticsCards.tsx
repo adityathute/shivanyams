@@ -12,6 +12,7 @@ import { AudienceStatistics } from "./AudienceStatistics";
 import { ContentStatistics } from "./ContentStatistics";
 import { EngagementReports } from "./EngagementReports";
 import { NonPublicStatistics } from "./NonPublicStatistics";
+import { RetentionStatistics, MeasuredBehaviour, AudienceExtensions, CategoryActivity, UsageStatistics, AnomalyStatistics } from "./AdvancedStatistics";
 import { subscribePortalDataChanges } from "../../../lib/authenticated-fetch";
 
 type Metrics = Record<MetricKey, StatisticsMetric>;
@@ -188,11 +189,14 @@ export function StatisticsCards({ accountId, refreshKey = 0 }: {
         <p className="admin-statistics-note">{dashboard?.data_quality.public_traffic}</p>
       </>}
       {section === "traffic" && <TrafficStatistics key={"traffic-" + displayedPeriod} dashboard={dashboard} />}
-      {section === "behaviour" && <VisitorBehaviour dashboard={dashboard} />}
-      {section === "audience" && <AudienceStatistics dashboard={dashboard} />}
-      {section === "content" && <ContentStatistics dashboard={dashboard} />}
+      {section === "behaviour" && <><VisitorBehaviour dashboard={dashboard} /><MeasuredBehaviour data={dashboard?.advanced} /></>}
+      {section === "retention" && <RetentionStatistics data={dashboard?.advanced} />}
+      {section === "audience" && <><AudienceStatistics dashboard={dashboard} /><AudienceExtensions data={dashboard?.advanced} /></>}
+      {section === "content" && <><ContentStatistics dashboard={dashboard} /><CategoryActivity data={dashboard?.advanced} /></>}
       {section === "engagement" && <EngagementReports dashboard={dashboard} />}
+      {section === "usage" && <UsageStatistics data={dashboard?.advanced} />}
       {section === "excluded" && <NonPublicStatistics key={"excluded-" + displayedPeriod} dashboard={dashboard} />}
+      {section === "alerts" && <AnomalyStatistics data={dashboard?.advanced} />}
       {section === "details" && <>
         <h2>Detailed Records</h2>
         <p className="admin-statistics-note">Open any card to view its records using the same period and cutoff. Current snapshots use live inventory.</p>

@@ -4,6 +4,7 @@ import { getPortalApiUrl } from "../components/portal/category/CategoryGrid";
 import { hasActivityConsent } from "../components/analytics/AnalyticsConsent";
 import { getAnalyticsVisitorId, trackPublicView } from "./authenticated-fetch";
 import type { Utility } from "../components/tools/utilities";
+import { isActivityPath } from "./activity-math";
 
 type Sample = {
   id: string; kind: "page" | "tool" | "scheme_click"; path?: string; tool_key?: Utility;
@@ -30,7 +31,7 @@ export function sendActivity(sample: Sample) {
 }
 
 export function recordToolSuccess(tool: Utility) {
-  if (typeof window === "undefined" || !window.location.pathname.startsWith("/tools") ||
+  if (typeof window === "undefined" || !isActivityPath(window.location.pathname) ||
       !hasActivityConsent()) return;
   const id = activityId();
   if (id) sendActivity({ id, kind: "tool", tool_key: tool });

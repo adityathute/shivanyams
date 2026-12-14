@@ -482,7 +482,7 @@ def statistics_payload(period, now=None, *, include_v2=False):
                 "public_traffic": "Recorded public-classified events; historical traffic may include unclassified admin or bot activity.",
                 "identity": "Resolved browser and account identities, not verified individual people.",
                 "period": "Start inclusive, end exclusive; trends include partial calendar buckets.",
-                "session_metrics": "Estimated from recorded page views, not actual engagement.",
+                "session_metrics": "Legacy session metrics are estimated from views. Optional new foreground activity and observed session samples are displayed separately; historical engagement is not backfilled.",
                 "users": "Resolved registered website visitors; not all Auth accounts.",
                 "snapshots": "Edited posts, drafts, review, tags and active subscribers are current state, independent of period.",
                 "post_views": "Recorded post tracking events, including quick use; not website page views.",

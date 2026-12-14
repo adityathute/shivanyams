@@ -11,6 +11,10 @@ Cleanup Info: Verified Python cleanup and initial service inventory. UI/SDK/cust
 -->
 # SHIVANYAMS V2 — Project Reports
 
+## v1.0.14 development — Grouped qualifications
+
+Qualification cards now group titles and specialties, show shared requirements once and keep links by source index. Nine unit tests passed. Isolated React and Chromium checks covered six recruitment exports, three languages, four viewport widths and both themes. Full application build pending.
+
 ## v1.0.14 development — Qualification cards
 
 Per-department ages, dates, fees and notes appear on the matching qualification card. Shared requirements stay above the table. Five unit tests and isolated Chromium checks passed for EXIM and a 14-post fixture. Full application build pending.

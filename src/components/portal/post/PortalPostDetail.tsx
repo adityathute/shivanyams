@@ -11,7 +11,7 @@
  */
 "use client";
 
-import { requirementsByPost, splitRequirement, vacancyGroups } from "./vacancy-layout";
+import { compactPostNumbers, qualificationLayout, requirementsByPost, splitRequirement, vacancyGroups } from "./vacancy-layout";
 import { beginPortalProgress } from "../../../lib/portal-progress";
 import { getPortalText } from "../../../i18n/dictionaries/portal-dictionary";
 import { withOutboundUtm } from "../utils/outbound-utm";
@@ -1260,7 +1260,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
   const jobInfoGridRef = useRef<HTMLDivElement | null>(null);
   const jobAgeFeeGridRef = useRef<HTMLDivElement | null>(null);
   const [videoStarted, setVideoStarted] = useState(false);
-  const [educationHighlight, setEducationHighlight] = useState<{ category: CategorySlug; slug: string; index: number } | null>(null);
+  const [educationHighlight, setEducationHighlight] = useState<{ category: CategorySlug; slug: string; targetId: string } | null>(null);
   const [jobShortcutSelection, setJobShortcutSelection] = useState<{ slug: string; key: JobShortcutKey } | null>(null);
 
   // Measure populated fields and both logical groups, then pack every field
@@ -3041,7 +3041,8 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                                 vacancies: hasValue(entry.vacancies) ? entry.vacancies : null,
                                 postName: postName || "—",
                                 department: hasValue(department) ? department : "",
-                                educationItems: getJobPostEducationItems(entry, language),
+                                educationItems: jobDetails.education_mode === "per_post" ? getJobPostEducationItems(entry, language) : [],
+                                educationIdentity: JSON.stringify(["en", "mr", "hi"].map(locale => getJobPostEducationItems(entry, locale))),
                                 details: details[index],
                               };
                             });
@@ -3052,39 +3053,45 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                             const totalVacancies = rows.every(row => hasValue(row.entry.vacancies))
                               ? rows.reduce((total, row) => total + Number(row.entry.vacancies), 0)
                               : hasValue(jobDetails.total_posts) ? Number(jobDetails.total_posts) : null;
-                            const commonEducationItems = getCommonJobEducationItems(jobDetails, rows[0]?.educationItems || []);
+                            const commonEducationItems = getCommonJobEducationItems(jobDetails, getJobPostEducationItems(jobPosts[0], language));
 
                             const hasCommonEducation = jobDetails.education_mode === "common" && commonEducationItems.length > 0;
                             const hasEducationContent = hasCommonEducation ||
                               (jobDetails.education_mode === "per_post" && rows.some(row => row.educationItems.length > 0));
                             const hasDetails = details.some(items => items.length > 0);
-                            const hasCard = (index: number) => rows[index].details.length > 0 ||
-                              (jobDetails.education_mode === "per_post" && rows[index].educationItems.length > 0);
+                            const layout = qualificationLayout(rows, groups, jobDetails.designation || "");
                             const activeEducation = educationHighlight?.category === category && educationHighlight.slug === slug
-                              ? educationHighlight.index : null;
-                            const scrollToEducation = (index: number) => {
-                              const target = document.getElementById(index === -1
-                                ? getShortcutTargetId("qualification")
-                                : `portal-education-post-${index}`);
-                              if (!target) return;
-                              scrollToShortcutTarget(target);
-                              setEducationHighlight({ category, slug, index });
-                            };
-
-                            // Prefer a qualification in this group, then a details-only card, then shared education.
+                              ? educationHighlight.targetId : null;
+                            const commonTarget = getShortcutTargetId("qualification");
                             const jump = (start: number, text: string, size = 1) => {
-                              const members = rows.slice(start, start + size);
-                              const firstEducation = jobDetails.education_mode === "per_post"
-                                ? members.findIndex(row => row.educationItems.length > 0) : -1;
-                              const offset = firstEducation >= 0 ? firstEducation : members.findIndex(row => row.details.length > 0);
-                              if (offset < 0 && !hasCommonEducation) return text;
-                              const index = offset < 0 ? -1 : start + offset;
-                              return (
-                                <button type="button" className="portal-post-wise-education-jump" onClick={() => scrollToEducation(index)}>
-                                  {text}
-                                </button>
-                              );
+                              const targetId = (size > 1 ? layout.groupTargets.get(start) : layout.targets.get(start))
+                                ?? (hasCommonEducation ? commonTarget : undefined);
+                              if (!targetId) return text;
+                              const scrollToEducation = () => {
+                                const target = document.getElementById(targetId);
+                                if (!target) return;
+                                scrollToShortcutTarget(target);
+                                setEducationHighlight({ category, slug, targetId });
+                              };
+                              return <button type="button" className="portal-post-wise-education-jump" onClick={scrollToEducation}>{text}</button>;
                             };
+                            const vacancyBadge = (count: number | null) => count != null && (
+                              <span className="portal-education-post-vacancies">
+                                {Number(count).toLocaleString(language === "mr" ? "mr-IN" : language === "hi" ? "hi-IN" : "en-IN")} {getDetailLabel(Number(count) === 1 ? "vacancy" : "vacancies", language)}
+                              </span>
+                            );
+                            const renderDetails = (items: typeof details[number]) => items.length > 0 && (
+                              <dl className="job-card-requirements">
+                                {items.map(({ key, value }) => (
+                                  <div key={key}>
+                                    <dt>{getDetailLabel(key, language)}</dt>
+                                    <dd>{value}</dd>
+                                  </div>
+                                ))}
+                              </dl>
+                            );
+                            const postLabel = (indexes: number[]) =>
+                              `${getDetailLabel("postNumber", language)} ${compactPostNumbers(indexes.map(i => groupNumbers[i]))}`;
 
                             return (
                               <>
@@ -3144,54 +3151,75 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                                     {hasEducationContent && hasDetails && getDetailLabel("postDetailsSuffix", language)}
                                   </h3>
                                   {hasCommonEducation && (
-                                    <div className="portal-job-detail-row" data-education-active={activeEducation === -1 || undefined}>
+                                    <div className="portal-job-detail-row" data-education-active={activeEducation === commonTarget || undefined}>
                                       <ul>
                                         {commonEducationItems.map((item, itemIndex) => <li key={itemIndex}>{item}</li>)}
                                       </ul>
                                     </div>
                                   )}
-                                  {rows.map((row, rowIndex) => hasCard(rowIndex) ? (
-                                    <div
-                                      id={`portal-education-post-${rowIndex}`}
-                                      className="portal-education-post-card"
-                                      key={row.entry.id || row.entry.post_number || rowIndex}
-                                    >
-                                      <div className="portal-education-post-heading">
-                                        <strong className={activeEducation === rowIndex ? "portal-education-post-highlight" : undefined}>
-                                          <span className="portal-education-post-number-label">{getDetailLabel("postNumber", language)}</span>{" "}
-                                          <span className="portal-education-post-number">{groupNumbers[rowIndex]}.</span>{" "}
-                                          <span className="portal-education-post-name">{row.postName || "—"}</span>
-                                        </strong>
-                                        {row.entry.vacancies != null ? (
-                                          <>{" "}
-                                          <span className="portal-education-post-vacancies">
-                                            {Number(row.entry.vacancies).toLocaleString(language === "mr" ? "mr-IN" : language === "hi" ? "hi-IN" : "en-IN")} {getDetailLabel(Number(row.entry.vacancies) === 1 ? "vacancy" : "vacancies", language)}
-                                          </span></>
-                                        ) : null}
-                                        {row.department ? (
-                                          <div className="portal-education-post-department">{row.department}</div>
-                                        ) : null}
-                                      </div>
-                                      {jobDetails.education_mode === "per_post" && row.educationItems.length > 0 && (
-                                        <div className={row.details.length ? "job-card-qualification" : undefined}>
-                                          {row.details.length > 0 && <strong>{getDetailLabel("qualification", language)}</strong>}
-                                          <ul>
-                                            {row.educationItems.map((item, itemIndex) => <li key={itemIndex}>{item}</li>)}
-                                          </ul>
+                                  {layout.summaries.map((summary, index) => (
+                                    <div key={index} id={`portal-education-summary-${index}`} className="job-shared-details"
+                                      data-education-active={activeEducation === `portal-education-summary-${index}` || undefined}>
+                                      <strong>{postLabel(summary.indexes)}</strong>
+                                      {renderDetails(summary.details)}
+                                    </div>
+                                  ))}
+                                  {layout.cards.map(card => (
+                                    <div id={card.id} className="portal-education-post-card" key={card.id}
+                                      data-education-active={activeEducation === card.id || undefined}>
+                                      {card.kind !== "single" && (
+                                        <div className="portal-education-post-heading">
+                                          <strong className={activeEducation === card.id ? "portal-education-post-highlight" : undefined}>
+                                            {card.kind === "title" && `${postLabel([card.indexes[0]])}. `}
+                                            {card.title}
+                                          </strong>{" "}
+                                          {vacancyBadge(card.total)}
+                                          {card.kind === "designation" && (
+                                            <div className="portal-education-post-department">{rows[card.indexes[0]].department}</div>
+                                          )}
                                         </div>
                                       )}
-                                      {row.details.length > 0 && (
-                                        <dl className="job-card-requirements">
-                                          {row.details.map(({ key, value }) => (
-                                            <div key={key}>
-                                              <dt>{getDetailLabel(key, language)}</dt>
-                                              <dd>{value}</dd>
+                                      {renderDetails(card.common)}
+                                      {card.partial.map(summary => (
+                                        <div className="job-shared-details" key={summary.indexes.join(",")}>
+                                          <strong>{card.kind === "title" ? summary.indexes.map(i => rows[i].department).join(", ") : postLabel(summary.indexes)}</strong>
+                                          {renderDetails(summary.details)}
+                                        </div>
+                                      ))}
+                                      {card.blocks.map(block => (
+                                        <div key={block.id} id={card.kind === "single" ? undefined : block.id}
+                                          className={card.kind === "single" ? undefined : "job-department-card"}
+                                          data-education-active={card.kind !== "single" && activeEducation === block.id || undefined}>
+                                          {block.members.map(i => {
+                                            const row = rows[i];
+                                            const name = card.kind === "title" ? row.department :
+                                              card.kind === "rank" ? row.postName.slice(card.title.length + 3) : row.postName;
+                                            return (
+                                              <div className="portal-education-post-heading" key={i}>
+                                                <strong className={activeEducation === block.id ? "portal-education-post-highlight" : undefined}>
+                                                  {card.kind !== "title" && `${postLabel([i])}. `}
+                                                  <span className="portal-education-post-name">{name}</span>
+                                                </strong>{" "}
+                                                {vacancyBadge(row.vacancies)}
+                                                {card.kind === "single" && row.department && (
+                                                  <div className="portal-education-post-department">{row.department}</div>
+                                                )}
+                                              </div>
+                                            );
+                                          })}
+                                          {block.items.length > 0 && (
+                                            <div className={block.details.length ? "job-card-qualification" : undefined}>
+                                              {block.details.length > 0 && <strong>{getDetailLabel("qualification", language)}</strong>}
+                                              <ul>
+                                                {block.items.map((item, index) => <li key={index}>{item}</li>)}
+                                              </ul>
                                             </div>
-                                          ))}
-                                        </dl>
-                                      )}
+                                          )}
+                                          {renderDetails(block.details)}
+                                        </div>
+                                      ))}
                                     </div>
-                                  ) : null)}
+                                  ))}
                                 </div>
                               ) : null}
                               </>

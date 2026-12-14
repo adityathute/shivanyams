@@ -2228,7 +2228,32 @@
   color: var(--primary, #075be8);
 }
 
-.portal-education-post-card:has(> .portal-education-post-heading > .portal-education-post-highlight) {
+.job-department-card,
+.job-shared-details {
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--border-color, #e5e7eb);
+  border-radius: 10px;
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  scroll-margin-top: 24px;
+}
+.portal-education-post-card > :is(.job-department-card, .job-shared-details) {
+  margin-top: 10px;
+}
+.job-shared-details > .job-card-requirements {
+  border: 0;
+  margin: 5px 0 0;
+  padding: 0;
+}
+:root[data-theme="dark"] :is(.job-department-card, .job-shared-details) {
+  border-color: var(--border-color, #303746);
+}
+@media (max-width: 600px) {
+  .job-department-card, .job-shared-details { padding: 8px; font-size: 13px; }
+}
+:root .portal-education-details :is(.portal-education-post-card, .job-department-card, .job-shared-details)[data-education-active] {
   border-color: var(--primary, #075be8);
 }
 

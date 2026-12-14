@@ -6,7 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { RefreshIcon, Select } from "shivanya-ui";
 import { StatisticsAccess } from "./StatisticsAccess";
 import { fetchAuthAccountRecords, fetchStatisticRecords, isTimestamp, type AuthAccountRecords, type StatisticsRecords, type StatisticsPeriod, type StatisticsRow } from "./statistics-api";
-import { PERIOD_OPTIONS, parsePeriod, periodLabel, recordHref, recordTitle, statisticsHref, type RecordKey } from "./statistics-navigation";
+import { PERIOD_OPTIONS, parsePeriod, periodLabel, recordHref, recordTitle, statisticsHref, type RecordKey, type VisitorScope } from "./statistics-navigation";
 
 type Column = { label: string; keys: string[]; format?: "date" | "boolean" };
 const col = (label: string, ...keys: string[]): Column => ({ label, keys });
@@ -47,7 +47,7 @@ function cell(row: StatisticsRow, column: Column): string {
   return "—";
 }
 
-function RecordTable({ metric, period, initialCutoff }: { metric: RecordKey; period: StatisticsPeriod; initialCutoff?: string }) {
+function RecordTable({ metric, period, initialCutoff, visitorScope }: { metric: RecordKey; period: StatisticsPeriod; initialCutoff?: string; visitorScope?: VisitorScope }) {
   const auth = metric === "auth-accounts";
   const [request, setRequest] = useState({ offset: 0, limit: 50, page: 1, asOf: initialCutoff, retry: 0 });
   const [result, setResult] = useState<StatisticsRecords | AuthAccountRecords | null>(null);
@@ -57,17 +57,18 @@ function RecordTable({ metric, period, initialCutoff }: { metric: RecordKey; per
     const controller = new AbortController();
     queueMicrotask(() => { if (!controller.signal.aborted) { setLoading(true); setError(""); } });
     const pending = auth ? fetchAuthAccountRecords(request.page, controller.signal)
-      : fetchStatisticRecords(metric, period, request.asOf, request.offset, request.limit, controller.signal);
+      : fetchStatisticRecords(metric, period, request.asOf, request.offset, request.limit, controller.signal, visitorScope);
     pending.then(payload => {
       if (!controller.signal.aborted) setResult(payload);
     }).catch(error => {
       if (!controller.signal.aborted) { setResult(null); setError(error instanceof Error ? error.message : "Unable to load records."); }
     }).finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
-  }, [auth, metric, period, request]);
+  }, [auth, metric, period, request, visitorScope]);
   const detail = result && "snapshot" in result ? result : null;
   const accounts = result && "available" in result ? result : null;
-  const rows = result?.results ?? [];
+  // A requested new page must never display records under the old page number.
+  const rows = loading ? [] : result?.results ?? [];
   const total = result?.total;
   const next = auth ? accounts?.has_next === true : detail?.next_offset != null;
   const previous = auth ? request.page > 1 : request.offset > 0;
@@ -84,7 +85,7 @@ function RecordTable({ metric, period, initialCutoff }: { metric: RecordKey; per
   return <div className="statistics-stack" aria-busy={loading}>
     <div className="statistics-record-summary">
       <div><small>Total records</small><strong>{total == null ? result ? "N/A" : "—" : total.toLocaleString("en-IN")}</strong></div>
-      <p>{auth || detail?.snapshot ? "Current snapshot · all time" : periodLabel(period) + " · " + (detail ? "cutoff " + new Date(detail.end).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" }) + " IST" : "selected event window")}</p>
+      <p>{auth || detail?.snapshot ? "Current snapshot · all time" : (visitorScope === "active" ? "Last 5 minutes at the cutoff" : periodLabel(period) + (visitorScope === "anonymous" ? " · anonymous visitors" : "")) + " · " + (detail ? "cutoff " + new Date(detail.end).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" }) + " IST" : "selected event window")}</p>
       <button type="button" className="admin-refresh-button statistics-refresh" aria-label="Refresh records" title="Refresh records" disabled={loading} onClick={refresh}><RefreshIcon size={16} /></button>
     </div>
     {error && <div className="statistics-error" role="alert">{error}<button type="button" className="admin-secondary-button" onClick={refresh}>Retry</button></div>}
@@ -100,7 +101,7 @@ function RecordTable({ metric, period, initialCutoff }: { metric: RecordKey; per
         </table>
       </div>
       <div className="statistics-pagination">
-        <span>{auth ? "Page " + request.page : total == null ? "—" : total === 0 ? "0 records" : (request.offset + 1) + "–" + (request.offset + rows.length) + " of " + total.toLocaleString("en-IN")}</span>
+        <span>{loading ? "Loading page…" : auth ? "Page " + request.page : total == null ? "—" : rows.length === 0 ? "0 records on this page · " + total.toLocaleString("en-IN") + " total" : (request.offset + 1) + "–" + (request.offset + rows.length) + " of " + total.toLocaleString("en-IN")}</span>
         <div>
           {!auth && <Select size="sm" aria-label="Records per page" value={String(request.limit)} options={[25, 50, 100, 250, 500].map(value => ({ value: String(value), label: String(value) + " rows" }))} onChange={event => {
             setLoading(true); setRequest(current => ({ ...current, offset: 0, limit: Number(event.target.value), asOf: current.asOf ?? detail?.end }));
@@ -120,13 +121,16 @@ function RecordWorkspace({ metric, accountId }: { metric: RecordKey; accountId: 
   const period = parsePeriod(params.get("period"));
   const raw = params.get("as_of");
   const cutoff = isTimestamp(raw) ? raw : undefined;
+  const requestedScope = params.get("visitor_scope");
+  const visitorScope = metric === "website_visitors" && (requestedScope === "anonymous" || requestedScope === "active") ? requestedScope : undefined;
+  const title = visitorScope === "anonymous" ? "Anonymous Visitors" : visitorScope === "active" ? "Active Visitors — Last 5 Min" : recordTitle(metric);
   return <div className="statistics-dashboard">
     <Link className="statistics-back" href={statisticsHref("details", period)}>← Back to Statistics</Link>
     <header className="admin-topbar statistics-header">
-      <div><span className="admin-eyebrow">DETAILED RECORDS</span><h1>{recordTitle(metric)}</h1><p>Administrator-only statistics records.</p></div>
-      {metric !== "auth-accounts" && <div className="statistics-controls"><Select size="sm" aria-label="Statistics period" value={period} options={PERIOD_OPTIONS} onChange={event => router.push(recordHref(metric, parsePeriod(event.target.value)))} /></div>}
+      <div><span className="admin-eyebrow">DETAILED RECORDS</span><h1>{title}</h1><p>Administrator-only statistics records.</p></div>
+      {metric !== "auth-accounts" && <div className="statistics-controls"><Select size="sm" aria-label="Statistics period" value={period} options={PERIOD_OPTIONS} onChange={event => router.push(recordHref(metric, parsePeriod(event.target.value), undefined, visitorScope))} /></div>}
     </header>
-    <RecordTable key={accountId + ":" + metric + ":" + period + ":" + (cutoff ?? "")} metric={metric} period={period} initialCutoff={cutoff} />
+    <RecordTable key={accountId + ":" + metric + ":" + period + ":" + (cutoff ?? "") + ":" + (visitorScope ?? "")} metric={metric} period={period} initialCutoff={cutoff} visitorScope={visitorScope} />
   </div>;
 }
 

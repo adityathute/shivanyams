@@ -171,10 +171,11 @@ export type AuthAccountRecords = {
 
 export async function fetchStatisticRecords(
   metric: string, period: StatisticsPeriod, asOf: string | undefined,
-  offset: number, limit: number, signal: AbortSignal,
+  offset: number, limit: number, signal: AbortSignal, visitorScope?: "anonymous" | "active",
 ): Promise<StatisticsRecords> {
   const params = new URLSearchParams({ metric, period, offset: String(offset), limit: String(limit) });
   if (asOf) params.set("as_of", asOf);
+  if (visitorScope) params.set("visitor_scope", visitorScope);
   const response = await adminFetch(API_URL + "/admin/statistics/records/?" + params, { cache: "no-store", signal });
   if (!response.ok) throw new Error("Unable to load records (" + response.status + ").");
   const payload: unknown = await response.json();

@@ -44,6 +44,7 @@ export const RECORD_METRICS = [
 ] as const;
 export type MetricKey = typeof RECORD_METRICS[number][0];
 export type RecordKey = MetricKey | "auth-accounts";
+export type VisitorScope = "anonymous" | "active";
 
 export function isRecordKey(value: string): value is RecordKey {
   return value === "auth-accounts" || RECORD_METRICS.some(([key]) => key === value);
@@ -63,8 +64,9 @@ export function periodLabel(period: StatisticsPeriod) {
 export function statisticsHref(section: StatisticsSection, period: StatisticsPeriod) {
   return "/admin/statistics?" + new URLSearchParams({ section, period }).toString();
 }
-export function recordHref(metric: RecordKey, period: StatisticsPeriod, asOf?: string) {
+export function recordHref(metric: RecordKey, period: StatisticsPeriod, asOf?: string, visitorScope?: VisitorScope) {
   const params = new URLSearchParams({ period });
   if (asOf && metric !== "auth-accounts") params.set("as_of", asOf);
+  if (metric === "website_visitors" && visitorScope) params.set("visitor_scope", visitorScope);
   return "/admin/statistics/records/" + metric + "?" + params.toString();
 }

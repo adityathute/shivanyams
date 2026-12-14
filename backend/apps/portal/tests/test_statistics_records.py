@@ -93,6 +93,20 @@ class StatisticsRecordTests(TestCase):
         self.assertEqual(payload["metrics"]["subscribers"]["value"], 1)
         self.assertEqual(payload["traffic"]["website"]["views_by_kind"]["admin"], 1)
 
+    def test_filtered_main_visitor_cards_match_dashboard(self):
+        self.website_event("old-anon", self.end - timedelta(hours=1))
+        self.website_event("recent-anon", self.end - timedelta(minutes=2))
+        self.website_event("account", self.end - timedelta(minutes=3), auth="registered")
+        self.website_event("account", self.end - timedelta(minutes=1), auth="registered")
+        dashboard = statistics_payload("24h", now=self.end, include_v2=True)["dashboard_v2"]
+        anonymous = self.records("website_visitors", visitor_scope="anonymous")
+        active = self.records("website_visitors", visitor_scope="active")
+        self.assertEqual(anonymous["total"], dashboard["visitors"]["anonymous_visitors"])
+        self.assertEqual(active["total"], dashboard["active_last_5_minutes"])
+        self.assertEqual(active["total"], 2)
+        self.assertTrue(all(not row["auth_user_id"] for row in anonymous["results"]))
+        self.assertEqual(self.client.get(self.url, {"metric": "tags", "visitor_scope": "active"}).status_code, 400)
+
     def test_nested_traffic_history_uses_same_period(self):
         self.website_event("visitor", self.end - timedelta(days=2))
         self.website_event("visitor", self.end - timedelta(minutes=2))

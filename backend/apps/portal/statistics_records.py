@@ -1,5 +1,6 @@
 """Administrator-only record API sharing dashboard metric definitions."""
 
+from datetime import timedelta
 from heapq import merge
 from itertools import islice
 
@@ -77,6 +78,8 @@ def traffic_records_query(scope, metric, params):
     """Allow nested histories without dropping the parent dashboard window."""
     post = metric in ("post_views", "post_visitors")
     query = scope.views(post=post)
+    if params.get("visitor_scope") == "active":
+        query = query.filter(viewed_at__gte=scope.upper - timedelta(minutes=5))
     visitor = params.get("visitor_id")
     path = params.get("path")
     post_id = params.get("post_id")
@@ -103,6 +106,9 @@ def metric_records(scope, metric, offset, limit, params):
     traffic_metrics = ("users", "website_visitors", "post_visitors", "website_views", "post_views")
     if metric not in traffic_metrics and any(key in params for key in ("visitor_id", "path", "post_id")):
         raise ValidationError({"filters": "Traffic filters require a traffic metric."})
+    visitor_scope = params.get("visitor_scope")
+    if visitor_scope is not None and (metric != "website_visitors" or visitor_scope not in ("anonymous", "active")):
+        raise ValidationError({"visitor_scope": "Use anonymous or active for website visitors."})
     if metric == "tags":
         rows = tag_rows()
         return len(rows), rows[offset:offset + limit]
@@ -111,6 +117,8 @@ def metric_records(scope, metric, offset, limit, params):
         rows = scope.identities.rows(post=post, events=traffic_records_query(scope, metric, params))
         if metric == "users":
             rows = [row for row in rows if row["auth_user_id"]]
+        elif visitor_scope == "anonymous":
+            rows = [row for row in rows if not row["auth_user_id"]]
         total = len(rows)
         result = []
         for row in rows[offset:offset + limit]:
@@ -166,7 +174,7 @@ class AdminStatisticsRecords(AdminIdentityDisplayMixin, APIView):
             "metric": metric, "period": period, "start": lower, "end": upper,
             "snapshot": metric in SNAPSHOTS, "total": total, "offset": offset,
             "limit": limit, "next_offset": offset + limit if offset + limit < total else None,
-            "filters": {key: params[key] for key in ("visitor_id", "path", "post_id") if key in params},
+            "filters": {key: params[key] for key in ("visitor_id", "path", "post_id", "visitor_scope") if key in params},
             "results": rows,
         })
         response["Cache-Control"] = "private, no-store"

@@ -5,14 +5,13 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { RefreshIcon, Select, StocksIcon } from "shivanya-ui";
 import { fetchStatisticsV2, isStatisticsV2, isTimestamp, type StatisticsV2, type StatisticsPeriod, type StatisticsMetric } from "./statistics-api";
-import { PERIOD_OPTIONS, STATISTICS_SECTIONS, RECORD_METRICS, parsePeriod, parseSection, periodLabel, recordHref, statisticsHref, type MetricKey, type RecordKey } from "./statistics-navigation";
+import { PERIOD_OPTIONS, STATISTICS_SECTIONS, RECORD_METRICS, parsePeriod, parseSection, periodLabel, recordHref, statisticsHref, type MetricKey, type RecordKey, type VisitorScope } from "./statistics-navigation";
 import { TrafficStatistics } from "./TrafficStatistics";
 import { VisitorBehaviour } from "./VisitorBehaviour";
 import { AudienceStatistics } from "./AudienceStatistics";
 import { ContentStatistics } from "./ContentStatistics";
 import { EngagementReports } from "./EngagementReports";
 import { NonPublicStatistics } from "./NonPublicStatistics";
-import { AnimatedNumber } from "../../../components/admin/AnimatedNumber";
 import { subscribePortalDataChanges } from "../../../lib/authenticated-fetch";
 
 type Metrics = Record<MetricKey, StatisticsMetric>;
@@ -47,7 +46,7 @@ function MetricCard({ card }: { card: Card }) {
   const body = <>
     <span className="statistics-card-label">{card.label}</span>
     <strong className="statistics-card-value">{typeof card.value === "number" && Number.isFinite(card.value)
-      ? <AnimatedNumber value={card.value} fromCurrent /> : card.value === null ? "N/A" : "—"}</strong>
+      ? card.value.toLocaleString("en-IN") : card.value === null ? "N/A" : "—"}</strong>
     <small className="statistics-card-note">{card.note}</small>
     {card.href && <span className="statistics-card-action">View records <span aria-hidden="true">→</span></span>}
   </>;
@@ -143,16 +142,16 @@ export function StatisticsCards({ accountId, refreshKey = 0 }: {
   const failed = failure?.period === period;
   const loading = !selected && !failed;
   // Never open a record using a different period than the displayed card.
-  const href = (key: RecordKey) => selected ? recordHref(key, period, selected.end) : undefined;
+  const href = (key: RecordKey, visitorScope?: VisitorScope) => selected ? recordHref(key, period, selected.end, visitorScope) : undefined;
   const mainCards: Card[] = [
     { label: "Total Website Views", value: metrics?.website_views.value, note: "Public website tracking events", type: "website", href: href("website_views") },
     { label: "Unique Visitors", value: metrics?.website_visitors.value, note: "Resolved browser and account identities", type: "website", href: href("website_visitors") },
     { label: "Total Registered Users", value: dashboard ? dashboard.auth_accounts?.total_registered_users ?? null : undefined, note: dashboard?.auth_accounts?.available ? "Current authoritative Auth accounts" : dashboard?.auth_accounts?.reason ?? "Authoritative Auth account total", type: "users", href: dashboard?.auth_accounts?.available ? href("auth-accounts") : undefined },
     { label: "Registered Visitors", value: metrics?.users.value, note: "Selected period · resolved accounts", type: "users", href: href("users") },
-    { label: "Anonymous Visitors", value: dashboard?.visitors.anonymous_visitors, note: "Selected period · anonymous identities", type: "users" },
+    { label: "Anonymous Visitors", value: dashboard?.visitors.anonymous_visitors, note: "Selected period · anonymous identities", type: "users", href: href("website_visitors", "anonymous") },
     { label: "New Registrations", value: dashboard ? dashboard.auth_accounts?.new_registrations ?? null : undefined, note: dashboard?.auth_accounts?.new_registrations_reason ?? dashboard?.unavailable.new_registrations ?? "Authoritative registration history required", type: "users" },
     { label: "Newsletter Subscribers", value: metrics?.subscribers.value, note: "Current active subscribers · all time", type: "content", href: href("subscribers") },
-    { label: "Active Visitors — Last 5 Min", value: dashboard?.active_last_5_minutes, note: "Recent recorded views, not live presence", type: "website" },
+    { label: "Active Visitors — Last 5 Min", value: dashboard?.active_last_5_minutes, note: "Recent recorded views, not live presence", type: "website", href: href("website_visitors", "active") },
   ];
   const cardFor = ([key, label, type]: typeof RECORD_METRICS[number]): Card => ({
     label, type, value: metrics?.[key].value, note: comparison(metrics?.[key], displayedPeriod ?? period), href: href(key),

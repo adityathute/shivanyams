@@ -5,6 +5,7 @@
   additional cards; all eighteen record metrics in the record directory.
 - Record links use the exact displayed dashboard period and cutoff. Links are
   disabled while showing a fallback period. Current snapshots remain live.
+- Anonymous and recent-activity cards use explicitly filtered record scopes.
 - New record routes use the Step 1 paginated API; Auth account directory uses
   its separate endpoint. The shared basic record table is a foundation for
   Step 3's metric-specific filters, nested histories and richer details.

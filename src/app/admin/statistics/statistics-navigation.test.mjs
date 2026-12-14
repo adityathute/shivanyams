@@ -29,3 +29,11 @@ test("record navigation preserves the exact displayed cutoff", () => {
   const auth = new URL(recordHref("auth-accounts", "24h", stamp), "https://example.invalid");
   assert.equal(auth.searchParams.has("as_of"), false);
 });
+
+test("anonymous and recent visitor cards preserve their exact scopes", () => {
+  for (const scope of ["anonymous", "active"]) {
+    const url = new URL(recordHref("website_visitors", "7", "2026-12-14T12:00:00Z", scope), "https://example.invalid");
+    assert.equal(url.searchParams.get("visitor_scope"), scope);
+    assert.equal(url.searchParams.get("period"), "7");
+  }
+});

@@ -61,11 +61,11 @@ a.statistics-metric-body:focus-visible { outline-offset: -3px; }
 .statistics-card-value { align-self: center; font-size: clamp(23px, 2.1vw, 32px); line-height: 1.12; font-weight: 700; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .statistics-card-note { color: var(--stats-muted); font-size: 11px; line-height: 1.4; overflow-wrap: anywhere; }
 .statistics-card-action { display: flex; align-items: center; justify-content: space-between; color: var(--stats-accent); font-size: 12px; font-weight: 600; }
-.statistics-workspace .statistics-stack .admin-stats > .admin-stat-card { display: grid; align-content: start; justify-items: start; text-align: left; gap: 8px; padding: 14px; min-height: 108px; border-radius: 10px; transform: none; }
-.statistics-workspace .statistics-stack .admin-stats > .admin-stat-card::before { display: none; }
-.statistics-workspace .statistics-stack .admin-stats > .admin-stat-card > span { display: block; width: 100%; text-align: left; color: var(--stats-muted); font-size: 13px; line-height: 1.35; }
-.statistics-workspace .statistics-stack .admin-stats > .admin-stat-card > strong { display: block; width: 100%; text-align: left; color: var(--stats-text); font-size: clamp(22px, 2vw, 30px); line-height: 1.2; overflow-wrap: anywhere; }
-.statistics-workspace .statistics-stack .admin-stats > .admin-stat-card > small { color: var(--stats-muted); font-size: 11px; line-height: 1.4; overflow-wrap: anywhere; }
+.statistics-workspace .statistics-stack .admin-stats .statistics-card-slot > .admin-stat-card { display: grid; align-content: start; justify-items: start; text-align: left; gap: 8px; padding: 14px; min-height: 108px; border-radius: 10px; transform: none; }
+.statistics-workspace .statistics-stack .admin-stats .statistics-card-slot > .admin-stat-card::before { display: none; }
+.statistics-workspace .statistics-stack .admin-stats .statistics-card-slot > .admin-stat-card > span { display: block; width: 100%; text-align: left; color: var(--stats-muted); font-size: 13px; line-height: 1.35; }
+.statistics-workspace .statistics-stack .admin-stats .statistics-card-slot > .admin-stat-card > strong { display: block; width: 100%; text-align: left; color: var(--stats-text); font-size: clamp(22px, 2vw, 30px); line-height: 1.2; overflow-wrap: anywhere; }
+.statistics-workspace .statistics-stack .admin-stats .statistics-card-slot > .admin-stat-card > small { color: var(--stats-muted); font-size: 11px; line-height: 1.4; overflow-wrap: anywhere; }
 .statistics-workspace .statistics-stack .admin-panel-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 15px 16px; border-bottom: 1px solid var(--stats-border); min-width: 0; }
 .statistics-workspace .statistics-stack .admin-panel-heading > div { min-width: 0; }
 .statistics-workspace .statistics-stack .admin-panel-heading h2 { color: var(--stats-text); margin: 0 0 4px; font-size: 16px; line-height: 1.35; overflow-wrap: anywhere; }
@@ -248,3 +248,21 @@ body:has(.statistics-record-modal[open]) { overflow: hidden; }
   .statistics-mobile-record dl > div { min-width: 0; }
   .statistics-mobile-record dd { color: var(--stats-text); font-size: 12px; line-height: 1.4; overflow-wrap: anywhere; margin: 2px 0 0; }
 }
+
+/* Balance each metric row according to its actual card count and content width.
+   Keep card instances mounted on resize and let each row fill the workspace. */
+.statistics-workspace .statistics-balanced-grid.statistics-balanced-ready {
+  display: flex; flex-wrap: wrap; align-items: stretch; justify-content: flex-start;
+}
+.statistics-workspace .statistics-balanced-grid > .statistics-card-slot {
+  min-width: 0; display: flex; align-items: stretch;
+}
+.statistics-workspace .statistics-balanced-ready > .statistics-card-slot {
+  flex: 1 0 var(--stats-card-basis); max-width: 100%;
+}
+.statistics-workspace .statistics-card-slot > :is(.statistics-metric,.admin-stat-card) {
+  flex: 1 1 auto; width: 100%; min-width: 0; box-sizing: border-box;
+}
+.statistics-workspace .statistics-card-slot .statistics-metric-body { min-width: 0; }
+.statistics-workspace .statistics-card-slot .statistics-card-label,
+.statistics-workspace .statistics-card-slot .statistics-card-note { overflow-wrap: anywhere; }

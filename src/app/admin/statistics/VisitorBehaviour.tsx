@@ -1,5 +1,6 @@
 "use client";
 
+import { StatisticsCardGrid } from "./StatisticsCardGrid";
 import { AdminBarChart } from "../../../components/admin/AdminBarChart";
 import type { StatisticsV2 } from "./statistics-api";
 
@@ -31,7 +32,7 @@ export function VisitorBehaviour({ dashboard }: { dashboard?: StatisticsV2 }) {
   return (
     <>
       <h2>Visitor Behaviour &amp; Sessions</h2>
-      <section className="admin-stats" aria-label="Visitor behaviour metrics">
+      <StatisticsCardGrid className="admin-stats" label="Visitor behaviour metrics">
         {cards.map(({ label, value, note }) => (
           <article key={label} className="admin-stat-card admin-stat-website">
             <span>{label}</span>
@@ -39,7 +40,7 @@ export function VisitorBehaviour({ dashboard }: { dashboard?: StatisticsV2 }) {
             <small>{note}</small>
           </article>
         ))}
-      </section>
+      </StatisticsCardGrid>
       {behaviour && (
         <>
           <p className="admin-statistics-note">{behaviour.definitions.sessions} {behaviour.definitions.coverage} Views without browser identity: {numberLabel(behaviour.missing_browser_views)}.</p>

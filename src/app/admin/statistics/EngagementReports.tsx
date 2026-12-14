@@ -1,5 +1,6 @@
 "use client";
 
+import { StatisticsCardGrid } from "./StatisticsCardGrid";
 import { useState } from "react";
 import { Select } from "shivanya-ui";
 import { AdminBarChart } from "../../../components/admin/AdminBarChart";
@@ -39,7 +40,7 @@ function ReportChart({ title, description, data }: { title: string; description:
 
 function ReportCards({ title, cards }: { title: string; cards: { label: string; value: number | undefined; note: string }[] }) {
   return (
-    <section className="admin-stats" aria-label={title}>
+    <StatisticsCardGrid className="admin-stats" label={title}>
       {cards.map(card => (
         <article key={card.label} className="admin-stat-card admin-stat-content">
           <span>{card.label}</span>
@@ -47,7 +48,7 @@ function ReportCards({ title, cards }: { title: string; cards: { label: string; 
           <small>{card.note}</small>
         </article>
       ))}
-    </section>
+    </StatisticsCardGrid>
   );
 }
 

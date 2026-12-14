@@ -1,5 +1,6 @@
 "use client";
 
+import { StatisticsCardGrid } from "./StatisticsCardGrid";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -57,9 +58,9 @@ function MetricCard({ card }: { card: Card }) {
 }
 
 function MetricGrid({ cards, label }: { cards: Card[]; label: string }) {
-  return <section className="statistics-metric-grid" aria-label={label}>
+  return <StatisticsCardGrid className="statistics-metric-grid" label={label}>
     {cards.map(card => <MetricCard key={card.label} card={card} />)}
-  </section>;
+  </StatisticsCardGrid>;
 }
 
 function comparison(metric: StatisticsMetric | undefined, period: StatisticsPeriod) {

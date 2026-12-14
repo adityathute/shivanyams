@@ -1,5 +1,6 @@
 "use client";
 
+import { StatisticsCardGrid } from "./StatisticsCardGrid";
 import { AdminBarChart } from "../../../components/admin/AdminBarChart";
 import type { AdvancedStatistics } from "./statistics-api";
 
@@ -9,12 +10,12 @@ const title = (value:string) => value.replaceAll("_"," ").replaceAll("-"," ").re
 const number = (value:number|null|undefined,suffix="") => value === undefined ? "—" : value === null ? "N/A" : value.toLocaleString("en-IN",{maximumFractionDigits:2})+suffix;
 
 function Cards({label,cards}:{label:string;cards:Card[]}) {
-  return <section className="statistics-metric-grid" aria-label={label}>
+  return <StatisticsCardGrid className="statistics-metric-grid" label={label}>
     {cards.map(card=><article className="statistics-metric statistics-metric-website" key={card.label}>
       <div className="statistics-metric-body"><span className="statistics-card-label">{card.label}</span>
       <strong className="statistics-card-value">{number(card.value,card.suffix)}</strong><small className="statistics-card-note">{card.note}</small></div>
     </article>)}
-  </section>;
+  </StatisticsCardGrid>;
 }
 function Chart({label,note,rows}:{label:string;note:string;rows:{id:string;label:string;value:number}[]}) {
   return <section className="admin-stat-card" aria-label={label}><div className="admin-panel-heading"><div><h2>{label}</h2><p>{note}</p></div></div>

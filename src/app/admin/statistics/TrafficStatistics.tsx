@@ -1,5 +1,6 @@
 "use client";
 
+import { StatisticsCardGrid } from "./StatisticsCardGrid";
 import { useState } from "react";
 import { Select } from "shivanya-ui";
 import { AdminBarChart } from "../../../components/admin/AdminBarChart";
@@ -55,7 +56,7 @@ export function TrafficStatistics({ dashboard }: { dashboard?: StatisticsV2 }) {
   return (
     <>
       <h2>Traffic Statistics</h2>
-      <section className="admin-stats" aria-label="Traffic statistics">
+      <StatisticsCardGrid className="admin-stats" label="Traffic statistics">
         {cards.map(({ label, value, note }) => (
           <article key={label} className="admin-stat-card admin-stat-website">
             <span>{label}</span>
@@ -63,7 +64,7 @@ export function TrafficStatistics({ dashboard }: { dashboard?: StatisticsV2 }) {
             <small>{note}</small>
           </article>
         ))}
-      </section>
+      </StatisticsCardGrid>
       <section className="admin-stat-card" aria-label="Website traffic history">
         <div className="admin-panel-heading">
           <div>

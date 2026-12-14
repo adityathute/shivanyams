@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { statisticsGridRows } from "./statistics-grid-layout.ts";
 import { RECORD_METRICS, STATISTICS_SECTIONS, isRecordKey, parsePeriod, parseSection, recordHref, statisticsHref } from "./statistics-navigation.ts";
 import { RECORD_COLUMNS, RECORD_FILTERS, readNestedScope, rowPostId, sortOptions } from "./statistics-record-config.ts";
 
@@ -75,4 +76,28 @@ test("registration drilldown preserves its selected cutoff", () => {
   assert.equal(url.searchParams.get("as_of"),stamp);
   assert.equal(url.searchParams.get("period"),"7");
   assert.ok(RECORD_COLUMNS["auth-registrations"].length > 0);
+});
+
+test("wide metric grids avoid orphan cards and fill balanced rows", () => {
+  assert.deepEqual(statisticsGridRows(9,1600,12),[9]);
+  assert.deepEqual(statisticsGridRows(18,1600,12),[9,9]);
+  assert.deepEqual(statisticsGridRows(14,1600,12),[7,7]);
+  assert.deepEqual(statisticsGridRows(5,900,12),[5]);
+  assert.deepEqual(statisticsGridRows(2,1200,12),[2]);
+  assert.deepEqual(statisticsGridRows(1,1200,12),[1]);
+});
+test("balance rows across smaller desktops without sacrificing readable widths", () => {
+  for (const width of [601,768,900,1024,1200,1366,1600,1750]) {
+    for (let count=1; count<=30; count++) {
+      const rows=statisticsGridRows(count,width,12);
+      assert.equal(rows.reduce((sum,n)=>sum+n,0),count);
+      assert.ok(Math.max(...rows)-Math.min(...rows)<=1);
+      for (const n of rows) assert.ok((width-12*(n-1))/n>=150);
+    }
+  }
+});
+test("mobile preserves two readable columns and fills the last single card", () => {
+  assert.deepEqual(statisticsGridRows(5,350,8),[2,2,1]);
+  assert.deepEqual(statisticsGridRows(3,260,8),[1,1,1]);
+  assert.deepEqual(statisticsGridRows(0,350,8),[]);
 });

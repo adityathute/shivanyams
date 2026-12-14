@@ -1,5 +1,6 @@
 "use client";
 
+import { StatisticsCardGrid } from "./StatisticsCardGrid";
 import { AdminBarChart } from "../../../components/admin/AdminBarChart";
 import { AnimatedNumber } from "../../../components/admin/AnimatedNumber";
 import type { StatisticsV2 } from "./statistics-api";
@@ -34,7 +35,7 @@ export function ContentStatistics({ dashboard }: { dashboard?: StatisticsV2 }) {
   return (
     <>
       <h2>Content &amp; Post Statistics</h2>
-      <section className="admin-stats" aria-label="Content inventory">
+      <StatisticsCardGrid className="admin-stats" label="Content inventory">
         {cards.map(card => (
           <article key={card.title} className="admin-stat-card admin-stat-content">
             <span>{card.title}</span>
@@ -42,7 +43,7 @@ export function ContentStatistics({ dashboard }: { dashboard?: StatisticsV2 }) {
             <small>{card.note}</small>
           </article>
         ))}
-      </section>
+      </StatisticsCardGrid>
       {dashboard && inventory && (
         <>
           <p className="admin-statistics-note">{dashboard.content_engagement.definitions.inventory}</p>

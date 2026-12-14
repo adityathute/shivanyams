@@ -1,5 +1,6 @@
 "use client";
 
+import { StatisticsCardGrid } from "./StatisticsCardGrid";
 import { useState } from "react";
 import { Select } from "shivanya-ui";
 import { AdminBarChart } from "../../../components/admin/AdminBarChart";
@@ -62,13 +63,13 @@ export function NonPublicStatistics({ dashboard }: { dashboard?: StatisticsV2 })
     <>
       <h2>Admin &amp; Bot Statistics</h2>
       <p className="admin-statistics-note">Separate from public website traffic. Counts represent excluded tracking events, not unique visits or all HTTP requests.</p>
-      <section className="admin-stats" aria-label="Excluded traffic summary">
+      <StatisticsCardGrid className="admin-stats" label="Excluded traffic summary">
         {cards.map(card => (
           <article key={card.title} className="admin-stat-card admin-stat-content">
             <span>{card.title}</span><strong>{card.value.toLocaleString("en-IN")}</strong><small>Recorded events in displayed period</small>
           </article>
         ))}
-      </section>
+      </StatisticsCardGrid>
       <p className="admin-statistics-note">{traffic.definitions.events} {traffic.definitions.coverage}</p>
       <Report title="Excluded Traffic by Source and Kind" description="Separate tracking event sources" data={rows(excluded, row => label(row.source) + " · " + label(row.kind), row => row.views)} />
       <section className="admin-stat-card" aria-label="Excluded traffic history">

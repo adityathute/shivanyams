@@ -14,6 +14,8 @@
 import "./../../styles/legacy/components/portal/home/UpdatesSection.css";
 import "./../../styles/legacy/components/scheme/SchemesPage.css";
 
+import { priorityBadge } from "../portal/utils/priority-listing";
+import { WorkflowListingDateBadge } from "../portal/utils/WorkflowListingDate";
 import { useMemo, useState } from "react";
 import { Select } from "shivanya-ui";
 import { schemeGovernmentLabels, schemeCategoryLabels, schemeGovernment, schemeCategory } from "./scheme-copy";
@@ -52,7 +54,7 @@ export function SchemesPage() {
     (government === "all" || schemeGovernment(item.scheme_details) === government) &&
     (schemeKind === "all" || schemeCategory(item.scheme_details) === schemeKind)
   ), [schemes, government, schemeKind]);
-  const { filter, setFilter, visiblePosts } = useCategoryListingFilter(filteredSchemes);
+  const { filter, setFilter, visiblePosts, now } = useCategoryListingFilter(filteredSchemes, "scheme-priority");
 
   const popularTags = useMemo(() => {
     const counts = new Map<string, number>();
@@ -135,7 +137,7 @@ export function SchemesPage() {
               ) : visiblePosts.length ? (
                 visiblePosts.map((item) => (
                   <a
-                    className="update-row"
+                    className="update-row update-row-has-deadline update-row-workflow-date"
                     key={item.id}
                     href={`/schemes/${item.slug || createPostSlug(item.title)}`}
                   >
@@ -148,12 +150,13 @@ export function SchemesPage() {
                       {getLocalizedPostTitle(item, language)}
                       <small>{getLocalizedPostSummary(item, language)}</small>
                     </span>
+                    <WorkflowListingDateBadge value={priorityBadge(item, language, now)} />
                   </a>
                 ))
               ) : data.failedTypes?.includes("scheme") && data.error ? (
                 <PortalEmptyState title={data.error || "Unable to load content right now."} icon={categoryConfig["schemes"].icon} />
               ) : (
-                <PortalEmptyState title={filter !== "latest" || government !== "all" || schemeKind !== "all" ? getCategoryFilterEmptyText(language) : t("noSchemesAvailable")} description={language === "en" ? "New schemes will appear here as soon as they are published." : language === "mr" ? "नवीन योजना प्रकाशित झाल्यावर येथे दिसतील." : "नई योजनाएँ प्रकाशित होते ही यहाँ दिखाई देंगी।"} icon={categoryConfig["schemes"].icon} />
+                <PortalEmptyState title={(filter !== "latest" && filter !== "scheme-priority") || government !== "all" || schemeKind !== "all" ? getCategoryFilterEmptyText(language) : t("noSchemesAvailable")} description={language === "en" ? "New schemes will appear here as soon as they are published." : language === "mr" ? "नवीन योजना प्रकाशित झाल्यावर येथे दिसतील." : "नई योजनाएँ प्रकाशित होते ही यहाँ दिखाई देंगी।"} icon={categoryConfig["schemes"].icon} />
               )}
             </div>
           </section>

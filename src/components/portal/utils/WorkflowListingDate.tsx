@@ -17,10 +17,10 @@ export function WorkflowListingDateBadge({ value }: { value: WorkflowListingDate
         : value.status === "soon" ? " update-job-badge-soon"
         : value.status === "open" ? " update-job-badge-last-date"
         : value.status === "upcoming" ? " update-job-badge-upcoming" : ""}`}>{value.label}</span>
-      <span className={`update-application-deadline deadline-${value.status}`}>
+      {(value.date || value.displayDate) && <span className={`update-application-deadline deadline-${value.status}`}>
         {value.displayDate ? <span className="update-workflow-schedule">{value.displayDate}</span> : <>{value.start && <><time dateTime={value.start}>{formatJobApplicationDeadline(value.start)}</time><span className="update-workflow-date-separator"> – </span></>}
         <time dateTime={value.date}>{formatJobApplicationDeadline(value.date)}</time></>}
-      </span>
+      </span>}
     </span>
   );
 }

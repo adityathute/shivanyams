@@ -113,14 +113,14 @@ export type WorkflowListingDate = {
   badgeTone?: "info" | "success" | "warning" | "danger" | "secondary";
 };
 
-function confirmedDay(value?: string | null): string {
+export function confirmedDay(value?: string | null): string {
   const day = value?.slice(0, 10) || "";
   if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return "";
   const timestamp = Date.parse(day + "T00:00:00Z");
   return Number.isFinite(timestamp) && new Date(timestamp).toISOString().slice(0, 10) === day ? day : "";
 }
 
-function confirmedWindow(entry?: ImportantDate): { date: string; start?: string; revised: boolean } {
+export function confirmedWindow(entry?: ImportantDate): { date: string; start?: string; revised: boolean } {
   if (!entry) return { date: "", revised: false };
   if (entry.date_format === "revised" || entry.date_format === "revised_with_time") {
     return { date: confirmedDay(entry.new_date), revised: true };

@@ -34,7 +34,7 @@ import { categoryConfig, CategoryListingHeader, useCategoryListingFilter, getCat
 import { usePortalLanguage } from "../portal/context/PortalLanguageContext";
 import { PortalFooter } from "../portal/layout/footer/PortalFooter";
 import { PortalEmptyState } from "../portal/category/PortalEmptyState";
-import { getWorkflowListingDate } from "../portal/utils/job-deadline";
+import { priorityBadge } from "../portal/utils/priority-listing";
 import { WorkflowListingDateBadge } from "../portal/utils/WorkflowListingDate";
 import { baseDictionary, getBaseText } from "../../i18n/dictionaries/base";
 
@@ -54,7 +54,7 @@ export function ExaminationPage() {
 
   const [examType, setExamType] = useState("all");
   const typedExams = useMemo(() => examinations.filter(item => examType === "all" || item.examination_details?.exam_type === examType), [examinations, examType]);
-  const { filter, setFilter, visiblePosts } = useCategoryListingFilter(typedExams);
+  const { filter, setFilter, visiblePosts, now } = useCategoryListingFilter(typedExams, "application-priority");
 
   const popularTags = useMemo(() => {
     const counts = new Map<string, number>();
@@ -146,7 +146,7 @@ export function ExaminationPage() {
                 </div>
               ) : visiblePosts.length ? (
                 visiblePosts.map((item) => {
-                  const workflowDate = getWorkflowListingDate(item, language);
+                  const workflowDate = priorityBadge(item, language, now);
                   return (
                   <a
                     className={`update-row${workflowDate ? " update-row-has-deadline update-row-workflow-date update-row-exam-application" : ""}`}
@@ -168,7 +168,7 @@ export function ExaminationPage() {
               ) : data.failedTypes?.includes("examination") && data.error ? (
                 <PortalEmptyState title={data.error || "Unable to load content right now."} icon={categoryConfig["exams"].icon} />
               ) : (
-                <PortalEmptyState title={filter !== "latest" || examType !== "all" ? getCategoryFilterEmptyText(language) : t("noExaminationUpdates")} description={language === "en" ? "New examination updates will appear here as soon as they are published." : language === "mr" ? "नवीन परीक्षा अपडेट्स प्रकाशित झाल्यावर येथे दिसतील." : "नई परीक्षा अपडेट्स प्रकाशित होते ही यहाँ दिखाई देंगी।"} icon={categoryConfig["exams"].icon} />
+                <PortalEmptyState title={(filter !== "latest" && filter !== "application-priority") || examType !== "all" ? getCategoryFilterEmptyText(language) : t("noExaminationUpdates")} description={language === "en" ? "New examination updates will appear here as soon as they are published." : language === "mr" ? "नवीन परीक्षा अपडेट्स प्रकाशित झाल्यावर येथे दिसतील." : "नई परीक्षा अपडेट्स प्रकाशित होते ही यहाँ दिखाई देंगी।"} icon={categoryConfig["exams"].icon} />
               )}
             </div>
           </section>

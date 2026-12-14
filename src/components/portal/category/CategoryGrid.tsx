@@ -28,6 +28,7 @@ import {
 
 import type { ImportantDate, Item, ItemType } from "../data/portal-data";
 import { sortAdmitCards, getJobApplicationDeadline, getCurrentRecruitmentDeadline } from "../utils/job-deadline";
+import { priorityPosts } from "../utils/priority-listing";
 import { isPortalCategoryEnabled } from "../../../features/category-access";
 import { ToolIcon } from "../../tools/icons";
 import "../../tools/utilities.css";
@@ -202,7 +203,7 @@ export function CategoryGrid({ language = "mr" }: { language?: Language }) {
 }
 
 type CategoryFilterType = "job" | "scheme" | "examination" | "admit" | "result" | "guide" | "tool";
-type CategoryFilter = "exam-priority" | "today" | "current-recruitment" | "latest" | "popular" | "oldest" | "active" | "closing" | "closed" | "upcoming" | "completed" | "available" | "ongoing" | "postponed" | "cancelled" | "admit_card_released" | "result_declared";
+type CategoryFilter = "application-priority" | "scheme-priority" | "result-priority" | "last-day" | "extended" | "suspended" | "declared-today" | "recent" | "declared" | "awaited" | "answer_key" | "merit_list" | "scorecard" | "exam-priority" | "today" | "current-recruitment" | "latest" | "popular" | "oldest" | "active" | "closing" | "closed" | "upcoming" | "completed" | "available" | "ongoing" | "postponed" | "cancelled" | "admit_card_released" | "result_declared";
 type FilterLabels = Record<Language, string>;
 
 const latestFilterLabels: Record<CategoryFilterType, FilterLabels> = {
@@ -228,8 +229,28 @@ const categoryStatusOptions: Partial<Record<CategoryFilterType, { value: Categor
     { value: "closing", label: { en: "Closing Soon", mr: "मुदत लवकर संपणारी", hi: "जल्द समाप्त होने वाली" } },
     { value: "closed", label: { en: "Closed Jobs", mr: "मुदत संपलेली भरती", hi: "बंद भर्तियां" } },
   ],
-  scheme: [{ value: "active", label: { en: "Active Schemes", mr: "सक्रिय योजना", hi: "सक्रिय योजनाएं" } }],
+  scheme: [
+    { value: "active", label: { en: "Active Schemes", mr: "सक्रिय योजना", hi: "सक्रिय योजनाएं" } },
+    { value: "last-day", label: { en: "Last Day Today", mr: "आज शेवटचा दिवस", hi: "आज अंतिम दिन" } },
+    { value: "closing", label: { en: "Closing Soon", mr: "मुदत लवकर संपणाऱ्या योजना", hi: "जल्द समाप्त होने वाली योजनाएं" } },
+    { value: "ongoing", label: { en: "Ongoing Schemes", mr: "सुरू असलेल्या योजना", hi: "जारी योजनाएं" } },
+    { value: "upcoming", label: { en: "Upcoming Schemes", mr: "आगामी योजना", hi: "आगामी योजनाएं" } },
+    { value: "closed", label: { en: "Closed Schemes", mr: "बंद योजना", hi: "बंद योजनाएं" } },
+    { value: "suspended", label: { en: "Suspended Schemes", mr: "स्थगित योजना", hi: "निलंबित योजनाएं" } },
+  ],
+  result: [
+    { value: "declared-today", label: { en: "Declared Today", mr: "आज जाहीर", hi: "आज घोषित" } },
+    { value: "recent", label: { en: "Recently Declared", mr: "नुकतेच जाहीर", hi: "हाल ही में घोषित" } },
+    { value: "declared", label: { en: "All Declared Results", mr: "सर्व जाहीर निकाल", hi: "सभी घोषित परिणाम" } },
+    { value: "upcoming", label: { en: "Upcoming Results", mr: "आगामी निकाल", hi: "आगामी परिणाम" } },
+    { value: "awaited", label: { en: "Result Awaited", mr: "प्रतीक्षेतील निकाल", hi: "प्रतीक्षित परिणाम" } },
+    { value: "answer_key", label: { en: "Answer Keys", mr: "उत्तरतालिका", hi: "उत्तर कुंजी" } },
+    { value: "merit_list", label: { en: "Merit Lists", mr: "गुणवत्ता याद्या", hi: "मेधा सूचियां" } },
+    { value: "scorecard", label: { en: "Scorecards", mr: "गुणपत्रिका", hi: "अंकपत्र" } },
+  ],
   examination: [
+    { value: "last-day", label: { en: "Last Day Today", mr: "आज शेवटचा दिवस", hi: "आज अंतिम दिन" } },
+    { value: "extended", label: { en: "Extended Deadline", mr: "मुदतवाढ", hi: "बढ़ी हुई अंतिम तिथि" } },
     { value: "active", label: { en: "Applications Open", mr: "अर्ज सुरू", hi: "आवेदन खुले हैं" } },
     { value: "closing", label: { en: "Closing Soon", mr: "अंतिम मुदत जवळ", hi: "जल्द अंतिम तिथि" } },
     { value: "closed", label: { en: "Applications Closed", mr: "अर्ज बंद", hi: "आवेदन बंद" } },
@@ -249,8 +270,6 @@ const categoryStatusOptions: Partial<Record<CategoryFilterType, { value: Categor
     { value: "completed", label: { en: "Completed Exams", mr: "पूर्ण झालेल्या परीक्षा", hi: "समाप्त परीक्षाएँ" } },
   ],
 };
-
-const examDateTypes = new Set(["preliminary_exam", "main_exam", "other_exam", "exam_date"]);
 
 function calendarDay(value?: string | null): number | null {
   const day = value?.slice(0, 10);
@@ -285,7 +304,6 @@ function getCategoryRecency(item: Item): number {
 }
 
 function matchesCategoryStatus(item: Item, filter: CategoryFilter, today: number): boolean {
-  if (item.type === "examination" && ["active", "closing", "upcoming", "ongoing", "completed"].includes(filter) && ["postponed", "cancelled"].includes(item.examination_details?.exam_status || "")) return false;
   if (filter === "active" || filter === "closing" || filter === "closed") {
     const { start, end, unknownStart } = getApplicationWindow(item);
     if (end === null || (start !== null && start > end)) return false;
@@ -293,22 +311,13 @@ function matchesCategoryStatus(item: Item, filter: CategoryFilter, today: number
     const active = !unknownStart && (item.type === "examination" ? start !== null && start <= today : start === null || start <= today) && end >= today;
     return active && (filter !== "closing" || end - today <= 7);
   }
-  if (["admit_card_released", "result_declared", "postponed", "cancelled"].includes(filter)) return item.type === "examination" && item.examination_details?.exam_status === filter;
-  if (filter === "upcoming" || filter === "completed" || filter === "ongoing") {
-    const entries = (item.important_dates || []).filter((entry) => examDateTypes.has(entry.date_type));
-    const ranges = entries.map(dateBounds);
-    if (!entries.length) {
-      const event = calendarDay(item.event_date);
-      if (event !== null) ranges.push({ start: event, end: event });
-    }
-    if (filter === "ongoing") return ranges.some((range) => range !== null && range.start <= today && range.end >= today);
-    if (filter === "upcoming") return ranges.some((range) => range !== null && (item.type === "examination" ? range.start > today : range.end >= today));
-    return ranges.length > 0 && ranges.every((range) => range !== null && range.end < today);
-  }
   return true;
 }
 
 function filterCategoryPosts(items: Item[], filter: CategoryFilter, now: number): Item[] {
+  if (["examination", "scheme", "result"].includes(items[0]?.type || "")) {
+    return priorityPosts(items, filter, now);
+  }
   if (filter === "exam-priority" || filter === "today" || filter === "available"
     || (items[0]?.type === "admit" && (filter === "ongoing" || filter === "upcoming" || filter === "completed"))) {
     return sortAdmitCards(items, filter, now);
@@ -369,6 +378,9 @@ export function CategoryListingHeader({ count, countLabel, type, language, filte
   const oldest = oldestFilterLabels[type];
   const options: { value: CategoryFilter; label: FilterLabels }[] = [
     ...(type === "job" ? [{ value: "current-recruitment" as const, label: { en: "Current Recruitment", mr: "वर्तमान भरती", hi: "वर्तमान भर्ती" } }] : []),
+    ...(type === "examination" ? [{ value: "application-priority" as const, label: { en: "Application Priority", mr: "अर्जाच्या मुदतीनुसार", hi: "आवेदन की अंतिम तिथि अनुसार" } }] : []),
+    ...(type === "scheme" ? [{ value: "scheme-priority" as const, label: { en: "Scheme Priority", mr: "योजना प्राधान्य", hi: "योजना प्राथमिकता" } }] : []),
+    ...(type === "result" ? [{ value: "result-priority" as const, label: { en: "Result Priority", mr: "निकाल प्राधान्य", hi: "परिणाम प्राथमिकता" } }] : []),
     ...(type === "admit" ? [{ value: "exam-priority" as const, label: { en: "Exam Priority", mr: "परीक्षेनुसार प्राधान्य", hi: "परीक्षा के अनुसार प्राथमिकता" } }] : []),
     { value: "latest", label: latestFilterLabels[type] },
     ...(categoryStatusOptions[type] || []),

@@ -30,7 +30,7 @@ import { usePortalLanguage } from "../portal/context/PortalLanguageContext";
 
 import { PortalFooter } from "../portal/layout/footer/PortalFooter";
 import { PortalEmptyState } from "../portal/category/PortalEmptyState";
-import { getWorkflowListingDate } from "../portal/utils/job-deadline";
+import { priorityBadge } from "../portal/utils/priority-listing";
 import { WorkflowListingDateBadge } from "../portal/utils/WorkflowListingDate";
 
 import { baseDictionary, getBaseText } from "../../i18n/dictionaries/base";
@@ -49,7 +49,7 @@ export function ResultsPage() {
     [data.items],
   );
 
-  const { filter, setFilter, visiblePosts } = useCategoryListingFilter(results);
+  const { filter, setFilter, visiblePosts, now } = useCategoryListingFilter(results, "result-priority");
 
   const popularTags = useMemo(() => {
     const counts = new Map<string, number>();
@@ -113,7 +113,7 @@ export function ResultsPage() {
             <div className="update-list">
               {visiblePosts.length ? (
                 visiblePosts.map((item) => {
-                  const workflowDate = getWorkflowListingDate(item, language);
+                  const workflowDate = priorityBadge(item, language, now);
                   return (
                   <a
                     className={`update-row${workflowDate ? " update-row-has-deadline update-row-workflow-date" : ""}`}
@@ -148,7 +148,7 @@ export function ResultsPage() {
               ) : data.failedTypes?.includes("result") && data.error ? (
                 <PortalEmptyState title={data.error || "Unable to load content right now."} icon={categoryConfig["results"].icon} />
               ) : (
-                <PortalEmptyState title={filter !== "latest" ? getCategoryFilterEmptyText(language) : t("noResultsAvailable")} description={language === "en" ? "New results will appear here as soon as they are published." : language === "mr" ? "नवीन निकाल प्रकाशित झाल्यावर येथे दिसतील." : "नए परिणाम प्रकाशित होते ही यहाँ दिखाई देंगे।"} icon={categoryConfig["results"].icon} />
+                <PortalEmptyState title={(filter !== "latest" && filter !== "result-priority") ? getCategoryFilterEmptyText(language) : t("noResultsAvailable")} description={language === "en" ? "New results will appear here as soon as they are published." : language === "mr" ? "नवीन निकाल प्रकाशित झाल्यावर येथे दिसतील." : "नए परिणाम प्रकाशित होते ही यहाँ दिखाई देंगे।"} icon={categoryConfig["results"].icon} />
               )}
             </div>
           </section>

@@ -37,3 +37,14 @@ test("anonymous and recent visitor cards preserve their exact scopes", () => {
     assert.equal(url.searchParams.get("period"), "7");
   }
 });
+
+test("nested record links preserve scope and exact cutoff", () => {
+  const stamp = "2026-12-14T12:00:00+05:30";
+  const url = new URL(recordHref("website_views","30",stamp,"active",{visitor_id:"anon-client:abc",path:"/jobs"}),"https://example.invalid");
+  assert.equal(url.searchParams.get("as_of"),stamp);
+  assert.equal(url.searchParams.get("visitor_scope"),"active");
+  assert.equal(url.searchParams.get("visitor_id"),"anon-client:abc");
+  assert.equal(url.searchParams.get("path"),"/jobs");
+  const tag = new URL(recordHref("tags","30",stamp,undefined,{tag:"Maharashtra Jobs"}),"https://example.invalid");
+  assert.equal(tag.searchParams.get("tag"),"Maharashtra Jobs");
+});

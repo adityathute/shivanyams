@@ -104,6 +104,8 @@ class StatisticsRecordTests(TestCase):
         self.assertEqual(anonymous["total"], dashboard["visitors"]["anonymous_visitors"])
         self.assertEqual(active["total"], dashboard["active_last_5_minutes"])
         self.assertEqual(active["total"], 2)
+        active_history = self.records("website_views", visitor_scope="active", visitor_id=account_key("registered"))
+        self.assertEqual(active_history["total"], 2)
         self.assertTrue(all(not row["auth_user_id"] for row in anonymous["results"]))
         self.assertEqual(self.client.get(self.url, {"metric": "tags", "visitor_scope": "active"}).status_code, 400)
 

@@ -161,7 +161,7 @@ export function isTimestamp(value: unknown): value is string {
 
 export type StatisticsRow = Record<string, unknown>;
 export type StatisticsRecords = {
-  total: number; results: StatisticsRow[]; end: string; start: string | null;
+  total: number; scope_total: number; results: StatisticsRow[]; end: string; start: string | null;
   snapshot: boolean; offset: number; limit: number; next_offset: number | null;
 };
 export type AuthAccountRecords = {
@@ -172,16 +172,21 @@ export type AuthAccountRecords = {
 export async function fetchStatisticRecords(
   metric: string, period: StatisticsPeriod, asOf: string | undefined,
   offset: number, limit: number, signal: AbortSignal, visitorScope?: "anonymous" | "active",
+  filters: Readonly<Record<string, string>> = {},
 ): Promise<StatisticsRecords> {
   const params = new URLSearchParams({ metric, period, offset: String(offset), limit: String(limit) });
   if (asOf) params.set("as_of", asOf);
   if (visitorScope) params.set("visitor_scope", visitorScope);
+  for (const key of ["q", "sort", "device", "language", "visitor_type", "view_type", "category", "answered", "target", "status", "channel", "visitor_id", "path", "post_id", "comment_id", "tag"]) {
+    if (filters[key]) params.set(key, filters[key]);
+  }
   const response = await adminFetch(API_URL + "/admin/statistics/records/?" + params, { cache: "no-store", signal });
   if (!response.ok) throw new Error("Unable to load records (" + response.status + ").");
   const payload: unknown = await response.json();
   if (!record(payload) || payload.metric !== metric || payload.period !== period ||
     !isTimestamp(payload.end) || typeof payload.snapshot !== "boolean" ||
     typeof payload.total !== "number" || !Number.isSafeInteger(payload.total) || payload.total < 0 ||
+    typeof payload.scope_total !== "number" || !Number.isSafeInteger(payload.scope_total) || payload.scope_total < payload.total ||
     payload.offset !== offset || payload.limit !== limit ||
     !(payload.next_offset === null || (typeof payload.next_offset === "number" && payload.next_offset === offset + limit)) ||
     !Array.isArray(payload.results) || !payload.results.every(record)) {

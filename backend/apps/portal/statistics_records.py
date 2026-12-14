@@ -107,8 +107,11 @@ def traffic_records_query(scope, metric, params):
 def metric_records(scope, metric, offset, limit, params):
     filters = RecordFilters(metric, params)
     visitor_scope = params.get("visitor_scope")
-    if visitor_scope is not None and (metric != "website_visitors" or visitor_scope not in ("anonymous", "active")):
-        raise ValidationError({"visitor_scope": "Use anonymous or active for website visitors."})
+    if visitor_scope is not None and not (
+        (metric == "website_visitors" and visitor_scope in ("anonymous", "active"))
+        or (metric == "website_views" and visitor_scope == "active")
+    ):
+        raise ValidationError({"visitor_scope": "Invalid visitor scope for this metric."})
     if metric == "tags":
         if filters.tag:
             return filters.tag_posts(offset, limit)

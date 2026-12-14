@@ -1,40 +1,14 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { RefreshIcon, Select } from "shivanya-ui";
 import { StatisticsAccess } from "./StatisticsAccess";
 import { fetchAuthAccountRecords, fetchStatisticRecords, isTimestamp, type AuthAccountRecords, type StatisticsRecords, type StatisticsPeriod, type StatisticsRow } from "./statistics-api";
-import { PERIOD_OPTIONS, parsePeriod, periodLabel, recordHref, recordTitle, statisticsHref, type RecordKey, type VisitorScope } from "./statistics-navigation";
+import { PERIOD_OPTIONS, parsePeriod, periodLabel, recordHref, recordTitle, statisticsHref, type RecordKey, type VisitorScope, type NestedRecordScope } from "./statistics-navigation";
 
-type Column = { label: string; keys: string[]; format?: "date" | "boolean" };
-const col = (label: string, ...keys: string[]): Column => ({ label, keys });
-const date = (label: string, ...keys: string[]): Column => ({ label, keys, format: "date" });
-const post = col("Post", "post__title_en", "comment__post__title_en", "title", "title_en");
-const user = col("Account / visitor", "user_name", "author_name", "full_name", "reporter_name", "user_email", "user_auth_id", "auth_user_id", "reporter_auth_id", "visitor_id");
-const created = date("Created", "created_at");
-const visitColumns = [user, col("Type", "visitor_type"), col("Views", "total_views"), col("Pages", "total_pages"), col("Device", "device"), col("Browser", "browser"), col("Language", "language"), date("Last visit", "last_seen")];
-const statusColumns = [post, col("Category", "category__slug"), col("Status", "status"), date("Updated", "updated_at")];
-const reactionColumns = [post, user, col("Target", "source"), col("Reaction", "reaction"), created];
-const commentColumns = [post, user, col("Content", "content"), col("Status", "status"), created];
-const columns: Record<RecordKey, Column[]> = {
-  users: visitColumns,
-  website_visitors: visitColumns,
-  post_visitors: visitColumns,
-  website_views: [col("Path", "path"), user, col("Device", "device"), col("Browser", "browser"), col("Language", "language"), date("Viewed", "viewed_at")],
-  post_views: [post, user, col("View type", "view_type"), col("Device", "device"), col("Language", "language"), date("Viewed", "viewed_at")],
-  questions: [post, user, col("Question", "question"), col("Answer", "answer"), date("Answered", "answered_at"), created],
-  edited: statusColumns, drafts: statusColumns, review: statusColumns,
-  likes: reactionColumns, dislikes: reactionColumns,
-  comments: commentColumns, replies: commentColumns,
-  tags: [col("Tag", "name"), col("Posts using tag", "count")],
-  shares: [post, user, col("Channel", "channel"), created],
-  saved: [post, user, created],
-  reports: [post, user, col("Target", "source"), col("Reason", "reason"), col("Status", "status"), created],
-  subscribers: [col("Email", "email"), user, col("Language", "language"), created, date("Updated", "updated_at")],
-  "auth-accounts": [col("Email", "email"), col("First name", "first_name"), col("Last name", "last_name"), col("Roles", "roles"), { label: "Active", keys: ["is_active"], format: "boolean" }, date("Registered", "date_joined")],
-};
+import { RECORD_COLUMNS, RECORD_FILTERS, POST_COLUMNS, VISITOR_METRICS, sortOptions, readNestedScope, rowPostId, type Column } from "./statistics-record-config";
 
 function cell(row: StatisticsRow, column: Column): string {
   const value = column.keys.map(key => row[key]).find(value => value !== undefined && value !== null && value !== "");
@@ -47,71 +21,133 @@ function cell(row: StatisticsRow, column: Column): string {
   return "—";
 }
 
-function RecordTable({ metric, period, initialCutoff, visitorScope }: { metric: RecordKey; period: StatisticsPeriod; initialCutoff?: string; visitorScope?: VisitorScope }) {
+function RowDetails({ row, metric, period, cutoff, nested, visitorScope }: {
+  row: StatisticsRow; metric: RecordKey; period: StatisticsPeriod; cutoff?: string;
+  nested: NestedRecordScope; visitorScope?: VisitorScope;
+}) {
+  const links: {label: string; href: string}[] = [];
+  const visitor = typeof row.visitor_id === "string" && (VISITOR_METRICS.has(metric) || metric === "website_views" || metric === "post_views") ? row.visitor_id : undefined;
+  const postId = rowPostId(metric, row, nested);
+  const postTraffic = metric === "post_visitors" || metric === "post_views";
+  if (visitor && cutoff) {
+    const scope = visitorScope === "active" && !postTraffic ? "active" : undefined;
+    links.push({label: "View visitor history", href: recordHref(postTraffic ? "post_views" : "website_views", period, cutoff, scope, {
+      visitor_id: visitor, ...(postTraffic && nested.post_id ? {post_id:nested.post_id} : {}), ...(!postTraffic && nested.path ? {path:nested.path} : {}),
+    })});
+  }
+  if (metric === "website_views" && typeof row.path === "string" && cutoff) links.push({label:"All views of this path", href:recordHref("website_views",period,cutoff,visitorScope === "active" ? "active" : undefined,{path:row.path})});
+  if (postId && cutoff) {
+    for (const [key,label] of [["post_views","Post views"],["post_visitors","Post visitors"],["questions","Questions"],["comments","Comments"],["likes","Likes"],["dislikes","Dislikes"],["shares","Shares"],["saved","Saved posts"],["reports","Reports"]] as const) {
+      if (metric !== key || !nested.post_id) links.push({label,href:recordHref(key,period,cutoff,undefined,{post_id:postId})});
+    }
+  }
+  if ((metric === "comments" || metric === "replies") && row.id && cutoff) {
+    for (const [key,label] of [["replies","Direct replies"],["likes","Comment likes"],["dislikes","Comment dislikes"],["reports","Comment reports"]] as const) links.push({label,href:recordHref(key,period,cutoff,undefined,{comment_id:String(row.id),...(postId?{post_id:postId}:{})})});
+  }
+  if (metric === "tags" && !nested.tag && typeof row.name === "string" && cutoff) links.push({label:"Posts using this tag",href:recordHref("tags",period,cutoff,undefined,{tag:row.name})});
+  const fields = [
+    ["id","Record ID"],["visitor_id","Visitor identity"],["auth_user_id","Auth account ID"],["user_auth_id","Account ID"],["owner_auth_id","Owner account ID"],["reporter_auth_id","Reporter account ID"],["user_email","Account email"],["reporter_email","Reporter email"],["ip_address","IP address"],["referrer_url","Referrer"],["post__slug","Post slug"],["comment__post__slug","Post slug"],["slug","Slug"],["comment_id","Comment ID"],["comment__content","Target comment"],["parent_id","Parent comment ID"],["details","Report details"],["answer_visibility","Answer visibility"],["is_admin_reply","Admin reply"],["edited","Edited comment"],["is_active","Active"],["published_at","Published"],["updated_at","Updated"],
+  ];
+  return <div className="statistics-row-detail">
+    <dl>{fields.filter(([key]) => row[key] != null && row[key] !== "").map(([key,label]) => <div key={key}><dt>{label}</dt><dd>{cell(row,{label,keys:[key],format:key.endsWith("_at")?"date":undefined})}</dd></div>)}</dl>
+    {links.length > 0 && <div className="statistics-related-links" aria-label="Related records">{links.map(link => <Link key={link.label} href={link.href}>{link.label} →</Link>)}</div>}
+    {!links.length && !fields.some(([key]) => row[key] != null && row[key] !== "") && <p>No additional fields recorded.</p>}
+  </div>;
+}
+
+function RecordTable({ metric, period, initialCutoff, visitorScope, nested }: {
+  metric: RecordKey; period: StatisticsPeriod; initialCutoff?: string; visitorScope?: VisitorScope; nested: NestedRecordScope;
+}) {
   const auth = metric === "auth-accounts";
-  const [request, setRequest] = useState({ offset: 0, limit: 50, page: 1, asOf: initialCutoff, retry: 0 });
+  const sorting = sortOptions(metric,nested.tag);
+  const defaultFilters = () => ({sort:sorting[0].value});
+  const [draft, setDraft] = useState<Record<string,string>>(defaultFilters);
+  const [request, setRequest] = useState({ offset: 0, limit: 50, page: 1, asOf: initialCutoff, retry: 0, filters: defaultFilters() as Record<string,string> });
   const [result, setResult] = useState<StatisticsRecords | AuthAccountRecords | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
+  const [expanded,setExpanded] = useState<string | null>(null);
   useEffect(() => {
     const controller = new AbortController();
     queueMicrotask(() => { if (!controller.signal.aborted) { setLoading(true); setError(""); } });
     const pending = auth ? fetchAuthAccountRecords(request.page, controller.signal)
-      : fetchStatisticRecords(metric, period, request.asOf, request.offset, request.limit, controller.signal, visitorScope);
+      : fetchStatisticRecords(metric, period, request.asOf, request.offset, request.limit, controller.signal, visitorScope, {...nested,...request.filters});
     pending.then(payload => {
       if (!controller.signal.aborted) setResult(payload);
     }).catch(error => {
       if (!controller.signal.aborted) { setResult(null); setError(error instanceof Error ? error.message : "Unable to load records."); }
     }).finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
-  }, [auth, metric, period, request, visitorScope]);
+  }, [auth, metric, period, request, visitorScope, nested]);
   const detail = result && "snapshot" in result ? result : null;
   const accounts = result && "available" in result ? result : null;
-  // A requested new page must never display records under the old page number.
   const rows = loading ? [] : result?.results ?? [];
-  const total = result?.total;
+  const total = loading ? undefined : result?.total;
   const next = auth ? accounts?.has_next === true : detail?.next_offset != null;
   const previous = auth ? request.page > 1 : request.offset > 0;
-  const move = (direction: -1 | 1) => {
+  const columns = metric === "tags" && nested.tag ? POST_COLUMNS : RECORD_COLUMNS[metric];
+  const changeRequest = (changes: Partial<typeof request>) => {
     setLoading(true);
-    setRequest(current => ({ ...current, page: auth ? Math.max(1, current.page + direction) : current.page,
-      offset: auth ? current.offset : Math.max(0, current.offset + direction * current.limit),
-      asOf: current.asOf ?? detail?.end }));
+    setExpanded(null);
+    setRequest(current => ({ ...current, asOf: current.asOf ?? detail?.end, ...changes }));
   };
-  const refresh = () => {
-    setLoading(true);
-    setRequest(current => ({ ...current, retry: current.retry + 1, asOf: current.asOf ?? detail?.end }));
+  const move = (direction: -1 | 1) => changeRequest({page: auth ? Math.max(1, request.page + direction) : request.page, offset:auth ? request.offset : Math.max(0,request.offset + direction*request.limit)});
+  const refresh = () => changeRequest({retry:request.retry+1});
+  const apply = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const filters = Object.fromEntries(Object.entries(draft).map(([key,value])=>[key,value.trim()]).filter(([,value])=>value));
+    changeRequest({offset:0,filters});
   };
-  return <div className="statistics-stack" aria-busy={loading}>
+  const reset = () => {
+    const filters = defaultFilters();
+    setDraft(filters);
+    changeRequest({offset:0,filters});
+  };
+  const filterControls = RECORD_FILTERS[metric].filter(filter => !(filter.key === "visitor_type" && visitorScope === "anonymous"));
+  const setValue = (key: string,value: string) => setDraft(current=>({...current,[key]:value}));
+  const activeFilterCount = Object.keys(request.filters).filter(key=>key!=="sort" && request.filters[key]).length;
+  return <div className="statistics-stack">
     <div className="statistics-record-summary">
-      <div><small>Total records</small><strong>{total == null ? result ? "N/A" : "—" : total.toLocaleString("en-IN")}</strong></div>
+      <div><small>Matching records</small><strong>{total == null ? result && !loading ? "N/A" : "—" : total.toLocaleString("en-IN")}</strong></div>
+      {!auth && <div><small>Total in this scope</small><strong>{!loading && detail ? detail.scope_total.toLocaleString("en-IN") : "—"}</strong></div>}
       <p>{auth || detail?.snapshot ? "Current snapshot · all time" : (visitorScope === "active" ? "Last 5 minutes at the cutoff" : periodLabel(period) + (visitorScope === "anonymous" ? " · anonymous visitors" : "")) + " · " + (detail ? "cutoff " + new Date(detail.end).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" }) + " IST" : "selected event window")}</p>
       <button type="button" className="admin-refresh-button statistics-refresh" aria-label="Refresh records" title="Refresh records" disabled={loading} onClick={refresh}><RefreshIcon size={16} /></button>
     </div>
+    {Object.keys(nested).length > 0 && <div className="statistics-nested-scope"><span>Nested scope: {Object.entries(nested).map(([key,value])=>key.replaceAll("_"," ")+": "+value).join(" · ")}</span><Link href={recordHref(metric,period,request.asOf ?? detail?.end,visitorScope)}>Clear nested scope</Link></div>}
+    {!auth && <form className="statistics-record-filters" onSubmit={apply}>
+      <label className="statistics-search-field"><span>Search records</span><input type="search" maxLength={200} value={draft.q ?? ""} onChange={event=>setValue("q",event.target.value)} placeholder={VISITOR_METRICS.has(metric)?"Name, email, identity or path":metric==="tags"&&!nested.tag?"Search tags":"Search record text or account"} /></label>
+      {filterControls.map(filter=>filter.options ? <Select key={filter.key} size="sm" label={filter.label} value={draft[filter.key]??""} options={[{value:"",label:"All"},...filter.options]} onChange={event=>setValue(filter.key,event.target.value)} /> : <label key={filter.key}><span>{filter.label}</span><input type="text" maxLength={100} value={draft[filter.key]??""} onChange={event=>setValue(filter.key,event.target.value)} placeholder="All channels"/></label>)}
+      <Select size="sm" label="Sort by" value={draft.sort??sorting[0].value} options={sorting} onChange={event=>setValue("sort",event.target.value)} />
+      <div className="statistics-filter-actions"><button type="submit" className="admin-primary-button" disabled={loading}>Apply</button><button type="button" className="admin-secondary-button" disabled={loading} onClick={reset}>Reset</button></div>
+      {activeFilterCount>0 && <small className="statistics-filter-status">{activeFilterCount} search/filter selections applied</small>}
+    </form>}
+    {auth && <p className="admin-statistics-note">Auth accounts are paginated by the Auth service. Server-side account search and sorting are not exposed by its current API.</p>}
     {error && <div className="statistics-error" role="alert">{error}<button type="button" className="admin-secondary-button" onClick={refresh}>Retry</button></div>}
     {accounts && !accounts.available && <p className="statistics-error" role="status">{accounts.reason ?? "Authoritative Auth account data is unavailable."}</p>}
-    <section className="statistics-record-panel" aria-label={recordTitle(metric)}>
-      <div className="statistics-table-scroll">
-        <table className="statistics-table">
-          <thead><tr>{columns[metric].map(column => <th scope="col" key={column.label}>{column.label}</th>)}</tr></thead>
+    <section className="statistics-record-panel" aria-label={recordTitle(metric)} aria-busy={loading}>
+      <div className="statistics-table-scroll" tabIndex={0} role="region" aria-label="Scrollable records table">
+        <table className="statistics-table statistics-detail-table">
+          <thead><tr>{columns.map(column => <th scope="col" key={column.label}>{column.label}</th>)}<th scope="col">Details</th></tr></thead>
           <tbody>
-            {rows.map((row, index) => <tr key={String(row.source ?? "") + ":" + String(row.id ?? row.visitor_id ?? row.name ?? index)}>{columns[metric].map(column => <td key={column.label}>{cell(row, column)}</td>)}</tr>)}
-            {!rows.length && <tr><td colSpan={columns[metric].length} className="statistics-empty">{loading ? "Loading records…" : error || accounts?.available === false ? "Records unavailable." : "No records in this scope."}</td></tr>}
+            {rows.map((row,index)=>{
+              const key=String(row.source??"")+":"+String(row.id??row.visitor_id??row.name??index);
+              return <Fragment key={key}><tr>{columns.map(column=><td key={column.label}>{cell(row,column)}</td>)}<td><button type="button" className="statistics-row-toggle" aria-expanded={expanded===key} onClick={()=>setExpanded(current=>current===key?null:key)}>{expanded===key?"Close":"View details"}</button></td></tr>
+              {expanded===key&&<tr><td colSpan={columns.length+1}><RowDetails row={row} metric={metric} period={period} cutoff={request.asOf??detail?.end} nested={nested} visitorScope={visitorScope}/></td></tr>}</Fragment>;
+            })}
+            {!rows.length && <tr><td colSpan={columns.length+1} className="statistics-empty">{loading ? "Loading records…" : error || accounts?.available === false ? "Records unavailable." : "No records match this scope or filter."}</td></tr>}
           </tbody>
         </table>
       </div>
       <div className="statistics-pagination">
         <span>{loading ? "Loading page…" : auth ? "Page " + request.page : total == null ? "—" : rows.length === 0 ? "0 records on this page · " + total.toLocaleString("en-IN") + " total" : (request.offset + 1) + "–" + (request.offset + rows.length) + " of " + total.toLocaleString("en-IN")}</span>
         <div>
-          {!auth && <Select size="sm" aria-label="Records per page" value={String(request.limit)} options={[25, 50, 100, 250, 500].map(value => ({ value: String(value), label: String(value) + " rows" }))} onChange={event => {
-            setLoading(true); setRequest(current => ({ ...current, offset: 0, limit: Number(event.target.value), asOf: current.asOf ?? detail?.end }));
-          }} />}
+          {!auth && <Select size="sm" aria-label="Records per page" value={String(request.limit)} options={[25, 50, 100, 250, 500].map(value => ({ value: String(value), label: String(value) + " rows" }))} onChange={event=>changeRequest({offset:0,limit:Number(event.target.value)})} />}
           <button type="button" className="admin-secondary-button" disabled={loading || !previous} onClick={() => move(-1)}>Previous</button>
           <button type="button" className="admin-secondary-button" disabled={loading || !next} onClick={() => move(1)}>Next</button>
         </div>
       </div>
     </section>
-    <p className="admin-statistics-note">Records use the backend metric scope. Current snapshots and mutable engagement records may change between requests.</p>
+    <p className="admin-statistics-note">Search and filters apply across the full backend scope, not just the displayed page. Visitor filters use the last recorded device and language in scope. Current snapshots and mutable engagement records can change between requests.</p>
   </div>;
 }
 
@@ -122,15 +158,16 @@ function RecordWorkspace({ metric, accountId }: { metric: RecordKey; accountId: 
   const raw = params.get("as_of");
   const cutoff = isTimestamp(raw) ? raw : undefined;
   const requestedScope = params.get("visitor_scope");
-  const visitorScope = metric === "website_visitors" && (requestedScope === "anonymous" || requestedScope === "active") ? requestedScope : undefined;
-  const title = visitorScope === "anonymous" ? "Anonymous Visitors" : visitorScope === "active" ? "Active Visitors — Last 5 Min" : recordTitle(metric);
+  const visitorScope = (metric === "website_visitors" && requestedScope === "anonymous") || (["website_visitors","website_views"].includes(metric) && requestedScope === "active") ? requestedScope : undefined;
+  const nested = readNestedScope(metric,params);
+  const title = nested.tag ? "Posts tagged “"+nested.tag+"”" : visitorScope === "anonymous" ? "Anonymous Visitors" : visitorScope === "active" ? (metric==="website_views"?"Recent visitor history":"Active Visitors — Last 5 Min") : recordTitle(metric);
   return <div className="statistics-dashboard">
     <Link className="statistics-back" href={statisticsHref("details", period)}>← Back to Statistics</Link>
     <header className="admin-topbar statistics-header">
       <div><span className="admin-eyebrow">DETAILED RECORDS</span><h1>{title}</h1><p>Administrator-only statistics records.</p></div>
-      {metric !== "auth-accounts" && <div className="statistics-controls"><Select size="sm" aria-label="Statistics period" value={period} options={PERIOD_OPTIONS} onChange={event => router.push(recordHref(metric, parsePeriod(event.target.value), undefined, visitorScope))} /></div>}
+      {metric !== "auth-accounts" && <div className="statistics-controls"><Select size="sm" aria-label="Statistics period" value={period} options={PERIOD_OPTIONS} onChange={event => router.push(recordHref(metric, parsePeriod(event.target.value), undefined, visitorScope,nested))} /></div>}
     </header>
-    <RecordTable key={accountId + ":" + metric + ":" + period + ":" + (cutoff ?? "") + ":" + (visitorScope ?? "")} metric={metric} period={period} initialCutoff={cutoff} visitorScope={visitorScope} />
+    <RecordTable key={accountId + ":" + metric + ":" + period + ":" + (cutoff ?? "") + ":" + (visitorScope ?? "")+":"+JSON.stringify(nested)} metric={metric} period={period} initialCutoff={cutoff} visitorScope={visitorScope} nested={nested} />
   </div>;
 }
 

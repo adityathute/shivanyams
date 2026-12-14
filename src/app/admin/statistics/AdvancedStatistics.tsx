@@ -52,7 +52,7 @@ export function RetentionStatistics({data}:Props) {
     <h2>First-recorded Visitor Cohorts</h2>
     <Cards label="Exact-day cohort retention" cards={(r.cohorts??[]).map(row=>({label:"Day "+row.day+" return rate",value:row.percentage,suffix:"%",note:number(row.returned)+" of "+number(row.eligible)+" eligible identities"}))}/>
     <Panel label="Cohort return counts" head={["Return day","Eligible first-recorded visitors","Returned on exact day","Return rate"]} rows={(r.cohorts??[]).map(row=>({key:String(row.day),cells:["Day "+row.day,number(row.eligible),number(row.returned),number(row.percentage,"%")]}))}/>
-    <Note>First-recorded cohorts in the last 60 complete local dates. A cohort enters each denominator only after its return day has fully elapsed. This is observed retention, not proof of an individual's first-ever visit.</Note>
+    <Note>First-recorded cohorts in the last 60 complete local dates. A cohort enters each denominator only after its return day has fully elapsed. This is observed retention, not proof of an individual&apos;s first-ever visit.</Note>
   </>;
 }
 

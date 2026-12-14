@@ -6,12 +6,10 @@ export function statisticsGridRows(count: number, width: number, gap: number): n
     const columns = width < 280 ? 1 : 2;
     return Array.from({ length: Math.ceil(count / columns) }, (_, i) => Math.min(columns, count - i * columns));
   }
-  const preferred = Math.max(1, Math.floor((width + gap) / (190 + gap)));
-  const compact = Math.max(preferred, Math.floor((width + gap) / (150 + gap)));
-  let rowCount = Math.ceil(count / preferred);
-  // Avoid a nearly empty final row when modestly narrower cards fit.
-  if (rowCount > 1 && count - (rowCount - 1) * preferred <= 2 &&
-      Math.ceil(count / (rowCount - 1)) <= compact) rowCount--;
+  // Use the fewest rows that fit without making cards narrower than 150px.
+  // Split them evenly so no desktop row is left with one or two orphan cards.
+  const capacity = Math.max(1, Math.floor((width + gap) / (150 + gap)));
+  const rowCount = Math.ceil(count / capacity);
   const base = Math.floor(count / rowCount);
   const extra = count % rowCount;
   return Array.from({ length: rowCount }, (_, i) => base + (i < extra ? 1 : 0));

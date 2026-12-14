@@ -61,6 +61,11 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install -r requirements.txt
 
+      - name: Backend Ruff lint (same as Windows manager)
+        run: |
+          python -m pip install ruff==0.17.6
+          python -m ruff check --no-fix --no-cache --config ruff.toml .
+
       - name: Check dependency compatibility
         run: python -m pip check
 

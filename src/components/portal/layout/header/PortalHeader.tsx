@@ -12,7 +12,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { AccountModal, type AccountView } from "shivanya-auth";
 import { CloseIcon, SearchIcon, HistoryIcon, DeleteIcon } from "shivanya-ui";
 import { getPortalApiUrl } from "../../category/CategoryGrid";
@@ -28,7 +28,6 @@ export function PortalHeader() {
   const { navigateSearch } = usePortalSearchNavigation();
   const { openLogin, openRegister } = usePortalAuth();
   const pathname = usePathname();
-  const router = useRouter();
   const [accountView, setAccountView] = useState<AccountView | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
@@ -57,19 +56,6 @@ export function PortalHeader() {
       setSearchHistory(Array.isArray(payload) ? payload.slice(0, 5) : []);
     } catch {
       setSearchHistory([]);
-    }
-  };
-
-  const recordSearch = async (query: string) => {
-    try {
-      await authenticatedFetch(getPortalApiUrl("search/history/"), {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ query }),
-      });
-      await loadSearchHistory();
-    } catch {
-      // Search navigation must continue even if history cannot be saved.
     }
   };
 

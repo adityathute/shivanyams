@@ -8,7 +8,7 @@
 # Cleanup Status: Clean
 # Cleanup Info: Remove unused Simple JWT direct dependency; portal delegates token validation to Shivanya Auth. Other ranges unchanged; image rebuild, runtime tests and installed-package re-audit pending. UI/SDK/custom/CSS: 0.
 
-Django>=5.1,<6.1
+Django>=6.0.11,<6.1
 djangorestframework>=3.15,<4
 psycopg[binary]>=3.2,<4
 python-decouple>=3.8,<4

@@ -7,6 +7,8 @@
  */
 "use client";
 
+import { recordToolSuccess } from "../../../../lib/portal-activity";
+
 import { useEffect, useState, type FormEvent } from "react";
 import { Alert, AlertCircleIcon, AnimatedNumber, Button, Input } from "shivanya-ui";
 import { usePortalLanguage } from "../../../portal/context/PortalLanguageContext";
@@ -56,6 +58,7 @@ export function AgeCalculator({ titleId, showTitle = true }: { titleId?: string;
     try {
       const now = new Date();
       setResult(calendarAgeWithTime(birth, asOf, now));
+      recordToolSuccess("age");
       setLive(asOf === localDateValue(now));
     } catch {
       setError(t("Enter valid dates. Birth must come first.", "वैध तारखा निवडा. जन्मतारीख आधी असावी.", "मान्य तिथियाँ चुनें। जन्मतिथि पहले होनी चाहिए।"));

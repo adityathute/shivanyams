@@ -7,6 +7,8 @@
  */
 "use client";
 
+import { recordToolSuccess } from "../../../../lib/portal-activity";
+
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Alert, AlertCircleIcon, Button, DownloadIcon, Input } from "shivanya-ui";
 import { usePortalLanguage } from "../../../portal/context/PortalLanguageContext";
@@ -45,6 +47,7 @@ export function QrGenerator({ titleId, showTitle = true }: { titleId?: string; s
       const blob = await qrPng(makeQr(value.trim()));
       if (id !== generation.current) return;
       const url = URL.createObjectURL(blob); urlRef.current = url; setResult({ blob, url });
+      recordToolSuccess("qr-code");
     } catch (reason) {
       if (id === generation.current) setError(reason instanceof Error && reason.message === "length" ? t.error : t.failed);
     } finally { if (id === generation.current) setBusy(false); }

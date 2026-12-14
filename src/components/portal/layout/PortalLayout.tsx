@@ -23,6 +23,7 @@ import { DashboardShell } from "shivanya-shell";
 import { AuthProvider, useAuth } from "shivanya-auth";
 import type { Language } from "shivanya-i18n";
 import { GoogleAnalytics } from "../../analytics/GoogleAnalytics";
+import { PortalActivityTracker } from "../../analytics/PortalActivityTracker";
 import SiteMobileFooter from "./footer/SiteMobileFooter";
 import { PortalHeader } from "./header/PortalHeader";
 import { getPortalNavigation } from "./sidebar/PortalSidebar";
@@ -379,6 +380,7 @@ export function PortalLayout({
             <PortalShell>{children}</PortalShell>
             <AnalyticsConsent />
             <GoogleAnalytics />
+            <PortalActivityTracker />
           </PortalLanguageProvider>
         </PortalDataProvider>
       </PortalAuthProvider>

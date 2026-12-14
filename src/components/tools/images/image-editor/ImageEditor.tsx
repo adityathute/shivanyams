@@ -7,6 +7,8 @@
  */
 "use client";
 
+import { recordToolSuccess } from "../../../../lib/portal-activity";
+
 import { useCallback, useEffect, useRef, useState, type FormEvent, type CSSProperties } from "react";
 import { Alert, AlertCircleIcon, Button, CheckCircleIcon, ChevronDownIcon, CropIcon, DownloadIcon, FileTextIcon, FileUpload, IconButton, ImageCropper, ImageIcon, InfoCircleIcon, Input, RefreshIcon, Select, SettingsIcon, ShieldCheckIcon, UploadIcon, type CropArea, type CropPoint } from "shivanya-ui";
 import { usePortalLanguage } from "../../../portal/context/PortalLanguageContext";
@@ -205,6 +207,7 @@ export function ImageEditor({ tool, titleId, showTitle = true }: { tool: ImageTo
       const url = URL.createObjectURL(previewBlob);
       resultUrl.current = url;
       setResult({ blob, url, settings });
+      recordToolSuccess(tool);
     } catch (reason) {
       if (id === request.current) setError(reason instanceof Error ? reason.message : "processing");
     } finally {

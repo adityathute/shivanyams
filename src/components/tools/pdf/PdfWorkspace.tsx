@@ -7,6 +7,8 @@
  */
 "use client";
 
+import { recordToolSuccess } from "../../../lib/portal-activity";
+
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { Alert, AlertCircleIcon, Button, Checkbox, CheckCircleIcon, DownloadIcon, EyeIcon, EyeOffIcon, FileTextIcon, Input, Select, UploadIcon } from "shivanya-ui";
 import { usePortalLanguage } from "../../portal/context/PortalLanguageContext";
@@ -391,7 +393,7 @@ export function PdfWorkspace({ tool, titleId, showTitle = true }: { tool: PdfToo
     if (security && ([password, currentPassword].some(value => value.includes("\0") || new TextEncoder().encode(value).length > 127) || (protect && (!password || password !== confirmation)))) { setError("password"); return; }
     if (resize && ![Number(width), Number(height)].every(n => Number.isFinite(n) && n >= 20 && n <= 1000)) { setError("dimensions"); return; }
     if ((remove || organize) && !pages.trim()) { setError("pages"); return; }
-    if (compress && selectedPreview) { setResult(selectedPreview); setVisiblePassword(null); return; }
+    if (compress && selectedPreview) { setResult(selectedPreview); setVisiblePassword(null); recordToolSuccess(tool); return; }
     if (compress && selectedPending) return;
     if (compress) cancelPreview.current?.();
     setBusy(true);
@@ -420,6 +422,7 @@ export function PdfWorkspace({ tool, titleId, showTitle = true }: { tool: PdfToo
           return;
         }
         setResult(previewResult(response, files.reduce((sum, file) => sum + file.size, 0)));
+        recordToolSuccess(tool);
         if (security) setInfo(current => current ? { ...current, count: response.count, passwordMatched: false, signed: compress ? Boolean(response.unsigned) : response.unsigned ? true : current.signed } : current);
         if (!compress) setPassword("");
         setConfirmation(""); setVisiblePassword(null); setCurrentPassword("");

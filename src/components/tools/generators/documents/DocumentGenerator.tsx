@@ -7,6 +7,8 @@
  */
 "use client";
 
+import { recordToolSuccess } from "../../../../lib/portal-activity";
+
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from "react";
 import { Alert, Button, Checkbox, Input, Select, FileTextIcon, UploadIcon, DownloadIcon, EyeIcon, EyeOffIcon, SearchIcon, ChevronDownIcon, ChevronUpIcon, CheckCircleIcon, CloseIcon } from "shivanya-ui";
 import { usePortalLanguage } from "../../../portal/context/PortalLanguageContext";
@@ -176,6 +178,7 @@ export function DocumentGenerator({ titleId, showTitle = true }: { titleId?: str
       const reply=await run({sources:requestSources,outputMode:mode,combined:{...combined,targetBytes:Number(combined.target)*1024},allowUnprotectedMerge:allowPlain},buffers);
       if(id!==generation.current)return;if(!reply.buffer||!reply.documents?.length||!reply.extension||!reply.count)throw new Error("processing");
       setResult({blob:new Blob([reply.buffer],{type:reply.extension==="zip"?"application/zip":"application/pdf"}),count:reply.count,extension:reply.extension,documents:reply.documents});
+      recordToolSuccess("document-generator");
     }catch(e){if(id===generation.current)setError(e instanceof Error?e.message:"processing");}finally{if(id===generation.current)setBusy(false);}
   }
   function download(blob: Blob, name: string) { const url=URL.createObjectURL(blob);const link=document.createElement("a");link.href=url;link.download=name;document.body.appendChild(link);try{link.click();}finally{link.remove();window.setTimeout(()=>URL.revokeObjectURL(url),30000);} }

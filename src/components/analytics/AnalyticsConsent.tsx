@@ -16,7 +16,8 @@ import "../../styles/legacy/components/analytics/AnalyticsConsent.css";
 
 export type AnalyticsPreference = "accepted" | "rejected" | "pending";
 type AnalyticsConsentSnapshot = AnalyticsPreference | "unresolved";
-const STORAGE_KEY = "shivanyams-analytics-consent";
+const STORAGE_KEY = "shivanyams-analytics-consent-v2";
+const LEGACY_STORAGE_KEY = "shivanyams-analytics-consent";
 const CHANGE_EVENT = "shivanyams-analytics-consent-change";
 const measurementId = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID?.trim() ?? "";
 
@@ -29,10 +30,16 @@ function readConsent(): AnalyticsPreference {
   try {
     const stored = localStorage.getItem(STORAGE_KEY);
     if (stored === "accepted" || stored === "rejected") return stored;
+    // An older Google-only acceptance does not authorize new activity tracking.
+    if (localStorage.getItem(LEGACY_STORAGE_KEY) === "rejected") return "rejected";
   } catch {
     // Browsers blocking storage can still choose for the current page.
   }
   return memoryConsent;
+}
+
+export function hasActivityConsent() {
+  return typeof window !== "undefined" && readConsent() === "accepted";
 }
 
 function subscribe(callback: () => void) {

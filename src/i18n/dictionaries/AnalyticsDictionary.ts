@@ -14,9 +14,9 @@ const analyticsDictionary = {
         hi: "कुकी सेटिंग्स",
     },
     description: {
-        en: "We use optional Google Analytics cookies to understand website usage and improve our services.",
-        mr: "वेबसाइटचा वापर समजून घेण्यासाठी आणि सेवा सुधारण्यासाठी आम्ही Google Analytics च्या ऐच्छिक कुकीज वापरतो.",
-        hi: "वेबसाइट का उपयोग समझने और सेवाओं को बेहतर बनाने के लिए हम Google Analytics की वैकल्पिक कुकीज़ का उपयोग करते हैं।",
+        en: "We use optional Google Analytics cookies and first-party usage measurements (active time, scroll, video progress and successful tool actions) to improve our services. Tool inputs and files are not collected by these measurements.",
+        mr: "सेवा सुधारण्यासाठी आम्ही Google Analytics च्या ऐच्छिक कुकीज आणि वापराचे मोजमाप (सक्रिय वेळ, स्क्रोल, व्हिडिओ प्रगती व यशस्वी टूल क्रिया) वापरतो. या मोजमापांसाठी टूलमधील माहिती किंवा फाइल्स गोळा केल्या जात नाहीत.",
+        hi: "सेवाओं को बेहतर बनाने के लिए हम Google Analytics की वैकल्पिक कुकीज़ और उपयोग माप (सक्रिय समय, स्क्रॉल, वीडियो प्रगति और सफल टूल क्रियाएँ) इस्तेमाल करते हैं। इन मापों में टूल के इनपुट या फ़ाइलें एकत्र नहीं की जातीं।",
     },
     accept: {
         en: "Accept",

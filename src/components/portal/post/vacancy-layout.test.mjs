@@ -2,7 +2,7 @@
 // Cleanup Status: Clean. Job detail grouping regressions.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { vacancyGroups, splitRequirement } from "./vacancy-layout.ts";
+import { vacancyGroups, splitRequirement, requirementsByPost } from "./vacancy-layout.ts";
 
 const rows = [60,1,2,1,2,10,9,2,2,1,4,3,3,4,3,2,2,2,2,2,1,2].map((vacancies, index) => ({
   identity: index < 10 ? "Trainee" : "Manager", department: String(index),
@@ -31,4 +31,18 @@ test("common dates and notes are independent from differing ages and fees", () =
   assert.deepEqual(splitRequirement(["A", "B", "A"]).entries[0].indexes, [0, 2]);
   assert.equal(splitRequirement(["₹500", ""]).common, "");
   assert.deepEqual(splitRequirement(["—", ""]).entries, []);
+});
+
+test("assign only variable fields to the correct department cards", () => {
+  const cards = requirementsByPost(3, [
+    { key: "age", field: splitRequirement(["18–38", "18–30", "18–38"]) },
+    { key: "date", field: splitRequirement(["Nov", "Nov", "Nov"]) },
+    { key: "fee", field: splitRequirement(["", "₹0", ""]) },
+    { key: "note", field: splitRequirement(["", "", "Special"]) },
+  ]);
+  assert.deepEqual(cards, [
+    [{ key: "age", value: "18–38" }],
+    [{ key: "age", value: "18–30" }, { key: "fee", value: "₹0" }],
+    [{ key: "age", value: "18–38" }, { key: "note", value: "Special" }],
+  ]);
 });

@@ -11,6 +11,10 @@ Cleanup Info: Verified Python cleanup and initial service inventory. UI/SDK/cust
 -->
 # SHIVANYAMS V2 — Project Reports
 
+## v1.0.14 development — Qualification cards
+
+Per-department ages, dates, fees and notes appear on the matching qualification card. Shared requirements stay above the table. Five unit tests and isolated Chromium checks passed for EXIM and a 14-post fixture. Full application build pending.
+
 ## v1.0.14 development — Job vacancy table
 
 Merged consecutive matching titles with distinct departments. Four columns maximum, shared requirements above and exceptions below. Original records and qualification targets stay intact. Four unit tests passed. Isolated EXIM React checks covered three languages, six viewport widths, subtotals and all 22 links. Full application build pending.

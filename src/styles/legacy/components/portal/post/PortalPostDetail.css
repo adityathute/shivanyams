@@ -4343,25 +4343,28 @@
   background: var(--surface-muted, #f5f7fa);
   font-weight: 700;
 }
-.job-post-requirements {
-  min-width: 0;
-  margin-inline: var(--portal-detail-heading-inset, 6px);
+.job-card-qualification,
+.job-card-requirements {
   font-size: 14px;
-  line-height: 1.55;
+  line-height: 1.5;
+}
+.job-card-requirements {
+  margin: 9px 0 0;
+  padding-top: 8px;
+  border-top: 1px solid var(--border-color, #e5e7eb);
   overflow-wrap: anywhere;
 }
-.job-post-requirements > h3 {
+.job-card-requirements > div {
   display: flex;
-  align-items: center;
-  gap: 6px;
-  margin: 0;
-  font-size: 15px;
+  flex-wrap: wrap;
+  gap: 2px 12px;
 }
-.job-post-requirements > ul { margin: 5px 0 0; padding-inline-start: 20px; }
-.job-post-requirements li + li { margin-top: 4px; }
+.job-card-requirements > div + div { margin-top: 5px; }
+.job-card-requirements dt { flex: 0 0 170px; font-weight: 650; }
+.job-card-requirements dd { flex: 1 1 220px; margin: 0; white-space: pre-line; }
 @media (max-width: 600px) {
-  .job-post-requirements { font-size: 13px; }
-  .job-post-requirements > h3 { font-size: 14px; }
+  .job-card-qualification, .job-card-requirements { font-size: 13px; }
+  .job-card-requirements dt { flex-basis: 100%; }
   .portal-post-wise-table.portal-job-vacancy-table.has-department .portal-post-wise-name {
     min-width: 76px;
     width: 28%;

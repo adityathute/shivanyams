@@ -48,3 +48,17 @@ export function splitRequirement(values: string[], fallback = "") {
   }
   return { common: "", entries };
 }
+
+// Use source indexes, since multiple departments can share one displayed post number.
+export function requirementsByPost<K extends string>(
+  count: number,
+  fields: readonly { key: K; field: ReturnType<typeof splitRequirement> }[],
+) {
+  const details = Array.from({ length: count }, (): { key: K; value: string }[] => []);
+  for (const { key, field } of fields) {
+    for (const { value, indexes } of field.entries) {
+      for (const index of indexes) details[index].push({ key, value });
+    }
+  }
+  return details;
+}

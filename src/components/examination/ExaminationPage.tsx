@@ -10,6 +10,7 @@
  */
 "use client";
 
+import Link from "next/link";
 import "./../../styles/legacy/components/portal/home/UpdatesSection.css";
 import "./../../styles/legacy/components/jobs/JobsPage.css";
 
@@ -94,9 +95,9 @@ export function ExaminationPage() {
                   aria-label="Popular examination tags"
                 >
                   {popularTags.map((tag) => (
-                    <a className="portal-custom-tag" href={`/tags/${createPostSlug(tag)}`} key={tag}>
+                    <Link className="portal-custom-tag" href={`/tags/${createPostSlug(tag)}`} key={tag}>
                       {tag}
-                    </a>
+                    </Link>
                   ))}
                 </div>
               ) : null}
@@ -148,7 +149,7 @@ export function ExaminationPage() {
                 visiblePosts.map((item) => {
                   const workflowDate = priorityBadge(item, language, now);
                   return (
-                  <a
+                  <Link
                     className={`update-row${workflowDate ? " update-row-has-deadline update-row-workflow-date update-row-exam-application" : ""}`}
                     key={item.id}
                     href={`/exams/${item.slug || createPostSlug(item.title)}`}
@@ -162,7 +163,7 @@ export function ExaminationPage() {
                       <small>{getLocalizedPostSummary(item, language)}</small>
                     </span>
                     {workflowDate && <WorkflowListingDateBadge value={workflowDate} />}
-                  </a>
+                  </Link>
                   );
                 })
               ) : data.failedTypes?.includes("examination") && data.error ? (

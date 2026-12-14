@@ -13,6 +13,7 @@
 
 
 
+import Link from "next/link";
 import "./../../styles/legacy/components/portal/home/UpdatesSection.css";
 import "./../../styles/legacy/components/admitCard/AdmitCardsPage.css";
 
@@ -85,7 +86,7 @@ export function AdmitCardsPage() {
               {popularTags.length > 0 ? (
                 <div className="admit-popular-tags portal-post-taxonomy" aria-label="Popular admit-card tags">
                   {popularTags.map((tag) => (
-                    <a className="portal-custom-tag" href={`/tags/${createPostSlug(tag)}`} key={tag}>{tag}</a>
+                    <Link className="portal-custom-tag" href={`/tags/${createPostSlug(tag)}`} key={tag}>{tag}</Link>
                   ))}
                 </div>
               ) : null}
@@ -112,7 +113,7 @@ export function AdmitCardsPage() {
                 visiblePosts.map((item) => {
                   const workflowDate = getWorkflowListingDate(item, language, now);
                   return (
-                  <a
+                  <Link
                     className={`update-row${workflowDate ? " update-row-has-deadline update-row-workflow-date" : ""}`}
                     key={item.id}
                     href={`/admit-cards/${item.slug || createPostSlug(item.title)}`}
@@ -127,7 +128,7 @@ export function AdmitCardsPage() {
                       <small>{getLocalizedPostSummary(item, language)}</small>
                     </span>
                     {workflowDate && <WorkflowListingDateBadge value={workflowDate} />}
-                  </a>
+                  </Link>
                   );
                 })
                ) : data.loading ? (

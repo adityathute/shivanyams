@@ -11,6 +11,7 @@
  */
 "use client";
 
+import Link from "next/link";
 import "./../../styles/legacy/components/portal/home/UpdatesSection.css";
 import "./../../styles/legacy/components/scheme/SchemesPage.css";
 
@@ -94,7 +95,7 @@ export function SchemesPage() {
               {popularTags.length > 0 ? (
                 <div className="schemes-popular-tags portal-post-taxonomy" aria-label="Popular scheme tags">
                   {popularTags.map((tag) => (
-                    <a className="portal-custom-tag" href={`/tags/${createPostSlug(tag)}`} key={tag}>{tag}</a>
+                    <Link className="portal-custom-tag" href={`/tags/${createPostSlug(tag)}`} key={tag}>{tag}</Link>
                   ))}
                 </div>
               ) : null}
@@ -136,7 +137,7 @@ export function SchemesPage() {
                 </div>
               ) : visiblePosts.length ? (
                 visiblePosts.map((item) => (
-                  <a
+                  <Link
                     className="update-row update-row-has-deadline update-row-workflow-date"
                     key={item.id}
                     href={`/schemes/${item.slug || createPostSlug(item.title)}`}
@@ -151,7 +152,7 @@ export function SchemesPage() {
                       <small>{getLocalizedPostSummary(item, language)}</small>
                     </span>
                     <WorkflowListingDateBadge value={priorityBadge(item, language, now)} />
-                  </a>
+                  </Link>
                 ))
               ) : data.failedTypes?.includes("scheme") && data.error ? (
                 <PortalEmptyState title={data.error || "Unable to load content right now."} icon={categoryConfig["schemes"].icon} />

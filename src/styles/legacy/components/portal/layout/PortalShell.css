@@ -1743,7 +1743,7 @@ html
   height: 2px;
   z-index: 20;
   pointer-events: none;
-  background: linear-gradient(90deg,
+  --portal-segment: linear-gradient(90deg,
     transparent 0%,
     var(--shivanya-color-royal1, #8235F5) 20%,
     var(--shivanya-color-royal0, #963BFF) 35%,
@@ -1751,6 +1751,9 @@ html
     var(--shivanya-color-royal0, #963BFF) 65%,
     var(--shivanya-color-royal1, #8235F5) 80%,
     transparent 100%);
+  /* Duplicate the segment at both edges for a seamless wrap. The last
+     frame now matches the first without changing the gradient or width. */
+  background-image: var(--portal-segment), var(--portal-segment), var(--portal-segment);
   background-repeat: no-repeat;
   background-size: 28% 100%;
   /* Keep the gradient centre on screen from edge to edge. */
@@ -1769,8 +1772,16 @@ html
   to { opacity: 1; }
 }
 @keyframes portal-content-progress {
-  from { background-position: calc(0% - var(--portal-travel-edge)) 0; }
-  to { background-position: calc(100% + var(--portal-travel-edge)) 0; }
+  from {
+    background-position: calc(0% - var(--portal-travel-edge)) 0,
+      calc(-100% - 3 * var(--portal-travel-edge)) 0,
+      calc(100% + var(--portal-travel-edge)) 0;
+  }
+  to {
+    background-position: calc(100% + var(--portal-travel-edge)) 0,
+      calc(0% - var(--portal-travel-edge)) 0,
+      calc(200% + 3 * var(--portal-travel-edge)) 0;
+  }
 }
 @keyframes portal-content-shine {
   from { filter: brightness(1); }
@@ -1785,6 +1796,7 @@ html
 @media (prefers-reduced-motion: reduce) {
   .shivanya-dashboard-shell.portal-content-progress-active .shivanya-shell-header::after {
     animation: none;
+    background-image: var(--portal-segment);
     background-position: center;
   }
 }

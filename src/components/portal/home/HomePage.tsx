@@ -179,7 +179,7 @@ const HomeUpdatesTicker = memo(function HomeUpdatesTicker({
             const width = tickerWidths[tickerPage]?.[pagePosition];
 
             return (
-              <a
+              <Link
                 key={item.id}
                 href={`/${categorySlug}/${item.slug || createPostSlug(item.title)}`}
                 className="ticker-item"
@@ -197,7 +197,7 @@ const HomeUpdatesTicker = memo(function HomeUpdatesTicker({
                     <span className="ticker-title-text">{getHomePostTitle(item, selectedLanguage)}</span>
                   </span>
                 </span>
-              </a>
+              </Link>
             );
         }
         ) : !loading ? (
@@ -420,7 +420,7 @@ export function HomePage() {
                 </div>
                 <div className="post-sidebar-category-list">
                   {section.posts.map((item) => (
-                    <a
+                    <Link
                       className="post-sidebar-category-link"
                       href={`/${section.slug}/${item.slug || createPostSlug(item.title)}`}
                       key={item.id}
@@ -428,7 +428,7 @@ export function HomePage() {
                       <CategoryBadge category={section.slug} label="" toolKey={item.tool_details?.tool_key ?? null} />
                       <span>{getHomePostTitle(item, selectedLanguage)}</span>
                       <SidebarListingBadge item={item} language={selectedLanguage} />
-                    </a>
+                    </Link>
                   ))}
                 </div>
               </section>

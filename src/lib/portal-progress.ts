@@ -119,11 +119,15 @@ export function bindPortalProgress(shell: HTMLElement, setActive: (active: boole
 export function animatePortalProgress(shell: HTMLElement, setVisible: (visible: boolean) => void) {
   let visible = shell.classList.contains("portal-content-progress-active");
   let since = performance.now();
+  let startTimer: number | undefined;
   let finishTimer: number | undefined;
   let fadeTimer: number | undefined;
+  let paintFrame = 0;
   let travel: Animation | undefined;
 
   const cancelFinish = () => {
+    window.cancelAnimationFrame(paintFrame);
+    paintFrame = 0;
     window.clearTimeout(finishTimer);
     window.clearTimeout(fadeTimer);
     finishTimer = fadeTimer = undefined;
@@ -159,18 +163,36 @@ export function animatePortalProgress(shell: HTMLElement, setVisible: (visible: 
   const unbind = bindPortalProgress(shell, active => {
     if (active) {
       if (finishTimer !== undefined || !visible) cancelFinish();
-      if (!visible) {
-        since = performance.now();
-        visible = true;
-        setVisible(true);
+      if (!visible && startTimer === undefined) {
+        // A cached route can finish in a single frame. Avoid flashing a fresh bar.
+        startTimer = window.setTimeout(() => {
+          startTimer = undefined;
+          since = performance.now();
+          visible = true;
+          setVisible(true);
+        }, 80);
       }
-    } else if (visible && finishTimer === undefined) {
-      // Let React commit overlapping work before starting the final pass.
-      finishTimer = window.setTimeout(finish, Math.max(0, 400 - (performance.now() - since)));
+      return;
+    }
+    window.clearTimeout(startTimer);
+    startTimer = undefined;
+    if (visible && finishTimer === undefined) {
+      // The old route can unmount before the next Suspense boundary commits.
+      // Require continuous idle time before accelerating or fading the segment.
+      finishTimer = window.setTimeout(() => {
+        // Give the destination a paint between frames, even after a long main-thread task.
+        paintFrame = window.requestAnimationFrame(() => {
+          paintFrame = window.requestAnimationFrame(() => {
+            paintFrame = 0;
+            finish();
+          });
+        });
+      }, Math.max(160, 400 - (performance.now() - since)));
     }
   });
   return () => {
     unbind();
+    window.clearTimeout(startTimer);
     cancelFinish();
   };
 }

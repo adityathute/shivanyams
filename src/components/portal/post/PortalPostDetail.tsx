@@ -2779,22 +2779,22 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                   {post.organization || post.tags.length > 0 ? (
                     <div ref={postTaxonomyRef} className={`portal-post-context portal-post-taxonomy${previewItem ? "" : " portal-post-taxonomy-limited"}`}>
                       {post.organization ? (
-                        <a
+                        <Link
                           className="portal-organization-tag"
                           href={`/jobs/related/organization/${createPostSlug(post.organizationType)}`}
                           aria-label={`View jobs from ${post.organization}`}
                         >
                           {post.organization}
-                        </a>
+                        </Link>
                       ) : null}
                       {post.tags.map((tag) => (
-                        <a
+                        <Link
                           className="portal-custom-tag"
                           href={`/tags/${createPostSlug(tag)}`}
                           key={tag}
                         >
                           {`#${tag.trim().replace(/^#+\s*/, "")}`}
-                        </a>
+                        </Link>
                       ))}
                     </div>
                   ) : null}
@@ -2957,7 +2957,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                   {!isExamWorkflow && "guideRelations" in post && post.guideRelations?.length ? (
                     <section className="portal-post-summary">
                       <h2>{{en: "Related content", mr: "संबंधित माहिती", hi: "संबंधित जानकारी"}[language]}</h2>
-                      <ul>{post.guideRelations.map(({href,title}, index) => <li key={href + index}><a className="portal-related-post-title" href={href}>{title}</a></li>)}</ul>
+                      <ul>{post.guideRelations.map(({href,title}, index) => <li key={href + index}><Link className="portal-related-post-title" href={href}>{title}</Link></li>)}</ul>
                     </section>
                   ) : null}
                   {post.jobDetails ? (

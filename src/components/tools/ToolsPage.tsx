@@ -11,6 +11,7 @@
  */
 "use client";
 
+import Link from "next/link";
 import "./../../styles/legacy/components/portal/home/UpdatesSection.css";
 import "./../../styles/legacy/components/tools/ToolsPage.css";
 
@@ -130,7 +131,7 @@ export function ToolsPage() {
               {popularTags.length > 0 ? (
                 <div className="tools-popular-tags portal-post-taxonomy" aria-label="Popular tool tags">
                   {popularTags.map((tag) => (
-                    <a className="portal-custom-tag" href={`/tags/${createPostSlug(tag)}`} key={tag}>{tag}</a>
+                    <Link className="portal-custom-tag" href={`/tags/${createPostSlug(tag)}`} key={tag}>{tag}</Link>
                   ))}
                 </div>
               ) : null}
@@ -174,7 +175,7 @@ export function ToolsPage() {
                   const title = getLocalizedPostTitle(item, language);
                   return (
                     <div className="update-row tools-post-row" key={item.id}>
-                      <a
+                      <Link
                         className="tools-post-link"
                         href={`/tools/${item.slug || createPostSlug(item.title)}`}
                       >
@@ -183,7 +184,7 @@ export function ToolsPage() {
                           {title}
                           <small>{getLocalizedPostSummary(item, language)}</small>
                         </span>
-                      </a>
+                      </Link>
                       {utility ? (
                         <Button
                           type="button"

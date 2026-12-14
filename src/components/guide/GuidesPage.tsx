@@ -11,6 +11,7 @@
 // Cleanup Status: Cleanup Pending
 // Cleanup Info: Popular guide tags follow other category pages: ranked admin tags link to the shared tag route, with no local toggle or clear action. UI: 4 app-local components (GuidesCharacters, CategoryBadge, CategoryListingHeader, PortalFooter); SDK Select indirectly through CategoryListingHeader. SDK Chip/Badge inspected previously; native links match the category navigation pattern. CSS mapping: GuidesPage.css, UpdatesSection.css and shared taxonomy styles in PortalPostDetail.css. Legacy CSS and runtime verification pending. Four loading rows and shared PortalEmptyState with existing SDK category icon; localized empty description and scoped shared CSS for available-height alignment. Existing populated rows, filters, hero and actions preserved. Browser/build verification pending.
 
+import Link from "next/link";
 import "./../../styles/legacy/components/portal/home/UpdatesSection.css";
 import "./../../styles/legacy/components/guide/GuidesPage.css";
 
@@ -99,7 +100,7 @@ export function GuidesPage() {
                   aria-label={popularTagsLabel}
                 >
                   {popularTags.map((tag) => (
-                    <a className="portal-custom-tag" href={`/tags/${createPostSlug(tag)}`} key={tag}>{tag}</a>
+                    <Link className="portal-custom-tag" href={`/tags/${createPostSlug(tag)}`} key={tag}>{tag}</Link>
                   ))}
                 </div>
               ) : null}
@@ -126,7 +127,7 @@ export function GuidesPage() {
                 <PortalEmptyState title={data.error || "Unable to load content right now."} icon={categoryConfig["guides"].icon} />
               ) : visiblePosts.length ? (
                 visiblePosts.map((item) => (
-                  <a
+                  <Link
                     className="update-row"
                     key={item.id}
                     href={`/guides/${item.slug || createPostSlug(item.title)}`}
@@ -140,7 +141,7 @@ export function GuidesPage() {
                       {getLocalizedPostTitle(item, language)}
                       <small>{getLocalizedPostSummary(item, language)}</small>
                     </span>
-                  </a>
+                  </Link>
                 ))
               ) : data.loading ? (
                 <div

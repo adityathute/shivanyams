@@ -11,6 +11,7 @@
 // Cleanup Status: Cleanup Pending
 // Cleanup Info: Jobs listing reuses shared CategoryListingHeader, CategoryBadge, PortalEmptyState, JobsCharacters and PortalFooter; existing GovernmentJobIcon through categoryConfig. Four loading rows, responsive matching empty/error state, existing sorting, deadlines and hero retained. Legacy CSS mapping and browser/build verification pending.
 
+import Link from "next/link";
 import "./../../styles/legacy/components/portal/home/UpdatesSection.css";
 import "./../../styles/legacy/components/jobs/JobsPage.css";
 import { useMemo } from "react";
@@ -106,13 +107,13 @@ export function JobsPage() {
                   aria-label="Popular job tags"
                 >
                   {popularTags.map((tag) => (
-                    <a
+                    <Link
                       className="portal-custom-tag"
                       href={`/tags/${createPostSlug(tag)}`}
                       key={tag}
                     >
                       {tag}
-                    </a>
+                    </Link>
                   ))}
                 </div>
               ) : null}
@@ -182,7 +183,7 @@ export function JobsPage() {
                   const jobBadge = applicationDeadline ? getJobListingBadge(item, language) : null;
 
                   return (
-                    <a
+                    <Link
                       className={`update-row${applicationDeadline ? " update-row-has-deadline" : ""}`}
                       key={item.id}
                       href={`/jobs/${item.slug || createPostSlug(item.title)}`}
@@ -211,7 +212,7 @@ export function JobsPage() {
                           </time>
                         </span>
                       ) : null}
-                    </a>
+                    </Link>
                   );
                 })
               ) : !isLoading && !hasLoadError ? (

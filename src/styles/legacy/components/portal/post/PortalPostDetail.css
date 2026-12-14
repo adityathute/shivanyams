@@ -2228,6 +2228,7 @@
   color: var(--primary, #075be8);
 }
 
+.job-qualification-group[data-highlighted],
 .portal-education-post-card:has(> .portal-education-post-heading > .portal-education-post-highlight) {
   border-color: var(--primary, #075be8);
 }
@@ -4317,4 +4318,40 @@
     white-space: normal;
     vertical-align: middle;
   }
+}
+
+/* Job summaries share the existing post card palette and heading spacing. */
+.job-detail-summary {
+  min-width: 0;
+  border: 1px solid var(--border-color, #e5e7eb);
+  border-radius: 10px;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.job-detail-summary > h3 {
+  margin: 0;
+  padding: 7px 12px;
+  font-size: inherit;
+  background: var(--surface-muted, #f5f7fa);
+  border-radius: 10px 10px 0 0;
+}
+.job-detail-summary > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px 12px;
+  padding: 7px 12px;
+  border-top: 1px solid var(--border-color, #e5e7eb);
+}
+.job-detail-summary strong { flex: 0 1 145px; }
+.job-detail-summary span { flex: 1 1 190px; white-space: pre-line; }
+.job-detail-mobile { display: none; }
+.portal-education-post-card.job-qualification-group { padding: 8px 12px; }
+.job-qualification-group .portal-education-post-heading { margin-bottom: 3px; }
+.job-qualification-group ul { margin-block: 0; }
+.portal-post-wise-education-jump:disabled { cursor: default; color: inherit; }
+@media (max-width: 760px) {
+  .job-detail-summary { font-size: 13px; }
+  .job-detail-mobile { display: block; }
+  .portal-job-vacancy-table .job-detail-column { display: none; }
 }

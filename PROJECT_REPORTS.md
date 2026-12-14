@@ -11,6 +11,10 @@ Cleanup Info: Verified Python cleanup and initial service inventory. UI/SDK/cust
 -->
 # SHIVANYAMS V2 — Project Reports
 
+## v1.0.14 development — Job post details
+
+Grouped repeated requirements and qualifications by post number. Unique single-line values up to 40 characters use desktop columns. Mobile summaries preserve a compact vacancy table. Four helper tests and 54 isolated Chromium layouts passed. Full app integration pending.
+
 ## v1.0.14 development — Scheme benefit highlighting
 
 PortalPostDetail derives the existing monetary class from all three translations. Twelve isolated checks passed. Browser verification pending.

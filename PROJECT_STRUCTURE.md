@@ -11,6 +11,11 @@ Cleanup Info: Register shared workflow service; existing classifications retaine
 -->
 # SHIVANYAMS V2 — Complete Project Structure
 
+## Job details grouping
+
+- `src/components/portal/post/job-post-groups.ts` groups job requirements and formats post numbers for PortalPostDetail.
+- `src/components/portal/post/job-post-groups.test.mjs` covers ranges, partial data and column selection.
+
 **Repository:** `adityathute/shivanyams`  
 **Branch:** `shiv-v2`  
 **Source snapshot:** `d6737b8380a245c92a7f70fef4ed9b268a43bb67` (505 tracked paths before the new HTML audit script).

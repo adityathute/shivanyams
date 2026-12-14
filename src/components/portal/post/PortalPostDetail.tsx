@@ -11,6 +11,7 @@
  */
 "use client";
 
+import { detailField, groupPosts, postNumbers } from "./job-post-groups";
 import { beginPortalProgress } from "../../../lib/portal-progress";
 import { getPortalText } from "../../../i18n/dictionaries/portal-dictionary";
 import { withOutboundUtm } from "../utils/outbound-utm";
@@ -1830,9 +1831,10 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
   }, [post, data.loading, recommendedPosts, language]);
 
 
-  const jobAgeDetails = post?.jobDetails;
   const jobDetails = post?.jobDetails;
   const jobPosts = jobDetails?.posts || [];
+  const perPostAge = jobDetails?.age_mode === "per_post" && jobPosts.length > 0;
+  const jobAgeDetails = perPostAge ? jobPosts[0] : jobDetails;
   const linkedExams = category === "jobs" ? post?.relatedExams || [] : [];
   const isExamWorkflow = ["exams", "admit-cards", "results"].includes(category);
   const admitCard = category === "admit-cards" && post && "admitCard" in post ? post.admitCard : null;
@@ -2447,17 +2449,18 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
 
   const applicationFeeNote = getLocalizedText(
     language,
-    jobAgeDetails?.application_fee_note_en,
-    jobAgeDetails?.application_fee_note_mr,
-    jobAgeDetails?.application_fee_note_hi,
+    jobDetails?.application_fee_note_en,
+    jobDetails?.application_fee_note_mr,
+    jobDetails?.application_fee_note_hi,
   );
 
-  // Compare age limits (including their reference date) and notes independently.
+  const showCommonAgeDate = !perPostAge || jobPosts.every(entry =>
+    entry.age_as_on_date === jobPosts[0].age_as_on_date
+  );
   const commonPostAgeLimit = jobPosts.length > 0 && jobPosts.every(entry =>
     entry.age_criteria_type === jobPosts[0].age_criteria_type &&
     entry.age_min === jobPosts[0].age_min &&
     entry.age_max === jobPosts[0].age_max &&
-    (entry.age_as_on_date || "") === (jobPosts[0].age_as_on_date || "") &&
     (entry.eligible_dob_from || "") === (jobPosts[0].eligible_dob_from || "") &&
     (entry.eligible_dob_to || "") === (jobPosts[0].eligible_dob_to || "")
   );
@@ -2478,7 +2481,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
         ]
       : []),
 
-    ...(showCommonAgeLimit && !isTextOnlyAgeCriteria && jobAgeDetails?.age_as_on_date
+    ...(showCommonAgeDate && (!isTextOnlyAgeCriteria || perPostAge) && jobAgeDetails?.age_as_on_date
       ? [
           [
             getDetailLabel("ageAsOn", language),
@@ -3149,17 +3152,24 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                               };
                             });
 
-                            const showDepartment = rows.some((row) => hasValue(row.department));
-                            const showVacancies = rows.some((row) => hasValue(row.entry.vacancies));
-                            const showAge =
-                              !showCommonAgeLimit &&
-                              rows.some((row) => hasValue(row.ageValue) || hasValue(row.ageAsOn));
-                            const showAgeNote =
-                              !showCommonAgeNote &&
-                              rows.some((row) => hasValue(row.ageNote));
-                            const showPostFees = jobDetails.fee_mode === "per_post" && rows.some(
-                              (row) => row.fees.length > 0,
-                            );
+                            const showVacancies = rows.some(row => hasValue(row.entry.vacancies));
+                            const numbers = rows.map((row, index) => row.entry.post_number?.trim() || String(index + 1));
+                            const postLabel = (indexes: number[]) => postNumbers(indexes.map(index => numbers[index]));
+                            const education = groupPosts(rows.map(row => row.educationItems));
+                            const educationTargets = new Map<number, number>();
+                            for (const group of education) {
+                              for (const index of group.indexes) educationTargets.set(index, group.indexes[0]);
+                            }
+                            const highlightedPost = educationHighlight?.category === category && educationHighlight.slug === slug
+                              ? educationHighlight.index : -1;
+                            const fields = [
+                              detailField(getDetailLabel("department", language), "portal-post-wise-department", rows.map(row => row.department)),
+                              detailField(getDetailLabel("ageAsOn", language), "portal-job-age-date", rows.map(row => showCommonAgeDate ? "" : row.ageAsOn)),
+                              detailField(getDetailLabel("ageLimit", language), "portal-job-vacancy-age", rows.map(row => showCommonAgeLimit ? "" : row.ageValue)),
+                              detailField(getDetailLabel("ageNote", language), "portal-job-vacancy-age-note", rows.map(row => showCommonAgeNote ? "" : row.ageNote)),
+                              detailField(getDetailLabel("fee", language), "portal-job-vacancy-fee", rows.map(row => jobDetails.fee_mode === "per_post" ? row.fees.join("; ") : "")),
+                            ].filter(field => field.groups.length);
+                            const columns = fields.filter(field => field.inTable);
                             const totalVacancies = rows.every(row => hasValue(row.entry.vacancies))
                               ? rows.reduce((total, row) => total + Number(row.entry.vacancies), 0)
                               : hasValue(jobDetails.total_posts) ? Number(jobDetails.total_posts) : null;
@@ -3168,7 +3178,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                             const scrollToEducation = (index: number) => {
                               const targetId = jobDetails.education_mode === "common"
                                 ? getShortcutTargetId("qualification")
-                                : `portal-education-post-${index}`;
+                                : `portal-education-post-${educationTargets.get(index) ?? index}`;
                               const target = document.getElementById(targetId);
                               target?.scrollIntoView({
                                 behavior: "smooth",
@@ -3183,17 +3193,27 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
 
                             return (
                               <>
+                                {fields.map(field => (
+                                  <div key={field.className} className={`job-detail-summary${field.inTable ? " job-detail-mobile" : ""}`}>
+                                    <h3>{field.label}</h3>
+                                    {field.groups.map(({ items, indexes }) => (
+                                      <div key={indexes[0]}>
+                                        {indexes.length !== rows.length && (
+                                          <strong>{getDetailLabel("postNumber", language)} {postLabel(indexes)}</strong>
+                                        )}
+                                        <span>{items[0]}</span>
+                                      </div>
+                                    ))}
+                                  </div>
+                                ))}
                                 <div className="portal-post-wise-table-wrap">
-                                <table className={`portal-post-wise-table portal-job-vacancy-table ${showDepartment ? "has-department" : "without-department"}`}>
+                                <table className={`portal-post-wise-table portal-job-vacancy-table ${columns.some(field => field.className === "portal-post-wise-department") ? "has-department" : "without-department"}`}>
                                   <thead>
                                     <tr>
                                       <th className="portal-post-wise-number">{getDetailLabel("postNumber", language)}</th>
                                       <th className="portal-post-wise-name">{getDetailLabel("postName", language)}</th>
-                                      {showDepartment ? <th className="portal-post-wise-department">{getDetailLabel("department", language)}</th> : null}
                                       {showVacancies ? <th className="portal-post-wise-vacancies"><span className="portal-post-wise-vacancies-full">{getDetailLabel("vacancies", language)}</span><span className="portal-post-wise-vacancies-short">{getDetailLabel("vacanciesShort", language)}</span></th> : null}
-                                      {showAge ? <th className="portal-job-vacancy-age">{getDetailLabel("ageLimit", language)}</th> : null}
-                                      {showAgeNote ? <th className="portal-job-vacancy-age-note">{getDetailLabel("ageNote", language)}</th> : null}
-                                      {showPostFees ? <th className="portal-job-vacancy-fee">{getDetailLabel("fee", language)}</th> : null}
+                                      {columns.map(field => <th key={field.className} className={`job-detail-column ${field.className}`}>{field.label}</th>)}
                                     </tr>
                                   </thead>
                                   <tbody>
@@ -3203,26 +3223,25 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                                           <button
                                             type="button"
                                             className="portal-post-wise-education-jump"
+                                            disabled={jobDetails.education_mode === "common" ? !commonEducationItems.length : !educationTargets.has(index)}
                                             onClick={() => scrollToEducation(index)}
-                                            aria-label={`View educational qualification for post ${row.entry.post_number ?? index + 1}`}
+                                            aria-label={`${getDetailLabel("qualification", language)} — ${getDetailLabel("postNumber", language)} ${numbers[index]}`}
                                           >
-                                            {row.entry.post_number ?? index + 1}
+                                            {numbers[index]}
                                           </button>
                                         </td>
                                         <td className="portal-post-wise-name">
                                           <button
                                             type="button"
                                             className="portal-post-wise-education-jump"
+                                            disabled={jobDetails.education_mode === "common" ? !commonEducationItems.length : !educationTargets.has(index)}
                                             onClick={() => scrollToEducation(index)}
                                           >
                                             {row.postName}
                                           </button>
                                         </td>
-                                        {showDepartment ? <td className="portal-post-wise-department">{hasValue(row.department) ? row.department : "—"}</td> : null}
                                         {showVacancies ? <td className="portal-post-wise-vacancies">{hasValue(row.entry.vacancies) ? Number(row.entry.vacancies).toLocaleString("en-IN") : "—"}</td> : null}
-                                        {showAge ? <td className="portal-job-vacancy-age">{[row.ageValue, row.ageAsOn ? `${getDetailLabel("ageAsOn", language)}: ${row.ageAsOn}` : ""].filter(hasValue).join(" · ") || "—"}</td> : null}
-                                        {showAgeNote ? <td className="portal-job-vacancy-age-note">{hasValue(row.ageNote) ? row.ageNote : "—"}</td> : null}
-                                        {showPostFees ? <td className="portal-job-vacancy-fee">{row.fees.length ? row.fees.join("; ") : "—"}</td> : null}
+                                        {columns.map(field => <td key={field.className} className={`job-detail-column ${field.className}`}>{field.values[index]}</td>)}
                                       </tr>
                                     ))}
                                   </tbody>
@@ -3230,11 +3249,8 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                                     <tr>
                                       <td></td>
                                       <th className="portal-post-wise-name portal-post-wise-total-label">{getDetailLabel("total", language)}</th>
-                                      {showDepartment ? <td className="portal-post-wise-department"></td> : null}
                                       <th className="portal-post-wise-vacancies">{totalVacancies.toLocaleString("en-IN")}</th>
-                                      {showAge ? <td></td> : null}
-                                      {showAgeNote ? <td></td> : null}
-                                      {showPostFees ? <td></td> : null}
+                                      {columns.map(field => <td key={field.className} className="job-detail-column" />)}
                                     </tr>
                                   </tfoot> : null}
                                 </table>
@@ -3254,35 +3270,26 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                               {jobDetails.education_mode === "per_post" && rows.some((row) => row.educationItems.length) ? (
                                 <div id={getShortcutTargetId("qualification")} className="portal-job-detail-group portal-education-details" data-job-shortcut-target={category === "jobs" || undefined}>
                                   <h3>{renderPostSectionHeading("qualification", language)}</h3>
-                                  {rows.map((row, rowIndex) => row.educationItems.length ? (
+                                  {education.map(({ items, indexes }) => (
                                     <div
-                                      id={`portal-education-post-${rowIndex}`}
-                                      className="portal-education-post-card"
-                                      key={row.entry.id || row.entry.post_number || rowIndex}
+                                      id={`portal-education-post-${indexes[0]}`}
+                                      className="portal-education-post-card job-qualification-group"
+                                      data-highlighted={indexes.includes(highlightedPost) || undefined}
+                                      key={indexes[0]}
                                     >
-                                      <div className="portal-education-post-heading">
-                                        <strong className={educationHighlight?.category === category && educationHighlight.slug === slug && educationHighlight.index === rowIndex ? "portal-education-post-highlight" : undefined}>
-                                          <span className="portal-education-post-number-label">{getDetailLabel("postNumber", language)}</span>{" "}
-                                          <span className="portal-education-post-number">{row.entry.post_number ?? rowIndex + 1}.</span>{" "}
-                                          <span className="portal-education-post-name">{row.postName || "—"}</span>
-                                        </strong>
-                                        {row.entry.vacancies != null ? (
-                                          <>{" "}
-                                          <span className="portal-education-post-vacancies">
-                                            {Number(row.entry.vacancies).toLocaleString(language === "mr" ? "mr-IN" : language === "hi" ? "hi-IN" : "en-IN")} {getDetailLabel(Number(row.entry.vacancies) === 1 ? "vacancy" : "vacancies", language)}
-                                          </span></>
-                                        ) : null}
-                                        {row.department ? (
-                                          <div className="portal-education-post-department">{row.department}</div>
-                                        ) : null}
-                                      </div>
+                                      {indexes.length !== rows.length && (
+                                        <div className="portal-education-post-heading">
+                                          <strong className={indexes.includes(highlightedPost) ? "portal-education-post-highlight" : undefined}>
+                                            {getDetailLabel("postNumber", language)} {postLabel(indexes)}
+                                            {indexes.length === 1 && ` — ${rows[indexes[0]].postName}`}
+                                          </strong>
+                                        </div>
+                                      )}
                                       <ul>
-                                        {row.educationItems.map((item, itemIndex) => (
-                                          <li key={itemIndex}>{item}</li>
-                                        ))}
+                                        {items.map((item, itemIndex) => <li key={itemIndex}>{item}</li>)}
                                       </ul>
                                     </div>
-                                  ) : null)}
+                                  ))}
                                 </div>
                               ) : null}
                               </>

@@ -1538,31 +1538,35 @@
   }
 }
 
-/* Leave title space on phones and match Latest Updates on larger screens. */
+/* Leave title space on phones and match Latest Updates on larger screens.
+   Search uses the same per-category date/badge widths, including mixed results. */
 .category-listing-page #updates .update-row-exam-application,
-.admit-page #updates .update-row-workflow-date {
+.admit-page #updates .update-row-workflow-date,
+.search-directory-page #updates .update-row:is(.update-row-exam-application, .update-row-admit-schedule) {
   --listing-date-width: 180px;
 }
 @media (min-width: 761px) and (max-width: 1100px) {
   .category-listing-page #updates .update-row-exam-application,
-  .admit-page #updates .update-row-workflow-date {
+  .admit-page #updates .update-row-workflow-date,
+  .search-directory-page #updates .update-row:is(.update-row-exam-application, .update-row-admit-schedule) {
     --listing-date-width: 160px;
   }
 }
 @media (max-width: 760px) {
   .category-listing-page #updates .update-row-exam-application,
   .admit-page #updates .update-row-workflow-date,
+  .search-directory-page #updates .update-row:is(.update-row-exam-application, .update-row-admit-schedule),
   .home-updates-stretch .updates-panel-home .update-list > .update-row:is(.update-row-admit-schedule, .update-row-exam-application).update-row-has-deadline:not(:has(> .utility-tool-icon)) {
     --listing-date-width: clamp(126px, 40vw, 164px);
     --home-update-date-width: var(--listing-date-width);
   }
 }
 
-:is(.jobs-page, .exams-page, .exam-page, .admit-page, .results-page) #updates .update-list > .update-row.update-row-has-deadline {
+:is(.jobs-page, .exams-page, .exam-page, .admit-page, .results-page, .search-directory-page) #updates .update-list > .update-row.update-row-has-deadline {
   grid-template-columns: max-content minmax(0, 1fr) var(--listing-date-width, 116px);
   align-items: center;
 }
-:is(.jobs-page, .exams-page, .exam-page, .admit-page, .results-page) #updates .update-list > .update-row.update-row-has-deadline > .update-deadline-group {
+:is(.jobs-page, .exams-page, .exam-page, .admit-page, .results-page, .search-directory-page) #updates .update-list > .update-row.update-row-has-deadline > .update-deadline-group {
   display: flex;
   flex-direction: column-reverse;
   grid-column: 3;
@@ -1579,7 +1583,7 @@
   gap: 4px;
   text-align: center;
 }
-:is(.jobs-page, .exams-page, .exam-page, .admit-page, .results-page) #updates .update-list > .update-row.update-row-has-deadline > .update-deadline-group > .update-application-deadline {
+:is(.jobs-page, .exams-page, .exam-page, .admit-page, .results-page, .search-directory-page) #updates .update-list > .update-row.update-row-has-deadline > .update-deadline-group > .update-application-deadline {
   display: block;
   flex: 0 0 auto;
   width: 100%;
@@ -1587,7 +1591,7 @@
   margin: 0;
   text-align: center;
 }
-:is(.jobs-page, .exams-page, .exam-page, .admit-page, .results-page) #updates .update-list > .update-row.update-row-has-deadline > .update-deadline-group > .update-deadline-extended {
+:is(.jobs-page, .exams-page, .exam-page, .admit-page, .results-page, .search-directory-page) #updates .update-list > .update-row.update-row-has-deadline > .update-deadline-group > .update-deadline-extended {
   display: inline-flex;
   flex: 0 0 auto;
   align-self: center;
@@ -1599,7 +1603,7 @@
   text-align: center;
   white-space: normal;
 }
-:is(.jobs-page, .exams-page, .exam-page, .admit-page, .results-page) #updates .update-list > .update-row.update-row-has-deadline .update-workflow-schedule {
+:is(.jobs-page, .exams-page, .exam-page, .admit-page, .results-page, .search-directory-page) #updates .update-list > .update-row.update-row-has-deadline .update-workflow-schedule {
   display: block;
   width: 100%;
   text-align: center;
@@ -1607,10 +1611,10 @@
   overflow-wrap: normal;
 }
 @media (max-width: 760px) {
-  :is(.jobs-page, .exams-page, .exam-page, .admit-page, .results-page) #updates .update-list > .update-row.update-row-has-deadline {
+  :is(.jobs-page, .exams-page, .exam-page, .admit-page, .results-page, .search-directory-page) #updates .update-list > .update-row.update-row-has-deadline {
     grid-template-columns: minmax(0, 1fr) var(--listing-date-width, 116px);
   }
-  :is(.jobs-page, .exams-page, .exam-page, .admit-page, .results-page) #updates .update-list > .update-row.update-row-has-deadline > .update-deadline-group {
+  :is(.jobs-page, .exams-page, .exam-page, .admit-page, .results-page, .search-directory-page) #updates .update-list > .update-row.update-row-has-deadline > .update-deadline-group {
     grid-column: 2;
     width: var(--listing-date-width, 116px);
     min-width: var(--listing-date-width, 116px);

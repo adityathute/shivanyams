@@ -119,3 +119,18 @@ class AdvancedStatisticsTests(TestCase):
         self.assertEqual(data["youtube_samples"], 1)
         self.assertEqual(data["youtube_average_coverage"], 25)
         self.assertEqual(data["video_samples"], 0)
+
+
+    def test_low_volume_alert_and_received_sample_coverage(self):
+        today = timezone.localtime(self.now).replace(hour=0, minute=0, second=0, microsecond=0)
+        for days in range(2, 9):
+            self.view("browser", today - timedelta(days=days))
+        self.activity()
+        PortalActivity.objects.all().update(started_at=self.now - timedelta(seconds=5))
+        data = statistics_payload("30", now=self.now, include_v2=True)["dashboard_v2"]["advanced"]
+        self.assertEqual(data["activity"]["page_samples_received"], 1)
+        self.assertEqual(data["activity"]["page_samples_without_duration"], 1)
+        self.assertEqual(data["activity"]["measured_page_visits"], 0)
+        self.assertEqual(data["anomalies"]["baseline_daily_median"], 1)
+        self.assertIn("no_public_views", [row["code"] for row in data["anomalies"]["alerts"]])
+        self.assertEqual(len(data["anomalies"]["daily_baseline"]), 8)

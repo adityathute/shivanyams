@@ -6,6 +6,8 @@ from urllib.parse import urlencode, urlsplit, urlunsplit
 from urllib.request import Request
 
 from django.conf import settings
+from django.utils import timezone
+from django.utils.dateparse import parse_datetime
 from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -46,9 +48,30 @@ def auth_account_page(token, page=1):
     }
 
 
+def complete_legacy_accounts(page):
+    """Only use a complete single-page directory; never infer missing accounts."""
+    if not page.get("available") or page.get("has_next") or len(page.get("results", [])) != page["total"]:
+        return None
+    rows = []
+    seen = set()
+    for row in page["results"]:
+        try:
+            stamp = parse_datetime(row["date_joined"])
+        except (KeyError, TypeError, ValueError, OverflowError):
+            return None
+        identity = row.get("id")
+        if not isinstance(identity, (str, int)) or identity in seen or stamp is None or timezone.is_naive(stamp):
+            return None
+        seen.add(identity)
+        rows.append((row, stamp))
+    return rows
+
+
 def auth_statistics(token, start=None, end=None):
     # New dedicated endpoint prevents an older Auth server silently ignoring
     # a date query and returning an incorrect all-time registration count.
+    reason = "Auth registration endpoint is not configured."
+    legacy_allowed = False
     base = urlsplit(settings.AUTH_ME_URL)
     suffix = "/auth/me/"
     if (isinstance(token, str) and token and not any(char.isspace() for char in token)
@@ -70,15 +93,28 @@ def auth_statistics(token, start=None, end=None):
                         "new_registrations": payload["new_registrations"],
                         "available": True, "reason": None,
                         "new_registrations_reason": "Existing Auth accounts created in the selected period; deleted accounts are not retained."}
-        except (HTTPError, URLError, OSError, ValueError):
-            pass
+            reason = "Auth registration endpoint returned an invalid response."
+        except HTTPError as exc:
+            legacy_allowed = exc.code in (404, 405)
+            reason = ("Auth registration endpoint requires an updated service." if legacy_allowed else
+                      "Auth registration endpoint denied access (users.read required)." if exc.code in (401, 403)
+                      else "Auth registration endpoint returned HTTP " + str(exc.code) + ".")
+        except (URLError, OSError, ValueError):
+            reason = "Auth registration service could not be reached or decoded."
     page = auth_account_page(token)
+    legacy = complete_legacy_accounts(page) if legacy_allowed and end is not None else None
+    if legacy is not None:
+        return {"total_registered_users": page["total"],
+                "new_registrations": sum((start is None or stamp >= start) and stamp < end for _, stamp in legacy),
+                "available": True, "reason": None,
+                "new_registrations_reason": "Calculated from the complete Auth account directory; deleted accounts are not retained.",
+                "registration_source": "complete_legacy_directory"}
     return {
         "total_registered_users": page["total"],
         "new_registrations": None,
         "available": page["available"],
         "reason": page.get("reason"),
-        "new_registrations_reason": "Registration statistics require the updated Auth service and users.read permission.",
+        "new_registrations_reason": reason,
     }
 
 
@@ -101,7 +137,30 @@ def filtered_auth_account_page(token, page, limit, filters, start, end):
     try:
         with urlopen(request, timeout=settings.AUTH_REQUEST_TIMEOUT) as response:
             payload = json.loads(response.read().decode("utf-8"))
-    except (HTTPError, URLError, OSError, ValueError):
+    except HTTPError as exc:
+        if exc.code not in (404, 405):
+            return unavailable
+        legacy = complete_legacy_accounts(auth_account_page(token))
+        if legacy is None:
+            return unavailable
+        if filters["scope"] == "registrations":
+            legacy = [(row, stamp) for row, stamp in legacy if (start is None or stamp >= start) and stamp < end]
+        scope_total = len(legacy)
+        term = filters.get("q", "").casefold()
+        if term:
+            legacy = [(row, stamp) for row, stamp in legacy if any(
+                term in str(row.get(key) or "").casefold() for key in ("email", "first_name", "last_name"))]
+        for key, field in (("active", "is_active"), ("verified", "email_verified")):
+            if filters.get(key):
+                legacy = [(row, stamp) for row, stamp in legacy if row.get(field) is (filters[key] == "yes")]
+        sort = filters.get("sort", "newest")
+        legacy.sort(key=lambda item: (str(item[0].get("email") or "").casefold() if sort.startswith("email") else item[1],
+                                      str(item[0]["id"])), reverse=sort in ("newest", "email_desc"))
+        offset = (page - 1) * limit
+        return {"available": True, "total": len(legacy), "scope_total": scope_total, "page": page, "limit": limit,
+                "has_next": offset + limit < len(legacy), "end": end, "snapshot": filters["scope"] == "all",
+                "results": [row for row, _ in legacy[offset:offset + limit]]}
+    except (URLError, OSError, ValueError):
         return unavailable
     if not isinstance(payload, dict) or payload.get("schema_version") != 1:
         return unavailable

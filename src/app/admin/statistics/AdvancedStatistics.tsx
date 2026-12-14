@@ -162,6 +162,7 @@ export function AnomalyStatistics({data}:Props) {
   return <>
     <h2>Traffic Alerts &amp; Anomalies</h2>
     <Cards label="Anomaly baseline" cards={[
+      {label:"Today's Public Views",value:a.today_views,note:"Current partial local calendar day"},
       {label:"Yesterday's Public Views",value:a.yesterday_views,note:"Last complete local calendar day"},
       {label:"Previous Seven-day Median",value:a.baseline_daily_median,note:"Seven complete days before yesterday"},
       {label:"Yesterday's Bot Events",value:a.yesterday_bot_events,note:"Excluded website tracking"},
@@ -169,20 +170,25 @@ export function AnomalyStatistics({data}:Props) {
       {label:"Yesterday's Unknown Events",value:a.yesterday_unknown_events,note:"Excluded website tracking"},
     ]}/>
     <section className="statistics-definition-panel" aria-label="Current anomaly alerts">
-      <dl>{a.alerts.length?a.alerts.map(alert=><div key={alert.code}><dt>{title(alert.code)} · Review</dt><dd>{alert.message}</dd></div>):<div><dt>{a.baseline_daily_median < 10 ? "Limited traffic baseline" : "No configured alerts triggered"}</dt><dd>{a.baseline_daily_median < 10 ? "The seven-day median is below 10 views. Spike/drop rules require more recorded traffic." : "The recorded traffic did not meet the configured alert thresholds."}</dd></div>}
+      <dl>{a.alerts.length?a.alerts.map(alert=><div key={alert.code}><dt>{title(alert.code)} · {alert.severity==="info"?"Information":"Review"}</dt><dd>{alert.message}</dd></div>):<div><dt>{a.baseline_daily_median < 10 ? "Limited traffic baseline" : "No configured alerts triggered"}</dt><dd>{a.baseline_daily_median < 10 ? "The seven-day median is below 10 views. Spike/drop rules require more recorded traffic." : "The recorded traffic did not meet the configured alert thresholds."}</dd></div>}
       {!data?.geography.available&&<div><dt>GeoIP unavailable</dt><dd>Location data cannot be classified without the local database.</dd></div>}
       </dl>
     </section>
+    {a.daily_baseline && <Chart label="Eight complete days of public traffic" note="Zero-view days included" rows={a.daily_baseline.map(row=>({id:row.day,label:row.day,value:row.views}))}/>}
     <Note>{a.definition}</Note>
     <h2>Proxy &amp; VPN Classification</h2>
     <Cards label="Anonymous network coverage" cards={[
+      {label:"Public IP Views Eligible",value:data?.anonymous_networks?.eligible_public_ip_views,note:"Public addresses within lookup budget"},
+      {label:"Private / Local IP Views",value:data?.anonymous_networks?.nonpublic_ip_views,note:"Not eligible for anonymous-IP lookup"},
+      {label:"Missing IP Views",value:data?.anonymous_networks?.missing_ip_views,note:"No recorded IP"},
+      {label:"Unchecked / Over Budget",value:data?.anonymous_networks?.unprocessed_ip_views,note:"Outside bounded IP grouping"},
       {label:"Checked Website Views",value:data?.anonymous_networks?.checked_views,note:"Public IP lookups in the selected period"},
       {label:"Listed Anonymous Network Views",value:data?.anonymous_networks?.listed_views,note:"Listed by the configured local database"},
       {label:"Not Listed",value:data?.anonymous_networks?.not_listed_views,note:"Not proof of a direct connection"},
       {label:"Unclassified Views",value:data?.anonymous_networks?.unclassified_views,note:"Missing, private or unchecked addresses"},
     ]}/>
-    {data?.anonymous_networks?.available ? <Chart label="Network classifications" note="Categories may overlap" rows={data.anonymous_networks.categories.map(row=>({id:row.category,label:title(row.category),value:row.views}))}/> :
-      <div className="statistics-error" role="status">{data?.anonymous_networks?.reason ?? "Configure a compatible local Anonymous IP database."}</div>}
+    {data?.anonymous_networks?.available && data.anonymous_networks.checked_views>0 ? <Chart label="Network classifications" note="Categories may overlap" rows={data.anonymous_networks.categories.map(row=>({id:row.category,label:title(row.category),value:row.views}))}/> :
+      <div className="statistics-error" role="status">{data?.anonymous_networks?.reason ?? "No eligible public IP results yet. Configure a compatible local Anonymous IP database."}</div>}
     {data?.anonymous_networks && <Note>{data.anonymous_networks.definition}</Note>}
   </>;
 }

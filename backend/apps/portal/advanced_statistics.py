@@ -216,7 +216,9 @@ def category_activity(start, now, identities):
 
 def measured_activity(start, now):
     samples = scoped(PortalActivity.objects.all(), start, now, "started_at")
-    pages = samples.filter(kind="page", elapsed_seconds__gt=0)
+    started_pages = samples.filter(kind="page")
+    pages = started_pages.filter(elapsed_seconds__gt=0)
+    page_starts = started_pages.count()
     session_groups = defaultdict(list)
     count = active_seconds = scroll_total = scroll_count = guide_count = guide_end = video_count = video_total = 0
     guide_active = guide_scroll_samples = 0
@@ -289,7 +291,8 @@ def measured_activity(start, now):
     ).order_by("-confirmations", "path")[:20])
     embedded_average = embedded.aggregate(average=Avg("video_percent"))["average"]
     tools = list(samples.filter(kind="tool").order_by().values("tool_key").annotate(total=Count("pk")).order_by("-total", "tool_key"))
-    return {"measured_page_visits": count, "foreground_seconds": active_seconds,
+    return {"page_samples_received": page_starts, "page_samples_without_duration": page_starts - count,
+            "measured_page_visits": count, "foreground_seconds": active_seconds,
             "average_engagement_seconds": ratio(active_seconds, count),
             "measured_sessions": sessions, "average_observed_session_seconds": ratio(span, sessions),
             "ended_sample_sessions": completed, "short_single_page_percent": ratio(short * 100, completed),
@@ -319,6 +322,8 @@ def anomaly_report(now):
     baseline = median([counts.get((start + timedelta(days=day)).date(), 0) for day in range(7)])
     last = counts.get(yesterday.date(), 0)
     alerts = []
+    if 0 < baseline < 10 and last == 0:
+        alerts.append({"code": "no_public_views", "severity": "info", "message": "No public views were recorded yesterday despite a positive recent median. Low volume: check tracking or normal traffic variation; this is not a confirmed outage."})
     if baseline >= 10 and last >= baseline * 3:
         alerts.append({"code": "traffic_spike", "severity": "review", "message": "Yesterday's public views were at least 3× the prior seven-day median."})
     if baseline >= 10 and last <= baseline * 0.25:
@@ -334,7 +339,12 @@ def anomaly_report(now):
         alerts.append({"code": "unknown_share", "severity": "review", "message": "At least 25% of yesterday's classified website tracking events were unknown."})
     if admin >= 20 and denominator and admin / denominator >= 0.5:
         alerts.append({"code": "admin_share", "severity": "review", "message": "At least half of yesterday's classified website events were admin events; excluded from public totals."})
+    today_views = WebsiteView.objects.filter(viewed_at__gte=today, viewed_at__lt=now).count()
+    daily = [{"day": (start + timedelta(days=i)).date().isoformat(),
+              "views": counts.get((start + timedelta(days=i)).date(), 0)} for i in range(8)]
     return {"alerts": alerts, "yesterday_views": last, "baseline_daily_median": baseline,
+            "today_views": today_views, "daily_baseline": daily,
+            "baseline_nonzero_days": sum(row["views"] > 0 for row in daily[:-1]),
             "yesterday_bot_events": bot, "yesterday_admin_events": admin, "yesterday_unknown_events": unknown,
             "definition": "Heuristic alerts for yesterday versus seven preceding complete days. Minimum sample thresholds avoid small-volume noise. No alert does not prove absence of abuse. IP classification coverage is reported separately."}
 

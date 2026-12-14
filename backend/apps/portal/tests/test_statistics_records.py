@@ -300,3 +300,29 @@ class StatisticsAuthTests(TestCase):
         self.assertEqual((payload["total"], payload["scope_total"]), (1, 3))
         self.assertIn("/api/v1/users/statistics/records/?", opened.call_args.args[0].full_url)
         self.assertIn("scope=registrations", opened.call_args.args[0].full_url)
+
+
+    @override_settings(AUTH_ME_URL="https://auth.example.invalid/api/v1/auth/me/")
+    @patch("apps.portal.statistics_auth.urlopen")
+    def test_legacy_registration_count_requires_complete_directory(self, opened):
+        from urllib.error import HTTPError
+
+        from apps.portal.statistics_auth import auth_statistics
+
+        end = timezone.now()
+        start = end - timedelta(days=7)
+        missing = HTTPError("https://auth.example.invalid/", 404, "Missing", {}, None)
+        result = MagicMock()
+        result.__enter__.return_value.read.return_value = json.dumps({
+            "count": 2, "next": None, "results": [
+                {"id": "one", "date_joined": start.isoformat()},
+                {"id": "two", "date_joined": end.isoformat()},
+            ],
+        }).encode()
+        opened.side_effect = [missing, result]
+        self.assertEqual(auth_statistics("verified-token", start, end)["new_registrations"], 1)
+        result.__enter__.return_value.read.return_value = json.dumps({
+            "count": 3, "next": "next", "results": [{"id": "one", "date_joined": start.isoformat()}],
+        }).encode()
+        opened.side_effect = [missing, result]
+        self.assertIsNone(auth_statistics("verified-token", start, end)["new_registrations"])

@@ -22,6 +22,7 @@ export type AdvancedStatistics = {
     schedule: Record<string,number>; definition:string;
   };
   activity: {
+    page_samples_received?:number; page_samples_without_duration?:number;
     measured_page_visits:number; foreground_seconds:number; average_engagement_seconds:number|null;
     measured_sessions:number; average_observed_session_seconds:number|null; ended_sample_sessions:number;
     short_single_page_percent:number|null; scroll_samples:number; average_scroll_percent:number|null;
@@ -37,11 +38,13 @@ export type AdvancedStatistics = {
   anonymous_networks?: {
     available:boolean; total_views:number; checked_views:number; unclassified_views:number;
     listed_views:number|null; not_listed_views:number|null;
+    missing_ip_views?:number; nonpublic_ip_views?:number; invalid_ip_views?:number; eligible_public_ip_views?:number; unprocessed_ip_views?:number;
     categories:{category:string;views:number}[]; reason?:string|null; definition:string;
   };
   anomalies: {
     alerts:{code:string;severity:string;message:string}[]; yesterday_views:number; baseline_daily_median:number;
     yesterday_bot_events:number; yesterday_admin_events:number; yesterday_unknown_events:number; definition:string;
+    today_views?:number; baseline_nonzero_days?:number; daily_baseline?:{day:string;views:number}[];
   };
 };
 

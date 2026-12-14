@@ -841,7 +841,7 @@
   justify-self: start;
   max-width: 100%;
 }
-.related-saved-page
+.related-saved-page:where(:not(.search-directory-page))
   .jobs-updates
   .update-list
   > .update-row
@@ -855,7 +855,7 @@
   max-width: 100%;
   min-width: 0;
 }
-.related-saved-page
+.related-saved-page:where(:not(.search-directory-page))
   .jobs-updates
   .update-list
   > .update-row
@@ -873,7 +873,7 @@
   line-height: 1.2;
   white-space: nowrap;
 }
-.related-saved-page
+.related-saved-page:where(:not(.search-directory-page))
   .jobs-updates
   .update-list
   > .update-row
@@ -916,7 +916,7 @@
   color: #a9b7c8;
 }
 [data-theme="dark"]
-  .related-saved-page
+  .related-saved-page:where(:not(.search-directory-page))
   .jobs-updates
   .update-list
   > .update-row
@@ -962,7 +962,7 @@
     small {
     display: none;
   }
-  .related-saved-page
+  .related-saved-page:where(:not(.search-directory-page))
     .jobs-updates
     .update-list
     > .update-row
@@ -974,7 +974,7 @@
     grid-column: 3;
     justify-self: end;
   }
-  .related-saved-page
+  .related-saved-page:where(:not(.search-directory-page))
     .jobs-updates
     .update-list
     > .update-row
@@ -982,7 +982,7 @@
     display: block;
     font-size: 13px;
   }
-  .related-saved-page
+  .related-saved-page:where(:not(.search-directory-page))
     .jobs-updates
     .update-list
     > .update-row

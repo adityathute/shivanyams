@@ -48,49 +48,61 @@ test("assign only variable fields to the correct department cards", () => {
 });
 
 const education = rows.map((row, i) => ({
-  ...row, postName: row.identity, educationIdentity: String(i), educationItems: [String(i)],
+  ...row, educationItems: [String(i)],
   details: [{ key: "age", value: i < 10 ? "21–28" : "24–30" }],
 }));
-const layout = (records, designation = "") => qualificationLayout(records, vacancyGroups(records), designation);
+const layout = records => qualificationLayout(records, vacancyGroups(records));
 
-test("one age per title with independent post and department targets", () => {
+test("grouped vacancy table retains individual qualification and department targets", () => {
   const result = layout(education);
-  assert.deepEqual(result.cards.map(card => [card.total, card.blocks.length, card.common[0].value]),
-    [[90, 10, "21–28"], [30, 12, "24–30"]]);
-  assert.equal(result.groupTargets.get(10), "portal-education-group-10");
+  assert.equal(result.cards.length, 22);
+  assert.equal(result.groupTargets.get(10), "portal-education-post-10");
   assert.equal(result.targets.get(11), "portal-education-post-11");
-  assert.ok(result.cards.every(card => card.blocks.every(block => !block.details.length)));
+  assert.equal(result.cards[0].details[0].value, "21–28");
+  assert.equal(result.cards[10].details[0].value, "24–30");
+  assert.deepEqual(vacancyGroups(education).map(group => group.subtotal), [90, 30]);
 });
 
-test("partial requirements preserve exceptions and post number gaps", () => {
+test("partial requirements stay inside each card, including repeated ages and notes", () => {
   const records = education.slice(0, 14).map((row, i) => ({
     ...row, identity: String(i), department: "",
-    details: [{ key: "age", value: i === 10 ? "30" : i === 11 ? "28" : "38" }],
+    details: [{ key: "age", value: i === 10 ? "30" : i === 11 ? "28" : "38" },
+      { key: "note", value: i === 10 ? "Different note" : "Reserved relaxation" }],
   }));
   const result = layout(records);
-  assert.equal(result.summaries.length, 1);
-  assert.equal(compactPostNumbers(result.summaries[0].indexes.map(i => String(i + 1).padStart(2,"0"))), "01–10, 13 & 14");
-  assert.equal(result.cards[10].blocks[0].details[0].value, "30");
-  assert.equal(result.cards[11].blocks[0].details[0].value, "28");
+  assert.equal(result.cards.length, 14);
+  assert.deepEqual(result.cards.map(card => card.index), records.map((_, i) => i));
+  assert.equal(result.cards[0].details[0].value, "38");
+  assert.equal(result.cards[10].details[0].value, "30");
+  assert.equal(result.cards[11].details[0].value, "28");
+  assert.equal(result.cards[13].details[1].value, "Reserved relaxation");
 });
 
-test("shared qualification links merge only exact records, keeping reference text separate", () => {
+test("identical education still retains separate post cards and jump targets", () => {
   const records = education.slice(0, 4).map((row, i) => ({
-    ...row, department: "", identity: String(i), educationItems: ["SSC"], educationIdentity: "SSC",
+    ...row, department: "", identity: String(i), educationItems: ["SSC"],
+  }));
+  const result = layout(records);
+  assert.equal(result.cards.length, 4);
+  assert.notEqual(result.targets.get(3), result.targets.get(0));
+});
+
+test("common fields stay outside cards; blank rows are omitted and text-only details remain", () => {
+  const fields = [
+    { key: "age", field: splitRequirement(["38", "38", "38"]) },
+    { key: "note", field: splitRequirement(["", "Text-only eligibility", ""]) },
+  ];
+  const details = requirementsByPost(3, fields);
+  const records = education.slice(0, 3).map((row, index) => ({
+    ...row, educationItems: [], details: details[index],
   }));
   const result = layout(records);
   assert.equal(result.cards.length, 1);
-  assert.equal(result.targets.get(3), result.targets.get(0));
-  assert.equal(layout(records.map(row => ({...row, educationIdentity:"See section 2.4", educationItems:["See section 2.4"]}))).cards.length, 4);
-  assert.equal(layout(records.map((row,i) => i === 3 ? {...row, educationIdentity:"SSC / different translation"} : row)).cards.length, 2);
+  assert.deepEqual(result.cards[0].details, [{ key: "note", value: "Text-only eligibility" }]);
+  assert.equal(result.groupTargets.get(0), "portal-education-post-1");
+  assert.equal(result.targets.has(0), false);
 });
 
-test("preserve separate specialties under an explicit rank or shared designation", () => {
-  const records = education.slice(0, 4).map((row, i) => ({
-    ...row, identity: String(i), department: "", postName: (i < 2 ? "Manager" : "Senior Manager") + " — " + i,
-  }));
-  assert.deepEqual(layout(records).cards.map(card => card.title), ["Manager","Senior Manager"]);
-  const disciplines = records.map((row,i) => ({...row, postName:String(i), department:"Engineering"}));
-  assert.equal(layout(disciplines, "GET").cards[0].total, 64);
-  assert.equal(layout(disciplines).cards.length, 4);
+test("compact post number formatting remains available", () => {
+  assert.equal(compactPostNumbers(["01", "02", "03", "05", "06"]), "01–03, 05 & 06");
 });

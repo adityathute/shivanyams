@@ -39,6 +39,11 @@ export function isVerifiedVideoDate(value: unknown): value is string {
   return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
 }
 
+// The public date and VideoObject share the same original provider date.
+export function getVideoPublicationDate(category: string, value: unknown): string | null {
+  return category === "videos" && isVerifiedVideoDate(value) ? value : null;
+}
+
 type VideoStructuredDataInput = {
   name: string;
   description: string;

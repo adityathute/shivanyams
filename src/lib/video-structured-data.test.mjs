@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { buildVideoStructuredData, isVerifiedVideoDate } from "./video-availability.ts";
+import { buildVideoStructuredData, getVideoPublicationDate, isVerifiedVideoDate } from "./video-availability.ts";
 
 const base = {
   name: "Example tutorial",
@@ -36,4 +36,16 @@ test("native video uses contentUrl instead of an invented embed", () => {
   const data = buildVideoStructuredData({ ...base, embedUrl: "", contentUrl: "https://example.com/tutorial.mp4" });
   assert.equal(data.contentUrl, "https://example.com/tutorial.mp4");
   assert.equal(Object.hasOwn(data, "embedUrl"), false);
+});
+
+test("visible publication date is limited to videos and uses the original date in schema", () => {
+  const date = getVideoPublicationDate("videos", base.uploadDate);
+  assert.equal(date, base.uploadDate);
+  assert.equal(buildVideoStructuredData({ ...base, uploadDate: date }).uploadDate, date);
+  for (const category of ["jobs", "schemes", "exams", "admit-cards", "results", "guides", "tools"]) {
+    assert.equal(getVideoPublicationDate(category, base.uploadDate), null);
+  }
+  for (const value of [undefined, null, "", "2023-02-29", "2020-02-29T00:00:00Z"]) {
+    assert.equal(getVideoPublicationDate("videos", value), null);
+  }
 });

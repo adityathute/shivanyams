@@ -77,7 +77,7 @@ import { getVideoLanguageLabels, getVideoProvider } from "../../videos/VideoCard
 import { GuideCompletion } from "../../analytics/GuideCompletion";
 import { MeasuredYouTube } from "../../analytics/MeasuredYouTube";
 import { VideosSection } from "../../videos/VideosSection";
-import { buildVideoStructuredData, getYouTubeThumbnail, isPublicVideoAvailable, validVideoUrl } from "../../../lib/video-availability";
+import { buildVideoStructuredData, getVideoPublicationDate, getYouTubeThumbnail, isPublicVideoAvailable, validVideoUrl } from "../../../lib/video-availability";
 import { POST_PAGE_USEFUL_LINKS_DISPLAY_LIMIT } from "../utils/important-links-config";
 import {
   NOT_FOUND_RECOMMENDATIONS_LIMIT,
@@ -523,6 +523,7 @@ function renderJobExamDateRow(entry: ImportantDate, language: string, index: num
 }
 
 const detailLabels = {
+  videoPublished: { en: "Video Published", mr: "व्हिडिओ प्रकाशित", hi: "वीडियो प्रकाशित" },
   schemeDetails: { en: "Scheme Details", mr: "योजनेचा तपशील", hi: "योजना विवरण" },
   schemeBenefits: { en: "Scheme Benefits", mr: "योजनेचे लाभ", hi: "योजना के लाभ" },
   schemeEligibility: { en: "Eligibility Criteria", mr: "पात्रता निकष", hi: "पात्रता मानदंड" },
@@ -2635,12 +2636,15 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
   // Emit VideoObject only for a public, playable video with a verified original date.
   const youtubeEmbed = category === "videos" && post ? getYouTubeEmbedUrl(post.embedUrl) || getYouTubeEmbedUrl(post.link) : null;
   const directVideo = !youtubeEmbed && post && isDirectVideoUrl(post.link) ? validVideoUrl(post.link) : "";
+  const videoPublicationDate = post && (post.embedUrl || post.link)
+    ? getVideoPublicationDate(category, selectedItem?.videoUploadDate)
+    : null;
   const videoData = category === "videos" && post && currentItem && selectedItem && !previewItem
     ? buildVideoStructuredData({
         name: post.title,
         description: post.description,
         thumbnailUrl: structuredImage,
-        uploadDate: selectedItem.videoUploadDate,
+        uploadDate: videoPublicationDate,
         embedUrl: youtubeEmbed || (!directVideo ? validVideoUrl(post.embedUrl) : ""),
         contentUrl: directVideo,
         pageUrl: canonicalPostUrl,
@@ -2717,7 +2721,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                   <h1>{post.title}</h1>
 
                   {category === "videos" && (post.embedUrl || post.link) ? (
-                    <section className="portal-post-detail-video" id={getShortcutTargetId("watchVideo")} data-job-shortcut-target aria-label={post.title}>
+                    <section className={`portal-post-detail-video${videoPublicationDate ? " portal-post-detail-video-with-date" : ""}`} id={getShortcutTargetId("watchVideo")} data-job-shortcut-target aria-label={post.title}>
                       {(getYouTubeEmbedUrl(post.embedUrl) || getYouTubeEmbedUrl(post.link)) ? (
                         videoStarted ? (
                           <MeasuredYouTube src={`${(getYouTubeEmbedUrl(post.embedUrl) || getYouTubeEmbedUrl(post.link))}&autoplay=1&mute=1`} title={post.title} path={`/videos/${slug}`} />
@@ -2770,6 +2774,14 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                     </section>
                   ) : null}
 
+
+                  {videoPublicationDate ? (
+                    <div className="portal-post-video-published">
+                      <CalendarIcon size={16} color="current" decorative />
+                      <span>{getDetailLabel("videoPublished", language)}:</span>
+                      <time dateTime={videoPublicationDate}>{formatPublicPostDate(videoPublicationDate, language, language === "en" ? "short" : "long")}</time>
+                    </div>
+                  ) : null}
 
                   {post.description ? (
                     <p className="portal-post-summary">{post.description}</p>

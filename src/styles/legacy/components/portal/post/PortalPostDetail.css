@@ -2672,6 +2672,37 @@
   border-radius: 14px;
   background: #080b10;
 }
+.portal-post-detail-video.portal-post-detail-video-with-date {
+  margin-bottom: 10px;
+}
+
+.portal-post-video-published {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  margin: 0 0 14px;
+  color: var(--text-secondary, #64748b);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.portal-post-video-published > svg {
+  flex-shrink: 0;
+}
+
+.portal-post-video-published time {
+  color: var(--text-primary, #172033);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+@media (max-width: 600px) {
+  .portal-post-video-published {
+    font-size: 12px;
+  }
+}
+
 .portal-post-detail-video > iframe,
 .portal-post-detail-video > video,
 .portal-post-detail-video-poster {

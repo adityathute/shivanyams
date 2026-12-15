@@ -16,3 +16,4 @@ django-cors-headers>=4.6,<5
 django-filter>=24.3,<26
 
 maxminddb>=2.6,<4
+google-auth[requests]>=2.40,<3

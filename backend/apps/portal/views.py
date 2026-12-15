@@ -44,6 +44,7 @@ from .admin_identity import AdminIdentityDisplayMixin
 from .authentication import ShivanyaAuthNoCSRFAuthentication
 from .client_ip import get_client_ip
 from .comment_moderation import contains_abusive_language, validate_comment_content
+from .google_indexing import queue_google_indexing, snapshot as google_indexing_snapshot
 from .indexnow import public_post_path, queue_indexnow
 from .models import (
     Category,
@@ -857,17 +858,21 @@ class AdminContent(viewsets.ModelViewSet):
     def perform_update(self, serializer):
         with transaction.atomic():
             previous_path = public_post_path(serializer.instance)
+            previous_google = google_indexing_snapshot(serializer.instance)
             previous_parents = published_workflow_parent_ids(serializer.instance) if is_public_workflow_post(serializer.instance) else set()
             post = serializer.save()
             current_parents = published_workflow_parent_ids(post) if is_public_workflow_post(post) else set()
             queue_indexnow(post, previous_path, previous_parents | current_parents)
+            queue_google_indexing(post, previous_google)
 
     def perform_destroy(self, instance):
         previous_path = public_post_path(instance)
+        previous_google = google_indexing_snapshot(instance)
         parents = published_workflow_parent_ids(instance) if is_public_workflow_post(instance) else set()
         with transaction.atomic():
             instance.delete()
             queue_indexnow(instance, previous_path, parents, removed=True)
+            queue_google_indexing(instance, previous_google, removed=True)
 
 
 class AdminBulkPostActivity(APIView):
@@ -891,12 +896,14 @@ class AdminBulkPostActivity(APIView):
                 if post.is_active == active:
                     continue
                 previous_path = public_post_path(post)
+                previous_google = google_indexing_snapshot(post)
                 parents = published_workflow_parent_ids(post) if is_public_workflow_post(post) else set()
                 post.is_active = active
                 post.save(update_fields=["is_active", "updated_at"])
                 if is_public_workflow_post(post):
                     parents |= published_workflow_parent_ids(post)
                 queue_indexnow(post, previous_path, parents)
+                queue_google_indexing(post, previous_google)
                 changed += 1
         return Response({"updated": changed, "selected": len(ids), "is_active": active})
 
@@ -1013,6 +1020,7 @@ class AdminPostVersionPublish(APIView):
             if version.version_number <= published_number or not latest_pending or latest_pending.pk != version.pk:
                 raise ValidationError({"detail": "This version is no longer the active unpublished revision."})
             previous_path = public_post_path(post)
+            previous_google = google_indexing_snapshot(post)
             previous_parents = published_workflow_parent_ids(post) if is_public_workflow_post(post) else set()
             # A first publication is already represented by the canonical Post
             # record: AdminPostVersions.post() validates and saves the draft
@@ -1038,6 +1046,7 @@ class AdminPostVersionPublish(APIView):
             current_parents = published_workflow_parent_ids(post) if is_public_workflow_post(post) else set()
             propagate_parent_publication(previous_parents | current_parents, now)
             queue_indexnow(post, previous_path, previous_parents | current_parents)
+            queue_google_indexing(post, previous_google)
 
         result = {"status": post.status, "published_version": version.version_number}
         if request.query_params.get("compact") != "1":
@@ -1072,6 +1081,7 @@ class AdminPostReview(APIView):
             )
             previous_status = post.status
             previous_path = public_post_path(post)
+            previous_google = google_indexing_snapshot(post)
             previous_parents = published_workflow_parent_ids(post) if is_public_workflow_post(post) else set()
             now = timezone.now()
             auth_id = str(request.user.id)
@@ -1128,6 +1138,7 @@ class AdminPostReview(APIView):
             current_parents = published_workflow_parent_ids(post) if is_public_workflow_post(post) else set()
             propagate_parent_publication(previous_parents | current_parents, now)
             queue_indexnow(post, previous_path, previous_parents | current_parents)
+            queue_google_indexing(post, previous_google)
 
         return Response(PostSerializer(post, context={"request": request}).data)
 

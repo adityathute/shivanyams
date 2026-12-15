@@ -34,43 +34,39 @@ async function getPublishedPosts(kind: string): Promise<ApiPost[]> {
   if (!apiBase) throw new Error("[sitemap] Portal API URL is not configured");
 
   const firstUrl = `${apiBase.replace(/\/+$/, "")}/content/${kind}/`;
-  let origin: string;
-  try {
-    origin = new URL(firstUrl).origin;
-  } catch {
+  const endpoint = new URL(firstUrl);
+  if (!["http:", "https:"].includes(endpoint.protocol) || endpoint.username || endpoint.password) {
     throw new Error("[sitemap] Invalid Portal API URL");
   }
   const posts: ApiPost[] = [];
   const visited = new Set<string>();
   let nextUrl: string | null = firstUrl;
 
-  while (nextUrl && visited.size < 1000 && posts.length < 49000) {
-    if (visited.has(nextUrl)) break;
+  while (nextUrl) {
+    if (visited.has(nextUrl)) throw new Error("[sitemap] Pagination cycle");
+    if (visited.size >= 1000) throw new Error("[sitemap] Pagination safety limit exceeded");
     visited.add(nextUrl);
 
     try {
-      const response = await fetch(nextUrl, { cache: "no-store", signal: AbortSignal.timeout(20000) });
+      const response = await fetch(nextUrl, { cache: "no-store", credentials: "omit", signal: AbortSignal.timeout(20000) });
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const payload = await response.json() as ApiPage | ApiPost[];
-      if (Array.isArray(payload)) {
-        posts.push(...payload);
-        break;
-      }
+      const rows = Array.isArray(payload) ? payload : payload?.results;
+      if (!Array.isArray(rows)) throw new Error("Invalid API response");
+      if (rows.some(row => !row || typeof row !== "object" || Array.isArray(row))) throw new Error("Invalid post record");
+      if (posts.length + rows.length > 50000) throw new Error("Sitemap URL limit exceeded");
+      posts.push(...rows);
+      if (Array.isArray(payload) || payload.next == null || payload.next === "") break;
+      if (typeof payload.next !== "string") throw new Error("Invalid pagination link");
 
-      if (!Array.isArray(payload?.results)) throw new Error("Invalid API response");
-      posts.push(...payload.results);
-      if (!payload.next) break;
-
-      const resolved: URL = new URL(payload.next, nextUrl);
-      if (resolved.origin !== origin) {
-        // DRF may return its public proxy origin while the server uses an internal API URL.
-        if (resolved.pathname !== new URL(firstUrl).pathname) throw new Error("Unexpected pagination path");
-        const localPage = new URL(firstUrl);
-        localPage.search = resolved.search;
-        nextUrl = localPage.toString();
-        continue;
+      const resolved = new URL(payload.next, nextUrl);
+      if (!["http:", "https:"].includes(resolved.protocol) || resolved.username || resolved.password || resolved.hash || resolved.pathname !== endpoint.pathname) {
+        throw new Error("Unexpected pagination URL");
       }
-      nextUrl = resolved.toString();
+      // DRF may emit the public proxy origin; always request the configured API.
+      const localPage = new URL(endpoint);
+      localPage.search = resolved.search;
+      nextUrl = localPage.toString();
     } catch (error) {
       throw new Error(`[sitemap] Failed to load ${kind} from ${new URL(firstUrl).origin}. Check the portal API server and configured port.`, { cause: error });
     }
@@ -81,7 +77,7 @@ async function getPublishedPosts(kind: string): Promise<ApiPost[]> {
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const entries: MetadataRoute.Sitemap = [
-    { url: SITE_URL },
+    { url: `${SITE_URL}/` },
     { url: `${SITE_URL}/about` },
     { url: `${SITE_URL}/contact` },
     { url: `${SITE_URL}/privacy` },
@@ -112,23 +108,24 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
     for (const post of posts) {
       if (category.kind === "videos" && !isPublicVideoAvailable(post)) continue;
-      if (typeof post.slug !== "string" || !post.slug.trim()) continue;
+      if (typeof post.slug !== "string" || !post.slug || !/^[\p{L}\p{M}\p{N}_-]+$/u.test(post.slug)) continue;
       const url = `${SITE_URL}${category.path}/${encodeURIComponent(post.slug)}`;
       if (seen.has(url)) continue;
       seen.add(url);
-      const lastModifiedValue = post.updated_at || post.published_at;
-      const lastModified = lastModifiedValue
-        ? new Date(lastModifiedValue)
-        : undefined;
+      const lastModified = [post.updated_at, post.published_at]
+        .filter((value): value is string => typeof value === "string" && Boolean(value.trim()))
+        .map(value => new Date(value))
+        .find(value => Number.isFinite(value.getTime()));
       entries.push({
         url,
         ...(lastModified && !Number.isNaN(lastModified.getTime())
           ? { lastModified }
           : {}),
       });
-      if (entries.length >= 49990) return entries;
+      if (entries.length > 50000) throw new Error("[sitemap] Split into sitemap files before exceeding 50,000 URLs");
     }
   }
 
+  if (entries.length > 50000) throw new Error("[sitemap] Sitemap URL limit exceeded");
   return entries;
 }

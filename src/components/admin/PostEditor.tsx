@@ -3575,7 +3575,7 @@ export default function PostEditor({
                         fullWidth
                         size="sm"
                       />
-                      <small>Use the original publication date from the video provider. Leave blank if unknown; do not use this post's date.</small>
+                      <small>Use the original publication date from the video provider. Leave blank if unknown; do not use this post&apos;s date.</small>
                     </div>
                   );
                 }

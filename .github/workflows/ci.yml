@@ -72,6 +72,10 @@ jobs:
         if: always() && steps.install.outcome == 'success'
         run: node --test src/lib/video-structured-data.test.mjs
 
+      - name: Sitemap and indexing regression tests
+        if: always() && steps.install.outcome == 'success'
+        run: node --test src/lib/sitemap-indexing.test.mjs
+
       - name: Build
         if: always() && steps.install.outcome == 'success'
         run: npm run build

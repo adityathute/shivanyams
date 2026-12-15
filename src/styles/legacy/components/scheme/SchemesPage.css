@@ -462,3 +462,16 @@
     flex-basis: 140px;
   }
 }
+
+/* Undated schemes without a confirmed status use the full title lane. */
+.schemes-page #updates .update-list > .update-row:not(.update-row-has-deadline) {
+  grid-template-columns: max-content minmax(0, 1fr);
+}
+.schemes-page #updates .update-list > .update-row:not(.update-row-has-deadline) > .update-title {
+  min-width: 0;
+}
+@media (max-width: 760px) {
+  .schemes-page #updates .update-list > .update-row:not(.update-row-has-deadline) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

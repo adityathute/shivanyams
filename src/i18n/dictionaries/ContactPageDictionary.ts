@@ -58,9 +58,9 @@ const contactDictionary = {
     hi: "हमारा स्थान",
   },
   locationCity: {
-    en: "Maharashtra, India",
-    mr: "महाराष्ट्र, भारत",
-    hi: "महाराष्ट्र, भारत",
+    en: "Maharashtra",
+    mr: "महाराष्ट्र",
+    hi: "महाराष्ट्र",
   },
   locationCountry: {
     en: "India",

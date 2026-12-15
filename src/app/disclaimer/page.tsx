@@ -1,8 +1,8 @@
 import { getStaticPageMetadata } from "../../lib/seo";
 
 export const metadata = getStaticPageMetadata(
-  "Disclaimer",
-  "Important information about the accuracy, sources and use of public notifications shared on SHIVANYAMS.",
+  "Disclaimer – Information Accuracy and Sources",
+  "Read the ShivanyaMS disclaimer to understand the purpose of public notifications, the role of official sources and the importance of verifying information before applying.",
   "/disclaimer",
 );
 

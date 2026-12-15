@@ -1,8 +1,8 @@
 import { getStaticPageMetadata } from "../../lib/seo";
 
 export const metadata = getStaticPageMetadata(
-  "Terms of Use",
-  "Read the terms and conditions for using the SHIVANYAMS website and services.",
+  "Terms of Use – Website and Service Guidelines",
+  "Read the terms of use for ShivanyaMS, including the conditions for using the website, public information, digital tools and other available online services.",
   "/terms",
 );
 

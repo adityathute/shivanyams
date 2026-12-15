@@ -1,8 +1,8 @@
 import { getStaticPageMetadata } from "../../lib/seo";
 
 export const metadata = getStaticPageMetadata(
-  "Latest Public Updates",
-  "Browse the latest published government jobs, schemes, examinations, results and other public updates on SHIVANYAMS.",
+  "Latest Jobs, Exams and Public Service Updates",
+  "Browse the latest published jobs, government schemes, examination notices, admit cards, results, guides, videos and useful digital tools on ShivanyaMS.",
   "/updates",
 );
 

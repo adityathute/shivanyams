@@ -1,8 +1,8 @@
 import { getStaticPageMetadata } from "../../lib/seo";
 
 export const metadata = getStaticPageMetadata(
-  "Feedback",
-  "Share feedback and report issues or incorrect information on SHIVANYAMS.",
+  "Share Feedback and Report Information Issues",
+  "Help improve ShivanyaMS by sharing feedback, suggesting improvements or reporting website issues and inaccurate job, scheme, exam or public-service information.",
   "/feedback",
 );
 

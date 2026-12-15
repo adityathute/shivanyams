@@ -10,7 +10,6 @@ import type { Metadata } from "next";
 import { isPublicVideoAvailable, getVideoThumbnail, validVideoUrl } from "./video-availability";
 import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
-import { getBaseText } from "../i18n/dictionaries/base";
 import { cache } from "react";
 import { isPortalCategoryEnabled } from "../features/category-access";
 import { mapPost } from "./portal-content";
@@ -33,43 +32,43 @@ type ContentKind =
 
 const categoryDetails: Record<ContentKind, { title: string; description: string; path: string }> = {
   jobs: {
-    title: "Latest Government Jobs in India",
-    description: "Find the latest government job vacancies, eligibility, qualifications, application dates and official application links.",
+    title: "Latest Government and Public Sector Jobs in India",
+    description: "Explore government and public-sector job notifications, vacancies, qualifications, eligibility, important dates and official application links in India.",
     path: "/jobs",
   },
   schemes: {
-    title: "Government Schemes in India",
-    description: "Explore government schemes, eligibility criteria, benefits, required documents and official application links.",
+    title: "Government Schemes, Benefits and Eligibility",
+    description: "Explore government schemes in India, their benefits, eligibility criteria, application process, required documents and official sources for public assistance.",
     path: "/schemes",
   },
   exams: {
-    title: "Government Exam Updates",
-    description: "Get government examination notifications, exam dates, eligibility details and official updates.",
+    title: "Government Exam Notifications and Exam Dates",
+    description: "Find government examination notifications, schedules, eligibility, exam patterns, application information and official updates for recruitment and entrance exams.",
     path: "/exams",
   },
   "admit-cards": {
-    title: "Admit Cards and Hall Tickets",
-    description: "Find the latest examination admit cards, hall ticket updates and official download links.",
+    title: "Latest Exam Admit Cards and Hall Tickets",
+    description: "Find examination admit card release updates, hall ticket download links, exam dates, instructions and official sources for recruitment and entrance examinations.",
     path: "/admit-cards",
   },
   results: {
-    title: "Government Exam Results",
-    description: "Check the latest government examination results, merit lists and official result links.",
+    title: "Latest Government Exam Results and Merit Lists",
+    description: "Check government and recruitment examination results, merit lists, result notices, important dates and official links for accessing published exam results.",
     path: "/results",
   },
   guides: {
-    title: "Application and Government Service Guides",
-    description: "Read practical guides for applications, documents, government services and online processes.",
+    title: "Government Service Guides and Online Tutorials",
+    description: "Read practical step-by-step guides for applications, identity documents, government services and everyday online processes in English, Marathi and Hindi.",
     path: "/guides",
   },
   videos: {
-    title: "Government Updates and Helpful Videos",
-    description: "Watch useful videos explaining government jobs, schemes, exams and public services.",
+    title: "Helpful Videos for Government and Digital Services",
+    description: "Watch helpful tutorials about government schemes, applications, documents and digital services, with practical guidance for completing everyday online tasks.",
     path: "/videos",
   },
   tools: {
-    title: "Free Online Tools",
-    description: "Use helpful online tools for everyday tasks, calculations and public-service workflows.",
+    title: "Free Online PDF, Image and Everyday Digital Tools",
+    description: "Use free online tools for PDF documents, images, signatures, QR codes and calculations to simplify everyday digital tasks and public-service applications.",
     path: "/tools",
   },
 };
@@ -150,8 +149,18 @@ export async function getGuideListingMetadata(): Promise<Metadata> {
   const meta = getCategoryPageMetadata("guides");
   if (!isPortalCategoryEnabled("guides")) return meta;
   const language = await guideLanguage();
-  const title = getBaseText("latestGuidesArticles", language);
-  const description = getBaseText("guidesHeroDescription", language);
+  const titles = {
+    en: categoryDetails.guides.title,
+    mr: "सरकारी सेवा, ऑनलाइन अर्ज आणि उपयुक्त मार्गदर्शक",
+    hi: "सरकारी सेवाओं, ऑनलाइन आवेदन और उपयोगी मार्गदर्शिकाएं",
+  };
+  const descriptions = {
+    en: categoryDetails.guides.description,
+    mr: "सरकारी अर्ज, आधार व इतर कागदपत्रे, ऑनलाइन सेवा आणि दैनंदिन डिजिटल कामांसाठी मराठीत टप्प्याटप्प्याने उपयुक्त मार्गदर्शन व माहिती वाचा.",
+    hi: "सरकारी आवेदन, आधार और अन्य दस्तावेज़, ऑनलाइन सेवाओं तथा रोजमर्रा के डिजिटल कार्यों के लिए हिंदी में चरणबद्ध उपयोगी मार्गदर्शन और जानकारी पढ़ें।",
+  };
+  const title = titles[language];
+  const description = descriptions[language];
   return {
     ...meta, title, description, openGraph: { ...meta.openGraph, title, description },
     twitter: { ...meta.twitter, title, description }
@@ -482,15 +491,14 @@ export async function getPostPageMetadata(
   }
 
   const lang = kind === "guides" ? await guideLanguage() : null;
-  const title = getText(
+  const title = getText(...[
     lang ? post[`meta_title_${lang}`] : undefined,
     lang ? post[`title_${lang}`] : undefined,
     post.meta_title_en,
     post.title_en,
     post.title_mr,
     post.title_hi,
-    "SHIVANYAMS",
-  ).replace(/\s*\|\s*SHIVANYAMS\s*$/i, "");
+  ].map(value => value?.trim().replace(/(?:^|\s*\|\s*)SHIVANYAMS\s*$/i, "").trim()), categoryDetails[kind].title);
   const description = getText(
     lang ? post[`meta_description_${lang}`] : undefined,
     lang ? post[`summary_${lang}`] : undefined,
@@ -511,15 +519,16 @@ export async function getPostPageMetadata(
     }
   }
 
+  const displayTitle = kind === "tools" ? capitalizeTitleWords(title) : title;
   return {
-    title: kind === "tools" ? capitalizeTitleWords(title) : title,
+    title: displayTitle,
     description,
     ...(keywords ? { keywords } : {}),
     alternates: { canonical: path },
     openGraph: {
       type: "article",
       url: path,
-      title,
+      title: displayTitle,
       description,
       siteName: "SHIVANYAMS",
       ...(image ? { images: [{ url: image }] } : {}),
@@ -528,7 +537,7 @@ export async function getPostPageMetadata(
     },
     twitter: {
       card: image ? "summary_large_image" : "summary",
-      title,
+      title: displayTitle,
       description,
       ...(image ? { images: [image] } : {}),
     },

@@ -1,8 +1,8 @@
 import { getStaticPageMetadata } from "../../lib/seo";
 
 export const metadata = getStaticPageMetadata(
-  "About",
-  "Learn about SHIVANYAMS and our mission to make government job, scheme and public-service information easier to find.",
+  "About Us – Your Digital Information Partner",
+  "Learn about ShivanyaMS, an independent multilingual platform for jobs, government schemes, exams, admit cards, results, guides, videos and free online tools.",
   "/about",
 );
 

@@ -35,5 +35,41 @@ class SitemapURLTests(unittest.TestCase):
                 self.validate(self.origin + path)
 
 
+class MetadataTests(unittest.TestCase):
+    def parse(self, html):
+        metadata = audit.Metadata()
+        metadata.feed(html)
+        return metadata
+
+    def test_real_metadata_only_not_script_text(self):
+        metadata = self.parse(
+            '<title>Useful Digital Services &amp; Public Information</title>'
+            '<meta name="description" content="A helpful description of the public information and online services available on the website.">'
+            '<script>const sample = "<title>Fake</title>";</script>'
+        )
+        self.assertEqual(metadata.titles, ["Useful Digital Services & Public Information"])
+        self.assertEqual(audit.metadata_issues(metadata), ([], []))
+
+    def test_missing_blank_or_duplicate_tags_are_errors(self):
+        for html in (
+            "",
+            '<title> </title><meta name="description" content=" ">',
+            '<title>One</title><title>Two</title>',
+        ):
+            with self.subTest(html=html):
+                errors, _ = audit.metadata_issues(self.parse(html))
+                self.assertTrue(errors)
+
+    def test_short_metadata_is_advisory_only(self):
+        errors, warnings = audit.metadata_issues(self.parse(
+            '<title>About</title><meta name="description" content="About the site">'
+        ))
+        self.assertEqual(errors, [])
+        self.assertEqual(len(warnings), 2)
+
+    def test_duplicate_key_normalizes_case_and_whitespace(self):
+        self.assertEqual(audit.metadata_key(" Useful  Title "), audit.metadata_key("useful title"))
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -19,13 +19,48 @@ class Metadata(HTMLParser):
         super().__init__()
         self.canonicals = []
         self.robots = []
+        self.titles = []
+        self.descriptions = []
+        self._title = None
 
     def handle_starttag(self, tag, attrs):
         values = dict(attrs)
+        if tag == "title":
+            self._title = []
+        if tag == "meta" and (values.get("name") or "").lower() == "description":
+            self.descriptions.append(values.get("content") or "")
         if tag == "link" and "canonical" in (values.get("rel") or "").lower().split():
             self.canonicals.append(values.get("href") or "")
         if tag == "meta" and (values.get("name") or "").lower() in ("robots", "googlebot"):
             self.robots.append(values.get("content") or "")
+
+
+    def handle_data(self, data):
+        if self._title is not None:
+            self._title.append(data)
+
+    def handle_endtag(self, tag):
+        if tag == "title" and self._title is not None:
+            self.titles.append("".join(self._title))
+            self._title = None
+
+
+def metadata_key(value):
+    return " ".join(value.split()).casefold()
+
+
+def metadata_issues(metadata):
+    errors = []
+    warnings = []
+    for label, values, minimum in (
+        ("title", metadata.titles, 30),
+        ("description", metadata.descriptions, 80),
+    ):
+        if len(values) != 1 or not metadata_key(values[0]):
+            errors.append("missing, blank or multiple " + label + " tags")
+        elif len(" ".join(values[0].split())) < minimum:
+            warnings.append("short " + label + " (editorial review)")
+    return errors, warnings
 
 
 def fetch(url):
@@ -87,6 +122,8 @@ def main():
         return 1
 
     selected = urls[:args.limit] if args.limit else urls
+    metadata_warnings = 0
+    seen_metadata = {"title": {}, "description": {}}
     for url in selected:
         try:
             status, headers, body = fetch(url)
@@ -96,14 +133,27 @@ def main():
             directives = metadata.robots + headers.get_all("X-Robots-Tag", [])
             noindex = any("noindex" in value.lower() or "none" in value.lower().replace(",", " ").split() for value in directives)
             html_ok = "text/html" in headers.get("Content-Type", "").lower()
-            passed = status == 200 and html_ok and canonical_ok and not noindex
+            errors, warnings = metadata_issues(metadata)
+            for label, values in (("title", metadata.titles), ("description", metadata.descriptions)):
+                if len(values) == 1 and metadata_key(values[0]):
+                    key = metadata_key(values[0])
+                    previous = seen_metadata[label].setdefault(key, url)
+                    if previous != url:
+                        warnings.append(f"duplicate {label} also used by {previous}")
+            passed = status == 200 and html_ok and canonical_ok and not noindex and not errors
             print(f"{'PASS' if passed else 'FAIL'} {status} canonical={canonical_ok} noindex={noindex} {url}")
+            for error in errors:
+                print("  FAIL metadata:", error)
+            for warning in warnings:
+                print("  WARN metadata:", warning)
+            metadata_warnings += len(warnings)
             failures += not passed
         except (OSError, ValueError) as error:
             print("FAIL", url, error.code if isinstance(error, HTTPError) else str(error))
             failures += 1
         time.sleep(0.5)
     print(f"Checked {len(selected)} of {len(urls)} sitemap URLs; {failures} failure(s).")
+    print(f"{metadata_warnings} metadata advisory warning(s); review for relevance, not arbitrary length targets.")
     if len(selected) != len(urls):
         print("Sample only; full sitemap audit remains pending.")
     print("HTTP/HTML audit only; Google indexing and browser rendering require separate checks.")

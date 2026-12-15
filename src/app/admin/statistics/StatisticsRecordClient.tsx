@@ -171,7 +171,7 @@ function RecordTable({ metric, period, initialCutoff, visitorScope, nested }: {
       <div className="statistics-mobile-records">
         {rows.map((row,index)=>{
           const key=String(row.source??"")+":"+String(row.id??row.visitor_id??row.name??index);
-          const preview=columns.filter((column,i)=>i<3 || (i===columns.length-1 && i>=3));
+          const preview=columns.filter((_,i)=>i<3 || (i===columns.length-1 && i>=3));
           return <article className="statistics-mobile-record" key={key}>
             <div className="statistics-mobile-record-head"><div><small>{columns[0].label}</small><strong>{cell(row,columns[0])}</strong></div>
               <button type="button" className="statistics-row-toggle" aria-haspopup="dialog" onClick={()=>setSelectedRow(row)}>View details</button></div>

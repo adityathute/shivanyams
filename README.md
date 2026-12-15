@@ -1,6 +1,6 @@
 <!--
 File Location: shivanyams/README.md
-Reference Repositories: shivanya-sdk (sdk-v2); shivanya-auth (auth-v2)
+Reference Repositories: shivanya-sdk (sdk-dev); shivanya-auth (auth-dev)
 Repository Commit: 0679dd39aab9b6dae3af3b1018988429f5dbe400
 Both repositories are read-only references.
 Cleanup Status: Clean
@@ -17,11 +17,11 @@ The frontend is Next.js 16.4.6 with React 19.2.8; the separate Django REST API s
 
 | Repository | Branch | Service | Local port |
 |---|---|---|---:|
-| shivanyams | shiv-v2 | Portal frontend | 3000 |
-| shivanyams | shiv-v2 | Portal API | 8001 |
-| shivanya-auth | auth-v2 | Auth frontend (owner's local setup) | 3001 |
-| shivanya-auth | auth-v2 | Auth API | 8000 |
-| shivanya-sdk | sdk-v2 | Vite playground | 5173 |
+| shivanyams | shiv-dev | Portal frontend | 3000 |
+| shivanyams | shiv-dev | Portal API | 8001 |
+| shivanya-auth | auth-dev | Auth frontend (owner's local setup) | 3001 |
+| shivanya-auth | auth-dev | Auth API | 8000 |
+| shivanya-sdk | sdk-dev | Vite playground | 5173 |
 
 The Auth frontend's committed default can differ from the owner's local override; run it explicitly on 3001 in the current local setup. Auth and SDK are read-only references for this repository. Do not swap ports. Production hostnames and internal container ports are independent of local development ports.
 
@@ -71,4 +71,4 @@ Use HTTPS, trusted reverse-proxy settings, secure cookies, appropriate CORS/CSRF
 - [Project reports](PROJECT_REPORTS.md) and [file inventory](PROJECT_STRUCTURE.md) — historical review status and current evidence.
 - [CSS organization](src/styles/organized/AI-GUIDE.md) and [comment moderation](src/config/COMMENT-MODERATION.md).
 
-Active branch: `shiv-v2`. Keep changes scoped, review diffs, and verify before release.
+Active branch: `shiv-dev`. Keep changes scoped, review diffs, and verify before release.

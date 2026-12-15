@@ -1,11 +1,11 @@
 <!-- File Location: shivanyams/deploy/README.md
-References: shivanya-sdk (sdk-v2); shivanya-auth (auth-v2), read-only.
+References: shivanya-sdk (sdk-dev); shivanya-auth (auth-dev), read-only.
 Repository Commit: 5e759d33cd2678576801c26a7d508fc804847cd1
 Cleanup Status: Cleanup Pending
 Cleanup Info: Record image scan results and build-only pip workflow; runtime and VPS verification pending. UI/SDK/custom/CSS: 0. -->
 # Manual Docker deployment
 
-Use the Portal `shiv-v2` and Auth `auth-v2` checkouts. Auth must have the companion Docker files. The SDK is installed from the committed registry lockfiles. Existing CI checks are unchanged; there is no automatic deploy.
+Use the Portal `shiv-dev` and Auth `auth-dev` checkouts. Auth must have the companion Docker files. The SDK is installed from the committed registry lockfiles. Existing CI checks are unchanged; there is no automatic deploy.
 
 ## Production prerequisites (Linux VPS only)
 

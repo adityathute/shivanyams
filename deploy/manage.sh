@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # File Location: shivanyams/deploy/manage.sh
-# References: shivanya-sdk (sdk-v2); shivanya-auth (auth-v2), read-only.
+# References: shivanya-sdk (sdk-dev); shivanya-auth (auth-dev), read-only.
 # Repository Commit: 242c8dc67ae4fe9bee727b883d9a0100b808eed7
 # Cleanup Status: Cleanup Pending
 # Cleanup Info: Manual Docker deployment integration; runtime validation pending. UI/CSS: 0. Seed Portal categories only when no category exists; preserve configured categories on updates. UI/CSS: 0.
@@ -20,8 +20,8 @@ flock -n 9 || { echo 'Another maintenance operation is running.' >&2; exit 1; }
 infra() { docker compose --project-directory "$portal/deploy" -f "$portal/deploy/compose.db.yml" "$@"; }
 choose() {
   case "$1" in
-    shiv) repo=$portal; branch=shiv-v2; db=shivanyams_portal; role=portal_app ;;
-    auth) repo=$auth; branch=auth-v2; db=shivanya_auth; role=auth_app ;;
+    shiv) repo=$portal; branch=shiv-dev; db=shivanyams_portal; role=portal_app ;;
+    auth) repo=$auth; branch=auth-dev; db=shivanya_auth; role=auth_app ;;
     *) echo 'Unknown application' >&2; exit 2 ;;
   esac
 }

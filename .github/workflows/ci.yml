@@ -1,7 +1,7 @@
 # File Location: shivanyams/.github/workflows/ci.yml
 # References:
-#   shivanya-sdk v1.0.0 (branch sdk-v2)
-#   shivanya-auth v1.0.0 (branch auth-v2)
+#   shivanya-sdk v1.0.0 (branch sdk-dev)
+#   shivanya-auth v1.0.0 (branch auth-dev)
 #
 # Repository Commit: 0679dd39aab9b6dae3af3b1018988429f5dbe400
 # Both repositories are read-only references.
@@ -13,9 +13,9 @@ name: Application CI
 
 on:
   push:
-    branches: ["shiv-v2"]
+    branches: ["shiv-dev"]
   pull_request:
-    branches: ["shiv-v2"]
+    branches: ["shiv-dev"]
 
 permissions:
   contents: read

@@ -44,7 +44,8 @@ from .admin_identity import AdminIdentityDisplayMixin
 from .authentication import ShivanyaAuthNoCSRFAuthentication
 from .client_ip import get_client_ip
 from .comment_moderation import contains_abusive_language, validate_comment_content
-from .google_indexing import queue_google_indexing, snapshot as google_indexing_snapshot
+from .google_indexing import queue_google_indexing
+from .google_indexing import snapshot as google_indexing_snapshot
 from .indexnow import public_post_path, queue_indexnow
 from .models import (
     Category,

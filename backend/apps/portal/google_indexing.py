@@ -1,7 +1,8 @@
 """Optional, post-commit Google notifications for confirmed single-job pages."""
 import logging
 import re
-from datetime import datetime, time, timedelta, timezone as dt_timezone
+from datetime import datetime, time, timedelta
+from datetime import timezone as dt_timezone
 from urllib.parse import urlsplit
 
 from decouple import config

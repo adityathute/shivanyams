@@ -136,9 +136,11 @@ export function SchemesPage() {
                   ))}
                 </div>
               ) : visiblePosts.length ? (
-                visiblePosts.map((item) => (
+                visiblePosts.map((item) => {
+                  const workflowDate = priorityBadge(item, language, now);
+                  return (
                   <Link
-                    className="update-row update-row-has-deadline update-row-workflow-date"
+                    className={`update-row${workflowDate ? " update-row-has-deadline update-row-workflow-date" : ""}`}
                     key={item.id}
                     href={`/schemes/${item.slug || createPostSlug(item.title)}`}
                   >
@@ -151,9 +153,10 @@ export function SchemesPage() {
                       {getLocalizedPostTitle(item, language)}
                       <small>{getLocalizedPostSummary(item, language)}</small>
                     </span>
-                    <WorkflowListingDateBadge value={priorityBadge(item, language, now)} />
+                    {workflowDate && <WorkflowListingDateBadge value={workflowDate} />}
                   </Link>
-                ))
+                  );
+                })
               ) : data.failedTypes?.includes("scheme") && data.error ? (
                 <PortalEmptyState title={data.error || "Unable to load content right now."} icon={categoryConfig["schemes"].icon} />
               ) : (

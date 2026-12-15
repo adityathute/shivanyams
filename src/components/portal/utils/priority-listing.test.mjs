@@ -53,7 +53,17 @@ test("schemes require evidence of availability and honour administrative restric
   assert.deepEqual(ids(rows, "ongoing"), [1]);
   assert.deepEqual(ids(rows, "last-day"), [6]);
   assert.deepEqual(ids(rows, "suspended"), [2]);
-  assert.equal(priorityBadge(rows[0], "mr", now).label, "स्थिती अपुष्ट");
+  for (const language of ["en", "mr", "hi"]) {
+    assert.equal(priorityBadge(rows[0], language, now), null);
+    assert.equal(priorityBadge({ type: "scheme" }, language, now), null);
+    assert.ok(priorityBadge(rows[1], language, now).label);
+    assert.ok(priorityBadge(rows[2], language, now).label);
+    assert.ok(priorityBadge(rows[3], language, now).label);
+    assert.ok(priorityBadge(rows[4], language, now).label);
+    assert.ok(priorityBadge(rows[5], language, now).label);
+    assert.equal(priorityBadge(rows[6], language, now).date, "2026-12-14");
+    assert.ok(priorityBadge({ type: "examination" }, language, now).label);
+  }
   assert.equal(priorityBadge(rows[6], "hi", now + 43200000).status, "expired");
 });
 

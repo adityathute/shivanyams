@@ -38,6 +38,7 @@ export const metadata: Metadata = {
     "Find the latest government job notifications, schemes, examination updates, results, admit cards and useful public-service guides.",
   applicationName: "SHIVANYAMS",
   manifest: "/manifest.webmanifest",
+  alternates: { types: { "application/rss+xml": "/rss.xml" } },
   icons: {
     // One browser-tab icon avoids conflicting choices and stale ICO selection.
     icon: [{ url: "/favicons/v2/favicon-32x32.png?v=3", sizes: "32x32", type: "image/png" }],

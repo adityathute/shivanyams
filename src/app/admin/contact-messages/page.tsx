@@ -216,9 +216,11 @@ export default function AdminContactMessagesPage() {
                       <td><strong>{row.name || "Visitor"}</strong><small>{row.email || "No email provided"}</small></td>
                       <td>
                         {row.is_registered_user ? (
-                          <div className="admin-comments-author">
-                            <Avatar size="sm" name={row.user_full_name || row.email || "Member"} src={row.user_avatar?.trim() || undefined} />
-                            <span>{row.user_full_name || row.email || (row.user_auth_id ? `User ${row.user_auth_id}` : "Member")}</span>
+                          <div className="admin-contact-table-user">
+                            <div className="admin-contact-table-avatar">
+                              <Avatar size="sm" name={row.user_full_name || row.email || "Member"} src={row.user_avatar?.trim() || undefined} />
+                            </div>
+                            <span className="admin-contact-table-user-name">{row.user_full_name || row.email || (row.user_auth_id ? `User ${row.user_auth_id}` : "Member")}</span>
                           </div>
                         ) : "-"}
                       </td>

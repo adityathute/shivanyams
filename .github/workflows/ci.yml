@@ -72,6 +72,10 @@ jobs:
         if: always() && steps.install.outcome == 'success'
         run: node --test src/lib/video-structured-data.test.mjs
 
+      - name: SEO audit script regression tests
+        if: always()
+        run: python3 scripts/test_audit_seo.py
+
       - name: Sitemap and indexing regression tests
         if: always() && steps.install.outcome == 'success'
         run: node --test src/lib/sitemap-indexing.test.mjs

@@ -42,6 +42,19 @@ def normalize(url):
     return parsed.scheme, parsed.netloc, parsed.path or "/", parsed.query, parsed.fragment
 
 
+def validate_sitemap_urls(urls, origin):
+    # A bare origin and origin + "/" identify the same homepage.
+    if not urls or len(urls) > 50000 or len({normalize(url) for url in urls}) != len(urls):
+        raise ValueError("Empty, oversized or duplicate sitemap")
+    for url in urls:
+        item = urlsplit(url)
+        if (item.scheme, item.netloc) != (origin.scheme, origin.netloc) or item.query or item.fragment:
+            raise ValueError("Noncanonical sitemap URL: " + url)
+        path = item.path or "/"
+        if path.split("/")[1] in ("admin", "ledger", "saved", "search", "tags", "unsubscribe") or path == "/jobs/related" or path.startswith("/jobs/related/"):
+            raise ValueError("Unexpected private/noindex URL in sitemap: " + url)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("origin", nargs="?", default="https://www.shivanyams.com")
@@ -68,14 +81,7 @@ def main():
         if root.tag != ns + "urlset":
             raise ValueError("Expected the current single XML sitemap, not a sitemap index")
         urls = [node.text or "" for node in root.findall(ns + "url/" + ns + "loc")]
-        if not urls or len(urls) > 50000 or len(set(urls)) != len(urls):
-            raise ValueError("Empty, oversized or duplicate sitemap")
-        for url in urls:
-            item = urlsplit(url)
-            if (item.scheme, item.netloc) != (parts.scheme, parts.netloc) or item.query or item.fragment or not item.path:
-                raise ValueError("Noncanonical sitemap URL: " + url)
-            if item.path.split("/")[1] in ("admin", "ledger", "saved", "search", "tags", "unsubscribe"):
-                raise ValueError("Unexpected private/noindex URL in sitemap: " + url)
+        validate_sitemap_urls(urls, parts)
     except (OSError, ValueError, ET.ParseError) as error:
         print("FAIL sitemap/robots:", error)
         return 1
@@ -86,7 +92,7 @@ def main():
             status, headers, body = fetch(url)
             metadata = Metadata()
             metadata.feed(body.decode("utf-8", errors="replace"))
-            canonical_ok = len(metadata.canonicals) == 1 and normalize(urljoin(url, metadata.canonicals[0])) == normalize(url)
+            canonical_ok = len(metadata.canonicals) == 1 and bool(metadata.canonicals[0].strip()) and normalize(urljoin(url, metadata.canonicals[0])) == normalize(url)
             directives = metadata.robots + headers.get_all("X-Robots-Tag", [])
             noindex = any("noindex" in value.lower() or "none" in value.lower().replace(",", " ").split() for value in directives)
             html_ok = "text/html" in headers.get("Content-Type", "").lower()

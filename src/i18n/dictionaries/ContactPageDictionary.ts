@@ -58,9 +58,9 @@ const contactDictionary = {
     hi: "हमारा स्थान",
   },
   locationCity: {
-    en: "Buldana, Maharashtra",
-    mr: "बुलढाणा, महाराष्ट्र",
-    hi: "बुलढाणा, महाराष्ट्र",
+    en: "Maharashtra, India",
+    mr: "महाराष्ट्र, भारत",
+    hi: "महाराष्ट्र, भारत",
   },
   locationCountry: {
     en: "India",

@@ -128,8 +128,9 @@ function listing(item: Item, now: number, language: string, filter: string) {
     return row(1, 0, state === "ongoing" ? text("Ongoing", "सुरू आहे", "जारी") :
       text("Applications Open", "अर्ज सुरू", "आवेदन खुले हैं"), "", "open", "success");
   }
-  return row(4, 0, scheme ? text("Status Unconfirmed", "स्थिती अपुष्ट", "स्थिति अपुष्ट")
-    : text("Dates Awaited", "तारखा प्रतीक्षेत", "तिथियां प्रतीक्षित"), "", "declared", "secondary");
+  // An unconfirmed scheme keeps its sorting rank but has no public date/status badge.
+  if (scheme) return { ...row(4, 0, ""), badge: null };
+  return row(4, 0, text("Dates Awaited", "तारखा प्रतीक्षेत", "तिथियां प्रतीक्षित"), "", "declared", "secondary");
 }
 
 export function priorityBadge(item: Item, language: string, now: number) {

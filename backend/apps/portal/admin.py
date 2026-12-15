@@ -661,7 +661,7 @@ class ArticleGuideDetailsAdmin(PostDetailAdmin):
 
 @admin.register(VideoDetails)
 class VideoDetailsAdmin(PostDetailAdmin):
-    list_display = ("post", "provider", "video_url", "duration_seconds", "updated_at")
+    list_display = ("post", "provider", "video_url", "upload_date", "duration_seconds", "updated_at")
     list_filter = ("provider",)
     search_fields = ("post__title_en", "post__slug", "video_url")
 

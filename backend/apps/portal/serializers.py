@@ -12,6 +12,7 @@
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import transaction
 from django.db.models import Count, Max, Prefetch, Q, prefetch_related_objects
+from django.utils import timezone
 from rest_framework import serializers
 
 from .comment_moderation import validate_comment_content
@@ -904,6 +905,12 @@ class VideoDetailsSerializer(serializers.ModelSerializer):
     # A video post can be saved as a draft before its media URL is ready.
     # Keep the field in the payload, but accept an empty value during draft editing.
     video_url = serializers.URLField(required=False, allow_blank=True)
+    upload_date = serializers.DateField(required=False, allow_null=True, input_formats=["iso-8601"])
+
+    def validate_upload_date(self, value):
+        if value is not None and value > timezone.localdate():
+            raise serializers.ValidationError("Original video publication date cannot be in the future.")
+        return value
 
     class Meta:
         model = VideoDetails
@@ -1672,6 +1679,15 @@ class PostWriteSerializer(serializers.ModelSerializer):
             else:
                 breakdowns = None
                 posts = None
+
+            # A replacement video must not inherit the old video's upload date.
+            if related_name == "video_details" and "upload_date" not in detail_data:
+                existing_video = getattr(post, "video_details", None)
+                if existing_video and any(
+                    key in detail_data and detail_data[key] != getattr(existing_video, key)
+                    for key in ("video_url", "embed_url", "provider")
+                ):
+                    detail_data["upload_date"] = None
 
             # Create or update the detail record.
             detail, _ = detail_model.objects.update_or_create(

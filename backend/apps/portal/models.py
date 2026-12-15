@@ -11,6 +11,7 @@
 
 # Validators can be added to individual fields when business rules require them.
 from django.core.exceptions import ValidationError
+from django.core.validators import MaxValueValidator
 from django.db import models
 from django.db.models import F, Q
 from django.utils import timezone
@@ -1084,6 +1085,10 @@ class VideoDetails(TimestampedModel):
     embed_url = models.URLField(max_length=1000, blank=True)
     thumbnail_url = models.URLField(max_length=1000, blank=True)
     duration_seconds = models.PositiveIntegerField(null=True, blank=True)
+    upload_date = models.DateField(
+        null=True, blank=True, validators=[MaxValueValidator(timezone.localdate)],
+        help_text="Verified original video publication date; leave blank if unknown.",
+    )
 
     # Language codes for available audio/subtitle versions.
     available_languages = models.JSONField(default=list, blank=True)

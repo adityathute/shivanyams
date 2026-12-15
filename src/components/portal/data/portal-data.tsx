@@ -256,6 +256,7 @@ export type RelatedPortalPost = {
     video_url?: string;
     embed_url?: string;
     thumbnail_url?: string;
+    upload_date?: string | null;
     available_languages?: string[];
   } | null;
   tool_details?: ApiPost["tool_details"];
@@ -365,6 +366,7 @@ export type Item = {
   description: string;
   link: string;
   embedUrl?: string;
+  videoUploadDate?: string | null;
   type: ItemType;
   slug?: string;
   article_guide_details?: {
@@ -784,6 +786,7 @@ export type ApiPost = {
     video_url?: string;
     embed_url?: string;
     thumbnail_url?: string;
+    upload_date?: string | null;
     available_languages?: string[];
   } | null;
   tool_details?: {

@@ -348,6 +348,7 @@ class PostTransferContract(APIView):
             "Use a unique English slug. Tags are meta_keywords, focus keyword first. "
             "Related posts must reference existing published category and slug, never database IDs. "
             "Tool instructions belong in tool_details.configuration.instructions. "
+            "For videos, set video_details.upload_date to the verified original publication date (YYYY-MM-DD), or null if unknown. Never use the portal post date as a substitute. "
             "Do not include status, ownership, analytics or database IDs (guide section IDs are allowed). "
             "Return one valid JSON file, maximum 2 MB. Import creates or updates draft revisions. Bulk import accepts up to 100 posts in a JSON array or ZIP of JSON files. Use existing category and slug for updates. Publish linked parents before children. "
             "The template is an inventory, not a publishable example; remove unused optional fields before upload.\n"

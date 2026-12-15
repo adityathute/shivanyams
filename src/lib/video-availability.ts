@@ -30,3 +30,42 @@ export function getVideoThumbnail(post: VideoSource): string {
 export function isPublicVideoAvailable(post: VideoSource): boolean {
   return Boolean(validVideoUrl(post.video_details?.video_url) || validVideoUrl(post.video_details?.embed_url));
 }
+
+// A date-only ISO value preserves the provider's known publication day without
+// inventing a time or timezone. Missing or malformed dates are not eligible.
+export function isVerifiedVideoDate(value: unknown): value is string {
+  if (typeof value !== "string" || !/^[1-9]\d{3}-\d{2}-\d{2}$/.test(value)) return false;
+  const date = new Date(value + "T00:00:00Z");
+  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
+}
+
+type VideoStructuredDataInput = {
+  name: string;
+  description: string;
+  thumbnailUrl?: string | null;
+  uploadDate?: string | null;
+  embedUrl?: string | null;
+  contentUrl?: string | null;
+  pageUrl: string;
+};
+
+export function buildVideoStructuredData(input: VideoStructuredDataInput) {
+  const name = input.name.trim();
+  const description = input.description.trim();
+  const thumbnail = validVideoUrl(input.thumbnailUrl);
+  const embed = validVideoUrl(input.embedUrl);
+  const content = validVideoUrl(input.contentUrl);
+  const page = validVideoUrl(input.pageUrl);
+  if (!name || !description || !thumbnail || !page || (!embed && !content) || !isVerifiedVideoDate(input.uploadDate)) return null;
+  return {
+    "@context": "https://schema.org",
+    "@type": "VideoObject",
+    name,
+    description,
+    thumbnailUrl: [thumbnail],
+    uploadDate: input.uploadDate,
+    ...(embed ? { embedUrl: embed } : {}),
+    ...(content ? { contentUrl: content } : {}),
+    mainEntityOfPage: page,
+  };
+}

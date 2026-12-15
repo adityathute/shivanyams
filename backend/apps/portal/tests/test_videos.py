@@ -1,4 +1,7 @@
+from datetime import date, timedelta
+
 from django.urls import reverse
+from django.utils import timezone
 from rest_framework.test import APITestCase
 
 from apps.portal.authentication import ExternalAuthUser
@@ -52,6 +55,47 @@ class VideoWorkflowTests(APITestCase):
             self.assertEqual(getattr(post.video_details, field), value)
         self.assertEqual(post.title_mr, self.payload["title_mr"])
         self.assertEqual(post.title_hi, self.payload["title_hi"])
+
+    def test_verified_upload_date_round_trip(self):
+        self.payload["video_details"]["upload_date"] = "2020-02-29"
+        post = self.create_video()
+        self.assertEqual(post.video_details.upload_date, date(2020, 2, 29))
+        response = self.client.patch(self.detail_url(post), {"title_en": "Revised tutorial"}, format="json")
+        self.assertEqual(response.status_code, 200, response.data)
+        self.assertEqual(VideoDetails.objects.get(post=post).upload_date, date(2020, 2, 29))
+        self.assertEqual(self.review(post, Post.Status.PUBLISHED).status_code, 200)
+        self.client.force_authenticate(user=None)
+        response = self.client.get(self.detail_url(post, public=True))
+        self.assertEqual(response.status_code, 200, response.data)
+        self.assertEqual(response.data["video_details"]["upload_date"], "2020-02-29")
+
+    def test_unknown_upload_date_and_explicit_clear(self):
+        post = self.create_video()
+        self.assertIsNone(post.video_details.upload_date)
+        for value in ("2020-02-29", None):
+            response = self.client.patch(self.detail_url(post), {
+                "video_details": {"upload_date": value},
+            }, format="json")
+            self.assertEqual(response.status_code, 200, response.data)
+            self.assertEqual(response.data["video_details"]["upload_date"], value)
+        self.assertIsNone(VideoDetails.objects.get(post=post).upload_date)
+
+    def test_invalid_or_future_upload_date_rejected(self):
+        for value in ("2023-02-29", "", "not-a-date", (timezone.localdate() + timedelta(days=1)).isoformat()):
+            with self.subTest(value=value):
+                self.payload["video_details"]["upload_date"] = value
+                response = self.client.post(self.list_url, self.payload, format="json")
+                self.assertEqual(response.status_code, 400, response.data)
+                self.assertFalse(Post.objects.exists())
+
+    def test_replacement_video_clears_unspecified_old_upload_date(self):
+        self.payload["video_details"]["upload_date"] = "2020-02-29"
+        post = self.create_video()
+        response = self.client.patch(self.detail_url(post), {
+            "video_details": {"video_url": "https://example.com/replacement.mp4"},
+        }, format="json")
+        self.assertEqual(response.status_code, 200, response.data)
+        self.assertIsNone(VideoDetails.objects.get(post=post).upload_date)
 
     def test_blank_video_url_allowed_for_draft(self):
         self.payload["video_details"]["video_url"] = ""

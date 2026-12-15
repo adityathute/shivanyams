@@ -26,6 +26,25 @@ class PostTransferTests(APITestCase):
             CATEGORIES[kind]: {},
         }}
 
+    def test_video_upload_date_contract_and_transfer(self):
+        response = self.client.get(reverse("post-transfer-contract", args=["videos"]))
+        self.assertEqual(response.status_code, 200)
+        detail = response.data["schema"]["properties"]["post"]["properties"]["video_details"]
+        self.assertEqual(detail["properties"]["upload_date"], {
+            "anyOf": [{"type": "string", "format": "date"}, {"type": "null"}],
+        })
+        self.assertNotIn("upload_date", detail.get("required", []))
+        self.assertIsNone(response.data["template"]["post"]["video_details"]["upload_date"])
+        payload = self.payload("videos")
+        payload["post"]["video_details"] = {
+            "video_url": "https://example.com/tutorial.mp4", "upload_date": "2020-02-29",
+        }
+        response = self.client.post(reverse("post-transfer-import"), payload, format="json")
+        self.assertEqual(response.status_code, 201, response.data)
+        export = self.client.get(reverse("post-transfer-export", args=["videos", payload["post"]["slug"]]))
+        self.assertEqual(export.status_code, 200)
+        self.assertEqual(export.data["post"]["video_details"]["upload_date"], "2020-02-29")
+
     def test_contracts_and_drafts(self):
         for kind in CATEGORIES:
             with self.subTest(kind=kind):

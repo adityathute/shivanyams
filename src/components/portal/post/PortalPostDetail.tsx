@@ -77,7 +77,7 @@ import { getVideoLanguageLabels, getVideoProvider } from "../../videos/VideoCard
 import { GuideCompletion } from "../../analytics/GuideCompletion";
 import { MeasuredYouTube } from "../../analytics/MeasuredYouTube";
 import { VideosSection } from "../../videos/VideosSection";
-import { getYouTubeThumbnail, isPublicVideoAvailable, validVideoUrl } from "../../../lib/video-availability";
+import { buildVideoStructuredData, getYouTubeThumbnail, isPublicVideoAvailable, validVideoUrl } from "../../../lib/video-availability";
 import { POST_PAGE_USEFUL_LINKS_DISPLAY_LIMIT } from "../utils/important-links-config";
 import {
   NOT_FOUND_RECOMMENDATIONS_LIMIT,
@@ -2632,17 +2632,20 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
       { "@type": "ListItem", position: 3, name: post.title, item: canonicalPostUrl },
     ],
   } : null;
-  // The video model does not store the original upload date. Do not invent one from the post date.
-  const videoEmbed = category === "videos" && post ? getYouTubeEmbedUrl(post.embedUrl) || getYouTubeEmbedUrl(post.link) || validVideoUrl(post.embedUrl) : "";
-  const videoData = post && currentItem && !previewItem && videoEmbed && structuredImage && post.description.trim() ? {
-    "@context": "https://schema.org",
-    "@type": "VideoObject",
-    name: post.title,
-    ...(post.description ? { description: post.description } : {}),
-    thumbnailUrl: [structuredImage],
-    embedUrl: videoEmbed,
-    mainEntityOfPage: canonicalPostUrl,
-  } : null;
+  // Emit VideoObject only for a public, playable video with a verified original date.
+  const youtubeEmbed = category === "videos" && post ? getYouTubeEmbedUrl(post.embedUrl) || getYouTubeEmbedUrl(post.link) : null;
+  const directVideo = !youtubeEmbed && post && isDirectVideoUrl(post.link) ? validVideoUrl(post.link) : "";
+  const videoData = category === "videos" && post && currentItem && selectedItem && !previewItem
+    ? buildVideoStructuredData({
+        name: post.title,
+        description: post.description,
+        thumbnailUrl: structuredImage,
+        uploadDate: selectedItem.videoUploadDate,
+        embedUrl: youtubeEmbed || (!directVideo ? validVideoUrl(post.embedUrl) : ""),
+        contentUrl: directVideo,
+        pageUrl: canonicalPostUrl,
+      })
+    : null;
   const publicSchemas = [structuredData, breadcrumbData, videoData].filter(Boolean);
 
   return (

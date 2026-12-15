@@ -1042,6 +1042,7 @@ function detailTemplate(api: string): Record<string, unknown> {
       video_url: "",
       embed_url: "",
       thumbnail_url: "",
+      upload_date: null,
       duration_seconds: null,
       available_languages: ["en"],
     };
@@ -1838,6 +1839,10 @@ export default function PostEditor({
   }
 
   function updateDetail(key: string, value: unknown) {
+    if (kind.api === "videos" && ["video_url", "embed_url", "provider"].includes(key)) {
+      setDetails((current) => ({ ...current, [key]: value, ...(current[key] !== value ? { upload_date: null } : {}) }));
+      return;
+    }
     if (key === "age_criteria_type") {
       const criteriaType = String(value);
       setDetails((current) => ({
@@ -2046,6 +2051,7 @@ export default function PostEditor({
 
   function detailLabel(key: string) {
     const customLabels: Record<string, string> = {
+      upload_date: "Original Video Publication Date (optional)",
       age_limit_note_en: "Age Limit Note (English)",
       age_limit_note_mr: "Age Limit Note (Marathi)",
       age_limit_note_hi: "Age Limit Note (Hindi)",
@@ -3558,6 +3564,21 @@ export default function PostEditor({
                   /details|description|qualification|eligibility|benefits|documents|instructions|syllabus|pattern|process|credentials|relaxation|beneficiaries|configuration|age_limit_note|application_fee_note|application_fees|examination_centres/i.test(
                     key,
                   );
+                if (kind.api === "videos" && key === "upload_date") {
+                  return (
+                    <div key={key}>
+                      <Input
+                        label={label}
+                        type="date"
+                        value={String(value ?? "")}
+                        onChange={(event) => updateDetail(key, event.target.value || null)}
+                        fullWidth
+                        size="sm"
+                      />
+                      <small>Use the original publication date from the video provider. Leave blank if unknown; do not use this post's date.</small>
+                    </div>
+                  );
+                }
                 if (kind.api === "videos" && key === "available_languages") {
                   const languages = [
                     { value: "en", label: "English" },

@@ -68,6 +68,10 @@ jobs:
         if: always() && steps.install.outcome == 'success'
         run: node --test src/lib/seo-robots.test.mjs
 
+      - name: Video structured data regression tests
+        if: always() && steps.install.outcome == 'success'
+        run: node --test src/lib/video-structured-data.test.mjs
+
       - name: Build
         if: always() && steps.install.outcome == 'success'
         run: npm run build

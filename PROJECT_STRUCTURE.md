@@ -22,20 +22,20 @@ Cleanup Info: Register shared workflow service; existing classifications retaine
 
 **Repository:** `adityathute/shivanyams`  
 **Branch:** `shiv-dev`  
-**Source snapshot:** `f06de449331710de887980db798797bf7902a8a8` (640 tracked files), plus 3 Phase 3 files. Prior classifications retained.
+**Source snapshot:** `9b574e52fa0db6c9f5d198a10bf47ecb22f4fcee` (643 tracked files), plus 3 Phase 4 files. Prior classifications retained.
 **Inventory rule:** Every tracked file in the source snapshot plus this inventory file itself is listed below. New or moved files must be added/updated in the next report refresh.
 
 ## Summary
 
 | Metric | Count |
 |---|---:|
-| Total tracked files | 643 |
+| Total tracked files | 646 |
 | Clean | 81 |
-| Cleanup Pending | 383 |
+| Cleanup Pending | 386 |
 | Not Reviewed | 179 |
 | Organized | 106 |
-| Legacy | 537 |
-| Reviewed files | 464 |
+| Legacy | 540 |
+| Reviewed files | 467 |
 
 **Classification note:** `Organized` means the file has been inspected, corrected and brought in line with current project standards; folder location alone does not determine this label. `Legacy` means older, incomplete, unmodernized or unmigrated code. `Not Reviewed` files remain provisionally `Legacy` until their audit. Cleanup Status and Structure Status are related but separately tracked.
 
@@ -734,3 +734,6 @@ Step 12.5.4.4 stages 1–7 completed in local automated scope; final evidence an
 | 641 | `shivanyams/backend/apps/portal/notification_pdf.py` | Cleanup Pending | Legacy |
 | 642 | `shivanyams/backend/apps/portal/management/commands/extract_notification_pdf.py` | Cleanup Pending | Legacy |
 | 643 | `shivanyams/backend/apps/portal/tests/test_notification_pdf.py` | Cleanup Pending | Legacy |
+| 644 | `shivanyams/backend/apps/portal/notification_duplicates.py` | Cleanup Pending | Legacy |
+| 645 | `shivanyams/backend/apps/portal/management/commands/check_notification_duplicates.py` | Cleanup Pending | Legacy |
+| 646 | `shivanyams/backend/apps/portal/tests/test_notification_duplicates.py` | Cleanup Pending | Legacy |

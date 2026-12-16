@@ -11,6 +11,10 @@ Cleanup Info: Verified Python cleanup and initial service inventory. UI/SDK/cust
 -->
 # SHIVANYAMS V2 — Project Reports
 
+## Content automation — Phase 4
+
+Added read-only duplicate candidate index by exact slug, multilingual normalized title and document/link URL. Cross-category matches are references, not duplicates. Includes all statuses in six monitored categories; shared URLs are evidence only, not proof of duplicate identity. No writes, migrations, merging, fuzzy matching or persisted document hashes. Nine offline tests added; execution and database integration pending. Base commit: `9b574e52fa0db6c9f5d198a10bf47ecb22f4fcee`.
+
 ## Content automation — Phase 3
 
 Added explicit local PDF evidence extraction using optional installed Poppler utilities, SHA-256 identity, page boundaries, input/page limits and subprocess timeouts. Blank pages need manual review; no OCR, semantic extraction, downloads, automatic publication or database changes. Output read is capped after subprocess exits; OS-level resource isolation and Poppler installation/security review required before automated processing. Eight mocked tests added; execution and integration pending. Base commit: `f06de449331710de887980db798797bf7902a8a8`.
@@ -71,14 +75,14 @@ Product/repository identity is SHIVANYAMS V2. The npm package metadata records r
 
 | Metric | Count |
 |---|---:|
-| Total tracked files | 643 |
+| Total tracked files | 646 |
 | Clean | 81 |
-| Cleanup Pending | 383 |
+| Cleanup Pending | 386 |
 | Not Reviewed | 179 |
-| Reviewed files | 464 |
-| Review completion | 72.2% |
+| Reviewed files | 467 |
+| Review completion | 72.3% |
 | Organized | 106 |
-| Legacy | 537 |
+| Legacy | 540 |
 
 ## Phase 1B — reduce initial server catalogue detail fields
 

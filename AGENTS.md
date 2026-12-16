@@ -1,7 +1,7 @@
 <!-- File Location: shivanyams/AGENTS.md
 Reference Repositories:
-  shivanya-sdk v1.0.0 (branch sdk-v2)
-  shivanya-auth v1.0.0 (branch auth-v2)
+  shivanya-sdk v1.0.0 (branch sdk-dev)
+  shivanya-auth v1.0.0 (branch auth-dev)
 
 Repository Commit: 312c7c24b5ab1211f534ce9c2f871004d0441398
 Both repositories are read-only references.
@@ -189,7 +189,7 @@ Both repositories are read-only references.
 
 43. **Git Push साठी मास्टरची स्पष्ट परवानगी**
 
-    कोणतेही Code Changes किंवा नवीन नियम तयार केल्यानंतर ते स्वतःहून Git मध्ये Commit किंवा Push करू नयेत. मास्टर यांनी स्पष्टपणे "shiv-v2 push" अशी सूचना दिल्यानंतरच adityathute/shivanyams Repository मधील shiv-v2 Branch वर मंजूर बदल Commit आणि Push करावेत. तोपर्यंत बदल तयार करून तपासावेत आणि मास्टर यांच्या पुढील सूचनेची वाट पाहावी. इतर Repository किंवा Branch वर Push करू नये.
+    कोणतेही Code Changes किंवा नवीन नियम तयार केल्यानंतर ते स्वतःहून Git मध्ये Commit किंवा Push करू नयेत. मास्टर यांनी स्पष्टपणे "dev push" अशी सूचना दिल्यानंतरच adityathute/shivanyams Repository मधील shiv-dev Branch वर मंजूर बदल Commit आणि Push करावेत. तोपर्यंत बदल तयार करून तपासावेत आणि मास्टर यांच्या पुढील सूचनेची वाट पाहावी. इतर Repository किंवा Branch वर मास्टर यांच्या स्वतंत्र स्पष्ट परवानगीशिवाय Push करू नये.
 
 44. **काम पूर्ण झाल्यानंतर अहवाल**
 
@@ -265,7 +265,7 @@ The following rules are for AI agents. The Master may edit them, and AI agents m
 
 ### Repository and branch scope
 
-- Make code changes only in adityathute/shivanyams on branch shiv-v2, unless the Master explicitly changes this instruction.
+- Make code changes only in adityathute/shivanyams on branch shiv-dev, unless the Master explicitly changes this instruction.
 - Treat shivanya-sdk and shivanya-auth as read-only reference repositories. Never write to, commit to, or push changes to either repository.
 - Use the SDK and Authentication repositories only to inspect existing implementations, identify root causes, and reuse/reference available patterns. Apply permitted fixes in shivanyams; if a fix cannot safely be made there, explain the limitation and suggest the required change to the Master.
 - Do not switch branches or modify other repositories unless explicitly authorized by the Master.
@@ -327,9 +327,9 @@ The following rules are for AI agents. The Master may edit them, and AI agents m
 
 ### Git and delivery
 
-- Commit completed changes only to adityathute/shivanyams on shiv-v2 when repository write access is available.
+- Commit completed changes only to adityathute/shivanyams on shiv-dev when repository write access is available.
 - Use a clear, specific commit message.
-- After committing, provide the exact command the Master needs to pull the changes, normally git pull origin shiv-v2.
+- After committing, provide the exact command the Master needs to pull the changes, normally git pull origin shiv-dev.
 - State which files were changed and summarize the result briefly.
 - Do not start the next task until the Master gives the next instruction.
 

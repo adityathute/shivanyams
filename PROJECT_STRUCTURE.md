@@ -1,8 +1,8 @@
 <!--
 File Location: shivanyams/PROJECT_STRUCTURE.md
 Reference Repositories:
-  shivanya-sdk v1.0.0 (branch sdk-v2)
-  shivanya-auth v1.0.0 (branch auth-v2)
+  shivanya-sdk v1.0.0 (branch sdk-dev)
+  shivanya-auth v1.0.0 (branch auth-dev)
 
 Repository Commit: 5f11c9ccaa32f342c2b3b91736f7e003f7d1d4df
 Both repositories are read-only references.
@@ -21,7 +21,7 @@ Cleanup Info: Register shared workflow service; existing classifications retaine
 - `src/components/portal/post/vacancy-layout.test.mjs` covers grouping, missing data and totals.
 
 **Repository:** `adityathute/shivanyams`  
-**Branch:** `shiv-v2`  
+**Branch:** `shiv-dev`  
 **Source snapshot:** `d6737b8380a245c92a7f70fef4ed9b268a43bb67` (505 tracked paths before the new HTML audit script).
 **Inventory rule:** Every tracked file in the source snapshot plus this inventory file itself is listed below. New or moved files must be added/updated in the next report refresh.
 

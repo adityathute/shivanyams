@@ -2,9 +2,9 @@ name: Backend CI
 
 on:
   push:
-    branches: ["shiv-dev"]
+    branches: ["main", "shiv-dev"]
   pull_request:
-    branches: ["shiv-dev"]
+    branches: ["main", "shiv-dev"]
   workflow_dispatch:
 
 permissions:

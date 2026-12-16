@@ -1,8 +1,8 @@
 <!--
 File Location: shivanyams/PROJECT_REPORTS.md
 Reference Repositories:
-  shivanya-sdk v1.0.0 (branch sdk-v2)
-  shivanya-auth v1.0.0 (branch auth-v2)
+  shivanya-sdk v1.0.0 (branch sdk-dev)
+  shivanya-auth v1.0.0 (branch auth-dev)
 
 Repository Commit: 5f11c9ccaa32f342c2b3b91736f7e003f7d1d4df
 Both repositories are read-only references.
@@ -46,7 +46,7 @@ Admit Cards and Exams use single-line ellipsis within two mobile rows. CSS sizin
 | Project | SHIVANYAMS |
 | Project Version | **V2** |
 | Repository | `adityathute/shivanyams` |
-| Branch | `shiv-v2` |
+| Branch | `shiv-dev` |
 | Package name | `shivanyams` |
 | package.json version | `1.0.10` |
 | Framework | Next.js `16.4.6` |
@@ -730,7 +730,7 @@ Track each stage as Not Started, In Review, Fix Required, Awaiting Runtime Verif
 - Keep the full tracked-file inventory in `PROJECT_STRUCTURE.md`; recalculate all counts from the live Git tree after each update.
 - Keep review-phase batches separate from later implementation/cleanup batches.
 - Never claim tests, builds, browser checks, dependency installation or migrations unless actually performed.
-- Modify only `adityathute/shivanyams` on `shiv-v2`; reference repositories remain read-only.
+- Modify only `adityathute/shivanyams` on `shiv-dev`; reference repositories remain read-only.
 
 
 **Quick Use analytics:** Shared post tracking, source migration and tool-only history column; integration tests added, execution pending. Existing website analytics unchanged.

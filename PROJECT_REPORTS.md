@@ -11,6 +11,10 @@ Cleanup Info: Verified Python cleanup and initial service inventory. UI/SDK/cust
 -->
 # SHIVANYAMS V2 — Project Reports
 
+## Content automation — Phase 1
+
+Added a static five-source pilot registry, read-only inventory command and offline registry tests. Six categories are eligible; videos and tools remain manual. No scheduler, network calls, JSON generation, database writes or migrations. Django integration and live source validation remain pending. Reconciled 128 previously unlisted tracked paths as Not Reviewed; prior classifications preserved. Base commit: `99ec2a59b0eb0859a2b3deb674e107ce0d3a8407`.
+
 ## v1.0.14 development — Signup language
 
 Portal preferences initialize new accounts through a language-only hint for Auth 1.0.4 and the V2 SDK callback. The public location endpoint accepts credential-free hosted Auth lookups. Existing profile language retains priority. Real Google and live MMDB verification pending.
@@ -59,14 +63,14 @@ Product/repository identity is SHIVANYAMS V2. The npm package metadata records r
 
 | Metric | Count |
 |---|---:|
-| Total tracked files | 506 |
+| Total tracked files | 637 |
 | Clean | 81 |
-| Cleanup Pending | 374 |
-| Not Reviewed | 51 |
-| Reviewed files | 455 |
-| Review completion | 89.9% |
+| Cleanup Pending | 377 |
+| Not Reviewed | 179 |
+| Reviewed files | 458 |
+| Review completion | 71.9% |
 | Organized | 106 |
-| Legacy | 400 |
+| Legacy | 531 |
 
 ## Phase 1B — reduce initial server catalogue detail fields
 

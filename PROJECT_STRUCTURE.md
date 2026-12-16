@@ -22,20 +22,20 @@ Cleanup Info: Register shared workflow service; existing classifications retaine
 
 **Repository:** `adityathute/shivanyams`  
 **Branch:** `shiv-dev`  
-**Source snapshot:** `d6737b8380a245c92a7f70fef4ed9b268a43bb67` (505 tracked paths before the new HTML audit script).
+**Source snapshot:** `99ec2a59b0eb0859a2b3deb674e107ce0d3a8407` (634 tracked files), plus 3 new Phase 1 files. Missing older paths registered as Not Reviewed; prior classifications retained.
 **Inventory rule:** Every tracked file in the source snapshot plus this inventory file itself is listed below. New or moved files must be added/updated in the next report refresh.
 
 ## Summary
 
 | Metric | Count |
 |---|---:|
-| Total tracked files | 506 |
+| Total tracked files | 637 |
 | Clean | 81 |
-| Cleanup Pending | 374 |
-| Not Reviewed | 51 |
+| Cleanup Pending | 377 |
+| Not Reviewed | 179 |
 | Organized | 106 |
-| Legacy | 400 |
-| Reviewed files | 455 |
+| Legacy | 531 |
+| Reviewed files | 458 |
 
 **Classification note:** `Organized` means the file has been inspected, corrected and brought in line with current project standards; folder location alone does not determine this label. `Legacy` means older, incomplete, unmodernized or unmigrated code. `Not Reviewed` files remain provisionally `Legacy` until their audit. Cleanup Status and Structure Status are related but separately tracked.
 
@@ -597,3 +597,134 @@ Step 12.5.4.4 stages 1–7 completed in local automated scope; final evidence an
 | 504 | `shivanyams/public/images/videos/videos-640.webp` | Cleanup Pending | Legacy |
 | 505 | `shivanyams/public/images/videos/videos-960.webp` | Cleanup Pending | Legacy |
 | 506 | `shivanyams/scripts/audit-html-payload.mjs` | Cleanup Pending | Organized |
+| 507 | `shivanyams/BOT_REFRESH_RUNBOOK.md` | Not Reviewed | Legacy |
+| 508 | `shivanyams/RELEASE_V1_0_10.md` | Not Reviewed | Legacy |
+| 509 | `shivanyams/VISITOR_ANALYTICS_V1_0_10_AUDIT.md` | Not Reviewed | Legacy |
+| 510 | `shivanyams/backend/STATISTICS_RECORDS.md` | Not Reviewed | Legacy |
+| 511 | `shivanyams/backend/apps/portal/activity_tracking.py` | Not Reviewed | Legacy |
+| 512 | `shivanyams/backend/apps/portal/admin_traffic.py` | Not Reviewed | Legacy |
+| 513 | `shivanyams/backend/apps/portal/advanced_statistics.py` | Not Reviewed | Legacy |
+| 514 | `shivanyams/backend/apps/portal/bot_dns.py` | Not Reviewed | Legacy |
+| 515 | `shivanyams/backend/apps/portal/bot_verification.py` | Not Reviewed | Legacy |
+| 516 | `shivanyams/backend/apps/portal/counter_audit.py` | Not Reviewed | Legacy |
+| 517 | `shivanyams/backend/apps/portal/geoip_language.py` | Not Reviewed | Legacy |
+| 518 | `shivanyams/backend/apps/portal/google_indexing.py` | Not Reviewed | Legacy |
+| 519 | `shivanyams/backend/apps/portal/management/commands/audit_admin_statistics.py` | Not Reviewed | Legacy |
+| 520 | `shivanyams/backend/apps/portal/management/commands/audit_analytics_counters.py` | Not Reviewed | Legacy |
+| 521 | `shivanyams/backend/apps/portal/management/commands/refresh_bot_ranges.py` | Not Reviewed | Legacy |
+| 522 | `shivanyams/backend/apps/portal/management/commands/verify_bot_dns.py` | Not Reviewed | Legacy |
+| 523 | `shivanyams/backend/apps/portal/migrations/0068_excludedtrafficevent.py` | Not Reviewed | Legacy |
+| 524 | `shivanyams/backend/apps/portal/migrations/0069_bot_range_verification.py` | Not Reviewed | Legacy |
+| 525 | `shivanyams/backend/apps/portal/migrations/0070_classified_traffic_details.py` | Not Reviewed | Legacy |
+| 526 | `shivanyams/backend/apps/portal/migrations/0071_analytics_indexes.py` | Not Reviewed | Legacy |
+| 527 | `shivanyams/backend/apps/portal/migrations/0072_suggested_post_relation.py` | Not Reviewed | Legacy |
+| 528 | `shivanyams/backend/apps/portal/migrations/0073_advanced_statistics.py` | Not Reviewed | Legacy |
+| 529 | `shivanyams/backend/apps/portal/migrations/0074_video_upload_date.py` | Not Reviewed | Legacy |
+| 530 | `shivanyams/backend/apps/portal/network_statistics.py` | Not Reviewed | Legacy |
+| 531 | `shivanyams/backend/apps/portal/statistics_audit.py` | Not Reviewed | Legacy |
+| 532 | `shivanyams/backend/apps/portal/statistics_auth.py` | Not Reviewed | Legacy |
+| 533 | `shivanyams/backend/apps/portal/statistics_quality.py` | Not Reviewed | Legacy |
+| 534 | `shivanyams/backend/apps/portal/statistics_record_filters.py` | Not Reviewed | Legacy |
+| 535 | `shivanyams/backend/apps/portal/statistics_records.py` | Not Reviewed | Legacy |
+| 536 | `shivanyams/backend/apps/portal/statistics_scope.py` | Not Reviewed | Legacy |
+| 537 | `shivanyams/backend/apps/portal/tests/test_admin_post_listing.py` | Not Reviewed | Legacy |
+| 538 | `shivanyams/backend/apps/portal/tests/test_admin_traffic.py` | Not Reviewed | Legacy |
+| 539 | `shivanyams/backend/apps/portal/tests/test_advanced_statistics.py` | Not Reviewed | Legacy |
+| 540 | `shivanyams/backend/apps/portal/tests/test_analytics_accuracy.py` | Not Reviewed | Legacy |
+| 541 | `shivanyams/backend/apps/portal/tests/test_bot_dns.py` | Not Reviewed | Legacy |
+| 542 | `shivanyams/backend/apps/portal/tests/test_bot_refresh.py` | Not Reviewed | Legacy |
+| 543 | `shivanyams/backend/apps/portal/tests/test_bot_verification.py` | Not Reviewed | Legacy |
+| 544 | `shivanyams/backend/apps/portal/tests/test_counter_audit.py` | Not Reviewed | Legacy |
+| 545 | `shivanyams/backend/apps/portal/tests/test_custom_admin_traffic.py` | Not Reviewed | Legacy |
+| 546 | `shivanyams/backend/apps/portal/tests/test_geoip_language.py` | Not Reviewed | Legacy |
+| 547 | `shivanyams/backend/apps/portal/tests/test_google_indexing.py` | Not Reviewed | Legacy |
+| 548 | `shivanyams/backend/apps/portal/tests/test_network_statistics.py` | Not Reviewed | Legacy |
+| 549 | `shivanyams/backend/apps/portal/tests/test_statistics_audit_command.py` | Not Reviewed | Legacy |
+| 550 | `shivanyams/backend/apps/portal/tests/test_statistics_records.py` | Not Reviewed | Legacy |
+| 551 | `shivanyams/backend/apps/portal/tests/test_statistics_v2.py` | Not Reviewed | Legacy |
+| 552 | `shivanyams/backend/apps/portal/tests/test_traffic_classification.py` | Not Reviewed | Legacy |
+| 553 | `shivanyams/backend/apps/portal/tests/test_traffic_load.py` | Not Reviewed | Legacy |
+| 554 | `shivanyams/backend/apps/portal/tests/test_traffic_performance.py` | Not Reviewed | Legacy |
+| 555 | `shivanyams/backend/apps/portal/tests/test_traffic_periods.py` | Not Reviewed | Legacy |
+| 556 | `shivanyams/backend/apps/portal/tests/test_traffic_totals.py` | Not Reviewed | Legacy |
+| 557 | `shivanyams/backend/apps/portal/tests/test_visitor_identity.py` | Not Reviewed | Legacy |
+| 558 | `shivanyams/backend/apps/portal/traffic_classification.py` | Not Reviewed | Legacy |
+| 559 | `shivanyams/backend/apps/portal/traffic_statistics.py` | Not Reviewed | Legacy |
+| 560 | `shivanyams/docs/admin-statistics-final-verification.md` | Not Reviewed | Legacy |
+| 561 | `shivanyams/docs/admin-statistics-step-2.md` | Not Reviewed | Legacy |
+| 562 | `shivanyams/docs/admin-statistics-step-3.md` | Not Reviewed | Legacy |
+| 563 | `shivanyams/docs/admin-statistics-step-4.md` | Not Reviewed | Legacy |
+| 564 | `shivanyams/docs/seo-search-console-phase-1.md` | Not Reviewed | Legacy |
+| 565 | `shivanyams/docs/seo-search-console-phase-3.md` | Not Reviewed | Legacy |
+| 566 | `shivanyams/docs/seo-video-upload-date.md` | Not Reviewed | Legacy |
+| 567 | `shivanyams/public/89410c3a9c534183be63670f796892f5.txt` | Not Reviewed | Legacy |
+| 568 | `shivanyams/public/ads.txt` | Not Reviewed | Legacy |
+| 569 | `shivanyams/scripts/audit-all-html-sizes.mjs` | Not Reviewed | Legacy |
+| 570 | `shivanyams/scripts/audit-public-routes.mjs` | Not Reviewed | Legacy |
+| 571 | `shivanyams/scripts/audit-seo.py` | Not Reviewed | Legacy |
+| 572 | `shivanyams/scripts/prepare-standalone.mjs` | Not Reviewed | Legacy |
+| 573 | `shivanyams/scripts/test_audit_seo.py` | Not Reviewed | Legacy |
+| 574 | `shivanyams/scripts/verify-favicons.mjs` | Not Reviewed | Legacy |
+| 575 | `shivanyams/scripts/verify-performance-release.mjs` | Not Reviewed | Legacy |
+| 576 | `shivanyams/src/app/admin/statistics/AdvancedStatistics.tsx` | Not Reviewed | Legacy |
+| 577 | `shivanyams/src/app/admin/statistics/AudienceStatistics.tsx` | Not Reviewed | Legacy |
+| 578 | `shivanyams/src/app/admin/statistics/ContentStatistics.tsx` | Not Reviewed | Legacy |
+| 579 | `shivanyams/src/app/admin/statistics/EngagementReports.tsx` | Not Reviewed | Legacy |
+| 580 | `shivanyams/src/app/admin/statistics/NonPublicStatistics.tsx` | Not Reviewed | Legacy |
+| 581 | `shivanyams/src/app/admin/statistics/StatisticsAccess.tsx` | Not Reviewed | Legacy |
+| 582 | `shivanyams/src/app/admin/statistics/StatisticsCardGrid.tsx` | Not Reviewed | Legacy |
+| 583 | `shivanyams/src/app/admin/statistics/StatisticsPageClient.tsx` | Not Reviewed | Legacy |
+| 584 | `shivanyams/src/app/admin/statistics/StatisticsRecordClient.tsx` | Not Reviewed | Legacy |
+| 585 | `shivanyams/src/app/admin/statistics/TrafficStatistics.tsx` | Not Reviewed | Legacy |
+| 586 | `shivanyams/src/app/admin/statistics/VisitorBehaviour.tsx` | Not Reviewed | Legacy |
+| 587 | `shivanyams/src/app/admin/statistics/records/[metric]/page.tsx` | Not Reviewed | Legacy |
+| 588 | `shivanyams/src/app/admin/statistics/statistics-api.ts` | Not Reviewed | Legacy |
+| 589 | `shivanyams/src/app/admin/statistics/statistics-grid-layout.ts` | Not Reviewed | Legacy |
+| 590 | `shivanyams/src/app/admin/statistics/statistics-navigation.test.mjs` | Not Reviewed | Legacy |
+| 591 | `shivanyams/src/app/admin/statistics/statistics-navigation.ts` | Not Reviewed | Legacy |
+| 592 | `shivanyams/src/app/admin/statistics/statistics-record-config.ts` | Not Reviewed | Legacy |
+| 593 | `shivanyams/src/app/admin/statistics/statistics-refresh.ts` | Not Reviewed | Legacy |
+| 594 | `shivanyams/src/app/admin/statistics/statistics.css` | Not Reviewed | Legacy |
+| 595 | `shivanyams/src/app/admit-cards/rss.xml/route.ts` | Not Reviewed | Legacy |
+| 596 | `shivanyams/src/app/exams/rss.xml/route.ts` | Not Reviewed | Legacy |
+| 597 | `shivanyams/src/app/guides/rss.xml/route.ts` | Not Reviewed | Legacy |
+| 598 | `shivanyams/src/app/jobs/rss.xml/route.ts` | Not Reviewed | Legacy |
+| 599 | `shivanyams/src/app/results/rss.xml/route.ts` | Not Reviewed | Legacy |
+| 600 | `shivanyams/src/app/rss.xml/route.ts` | Not Reviewed | Legacy |
+| 601 | `shivanyams/src/app/schemes/rss.xml/route.ts` | Not Reviewed | Legacy |
+| 602 | `shivanyams/src/app/tools/rss.xml/route.ts` | Not Reviewed | Legacy |
+| 603 | `shivanyams/src/app/unsubscribe/layout.tsx` | Not Reviewed | Legacy |
+| 604 | `shivanyams/src/app/videos/rss.xml/route.ts` | Not Reviewed | Legacy |
+| 605 | `shivanyams/src/components/admin/AdminBarChart.tsx` | Not Reviewed | Legacy |
+| 606 | `shivanyams/src/components/admin/AdminLoadingSkeleton.tsx` | Not Reviewed | Legacy |
+| 607 | `shivanyams/src/components/analytics/GuideCompletion.tsx` | Not Reviewed | Legacy |
+| 608 | `shivanyams/src/components/analytics/MeasuredYouTube.tsx` | Not Reviewed | Legacy |
+| 609 | `shivanyams/src/components/analytics/PortalActivityTracker.tsx` | Not Reviewed | Legacy |
+| 610 | `shivanyams/src/components/portal/post/vacancy-layout.test.mjs` | Not Reviewed | Legacy |
+| 611 | `shivanyams/src/components/portal/post/vacancy-layout.ts` | Not Reviewed | Legacy |
+| 612 | `shivanyams/src/components/portal/utils/SidebarListingBadge.tsx` | Not Reviewed | Legacy |
+| 613 | `shivanyams/src/components/portal/utils/latest-updates-sort.test.mjs` | Not Reviewed | Legacy |
+| 614 | `shivanyams/src/components/portal/utils/latest-updates-sort.ts` | Not Reviewed | Legacy |
+| 615 | `shivanyams/src/components/portal/utils/priority-listing.test.mjs` | Not Reviewed | Legacy |
+| 616 | `shivanyams/src/components/portal/utils/priority-listing.ts` | Not Reviewed | Legacy |
+| 617 | `shivanyams/src/components/portal/utils/sidebar-smart-sort.test.mjs` | Not Reviewed | Legacy |
+| 618 | `shivanyams/src/components/portal/utils/sidebar-smart-sort.ts` | Not Reviewed | Legacy |
+| 619 | `shivanyams/src/lib/activity-math.test.mjs` | Not Reviewed | Legacy |
+| 620 | `shivanyams/src/lib/activity-math.ts` | Not Reviewed | Legacy |
+| 621 | `shivanyams/src/lib/portal-activity.ts` | Not Reviewed | Legacy |
+| 622 | `shivanyams/src/lib/portal-progress.test.mjs` | Not Reviewed | Legacy |
+| 623 | `shivanyams/src/lib/portal-progress.ts` | Not Reviewed | Legacy |
+| 624 | `shivanyams/src/lib/rss.test.mjs` | Not Reviewed | Legacy |
+| 625 | `shivanyams/src/lib/rss.ts` | Not Reviewed | Legacy |
+| 626 | `shivanyams/src/lib/seo-robots.test.mjs` | Not Reviewed | Legacy |
+| 627 | `shivanyams/src/lib/sitemap-indexing.test.mjs` | Not Reviewed | Legacy |
+| 628 | `shivanyams/src/lib/use-portal-search-navigation.ts` | Not Reviewed | Legacy |
+| 629 | `shivanyams/src/lib/video-structured-data.test.mjs` | Not Reviewed | Legacy |
+| 630 | `shivanyams/src/lib/visitor-id.test.ts` | Not Reviewed | Legacy |
+| 631 | `shivanyams/src/lib/visitor-id.ts` | Not Reviewed | Legacy |
+| 632 | `shivanyams/src/lib/visitor-language.test.mjs` | Not Reviewed | Legacy |
+| 633 | `shivanyams/src/lib/visitor-language.ts` | Not Reviewed | Legacy |
+| 634 | `shivanyams/src/styles/organized/components/portal/post/PostColumnScroll.css` | Not Reviewed | Legacy |
+| 635 | `shivanyams/backend/apps/portal/data/notification_sources.py` | Cleanup Pending | Legacy |
+| 636 | `shivanyams/backend/apps/portal/management/commands/notification_inventory.py` | Cleanup Pending | Legacy |
+| 637 | `shivanyams/backend/apps/portal/tests/test_notification_sources.py` | Cleanup Pending | Legacy |

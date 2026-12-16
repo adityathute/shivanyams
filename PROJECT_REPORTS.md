@@ -11,6 +11,10 @@ Cleanup Info: Verified Python cleanup and initial service inventory. UI/SDK/cust
 -->
 # SHIVANYAMS V2 — Project Reports
 
+## Content automation V2 — Step 7 integrity and retention
+
+Require recent PDF checks and registered source scope, conservative exact post matching before/after generation, revision-bound review package verification command, PDF changes included in inbox changed filter. Preview-only by default retention of reviewed/dismissed evidence older than 90 days, explicit apply max 100 rows, retain fingerprints and pending notices. No global import gate, persistent AI cache, automatic cleanup, migrations, dependencies or production activation. Repeat generation remains possible; reuse verified local packages. Tests and CI pending.
+
 ## Content automation V2 — Step 6 category-specific generation
 
 Extend opt-in AI pilot using live category import contract for six monitored categories, bounded structured scalar evidence and exact page quote checks. Existing rollback-only import validation and explicit update target/slug preservation. No migrations, dependencies, persistent JSON, workers or deployment. Completion budget increased to 6000 tokens for structured fields; one request per command. Unknown fields omitted, completeness/factual accuracy remain manual. Mock tests and live provider verification pending.
@@ -143,14 +147,14 @@ Product/repository identity is SHIVANYAMS V2. The npm package metadata records r
 
 | Metric | Count |
 |---|---:|
-| Total tracked files | 682 |
+| Total tracked files | 686 |
 | Clean | 81 |
-| Cleanup Pending | 422 |
+| Cleanup Pending | 426 |
 | Not Reviewed | 179 |
-| Reviewed files | 503 |
-| Review completion | 73.8% |
+| Reviewed files | 507 |
+| Review completion | 73.9% |
 | Organized | 106 |
-| Legacy | 576 |
+| Legacy | 580 |
 
 ## Phase 1B — reduce initial server catalogue detail fields
 

@@ -22,20 +22,20 @@ Cleanup Info: Register shared workflow service; existing classifications retaine
 
 **Repository:** `adityathute/shivanyams`  
 **Branch:** `shiv-dev`  
-**Source snapshot:** `44e551e010c546586bf48cd7cd72953b0b9953dc` (678 tracked files), plus 4 V2 Step 5 files. Prior classifications retained.
+**Source snapshot:** `b3e0115319d0b7f01745356b926e4278414a82bd` (682 tracked files), plus 4 V2 Step 7 files. Prior classifications retained.
 **Inventory rule:** Every tracked file in the source snapshot plus this inventory file itself is listed below. New or moved files must be added/updated in the next report refresh.
 
 ## Summary
 
 | Metric | Count |
 |---|---:|
-| Total tracked files | 682 |
+| Total tracked files | 686 |
 | Clean | 81 |
-| Cleanup Pending | 422 |
+| Cleanup Pending | 426 |
 | Not Reviewed | 179 |
 | Organized | 106 |
-| Legacy | 576 |
-| Reviewed files | 503 |
+| Legacy | 580 |
+| Reviewed files | 507 |
 
 **Classification note:** `Organized` means the file has been inspected, corrected and brought in line with current project standards; folder location alone does not determine this label. `Legacy` means older, incomplete, unmodernized or unmigrated code. `Not Reviewed` files remain provisionally `Legacy` until their audit. Cleanup Status and Structure Status are related but separately tracked.
 
@@ -773,3 +773,7 @@ Step 12.5.4.4 stages 1–7 completed in local automated scope; final evidence an
 | 680 | `shivanyams/backend/apps/portal/management/commands/generate_notification_ai.py` | Cleanup Pending | Legacy |
 | 681 | `shivanyams/backend/apps/portal/tests/test_notification_ai.py` | Cleanup Pending | Legacy |
 | 682 | `shivanyams/docs/content-notification-ai.md` | Cleanup Pending | Legacy |
+| 683 | `shivanyams/backend/apps/portal/notification_integrity.py` | Cleanup Pending | Legacy |
+| 684 | `shivanyams/backend/apps/portal/management/commands/notification_retention.py` | Cleanup Pending | Legacy |
+| 685 | `shivanyams/backend/apps/portal/management/commands/verify_notification_package.py` | Cleanup Pending | Legacy |
+| 686 | `shivanyams/backend/apps/portal/tests/test_notification_integrity.py` | Cleanup Pending | Legacy |

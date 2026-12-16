@@ -8,6 +8,10 @@ from rest_framework.exceptions import ValidationError
 
 from apps.portal.models import ContentNotification, Post
 from apps.portal.notification_ai import assemble_ai_draft
+from apps.portal.notification_integrity import (
+    check_post_matches,
+    verify_notice,
+)
 from apps.portal.notification_validation import validate_document
 
 
@@ -26,15 +30,21 @@ class Command(BaseCommand):
             target = None
             if target_id is not None:
                 target = Post.objects.get(pk=target_id, category__slug=options["category"])
+            revision = verify_notice(notice, options["category"])
+            check_post_matches(notice, options["category"], target_id)
             result = assemble_ai_draft(notice, options["category"])
             if target is not None:
                 result["document"]["post"]["slug"] = target.slug
+            result["review"]["notice_revision"] = revision
+            result["review"]["matches"] = check_post_matches(
+                notice, options["category"], target_id,
+                title=result["document"]["post"]["title_en"], slug=result["document"]["post"]["slug"],
+            )
             result["validation"] = validate_document(
                 result["document"], "update" if target is not None else "create", target_id,
             )
-            if not ContentNotification.objects.filter(
-                pk=notice.pk, pdf_sha256=notice.pdf_sha256, pdf_error="",
-            ).exists():
+            current = ContentNotification.objects.get(pk=notice.pk)
+            if verify_notice(current, options["category"]) != revision:
                 raise ValueError("PDF evidence changed during generation")
         except (ContentNotification.DoesNotExist, Post.DoesNotExist) as exc:
             raise CommandError("PDF notice or selected target post not found") from exc

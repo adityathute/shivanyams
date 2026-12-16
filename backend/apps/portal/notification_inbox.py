@@ -8,7 +8,7 @@
 import hashlib
 
 from django.db import transaction
-from django.db.models import Count
+from django.db.models import Count, Q
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework.exceptions import ValidationError
@@ -78,7 +78,7 @@ class AdminContentNotifications(APIView):
         for row in queryset.order_by().values("status").annotate(total=Count("pk")):
             counts[row["status"]] = row["total"]
         amendment_count = queryset.exclude(amendment_signals=[]).count()
-        changed_count = queryset.filter(title_changed_at__isnull=False).count()
+        changed_count = queryset.filter(Q(title_changed_at__isnull=False) | Q(pdf_changed_at__isnull=False)).count()
         status = request.query_params.get("status", "all")
         if status != "all":
             if status not in ContentNotification.Status.values:

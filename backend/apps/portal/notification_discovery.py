@@ -1,0 +1,162 @@
+# File Location: shivanyams/backend/apps/portal/notification_discovery.py
+# References: shivanya-sdk (sdk-dev), shivanya-auth (auth-dev); read-only.
+# Repository baseline: 0182bb48aea23aaaedddeb0e207992d1a624efb0
+# Cleanup Status: Cleanup Pending
+# Cleanup Info: Bounded pilot HTML discovery; live source verification pending. UI/SDK/CSS: 0.
+"""Read-only discovery of candidate links from the configured official pages."""
+
+import re
+from dataclasses import dataclass
+from html.parser import HTMLParser
+from urllib.error import URLError
+from urllib.parse import urljoin, urlsplit, urlunsplit
+from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_opener
+
+from apps.portal.data.notification_sources import SOURCES
+
+MAX_BYTES = 2 * 1024 * 1024
+MAX_CANDIDATES = 100
+TIMEOUT_SECONDS = 10
+NOTICE_WORDS = re.compile(
+    r"recruit|advertis|notification|notice|corrigend|amendment|extension|"
+    r"exam(?:ination)?|admit[ -]?card|hall[ -]?ticket|call[ -]?letter|"
+    r"result|merit[ -]?list|answer[ -]?key|vacanc|scholarship|scheme|"
+    r"भरती|भर्ती|जाहिरात|विज्ञापन|सूचना|अधिसूचना|परीक्षा|निकाल|"
+    r"परिणाम|प्रवेशपत्र|प्रवेश पत्र|हॉल तिकीट|योजना|शिष्यवृत्ती|"
+    r"छात्रवृत्ति|शुद्धिपत्र|मुदतवाढ",
+    re.IGNORECASE,
+)
+GENERIC_TITLES = frozenset({
+    "notice", "notices", "notice board", "notifications", "recruitment", "jobs",
+    "exams", "examination", "results", "schemes", "advertisements", "admit cards",
+})
+
+
+@dataclass(frozen=True)
+class NoticeCandidate:
+    source_key: str
+    title: str
+    url: str
+    document_type: str
+    possible_categories: tuple[str, ...]
+
+
+class NoRedirect(HTTPRedirectHandler):
+    """Do not follow redirects; changed official endpoints require review."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+def official_link(base_url, href):
+    """Return a same-host HTTPS URL, or None; never fetch a discovered URL."""
+    if not href or len(href) > 4096 or any(ord(char) < 32 for char in href):
+        return None
+    if "\\" in href:
+        return None
+    try:
+        base = urlsplit(base_url)
+        target = urlsplit(urljoin(base_url, href.strip()))
+        if (
+            target.scheme != "https"
+            or target.hostname != base.hostname
+            or target.username is not None
+            or target.password is not None
+            or target.port not in (None, 443)
+        ):
+            return None
+        normalized = urlunsplit(("https", base.hostname, target.path or "/", target.query, ""))
+        current = urlunsplit(("https", base.hostname, base.path or "/", base.query, ""))
+        return normalized if normalized != current else None
+    except ValueError:
+        return None
+
+
+class NoticeParser(HTMLParser):
+    def __init__(self, source):
+        super().__init__(convert_charrefs=True)
+        self.source = source
+        self.candidates = []
+        self.seen = set()
+        self.href = None
+        self.text = []
+        self.text_length = 0
+        self.truncated = False
+
+    def handle_starttag(self, tag, attrs):
+        if tag == "a":
+            self.href = dict(attrs).get("href")
+            self.text = []
+            self.text_length = 0
+
+    def handle_data(self, data):
+        if self.href is not None and self.text_length < 500:
+            part = data[:500 - self.text_length]
+            self.text.append(part)
+            self.text_length += len(part)
+
+    def handle_endtag(self, tag):
+        if tag != "a" or self.href is None:
+            return
+        href, self.href = self.href, None
+        url = official_link(self.source.url, href)
+        if url is None or url in self.seen:
+            return
+        title = " ".join("".join(self.text).split())
+        path = urlsplit(url).path
+        is_pdf = path.lower().endswith(".pdf")
+        if not is_pdf and (
+            not title or title.casefold() in GENERIC_TITLES or not NOTICE_WORDS.search(title)
+        ):
+            return
+        if len(self.candidates) >= MAX_CANDIDATES:
+            self.truncated = True
+            return
+        self.seen.add(url)
+        self.candidates.append(NoticeCandidate(
+            source_key=self.source.key,
+            title=title or path.rsplit("/", 1)[-1][:500],
+            url=url,
+            document_type="pdf" if is_pdf else "html",
+            possible_categories=self.source.categories,
+        ))
+
+
+def parse_notices(source, html):
+    parser = NoticeParser(source)
+    parser.feed(html)
+    parser.close()
+    return parser.candidates, parser.truncated
+
+
+def fetch_source(source):
+    # Only explicitly configured registry objects can initiate requests.
+    if source not in SOURCES:
+        raise ValueError("Source not in configured registry")
+    opener = build_opener(ProxyHandler({}), NoRedirect())
+    request = Request(source.url, headers={
+        "User-Agent": "ShivanyaMS/1.0 (manual notice discovery)",
+        "Accept": "text/html, application/xhtml+xml",
+        "Accept-Encoding": "identity",
+    })
+    with opener.open(request, timeout=TIMEOUT_SECONDS) as response:
+        if response.headers.get_content_type() not in {"text/html", "application/xhtml+xml"}:
+            raise ValueError("Expected HTML")
+        if response.headers.get("Content-Encoding", "identity").lower() != "identity":
+            raise ValueError("Unsupported content encoding")
+        raw = response.read(MAX_BYTES + 1)
+        if len(raw) > MAX_BYTES:
+            raise ValueError("Response exceeds size limit")
+        charset = response.headers.get_content_charset() or "utf-8"
+        return raw.decode(charset, errors="replace")
+
+
+def scan_source(source, fetch=fetch_source):
+    """Report candidates or an explicit failure; empty pages are inconclusive."""
+    try:
+        candidates, truncated = parse_notices(source, fetch(source))
+    except (URLError, OSError, ValueError, LookupError) as exc:
+        return {"source": source.key, "status": "failed", "error": type(exc).__name__,
+                "candidates": [], "truncated": False}
+    return {"source": source.key, "status": "candidates_found" if candidates else "no_candidates",
+            "candidates": candidates, "truncated": truncated}

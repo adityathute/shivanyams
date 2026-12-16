@@ -1,0 +1,101 @@
+# File Location: shivanyams/backend/apps/portal/tests/test_notification_discovery.py
+# References: shivanya-sdk (sdk-dev), shivanya-auth (auth-dev); read-only.
+# Repository baseline: 0182bb48aea23aaaedddeb0e207992d1a624efb0
+# Cleanup Status: Cleanup Pending
+# Cleanup Info: Offline parsing and transport safety tests; live integration pending. UI/SDK/CSS: 0.
+
+from dataclasses import replace
+from email.message import Message
+from io import BytesIO
+from unittest import TestCase
+from unittest.mock import patch
+from urllib.error import URLError
+
+from apps.portal.data.notification_sources import SOURCES
+from apps.portal.notification_discovery import (
+    MAX_BYTES,
+    MAX_CANDIDATES,
+    NoRedirect,
+    fetch_source,
+    official_link,
+    parse_notices,
+    scan_source,
+)
+
+SOURCE = SOURCES[0]
+
+
+class NotificationDiscoveryTests(TestCase):
+    def test_pdf_and_multilingual_notice_candidates(self):
+        candidates, truncated = parse_notices(SOURCE, '''
+            <a href="/files/notice.PDF#page=1">New <strong>Recruitment</strong></a>
+            <a href="/files/notice.PDF#page=2">Duplicate</a>
+            <a href="/updates/42">भरतीची नवीन सूचना</a>
+            <a href="/updates/43">परीक्षा परिणाम घोषित</a>
+            <a href="/about">About us</a><a href="/results">Results</a>
+        ''')
+        self.assertEqual(len(candidates), 3)
+        self.assertEqual(candidates[0].title, "New Recruitment")
+        self.assertEqual(candidates[0].document_type, "pdf")
+        self.assertEqual(candidates[0].url, "https://ssc.gov.in/files/notice.PDF")
+        self.assertFalse(truncated)
+
+    def test_unsafe_and_external_links_rejected(self):
+        for href in (
+            "https://evil.example/notice.pdf", "http://ssc.gov.in/notice.pdf",
+            "//ssc.gov.in.evil.example/notice.pdf", "https://user@ssc.gov.in/notice.pdf",
+            "https://ssc.gov.in:8080/notice.pdf", "javascript:alert(1)",
+            "https://127.0.0.1/notice.pdf", "#section", "\\\\evil.example/notice.pdf",
+        ):
+            with self.subTest(href=href):
+                self.assertIsNone(official_link(SOURCE.url, href))
+
+    def test_relative_link_and_query_preserved(self):
+        self.assertEqual(official_link(SOURCE.url, "../notice?id=2#top"),
+                         "https://ssc.gov.in/notice?id=2")
+
+    def test_candidate_limit(self):
+        html = "".join(f'<a href="/notice/{i}.pdf">Notice {i}</a>'
+                       for i in range(MAX_CANDIDATES + 1))
+        candidates, truncated = parse_notices(SOURCE, html)
+        self.assertEqual(len(candidates), MAX_CANDIDATES)
+        self.assertTrue(truncated)
+
+    def test_empty_source_not_reported_as_verified(self):
+        result = scan_source(SOURCE, fetch=lambda source: "<html></html>")
+        self.assertEqual(result["status"], "no_candidates")
+        self.assertEqual(result["candidates"], [])
+
+    def test_failure_report(self):
+        def fail(source):
+            raise URLError("offline")
+        result = scan_source(SOURCE, fetch=fail)
+        self.assertEqual(result["status"], "failed")
+        self.assertEqual(result["error"], "URLError")
+
+    def test_unregistered_source_rejected_before_network(self):
+        with patch("apps.portal.notification_discovery.build_opener") as opener:
+            with self.assertRaises(ValueError):
+                fetch_source(replace(SOURCE, url="https://example.org"))
+            opener.assert_not_called()
+
+    def test_redirect_disabled(self):
+        self.assertIsNone(NoRedirect().redirect_request(None, None, 302, "", {}, "https://example.org"))
+
+    def test_bounded_html_fetch(self):
+        for content_type, data, valid in (
+            ("text/html; charset=utf-8", b"<html></html>", True),
+            ("application/pdf", b"PDF", False),
+            ("text/html", b"x" * (MAX_BYTES + 1), False),
+        ):
+            with self.subTest(content_type=content_type, valid=valid):
+                response = BytesIO(data)
+                response.headers = Message()
+                response.headers["Content-Type"] = content_type
+                with patch("apps.portal.notification_discovery.build_opener") as opener:
+                    opener.return_value.open.return_value = response
+                    if valid:
+                        self.assertEqual(fetch_source(SOURCE), "<html></html>")
+                    else:
+                        with self.assertRaises(ValueError):
+                            fetch_source(SOURCE)

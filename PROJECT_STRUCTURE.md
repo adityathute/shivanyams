@@ -22,20 +22,20 @@ Cleanup Info: Register shared workflow service; existing classifications retaine
 
 **Repository:** `adityathute/shivanyams`  
 **Branch:** `shiv-dev`  
-**Source snapshot:** `99ec2a59b0eb0859a2b3deb674e107ce0d3a8407` (634 tracked files), plus 3 new Phase 1 files. Missing older paths registered as Not Reviewed; prior classifications retained.
+**Source snapshot:** `0182bb48aea23aaaedddeb0e207992d1a624efb0` (637 tracked files), plus 3 Phase 2 files. Prior classifications retained.
 **Inventory rule:** Every tracked file in the source snapshot plus this inventory file itself is listed below. New or moved files must be added/updated in the next report refresh.
 
 ## Summary
 
 | Metric | Count |
 |---|---:|
-| Total tracked files | 637 |
+| Total tracked files | 640 |
 | Clean | 81 |
-| Cleanup Pending | 377 |
+| Cleanup Pending | 380 |
 | Not Reviewed | 179 |
 | Organized | 106 |
-| Legacy | 531 |
-| Reviewed files | 458 |
+| Legacy | 534 |
+| Reviewed files | 461 |
 
 **Classification note:** `Organized` means the file has been inspected, corrected and brought in line with current project standards; folder location alone does not determine this label. `Legacy` means older, incomplete, unmodernized or unmigrated code. `Not Reviewed` files remain provisionally `Legacy` until their audit. Cleanup Status and Structure Status are related but separately tracked.
 
@@ -728,3 +728,6 @@ Step 12.5.4.4 stages 1–7 completed in local automated scope; final evidence an
 | 635 | `shivanyams/backend/apps/portal/data/notification_sources.py` | Cleanup Pending | Legacy |
 | 636 | `shivanyams/backend/apps/portal/management/commands/notification_inventory.py` | Cleanup Pending | Legacy |
 | 637 | `shivanyams/backend/apps/portal/tests/test_notification_sources.py` | Cleanup Pending | Legacy |
+| 638 | `shivanyams/backend/apps/portal/notification_discovery.py` | Cleanup Pending | Legacy |
+| 639 | `shivanyams/backend/apps/portal/management/commands/discover_notifications.py` | Cleanup Pending | Legacy |
+| 640 | `shivanyams/backend/apps/portal/tests/test_notification_discovery.py` | Cleanup Pending | Legacy |

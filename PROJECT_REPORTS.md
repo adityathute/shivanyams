@@ -11,6 +11,10 @@ Cleanup Info: Verified Python cleanup and initial service inventory. UI/SDK/cust
 -->
 # SHIVANYAMS V2 — Project Reports
 
+## Content automation — Phase 2
+
+Added manual, read-only pilot HTML discovery, same-host HTTPS candidate filtering, bounded response and candidate sizes, multilingual notice matching and JSON reporting. Nine offline discovery tests passed on the prepared patch. Live source scanning, Django command integration and repository CI remain pending. No post creation, scheduling, migrations, dependencies or production changes. Base commit: `0182bb48aea23aaaedddeb0e207992d1a624efb0`.
+
 ## Content automation — Phase 1
 
 Added a static five-source pilot registry, read-only inventory command and offline registry tests. Six categories are eligible; videos and tools remain manual. No scheduler, network calls, JSON generation, database writes or migrations. Django integration and live source validation remain pending. Reconciled 128 previously unlisted tracked paths as Not Reviewed; prior classifications preserved. Base commit: `99ec2a59b0eb0859a2b3deb674e107ce0d3a8407`.
@@ -63,14 +67,14 @@ Product/repository identity is SHIVANYAMS V2. The npm package metadata records r
 
 | Metric | Count |
 |---|---:|
-| Total tracked files | 637 |
+| Total tracked files | 640 |
 | Clean | 81 |
-| Cleanup Pending | 377 |
+| Cleanup Pending | 380 |
 | Not Reviewed | 179 |
-| Reviewed files | 458 |
-| Review completion | 71.9% |
+| Reviewed files | 461 |
+| Review completion | 72.0% |
 | Organized | 106 |
-| Legacy | 531 |
+| Legacy | 534 |
 
 ## Phase 1B — reduce initial server catalogue detail fields
 

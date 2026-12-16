@@ -15,7 +15,7 @@ import { API_URL } from "../../../../components/portal/category/CategoryGrid";
 import { adminFetch } from "../../admin-utils";
 import "../../../../styles/legacy/app/admin/admin.css";
 
-type Notice = { id: number; title: string; source_url: string; possible_categories: string[] };
+type Notice = { id: number; title: string; source_url: string; possible_categories: string[]; amendment_signals: string[]; previous_title: string; matching_suggestions: Record<string, { possible_update_targets: { post_id: number; slug: string }[]; related_workflow_posts: { post_id: number; slug: string }[] }> };
 type Draft = { package: { document: { category: string; post: { slug: string } }; review: unknown }; validation: { mode: string; target_id: number | null } };
 const initial = JSON.stringify({ category: "jobs", translations: { en: { title: "" }, mr: { title: "" }, hi: { title: "" } }, evidence: [{ field: "title_en", quote: "", page: null }, { field: "title_mr", quote: "", page: null }, { field: "title_hi", quote: "", page: null }] }, null, 2);
 
@@ -76,6 +76,9 @@ export default function NotificationReviewPage() {
     {!notice && !error && <AdminLoadingSkeleton />}
     {notice && <section className="admin-post-panel">
       <p><a href={notice.source_url} target="_blank" rel="noopener noreferrer">Open original source</a> · Categories: {notice.possible_categories.join(", ")}</p>
+      {notice.amendment_signals.length > 0 && <p>Possible amendment: {notice.amendment_signals.join(", ")}</p>}
+      {notice.previous_title && <p>Previous notice title: {notice.previous_title}</p>}
+      {Object.entries(notice.matching_suggestions).map(([category, match]) => <div key={category}><strong>{category} — possible matches (review required)</strong>{match.possible_update_targets.map(row => <p key={row.post_id}>Update candidate: #{row.post_id} · {row.slug}</p>)}{match.related_workflow_posts.map(row => <p key={row.post_id}>Related post: #{row.post_id} · {row.slug}</p>)}</div>)}
       <p>Supply verified editorial text and page references. Translation and factual accuracy require manual review. Validation does not save any post.</p>
       <div className="admin-filters">
         <select aria-label="Import mode" disabled={busy} value={mode} onChange={event => { setMode(event.target.value); setDraft(null); }}><option value="create">New draft</option><option value="update">Existing post update</option></select>

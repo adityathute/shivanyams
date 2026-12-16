@@ -7,6 +7,7 @@
 
 import hashlib
 
+from django.db import transaction
 from django.db.models import Count
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
@@ -17,11 +18,13 @@ from rest_framework.views import APIView
 from apps.portal.data.notification_sources import SOURCES
 from apps.portal.models import ContentNotification
 from apps.portal.notification_discovery import official_link
+from apps.portal.notification_amendments import amendment_signals, title_changed
 from apps.portal.permissions import IsPortalAdmin
 
 PAGE_SIZE = 25
 
 
+@transaction.atomic
 def record_candidate(candidate):
     source = next((row for row in SOURCES if row.key == candidate.source_key), None)
     if source is None:
@@ -31,18 +34,29 @@ def record_candidate(candidate):
         raise ValueError("Invalid candidate")
     fingerprint = hashlib.sha256(f"{source.key}\n{url}".encode()).hexdigest()
     now = timezone.now()
-    # Repeated scans retain the editorial review status and original candidate.
+    title = candidate.title[:500] or url[:500]
+    # Unchanged scans retain editorial status; observed title changes reopen review.
     row, created = ContentNotification.objects.get_or_create(
         fingerprint=fingerprint,
         defaults={
             "source_key": source.key, "source_url": url,
-            "title": candidate.title[:500] or url[:500],
+            "title": title, "amendment_signals": amendment_signals(title),
             "possible_categories": list(source.categories),
             "document_type": candidate.document_type, "last_seen_at": now,
         },
     )
     if not created:
-        ContentNotification.objects.filter(pk=row.pk, last_seen_at__lt=now).update(last_seen_at=now)
+        row = ContentNotification.objects.select_for_update().get(pk=row.pk)
+        if row.last_seen_at <= now:
+            changes = {"last_seen_at": now}
+            signals = amendment_signals(title)
+            if title_changed(row.title, title):
+                changes.update(previous_title=row.title, title=title, title_changed_at=now,
+                               status=ContentNotification.Status.PENDING,
+                               reviewed_at=None, reviewed_by_auth_id="", updated_at=now)
+            if signals != row.amendment_signals:
+                changes["amendment_signals"] = signals
+            ContentNotification.objects.filter(pk=row.pk).update(**changes)
     return created
 
 
@@ -59,11 +73,20 @@ class AdminContentNotifications(APIView):
         counts = {key: 0 for key in ContentNotification.Status.values}
         for row in queryset.order_by().values("status").annotate(total=Count("pk")):
             counts[row["status"]] = row["total"]
+        amendment_count = queryset.exclude(amendment_signals=[]).count()
+        changed_count = queryset.filter(title_changed_at__isnull=False).count()
         status = request.query_params.get("status", "all")
         if status != "all":
             if status not in ContentNotification.Status.values:
                 raise ValidationError({"status": "Invalid status."})
             queryset = queryset.filter(status=status)
+        kind = request.query_params.get("kind", "all")
+        if kind == "amendment":
+            queryset = queryset.exclude(amendment_signals=[])
+        elif kind == "changed":
+            queryset = queryset.filter(title_changed_at__isnull=False)
+        elif kind != "all":
+            raise ValidationError({"kind": "Invalid notification kind."})
         try:
             page = int(request.query_params.get("page", "1"))
             if not 1 <= page <= 100000:
@@ -74,8 +97,9 @@ class AdminContentNotifications(APIView):
         rows = list(queryset.values(
             "id", "source_key", "title", "source_url", "possible_categories",
             "document_type", "status", "created_at", "last_seen_at",
+            "amendment_signals", "previous_title", "title_changed_at",
         )[(page - 1) * PAGE_SIZE:page * PAGE_SIZE])
-        return Response({"counts": counts, "total": total, "page": page, "page_size": PAGE_SIZE, "rows": rows})
+        return Response({"counts": counts, "amendment_count": amendment_count, "changed_count": changed_count, "total": total, "page": page, "page_size": PAGE_SIZE, "rows": rows})
 
     def patch(self, request):
         data = request.data

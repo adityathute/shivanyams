@@ -11,6 +11,10 @@ Cleanup Info: Verified Python cleanup and initial service inventory. UI/SDK/cust
 -->
 # SHIVANYAMS V2 — Project Reports
 
+## Content automation — Phase 10
+
+Added multilingual title-based amendment signals, changed-title reopening with prior title retained, inbox filters/counts and existing post matching suggestions in review. Additive migration 0076. No automatic post changes or PDF content comparison; title signals are not verified amendments. Four Django tests added; execution, migration and frontend verification pending. Base commit: `dc8c4587982d4194849d5bd1b3c61b0abb1a8ccf`.
+
 ## Content automation — Phase 9
 
 Added private notice-bound editorial JSON review endpoint, validation preview, download and existing import dialog handoff. Manual editorial translations and evidence remain required; no automatic import or publishing. Three API tests added; execution and frontend verification pending. No new migration. Base commit: `869edbae8b80d9376ad1c972f6521c147b1aa1d8`.
@@ -95,14 +99,14 @@ Product/repository identity is SHIVANYAMS V2. The npm package metadata records r
 
 | Metric | Count |
 |---|---:|
-| Total tracked files | 664 |
+| Total tracked files | 667 |
 | Clean | 81 |
-| Cleanup Pending | 404 |
+| Cleanup Pending | 407 |
 | Not Reviewed | 179 |
-| Reviewed files | 485 |
-| Review completion | 73.0% |
+| Reviewed files | 488 |
+| Review completion | 73.2% |
 | Organized | 106 |
-| Legacy | 558 |
+| Legacy | 561 |
 
 ## Phase 1B — reduce initial server catalogue detail fields
 

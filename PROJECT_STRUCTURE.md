@@ -22,20 +22,20 @@ Cleanup Info: Register shared workflow service; existing classifications retaine
 
 **Repository:** `adityathute/shivanyams`  
 **Branch:** `shiv-dev`  
-**Source snapshot:** `869edbae8b80d9376ad1c972f6521c147b1aa1d8` (661 tracked files), plus 3 Phase 9 files. Prior classifications retained.
+**Source snapshot:** `dc8c4587982d4194849d5bd1b3c61b0abb1a8ccf` (664 tracked files), plus 3 Phase 10 files. Prior classifications retained.
 **Inventory rule:** Every tracked file in the source snapshot plus this inventory file itself is listed below. New or moved files must be added/updated in the next report refresh.
 
 ## Summary
 
 | Metric | Count |
 |---|---:|
-| Total tracked files | 664 |
+| Total tracked files | 667 |
 | Clean | 81 |
-| Cleanup Pending | 404 |
+| Cleanup Pending | 407 |
 | Not Reviewed | 179 |
 | Organized | 106 |
-| Legacy | 558 |
-| Reviewed files | 485 |
+| Legacy | 561 |
+| Reviewed files | 488 |
 
 **Classification note:** `Organized` means the file has been inspected, corrected and brought in line with current project standards; folder location alone does not determine this label. `Legacy` means older, incomplete, unmodernized or unmigrated code. `Not Reviewed` files remain provisionally `Legacy` until their audit. Cleanup Status and Structure Status are related but separately tracked.
 
@@ -755,3 +755,6 @@ Step 12.5.4.4 stages 1–7 completed in local automated scope; final evidence an
 | 662 | `shivanyams/backend/apps/portal/notification_review.py` | Cleanup Pending | Legacy |
 | 663 | `shivanyams/src/app/admin/notifications/[id]/page.tsx` | Cleanup Pending | Legacy |
 | 664 | `shivanyams/backend/apps/portal/tests/test_notification_review.py` | Cleanup Pending | Legacy |
+| 665 | `shivanyams/backend/apps/portal/notification_amendments.py` | Cleanup Pending | Legacy |
+| 666 | `shivanyams/backend/apps/portal/migrations/0076_notification_amendments.py` | Cleanup Pending | Legacy |
+| 667 | `shivanyams/backend/apps/portal/tests/test_notification_amendments.py` | Cleanup Pending | Legacy |

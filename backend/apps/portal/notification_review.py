@@ -11,7 +11,12 @@ from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from apps.portal.models import ContentNotification
+from django.db.models import Q
+
+from apps.portal.models import ContentNotification, PostRelation
+from apps.portal.notification_catalogue import load_duplicate_index
+from apps.portal.notification_matching import review_matches
+from apps.portal.workflow import WORKFLOW_RELATION_TYPES
 from apps.portal.notification_generation import generate_draft
 from apps.portal.notification_validation import validate_document
 from apps.portal.permissions import IsPortalAdmin
@@ -28,10 +33,22 @@ class AdminNotificationReview(APIView):
 
     def get(self, request, notice_id):
         notice = get_object_or_404(ContentNotification, pk=notice_id)
+        index = load_duplicate_index()
+        suggestions = {}
+        for category in notice.possible_categories:
+            matches = index.match(category=category, title=notice.title, url=notice.source_url)
+            ids = [row["post_id"] for row in matches]
+            relations = PostRelation.objects.filter(
+                Q(source_post_id__in=ids) | Q(target_post_id__in=ids),
+                relation_type__in=WORKFLOW_RELATION_TYPES,
+            ).order_by().values_list("source_post_id", "target_post_id", "relation_type")
+            suggestions[category] = review_matches(index, category, matches, relations)
         return Response({
             "id": notice.pk, "title": notice.title, "source_url": notice.source_url,
             "source_key": notice.source_key, "possible_categories": notice.possible_categories,
-            "status": notice.status,
+            "status": notice.status, "amendment_signals": notice.amendment_signals,
+            "previous_title": notice.previous_title, "title_changed_at": notice.title_changed_at,
+            "matching_suggestions": suggestions,
         })
 
     def post(self, request, notice_id):

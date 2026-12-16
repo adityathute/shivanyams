@@ -15,14 +15,15 @@ import { adminFetch } from "../admin-utils";
 import "../../../styles/legacy/app/admin/admin.css";
 
 type ReviewStatus = "pending" | "reviewed" | "dismissed";
-type Notice = { id: number; source_key: string; title: string; source_url: string; possible_categories: string[]; document_type: string; status: ReviewStatus; created_at: string; last_seen_at: string };
-type Inbox = { counts: Record<ReviewStatus, number>; total: number; page: number; page_size: number; rows: Notice[] };
+type Notice = { id: number; source_key: string; title: string; source_url: string; possible_categories: string[]; document_type: string; status: ReviewStatus; created_at: string; last_seen_at: string; amendment_signals: string[]; previous_title: string; title_changed_at: string | null };
+type Inbox = { amendment_count: number; changed_count: number; counts: Record<ReviewStatus, number>; total: number; page: number; page_size: number; rows: Notice[] };
 
 export default function ContentNotificationsPage() {
   const { user, loading } = useAuth();
   const router = useRouter();
   const isAdmin = user?.roles?.includes("admin") === true;
   const [filter, setFilter] = useState("pending");
+  const [kind, setKind] = useState("all");
   const [page, setPage] = useState(1);
   const [inbox, setInbox] = useState<Inbox | null>(null);
   const [error, setError] = useState("");
@@ -38,7 +39,7 @@ export default function ContentNotificationsPage() {
     const controller = new AbortController();
     async function load() {
       try {
-        const response = await adminFetch(endpoint + "?status=" + filter + "&page=" + page, { cache: "no-store", signal: controller.signal });
+        const response = await adminFetch(endpoint + "?status=" + filter + "&kind=" + kind + "&page=" + page, { cache: "no-store", signal: controller.signal });
         if (!response.ok) throw new Error("Unable to load notifications.");
         const data: Inbox = await response.json();
         if (!controller.signal.aborted) { setInbox(data); setError(""); }
@@ -48,7 +49,7 @@ export default function ContentNotificationsPage() {
     }
     void load();
     return () => controller.abort();
-  }, [isAdmin, endpoint, filter, page, revision]);
+  }, [isAdmin, endpoint, filter, kind, page, revision]);
 
   async function update(id: number, status: ReviewStatus) {
     setBusy(true);
@@ -74,17 +75,17 @@ export default function ContentNotificationsPage() {
         </header>
         <section className="admin-post-panel">
           <div className="admin-panel-heading">
-            <div><h2>Notification inbox</h2>{inbox && <p>Pending: {inbox.counts.pending} · Reviewed: {inbox.counts.reviewed} · Dismissed: {inbox.counts.dismissed}</p>}</div>
+            <div><h2>Notification inbox</h2>{inbox && <p>Pending: {inbox.counts.pending} · Reviewed: {inbox.counts.reviewed} · Dismissed: {inbox.counts.dismissed} · Possible amendments: {inbox.amendment_count} · Changed titles: {inbox.changed_count}</p>}</div>
           </div>
           <div className="admin-filters"><select aria-label="Review status" value={filter} onChange={event => { setFilter(event.target.value); setPage(1); setInbox(null); }}>
             <option value="all">All statuses</option><option value="pending">Pending review</option><option value="reviewed">Reviewed</option><option value="dismissed">Dismissed</option>
-          </select></div>
+          </select><select aria-label="Notice type" value={kind} onChange={event => { setKind(event.target.value); setPage(1); setInbox(null); }}><option value="all">All notice types</option><option value="amendment">Possible amendments</option><option value="changed">Changed titles</option></select></div>
           {error && <div role="alert" className="admin-error">{error}</div>}
           {!inbox && !error && <AdminLoadingSkeleton />}
           {inbox && (inbox.rows.length === 0 ? <div className="admin-empty">No notifications on this page. Collection is currently manual.</div> : <div className="admin-table-wrap">
             <table className="admin-post-table"><thead><tr><th>Notice</th><th>Possible categories</th><th>Source</th><th>Status</th><th>Last seen</th><th>Actions</th></tr></thead>
               <tbody>{inbox.rows.map(row => <tr key={row.id}>
-                <td>{row.title}</td><td>{row.possible_categories.join(", ")}</td>
+                <td>{row.title}{row.amendment_signals.length > 0 && <p>Possible amendment: {row.amendment_signals.join(", ")}</p>}{row.title_changed_at && <p>Previous title: {row.previous_title}</p>}</td><td>{row.possible_categories.join(", ")}</td>
                 <td><a href={row.source_url} target="_blank" rel="noopener noreferrer">{row.source_key} ({row.document_type})</a></td>
                 <td>{row.status}</td><td>{new Date(row.last_seen_at).toLocaleString()}</td>
                 <td><Link className="admin-secondary-button" href={"/admin/notifications/" + row.id}>Review JSON</Link> {row.status !== "reviewed" && <button type="button" className="admin-secondary-button" disabled={busy} onClick={() => void update(row.id, "reviewed")}>Mark reviewed</button>} {row.status !== "dismissed" && <button type="button" className="admin-secondary-button" disabled={busy} onClick={() => void update(row.id, "dismissed")}>Dismiss</button>} {row.status !== "pending" && <button type="button" className="admin-secondary-button" disabled={busy} onClick={() => void update(row.id, "pending")}>Reopen</button>}</td>

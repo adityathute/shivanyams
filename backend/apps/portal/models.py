@@ -2323,6 +2323,9 @@ class ContentNotification(TimestampedModel):
     document_type = models.CharField(max_length=10)
     status = models.CharField(max_length=12, choices=Status.choices, default=Status.PENDING, db_index=True)
     last_seen_at = models.DateTimeField()
+    amendment_signals = models.JSONField(default=list)
+    previous_title = models.CharField(max_length=500, blank=True)
+    title_changed_at = models.DateTimeField(null=True, blank=True)
     reviewed_by_auth_id = models.CharField(max_length=128, blank=True)
     reviewed_at = models.DateTimeField(null=True, blank=True)
 

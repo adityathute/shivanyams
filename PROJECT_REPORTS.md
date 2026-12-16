@@ -11,6 +11,10 @@ Cleanup Info: Verified Python cleanup and initial service inventory. UI/SDK/cust
 -->
 # SHIVANYAMS V2 — Project Reports
 
+## Content automation V2 — Step 3
+
+Conservative historical filtering: explicit ISO issue/publication dates older than 365 days, except amendment signals; undated and ambiguous notices retained. Collection output reports filtered irrelevant and historical links. Coverage report excludes explicit test-shivanyams and qa-demo slug prefixes and placeholder hosts without deleting records. Existing inbox retained. No migration, dependency, scheduler or production changes. New regression cases added; CI and live verification pending. Base: `f74a65df5791a146c3793c53a16627a625762cba`.
+
 ## Content automation V2 — Step 2 coverage foundation
 
 Read-only coverage audit maps all eligible posts to configured source hosts and category scope, identifies unmapped hosts and missing HTTPS links, and extends exact document matching for scheme guidelines, admit downloads and result scorecards. Host matching is not proof of source authority, complete coverage or active monitoring. No network requests, arbitrary URL fetching, database writes or migrations. Four offline classification tests added; CI and actual inventory output pending. Base: `3c5796de744c287e42c4aef00e9dee40e7fbccee`.

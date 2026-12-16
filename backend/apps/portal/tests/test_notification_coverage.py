@@ -1,6 +1,6 @@
 from unittest import TestCase
 
-from apps.portal.notification_coverage import classify_links, safe_host
+from apps.portal.notification_coverage import classify_links, is_test_post, safe_host
 
 
 class NotificationCoverageTests(TestCase):
@@ -19,10 +19,17 @@ class NotificationCoverageTests(TestCase):
                 self.assertFalse(classify_links("jobs", [url])["source_keys"])
 
     def test_unknown_hosts_and_duplicates(self):
-        result = classify_links("schemes", ["https://example.org/a", "https://example.org/b"])
-        self.assertEqual(result["unmapped_hosts"], ["example.org"])
+        result = classify_links("schemes", ["https://unmapped.example.gov.in/a", "https://unmapped.example.gov.in/b"])
+        self.assertEqual(result["unmapped_hosts"], ["unmapped.example.gov.in"])
         self.assertEqual(result["https_host_count"], 1)
 
     def test_missing_links(self):
         self.assertEqual(classify_links("jobs", ["", None])["status"], "no_eligible_https_link")
         self.assertIsNone(safe_host("https://[invalid"))
+
+    def test_fixture_prefixes_and_placeholder_hosts(self):
+        self.assertTrue(is_test_post("test-shivanyams-j01"))
+        self.assertTrue(is_test_post("qa-demo-jobs"))
+        self.assertFalse(is_test_post("recruitment-test-2026"))
+        for host in ("example.invalid", "example.com", "example.org", "localhost"):
+            self.assertIsNone(safe_host("https://" + host))

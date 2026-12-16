@@ -7,16 +7,26 @@
 
 import re
 from dataclasses import dataclass
+from datetime import date, timedelta
 from html.parser import HTMLParser
 from urllib.error import URLError
 from urllib.parse import urljoin, urlsplit, urlunsplit
 from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_opener
 
 from apps.portal.data.notification_sources import SOURCES
+from apps.portal.notification_amendments import amendment_signals
 
 MAX_BYTES = 2 * 1024 * 1024
 MAX_CANDIDATES = 100
 TIMEOUT_SECONDS = 10
+HISTORICAL_DAYS = 365
+# Only dates explicitly labelled as publication/issue dates are used. Exam years,
+# application deadlines and dates in filenames are not publication evidence.
+PUBLICATION_DATE = re.compile(
+    r"\b(?:published|issued|posted)(?:\s+on)?\s*[:\-]?\s*(\d{4}-\d{2}-\d{2})\b",
+    re.IGNORECASE,
+)
+ARCHIVE_WORDS = re.compile(r"\b(?:archive|archives|archived notices|old notices)\b", re.IGNORECASE)
 NOTICE_WORDS = re.compile(
     r"recruit|advertis|notification|notice|corrigend|amendment|extension|"
     r"exam(?:ination)?|admit[ -]?card|hall[ -]?ticket|call[ -]?letter|"
@@ -70,6 +80,20 @@ def candidate_categories(source, title, path, is_pdf):
     return source.categories if is_pdf or NOTICE_WORDS.search(title) else ()
 
 
+def historical_notice(title, today):
+    """Skip only explicitly dated old notices; preserve amendments and unknown dates."""
+    if amendment_signals(title):
+        return False
+    dates = PUBLICATION_DATE.findall(title)
+    if len(dates) != 1:
+        return False
+    try:
+        published = date.fromisoformat(dates[0])
+    except ValueError:
+        return False
+    return published < today - timedelta(days=HISTORICAL_DAYS)
+
+
 @dataclass(frozen=True)
 class NoticeCandidate:
     source_key: str
@@ -111,9 +135,12 @@ def official_link(base_url, href):
 
 
 class NoticeParser(HTMLParser):
-    def __init__(self, source):
+    def __init__(self, source, today=None):
         super().__init__(convert_charrefs=True)
         self.source = source
+        self.today = today or date.today()
+        self.filtered = 0
+        self.historical = 0
         self.candidates = []
         self.seen = set()
         self.href = None
@@ -144,7 +171,11 @@ class NoticeParser(HTMLParser):
         path = urlsplit(url).path
         is_pdf = path.lower().endswith(".pdf")
         categories = candidate_categories(self.source, title, path, is_pdf)
-        if not categories:
+        if not categories or (not is_pdf and ARCHIVE_WORDS.fullmatch(title)):
+            self.filtered += 1
+            return
+        if historical_notice(title, self.today):
+            self.historical += 1
             return
         if len(self.candidates) >= MAX_CANDIDATES:
             self.truncated = True
@@ -159,10 +190,15 @@ class NoticeParser(HTMLParser):
         ))
 
 
-def parse_notices(source, html):
-    parser = NoticeParser(source)
+def parse_source_html(source, html, today=None):
+    parser = NoticeParser(source, today=today)
     parser.feed(html)
     parser.close()
+    return parser
+
+
+def parse_notices(source, html):
+    parser = parse_source_html(source, html)
     return parser.candidates, parser.truncated
 
 
@@ -191,7 +227,8 @@ def fetch_source(source):
 def scan_source(source, fetch=fetch_source):
     """Report candidates or an explicit failure; empty pages are inconclusive."""
     try:
-        candidates, truncated = parse_notices(source, fetch(source))
+        parser = parse_source_html(source, fetch(source))
+        candidates, truncated = parser.candidates, parser.truncated
     except (URLError, OSError, ValueError, LookupError) as exc:
         return {"source": source.key, "status": "failed", "error": type(exc).__name__,
                 "candidates": [], "truncated": False}
@@ -199,4 +236,5 @@ def scan_source(source, fetch=fetch_source):
     if not candidates:
         diagnostic = "ssc_dynamic_source_unverified" if source.key == "ssc" else "no_matching_links_in_static_html"
     return {"source": source.key, "status": "candidates_found" if candidates else "no_candidates",
-            "candidates": candidates, "truncated": truncated, "diagnostic": diagnostic}
+            "candidates": candidates, "truncated": truncated, "diagnostic": diagnostic,
+            "filtered_irrelevant": parser.filtered, "filtered_historical": parser.historical}

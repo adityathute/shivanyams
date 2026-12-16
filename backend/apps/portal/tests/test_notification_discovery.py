@@ -5,6 +5,7 @@
 # Cleanup Info: Offline parsing and transport safety tests; live integration pending. UI/SDK/CSS: 0.
 
 from dataclasses import replace
+from datetime import date
 from email.message import Message
 from io import BytesIO
 from unittest import TestCase
@@ -19,6 +20,7 @@ from apps.portal.notification_discovery import (
     fetch_source,
     official_link,
     parse_notices,
+    parse_source_html,
     scan_source,
 )
 
@@ -121,3 +123,16 @@ class NotificationDiscoveryTests(TestCase):
         """)
         self.assertEqual([item.possible_categories for item in candidates],
                          [("admit-cards",), ("results",), ("jobs",)])
+
+    def test_historical_filter_preserves_undated_and_amendments(self):
+        parser = parse_source_html(SOURCE, """
+            <a href="/old.pdf">Recruitment notice published 2024-01-01</a>
+            <a href="/new.pdf">Recruitment notice published 2026-12-01</a>
+            <a href="/correction.pdf">Corrigendum issued 2024-01-01</a>
+            <a href="/exam.pdf">2024 Examination Result</a>
+            <a href="/invalid.pdf">Notice issued 2024-02-31</a>
+            <a href="/manual.pdf">User manual</a>
+        """, today=date(2026, 12, 16))
+        self.assertEqual(parser.historical, 1)
+        self.assertEqual(parser.filtered, 1)
+        self.assertEqual(len(parser.candidates), 4)

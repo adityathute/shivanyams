@@ -11,6 +11,14 @@ from apps.portal.data.notification_sources import MONITORED_CATEGORIES, SOURCES
 from apps.portal.models import Post
 from apps.portal.notification_catalogue import load_duplicate_index
 
+TEST_SLUG_PREFIXES = ("test-shivanyams-", "qa-demo-")
+PLACEHOLDER_HOSTS = frozenset({"example.com", "example.net", "example.org", "localhost"})
+
+
+def is_test_post(slug):
+    return slug.casefold().startswith(TEST_SLUG_PREFIXES)
+
+
 WEBSITE_FIELDS = (
     "job_details__official_website",
     "scheme_details__official_website",
@@ -28,7 +36,10 @@ def safe_host(url):
         if (parts.scheme != "https" or not parts.hostname or parts.username is not None
                 or parts.password is not None or parts.port not in (None, 443)):
             return None
-        return parts.hostname
+        host = parts.hostname.rstrip(".")
+        if host in PLACEHOLDER_HOSTS or host.endswith((".invalid", ".test", ".localhost", ".example")):
+            return None
+        return host
     except ValueError:
         return None
 
@@ -61,7 +72,11 @@ def coverage_report():
     source_counts = Counter()
     category_counts = defaultdict(Counter)
     gap_hosts = Counter()
+    excluded = 0
     for post in sorted(index.posts.values(), key=lambda item: item.id):
+        if is_test_post(post.slug):
+            excluded += 1
+            continue
         result = classify_links(post.category, (*post.urls, *websites.get(post.id, ())))
         row = {"post_id": post.id, "slug": post.slug, "category": post.category,
                "post_status": post.status, **result}
@@ -70,6 +85,8 @@ def coverage_report():
         category_counts[post.category][result["status"]] += 1
         gap_hosts.update(result["unmapped_hosts"])
     return {
+        "category_eligible_posts": len(index.posts),
+        "excluded_test_posts": excluded,
         "eligible_posts": len(rows),
         "coverage_counts": dict(Counter(row["status"] for row in rows)),
         "category_coverage": {key: dict(value) for key, value in sorted(category_counts.items())},

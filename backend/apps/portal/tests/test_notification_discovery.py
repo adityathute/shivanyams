@@ -203,3 +203,25 @@ class NotificationDiscoveryTests(TestCase):
         for raw, encoding, message in cases:
             with self.subTest(encoding=encoding, message=message), self.assertRaisesRegex(ValueError, message):
                 decode_html_body(raw, encoding)
+
+    def test_central_railway_document_suffix(self):
+        source = next(source for source in SOURCES if source.key == "rrb-central")
+        candidates, _ = parse_notices(source, """
+            <a href="/-/image/123CEN.pdf/examsDocuments">Centralised Employment Notice 08/2026</a>
+            <a href="/-/image/124Result.pdf/examsDocuments">CBT Result</a>
+            <a href="https://example.org/notice.pdf">Recruitment notice</a>
+        """)
+        self.assertEqual(len(candidates), 2)
+        self.assertEqual([item.document_type for item in candidates], ["pdf", "pdf"])
+        self.assertEqual([item.possible_categories for item in candidates], [("jobs",), ("results",)])
+
+    def test_maharashtra_recruitment_title_categories(self):
+        source = next(source for source in SOURCES if source.key == "maha-nhm")
+        candidates, _ = parse_notices(source, """
+            <a href="/en/notice/1/">Walk-in interview for contractual posts</a>
+            <a href="/en/notice/2/">Category-wise selection list</a>
+            <a href="/en/notice/3/">Document verification schedule</a>
+            <a href="/en/notice/4/">Tender for procurement</a>
+        """)
+        self.assertEqual([item.possible_categories for item in candidates],
+                         [("jobs",), ("results",), ("exams",)])

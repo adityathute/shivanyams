@@ -18,7 +18,7 @@ from apps.portal.data.notification_sources import (
 class NotificationSourceTests(TestCase):
     def test_registry_valid(self):
         validate_sources()
-        self.assertEqual(len(SOURCES), 11)
+        self.assertEqual(len(SOURCES), 17)
 
     def test_category_scope(self):
         self.assertEqual(len(MONITORED_CATEGORIES), 6)

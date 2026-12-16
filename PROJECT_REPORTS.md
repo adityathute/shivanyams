@@ -11,6 +11,10 @@ Cleanup Info: Verified Python cleanup and initial service inventory. UI/SDK/cust
 -->
 # SHIVANYAMS V2 — Project Reports
 
+## V3 railway and Maharashtra pilot expansion
+
+Added six registered endpoints (17 total), central RRB document suffix handling, and additional recruitment/selection/interview title signals. Local HEAD verification for central RRB supplied by user; live parser checks pending for all six. NTA compressed HTML collection passed locally with five candidates. No TLS bypass, paid APIs, migrations, dependencies or production changes.
+
 ## Government notification coverage V3 — first batch
 
 Six official endpoints added for UPSC results/active exams, NTA and RRB Chandigarh; live parser results pending. Strict title filters on broader pages, category recognition for city slips/scorecards/employment notices, government-only collection flag, five-source default batch with due-only ordering by oldest attempt. No AI calls, new dependencies, migrations or production changes. Existing scheme source retained for compatibility; exclude with --government-only.

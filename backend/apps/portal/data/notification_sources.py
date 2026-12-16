@@ -35,6 +35,12 @@ SOURCES = (
     NotificationSource("nta", "National Testing Agency", "https://nta.ac.in/", ("jobs", "exams", "admit-cards", "results"), 120, True),
     NotificationSource("rrb-chandigarh", "Railway Recruitment Board Chandigarh", "https://www.rrbcdg.gov.in/", ("jobs", "exams", "admit-cards", "results"), 120, True),
     NotificationSource("upsc-recruitment-final", "UPSC Recruitment Final Results", "https://www.upsc.gov.in/results/recruitment-final-results/", ("results",), 120),
+    NotificationSource("rrb-central", "Railway Recruitment Boards Central Portal", "https://rrb.indianrailways.gov.in/", ("jobs", "exams", "admit-cards", "results"), 120, True),
+    NotificationSource("maha-nhm", "National Health Mission Maharashtra", "https://nhm.maharashtra.gov.in/en/notice-category/recruitments/", ("jobs", "exams", "admit-cards", "results"), 120, True),
+    NotificationSource("maha-dmer", "Maharashtra Medical Education and Research", "https://dmer.maharashtra.gov.in/english/home-news-content/", ("jobs", "exams", "admit-cards", "results"), 120, True),
+    NotificationSource("maha-dfsl", "Maharashtra Forensic Science Laboratories", "https://dfsl.maharashtra.gov.in/", ("jobs", "exams", "admit-cards", "results"), 180, True),
+    NotificationSource("amravati-recruitment", "Amravati District Recruitment", "https://amravati.gov.in/en/notice_category/recruitment/", ("jobs", "exams", "admit-cards", "results"), 180, True),
+    NotificationSource("buldhana-recruitment", "Buldhana District Recruitment", "https://buldhana.nic.in/en/notice_category/recruitment/", ("jobs", "exams", "admit-cards", "results"), 180, True),
 )
 
 

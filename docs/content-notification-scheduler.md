@@ -25,3 +25,7 @@ release approval, migration rehearsal and live-source verification.
 ## V3 government-only collection
 
 Use `python manage.py collect_notifications --government-only --max-sources 5` for a bounded manual batch (registry order), or explicit repeated `--source KEY` for particular endpoints. For opt-in scheduled collection use `--due-only --government-only --max-sources 5`; oldest attempts are prioritized. Default limit 5, allowed 1–20. No AI provider calls. New registry endpoints need live parser verification; same-host restriction may miss externally hosted documents. SSC and MPSC dynamic discovery remain unresolved. Do not enable production scheduling before approval.
+
+### Railway and Maharashtra pilot sources
+
+Registered the centralized RRB portal, NHM, DMER, DFSL and district recruitment pages for Amravati and Buldhana. RRB's official PDF suffix `.pdf/examsDocuments` is recognized. New source endpoints require local live parser testing. The old Chandigarh endpoint retains normal TLS rejection and Mumbai's old host is not added after DNS failure. MPSC dynamic pages, external CDN attachments, and row-context-only notice titles still require separate adapters. An empty Buldhana recruitment page does not imply no recruitment announcements. No AI calls or additional dependencies.

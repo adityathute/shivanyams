@@ -7,7 +7,12 @@ from decouple import config
 
 from apps.portal.notification_discovery import NoRedirect
 from apps.portal.notification_generation import LANGUAGES, generate_draft
-from apps.portal.post_transfer import CATEGORIES, contract, inspect_value, limit_structure
+from apps.portal.post_transfer import (
+    CATEGORIES,
+    contract,
+    inspect_value,
+    limit_structure,
+)
 
 MAX_INPUT_CHARS = 24000
 MAX_RESPONSE_BYTES = 256 * 1024
@@ -140,9 +145,12 @@ def assemble_ai_draft(notice, category, provider=provider_generate):
         if field in fields:
             covered.add(field)
             # URLs must occur literally in the cited source, not be guessed.
-            if isinstance(fields[field], str) and fields[field].startswith(("https://", "http://")):
-                if fields[field] not in quote:
-                    raise ValueError("Structured URL not present in cited source")
+            if (
+                isinstance(fields[field], str)
+                and fields[field].startswith(("https://", "http://"))
+                and fields[field] not in quote
+            ):
+                raise ValueError("Structured URL not present in cited source")
         else:
             text_evidence.append(item)
     if set(fields) - covered:

@@ -11,6 +11,10 @@ Cleanup Info: Verified Python cleanup and initial service inventory. UI/SDK/cust
 -->
 # SHIVANYAMS V2 — Project Reports
 
+## Content automation V2 — Step 4
+
+Explicit manual batch PDF processing for registered same-host HTTPS notice URLs, no redirects, bounded PDF size, Poppler extraction, SHA-256 duplicate detection and review reopening on changed bytes. Additive migration 0078 stores latest evidence and prior digest. No scheduled activation, publishing, version bump or deployment. Existing Poppler subprocess output is bounded after execution, not OS-sandboxed; production resource isolation remains required. New transport tests and CI pending. Base: `1b0e762433e25411929fe478a7b1350eb1c52fab`.
+
 ## Content automation V2 — Step 3
 
 Conservative historical filtering: explicit ISO issue/publication dates older than 365 days, except amendment signals; undated and ambiguous notices retained. Collection output reports filtered irrelevant and historical links. Coverage report excludes explicit test-shivanyams and qa-demo slug prefixes and placeholder hosts without deleting records. Existing inbox retained. No migration, dependency, scheduler or production changes. New regression cases added; CI and live verification pending. Base: `f74a65df5791a146c3793c53a16627a625762cba`.
@@ -119,14 +123,14 @@ Product/repository identity is SHIVANYAMS V2. The npm package metadata records r
 
 | Metric | Count |
 |---|---:|
-| Total tracked files | 674 |
+| Total tracked files | 678 |
 | Clean | 81 |
-| Cleanup Pending | 414 |
+| Cleanup Pending | 418 |
 | Not Reviewed | 179 |
-| Reviewed files | 495 |
-| Review completion | 73.4% |
+| Reviewed files | 499 |
+| Review completion | 73.6% |
 | Organized | 106 |
-| Legacy | 568 |
+| Legacy | 572 |
 
 ## Phase 1B — reduce initial server catalogue detail fields
 

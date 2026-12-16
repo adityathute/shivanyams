@@ -102,6 +102,7 @@ class AdminContentNotifications(APIView):
             "id", "source_key", "title", "source_url", "possible_categories",
             "document_type", "status", "created_at", "last_seen_at",
             "amendment_signals", "previous_title", "title_changed_at",
+            "pdf_sha256", "pdf_checked_at", "pdf_changed_at", "pdf_error",
         )[(page - 1) * PAGE_SIZE:page * PAGE_SIZE])
         return Response({"source_monitoring": source_status(), "counts": counts, "amendment_count": amendment_count, "changed_count": changed_count, "total": total, "page": page, "page_size": PAGE_SIZE, "rows": rows})
 

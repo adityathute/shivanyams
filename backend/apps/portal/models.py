@@ -2326,6 +2326,12 @@ class ContentNotification(TimestampedModel):
     amendment_signals = models.JSONField(default=list)
     previous_title = models.CharField(max_length=500, blank=True)
     title_changed_at = models.DateTimeField(null=True, blank=True)
+    pdf_sha256 = models.CharField(max_length=64, blank=True, db_index=True)
+    pdf_previous_sha256 = models.CharField(max_length=64, blank=True)
+    pdf_checked_at = models.DateTimeField(null=True, blank=True)
+    pdf_changed_at = models.DateTimeField(null=True, blank=True)
+    pdf_error = models.CharField(max_length=200, blank=True)
+    pdf_evidence = models.JSONField(default=dict, blank=True)
     reviewed_by_auth_id = models.CharField(max_length=128, blank=True)
     reviewed_at = models.DateTimeField(null=True, blank=True)
 

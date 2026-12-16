@@ -11,6 +11,10 @@ Cleanup Info: Verified Python cleanup and initial service inventory. UI/SDK/cust
 -->
 # SHIVANYAMS V2 — Project Reports
 
+## Content automation V2 — Step 5 multilingual AI pilot
+
+Opt-in single-notice OpenAI JSON generation from bounded stored PDF evidence, three-language titles and summaries, exact page quote checks and existing schema assembly. No auto import, publishing, scheduler, API key storage, migration or dependency additions. Provider/model configuration and paid API access required. Factual and translation verification remain manual; structured category fields deferred to Step 6. Mock tests and CI pending. Base: `44e551e010c546586bf48cd7cd72953b0b9953dc`.
+
 ## Content automation V2 — Step 4 query delimiter correction
 
 Backend CI run 49793103338 executed 353 tests with one failure: query separator ampersand was escaped to %26. Restore RFC 3986 sub-delimiters including ampersand and dollar sign in the transport encoder, preserving original notice identities and existing regression assertions. No migration, dependency, version or deployment changes. CI rerun pending.
@@ -135,14 +139,14 @@ Product/repository identity is SHIVANYAMS V2. The npm package metadata records r
 
 | Metric | Count |
 |---|---:|
-| Total tracked files | 678 |
+| Total tracked files | 682 |
 | Clean | 81 |
-| Cleanup Pending | 418 |
+| Cleanup Pending | 422 |
 | Not Reviewed | 179 |
-| Reviewed files | 499 |
-| Review completion | 73.6% |
+| Reviewed files | 503 |
+| Review completion | 73.8% |
 | Organized | 106 |
-| Legacy | 572 |
+| Legacy | 576 |
 
 ## Phase 1B — reduce initial server catalogue detail fields
 

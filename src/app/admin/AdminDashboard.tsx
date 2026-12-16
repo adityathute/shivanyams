@@ -1545,6 +1545,7 @@ export default function AdminDashboard({ statisticsMode = false }: { statisticsM
     { href: "/admin/comments", label: "Comments & Replies", icon: <MessagesIcon size={16} /> },
     { href: "/admin/questions", label: "Questions", icon: <QuestionMarkCircleIcon size={16} /> },
     { href: "/admin/reports", label: "Reports", icon: <ReportIcon size={16} color="#F59E0B" /> },
+    { href: "/admin/notifications", label: "Content Notifications", icon: <MailIcon size={16} /> },
   ];
 
   if (loading) return <AdminInitialSkeleton />;

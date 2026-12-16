@@ -1,0 +1,99 @@
+/* File Location: shivanyams/src/app/admin/notifications/page.tsx
+ * Repository baseline: 6fff28ccd64380e827b3b17901a3d06ae88d77ad
+ * Cleanup Status: Cleanup Pending
+ * Cleanup Info: Reuses authenticated fetch, admin CSS and loading skeleton.
+ */
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useAuth } from "shivanya-auth";
+import { AdminLoadingSkeleton } from "../../../components/admin/AdminLoadingSkeleton";
+import { API_URL } from "../../../components/portal/category/CategoryGrid";
+import { adminFetch } from "../admin-utils";
+import "../../../styles/legacy/app/admin/admin.css";
+
+type ReviewStatus = "pending" | "reviewed" | "dismissed";
+type Notice = { id: number; source_key: string; title: string; source_url: string; possible_categories: string[]; document_type: string; status: ReviewStatus; created_at: string; last_seen_at: string };
+type Inbox = { counts: Record<ReviewStatus, number>; total: number; page: number; page_size: number; rows: Notice[] };
+
+export default function ContentNotificationsPage() {
+  const { user, loading } = useAuth();
+  const router = useRouter();
+  const isAdmin = user?.roles?.includes("admin") === true;
+  const [filter, setFilter] = useState("pending");
+  const [page, setPage] = useState(1);
+  const [inbox, setInbox] = useState<Inbox | null>(null);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [revision, setRevision] = useState(0);
+  const endpoint = API_URL + "/admin/content-notifications/";
+
+  useEffect(() => { if (!loading && !isAdmin) router.replace("/"); }, [loading, isAdmin, router]);
+
+  const reload = useCallback(() => setRevision(value => value + 1), []);
+  useEffect(() => {
+    if (!isAdmin) return;
+    const controller = new AbortController();
+    async function load() {
+      try {
+        const response = await adminFetch(endpoint + "?status=" + filter + "&page=" + page, { cache: "no-store", signal: controller.signal });
+        if (!response.ok) throw new Error("Unable to load notifications.");
+        const data: Inbox = await response.json();
+        if (!controller.signal.aborted) { setInbox(data); setError(""); }
+      } catch {
+        if (!controller.signal.aborted) setError("Unable to load notifications.");
+      }
+    }
+    void load();
+    return () => controller.abort();
+  }, [isAdmin, endpoint, filter, page, revision]);
+
+  async function update(id: number, status: ReviewStatus) {
+    setBusy(true);
+    try {
+      const response = await adminFetch(endpoint, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id, status }) });
+      if (!response.ok) throw new Error("Unable to update review status.");
+      reload();
+    } catch { setError("Unable to update review status."); }
+    finally { setBusy(false); }
+  }
+
+  if (loading) return <AdminLoadingSkeleton fullPage />;
+  if (!isAdmin) return null;
+  return (
+    <main className="admin-page">
+      <div className="admin-shell">
+        <header className="admin-topbar">
+          <div><span className="admin-eyebrow">SHIVANYAMS CONTENT AUTOMATION</span><h1>Content Notifications</h1><p>Review unverified official notice candidates. Reviewing does not import or publish a post.</p></div>
+          <div className="admin-top-actions">
+            <Link href="/admin" className="admin-secondary-button">Back to dashboard</Link>
+            <button type="button" className="admin-secondary-button" onClick={reload}>Refresh</button>
+          </div>
+        </header>
+        <section className="admin-post-panel">
+          <div className="admin-panel-heading">
+            <div><h2>Notification inbox</h2>{inbox && <p>Pending: {inbox.counts.pending} · Reviewed: {inbox.counts.reviewed} · Dismissed: {inbox.counts.dismissed}</p>}</div>
+          </div>
+          <div className="admin-filters"><select aria-label="Review status" value={filter} onChange={event => { setFilter(event.target.value); setPage(1); setInbox(null); }}>
+            <option value="all">All statuses</option><option value="pending">Pending review</option><option value="reviewed">Reviewed</option><option value="dismissed">Dismissed</option>
+          </select></div>
+          {error && <div role="alert" className="admin-error">{error}</div>}
+          {!inbox && !error && <AdminLoadingSkeleton />}
+          {inbox && (inbox.rows.length === 0 ? <div className="admin-empty">No notifications on this page. Collection is currently manual.</div> : <div className="admin-table-wrap">
+            <table className="admin-post-table"><thead><tr><th>Notice</th><th>Possible categories</th><th>Source</th><th>Status</th><th>Last seen</th><th>Actions</th></tr></thead>
+              <tbody>{inbox.rows.map(row => <tr key={row.id}>
+                <td>{row.title}</td><td>{row.possible_categories.join(", ")}</td>
+                <td><a href={row.source_url} target="_blank" rel="noopener noreferrer">{row.source_key} ({row.document_type})</a></td>
+                <td>{row.status}</td><td>{new Date(row.last_seen_at).toLocaleString()}</td>
+                <td>{row.status !== "reviewed" && <button type="button" className="admin-secondary-button" disabled={busy} onClick={() => void update(row.id, "reviewed")}>Mark reviewed</button>} {row.status !== "dismissed" && <button type="button" className="admin-secondary-button" disabled={busy} onClick={() => void update(row.id, "dismissed")}>Dismiss</button>} {row.status !== "pending" && <button type="button" className="admin-secondary-button" disabled={busy} onClick={() => void update(row.id, "pending")}>Reopen</button>}</td>
+              </tr>)}</tbody>
+            </table>
+          </div>)}
+          {inbox && <div className="admin-table-footer"><span>{inbox.total} matching notifications</span><div className="admin-pagination"><button type="button" disabled={page <= 1} onClick={() => { setPage(value => value - 1); setInbox(null); }}>Previous</button><span>Page {page}</span><button type="button" disabled={page * inbox.page_size >= inbox.total} onClick={() => { setPage(value => value + 1); setInbox(null); }}>Next</button></div></div>}
+        </section>
+      </div>
+    </main>
+  );
+}

@@ -2305,3 +2305,26 @@ class PortalActivity(models.Model):
         indexes = [  # noqa: RUF012 - Django model Meta declaration
             models.Index(fields=("kind", "started_at"), name="portal_activity_kind_time"),
         ]
+
+
+class ContentNotification(TimestampedModel):
+    """Private candidate inbox; discovery is not proof of a verified notice."""
+
+    class Status(models.TextChoices):
+        PENDING = "pending", "Pending review"
+        REVIEWED = "reviewed", "Reviewed"
+        DISMISSED = "dismissed", "Dismissed"
+
+    source_key = models.CharField(max_length=80)
+    title = models.CharField(max_length=500)
+    source_url = models.URLField(max_length=1000)
+    fingerprint = models.CharField(max_length=64, unique=True)
+    possible_categories = models.JSONField(default=list)
+    document_type = models.CharField(max_length=10)
+    status = models.CharField(max_length=12, choices=Status.choices, default=Status.PENDING, db_index=True)
+    last_seen_at = models.DateTimeField()
+    reviewed_by_auth_id = models.CharField(max_length=128, blank=True)
+    reviewed_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ("-created_at", "-pk")

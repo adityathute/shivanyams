@@ -1,0 +1,91 @@
+# File Location: shivanyams/backend/apps/portal/notification_inbox.py
+# References: shivanya-sdk (sdk-dev), shivanya-auth (auth-dev); read-only.
+# Repository baseline: 6fff28ccd64380e827b3b17901a3d06ae88d77ad
+# Cleanup Status: Cleanup Pending
+# Cleanup Info: Private candidate inbox and explicit review status; integration pending.
+"""Admin-only notification inbox; no post publishing or import."""
+
+import hashlib
+
+from django.db.models import Count
+from django.shortcuts import get_object_or_404
+from django.utils import timezone
+from rest_framework.exceptions import ValidationError
+from rest_framework.response import Response
+from rest_framework.views import APIView
+
+from apps.portal.data.notification_sources import SOURCES
+from apps.portal.models import ContentNotification
+from apps.portal.notification_discovery import official_link
+from apps.portal.permissions import IsPortalAdmin
+
+PAGE_SIZE = 25
+
+
+def record_candidate(candidate):
+    source = next((row for row in SOURCES if row.key == candidate.source_key), None)
+    if source is None:
+        raise ValueError("Unregistered source")
+    url = official_link(source.url, candidate.url)
+    if not url or len(url) > 1000 or candidate.document_type not in ("html", "pdf"):
+        raise ValueError("Invalid candidate")
+    fingerprint = hashlib.sha256(f"{source.key}\n{url}".encode()).hexdigest()
+    now = timezone.now()
+    # Repeated scans retain the editorial review status and original candidate.
+    row, created = ContentNotification.objects.get_or_create(
+        fingerprint=fingerprint,
+        defaults={
+            "source_key": source.key, "source_url": url,
+            "title": candidate.title[:500] or url[:500],
+            "possible_categories": list(source.categories),
+            "document_type": candidate.document_type, "last_seen_at": now,
+        },
+    )
+    if not created:
+        ContentNotification.objects.filter(pk=row.pk, last_seen_at__lt=now).update(last_seen_at=now)
+    return created
+
+
+class AdminContentNotifications(APIView):
+    permission_classes = [IsPortalAdmin]  # noqa: RUF012 - DRF class policy
+
+    def finalize_response(self, request, response, *args, **kwargs):
+        result = super().finalize_response(request, response, *args, **kwargs)
+        result["Cache-Control"] = "private, no-store"
+        return result
+
+    def get(self, request):
+        queryset = ContentNotification.objects.all()
+        counts = {key: 0 for key in ContentNotification.Status.values}
+        for row in queryset.order_by().values("status").annotate(total=Count("pk")):
+            counts[row["status"]] = row["total"]
+        status = request.query_params.get("status", "all")
+        if status != "all":
+            if status not in ContentNotification.Status.values:
+                raise ValidationError({"status": "Invalid status."})
+            queryset = queryset.filter(status=status)
+        try:
+            page = int(request.query_params.get("page", "1"))
+            if not 1 <= page <= 100000:
+                raise ValueError()
+        except ValueError as exc:
+            raise ValidationError({"page": "Invalid page."}) from exc
+        total = queryset.count()
+        rows = list(queryset.values(
+            "id", "source_key", "title", "source_url", "possible_categories",
+            "document_type", "status", "created_at", "last_seen_at",
+        )[(page - 1) * PAGE_SIZE:page * PAGE_SIZE])
+        return Response({"counts": counts, "total": total, "page": page, "page_size": PAGE_SIZE, "rows": rows})
+
+    def patch(self, request):
+        data = request.data
+        if not isinstance(data, dict) or set(data) != {"id", "status"}:
+            raise ValidationError({"detail": "Provide ID and review status."})
+        if type(data["id"]) is not int or data["id"] < 1 or data["status"] not in ContentNotification.Status.values:
+            raise ValidationError({"detail": "Invalid ID or review status."})
+        row = get_object_or_404(ContentNotification, pk=data["id"])
+        row.status = data["status"]
+        row.reviewed_by_auth_id = str(request.user.id) if row.status != ContentNotification.Status.PENDING else ""
+        row.reviewed_at = timezone.now() if row.status != ContentNotification.Status.PENDING else None
+        row.save(update_fields=["status", "reviewed_by_auth_id", "reviewed_at", "updated_at"])
+        return Response({"id": row.pk, "status": row.status})

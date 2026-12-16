@@ -11,6 +11,10 @@ Cleanup Info: Verified Python cleanup and initial service inventory. UI/SDK/cust
 -->
 # SHIVANYAMS V2 — Project Reports
 
+## Government notification coverage V3 — first batch
+
+Six official endpoints added for UPSC results/active exams, NTA and RRB Chandigarh; live parser results pending. Strict title filters on broader pages, category recognition for city slips/scorecards/employment notices, government-only collection flag, five-source default batch with due-only ordering by oldest attempt. No AI calls, new dependencies, migrations or production changes. Existing scheme source retained for compatibility; exclude with --government-only.
+
 ## Notification admin review integration
 
 Responsive scoped editor, explicit category and title validation, readable errors, bounded PDF preview, configuration-aware AI action with explicit paid-call confirmation and collection lock, review package download. Manual import and approval retained. No API key configured, no live AI verification, no deployment. Tests pending.

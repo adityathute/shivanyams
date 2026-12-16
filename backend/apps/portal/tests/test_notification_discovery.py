@@ -145,3 +145,25 @@ class NotificationDiscoveryTests(TestCase):
         """)
         self.assertEqual(len(parser.candidates), 1)
         self.assertEqual(parser.filtered, 1)
+
+    def test_expanded_source_filters_and_categories(self):
+        rrb = next(source for source in SOURCES if source.key == "rrb-chandigarh")
+        candidates, _ = parse_notices(rrb, """
+            <a href="/misc.pdf">About our board</a>
+            <a href="/jobs.pdf">Centralised Employment Notice 01/2026</a>
+            <a href="/city.pdf">Exam city intimation slip</a>
+            <a href="/score.pdf">CBT score card</a>
+            <a href="/schedule.pdf">CBT examination timetable</a>
+        """)
+        self.assertEqual([item.possible_categories for item in candidates],
+                         [("jobs",), ("admit-cards",), ("results",), ("exams",)])
+
+    def test_dedicated_result_source_filters_navigation(self):
+        source = next(source for source in SOURCES if source.key == "upsc-written")
+        candidates, _ = parse_notices(source, """
+            <a href="/archive/">Results archive</a>
+            <a href="/calendar/">Examination calendar</a>
+            <a href="/result.pdf">Written result for examination</a>
+        """)
+        self.assertEqual(len(candidates), 1)
+        self.assertEqual(candidates[0].possible_categories, ("results",))

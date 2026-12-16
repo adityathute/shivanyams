@@ -31,6 +31,8 @@ NOTICE_WORDS = re.compile(
     r"recruit|advertis|notification|notice|corrigend|amendment|extension|"
     r"exam(?:ination)?|admit[ -]?card|hall[ -]?ticket|call[ -]?letter|"
     r"result|merit[ -]?list|answer[ -]?key|vacanc|scholarship|scheme|"
+    r"score[ -]?card|cut[ -]?off|exam[ -]?city|city[ -]?(?:intimation|slip)|e[ -]?call[ -]?letter|employment notice|\bCEN\b|"
+    r"रोजगार सूचना|रोज़गार सूचना|निवड यादी|प्रतीक्षा यादी|"
     r"भरती|भर्ती|जाहिरात|विज्ञापन|सूचना|अधिसूचना|परीक्षा|निकाल|"
     r"परिणाम|प्रवेशपत्र|प्रवेश पत्र|हॉल तिकीट|योजना|शिष्यवृत्ती|"
     r"छात्रवृत्ति|शुद्धिपत्र|मुदतवाढ",
@@ -51,10 +53,10 @@ UTILITY_WORDS = re.compile(
     re.IGNORECASE,
 )
 CATEGORY_WORDS = (
-    ("admit-cards", re.compile(r"admit[ -]?card|hall[ -]?ticket|call[ -]?letter|प्रवेशपत्र|प्रवेश पत्र", re.IGNORECASE)),
-    ("results", re.compile(r"result|merit[ -]?list|answer[ -]?key|cut[ -]?off|allotment|निकाल|परिणाम", re.IGNORECASE)),
-    ("exams", re.compile(r"exam(?:ination)?|exam calendar|time[ -]?table|परीक्षा", re.IGNORECASE)),
-    ("jobs", re.compile(r"recruit|advertis|vacanc|common recruitment process|\bcrp\b|भरती|भर्ती|जाहिरात", re.IGNORECASE)),
+    ("admit-cards", re.compile(r"admit[ -]?card|hall[ -]?ticket|call[ -]?letter|exam[ -]?city|city[ -]?(?:intimation|slip)|प्रवेशपत्र|प्रवेश पत्र|हॉल तिकीट", re.IGNORECASE)),
+    ("results", re.compile(r"result|merit[ -]?list|answer[ -]?key|cut[ -]?off|score[ -]?card|allotment|निकाल|परिणाम|निवड यादी|प्रतीक्षा यादी", re.IGNORECASE)),
+    ("exams", re.compile(r"exam(?:ination)?|exam calendar|time[ -]?table|\bCBT\b|परीक्षा", re.IGNORECASE)),
+    ("jobs", re.compile(r"recruit|advertis|vacanc|employment notice|common recruitment process|\bcrp\b|भरती|भर्ती|जाहिरात|रोजगार सूचना|रोज़गार सूचना", re.IGNORECASE)),
     ("schemes", re.compile(r"scholarship|scheme|benefit|योजना|शिष्यवृत्ती|छात्रवृत्ति", re.IGNORECASE)),
 )
 
@@ -70,11 +72,16 @@ def candidate_categories(source, title, path, is_pdf):
         # A generic PDF or portal navigation link is not a scheme announcement.
         if not CATEGORY_WORDS[-1][1].search(title) or not NOTICE_WORDS.search(title):
             return ()
+    elif source.strict_titles and not NOTICE_WORDS.search(title):
+        return ()
     elif source.key == "ibps":
         if not NOTICE_WORDS.search(title) and not any(pattern.search(title) for _, pattern in CATEGORY_WORDS):
             return ()
     elif not is_pdf and not NOTICE_WORDS.search(title):
         return ()
+    if source.key in {"upsc-written", "upsc-final", "upsc-recruitment-final"} and not is_pdf:
+        if not CATEGORY_WORDS[1][1].search(title) or ARCHIVE_WORDS.search(title):
+            return ()
     for category, pattern in CATEGORY_WORDS:
         if category in source.categories and pattern.search(title):
             return (category,)

@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from urllib.parse import urlsplit
 
 MONITORED_CATEGORIES = frozenset({"jobs", "exams", "admit-cards", "results", "schemes", "guides"})
+GOVERNMENT_NOTIFICATION_CATEGORIES = frozenset({"jobs", "exams", "admit-cards", "results"})
 MANUAL_CATEGORIES = frozenset({"videos", "tools"})
 
 
@@ -19,6 +20,7 @@ class NotificationSource:
     url: str
     categories: tuple[str, ...]
     interval_minutes: int = 60
+    strict_titles: bool = False
 
 
 SOURCES = (
@@ -27,6 +29,12 @@ SOURCES = (
     NotificationSource("upsc-exams", "UPSC Examinations", "https://www.upsc.gov.in/exam-notification/", ("exams",)),
     NotificationSource("ibps", "Institute of Banking Personnel Selection", "https://www.ibps.in/index.php/crp-updates/", ("jobs", "exams", "admit-cards", "results")),
     NotificationSource("mahadbt", "MahaDBT", "https://mahadbt.maharashtra.gov.in/Home/LandingPage", ("schemes",), 360),
+    NotificationSource("upsc-written", "UPSC Written Results", "https://www.upsc.gov.in/results/examination-written-results/", ("results",), 120),
+    NotificationSource("upsc-final", "UPSC Final Results", "https://www.upsc.gov.in/results/examination-final-results/", ("results",), 120),
+    NotificationSource("upsc-active", "UPSC Active Examinations", "https://www.upsc.gov.in/active-examinations/", ("exams",), 120, True),
+    NotificationSource("nta", "National Testing Agency", "https://nta.ac.in/", ("jobs", "exams", "admit-cards", "results"), 120, True),
+    NotificationSource("rrb-chandigarh", "Railway Recruitment Board Chandigarh", "https://www.rrbcdg.gov.in/", ("jobs", "exams", "admit-cards", "results"), 120, True),
+    NotificationSource("upsc-recruitment-final", "UPSC Recruitment Final Results", "https://www.upsc.gov.in/results/recruitment-final-results/", ("results",), 120),
 )
 
 

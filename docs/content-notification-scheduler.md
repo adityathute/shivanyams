@@ -21,3 +21,7 @@ Source health appears in the private admin notification inbox.
 No PDF downloading, automated translation, full source coverage or automatic
 publication is enabled by this scheduler. Production setup requires explicit
 release approval, migration rehearsal and live-source verification.
+
+## V3 government-only collection
+
+Use `python manage.py collect_notifications --government-only --max-sources 5` for a bounded manual batch (registry order), or explicit repeated `--source KEY` for particular endpoints. For opt-in scheduled collection use `--due-only --government-only --max-sources 5`; oldest attempts are prioritized. Default limit 5, allowed 1–20. No AI provider calls. New registry endpoints need live parser verification; same-host restriction may miss externally hosted documents. SSC and MPSC dynamic discovery remain unresolved. Do not enable production scheduling before approval.

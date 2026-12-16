@@ -8,7 +8,12 @@ import json
 
 from django.core.management.base import BaseCommand, CommandError
 
-from apps.portal.data.notification_sources import SOURCES, validate_sources
+from apps.portal.data.notification_sources import (
+    GOVERNMENT_NOTIFICATION_CATEGORIES,
+    SOURCES,
+    validate_sources,
+)
+from apps.portal.models import NotificationSourceState
 from apps.portal.notification_discovery import scan_source
 from apps.portal.notification_inbox import record_candidate
 from apps.portal.notification_schedule import (
@@ -25,24 +30,41 @@ class Command(BaseCommand):
     def add_arguments(self, parser):
         parser.add_argument("--source", choices=[source.key for source in SOURCES], action="append")
         parser.add_argument("--due-only", action="store_true")
+        parser.add_argument("--government-only", action="store_true")
+        parser.add_argument("--max-sources", type=int, default=5)
 
     def handle(self, *args, **options):
         if options["due_only"] and not scheduled_enabled():
             self.stdout.write("Scheduled collection is disabled.")
             return
+        if not 1 <= options["max_sources"] <= 20:
+            raise CommandError("Choose a source batch limit between 1 and 20.")
         validate_sources()
         reports = []
         with collection_lock() as acquired:
             if not acquired:
                 self.stdout.write("Another collection is running; skipped.")
                 return
-            for source in SOURCES:
+            sources = list(SOURCES)
+            if options["due_only"]:
+                states = NotificationSourceState.objects.in_bulk([source.key for source in sources])
+                sources.sort(key=lambda source: (
+                    bool(states.get(source.key) and states[source.key].last_attempt_at),
+                    states[source.key].last_attempt_at if source.key in states else None,
+                ))
+            attempted = 0
+            for source in sources:
+                if options["government_only"] and not GOVERNMENT_NOTIFICATION_CATEGORIES.intersection(source.categories):
+                    continue
                 if options["source"] and source.key not in options["source"]:
                     continue
+                if attempted >= options["max_sources"]:
+                    break
                 state = start_attempt(source, options["due_only"])
                 if state is None:
                     reports.append({"source": source.key, "status": "not_due"})
                     continue
+                attempted += 1
                 result = scan_source(source)
                 created = existing = rejected = 0
                 for candidate in result["candidates"]:

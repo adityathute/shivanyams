@@ -11,6 +11,10 @@ Cleanup Info: Verified Python cleanup and initial service inventory. UI/SDK/cust
 -->
 # SHIVANYAMS V2 — Project Reports
 
+## Content automation — Phase 7
+
+Added validation-only command and service reusing the transfer schema and prepare/serializer path in a rolled-back transaction. Requires three titles and explicit existing ID for updates; preserves category/slug. Source truth, translation accuracy and duplicate review remain manual; no publication or persistent writes. Eight Django tests added, execution pending. Base commit: `9a4b70af2527b622f2974e543dca72c89e528625`.
+
 ## Content automation — Phase 6 (draft assembly foundation)
 
 Added evidence-linked multilingual draft JSON assembly using the existing transfer contract. Requires supplied English, Marathi and Hindi text and source references; output separates import document from review metadata. No translation provider, semantic PDF extraction, structured detail generation or live import yet. Guides require additional registered sources. Eight tests added; execution pending. No writes, migrations or dependency changes. Base commit: `5c6c843d7ac6bf6625e9fa5af52289c62c06e5a4`.
@@ -83,14 +87,14 @@ Product/repository identity is SHIVANYAMS V2. The npm package metadata records r
 
 | Metric | Count |
 |---|---:|
-| Total tracked files | 653 |
+| Total tracked files | 656 |
 | Clean | 81 |
-| Cleanup Pending | 393 |
+| Cleanup Pending | 396 |
 | Not Reviewed | 179 |
-| Reviewed files | 474 |
-| Review completion | 72.6% |
+| Reviewed files | 477 |
+| Review completion | 72.7% |
 | Organized | 106 |
-| Legacy | 547 |
+| Legacy | 550 |
 
 ## Phase 1B — reduce initial server catalogue detail fields
 

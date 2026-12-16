@@ -14,7 +14,7 @@ from apps.portal.data.notification_sources import (
     validate_sources,
 )
 from apps.portal.models import NotificationSourceState
-from apps.portal.notification_discovery import scan_source
+from apps.portal.notification_discovery import MAX_OFFSET, scan_source
 from apps.portal.notification_inbox import record_candidate
 from apps.portal.notification_schedule import (
     collection_lock,
@@ -32,6 +32,7 @@ class Command(BaseCommand):
         parser.add_argument("--due-only", action="store_true")
         parser.add_argument("--government-only", action="store_true")
         parser.add_argument("--max-sources", type=int, default=5)
+        parser.add_argument("--offset", type=int, default=0, help="Manual continuation within one source")
 
     def handle(self, *args, **options):
         if options["due_only"] and not scheduled_enabled():
@@ -39,6 +40,10 @@ class Command(BaseCommand):
             return
         if not 1 <= options["max_sources"] <= 20:
             raise CommandError("Choose a source batch limit between 1 and 20.")
+        if not 0 <= options["offset"] <= MAX_OFFSET:
+            raise CommandError("Invalid candidate offset.")
+        if options["offset"] and (options["due_only"] or len(options["source"] or []) != 1):
+            raise CommandError("Continuation requires one explicit source and manual collection.")
         validate_sources()
         reports = []
         with collection_lock() as acquired:
@@ -65,7 +70,7 @@ class Command(BaseCommand):
                     reports.append({"source": source.key, "status": "not_due"})
                     continue
                 attempted += 1
-                result = scan_source(source)
+                result = scan_source(source, offset=options["offset"])
                 created = existing = rejected = 0
                 for candidate in result["candidates"]:
                     try:
@@ -84,7 +89,9 @@ class Command(BaseCommand):
                           "existing": existing, "rejected": rejected, "error": result.get("error", ""),
                           "diagnostic": result.get("diagnostic", ""),
                           "filtered_irrelevant": result.get("filtered_irrelevant", 0),
-                          "filtered_historical": result.get("filtered_historical", 0)}
+                          "filtered_historical": result.get("filtered_historical", 0),
+                          "offset": result.get("offset", options["offset"]),
+                          "next_offset": result.get("next_offset")}
                 finish_attempt(source, state, report)
                 reports.append(report)
         self.stdout.write(json.dumps(reports, ensure_ascii=True, indent=2))

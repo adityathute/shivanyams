@@ -11,6 +11,10 @@ Cleanup Info: Verified Python cleanup and initial service inventory. UI/SDK/cust
 -->
 # SHIVANYAMS V2 — Project Reports
 
+## V3 bounded continuation and historical filtering
+
+Added explicit single-source manual offset continuation with 100 candidates per scan, next_offset reports and 10,000 ceiling; scheduled scans retain first-page policy. Added day-first explicitly labelled publication dates, preserving amendments and ambiguous dates. Prior 34 local tests and both CI workflows passed according to user logs. New tests and CI pending. No production, migration, dependency or AI changes.
+
 ## V3 SSC regional pilot
 
 Registered two official regional notice pages (19 total endpoints) and added eligible/rejection/select list and skill/physical test category signals. Prior 46 local tests and both CI workflows passed according to user logs. Live regional parser tests and new CI pending. National SSC, MPSC and centralized RRB dynamic endpoints remain unresolved. No AI, dependencies, migrations or production changes.

@@ -10,7 +10,7 @@ import socket
 import ssl
 import zlib
 from dataclasses import dataclass
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from html.parser import HTMLParser
 from urllib.error import HTTPError, URLError
 from urllib.parse import urljoin, urlsplit, urlunsplit
@@ -21,12 +21,13 @@ from apps.portal.notification_amendments import amendment_signals
 
 MAX_BYTES = 2 * 1024 * 1024
 MAX_CANDIDATES = 100
+MAX_OFFSET = 10000
 TIMEOUT_SECONDS = 10
 HISTORICAL_DAYS = 365
 # Only dates explicitly labelled as publication/issue dates are used. Exam years,
 # application deadlines and dates in filenames are not publication evidence.
 PUBLICATION_DATE = re.compile(
-    r"\b(?:published|issued|posted)(?:\s+on)?\s*[:\-]?\s*(\d{4}-\d{2}-\d{2})\b",
+    r"\b(?:published|issued|posted)(?:\s+on)?\s*[:\-]?\s*(\d{4}-\d{2}-\d{2}|\d{1,2}[/-]\d{1,2}[/-]\d{4})\b",
     re.IGNORECASE,
 )
 ARCHIVE_WORDS = re.compile(r"\b(?:archive|archives|archived notices|old notices)\b", re.IGNORECASE)
@@ -105,7 +106,9 @@ def historical_notice(title, today):
     if len(dates) != 1:
         return False
     try:
-        published = date.fromisoformat(dates[0])
+        value = dates[0]
+        published = (date.fromisoformat(value) if len(value.split("-")[0]) == 4
+                     else datetime.strptime(value.replace("/", "-"), "%d-%m-%Y").date())
     except ValueError:
         return False
     return published < today - timedelta(days=HISTORICAL_DAYS)
@@ -178,8 +181,12 @@ def source_document_link(source, href):
 
 
 class NoticeParser(HTMLParser):
-    def __init__(self, source, today=None):
+    def __init__(self, source, today=None, offset=0):
         super().__init__(convert_charrefs=True)
+        if not 0 <= offset <= MAX_OFFSET:
+            raise ValueError("Invalid candidate offset")
+        self.offset = offset
+        self.skipped = 0
         self.source = source
         self.today = today or date.today()
         self.filtered = 0
@@ -265,6 +272,10 @@ class NoticeParser(HTMLParser):
         if historical_notice(title, self.today):
             self.historical += 1
             return
+        if self.skipped < self.offset:
+            self.seen.add(url)
+            self.skipped += 1
+            return
         if len(self.candidates) >= MAX_CANDIDATES:
             self.truncated = True
             return
@@ -278,8 +289,8 @@ class NoticeParser(HTMLParser):
         ))
 
 
-def parse_source_html(source, html, today=None):
-    parser = NoticeParser(source, today=today)
+def parse_source_html(source, html, today=None, offset=0):
+    parser = NoticeParser(source, today=today, offset=offset)
     parser.feed(html)
     parser.close()
     return parser
@@ -356,10 +367,10 @@ def failure_diagnostic(exc):
     return "network_or_response_failure"
 
 
-def scan_source(source, fetch=fetch_source):
+def scan_source(source, fetch=fetch_source, offset=0):
     """Report candidates or an explicit failure; empty pages are inconclusive."""
     try:
-        parser = parse_source_html(source, fetch(source))
+        parser = parse_source_html(source, fetch(source), offset=offset)
         candidates, truncated = parser.candidates, parser.truncated
     except (URLError, OSError, ValueError, LookupError) as exc:
         return {"source": source.key, "status": "failed", "error": type(exc).__name__,
@@ -372,4 +383,5 @@ def scan_source(source, fetch=fetch_source):
         }.get(source.key, "no_matching_links_in_static_html")
     return {"source": source.key, "status": "candidates_found" if candidates else "no_candidates",
             "candidates": candidates, "truncated": truncated, "diagnostic": diagnostic,
-            "filtered_irrelevant": parser.filtered, "filtered_historical": parser.historical}
+            "filtered_irrelevant": parser.filtered, "filtered_historical": parser.historical,
+            "offset": offset, "next_offset": offset + MAX_CANDIDATES if truncated and offset + MAX_CANDIDATES <= MAX_OFFSET else None}

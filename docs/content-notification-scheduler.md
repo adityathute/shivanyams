@@ -37,3 +37,7 @@ For NHM, Amravati and Buldhana recruitment pages, read titles from table rows wh
 ### SSC regional pilot
 
 Western and Central regional SSC notice sources supplement the national dynamic board. Registered URLs are https://www.sscwr.net/ and https://ssccr.gov.in/announcements. Regional eligible/rejection/select lists and skill/physical tests receive explicit classification. Live collection remains unverified; these are not substitutes for national coverage. MPSC and centralized RRB public data endpoints remain unverified, so no speculative API calls are added.
+
+### Bounded manual continuation
+
+A truncated result now provides next_offset. Run `python manage.py collect_notifications --source ssc-western --offset 100` and use the returned next_offset until null. Only one explicit source is allowed for nonzero offsets; scheduled scans still start at zero. Each scan writes at most 100 candidates, with a 10,000 offset ceiling and 2 MiB HTML ceiling. Continuation assumes stable page ordering between requests; changing pages can shift offsets, so this is not a guaranteed snapshot or automatic backlog drain. Explicit published/issued/posted dates in ISO and Indian day-first numeric formats support the existing 365-day exclusion; unknown dates and amendments remain eligible. Existing records are not deleted.

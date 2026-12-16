@@ -271,3 +271,25 @@ class NotificationDiscoveryTests(TestCase):
         """)
         self.assertEqual([item.possible_categories for item in candidates],
                          [("results",), ("results",), ("exams",), ("admit-cards",)])
+
+    def test_candidate_continuation_and_duplicates(self):
+        html = "".join(f'<a href="/notice/{i}.pdf">Notice {i}</a>' for i in range(205))
+        html += '<a href="/notice/0.pdf">Duplicate notice</a>'
+        first = scan_source(SOURCE, fetch=lambda source: html)
+        second = scan_source(SOURCE, fetch=lambda source: html, offset=first["next_offset"])
+        third = scan_source(SOURCE, fetch=lambda source: html, offset=second["next_offset"])
+        self.assertEqual([len(batch["candidates"]) for batch in (first, second, third)], [100, 100, 5])
+        self.assertEqual(len({item.url for batch in (first, second, third) for item in batch["candidates"]}), 205)
+        self.assertIsNone(third["next_offset"])
+
+    def test_explicit_indian_publication_dates(self):
+        parser = parse_source_html(SOURCE, """
+            <a href="/old.pdf">Recruitment notice published on 15/12/2024</a>
+            <a href="/old2.pdf">Recruitment notice issued 15-12-2024</a>
+            <a href="/new.pdf">Recruitment notice posted 15/12/2026</a>
+            <a href="/exam.pdf">Exam date 15/12/2024</a>
+            <a href="/amend.pdf">Corrigendum issued 15/12/2024</a>
+            <a href="/invalid.pdf">Recruitment notice issued 31/02/2024</a>
+        """, today=date(2026, 12, 16))
+        self.assertEqual(parser.historical, 2)
+        self.assertEqual(len(parser.candidates), 4)

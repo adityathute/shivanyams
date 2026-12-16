@@ -32,6 +32,44 @@ GENERIC_TITLES = frozenset({
 })
 
 
+# Conservative source policies. A match is a candidate, not factual verification.
+UTILITY_WORDS = re.compile(
+    r"\b(?:user manual|user guide|privacy policy|terms and conditions|"
+    r"annual report|tender|procurement|website policy|site map|sitemap|"
+    r"copyright|accessibility|frequently asked questions|faq|mock test|"
+    r"application reprint|fraudulent websites|certification)\b",
+    re.IGNORECASE,
+)
+CATEGORY_WORDS = (
+    ("admit-cards", re.compile(r"admit[ -]?card|hall[ -]?ticket|call[ -]?letter|प्रवेशपत्र|प्रवेश पत्र", re.IGNORECASE)),
+    ("results", re.compile(r"result|merit[ -]?list|answer[ -]?key|cut[ -]?off|allotment|निकाल|परिणाम", re.IGNORECASE)),
+    ("exams", re.compile(r"exam(?:ination)?|exam calendar|time[ -]?table|परीक्षा", re.IGNORECASE)),
+    ("jobs", re.compile(r"recruit|advertis|vacanc|common recruitment process|\bcrp\b|भरती|भर्ती|जाहिरात", re.IGNORECASE)),
+    ("schemes", re.compile(r"scholarship|scheme|benefit|योजना|शिष्यवृत्ती|छात्रवृत्ति", re.IGNORECASE)),
+)
+
+
+def candidate_categories(source, title, path, is_pdf):
+    """Filter known utility links and narrow categories using title evidence."""
+    normalized = title.casefold()
+    if UTILITY_WORDS.search(title) or normalized in GENERIC_TITLES:
+        return ()
+    if source.key == "mahadbt":
+        # A generic PDF or portal navigation link is not a scheme announcement.
+        if not CATEGORY_WORDS[-1][1].search(title) or not NOTICE_WORDS.search(title):
+            return ()
+    elif source.key == "ibps":
+        if not NOTICE_WORDS.search(title) and not any(pattern.search(title) for _, pattern in CATEGORY_WORDS):
+            return ()
+    elif not is_pdf and not NOTICE_WORDS.search(title):
+        return ()
+    for category, pattern in CATEGORY_WORDS:
+        if category in source.categories and pattern.search(title):
+            return (category,)
+    # Preserve ambiguous official documents for editorial review.
+    return source.categories if is_pdf or NOTICE_WORDS.search(title) else ()
+
+
 @dataclass(frozen=True)
 class NoticeCandidate:
     source_key: str
@@ -105,9 +143,8 @@ class NoticeParser(HTMLParser):
         title = " ".join("".join(self.text).split())
         path = urlsplit(url).path
         is_pdf = path.lower().endswith(".pdf")
-        if not is_pdf and (
-            not title or title.casefold() in GENERIC_TITLES or not NOTICE_WORDS.search(title)
-        ):
+        categories = candidate_categories(self.source, title, path, is_pdf)
+        if not categories:
             return
         if len(self.candidates) >= MAX_CANDIDATES:
             self.truncated = True
@@ -118,7 +155,7 @@ class NoticeParser(HTMLParser):
             title=title or path.rsplit("/", 1)[-1][:500],
             url=url,
             document_type="pdf" if is_pdf else "html",
-            possible_categories=self.source.categories,
+            possible_categories=categories,
         ))
 
 
@@ -158,5 +195,8 @@ def scan_source(source, fetch=fetch_source):
     except (URLError, OSError, ValueError, LookupError) as exc:
         return {"source": source.key, "status": "failed", "error": type(exc).__name__,
                 "candidates": [], "truncated": False}
+    diagnostic = ""
+    if not candidates:
+        diagnostic = "ssc_dynamic_source_unverified" if source.key == "ssc" else "no_matching_links_in_static_html"
     return {"source": source.key, "status": "candidates_found" if candidates else "no_candidates",
-            "candidates": candidates, "truncated": truncated}
+            "candidates": candidates, "truncated": truncated, "diagnostic": diagnostic}

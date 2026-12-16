@@ -59,7 +59,8 @@ class Command(BaseCommand):
                 elif result["truncated"] and status == "candidates_found":
                     status = "truncated"
                 report = {"source": source.key, "status": status, "created": created,
-                          "existing": existing, "rejected": rejected, "error": result.get("error", "")}
+                          "existing": existing, "rejected": rejected, "error": result.get("error", ""),
+                          "diagnostic": result.get("diagnostic", "")}
                 finish_attempt(source, state, report)
                 reports.append(report)
         self.stdout.write(json.dumps(reports, ensure_ascii=True, indent=2))

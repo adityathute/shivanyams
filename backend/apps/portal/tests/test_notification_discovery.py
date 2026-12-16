@@ -65,6 +65,7 @@ class NotificationDiscoveryTests(TestCase):
         result = scan_source(SOURCE, fetch=lambda source: "<html></html>")
         self.assertEqual(result["status"], "no_candidates")
         self.assertEqual(result["candidates"], [])
+        self.assertEqual(result["diagnostic"], "ssc_dynamic_source_unverified")
 
     def test_failure_report(self):
         def fail(source):
@@ -99,3 +100,24 @@ class NotificationDiscoveryTests(TestCase):
                     else:
                         with self.assertRaises(ValueError):
                             fetch_source(SOURCE)
+
+    def test_source_specific_filters(self):
+        maha = next(source for source in SOURCES if source.key == "mahadbt")
+        candidates, _ = parse_notices(maha, """
+            <a href="/files/manual.pdf">Scholarship user manual</a>
+            <a href="/files/report.pdf">Annual report</a>
+            <a href="/files/notice.pdf">Scholarship application extension notice</a>
+        """)
+        self.assertEqual(len(candidates), 1)
+        self.assertEqual(candidates[0].possible_categories, ("schemes",))
+
+    def test_ibps_category_priority(self):
+        ibps = next(source for source in SOURCES if source.key == "ibps")
+        candidates, _ = parse_notices(ibps, """
+            <a href="/notice-1.pdf">CRP Preliminary Examination Call Letter</a>
+            <a href="/notice-2.pdf">CRP Examination Result</a>
+            <a href="/notice-3.pdf">CRP Recruitment Notification</a>
+            <a href="/notice-4.pdf">Notification on fraudulent websites</a>
+        """)
+        self.assertEqual([item.possible_categories for item in candidates],
+                         [("admit-cards",), ("results",), ("jobs",)])

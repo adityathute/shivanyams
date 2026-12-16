@@ -36,20 +36,23 @@ def record_candidate(candidate):
     fingerprint = hashlib.sha256(f"{source.key}\n{url}".encode()).hexdigest()
     now = timezone.now()
     title = candidate.title[:500] or url[:500]
+    categories = [category for category in source.categories if category in candidate.possible_categories]
+    if not categories:
+        raise ValueError("Candidate has no approved category")
     # Unchanged scans retain editorial status; observed title changes reopen review.
     row, created = ContentNotification.objects.get_or_create(
         fingerprint=fingerprint,
         defaults={
             "source_key": source.key, "source_url": url,
             "title": title, "amendment_signals": amendment_signals(title),
-            "possible_categories": list(source.categories),
+            "possible_categories": categories,
             "document_type": candidate.document_type, "last_seen_at": now,
         },
     )
     if not created:
         row = ContentNotification.objects.select_for_update().get(pk=row.pk)
         if row.last_seen_at <= now:
-            changes = {"last_seen_at": now}
+            changes = {"last_seen_at": now, "possible_categories": categories}
             signals = amendment_signals(title)
             if title_changed(row.title, title):
                 changes.update(previous_title=row.title, title=title, title_changed_at=now,

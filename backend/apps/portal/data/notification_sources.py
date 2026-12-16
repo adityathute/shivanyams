@@ -25,7 +25,7 @@ SOURCES = (
     NotificationSource("ssc", "Staff Selection Commission", "https://ssc.gov.in/home/notice-board", ("jobs", "exams", "admit-cards", "results")),
     NotificationSource("upsc-jobs", "UPSC Recruitment", "https://www.upsc.gov.in/advertisements/", ("jobs",)),
     NotificationSource("upsc-exams", "UPSC Examinations", "https://www.upsc.gov.in/exam-notification/", ("exams",)),
-    NotificationSource("ibps", "Institute of Banking Personnel Selection", "https://www.ibps.in/index.html", ("jobs", "exams", "admit-cards", "results")),
+    NotificationSource("ibps", "Institute of Banking Personnel Selection", "https://www.ibps.in/index.php/crp-updates/", ("jobs", "exams", "admit-cards", "results")),
     NotificationSource("mahadbt", "MahaDBT", "https://mahadbt.maharashtra.gov.in/Home/LandingPage", ("schemes",), 360),
 )
 

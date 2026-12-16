@@ -11,6 +11,10 @@ Cleanup Info: Verified Python cleanup and initial service inventory. UI/SDK/cust
 -->
 # SHIVANYAMS V2 — Project Reports
 
+## Content automation V2 — Step 1
+
+Source-specific conservative filters, title-based category priority, IBPS official CRP updates page, empty static HTML diagnostics and persistence of narrowed categories. Existing notifications preserved; excluded links are not deleted. SSC dynamic API remains unverified; no guessed endpoint. Two new parser tests; CI and local live scan pending. No migrations, version changes or deployment. Base: `d6dc9a8989857bad702b861277436ddf02d7c770`.
+
 ## Content automation — Phase 12 initial CI remediation
 
 Phase 11 baseline `dc809c6254b23bf5574c74ff161947aac613073c`: Backend CI run 49787005534 failed at Ruff with 11 fixable findings; dependency installation and audit passed. Django checks, migration checks and tests were skipped. Applied reported import and regex formatting corrections and guarded malformed category input. New CI, real source tests, browser checks and migration rehearsal remain required. No version bump, production deployment or scheduler activation.

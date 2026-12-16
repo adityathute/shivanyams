@@ -11,6 +11,10 @@ Cleanup Info: Verified Python cleanup and initial service inventory. UI/SDK/cust
 -->
 # SHIVANYAMS V2 — Project Reports
 
+## Content automation — Phase 11
+
+Added opt-in due-only collection, PostgreSQL session lock, per-source attempt/outcome state, capped retry backoff, monitoring UI and migration 0077. External timer is not installed; default disabled. Five tests added but not executed. Live source, migration, build and process-timeout verification required. Base commit: `cdd690f42453ddaf23e5e69a8c91b46f277a74e1`.
+
 ## Content automation — Phase 10
 
 Added multilingual title-based amendment signals, changed-title reopening with prior title retained, inbox filters/counts and existing post matching suggestions in review. Additive migration 0076. No automatic post changes or PDF content comparison; title signals are not verified amendments. Four Django tests added; execution, migration and frontend verification pending. Base commit: `dc8c4587982d4194849d5bd1b3c61b0abb1a8ccf`.
@@ -99,14 +103,14 @@ Product/repository identity is SHIVANYAMS V2. The npm package metadata records r
 
 | Metric | Count |
 |---|---:|
-| Total tracked files | 667 |
+| Total tracked files | 671 |
 | Clean | 81 |
-| Cleanup Pending | 407 |
+| Cleanup Pending | 411 |
 | Not Reviewed | 179 |
-| Reviewed files | 488 |
-| Review completion | 73.2% |
+| Reviewed files | 492 |
+| Review completion | 73.3% |
 | Organized | 106 |
-| Legacy | 561 |
+| Legacy | 565 |
 
 ## Phase 1B — reduce initial server catalogue detail fields
 

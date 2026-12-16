@@ -17,6 +17,7 @@ from rest_framework.views import APIView
 
 from apps.portal.data.notification_sources import SOURCES
 from apps.portal.models import ContentNotification
+from apps.portal.notification_schedule import source_status
 from apps.portal.notification_discovery import official_link
 from apps.portal.notification_amendments import amendment_signals, title_changed
 from apps.portal.permissions import IsPortalAdmin
@@ -99,7 +100,7 @@ class AdminContentNotifications(APIView):
             "document_type", "status", "created_at", "last_seen_at",
             "amendment_signals", "previous_title", "title_changed_at",
         )[(page - 1) * PAGE_SIZE:page * PAGE_SIZE])
-        return Response({"counts": counts, "amendment_count": amendment_count, "changed_count": changed_count, "total": total, "page": page, "page_size": PAGE_SIZE, "rows": rows})
+        return Response({"source_monitoring": source_status(), "counts": counts, "amendment_count": amendment_count, "changed_count": changed_count, "total": total, "page": page, "page_size": PAGE_SIZE, "rows": rows})
 
     def patch(self, request):
         data = request.data

@@ -22,20 +22,20 @@ Cleanup Info: Register shared workflow service; existing classifications retaine
 
 **Repository:** `adityathute/shivanyams`  
 **Branch:** `shiv-dev`  
-**Source snapshot:** `dc8c4587982d4194849d5bd1b3c61b0abb1a8ccf` (664 tracked files), plus 3 Phase 10 files. Prior classifications retained.
+**Source snapshot:** `cdd690f42453ddaf23e5e69a8c91b46f277a74e1` (667 tracked files), plus 4 Phase 11 files. Prior classifications retained.
 **Inventory rule:** Every tracked file in the source snapshot plus this inventory file itself is listed below. New or moved files must be added/updated in the next report refresh.
 
 ## Summary
 
 | Metric | Count |
 |---|---:|
-| Total tracked files | 667 |
+| Total tracked files | 671 |
 | Clean | 81 |
-| Cleanup Pending | 407 |
+| Cleanup Pending | 411 |
 | Not Reviewed | 179 |
 | Organized | 106 |
-| Legacy | 561 |
-| Reviewed files | 488 |
+| Legacy | 565 |
+| Reviewed files | 492 |
 
 **Classification note:** `Organized` means the file has been inspected, corrected and brought in line with current project standards; folder location alone does not determine this label. `Legacy` means older, incomplete, unmodernized or unmigrated code. `Not Reviewed` files remain provisionally `Legacy` until their audit. Cleanup Status and Structure Status are related but separately tracked.
 
@@ -758,3 +758,7 @@ Step 12.5.4.4 stages 1–7 completed in local automated scope; final evidence an
 | 665 | `shivanyams/backend/apps/portal/notification_amendments.py` | Cleanup Pending | Legacy |
 | 666 | `shivanyams/backend/apps/portal/migrations/0076_notification_amendments.py` | Cleanup Pending | Legacy |
 | 667 | `shivanyams/backend/apps/portal/tests/test_notification_amendments.py` | Cleanup Pending | Legacy |
+| 668 | `shivanyams/backend/apps/portal/migrations/0077_notification_source_state.py` | Cleanup Pending | Legacy |
+| 669 | `shivanyams/backend/apps/portal/notification_schedule.py` | Cleanup Pending | Legacy |
+| 670 | `shivanyams/backend/apps/portal/tests/test_notification_schedule.py` | Cleanup Pending | Legacy |
+| 671 | `shivanyams/docs/content-notification-scheduler.md` | Cleanup Pending | Legacy |

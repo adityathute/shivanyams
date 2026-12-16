@@ -16,7 +16,8 @@ import "../../../styles/legacy/app/admin/admin.css";
 
 type ReviewStatus = "pending" | "reviewed" | "dismissed";
 type Notice = { id: number; source_key: string; title: string; source_url: string; possible_categories: string[]; document_type: string; status: ReviewStatus; created_at: string; last_seen_at: string; amendment_signals: string[]; previous_title: string; title_changed_at: string | null };
-type Inbox = { amendment_count: number; changed_count: number; counts: Record<ReviewStatus, number>; total: number; page: number; page_size: number; rows: Notice[] };
+type SourceState = { source_key: string; name: string; interval_minutes: number; status: string; last_success_at: string | null; next_due_at: string | null; consecutive_failures: number };
+type Inbox = { source_monitoring: { scheduled_enabled: boolean; sources: SourceState[] }; amendment_count: number; changed_count: number; counts: Record<ReviewStatus, number>; total: number; page: number; page_size: number; rows: Notice[] };
 
 export default function ContentNotificationsPage() {
   const { user, loading } = useAuth();
@@ -73,6 +74,7 @@ export default function ContentNotificationsPage() {
             <button type="button" className="admin-secondary-button" onClick={reload}>Refresh</button>
           </div>
         </header>
+        {inbox && <section className="admin-post-panel"><div className="admin-panel-heading"><div><h2>Source monitoring</h2><p>Scheduled collection {inbox.source_monitoring.scheduled_enabled ? "permitted (external timer required)" : "disabled"}</p></div></div><div className="admin-table-wrap"><table className="admin-post-table"><thead><tr><th>Source</th><th>Interval</th><th>Last outcome</th><th>Last successful check</th><th>Next due</th><th>Failures</th></tr></thead><tbody>{inbox.source_monitoring.sources.map(source => <tr key={source.source_key}><td>{source.name}</td><td>{source.interval_minutes} min</td><td>{source.status}</td><td>{source.last_success_at ? new Date(source.last_success_at).toLocaleString() : "—"}</td><td>{source.next_due_at ? new Date(source.next_due_at).toLocaleString() : "—"}</td><td>{source.consecutive_failures}</td></tr>)}</tbody></table></div></section>}
         <section className="admin-post-panel">
           <div className="admin-panel-heading">
             <div><h2>Notification inbox</h2>{inbox && <p>Pending: {inbox.counts.pending} · Reviewed: {inbox.counts.reviewed} · Dismissed: {inbox.counts.dismissed} · Possible amendments: {inbox.amendment_count} · Changed titles: {inbox.changed_count}</p>}</div>
@@ -82,7 +84,7 @@ export default function ContentNotificationsPage() {
           </select><select aria-label="Notice type" value={kind} onChange={event => { setKind(event.target.value); setPage(1); setInbox(null); }}><option value="all">All notice types</option><option value="amendment">Possible amendments</option><option value="changed">Changed titles</option></select></div>
           {error && <div role="alert" className="admin-error">{error}</div>}
           {!inbox && !error && <AdminLoadingSkeleton />}
-          {inbox && (inbox.rows.length === 0 ? <div className="admin-empty">No notifications on this page. Collection is currently manual.</div> : <div className="admin-table-wrap">
+          {inbox && (inbox.rows.length === 0 ? <div className="admin-empty">No notifications on this page. Collection requires a manual command or an enabled external scheduler.</div> : <div className="admin-table-wrap">
             <table className="admin-post-table"><thead><tr><th>Notice</th><th>Possible categories</th><th>Source</th><th>Status</th><th>Last seen</th><th>Actions</th></tr></thead>
               <tbody>{inbox.rows.map(row => <tr key={row.id}>
                 <td>{row.title}{row.amendment_signals.length > 0 && <p>Possible amendment: {row.amendment_signals.join(", ")}</p>}{row.title_changed_at && <p>Previous title: {row.previous_title}</p>}</td><td>{row.possible_categories.join(", ")}</td>

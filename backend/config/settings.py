@@ -171,3 +171,6 @@ TEMPLATES = [
         },
     },
 ]
+
+# External notification collection is opt-in; no timer is started by Django.
+CONTENT_NOTIFICATION_SCHEDULE_ENABLED = config("CONTENT_NOTIFICATION_SCHEDULE_ENABLED", default=False, cast=bool)

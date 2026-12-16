@@ -1,0 +1,23 @@
+# Content notification scheduler (development pilot)
+
+The command is opt-in and never publishes posts. Install no persistent worker.
+Apply migrations 0075–0077 locally, run all notification tests, then manually verify
+the five official source adapters and their results. Do not enable production yet.
+
+Manual: python manage.py collect_notifications --source ssc
+Scheduled tick: python manage.py collect_notifications --due-only
+
+The tick is disabled unless CONTENT_NOTIFICATION_SCHEDULE_ENABLED=true is set in
+the backend environment. An external systemd timer or cron must invoke it every
+15 minutes; no timer is installed by this change. Source intervals are 60 or 360
+minutes; failed attempts back off up to 24 hours. The PostgreSQL session lock
+prevents overlapping collection commands. Use an overall external process timeout
+(e.g. 5 minutes) before enabling a timer; individual socket timeouts do not bound
+the entire HTTP transfer. Avoid transaction-pooling connections for this lock.
+An interrupted run may display running until the next due check. Empty/truncated
+results are inconclusive, not confirmation that all notices were collected.
+Source health appears in the private admin notification inbox.
+
+No PDF downloading, automated translation, full source coverage or automatic
+publication is enabled by this scheduler. Production setup requires explicit
+release approval, migration rehearsal and live-source verification.

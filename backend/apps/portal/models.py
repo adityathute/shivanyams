@@ -2331,3 +2331,15 @@ class ContentNotification(TimestampedModel):
 
     class Meta:
         ordering = ("-created_at", "-pk")
+
+class NotificationSourceState(models.Model):
+    """Last collection outcome for one configured official source."""
+
+    source_key = models.CharField(max_length=80, primary_key=True)
+    last_attempt_at = models.DateTimeField(null=True, blank=True)
+    last_success_at = models.DateTimeField(null=True, blank=True)
+    next_due_at = models.DateTimeField(null=True, blank=True)
+    status = models.CharField(max_length=32, default="never_checked")
+    consecutive_failures = models.PositiveIntegerField(default=0)
+    candidate_count = models.PositiveIntegerField(default=0)
+    last_error = models.CharField(max_length=100, blank=True)

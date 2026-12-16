@@ -1,8 +1,8 @@
 # File Location: shivanyams/backend/apps/portal/management/commands/collect_notifications.py
-# Repository baseline: 6fff28ccd64380e827b3b17901a3d06ae88d77ad
+# Repository baseline: cdd690f42453ddaf23e5e69a8c91b46f277a74e1
 # Cleanup Status: Cleanup Pending
-# Cleanup Info: Explicit private inbox collection, no publication or scheduler.
-"""Manually collect candidate links into the private admin inbox."""
+# Cleanup Info: Manual and due-only collection with persistent health and overlap protection.
+"""Collect unverified candidates; never import or publish posts."""
 
 import json
 
@@ -11,32 +11,57 @@ from django.core.management.base import BaseCommand, CommandError
 from apps.portal.data.notification_sources import SOURCES, validate_sources
 from apps.portal.notification_discovery import scan_source
 from apps.portal.notification_inbox import record_candidate
+from apps.portal.notification_schedule import (
+    collection_lock,
+    finish_attempt,
+    scheduled_enabled,
+    start_attempt,
+)
 
 
 class Command(BaseCommand):
-    help = "Explicitly scan pilot sources and store candidates in the private notification inbox."
+    help = "Collect pilot notices manually or with an opt-in external scheduler."
 
     def add_arguments(self, parser):
         parser.add_argument("--source", choices=[source.key for source in SOURCES], action="append")
+        parser.add_argument("--due-only", action="store_true")
 
     def handle(self, *args, **options):
+        if options["due_only"] and not scheduled_enabled():
+            self.stdout.write("Scheduled collection is disabled.")
+            return
         validate_sources()
         reports = []
-        for source in SOURCES:
-            if options["source"] and source.key not in options["source"]:
-                continue
-            result = scan_source(source)
-            created = existing = rejected = 0
-            for candidate in result["candidates"]:
-                try:
-                    if record_candidate(candidate):
-                        created += 1
-                    else:
-                        existing += 1
-                except ValueError:
-                    rejected += 1
-            reports.append({"source": source.key, "status": result["status"],
-                            "created": created, "existing": existing, "rejected": rejected})
+        with collection_lock() as acquired:
+            if not acquired:
+                self.stdout.write("Another collection is running; skipped.")
+                return
+            for source in SOURCES:
+                if options["source"] and source.key not in options["source"]:
+                    continue
+                state = start_attempt(source, options["due_only"])
+                if state is None:
+                    reports.append({"source": source.key, "status": "not_due"})
+                    continue
+                result = scan_source(source)
+                created = existing = rejected = 0
+                for candidate in result["candidates"]:
+                    try:
+                        if record_candidate(candidate):
+                            created += 1
+                        else:
+                            existing += 1
+                    except ValueError:
+                        rejected += 1
+                status = result["status"]
+                if rejected and status != "failed":
+                    status = "partial_failure"
+                elif result["truncated"] and status == "candidates_found":
+                    status = "truncated"
+                report = {"source": source.key, "status": status, "created": created,
+                          "existing": existing, "rejected": rejected, "error": result.get("error", "")}
+                finish_attempt(source, state, report)
+                reports.append(report)
         self.stdout.write(json.dumps(reports, ensure_ascii=True, indent=2))
-        if any(row["status"] == "failed" for row in reports):
+        if any(row["status"] in ("failed", "partial_failure") for row in reports):
             raise CommandError("One or more sources failed; successful candidates retained.")

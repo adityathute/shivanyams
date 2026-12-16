@@ -22,20 +22,20 @@ Cleanup Info: Register shared workflow service; existing classifications retaine
 
 **Repository:** `adityathute/shivanyams`  
 **Branch:** `shiv-dev`  
-**Source snapshot:** `123738a2de0c82241ffbde752246de289ebe1945` (646 tracked files), plus 4 Phase 5 files. Prior classifications retained.
+**Source snapshot:** `5c6c843d7ac6bf6625e9fa5af52289c62c06e5a4` (650 tracked files), plus 3 Phase 6 files. Prior classifications retained.
 **Inventory rule:** Every tracked file in the source snapshot plus this inventory file itself is listed below. New or moved files must be added/updated in the next report refresh.
 
 ## Summary
 
 | Metric | Count |
 |---|---:|
-| Total tracked files | 650 |
+| Total tracked files | 653 |
 | Clean | 81 |
-| Cleanup Pending | 390 |
+| Cleanup Pending | 393 |
 | Not Reviewed | 179 |
 | Organized | 106 |
-| Legacy | 544 |
-| Reviewed files | 471 |
+| Legacy | 547 |
+| Reviewed files | 474 |
 
 **Classification note:** `Organized` means the file has been inspected, corrected and brought in line with current project standards; folder location alone does not determine this label. `Legacy` means older, incomplete, unmodernized or unmigrated code. `Not Reviewed` files remain provisionally `Legacy` until their audit. Cleanup Status and Structure Status are related but separately tracked.
 
@@ -741,3 +741,6 @@ Step 12.5.4.4 stages 1–7 completed in local automated scope; final evidence an
 | 648 | `shivanyams/backend/apps/portal/notification_matching.py` | Cleanup Pending | Legacy |
 | 649 | `shivanyams/backend/apps/portal/management/commands/match_notification_posts.py` | Cleanup Pending | Legacy |
 | 650 | `shivanyams/backend/apps/portal/tests/test_notification_matching.py` | Cleanup Pending | Legacy |
+| 651 | `shivanyams/backend/apps/portal/notification_generation.py` | Cleanup Pending | Legacy |
+| 652 | `shivanyams/backend/apps/portal/management/commands/generate_notification_json.py` | Cleanup Pending | Legacy |
+| 653 | `shivanyams/backend/apps/portal/tests/test_notification_generation.py` | Cleanup Pending | Legacy |

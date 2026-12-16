@@ -22,20 +22,20 @@ Cleanup Info: Register shared workflow service; existing classifications retaine
 
 **Repository:** `adityathute/shivanyams`  
 **Branch:** `shiv-dev`  
-**Source snapshot:** `b3e0115319d0b7f01745356b926e4278414a82bd` (682 tracked files), plus 4 V2 Step 7 files. Prior classifications retained.
+**Source snapshot:** `39e92f4e5769656e855acb333adeccd1f3d5a17b` (686 tracked files), plus 3 V2 Step 8 files. Prior classifications retained.
 **Inventory rule:** Every tracked file in the source snapshot plus this inventory file itself is listed below. New or moved files must be added/updated in the next report refresh.
 
 ## Summary
 
 | Metric | Count |
 |---|---:|
-| Total tracked files | 686 |
+| Total tracked files | 689 |
 | Clean | 81 |
-| Cleanup Pending | 426 |
+| Cleanup Pending | 429 |
 | Not Reviewed | 179 |
 | Organized | 106 |
-| Legacy | 580 |
-| Reviewed files | 507 |
+| Legacy | 583 |
+| Reviewed files | 510 |
 
 **Classification note:** `Organized` means the file has been inspected, corrected and brought in line with current project standards; folder location alone does not determine this label. `Legacy` means older, incomplete, unmodernized or unmigrated code. `Not Reviewed` files remain provisionally `Legacy` until their audit. Cleanup Status and Structure Status are related but separately tracked.
 
@@ -777,3 +777,6 @@ Step 12.5.4.4 stages 1–7 completed in local automated scope; final evidence an
 | 684 | `shivanyams/backend/apps/portal/management/commands/notification_retention.py` | Cleanup Pending | Legacy |
 | 685 | `shivanyams/backend/apps/portal/management/commands/verify_notification_package.py` | Cleanup Pending | Legacy |
 | 686 | `shivanyams/backend/apps/portal/tests/test_notification_integrity.py` | Cleanup Pending | Legacy |
+| 687 | `shivanyams/backend/apps/portal/tests/test_notification_integration.py` | Cleanup Pending | Legacy |
+| 688 | `shivanyams/backend/apps/portal/management/commands/notification_resource_audit.py` | Cleanup Pending | Legacy |
+| 689 | `shivanyams/docs/content-automation-readiness.md` | Cleanup Pending | Legacy |

@@ -11,6 +11,10 @@ Cleanup Info: Verified Python cleanup and initial service inventory. UI/SDK/cust
 -->
 # SHIVANYAMS V2 — Project Reports
 
+## Content automation — Phase 9
+
+Added private notice-bound editorial JSON review endpoint, validation preview, download and existing import dialog handoff. Manual editorial translations and evidence remain required; no automatic import or publishing. Three API tests added; execution and frontend verification pending. No new migration. Base commit: `869edbae8b80d9376ad1c972f6521c147b1aa1d8`.
+
 ## Content automation — Phase 8 inbox foundation
 
 Additive ContentNotification migration 0075; admin-only no-store list and review-status endpoint, manually triggered collection and dashboard navigation/page. Repeat source URL retains review status. Existing posts unaffected; no import, publication, background scheduler or update classification yet. Five API tests added, not executed. Migration and frontend build/CI verification required before release. Base commit: `6fff28ccd64380e827b3b17901a3d06ae88d77ad`.
@@ -91,14 +95,14 @@ Product/repository identity is SHIVANYAMS V2. The npm package metadata records r
 
 | Metric | Count |
 |---|---:|
-| Total tracked files | 661 |
+| Total tracked files | 664 |
 | Clean | 81 |
-| Cleanup Pending | 401 |
+| Cleanup Pending | 404 |
 | Not Reviewed | 179 |
-| Reviewed files | 482 |
-| Review completion | 72.9% |
+| Reviewed files | 485 |
+| Review completion | 73.0% |
 | Organized | 106 |
-| Legacy | 555 |
+| Legacy | 558 |
 
 ## Phase 1B — reduce initial server catalogue detail fields
 

@@ -14,6 +14,7 @@ from rest_framework.routers import DefaultRouter
 from .activity_tracking import TrackPortalActivity
 from .geoip_language import VisitorLanguage
 from .notification_inbox import AdminContentNotifications
+from .notification_review import AdminNotificationReview
 from .post_transfer import (
     PostTransferBulkExport,
     PostTransferContract,
@@ -161,6 +162,7 @@ urlpatterns = [
     path("admin/content-revision/", AdminContentRevision.as_view(), name="admin-content-revision"),
     path("admin/shares/", AdminSharesAnalytics.as_view(), name="admin-shares-analytics"),
     path("admin/content-notifications/", AdminContentNotifications.as_view(), name="admin-content-notifications"),
+    path("admin/content-notifications/<int:notice_id>/review/", AdminNotificationReview.as_view(), name="admin-notification-review"),
     # Admin post transfer (draft-only)
     path("admin/post-transfer/contract/<str:kind>/", PostTransferContract.as_view(), name="post-transfer-contract"),
     path("admin/post-transfer/import/", PostTransferImport.as_view(), name="post-transfer-import"),

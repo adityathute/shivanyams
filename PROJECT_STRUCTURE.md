@@ -22,20 +22,20 @@ Cleanup Info: Register shared workflow service; existing classifications retaine
 
 **Repository:** `adityathute/shivanyams`  
 **Branch:** `shiv-dev`  
-**Source snapshot:** `6fff28ccd64380e827b3b17901a3d06ae88d77ad` (656 tracked files), plus 5 Phase 8 files. Prior classifications retained.
+**Source snapshot:** `869edbae8b80d9376ad1c972f6521c147b1aa1d8` (661 tracked files), plus 3 Phase 9 files. Prior classifications retained.
 **Inventory rule:** Every tracked file in the source snapshot plus this inventory file itself is listed below. New or moved files must be added/updated in the next report refresh.
 
 ## Summary
 
 | Metric | Count |
 |---|---:|
-| Total tracked files | 661 |
+| Total tracked files | 664 |
 | Clean | 81 |
-| Cleanup Pending | 401 |
+| Cleanup Pending | 404 |
 | Not Reviewed | 179 |
 | Organized | 106 |
-| Legacy | 555 |
-| Reviewed files | 482 |
+| Legacy | 558 |
+| Reviewed files | 485 |
 
 **Classification note:** `Organized` means the file has been inspected, corrected and brought in line with current project standards; folder location alone does not determine this label. `Legacy` means older, incomplete, unmodernized or unmigrated code. `Not Reviewed` files remain provisionally `Legacy` until their audit. Cleanup Status and Structure Status are related but separately tracked.
 
@@ -752,3 +752,6 @@ Step 12.5.4.4 stages 1–7 completed in local automated scope; final evidence an
 | 659 | `shivanyams/backend/apps/portal/management/commands/collect_notifications.py` | Cleanup Pending | Legacy |
 | 660 | `shivanyams/src/app/admin/notifications/page.tsx` | Cleanup Pending | Legacy |
 | 661 | `shivanyams/backend/apps/portal/tests/test_notification_inbox.py` | Cleanup Pending | Legacy |
+| 662 | `shivanyams/backend/apps/portal/notification_review.py` | Cleanup Pending | Legacy |
+| 663 | `shivanyams/src/app/admin/notifications/[id]/page.tsx` | Cleanup Pending | Legacy |
+| 664 | `shivanyams/backend/apps/portal/tests/test_notification_review.py` | Cleanup Pending | Legacy |

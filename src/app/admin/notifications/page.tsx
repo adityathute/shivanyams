@@ -87,7 +87,7 @@ export default function ContentNotificationsPage() {
                 <td>{row.title}</td><td>{row.possible_categories.join(", ")}</td>
                 <td><a href={row.source_url} target="_blank" rel="noopener noreferrer">{row.source_key} ({row.document_type})</a></td>
                 <td>{row.status}</td><td>{new Date(row.last_seen_at).toLocaleString()}</td>
-                <td>{row.status !== "reviewed" && <button type="button" className="admin-secondary-button" disabled={busy} onClick={() => void update(row.id, "reviewed")}>Mark reviewed</button>} {row.status !== "dismissed" && <button type="button" className="admin-secondary-button" disabled={busy} onClick={() => void update(row.id, "dismissed")}>Dismiss</button>} {row.status !== "pending" && <button type="button" className="admin-secondary-button" disabled={busy} onClick={() => void update(row.id, "pending")}>Reopen</button>}</td>
+                <td><Link className="admin-secondary-button" href={"/admin/notifications/" + row.id}>Review JSON</Link> {row.status !== "reviewed" && <button type="button" className="admin-secondary-button" disabled={busy} onClick={() => void update(row.id, "reviewed")}>Mark reviewed</button>} {row.status !== "dismissed" && <button type="button" className="admin-secondary-button" disabled={busy} onClick={() => void update(row.id, "dismissed")}>Dismiss</button>} {row.status !== "pending" && <button type="button" className="admin-secondary-button" disabled={busy} onClick={() => void update(row.id, "pending")}>Reopen</button>}</td>
               </tr>)}</tbody>
             </table>
           </div>)}

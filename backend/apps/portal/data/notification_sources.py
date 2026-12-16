@@ -41,6 +41,8 @@ SOURCES = (
     NotificationSource("maha-dfsl", "Maharashtra Forensic Science Laboratories", "https://dfsl.maharashtra.gov.in/", ("jobs", "exams", "admit-cards", "results"), 180, True),
     NotificationSource("amravati-recruitment", "Amravati District Recruitment", "https://amravati.gov.in/en/notice_category/recruitment/", ("jobs", "exams", "admit-cards", "results"), 180, True),
     NotificationSource("buldhana-recruitment", "Buldhana District Recruitment", "https://buldhana.nic.in/en/notice_category/recruitment/", ("jobs", "exams", "admit-cards", "results"), 180, True),
+    NotificationSource("ssc-western", "SSC Western Region", "https://www.sscwr.net/", ("jobs", "exams", "admit-cards", "results"), 120, True),
+    NotificationSource("ssc-central", "SSC Central Region", "https://ssccr.gov.in/announcements", ("jobs", "exams", "admit-cards", "results"), 120, True),
 )
 
 

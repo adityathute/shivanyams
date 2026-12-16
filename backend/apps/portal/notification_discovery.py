@@ -37,6 +37,7 @@ NOTICE_WORDS = re.compile(
     r"score[ -]?card|cut[ -]?off|exam[ -]?city|city[ -]?(?:intimation|slip)|e[ -]?call[ -]?letter|employment notice|\bCEN\b|"
     r"रोजगार सूचना|रोज़गार सूचना|निवड यादी|प्रतीक्षा यादी|"
     r"selection list|waiting list|shortlist|eligible candidates|document verification|walk[ -]?in interview|vacant post|interview schedule|"
+    r"eligible list|rejection list|select list|skill test|physical efficiency test|physical standard test|"
     r"भरती|भर्ती|जाहिरात|विज्ञापन|सूचना|अधिसूचना|परीक्षा|निकाल|"
     r"परिणाम|प्रवेशपत्र|प्रवेश पत्र|हॉल तिकीट|योजना|शिष्यवृत्ती|"
     r"छात्रवृत्ति|शुद्धिपत्र|मुदतवाढ",
@@ -58,8 +59,8 @@ UTILITY_WORDS = re.compile(
 )
 CATEGORY_WORDS = (
     ("admit-cards", re.compile(r"admit[ -]?card|hall[ -]?ticket|call[ -]?letter|exam[ -]?city|city[ -]?(?:intimation|slip)|प्रवेशपत्र|प्रवेश पत्र|हॉल तिकीट", re.IGNORECASE)),
-    ("results", re.compile(r"result|merit[ -]?list|answer[ -]?key|cut[ -]?off|score[ -]?card|allotment|selection list|waiting list|shortlist|eligible candidates|निकाल|परिणाम|निवड यादी|प्रतीक्षा यादी", re.IGNORECASE)),
-    ("exams", re.compile(r"exam(?:ination)?|exam calendar|time[ -]?table|interview schedule|document verification|\bCBT\b|परीक्षा", re.IGNORECASE)),
+    ("results", re.compile(r"result|merit[ -]?list|answer[ -]?key|cut[ -]?off|score[ -]?card|allotment|selection list|waiting list|shortlist|eligible candidates|eligible list|rejection list|select list|निकाल|परिणाम|निवड यादी|प्रतीक्षा यादी", re.IGNORECASE)),
+    ("exams", re.compile(r"exam(?:ination)?|exam calendar|time[ -]?table|interview schedule|document verification|skill test|physical efficiency test|physical standard test|\bCBT\b|परीक्षा", re.IGNORECASE)),
     ("jobs", re.compile(r"recruit|advertis|vacanc|vacant post|walk[ -]?in interview|employment notice|common recruitment process|\bcrp\b|भरती|भर्ती|जाहिरात|रोजगार सूचना|रोज़गार सूचना", re.IGNORECASE)),
     ("schemes", re.compile(r"scholarship|scheme|benefit|योजना|शिष्यवृत्ती|छात्रवृत्ति", re.IGNORECASE)),
 )

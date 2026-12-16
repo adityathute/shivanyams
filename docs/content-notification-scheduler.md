@@ -33,3 +33,7 @@ Registered the centralized RRB portal, NHM, DMER, DFSL and district recruitment 
 ### NIC recruitment table adapter
 
 For NHM, Amravati and Buldhana recruitment pages, read titles from table rows when attachment anchors say View or Download. Permit only exact HTTPS PDF hosts cdnbbsr.s3waas.gov.in and cdn.s3waas.gov.in for those sources. This is a source-scoped document allowlist, not a general external URL fetcher. Existing same-host rules, TLS, download size limits and no redirects remain. RRB empty-page diagnostic now explicitly reports dynamic discovery as unverified. No SSC/MPSC/RRB dynamic API adapter added until a real endpoint can be validated. Live tests pending.
+
+### SSC regional pilot
+
+Western and Central regional SSC notice sources supplement the national dynamic board. Registered URLs are https://www.sscwr.net/ and https://ssccr.gov.in/announcements. Regional eligible/rejection/select lists and skill/physical tests receive explicit classification. Live collection remains unverified; these are not substitutes for national coverage. MPSC and centralized RRB public data endpoints remain unverified, so no speculative API calls are added.

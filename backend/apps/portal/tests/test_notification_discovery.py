@@ -259,3 +259,15 @@ class NotificationDiscoveryTests(TestCase):
         source = next(source for source in SOURCES if source.key == "rrb-central")
         self.assertEqual(scan_source(source, fetch=lambda source: "")["diagnostic"],
                          "rrb_dynamic_source_unverified")
+
+    def test_ssc_regional_notice_categories(self):
+        source = next(source for source in SOURCES if source.key == "ssc-western")
+        candidates, _ = parse_notices(source, """
+            <a href="/noticeboard/eligible.pdf">Provisionally Eligible List for Recruitment WR123</a>
+            <a href="/noticeboard/rejected.pdf">Rejection List of Candidates for Recruitment WR124</a>
+            <a href="/noticeboard/test.pdf">Skill Test of WR125</a>
+            <a href="/noticeboard/card.pdf">Admit Card for Skill Test WR126</a>
+            <a href="/noticeboard/tender.pdf">Tender for procurement</a>
+        """)
+        self.assertEqual([item.possible_categories for item in candidates],
+                         [("results",), ("results",), ("exams",), ("admit-cards",)])

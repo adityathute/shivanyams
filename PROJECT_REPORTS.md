@@ -11,6 +11,10 @@ Cleanup Info: Verified Python cleanup and initial service inventory. UI/SDK/cust
 -->
 # SHIVANYAMS V2 — Project Reports
 
+## V3 SSC regional pilot
+
+Registered two official regional notice pages (19 total endpoints) and added eligible/rejection/select list and skill/physical test category signals. Prior 46 local tests and both CI workflows passed according to user logs. Live regional parser tests and new CI pending. National SSC, MPSC and centralized RRB dynamic endpoints remain unresolved. No AI, dependencies, migrations or production changes.
+
 ## V3 NIC recruitment row discovery
 
 NHM public recruitment table verified to contain generic View anchors on official S3WaaS PDF hosting. Added bounded row-context discovery and exact source-scoped PDF allowlist across discovery, inbox, generation, integrity and PDF download; corrected changed-filter consistency. RRB empty-page diagnosis now explicit; dynamic discovery remains unresolved. No new dependencies, migrations or production changes. Live local tests and CI pending.

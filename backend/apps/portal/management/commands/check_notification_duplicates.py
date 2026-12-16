@@ -13,7 +13,6 @@ from apps.portal.data.notification_sources import MONITORED_CATEGORIES
 from apps.portal.notification_catalogue import load_duplicate_index
 
 
-
 class Command(BaseCommand):
     help = "Check possible duplicate and related candidates; no database writes."
 

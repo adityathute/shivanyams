@@ -11,6 +11,10 @@ Cleanup Info: Verified Python cleanup and initial service inventory. UI/SDK/cust
 -->
 # SHIVANYAMS V2 — Project Reports
 
+## Content automation — Phase 12 initial CI remediation
+
+Phase 11 baseline `dc809c6254b23bf5574c74ff161947aac613073c`: Backend CI run 49787005534 failed at Ruff with 11 fixable findings; dependency installation and audit passed. Django checks, migration checks and tests were skipped. Applied reported import and regex formatting corrections and guarded malformed category input. New CI, real source tests, browser checks and migration rehearsal remain required. No version bump, production deployment or scheduler activation.
+
 ## Content automation — Phase 11
 
 Added opt-in due-only collection, PostgreSQL session lock, per-source attempt/outcome state, capped retry backoff, monitoring UI and migration 0077. External timer is not installed; default disabled. Five tests added but not executed. Live source, migration, build and process-timeout verification required. Base commit: `cdd690f42453ddaf23e5e69a8c91b46f277a74e1`.

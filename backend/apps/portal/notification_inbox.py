@@ -17,9 +17,9 @@ from rest_framework.views import APIView
 
 from apps.portal.data.notification_sources import SOURCES
 from apps.portal.models import ContentNotification
-from apps.portal.notification_schedule import source_status
-from apps.portal.notification_discovery import official_link
 from apps.portal.notification_amendments import amendment_signals, title_changed
+from apps.portal.notification_discovery import official_link
+from apps.portal.notification_schedule import source_status
 from apps.portal.permissions import IsPortalAdmin
 
 PAGE_SIZE = 25

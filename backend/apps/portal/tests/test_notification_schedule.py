@@ -8,7 +8,11 @@ from django.utils import timezone
 
 from apps.portal.data.notification_sources import SOURCES
 from apps.portal.models import NotificationSourceState, Post
-from apps.portal.notification_schedule import finish_attempt, retry_minutes, start_attempt
+from apps.portal.notification_schedule import (
+    finish_attempt,
+    retry_minutes,
+    start_attempt,
+)
 
 SOURCE = SOURCES[0]
 

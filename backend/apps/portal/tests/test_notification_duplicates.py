@@ -6,7 +6,11 @@
 
 from unittest import TestCase
 
-from apps.portal.notification_duplicates import DuplicateIndex, PostIdentity, normalize_url
+from apps.portal.notification_duplicates import (
+    DuplicateIndex,
+    PostIdentity,
+    normalize_url,
+)
 
 
 class NotificationDuplicateTests(TestCase):

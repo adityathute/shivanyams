@@ -13,14 +13,21 @@ from rest_framework.exceptions import ValidationError
 
 from apps.portal.data.notification_sources import MONITORED_CATEGORIES
 from apps.portal.models import Post
-from apps.portal.post_transfer import MAX_BYTES, contract, inspect_value, limit_structure, prepare
+from apps.portal.post_transfer import (
+    MAX_BYTES,
+    contract,
+    inspect_value,
+    limit_structure,
+    prepare,
+)
 
 
 def validate_document(document, mode="create", target_id=None):
     """Run the same schema and semantic checks as import, in a rolled-back transaction."""
     if mode not in ("create", "update"):
         raise ValidationError({"mode": "Choose create or update."})
-    if not isinstance(document, dict) or document.get("category") not in MONITORED_CATEGORIES:
+    if (not isinstance(document, dict) or not isinstance(document.get("category"), str)
+            or document["category"] not in MONITORED_CATEGORIES):
         raise ValidationError({"category": "Select a monitored category."})
     limit_structure(document)
     if len(json.dumps(document, ensure_ascii=False).encode("utf-8")) > MAX_BYTES:

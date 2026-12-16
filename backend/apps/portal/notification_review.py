@@ -6,21 +6,20 @@
 
 import json
 
+from django.db.models import Q
 from django.shortcuts import get_object_or_404
 from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from django.db.models import Q
-
 from apps.portal.models import ContentNotification, PostRelation
 from apps.portal.notification_catalogue import load_duplicate_index
-from apps.portal.notification_matching import review_matches
-from apps.portal.workflow import WORKFLOW_RELATION_TYPES
 from apps.portal.notification_generation import generate_draft
+from apps.portal.notification_matching import review_matches
 from apps.portal.notification_validation import validate_document
 from apps.portal.permissions import IsPortalAdmin
 from apps.portal.post_transfer import MAX_BYTES
+from apps.portal.workflow import WORKFLOW_RELATION_TYPES
 
 
 class AdminNotificationReview(APIView):

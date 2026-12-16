@@ -4,11 +4,11 @@ import re
 import unicodedata
 
 PATTERNS = (
-    ("date_extension", re.compile(r"extension|extended|last date.{0,30}extend|मुदतवाढ|मुदत वाढ|तिथि विस्तार|अंतिम तिथि बढ़", re.I)),
-    ("correction", re.compile(r"corrigendum|correction|rectification|शुद्धिपत्र|शुद्धीपत्र|दुरुस्ती|संशोधन|शुद्धिपत्रक", re.I)),
-    ("rescheduled", re.compile(r"reschedul|postpon|revised schedule|स्थगित|पुढे ढकल|पुनर्निर्धारित|सुधारित वेळापत्रक", re.I)),
-    ("cancellation", re.compile(r"cancell?ation|cancelled|canceled|रद्द|निरस्त", re.I)),
-    ("amendment", re.compile(r"amendment|addendum|revised|सुधारणा|परिशिष्ट|संशोधित", re.I)),
+    ("date_extension", re.compile(r"extension|extended|last date.{0,30}extend|मुदतवाढ|मुदत वाढ|तिथि विस्तार|अंतिम तिथि बढ़", re.IGNORECASE)),
+    ("correction", re.compile(r"corrigendum|correction|rectification|शुद्धिपत्र|शुद्धीपत्र|दुरुस्ती|संशोधन|शुद्धिपत्रक", re.IGNORECASE)),
+    ("rescheduled", re.compile(r"reschedul|postpon|revised schedule|स्थगित|पुढे ढकल|पुनर्निर्धारित|सुधारित वेळापत्रक", re.IGNORECASE)),
+    ("cancellation", re.compile(r"cancell?ation|cancelled|canceled|रद्द|निरस्त", re.IGNORECASE)),
+    ("amendment", re.compile(r"amendment|addendum|revised|सुधारणा|परिशिष्ट|संशोधित", re.IGNORECASE)),
 )
 
 

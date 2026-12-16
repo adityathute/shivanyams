@@ -26,6 +26,7 @@ from apps.portal.notification_discovery import (
     parse_notices,
     parse_source_html,
     scan_source,
+    source_document_link,
 )
 
 SOURCE = SOURCES[0]
@@ -225,3 +226,36 @@ class NotificationDiscoveryTests(TestCase):
         """)
         self.assertEqual([item.possible_categories for item in candidates],
                          [("jobs",), ("results",), ("exams",)])
+
+    def test_nic_recruitment_table_cdn_pdf(self):
+        source = next(source for source in SOURCES if source.key == "maha-nhm")
+        candidates, _ = parse_notices(source, """
+            <table><tr><th>Title</th><th>File</th></tr>
+            <tr><td>1</td><td>Advertisement for contractual posts</td><td>15/12/2026</td>
+            <td><a href="https://cdnbbsr.s3waas.gov.in/files/notice.pdf">View</a></td></tr>
+            <tr><td>2</td><td>Selection list for recruitment</td>
+            <td><a href="https://cdn.s3waas.gov.in/files/results.pdf">Download (1 MB)</a></td></tr>
+            <tr><td>3</td><td>Recruitment notice</td>
+            <td><a href="https://example.org/notice.pdf">View</a></td></tr></table>
+        """)
+        self.assertEqual([item.title for item in candidates],
+                         ["Advertisement for contractual posts", "Selection list for recruitment"])
+        self.assertEqual([item.possible_categories for item in candidates], [("jobs",), ("results",)])
+
+    def test_external_document_scope(self):
+        source = next(source for source in SOURCES if source.key == "maha-nhm")
+        for href in (
+            "http://cdnbbsr.s3waas.gov.in/a.pdf",
+            "https://cdnbbsr.s3waas.gov.in.example.org/a.pdf",
+            "https://user@cdnbbsr.s3waas.gov.in/a.pdf",
+            "https://cdnbbsr.s3waas.gov.in:8080/a.pdf",
+            "https://cdnbbsr.s3waas.gov.in/a.html",
+        ):
+            with self.subTest(href=href):
+                self.assertIsNone(source_document_link(source, href))
+        self.assertIsNone(source_document_link(SOURCE, "https://cdnbbsr.s3waas.gov.in/a.pdf"))
+
+    def test_rrb_empty_page_diagnostic(self):
+        source = next(source for source in SOURCES if source.key == "rrb-central")
+        self.assertEqual(scan_source(source, fetch=lambda source: "")["diagnostic"],
+                         "rrb_dynamic_source_unverified")

@@ -150,6 +150,32 @@ def official_link(base_url, href):
         return None
 
 
+# Only explicit recruitment pages may supply external government-hosted PDF links.
+ROW_SOURCES = frozenset({"maha-nhm", "amravati-recruitment", "buldhana-recruitment"})
+PDF_HOSTS = frozenset({"cdnbbsr.s3waas.gov.in", "cdn.s3waas.gov.in"})
+
+
+def source_document_link(source, href):
+    url = official_link(source.url, href)
+    if url:
+        return url
+    if source.key not in ROW_SOURCES or not isinstance(href, str):
+        return None
+    if len(href) > 1000 or any(ord(char) < 32 or ord(char) == 127 for char in href) or "\\" in href:
+        return None
+    try:
+        parts = urlsplit(href)
+        if (
+            parts.scheme == "https" and parts.hostname in PDF_HOSTS
+            and parts.username is None and parts.password is None
+            and parts.port in (None, 443) and parts.path.lower().endswith(".pdf")
+        ):
+            return urlunsplit(("https", parts.hostname, parts.path, parts.query, ""))
+    except ValueError:
+        return None
+    return None
+
+
 class NoticeParser(HTMLParser):
     def __init__(self, source, today=None):
         super().__init__(convert_charrefs=True)
@@ -163,27 +189,70 @@ class NoticeParser(HTMLParser):
         self.text = []
         self.text_length = 0
         self.truncated = False
+        self.in_row = False
+        self.in_cell = False
+        self.cells = []
+        self.cell_text = ""
+        self.row_links = []
 
     def handle_starttag(self, tag, attrs):
+        if self.source.key in ROW_SOURCES:
+            if tag == "tr":
+                self.in_row = True
+                self.in_cell = False
+                self.cells = []
+                self.row_links = []
+            elif tag == "td" and self.in_row:
+                self.in_cell = True
+                self.cell_text = ""
         if tag == "a":
             self.href = dict(attrs).get("href")
             self.text = []
             self.text_length = 0
 
     def handle_data(self, data):
+        if self.in_cell and len(self.cell_text) < 500:
+            self.cell_text += data[:500 - len(self.cell_text)]
         if self.href is not None and self.text_length < 500:
             part = data[:500 - self.text_length]
             self.text.append(part)
             self.text_length += len(part)
 
     def handle_endtag(self, tag):
+        if tag == "td" and self.in_cell:
+            if len(self.cells) < 12:
+                self.cells.append(" ".join(self.cell_text.split()))
+            self.in_cell = False
+        if tag == "tr" and self.in_row:
+            self.in_row = False
+            self.in_cell = False
+            # NIC recruitment tables use an optional serial number, then the title.
+            cells = self.cells
+            index = 1 if cells and cells[0].isdigit() else 0
+            row_title = cells[index] if len(cells) > index else ""
+            for href, title in self.row_links:
+                if row_title and re.fullmatch(r"(?:view|download|पहा|देखें)(?:\\s*\\([^)]*\\))?", title, re.IGNORECASE):
+                    title = row_title
+                self.add_candidate(href, title)
+            self.row_links = []
         if tag != "a" or self.href is None:
             return
         href, self.href = self.href, None
-        url = official_link(self.source.url, href)
+        title = " ".join("".join(self.text).split())
+        if self.in_row:
+            if len(self.row_links) < 20:
+                self.row_links.append((href, title))
+            return
+        self.add_candidate(href, title)
+
+    def add_candidate(self, href, title):
+        url = source_document_link(self.source, href)
         if url is None or url in self.seen:
             return
-        title = " ".join("".join(self.text).split())
+        # External PDF links need descriptive recruitment evidence from the source page.
+        if urlsplit(url).hostname != urlsplit(self.source.url).hostname and not NOTICE_WORDS.search(title):
+            self.filtered += 1
+            return
         path = urlsplit(url).path
         is_pdf = path.lower().endswith(".pdf") or (
             self.source.key == "rrb-central" and path.lower().endswith(".pdf/examsdocuments")
@@ -296,7 +365,10 @@ def scan_source(source, fetch=fetch_source):
                 "candidates": [], "truncated": False, "diagnostic": failure_diagnostic(exc)}
     diagnostic = ""
     if not candidates:
-        diagnostic = "ssc_dynamic_source_unverified" if source.key == "ssc" else "no_matching_links_in_static_html"
+        diagnostic = {
+            "ssc": "ssc_dynamic_source_unverified",
+            "rrb-central": "rrb_dynamic_source_unverified",
+        }.get(source.key, "no_matching_links_in_static_html")
     return {"source": source.key, "status": "candidates_found" if candidates else "no_candidates",
             "candidates": candidates, "truncated": truncated, "diagnostic": diagnostic,
             "filtered_irrelevant": parser.filtered, "filtered_historical": parser.historical}

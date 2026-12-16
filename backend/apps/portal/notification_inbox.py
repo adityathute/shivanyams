@@ -18,7 +18,7 @@ from rest_framework.views import APIView
 from apps.portal.data.notification_sources import SOURCES
 from apps.portal.models import ContentNotification
 from apps.portal.notification_amendments import amendment_signals, title_changed
-from apps.portal.notification_discovery import official_link
+from apps.portal.notification_discovery import source_document_link
 from apps.portal.notification_schedule import source_status
 from apps.portal.permissions import IsPortalAdmin
 
@@ -30,7 +30,7 @@ def record_candidate(candidate):
     source = next((row for row in SOURCES if row.key == candidate.source_key), None)
     if source is None:
         raise ValueError("Unregistered source")
-    url = official_link(source.url, candidate.url)
+    url = source_document_link(source, candidate.url)
     if not url or len(url) > 1000 or candidate.document_type not in ("html", "pdf"):
         raise ValueError("Invalid candidate")
     fingerprint = hashlib.sha256(f"{source.key}\n{url}".encode()).hexdigest()
@@ -88,7 +88,7 @@ class AdminContentNotifications(APIView):
         if kind == "amendment":
             queryset = queryset.exclude(amendment_signals=[])
         elif kind == "changed":
-            queryset = queryset.filter(title_changed_at__isnull=False)
+            queryset = queryset.filter(Q(title_changed_at__isnull=False) | Q(pdf_changed_at__isnull=False))
         elif kind != "all":
             raise ValidationError({"kind": "Invalid notification kind."})
         try:

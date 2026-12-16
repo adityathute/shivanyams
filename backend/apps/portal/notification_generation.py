@@ -11,7 +11,7 @@ from urllib.parse import urlsplit
 from django.utils.text import slugify
 
 from apps.portal.data.notification_sources import MONITORED_CATEGORIES, SOURCES
-from apps.portal.notification_discovery import official_link
+from apps.portal.notification_discovery import source_document_link
 from apps.portal.post_transfer import VERSION, contract, inspect_value, limit_structure
 
 LANGUAGES = ("en", "mr", "hi")
@@ -36,7 +36,7 @@ def generate_draft(data):
     ):
         raise ValueError("Source/category or URL not in approved scope")
     # Accept the registered page itself or a same-host discovered link.
-    normalized = source.url if url == source.url else official_link(source.url, url)
+    normalized = source.url if url == source.url else source_document_link(source, url)
     if not normalized or urlsplit(url).scheme != "https":
         raise ValueError("Use an explicit HTTPS source URL on the registered host")
     translations = data.get("translations")

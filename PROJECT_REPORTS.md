@@ -11,6 +11,10 @@ Cleanup Info: Verified Python cleanup and initial service inventory. UI/SDK/cust
 -->
 # SHIVANYAMS V2 — Project Reports
 
+## V3 NIC recruitment row discovery
+
+NHM public recruitment table verified to contain generic View anchors on official S3WaaS PDF hosting. Added bounded row-context discovery and exact source-scoped PDF allowlist across discovery, inbox, generation, integrity and PDF download; corrected changed-filter consistency. RRB empty-page diagnosis now explicit; dynamic discovery remains unresolved. No new dependencies, migrations or production changes. Live local tests and CI pending.
+
 ## V3 railway and Maharashtra pilot expansion
 
 Added six registered endpoints (17 total), central RRB document suffix handling, and additional recruitment/selection/interview title signals. Local HEAD verification for central RRB supplied by user; live parser checks pending for all six. NTA compressed HTML collection passed locally with five candidates. No TLS bypass, paid APIs, migrations, dependencies or production changes.

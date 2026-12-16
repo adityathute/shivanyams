@@ -10,7 +10,7 @@ from django.utils import timezone
 from apps.portal.data.notification_sources import SOURCES
 from apps.portal.models import ContentNotification
 from apps.portal.notification_catalogue import load_duplicate_index
-from apps.portal.notification_discovery import official_link
+from apps.portal.notification_discovery import source_document_link
 
 MAX_EVIDENCE_AGE_HOURS = 24
 RETENTION_DAYS = 90
@@ -27,7 +27,7 @@ def verify_notice(notice, category, now=None):
     source = next((row for row in SOURCES if row.key == notice.source_key), None)
     if (source is None or category not in source.categories
             or category not in notice.possible_categories
-            or official_link(source.url, notice.source_url) != notice.source_url):
+            or source_document_link(source, notice.source_url) != notice.source_url):
         raise ValueError("Notice source or category no longer approved")
     now = now or timezone.now()
     if (notice.pdf_error or not notice.pdf_checked_at

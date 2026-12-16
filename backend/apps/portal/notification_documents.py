@@ -14,7 +14,7 @@ from django.utils import timezone
 
 from apps.portal.data.notification_sources import SOURCES
 from apps.portal.models import ContentNotification
-from apps.portal.notification_discovery import NoRedirect, official_link
+from apps.portal.notification_discovery import NoRedirect, source_document_link
 from apps.portal.notification_pdf import MAX_PDF_BYTES, ExtractionError, extract_pdf
 
 MAX_BATCH = 3
@@ -37,7 +37,7 @@ def request_url(url):
 
 def download_pdf(source_key, url):
     source = next((item for item in SOURCES if item.key == source_key), None)
-    if source is None or official_link(source.url, url) != url:
+    if source is None or source_document_link(source, url) != url:
         raise ExtractionError("URL not approved for registered source")
     opener = build_opener(ProxyHandler({}), NoRedirect())
     request = Request(request_url(url), headers={

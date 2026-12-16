@@ -29,3 +29,7 @@ Use `python manage.py collect_notifications --government-only --max-sources 5` f
 ### Railway and Maharashtra pilot sources
 
 Registered the centralized RRB portal, NHM, DMER, DFSL and district recruitment pages for Amravati and Buldhana. RRB's official PDF suffix `.pdf/examsDocuments` is recognized. New source endpoints require local live parser testing. The old Chandigarh endpoint retains normal TLS rejection and Mumbai's old host is not added after DNS failure. MPSC dynamic pages, external CDN attachments, and row-context-only notice titles still require separate adapters. An empty Buldhana recruitment page does not imply no recruitment announcements. No AI calls or additional dependencies.
+
+### NIC recruitment table adapter
+
+For NHM, Amravati and Buldhana recruitment pages, read titles from table rows when attachment anchors say View or Download. Permit only exact HTTPS PDF hosts cdnbbsr.s3waas.gov.in and cdn.s3waas.gov.in for those sources. This is a source-scoped document allowlist, not a general external URL fetcher. Existing same-host rules, TLS, download size limits and no redirects remain. RRB empty-page diagnostic now explicitly reports dynamic discovery as unverified. No SSC/MPSC/RRB dynamic API adapter added until a real endpoint can be validated. Live tests pending.

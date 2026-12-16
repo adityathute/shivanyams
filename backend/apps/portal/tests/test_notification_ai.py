@@ -2,7 +2,11 @@ from types import SimpleNamespace
 from unittest import TestCase
 from unittest.mock import patch
 
-from apps.portal.notification_ai import assemble_ai_draft, evidence_pages, provider_generate
+from apps.portal.notification_ai import (
+    assemble_ai_draft,
+    evidence_pages,
+    provider_generate,
+)
 
 
 class NotificationAITests(TestCase):

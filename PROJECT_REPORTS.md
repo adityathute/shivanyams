@@ -11,6 +11,10 @@ Cleanup Info: Verified Python cleanup and initial service inventory. UI/SDK/cust
 -->
 # SHIVANYAMS V2 — Project Reports
 
+## Content automation — Phase 3
+
+Added explicit local PDF evidence extraction using optional installed Poppler utilities, SHA-256 identity, page boundaries, input/page limits and subprocess timeouts. Blank pages need manual review; no OCR, semantic extraction, downloads, automatic publication or database changes. Output read is capped after subprocess exits; OS-level resource isolation and Poppler installation/security review required before automated processing. Eight mocked tests added; execution and integration pending. Base commit: `f06de449331710de887980db798797bf7902a8a8`.
+
 ## Content automation — Phase 2
 
 Added manual, read-only pilot HTML discovery, same-host HTTPS candidate filtering, bounded response and candidate sizes, multilingual notice matching and JSON reporting. Nine offline discovery tests passed on the prepared patch. Live source scanning, Django command integration and repository CI remain pending. No post creation, scheduling, migrations, dependencies or production changes. Base commit: `0182bb48aea23aaaedddeb0e207992d1a624efb0`.
@@ -67,14 +71,14 @@ Product/repository identity is SHIVANYAMS V2. The npm package metadata records r
 
 | Metric | Count |
 |---|---:|
-| Total tracked files | 640 |
+| Total tracked files | 643 |
 | Clean | 81 |
-| Cleanup Pending | 380 |
+| Cleanup Pending | 383 |
 | Not Reviewed | 179 |
-| Reviewed files | 461 |
-| Review completion | 72.0% |
+| Reviewed files | 464 |
+| Review completion | 72.2% |
 | Organized | 106 |
-| Legacy | 534 |
+| Legacy | 537 |
 
 ## Phase 1B — reduce initial server catalogue detail fields
 

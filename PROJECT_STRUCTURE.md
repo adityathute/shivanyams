@@ -22,20 +22,20 @@ Cleanup Info: Register shared workflow service; existing classifications retaine
 
 **Repository:** `adityathute/shivanyams`  
 **Branch:** `shiv-dev`  
-**Source snapshot:** `0182bb48aea23aaaedddeb0e207992d1a624efb0` (637 tracked files), plus 3 Phase 2 files. Prior classifications retained.
+**Source snapshot:** `f06de449331710de887980db798797bf7902a8a8` (640 tracked files), plus 3 Phase 3 files. Prior classifications retained.
 **Inventory rule:** Every tracked file in the source snapshot plus this inventory file itself is listed below. New or moved files must be added/updated in the next report refresh.
 
 ## Summary
 
 | Metric | Count |
 |---|---:|
-| Total tracked files | 640 |
+| Total tracked files | 643 |
 | Clean | 81 |
-| Cleanup Pending | 380 |
+| Cleanup Pending | 383 |
 | Not Reviewed | 179 |
 | Organized | 106 |
-| Legacy | 534 |
-| Reviewed files | 461 |
+| Legacy | 537 |
+| Reviewed files | 464 |
 
 **Classification note:** `Organized` means the file has been inspected, corrected and brought in line with current project standards; folder location alone does not determine this label. `Legacy` means older, incomplete, unmodernized or unmigrated code. `Not Reviewed` files remain provisionally `Legacy` until their audit. Cleanup Status and Structure Status are related but separately tracked.
 
@@ -731,3 +731,6 @@ Step 12.5.4.4 stages 1–7 completed in local automated scope; final evidence an
 | 638 | `shivanyams/backend/apps/portal/notification_discovery.py` | Cleanup Pending | Legacy |
 | 639 | `shivanyams/backend/apps/portal/management/commands/discover_notifications.py` | Cleanup Pending | Legacy |
 | 640 | `shivanyams/backend/apps/portal/tests/test_notification_discovery.py` | Cleanup Pending | Legacy |
+| 641 | `shivanyams/backend/apps/portal/notification_pdf.py` | Cleanup Pending | Legacy |
+| 642 | `shivanyams/backend/apps/portal/management/commands/extract_notification_pdf.py` | Cleanup Pending | Legacy |
+| 643 | `shivanyams/backend/apps/portal/tests/test_notification_pdf.py` | Cleanup Pending | Legacy |

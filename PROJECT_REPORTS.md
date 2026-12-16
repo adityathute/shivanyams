@@ -11,6 +11,10 @@ Cleanup Info: Verified Python cleanup and initial service inventory. UI/SDK/cust
 -->
 # SHIVANYAMS V2 — Project Reports
 
+## Content automation V2 — Step 6 category-specific generation
+
+Extend opt-in AI pilot using live category import contract for six monitored categories, bounded structured scalar evidence and exact page quote checks. Existing rollback-only import validation and explicit update target/slug preservation. No migrations, dependencies, persistent JSON, workers or deployment. Completion budget increased to 6000 tokens for structured fields; one request per command. Unknown fields omitted, completeness/factual accuracy remain manual. Mock tests and live provider verification pending.
+
 ## Content automation V2 — Step 5 multilingual AI pilot
 
 Opt-in single-notice OpenAI JSON generation from bounded stored PDF evidence, three-language titles and summaries, exact page quote checks and existing schema assembly. No auto import, publishing, scheduler, API key storage, migration or dependency additions. Provider/model configuration and paid API access required. Factual and translation verification remain manual; structured category fields deferred to Step 6. Mock tests and CI pending. Base: `44e551e010c546586bf48cd7cd72953b0b9953dc`.

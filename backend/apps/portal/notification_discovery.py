@@ -231,7 +231,7 @@ class NoticeParser(HTMLParser):
             index = 1 if cells and cells[0].isdigit() else 0
             row_title = cells[index] if len(cells) > index else ""
             for href, title in self.row_links:
-                if row_title and re.fullmatch(r"(?:view|download|पहा|देखें)(?:\\s*\\([^)]*\\))?", title, re.IGNORECASE):
+                if row_title and re.fullmatch(r"(?:view|download|पहा|देखें)(?:\s*\([^)]*\))?", title, re.IGNORECASE):
                     title = row_title
                 self.add_candidate(href, title)
             self.row_links = []

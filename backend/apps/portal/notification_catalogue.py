@@ -14,10 +14,13 @@ from apps.portal.notification_duplicates import DuplicateIndex, PostIdentity
 # Document-specific fields; generic homepage and login fields are excluded.
 DOCUMENT_FIELDS = (
     "job_details__official_notification_url",
+    "scheme_details__guidelines_url",
+    "admit_card_details__download_url",
     "article_guide_details__source_url",
     "result_details__result_url",
     "result_details__merit_list_url",
     "result_details__cut_off_url",
+    "result_details__scorecard_url",
 )
 
 

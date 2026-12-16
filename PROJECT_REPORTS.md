@@ -11,6 +11,10 @@ Cleanup Info: Verified Python cleanup and initial service inventory. UI/SDK/cust
 -->
 # SHIVANYAMS V2 — Project Reports
 
+## Content automation V2 — Step 2 coverage foundation
+
+Read-only coverage audit maps all eligible posts to configured source hosts and category scope, identifies unmapped hosts and missing HTTPS links, and extends exact document matching for scheme guidelines, admit downloads and result scorecards. Host matching is not proof of source authority, complete coverage or active monitoring. No network requests, arbitrary URL fetching, database writes or migrations. Four offline classification tests added; CI and actual inventory output pending. Base: `3c5796de744c287e42c4aef00e9dee40e7fbccee`.
+
 ## Content automation V2 — Step 1
 
 Source-specific conservative filters, title-based category priority, IBPS official CRP updates page, empty static HTML diagnostics and persistence of narrowed categories. Existing notifications preserved; excluded links are not deleted. SSC dynamic API remains unverified; no guessed endpoint. Two new parser tests; CI and local live scan pending. No migrations, version changes or deployment. Base: `d6dc9a8989857bad702b861277436ddf02d7c770`.
@@ -111,14 +115,14 @@ Product/repository identity is SHIVANYAMS V2. The npm package metadata records r
 
 | Metric | Count |
 |---|---:|
-| Total tracked files | 671 |
+| Total tracked files | 674 |
 | Clean | 81 |
-| Cleanup Pending | 411 |
+| Cleanup Pending | 414 |
 | Not Reviewed | 179 |
-| Reviewed files | 492 |
-| Review completion | 73.3% |
+| Reviewed files | 495 |
+| Review completion | 73.4% |
 | Organized | 106 |
-| Legacy | 565 |
+| Legacy | 568 |
 
 ## Phase 1B — reduce initial server catalogue detail fields
 

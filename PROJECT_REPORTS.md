@@ -11,6 +11,10 @@ Cleanup Info: Verified Python cleanup and initial service inventory. UI/SDK/cust
 -->
 # SHIVANYAMS V2 — Project Reports
 
+## Content automation — Phase 5
+
+Reused duplicate index through shared catalogue loader; added read-only update target suggestions, ambiguity reporting and one-hop workflow references using existing workflow category and relation rules. No automatic linking, updates or publication. Seven unit tests added; execution and database integration pending. Base commit: `123738a2de0c82241ffbde752246de289ebe1945`.
+
 ## Content automation — Phase 4
 
 Added read-only duplicate candidate index by exact slug, multilingual normalized title and document/link URL. Cross-category matches are references, not duplicates. Includes all statuses in six monitored categories; shared URLs are evidence only, not proof of duplicate identity. No writes, migrations, merging, fuzzy matching or persisted document hashes. Nine offline tests added; execution and database integration pending. Base commit: `9b574e52fa0db6c9f5d198a10bf47ecb22f4fcee`.
@@ -75,14 +79,14 @@ Product/repository identity is SHIVANYAMS V2. The npm package metadata records r
 
 | Metric | Count |
 |---|---:|
-| Total tracked files | 646 |
+| Total tracked files | 650 |
 | Clean | 81 |
-| Cleanup Pending | 386 |
+| Cleanup Pending | 390 |
 | Not Reviewed | 179 |
-| Reviewed files | 467 |
-| Review completion | 72.3% |
+| Reviewed files | 471 |
+| Review completion | 72.5% |
 | Organized | 106 |
-| Legacy | 540 |
+| Legacy | 544 |
 
 ## Phase 1B — reduce initial server catalogue detail fields
 

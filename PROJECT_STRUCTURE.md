@@ -22,20 +22,20 @@ Cleanup Info: Register shared workflow service; existing classifications retaine
 
 **Repository:** `adityathute/shivanyams`  
 **Branch:** `shiv-dev`  
-**Source snapshot:** `9b574e52fa0db6c9f5d198a10bf47ecb22f4fcee` (643 tracked files), plus 3 Phase 4 files. Prior classifications retained.
+**Source snapshot:** `123738a2de0c82241ffbde752246de289ebe1945` (646 tracked files), plus 4 Phase 5 files. Prior classifications retained.
 **Inventory rule:** Every tracked file in the source snapshot plus this inventory file itself is listed below. New or moved files must be added/updated in the next report refresh.
 
 ## Summary
 
 | Metric | Count |
 |---|---:|
-| Total tracked files | 646 |
+| Total tracked files | 650 |
 | Clean | 81 |
-| Cleanup Pending | 386 |
+| Cleanup Pending | 390 |
 | Not Reviewed | 179 |
 | Organized | 106 |
-| Legacy | 540 |
-| Reviewed files | 467 |
+| Legacy | 544 |
+| Reviewed files | 471 |
 
 **Classification note:** `Organized` means the file has been inspected, corrected and brought in line with current project standards; folder location alone does not determine this label. `Legacy` means older, incomplete, unmodernized or unmigrated code. `Not Reviewed` files remain provisionally `Legacy` until their audit. Cleanup Status and Structure Status are related but separately tracked.
 
@@ -737,3 +737,7 @@ Step 12.5.4.4 stages 1–7 completed in local automated scope; final evidence an
 | 644 | `shivanyams/backend/apps/portal/notification_duplicates.py` | Cleanup Pending | Legacy |
 | 645 | `shivanyams/backend/apps/portal/management/commands/check_notification_duplicates.py` | Cleanup Pending | Legacy |
 | 646 | `shivanyams/backend/apps/portal/tests/test_notification_duplicates.py` | Cleanup Pending | Legacy |
+| 647 | `shivanyams/backend/apps/portal/notification_catalogue.py` | Cleanup Pending | Legacy |
+| 648 | `shivanyams/backend/apps/portal/notification_matching.py` | Cleanup Pending | Legacy |
+| 649 | `shivanyams/backend/apps/portal/management/commands/match_notification_posts.py` | Cleanup Pending | Legacy |
+| 650 | `shivanyams/backend/apps/portal/tests/test_notification_matching.py` | Cleanup Pending | Legacy |

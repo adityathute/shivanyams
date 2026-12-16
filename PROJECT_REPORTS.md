@@ -11,6 +11,10 @@ Cleanup Info: Verified Python cleanup and initial service inventory. UI/SDK/cust
 -->
 # SHIVANYAMS V2 — Project Reports
 
+## Notification admin review integration
+
+Responsive scoped editor, explicit category and title validation, readable errors, bounded PDF preview, configuration-aware AI action with explicit paid-call confirmation and collection lock, review package download. Manual import and approval retained. No API key configured, no live AI verification, no deployment. Tests pending.
+
 ## Content automation V2 — Step 8 integration and readiness review
 
 Add database-backed integration tests for deduplication, mocked PDF/AI workflow, changed-document reopening, stale package checks and retention safety. Add read-only resource audit and production-blocker checklist. Step 7 CI passed per local verification. Step 8 CI and local execution pending; live AI, source coverage, manual admin integration, parser isolation and VPS measurements remain outstanding. No migration, dependency, deployment or version changes.

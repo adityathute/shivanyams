@@ -3,6 +3,8 @@
 # Cleanup Status: Cleanup Pending
 # Cleanup Info: API review tests; execution pending.
 
+from unittest.mock import patch
+
 from django.urls import reverse
 from rest_framework.test import APITestCase
 
@@ -39,3 +41,13 @@ class NotificationReviewTests(APITestCase):
         self.client.force_authenticate(user=ExternalAuthUser("member", {"roles": ["user"]}))
         self.assertEqual(self.client.get(self.url).status_code, 403)
         self.assertEqual(self.client.post(self.url, self.payload, format="json").status_code, 403)
+
+    def test_ai_disabled_rejects_request(self):
+        with patch("apps.portal.notification_review.ai_configured", return_value=False):
+            response = self.client.get(self.url)
+            self.assertFalse(response.data["ai_configured"])
+            response = self.client.post(self.url, {
+                "action": "ai", "category": "jobs", "mode": "create", "target_id": None,
+            }, format="json")
+        self.assertEqual(response.status_code, 400)
+        self.assertFalse(Post.objects.exists())

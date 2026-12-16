@@ -136,3 +136,12 @@ class NotificationDiscoveryTests(TestCase):
         self.assertEqual(parser.historical, 1)
         self.assertEqual(parser.filtered, 1)
         self.assertEqual(len(parser.candidates), 4)
+
+    def test_mahadbt_citizen_charter_is_not_a_notice(self):
+        maha = next(source for source in SOURCES if source.key == "mahadbt")
+        parser = parse_source_html(maha, """
+            <a href="/Home/CitizenCharterPDF/Animal Husbandry_merged.pdf">Scheme information</a>
+            <a href="/notice.pdf">Scholarship extension notice</a>
+        """)
+        self.assertEqual(len(parser.candidates), 1)
+        self.assertEqual(parser.filtered, 1)

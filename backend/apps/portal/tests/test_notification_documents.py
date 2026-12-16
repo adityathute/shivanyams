@@ -3,8 +3,13 @@ from http.client import InvalidURL
 from io import BytesIO
 from unittest import TestCase
 from unittest.mock import MagicMock, patch
+from urllib.error import HTTPError
 
-from apps.portal.notification_documents import download_pdf, process_document, request_url
+from apps.portal.notification_documents import (
+    download_pdf,
+    process_document,
+    request_url,
+)
 from apps.portal.notification_pdf import ExtractionError
 
 
@@ -67,3 +72,17 @@ class NotificationDocumentTests(TestCase):
             self.assertEqual(report["status"], "failed")
             self.assertEqual(report["id"], 23)
             objects.filter.return_value.update.assert_called_once()
+
+    def test_unavailable_document_preserves_evidence(self):
+        notice = MagicMock(source_key="mahadbt", source_url="https://mahadbt.maharashtra.gov.in/notice.pdf")
+        with patch("apps.portal.notification_documents.ContentNotification.objects") as objects:
+            objects.get.return_value = notice
+
+            def fail(source_key, url):
+                raise HTTPError(url, 404, "Not Found", {}, None)
+
+            report = process_document(65, downloader=fail)
+            self.assertEqual(report["status"], "unavailable")
+            updates = objects.filter.return_value.update.call_args.kwargs
+            self.assertNotIn("pdf_evidence", updates)
+            self.assertNotIn("pdf_sha256", updates)

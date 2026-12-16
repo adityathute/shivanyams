@@ -2,9 +2,11 @@
 
 import json
 import shutil
+from datetime import timedelta
 
 from django.core.management.base import BaseCommand, CommandError
-from django.db.models import F
+from django.db.models import F, Q
+from django.utils import timezone
 
 from apps.portal.models import ContentNotification
 from apps.portal.notification_documents import MAX_BATCH, process_document
@@ -33,9 +35,16 @@ class Command(BaseCommand):
                 rows = rows.filter(pk=options["id"])
                 if not rows.exists():
                     raise CommandError("PDF notice not found.")
+            else:
+                # Explicit ID requests bypass cooldown for diagnosis.
+                cutoff = timezone.now() - timedelta(hours=24)
+                rows = rows.exclude(
+                    Q(pdf_error__startswith="HTTP Error 404:") | Q(pdf_error__startswith="HTTP Error 410:"),
+                    pdf_checked_at__gt=cutoff,
+                )
             ids = list(rows.order_by(F("pdf_checked_at").asc(nulls_first=True), "pk")
                        .values_list("pk", flat=True)[:limit])
             reports = [process_document(notice_id) for notice_id in ids]
         self.stdout.write(json.dumps(reports, ensure_ascii=True, indent=2))
-        if any(row["status"] in ("failed", "stale") for row in reports):
+        if any(row["status"] in ("failed", "stale", "unavailable") for row in reports):
             raise CommandError("Some PDF notices could not be processed.")

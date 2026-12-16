@@ -11,6 +11,10 @@ Cleanup Info: Verified Python cleanup and initial service inventory. UI/SDK/cust
 -->
 # SHIVANYAMS V2 — Project Reports
 
+## Content automation V2 — Step 4 URL and retry correction
+
+Corrected accidental space in URL safe-character set and Ruff I001 import formatting confirmed by backend run 49792499143. HTTP 404/410 classified unavailable, automatic batch selection retries those after 24 hours, explicit ID requests bypass cooldown, unchanged documents reported separately. MahaDBT CitizenCharterPDF navigation documents excluded from future discovery; existing inbox retained. No migrations or deployment. CI and local retest pending.
+
 ## Content automation V2 — Step 4 live PDF URL correction
 
 Local migration 0078 and first live PDF extraction (notice 23) passed. Batch processing exposed an unescaped space in a MahaDBT PDF path. Encode path/query at request time, preserve existing percent escapes and stored identities, reject malformed escapes, and isolate HTTP protocol failures per notice. Four regression tests added. No migration, version bump or deployment; CI and repeated local batch pending.

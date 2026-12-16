@@ -65,6 +65,8 @@ def candidate_categories(source, title, path, is_pdf):
     if UTILITY_WORDS.search(title) or normalized in GENERIC_TITLES:
         return ()
     if source.key == "mahadbt":
+        if "/citizencharterpdf/" in path.casefold():
+            return ()
         # A generic PDF or portal navigation link is not a scheme announcement.
         if not CATEGORY_WORDS[-1][1].search(title) or not NOTICE_WORDS.search(title):
             return ()

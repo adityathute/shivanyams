@@ -5,7 +5,7 @@ import re
 from http.client import HTTPException
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from urllib.error import URLError
+from urllib.error import HTTPError, URLError
 from urllib.parse import quote, urlsplit, urlunsplit
 from urllib.request import ProxyHandler, Request, build_opener
 
@@ -30,8 +30,8 @@ def request_url(url):
         raise ExtractionError("Invalid percent escape in document URL")
     return urlunsplit((
         parts.scheme, parts.netloc,
-        quote(parts.path, safe="/%:@!def download_pdf(source_key, url):'()*+,;=-._~"),
-        quote(parts.query, safe="/%?:@!def download_pdf(source_key, url):'()*+,;=-._~"), "",
+        quote(parts.path, safe="/%:@!'()*+,;=-._~"),
+        quote(parts.query, safe="/%?:@!'()*+,;=-._~"), "",
     ))
 
 
@@ -72,15 +72,18 @@ def process_document(notice_id, downloader=download_pdf, extractor=extract_pdf):
             if evidence.get("sha256") != digest:
                 raise ExtractionError("Extraction fingerprint mismatch")
     except (URLError, OSError, ValueError, HTTPException) as exc:
+        unavailable = isinstance(exc, HTTPError) and exc.code in (404, 410)
+        status = "unavailable" if unavailable else "failed"
         ContentNotification.objects.filter(pk=notice_id, source_url=notice.source_url).update(
             pdf_checked_at=checked_at, pdf_error=str(exc)[:200],
         )
-        return {"id": notice_id, "status": "failed", "error": str(exc)[:200]}
+        return {"id": notice_id, "status": status, "error": str(exc)[:200]}
 
     with transaction.atomic():
         row = ContentNotification.objects.select_for_update().get(pk=notice_id)
         if row.source_url != notice.source_url or row.document_type != "pdf":
             return {"id": notice_id, "status": "stale"}
+        unchanged = row.pdf_sha256 == digest and bool(row.pdf_evidence)
         changed = bool(row.pdf_sha256 and row.pdf_sha256 != digest)
         duplicate = ContentNotification.objects.filter(pdf_sha256=digest).exclude(pk=row.pk).exists()
         updates = {"pdf_checked_at": checked_at, "pdf_error": "", "pdf_sha256": digest,
@@ -92,6 +95,6 @@ def process_document(notice_id, downloader=download_pdf, extractor=extract_pdf):
                 reviewed_by_auth_id="", updated_at=timezone.now(),
             )
         ContentNotification.objects.filter(pk=row.pk).update(**updates)
-    return {"id": notice_id, "status": "changed" if changed else "processed",
+    return {"id": notice_id, "status": "changed" if changed else ("unchanged" if unchanged else "processed"),
             "sha256": digest, "duplicate_document": duplicate,
             "page_count": evidence["page_count"], "manual_review_required": True}

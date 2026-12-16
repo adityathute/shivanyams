@@ -183,9 +183,9 @@ def source_document_link(source, href):
 class NoticeParser(HTMLParser):
     def __init__(self, source, today=None, offset=0):
         super().__init__(convert_charrefs=True)
-        if not 0 <= offset <= MAX_OFFSET:
+        if type(offset) is not int or not 0 <= offset <= MAX_OFFSET:
             raise ValueError("Invalid candidate offset")
-        self.offset = offset
+        self.candidate_offset = offset
         self.skipped = 0
         self.source = source
         self.today = today or date.today()
@@ -272,7 +272,7 @@ class NoticeParser(HTMLParser):
         if historical_notice(title, self.today):
             self.historical += 1
             return
-        if self.skipped < self.offset:
+        if self.skipped < self.candidate_offset:
             self.seen.add(url)
             self.skipped += 1
             return

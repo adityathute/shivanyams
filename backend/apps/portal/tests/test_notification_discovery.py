@@ -293,3 +293,13 @@ class NotificationDiscoveryTests(TestCase):
         """, today=date(2026, 12, 16))
         self.assertEqual(parser.historical, 2)
         self.assertEqual(len(parser.candidates), 4)
+
+    def test_candidate_offset_independent_of_html_parser_position(self):
+        html = '<div>Heading</div>\n<a href="/one.pdf">Recruitment notice one</a>\n<a href="/two.pdf">Recruitment notice two</a>'
+        first = parse_source_html(SOURCE, html)
+        second = parse_source_html(SOURCE, html, offset=1)
+        self.assertEqual(len(first.candidates), 2)
+        self.assertEqual([item.url for item in second.candidates], ["https://ssc.gov.in/two.pdf"])
+        self.assertEqual(second.skipped, 1)
+        with self.assertRaisesRegex(ValueError, "Invalid candidate offset"):
+            parse_source_html(SOURCE, html, offset=None)

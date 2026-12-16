@@ -11,6 +11,10 @@ Cleanup Info: Verified Python cleanup and initial service inventory. UI/SDK/cust
 -->
 # SHIVANYAMS V2 — Project Reports
 
+## V3 development checkpoint — 16 December 2026
+
+Fixed collision between HTMLParser's internal offset and the candidate continuation offset; added regression test and explicit invalid offset validation. User requested stop after this correction. Latest pre-fix local tests: 22 passed, 13 failures, one error. New tests/CI pending. Registry remains 19 endpoints, 309 pending candidates at last local audit, five endpoints needing discovery/TLS work. No data deletion, new sources, migrations, dependencies or production deployment.
+
 ## V3 bounded continuation and historical filtering
 
 Added explicit single-source manual offset continuation with 100 candidates per scan, next_offset reports and 10,000 ceiling; scheduled scans retain first-page policy. Added day-first explicitly labelled publication dates, preserving amendments and ambiguous dates. Prior 34 local tests and both CI workflows passed according to user logs. New tests and CI pending. No production, migration, dependency or AI changes.

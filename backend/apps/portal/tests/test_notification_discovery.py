@@ -10,13 +10,14 @@ from email.message import Message
 from io import BytesIO
 from unittest import TestCase
 from unittest.mock import patch
-from urllib.error import URLError
+from urllib.error import HTTPError, URLError
 
 from apps.portal.data.notification_sources import SOURCES
 from apps.portal.notification_discovery import (
     MAX_BYTES,
     MAX_CANDIDATES,
     NoRedirect,
+    failure_diagnostic,
     fetch_source,
     official_link,
     parse_notices,
@@ -167,3 +168,10 @@ class NotificationDiscoveryTests(TestCase):
         """)
         self.assertEqual(len(candidates), 1)
         self.assertEqual(candidates[0].possible_categories, ("results",))
+
+    def test_safe_failure_diagnostics(self):
+        self.assertEqual(failure_diagnostic(ValueError("Expected HTML")), "unexpected_content_type")
+        self.assertEqual(failure_diagnostic(ValueError("Response exceeds size limit")), "html_size_limit_exceeded")
+        self.assertEqual(failure_diagnostic(URLError(TimeoutError())), "connection_or_read_timeout")
+        self.assertEqual(failure_diagnostic(HTTPError("https://ssc.gov.in/", 302, "", {}, None)), "http_status_302")
+        self.assertEqual(failure_diagnostic(URLError("private detail")), "network_or_response_failure")

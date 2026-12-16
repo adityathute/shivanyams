@@ -6,10 +6,12 @@
 """Read-only discovery of candidate links from the configured official pages."""
 
 import re
+import socket
+import ssl
 from dataclasses import dataclass
 from datetime import date, timedelta
 from html.parser import HTMLParser
-from urllib.error import URLError
+from urllib.error import HTTPError, URLError
 from urllib.parse import urljoin, urlsplit, urlunsplit
 from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_opener
 
@@ -79,9 +81,12 @@ def candidate_categories(source, title, path, is_pdf):
             return ()
     elif not is_pdf and not NOTICE_WORDS.search(title):
         return ()
-    if source.key in {"upsc-written", "upsc-final", "upsc-recruitment-final"} and not is_pdf:
-        if not CATEGORY_WORDS[1][1].search(title) or ARCHIVE_WORDS.search(title):
-            return ()
+    if (
+        source.key in {"upsc-written", "upsc-final", "upsc-recruitment-final"}
+        and not is_pdf
+        and (not CATEGORY_WORDS[1][1].search(title) or ARCHIVE_WORDS.search(title))
+    ):
+        return ()
     for category, pattern in CATEGORY_WORDS:
         if category in source.categories and pattern.search(title):
             return (category,)
@@ -233,6 +238,31 @@ def fetch_source(source):
         return raw.decode(charset, errors="replace")
 
 
+def failure_diagnostic(exc):
+    """Report bounded, non-sensitive reasons without response bodies or raw URLs."""
+    if isinstance(exc, HTTPError):
+        return f"http_status_{exc.code}"
+    reason = exc.reason if isinstance(exc, URLError) else exc
+    if isinstance(reason, ssl.SSLCertVerificationError):
+        return "tls_certificate_verification_failed"
+    if isinstance(reason, ssl.SSLError):
+        return "tls_handshake_failed"
+    if isinstance(reason, socket.gaierror):
+        return "dns_resolution_failed"
+    if isinstance(reason, TimeoutError):
+        return "connection_or_read_timeout"
+    if isinstance(exc, ValueError):
+        return {
+            "Expected HTML": "unexpected_content_type",
+            "Unsupported content encoding": "unsupported_content_encoding",
+            "Response exceeds size limit": "html_size_limit_exceeded",
+            "Source not in configured registry": "unregistered_source",
+        }.get(str(exc), "invalid_response")
+    if isinstance(exc, LookupError):
+        return "unsupported_character_encoding"
+    return "network_or_response_failure"
+
+
 def scan_source(source, fetch=fetch_source):
     """Report candidates or an explicit failure; empty pages are inconclusive."""
     try:
@@ -240,7 +270,7 @@ def scan_source(source, fetch=fetch_source):
         candidates, truncated = parser.candidates, parser.truncated
     except (URLError, OSError, ValueError, LookupError) as exc:
         return {"source": source.key, "status": "failed", "error": type(exc).__name__,
-                "candidates": [], "truncated": False}
+                "candidates": [], "truncated": False, "diagnostic": failure_diagnostic(exc)}
     diagnostic = ""
     if not candidates:
         diagnostic = "ssc_dynamic_source_unverified" if source.key == "ssc" else "no_matching_links_in_static_html"

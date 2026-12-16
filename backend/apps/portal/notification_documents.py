@@ -30,8 +30,8 @@ def request_url(url):
         raise ExtractionError("Invalid percent escape in document URL")
     return urlunsplit((
         parts.scheme, parts.netloc,
-        quote(parts.path, safe="/%:@!'()*+,;=-._~"),
-        quote(parts.query, safe="/%?:@!'()*+,;=-._~"), "",
+        quote(parts.path, safe="/%:@!$&'()*+,;=-._~"),
+        quote(parts.query, safe="/%?:@!$&'()*+,;=-._~"), "",
     ))
 
 

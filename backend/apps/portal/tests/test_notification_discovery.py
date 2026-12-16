@@ -4,6 +4,8 @@
 # Cleanup Status: Cleanup Pending
 # Cleanup Info: Offline parsing and transport safety tests; live integration pending. UI/SDK/CSS: 0.
 
+import gzip
+import zlib
 from dataclasses import replace
 from datetime import date
 from email.message import Message
@@ -17,6 +19,7 @@ from apps.portal.notification_discovery import (
     MAX_BYTES,
     MAX_CANDIDATES,
     NoRedirect,
+    decode_html_body,
     failure_diagnostic,
     fetch_source,
     official_link,
@@ -175,3 +178,28 @@ class NotificationDiscoveryTests(TestCase):
         self.assertEqual(failure_diagnostic(URLError(TimeoutError())), "connection_or_read_timeout")
         self.assertEqual(failure_diagnostic(HTTPError("https://ssc.gov.in/", 302, "", {}, None)), "http_status_302")
         self.assertEqual(failure_diagnostic(URLError("private detail")), "network_or_response_failure")
+
+    def test_bounded_compressed_html(self):
+        html = b"<html>Recruitment notice</html>"
+        for encoding, raw in (("gzip", gzip.compress(html)), ("deflate", zlib.compress(html))):
+            with self.subTest(encoding=encoding):
+                self.assertEqual(decode_html_body(raw, encoding), html)
+                response = BytesIO(raw)
+                response.headers = Message()
+                response.headers["Content-Type"] = "text/html; charset=utf-8"
+                response.headers["Content-Encoding"] = encoding
+                with patch("apps.portal.notification_discovery.build_opener") as opener:
+                    opener.return_value.open.return_value = response
+                    self.assertEqual(fetch_source(SOURCE), html.decode())
+
+    def test_reject_unsafe_compressed_html(self):
+        cases = (
+            (gzip.compress(b"x" * (MAX_BYTES + 1)), "gzip", "Response exceeds size limit"),
+            (gzip.compress(b"hello")[:-1], "gzip", "Invalid compressed HTML"),
+            (gzip.compress(b"hello") + b"junk", "gzip", "Invalid compressed HTML"),
+            (b"invalid", "deflate", "Invalid compressed HTML"),
+            (b"unsupported", "br", "Unsupported content encoding"),
+        )
+        for raw, encoding, message in cases:
+            with self.subTest(encoding=encoding, message=message), self.assertRaisesRegex(ValueError, message):
+                decode_html_body(raw, encoding)

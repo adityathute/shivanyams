@@ -8,6 +8,7 @@
 import re
 import socket
 import ssl
+import zlib
 from dataclasses import dataclass
 from datetime import date, timedelta
 from html.parser import HTMLParser
@@ -216,6 +217,27 @@ def parse_notices(source, html):
     return parser.candidates, parser.truncated
 
 
+def decode_html_body(raw, encoding):
+    """Bound both transferred bytes and decompressed output."""
+    if len(raw) > MAX_BYTES:
+        raise ValueError("Response exceeds size limit")
+    encoding = encoding.strip().lower()
+    if encoding in ("", "identity"):
+        return raw
+    if encoding not in ("gzip", "deflate"):
+        raise ValueError("Unsupported content encoding")
+    try:
+        decoder = zlib.decompressobj(31 if encoding == "gzip" else zlib.MAX_WBITS)
+        decoded = decoder.decompress(raw, MAX_BYTES + 1)
+    except zlib.error as exc:
+        raise ValueError("Invalid compressed HTML") from exc
+    if len(decoded) > MAX_BYTES or decoder.unconsumed_tail:
+        raise ValueError("Response exceeds size limit")
+    if not decoder.eof or decoder.unused_data:
+        raise ValueError("Invalid compressed HTML")
+    return decoded
+
+
 def fetch_source(source):
     # Only explicitly configured registry objects can initiate requests.
     if source not in SOURCES:
@@ -224,16 +246,13 @@ def fetch_source(source):
     request = Request(source.url, headers={
         "User-Agent": "ShivanyaMS/1.0 (manual notice discovery)",
         "Accept": "text/html, application/xhtml+xml",
-        "Accept-Encoding": "identity",
+        "Accept-Encoding": "gzip, deflate",
     })
     with opener.open(request, timeout=TIMEOUT_SECONDS) as response:
         if response.headers.get_content_type() not in {"text/html", "application/xhtml+xml"}:
             raise ValueError("Expected HTML")
-        if response.headers.get("Content-Encoding", "identity").lower() != "identity":
-            raise ValueError("Unsupported content encoding")
-        raw = response.read(MAX_BYTES + 1)
-        if len(raw) > MAX_BYTES:
-            raise ValueError("Response exceeds size limit")
+        encoding = response.headers.get("Content-Encoding", "identity")
+        raw = decode_html_body(response.read(MAX_BYTES + 1), encoding)
         charset = response.headers.get_content_charset() or "utf-8"
         return raw.decode(charset, errors="replace")
 
@@ -255,6 +274,7 @@ def failure_diagnostic(exc):
         return {
             "Expected HTML": "unexpected_content_type",
             "Unsupported content encoding": "unsupported_content_encoding",
+            "Invalid compressed HTML": "invalid_compressed_html",
             "Response exceeds size limit": "html_size_limit_exceeded",
             "Source not in configured registry": "unregistered_source",
         }.get(str(exc), "invalid_response")

@@ -11,6 +11,10 @@ Cleanup Info: Verified Python cleanup and initial service inventory. UI/SDK/cust
 -->
 # SHIVANYAMS V2 — Project Reports
 
+## Content automation V2 — Step 4 live PDF URL correction
+
+Local migration 0078 and first live PDF extraction (notice 23) passed. Batch processing exposed an unescaped space in a MahaDBT PDF path. Encode path/query at request time, preserve existing percent escapes and stored identities, reject malformed escapes, and isolate HTTP protocol failures per notice. Four regression tests added. No migration, version bump or deployment; CI and repeated local batch pending.
+
 ## Content automation V2 — Step 4
 
 Explicit manual batch PDF processing for registered same-host HTTPS notice URLs, no redirects, bounded PDF size, Poppler extraction, SHA-256 duplicate detection and review reopening on changed bytes. Additive migration 0078 stores latest evidence and prior digest. No scheduled activation, publishing, version bump or deployment. Existing Poppler subprocess output is bounded after execution, not OS-sandboxed; production resource isolation remains required. New transport tests and CI pending. Base: `1b0e762433e25411929fe478a7b1350eb1c52fab`.

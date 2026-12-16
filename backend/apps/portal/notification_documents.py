@@ -1,9 +1,12 @@
 """Opt-in, bounded PDF collection from registered notice URLs only."""
 
 import hashlib
+import re
+from http.client import HTTPException
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from urllib.error import URLError
+from urllib.parse import quote, urlsplit, urlunsplit
 from urllib.request import ProxyHandler, Request, build_opener
 
 from django.db import transaction
@@ -18,12 +21,26 @@ MAX_BATCH = 3
 DOWNLOAD_TIMEOUT = 10
 
 
+def request_url(url):
+    """Encode path and query for transport only; preserve stored notice identity."""
+    parts = urlsplit(url)
+    if any(ord(char) < 32 or ord(char) == 127 for char in url):
+        raise ExtractionError("Invalid URL control character")
+    if re.search(r"%(?![0-9a-fA-F]{2})", parts.path + parts.query):
+        raise ExtractionError("Invalid percent escape in document URL")
+    return urlunsplit((
+        parts.scheme, parts.netloc,
+        quote(parts.path, safe="/%:@!def download_pdf(source_key, url):'()*+,;=-._~"),
+        quote(parts.query, safe="/%?:@!def download_pdf(source_key, url):'()*+,;=-._~"), "",
+    ))
+
+
 def download_pdf(source_key, url):
     source = next((item for item in SOURCES if item.key == source_key), None)
     if source is None or official_link(source.url, url) != url:
         raise ExtractionError("URL not approved for registered source")
     opener = build_opener(ProxyHandler({}), NoRedirect())
-    request = Request(url, headers={
+    request = Request(request_url(url), headers={
         "User-Agent": "ShivanyaMS/1.0 (manual PDF processing)",
         "Accept": "application/pdf, application/octet-stream",
         "Accept-Encoding": "identity",
@@ -54,7 +71,7 @@ def process_document(notice_id, downloader=download_pdf, extractor=extract_pdf):
                 evidence = extractor(path)
             if evidence.get("sha256") != digest:
                 raise ExtractionError("Extraction fingerprint mismatch")
-    except (URLError, OSError, ValueError) as exc:
+    except (URLError, OSError, ValueError, HTTPException) as exc:
         ContentNotification.objects.filter(pk=notice_id, source_url=notice.source_url).update(
             pdf_checked_at=checked_at, pdf_error=str(exc)[:200],
         )

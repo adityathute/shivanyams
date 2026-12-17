@@ -11,11 +11,12 @@ import { adminFetch } from "../../app/admin/admin-utils";
 import { PreviewStatusBadges } from "./PreviewStatusBadges";
 import { PreviewOwnPosts } from "./PreviewOwnPosts";
 import { PreviewLoadingSkeleton } from "./PreviewLoadingSkeleton";
+import { RevisionConflict, type Conflict } from "./RevisionConflict";
 import { safeDashboardReturn } from "../../lib/preview-navigation";
 
 const types: Record<CategorySlug, ItemType> = { jobs:"job",schemes:"scheme",exams:"examination","admit-cards":"admit",results:"result",guides:"guide",videos:"video",tools:"tool" };
-type PreviewActions = {can_edit?: boolean; can_submit?: boolean; can_approve?: boolean; can_publish?: boolean; revision?: number};
-type PreviewResult = {key:string;category?:CategorySlug;item?:Item;status?:string;actions?:PreviewActions;error?:string;version?:string;liveVersion?:string|null;historical?:boolean};
+type PreviewActions = {can_edit?: boolean; can_submit?: boolean; can_approve?: boolean; can_publish?: boolean; can_rebase?: boolean; revision?: number};
+type PreviewResult = {key:string;category?:CategorySlug;item?:Item;status?:string;actions?:PreviewActions;error?:string;version?:string;liveVersion?:string|null;historical?:boolean;conflict?:Conflict|null};
 
 export function SubmissionPreview({kind,id,admin=false}:{kind:string;id:string;admin?:boolean}) {
   const {user,loading,isAuthenticated} = useAuth();
@@ -42,10 +43,10 @@ export function SubmissionPreview({kind,id,admin=false}:{kind:string;id:string;a
       try {
         const response = await adminFetch(API_URL + endpoint + "/preview/" + (eventId?"?"+new URLSearchParams({event:eventId}):""),{signal:controller.signal,cache:"no-store"});
         if (!response.ok) throw new Error("Preview is unavailable.");
-        const post:ApiPost & {status?:string;preview_actions?:PreviewActions;content_version?:string;live_version?:string|null;historical?:boolean} = await response.json();
+        const post:ApiPost & {status?:string;preview_actions?:PreviewActions;content_version?:string;live_version?:string|null;historical?:boolean;revision_conflict?:Conflict|null} = await response.json();
         const category = post.category?.slug as CategorySlug;
         if (!Object.hasOwn(types,category)) throw new Error("Invalid preview category.");
-        if (!controller.signal.aborted) setResult({key,category,item:mapPost(post,types[category]),status:post.status,actions:post.preview_actions,version:post.content_version,liveVersion:post.live_version,historical:post.historical});
+        if (!controller.signal.aborted) setResult({key,category,item:mapPost(post,types[category]),status:post.status,actions:post.preview_actions,version:post.content_version,liveVersion:post.live_version,historical:post.historical,conflict:post.revision_conflict});
       } catch(error) { if (!controller.signal.aborted) setResult({key,error:error instanceof Error ? error.message : "Preview failed."}); }
     }
     void load(); return () => controller.abort();
@@ -61,6 +62,19 @@ export function SubmissionPreview({kind,id,admin=false}:{kind:string;id:string;a
       if (!response.ok) throw new Error("Action unavailable. Refresh the preview and check the current status.");
       setRefresh(value=>value+1);
     } catch(error) {setActionError(error instanceof Error ? error.message : "Action failed.");}
+    finally {setBusy(false);}
+  }
+  async function rebase(choices:Record<string,"live"|"draft">) {
+    if (busy || current?.actions?.revision === undefined || !current.conflict?.token) return;
+    setBusy(true);setActionError("");
+    try {
+      const response=await adminFetch(API_URL+endpoint+"/",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"rebase",revision:current.actions.revision,base_token:current.conflict.token,choices})});
+      if (!response.ok) {
+        const error=await response.json().catch(()=>({}));
+        throw new Error(typeof error.detail==="string"?error.detail:"Unable to update revision. Check the choices and reload if the original changed.");
+      }
+      setRefresh(value=>value+1);
+    } catch(error) {setActionError(error instanceof Error?error.message:"Revision update failed.");}
     finally {setBusy(false);}
   }
   if (loading) return <PreviewLoadingSkeleton/>;
@@ -80,6 +94,7 @@ export function SubmissionPreview({kind,id,admin=false}:{kind:string;id:string;a
         {actions.can_edit && <Link className="portal-preview-button" href={editHref}>{current.status === "pending_review" ? "Withdraw & Edit" : "Edit Post"}</Link>}
         {actions.can_submit && <button className="portal-preview-button primary" type="button" disabled={busy} onClick={()=>void act("submit")}>Submit for Review</button>}
       </>}
+      {current.conflict && <RevisionConflict key={key} conflict={current.conflict} canUpdate={!!actions.can_rebase} busy={busy} onUpdate={rebase}/>}
       {actionError && <span className="portal-preview-error" role="alert">{actionError}</span>}
     </div>
   }/>;

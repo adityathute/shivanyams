@@ -41,7 +41,7 @@ from .post_transfer import (
     template,
 )
 from .public_content import public_post_filter
-from .serializers import CategorySerializer, PostSerializer, PostWriteSerializer
+from .serializers import CategorySerializer, PostSerializer, PostWriteSerializer, RelatedPostSerializer
 from .staff_dashboard import PrivateStaffView, current_staff
 from .staff_management import PAGE_SIZE, PrivateAdminView, page_number
 from .workflow import (
@@ -89,6 +89,53 @@ def target_state(post):
                list(post.versions.order_by("pk").values_list("pk", "updated_at", "is_published")),
                PostWriteSerializer(post).data]
     return sha256(json.dumps(payload, cls=DjangoJSONEncoder, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
+
+
+def revision_conflict(item, target):
+    """Compare explicitly supplied draft fields against the current canonical post."""
+    if not item.target_post_id or item.status not in (*EDITABLE, "pending_review", "approved"):
+        return None
+    if target is None:
+        return {"blocked": True, "message": "Original post is no longer available."}
+    try:
+        token = target_state(target)
+    except ValidationError:
+        return {"blocked": True, "message": "An administrator revision must be resolved first."}
+    if token == item.base_token:
+        return None
+    live = export_post_payload(target, include_pending=False)
+    fields = []
+    for key, draft in sorted(item.document.get("post", {}).items()):
+        if key not in live["post"] or draft != live["post"][key]:
+            fields.append({"key": key, "draft": draft, "live": live["post"].get(key),
+                           "live_exists": key in live["post"]})
+    return {"blocked": False, "token": token, "fields": fields,
+            "message": "The original post changed. Compare the saved draft with the current content before continuing."}
+
+
+def rebase_submission(request, item, target, categories):
+    conflict = revision_conflict(item, target)
+    if not conflict or conflict["blocked"] or request.data.get("base_token") != conflict["token"]:
+        raise ValidationError({"detail": "The comparison is outdated. Reload the preview and compare again."})
+    choices = request.data.get("choices")
+    fields = conflict["fields"]
+    if (not isinstance(choices, dict) or set(choices) != {field["key"] for field in fields}
+            or any(value not in ("live", "draft") for value in choices.values())):
+        raise ValidationError({"choices": "Choose the live or draft value for every differing field."})
+    document = export_post_payload(target, include_pending=False)
+    for field in fields:
+        if choices[field["key"]] == "draft":
+            document["post"][field["key"]] = field["draft"]
+    category, writer = validate_document(request, document, categories, target)
+    item.document = document
+    item.category_slug = category.slug
+    item.title = writer.validated_data["title_en"]
+    item.slug = writer.validated_data["slug"]
+    item.base_token = conflict["token"]
+    item.content_major, item.content_minor = next_pair(target)
+    item.status = "draft"
+    item.reviewed_by_auth_id = ""
+    item.review_note = ""
 
 
 def validate_document(request, document, categories, target=None):
@@ -278,15 +325,21 @@ def submission_preview_payload(item, category, request):
         raise ValidationError({"event": "Invalid saved revision."})
     source = event or item
     payload = dict(source.document.get("post", {}))
-    # Never resolve private related content from an import document.
+    # Resolve only currently public targets; never expose private related content.
+    related = []
+    for relation in payload.get("related_posts", []):
+        target = Post.objects.filter(public_post_filter(), category__is_active=True,
+                                     category__slug=relation.get("category"), slug=relation.get("slug")).select_related("category", "video_details", "tool_details").first()
+        if target:
+            related.append({**relation, "post": RelatedPostSerializer(target, context={"request": request}).data})
     payload.update(id="submission-" + str(item.pk), category=CategorySerializer(category).data,
                    status=item.status, published_at=None, created_at=item.created_at, updated_at=item.updated_at,
-                   views_count=0, related_posts=[], content_version=label(source.content_major, source.content_minor))
+                   views_count=0, related_posts=related, content_version=label(source.content_major, source.content_minor))
     target_id = item.published_post_id or item.target_post_id
     target = Post.objects.filter(pk=target_id).first() if target_id else None
     payload["live_version"] = live_label(target)
     if event:
-        payload.update(historical=True, status={"created": "draft", "save": "draft", "submit": "pending_review", "approve": "approved", "request_changes": "changes_requested", "publish": "published", "reject": "rejected", "discard": "rejected", "withdraw": "draft"}.get(event.action, "draft"))
+        payload.update(historical=True, status={"created": "draft", "save": "draft", "submit": "pending_review", "approve": "approved", "request_changes": "changes_requested", "publish": "published", "reject": "rejected", "discard": "rejected", "withdraw": "draft", "rebase": "draft"}.get(event.action, "draft"))
     return payload
 
 
@@ -298,10 +351,13 @@ class AdminStaffSubmissionPreview(PrivateAdminView):
         if payload.get("historical"):
             payload["preview_actions"] = {}
             return Response(payload)
+        target = Post.objects.filter(pk=item.target_post_id).select_related("category").first() if item.target_post_id else None
+        conflict = revision_conflict(item, target)
+        payload["revision_conflict"] = conflict
         payload["preview_actions"] = {
             "can_edit": False, "can_submit": False, "revision": item.revision,
-            "can_approve": item.status == "pending_review",
-            "can_publish": item.status == "approved",
+            "can_approve": not conflict and item.status == "pending_review",
+            "can_publish": not conflict and item.status == "approved",
         }
         return Response(payload)
 
@@ -326,9 +382,13 @@ class StaffSubmissionPreview(PrivateStaffView):
                     allowed = True
                 except PermissionDenied:
                     pass
+        conflict = revision_conflict(item, target) if item.target_post_id and allowed else (
+            {"blocked": True, "message": "Original post is unavailable or access has changed."} if item.target_post_id and item.status in (*EDITABLE, "pending_review", "approved") else None)
+        payload["revision_conflict"] = conflict
         payload["preview_actions"] = {
-            "can_edit": allowed and item.status in (*EDITABLE, "pending_review"),
-            "can_submit": allowed and item.status in EDITABLE and "posts.submit" in grants,
+            "can_edit": allowed and not conflict and item.status in (*EDITABLE, "pending_review"),
+            "can_submit": allowed and not conflict and item.status in EDITABLE and "posts.submit" in grants,
+            "can_rebase": allowed and bool(conflict) and not conflict["blocked"] and item.status in (*EDITABLE, "pending_review"),
             "revision": item.revision,
         }
         return Response(payload)
@@ -415,6 +475,18 @@ class StaffSubmissionDetail(PrivateStaffView):
         action = request.data.get("action")
         if item.status in ("approved", "published", "rejected") or item.events.filter(action="discard").exists():
             raise ValidationError({"status": "This submission cannot be changed."})
+        if action == "rebase":
+            if item.status not in (*EDITABLE, "pending_review") or not item.target_post_id:
+                raise ValidationError({"status": "Only editable or under-review revisions can be updated."})
+            if set(request.data) != {"revision", "action", "base_token", "choices"}:
+                raise ValidationError({"detail": "Invalid comparison fields."})
+            target = get_object_or_404(Post.objects.select_for_update().select_related("category"), pk=item.target_post_id)
+            permitted_target(target, staff, grants, categories)
+            rebase_submission(request, item, target, categories)
+            item.revision += 1
+            item.save()
+            record(item, request, "rebase")
+            return Response(row(item, True))
         if action == "withdraw":
             if item.status != "pending_review":
                 raise ValidationError({"status": "Only submissions awaiting review can be withdrawn."})

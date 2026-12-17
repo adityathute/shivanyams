@@ -954,19 +954,18 @@ class AdminPostVersions(APIView):
         pending = max((item for item in versions if not item.is_published and item.version_number > published_number), key=lambda item: item.version_number, default=None)
         payload_versions = [pending] if compact and pending else ([] if compact else versions)
         # Saved drafts use target_post objects; pending revisions use target_post_id.
-        # Enrich tool links for the editor and preview without modifying stored snapshots.
+        # Resolve public relation targets for the editor and preview without modifying stored snapshots.
         def target_id(relation):
             return relation.get("target_post_id") or (relation.get("target_post") or relation.get("post") or {}).get("id")
 
-        tool_ids = {
+        target_ids = {
             target_id(relation)
             for version in payload_versions
             for relation in (version.payload.get("related_posts") or [])
-            if relation.get("relation_type") == PostRelation.RelationType.TOOL
         }
         targets = {
             target.pk: RelatedPostSerializer(target, context={"request": request}).data
-            for target in Post.objects.filter(pk__in=tool_ids, category__slug="tools").select_related("category", "tool_details", "video_details")
+            for target in Post.objects.filter(public_post_filter(), pk__in=target_ids, category__is_active=True).select_related("category", "tool_details", "video_details")
         }
 
         def preview_payload(payload):
@@ -974,7 +973,6 @@ class AdminPostVersions(APIView):
                 return payload
             return {**payload, "related_posts": [
                 {**relation, "post": targets.get(target_id(relation))}
-                if relation.get("relation_type") == PostRelation.RelationType.TOOL else relation
                 for relation in (payload.get("related_posts") or [])
             ]}
 

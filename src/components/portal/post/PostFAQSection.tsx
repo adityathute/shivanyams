@@ -27,6 +27,7 @@ type Props = {
   postId: number;
   faqs: PostFAQ[];
   language: string;
+  readOnly?: boolean;
 };
 
 const copy = {
@@ -83,7 +84,7 @@ const copy = {
   },
 } as const;
 
-export function PostFAQSection({ postId, faqs, language }: Props) {
+export function PostFAQSection({ postId, faqs, language, readOnly = false }: Props) {
   const { user } = useAuth();
   const { openLogin } = usePortalAuth();
   const [expandedItems, setExpandedItems] = useState<number[]>([]);
@@ -104,6 +105,7 @@ export function PostFAQSection({ postId, faqs, language }: Props) {
 
   const hasUser = Boolean(user);
   useEffect(() => {
+    if (readOnly) return;
     if (!hasUser) {
       let active = true;
       queueMicrotask(() => { if (active) setSubmittedQuestions([]); });
@@ -134,7 +136,7 @@ export function PostFAQSection({ postId, faqs, language }: Props) {
     return () => {
       cancelled = true;
     };
-  }, [postId, user?.id, hasUser]);
+  }, [postId, user?.id, hasUser, readOnly]);
 
   useEffect(() => {
     if (!modalOpen) return;
@@ -172,6 +174,7 @@ export function PostFAQSection({ postId, faqs, language }: Props) {
   }
 
   useEffect(() => {
+    if (readOnly) return;
     const ids = faqs.filter((faq) => typeof faq.id === "number" && faq.id < 0 && faq.status !== "under_review" && Boolean(faq.answer_en)).map((faq) => Math.abs(Number(faq.id)));
     if (!ids.length) return;
     let cancelled = false;
@@ -187,9 +190,10 @@ export function PostFAQSection({ postId, faqs, language }: Props) {
       setHelpfulStates((current) => { const next = { ...current }; results.forEach((result) => { if (result) next[result[0]] = result[1]; }); return next; });
     });
     return () => { cancelled = true; };
-  }, [faqs]);
+  }, [faqs, readOnly]);
 
   async function markHelpful(questionId: number) {
+    if (readOnly) return;
     const current = helpfulStates[questionId];
     if (current?.voted || current?.busy) return;
     setHelpfulStates((state) => ({ ...state, [questionId]: { count: current?.count || 0, voted: false, busy: true } }));
@@ -206,7 +210,7 @@ export function PostFAQSection({ postId, faqs, language }: Props) {
     }
   }
   async function deletePendingQuestion() {
-    if (!deleteQuestionId || deletingQuestion) return;
+    if (readOnly || !deleteQuestionId || deletingQuestion) return;
     setDeletingQuestion(true);
     try {
       const response = await authenticatedFetch(
@@ -229,6 +233,7 @@ export function PostFAQSection({ postId, faqs, language }: Props) {
   }
 
   async function submitQuestion() {
+    if (readOnly) return;
     const question = ensureQuestionMark(questionDraft);
     if (!question) {
       setError(labels.required);
@@ -274,7 +279,7 @@ export function PostFAQSection({ postId, faqs, language }: Props) {
     <section className="portal-faq-section" aria-labelledby="portal-faq-heading">
       <div className="portal-faq-heading">
         <h2 id="portal-faq-heading">{labels.heading}</h2>
-        <button
+        {!readOnly && <button
           type="button"
           className="portal-faq-ask-button"
           onClick={() => {
@@ -293,7 +298,7 @@ export function PostFAQSection({ postId, faqs, language }: Props) {
         >
           <QuestionMarkCircleIcon size={17} />
           <span>{labels.ask}</span>
-        </button>
+        </button>}
       </div>
 
       {success ? <p className="portal-faq-question-success" role="status">{labels.success}</p> : null}
@@ -330,7 +335,7 @@ export function PostFAQSection({ postId, faqs, language }: Props) {
                 <div className="portal-faq-item portal-faq-pending" key={faq.id ?? index}>
                   <div className="portal-faq-question portal-faq-pending-question">
                     <span className="portal-faq-pending-text">{question}</span>
-                    {faq.is_mine ? (
+                    {!readOnly && faq.is_mine ? (
                       <div className="portal-faq-pending-actions">
                         <span className="portal-faq-review-status">{labels.underReview}</span>
                         <button type="button" className="portal-faq-delete-button" onClick={() => setDeleteQuestionId(questionId)} aria-label="Delete your question" title="Delete question">
@@ -365,7 +370,7 @@ export function PostFAQSection({ postId, faqs, language }: Props) {
                 <div id={answerId} className="portal-faq-answer-panel" aria-hidden={!isExpanded}>
                   <div className={`portal-faq-answer-inner${helpful.feedback ? " has-helpful-feedback" : ""}`}>
                     <p>{answer}</p>
-                    {faq.id && faq.id < 0 && (!helpful.voted || helpful.feedback) ? (
+                    {!readOnly && faq.id && faq.id < 0 && (!helpful.voted || helpful.feedback) ? (
                       <div className="portal-faq-helpful-row">
                         {helpful.feedback ? (
                           <span className="portal-faq-thank-you" role="status">Thank you for your feedback!</span>
@@ -398,7 +403,7 @@ export function PostFAQSection({ postId, faqs, language }: Props) {
         </div>
       )}
 
-      {deleteQuestionId !== null && typeof document !== "undefined" ? createPortal(
+      {!readOnly && deleteQuestionId !== null && typeof document !== "undefined" ? createPortal(
         <ConfirmDialog
           open
           title="Delete question permanently?"
@@ -413,7 +418,7 @@ export function PostFAQSection({ postId, faqs, language }: Props) {
         document.body,
       ) : null}
 
-      {modalOpen ? createPortal((
+      {!readOnly && modalOpen ? createPortal((
         <div
           className="portal-ask-question-backdrop"
           role="presentation"

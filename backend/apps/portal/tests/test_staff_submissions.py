@@ -247,3 +247,32 @@ class StaffSubmissionTests(APITestCase):
         self.assertEqual(self.original.title_en, "First updated")
         next_item = self.create(self.document("original", "Next"), target_post_id=self.original.pk)
         self.assertEqual(next_item["content_version"], "1.04")
+
+
+    def test_stale_revision_requires_explicit_comparison_and_preserves_history(self):
+        item = self.create(self.document("original", "My draft"), target_post_id=self.original.pk)
+        submitted = self.act(item, "submit").data
+        self.original.title_en = "New live title"
+        self.original.save()
+        self.staff()
+        url = reverse("staff-submission-preview", args=[item["id"]])
+        preview = self.client.get(url).data
+        conflict = preview["revision_conflict"]
+        self.assertTrue(preview["preview_actions"]["can_rebase"])
+        self.assertFalse(preview["preview_actions"]["can_submit"])
+        self.assertIn("title_en", {field["key"] for field in conflict["fields"]})
+        body = {"revision": submitted["revision"], "action": "rebase",
+                "base_token": conflict["token"], "choices": {}}
+        endpoint = reverse("staff-submission-detail", args=[item["id"]])
+        self.assertEqual(self.client.patch(endpoint, body, format="json").status_code, 400)
+        body["choices"] = {field["key"]: "draft" for field in conflict["fields"]}
+        result = self.client.patch(endpoint, body, format="json")
+        self.assertEqual(result.status_code, 200, result.data)
+        self.assertEqual(result.data["status"], "draft")
+        self.assertEqual(result.data["content_version"], "1.02")
+        self.assertEqual(result.data["title"], "My draft")
+        self.assertIsNone(self.client.get(url).data["revision_conflict"])
+        self.assertTrue(StaffSubmissionEvent.objects.filter(submission_id=item["id"], action="submit").exists())
+        self.assertTrue(StaffSubmissionEvent.objects.filter(submission_id=item["id"], action="rebase").exists())
+        self.original.refresh_from_db()
+        self.assertEqual(self.original.title_en, "New live title")

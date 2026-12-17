@@ -1975,7 +1975,7 @@ export function PortalPostDetail({ category, previewItem, initialItem, previewTo
     if (post.requiredDocuments?.length || post.photoRequirements?.length || post.signatureRequirements?.length) jobShortcutKeys.push("requirements");
     if (post.relatedTools.length && isPortalCategoryEnabled("tools")) jobShortcutKeys.push("relatedTools");
     if (post.relatedVideos?.length) jobShortcutKeys.push("relatedVideos");
-    if (!previewItem) jobShortcutKeys.push("faqs");
+    if (!previewItem || post.faqs.some(faq=>faq.is_active !== false)) jobShortcutKeys.push("faqs");
   }
   const shortcutLabels = {
     en: { schemeDetails: "Details", schemeBenefits: "Benefits", schemeEligibility: "Eligibility", schemeApply: "Apply", admitCardDetails: "Admit Cards", resultDetails: "Results", content: "Content", toolWorkspace: "Tool", watchVideo: "Watch", faqs: "FAQs", instructions: "Instructions", relatedTools: "Tools", nav: category !== "jobs" ? "Post section shortcuts" : "Job section shortcuts", workflowCredentials: "Credentials", workflowDownload: category === "results" ? "Check Result" : "Download", examPattern: "Pattern", examSyllabus: "Syllabus", examInstructions: "Instructions", postDetails: "Post Details", qualification: "Qualification", examinationDetails: "Exams", importantDates: "Dates", importantLinks: "Links", requirements: "Documents", relatedVideo: "Video", relatedVideos: "Videos" },
@@ -3467,12 +3467,8 @@ export function PortalPostDetail({ category, previewItem, initialItem, previewTo
                       </section>
                     ) : null}
                 </>
-                {!previewItem ? (
-                  <>
-                    {post.comments_enabled !== false ? <PostCommentsSection postId={post.postId} language={language} /> : null}
-                    <div id={getShortcutTargetId("faqs")} data-job-shortcut-target><PostFAQSection postId={post.postId} faqs={post.faqs} language={language} /></div>
-                  </>
-                ) : null}
+                {!previewItem && post.comments_enabled !== false ? <PostCommentsSection postId={post.postId} language={language} /> : null}
+                {(!previewItem || post.faqs.some(faq=>faq.is_active !== false)) && <div id={getShortcutTargetId("faqs")} data-job-shortcut-target><PostFAQSection key={String(post.postId)+String(!!previewItem)} postId={post.postId} faqs={previewItem?post.faqs.filter(faq=>faq.is_active !== false):post.faqs} language={language} readOnly={!!previewItem}/></div>}
                 </>
               ) : (
                 <>
@@ -3664,7 +3660,7 @@ export function PortalPostDetail({ category, previewItem, initialItem, previewTo
           </div>
 
         </div>
-        {!previewItem && <div className={`portal portal-post-category-grid${(data.loading || post) && enabledCategoryCount > 0 && enabledCategoryCount <= 2 ? " post-detail-category-bottom" : ""}`}>
+        {<div className={`portal portal-post-category-grid${!previewItem && (data.loading || post) && enabledCategoryCount > 0 && enabledCategoryCount <= 2 ? " post-detail-category-bottom" : ""}`}>
           <CategoryGrid language={language as CategoryLanguage} />
         </div>}
         {post && !previewItem && isPortalCategoryEnabled("videos") ? <VideosSection mostViewed /> : null}

@@ -1,0 +1,171 @@
+"""Administrator-only staff registry and historical creator lookup."""
+from django.db import IntegrityError, transaction
+from django.db.models import Count
+from django.shortcuts import get_object_or_404
+from rest_framework.exceptions import ValidationError
+from rest_framework.response import Response
+from rest_framework.views import APIView
+
+from .models import AdminIdentity, PortalStaff, PortalStaffAudit, Post
+from .permissions import IsPortalAdmin
+from .staff_access import (
+    STAFF_CATEGORIES,
+    STAFF_PERMISSIONS,
+    valid_identity,
+    validate_grants,
+)
+from .statistics_auth import auth_account_page
+
+PAGE_SIZE = 15
+
+
+def page_number(value):
+    try:
+        if isinstance(value, bool):
+            raise ValueError()
+        page = int(value)
+        if str(page) != str(value) or not 1 <= page <= 100000:
+            raise ValueError()
+        return page
+    except (TypeError, ValueError) as exc:
+        raise ValidationError({"page": "Invalid page."}) from exc
+
+
+def account_name(request, identity, directory_page):
+    """Verify the selected existing account on the actual Auth directory page."""
+    result = auth_account_page(request.auth, page_number(directory_page))
+    if not result.get("available"):
+        raise ValidationError({"auth_user_id": "Auth directory unavailable. No staff access was changed."})
+    rows = [row for row in result.get("results", []) if str(row.get("id")) == identity]
+    if len(rows) != 1:
+        raise ValidationError({"auth_user_id": "Account not found on the selected Auth directory page."})
+    row = rows[0]
+    roles = row.get("roles")
+    if (row.get("is_active") is not True or row.get("email_verified") is not True
+            or not isinstance(roles, list) or any(not isinstance(role, str) for role in roles)
+            or "admin" in roles):
+        raise ValidationError({"auth_user_id": "Select an active verified non-admin Auth account."})
+    return " ".join(
+        value.strip() for key in ("first_name", "last_name")
+        if isinstance(value := row.get(key), str) and value.strip()
+    )[:240]
+
+
+def configuration(staff):
+    return {"is_active": staff.is_active, "permissions": staff.permissions, "categories": staff.categories}
+
+
+def staff_row(staff):
+    return {"auth_user_id": staff.auth_user_id, "display_name": staff.display_name,
+            **configuration(staff), "created_at": staff.created_at, "updated_at": staff.updated_at,
+            "auth_account_status": "not_checked", "feature_access_enabled": False}
+
+
+def audit(request, staff, action, before):
+    PortalStaffAudit.objects.create(
+        staff_auth_id=staff.auth_user_id, actor_auth_id=str(request.user.id),
+        action=action, before=before, after=configuration(staff),
+    )
+
+
+class PrivateAdminView(APIView):
+    permission_classes = (IsPortalAdmin,)
+
+    def finalize_response(self, request, response, *args, **kwargs):
+        result = super().finalize_response(request, response, *args, **kwargs)
+        result["Cache-Control"] = "private, no-store"
+        return result
+
+
+class AdminStaffRegistry(PrivateAdminView):
+    def get(self, request):
+        page = page_number(request.query_params.get("page", "1"))
+        staff = PortalStaff.objects.order_by("auth_user_id")
+        rows = list(staff[(page - 1) * PAGE_SIZE:page * PAGE_SIZE])
+        counts = dict(Post.objects.filter(owner_auth_id__in=[row.auth_user_id for row in rows])
+                      .order_by().values("owner_auth_id").annotate(total=Count("pk"))
+                      .values_list("owner_auth_id", "total"))
+        return Response({
+            "phase": 1, "feature_access_enabled": False,
+            "permissions": STAFF_PERMISSIONS, "categories": STAFF_CATEGORIES,
+            "total": staff.count(), "configured_active": staff.filter(is_active=True).count(),
+            "page": page, "page_size": PAGE_SIZE,
+            "rows": [{**staff_row(row), "created_posts": counts.get(row.auth_user_id, 0)} for row in rows],
+        })
+
+    def post(self, request):
+        data = request.data
+        if not isinstance(data, dict) or set(data) != {"auth_user_id", "auth_page"}:
+            raise ValidationError({"detail": "Provide an existing Auth account ID and its directory page."})
+        identity = data["auth_user_id"]
+        if not valid_identity(identity) or identity == str(request.user.id):
+            raise ValidationError({"auth_user_id": "Invalid staff identity."})
+        name = account_name(request, identity, data["auth_page"])
+        try:
+            with transaction.atomic():
+                staff = PortalStaff.objects.create(auth_user_id=identity, display_name=name)
+                audit(request, staff, "created", {})
+        except IntegrityError as exc:
+            raise ValidationError({"auth_user_id": "Staff profile already exists."}) from exc
+        return Response(staff_row(staff), status=201)
+
+
+class AdminStaffConfiguration(PrivateAdminView):
+    def patch(self, request, auth_user_id):
+        data = request.data
+        required = {"is_active", "permissions", "categories"}
+        if (not isinstance(data, dict) or not required <= set(data)
+                or set(data) - required - {"auth_page"}
+                or type(data["is_active"]) is not bool):
+            raise ValidationError({"detail": "Provide complete staff access configuration."})
+        permissions = validate_grants(data["permissions"], STAFF_PERMISSIONS, "permissions")
+        categories = validate_grants(data["categories"], STAFF_CATEGORIES, "categories")
+        name = None
+        if data["is_active"]:
+            if "auth_page" not in data:
+                raise ValidationError({"auth_page": "Verify the account before enabling access."})
+            name = account_name(request, auth_user_id, data["auth_page"])
+        with transaction.atomic():
+            staff = get_object_or_404(PortalStaff.objects.select_for_update(), pk=auth_user_id)
+            before = configuration(staff)
+            staff.is_active = data["is_active"]
+            staff.permissions = permissions
+            staff.categories = categories
+            if name is not None:
+                staff.display_name = name
+            staff.save()
+            if before != configuration(staff):
+                audit(request, staff, "configured", before)
+        return Response(staff_row(staff))
+
+
+class AdminPostCreators(PrivateAdminView):
+    """Existing Post.owner_auth_id is the original owner; never guess missing identities."""
+
+    def get(self, request):
+        page = page_number(request.query_params.get("page", "1"))
+        groups = Post.objects.order_by().values("owner_auth_id").annotate(total=Count("pk")).order_by("owner_auth_id")
+        rows = list(groups[(page - 1) * PAGE_SIZE:page * PAGE_SIZE])
+        ids = [row["owner_auth_id"] for row in rows if row["owner_auth_id"]]
+        staff = PortalStaff.objects.in_bulk(ids)
+        profiles = AdminIdentity.objects.in_bulk(ids)
+        for row in rows:
+            identity = row["owner_auth_id"]
+            member = staff.get(identity)
+            profile = profiles.get(identity)
+            row["display_name"] = (member.display_name if member else "") or (profile.full_name if profile else "")
+            row["staff_registered"] = member is not None
+        return Response({"page": page, "page_size": PAGE_SIZE, "total": groups.count(), "rows": rows})
+
+
+class AdminCreatorPosts(PrivateAdminView):
+    def get(self, request):
+        identity = request.query_params.get("auth_user_id")
+        if identity != "" and not valid_identity(identity):
+            raise ValidationError({"auth_user_id": "Provide a valid creator ID."})
+        page = page_number(request.query_params.get("page", "1"))
+        posts = Post.objects.filter(owner_auth_id=identity).order_by("-created_at", "-pk")
+        rows = list(posts.values("id", "title_en", "slug", "category__slug", "status",
+                                 "is_active", "created_at", "published_at")[(page - 1) * PAGE_SIZE:page * PAGE_SIZE])
+        return Response({"owner_auth_id": identity, "page": page, "page_size": PAGE_SIZE,
+                         "total": posts.count(), "rows": rows})

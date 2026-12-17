@@ -2365,3 +2365,24 @@ class NotificationCollectionControl(models.Model):
     current_source = models.CharField(max_length=200, blank=True)
     reports = models.JSONField(default=list, blank=True)
     last_error = models.CharField(max_length=200, blank=True)
+
+
+class PortalStaff(TimestampedModel):
+    """Local access configuration, independent of Auth account and post lifetimes."""
+
+    auth_user_id = models.CharField(max_length=128, primary_key=True)
+    display_name = models.CharField(max_length=240, blank=True)
+    is_active = models.BooleanField(default=False)
+    permissions = models.JSONField(default=list, blank=True)
+    categories = models.JSONField(default=list, blank=True)
+
+
+class PortalStaffAudit(models.Model):
+    """Historical configuration changes; identifiers intentionally are not foreign keys."""
+
+    staff_auth_id = models.CharField(max_length=128, db_index=True)
+    actor_auth_id = models.CharField(max_length=128)
+    action = models.CharField(max_length=16)
+    before = models.JSONField(default=dict)
+    after = models.JSONField(default=dict)
+    created_at = models.DateTimeField(auto_now_add=True)

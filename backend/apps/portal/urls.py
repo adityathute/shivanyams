@@ -21,6 +21,12 @@ from .post_transfer import (
     PostTransferExport,
     PostTransferImport,
 )
+from .staff_management import (
+    AdminCreatorPosts,
+    AdminPostCreators,
+    AdminStaffConfiguration,
+    AdminStaffRegistry,
+)
 from .statistics_auth import AdminAuthAccountRecords
 from .statistics_records import AdminStatisticsRecords
 from .views import (
@@ -159,6 +165,10 @@ urlpatterns = [
     path("admin/statistics/records/", AdminStatisticsRecords.as_view(), name="admin-statistics-records"),
     path("admin/statistics/auth-accounts/", AdminAuthAccountRecords.as_view(), name="admin-statistics-auth-accounts"),
     path("admin/post-listing/", AdminPostListing.as_view(), name="admin-post-listing"),
+    path("admin/staff/", AdminStaffRegistry.as_view(), name="admin-staff-registry"),
+    path("admin/staff/<str:auth_user_id>/", AdminStaffConfiguration.as_view(), name="admin-staff-configuration"),
+    path("admin/post-creators/", AdminPostCreators.as_view(), name="admin-post-creators"),
+    path("admin/post-creators/posts/", AdminCreatorPosts.as_view(), name="admin-creator-posts"),
     path("admin/content-revision/", AdminContentRevision.as_view(), name="admin-content-revision"),
     path("admin/shares/", AdminSharesAnalytics.as_view(), name="admin-shares-analytics"),
     path("admin/content-notifications/", AdminContentNotifications.as_view(), name="admin-content-notifications"),

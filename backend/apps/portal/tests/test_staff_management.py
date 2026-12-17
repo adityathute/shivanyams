@@ -1,0 +1,109 @@
+from unittest.mock import patch
+
+from django.urls import reverse
+from rest_framework.test import APITestCase
+
+from apps.portal.authentication import ExternalAuthUser
+from apps.portal.models import Category, PortalStaff, PortalStaffAudit, Post, PostVersion
+from apps.portal.staff_access import configured_grants
+
+DIRECTORY = {
+    "available": True,
+    "results": [{"id": "staff-1", "first_name": "Staff", "last_name": "One",
+                 "is_active": True, "email_verified": True, "roles": ["user"]}],
+}
+
+
+class StaffManagementTests(APITestCase):
+    def setUp(self):
+        self.client.force_authenticate(user=ExternalAuthUser("admin", {"roles": ["admin"]}))
+        self.registry = reverse("admin-staff-registry")
+        self.config = reverse("admin-staff-configuration", kwargs={"auth_user_id": "staff-1"})
+
+    def add_staff(self):
+        with patch("apps.portal.staff_management.auth_account_page", return_value=DIRECTORY):
+            response = self.client.post(self.registry, {"auth_user_id": "staff-1", "auth_page": 1}, format="json")
+        self.assertEqual(response.status_code, 201)
+        return response
+
+    def test_create_defaults_off_and_audit(self):
+        response = self.add_staff()
+        self.assertFalse(response.data["is_active"])
+        self.assertFalse(response.data["feature_access_enabled"])
+        self.assertEqual(response.data["permissions"], [])
+        self.assertEqual(response.data["categories"], [])
+        self.assertEqual(PortalStaffAudit.objects.get().actor_auth_id, "admin")
+
+    def test_configuration_and_revocation(self):
+        self.add_staff()
+        grants = {"is_active": True, "permissions": ["posts.create"], "categories": ["jobs"], "auth_page": 1}
+        with patch("apps.portal.staff_management.auth_account_page", return_value=DIRECTORY):
+            response = self.client.patch(self.config, grants, format="json")
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(response.data["feature_access_enabled"])
+        self.assertEqual(configured_grants(PortalStaff.objects.get()), (["posts.create"], ["jobs"]))
+        response = self.client.patch(self.config, {**grants, "is_active": False}, format="json")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(configured_grants(PortalStaff.objects.get()), ([], []))
+        self.assertEqual(PortalStaffAudit.objects.count(), 3)
+
+    def test_privileged_unknown_or_duplicate_grants_rejected(self):
+        self.add_staff()
+        for permissions in (["posts.publish"], ["staff.manage"], ["posts.create", "posts.create"], [True]):
+            response = self.client.patch(self.config, {"is_active": False, "permissions": permissions,
+                                                        "categories": ["jobs"]}, format="json")
+            self.assertEqual(response.status_code, 400)
+        self.assertEqual(PortalStaffAudit.objects.count(), 1)
+
+    def test_directory_missing_account_cannot_enable(self):
+        self.add_staff()
+        with patch("apps.portal.staff_management.auth_account_page", return_value={"available": True, "results": []}):
+            response = self.client.patch(self.config, {"is_active": True, "permissions": ["posts.create"],
+                                                        "categories": ["jobs"], "auth_page": 1}, format="json")
+        self.assertEqual(response.status_code, 400)
+        self.assertFalse(PortalStaff.objects.get().is_active)
+
+    def test_cannot_register_admin_account(self):
+        with patch("apps.portal.staff_management.auth_account_page", return_value={
+            "available": True, "results": [{**DIRECTORY["results"][0], "roles": ["admin"]}],
+        }):
+            response = self.client.post(self.registry, {"auth_user_id": "staff-1", "auth_page": 1}, format="json")
+        self.assertEqual(response.status_code, 400)
+        self.assertFalse(PortalStaff.objects.exists())
+
+    def test_existing_admin_and_staff_posts_keep_original_creator(self):
+        self.add_staff()
+        category = Category.objects.create(name_en="Jobs", slug="jobs")
+        admin_post = Post.objects.create(category=category, owner_auth_id="admin", title_en="Admin post", slug="admin-post")
+        staff_post = Post.objects.create(category=category, owner_auth_id="staff-1", title_en="Staff post", slug="staff-post")
+        version = PostVersion.objects.create(post=staff_post, version_number=1, created_by_auth_id="admin", payload={})
+        response = self.client.get(reverse("admin-post-creators"))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual({row["owner_auth_id"]: row["total"] for row in response.data["rows"]},
+                         {"admin": 1, "staff-1": 1})
+        response = self.client.get(reverse("admin-creator-posts"), {"auth_user_id": "staff-1"})
+        self.assertEqual([row["id"] for row in response.data["rows"]], [staff_post.pk])
+        self.assertEqual(self.client.get(self.registry).data["rows"][0]["created_posts"], 1)
+        self.assertEqual(self.client.delete(self.config).status_code, 405)
+        # Even direct registry removal cannot cascade to content or attribution.
+        PortalStaff.objects.get().delete()
+        self.assertTrue(Post.objects.filter(pk=admin_post.pk, owner_auth_id="admin").exists())
+        self.assertTrue(Post.objects.filter(pk=staff_post.pk, owner_auth_id="staff-1").exists())
+        self.assertTrue(PostVersion.objects.filter(pk=version.pk, created_by_auth_id="admin").exists())
+        self.assertEqual(PortalStaffAudit.objects.count(), 1)
+
+    def test_staff_cannot_access_admin_or_publish(self):
+        self.add_staff()
+        PortalStaff.objects.filter(pk="staff-1").update(is_active=True, permissions=["posts.create"], categories=["jobs"])
+        self.client.force_authenticate(user=ExternalAuthUser("staff-1", {"roles": ["user"]}))
+        for url in (self.registry, reverse("admin-post-creators"), reverse("admin-creator-posts"),
+                    reverse("admin-post-listing"), reverse("admin-content-list", kwargs={"kind": "jobs"})):
+            self.assertEqual(self.client.get(url).status_code, 403)
+        self.assertEqual(self.client.patch(self.config, {}, format="json").status_code, 403)
+        self.assertEqual(self.client.post(reverse("admin-post-review", kwargs={"post_id": 1}),
+                                          {"status": "published"}, format="json").status_code, 403)
+
+    def test_bad_stored_permissions_fail_closed(self):
+        self.add_staff()
+        PortalStaff.objects.filter(pk="staff-1").update(is_active=True, permissions=["posts.publish"], categories=["jobs"])
+        self.assertEqual(configured_grants(PortalStaff.objects.get()), ([], []))

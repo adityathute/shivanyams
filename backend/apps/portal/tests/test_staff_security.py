@@ -118,3 +118,13 @@ class StaffSecurityTests(APITestCase):
         data = self.client.get(reverse("staff-dashboard")).data
         self.assertEqual(data["configured_permissions"], [])
         self.assertEqual(self.client.post(reverse("staff-submissions"), {"document": self.document()}, format="json").status_code, 403)
+
+    def test_approval_requires_exact_submitted_snapshot(self):
+        item = self.create()
+        submitted = self.act(item, "submit").data
+        altered = self.document()
+        altered["post"]["title_en"] = "Altered before approval"
+        StaffSubmission.objects.filter(pk=item["id"]).update(document=altered)
+        response = self.act(submitted, "approve", admin=True)
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(StaffSubmission.objects.get(pk=item["id"]).status, "pending_review")

@@ -225,7 +225,7 @@ class StaffRevisionTargets(PrivateStaffView):
         if "posts.edit_own" in grants:
             scope |= Q(owner_auth_id=staff.auth_user_id)
         if "posts.edit_others" in grants:
-            scope |= Q(status=Post.Status.PUBLISHED, published_at__isnull=False, is_active=True)
+            scope |= Q(status=Post.Status.PUBLISHED, published_at__isnull=False, is_active=True) & ~Q(owner_auth_id=staff.auth_user_id)
         posts = Post.objects.filter(scope, category__slug__in=categories, category__is_active=True)
         if term:
             posts = posts.filter(Q(title_en__icontains=term) | Q(slug__icontains=term))
@@ -399,6 +399,10 @@ class AdminStaffSubmissionDetail(PrivateAdminView):
                     raise ValidationError({"action": "Invalid review transition."})
                 if action in ("request_changes", "reject") and not note.strip():
                     raise ValidationError({"note": "Provide feedback for the staff member."})
+                if action == "approve":
+                    submitted = item.events.filter(action="submit", revision=item.revision).first()
+                    if submitted is None or submitted.document != item.document:
+                        raise ValidationError({"detail": "Submitted snapshot no longer matches. Request a new submission."})
                 if action == "publish":
                     post = publish(request, item)
                     item.published_post_id = post.pk

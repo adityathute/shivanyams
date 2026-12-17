@@ -1,6 +1,6 @@
 """Administrator-only staff registry and historical creator lookup."""
 from django.db import IntegrityError, transaction
-from django.db.models import Count
+from django.db.models import Count, Q
 from django.shortcuts import get_object_or_404
 from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
@@ -89,6 +89,14 @@ class AdminStaffRegistry(PrivateAdminView):
             "phase": 1, "feature_access_enabled": False,
             "permissions": STAFF_PERMISSIONS, "categories": STAFF_CATEGORIES,
             "total": staff.count(), "configured_active": staff.filter(is_active=True).count(),
+            "post_counts": Post.objects.filter(owner_auth_id__in=staff.values("auth_user_id")).aggregate(
+                total=Count("pk"),
+                drafts=Count("pk", filter=Q(status=Post.Status.DRAFT)),
+                pending=Count("pk", filter=Q(status=Post.Status.PENDING_REVIEW)),
+                approved=Count("pk", filter=Q(status=Post.Status.APPROVED)),
+                published=Count("pk", filter=Q(status=Post.Status.PUBLISHED)),
+                returned=Count("pk", filter=Q(status=Post.Status.CHANGES_REQUESTED)),
+            ),
             "page": page, "page_size": PAGE_SIZE,
             "rows": [{**staff_row(row), "created_posts": counts.get(row.auth_user_id, 0)} for row in rows],
         })
@@ -169,3 +177,54 @@ class AdminCreatorPosts(PrivateAdminView):
                                  "is_active", "created_at", "published_at")[(page - 1) * PAGE_SIZE:page * PAGE_SIZE])
         return Response({"owner_auth_id": identity, "page": page, "page_size": PAGE_SIZE,
                          "total": posts.count(), "rows": rows})
+
+
+class AdminStaffAccounts(PrivateAdminView):
+    """Expose eligible accounts from the same directory pages used to verify grants."""
+
+    def get(self, request):
+        page = page_number(request.query_params.get("page", "1"))
+        result = auth_account_page(request.auth, page)
+        if not result.get("available"):
+            return Response({"available": False, "reason": result.get("reason") or "Auth directory unavailable.",
+                             "page": page, "has_next": False, "rows": []})
+        rows = []
+        for row in result.get("results", []):
+            identity = str(row.get("id") or "")
+            roles = row.get("roles")
+            if (not valid_identity(identity) or identity == str(request.user.id)
+                    or row.get("is_active") is not True or row.get("email_verified") is not True
+                    or not isinstance(roles, list) or any(not isinstance(role, str) for role in roles)
+                    or "admin" in roles):
+                continue
+            name = " ".join(value.strip() for key in ("first_name", "last_name")
+                            if isinstance(value := row.get(key), str) and value.strip())
+            rows.append({"auth_user_id": identity, "display_name": name[:240],
+                         "email": str(row.get("email") or "")[:254]})
+        registered = set(PortalStaff.objects.filter(auth_user_id__in=[row["auth_user_id"] for row in rows])
+                         .values_list("auth_user_id", flat=True))
+        for row in rows:
+            row["registered"] = row["auth_user_id"] in registered
+        return Response({"available": True, "page": page, "has_next": bool(result.get("has_next")), "rows": rows})
+
+
+class AdminStaffActivity(PrivateAdminView):
+    def get(self, request):
+        page = page_number(request.query_params.get("page", "1"))
+        events = PortalStaffAudit.objects.order_by("-created_at", "-pk")
+        identity = request.query_params.get("auth_user_id")
+        if identity is not None:
+            if not valid_identity(identity):
+                raise ValidationError({"auth_user_id": "Invalid staff identity."})
+            events = events.filter(staff_auth_id=identity)
+        rows = list(events.values("id", "staff_auth_id", "actor_auth_id", "action", "before", "after", "created_at")
+                    [(page - 1) * PAGE_SIZE:page * PAGE_SIZE])
+        ids = {row[key] for row in rows for key in ("staff_auth_id", "actor_auth_id")}
+        staff = PortalStaff.objects.in_bulk(ids)
+        profiles = AdminIdentity.objects.in_bulk(ids)
+        for row in rows:
+            for key, label in (("staff_auth_id", "staff_name"), ("actor_auth_id", "actor_name")):
+                member = staff.get(row[key])
+                profile = profiles.get(row[key])
+                row[label] = (member.display_name if member else "") or (profile.full_name if profile else "")
+        return Response({"page": page, "page_size": PAGE_SIZE, "total": events.count(), "rows": rows})

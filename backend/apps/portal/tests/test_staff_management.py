@@ -113,3 +113,41 @@ class StaffManagementTests(APITestCase):
         self.add_staff()
         PortalStaff.objects.filter(pk="staff-1").update(is_active=True, permissions=["posts.publish"], categories=["jobs"])
         self.assertEqual(configured_grants(PortalStaff.objects.get()), ([], []))
+
+    def test_directory_eligible_accounts_and_registered_status(self):
+        self.add_staff()
+        eligible = DIRECTORY["results"][0]
+        directory = {"available": True, "has_next": True, "results": [
+            eligible, {**eligible, "id": "staff-2"},
+            {**eligible, "id": "admin-2", "roles": ["admin"]},
+            {**eligible, "id": "inactive", "is_active": False},
+            {**eligible, "id": "unverified", "email_verified": False},
+        ]}
+        with patch("apps.portal.staff_management.auth_account_page", return_value=directory) as fetch:
+            response = self.client.get(reverse("admin-staff-accounts"), {"page": 2})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(fetch.call_args.args[1], 2)
+        self.assertTrue(response.data["has_next"])
+        self.assertEqual({row["auth_user_id"]: row["registered"] for row in response.data["rows"]},
+                         {"staff-1": True, "staff-2": False})
+
+    def test_directory_unavailable_is_not_empty_success(self):
+        with patch("apps.portal.staff_management.auth_account_page", return_value={"available": False}):
+            response = self.client.get(reverse("admin-staff-accounts"))
+        self.assertFalse(response.data["available"])
+        self.assertEqual(response.data["rows"], [])
+
+    def test_staff_statistics_and_audit_are_private(self):
+        self.add_staff()
+        category = Category.objects.create(name_en="Jobs", slug="jobs")
+        Post.objects.create(category=category, owner_auth_id="staff-1", title_en="Draft", slug="staff-draft")
+        Post.objects.create(category=category, owner_auth_id="admin", title_en="Admin", slug="admin-draft")
+        self.assertEqual(self.client.get(self.registry).data["post_counts"]["total"], 1)
+        activity = reverse("admin-staff-activity")
+        response = self.client.get(activity, {"auth_user_id": "staff-1"})
+        self.assertEqual(response.data["total"], 1)
+        self.assertEqual(response.data["rows"][0]["action"], "created")
+        self.assertIn("no-store", response["Cache-Control"])
+        self.client.force_authenticate(user=ExternalAuthUser("staff-1", {"roles": ["user"]}))
+        for url in (activity, reverse("admin-staff-accounts")):
+            self.assertEqual(self.client.get(url).status_code, 403)

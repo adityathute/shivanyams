@@ -1,77 +1,272 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "shivanya-auth";
-import { ArrowLeftIcon, UsersIcon } from "shivanya-ui";
+import { ArrowLeftIcon, CloseIcon, PlusIcon, RefreshIcon, UsersIcon } from "shivanya-ui";
 import { AdminLoadingSkeleton } from "../../../components/admin/AdminLoadingSkeleton";
+import { API_URL } from "../../../components/portal/category/CategoryGrid";
+import { adminFetch } from "../admin-utils";
 import "../../../styles/legacy/app/admin/admin.css";
 import "../../../styles/legacy/app/admin/staff/staff.css";
 
-const PLANNED_ROLES = [
-  { name: "Owner", scope: "Full system access" },
-  { name: "Admin", scope: "Website administration" },
-  { name: "Editor", scope: "Create, edit and review posts" },
-  { name: "Publisher", scope: "Approve and publish posts" },
-  { name: "Moderator", scope: "Manage comments, questions and reports" },
-  { name: "Content Collector", scope: "Collect notifications and prepare JSON" },
-] as const;
+type Grants = { is_active: boolean; permissions: string[]; categories: string[] };
+type Staff = Grants & { auth_user_id: string; display_name: string; created_posts: number };
+type Page<T> = { page: number; page_size: number; total: number; rows: T[] };
+type Registry = Page<Staff> & { configured_active: number; permissions: string[]; categories: string[]; post_counts: Record<string, number> };
+type Creator = { owner_auth_id: string; display_name: string; staff_registered: boolean; total: number };
+type CreatorPost = { id: number; title_en: string; slug: string; category__slug: string; status: string; is_active: boolean; created_at: string };
+type Account = { auth_user_id: string; display_name: string; email: string; registered: boolean };
+type Directory = { available: boolean; reason?: string; page: number; has_next: boolean; rows: Account[] };
+type Activity = { id: number; staff_auth_id: string; staff_name: string; actor_auth_id: string; actor_name: string; action: string; before: Partial<Grants>; after: Grants; created_at: string };
+
+const PERMISSION_LABELS: Record<string, string> = {
+  "posts.create": "Add new posts", "posts.edit_own": "Edit own posts", "posts.edit_others": "Edit other staff posts",
+  "posts.import": "Import JSON / ZIP", "posts.delete_own_drafts": "Delete own unpublished drafts", "posts.submit": "Submit for review",
+  "posts.export": "Export permitted posts", "content_hub.access": "Access Content Hub",
+  "tags.manage": "Manage tags", "contact.manage": "Manage contact messages", "comments.manage": "Manage comments",
+  "questions.manage": "Manage questions", "reports.manage": "Manage reports", "statistics.website": "View website statistics",
+};
+
+const TABS = ["Staff", "Post creators", "Activity"] as const;
+type Tab = typeof TABS[number];
+
+function label(value: string) {
+  return value.replaceAll("_", " ").replaceAll("-", " ").replace(/\b\w/g, letter => letter.toUpperCase());
+}
+function dateLabel(value: string) { return new Date(value).toLocaleString(); }
+function identityLabel(name: string, id: string) { return name || (id ? "Account " + id : "Unknown creator"); }
+function errorMessage(error: unknown) { return error instanceof Error ? error.message : "Request failed."; }
+
+async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
+  const response = await adminFetch(API_URL + "/admin/" + path, options);
+  const data = await response.json().catch(() => null);
+  if (!response.ok || !data) {
+    const detail = data && typeof data === "object" ? Object.entries(data).map(([key, value]) => key + ": " + (Array.isArray(value) ? value.join(", ") : String(value))).join("; ") : "";
+    throw new Error(detail || "Request failed (" + response.status + ").");
+  }
+  return data as T;
+}
+
+function usePage<T>(path: string | null, revision: number) {
+  const key = path === null ? null : path + "#" + revision;
+  const [result, setResult] = useState<{ key: string; data: T | null; error: string } | null>(null);
+  useEffect(() => {
+    if (path === null || key === null) return;
+    const controller = new AbortController();
+    request<T>(path, { signal: controller.signal }).then(data => {
+      if (!controller.signal.aborted) setResult({ key, data, error: "" });
+    }).catch(error => {
+      if (!controller.signal.aborted) setResult({ key, data: null, error: errorMessage(error) });
+    });
+    return () => controller.abort();
+  }, [path, key]);
+  const current = result?.key === key ? result : null;
+  return { data: current?.data ?? null, error: current?.error ?? "", loading: key !== null && !current };
+}
+
+function Pagination({ page, total, size = 15, onPage }: { page: number; total: number; size?: number; onPage: (page: number) => void }) {
+  const last = Math.max(1, Math.ceil(total / size));
+  return <div className="admin-table-footer staff-pagination">
+    <span>{total === 0 ? "0" : Math.min(total, (page - 1) * size + 1) + "–" + Math.min(total, page * size)} of {total}</span>
+    <div className="admin-pagination">
+      <button type="button" disabled={page <= 1} onClick={() => onPage(page - 1)}>Previous</button>
+      <span>Page {page} of {last}</span>
+      <button type="button" disabled={page >= last} onClick={() => onPage(page + 1)}>Next</button>
+    </div>
+  </div>;
+}
+
+function LoadingState({ loading, error }: { loading: boolean; error: string }) {
+  return error ? <div className="admin-error" role="alert">{error}</div> : loading ? <AdminLoadingSkeleton /> : null;
+}
+
+function AccountPicker({ target, page, revision, onPage, selected, onSelect, enabled }: {
+  target?: string; page: number; revision: number; onPage: (page: number) => void;
+  selected: Account | null; onSelect: (account: Account) => void; enabled: boolean;
+}) {
+  const state = usePage<Directory>(enabled ? "staff/accounts/?page=" + page : null, revision);
+  if (!enabled) return null;
+  const data = state.data;
+  const rows = data?.rows.filter(row => target ? row.auth_user_id === target : !row.registered) ?? [];
+  return <section className="staff-account-picker">
+    <h3>{target ? "Verify existing account" : "Choose an existing Auth account"}</h3>
+    <p>Only active, email-verified non-administrator accounts are eligible. Browse directory pages to find the account.</p>
+    <LoadingState loading={state.loading} error={state.error} />
+    {data && !data.available && <div className="admin-error" role="alert">{data.reason || "Auth directory unavailable."}</div>}
+    {data?.available && <>
+      {rows.length === 0 && <p>No matching eligible accounts on this directory page.</p>}
+      {rows.map(row => <label className="staff-account-option" key={row.auth_user_id}>
+        <input type="radio" name="staff-auth-account" checked={selected?.auth_user_id === row.auth_user_id} onChange={() => onSelect(row)} />
+        <span><strong>{identityLabel(row.display_name, row.auth_user_id)}</strong><small>{row.email}</small></span>
+      </label>)}
+      <div className="staff-directory-pagination">
+        <button type="button" className="admin-secondary-button" disabled={page === 1} onClick={() => onPage(page - 1)}>Previous</button>
+        <span>Directory page {page}</span>
+        <button type="button" className="admin-secondary-button" disabled={!data.has_next} onClick={() => onPage(page + 1)}>Next</button>
+      </div>
+    </>}
+  </section>;
+}
+
+function toggleValue(values: string[], value: string) { return values.includes(value) ? values.filter(item => item !== value) : [...values, value]; }
 
 export default function StaffPage() {
   const { user, loading } = useAuth();
   const router = useRouter();
   const isAdmin = user?.roles?.includes("admin") === true;
+  const [tab, setTab] = useState<Tab>("Staff");
+  const [revision, setRevision] = useState(0);
+  const [staffPage, setStaffPage] = useState(1);
+  const [creatorPage, setCreatorPage] = useState(1);
+  const [activityPage, setActivityPage] = useState(1);
+  const [postPage, setPostPage] = useState(1);
+  const [creator, setCreator] = useState<{ id: string; name: string } | null>(null);
+  const [activityFilter, setActivityFilter] = useState<string | null>(null);
+  const [mode, setMode] = useState<"add" | "edit" | null>(null);
+  const [member, setMember] = useState<Staff | null>(null);
+  const [draft, setDraft] = useState<Grants>({ is_active: false, permissions: [], categories: [] });
+  const [directoryPage, setDirectoryPage] = useState(1);
+  const [account, setAccount] = useState<Account | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [mutationError, setMutationError] = useState("");
+  const [notice, setNotice] = useState("");
+  const dialog = useRef<HTMLDialogElement>(null);
+  const saving = useRef(false);
+  const registry = usePage<Registry>(isAdmin ? "staff/?page=" + staffPage : null, revision);
+  const creators = usePage<Page<Creator>>(isAdmin && tab === "Post creators" && !creator ? "post-creators/?page=" + creatorPage : null, revision);
+  const posts = usePage<Page<CreatorPost>>(isAdmin && tab === "Post creators" && creator ? "post-creators/posts/?auth_user_id=" + encodeURIComponent(creator.id) + "&page=" + postPage : null, revision);
+  const activity = usePage<Page<Activity>>(isAdmin && tab === "Activity" ? "staff/activity/?page=" + activityPage + (activityFilter === null ? "" : "&auth_user_id=" + encodeURIComponent(activityFilter)) : null, revision);
 
-  useEffect(() => {
-    if (!loading && !isAdmin) router.replace("/");
-  }, [loading, isAdmin, router]);
+  useEffect(() => { if (!loading && !isAdmin) router.replace("/"); }, [loading, isAdmin, router]);
+
+  function openEditor(row?: Staff) {
+    setMode(row ? "edit" : "add");
+    setMember(row ?? null);
+    setDraft(row ? { is_active: row.is_active, permissions: [...row.permissions], categories: [...row.categories] } : { is_active: false, permissions: [], categories: [] });
+    setDirectoryPage(1); setAccount(null); setMutationError(""); setNotice("");
+    dialog.current?.showModal();
+  }
+
+  function closeEditor() { if (!saving.current) dialog.current?.close(); }
+  function viewPosts(id: string, name: string) { setCreator({ id, name }); setPostPage(1); setTab("Post creators"); }
+  function viewActivity(id: string) { setActivityFilter(id); setActivityPage(1); setTab("Activity"); }
+
+  async function save() {
+    if (saving.current || !mode) return;
+    if (mode === "add" && !account) return;
+    if (mode === "edit" && (!member || (draft.is_active && account?.auth_user_id !== member.auth_user_id))) return;
+    saving.current = true; setBusy(true); setMutationError("");
+    try {
+      const adding = mode === "add";
+      await request(adding ? "staff/" : "staff/" + encodeURIComponent(member!.auth_user_id) + "/", {
+        method: adding ? "POST" : "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(adding ? { auth_user_id: account!.auth_user_id, auth_page: directoryPage } :
+          { ...draft, ...(draft.is_active ? { auth_page: directoryPage } : {}) }),
+      });
+      setNotice(adding ? "Staff added with all access disabled." : "Staff configuration saved.");
+      dialog.current?.close();
+      setRevision(value => value + 1);
+    } catch (error) { setMutationError(errorMessage(error)); }
+    finally { saving.current = false; setBusy(false); }
+  }
 
   if (loading) return <AdminLoadingSkeleton fullPage />;
   if (!isAdmin) return null;
+
+  const data = registry.data;
+  const counts = data?.post_counts;
+  const metrics = [
+    ["Total staff", data?.total], ["Configured active", data?.configured_active],
+    ["Inactive staff", data ? data.total - data.configured_active : undefined],
+    ["Staff posts", counts?.total], ["Under review", counts?.pending], ["Published posts", counts?.published],
+  ] as const;
 
   return (
     <main className="admin-page staff-admin">
       <div className="admin-shell">
         <header className="admin-topbar">
-          <div>
-            <span className="admin-eyebrow">SHIVANYAMS TEAM MANAGEMENT</span>
-            <h1>Staff</h1>
-            <p>Prepare role-based access for your website team.</p>
-          </div>
+          <div><span className="admin-eyebrow">SHIVANYAMS TEAM MANAGEMENT</span><h1>Staff</h1><p>Manage staff permissions, post ownership and activity.</p></div>
           <div className="admin-top-actions staff-header-actions">
             <Link href="/admin" className="admin-secondary-button"><ArrowLeftIcon size={16} /><span>Back to dashboard</span></Link>
+            <button type="button" className="admin-secondary-button" disabled={busy} onClick={() => setRevision(value => value + 1)}><RefreshIcon size={16} /><span>Refresh</span></button>
+            <button type="button" className="admin-primary-button" disabled={busy || !data} onClick={() => openEditor()}><PlusIcon size={16} /> Add Staff</button>
           </div>
         </header>
-
-        <section className="admin-post-panel">
-          <div className="admin-panel-heading">
-            <div>
-              <h2 className="staff-panel-title"><UsersIcon size={18} /> Staff management</h2>
-              <p>Setup pending — staff invitations and role assignment are not enabled.</p>
-            </div>
-          </div>
-          <div className="staff-panel-copy">
-            <p>Staff accounts will use Shivanya Auth. No staff permissions are granted from this page. Account invitations, activation, category permissions and activity history require a separate implementation with backend authorization.</p>
-          </div>
+        <div className="staff-metrics">
+          {metrics.map(([name, value]) => <div className="staff-metric" key={name}><span>{name}</span><strong>{value ?? "—"}</strong></div>)}
+        </div>
+        <p className="staff-access-note">Permission configuration only. Staff editorial and publishing access is not enabled yet. Configured active does not mean an Auth account has been verified recently.</p>
+        {notice && <p className="staff-notice" role="status">{notice}</p>}
+        <section className="admin-post-panel staff-content-panel">
+          <nav className="staff-tabs" aria-label="Staff management sections">
+            {TABS.map(item => <button type="button" key={item} aria-pressed={tab === item} onClick={() => { setTab(item); if (item === "Post creators") setCreator(null); if (item === "Activity") { setActivityFilter(null); setActivityPage(1); } }}>{item}</button>)}
+          </nav>
+          {tab === "Staff" && <>
+            <div className="admin-panel-heading"><div><h2 className="staff-panel-title"><UsersIcon size={18} /> Staff members</h2><p>Manage existing accounts. Deactivation never deletes posts.</p></div></div>
+            <LoadingState loading={registry.loading} error={registry.error} />
+            {data && <>
+              {data.rows.length === 0 ? <div className="admin-empty">No staff on this page. Add an existing verified Auth account to get started.</div> :
+                <div className="admin-table-wrap staff-table-wrap" role="region" aria-label="Staff members" tabIndex={0}><table className="admin-post-table staff-table">
+                  <thead><tr>{["Staff member", "Configuration", "Permissions", "Categories", "Created posts", "Actions"].map(value => <th key={value} scope="col">{value}</th>)}</tr></thead>
+                  <tbody>{data.rows.map(row => <tr key={row.auth_user_id}><td><strong>{identityLabel(row.display_name, row.auth_user_id)}</strong><small>{row.auth_user_id}</small></td><td><span className="staff-status" data-active={row.is_active}>{row.is_active ? "Configured active" : "Inactive"}</span></td><td>{row.permissions.length}</td><td>{row.categories.length}</td><td>{row.created_posts}</td><td><div className="staff-row-actions"><button type="button" className="admin-secondary-button" onClick={() => openEditor(row)}>Manage</button><button type="button" className="admin-secondary-button" onClick={() => viewPosts(row.auth_user_id, row.display_name)}>Posts</button><button type="button" className="admin-secondary-button" onClick={() => viewActivity(row.auth_user_id)}>Activity</button></div></td></tr>)}</tbody>
+                </table></div>}
+              <Pagination page={data.page} total={data.total} onPage={setStaffPage} />
+            </>}
+          </>}
+          {tab === "Post creators" && <>
+            <div className="admin-panel-heading"><div><h2>{creator ? identityLabel(creator.name, creator.id) : "Post creators"}</h2><p>{creator ? "Posts attributed to this original owner." : "Includes existing administrator posts and historical account IDs."}</p></div>{creator && <button type="button" className="admin-secondary-button" onClick={() => setCreator(null)}><ArrowLeftIcon size={16} /> All creators</button>}</div>
+            {creator ? <>
+              <LoadingState loading={posts.loading} error={posts.error} />
+              {posts.data && <>
+                {posts.data.rows.length === 0 ? <div className="admin-empty">No attributed posts on this page.</div> :
+                  <div className="admin-table-wrap staff-table-wrap" role="region" aria-label="Creator posts" tabIndex={0}><table className="admin-post-table staff-table"><thead><tr>{["Post", "Category", "Status", "Created", "Action"].map(value => <th key={value} scope="col">{value}</th>)}</tr></thead><tbody>
+                    {posts.data.rows.map(row => <tr key={row.id}><td><strong>{row.title_en}</strong><small>/{row.slug}</small></td><td>{label(row.category__slug)}</td><td>{label(row.status)}{!row.is_active && " · Inactive"}</td><td>{dateLabel(row.created_at)}</td><td><Link className="admin-secondary-button" href={"/admin/edit-post/" + encodeURIComponent(row.category__slug) + "/" + encodeURIComponent(row.slug)}>View / edit</Link></td></tr>)}
+                  </tbody></table></div>}
+                <Pagination page={posts.data.page} total={posts.data.total} onPage={setPostPage} />
+              </>}
+            </> : <>
+              <LoadingState loading={creators.loading} error={creators.error} />
+              {creators.data && <>
+                {creators.data.rows.length === 0 ? <div className="admin-empty">No creator records on this page.</div> :
+                  <div className="admin-table-wrap staff-table-wrap" role="region" aria-label="Post creators" tabIndex={0}><table className="admin-post-table staff-table"><thead><tr>{["Creator", "Registry", "Created posts", "Action"].map(value => <th key={value} scope="col">{value}</th>)}</tr></thead><tbody>
+                    {creators.data.rows.map(row => <tr key={row.owner_auth_id}><td><strong>{identityLabel(row.display_name, row.owner_auth_id)}</strong><small>{row.owner_auth_id || "No recorded ID"}</small></td><td>{row.staff_registered ? "Registered staff" : "Historical / other account"}</td><td>{row.total}</td><td><button className="admin-secondary-button" type="button" onClick={() => viewPosts(row.owner_auth_id, row.display_name)}>View posts</button></td></tr>)}
+                  </tbody></table></div>}
+                <Pagination page={creators.data.page} total={creators.data.total} onPage={setCreatorPage} />
+              </>}
+            </>}
+          </>}
+          {tab === "Activity" && <>
+            <div className="admin-panel-heading"><div><h2>Permission activity</h2><p>{activityFilter ? "Showing one staff member." : "Administrator registration and configuration history."}</p></div>{activityFilter && <button type="button" className="admin-secondary-button" onClick={() => { setActivityFilter(null); setActivityPage(1); }}>All activity</button>}</div>
+            <LoadingState loading={activity.loading} error={activity.error} />
+            {activity.data && <>
+              {activity.data.rows.length === 0 ? <div className="admin-empty">No configuration activity on this page.</div> :
+                <div className="staff-activity-list">{activity.data.rows.map(row => <details key={row.id}><summary><strong>{identityLabel(row.staff_name, row.staff_auth_id)} — {label(row.action)}</strong><small>{identityLabel(row.actor_name, row.actor_auth_id)} · {dateLabel(row.created_at)}</small></summary><div className="staff-audit-values">{[["Before", row.before], ["After", row.after]].map(([name, values]) => { const grants = values as Partial<Grants>; return <div key={String(name)}><strong>{String(name)}</strong><p>{grants.is_active === undefined ? "No prior configuration" : grants.is_active ? "Configured active" : "Inactive"}</p><p>Permissions: {grants.permissions?.map(value => PERMISSION_LABELS[value] || value).join(", ") || "None"}</p><p>Categories: {grants.categories?.map(label).join(", ") || "None"}</p></div>; })}</div></details>)}</div>}
+              <Pagination page={activity.data.page} total={activity.data.total} onPage={setActivityPage} />
+            </>}
+          </>}
         </section>
 
-        <section className="admin-post-panel">
-          <div className="admin-panel-heading">
-            <div>
-              <h2>Planned roles</h2>
-              <p>Proposed access scopes only; these are not active permission assignments.</p>
-            </div>
+        <dialog ref={dialog} className="staff-editor" aria-labelledby="staff-editor-title" onClose={() => { setMode(null); setAccount(null); }} onCancel={event => { if (saving.current) event.preventDefault(); }}>
+          <header className="staff-editor-heading"><div><h2 id="staff-editor-title">{mode === "add" ? "Add Staff" : "Manage staff"}</h2>{member && mode === "edit" && <p>{identityLabel(member.display_name, member.auth_user_id)}</p>}</div><button type="button" className="admin-secondary-button" aria-label="Close" disabled={busy} onClick={closeEditor}><CloseIcon size={18} /></button></header>
+          <div className="staff-editor-body">
+            <fieldset disabled={busy} className="staff-editor-fieldset">
+              {mode === "edit" && <>
+                <label className="staff-active-option"><input type="checkbox" checked={draft.is_active} onChange={event => { setDraft(old => ({ ...old, is_active: event.target.checked })); setAccount(null); }} /> Configured active</label>
+                <h3>Feature permissions</h3>
+                <div className="staff-grant-grid">{data?.permissions.map(value => <label key={value}><input type="checkbox" checked={draft.permissions.includes(value)} onChange={() => setDraft(old => ({ ...old, permissions: toggleValue(old.permissions, value) }))} />{PERMISSION_LABELS[value] || value}</label>)}</div>
+                <h3>Allowed categories</h3>
+                <div className="staff-grant-grid">{data?.categories.map(value => <label key={value}><input type="checkbox" checked={draft.categories.includes(value)} onChange={() => setDraft(old => ({ ...old, categories: toggleValue(old.categories, value) }))} />{label(value)}</label>)}</div>
+                <p className="staff-access-note">Approval, publishing, permanent deletion and staff management remain administrator-only. Empty categories grant no content categories.</p>
+              </>}
+              <AccountPicker target={mode === "edit" ? member?.auth_user_id : undefined} page={directoryPage} revision={revision} enabled={mode === "add" || (mode === "edit" && draft.is_active)} selected={account} onSelect={setAccount} onPage={next => { setDirectoryPage(next); setAccount(null); }} />
+            </fieldset>
+            {mutationError && <div className="admin-error" role="alert">{mutationError}</div>}
           </div>
-          <div className="admin-table-wrap staff-role-table-wrap" role="region" aria-label="Planned staff roles" tabIndex={0}>
-            <table className="admin-post-table staff-role-table">
-              <thead><tr><th scope="col">Role</th><th scope="col">Planned access</th></tr></thead>
-              <tbody>
-                {PLANNED_ROLES.map(role => <tr key={role.name}><td>{role.name}</td><td>{role.scope}</td></tr>)}
-              </tbody>
-            </table>
-          </div>
-        </section>
+          <footer className="staff-editor-footer"><button type="button" className="admin-secondary-button" disabled={busy} onClick={closeEditor}>Cancel</button><button type="button" className="admin-primary-button" disabled={busy || !mode || (mode === "add" ? !account : !member || (draft.is_active && account?.auth_user_id !== member.auth_user_id))} onClick={() => void save()}>{busy ? "Saving…" : mode === "add" ? "Add inactive staff" : "Save permissions"}</button></footer>
+        </dialog>
       </div>
     </main>
   );

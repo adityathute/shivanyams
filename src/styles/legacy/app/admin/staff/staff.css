@@ -1,73 +1,66 @@
-/* Staff foundation page: reuse shared admin layout and button styles. */
-.staff-admin .admin-shell {
-  min-width: 0;
+/* Staff administration uses the shared admin typography, buttons and panels. */
+.staff-admin .admin-shell { min-width: 0; }
+.staff-admin .staff-header-actions > :is(a, button) { gap: 8px; min-height: 40px; box-sizing: border-box; white-space: nowrap; }
+.staff-admin .staff-header-actions svg, .staff-admin .staff-panel-title svg { flex: 0 0 auto; }
+.staff-admin .staff-panel-title { display: flex; align-items: center; gap: 8px; }
+.staff-admin .staff-metrics { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; }
+.staff-admin .staff-metric { display: grid; gap: 6px; min-width: 0; padding: 14px; border: 1px solid #e1e8f2; border-radius: 8px; background: #fff; text-align: center; }
+.staff-admin .staff-metric span { color: #64748b; font-size: 12px; }
+.staff-admin .staff-metric strong { color: #132642; font-size: 25px; font-variant-numeric: tabular-nums; }
+.staff-admin .staff-access-note { margin: 12px 0; color: #64748b; font-size: 12px; line-height: 1.6; }
+.staff-admin .staff-notice { margin: 12px 0; color: #166534; font-size: 13px; }
+.staff-admin .staff-content-panel { margin-top: 16px; }
+.staff-admin .staff-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; padding: 10px; border-bottom: 1px solid #e1e8f2; background: #f8fafc; }
+.staff-admin .staff-tabs button { min-height: 40px; padding: 8px; border: 1px solid transparent; border-radius: 7px; background: transparent; color: #52657c; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
+.staff-admin .staff-tabs button[aria-pressed="true"] { color: #075be8; background: #fff; border-color: #d4e4fb; }
+.staff-admin .staff-table-wrap { max-width: 100%; overflow-x: auto; }
+.staff-admin .staff-table { min-width: 760px; }
+.staff-admin .staff-table :is(th, td):first-child { text-align: left; min-width: 180px; max-width: 330px; white-space: normal; overflow-wrap: anywhere; }
+.staff-admin .staff-table td small { display: block; font-size: 11px; color: #64748b; margin-top: 4px; }
+.staff-admin .staff-row-actions { display: flex; gap: 6px; justify-content: center; white-space: nowrap; }
+.staff-admin .staff-row-actions > button { min-height: 34px; padding: 7px 10px; }
+.staff-admin .staff-status { display: inline-block; padding: 4px 8px; border-radius: 5px; background: #f1f5f9; color: #52657c; font-size: 11px; }
+.staff-admin .staff-status[data-active="true"] { background: #ecfdf3; color: #166534; }
+.staff-admin .staff-pagination { flex-wrap: wrap; gap: 8px; }
+.staff-admin .staff-activity-list { padding: 12px 16px; }
+.staff-admin .staff-activity-list details { border-bottom: 1px solid #e1e8f2; padding: 12px 0; }
+.staff-admin .staff-activity-list summary { cursor: pointer; font-size: 13px; overflow-wrap: anywhere; }
+.staff-admin .staff-activity-list summary small { display: block; color: #64748b; margin-top: 5px; }
+.staff-admin .staff-audit-values { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding-top: 12px; }
+.staff-admin .staff-audit-values > div { min-width: 0; padding: 12px; border: 1px solid #e1e8f2; border-radius: 7px; font-size: 12px; overflow-wrap: anywhere; }
+.staff-admin .staff-audit-values p { margin: 6px 0 0; }
+.staff-admin .staff-editor:not([open]) { display: none; }
+.staff-admin .staff-editor[open] { display: flex; flex-direction: column; width: min(640px, calc(100vw - 24px)); max-width: none; max-height: 86vh; max-height: 86dvh; margin: auto; padding: 0; box-sizing: border-box; border: 1px solid #e1e8f2; border-radius: 12px; color: #132642; background: #fff; overflow: hidden; box-shadow: 0 20px 60px #13264230; }
+.staff-admin .staff-editor::backdrop { background: #13264266; }
+.staff-admin .staff-editor-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px; flex: 0 0 auto; border-bottom: 1px solid #edf1f6; }
+.staff-admin .staff-editor-heading h2 { margin: 0; font-size: 18px; }
+.staff-admin .staff-editor-heading p { margin: 4px 0 0; color: #64748b; font-size: 12px; overflow-wrap: anywhere; }
+.staff-admin .staff-editor-heading > button { flex: 0 0 36px; height: 36px; padding: 0; }
+.staff-admin .staff-editor-body { min-height: 0; overflow-y: auto; padding: 16px; overscroll-behavior: contain; }
+.staff-admin .staff-editor-fieldset { min-width: 0; border: 0; margin: 0; padding: 0; }
+.staff-admin .staff-editor-body h3 { font-size: 14px; margin: 14px 0 10px; }
+.staff-admin .staff-grant-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.staff-admin :is(.staff-grant-grid label, .staff-active-option, .staff-account-option) { display: flex; align-items: center; gap: 9px; padding: 10px; border: 1px solid #e1e8f2; border-radius: 7px; font-size: 12px; line-height: 1.4; min-width: 0; cursor: pointer; }
+.staff-admin .staff-editor input { accent-color: #075be8; flex-shrink: 0; }
+.staff-admin .staff-account-picker p { color: #64748b; font-size: 12px; line-height: 1.5; margin: 8px 0; }
+.staff-admin .staff-account-option { margin-top: 8px; }
+.staff-admin .staff-account-option span { min-width: 0; overflow-wrap: anywhere; }
+.staff-admin .staff-account-option small { display: block; color: #64748b; margin-top: 3px; }
+.staff-admin .staff-directory-pagination { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 12px; font-size: 12px; }
+.staff-admin .staff-editor-footer { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; flex: 0 0 auto; padding: 12px 16px; border-top: 1px solid #edf1f6; }
+.staff-admin .staff-editor-footer button { min-height: 40px; }
+.staff-admin :is(button, a, input, summary):focus-visible { outline: 2px solid #075be8; outline-offset: 2px; }
+@media (max-width: 1000px) {
+  .staff-admin .staff-metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
-
-.staff-admin .admin-shell > .admin-post-panel + .admin-post-panel {
-  margin-top: 18px;
-}
-
-.staff-admin .staff-header-actions > .admin-secondary-button {
-  gap: 8px;
-  min-height: 40px;
-  box-sizing: border-box;
-  white-space: nowrap;
-}
-
-.staff-admin .staff-header-actions svg,
-.staff-admin .staff-panel-title svg {
-  flex: 0 0 auto;
-}
-
-.staff-admin .staff-panel-title {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.staff-admin .staff-panel-copy {
-  padding: 18px 22px;
-  color: #52657c;
-  font-size: 13px;
-  line-height: 1.6;
-}
-
-.staff-admin .staff-panel-copy p {
-  margin: 0;
-}
-
-.staff-admin .staff-role-table-wrap {
-  max-width: 100%;
-  overflow-x: auto;
-}
-
-.staff-admin .staff-role-table :is(th, td):first-child {
-  min-width: 0;
-  width: 30%;
-  text-align: left;
-}
-
-.staff-admin .staff-role-table :is(th, td):last-child {
-  white-space: normal;
-  text-align: left;
-}
-
 @media (max-width: 620px) {
-  .staff-admin .admin-shell > .admin-topbar {
-    align-items: stretch;
-    gap: 14px;
-    margin-bottom: 18px;
-  }
-
-  .staff-admin .staff-header-actions > .admin-secondary-button {
-    width: 100%;
-  }
-
-  .staff-admin .admin-shell > .admin-post-panel + .admin-post-panel {
-    margin-top: 12px;
-  }
-
-  .staff-admin .staff-panel-copy {
-    padding: 14px 16px;
-  }
+  .staff-admin .admin-shell > .admin-topbar { align-items: stretch; gap: 14px; margin-bottom: 18px; }
+  .staff-admin .staff-header-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; width: 100%; }
+  .staff-admin .staff-header-actions > :is(a, button) { width: 100%; min-width: 0; font-size: 12px; padding: 8px 5px; }
+  .staff-admin .staff-header-actions > .admin-primary-button { grid-column: 1 / -1; }
+  .staff-admin .staff-metrics { gap: 8px; }
+  .staff-admin .staff-metric { padding: 10px 4px; }
+  .staff-admin .staff-metric span { font-size: 10px; }
+  .staff-admin .staff-metric strong { font-size: 21px; }
+  .staff-admin .staff-grant-grid, .staff-admin .staff-audit-values { grid-template-columns: minmax(0, 1fr); }
 }

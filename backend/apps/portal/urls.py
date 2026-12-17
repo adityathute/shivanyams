@@ -24,6 +24,8 @@ from .post_transfer import (
 from .staff_management import (
     AdminCreatorPosts,
     AdminPostCreators,
+    AdminStaffAccounts,
+    AdminStaffActivity,
     AdminStaffConfiguration,
     AdminStaffRegistry,
 )
@@ -166,6 +168,8 @@ urlpatterns = [
     path("admin/statistics/auth-accounts/", AdminAuthAccountRecords.as_view(), name="admin-statistics-auth-accounts"),
     path("admin/post-listing/", AdminPostListing.as_view(), name="admin-post-listing"),
     path("admin/staff/", AdminStaffRegistry.as_view(), name="admin-staff-registry"),
+    path("admin/staff/accounts/", AdminStaffAccounts.as_view(), name="admin-staff-accounts"),
+    path("admin/staff/activity/", AdminStaffActivity.as_view(), name="admin-staff-activity"),
     path("admin/staff/<str:auth_user_id>/", AdminStaffConfiguration.as_view(), name="admin-staff-configuration"),
     path("admin/post-creators/", AdminPostCreators.as_view(), name="admin-post-creators"),
     path("admin/post-creators/posts/", AdminCreatorPosts.as_view(), name="admin-creator-posts"),

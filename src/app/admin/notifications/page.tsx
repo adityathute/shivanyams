@@ -75,7 +75,7 @@ export default function ContentNotificationsPage() {
         const data: Inbox = await response.json();
         if (!controller.signal.aborted) { setInbox(data); setError(""); setInboxPending(false); }
       } catch {
-        if (!controller.signal.aborted) { setError("Unable to load notifications."); setInboxPending(false); }
+        if (!controller.signal.aborted) setError("Unable to load notifications.");
       }
     }
     void load();
@@ -194,9 +194,9 @@ export default function ContentNotificationsPage() {
           <div className="admin-panel-heading">
             <div><h2>Notification inbox</h2>{inbox && <p>Pending: {inbox.counts.pending} · Reviewed: {inbox.counts.reviewed} · Dismissed: {inbox.counts.dismissed} · Possible amendments: {inbox.amendment_count} · Changed titles: {inbox.changed_count}</p>}</div>
           </div>
-          <div className="admin-filters notification-inbox-filters"><select aria-label="Review status" value={filter} onChange={event => { setFilter(event.target.value); setPage(1); setInboxPending(true); }}>
+          <div className="admin-filters notification-inbox-filters"><select aria-label="Review status" value={filter} onChange={event => { setFilter(event.target.value); setPage(1); setError(""); setInboxPending(true); }}>
             <option value="all">All statuses</option><option value="pending">Pending review</option><option value="reviewed">Reviewed</option><option value="dismissed">Dismissed</option>
-          </select><select aria-label="Notice type" value={kind} onChange={event => { setKind(event.target.value); setPage(1); setInboxPending(true); }}><option value="all">All notice types</option><option value="amendment">Possible amendments</option><option value="changed">Changed titles</option></select></div>
+          </select><select aria-label="Notice type" value={kind} onChange={event => { setKind(event.target.value); setPage(1); setError(""); setInboxPending(true); }}><option value="all">All notice types</option><option value="amendment">Possible amendments</option><option value="changed">Changed titles</option></select></div>
           {error && <div role="alert" className="admin-error">{error}</div>}
           {inboxPending && !error && <AdminLoadingSkeleton />}
           {inbox && !inboxPending && (inbox.rows.length === 0 ? <div className="admin-empty">No notifications on this page. Use Fetch All Data to queue collection.</div> : <div className="admin-table-wrap notification-inbox-scroll" tabIndex={0} role="region" aria-label="Notification inbox table">
@@ -209,7 +209,7 @@ export default function ContentNotificationsPage() {
               </tr>)}</tbody>
             </table>
           </div>)}
-          {inbox && !inboxPending && <div className="admin-table-footer"><span>{inbox.total} matching notifications</span><div className="admin-pagination"><button type="button" disabled={page <= 1} onClick={() => { setPage(value => value - 1); setInboxPending(true); }}>Previous</button><span>Page {page}</span><button type="button" disabled={page * inbox.page_size >= inbox.total} onClick={() => { setPage(value => value + 1); setInboxPending(true); }}>Next</button></div></div>}
+          {inbox && !inboxPending && <div className="admin-table-footer"><span>{inbox.total} matching notifications</span><div className="admin-pagination"><button type="button" disabled={page <= 1} onClick={() => { setPage(value => value - 1); setError(""); setInboxPending(true); }}>Previous</button><span>Page {page}</span><button type="button" disabled={page * inbox.page_size >= inbox.total} onClick={() => { setPage(value => value + 1); setError(""); setInboxPending(true); }}>Next</button></div></div>}
           </div>
           <div id="notification-panel-sources" role="tabpanel" aria-labelledby="notification-tab-sources" hidden={tab !== "sources"}>
             {inbox && <><div className="admin-panel-heading"><div><h2>Source monitoring</h2><p>Scheduled collection {inbox.source_monitoring.scheduled_enabled ? "permitted (collection worker required)" : "disabled"}</p></div></div><div className="admin-table-wrap notification-source-scroll" tabIndex={0} role="region" aria-label="Source monitoring"><table className="admin-post-table notification-source-table"><thead><tr><th>Source</th><th>Interval</th><th>Last outcome</th><th>Last successful check</th><th>Next due</th><th>Failures</th></tr></thead><tbody>{inbox.source_monitoring.sources.map(source => <tr key={source.source_key}><td>{source.name}</td><td>{source.interval_minutes} min</td><td><StatusLabel status={source.status} /></td><td>{source.last_success_at ? new Date(source.last_success_at).toLocaleString() : "—"}</td><td>{source.next_due_at ? new Date(source.next_due_at).toLocaleString() : "—"}</td><td>{source.consecutive_failures}</td></tr>)}</tbody></table></div></>}

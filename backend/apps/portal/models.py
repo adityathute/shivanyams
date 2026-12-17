@@ -2480,3 +2480,24 @@ class AchievementCorrection(models.Model):
 
     class Meta:
         indexes = [models.Index(fields=("record", "-id"), name="portal_achievement_corr_idx")]  # noqa: RUF012
+
+class AchievementRuleSetting(models.Model):
+    """Current rule controls. Existing records are not rewritten."""
+    scope = models.CharField(max_length=12)
+    metric = models.CharField(max_length=80)
+    enabled = models.BooleanField(default=True)
+    first = models.PositiveBigIntegerField()
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=("scope", "metric"), name="portal_achievement_setting_unique")]  # noqa: RUF012
+
+
+class AchievementRuleAudit(models.Model):
+    scope = models.CharField(max_length=12)
+    metric = models.CharField(max_length=80)
+    actor = models.CharField(max_length=128)
+    before = models.JSONField(default=dict)
+    after = models.JSONField(default=dict)
+    reason = models.CharField(max_length=500)
+    created_at = models.DateTimeField(auto_now_add=True)

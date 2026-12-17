@@ -9,11 +9,18 @@ from django.db.models.functions import Coalesce, TruncDate
 from django.utils import timezone
 
 from .achievement_definitions import CONTRIBUTIONS, RULE_VERSION, WEBSITE, levels
-from .models import AchievementCorrection, AchievementRead, AchievementRecord, AchievementState
+from .models import AchievementCorrection, AchievementRead, AchievementRecord, AchievementRuleSetting, AchievementState
+
+
+def base_definitions(scope):
+    return WEBSITE if scope == "website" else CONTRIBUTIONS
 
 
 def definitions(scope):
-    return WEBSITE if scope == "website" else CONTRIBUTIONS
+    overrides = {row.metric: row for row in AchievementRuleSetting.objects.filter(scope=scope)}
+    return [{**rule, "enabled": overrides[rule["key"]].enabled if rule["key"] in overrides else True,
+             "first": overrides[rule["key"]].first if rule["key"] in overrides else rule["first"]}
+            for rule in base_definitions(scope)]
 
 
 @transaction.atomic
@@ -38,6 +45,9 @@ def reconcile(scope, owner, measurements, now=None):
             continue
         value = item["value"]
         item.setdefault("measured_at", now.isoformat())
+        if not rule["enabled"]:
+            item.pop("crossings", None)
+            continue
         start = date.fromisoformat(item["start"]) if item.get("start") else None
         for threshold in levels(value, rule["first"]):
             if threshold > value:
@@ -125,7 +135,7 @@ def projection(scope, owner, account=None, page=1, category="all", term="", mont
         item = measurements.get(rule["key"])
         value = item.get("value") if item else None
         high = max(value or 0, maxima.get(rule["key"], 0))
-        target = next((level for level in levels(high, rule["first"]) if level > high), None)
+        target = next((level for level in levels(high, rule["first"]) if level > high), None) if rule["enabled"] else None
         rows.append({**rule, "value": value, "next": target, "highest_unlocked": maxima.get(rule["key"]),
                      "evidence": item.get("evidence") if item else "Not measured",
                      "measured_at": item.get("measured_at") if item else None})

@@ -13,8 +13,8 @@ from rest_framework.response import Response
 
 from .achievement_calculations import measurement, website_measurements
 from .achievement_external import optional_search_measurements
-from .achievement_services import definitions, history_query, projection, reconcile, serialize_record, valid_records
-from .models import AchievementCorrection, AchievementRead, AchievementRecord, PortalStaff
+from .achievement_services import base_definitions, definitions, history_query, projection, reconcile, serialize_record, valid_records
+from .models import AchievementCorrection, AchievementRead, AchievementRecord, AchievementRuleAudit, AchievementRuleSetting, PortalStaff
 from .permissions import IsPortalAdmin
 from .staff_access import valid_identity
 from .staff_dashboard import PrivateStaffView, current_staff
@@ -208,3 +208,39 @@ class AchievementCorrections(PrivateStaffView):
             raise ValidationError("Record already has that state.")
         AchievementCorrection.objects.create(record=record, actor=str(request.user.id), action=action, reason=reason.strip())
         return Response({"record": pk, "valid": action == "restore"})
+
+
+class AchievementSettings(PrivateStaffView):
+    def get(self, request):
+        if not IsPortalAdmin().has_permission(request, self):
+            raise PermissionDenied("Administrator access required.")
+        if request.query_params:
+            raise ValidationError("No parameters accepted.")
+        return Response({
+            "rules": [{"scope": scope, **rule} for scope in ("website", "team", "personal") for rule in definitions(scope)],
+            "audit": list(AchievementRuleAudit.objects.order_by("-pk").values("scope", "metric", "actor", "before", "after", "reason", "created_at")[:100]),
+        })
+
+    @transaction.atomic
+    def post(self, request):
+        if not IsPortalAdmin().has_permission(request, self):
+            raise PermissionDenied("Administrator access required.")
+        data = request.data
+        if request.query_params or not isinstance(data, dict) or set(data) != {"scope", "metric", "enabled", "first", "reason"}:
+            raise ValidationError("Invalid settings request.")
+        scope, metric, enabled, first, reason = (data[key] for key in ("scope", "metric", "enabled", "first", "reason"))
+        if scope not in ("website", "team", "personal") or not isinstance(metric, str) or type(enabled) is not bool or type(first) is not int or not 1 <= first <= 10**12 or not isinstance(reason, str) or not 5 <= len(reason.strip()) <= 500:
+            raise ValidationError("Invalid rule setting.")
+        rule = next((item for item in base_definitions(scope) if item["key"] == metric), None)
+        if rule is None:
+            raise ValidationError("Unknown metric.")
+        row, _ = AchievementRuleSetting.objects.get_or_create(scope=scope, metric=metric, defaults={"first": rule["first"]})
+        row = AchievementRuleSetting.objects.select_for_update().get(pk=row.pk)
+        before = {"enabled": row.enabled, "first": row.first}
+        after = {"enabled": enabled, "first": first}
+        if before != after:
+            row.enabled, row.first = enabled, first
+            row.save(update_fields=["enabled", "first", "updated_at"])
+            AchievementRuleAudit.objects.create(scope=scope, metric=metric, actor=str(request.user.id),
+                                                before=before, after=after, reason=reason.strip())
+        return Response({"scope": scope, "metric": metric, **after})

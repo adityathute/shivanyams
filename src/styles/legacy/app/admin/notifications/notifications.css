@@ -271,10 +271,65 @@
 
 .notification-admin .notification-row-actions {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   justify-content: center;
   gap: 6px;
+}
+
+.notification-admin .notification-row-actions > .admin-secondary-button {
+  flex: 0 0 auto;
+  width: auto;
+  min-height: 34px;
+  box-sizing: border-box;
+  padding: 8px 10px;
+  white-space: nowrap;
+}
+
+/* Reserve action space before distributing the remaining width to notice titles. */
+.notification-admin .notification-inbox-scroll > .admin-post-table {
+  table-layout: fixed;
+  min-width: 1180px;
+}
+
+.notification-admin .notification-inbox-scroll > .admin-post-table th,
+.notification-admin .notification-inbox-scroll > .admin-post-table td {
+  box-sizing: border-box;
+  padding: 12px;
+  line-height: 1.5;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.notification-admin .notification-inbox-scroll > .admin-post-table :is(th, td):first-child {
+  min-width: 0;
+  width: auto;
+  text-align: left;
+}
+
+.notification-admin .notification-inbox-scroll > .admin-post-table :is(th, td):nth-child(2) {
+  width: 14%;
+}
+
+.notification-admin .notification-inbox-scroll > .admin-post-table :is(th, td):nth-child(3) {
+  width: 12%;
+}
+
+.notification-admin .notification-inbox-scroll > .admin-post-table :is(th, td):nth-child(4) {
+  width: 8%;
+}
+
+.notification-admin .notification-inbox-scroll > .admin-post-table :is(th, td):nth-child(5) {
+  width: 13%;
+}
+
+.notification-admin .notification-inbox-scroll > .admin-post-table :is(th, td):last-child {
+  width: 310px;
+  white-space: nowrap;
+}
+
+.notification-admin .notification-inbox-scroll > .admin-post-table td:first-child p {
+  margin: 4px 0 0;
 }
 
 @media (max-width: 900px) {

@@ -52,3 +52,22 @@ class NotificationInboxTests(APITestCase):
         record_candidate(self.candidate)
         response = self.client.patch(self.url, {"id": ContentNotification.objects.get().pk, "status": "published"}, format="json")
         self.assertEqual(response.status_code, 400)
+
+    def test_inbox_paginates_fifteen_records(self):
+        for index in range(19):
+            record_candidate(NoticeCandidate(
+                "ssc", f"Recruitment notice {index}",
+                f"https://ssc.gov.in/notice-{index}.pdf", "pdf", ("jobs",),
+            ))
+        first = self.client.get(self.url, {"status": "pending", "page": 1})
+        second = self.client.get(self.url, {"status": "pending", "page": 2})
+        self.assertEqual(first.status_code, 200)
+        self.assertEqual(second.status_code, 200)
+        self.assertEqual(first.data["page_size"], 15)
+        self.assertEqual(first.data["total"], 19)
+        self.assertEqual(len(first.data["rows"]), 15)
+        self.assertEqual(len(second.data["rows"]), 4)
+        self.assertFalse(
+            {row["id"] for row in first.data["rows"]}
+            & {row["id"] for row in second.data["rows"]}
+        )

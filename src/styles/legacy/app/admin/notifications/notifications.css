@@ -199,20 +199,13 @@
 }
 
 .notification-admin .notification-source-scroll {
-  max-height: 350px;
   max-width: 100%;
-  overflow: auto;
+  overflow-x: auto;
   border-top: 1px solid #edf1f6;
 }
 
 .notification-admin .notification-source-table {
   min-width: 760px;
-}
-
-.notification-admin .notification-source-table th {
-  position: sticky;
-  top: 0;
-  z-index: 1;
 }
 
 .notification-admin .notification-source-table th,
@@ -235,8 +228,45 @@
   overflow-wrap: anywhere;
 }
 
+.notification-admin .notification-inbox-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px 20px;
+}
+
+.notification-admin .notification-inbox-heading-copy {
+  flex: 1 1 360px;
+  min-width: 0;
+}
+
 .notification-admin .notification-inbox-filters {
-  grid-template-columns: repeat(2, minmax(0, 230px));
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  flex: 0 1 460px;
+  min-width: 0;
+  margin-left: auto;
+}
+
+.notification-admin .notification-inbox-filters select {
+  width: 100%;
+  min-width: 0;
+  height: 40px;
+  box-sizing: border-box;
+  padding: 0 12px;
+  border: 1px solid #dbe4f0;
+  border-radius: 7px;
+  background: #fff;
+  color: #36506f;
+  font: inherit;
+  font-size: 12px;
+}
+
+.notification-admin .notification-inbox-filters select:focus-visible {
+  outline: 2px solid #075be8;
+  outline-offset: 1px;
 }
 
 .notification-admin .notification-row-actions {
@@ -281,7 +311,9 @@
   }
 
   .notification-admin .notification-inbox-filters {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    flex: 1 1 100%;
+    margin-left: 0;
+    gap: 8px;
   }
 }
 
@@ -353,16 +385,9 @@
 
 .notification-admin .notification-tab-panel .notification-source-scroll,
 .notification-admin .notification-inbox-scroll {
-  max-height: min(55vh, 520px);
+  max-height: none;
   max-width: 100%;
-  overflow: auto;
-  overscroll-behavior: contain;
-}
-
-.notification-admin .notification-inbox-scroll .admin-post-table th {
-  position: sticky;
-  top: 0;
-  z-index: 1;
+  overflow-x: auto;
 }
 
 .notification-admin .notification-inbox-scroll:focus-visible {
@@ -384,8 +409,8 @@
     font-size: 11px;
   }
 
-  .notification-admin .notification-tab-panel .notification-source-scroll,
-  .notification-admin .notification-inbox-scroll {
-    max-height: min(60vh, 460px);
+  .notification-admin .notification-pagination {
+    flex-wrap: wrap;
+    gap: 10px;
   }
 }

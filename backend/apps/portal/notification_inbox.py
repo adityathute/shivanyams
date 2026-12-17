@@ -28,7 +28,7 @@ from apps.portal.notification_discovery import source_document_link
 from apps.portal.notification_schedule import source_status
 from apps.portal.permissions import IsPortalAdmin
 
-PAGE_SIZE = 25
+PAGE_SIZE = 15
 
 
 @transaction.atomic

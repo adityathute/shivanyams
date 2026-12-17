@@ -22,6 +22,25 @@ const NOTIFICATION_TABS = [
   { id: "results", label: "Collection Results" },
 ] as const;
 type NotificationTab = (typeof NOTIFICATION_TABS)[number]["id"];
+const TABLE_PAGE_SIZE = 15;
+
+function TablePagination({ page, total, pageSize = TABLE_PAGE_SIZE, noun, onPage }: {
+  page: number; total: number; pageSize?: number; noun: string; onPage: (page: number) => void;
+}) {
+  const last = Math.max(1, Math.ceil(total / pageSize));
+  const start = total === 0 ? 0 : (page - 1) * pageSize + 1;
+  const end = Math.min(total, page * pageSize);
+  return (
+    <div className="admin-table-footer notification-pagination">
+      <span>Showing {start}–{end} of {total} {noun}</span>
+      <div className="admin-pagination">
+        <button type="button" disabled={page <= 1} onClick={() => onPage(page - 1)}>Previous</button>
+        <span>Page {page} of {last}</span>
+        <button type="button" disabled={page >= last} onClick={() => onPage(page + 1)}>Next</button>
+      </div>
+    </div>
+  );
+}
 type Notice = { id: number; source_key: string; title: string; source_url: string; possible_categories: string[]; document_type: string; status: ReviewStatus; created_at: string; last_seen_at: string; amendment_signals: string[]; previous_title: string; title_changed_at: string | null };
 type SourceState = { source_key: string; name: string; interval_minutes: number; status: string; last_success_at: string | null; next_due_at: string | null; consecutive_failures: number };
 type CollectionReport = { source: string; status: string; created: number; existing: number; rejected: number; pages: number; error: string; diagnostic?: string };
@@ -52,6 +71,8 @@ export default function ContentNotificationsPage() {
   const [filter, setFilter] = useState("pending");
   const [kind, setKind] = useState("all");
   const [page, setPage] = useState(1);
+  const [sourcePage, setSourcePage] = useState(1);
+  const [resultPage, setResultPage] = useState(1);
   const [inbox, setInbox] = useState<Inbox | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -60,6 +81,12 @@ export default function ContentNotificationsPage() {
   const [controlError, setControlError] = useState("");
   const control = inbox?.source_monitoring.control;
   const active = control?.job_status === "queued" || control?.job_status === "running";
+  const sources = inbox?.source_monitoring.sources ?? [];
+  const reports = control?.reports ?? [];
+  const currentSourcePage = Math.min(sourcePage, Math.max(1, Math.ceil(sources.length / TABLE_PAGE_SIZE)));
+  const currentResultPage = Math.min(resultPage, Math.max(1, Math.ceil(reports.length / TABLE_PAGE_SIZE)));
+  const sourceRows = sources.slice((currentSourcePage - 1) * TABLE_PAGE_SIZE, currentSourcePage * TABLE_PAGE_SIZE);
+  const resultRows = reports.slice((currentResultPage - 1) * TABLE_PAGE_SIZE, currentResultPage * TABLE_PAGE_SIZE);
   const endpoint = API_URL + "/admin/content-notifications/";
 
   useEffect(() => { if (!loading && !isAdmin) router.replace("/"); }, [loading, isAdmin, router]);
@@ -73,7 +100,15 @@ export default function ContentNotificationsPage() {
         const response = await adminFetch(endpoint + "?status=" + filter + "&kind=" + kind + "&page=" + page, { cache: "no-store", signal: controller.signal });
         if (!response.ok) throw new Error("Unable to load notifications.");
         const data: Inbox = await response.json();
-        if (!controller.signal.aborted) { setInbox(data); setError(""); setInboxPending(false); }
+        if (!controller.signal.aborted) {
+          const lastPage = Math.max(1, Math.ceil(data.total / data.page_size));
+          if (page > lastPage) {
+            setPage(lastPage);
+            setInboxPending(true);
+            return;
+          }
+          setInbox(data); setError(""); setInboxPending(false);
+        }
       } catch {
         if (!controller.signal.aborted) setError("Unable to load notifications.");
       }
@@ -98,6 +133,7 @@ export default function ContentNotificationsPage() {
         throw new Error(typeof data?.detail === "string" ? data.detail : "Unable to update collection controls.");
       }
       const updated: CollectionControl = await response.json();
+      if (payload.action === "fetch_all") setResultPage(1);
       setInbox(previous => previous ? { ...previous, source_monitoring: { ...previous.source_monitoring, control: updated, scheduled_enabled: updated.scheduled_enabled } } : previous);
       reload();
     } catch (failure) {
@@ -191,12 +227,12 @@ export default function ContentNotificationsPage() {
           </div>
           <div id="notification-panel-inbox" role="tabpanel" aria-labelledby="notification-tab-inbox" hidden={tab !== "inbox"}>
 
-          <div className="admin-panel-heading">
-            <div><h2>Notification inbox</h2>{inbox && <p>Pending: {inbox.counts.pending} · Reviewed: {inbox.counts.reviewed} · Dismissed: {inbox.counts.dismissed} · Possible amendments: {inbox.amendment_count} · Changed titles: {inbox.changed_count}</p>}</div>
-          </div>
-          <div className="admin-filters notification-inbox-filters"><select aria-label="Review status" value={filter} onChange={event => { setFilter(event.target.value); setPage(1); setError(""); setInboxPending(true); }}>
+          <div className="admin-panel-heading notification-inbox-heading">
+            <div className="notification-inbox-heading-copy"><h2>Notification inbox</h2>{inbox && <p>Pending: {inbox.counts.pending} · Reviewed: {inbox.counts.reviewed} · Dismissed: {inbox.counts.dismissed} · Possible amendments: {inbox.amendment_count} · Changed titles: {inbox.changed_count}</p>}</div>
+            <div className="notification-inbox-filters"><select aria-label="Review status" value={filter} onChange={event => { setFilter(event.target.value); setPage(1); setError(""); setInboxPending(true); }}>
             <option value="all">All statuses</option><option value="pending">Pending review</option><option value="reviewed">Reviewed</option><option value="dismissed">Dismissed</option>
           </select><select aria-label="Notice type" value={kind} onChange={event => { setKind(event.target.value); setPage(1); setError(""); setInboxPending(true); }}><option value="all">All notice types</option><option value="amendment">Possible amendments</option><option value="changed">Changed titles</option></select></div>
+          </div>
           {error && <div role="alert" className="admin-error">{error}</div>}
           {inboxPending && !error && <AdminLoadingSkeleton />}
           {inbox && !inboxPending && (inbox.rows.length === 0 ? <div className="admin-empty">No notifications on this page. Use Fetch All Data to queue collection.</div> : <div className="admin-table-wrap notification-inbox-scroll" tabIndex={0} role="region" aria-label="Notification inbox table">
@@ -209,15 +245,15 @@ export default function ContentNotificationsPage() {
               </tr>)}</tbody>
             </table>
           </div>)}
-          {inbox && !inboxPending && <div className="admin-table-footer"><span>{inbox.total} matching notifications</span><div className="admin-pagination"><button type="button" disabled={page <= 1} onClick={() => { setPage(value => value - 1); setError(""); setInboxPending(true); }}>Previous</button><span>Page {page}</span><button type="button" disabled={page * inbox.page_size >= inbox.total} onClick={() => { setPage(value => value + 1); setError(""); setInboxPending(true); }}>Next</button></div></div>}
+          {inbox && !inboxPending && <TablePagination page={page} total={inbox.total} pageSize={inbox.page_size} noun="notifications" onPage={next => { setPage(next); setError(""); setInboxPending(true); }} />}
           </div>
           <div id="notification-panel-sources" role="tabpanel" aria-labelledby="notification-tab-sources" hidden={tab !== "sources"}>
-            {inbox && <><div className="admin-panel-heading"><div><h2>Source monitoring</h2><p>Scheduled collection {inbox.source_monitoring.scheduled_enabled ? "permitted (collection worker required)" : "disabled"}</p></div></div><div className="admin-table-wrap notification-source-scroll" tabIndex={0} role="region" aria-label="Source monitoring"><table className="admin-post-table notification-source-table"><thead><tr><th>Source</th><th>Interval</th><th>Last outcome</th><th>Last successful check</th><th>Next due</th><th>Failures</th></tr></thead><tbody>{inbox.source_monitoring.sources.map(source => <tr key={source.source_key}><td>{source.name}</td><td>{source.interval_minutes} min</td><td><StatusLabel status={source.status} /></td><td>{source.last_success_at ? new Date(source.last_success_at).toLocaleString() : "—"}</td><td>{source.next_due_at ? new Date(source.next_due_at).toLocaleString() : "—"}</td><td>{source.consecutive_failures}</td></tr>)}</tbody></table></div></>}
+            {inbox && <><div className="admin-panel-heading"><div><h2>Source monitoring</h2><p>Scheduled collection {inbox.source_monitoring.scheduled_enabled ? "permitted (collection worker required)" : "disabled"}</p></div></div><div className="admin-table-wrap notification-source-scroll" tabIndex={0} role="region" aria-label="Source monitoring"><table className="admin-post-table notification-source-table"><thead><tr><th>Source</th><th>Interval</th><th>Last outcome</th><th>Last successful check</th><th>Next due</th><th>Failures</th></tr></thead><tbody>{sourceRows.map(source => <tr key={source.source_key}><td>{source.name}</td><td>{source.interval_minutes} min</td><td><StatusLabel status={source.status} /></td><td>{source.last_success_at ? new Date(source.last_success_at).toLocaleString() : "—"}</td><td>{source.next_due_at ? new Date(source.next_due_at).toLocaleString() : "—"}</td><td>{source.consecutive_failures}</td></tr>)}</tbody></table></div><TablePagination page={currentSourcePage} total={sources.length} noun="sources" onPage={setSourcePage} /></>}
             {!inbox && (error ? <div role="alert" className="admin-error">{error}</div> : <AdminLoadingSkeleton />)}
           </div>
           <div id="notification-panel-results" role="tabpanel" aria-labelledby="notification-tab-results" hidden={tab !== "results"}>
             <div className="admin-panel-heading"><div><h2>Collection results</h2><p>Latest manual collection outcomes by registered source.</p></div></div>
-            {control && control.reports.length > 0 && <div className="admin-table-wrap notification-source-scroll" tabIndex={0} role="region" aria-label="Collection results"><table className="admin-post-table notification-source-table"><thead><tr><th>Source</th><th>Outcome</th><th>Pages</th><th>New</th><th>Existing sightings</th><th>Rejected</th><th>Diagnostic</th></tr></thead><tbody>{control.reports.map(row => <tr key={row.source}><td>{row.source}</td><td><StatusLabel status={row.status} /></td><td>{row.pages}</td><td>{row.created}</td><td>{row.existing}</td><td>{row.rejected}</td><td className="notification-diagnostic">{row.error || row.diagnostic || "—"}</td></tr>)}</tbody></table></div>}
+            {control && control.reports.length > 0 && <><div className="admin-table-wrap notification-source-scroll" tabIndex={0} role="region" aria-label="Collection results"><table className="admin-post-table notification-source-table"><thead><tr><th>Source</th><th>Outcome</th><th>Pages</th><th>New</th><th>Existing sightings</th><th>Rejected</th><th>Diagnostic</th></tr></thead><tbody>{resultRows.map(row => <tr key={row.source}><td>{row.source}</td><td><StatusLabel status={row.status} /></td><td>{row.pages}</td><td>{row.created}</td><td>{row.existing}</td><td>{row.rejected}</td><td className="notification-diagnostic">{row.error || row.diagnostic || "—"}</td></tr>)}</tbody></table></div><TablePagination page={currentResultPage} total={reports.length} noun="results" onPage={setResultPage} /></>}
             {control && control.reports.length === 0 && <div className="admin-empty">{active ? "Collection is in progress. Source results will appear here." : "No collection results yet. Use Fetch All Data to start."}</div>}
             {!control && (error ? <div role="alert" className="admin-error">{error}</div> : <AdminLoadingSkeleton />)}
           </div>

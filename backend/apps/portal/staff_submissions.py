@@ -176,9 +176,12 @@ def record(submission, request, action, note=""):
                                         content_minor=submission.content_minor)
 
 
-def row(item, detail=False, names=None):
+def row(item, detail=False, names=None, targets=None):
     names = names if names is not None else author_names({item.author_auth_id: item.author_label})
+    target_id = item.published_post_id or item.target_post_id
+    target = (targets.get(target_id) if targets is not None else Post.objects.filter(pk=target_id).first()) if target_id else None
     result = {
+        "live_version": live_label(target),
         "id": item.pk, "author_auth_id": item.author_auth_id, "author_label": names.get(item.author_auth_id, item.author_label or "Unknown staff"), "category": item.category_slug,
         "title": item.title, "slug": item.slug, "status": item.status, "revision": item.revision, "source": item.source,
         "content_version": label(item.content_major, item.content_minor),
@@ -207,8 +210,9 @@ def listing(request, queryset):
         queryset = queryset.filter(status=state)
     rows = list(queryset.defer("document").order_by("-updated_at", "-pk")[(page - 1) * PAGE_SIZE:page * PAGE_SIZE])
     names = author_names({item.author_auth_id: item.author_label for item in rows})
+    targets = Post.objects.in_bulk([item.published_post_id or item.target_post_id for item in rows if item.published_post_id or item.target_post_id])
     return Response({"page": page, "page_size": PAGE_SIZE, "total": queryset.count(), "counts": counts,
-                     "rows": [row(item, names=names) for item in rows]})
+                     "rows": [row(item, names=names, targets=targets) for item in rows]})
 
 
 def create_submission(request, document, staff, categories, target=None, source="manual"):

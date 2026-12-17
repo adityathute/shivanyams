@@ -4179,3 +4179,11 @@ dialog.admin-post-import-dialog::backdrop {
 .admin-table-seo[data-tone="warning"] { color: #b45309; }
 .admin-table-seo[data-tone="poor"] { color: #dc2626; }
 .admin-table-seo-track { opacity: .15; }
+
+/* Shared staff and administrator submission status presentation. */
+.staff-version-status-stack { display:inline-flex; flex-direction:column; align-items:center; gap:4px; max-width:100%; vertical-align:middle; }
+.staff-version-status-stack .admin-status { align-items:center; justify-content:center; flex-wrap:wrap; gap:3px 5px; max-width:100%; white-space:normal; text-align:center; line-height:1.35; }
+.staff-version-status-stack .admin-status-version { display:inline-flex; align-items:center; gap:4px; white-space:nowrap; }
+.staff-version-status-stack .admin-status-version-dot { display:inline-block; width:3px; height:3px; flex:0 0 3px; border-radius:50%; background:currentColor; }
+.staff-version-status-note { font-size:11px; color:var(--shivanya-color-text-secondary,#64748b); line-height:1.4; margin:0; }
+.admin-status.status-changes_requested { background:#fff5df; color:#946200; }

@@ -36,3 +36,18 @@ class ContentVersionTests(APITestCase):
         self.assertEqual(self.publish(third)["content_version"], "0.03")
         self.assertEqual(self.post.versions.get(pk=first["id"]).payload["title_en"], "First draft")
         self.assertEqual(self.post.versions.count(), 5)
+
+
+    def test_major_rollover_preserves_selected_publication_label(self):
+        self.post.content_major = 1
+        self.post.content_minor = 99
+        self.post.save(update_fields=["content_major", "content_minor"])
+        # A stored snapshot makes this an existing revision rather than a new post.
+        self.post.versions.create(version_number=1, content_major=1, content_minor=99,
+                                  payload={"title_en": "Previous"}, created_by_auth_id="admin")
+        revision = self.save("Major rollover")
+        self.assertEqual(revision["content_version"], "2.00")
+        self.assertEqual(self.publish(revision)["content_version"], "2.00")
+        self.post.refresh_from_db()
+        self.assertEqual((self.post.content_major, self.post.content_minor), (2, 0))
+        self.assertEqual(self.save("Next correction")["content_version"], "2.01")

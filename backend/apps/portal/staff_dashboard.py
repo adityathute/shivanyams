@@ -9,7 +9,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from .admin_identity import author_names, enrich_post_authors
-from .content_versions import label, post_label
+from .content_versions import label, live_label, post_label
 from .models import Category, PortalStaff, Post, StaffSubmission
 from .permissions import IsPortalIdentity
 from .post_table_metadata import enrich_post_rows, score_document
@@ -200,6 +200,7 @@ class StaffDashboard(PrivateStaffView):
                 continue
             row["author_label"] = names.get(item.author_auth_id, item.author_label or "Unknown staff")
             target = targets.get(item.target_post_id)
+            row["live_version"] = live_label(target)
             if item.target_post_id:
                 allowed = target is not None and target.status not in ("approved", "rejected") and target.category_id in active_category_ids and (
                     "posts.edit_own" in permissions if target.owner_auth_id == staff.auth_user_id else

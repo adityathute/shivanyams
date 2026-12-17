@@ -4187,3 +4187,12 @@ dialog.admin-post-import-dialog::backdrop {
 .staff-version-status-stack .admin-status-version-dot { display:inline-block; width:3px; height:3px; flex:0 0 3px; border-radius:50%; background:currentColor; }
 .staff-version-status-note { font-size:11px; color:var(--shivanya-color-text-secondary,#64748b); line-height:1.4; margin:0; }
 .admin-status.status-changes_requested { background:#fff5df; color:#946200; }
+
+.revision-history-overlay { position:fixed; inset:0; z-index:1000; display:flex; align-items:center; justify-content:center; padding:16px; background:rgba(15,23,42,.48); }
+.revision-history-panel { width:min(900px,100%); max-height:85dvh; overflow:auto; background:var(--shivanya-color-surface,#fff); color:var(--shivanya-color-text,#1b304d); padding:20px; border-radius:12px; display:grid; gap:12px; }
+.revision-history-header,.revision-history-row { display:flex; align-items:center; gap:10px; justify-content:space-between; }
+.revision-history-row { border-bottom:1px solid #e5e7eb; padding:10px 0; flex-wrap:wrap; }
+.revision-history-row>div { flex:1; min-width:140px; }
+.revision-history-row small { display:block; margin-top:4px; }
+.revision-history-compare { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+.revision-history-compare pre { white-space:pre-wrap; overflow-wrap:anywhere; max-height:240px; overflow:auto; padding:10px; border:1px solid #e5e7eb; }

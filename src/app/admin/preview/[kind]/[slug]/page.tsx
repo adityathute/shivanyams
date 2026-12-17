@@ -36,6 +36,7 @@ import {
 } from "../../../../../components/portal/post/PortalPostDetail";
 import { adminFetch } from "../../../admin-utils";
 import { PreviewStatusBadges } from "../../../../../components/admin/PreviewStatusBadges";
+import { RevisionHistory } from "../../../../../components/admin/RevisionHistory";
 import { PreviewOwnPosts } from "../../../../../components/admin/PreviewOwnPosts";
 import { PreviewLoadingSkeleton } from "../../../../../components/admin/PreviewLoadingSkeleton";
 import { safeDashboardReturn } from "../../../../../lib/preview-navigation";
@@ -212,6 +213,7 @@ export default function AdminPostPreviewPage() {
     <div className="portal-preview-actions">
       <Link className="portal-preview-button" href={back}>Back to Dashboard</Link>
       <Link className="portal-preview-button" href={"/admin/edit-post/" + editKind + "/" + encodeURIComponent(params.slug)}>{versionId ? "Back to Editor" : "Edit Post"}</Link>
+      {postInfo && <RevisionHistory endpoint={"/admin/content/"+postInfo.id+"/versions/"} adminPost previewHref={id=>"?"+new URLSearchParams({version:String(id),back})} onRestore={()=>{router.replace("/admin/preview/"+category+"/"+encodeURIComponent(params.slug)+"?"+new URLSearchParams({back}));setRefresh(value=>value+1);}}/>}
       {!versionId && postInfo && (postInfo.pendingId || postInfo.status !== "published") && <button className="portal-preview-button primary" disabled={publishing} type="button" onClick={()=>setConfirmPublish(true)}>{postInfo.unpublished ? "Publish Changes" : "Publish"}</button>}
       {publishError && <span className="portal-preview-error" role="alert">{publishError}</span>}
     </div>

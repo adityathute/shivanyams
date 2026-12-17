@@ -10,6 +10,7 @@ import { mapPost, type ApiPost, type Item, type ItemType } from "../portal/data/
 import { PortalPostDetail, type CategorySlug } from "../portal/post/PortalPostDetail";
 import { adminFetch } from "../../app/admin/admin-utils";
 import { PreviewStatusBadges } from "./PreviewStatusBadges";
+import { RevisionHistory } from "./RevisionHistory";
 import { PreviewOwnPosts } from "./PreviewOwnPosts";
 import { PreviewLoadingSkeleton } from "./PreviewLoadingSkeleton";
 import { RevisionConflict, type Conflict } from "./RevisionConflict";
@@ -88,6 +89,7 @@ export function SubmissionPreview({kind,id,admin=false}:{kind:string;id:string;a
   return <><PortalPostDetail category={current.category} previewItem={current.item} previewSidebar={<PreviewOwnPosts admin={admin} currentKey={kind+":"+id} back={back} initialStatus={searchParams.get("sidebar_status")} revision={refresh}/>} previewStatus={<PreviewStatusBadges status={current.status} version={current.version} liveVersion={current.liveVersion} historical={current.historical}/>} previewNotice={current.conflict ? <RevisionConflict key={key} conflict={current.conflict} canUpdate={!!actions.can_rebase} busy={busy} onUpdate={rebase}/> : !current.historical && current.status==="approved" ? <p className="staff-version-status-note">{current.adminPending ? "Approved. Publishing will preserve the competing administrator draft in version history; it must be restored and compared before reuse." : "Approved by administrator. Awaiting publication."}</p> : undefined} previewToolbar={
     <div className="portal-preview-actions">
       <Link className="portal-preview-button" href={back}>Back to Dashboard</Link>
+      {kind==="submission" && <RevisionHistory endpoint={endpoint+"/"} previewHref={event=>"?"+new URLSearchParams({event:String(event),back})}/>}
       {admin ? <>
         {!current.historical && ["pending_review","approved"].includes(current.status ?? "") && <Link className="portal-preview-button" href={dashboard + "?submission=" + id}>Review Submission</Link>}
         {actions.can_approve && <button className="portal-preview-button primary" type="button" disabled={busy} onClick={()=>setConfirmation("approve")}>Approve</button>}
@@ -98,5 +100,5 @@ export function SubmissionPreview({kind,id,admin=false}:{kind:string;id:string;a
       </>}
       {actionError && <span className="portal-preview-error" role="alert">{actionError}</span>}
     </div>
-  }/><ConfirmDialog open={confirmation!==null} title={confirmation==="submit"?"Submit for review?":confirmation==="approve"?"Approve revision?":"Publish revision?"} message={confirmation==="submit"?"Submit this saved draft for administrator review?":confirmation==="approve"?"Approve this exact submitted version?":"Publish this approved submission to the public website?"} confirmText={confirmation==="submit"?"Submit":confirmation==="approve"?"Approve":"Publish"} cancelText="Cancel" loading={busy} onCancel={()=>setConfirmation(null)} onConfirm={()=>{if(confirmation)void act(confirmation);}}/></>;
+  }/><ConfirmDialog open={confirmation!==null} title={confirmation==="submit"?"Submit for review?":confirmation==="approve"?"Approve revision?":"Publish revision?"} message={confirmation==="submit"?"Submit this saved draft for administrator review?":confirmation==="approve"?"Approve this exact submitted version?":current.pendingAdminId?"Publish this approved revision? The competing administrator draft will remain in history for later restoration and comparison.":"Publish this approved submission to the public website?"} confirmText={confirmation==="submit"?"Submit":confirmation==="approve"?"Approve":"Publish"} cancelText="Cancel" loading={busy} onCancel={()=>setConfirmation(null)} onConfirm={()=>{if(confirmation)void act(confirmation);}}/></>;
 }

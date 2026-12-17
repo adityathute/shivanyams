@@ -66,6 +66,7 @@ from .views import (
     AdminPostListing,
     AdminPostReview,
     AdminPostVersionPublish,
+    AdminPostVersionRestore,
     AdminPostVersions,
     AdminQuestions,
     AdminSharesAnalytics,
@@ -234,6 +235,7 @@ urlpatterns = [
     path("admin/content/<str:kind>/", admin_content_list, name="admin-content-list"),
     path("admin/content/<int:post_id>/versions/", AdminPostVersions.as_view(), name="admin-post-versions"),
     path("admin/content/<int:post_id>/versions/<int:version_id>/publish/", AdminPostVersionPublish.as_view(), name="admin-post-version-publish"),
+    path("admin/content/<int:post_id>/versions/<int:version_id>/restore/", AdminPostVersionRestore.as_view(), name="admin-post-version-restore"),
     path(
         "admin/content/<int:post_id>/review/",
         AdminPostReview.as_view(),

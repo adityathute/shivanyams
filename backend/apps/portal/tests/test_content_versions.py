@@ -68,3 +68,20 @@ class ContentVersionTests(APITestCase):
         count = self.post.versions.count()
         self.assertEqual(self.publish(second)["content_version"], second["content_version"])
         self.assertEqual(self.post.versions.count(), count)
+
+
+    def test_restore_history_creates_private_revision_and_keeps_live_content(self):
+        first = self.save("First")
+        self.publish(first)
+        second = self.save("Second")
+        self.publish(second)
+        latest = self.post.versions.order_by("-version_number").first()
+        url = reverse("admin-post-version-restore", args=[self.post.pk, first["id"]])
+        self.assertEqual(self.client.post(url, {"expected_version_number": latest.version_number - 1}, format="json").status_code, 400)
+        response = self.client.post(url, {"expected_version_number": latest.version_number}, format="json")
+        self.assertEqual(response.status_code, 200, response.data)
+        self.assertEqual(response.data["content_version"], "0.03")
+        self.post.refresh_from_db()
+        self.assertEqual(self.post.title_en, "Second")
+        self.assertEqual(self.post.versions.get(pk=response.data["id"]).payload["title_en"], "First")
+        self.assertEqual(self.post.versions.get(pk=first["id"]).payload["title_en"], "First")

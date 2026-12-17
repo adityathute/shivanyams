@@ -43,6 +43,7 @@ from .activity_tracking import operating_system
 from .admin_identity import (
     AdminIdentityDisplayMixin,
     annotate_post_authors,
+    author_names,
     verified_author_name,
 )
 from .authentication import ShivanyaAuthNoCSRFAuthentication
@@ -981,9 +982,11 @@ class AdminPostVersions(APIView):
                 for relation in (payload.get("related_posts") or [])
             ]}
 
+        names = author_names({identity: "" for x in versions for identity in (x.created_by_auth_id, x.published_by_auth_id)}) if not compact else {}
         return Response([{"id": x.id, "version_number": x.version_number, "content_version": version_label(x), "is_published": x.is_published,
             "created_at": x.created_at, "created_by_auth_id": x.created_by_auth_id,
             "base_version_number": x.base_version_number,
+            **({"author_label": names.get(x.created_by_auth_id, "Unknown"), "publisher_label": names.get(x.published_by_auth_id, "Unknown") if x.published_by_auth_id else None} if not compact else {}),
             "published_at": x.published_at, "published_by_auth_id": x.published_by_auth_id,
             **({"payload": preview_payload(x.payload)} if not compact or x is pending else {})}
             for x in versions])
@@ -1020,6 +1023,31 @@ class AdminPostVersions(APIView):
             "is_published": version.is_published, "created_at": version.created_at,
             "versions": self.get(request, post_id).data,
         }, status=status.HTTP_200_OK)
+
+
+class AdminPostVersionRestore(APIView):
+    """Restore an exact historical snapshot as a new private revision, never directly live."""
+    permission_classes = (IsPortalAdmin,)
+
+    @transaction.atomic
+    def post(self, request, post_id, version_id):
+        post = get_object_or_404(Post.objects.select_for_update(), pk=post_id)
+        source = get_object_or_404(PostVersion, pk=version_id, post=post)
+        if post.status != Post.Status.PUBLISHED or not post.published_at:
+            raise ValidationError({"detail": "Restore is available for published posts only."})
+        latest = post.versions.order_by("-version_number").first()
+        if not isinstance(request.data, dict) or set(request.data) != {"expected_version_number"} or type(request.data["expected_version_number"]) is not int or request.data["expected_version_number"] != latest.version_number:
+            raise ValidationError({"detail": "Version history changed. Reload before restoring."})
+        snapshot = {key: value for key, value in source.payload.items() if not (key.endswith("_details") and value is None)}
+        if snapshot.get("slug", post.slug) != post.slug:
+            raise ValidationError({"detail": "Historical slug differs. Restore through a reviewed edit instead."})
+        canonical = dict(PostWriteSerializer(post).data)
+        canonical.update(snapshot)
+        canonical = {key: value for key, value in canonical.items() if not (key.endswith("_details") and value is None)}
+        validator = PostWriteSerializer(instance=post, data=canonical)
+        validator.is_valid(raise_exception=True)
+        version = save_draft(post, canonical, str(request.user.id))
+        return Response({"id": version.pk, "content_version": version_label(version), "version_number": version.version_number})
 
 
 class AdminPostVersionPublish(APIView):

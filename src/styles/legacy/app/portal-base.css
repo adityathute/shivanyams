@@ -214,3 +214,11 @@ main {
 .saved-update-title small {
   text-transform: none;
 }
+
+/* Keep filled SDK confirmation actions readable in both themes.
+ * Scope to dialog footers; outline/Cancel and other portal buttons retain their palette. */
+html body .shivanya-confirm-dialog .shivanya-confirm-dialog-footer :is(.shivanya-button-primary,.shivanya-button-secondary,.shivanya-button-danger,.shivanya-button-success,.shivanya-button-info,.shivanya-button-warning),
+html body .shivanya-confirm-dialog .shivanya-confirm-dialog-footer :is(.shivanya-button-primary,.shivanya-button-secondary,.shivanya-button-danger,.shivanya-button-success,.shivanya-button-info,.shivanya-button-warning) .shivanya-button-content,
+html body .shivanya-confirm-dialog .shivanya-confirm-dialog-footer :is(.shivanya-button-primary,.shivanya-button-secondary,.shivanya-button-danger,.shivanya-button-success,.shivanya-button-info,.shivanya-button-warning) .shivanya-button-content span {
+  color: #fff !important;
+}

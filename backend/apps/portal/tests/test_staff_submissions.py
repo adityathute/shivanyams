@@ -322,3 +322,15 @@ class StaffSubmissionTests(APITestCase):
         live = self.original.versions.get(is_published=True)
         self.assertEqual(live.created_by_auth_id, "other")
         self.assertEqual(live.published_by_auth_id, "admin")
+
+
+    def test_revision_base_document_is_preserved_in_history(self):
+        item = self.create(self.document("original", "First proposal"), target_post_id=self.original.pk)
+        saved = StaffSubmission.objects.get(pk=item["id"])
+        self.assertEqual(saved.base_document["post"]["title_en"], "Original")
+        self.assertEqual(saved.events.get(action="created").base_document, saved.base_document)
+        changed = self.act(item, "save", document=self.document("original", "Second proposal"))
+        self.assertEqual(changed.status_code, 200, changed.data)
+        saved.refresh_from_db()
+        self.assertEqual(saved.base_document["post"]["title_en"], "Original")
+        self.assertEqual(saved.events.get(action="save").base_document, saved.base_document)

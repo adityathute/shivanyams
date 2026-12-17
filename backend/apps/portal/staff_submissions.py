@@ -135,6 +135,7 @@ def rebase_submission(request, item, target, categories):
     item.title = writer.validated_data["title_en"]
     item.slug = writer.validated_data["slug"]
     item.base_token = conflict["token"]
+    item.base_document = export_post_payload(target, include_pending=False)
     item.content_major, item.content_minor = next_pair(target)
     item.status = "draft"
     item.reviewed_by_auth_id = ""
@@ -172,7 +173,7 @@ def validate_document(request, document, categories, target=None):
 def record(submission, request, action, note=""):
     StaffSubmissionEvent.objects.create(submission=submission, actor_auth_id=str(request.user.id),
                                         action=action, revision=submission.revision, note=note,
-                                        document=submission.document, content_major=submission.content_major,
+                                        document=submission.document, base_document=submission.base_document, content_major=submission.content_major,
                                         content_minor=submission.content_minor)
 
 
@@ -223,6 +224,7 @@ def create_submission(request, document, staff, categories, target=None, source=
         target_post_id=target.pk if target else None,
         category_slug=category.slug, title=writer.validated_data["title_en"], slug=writer.validated_data["slug"],
         document=document, base_token=target_state(target) if target else "", source=source,
+        base_document=export_post_payload(target, include_pending=False) if target else None,
         content_major=major, content_minor=minor,
     )
     record(submission, request, "created")

@@ -3,6 +3,7 @@ import json
 
 from django.core.serializers.json import DjangoJSONEncoder
 from django.db.models import F, Max, Q
+from rest_framework.exceptions import ValidationError
 
 from .models import PostVersion, StaffSubmission, StaffSubmissionEvent
 
@@ -104,8 +105,11 @@ def save_draft(post, snapshot, actor):
     if latest and same_snapshot(latest.payload, snapshot):
         return latest
     major, minor = next_pair(post, initial=True)
+    live = post.versions.filter(is_published=True).first()
+    base_number = latest.base_version_number if latest and not latest.is_published else (live.version_number if live else None)
     version = PostVersion.objects.create(post=post, version_number=sequence(post), payload=snapshot,
-                                         content_major=major, content_minor=minor, created_by_auth_id=actor)
+                                         content_major=major, content_minor=minor, created_by_auth_id=actor,
+                                         base_version_number=base_number)
     if post.status != "published":
         post.content_major, post.content_minor = major, minor
         post.save(update_fields=["content_major", "content_minor"])
@@ -124,10 +128,14 @@ def publish_snapshot(post, snapshot, actor, now, *, author=None, previous_major=
         else:
             pair = next_pair(post)
     major, minor = pair
+    live = post.versions.filter(is_published=True).first()
+    if live and pair <= (live.content_major, live.content_minor):
+        raise ValidationError({"detail": "A newer or identical revision is already live. Compare and save a new revision."})
     post.versions.filter(is_published=True).update(is_published=False)
     version = PostVersion.objects.create(post=post, version_number=sequence(post), payload=snapshot,
                                          content_major=major, content_minor=minor, is_published=True,
-                                         created_by_auth_id=author or actor, published_at=now, published_by_auth_id=actor)
+                                         created_by_auth_id=author or actor, published_at=now, published_by_auth_id=actor,
+                                         base_version_number=live.version_number if live else None)
     post.content_major, post.content_minor = major, minor
     post.save(update_fields=["content_major", "content_minor"])
     return version

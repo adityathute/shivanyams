@@ -51,3 +51,20 @@ class ContentVersionTests(APITestCase):
         self.post.refresh_from_db()
         self.assertEqual((self.post.content_major, self.post.content_minor), (2, 0))
         self.assertEqual(self.save("Next correction")["content_version"], "2.01")
+
+
+    def test_revision_base_and_stale_editor_guard(self):
+        first = self.save("Initial")
+        self.publish(first)
+        self.post.refresh_from_db()
+        live = self.post.versions.get(is_published=True)
+        second = self.save("New draft")
+        self.assertEqual(self.post.versions.get(pk=second["id"]).base_version_number, live.version_number)
+        response = self.client.post(self.url, {"title_en": "Stale edit", "slug": self.post.slug},
+                                    format="json", HTTP_IF_REVISION=str(live.version_number))
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(self.post.versions.order_by("-version_number").first().pk, second["id"])
+        self.publish(second)
+        count = self.post.versions.count()
+        self.assertEqual(self.publish(second)["content_version"], second["content_version"])
+        self.assertEqual(self.post.versions.count(), count)

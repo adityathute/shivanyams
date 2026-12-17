@@ -983,6 +983,7 @@ class AdminPostVersions(APIView):
 
         return Response([{"id": x.id, "version_number": x.version_number, "content_version": version_label(x), "is_published": x.is_published,
             "created_at": x.created_at, "created_by_auth_id": x.created_by_auth_id,
+            "base_version_number": x.base_version_number,
             "published_at": x.published_at, "published_by_auth_id": x.published_by_auth_id,
             **({"payload": preview_payload(x.payload)} if not compact or x is pending else {})}
             for x in versions])
@@ -994,6 +995,11 @@ class AdminPostVersions(APIView):
             if not isinstance(payload, dict):
                 raise ValidationError({"detail": "A valid post payload is required."})
             actor = str(request.user.id)
+            expected = request.headers.get("If-Revision")
+            if expected is not None:
+                latest = post.versions.order_by("-version_number").first()
+                if expected != str(latest.version_number if latest else 0):
+                    raise ValidationError({"detail": "The saved revision changed. Reload before saving."})
             if post.status == Post.Status.PUBLISHED and post.published_at:
                 canonical = dict(PostWriteSerializer(post).data)
                 baseline(post, canonical, actor)
@@ -1026,6 +1032,15 @@ class AdminPostVersionPublish(APIView):
             if version.is_published:
                 raise ValidationError({"detail": "This version is already published."})
             latest_published = post.versions.filter(is_published=True).order_by("-version_number").first()
+            if (latest_published and version.version_number < latest_published.version_number
+                    and version.content_major == latest_published.content_major
+                    and version.content_minor == latest_published.content_minor
+                    and version.created_by_auth_id == latest_published.created_by_auth_id
+                    and same_snapshot(version.payload, latest_published.payload)):
+                result = {"status": post.status, "published_version": latest_published.version_number, "content_version": version_label(latest_published)}
+                if request.query_params.get("compact") != "1":
+                    result["versions"] = AdminPostVersions().get(request, post_id).data
+                return Response(result)
             published_number = latest_published.version_number if latest_published else 0
             latest_pending = post.versions.filter(
                 is_published=False, version_number__gt=published_number

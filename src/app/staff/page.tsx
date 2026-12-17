@@ -25,7 +25,7 @@ export default function StaffDashboardPage() {
   const { user, loading, isAuthenticated } = useAuth();
   const identity = !loading && isAuthenticated && user?.id != null ? String(user.id) : null;
   if (loading) return <AdminLoadingSkeleton fullPage />;
-  if (!identity) return <main className="admin-page staff-workspace"><div className="admin-shell"><section className="admin-post-panel staff-workspace-message"><h1>Staff Dashboard</h1><p>Sign in with your authorized Shivanya Auth account to continue.</p><Link href="/" className="admin-secondary-button">Back to website</Link></section></div></main>;
+  if (!identity) return <main className="admin-page staff-workspace"><div className="admin-shell"><section className="admin-post-panel staff-workspace-message"><h1>Manage Site</h1><p>Sign in with your authorized Shivanya Auth account to continue.</p><Link href="/" className="admin-secondary-button">Back to website</Link></section></div></main>;
   return <Workspace key={identity} accountId={identity} />;
 }
 
@@ -77,7 +77,7 @@ function Workspace({ accountId }: { accountId: string }) {
   return <main className="admin-page staff-workspace">
     <div className="admin-shell">
       <header className="admin-topbar">
-        <div><span className="admin-eyebrow">SHIVANYAMS STAFF PORTAL</span><h1>Staff Dashboard</h1><p>{data?.display_name ? "Welcome, " + data.display_name : "Your assigned workspace."}</p></div>
+        <div><span className="admin-eyebrow">SHIVANYAMS STAFF PORTAL</span><h1>Manage Site</h1><p>{data?.display_name ? "Welcome, " + data.display_name : "Your assigned workspace."}</p></div>
         <div className="admin-top-actions staff-workspace-actions">
           <Link href="/" className="admin-secondary-button"><ArrowLeftIcon size={16} /> Website</Link>
           <button type="button" className="admin-secondary-button" onClick={() => setRevision(value => value + 1)}><RefreshIcon size={16} /> Refresh</button>

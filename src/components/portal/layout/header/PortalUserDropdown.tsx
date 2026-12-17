@@ -34,10 +34,7 @@ import {
   UserPlusIcon,
 } from "shivanya-ui";
 
-import Link from "next/link";
 import { capitalizeWords } from "shivanya-core";
-import { getPortalApiUrl } from "../../category/CategoryGrid";
-import { authenticatedFetch } from "../../../../lib/authenticated-fetch";
 import { useAuth } from "shivanya-auth";
 
 type UserDropdownView =
@@ -64,7 +61,6 @@ export function PortalUserDropdown({
   } = useAuth();
 
   const [open, setOpen] = useState(false);
-  const [staffAccessFor, setStaffAccessFor] = useState<string | null>(null);
 
   const dropdownRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -72,21 +68,6 @@ export function PortalUserDropdown({
 
   const isOpen = !loading && open;
   const authenticated = !loading && isAuthenticated;
-  const accountId = user?.id == null ? null : String(user.id);
-  const checkStaff = isOpen && authenticated && accountId !== null && user?.roles?.includes("admin") !== true;
-
-  useEffect(() => {
-    if (!checkStaff || accountId === null) return;
-    const controller = new AbortController();
-    void authenticatedFetch(getPortalApiUrl("staff/access/"), { signal: controller.signal })
-      .then(async response => response.ok ? response.json() : null)
-      .then(data => {
-        if (!controller.signal.aborted) setStaffAccessFor(data?.available === true ? accountId : null);
-      })
-      .catch(() => { if (!controller.signal.aborted) setStaffAccessFor(null); });
-    return () => controller.abort();
-  }, [checkStaff, accountId]);
-
   const closeMenu = useCallback(() => {
     const focusedElement = document.activeElement;
 
@@ -165,7 +146,6 @@ export function PortalUserDropdown({
 
   const handleToggle = () => {
     if (loading) return;
-    setStaffAccessFor(null);
 
     if (open) {
       closeMenu();
@@ -282,13 +262,6 @@ export function PortalUserDropdown({
             </button>
 
             <div className="shivanya-user-dropdown-divider" />
-
-            {checkStaff && staffAccessFor === accountId && (
-              <Link href="/staff" className="shivanya-user-dropdown-item" onClick={closeMenu}>
-                <span className="shivanya-user-dropdown-item-icon profile"><MonitorIcon size="sm" /></span>
-                <span>Staff Dashboard</span>
-              </Link>
-            )}
 
             <button
               type="button"

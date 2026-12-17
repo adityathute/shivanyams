@@ -47,7 +47,32 @@ import {
 function PortalShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { user, loading, refreshUser, client } = useAuth();
+  const { user, loading, isAuthenticated, refreshUser, client } = useAuth();
+  const staffAccountId = !loading && isAuthenticated && user?.id != null && user.roles?.includes("admin") !== true ? String(user.id) : null;
+  const [staffAccess, setStaffAccess] = useState<{ accountId: string; available: boolean } | null>(null);
+
+  // Server-verified navigation only; guests and administrators need no staff lookup.
+  useEffect(() => {
+    if (staffAccountId === null) return;
+    let controller: AbortController | null = null;
+    const check = () => {
+      controller?.abort();
+      const request = new AbortController();
+      controller = request;
+      void authenticatedFetch(getPortalApiUrl("staff/access/"), { signal: request.signal, cache: "no-store" })
+        .then(async response => response.ok ? response.json() : null)
+        .then(result => {
+          if (!request.signal.aborted) setStaffAccess({ accountId: staffAccountId, available: result?.available === true });
+        })
+        .catch(() => {
+          if (!request.signal.aborted) setStaffAccess({ accountId: staffAccountId, available: false });
+        });
+    };
+    check();
+    const timer = window.setInterval(() => { if (document.visibilityState === "visible") check(); }, 60000);
+    window.addEventListener("focus", check);
+    return () => { controller?.abort(); window.clearInterval(timer); window.removeEventListener("focus", check); };
+  }, [staffAccountId]);
   const disabledFeature = getDisabledFeatureForPath(pathname || "");
   const { data } = usePortalData();
   // Render the original bar during SSR too, before the first client effects can run.
@@ -332,7 +357,8 @@ function PortalShell({ children }: { children: ReactNode }) {
     return () => main.removeEventListener("scroll", onScroll);
   }, []);
 
-  const navigation = getPortalNavigation(language, loading ? null : user);
+  const navigation = getPortalNavigation(language, loading ? null : user,
+    staffAccountId !== null && staffAccess?.accountId === staffAccountId && staffAccess.available);
 
   return (
     <DashboardShell

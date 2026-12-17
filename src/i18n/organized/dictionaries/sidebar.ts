@@ -26,6 +26,7 @@ export const sidebarTranslations = {
     tags: "Tags",
     admin: "Admin",
     contact: "Contact",
+    manageSite: "Manage Site",
   },
   mr: {
     home: "मुख्यपृष्ठ",
@@ -41,6 +42,7 @@ export const sidebarTranslations = {
     tags: "टॅग",
     admin: "Admin",
     contact: "संपर्क",
+    manageSite: "साइट व्यवस्थापन",
   },
   hi: {
     home: "मुखपृष्ठ",
@@ -56,6 +58,7 @@ export const sidebarTranslations = {
     tags: "टैग",
     admin: "Admin",
     contact: "संपर्क",
+    manageSite: "साइट प्रबंधन",
   },
 } satisfies Record<Language, Record<string, string>>;
 

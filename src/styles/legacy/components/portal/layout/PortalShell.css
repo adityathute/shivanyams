@@ -1800,3 +1800,14 @@ html
     background-position: center;
   }
 }
+
+/* Manage Site only: preserve all other sidebar icon and label colors. */
+.shivanya-dashboard-shell .portal-manage-site-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--shivanya-color-royal3, #8235f5);
+}
+.shivanya-dashboard-shell .portal-manage-site-icon svg {
+  color: inherit;
+}

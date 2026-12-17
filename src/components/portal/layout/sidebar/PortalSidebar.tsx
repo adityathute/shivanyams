@@ -26,6 +26,7 @@ import {
   BookmarkIcon,
   TagIcon,
   ExpensesIcon,
+  MonitorIcon,
 } from "shivanya-ui";
 
 import { translate, type Language } from "shivanya-i18n";
@@ -46,8 +47,10 @@ type PortalNavigationItem = {
 export function getPortalNavigation(
   language: Language,
   user: PortalUser = null,
+  staffAccess = false,
 ): PortalNavigationItem[] {
   const isAdmin = user?.roles?.includes("admin") === true;
+  const isStaff = user !== null && !isAdmin && staffAccess;
 
   return [
     {
@@ -111,6 +114,12 @@ export function getPortalNavigation(
       href: "/contact",
       icon: <MailIcon />,
     },
+    ...(isAdmin || isStaff ? [{ label: "", divider: true }] : []),
+    ...(isStaff ? [{
+      label: translate(language, sidebarTranslations, "manageSite"),
+      href: "/staff",
+      icon: <span className="portal-manage-site-icon"><MonitorIcon /></span>,
+    }] : []),
     ...(isAdmin
       ? [
           {

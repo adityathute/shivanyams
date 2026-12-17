@@ -1609,6 +1609,7 @@ export default function AdminDashboard({ statisticsMode = false }: { statisticsM
     { href: "/admin/contact-messages", label: "Contact", icon: <MailIcon size={16} /> },
     { href: "/admin/tags", label: "Tags", icon: <TagIcon size={16} /> },
     { href: "/admin/seo", label: "SEO Management", icon: <StocksIcon size={16} /> },
+    { href: "/admin/achievements", label: "Achievements", icon: <StocksIcon size={16} /> },
     { href: "/admin/comments", label: "Comments", icon: <MessagesIcon size={16} /> },
     { href: "/admin/questions", label: "Questions", icon: <QuestionMarkCircleIcon size={16} /> },
     { href: "/admin/reports", label: "Reports", icon: <ReportIcon size={16} color="#F59E0B" /> },

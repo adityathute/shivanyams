@@ -594,20 +594,65 @@ function analyzePostSeo(form: FormState, kind: string, details: Record<string, u
     Object.entries(details).some(([key, value]) => /(?:_url|_website)$/.test(key) && typeof value === "string" && validVideoUrl(value));
   const instructionsReady = Boolean(seoNormalize(body));
   const contentReady = kind === "videos" ? videoReady && Boolean(seoNormalize(content)) : kind === "tools" ? Boolean(toolReady || instructionsReady) && Boolean(seoNormalize(content)) : Boolean(seoNormalize(body));
-  const checks = [
-    { pass: titleLength >= 30 && titleLength <= 60, good: "SEO title length is suitable", fix: "Aim for a clear title of 30–60 characters." },
-    { pass: descriptionLength >= 120 && descriptionLength <= 160, good: "SEO description length is suitable", fix: "Aim for a useful description of 120–160 characters." },
-    { pass: contains(title), good: "Focus keyword appears in title", fix: "Include the focus keyword naturally in the title." },
-    { pass: contains(description), good: "Focus keyword appears in description", fix: "Include the focus keyword naturally in the description." },
-    { pass: Boolean(slug && /^[\p{L}\p{M}\p{N}]+(?:-[\p{L}\p{M}\p{N}]+)*$/u.test(slug) && slugAvailable !== false), good: "SEO-friendly URL slug", fix: "Use a descriptive, available URL slug." },
-    { pass: contentReady, good: "Category-specific content is present", fix: kind === "videos" ? "Add a valid video link and helpful description." : kind === "tools" ? "Configure the tool and describe what it does." : "Add useful content or structured details for this category." },
-    { pass: seoTags(tags).length > 1, good: "Related tags added", fix: "Add a relevant related tag in addition to the focus keyword." },
-    { pass: kind === "tools" ? instructionsReady : kind === "videos" ? videoReady : linkReady, good: kind === "tools" ? "Tool instructions are present" : kind === "videos" ? "Video link is present" : "Relevant reference or linked post is present", fix: kind === "tools" ? "Add clear instructions for using this tool." : kind === "videos" ? "Add a valid video or embed URL." : "Add a useful official link or related post where relevant." },
-    { pass: kind === "tools" ? Boolean(toolReady || imageReady) : imageReady, good: kind === "tools" ? "Tool or preview image is configured" : "Social preview image is available", fix: kind === "tools" ? "Select the matching registered tool or add a featured image." : "Add a featured image or video thumbnail for sharing." },
-    { pass: contains(content), good: "Focus keyword appears in content", fix: "Use the focus keyword naturally in relevant content." },
-  ];
+  type Status = "passed" | "warning" | "failed" | "critical" | "not applicable" | "not verified";
+  type Check = { good: string; fix: string; status: Status; pass: boolean; weight: number; group: string };
+  const checks: Check[] = [];
+  const add = (group: string, weight: number, good: string, fix: string, result: boolean | Status, advisory = false) => {
+    const status: Status = typeof result === "boolean" ? result ? "passed" : advisory ? "warning" : "failed" : result;
+    checks.push({ group, weight, good, fix, status, pass: status === "passed" });
+  };
+  const has = (value: string) => Boolean(seoNormalize(value));
+  const languages = ["en", "mr", "hi"] as const;
+  const contentGroup = "Content quality";
+  const applicableReference = kind !== "tools" && kind !== "videos";
+  add("Metadata", 3, "Effective title present", "Add a descriptive title.", has(title));
+  add("Metadata", 1, "Title length guidance", "Review title length; 30–60 characters is a guideline.", titleLength >= 30 && titleLength <= 60, true);
+  add("Metadata", 3, "Effective description present", "Add a useful, distinct description.", has(description));
+  add("Metadata", 1, "Description length guidance", "Review description length; 120–160 characters is a guideline.", descriptionLength >= 120 && descriptionLength <= 160, true);
+  add("Metadata", 2, "Metadata uniqueness", "Compare rendered metadata against other indexed posts.", "not verified");
+  add("Search intent", 2, "Focus topic identified", "Add a relevant focus topic for editorial review.", Boolean(keyword), true);
+  add("Search intent", 1, "Focus topic in title", "Use the topic naturally where helpful.", keyword ? contains(title) : "not applicable", true);
+  add("Search intent", 1, "Focus topic in description", "Describe the topic naturally.", keyword ? contains(description) : "not applicable", true);
+  add("Search intent", 6, "Search intent satisfaction", "Review whether the post answers the user's actual question.", "not verified");
+  add(contentGroup, 5, "Category-specific content present", "Add useful category-specific content.", contentReady);
+  add(contentGroup, 3, "Summary present", "Add a useful summary.", has(summary));
+  add(contentGroup, 5, "Factual accuracy", "Compare claims and dates with official sources.", "not verified");
+  add(contentGroup, 4, "Completeness", "Review all category-specific requirements and missing facts.", "not verified");
+  add(contentGroup, 4, "Original value", "Review for useful original explanations rather than copied or thin content.", "not verified");
+  add(contentGroup, 2, "Natural topic coverage", "Review topic coverage; avoid forced keyword repetition.", keyword ? contains(content) : "not applicable", true);
+  add(contentGroup, 2, "Category functionality or reference", "Check tool instructions, playable video or relevant references.", kind === "tools" ? instructionsReady : kind === "videos" ? videoReady : linkReady);
+  add("Structure", 3, "Rendered heading hierarchy", "Inspect H1/H2/H3 in the rendered page.", "not verified");
+  add("Structure", 3, "Readability", "Review clear language and formatting.", "not verified");
+  add("Structure", 2, "Accessible tables and lists", "Inspect rendered tables and list semantics where applicable.", "not verified");
+  add("Structure", 2, "Related topic tags", "Use relevant tags if useful for navigation.", seoTags(tags).length > 1, true);
+  add("URL", 2, "Readable URL slug", "Use a descriptive URL slug.", Boolean(slug && /^[\p{L}\p{M}\p{N}]+(?:-[\p{L}\p{M}\p{N}]+)*$/u.test(slug)));
+  add("URL", 1, "Slug availability", "Verify URL availability.", slugAvailable === null ? "not verified" : slugAvailable);
+  add("URL", 2, "Rendered canonical", "Verify the public canonical and HTTP status.", "not verified");
+  add("Links", 2, "Related post links", "Link relevant posts when useful.", relatedCount > 0, true);
+  add("Links", 3, "Reference link present", "Add relevant reference links.", applicableReference ? linkReady : "not applicable");
+  add("Links", 3, "Official source credibility", "Verify source authority and relevance.", applicableReference ? "not verified" : "not applicable");
+  add("Links", 2, "Link health", "Verify link destinations and HTTP responses.", "not verified");
+  add("Media", 2, "Preview image or tool configured", "Add a relevant preview or configured tool.", kind === "tools" ? Boolean(toolReady || imageReady) : imageReady, true);
+  add("Media", 2, "Media accessibility", "Review alt text, captions and accessibility where applicable.", imageReady || kind === "videos" ? "not verified" : "not applicable");
+  add("Media", 1, "Media performance", "Check actual media size and loading.", imageReady || kind === "videos" ? "not verified" : "not applicable");
+  add("Structured data", 4, "Applicable schema rendered", "Inspect the public page structured data.", "not verified");
+  add("Structured data", 4, "Schema validity", "Validate applicable schema and required fields.", "not verified");
+  add("Structured data", 2, "Rich result eligibility", "Verify eligibility and visible content consistency where relevant.", "not verified");
+  add("Credibility", 3, "Freshness and dates", "Verify current status, deadlines and update dates.", "not verified");
+  add("Credibility", 3, "Editorial attribution", "Review publisher and author transparency.", "not verified");
+  add("Credibility", 2, "Independent publisher clarity", "Ensure the post does not imply false official affiliation.", "not verified");
+  add("Credibility", 2, "Corrections and update accuracy", "Review changes against authoritative evidence.", "not verified");
+  add("Languages", 2, "Titles in all three languages", "Complete English, Marathi and Hindi titles.", languages.every(lang => has(form[`title_${lang}`])));
+  add("Languages", 1, "Summaries in all three languages", "Complete English, Marathi and Hindi summaries.", languages.every(lang => has(form[`summary_${lang}`])));
+  add("Languages", 2, "Translation accuracy", "Review translation accuracy and language consistency.", "not verified");
+  const applicable = checks.filter(check => check.status !== "not applicable");
+  const verified = applicable.filter(check => check.status !== "not verified");
+  const possible = verified.reduce((sum, check) => sum + check.weight, 0);
+  const earned = verified.reduce((sum, check) => sum + (check.pass ? check.weight : 0), 0);
   const passed = checks.filter(check => check.pass).length;
-  return { title: previewTitle, description, slug, titleLength, descriptionLength, checks, passed, score: passed * 10 };
+  const totalWeight = applicable.reduce((sum, check) => sum + check.weight, 0);
+  const coverage = totalWeight ? Math.round(possible * 100 / totalWeight) : 0;
+  return { title: previewTitle, description, slug, titleLength, descriptionLength, checks, passed, coverage, score: possible ? Math.round(earned * 100 / possible) : 0 };
 }
 
 
@@ -2543,7 +2588,7 @@ export default function PostEditor({
   const seoLanguage = kind.api === "guides" ? seoPreviewLanguage : "en";
   const seoLanguageLabel = { en: "English", mr: "Marathi", hi: "Hindi" }[seoLanguage];
   const seo = analyzePostSeo(form, kind.api, details, tags, importantLinks, otherRelations.length + selectedVideoIds.length + selectedToolIds.length, seoLanguage, slugAvailable);
-  const seoLevel = seo.score >= 90 ? "Excellent" : seo.score >= 70 ? "Good" : seo.score >= 40 ? "Needs improvement" : "Poor";
+  const seoLevel = seo.coverage < 100 ? "Provisional" : seo.score >= 90 ? "Excellent" : seo.score >= 70 ? "Good" : seo.score >= 40 ? "Needs improvement" : "Poor";
   const seoTone = seo.score >= 70 ? "good" : seo.score >= 40 ? "warning" : "poor";
 
   return (
@@ -4239,8 +4284,8 @@ export default function PostEditor({
               </svg>
               <div>
                 <h3>{seoLevel} SEO</h3>
-                <p>{seo.passed === seo.checks.length ? "All SEO checks passed." : `${seo.checks.length - seo.passed} suggested improvements remaining.`}</p>
-                <small>Internal content checklist, not a Google ranking score.</small>
+                <p>{`${seo.coverage}% of applicable weighted checks verified. Unverified checks are not treated as passes.`}</p>
+                <small>Score covers verified applicable checks only; not a Google ranking score.</small>
               </div>
             </div>
             <div className="post-editor-seo-field">
@@ -4294,12 +4339,12 @@ export default function PostEditor({
             <div className="post-editor-seo-analysis">
               <div className="post-editor-seo-heading"><h3>SEO Analysis</h3><small>{seo.passed} of {seo.checks.length} checks passed</small></div>
               <ul>
-                {seo.checks.map(check => <li key={check.good} data-pass={check.pass}>
+                {seo.checks.map(check => <li key={check.good} data-pass={check.status === "not verified" || check.status === "not applicable" ? undefined : check.pass}>
                   {check.pass ? <CheckCircleIcon size={18} decorative /> : <AlertCircleIcon size={18} decorative />}
-                  <span>{check.pass ? check.good : check.fix}</span><small>{check.pass ? "+10" : "0/10"}</small>
+                  <span>{check.group}: {check.pass ? check.good : check.fix}</span><small>{check.status} · {check.weight} weight</small>
                 </li>)}
               </ul>
-              <small>Checks consider English, Marathi and Hindi editorial content and adapt to the selected post category.</small>
+              <small>Checks adapt to the post category. Public-page checks and editorial judgement remain unverified until evidence is available.</small>
             </div>
           </section>
           <div className="post-editor-actions post-editor-actions-draft" style={{ justifyContent: "space-between", flexWrap: "wrap", gap: 8 }}>

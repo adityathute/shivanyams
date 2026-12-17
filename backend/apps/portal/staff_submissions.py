@@ -4,7 +4,7 @@ from hashlib import sha256
 
 from django.core.serializers.json import DjangoJSONEncoder
 from django.db import IntegrityError, transaction
-from django.db.models import Count
+from django.db.models import Count, Q
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework.exceptions import PermissionDenied, ValidationError
@@ -23,10 +23,12 @@ from .models import (
 )
 from .post_transfer import (
     MAX_BYTES,
+    contract,
     duplicate_matches,
     export_post_payload,
     prepare,
     read_import_archive,
+    template,
 )
 from .serializers import PostWriteSerializer
 from .staff_dashboard import PrivateStaffView, current_staff
@@ -198,6 +200,48 @@ class StaffSubmissionImport(PrivateStaffView):
         return Response({"count": len(rows), "rows": rows}, status=201)
 
 
+class StaffPostContract(PrivateStaffView):
+    def get(self, request, kind):
+        _, grants, categories = access(request)
+        if kind not in categories or not any(value in grants for value in (
+            "posts.create", "posts.import", "posts.edit_own", "posts.edit_others",
+        )):
+            raise PermissionDenied("Editor permission is required.")
+        return Response({"schema": contract(kind), "template": template(kind)})
+
+
+class StaffRevisionTargets(PrivateStaffView):
+    def get(self, request):
+        staff, grants, categories = access(request)
+        if not any(value in grants for value in ("posts.edit_own", "posts.edit_others")):
+            raise PermissionDenied("Edit permission is required.")
+        if set(request.query_params) - {"q", "page"}:
+            raise ValidationError({"filters": "Unsupported revision target filter."})
+        term = request.query_params.get("q", "").strip()
+        if len(term) > 200:
+            raise ValidationError({"q": "Search is too long."})
+        page = page_number(request.query_params.get("page", "1"))
+        scope = Q(pk__in=[])
+        if "posts.edit_own" in grants:
+            scope |= Q(owner_auth_id=staff.auth_user_id)
+        if "posts.edit_others" in grants:
+            scope |= Q(status=Post.Status.PUBLISHED, published_at__isnull=False, is_active=True)
+        posts = Post.objects.filter(scope, category__slug__in=categories, category__is_active=True)
+        if term:
+            posts = posts.filter(Q(title_en__icontains=term) | Q(slug__icontains=term))
+        rows = list(posts.order_by("-updated_at", "-pk").values(
+            "id", "title_en", "slug", "category__slug",
+        )[(page - 1) * PAGE_SIZE:page * PAGE_SIZE])
+        return Response({"rows": rows, "page": page, "page_size": PAGE_SIZE, "total": posts.count()})
+
+
+class StaffSubmissionExport(PrivateStaffView):
+    def get(self, request, pk):
+        staff, _, categories = access(request, "posts.export")
+        item = get_object_or_404(StaffSubmission, pk=pk, author_auth_id=staff.auth_user_id, category_slug__in=categories)
+        return Response(item.document)
+
+
 class StaffRevisionSource(PrivateStaffView):
     @transaction.atomic
     def get(self, request, post_id):
@@ -206,6 +250,15 @@ class StaffRevisionSource(PrivateStaffView):
         permitted_target(target, staff, grants, categories)
         token = target_state(target)
         return Response({"document": export_post_payload(target), "base_token": token})
+
+
+def can_prepare(item, grants):
+    """New drafts retain their original creation/import permission."""
+    required = {"manual": "posts.create", "json": "posts.import", "zip": "posts.import"}
+    if item.source in required:
+        return required[item.source] in grants
+    # Historical drafts have no source attribution. Require both grants rather than guess.
+    return "posts.create" in grants and "posts.import" in grants
 
 
 def checked_revision(request, item):
@@ -243,7 +296,7 @@ class StaffSubmissionDetail(PrivateStaffView):
                 permitted_target(target, staff, grants, categories)
                 if target_state(target) != item.base_token:
                     raise ValidationError({"detail": "Original post changed. Start a fresh revision."})
-            elif "posts.create" not in grants and "posts.import" not in grants:
+            elif not can_prepare(item, grants):
                 raise PermissionDenied("Content preparation permission is required.")
             if action == "save":
                 category, writer = validate_document(request, request.data["document"], categories, target)
@@ -271,6 +324,9 @@ class AdminStaffSubmissions(PrivateAdminView):
 
 
 def publish(request, item):
+    approved = item.events.filter(action="approve", revision=item.revision).first()
+    if approved is None or approved.document != item.document or approved.actor_auth_id != item.reviewed_by_auth_id:
+        raise ValidationError({"detail": "Approved snapshot no longer matches. Request a new review."})
     target = None
     if item.target_post_id:
         target = get_object_or_404(Post.objects.select_for_update().select_related("category"), pk=item.target_post_id)

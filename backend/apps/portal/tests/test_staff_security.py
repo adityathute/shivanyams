@@ -1,0 +1,120 @@
+import json
+from unittest.mock import patch
+from urllib.error import HTTPError, URLError
+
+from django.conf import settings
+from django.urls import reverse
+from django.utils import timezone
+from rest_framework.test import APIClient, APITestCase
+
+from apps.portal.authentication import ExternalAuthUser
+from apps.portal.models import (
+    Category,
+    PortalStaff,
+    Post,
+    StaffSubmission,
+    StaffSubmissionEvent,
+)
+
+VERIFIED = {"roles": ["user"], "email_verified": True, "is_deletion_scheduled": False}
+
+
+class StaffSecurityTests(APITestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.jobs = Category.objects.create(slug="jobs", name_en="Jobs")
+        cls.exams = Category.objects.create(slug="exams", name_en="Exams")
+        PortalStaff.objects.create(auth_user_id="staff", is_active=True, categories=["jobs"],
+                                   permissions=["posts.create", "posts.import", "posts.submit", "posts.edit_others", "posts.export"])
+        cls.public = Post.objects.create(category=cls.jobs, title_en="Public", slug="public",
+                                         owner_auth_id="admin", status=Post.Status.PUBLISHED, published_at=timezone.now())
+        cls.private = Post.objects.create(category=cls.jobs, title_en="Private", slug="private", owner_auth_id="admin")
+
+    def login(self, admin=False):
+        self.client.force_authenticate(user=ExternalAuthUser("admin" if admin else "staff",
+                                                            {"roles": ["admin"]} if admin else VERIFIED))
+
+    def document(self):
+        return {"schema_version": "1.0", "category": "jobs", "post": {"title_en": "Proposal", "slug": "proposal"}}
+
+    def create(self):
+        self.login()
+        response = self.client.post(reverse("staff-submissions"), {"document": self.document()}, format="json")
+        self.assertEqual(response.status_code, 201, response.data)
+        return response.data
+
+    def act(self, item, action, admin=False, **extra):
+        self.login(admin)
+        endpoint = reverse("admin-staff-submission-detail" if admin else "staff-submission-detail", args=[item["id"]])
+        return self.client.patch(endpoint, {"revision": item["revision"], "action": action, **extra}, format="json")
+
+    def test_export_contract_and_public_revision_targets_scoped(self):
+        item = self.create()
+        response = self.client.get(reverse("staff-revision-targets"))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual([row["id"] for row in response.data["rows"]], [self.public.pk])
+        self.assertEqual(self.client.get(reverse("staff-revision-source", args=[self.private.pk])).status_code, 403)
+        self.assertEqual(self.client.get(reverse("staff-post-contract", args=["jobs"])).status_code, 200)
+        self.assertEqual(self.client.get(reverse("staff-post-contract", args=["exams"])).status_code, 403)
+        url = reverse("staff-submission-export", args=[item["id"]])
+        self.assertEqual(self.client.get(url).data, self.document())
+        PortalStaff.objects.filter(pk="staff").update(permissions=["posts.import"])
+        self.assertEqual(self.client.get(url).status_code, 403)
+
+    def test_revoked_creation_cannot_be_replaced_by_import_permission(self):
+        item = self.create()
+        PortalStaff.objects.filter(pk="staff").update(permissions=["posts.import", "posts.submit"])
+        self.assertEqual(self.act(item, "save", document=self.document()).status_code, 403)
+        self.assertEqual(self.act(item, "submit").status_code, 403)
+
+    def test_approved_document_must_match_audit_snapshot(self):
+        item = self.create()
+        submitted = self.act(item, "submit").data
+        approved = self.act(submitted, "approve", admin=True).data
+        altered = self.document()
+        altered["post"]["title_en"] = "Altered"
+        StaffSubmission.objects.filter(pk=item["id"]).update(document=altered)
+        response = self.act(approved, "publish", admin=True)
+        self.assertEqual(response.status_code, 400)
+        self.assertFalse(Post.objects.filter(slug="proposal").exists())
+        self.assertEqual(StaffSubmissionEvent.objects.filter(submission_id=item["id"], action="publish").count(), 0)
+
+    def test_inactive_category_revokes_private_read_access(self):
+        item = self.create()
+        Category.objects.filter(pk=self.jobs.pk).update(is_active=False)
+        self.assertEqual(self.client.get(reverse("staff-submission-detail", args=[item["id"]])).status_code, 404)
+        self.assertEqual(self.client.get(reverse("staff-statistics")).data["current_status"]["draft"], 0)
+        self.assertEqual(self.client.get(reverse("staff-post-contract", args=["jobs"])).status_code, 403)
+
+    def test_auth_boundary_revocation_does_not_delete_content(self):
+        item = self.create()
+        client = APIClient(enforce_csrf_checks=True)
+        client.credentials(HTTP_AUTHORIZATION="Bearer test-token")
+        endpoint = reverse("staff-submissions")
+        with patch("apps.portal.authentication.urlopen") as opener:
+            read = opener.return_value.__enter__.return_value.read
+            read.return_value = json.dumps({"success": True, "data": {"id": "staff", **VERIFIED}}).encode()
+            self.assertEqual(client.get(endpoint).status_code, 200)
+            read.return_value = json.dumps({"success": True, "data": {"id": "staff", **VERIFIED, "is_deletion_scheduled": True}}).encode()
+            self.assertEqual(client.get(endpoint).status_code, 403)
+            opener.side_effect = HTTPError(settings.AUTH_ME_URL, 401, "Revoked", {}, None)
+            self.assertEqual(client.get(endpoint).status_code, 401)
+            opener.side_effect = URLError("Unavailable")
+            self.assertEqual(client.get(endpoint).status_code, 503)
+        self.assertTrue(Post.objects.filter(pk=self.public.pk).exists())
+        self.assertTrue(StaffSubmission.objects.filter(pk=item["id"], author_auth_id="staff").exists())
+
+    def test_staff_cookie_write_needs_csrf(self):
+        client = APIClient(enforce_csrf_checks=True)
+        client.cookies[settings.AUTH_ACCESS_COOKIE_NAME] = "cookie-token"
+        with patch("apps.portal.authentication.urlopen") as opener:
+            response = client.post(reverse("staff-submissions"), {"document": self.document()}, format="json")
+            self.assertEqual(response.status_code, 403)
+            opener.assert_not_called()
+
+    def test_unimplemented_permissions_not_effective(self):
+        PortalStaff.objects.filter(pk="staff").update(permissions=["content_hub.access", "comments.manage"])
+        self.login()
+        data = self.client.get(reverse("staff-dashboard")).data
+        self.assertEqual(data["configured_permissions"], [])
+        self.assertEqual(self.client.post(reverse("staff-submissions"), {"document": self.document()}, format="json").status_code, 403)

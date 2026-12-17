@@ -9,6 +9,7 @@ from rest_framework.views import APIView
 from .models import AdminIdentity, PortalStaff, PortalStaffAudit, Post, StaffSubmission
 from .permissions import IsPortalAdmin
 from .staff_access import (
+    IMPLEMENTED_STAFF_PERMISSIONS,
     STAFF_CATEGORIES,
     STAFF_PERMISSIONS,
     valid_identity,
@@ -86,8 +87,8 @@ class AdminStaffRegistry(PrivateAdminView):
                       .order_by().values("owner_auth_id").annotate(total=Count("pk"))
                       .values_list("owner_auth_id", "total"))
         return Response({
-            "phase": 5, "feature_access_enabled": False, "submission_workflow_enabled": True,
-            "permissions": STAFF_PERMISSIONS, "categories": STAFF_CATEGORIES,
+            "phase": 6, "feature_access_enabled": False, "submission_workflow_enabled": True,
+            "permissions": STAFF_PERMISSIONS, "implemented_permissions": IMPLEMENTED_STAFF_PERMISSIONS, "categories": STAFF_CATEGORIES,
             "total": staff.count(), "configured_active": staff.filter(is_active=True).count(),
             "post_counts": Post.objects.filter(owner_auth_id__in=staff.values("auth_user_id")).aggregate(
                 total=Count("pk"),

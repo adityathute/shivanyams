@@ -4,9 +4,10 @@ from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from .models import PortalStaff, Post, StaffSubmission
+from .models import Category, PortalStaff, Post, StaffSubmission
 from .permissions import IsPortalIdentity
 from .staff_access import (
+    IMPLEMENTED_STAFF_PERMISSIONS,
     STAFF_CATEGORIES,
     STAFF_PERMISSIONS,
     valid_identity,
@@ -37,7 +38,8 @@ def current_staff(request):
         categories = validate_grants(staff.categories, STAFF_CATEGORIES, "categories")
     except ValidationError:
         return None
-    return staff, permissions, categories
+    active_categories = set(Category.objects.filter(slug__in=categories, is_active=True).values_list("slug", flat=True))
+    return staff, [value for value in permissions if value in IMPLEMENTED_STAFF_PERMISSIONS], [value for value in categories if value in active_categories]
 
 
 class PrivateStaffView(APIView):

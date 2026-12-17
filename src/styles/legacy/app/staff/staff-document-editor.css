@@ -1,0 +1,9 @@
+.staff-submissions .staff-editor-fields { display:grid;gap:8px; }
+.staff-submissions .staff-editor-field { border:1px solid #dbe4f0;border-radius:7px;padding:10px;min-width:0; }
+.staff-submissions .staff-editor-field summary { cursor:pointer;font-weight:600;font-size:13px; }
+.staff-submissions .staff-editor-field > .staff-editor-fields { margin-top:10px; }
+.staff-submissions .staff-editor-field pre { white-space:pre-wrap;overflow-wrap:anywhere; }
+.staff-submissions .staff-editor-add { display:flex;align-items:center;flex-wrap:wrap;gap:8px; }
+.staff-submissions .staff-document-editor :is(select,input:not([type="checkbox"])) { max-width:100%;min-height:38px;padding:7px;border:1px solid #dbe4f0;border-radius:6px;box-sizing:border-box; }
+.staff-submissions .staff-document-editor button[aria-pressed="true"] { border-color:#075be8;color:#075be8; }
+.staff-submissions .staff-document-editor textarea { font-family:inherit; }

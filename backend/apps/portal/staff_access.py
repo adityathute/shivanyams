@@ -1,4 +1,4 @@
-"""Phase 1: validate portal-local staff grants; no content route consumes them yet."""
+"""Validate portal-local staff grants and describe currently implemented capabilities."""
 
 from rest_framework.exceptions import ValidationError
 
@@ -7,6 +7,10 @@ STAFF_PERMISSIONS = (
     "posts.delete_own_drafts", "posts.submit", "posts.export", "content_hub.access",
     "tags.manage", "contact.manage", "comments.manage", "questions.manage",
     "reports.manage", "statistics.website",
+)
+IMPLEMENTED_STAFF_PERMISSIONS = (
+    "posts.create", "posts.edit_own", "posts.edit_others", "posts.import",
+    "posts.delete_own_drafts", "posts.submit", "posts.export",
 )
 STAFF_CATEGORIES = (
     "jobs", "schemes", "exams", "admit-cards", "results", "guides", "videos", "tools",

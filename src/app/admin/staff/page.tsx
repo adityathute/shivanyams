@@ -14,7 +14,7 @@ import "../../../styles/legacy/app/admin/staff/staff.css";
 type Grants = { is_active: boolean; permissions: string[]; categories: string[] };
 type Staff = Grants & { auth_user_id: string; display_name: string; created_posts: number };
 type Page<T> = { page: number; page_size: number; total: number; rows: T[] };
-type Registry = Page<Staff> & { configured_active: number; permissions: string[]; categories: string[]; post_counts: Record<string, number>; submission_counts: Record<string, number> };
+type Registry = Page<Staff> & { configured_active: number; permissions: string[]; implemented_permissions: string[]; categories: string[]; post_counts: Record<string, number>; submission_counts: Record<string, number> };
 type Creator = { owner_auth_id: string; display_name: string; staff_registered: boolean; total: number };
 type CreatorPost = { id: number; title_en: string; slug: string; category__slug: string; status: string; is_active: boolean; created_at: string };
 type Account = { auth_user_id: string; display_name: string; email: string; registered: boolean };
@@ -258,7 +258,7 @@ export default function StaffPage() {
               {mode === "edit" && <>
                 <label className="staff-active-option"><input type="checkbox" checked={draft.is_active} onChange={event => { setDraft(old => ({ ...old, is_active: event.target.checked })); setAccount(null); }} /> Configured active</label>
                 <h3>Feature permissions</h3>
-                <div className="staff-grant-grid">{data?.permissions.map(value => <label key={value}><input type="checkbox" checked={draft.permissions.includes(value)} onChange={() => setDraft(old => ({ ...old, permissions: toggleValue(old.permissions, value) }))} />{PERMISSION_LABELS[value] || value}</label>)}</div>
+                <div className="staff-grant-grid">{data?.permissions.map(value => <label key={value}><input type="checkbox" checked={draft.permissions.includes(value)} disabled={!data.implemented_permissions.includes(value) && !draft.permissions.includes(value)} onChange={() => setDraft(old => ({ ...old, permissions: toggleValue(old.permissions, value) }))} />{PERMISSION_LABELS[value] || value}{!data.implemented_permissions.includes(value) && " (not implemented)"}</label>)}</div>
                 <h3>Allowed categories</h3>
                 <div className="staff-grant-grid">{data?.categories.map(value => <label key={value}><input type="checkbox" checked={draft.categories.includes(value)} onChange={() => setDraft(old => ({ ...old, categories: toggleValue(old.categories, value) }))} />{label(value)}</label>)}</div>
                 <p className="staff-access-note">Approval, publishing, permanent deletion and staff management remain administrator-only. Empty categories grant no content categories.</p>

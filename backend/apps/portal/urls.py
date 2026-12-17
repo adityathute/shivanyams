@@ -34,8 +34,11 @@ from .staff_statistics import AdminStaffStatistics, StaffStatistics
 from .staff_submissions import (
     AdminStaffSubmissionDetail,
     AdminStaffSubmissions,
+    StaffPostContract,
     StaffRevisionSource,
+    StaffRevisionTargets,
     StaffSubmissionDetail,
+    StaffSubmissionExport,
     StaffSubmissionImport,
     StaffSubmissions,
 )
@@ -185,6 +188,9 @@ urlpatterns = [
     path("staff/submissions/import/", StaffSubmissionImport.as_view(), name="staff-submission-import"),
     path("staff/submissions/<int:pk>/", StaffSubmissionDetail.as_view(), name="staff-submission-detail"),
     path("staff/revision-source/<int:post_id>/", StaffRevisionSource.as_view(), name="staff-revision-source"),
+    path("staff/revision-targets/", StaffRevisionTargets.as_view(), name="staff-revision-targets"),
+    path("staff/contract/<str:kind>/", StaffPostContract.as_view(), name="staff-post-contract"),
+    path("staff/submissions/<int:pk>/export/", StaffSubmissionExport.as_view(), name="staff-submission-export"),
     path("admin/staff-submissions/", AdminStaffSubmissions.as_view(), name="admin-staff-submissions"),
     path("admin/staff-submissions/<int:pk>/", AdminStaffSubmissionDetail.as_view(), name="admin-staff-submission-detail"),
     path("admin/staff/", AdminStaffRegistry.as_view(), name="admin-staff-registry"),

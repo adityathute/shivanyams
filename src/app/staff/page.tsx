@@ -87,7 +87,7 @@ function Workspace({ accountId }: { accountId: string }) {
           <div className="staff-workspace-action-grid">
             {data.submission_workflow_enabled && data.configured_permissions.includes("posts.create") && <Link href="/staff/submissions?new=1" className="admin-primary-button"><PlusIcon size={16} /> Add New Post</Link>}
             {data.submission_workflow_enabled && data.configured_permissions.includes("posts.import") && <Link href="/staff/submissions?import=1" className="admin-secondary-button"><UploadIcon size={16} /> Import Post</Link>}
-            {data.configured_permissions.includes("content_hub.access") && <button type="button" className="admin-secondary-button" disabled title="Staff Content Hub access is not enabled"><FolderOpenIcon size={16} /> Content Hub</button>}
+            {(data.configured_permissions.includes("posts.edit_own") || data.configured_permissions.includes("posts.edit_others")) && <Link href="/staff/revisions" className="admin-secondary-button"><FolderOpenIcon size={16} /> Propose Revision</Link>}
           </div>
           <p className="staff-workspace-note">All new content and revisions are private submissions. Only administrators can approve and publish. <Link href="/staff/submissions">My submissions and review feedback</Link> · <Link href="/staff/statistics">My Statistics</Link></p>
           <section className="staff-workspace-metrics" aria-label="My submission statistics">

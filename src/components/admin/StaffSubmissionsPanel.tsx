@@ -3,12 +3,14 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useAuth } from "shivanya-auth";
+import StaffDocumentEditor from "./StaffDocumentEditor";
 import { API_URL } from "../portal/category/CategoryGrid";
 import { adminFetch } from "../../app/admin/admin-utils";
 import "../../styles/legacy/app/admin/admin.css";
 import "../../styles/legacy/app/staff/staff-submissions.css";
+import "../../styles/legacy/app/staff/staff-document-editor.css";
 
-type Entry = { id: number; author_auth_id: string; title: string; slug: string; category: string; status: string; revision: number; target_post_id: number | null; published_post_id: number | null; review_note: string; document?: unknown; events?: { actor_auth_id: string; action: string; revision: number; note: string; created_at: string }[] };
+type Entry = { source?: string; id: number; author_auth_id: string; title: string; slug: string; category: string; status: string; revision: number; target_post_id: number | null; published_post_id: number | null; review_note: string; document?: unknown; events?: { actor_auth_id: string; action: string; revision: number; note: string; created_at: string }[] };
 type Listing = { rows: Entry[]; total: number; page_size: number; counts: Record<string, number> };
 type Config = { configured_permissions: string[]; categories: string[] };
 const statuses = ["all", "draft", "pending_review", "changes_requested", "approved", "rejected", "published"];
@@ -123,7 +125,25 @@ function Workspace({ admin }: { admin: boolean }) {
     finally { lock.current = false; setBusy(false); }
   }
 
-  const canEdit = !admin && selected && ["draft", "changes_requested"].includes(selected.status);
+  const grants = config?.configured_permissions ?? [];
+  const preparing = selected?.target_post_id ? grants.some(value => value === "posts.edit_own" || value === "posts.edit_others") :
+    selected?.source === "manual" ? grants.includes("posts.create") :
+    selected?.source === "json" || selected?.source === "zip" ? grants.includes("posts.import") :
+    grants.includes("posts.create") && grants.includes("posts.import");
+  const editable = !admin && selected && ["draft", "changes_requested"].includes(selected.status);
+  const canEdit = Boolean(editable && preparing);
+  async function exportDraft() {
+    if (!selected || lock.current) return;
+    lock.current = true; setBusy(true); setFormError("");
+    try {
+      const document = await request<unknown>(endpoint + selected.id + "/export/");
+      const url = URL.createObjectURL(new Blob([JSON.stringify(document, null, 2)], { type: "application/json" }));
+      const anchor = window.document.createElement("a");
+      anchor.href = url; anchor.download = selected.slug + ".json"; anchor.click();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (failure) { setFormError(message(failure)); }
+    finally { lock.current = false; setBusy(false); }
+  }
   const canSubmit = config?.configured_permissions.includes("posts.submit");
   return <main className="admin-page staff-submissions"><div className="admin-shell">
     <header className="admin-topbar"><div><span className="admin-eyebrow">SHIVANYAMS</span><h1>{admin ? "Staff Review Queue" : "My Submissions"}</h1><p>{admin ? "Review the exact proposal before approving and publishing." : "Private drafts and review feedback. Nothing publishes without admin approval."}</p></div><div className="admin-top-actions"><Link href={admin ? "/admin/staff" : "/staff"} className="admin-secondary-button">Back</Link><button className="admin-secondary-button" type="button" onClick={() => refresh(value => value + 1)}>Refresh</button></div></header>
@@ -141,14 +161,16 @@ function Workspace({ admin }: { admin: boolean }) {
       <header><h2 id="submission-heading">{mode === "import" ? "Import JSON / ZIP" : mode === "new" ? target ? "Propose revision" : "Add New Post" : selected?.title}</h2><button type="button" className="admin-secondary-button" disabled={busy} onClick={() => dialog.current?.close()}>Close</button></header>
       <div className="submission-body">
         {selected && mode === "detail" && <><p>Status: <strong>{label(selected.status)}</strong> · Revision {selected.revision}</p>{selected.review_note && <p>Review feedback: {selected.review_note}</p>}</>}
-        {mode === "import" ? <label>JSON or ZIP file<input type="file" accept=".json,.zip" disabled={busy} onChange={event => setFile(event.target.files?.[0] ?? null)} /></label> : <label>Complete multilingual SHIVANYAMS JSON<textarea rows={18} spellCheck={false} disabled={busy} readOnly={mode === "detail" && !canEdit} value={draft} onChange={event => setDraft(event.target.value)} /></label>}
+        {mode === "import" ? <label>JSON or ZIP file<input type="file" accept=".json,.zip" disabled={busy} onChange={event => setFile(event.target.files?.[0] ?? null)} /></label> : <StaffDocumentEditor key={(mode ?? "") + ":" + (selected?.id ?? target ?? "new")} value={draft} onChange={setDraft} categories={config?.categories ?? []} disabled={busy || (mode === "detail" && !canEdit)} categoryLocked={Boolean(target || mode === "detail")} admin={admin} />}
         {admin && selected && ["pending_review", "approved"].includes(selected.status) && <label>Administrator feedback<textarea rows={3} maxLength={4000} value={note} disabled={busy} onChange={event => setNote(event.target.value)} /></label>}
         {selected?.events?.length && mode === "detail" ? <details><summary>Review history</summary>{selected.events.map((event, index) => <p key={index}>{label(event.action)} · v{event.revision} · {event.actor_auth_id} · {new Date(event.created_at).toLocaleString()} {event.note}</p>)}</details> : null}
         {formError && <pre className="admin-error" role="alert">{formError}</pre>}
       </div>
       <footer>
         {(mode === "new" || mode === "import") && <button className="admin-primary-button" type="button" disabled={busy || (mode === "import" && !file)} onClick={() => void act("create")}>Save private draft{mode === "import" ? "s" : ""}</button>}
-        {mode === "detail" && canEdit && <><button className="admin-secondary-button" type="button" disabled={busy} onClick={() => void act("save")}>Save draft</button>{canSubmit && <button className="admin-primary-button" type="button" disabled={busy || draft !== JSON.stringify(selected?.document, null, 2)} onClick={() => void act("submit")}>Submit for review</button>}{config?.configured_permissions.includes("posts.delete_own_drafts") && <button className="admin-secondary-button" type="button" disabled={busy} onClick={() => { if (window.confirm("Discard this draft? History will be preserved.")) void act("discard"); }}>Discard</button>}</>}
+        {mode === "detail" && !admin && selected && grants.includes("posts.export") && <button type="button" className="admin-secondary-button" disabled={busy} onClick={() => void exportDraft()}>Export JSON</button>}
+        {mode === "detail" && canEdit && <><button className="admin-secondary-button" type="button" disabled={busy} onClick={() => void act("save")}>Save draft</button>{canSubmit && <button className="admin-primary-button" type="button" disabled={busy || draft !== JSON.stringify(selected?.document, null, 2)} onClick={() => void act("submit")}>Submit for review</button>}</>}
+        {mode === "detail" && editable && grants.includes("posts.delete_own_drafts") && <button className="admin-secondary-button" type="button" disabled={busy} onClick={() => { if (window.confirm("Discard this draft? History will be preserved.")) void act("discard"); }}>Discard</button>}
         {mode === "detail" && admin && selected?.status === "pending_review" && <><button className="admin-secondary-button" type="button" disabled={busy || !note.trim()} onClick={() => void act("request_changes")}>Request changes</button><button className="admin-secondary-button" type="button" disabled={busy || !note.trim()} onClick={() => void act("reject")}>Reject</button><button className="admin-primary-button" type="button" disabled={busy} onClick={() => void act("approve")}>Approve</button></>}
         {mode === "detail" && admin && selected?.status === "approved" && <><button className="admin-secondary-button" type="button" disabled={busy || !note.trim()} onClick={() => void act("request_changes")}>Request changes</button><button className="admin-primary-button" type="button" disabled={busy} onClick={() => { if (window.confirm("Publish this approved submission to the public website?")) void act("publish"); }}>Publish</button></>}
       </footer>

@@ -3,8 +3,11 @@ from django.core.management.base import BaseCommand
 from django.utils import timezone
 
 from ...achievement_calculations import contribution_measurements, website_measurements
+from ...achievement_external import (
+    auth_service_measurements,
+    optional_search_measurements,
+)
 from ...achievement_services import reconcile
-from ...achievement_external import auth_service_measurements, optional_search_measurements
 from ...models import PortalStaff
 
 

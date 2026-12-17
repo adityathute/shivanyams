@@ -4,17 +4,32 @@ import json
 from datetime import date, timedelta
 
 from django.core.serializers.json import DjangoJSONEncoder
-from django.http import StreamingHttpResponse
 from django.db import transaction
 from django.db.models import Exists, OuterRef, Q
+from django.http import StreamingHttpResponse
 from django.utils import timezone
 from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.response import Response
 
 from .achievement_calculations import measurement, website_measurements
 from .achievement_external import optional_search_measurements
-from .achievement_services import base_definitions, definitions, history_query, projection, reconcile, serialize_record, valid_records
-from .models import AchievementCorrection, AchievementRead, AchievementRecord, AchievementRuleAudit, AchievementRuleSetting, PortalStaff
+from .achievement_services import (
+    base_definitions,
+    definitions,
+    history_query,
+    projection,
+    reconcile,
+    serialize_record,
+    valid_records,
+)
+from .models import (
+    AchievementCorrection,
+    AchievementRead,
+    AchievementRecord,
+    AchievementRuleAudit,
+    AchievementRuleSetting,
+    PortalStaff,
+)
 from .permissions import IsPortalAdmin
 from .staff_access import valid_identity
 from .staff_dashboard import PrivateStaffView, current_staff

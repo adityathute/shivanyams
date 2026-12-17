@@ -64,7 +64,7 @@ def search_measurements():
 def optional_search_measurements():
     try:
         return search_measurements()
-    except Exception:
+    except Exception:  # noqa: BLE001 - optional external integration must fail closed without leaking credentials.
         # Missing credentials, quota, malformed responses and network errors are not zero.
         return {}
 
@@ -79,8 +79,9 @@ def auth_service_measurements():
     from urllib.request import Request
 
     from django.conf import settings
-    from django.utils.dateparse import parse_datetime
     from django.utils import timezone
+    from django.utils.dateparse import parse_datetime
+
     from .authentication import urlopen
 
     secret = setting("ACHIEVEMENT_STATISTICS_SERVICE_SECRET")
@@ -115,5 +116,5 @@ def auth_service_measurements():
             result[key] = measurement(value, "Authoritative retained Auth account aggregate from signed service endpoint.")
             result[key]["measured_at"] = observed.isoformat()
         return result
-    except Exception:
+    except Exception:  # noqa: BLE001 - invalid external response must not stop local reconciliation.
         return {}

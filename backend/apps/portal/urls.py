@@ -11,8 +11,15 @@
 from django.urls import include, path
 from rest_framework.routers import DefaultRouter
 
+from .achievements import (
+    AchievementAcknowledgement,
+    AchievementCorrections,
+    AchievementExport,
+    AchievementInbox,
+    AchievementSettings,
+    Achievements,
+)
 from .activity_tracking import TrackPortalActivity
-from .achievements import AchievementAcknowledgement, AchievementCorrections, AchievementExport, AchievementInbox, AchievementSettings, Achievements
 from .geoip_language import VisitorLanguage
 from .notification_inbox import AdminContentNotifications
 from .notification_review import AdminNotificationReview
@@ -23,6 +30,7 @@ from .post_transfer import (
     PostTransferImport,
 )
 from .preview_posts import AdminPreviewPosts, StaffPreviewPosts
+from .seo_metrics import AdminSeoMetrics
 from .staff_dashboard import StaffAccess, StaffDashboard, StaffWelcome
 from .staff_management import (
     AdminCreatorPosts,
@@ -53,7 +61,6 @@ from .staff_submissions import (
     StaffSubmissionPreview,
     StaffSubmissions,
 )
-from .seo_metrics import AdminSeoMetrics
 from .statistics_auth import AdminAuthAccountRecords
 from .statistics_records import AdminStatisticsRecords
 from .views import (

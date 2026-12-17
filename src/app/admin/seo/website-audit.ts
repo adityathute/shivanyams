@@ -54,7 +54,7 @@ export async function runWebsiteAudit(signal: AbortSignal): Promise<AuditReport>
   const uncertain = (id: string, detail: string) => evidence.set(id, { status: "not verified", detail });
   const parser = new DOMParser();
   const paths = ["/", "/about", "/contact", "/privacy", "/disclaimer"];
-  let urls: URL[] = [];
+  const urls: URL[] = [];
   let sitemapCount: number | null = null;
   let robotText = "";
   try {

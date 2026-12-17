@@ -175,7 +175,7 @@ def pagespeed(origin):
 
 
 class AdminSeoMetrics(APIView):
-    permission_classes = [IsPortalAdmin]
+    permission_classes = (IsPortalAdmin,)
 
     def get(self, request, service):
         if service not in ("search-console", "inspection", "crux", "pagespeed"):
@@ -207,7 +207,7 @@ class AdminSeoMetrics(APIView):
                             if payload.get("available"):
                                 payload["retrieved_at"] = datetime.now(ZoneInfo("UTC")).isoformat()
                                 cache.set(cache_key, payload, timeout=900)
-                        except Exception:  # External failure must not leak keys or credential paths.
+                        except Exception:  # noqa: BLE001 - External failure must not leak keys or credential paths.
                             payload = unavailable("Google measurement unavailable. Check server configuration and API access.")
                         finally:
                             cache.delete(lock_key)

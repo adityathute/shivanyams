@@ -9,7 +9,13 @@ from django.db.models.functions import Coalesce, TruncDate
 from django.utils import timezone
 
 from .achievement_definitions import CONTRIBUTIONS, RULE_VERSION, WEBSITE, levels
-from .models import AchievementCorrection, AchievementRead, AchievementRecord, AchievementRuleSetting, AchievementState
+from .models import (
+    AchievementCorrection,
+    AchievementRead,
+    AchievementRecord,
+    AchievementRuleSetting,
+    AchievementState,
+)
 
 
 def base_definitions(scope):

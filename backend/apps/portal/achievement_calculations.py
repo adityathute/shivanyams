@@ -7,7 +7,13 @@ from django.db.models import Count, Min
 from django.db.models.functions import TruncDate
 
 from .achievement_definitions import CATEGORIES
-from .models import OutboundLinkClick, PortalActivity, Post, PostQuestion, StaffSubmissionEvent
+from .models import (
+    OutboundLinkClick,
+    PortalActivity,
+    Post,
+    PostQuestion,
+    StaffSubmissionEvent,
+)
 from .statistics_scope import StatisticsScope
 
 TZ = ZoneInfo("Asia/Kolkata")

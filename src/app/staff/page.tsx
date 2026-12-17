@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useAuth } from "shivanya-auth";
 import { ArrowLeftIcon, FolderOpenIcon, PlusIcon, RefreshIcon, SearchIcon, UploadIcon } from "shivanya-ui";
 import { AdminLoadingSkeleton } from "../../components/admin/AdminLoadingSkeleton";
@@ -24,11 +25,12 @@ export default function StaffDashboardPage() {
   const { user, loading, isAuthenticated } = useAuth();
   const identity = !loading && isAuthenticated && user?.id != null ? String(user.id) : null;
   if (loading) return <AdminLoadingSkeleton fullPage />;
-  if (!identity) return <main className="admin-page staff-workspace"><div className="admin-shell"><section className="admin-post-panel staff-workspace-message"><h1>Manage Site</h1><p>Sign in with your authorized Shivanya Auth account to continue.</p><Link href="/" className="admin-secondary-button">Back to website</Link></section></div></main>;
+  if (!identity) return null;
   return <Workspace key={identity} accountId={identity} />;
 }
 
 function Workspace({ accountId }: { accountId: string }) {
+  const router = useRouter();
   const [revision, setRevision] = useState(0);
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
@@ -68,10 +70,14 @@ function Workspace({ accountId }: { accountId: string }) {
   }, []);
 
   const current = result?.key === key ? result : null;
+  useEffect(() => {
+    if (current?.denied) router.replace("/");
+  }, [current?.denied, router]);
   const data = current?.data;
   const last = data ? Math.max(1, Math.ceil(data.total / data.page_size)) : 1;
   const metrics = [["Total submissions", "total"], ["Drafts", "draft"], ["Under review", "pending_review"], ["Approved", "approved"], ["Changes requested", "changes_requested"], ["Published submissions", "published"]];
   const reset = () => { setSearch(""); setSubmittedSearch(""); setCategory("all"); setStatus("all"); setPage(1); setRevision(value => value + 1); };
+  if (current?.denied) return null;
   return <main className="admin-page staff-workspace">
     <div className="admin-shell">
       <header className="admin-topbar">
@@ -81,8 +87,7 @@ function Workspace({ accountId }: { accountId: string }) {
           <button type="button" className="admin-secondary-button" onClick={() => setRevision(value => value + 1)}><RefreshIcon size={16} /> Refresh</button>
         </div>
       </header>
-      {!current ? <AdminLoadingSkeleton /> : current.denied ?
-        <section className="admin-post-panel staff-workspace-message"><h2>Staff access unavailable</h2><p>Your account does not have an active, verified staff configuration. Contact your administrator if you need access.</p></section> : current.error ?
+      {!current ? <AdminLoadingSkeleton /> : current.error ?
         <div className="admin-error" role="alert">{current.error} <button type="button" className="admin-secondary-button" onClick={reset}>Reset and retry</button></div> : data && <>
           <div className="staff-workspace-action-grid">
             {data.submission_workflow_enabled && data.configured_permissions.includes("posts.create") && <Link href="/staff/submissions?new=1" className="admin-primary-button"><PlusIcon size={16} /> Add New Post</Link>}

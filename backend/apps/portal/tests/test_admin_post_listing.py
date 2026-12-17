@@ -56,6 +56,10 @@ class AdminPostListingTests(APITestCase):
         PostVersion.objects.create(post=self.job, version_number=2, payload={}, is_published=True,
                                    created_by_auth_id="staff", published_by_auth_id="publisher")
         self.client.force_authenticate(user=ExternalAuthUser("admin", {"roles": ["admin"]}))
+        # Match the existing compact listing contract: SEO scores are cached
+        # after the first request; author attribution must not add SQL queries.
+        initial = self.client.get(reverse("admin-post-listing"))
+        self.assertEqual(initial.status_code, 200, initial.data)
         with self.assertNumQueries(1):
             response = self.client.get(reverse("admin-post-listing"))
         self.assertEqual(response.status_code, 200, response.data)

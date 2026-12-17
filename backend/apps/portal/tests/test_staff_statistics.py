@@ -11,8 +11,11 @@ from apps.portal.authentication import ExternalAuthUser
 from apps.portal.models import (
     Category,
     PortalStaff,
+    Post,
     StaffSubmission,
     StaffSubmissionEvent,
+    WebsiteView,
+    WebsiteVisitor,
 )
 
 VERIFIED = {"roles": ["user"], "email_verified": True, "is_deletion_scheduled": False}
@@ -156,3 +159,46 @@ class StaffStatisticsTests(APITestCase):
         self.login(admin=True)
         response = self.client.get(reverse("admin-staff-registry"))
         self.assertEqual(response.data["submission_counts"], {"pending_review": 1, "approved": 1})
+
+    def test_website_statistics_requires_explicit_permission(self):
+        self.login()
+        endpoint = reverse("staff-website-statistics")
+        self.assertEqual(self.client.get(endpoint).status_code, 403)
+        PortalStaff.objects.filter(pk="staff").update(permissions=["statistics.website"])
+        self.assertEqual(self.client.get(endpoint).status_code, 200)
+        self.assertIn("statistics.website", self.client.get(reverse("staff-dashboard")).data["configured_permissions"])
+        PortalStaff.objects.filter(pk="staff").update(permissions=[])
+        self.assertEqual(self.client.get(endpoint).status_code, 403)
+        self.login(admin=True)
+        self.assertEqual(self.client.get(endpoint).status_code, 403)
+        self.client.force_authenticate(user=None)
+        self.assertIn(self.client.get(endpoint).status_code, (401, 403))
+
+    def test_website_statistics_aggregate_only_and_all_public_categories(self):
+        PortalStaff.objects.filter(pk="staff").update(permissions=["statistics.website"])
+        exams = Category.objects.get(slug="exams")
+        Post.objects.create(category=exams, slug="public-exam", title_en="Public exam",
+                            status=Post.Status.PUBLISHED, published_at=NOW, is_active=True)
+        Post.objects.create(category=exams, slug="private-exam", title_en="Private exam")
+        visitor = WebsiteVisitor.objects.create(visitor_id="test-visitor", full_name="Private Name", ip_address="192.0.2.1")
+        for path in ("/jobs", "/exams", "/staff", "/admin/statistics"):
+            view = WebsiteView.objects.create(visitor=visitor, path=path, full_name="Private Name")
+            WebsiteView.objects.filter(pk=view.pk).update(viewed_at=NOW - timedelta(hours=1))
+        old = WebsiteView.objects.create(visitor=visitor, path="/")
+        WebsiteView.objects.filter(pk=old.pk).update(viewed_at=NOW - timedelta(days=40))
+        self.login()
+        endpoint = reverse("staff-website-statistics")
+        with patch("apps.portal.staff_statistics.timezone.now", return_value=NOW):
+            response = self.client.get(endpoint, {"period": "month"})
+            self.assertEqual(response.status_code, 200, response.data)
+            self.assertIn("no-store", response["Cache-Control"])
+            self.assertEqual(response.data["views"], 2)
+            self.assertEqual(response.data["visitor_identities"], 1)
+            self.assertEqual(response.data["published_posts"], 1)
+            self.assertEqual(response.data["categories"], [{"category__slug": "exams", "total": 1}])
+            self.assertNotIn("Private Name", str(response.data))
+            self.assertNotIn("192.0.2.1", str(response.data))
+            self.assertNotIn("test-visitor", str(response.data))
+            self.assertEqual(self.client.get(endpoint, {"period": "all"}).data["views"], 3)
+            self.assertEqual(self.client.get(endpoint, {"period": "invalid"}).status_code, 400)
+            self.assertEqual(self.client.get(endpoint, {"visitor_id": "test-visitor"}).status_code, 400)

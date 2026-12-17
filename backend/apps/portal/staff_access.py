@@ -10,7 +10,7 @@ STAFF_PERMISSIONS = (
 )
 IMPLEMENTED_STAFF_PERMISSIONS = (
     "posts.create", "posts.edit_own", "posts.edit_others", "posts.import",
-    "posts.delete_own_drafts", "posts.submit", "posts.export",
+    "posts.delete_own_drafts", "posts.submit", "posts.export", "statistics.website",
 )
 STAFF_CATEGORIES = (
     "jobs", "schemes", "exams", "admit-cards", "results", "guides", "videos", "tools",

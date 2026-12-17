@@ -114,7 +114,7 @@ class StaffDashboard(PrivateStaffView):
         if category != "all":
             posts = posts.filter(category__slug=category)
         rows = list(posts.order_by("-updated_at", "-pk").values(
-            "id", "title_en", "slug", "category__slug", "status", "is_active", "created_at", "updated_at",
+            "id", "title_en", "slug", "category__slug", "status", "is_active", "created_at", "updated_at", "published_at",
         )[(page - 1) * PAGE_SIZE:page * PAGE_SIZE])
         return Response({
             "display_name": staff.display_name,

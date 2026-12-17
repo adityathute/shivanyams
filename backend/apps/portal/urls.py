@@ -30,7 +30,7 @@ from .staff_management import (
     AdminStaffConfiguration,
     AdminStaffRegistry,
 )
-from .staff_statistics import AdminStaffStatistics, StaffStatistics
+from .staff_statistics import AdminStaffStatistics, StaffStatistics, StaffWebsiteStatistics
 from .staff_submissions import (
     AdminStaffSubmissionDetail,
     AdminStaffSubmissions,
@@ -184,6 +184,7 @@ urlpatterns = [
     path("staff/dashboard/", StaffDashboard.as_view(), name="staff-dashboard"),
     path("staff/welcome/", StaffWelcome.as_view(), name="staff-welcome"),
     path("staff/statistics/", StaffStatistics.as_view(), name="staff-statistics"),
+    path("staff/website-statistics/", StaffWebsiteStatistics.as_view(), name="staff-website-statistics"),
     path("admin/staff-statistics/", AdminStaffStatistics.as_view(), name="admin-staff-statistics"),
     path("staff/submissions/", StaffSubmissions.as_view(), name="staff-submissions"),
     path("staff/submissions/import/", StaffSubmissionImport.as_view(), name="staff-submission-import"),

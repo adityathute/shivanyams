@@ -4,13 +4,14 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useAuth } from "shivanya-auth";
 import StaffDocumentEditor from "./StaffDocumentEditor";
+import { StaffCategoryBadge, StaffStatusBadge, staffDate } from "../staff/StaffPostBadges";
 import { API_URL } from "../portal/category/CategoryGrid";
 import { adminFetch } from "../../app/admin/admin-utils";
 import "../../styles/legacy/app/admin/admin.css";
 import "../../styles/legacy/app/staff/staff-submissions.css";
 import "../../styles/legacy/app/staff/staff-document-editor.css";
 
-type Entry = { source?: string; id: number; author_auth_id: string; title: string; slug: string; category: string; status: string; revision: number; target_post_id: number | null; published_post_id: number | null; review_note: string; document?: unknown; events?: { actor_auth_id: string; action: string; revision: number; note: string; created_at: string }[] };
+type Entry = { updated_at?: string; source?: string; id: number; author_auth_id: string; title: string; slug: string; category: string; status: string; revision: number; target_post_id: number | null; published_post_id: number | null; review_note: string; document?: unknown; events?: { actor_auth_id: string; action: string; revision: number; note: string; created_at: string }[] };
 type Listing = { rows: Entry[]; total: number; page_size: number; counts: Record<string, number> };
 type Config = { configured_permissions: string[]; categories: string[] };
 const statuses = ["all", "draft", "pending_review", "changes_requested", "approved", "rejected", "published"];
@@ -154,10 +155,10 @@ function Workspace({ admin }: { admin: boolean }) {
         {!admin && config?.configured_permissions.includes("posts.create") && <button type="button" className="admin-primary-button" onClick={() => start("new")}>Add New Post</button>}
         {!admin && config?.configured_permissions.includes("posts.import") && <button type="button" className="admin-secondary-button" onClick={() => start("import")}>Import Post</button>}
       </div>
-      {listing.rows.length === 0 ? <div className="admin-empty">No submissions found.</div> : <div className="admin-table-wrap"><table className="admin-post-table"><thead><tr><th>Post</th><th>Category</th><th>Status</th><th>Action</th></tr></thead><tbody>{listing.rows.map(item => <tr key={item.id}><td><strong>{item.title}</strong><small>{item.target_post_id ? "Revision" : "New post"}{admin ? " · " + item.author_auth_id : ""}</small></td><td>{label(item.category)}</td><td>{label(item.status)}</td><td><button className="admin-secondary-button" disabled={busy} type="button" onClick={() => void open(item.id)}>View</button></td></tr>)}</tbody></table></div>}
+      {listing.rows.length === 0 ? <div className="admin-empty">No submissions found.</div> : <div className="admin-table-wrap"><table className="admin-post-table admin-post-table-stable"><thead><tr><th>Post</th><th>Category</th><th>Status</th><th>Last Changed</th><th>Actions</th></tr></thead><tbody>{listing.rows.map(item => <tr key={item.id}><td><div className="admin-post-select-row"><div><strong>{item.title}</strong><small>/{item.slug} · {item.target_post_id ? "Revision" : "New post"}{admin ? " · " + item.author_auth_id : ""}</small></div></div></td><td><StaffCategoryBadge category={item.category}/></td><td><StaffStatusBadge status={item.status}/></td><td>{staffDate(item.updated_at)}</td><td><div className="admin-row-actions"><button disabled={busy} type="button" onClick={() => void open(item.id)}>{!admin && ["draft","changes_requested"].includes(item.status) ? "Open" : "View"}</button></div></td></tr>)}</tbody></table></div>}
       <div className="admin-table-footer"><span>{listing.total} submissions</span><div className="admin-pagination"><button type="button" disabled={page <= 1} onClick={() => setPage(value => value - 1)}>Previous</button><span>Page {page}</span><button type="button" disabled={page * listing.page_size >= listing.total} onClick={() => setPage(value => value + 1)}>Next</button></div></div>
     </section>}
-    <dialog ref={dialog} className="submission-dialog" onCancel={event => { if (lock.current) event.preventDefault(); }} aria-labelledby="submission-heading">
+    <dialog ref={dialog} className={"submission-dialog" + (mode !== "import" ? " staff-editor-dialog" : "")} onCancel={event => { if (lock.current) event.preventDefault(); }} aria-labelledby="submission-heading">
       <header><h2 id="submission-heading">{mode === "import" ? "Import JSON / ZIP" : mode === "new" ? target ? "Propose revision" : "Add New Post" : selected?.title}</h2><button type="button" className="admin-secondary-button" disabled={busy} onClick={() => dialog.current?.close()}>Close</button></header>
       <div className="submission-body">
         {selected && mode === "detail" && <><p>Status: <strong>{label(selected.status)}</strong> · Revision {selected.revision}</p>{selected.review_note && <p>Review feedback: {selected.review_note}</p>}</>}

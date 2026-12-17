@@ -1,0 +1,21 @@
+/** Navigation reflects effective server grants, not stored/unimplemented flags. */
+export function staffDashboardActions(permissions: string[], workflowEnabled: boolean) {
+  const has = (permission: string) => permissions.includes(permission);
+  const websiteStatistics = has("statistics.website");
+  return {
+    statistics: { label: "Statistics", href: websiteStatistics ? "/staff/website-statistics" : "/staff/statistics" },
+    features: [
+      { label: "My Submissions", href: "/staff/submissions", kind: "submissions" },
+      ...(websiteStatistics ? [{ label: "My Statistics", href: "/staff/statistics", kind: "statistics" }] : []),
+      ...(workflowEnabled && (has("posts.edit_own") || has("posts.edit_others"))
+        ? [{ label: "Propose Revision", href: "/staff/revisions", kind: "revision" }] : []),
+    ],
+    create: workflowEnabled && has("posts.create"),
+    import: workflowEnabled && has("posts.import"),
+  };
+}
+
+export function staffFirstName(displayName: string) {
+  const first = displayName.trim().split(/\s+/)[0] || "";
+  return first ? first.charAt(0).toLocaleUpperCase() + first.slice(1) : "";
+}

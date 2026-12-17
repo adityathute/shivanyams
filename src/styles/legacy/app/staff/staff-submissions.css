@@ -12,8 +12,7 @@
 .staff-submissions .submission-dialog footer { border: 0; border-top: 1px solid #e1e8f2; justify-content: flex-end; }
 .staff-submissions .submission-body { min-height: 0; overflow-y: auto; padding: 14px; }
 .staff-submissions .submission-body label { display: grid; gap: 8px; margin: 10px 0; font-size: 13px; }
-.staff-submissions .submission-body textarea { width: 100%; box-sizing: border-box; padding: 10px; border: 1px solid #dbe4f0; border-radius: 7px; font-family: monospace; font-size: 12px; resize: vertical; }
-.staff-workspace .staff-workspace-action-grid > a { min-height: 40px; gap: 8px; box-sizing: border-box; }
+.staff-submissions .submission-body textarea:not(.shivanya-textarea) { width: 100%; box-sizing: border-box; padding: 10px; border: 1px solid #dbe4f0; border-radius: 7px; font-family: monospace; font-size: 12px; resize: vertical; }
 @media (max-width: 620px) {
   .staff-submissions .submission-dialog footer > button { flex: 1 1 140px; min-height: 40px; }
   .staff-submissions .submission-toolbar > :is(button,select) { flex: 1 1 130px; min-width: 0; }

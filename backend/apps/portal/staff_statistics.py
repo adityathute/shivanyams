@@ -17,7 +17,7 @@ from django.utils import timezone
 from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.response import Response
 
-from .models import PortalStaff, StaffSubmission, StaffSubmissionEvent
+from .models import PortalStaff, Post, StaffSubmission, StaffSubmissionEvent, WebsiteView
 from .staff_access import valid_identity
 from .staff_dashboard import PrivateStaffView, current_staff
 from .staff_management import PAGE_SIZE, PrivateAdminView, page_number
@@ -202,3 +202,26 @@ class StaffStatistics(PrivateStaffView):
         staff, _, categories = access
         queryset = StaffSubmission.objects.filter(author_auth_id=staff.auth_user_id, category_slug__in=categories)
         return report(request, queryset, admin=False)
+
+class StaffWebsiteStatistics(PrivateStaffView):
+    """Explicitly granted, site-wide aggregate statistics; never visitor records."""
+
+    def get(self, request):
+        access = current_staff(request)
+        if access is None or "statistics.website" not in access[1]:
+            raise PermissionDenied("Website statistics permission is required.")
+        if set(request.query_params) - {"period"}:
+            raise ValidationError({"filters": "Unsupported website statistics filter."})
+        period = request.query_params.get("period", "month")
+        start, end = period_bounds(period, timezone.now())
+        views = WebsiteView.objects.filter(date_filter(start, end, "viewed_at")).exclude(
+            Q(path__in=("/staff", "/admin")) | Q(path__startswith="/staff/") | Q(path__startswith="/admin/")
+        )
+        traffic = views.aggregate(views=Count("pk"), visitor_identities=Count("visitor_id", distinct=True))
+        public = Post.objects.filter(status=Post.Status.PUBLISHED, is_active=True,
+                                     published_at__isnull=False, category__is_active=True)
+        categories = list(public.order_by("category__slug").values("category__slug").annotate(total=Count("pk")))
+        return Response({
+            "period": period, "timezone": "Asia/Kolkata", "start": start, "end": end,
+            **traffic, "published_posts": public.count(), "categories": categories,
+        })

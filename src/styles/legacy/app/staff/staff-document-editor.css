@@ -1,9 +1,15 @@
-.staff-submissions .staff-editor-fields { display:grid;gap:8px; }
-.staff-submissions .staff-editor-field { border:1px solid #dbe4f0;border-radius:7px;padding:10px;min-width:0; }
-.staff-submissions .staff-editor-field summary { cursor:pointer;font-weight:600;font-size:13px; }
-.staff-submissions .staff-editor-field > .staff-editor-fields { margin-top:10px; }
-.staff-submissions .staff-editor-field pre { white-space:pre-wrap;overflow-wrap:anywhere; }
-.staff-submissions .staff-editor-add { display:flex;align-items:center;flex-wrap:wrap;gap:8px; }
-.staff-submissions .staff-document-editor :is(select,input:not([type="checkbox"])) { max-width:100%;min-height:38px;padding:7px;border:1px solid #dbe4f0;border-radius:6px;box-sizing:border-box; }
-.staff-submissions .staff-document-editor button[aria-pressed="true"] { border-color:#075be8;color:#075be8; }
-.staff-submissions .staff-document-editor textarea { font-family:inherit; }
+/* Shared PostEditor.css owns the input, field grid and section appearance. */
+.staff-submissions .staff-editor-dialog[open] { width: min(1180px,calc(100vw - 24px)); max-height: 94dvh; }
+.staff-submissions .staff-editor-dialog .submission-body { background: #f4f7fc; }
+.staff-submissions .staff-document-editor .staff-editor-field { min-width: 0; }
+.staff-submissions .staff-document-editor details.staff-editor-field { border: 1px solid #dbe4f0; border-radius: 7px; padding: 12px; }
+.staff-submissions .staff-editor-field summary { cursor: pointer; font-weight: 600; font-size: 13px; }
+.staff-submissions .staff-editor-field > .staff-editor-fields { margin-top: 10px; }
+.staff-submissions .staff-editor-field pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+.staff-submissions .staff-editor-add { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.staff-submissions .staff-document-editor button[aria-pressed="true"] { border-color: #075be8; color: #075be8; }
+.staff-submissions .staff-document-editor input[type="checkbox"] { width: 16px; height: 16px; }
+.staff-submissions .staff-document-editor .staff-editor-field > button { margin-top: 6px; }
+.staff-submissions .staff-document-editor .staff-editor-add > select { flex: 1; min-width: 0; }
+.staff-submissions .staff-document-editor .shivanya-textarea { font-family: inherit; }
+@media (max-width: 650px) { .staff-submissions .staff-editor-dialog[open] { width: calc(100vw - 16px); } }

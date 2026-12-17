@@ -8,6 +8,7 @@ from django.utils import timezone
 
 from apps.portal.data.notification_sources import SOURCES
 from apps.portal.models import NotificationSourceState, Post
+from apps.portal.notification_controls import set_automatic
 from apps.portal.notification_schedule import (
     finish_attempt,
     retry_minutes,
@@ -49,6 +50,7 @@ class NotificationScheduleTests(TestCase):
 
     @override_settings(CONTENT_NOTIFICATION_SCHEDULE_ENABLED=True)
     def test_overlap_skipped(self):
+        set_automatic(True)
         @contextmanager
         def unavailable():
             yield False

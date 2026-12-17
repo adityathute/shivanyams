@@ -7,12 +7,12 @@
 from contextlib import contextmanager
 from datetime import timedelta
 
-from django.conf import settings
 from django.db import connection
 from django.utils import timezone
 
 from apps.portal.data.notification_sources import SOURCES
 from apps.portal.models import NotificationSourceState
+from apps.portal.notification_controls import control_state, schedule_allowed
 
 LOCK_KEY = 53484956414
 MAX_BACKOFF_MINUTES = 1440
@@ -35,7 +35,7 @@ def collection_lock():
 
 
 def scheduled_enabled():
-    return bool(getattr(settings, "CONTENT_NOTIFICATION_SCHEDULE_ENABLED", False))
+    return schedule_allowed() and control_state()["scheduled_enabled"]
 
 
 def retry_minutes(interval, failures):
@@ -58,7 +58,8 @@ def source_status():
             "candidate_count": state.candidate_count if state else 0,
             "last_error": state.last_error if state else "",
         })
-    return {"scheduled_enabled": scheduled_enabled(), "sources": rows}
+    control = control_state()
+    return {"scheduled_enabled": control["scheduled_enabled"], "sources": rows, "control": control}
 
 
 def start_attempt(source, due_only):

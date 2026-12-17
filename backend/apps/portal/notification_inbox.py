@@ -18,6 +18,7 @@ from rest_framework.views import APIView
 from apps.portal.data.notification_sources import SOURCES
 from apps.portal.models import ContentNotification
 from apps.portal.notification_amendments import amendment_signals, title_changed
+from apps.portal.notification_controls import control_state, enqueue_manual, schedule_allowed, set_automatic
 from apps.portal.notification_discovery import source_document_link
 from apps.portal.notification_schedule import source_status
 from apps.portal.permissions import IsPortalAdmin
@@ -105,6 +106,23 @@ class AdminContentNotifications(APIView):
             "pdf_sha256", "pdf_checked_at", "pdf_changed_at", "pdf_error",
         )[(page - 1) * PAGE_SIZE:page * PAGE_SIZE])
         return Response({"source_monitoring": source_status(), "counts": counts, "amendment_count": amendment_count, "changed_count": changed_count, "total": total, "page": page, "page_size": PAGE_SIZE, "rows": rows})
+
+    def post(self, request):
+        data = request.data
+        if not isinstance(data, dict):
+            raise ValidationError({"detail": "Invalid collection action."})
+        if set(data) == {"action", "enabled"} and data["action"] == "set_automatic":
+            if type(data["enabled"]) is not bool:
+                raise ValidationError({"enabled": "Provide a boolean."})
+            if data["enabled"] and not schedule_allowed():
+                raise ValidationError({"detail": "Automatic collection is blocked by the environment safety gate."})
+            set_automatic(data["enabled"])
+            return Response(control_state())
+        if set(data) == {"action"} and data["action"] == "fetch_all":
+            if not enqueue_manual():
+                return Response({"detail": "A manual collection is already queued or running."}, status=409)
+            return Response(control_state(), status=202)
+        raise ValidationError({"detail": "Invalid collection action."})
 
     def patch(self, request):
         data = request.data

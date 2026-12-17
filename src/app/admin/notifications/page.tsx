@@ -17,7 +17,9 @@ import "../../../styles/legacy/app/admin/admin.css";
 type ReviewStatus = "pending" | "reviewed" | "dismissed";
 type Notice = { id: number; source_key: string; title: string; source_url: string; possible_categories: string[]; document_type: string; status: ReviewStatus; created_at: string; last_seen_at: string; amendment_signals: string[]; previous_title: string; title_changed_at: string | null };
 type SourceState = { source_key: string; name: string; interval_minutes: number; status: string; last_success_at: string | null; next_due_at: string | null; consecutive_failures: number };
-type Inbox = { source_monitoring: { scheduled_enabled: boolean; sources: SourceState[] }; amendment_count: number; changed_count: number; counts: Record<ReviewStatus, number>; total: number; page: number; page_size: number; rows: Notice[] };
+type CollectionReport = { source: string; status: string; created: number; existing: number; rejected: number; pages: number; error: string; diagnostic?: string };
+type CollectionControl = { automatic_enabled: boolean; schedule_allowed: boolean; scheduled_enabled: boolean; job_status: string; requested_at: string | null; started_at: string | null; finished_at: string | null; total_sources: number; completed_sources: number; current_source: string; reports: CollectionReport[]; last_error: string };
+type Inbox = { source_monitoring: { scheduled_enabled: boolean; sources: SourceState[]; control: CollectionControl }; amendment_count: number; changed_count: number; counts: Record<ReviewStatus, number>; total: number; page: number; page_size: number; rows: Notice[] };
 
 export default function ContentNotificationsPage() {
   const { user, loading } = useAuth();
@@ -30,6 +32,10 @@ export default function ContentNotificationsPage() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [revision, setRevision] = useState(0);
+  const [controlBusy, setControlBusy] = useState(false);
+  const [controlError, setControlError] = useState("");
+  const control = inbox?.source_monitoring.control;
+  const active = control?.job_status === "queued" || control?.job_status === "running";
   const endpoint = API_URL + "/admin/content-notifications/";
 
   useEffect(() => { if (!loading && !isAdmin) router.replace("/"); }, [loading, isAdmin, router]);
@@ -51,6 +57,30 @@ export default function ContentNotificationsPage() {
     void load();
     return () => controller.abort();
   }, [isAdmin, endpoint, filter, kind, page, revision]);
+
+  useEffect(() => {
+    if (!isAdmin) return;
+    const timer = window.setInterval(reload, active ? 4000 : 15000);
+    return () => window.clearInterval(timer);
+  }, [isAdmin, active, reload]);
+
+  async function collectionAction(payload: { action: "fetch_all" } | { action: "set_automatic"; enabled: boolean }) {
+    setControlBusy(true);
+    setControlError("");
+    try {
+      const response = await adminFetch(endpoint, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+      if (!response.ok) {
+        const data = await response.json().catch(() => null);
+        throw new Error(typeof data?.detail === "string" ? data.detail : "Unable to update collection controls.");
+      }
+      const updated: CollectionControl = await response.json();
+      setInbox(previous => previous ? { ...previous, source_monitoring: { ...previous.source_monitoring, control: updated, scheduled_enabled: updated.scheduled_enabled } } : previous);
+      reload();
+    } catch (failure) {
+      setControlError(failure instanceof Error ? failure.message : "Unable to update collection controls.");
+      reload();
+    } finally { setControlBusy(false); }
+  }
 
   async function update(id: number, status: ReviewStatus) {
     setBusy(true);
@@ -74,7 +104,26 @@ export default function ContentNotificationsPage() {
             <button type="button" className="admin-secondary-button" onClick={reload}>Refresh</button>
           </div>
         </header>
-        {inbox && <section className="admin-post-panel"><div className="admin-panel-heading"><div><h2>Source monitoring</h2><p>Scheduled collection {inbox.source_monitoring.scheduled_enabled ? "permitted (external timer required)" : "disabled"}</p></div></div><div className="admin-table-wrap"><table className="admin-post-table"><thead><tr><th>Source</th><th>Interval</th><th>Last outcome</th><th>Last successful check</th><th>Next due</th><th>Failures</th></tr></thead><tbody>{inbox.source_monitoring.sources.map(source => <tr key={source.source_key}><td>{source.name}</td><td>{source.interval_minutes} min</td><td>{source.status}</td><td>{source.last_success_at ? new Date(source.last_success_at).toLocaleString() : "—"}</td><td>{source.next_due_at ? new Date(source.next_due_at).toLocaleString() : "—"}</td><td>{source.consecutive_failures}</td></tr>)}</tbody></table></div></section>}
+        {control && <section className="admin-post-panel">
+          <div className="admin-panel-heading"><div><h2>Collection controls</h2><p>Collect official notice candidates only. No posts are imported or published.</p></div></div>
+          <div className="admin-filters">
+            <label><input type="checkbox" role="switch" aria-label="Automatic notification collection" checked={control.automatic_enabled} disabled={controlBusy || (!control.schedule_allowed && !control.automatic_enabled)} onChange={event => void collectionAction({ action: "set_automatic", enabled: event.target.checked })} /> Automatic collection {control.scheduled_enabled ? "ON" : "OFF"}</label>
+            <button type="button" className="admin-secondary-button" disabled={controlBusy || active} onClick={() => void collectionAction({ action: "fetch_all" })}>{active ? "Collection in progress" : "Fetch All Data"}</button>
+          </div>
+          {!control.schedule_allowed && <p>Automatic scheduling is blocked by the environment safety gate. Manual collection remains available.</p>}
+          {controlError && <div className="admin-error" role="alert">{controlError}</div>}
+          <div role="status" aria-live="polite">
+            <p>Status: {control.job_status} · {control.completed_sources} / {control.total_sources || inbox?.source_monitoring.sources.length || 0} sources checked</p>
+            {active && <progress aria-label="Collection progress" max={control.total_sources || inbox?.source_monitoring.sources.length || 1} value={control.completed_sources} />}
+            {control.job_status === "queued" && <p>Waiting for the collection worker. Manual collection is available even when automatic collection is OFF.</p>}
+            {control.current_source && <p>Checking: {control.current_source}</p>}
+            {control.finished_at && <p>Finished: {new Date(control.finished_at).toLocaleString()}</p>}
+            {control.last_error && <p>{control.last_error}</p>}
+            {control.reports.length > 0 && <p>New: {control.reports.reduce((sum, row) => sum + row.created, 0)} · Existing sightings: {control.reports.reduce((sum, row) => sum + row.existing, 0)} · Rejected: {control.reports.reduce((sum, row) => sum + row.rejected, 0)} · Failed/partial sources: {control.reports.filter(row => ["failed", "partial_failure"].includes(row.status)).length} · Other inconclusive sources: {control.reports.filter(row => !["failed", "partial_failure", "candidates_found"].includes(row.status)).length}</p>}
+          </div>
+          {control.reports.length > 0 && <div className="admin-table-wrap"><table className="admin-post-table"><thead><tr><th>Source</th><th>Outcome</th><th>Pages</th><th>New</th><th>Existing sightings</th><th>Rejected</th><th>Diagnostic</th></tr></thead><tbody>{control.reports.map(row => <tr key={row.source}><td>{row.source}</td><td>{row.status}</td><td>{row.pages}</td><td>{row.created}</td><td>{row.existing}</td><td>{row.rejected}</td><td>{row.error || row.diagnostic || "—"}</td></tr>)}</tbody></table></div>}
+        </section>}
+        {inbox && <section className="admin-post-panel"><div className="admin-panel-heading"><div><h2>Source monitoring</h2><p>Scheduled collection {inbox.source_monitoring.scheduled_enabled ? "permitted (collection worker required)" : "disabled"}</p></div></div><div className="admin-table-wrap"><table className="admin-post-table"><thead><tr><th>Source</th><th>Interval</th><th>Last outcome</th><th>Last successful check</th><th>Next due</th><th>Failures</th></tr></thead><tbody>{inbox.source_monitoring.sources.map(source => <tr key={source.source_key}><td>{source.name}</td><td>{source.interval_minutes} min</td><td>{source.status}</td><td>{source.last_success_at ? new Date(source.last_success_at).toLocaleString() : "—"}</td><td>{source.next_due_at ? new Date(source.next_due_at).toLocaleString() : "—"}</td><td>{source.consecutive_failures}</td></tr>)}</tbody></table></div></section>}
         <section className="admin-post-panel">
           <div className="admin-panel-heading">
             <div><h2>Notification inbox</h2>{inbox && <p>Pending: {inbox.counts.pending} · Reviewed: {inbox.counts.reviewed} · Dismissed: {inbox.counts.dismissed} · Possible amendments: {inbox.amendment_count} · Changed titles: {inbox.changed_count}</p>}</div>
@@ -84,7 +133,7 @@ export default function ContentNotificationsPage() {
           </select><select aria-label="Notice type" value={kind} onChange={event => { setKind(event.target.value); setPage(1); setInbox(null); }}><option value="all">All notice types</option><option value="amendment">Possible amendments</option><option value="changed">Changed titles</option></select></div>
           {error && <div role="alert" className="admin-error">{error}</div>}
           {!inbox && !error && <AdminLoadingSkeleton />}
-          {inbox && (inbox.rows.length === 0 ? <div className="admin-empty">No notifications on this page. Collection requires a manual command or an enabled external scheduler.</div> : <div className="admin-table-wrap">
+          {inbox && (inbox.rows.length === 0 ? <div className="admin-empty">No notifications on this page. Use Fetch All Data to queue collection.</div> : <div className="admin-table-wrap">
             <table className="admin-post-table"><thead><tr><th>Notice</th><th>Possible categories</th><th>Source</th><th>Status</th><th>Last seen</th><th>Actions</th></tr></thead>
               <tbody>{inbox.rows.map(row => <tr key={row.id}>
                 <td>{row.title}{row.amendment_signals.length > 0 && <p>Possible amendment: {row.amendment_signals.join(", ")}</p>}{row.title_changed_at && <p>Previous title: {row.previous_title}</p>}</td><td>{row.possible_categories.join(", ")}</td>

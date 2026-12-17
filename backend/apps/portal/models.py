@@ -2349,3 +2349,19 @@ class NotificationSourceState(models.Model):
     consecutive_failures = models.PositiveIntegerField(default=0)
     candidate_count = models.PositiveIntegerField(default=0)
     last_error = models.CharField(max_length=100, blank=True)
+
+
+class NotificationCollectionControl(models.Model):
+    """Durable single-slot collection queue and automatic collection setting."""
+
+    id = models.PositiveSmallIntegerField(default=1, editable=False, primary_key=True)
+    automatic_enabled = models.BooleanField(default=False)
+    job_status = models.CharField(max_length=16, default="idle")
+    requested_at = models.DateTimeField(null=True, blank=True)
+    started_at = models.DateTimeField(null=True, blank=True)
+    finished_at = models.DateTimeField(null=True, blank=True)
+    total_sources = models.PositiveIntegerField(default=0)
+    completed_sources = models.PositiveIntegerField(default=0)
+    current_source = models.CharField(max_length=200, blank=True)
+    reports = models.JSONField(default=list, blank=True)
+    last_error = models.CharField(max_length=200, blank=True)

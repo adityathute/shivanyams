@@ -121,11 +121,11 @@ def csv_safe(value):
 
 class AchievementExport(PrivateStaffView):
     def get(self, request):
-        if set(request.query_params) - {"scope", "owner", "category", "q", "month", "format"}:
+        if set(request.query_params) - {"scope", "owner", "category", "q", "month", "export_format"}:
             raise ValidationError("Unsupported export filters.")
         _, scope, owner = authorized_scope(request, self)
         category, term, month = history_filters(request, scope)
-        kind = request.query_params.get("format", "csv")
+        kind = request.query_params.get("export_format", "csv")
         if kind not in ("csv", "json"):
             raise ValidationError("Invalid export format.")
         records = history_query(scope, owner, category, term, month).order_by("-display_date", "-threshold", "-pk")

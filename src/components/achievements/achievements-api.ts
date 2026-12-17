@@ -21,7 +21,7 @@ export async function acknowledgeAchievements(ids:number[],signal:AbortSignal) {
 }
 
 export async function exportAllAchievements(scope:Scope,owner:string,filters:{category:string;q:string;month:string},format:"csv"|"json",signal:AbortSignal) {
-  const query=new URLSearchParams({scope,...filters,format});
+  const query=new URLSearchParams({scope,...filters,export_format:format});
   if(scope==="personal"&&owner)query.set("owner",owner);
   const response=await authenticatedFetch(endpoint+"export/?"+query,{cache:"no-store",signal});
   if(!response.ok)throw new Error("Unable to export achievements ("+response.status+").");

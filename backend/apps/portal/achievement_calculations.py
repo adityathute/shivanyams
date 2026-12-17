@@ -95,6 +95,19 @@ def website_measurements(now):
     post_keys = scope.identities.event_identity_keys(postviews, post=True)
     result["post_visitor_count"] = measurement(len(post_keys), "Resolved retained post visitor identities.")
     result["combined_visitors"] = measurement(len(keys | post_keys), "Union of resolved website and post visitor identities.")
+    result["post_registered_visitors"] = measurement(sum(key.startswith("user:") for key in post_keys), "Resolved registered post visitor identities.")
+    result["post_anonymous_visitors"] = measurement(sum(not key.startswith("user:") for key in post_keys), "Resolved anonymous post visitor identities.")
+    post_days = daily_rows(postviews, "viewed_at")
+    result["post_active_days"] = measurement(len(post_days), "Distinct IST days with retained post views.")
+    result["post_view_streak"] = measurement(best_streak(row["day"] for row in post_days), "Longest streak in retained post events.")
+    for period, key in (("day", "post_daily_best"), ("week", "post_weekly_best"), ("month", "post_monthly_best")):
+        result[key] = measurement(completed_best(post_days, today, period), "Best completed calendar period in retained post events.")
+    multilingual = public
+    for lang in ("en", "mr", "hi"):
+        multilingual = multilingual.exclude(**{"title_" + lang: ""}).exclude(**{"summary_" + lang: ""})
+    result["published_multilingual"] = measurement(multilingual.count(), "Active posts with nonempty title and summary in all three languages; not quality verification.")
+    result["published_viewed"] = measurement(postviews.order_by().values("post_id").distinct().count(), "Distinct posts referenced by retained public post events.")
+    result["distinct_tool_types"] = measurement(PortalActivity.objects.filter(kind="tool", started_at__lt=now).exclude(tool_key="").order_by().values("tool_key").distinct().count(), "Distinct nonempty recorded tool keys in retained consent-based activity.")
     for device in ("mobile", "desktop", "tablet"):
         result[device + "_views"] = measurement(web.filter(device=device).count(), "Retained website views with recorded device classification.")
     for lang, name in (("en", "english"), ("mr", "marathi"), ("hi", "hindi")):

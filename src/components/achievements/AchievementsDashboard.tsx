@@ -16,6 +16,7 @@ export function AchievementsDashboard({accountId,admin}:{accountId:string;admin:
   const [owner,setOwner]=useState("");
   const [category,setCategory]=useState("all");
   const [query,setQuery]=useState("");
+  const [appliedQuery,setAppliedQuery]=useState("");
   const [status,setStatus]=useState("all");
   const [month,setMonth]=useState("");
   const [revision,setRevision]=useState(0);
@@ -29,16 +30,16 @@ export function AchievementsDashboard({accountId,admin}:{accountId:string;admin:
   const [refreshing,setRefreshing]=useState(false);
   const [refreshError,setRefreshError]=useState("");
   const refreshController=useRef<AbortController|null>(null);
-  const key=[accountId,scope,owner,revision,page,category,query,month].join(":");
+  const key=[accountId,scope,owner,revision,page,category,appliedQuery,month].join(":");
   useEffect(()=>{
     const controller=new AbortController();
-    getAchievements(scope,admin?owner:"",controller.signal,page,{category,q:query,month}).then(report=>{
+    getAchievements(scope,admin?owner:"",controller.signal,page,{category,q:appliedQuery,month}).then(report=>{
       if(!controller.signal.aborted)setResult({key,report});
     }).catch(error=>{
       if(!controller.signal.aborted)setResult({key,error:error instanceof Error?error.message:"Unable to load achievements."});
     });
     return ()=>controller.abort();
-  },[key,scope,owner,admin,page,category,query,month]);
+  },[key,scope,owner,admin,page,category,appliedQuery,month]);
   useEffect(()=>()=>{refreshController.current?.abort();ackController.current?.abort();exportController.current?.abort();},[]);
   useEffect(()=>{const timer=window.setInterval(()=>{if(document.visibilityState==="visible")setRevision(value=>value+1);},300000);return ()=>window.clearInterval(timer);},[]);
   const report=result?.key===key?result.report:undefined;
@@ -50,7 +51,7 @@ export function AchievementsDashboard({accountId,admin}:{accountId:string;admin:
   const history=report?.history??[];
   const latest=report?.latest;
   const celebration=report?.latest_unread;
-  const switchScope=(next:Scope)=>{setScope(next);setPage(1);setOwner("");setCategory("all");setStatus("all");setQuery("");setMonth("");setSelected(null);};
+  const switchScope=(next:Scope)=>{setScope(next);setPage(1);setOwner("");setCategory("all");setStatus("all");setQuery("");setAppliedQuery("");setMonth("");setSelected(null);};
   async function refresh(){
     if(refreshController.current)return;
     const controller=new AbortController();
@@ -69,7 +70,7 @@ export function AchievementsDashboard({accountId,admin}:{accountId:string;admin:
   async function exportAll(format:"csv"|"json"){
     if(exportController.current)return;
     const controller=new AbortController();exportController.current=controller;setExporting(true);setRefreshError("");
-    try{const blob=await exportAllAchievements(scope,admin?owner:"",{category,q:query,month},format,controller.signal);if(!controller.signal.aborted)download(blob,"shivanyams-"+scope+"-achievements."+format);}
+    try{const blob=await exportAllAchievements(scope,admin?owner:"",{category,q:appliedQuery,month},format,controller.signal);if(!controller.signal.aborted)download(blob,"shivanyams-"+scope+"-achievements."+format);}
     catch(error){if(!controller.signal.aborted)setRefreshError(error instanceof Error?error.message:"Export unavailable.");}
     finally{if(exportController.current===controller){exportController.current=null;if(!controller.signal.aborted)setExporting(false);}}
   }
@@ -87,7 +88,7 @@ export function AchievementsDashboard({accountId,admin}:{accountId:string;admin:
         <div className="achievement-summary">{[{title:"Unlocked",value:fmt(report.unlocked)},{title:"Unread",value:fmt(report.unread_count)},{title:"Measured metrics",value:fmt(report.metrics.filter(item=>item.value!==null).length)},{title:"Available next targets",value:fmt(report.metrics.filter(item=>item.next!==null&&item.value!==null).length)},{title:"Snapshot date",value:day(report.checked_at)}].map(item=><div key={item.title}><small>{item.title}</small><strong>{item.value}</strong></div>)}</div>
       </section>
       <section className="admin-post-panel"><div className="admin-panel-heading"><h2>Progress and next milestones</h2></div>
-        <div className="achievement-filters"><Input label="Search milestones" value={query} onChange={event=>{setQuery(event.target.value.slice(0,120));setPage(1);setSelected(null);}} fullWidth/><Select label="Category" value={category} options={[{value:"all",label:"All categories"},...categories.map(value=>({value,label:value}))]} onChange={event=>{setCategory(event.target.value);setPage(1);setSelected(null);}}/><Select label="Status" value={status} options={[{value:"all",label:"All"},{value:"unlocked",label:"Has unlocked milestones"},{value:"upcoming",label:"Measured next target"},{value:"unknown",label:"Not measured"}]} onChange={event=>setStatus(event.target.value)}/></div>
+        <div className="achievement-filters"><Input label="Search milestones" value={query} onChange={event=>setQuery(event.target.value.slice(0,120))} fullWidth/><button type="button" className="admin-secondary-button" onClick={()=>{setAppliedQuery(query);setPage(1);setSelected(null);}}>Apply search</button><Select label="Category" value={category} options={[{value:"all",label:"All categories"},...categories.map(value=>({value,label:value}))]} onChange={event=>{setCategory(event.target.value);setPage(1);setSelected(null);}}/><Select label="Status" value={status} options={[{value:"all",label:"All"},{value:"unlocked",label:"Has unlocked milestones"},{value:"upcoming",label:"Measured next target"},{value:"unknown",label:"Not measured"}]} onChange={event=>setStatus(event.target.value)}/></div>
         <div className="achievement-grid">{metrics.map(item=><AchievementProgress key={item.key} metric={item}/>)}</div>{!metrics.length&&<p>No matching metrics.</p>}
       </section>
       <section className="admin-post-panel"><div className="admin-panel-heading"><h2>Achievement timeline</h2><small>Page {report.page} · {fmt(report.history_total)} matching records</small></div><div className="achievement-tabs"><button type="button" className="admin-secondary-button" onClick={()=>void exportAll("csv")} disabled={exporting||!report.history_total}>Export all matching CSV</button><button type="button" className="admin-secondary-button" onClick={()=>void exportAll("json")} disabled={exporting||!report.history_total}>Export all matching JSON</button></div><label className="achievement-month">Filter by month <input type="month" value={month} onChange={event=>{setMonth(event.target.value);setPage(1);setSelected(null);}}/></label><AchievementTimeline rows={history} labels={labels} onOpen={setSelected}/>{!history.length&&<p>No matching verified achievements on this page.</p>}<div className="achievement-tabs"><button type="button" className="admin-secondary-button" disabled={page<=1} onClick={()=>{setPage(value=>value-1);setSelected(null);}}>Previous</button><button type="button" className="admin-secondary-button" disabled={page*report.page_size>=report.history_total} onClick={()=>{setPage(value=>value+1);setSelected(null);}}>Next</button></div><small>Search, category and month filters apply to all history records. Status filters apply to progress cards only.</small></section>

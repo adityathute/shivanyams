@@ -114,3 +114,16 @@ WEBSITE += (
     definition("registered_verified", "Email-verified registered accounts", "Users"),
     definition("registered_active", "Active registered accounts", "Users"),
 )
+
+WEBSITE += (
+    definition("post_registered_visitors", "Resolved registered post visitors", "Audience", 10),
+    definition("post_anonymous_visitors", "Resolved anonymous post visitors", "Audience", 10),
+    definition("post_active_days", "Days with recorded post views", "Consistency", 1),
+    definition("post_view_streak", "Consecutive days with post views", "Consistency", 1),
+    definition("post_daily_best", "Best completed day of post views", "Traffic", 100),
+    definition("post_weekly_best", "Best completed week of post views", "Traffic", 100),
+    definition("post_monthly_best", "Best completed month of post views", "Traffic", 100),
+    definition("published_multilingual", "Active posts with titles and summaries in all three languages", "Publishing", 1),
+    definition("published_viewed", "Distinct posts with retained public views", "Usage", 1),
+    definition("distinct_tool_types", "Distinct recorded tool types used", "Usage", 1),
+)

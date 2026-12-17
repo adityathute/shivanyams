@@ -4,7 +4,7 @@ from math import ceil
 from zoneinfo import ZoneInfo
 
 from django.db import transaction
-from django.db.models import Count, Exists, OuterRef, Subquery, Q
+from django.db.models import Count, Exists, Max, OuterRef, Q, Subquery
 from django.db.models.functions import Coalesce, TruncDate
 from django.utils import timezone
 
@@ -38,6 +38,8 @@ def reconcile(scope, owner, measurements, now=None):
         for key in ("registered_accounts", "registered_new_30d", "registered_verified", "registered_active", "gsc_clicks_30d", "gsc_impressions_30d", "gsc_clicks_day", "gsc_impressions_day"):
             if key not in merged and key in previous:
                 merged[key] = previous[key]
+    existing = set(AchievementRecord.objects.filter(scope=scope, owner=owner, rule_version=RULE_VERSION).values_list("metric", "threshold"))
+    pending = []
     for rule in definitions(scope):
         key = rule["key"]
         item = merged.get(key)
@@ -52,16 +54,19 @@ def reconcile(scope, owner, measurements, now=None):
         for threshold in levels(value, rule["first"]):
             if threshold > value:
                 break
+            if (key, threshold) in existing:
+                continue
             crossing = next((day for day, total in item.get("crossings", []) if total >= threshold), None)
-            AchievementRecord.objects.get_or_create(
+            pending.append(AchievementRecord(
                 scope=scope, owner=owner, metric=key, threshold=threshold, rule_version=RULE_VERSION,
-                defaults={"measured_value": value, "observed_at": now,
-                          "achieved_date": date.fromisoformat(crossing) if crossing else None,
-                          "tracking_start": start, "evidence": item["evidence"],
-                          "historical": first_snapshot or key not in previous},
-            )
+                measured_value=value, observed_at=now,
+                achieved_date=date.fromisoformat(crossing) if crossing else None,
+                tracking_start=start, evidence=item["evidence"],
+                historical=first_snapshot or key not in previous,
+            ))
         # Daily crossing arrays need not be persisted in the snapshot.
         item.pop("crossings", None)
+    AchievementRecord.objects.bulk_create(pending, ignore_conflicts=True, batch_size=500)
     state.measurements = merged
     state.checked_at = now
     state.save(update_fields=["measurements", "checked_at"])
@@ -127,9 +132,7 @@ def projection(scope, owner, account=None, page=1, category="all", term="", mont
     state = AchievementState.objects.filter(scope=scope, owner=owner).first()
     measurements = state.measurements if state else {}
     records = valid_records(AchievementRecord.objects.filter(scope=scope, owner=owner, rule_version=RULE_VERSION))
-    maxima = {}
-    for metric, threshold in records.order_by().values_list("metric", "threshold"):
-        maxima[metric] = max(maxima.get(metric, 0), threshold)
+    maxima = dict(records.order_by().values("metric").annotate(highest=Max("threshold")).values_list("metric", "highest"))
     rows = []
     for rule in definitions(scope):
         item = measurements.get(rule["key"])

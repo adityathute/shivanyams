@@ -10,7 +10,15 @@ from django.utils import timezone
 from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.response import Response
 
-from .content_versions import advance_pair, baseline, label, live_label, next_pair, post_pair, publish_snapshot
+from .content_versions import (
+    advance_pair,
+    baseline,
+    label,
+    live_label,
+    next_pair,
+    post_pair,
+    publish_snapshot,
+)
 from .google_indexing import queue_google_indexing
 from .google_indexing import snapshot as google_indexing_snapshot
 from .indexnow import public_post_path, queue_indexnow

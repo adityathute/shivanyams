@@ -49,7 +49,7 @@ def advance_pair(major, minor):
 
 
 def live_label(post):
-    return post_label(post) if post and post.status == "published" and post.published_at else None
+    return post_label(post) if post and post.status == "published" and post.published_at and post.is_active else None
 
 
 def stable_snapshot(value, path=()):

@@ -44,7 +44,15 @@ from .admin_identity import AdminIdentityDisplayMixin
 from .authentication import ShivanyaAuthNoCSRFAuthentication
 from .client_ip import get_client_ip
 from .comment_moderation import contains_abusive_language, validate_comment_content
-from .content_versions import baseline, pending_version, post_pair, publish_snapshot, same_snapshot, save_draft, version_label
+from .content_versions import (
+    baseline,
+    pending_version,
+    post_pair,
+    publish_snapshot,
+    same_snapshot,
+    save_draft,
+    version_label,
+)
 from .google_indexing import queue_google_indexing
 from .google_indexing import snapshot as google_indexing_snapshot
 from .indexnow import public_post_path, queue_indexnow

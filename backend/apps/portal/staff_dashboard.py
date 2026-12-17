@@ -1,5 +1,7 @@
 """Staff workspace and verified identity checks; live Post writes remain admin-only."""
+from django.db import transaction
 from django.db.models import Count, Q
+from django.utils import timezone
 from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -56,6 +58,25 @@ class StaffAccess(PrivateStaffView):
         return Response({"available": current_staff(request) is not None})
 
 
+class StaffWelcome(PrivateStaffView):
+    """Acknowledge onboarding for the authenticated staff member only."""
+
+    @transaction.atomic
+    def post(self, request):
+        if request.query_params or request.data != {}:
+            raise ValidationError({"detail": "No welcome parameters are accepted."})
+        access = current_staff(request)
+        if access is None:
+            raise PermissionDenied("Active staff access is required.")
+        staff = PortalStaff.objects.select_for_update().filter(pk=access[0].pk).first()
+        if staff is None or current_staff(request) is None:
+            raise PermissionDenied("Active staff access is required.")
+        if staff.welcome_completed_at is None:
+            staff.welcome_completed_at = timezone.now()
+            staff.save(update_fields=["welcome_completed_at"])
+        return Response({"welcome_pending": False})
+
+
 class StaffDashboard(PrivateStaffView):
     def get(self, request):
         access = current_staff(request)
@@ -89,6 +110,7 @@ class StaffDashboard(PrivateStaffView):
         )[(page - 1) * PAGE_SIZE:page * PAGE_SIZE])
         return Response({
             "display_name": staff.display_name,
+            "welcome_pending": staff.welcome_completed_at is None,
             "configured_permissions": permissions, "categories": categories,
             "feature_access_enabled": False, "submission_workflow_enabled": True, "counts": counts,
             "submission_counts": dict(StaffSubmission.objects.filter(

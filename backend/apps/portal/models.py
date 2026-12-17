@@ -2375,6 +2375,7 @@ class PortalStaff(TimestampedModel):
     is_active = models.BooleanField(default=False)
     permissions = models.JSONField(default=list, blank=True)
     categories = models.JSONField(default=list, blank=True)
+    welcome_completed_at = models.DateTimeField(null=True, blank=True)
 
 
 class PortalStaffAudit(models.Model):

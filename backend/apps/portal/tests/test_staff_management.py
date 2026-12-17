@@ -4,7 +4,13 @@ from django.urls import reverse
 from rest_framework.test import APITestCase
 
 from apps.portal.authentication import ExternalAuthUser
-from apps.portal.models import Category, PortalStaff, PortalStaffAudit, Post, PostVersion
+from apps.portal.models import (
+    Category,
+    PortalStaff,
+    PortalStaffAudit,
+    Post,
+    PostVersion,
+)
 from apps.portal.staff_access import configured_grants
 
 DIRECTORY = {

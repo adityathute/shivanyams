@@ -16,8 +16,8 @@ from .achievements import (
     AchievementCorrections,
     AchievementExport,
     AchievementInbox,
-    AchievementSettings,
     Achievements,
+    AchievementSettings,
 )
 from .activity_tracking import TrackPortalActivity
 from .geoip_language import VisitorLanguage

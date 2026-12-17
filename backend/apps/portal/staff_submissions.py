@@ -4,7 +4,7 @@ from hashlib import sha256
 
 from django.core.serializers.json import DjangoJSONEncoder
 from django.db import IntegrityError, transaction
-from django.db.models import Count, Q
+from django.db.models import Count, Exists, OuterRef, Q
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework.exceptions import PermissionDenied, ValidationError
@@ -185,6 +185,7 @@ def row(item, detail=False, names=None, targets=None):
     target = (targets.get(target_id) if targets is not None else Post.objects.filter(pk=target_id).first()) if target_id else None
     result = {
         "live_version": live_label(target),
+        "outdated": bool(target and item.status in (*EDITABLE, "pending_review", "approved") and (target.content_major, target.content_minor) >= (item.content_major, item.content_minor)),
         "id": item.pk, "author_auth_id": item.author_auth_id, "author_label": names.get(item.author_auth_id, item.author_label or "Unknown staff"), "category": item.category_slug,
         "title": item.title, "slug": item.slug, "status": item.status, "revision": item.revision, "source": item.source,
         "content_version": label(item.content_major, item.content_minor),
@@ -195,6 +196,7 @@ def row(item, detail=False, names=None, targets=None):
     if detail:
         result["document"] = item.document
         result["revision_conflict"] = revision_conflict(item, target) if item.target_post_id else None
+        result["outdated"] = bool(result["revision_conflict"])
         result["events"] = list(item.events.order_by("-pk").values("id", "actor_auth_id", "action", "revision", "note", "created_at", "content_major", "content_minor")[:50])
         event_names = author_names({event["actor_auth_id"]: "" for event in result["events"]})
         for event in result["events"]:
@@ -207,7 +209,7 @@ def row(item, detail=False, names=None, targets=None):
 def listing(request, queryset, *, admin=False):
     page = page_number(request.query_params.get("page", "1"))
     state = request.query_params.get("status", "all")
-    if state not in ("all", *STATUSES):
+    if state not in ("all", "outdated", *STATUSES):
         raise ValidationError({"status": "Invalid submission status."})
     if admin:
         author = request.query_params.get("author", "").strip()
@@ -222,7 +224,14 @@ def listing(request, queryset, *, admin=False):
         if category:
             queryset = queryset.filter(category_slug=category)
     counts = dict(queryset.order_by().values("status").annotate(total=Count("pk")).values_list("status", "total"))
-    if state != "all":
+    # A newer public label is a cheap, conservative stale indicator; exact checks remain in preview.
+    newer = Post.objects.filter(pk=OuterRef("target_post_id"), status=Post.Status.PUBLISHED).filter(
+        Q(content_major__gt=OuterRef("content_major")) | Q(content_major=OuterRef("content_major"), content_minor__gte=OuterRef("content_minor")))
+    outdated = queryset.filter(status__in=(*EDITABLE, "pending_review", "approved"), target_post_id__isnull=False).filter(Exists(newer))
+    counts["outdated"] = outdated.count()
+    if state == "outdated":
+        queryset = outdated
+    elif state != "all":
         queryset = queryset.filter(status=state)
     rows = list(queryset.defer("document").order_by("-updated_at", "-pk")[(page - 1) * PAGE_SIZE:page * PAGE_SIZE])
     names = author_names({item.author_auth_id: item.author_label for item in rows})

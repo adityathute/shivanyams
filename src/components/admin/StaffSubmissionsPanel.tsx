@@ -13,10 +13,10 @@ import "../../styles/legacy/app/admin/admin.css";
 import "../../styles/legacy/app/staff/staff-submissions.css";
 import "../../styles/legacy/app/staff/staff-document-editor.css";
 
-type Entry = { pending_admin_version_id?: number | null; revision_conflict?: {message:string} | null; discarded?: boolean; updated_at?: string; source?: string; id: number; author_auth_id: string; author_label?: string; title: string; slug: string; category: string; status: string; content_version?: string; live_version?: string | null; revision: number; target_post_id: number | null; published_post_id: number | null; review_note: string; document?: unknown; events?: { id:number; content_version?:string; actor_auth_id: string; actor_label?: string; action: string; revision: number; note: string; created_at: string }[] };
+type Entry = { outdated?:boolean; pending_admin_version_id?: number | null; revision_conflict?: {message:string} | null; discarded?: boolean; updated_at?: string; source?: string; id: number; author_auth_id: string; author_label?: string; title: string; slug: string; category: string; status: string; content_version?: string; live_version?: string | null; revision: number; target_post_id: number | null; published_post_id: number | null; review_note: string; document?: unknown; events?: { id:number; content_version?:string; actor_auth_id: string; actor_label?: string; action: string; revision: number; note: string; created_at: string }[] };
 type Listing = { rows: Entry[]; total: number; page_size: number; counts: Record<string, number> };
 type Config = { configured_permissions: string[]; categories: string[] };
-const statuses = ["all", "draft", "pending_review", "changes_requested", "approved", "rejected", "published"];
+const statuses = ["all", "draft", "pending_review", "changes_requested", "approved", "rejected", "published", "outdated"];
 const label = (value: string) => value.replaceAll("_", " ").replaceAll("-", " ");
 const message = (error: unknown) => error instanceof Error ? error.message : "Request failed.";
 
@@ -62,6 +62,13 @@ function Workspace({ admin }: { admin: boolean }) {
   const lock = useRef(false);
   const initialized = useRef(false);
   const dialog = useRef<HTMLDialogElement>(null);
+  const [originalDraft,setOriginalDraft] = useState("");
+  const [unsavedConfirm,setUnsavedConfirm] = useState(false);
+  const dirty = !admin && (mode==="new"||mode==="detail") && draft!==originalDraft;
+  useEffect(()=>{if(!dirty)return;const warn=(event:BeforeUnloadEvent)=>{event.preventDefault();event.returnValue="";};window.addEventListener("beforeunload",warn);return()=>window.removeEventListener("beforeunload",warn);},[dirty]);
+  useEffect(()=>{const status=new URLSearchParams(window.location.search).get("status");if(status&&statuses.includes(status))queueMicrotask(()=>setFilter(status));},[]);
+  function loadDraft(value:string){setDraft(value);setOriginalDraft(value);}
+  function closeEditor(){if(dirty){dialog.current?.close();setUnsavedConfirm(true);}else dialog.current?.close();}
 
   useEffect(() => {
     const controller = new AbortController();
@@ -79,17 +86,17 @@ function Workspace({ admin }: { admin: boolean }) {
           if (submission > 0 && Number.isSafeInteger(submission)) {
             const item = await request<Entry>(endpoint + submission + "/", {signal:controller.signal});
             if (!controller.signal.aborted) {
-              setSelected(item); setDraft(JSON.stringify(item.document,null,2)); setMode("detail");
+              setSelected(item); loadDraft(JSON.stringify(item.document,null,2)); setMode("detail");
               if (!admin && params.has("edit") && item.status==="pending_review") setConfirmation("withdraw");
               else dialog.current?.showModal();
             }
           } else if (grants && id > 0 && Number.isSafeInteger(id)) {
             const source = await request<{ document: unknown; base_token: string }>("staff/revision-source/" + id + "/", { signal: controller.signal });
             if (!controller.signal.aborted) {
-              setTarget(id); setBaseToken(source.base_token); setDraft(JSON.stringify(source.document, null, 2)); setMode("new"); dialog.current?.showModal();
+              setTarget(id); setBaseToken(source.base_token); loadDraft(JSON.stringify(source.document, null, 2)); setMode("new"); dialog.current?.showModal();
             }
           } else if (params.has("new") && grants?.configured_permissions.includes("posts.create")) {
-            setTarget(null); setDraft(JSON.stringify({ schema_version: "1.0", category: grants.categories[0] ?? "", post: { title_en: "", slug: "" } }, null, 2)); setMode("new"); dialog.current?.showModal();
+            setTarget(null); loadDraft(JSON.stringify({ schema_version: "1.0", category: grants.categories[0] ?? "", post: { title_en: "", slug: "" } }, null, 2)); setMode("new"); dialog.current?.showModal();
           } else if (params.has("import") && grants?.configured_permissions.includes("posts.import")) {
             setMode("import"); dialog.current?.showModal();
           }
@@ -104,7 +111,7 @@ function Workspace({ admin }: { admin: boolean }) {
 
   function start(kind: "new" | "import") {
     setSelected(null); setTarget(null); setBaseToken(""); setFile(null); setNote(""); setFormError("");
-    setDraft(JSON.stringify({ schema_version: "1.0", category: config?.categories[0] ?? "", post: { title_en: "", slug: "", title_mr: "", title_hi: "" } }, null, 2));
+    loadDraft(JSON.stringify({ schema_version: "1.0", category: config?.categories[0] ?? "", post: { title_en: "", slug: "", title_mr: "", title_hi: "" } }, null, 2));
     setMode(kind); dialog.current?.showModal();
   }
   async function open(id: number) {
@@ -112,7 +119,7 @@ function Workspace({ admin }: { admin: boolean }) {
     lock.current = true; setBusy(true); setError("");
     try {
       const data = await request<Entry>(endpoint + id + "/");
-      setSelected(data); setDraft(JSON.stringify(data.document, null, 2)); setNote(""); setFormError(""); setMode("detail"); dialog.current?.showModal();
+      setSelected(data); loadDraft(JSON.stringify(data.document, null, 2)); setNote(""); setFormError(""); setMode("detail"); dialog.current?.showModal();
     } catch (failure) { setError(message(failure)); }
     finally { lock.current = false; setBusy(false); }
   }
@@ -135,7 +142,7 @@ function Workspace({ admin }: { admin: boolean }) {
         await request(endpoint + selected.id + "/", json("PATCH", body));
       }
       setNotice(["publish","approve_publish"].includes(action) ? "Approved submission published." : "Submission saved / updated.");
-      dialog.current?.close(); refresh(value => value + 1);
+      setOriginalDraft(draft);dialog.current?.close(); refresh(value => value + 1);
     } catch (failure) { setFormError(message(failure)); }
     finally { lock.current = false; setBusy(false); }
   }
@@ -145,7 +152,7 @@ function Workspace({ admin }: { admin: boolean }) {
     selected?.source === "manual" ? grants.includes("posts.create") :
     selected?.source === "json" || selected?.source === "zip" ? grants.includes("posts.import") :
     grants.includes("posts.create") && grants.includes("posts.import");
-  const editable = !admin && selected && ["draft", "changes_requested"].includes(selected.status);
+  const editable = !admin && selected && !selected.revision_conflict && ["draft", "changes_requested"].includes(selected.status);
   const canEdit = Boolean(editable && preparing);
   async function exportDraft() {
     if (!selected || lock.current) return;
@@ -166,17 +173,18 @@ function Workspace({ admin }: { admin: boolean }) {
     {listing && <section className="admin-post-panel">
       <div className="submission-toolbar">
         <select aria-label="Submission status" value={filter} onChange={event => { setFilter(event.target.value); setPage(1); }}>{statuses.map(value => <option key={value} value={value}>{label(value)}{value !== "all" ? " (" + (listing.counts[value] ?? 0) + ")" : ""}</option>)}</select>
+        {!admin && <><button type="button" className="admin-secondary-button" onClick={()=>{setFilter("changes_requested");setPage(1);}}>Feedback ({listing.counts.changes_requested??0})</button><button type="button" className="admin-secondary-button" onClick={()=>{setFilter("approved");setPage(1);}}>Approved ({listing.counts.approved??0})</button><button type="button" className="admin-secondary-button" onClick={()=>{setFilter("published");setPage(1);}}>Published Contributions ({listing.counts.published??0})</button></>}
         {admin && <><input aria-label="Search submissions" placeholder="Search title or slug" value={query} onChange={event=>{setQuery(event.target.value);setPage(1);}}/><input aria-label="Staff identity" placeholder="Staff ID" value={author} onChange={event=>{setAuthor(event.target.value);setPage(1);}}/><select aria-label="Category" value={category} onChange={event=>{setCategory(event.target.value);setPage(1);}}><option value="">All categories</option>{["jobs","schemes","exams","admit-cards","results","guides","videos","tools"].map(value=><option key={value} value={value}>{label(value)}</option>)}</select></>}
         {!admin && config?.configured_permissions.includes("posts.create") && <button type="button" className="admin-primary-button" onClick={() => start("new")}>Add New Post</button>}
         {!admin && config?.configured_permissions.includes("posts.import") && <button type="button" className="admin-secondary-button" onClick={() => start("import")}>Import Post</button>}
       </div>
-      {listing.rows.length === 0 ? <div className="admin-empty">No submissions found.</div> : <div className="admin-table-wrap"><table className="admin-post-table admin-post-table-stable"><thead><tr><th>Post</th><th>Category</th><th>Status</th><th>Last Changed</th><th>Actions</th></tr></thead><tbody>{listing.rows.map(item => <tr key={item.id}><td><div className="admin-post-select-row"><div><strong>{item.title}</strong><small>/{item.slug} · {item.target_post_id ? "Revision" : "New post"}{admin ? " · " + formatAuthorName(item.author_label, "Unknown Staff") : ""}</small></div></div></td><td><StaffCategoryBadge category={item.category}/></td><td><StaffStatusBadge status={item.status} version={item.content_version} liveVersion={item.live_version}/></td><td>{staffDate(item.updated_at)}</td><td><div className="admin-row-actions"><Link href={admin ? "/admin/preview/submission/" + item.id : "/staff/preview/submission/" + item.id}>Preview</Link><button disabled={busy} type="button" onClick={() => void open(item.id)}>{!admin && ["draft","changes_requested"].includes(item.status) ? "Open" : "View"}</button></div></td></tr>)}</tbody></table></div>}
+      {listing.rows.length === 0 ? <div className="admin-empty">No submissions found.</div> : <div className="admin-table-wrap"><table className="admin-post-table admin-post-table-stable"><thead><tr><th>Post</th><th>Category</th><th>Status</th><th>Last Changed</th><th>Actions</th></tr></thead><tbody>{listing.rows.map(item => <tr key={item.id}><td><div className="admin-post-select-row"><div><strong>{item.title}</strong><small>/{item.slug} · {item.target_post_id ? "Revision" : "New post"}{admin ? " · " + formatAuthorName(item.author_label, "Unknown Staff") : ""}</small></div></div></td><td><StaffCategoryBadge category={item.category}/></td><td><StaffStatusBadge status={item.status} version={item.content_version} liveVersion={item.live_version} outdated={item.outdated}/></td><td>{staffDate(item.updated_at)}</td><td><div className="admin-row-actions"><Link href={admin ? "/admin/preview/submission/" + item.id : "/staff/preview/submission/" + item.id}>Preview</Link><button disabled={busy} type="button" onClick={() => void open(item.id)}>{!admin && ["draft","changes_requested"].includes(item.status) ? "Open" : "View"}</button></div></td></tr>)}</tbody></table></div>}
       <div className="admin-table-footer"><span>{listing.total} submissions</span><div className="admin-pagination"><button type="button" disabled={page <= 1} onClick={() => setPage(value => value - 1)}>Previous</button><span>Page {page}</span><button type="button" disabled={page * listing.page_size >= listing.total} onClick={() => setPage(value => value + 1)}>Next</button></div></div>
     </section>}
-    <dialog ref={dialog} className={"submission-dialog" + (mode !== "import" ? " staff-editor-dialog" : "")} onCancel={event => { if (lock.current) event.preventDefault(); }} aria-labelledby="submission-heading">
-      <header><h2 id="submission-heading">{mode === "import" ? "Import JSON / ZIP" : mode === "new" ? target ? "Propose revision" : "Add New Post" : selected?.title}</h2><button type="button" className="admin-secondary-button" disabled={busy} onClick={() => dialog.current?.close()}>Close</button></header>
+    <dialog ref={dialog} className={"submission-dialog" + (mode !== "import" ? " staff-editor-dialog" : "")} onCancel={event => { if (lock.current||dirty){event.preventDefault();if(!lock.current)closeEditor();} }} aria-labelledby="submission-heading">
+      <header><h2 id="submission-heading">{mode === "import" ? "Import JSON / ZIP" : mode === "new" ? target ? "Propose revision" : "Add New Post" : selected?.title}</h2><button type="button" className="admin-secondary-button" disabled={busy} onClick={closeEditor}>Close</button></header>
       <div className="submission-body">
-        {selected && mode === "detail" && <><p><StaffStatusBadge status={selected.status} version={selected.content_version} liveVersion={selected.live_version}/> · Author: {formatAuthorName(selected.author_label, "Unknown Staff")}</p>{selected.review_note && <p>Review feedback: {selected.review_note}</p>}{selected.revision_conflict && <p role="status">{selected.revision_conflict.message} <Link href={(admin?"/admin/preview/submission/":"/staff/preview/submission/")+selected.id}>Compare Changes</Link></p>}{admin && selected.pending_admin_version_id && <p role="status">A competing administrator draft exists. Publication will preserve it in history.</p>}</>}
+        {selected && mode === "detail" && <><p><StaffStatusBadge status={selected.status} version={selected.content_version} liveVersion={selected.live_version} outdated={selected.outdated}/> · Author: {formatAuthorName(selected.author_label, "Unknown Staff")}</p>{selected.review_note && <p>Review feedback: {selected.review_note}</p>}{selected.revision_conflict && <p role="status">{selected.revision_conflict.message} <Link href={(admin?"/admin/preview/submission/":"/staff/preview/submission/")+selected.id}>Compare Changes</Link></p>}{admin && selected.pending_admin_version_id && <p role="status">A competing administrator draft exists. Publication will preserve it in history.</p>}</>}
         {mode === "import" ? <label>JSON or ZIP file<input type="file" accept=".json,.zip" disabled={busy} onChange={event => setFile(event.target.files?.[0] ?? null)} /></label> : <StaffDocumentEditor key={(mode ?? "") + ":" + (selected?.id ?? target ?? "new")} value={draft} onChange={setDraft} categories={config?.categories ?? []} disabled={busy || (mode === "detail" && !canEdit)} categoryLocked={Boolean(target || mode === "detail")} admin={admin} />}
         {admin && selected && ["pending_review", "approved"].includes(selected.status) && <label>Administrator feedback<textarea rows={3} maxLength={4000} value={note} disabled={busy} onChange={event => setNote(event.target.value)} /></label>}
         {selected?.events?.length && mode === "detail" ? <details><summary>Review history</summary>{selected.events.map((event, index) => <p key={index}>{label(event.action)} · v{event.content_version ?? "—"} · {formatAuthorName(event.actor_label)} · {new Date(event.created_at).toLocaleString()} {event.note} · <Link href={(admin?"/admin/preview/submission/":"/staff/preview/submission/")+selected.id+"?event="+event.id}>Preview</Link></p>)}</details> : null}
@@ -192,6 +200,7 @@ function Workspace({ admin }: { admin: boolean }) {
         {mode === "detail" && admin && selected?.status === "approved" && <><button className="admin-secondary-button" type="button" disabled={busy || !note.trim()} onClick={() => void act("request_changes")}>Request changes</button><button className="admin-primary-button" type="button" disabled={busy || !!selected.revision_conflict} onClick={() => { dialog.current?.close();setConfirmation("publish"); }}>Publish</button><button className="admin-secondary-button" type="button" disabled={busy || !note.trim()} onClick={()=>{dialog.current?.close();setConfirmation("reopen");}}>Reopen Review</button></>}
       </footer>
     </dialog>
+    <ConfirmDialog open={unsavedConfirm} title="Discard unsaved changes?" message="Your last saved revision is safe. Unsaved edits will be lost." confirmText="Discard changes" cancelText="Keep editing" onCancel={()=>{setUnsavedConfirm(false);dialog.current?.showModal();}} onConfirm={()=>{setUnsavedConfirm(false);setDraft(originalDraft);setMode(null);}}/>
     <ConfirmDialog open={confirmation!==null} title={confirmation==="withdraw"?"Withdraw submission?":confirmation==="discard"?"Delete private submission?":confirmation==="reopen"?"Reopen review?":confirmation==="approve_publish"?"Approve and publish?":"Publish submission?"} message={confirmation==="withdraw"?"Withdraw this submission from review before editing? It must be submitted and approved again.":confirmation==="discard"?"Delete this private submission? History and published content will be preserved.":confirmation==="reopen"?"Invalidate the existing approval and return this revision to review?":selected?.pending_admin_version_id?"Publish the selected staff revision? The competing administrator draft remains in version history.":"Publish this submission to the public website?"} confirmText={confirmation==="withdraw"?"Withdraw":confirmation==="discard"?"Delete":confirmation==="reopen"?"Reopen":confirmation==="approve_publish"?"Approve & Publish":"Publish"} cancelText="Cancel" variant={confirmation==="discard"?"danger":undefined} loading={busy} onCancel={()=>{setConfirmation(null);dialog.current?.showModal();}} onConfirm={()=>{const action=confirmation;setConfirmation(null);dialog.current?.showModal();if(action)void act(action);}}/>
   </div></main>;
 }

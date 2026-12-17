@@ -201,6 +201,7 @@ class StaffDashboard(PrivateStaffView):
             row["author_label"] = names.get(item.author_auth_id, item.author_label or "Unknown staff")
             target = targets.get(item.target_post_id)
             row["live_version"] = live_label(target)
+            row["outdated"] = bool(target and (target.content_major, target.content_minor) >= (item.content_major, item.content_minor))
             if item.target_post_id:
                 allowed = target is not None and target.status not in ("approved", "rejected") and target.category_id in active_category_ids and (
                     "posts.edit_own" in permissions if target.owner_auth_id == staff.auth_user_id else

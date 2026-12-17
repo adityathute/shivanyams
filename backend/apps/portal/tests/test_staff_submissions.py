@@ -374,3 +374,23 @@ class StaffSubmissionTests(APITestCase):
         self.assertEqual(reopened.data["content_version"], approved["content_version"])
         self.assertEqual(self.act(reopened.data, "publish", admin=True).status_code, 400)
         self.assertEqual(self.act(reopened.data, "approve", admin=True).status_code, 200)
+
+
+    def test_published_contribution_remains_in_own_submissions(self):
+        item = self.create()
+        published = self.act(self.act(item, "submit").data, "approve_publish", admin=True)
+        self.assertEqual(published.status_code, 200, published.data)
+        self.staff()
+        result = self.client.get(reverse("staff-submissions"), {"status": "published"})
+        self.assertEqual(result.status_code, 200, result.data)
+        self.assertEqual([row["id"] for row in result.data["rows"]], [item["id"]])
+
+    def test_outdated_filter_detects_revision_behind_live_version(self):
+        first = self.create(self.document("original", "First"), target_post_id=self.original.pk)
+        second = self.create(self.document("original", "Second"), target_post_id=self.original.pk)
+        result = self.act(self.act(second, "submit").data, "approve_publish", admin=True)
+        self.assertEqual(result.status_code, 200, result.data)
+        self.staff()
+        response = self.client.get(reverse("staff-submissions"), {"status": "outdated"})
+        self.assertEqual(response.status_code, 200, response.data)
+        self.assertEqual([row["id"] for row in response.data["rows"]], [first["id"]])

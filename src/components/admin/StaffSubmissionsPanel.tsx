@@ -43,6 +43,7 @@ function Workspace({ admin }: { admin: boolean }) {
   const [draft, setDraft] = useState("");
   const [note, setNote] = useState("");
   const [target, setTarget] = useState<number | null>(null);
+  const [baseToken, setBaseToken] = useState("");
   const [mode, setMode] = useState<"detail" | "new" | "import" | null>(null);
   const [error, setError] = useState("");
   const [formError, setFormError] = useState("");
@@ -66,9 +67,9 @@ function Workspace({ admin }: { admin: boolean }) {
           const params = new URLSearchParams(window.location.search);
           const id = Number(params.get("target"));
           if (id > 0 && Number.isSafeInteger(id)) {
-            const source = await request<unknown>("staff/revision-source/" + id + "/", { signal: controller.signal });
+            const source = await request<{ document: unknown; base_token: string }>("staff/revision-source/" + id + "/", { signal: controller.signal });
             if (!controller.signal.aborted) {
-              setTarget(id); setDraft(JSON.stringify(source, null, 2)); setMode("new"); dialog.current?.showModal();
+              setTarget(id); setBaseToken(source.base_token); setDraft(JSON.stringify(source.document, null, 2)); setMode("new"); dialog.current?.showModal();
             }
           } else if (params.has("new") && grants.configured_permissions.includes("posts.create")) {
             setTarget(null); setDraft(JSON.stringify({ schema_version: "1.0", category: grants.categories[0] ?? "", post: { title_en: "", slug: "" } }, null, 2)); setMode("new"); dialog.current?.showModal();
@@ -85,7 +86,7 @@ function Workspace({ admin }: { admin: boolean }) {
   }, [admin, endpoint, page, filter, revision]);
 
   function start(kind: "new" | "import") {
-    setSelected(null); setTarget(null); setFile(null); setNote(""); setFormError("");
+    setSelected(null); setTarget(null); setBaseToken(""); setFile(null); setNote(""); setFormError("");
     setDraft(JSON.stringify({ schema_version: "1.0", category: config?.categories[0] ?? "", post: { title_en: "", slug: "", title_mr: "", title_hi: "" } }, null, 2));
     setMode(kind); dialog.current?.showModal();
   }
@@ -103,7 +104,7 @@ function Workspace({ admin }: { admin: boolean }) {
     lock.current = true; setBusy(true); setFormError(""); setNotice("");
     try {
       if (mode === "new") {
-        await request(endpoint, json("POST", { document: JSON.parse(draft), ...(target ? { target_post_id: target } : {}) }));
+        await request(endpoint, json("POST", { document: JSON.parse(draft), ...(target ? { target_post_id: target, base_token: baseToken } : {}) }));
       } else if (mode === "import") {
         if (!file) throw new Error("Select JSON or ZIP.");
         if (file.name.toLowerCase().endsWith(".zip")) {

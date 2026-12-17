@@ -1,4 +1,4 @@
-"""Read-only staff workspace. Content mutations remain administrator-only."""
+"""Staff workspace and verified identity checks; live Post writes remain admin-only."""
 from django.db.models import Count, Q
 from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.response import Response
@@ -88,6 +88,6 @@ class StaffDashboard(PrivateStaffView):
         return Response({
             "display_name": staff.display_name,
             "configured_permissions": permissions, "categories": categories,
-            "feature_access_enabled": False, "counts": counts,
+            "feature_access_enabled": False, "submission_workflow_enabled": True, "counts": counts,
             "page": page, "page_size": PAGE_SIZE, "total": posts.count(), "rows": rows,
         })

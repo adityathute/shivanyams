@@ -36,6 +36,10 @@ class StaffSubmissionTests(APITestCase):
 
     def create(self, document=None, **extra):
         self.staff()
+        if "target_post_id" in extra:
+            source = self.client.get(reverse("staff-revision-source", args=[extra["target_post_id"]]))
+            self.assertEqual(source.status_code, 200, source.data)
+            extra["base_token"] = source.data["base_token"]
         response = self.client.post(reverse("staff-submissions"), {"document": document or self.document(), **extra}, format="json")
         self.assertEqual(response.status_code, 201, response.data)
         return response.data
@@ -128,3 +132,21 @@ class StaffSubmissionTests(APITestCase):
         PortalStaff.objects.filter(pk="staff").update(is_active=False)
         self.assertEqual(self.act(item, "submit").status_code, 403)
         self.assertEqual(self.client.post(reverse("staff-submission-import"), self.document(), format="json").status_code, 403)
+
+    def test_stale_source_before_creation_is_rejected(self):
+        self.staff()
+        source = self.client.get(reverse("staff-revision-source", args=[self.original.pk]))
+        self.assertEqual(source.status_code, 200)
+        self.original.title_en = "Changed during staff editing"
+        self.original.save()
+        response = self.client.post(reverse("staff-submissions"), {
+            "document": self.document("original", "Staff proposal"),
+            "target_post_id": self.original.pk, "base_token": source.data["base_token"],
+        }, format="json")
+        self.assertEqual(response.status_code, 400)
+        self.assertFalse(StaffSubmission.objects.exists())
+
+    def test_non_object_review_payload_rejected(self):
+        item = self.create()
+        response = self.client.patch(reverse("staff-submission-detail", args=[item["id"]]), [], format="json")
+        self.assertEqual(response.status_code, 400)

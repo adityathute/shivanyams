@@ -47,7 +47,8 @@ def access(request, permission=None):
         raise PermissionDenied("Staff permission is required.")
     # Serialize staff writes against local grant revocation.
     if request.method not in ("GET", "HEAD", "OPTIONS"):
-        PortalStaff.objects.select_for_update().get(pk=result[0].pk)
+        if PortalStaff.objects.select_for_update().filter(pk=result[0].pk).first() is None:
+            raise PermissionDenied("Staff permission is required.")
         result = current_staff(request)
         if result is None or (permission and permission not in result[1]):
             raise PermissionDenied("Staff permission is required.")
@@ -156,7 +157,7 @@ class StaffSubmissions(PrivateStaffView):
     def post(self, request):
         staff, grants, categories = access(request)
         data = request.data
-        if not isinstance(data, dict) or set(data) - {"document", "target_post_id"} or "document" not in data:
+        if not isinstance(data, dict) or set(data) - {"document", "target_post_id", "base_token"} or "document" not in data:
             raise ValidationError({"detail": "Provide a document and optional revision target."})
         target = None
         if "target_post_id" in data:
@@ -165,7 +166,10 @@ class StaffSubmissions(PrivateStaffView):
                 raise ValidationError({"target_post_id": "Invalid post."})
             target = get_object_or_404(Post.objects.select_for_update().select_related("category"), pk=pk)
             permitted_target(target, staff, grants, categories)
-            target_state(target)
+            if data.get("base_token") != target_state(target):
+                raise ValidationError({"detail": "Original post changed. Reload the source before saving."})
+        elif "base_token" in data:
+            raise ValidationError({"base_token": "Only revisions require a source fingerprint."})
         elif "posts.create" not in grants:
             raise PermissionDenied("Create posts permission is required.")
         item = create_submission(request, data["document"], staff, categories, target)
@@ -200,12 +204,13 @@ class StaffRevisionSource(PrivateStaffView):
         staff, grants, categories = access(request)
         target = get_object_or_404(Post.objects.select_for_update().select_related("category"), pk=post_id)
         permitted_target(target, staff, grants, categories)
-        target_state(target)
-        return Response(export_post_payload(target))
+        token = target_state(target)
+        return Response({"document": export_post_payload(target), "base_token": token})
 
 
 def checked_revision(request, item):
-    if type(request.data.get("revision")) is not int or request.data["revision"] != item.revision:
+    if (not isinstance(request.data, dict) or type(request.data.get("revision")) is not int
+            or request.data["revision"] != item.revision):
         raise ValidationError({"revision": "Submission changed. Refresh before continuing."})
 
 

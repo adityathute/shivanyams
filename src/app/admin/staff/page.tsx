@@ -199,7 +199,7 @@ export default function StaffPage() {
         <div className="staff-metrics">
           {metrics.map(([name, value]) => <div className="staff-metric" key={name}><span>{name}</span><strong>{value ?? "—"}</strong></div>)}
         </div>
-        <p className="staff-access-note">Permission configuration only. Staff editorial and publishing access is not enabled yet. Configured active does not mean an Auth account has been verified recently.</p>
+        <p className="staff-access-note">Configured staff can prepare private submissions with their assigned grants. Approval and publishing remain administrator-only. Configured active does not confirm current Auth account availability.</p>
         {notice && <p className="staff-notice" role="status">{notice}</p>}
         <section className="admin-post-panel staff-content-panel">
           <nav className="staff-tabs" aria-label="Staff management sections">

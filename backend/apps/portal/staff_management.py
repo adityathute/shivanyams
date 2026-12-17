@@ -86,7 +86,7 @@ class AdminStaffRegistry(PrivateAdminView):
                       .order_by().values("owner_auth_id").annotate(total=Count("pk"))
                       .values_list("owner_auth_id", "total"))
         return Response({
-            "phase": 1, "feature_access_enabled": False,
+            "phase": 4, "feature_access_enabled": False, "submission_workflow_enabled": True,
             "permissions": STAFF_PERMISSIONS, "categories": STAFF_CATEGORIES,
             "total": staff.count(), "configured_active": staff.filter(is_active=True).count(),
             "post_counts": Post.objects.filter(owner_auth_id__in=staff.values("auth_user_id")).aggregate(

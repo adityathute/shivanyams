@@ -43,6 +43,7 @@ from .post_transfer import (
     template,
 )
 from .public_content import public_post_filter
+from .revision_merge import compare_fields
 from .serializers import (
     CategorySerializer,
     PostSerializer,
@@ -107,12 +108,10 @@ def revision_conflict(item, target):
     if token == item.base_token:
         return None
     live = export_post_payload(target, include_pending=False)
-    fields = []
-    for key, draft in sorted(item.document.get("post", {}).items()):
-        if key not in live["post"] or draft != live["post"][key]:
-            fields.append({"key": key, "draft": draft, "live": live["post"].get(key),
-                           "live_exists": key in live["post"]})
-    return {"blocked": False, "token": token, "fields": fields,
+    base = item.base_document.get("post") if item.base_document else None
+    fields, automatic = compare_fields(base, live["post"], item.document.get("post", {}))
+    return {"blocked": False, "token": token, "fields": fields, "automatic_fields": sorted(automatic),
+            "base_known": base is not None,
             "message": "The original post changed. Compare the saved draft with the current content before continuing."}
 
 
@@ -126,6 +125,9 @@ def rebase_submission(request, item, target, categories):
             or any(value not in ("live", "draft") for value in choices.values())):
         raise ValidationError({"choices": "Choose the live or draft value for every differing field."})
     document = export_post_payload(target, include_pending=False)
+    base = item.base_document.get("post") if item.base_document else None
+    _, automatic = compare_fields(base, document["post"], item.document.get("post", {}))
+    document["post"].update(automatic)
     for field in fields:
         if choices[field["key"]] == "draft":
             document["post"][field["key"]] = field["draft"]
@@ -370,10 +372,12 @@ class AdminStaffSubmissionPreview(PrivateAdminView):
         payload["revision_conflict"] = conflict
         admin_pending = bool(target and target.status == Post.Status.PUBLISHED and pending_version(target))
         payload["admin_revision_pending"] = admin_pending
+        pending = pending_version(target) if admin_pending else None
+        payload["pending_admin_version_id"] = pending.pk if pending else None
         payload["preview_actions"] = {
             "can_edit": False, "can_submit": False, "revision": item.revision,
             "can_approve": not conflict and item.status == "pending_review",
-            "can_publish": not conflict and not admin_pending and item.status == "approved",
+            "can_publish": not conflict and item.status == "approved",
         }
         return Response(payload)
 
@@ -404,7 +408,7 @@ class StaffSubmissionPreview(PrivateStaffView):
         payload["preview_actions"] = {
             "can_edit": allowed and not conflict and item.status in (*EDITABLE, "pending_review"),
             "can_submit": allowed and not conflict and item.status in EDITABLE and "posts.submit" in grants,
-            "can_rebase": allowed and bool(conflict) and not conflict["blocked"] and item.status in (*EDITABLE, "pending_review"),
+            "can_rebase": allowed and bool(conflict) and not conflict["blocked"] and item.status in (*EDITABLE, "pending_review", "approved"),
             "revision": item.revision,
         }
         return Response(payload)
@@ -489,10 +493,10 @@ class StaffSubmissionDetail(PrivateStaffView):
                                  author_auth_id=staff.auth_user_id, category_slug__in=categories)
         checked_revision(request, item)
         action = request.data.get("action")
-        if item.status in ("approved", "published", "rejected") or item.events.filter(action="discard").exists():
+        if item.status in ("published", "rejected") or (item.status == "approved" and action != "rebase") or item.events.filter(action="discard").exists():
             raise ValidationError({"status": "This submission cannot be changed."})
         if action == "rebase":
-            if item.status not in (*EDITABLE, "pending_review") or not item.target_post_id:
+            if item.status not in (*EDITABLE, "pending_review", "approved") or not item.target_post_id:
                 raise ValidationError({"status": "Only editable or under-review revisions can be updated."})
             if set(request.data) != {"revision", "action", "base_token", "choices"}:
                 raise ValidationError({"detail": "Invalid comparison fields."})
@@ -563,8 +567,9 @@ def publish(request, item):
         target = get_object_or_404(Post.objects.select_for_update().select_related("category"), pk=item.target_post_id)
         if target_state(target) != item.base_token:
             raise ValidationError({"detail": "Original post changed after submission. Request a fresh revision."})
-        if target.status == Post.Status.PUBLISHED and pending_version(target):
-            raise ValidationError({"detail": "An administrator draft is pending. Publish or resolve it before publishing this staff revision."})
+        pending = pending_version(target) if target.status == Post.Status.PUBLISHED else None
+        if pending and request.data.get("preserve_admin_draft") != pending.pk:
+            raise ValidationError({"detail": "An administrator draft is pending. Confirm the exact draft to preserve before publication.", "pending_admin_version_id": pending.pk})
     category, writer = validate_document(request, item.document, [item.category_slug], target)
     previous_status = target.status if target else ""
     previous_path = public_post_path(target) if target else None
@@ -611,9 +616,11 @@ class AdminStaffSubmissionDetail(PrivateAdminView):
             with transaction.atomic():
                 item = get_object_or_404(StaffSubmission.objects.select_for_update(), pk=pk)
                 checked_revision(request, item)
-                if set(request.data) - {"revision", "action", "note"}:
+                if set(request.data) - {"revision", "action", "note", "preserve_admin_draft"}:
                     raise ValidationError({"detail": "Invalid review fields."})
                 action = request.data.get("action")
+                if "preserve_admin_draft" in request.data and (action != "publish" or type(request.data["preserve_admin_draft"]) is not int):
+                    raise ValidationError({"detail": "Invalid draft preservation confirmation."})
                 note = request.data.get("note", "")
                 if not isinstance(note, str) or len(note) > 4000:
                     raise ValidationError({"note": "Review note must be at most 4000 characters."})

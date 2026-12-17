@@ -334,3 +334,22 @@ class StaffSubmissionTests(APITestCase):
         saved.refresh_from_db()
         self.assertEqual(saved.base_document["post"]["title_en"], "Original")
         self.assertEqual(saved.events.get(action="save").base_document, saved.base_document)
+
+
+    def test_stale_approved_revision_can_rebase_and_requires_review_again(self):
+        item = self.create(self.document("original", "Staff title"), target_post_id=self.original.pk)
+        approved = self.act(self.act(item, "submit").data, "approve", admin=True).data
+        self.original.summary_en = "New live summary"
+        self.original.save()
+        self.staff()
+        preview = self.client.get(reverse("staff-submission-preview", args=[item["id"]])).data
+        conflict = preview["revision_conflict"]
+        self.assertTrue(preview["preview_actions"]["can_rebase"])
+        self.assertEqual(conflict["fields"], [])
+        self.assertIn("title_en", conflict["automatic_fields"])
+        result = self.act(approved, "rebase", base_token=conflict["token"], choices={})
+        self.assertEqual(result.status_code, 200, result.data)
+        self.assertEqual(result.data["status"], "draft")
+        self.assertEqual(result.data["document"]["post"]["summary_en"], "New live summary")
+        self.assertEqual(result.data["title"], "Staff title")
+        self.assertTrue(StaffSubmissionEvent.objects.filter(submission_id=item["id"], action="approve").exists())

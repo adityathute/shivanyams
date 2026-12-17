@@ -5,7 +5,7 @@ import {createPortal} from "react-dom";
 import {ConfirmDialog} from "shivanya-ui";
 
 type Choice="live"|"draft";
-export type Conflict={blocked:boolean;message:string;token?:string;fields?:{key:string;draft:unknown;live:unknown;live_exists:boolean}[]};
+export type Conflict={blocked:boolean;message:string;token?:string;fields?:{key:string;draft:unknown;live:unknown;live_exists:boolean;base?:unknown;base_exists?:boolean;base_known?:boolean}[];automatic_fields?:string[];base_known?:boolean};
 function format(value:unknown) {return typeof value==="string"?value:JSON.stringify(value,null,2)??"Not present";}
 
 export function RevisionConflict({conflict,canUpdate,busy,onUpdate}:{conflict:Conflict;canUpdate:boolean;busy:boolean;onUpdate:(choices:Record<string,Choice>)=>Promise<boolean>}) {
@@ -20,10 +20,13 @@ export function RevisionConflict({conflict,canUpdate,busy,onUpdate}:{conflict:Co
     {!conflict.blocked && <button type="button" className="portal-preview-button" onClick={()=>dialog.current?.showModal()}>Compare Changes</button>}
     {typeof document !== "undefined" && createPortal(<dialog ref={dialog} className="preview-conflict-dialog" aria-labelledby="revision-compare-title" onCancel={event=>{if(busy)event.preventDefault();}}>
       <header><div><h2 id="revision-compare-title">Compare Changes</h2><p>{fields.length} differing {fields.length===1?"field":"fields"}</p></div><button className="portal-preview-button" type="button" disabled={busy} onClick={()=>dialog.current?.close()}>Close</button></header>
-      <div className="preview-conflict-body"><p>Choose which value to keep for each differing field. Lists and structured sections are compared as complete fields. Your previous saved revision stays in history.</p>
+      <div className="preview-conflict-body"><p>Choose which value to keep for conflicting fields. Non-overlapping changes are retained automatically. Lists and structured sections are compared as complete fields. Your previous saved revision stays in history.</p>
+      {!!conflict.automatic_fields?.length && <p>{conflict.automatic_fields.length} non-conflicting draft fields will be retained automatically.</p>}
+      {conflict.base_known===false && <p>Original base is unavailable for this historical revision. Review each difference manually.</p>}
       {!canUpdate && <p>This revision is locked or read-only. An administrator must return an approved revision for changes before the author can update it.</p>}
       {fields.map(field=><fieldset key={field.key}>
         <legend>{field.key.replaceAll("_"," ").replace(/^./,letter=>letter.toUpperCase())}</legend>
+        {field.base_known && <div className="preview-conflict-option"><strong>Original base</strong><pre>{field.base_exists?format(field.base):"Not present"}</pre></div>}
         <div className="preview-conflict-values">
           <div className={"preview-conflict-option"+(choices[field.key]==="live"?" selected":"")}>{canUpdate?<label><input type="radio" disabled={busy} name={field.key} checked={choices[field.key]==="live"} onChange={()=>setChoices(prev=>({...prev,[field.key]:"live"}))}/> Keep current</label>:<strong>Current</strong>}<pre>{field.live_exists?format(field.live):"Not present"}</pre></div>
           <div className={"preview-conflict-option"+(choices[field.key]==="draft"?" selected":"")}>{canUpdate?<label><input type="radio" disabled={busy} name={field.key} checked={choices[field.key]==="draft"} onChange={()=>setChoices(prev=>({...prev,[field.key]:"draft"}))}/> Keep draft</label>:<strong>Saved draft</strong>}<pre>{format(field.draft)}</pre></div>
@@ -33,6 +36,6 @@ export function RevisionConflict({conflict,canUpdate,busy,onUpdate}:{conflict:Co
       {updateFailed && <p role="alert" className="preview-conflict-failure">Revision could not be updated. Close and refresh the preview before trying again.</p>}</div>
       {canUpdate && <footer><span>{selected} of {fields.length} fields selected</span><button type="button" className="portal-preview-button primary" disabled={busy||fields.some(field=>!choices[field.key])} onClick={()=>{dialog.current?.close();setConfirmOpen(true);}}>{busy?"Updating…":"Update Revision"}</button></footer>}
     </dialog>,document.body)}
-    <ConfirmDialog open={confirmOpen} title="Update revision?" message="Save a new private draft using these choices? An under-review revision will need to be submitted again." confirmText="Update Revision" cancelText="Cancel" loading={busy} onCancel={()=>{if(!busy){setConfirmOpen(false);dialog.current?.showModal();}}} onConfirm={()=>{if(busy)return;void onUpdate(choices).then(success=>{setConfirmOpen(false);if(!success){setUpdateFailed(true);dialog.current?.showModal();}});}}/>
+    <ConfirmDialog open={confirmOpen} title="Update revision?" message="Save a new private draft using these choices? An under-review or previously approved revision will need to be submitted again." confirmText="Update Revision" cancelText="Cancel" loading={busy} onCancel={()=>{if(!busy){setConfirmOpen(false);dialog.current?.showModal();}}} onConfirm={()=>{if(busy)return;void onUpdate(choices).then(success=>{setConfirmOpen(false);if(!success){setUpdateFailed(true);dialog.current?.showModal();}});}}/>
   </div>;
 }

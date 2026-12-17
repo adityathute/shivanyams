@@ -125,3 +125,39 @@ class StaffDashboardTests(APITestCase):
         self.assertEqual(self.client.post(endpoint, {"ids": [self.own.pk, other.pk]}, format="json").status_code, 403)
         exam = Post.objects.get(slug="unpermitted-exam")
         self.assertEqual(self.client.post(endpoint, {"ids": [exam.pk]}, format="json").status_code, 403)
+
+    def test_all_posts_includes_only_owned_and_permitted_public_posts(self):
+        self.login()
+        public = Post.objects.create(category=self.jobs, owner_auth_id="other", title_en="Other public",
+                                     slug="other-public", status=Post.Status.PUBLISHED, published_at=timezone.now())
+        Post.objects.create(category=self.jobs, owner_auth_id="other", title_en="Inactive public",
+                            slug="inactive-public", status=Post.Status.PUBLISHED, published_at=timezone.now(), is_active=False)
+        Post.objects.create(category=self.jobs, owner_auth_id="other", title_en="Not yet published",
+                            slug="not-yet-published", status=Post.Status.PUBLISHED)
+        Post.objects.create(category=Category.objects.get(slug="exams"), owner_auth_id="other",
+                            title_en="Other category", slug="other-category", status=Post.Status.PUBLISHED,
+                            published_at=timezone.now())
+        endpoint = reverse("staff-dashboard")
+        response = self.client.get(endpoint, {"scope": "all"})
+        self.assertEqual(response.status_code, 200, response.data)
+        self.assertEqual(response.data["scope"], "all")
+        self.assertEqual(response.data["counts"]["total"], 2)
+        self.assertEqual(response.data["published_total"], 1)
+        self.assertEqual({row["id"]: row["is_own"] for row in response.data["rows"]},
+                         {self.own.pk: True, public.pk: False})
+        self.assertTrue(all("owner_auth_id" not in row for row in response.data["rows"]))
+        self.assertEqual(self.client.get(endpoint, {"scope": "mine"}).data["counts"]["total"], 1)
+        self.assertEqual(self.client.get(endpoint, {"scope": "all", "status": "draft"}).data["total"], 1)
+        self.assertEqual(self.client.get(endpoint, {"scope": "all", "q": "Other draft"}).data["total"], 0)
+        self.assertEqual(self.client.get(endpoint, {"scope": "other"}).status_code, 400)
+
+    def test_all_posts_does_not_extend_export_or_revision_permissions(self):
+        self.login()
+        public = Post.objects.create(category=self.jobs, owner_auth_id="other", title_en="Other public",
+                                     slug="other-public", status=Post.Status.PUBLISHED, published_at=timezone.now())
+        PortalStaff.objects.filter(pk="staff-1").update(permissions=["posts.export", "posts.edit_own"])
+        self.assertEqual(self.client.get(reverse("staff-dashboard"), {"scope": "all"}).data["total"], 2)
+        self.assertEqual(self.client.post(reverse("staff-own-post-export"), {"ids": [public.pk]}, format="json").status_code, 403)
+        self.assertEqual(self.client.get(reverse("staff-revision-source", args=[public.pk])).status_code, 403)
+        PortalStaff.objects.filter(pk="staff-1").update(is_active=False)
+        self.assertEqual(self.client.get(reverse("staff-dashboard"), {"scope": "all"}).status_code, 403)

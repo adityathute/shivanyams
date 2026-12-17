@@ -1,0 +1,5 @@
+# Staff post scope and request reduction
+
+Manage Site starts in My Posts. The All Posts button switches to the same table with owned posts plus active published posts in allowed active categories, and then becomes My Posts. The server applies scope before all filtering, counts and pagination. Other creators' private content and owner IDs are not exposed. Row edit actions respect the corresponding own/other permission; the existing private revision route checks authorization again. Export and bulk selection remain own-post-only. Switching scope clears selection and resets pagination while retaining filters.
+
+Statistics and other available features are in one shared SDK dropdown on desktop and mobile; its arrow and width use scoped styling. Manual refresh, changed search, filters, pagination and scope changes request table data. The dashboard no longer polls every minute or refreshes on window focus. The shared route access check still runs on route changes and once per five minutes while visible, without a focus listener; every API request independently verifies current Auth and staff grants. Shared Auth session validation is unchanged. No schema changes.

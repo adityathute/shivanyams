@@ -85,9 +85,9 @@ function PortalShell({ children }: { children: ReactNode }) {
         });
     };
     check();
-    const timer = window.setInterval(() => { if (document.visibilityState === "visible") check(); }, 60000);
-    window.addEventListener("focus", check);
-    return () => { controller?.abort(); window.clearInterval(timer); window.removeEventListener("focus", check); };
+    // Silent access revalidation only; do not refetch on every window focus.
+    const timer = window.setInterval(() => { if (document.visibilityState === "visible") check(); }, 300000);
+    return () => { controller?.abort(); window.clearInterval(timer); };
   }, [staffAccountId, staffCheckKey]);
   const disabledFeature = getDisabledFeatureForPath(pathname || "");
   const { data } = usePortalData();

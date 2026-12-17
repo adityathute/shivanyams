@@ -10,6 +10,7 @@ from rest_framework.views import APIView
 
 from .models import Category, PortalStaff, Post, StaffSubmission
 from .permissions import IsPortalIdentity
+from .public_content import public_post_filter
 from .staff_access import (
     IMPLEMENTED_STAFF_PERMISSIONS,
     STAFF_CATEGORIES,
@@ -93,12 +94,15 @@ class StaffDashboard(PrivateStaffView):
         if access is None:
             raise PermissionDenied("Active staff access is required.")
         staff, permissions, categories = access
-        if set(request.query_params) - {"page", "page_size", "q", "status", "category", "active", "changed", "sort"}:
+        if set(request.query_params) - {"page", "page_size", "q", "status", "category", "active", "changed", "sort", "scope"}:
             raise ValidationError({"filters": "Unsupported staff dashboard filter."})
         page = page_number(request.query_params.get("page", "1"))
         term = request.query_params.get("q", "").strip()
         status = request.query_params.get("status", "all")
         category = request.query_params.get("category", "all")
+        scope = request.query_params.get("scope", "mine")
+        if scope not in ("mine", "all"):
+            raise ValidationError({"scope": "Invalid post scope."})
         active = request.query_params.get("active", "all")
         changed = request.query_params.get("changed", "all")
         sort = request.query_params.get("sort", "updated")
@@ -111,13 +115,15 @@ class StaffDashboard(PrivateStaffView):
         if (len(term) > 200 or status not in ("all", *Post.Status.values)
                 or category not in ("all", *categories)):
             raise ValidationError({"filters": "Invalid staff dashboard filters."})
-        own = Post.objects.filter(owner_auth_id=staff.auth_user_id, category__slug__in=categories,
-                                  category__is_active=True)
-        counts = own.aggregate(total=Count("pk"), **{
+        permitted = Post.objects.filter(category__slug__in=categories, category__is_active=True)
+        ownership = Q(owner_auth_id=staff.auth_user_id)
+        # Other creators' drafts and non-public posts remain private in either scope.
+        visible = permitted.filter(ownership | public_post_filter()) if scope == "all" else permitted.filter(ownership)
+        counts = visible.aggregate(total=Count("pk"), **{
             value: Count("pk", filter=Q(status=value)) for value in Post.Status.values
         })
-        published_total = own.filter(status=Post.Status.PUBLISHED, is_active=True, published_at__isnull=False).count()
-        posts = own
+        published_total = visible.filter(public_post_filter()).count()
+        posts = visible
         if term:
             posts = posts.filter(Q(title_en__icontains=term) | Q(title_mr__icontains=term)
                                  | Q(title_hi__icontains=term) | Q(slug__icontains=term))
@@ -131,8 +137,12 @@ class StaffDashboard(PrivateStaffView):
             posts = posts.filter(updated_at__gte=timezone.now() - timedelta(days=int(changed)))
         rows = list(posts.order_by(*orders[sort]).values(
             "id", "title_en", "slug", "category__slug", "status", "is_active", "created_at", "updated_at", "published_at",
+            "owner_auth_id",
         )[(page - 1) * size:page * size])
+        for row in rows:
+            row["is_own"] = row.pop("owner_auth_id") == staff.auth_user_id
         return Response({
+            "scope": scope,
             "display_name": staff.display_name,
             "welcome_pending": staff.welcome_completed_at is None,
             "configured_permissions": permissions, "categories": categories,

@@ -5,8 +5,9 @@ export function staffDashboardActions(permissions: string[], workflowEnabled: bo
   return {
     statistics: { label: "Statistics", href: websiteStatistics ? "/staff/website-statistics" : "/staff/statistics" },
     features: [
-      { label: "My Submissions", href: "/staff/submissions", kind: "submissions" },
+      { label: "Statistics", href: websiteStatistics ? "/staff/website-statistics" : "/staff/statistics", kind: "statistics" },
       ...(websiteStatistics ? [{ label: "My Statistics", href: "/staff/statistics", kind: "statistics" }] : []),
+      { label: "My Submissions", href: "/staff/submissions", kind: "submissions" },
       ...(workflowEnabled && (has("posts.edit_own") || has("posts.edit_others"))
         ? [{ label: "Propose Revision", href: "/staff/revisions", kind: "revision" }] : []),
     ],

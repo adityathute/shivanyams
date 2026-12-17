@@ -40,7 +40,11 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from .activity_tracking import operating_system
-from .admin_identity import AdminIdentityDisplayMixin, enrich_post_authors, verified_author_name
+from .admin_identity import (
+    AdminIdentityDisplayMixin,
+    enrich_post_authors,
+    verified_author_name,
+)
 from .authentication import ShivanyaAuthNoCSRFAuthentication
 from .client_ip import get_client_ip
 from .comment_moderation import contains_abusive_language, validate_comment_content

@@ -14,7 +14,7 @@ import { safeDashboardReturn } from "../../lib/preview-navigation";
 
 const types: Record<CategorySlug, ItemType> = { jobs:"job",schemes:"scheme",exams:"examination","admit-cards":"admit",results:"result",guides:"guide",videos:"video",tools:"tool" };
 type PreviewActions = {can_edit?: boolean; can_submit?: boolean; can_approve?: boolean; can_publish?: boolean; revision?: number};
-type PreviewResult = {key:string;category?:CategorySlug;item?:Item;status?:string;actions?:PreviewActions;error?:string;version?:string;historical?:boolean};
+type PreviewResult = {key:string;category?:CategorySlug;item?:Item;status?:string;actions?:PreviewActions;error?:string;version?:string;liveVersion?:string|null;historical?:boolean};
 
 export function SubmissionPreview({kind,id,admin=false}:{kind:string;id:string;admin?:boolean}) {
   const {user,loading,isAuthenticated} = useAuth();
@@ -41,10 +41,10 @@ export function SubmissionPreview({kind,id,admin=false}:{kind:string;id:string;a
       try {
         const response = await adminFetch(API_URL + endpoint + "/preview/" + (eventId?"?"+new URLSearchParams({event:eventId}):""),{signal:controller.signal,cache:"no-store"});
         if (!response.ok) throw new Error("Preview is unavailable.");
-        const post:ApiPost & {status?:string;preview_actions?:PreviewActions;content_version?:string;historical?:boolean} = await response.json();
+        const post:ApiPost & {status?:string;preview_actions?:PreviewActions;content_version?:string;live_version?:string|null;historical?:boolean} = await response.json();
         const category = post.category?.slug as CategorySlug;
         if (!Object.hasOwn(types,category)) throw new Error("Invalid preview category.");
-        if (!controller.signal.aborted) setResult({key,category,item:mapPost(post,types[category]),status:post.status,actions:post.preview_actions,version:post.content_version,historical:post.historical});
+        if (!controller.signal.aborted) setResult({key,category,item:mapPost(post,types[category]),status:post.status,actions:post.preview_actions,version:post.content_version,liveVersion:post.live_version,historical:post.historical});
       } catch(error) { if (!controller.signal.aborted) setResult({key,error:error instanceof Error ? error.message : "Preview failed."}); }
     }
     void load(); return () => controller.abort();
@@ -66,7 +66,7 @@ export function SubmissionPreview({kind,id,admin=false}:{kind:string;id:string;a
   if (!current || !current.category || !current.item) return <main className="portal-post-detail"><div className="portal-post-loading">{current?.error || "Loading preview..."}</div></main>;
   const actions = current.actions ?? {};
   const editHref = kind === "submission" ? "/staff/submissions?submission=" + id + "&edit=1" : "/staff/submissions?target=" + id;
-  return <PortalPostDetail category={current.category} previewItem={current.item} previewSidebar={<PreviewOwnPosts admin={admin} currentKey={kind+":"+id} back={back} initialStatus={searchParams.get("sidebar_status")} revision={refresh}/>} previewStatus={<PreviewStatusBadges status={current.status} version={current.version} historical={current.historical}/>} previewToolbar={
+  return <PortalPostDetail category={current.category} previewItem={current.item} previewSidebar={<PreviewOwnPosts admin={admin} currentKey={kind+":"+id} back={back} initialStatus={searchParams.get("sidebar_status")} revision={refresh}/>} previewStatus={<PreviewStatusBadges status={current.status} version={current.version} liveVersion={current.liveVersion} historical={current.historical}/>} previewToolbar={
     <div className="portal-preview-actions">
       <Link className="portal-preview-button" href={back}>Back to Dashboard</Link>
       {admin ? <>

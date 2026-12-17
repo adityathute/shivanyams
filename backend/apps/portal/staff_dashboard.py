@@ -8,7 +8,7 @@ from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from .content_versions import label
+from .content_versions import label, post_label
 from .models import Category, PortalStaff, Post, StaffSubmission
 from .permissions import IsPortalIdentity
 from .post_table_metadata import enrich_post_rows, score_document
@@ -176,14 +176,17 @@ class StaffDashboard(PrivateStaffView):
             "is_active": item["row_active"], "created_at": item["row_created"], "updated_at": item["row_updated"],
             "published_at": item["row_published"], "is_own": item["row_owner"] == staff.auth_user_id,
             "views_count": item["row_views"], "author_label": item["row_author"] or "Unknown",
-            "content_version": label(1, 0) if item["row_kind"] == "post" and item["row_status"] == "published" and item["row_major"] == 0 else label(item["row_major"], item["row_minor"]),
+            "content_version": label(item["row_major"], item["row_minor"]),
         } for item in combined[(page - 1) * size:page * size]]
         enrich_post_rows([row for row in rows if row["row_kind"] == "post"])
         private = StaffSubmission.objects.in_bulk([row["id"] for row in rows if row["row_kind"] == "submission"])
         targets = Post.objects.in_bulk([item.target_post_id for item in private.values() if item.target_post_id])
         active_category_ids = set(Category.objects.filter(slug__in=categories, is_active=True).values_list("pk", flat=True)) if private else set()
+        legacy_candidates = Post.objects.in_bulk([row["id"] for row in rows if row["row_kind"] == "post" and row["status"] == "published" and row["content_version"] == "0.01"])
         for row in rows:
             if row["row_kind"] == "post":
+                if row["id"] in legacy_candidates:
+                    row["content_version"] = post_label(legacy_candidates[row["id"]])
                 row["can_edit"] = row["status"] not in ("approved", "rejected") and ("posts.edit_own" if row["is_own"] else "posts.edit_others") in permissions
                 row["can_delete"] = False
                 continue

@@ -4,7 +4,7 @@ from django.db.models.functions import Coalesce, Greatest
 from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.response import Response
 
-from .content_versions import label
+from .content_versions import label, live_label
 from .models import Post, PostVersion, StaffSubmission
 from .staff_dashboard import PrivateStaffView, current_staff
 from .staff_management import PrivateAdminView
@@ -55,10 +55,16 @@ def personal_posts(request, identity, categories=None):
     page = min(page, page_count)
     offset = (page - 1) * 20
     data = list(rows.order_by("-row_changed", "-row_id", "row_kind")[offset:offset + 20])
+    proposals_by_id = StaffSubmission.objects.in_bulk([row["row_id"] for row in data if row["row_kind"] == "submission"])
+    post_ids = [row["row_id"] for row in data if row["row_kind"] == "post"]
+    post_ids += [item.target_post_id for item in proposals_by_id.values() if item.target_post_id]
+    posts_by_id = Post.objects.in_bulk(post_ids)
     for row in data:
         major, minor = row.pop("row_major"), row.pop("row_minor")
         working_major, working_minor = row.pop("row_work_major"), row.pop("row_work_minor")
-        row["content_version"] = label(1, 0) if row["row_kind"] == "post" and row["row_status"] == "published" and major == 0 else label(major, minor)
+        target_id = row["row_id"] if row["row_kind"] == "post" else proposals_by_id[row["row_id"]].target_post_id
+        row["live_version"] = live_label(posts_by_id.get(target_id))
+        row["content_version"] = row["live_version"] if row["row_kind"] == "post" and row["live_version"] else label(major, minor)
         row["working_version"] = label(working_major, working_minor) if (working_major, working_minor) != (major, minor) else row["content_version"]
     return Response({"total": total, "rows": data, "page": page, "page_count": page_count})
 

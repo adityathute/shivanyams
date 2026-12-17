@@ -9,7 +9,7 @@ import {PreviewStatusBadges} from "./PreviewStatusBadges";
 import {previewHref,sidebarDashboard} from "../../lib/preview-navigation";
 import {staffDate} from "../staff/StaffPostBadges";
 const statuses=[["all","All Posts"],["published","Published"],["draft","Draft"],["pending_review","Under Review"],["approved","Approved"],["changes_requested","Changes Requested"],["rejected","Rejected"],["archived","Archived"]];
-type Row={row_kind:"post"|"submission";row_id:number;row_title:string;row_slug:string;row_category:string;row_status:string;row_changed:string;content_version?:string;working_version?:string};
+type Row={row_kind:"post"|"submission";row_id:number;row_title:string;row_slug:string;row_category:string;row_status:string;row_changed:string;content_version?:string;working_version?:string;live_version?:string|null};
 type Payload={total:number;rows:Row[];page:number;page_count:number};
 export function PreviewOwnPosts({admin,currentKey,back,initialStatus,revision=0}:{admin:boolean;currentKey:string;back:string;initialStatus?:string|null;revision?:number}){
   const [status,setStatus]=useState(statuses.some(([value])=>value===initialStatus)?initialStatus!:"all");
@@ -35,11 +35,11 @@ export function PreviewOwnPosts({admin,currentKey,back,initialStatus,revision=0}
       {current?.data?.rows.map(row=>{
         const path=admin?(row.row_kind==="submission"?"/admin/preview/submission/"+row.row_id:"/admin/preview/"+row.row_category+"/"+encodeURIComponent(row.row_slug)):"/staff/preview/"+row.row_kind+"/"+row.row_id;
         const edit=admin?(row.row_kind==="submission"?"/admin/staff/review?submission="+row.row_id:"/admin/edit-post/"+row.row_category+"/"+encodeURIComponent(row.row_slug)):(row.row_kind==="submission"?"/staff/submissions?submission="+row.row_id+"&edit=1":"/staff/submissions?target="+row.row_id);
-        const editable=admin||row.row_kind==="post"||["draft","pending_review","changes_requested","rejected"].includes(row.row_status);
+        const editable=admin||row.row_kind==="post"||["draft","pending_review","changes_requested"].includes(row.row_status);
         const active=currentKey===row.row_kind+":"+row.row_id;
         return <div key={row.row_kind+":"+row.row_id} className={"preview-own-row"+(active?" current":"")} aria-current={active?"true":undefined}>
           <div className="preview-own-row-content">
-          <strong>{row.row_title||row.row_slug}</strong><PreviewStatusBadges status={row.row_status} version={row.content_version} workingVersion={row.working_version} unpublished={row.row_status==="published"&&!!row.working_version&&row.working_version!==row.content_version}/><small>{staffDate(row.row_changed)}</small></div>
+          <strong>{row.row_title||row.row_slug}</strong><PreviewStatusBadges status={row.row_status==="published"&&!!row.working_version&&row.working_version!==row.content_version?"draft":row.row_status} version={row.row_status==="published"&&!!row.working_version?row.working_version:row.content_version} liveVersion={row.live_version}/><small>{staffDate(row.row_changed)}</small></div>
           <div className="preview-own-row-actions"><Link className="preview-own-button" href={previewHref(path,back,status,current?.data?.page)}>Preview</Link>{editable?<Link className="preview-own-button" href={edit}>Edit</Link>:<button className="preview-own-button" disabled title="Editing is unavailable for this status">Edit</button>}</div>
         </div>;
       })}

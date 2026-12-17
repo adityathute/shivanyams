@@ -1040,7 +1040,8 @@ class AdminPostVersionPublish(APIView):
             post.status, post.published_at, post.published_by_auth_id = Post.Status.PUBLISHED, now, auth_id
             post.save(update_fields=["status", "published_at", "published_by_auth_id", "updated_at"])
             version = publish_snapshot(post, PostWriteSerializer(post).data, auth_id, now,
-                                       author=version.created_by_auth_id, previous_major=previous_major)
+                                       author=version.created_by_auth_id, previous_major=previous_major,
+                                       pair=(version.content_major, version.content_minor))
             PostStatusHistory.objects.create(
                 post=post, previous_status=previous_status, new_status=Post.Status.PUBLISHED,
                 changed_by_auth_id=auth_id, note=f"Published content version {version.version_number}.",

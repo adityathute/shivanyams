@@ -214,4 +214,36 @@ class StaffSubmissionTests(APITestCase):
         approved = self.act(submitted, "approve", admin=True).data
         self.assertEqual(approved["content_version"], "0.02")
         published = self.act(approved, "publish", admin=True).data
-        self.assertEqual(published["content_version"], "1.00")
+        self.assertEqual(published["content_version"], "0.02")
+
+
+    def test_two_staff_revisions_share_counter_and_stale_approval_is_blocked(self):
+        first = self.create(self.document("original", "First"), target_post_id=self.original.pk)
+        self.assertEqual(first["content_version"], "1.01")
+        PortalStaff.objects.create(auth_user_id="other", is_active=True, categories=["jobs"],
+                                   permissions=["posts.edit_others", "posts.submit"])
+        self.staff("other")
+        source = self.client.get(reverse("staff-revision-source", args=[self.original.pk]))
+        response = self.client.post(reverse("staff-submissions"), {
+            "document": self.document("original", "Second"),
+            "target_post_id": self.original.pk, "base_token": source.data["base_token"],
+        }, format="json")
+        self.assertEqual(response.status_code, 201, response.data)
+        second = response.data
+        self.assertEqual(second["content_version"], "1.02")
+        preview = self.client.get(reverse("staff-submission-preview", args=[second["id"]]))
+        self.assertEqual(preview.data["live_version"], "1.00")
+        submitted_second = self.client.patch(reverse("staff-submission-detail", args=[second["id"]]),
+            {"revision": second["revision"], "action": "submit"}, format="json")
+        self.assertEqual(submitted_second.status_code, 200, submitted_second.data)
+        saved_first = self.act(first, "save", document=self.document("original", "First updated")).data
+        self.assertEqual(saved_first["content_version"], "1.03")
+        approved = self.act(self.act(saved_first, "submit").data, "approve", admin=True).data
+        published = self.act(approved, "publish", admin=True)
+        self.assertEqual(published.status_code, 200, published.data)
+        self.assertEqual(published.data["content_version"], "1.03")
+        self.assertEqual(self.act(submitted_second.data, "approve", admin=True).status_code, 400)
+        self.original.refresh_from_db()
+        self.assertEqual(self.original.title_en, "First updated")
+        next_item = self.create(self.document("original", "Next"), target_post_id=self.original.pk)
+        self.assertEqual(next_item["content_version"], "1.04")

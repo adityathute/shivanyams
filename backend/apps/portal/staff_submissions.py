@@ -10,7 +10,7 @@ from django.utils import timezone
 from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.response import Response
 
-from .content_versions import baseline, label, post_pair, publish_snapshot
+from .content_versions import advance_pair, baseline, label, live_label, next_pair, post_pair, publish_snapshot
 from .google_indexing import queue_google_indexing
 from .google_indexing import snapshot as google_indexing_snapshot
 from .indexnow import public_post_path, queue_indexnow
@@ -151,12 +151,13 @@ def listing(request, queryset):
 
 def create_submission(request, document, staff, categories, target=None, source="manual"):
     category, writer = validate_document(request, document, categories, target)
+    major, minor = next_pair(target) if target else (0, 1)
     submission = StaffSubmission.objects.create(
         author_auth_id=staff.auth_user_id, author_label=staff.display_name or "Unknown staff",
         target_post_id=target.pk if target else None,
         category_slug=category.slug, title=writer.validated_data["title_en"], slug=writer.validated_data["slug"],
         document=document, base_token=target_state(target) if target else "", source=source,
-        content_major=post_pair(target)[0] if target else 0, content_minor=1,
+        content_major=major, content_minor=minor,
     )
     record(submission, request, "created")
     return submission
@@ -273,6 +274,9 @@ def submission_preview_payload(item, category, request):
     payload.update(id="submission-" + str(item.pk), category=CategorySerializer(category).data,
                    status=item.status, published_at=None, created_at=item.created_at, updated_at=item.updated_at,
                    views_count=0, related_posts=[], content_version=label(source.content_major, source.content_minor))
+    target_id = item.published_post_id or item.target_post_id
+    target = Post.objects.filter(pk=target_id).first() if target_id else None
+    payload["live_version"] = live_label(target)
     if event:
         payload.update(historical=True, status={"created": "draft", "save": "draft", "submit": "pending_review", "approve": "approved", "request_changes": "changes_requested", "publish": "published", "reject": "rejected", "discard": "rejected", "withdraw": "draft"}.get(event.action, "draft"))
     return payload
@@ -432,7 +436,7 @@ class StaffSubmissionDetail(PrivateStaffView):
                 if category.slug != item.category_slug:
                     raise ValidationError({"category": "Create a new submission to change category."})
                 if item.document != request.data["document"]:
-                    item.content_minor += 1
+                    item.content_major, item.content_minor = next_pair(target) if target else advance_pair(item.content_major, item.content_minor)
                 item.document = request.data["document"]
                 item.title = writer.validated_data["title_en"]
                 item.slug = writer.validated_data["slug"]
@@ -488,7 +492,8 @@ def publish(request, item):
     post.save(update_fields=["status", "published_at", "published_by_auth_id", "reviewed_at", "reviewed_by_auth_id",
                              "approved_at", "approved_by_auth_id", "review_note", "updated_at"])
     version = publish_snapshot(post, PostWriteSerializer(post).data, actor, now,
-                               author=item.author_auth_id, previous_major=previous_major)
+                               author=item.author_auth_id, previous_major=previous_major,
+                               pair=(item.content_major, item.content_minor))
     item.content_major, item.content_minor = version.content_major, version.content_minor
     PostStatusHistory.objects.create(post=post, previous_status=previous_status, new_status=Post.Status.PUBLISHED,
                                      changed_by_auth_id=actor, note=f"Published approved staff submission {item.pk}.")
@@ -527,6 +532,10 @@ class AdminStaffSubmissionDetail(PrivateAdminView):
                 if action in ("request_changes", "reject") and not note.strip():
                     raise ValidationError({"note": "Provide feedback for the staff member."})
                 if action == "approve":
+                    if item.target_post_id:
+                        target = get_object_or_404(Post.objects.select_for_update().select_related("category"), pk=item.target_post_id)
+                        if target_state(target) != item.base_token:
+                            raise ValidationError({"detail": "Original post changed after submission. Request a fresh revision."})
                     submitted = item.events.filter(action="submit", revision=item.revision).first()
                     if submitted is None or submitted.document != item.document:
                         raise ValidationError({"detail": "Submitted snapshot no longer matches. Request a new submission."})

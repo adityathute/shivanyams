@@ -78,7 +78,7 @@ export default function AdminPostPreviewPage() {
   const [previewItem, setPreviewItem] = useState<Item | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [postInfo,setPostInfo] = useState<{id:number|string;status:string;pendingId?:number;unpublished:boolean;historical:boolean;version?:string;workingVersion?:string}|null>(null);
+  const [postInfo,setPostInfo] = useState<{id:number|string;status:string;pendingId?:number;unpublished:boolean;historical:boolean;version?:string;workingVersion?:string;liveVersion?:string}|null>(null);
   const [refresh,setRefresh] = useState(0);
   const [publishing,setPublishing] = useState(false);
   const [publishError,setPublishError] = useState("");
@@ -126,6 +126,7 @@ export default function AdminPostPreviewPage() {
         let previewState = String(basePost.status ?? "");
         let version: string | undefined = basePost.content_version;
         let workingVersion: string | undefined = basePost.working_version;
+        const liveVersion: string | undefined = basePost.status === "published" ? basePost.content_version : undefined;
         let pendingId: number | undefined;
         let unpublished = false;
         if (versionId || basePost.has_unpublished_changes === true) {
@@ -156,7 +157,7 @@ export default function AdminPostPreviewPage() {
           }
         }
         if (!controller.signal.aborted) {
-          setPostInfo({id:post.id,status:previewState,pendingId,unpublished,historical:Boolean(versionId),version,workingVersion});
+          setPostInfo({id:post.id,status:previewState,pendingId,unpublished,historical:Boolean(versionId),version,workingVersion,liveVersion});
           setPreviewItem(mapPost(post, itemType));
         }
       } catch (cause) {
@@ -203,7 +204,7 @@ export default function AdminPostPreviewPage() {
     finally {setPublishing(false);}
   }
   const editKind = category === "exams" ? "exams" : category;
-  return <PortalPostDetail category={category} previewItem={previewItem} previewSidebar={<PreviewOwnPosts admin currentKey={"post:"+postInfo?.id} back={back} initialStatus={searchParams.get("sidebar_status")} revision={refresh}/>} previewStatus={<PreviewStatusBadges status={postInfo?.status} unpublished={postInfo?.unpublished} historical={postInfo?.historical} version={postInfo?.version} workingVersion={postInfo?.workingVersion}/>} previewToolbar={
+  return <PortalPostDetail category={category} previewItem={previewItem} previewSidebar={<PreviewOwnPosts admin currentKey={"post:"+postInfo?.id} back={back} initialStatus={searchParams.get("sidebar_status")} revision={refresh}/>} previewStatus={<PreviewStatusBadges status={postInfo?.unpublished?"draft":postInfo?.status} historical={postInfo?.historical} version={postInfo?.unpublished?postInfo?.workingVersion:postInfo?.version} liveVersion={postInfo?.liveVersion}/>} previewToolbar={
     <div className="portal-preview-actions">
       <Link className="portal-preview-button" href={back}>Back to Dashboard</Link>
       <Link className="portal-preview-button" href={"/admin/edit-post/" + editKind + "/" + encodeURIComponent(params.slug)}>{versionId ? "Back to Editor" : "Edit Post"}</Link>

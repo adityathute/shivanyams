@@ -2,9 +2,9 @@
 import json
 
 from django.core.serializers.json import DjangoJSONEncoder
-from django.db.models import Max
+from django.db.models import F, Max, Q
 
-from .models import PostVersion
+from .models import PostVersion, StaffSubmission, StaffSubmissionEvent
 
 
 def label(major, minor):
@@ -12,7 +12,8 @@ def label(major, minor):
 
 
 def post_pair(post):
-    if post.status == "published" and post.content_major == 0:
+    if (post.status == "published" and post.content_major == 0 and post.content_minor == 1
+            and not post.versions.filter(published_at__isnull=False).exists()):
         return 1, 0
     return post.content_major, post.content_minor
 
@@ -23,6 +24,32 @@ def post_label(post):
 
 def version_label(version):
     return label(version.content_major, version.content_minor)
+
+
+def next_pair(post, *, initial=False):
+    """Allocate from all saved revisions, including discarded staff history.
+
+    Every writer for an existing post must hold its SELECT FOR UPDATE lock.
+    Workflow events may repeat a label because they refer to the same revision.
+    """
+    proposals = StaffSubmission.objects.filter(Q(target_post_id=post.pk) | Q(published_post_id=post.pk))
+    events = StaffSubmissionEvent.objects.filter(submission__in=proposals)
+    maxima = [
+        queryset.aggregate(last=Max(F("content_major") * 100 + F("content_minor")))["last"] or 0
+        for queryset in (post.versions.all(), proposals, events)
+    ]
+    if not (initial and max(maxima) == 0 and post.status != "published"):
+        major, minor = post_pair(post)
+        maxima.append(major * 100 + minor)
+    return divmod(max(maxima) + 1, 100)
+
+
+def advance_pair(major, minor):
+    return divmod(major * 100 + minor + 1, 100)
+
+
+def live_label(post):
+    return post_label(post) if post and post.status == "published" and post.published_at else None
 
 
 def stable_snapshot(value, path=()):
@@ -64,9 +91,9 @@ def baseline(post, snapshot, actor):
     live = post.versions.filter(is_published=True).first()
     if live or post.status != "published" or not post.published_at:
         return live
-    major, _ = post_pair(post)
+    major, minor = post_pair(post)
     return PostVersion.objects.create(post=post, version_number=sequence(post), payload=snapshot,
-                                      content_major=major, content_minor=0, is_published=True,
+                                      content_major=major, content_minor=minor, is_published=True,
                                       created_by_auth_id=post.owner_auth_id or actor,
                                       published_at=post.published_at, published_by_auth_id=post.published_by_auth_id)
 
@@ -76,11 +103,7 @@ def save_draft(post, snapshot, actor):
     latest = post.versions.order_by("-version_number").first()
     if latest and same_snapshot(latest.payload, snapshot):
         return latest
-    major, minor = post_pair(post)
-    if latest and latest.content_major == major and not latest.is_published:
-        minor = latest.content_minor + 1
-    else:
-        minor = 1
+    major, minor = next_pair(post, initial=True)
     version = PostVersion.objects.create(post=post, version_number=sequence(post), payload=snapshot,
                                          content_major=major, content_minor=minor, created_by_auth_id=actor)
     if post.status != "published":
@@ -89,14 +112,21 @@ def save_draft(post, snapshot, actor):
     return version
 
 
-def publish_snapshot(post, snapshot, actor, now, *, author=None, previous_major=None):
-    """Append publication; do not rewrite the approved/draft snapshot."""
-    last_major = post.versions.filter(published_at__isnull=False).aggregate(last=Max("content_major"))["last"] or 0
-    major = max(last_major, post.content_major if previous_major is None else previous_major) + 1
+def publish_snapshot(post, snapshot, actor, now, *, author=None, previous_major=None, pair=None):
+    """Append a publication event; keep the selected content revision's label."""
+    if pair is None:
+        latest = pending_version(post)
+        if latest and same_snapshot(latest.payload, snapshot):
+            pair = (latest.content_major, latest.content_minor)
+        elif not post.versions.exists() and previous_major == 0:
+            pair = (post.content_major, post.content_minor)
+        else:
+            pair = next_pair(post)
+    major, minor = pair
     post.versions.filter(is_published=True).update(is_published=False)
     version = PostVersion.objects.create(post=post, version_number=sequence(post), payload=snapshot,
-                                         content_major=major, content_minor=0, is_published=True,
+                                         content_major=major, content_minor=minor, is_published=True,
                                          created_by_auth_id=author or actor, published_at=now, published_by_auth_id=actor)
-    post.content_major, post.content_minor = major, 0
+    post.content_major, post.content_minor = major, minor
     post.save(update_fields=["content_major", "content_minor"])
     return version

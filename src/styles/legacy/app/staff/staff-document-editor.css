@@ -1,6 +1,6 @@
 /* Shared PostEditor.css owns the input, field grid and section appearance. */
 .staff-submissions .staff-editor-dialog[open] { width: min(1180px,calc(100vw - 24px)); max-height: 94dvh; }
-.staff-submissions .staff-editor-dialog .submission-body { background: #f4f7fc; }
+.staff-submissions .staff-editor-dialog .submission-body { background: var(--surface-muted,#f4f7fc); }
 .staff-submissions .staff-document-editor .staff-editor-field { min-width: 0; }
 .staff-submissions .staff-document-editor details.staff-editor-field { border: 1px solid #dbe4f0; border-radius: 7px; padding: 12px; }
 .staff-submissions .staff-editor-field summary { cursor: pointer; font-weight: 600; font-size: 13px; }

@@ -65,7 +65,7 @@ export function SubmissionPreview({kind,id,admin=false}:{kind:string;id:string;a
     finally {setBusy(false);}
   }
   async function rebase(choices:Record<string,"live"|"draft">) {
-    if (busy || current?.actions?.revision === undefined || !current.conflict?.token) return;
+    if (busy || current?.actions?.revision === undefined || !current.conflict?.token) return false;
     setBusy(true);setActionError("");
     try {
       const response=await adminFetch(API_URL+endpoint+"/",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"rebase",revision:current.actions.revision,base_token:current.conflict.token,choices})});
@@ -74,7 +74,8 @@ export function SubmissionPreview({kind,id,admin=false}:{kind:string;id:string;a
         throw new Error(typeof error.detail==="string"?error.detail:"Unable to update revision. Check the choices and reload if the original changed.");
       }
       setRefresh(value=>value+1);
-    } catch(error) {setActionError(error instanceof Error?error.message:"Revision update failed.");}
+      return true;
+    } catch(error) {setActionError(error instanceof Error?error.message:"Revision update failed.");return false;}
     finally {setBusy(false);}
   }
   if (loading) return <PreviewLoadingSkeleton/>;

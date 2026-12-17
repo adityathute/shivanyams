@@ -1593,6 +1593,9 @@ class PostWriteSerializer(serializers.ModelSerializer):
         instance.save()
 
         self._save_nested_data(instance, nested_data)
+        # Snapshot generation and the write response must not reuse cached reverse relations.
+        if nested_data:
+            instance.refresh_from_db()
         return instance
 
     @staticmethod

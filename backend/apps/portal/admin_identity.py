@@ -4,6 +4,9 @@
 # Cleanup Info: Verified identity snapshots and admin-only display fallback. Runtime tests pending.
 from collections.abc import Mapping
 
+from django.db.models import F, OuterRef, Subquery, Value
+from django.db.models.functions import Coalesce, NullIf
+
 from .models import AdminIdentity, NewsletterSubscription, PortalStaff, PostVersion
 
 
@@ -141,3 +144,26 @@ def enrich_post_authors(rows, posts):
         version = live.get(post.pk)
         row["revision_author_label"] = names.get(version.created_by_auth_id, "Unknown") if version else row["author_label"]
         row["publisher_label"] = names.get(version.published_by_auth_id, "Unknown") if version else None
+
+
+def author_name_expression(identity, fallback):
+    """Resolve a name within the enclosing SQL statement, without extra queries."""
+    profile = AdminIdentity.objects.filter(auth_user_id=OuterRef(identity)).values("full_name")[:1]
+    staff = PortalStaff.objects.filter(auth_user_id=OuterRef(identity)).values("display_name")[:1]
+    return Coalesce(NullIf(Subquery(profile), Value("")), NullIf(Subquery(staff), Value("")), fallback)
+
+
+def annotate_post_authors(queryset):
+    """Compact admin listing keeps its single-query contract."""
+    versions = PostVersion.objects.filter(post_id=OuterRef("pk"), is_published=True).order_by("-version_number")
+    versions = versions.annotate(
+        resolved_revision_author=author_name_expression("created_by_auth_id", Value("Unknown")),
+        resolved_publisher=author_name_expression("published_by_auth_id", Value("Unknown")),
+    )
+    return queryset.annotate(
+        resolved_owner=author_name_expression("owner_auth_id", Coalesce(NullIf(F("author_label"), Value("")), Value("Unknown"))),
+        resolved_revision_id=Subquery(versions.values("created_by_auth_id")[:1]),
+        resolved_publisher_id=Subquery(versions.values("published_by_auth_id")[:1]),
+        resolved_revision_author=Subquery(versions.values("resolved_revision_author")[:1]),
+        resolved_publisher=Subquery(versions.values("resolved_publisher")[:1]),
+    )

@@ -78,6 +78,9 @@ class VideoWorkflowTests(APITestCase):
             }, format="json")
             self.assertEqual(response.status_code, 200, response.data)
             self.assertEqual(response.data["video_details"]["upload_date"], value)
+            saved = post.versions.order_by("-version_number").first()
+            self.assertEqual(saved.payload["video_details"]["upload_date"], value)
+            self.assertEqual(VideoDetails.objects.get(post=post).upload_date, date.fromisoformat(value) if value else None)
         self.assertIsNone(VideoDetails.objects.get(post=post).upload_date)
 
     def test_invalid_or_future_upload_date_rejected(self):

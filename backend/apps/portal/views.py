@@ -42,7 +42,7 @@ from rest_framework.views import APIView
 from .activity_tracking import operating_system
 from .admin_identity import (
     AdminIdentityDisplayMixin,
-    enrich_post_authors,
+    annotate_post_authors,
     verified_author_name,
 )
 from .authentication import ShivanyaAuthNoCSRFAuthentication
@@ -776,11 +776,11 @@ class AdminPostListing(APIView):
             response = Response(list(rows))
             response["Cache-Control"] = "private, no-store"
             return response
-        posts = annotate_admin_post_rows(
+        posts = annotate_post_authors(annotate_admin_post_rows(
             Post.objects.filter(category__is_active=True, category__slug__in=(
                 "jobs", "schemes", "exams", "admit-cards", "results", "guides", "videos", "tools",
             ))
-        ).select_related("category").only(
+        )).select_related("category").only(
             "id", "slug", "title_en", "title_mr", "category", "status",
             "published_at", "created_at", "updated_at", "views_count",
             "unique_visitors_count", "is_active", "author_label", "owner_auth_id", "content_major", "content_minor",
@@ -788,10 +788,11 @@ class AdminPostListing(APIView):
         posts = list(posts)
         rows = AdminPostListingSerializer(posts, many=True).data
         for row, post in zip(rows, posts, strict=True):
-            row["author_label"] = post.author_label
+            row["author_label"] = post.resolved_owner
+            row["revision_author_label"] = post.resolved_owner if post.resolved_revision_id in (None, post.owner_auth_id) else post.resolved_revision_author
+            row["publisher_label"] = post.resolved_owner if post.resolved_publisher_id == post.owner_auth_id else post.resolved_publisher
             row["is_own"] = post.owner_auth_id == str(request.user.id)
         enrich_post_rows(rows)
-        enrich_post_authors(rows, posts)
         response = Response(rows)
         response["Cache-Control"] = "private, no-store"
         return response

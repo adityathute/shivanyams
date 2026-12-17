@@ -18,7 +18,12 @@ from rest_framework.views import APIView
 from apps.portal.data.notification_sources import SOURCES
 from apps.portal.models import ContentNotification
 from apps.portal.notification_amendments import amendment_signals, title_changed
-from apps.portal.notification_controls import control_state, enqueue_manual, schedule_allowed, set_automatic
+from apps.portal.notification_controls import (
+    control_state,
+    enqueue_manual,
+    schedule_allowed,
+    set_automatic,
+)
 from apps.portal.notification_discovery import source_document_link
 from apps.portal.notification_schedule import source_status
 from apps.portal.permissions import IsPortalAdmin

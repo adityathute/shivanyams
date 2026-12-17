@@ -11,7 +11,11 @@ from apps.portal.authentication import ExternalAuthUser
 from apps.portal.data.notification_sources import SOURCES
 from apps.portal.management.commands.run_notification_worker import run_manual, scan_one
 from apps.portal.models import NotificationCollectionControl, Post
-from apps.portal.notification_controls import control_state, enqueue_manual, set_automatic
+from apps.portal.notification_controls import (
+    control_state,
+    enqueue_manual,
+    set_automatic,
+)
 from apps.portal.notification_schedule import scheduled_enabled
 
 

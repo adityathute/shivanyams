@@ -1,0 +1,293 @@
+/* Scoped Content Notifications layout; shared admin styles remain unchanged. */
+.notification-admin .admin-shell {
+  min-width: 0;
+}
+
+.notification-admin .admin-shell > .admin-post-panel + .admin-post-panel {
+  margin-top: 18px;
+}
+
+.notification-admin .notification-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+  padding: 16px 22px;
+  border-bottom: 1px solid #edf1f6;
+}
+
+.notification-admin .notification-switch-group {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.notification-admin .notification-switch {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  box-sizing: border-box;
+  flex: 0 0 46px;
+  width: 46px;
+  min-width: 46px;
+  height: 26px;
+  padding: 3px;
+  border: 0;
+  border-radius: 999px;
+  background: #94a3b8;
+  cursor: pointer;
+  transition: background .18s ease;
+}
+
+.notification-admin .notification-switch > span {
+  display: block;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px #13264230;
+  transition: transform .18s ease;
+}
+
+.notification-admin .notification-switch[aria-checked="true"] {
+  background: #075be8;
+}
+
+.notification-admin .notification-switch[aria-checked="true"] > span {
+  transform: translateX(20px);
+}
+
+.notification-admin .notification-switch:disabled,
+.notification-admin .notification-fetch:disabled {
+  opacity: .55;
+  cursor: not-allowed;
+}
+
+.notification-admin .notification-switch:focus-visible,
+.notification-admin .notification-fetch:focus-visible,
+.notification-admin .notification-source-scroll:focus-visible {
+  outline: 2px solid #075be8;
+  outline-offset: -2px;
+}
+
+.notification-admin .notification-switch-copy {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.notification-admin .notification-switch-copy strong {
+  color: #132642;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.notification-admin .notification-switch-copy small,
+.notification-admin .notification-hint,
+.notification-admin .notification-summary p {
+  color: #64748b;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.notification-admin .notification-fetch {
+  min-height: 40px;
+  min-width: 140px;
+}
+
+.notification-admin .notification-hint {
+  margin: 12px 22px 0;
+}
+
+.notification-admin .notification-summary {
+  display: grid;
+  gap: 8px;
+  padding: 16px 22px 18px;
+}
+
+.notification-admin .notification-summary-heading {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  font-size: 13px;
+}
+
+.notification-admin .notification-summary p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.notification-admin .notification-summary progress {
+  width: 100%;
+  height: 9px;
+  accent-color: #075be8;
+}
+
+.notification-admin .notification-metrics {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 6px;
+}
+
+.notification-admin .notification-metric {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+  padding: 11px 12px;
+  border: 1px solid #e1e8f2;
+  border-radius: 8px;
+  background: #f8fafc;
+  text-align: center;
+}
+
+.notification-admin .notification-metric span {
+  color: #64748b;
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.notification-admin .notification-metric strong {
+  color: #132642;
+  font-size: 23px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
+}
+
+.notification-admin .notification-status {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 8px;
+  border-radius: 6px;
+  color: #52657c;
+  background: #f1f5f9;
+  font-size: 11px;
+  font-weight: 650;
+  line-height: 1.35;
+  white-space: normal;
+}
+
+.notification-admin .notification-status[data-status="completed"],
+.notification-admin .notification-status[data-status="candidates_found"],
+.notification-admin .notification-status[data-status="reviewed"] {
+  color: #166534;
+  background: #ecfdf3;
+}
+
+.notification-admin .notification-status[data-status="partial"],
+.notification-admin .notification-status[data-status="partial_failure"],
+.notification-admin .notification-status[data-status="no_candidates"],
+.notification-admin .notification-status[data-status="truncated"],
+.notification-admin .notification-status[data-status="pending"] {
+  color: #92400e;
+  background: #fff7e6;
+}
+
+.notification-admin .notification-status[data-status="failed"] {
+  color: #b91c1c;
+  background: #fef2f2;
+}
+
+.notification-admin .notification-status[data-status="running"],
+.notification-admin .notification-status[data-status="queued"] {
+  color: #075be8;
+  background: #eff6ff;
+}
+
+.notification-admin .notification-source-scroll {
+  max-height: 350px;
+  max-width: 100%;
+  overflow: auto;
+  border-top: 1px solid #edf1f6;
+}
+
+.notification-admin .notification-source-table {
+  min-width: 760px;
+}
+
+.notification-admin .notification-source-table th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+
+.notification-admin .notification-source-table th,
+.notification-admin .notification-source-table td {
+  padding: 11px 14px;
+  line-height: 1.45;
+}
+
+.notification-admin .notification-source-table th:first-child,
+.notification-admin .notification-source-table td:first-child {
+  min-width: 160px;
+  max-width: 260px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.notification-admin .notification-diagnostic {
+  max-width: 250px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.notification-admin .notification-inbox-filters {
+  grid-template-columns: repeat(2, minmax(0, 230px));
+}
+
+.notification-admin .notification-row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+@media (max-width: 900px) {
+  .notification-admin .notification-metrics {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .notification-admin .admin-shell > .admin-post-panel + .admin-post-panel {
+    margin-top: 12px;
+  }
+
+  .notification-admin .notification-toolbar,
+  .notification-admin .notification-summary {
+    padding: 14px;
+  }
+
+  .notification-admin .notification-hint {
+    margin-inline: 14px;
+  }
+
+  .notification-admin .notification-fetch {
+    width: 100%;
+  }
+
+  .notification-admin .notification-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .notification-admin .notification-metric:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+
+  .notification-admin .notification-inbox-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .notification-admin .notification-switch,
+  .notification-admin .notification-switch > span {
+    transition: none;
+  }
+}

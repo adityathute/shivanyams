@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useAuth } from "shivanya-auth";
+import { ConfirmDialog } from "shivanya-ui";
 import StaffDocumentEditor from "./StaffDocumentEditor";
 import { StaffCategoryBadge, StaffStatusBadge, staffDate } from "../staff/StaffPostBadges";
 import { API_URL } from "../portal/category/CategoryGrid";
@@ -51,6 +52,7 @@ function Workspace({ admin }: { admin: boolean }) {
   const [error, setError] = useState("");
   const [formError, setFormError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [confirmation,setConfirmation] = useState<"withdraw"|"discard"|"publish"|null>(null);
   const [notice, setNotice] = useState("");
   const [file, setFile] = useState<File | null>(null);
   const lock = useRef(false);
@@ -71,11 +73,12 @@ function Workspace({ admin }: { admin: boolean }) {
           const submission = Number(params.get("submission"));
           const id = Number(params.get("target"));
           if (submission > 0 && Number.isSafeInteger(submission)) {
-            let item = await request<Entry>(endpoint + submission + "/", {signal:controller.signal});
-            if (!admin && !controller.signal.aborted && params.has("edit") && ["pending_review"].includes(item.status) && window.confirm("Withdraw this submission from review before editing? It must be submitted and approved again.")) {
-              item = await request<Entry>(endpoint + submission + "/", {...json("PATCH",{action:"withdraw",revision:item.revision}),signal:controller.signal});
+            const item = await request<Entry>(endpoint + submission + "/", {signal:controller.signal});
+            if (!controller.signal.aborted) {
+              setSelected(item); setDraft(JSON.stringify(item.document,null,2)); setMode("detail");
+              if (!admin && params.has("edit") && item.status==="pending_review") setConfirmation("withdraw");
+              else dialog.current?.showModal();
             }
-            if (!controller.signal.aborted) { setSelected(item); setDraft(JSON.stringify(item.document,null,2)); setMode("detail"); dialog.current?.showModal(); }
           } else if (grants && id > 0 && Number.isSafeInteger(id)) {
             const source = await request<{ document: unknown; base_token: string }>("staff/revision-source/" + id + "/", { signal: controller.signal });
             if (!controller.signal.aborted) {
@@ -177,12 +180,13 @@ function Workspace({ admin }: { admin: boolean }) {
       <footer>
         {(mode === "new" || mode === "import") && <button className="admin-primary-button" type="button" disabled={busy || (mode === "import" && !file)} onClick={() => void act("create")}>Save private draft{mode === "import" ? "s" : ""}</button>}
         {mode === "detail" && !admin && selected && grants.includes("posts.export") && <button type="button" className="admin-secondary-button" disabled={busy} onClick={() => void exportDraft()}>Export JSON</button>}
-        {mode === "detail" && !admin && selected && preparing && ["pending_review"].includes(selected.status) && <button type="button" className="admin-secondary-button" disabled={busy} onClick={() => { if(window.confirm("Withdraw this proposal before editing?")) void act("withdraw"); }}>Withdraw for editing</button>}
+        {mode === "detail" && !admin && selected && preparing && ["pending_review"].includes(selected.status) && <button type="button" className="admin-secondary-button" disabled={busy} onClick={() => { dialog.current?.close();setConfirmation("withdraw"); }}>Withdraw for editing</button>}
         {mode === "detail" && canEdit && <><button className="admin-secondary-button" type="button" disabled={busy} onClick={() => void act("save")}>Save draft</button>{canSubmit && <button className="admin-primary-button" type="button" disabled={busy || draft !== JSON.stringify(selected?.document, null, 2)} onClick={() => void act("submit")}>Submit for review</button>}</>}
-        {mode === "detail" && !admin && selected && !selected.discarded && ["draft","changes_requested","pending_review"].includes(selected.status) && grants.includes("posts.delete_own_drafts") && <button className="admin-secondary-button" type="button" disabled={busy} onClick={() => { if (window.confirm("Delete this private submission? History and published content will be preserved.")) void act("discard"); }}>Delete</button>}
+        {mode === "detail" && !admin && selected && !selected.discarded && ["draft","changes_requested","pending_review"].includes(selected.status) && grants.includes("posts.delete_own_drafts") && <button className="admin-secondary-button" type="button" disabled={busy} onClick={() => { dialog.current?.close();setConfirmation("discard"); }}>Delete</button>}
         {mode === "detail" && admin && selected?.status === "pending_review" && <><button className="admin-secondary-button" type="button" disabled={busy || !note.trim()} onClick={() => void act("request_changes")}>Request changes</button><button className="admin-secondary-button" type="button" disabled={busy || !note.trim()} onClick={() => void act("reject")}>Reject</button><button className="admin-primary-button" type="button" disabled={busy} onClick={() => void act("approve")}>Approve</button></>}
-        {mode === "detail" && admin && selected?.status === "approved" && <><button className="admin-secondary-button" type="button" disabled={busy || !note.trim()} onClick={() => void act("request_changes")}>Request changes</button><button className="admin-primary-button" type="button" disabled={busy} onClick={() => { if (window.confirm("Publish this approved submission to the public website?")) void act("publish"); }}>Publish</button></>}
+        {mode === "detail" && admin && selected?.status === "approved" && <><button className="admin-secondary-button" type="button" disabled={busy || !note.trim()} onClick={() => void act("request_changes")}>Request changes</button><button className="admin-primary-button" type="button" disabled={busy} onClick={() => { dialog.current?.close();setConfirmation("publish"); }}>Publish</button></>}
       </footer>
     </dialog>
+    <ConfirmDialog open={confirmation!==null} title={confirmation==="withdraw"?"Withdraw submission?":confirmation==="discard"?"Delete private submission?":"Publish submission?"} message={confirmation==="withdraw"?"Withdraw this submission from review before editing? It must be submitted and approved again.":confirmation==="discard"?"Delete this private submission? History and published content will be preserved.":"Publish this approved submission to the public website?"} confirmText={confirmation==="withdraw"?"Withdraw":confirmation==="discard"?"Delete":"Publish"} cancelText="Cancel" variant={confirmation==="discard"?"danger":undefined} loading={busy} onCancel={()=>{setConfirmation(null);dialog.current?.showModal();}} onConfirm={()=>{const action=confirmation;setConfirmation(null);dialog.current?.showModal();if(action)void act(action);}}/>
   </div></main>;
 }

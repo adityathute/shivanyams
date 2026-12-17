@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { useAuth } from "shivanya-auth";
+import { ConfirmDialog } from "shivanya-ui";
 import { API_URL } from "../portal/category/CategoryGrid";
 import { mapPost, type ApiPost, type Item, type ItemType } from "../portal/data/portal-data";
 import { PortalPostDetail, type CategorySlug } from "../portal/post/PortalPostDetail";
@@ -28,6 +29,7 @@ export function SubmissionPreview({kind,id,admin=false}:{kind:string;id:string;a
   const [result,setResult] = useState<PreviewResult|null>(null);
   const [refresh,setRefresh] = useState(0);
   const [busy,setBusy] = useState(false);
+  const [confirmation,setConfirmation] = useState<"submit"|"approve"|"publish"|null>(null);
   const [actionError,setActionError] = useState("");
   const eventId=searchParams.get("event");
   const key = kind + ":" + id + ":" + userId + ":" + refresh + ":" + (eventId||"");
@@ -54,8 +56,7 @@ export function SubmissionPreview({kind,id,admin=false}:{kind:string;id:string;a
   const current = result?.key === key ? result : null;
   async function act(action:"submit"|"approve"|"publish") {
     if (busy || current?.actions?.revision === undefined) return;
-    const message = action === "submit" ? "Submit this saved draft for administrator review?" : action === "approve" ? "Approve this exact submitted version?" : "Publish this approved submission to the public website?";
-    if (!window.confirm(message)) return;
+    setConfirmation(null);
     setBusy(true);setActionError("");
     try {
       const response = await adminFetch(API_URL + endpoint + "/",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({action,revision:current.actions.revision})});
@@ -84,18 +85,18 @@ export function SubmissionPreview({kind,id,admin=false}:{kind:string;id:string;a
   if (!current || !current.category || !current.item) return <PreviewLoadingSkeleton/>;
   const actions = current.actions ?? {};
   const editHref = kind === "submission" ? "/staff/submissions?submission=" + id + "&edit=1" : "/staff/submissions?target=" + id;
-  return <PortalPostDetail category={current.category} previewItem={current.item} previewSidebar={<PreviewOwnPosts admin={admin} currentKey={kind+":"+id} back={back} initialStatus={searchParams.get("sidebar_status")} revision={refresh}/>} previewStatus={<PreviewStatusBadges status={current.status} version={current.version} liveVersion={current.liveVersion} historical={current.historical}/>} previewNotice={current.conflict && <RevisionConflict key={key} conflict={current.conflict} canUpdate={!!actions.can_rebase} busy={busy} onUpdate={rebase}/>} previewToolbar={
+  return <><PortalPostDetail category={current.category} previewItem={current.item} previewSidebar={<PreviewOwnPosts admin={admin} currentKey={kind+":"+id} back={back} initialStatus={searchParams.get("sidebar_status")} revision={refresh}/>} previewStatus={<PreviewStatusBadges status={current.status} version={current.version} liveVersion={current.liveVersion} historical={current.historical}/>} previewNotice={current.conflict && <RevisionConflict key={key} conflict={current.conflict} canUpdate={!!actions.can_rebase} busy={busy} onUpdate={rebase}/>} previewToolbar={
     <div className="portal-preview-actions">
       <Link className="portal-preview-button" href={back}>Back to Dashboard</Link>
       {admin ? <>
         {!current.historical && ["pending_review","approved"].includes(current.status ?? "") && <Link className="portal-preview-button" href={dashboard + "?submission=" + id}>Review Submission</Link>}
-        {actions.can_approve && <button className="portal-preview-button primary" type="button" disabled={busy} onClick={()=>void act("approve")}>Approve</button>}
-        {actions.can_publish && <button className="portal-preview-button primary" type="button" disabled={busy} onClick={()=>void act("publish")}>Publish</button>}
+        {actions.can_approve && <button className="portal-preview-button primary" type="button" disabled={busy} onClick={()=>setConfirmation("approve")}>Approve</button>}
+        {actions.can_publish && <button className="portal-preview-button primary" type="button" disabled={busy} onClick={()=>setConfirmation("publish")}>Publish</button>}
       </> : <>
         {actions.can_edit && <Link className="portal-preview-button" href={editHref}>{current.status === "pending_review" ? "Withdraw & Edit" : "Edit Post"}</Link>}
-        {actions.can_submit && <button className="portal-preview-button primary" type="button" disabled={busy} onClick={()=>void act("submit")}>Submit for Review</button>}
+        {actions.can_submit && <button className="portal-preview-button primary" type="button" disabled={busy} onClick={()=>setConfirmation("submit")}>Submit for Review</button>}
       </>}
       {actionError && <span className="portal-preview-error" role="alert">{actionError}</span>}
     </div>
-  }/>;
+  }/><ConfirmDialog open={confirmation!==null} title={confirmation==="submit"?"Submit for review?":confirmation==="approve"?"Approve revision?":"Publish revision?"} message={confirmation==="submit"?"Submit this saved draft for administrator review?":confirmation==="approve"?"Approve this exact submitted version?":"Publish this approved submission to the public website?"} confirmText={confirmation==="submit"?"Submit":confirmation==="approve"?"Approve":"Publish"} cancelText="Cancel" loading={busy} onCancel={()=>setConfirmation(null)} onConfirm={()=>{if(confirmation)void act(confirmation);}}/></>;
 }

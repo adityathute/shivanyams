@@ -14,6 +14,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "shivanya-auth";
+import { ConfirmDialog } from "shivanya-ui";
 import styles from "./ledger.module.css";
 
 type EntryType = "income" | "expense";
@@ -41,6 +42,7 @@ export default function LedgerPage() {
   const { user, loading } = useAuth();
   const isAdmin = user?.roles?.includes("admin") === true;
   const [entries, setEntries] = useState<LedgerEntry[]>([]);
+  const [deleteTarget,setDeleteTarget] = useState<string|null>(null);
   const [accounts, setAccounts] = useState<LedgerAccount[]>(defaultAccounts);
   const [ready, setReady] = useState(false);
   const [showForm, setShowForm] = useState(false);
@@ -114,7 +116,7 @@ export default function LedgerPage() {
     setEditingId(null);
   };
   const changeType = (type: EntryType) => setForm((current) => ({ ...current, type, category: categories[type][0], counter: type === "income" && current.counter === "shared" ? "main" : current.counter }));
-  const deleteEntry = (id: string) => { if (window.confirm("Delete this transaction?")) setEntries((current) => current.filter((entry) => entry.id !== id)); };
+  const deleteEntry = (id: string) => setDeleteTarget(id);
 
   if (loading || !isAdmin || !ready) return <main className={styles.page}><div className={styles.loading}>Loading Ledger…</div></main>;
 
@@ -174,6 +176,7 @@ export default function LedgerPage() {
       </section>
 
       {showForm && <div className={styles.modalBackdrop} role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setShowForm(false); }}><section className={styles.modal} role="dialog" aria-modal="true" aria-labelledby="entryTitle"><div className={styles.modalHeader}><div><span className={styles.eyebrow}>LEDGER ENTRY</span><h2 id="entryTitle">{editingId ? "Edit transaction" : "Add transaction"}</h2></div><button className={styles.closeButton} onClick={() => setShowForm(false)} aria-label="Close">×</button></div><form onSubmit={saveEntry} className={styles.entryForm}><div className={styles.typeSwitch}><button type="button" className={form.type === "income" ? styles.typeIncomeActive : ""} onClick={() => changeType("income")}>Income</button><button type="button" className={form.type === "expense" ? styles.typeExpenseActive : ""} onClick={() => changeType("expense")}>Expense</button></div><label className={styles.amountField}><span>Amount</span><div><span>₹</span><input autoFocus type="number" min="1" step="0.01" inputMode="decimal" placeholder="0" value={form.amount} onChange={(event) => setForm({ ...form, amount: event.target.value })} required /></div></label><div className={styles.formGrid}><label><span>Counter</span><select value={form.counter} onChange={(event) => setForm({ ...form, counter: event.target.value as Counter })}><option value="main">Main Shop</option><option value="csp">SBI CSP</option>{form.type === "expense" && <option value="shared">Shared by both</option>}</select></label><label><span>Category</span><select value={form.category} onChange={(event) => setForm({ ...form, category: event.target.value })}>{categories[form.type].map((category) => <option key={category}>{category}</option>)}</select></label><label><span>Date</span><input type="date" value={form.date} onChange={(event) => setForm({ ...form, date: event.target.value })} required /></label><label><span>Payment method</span><select value={form.paymentMode} onChange={(event) => setForm({ ...form, paymentMode: event.target.value as typeof form.paymentMode })}><option value="cash">Cash</option><option value="upi">UPI</option><option value="bank">Bank</option><option value="other">Other</option></select></label></div><label className={styles.accountSelectField}><span>Money account</span><select value={form.accountId} onChange={(event) => setForm({ ...form, accountId: event.target.value })}>{accounts.filter((account) => account.active).map((account) => <option key={account.id} value={account.id}>{account.name}</option>)}</select><small>Choose where the money was received or paid from.</small></label><label className={styles.noteField}><span>Note <small>(optional)</small></span><input value={form.note} onChange={(event) => setForm({ ...form, note: event.target.value })} placeholder="What was this transaction for?" maxLength={120} /></label>{formError && <p className={styles.formError}>{formError}</p>}<div className={styles.modalActions}><button type="button" className={styles.cancelButton} onClick={() => setShowForm(false)}>Cancel</button><button type="submit" className={styles.saveButton}>{editingId ? "Save changes" : "Save entry"}</button></div><p className={styles.localNotice}>Preview data is saved in this browser only. Backend database syncing will be connected separately.</p></form></section></div>}
+    <ConfirmDialog open={deleteTarget!==null} title="Delete transaction?" message="Delete this transaction from the ledger?" confirmText="Delete" cancelText="Cancel" variant="danger" onCancel={()=>setDeleteTarget(null)} onConfirm={()=>{const id=deleteTarget;setDeleteTarget(null);if(id!==null)setEntries(current=>current.filter(entry=>entry.id!==id));}}/>
     </main>
   );
 }

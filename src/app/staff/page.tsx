@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "shivanya-auth";
-import { CloseIcon, Dropdown, DropdownContent, DropdownItem, DropdownTrigger, FilterIcon, FolderOpenIcon, PlusIcon, RefreshIcon, SearchIcon, Select, StocksIcon, UploadIcon } from "shivanya-ui";
+import { ConfirmDialog, CloseIcon, Dropdown, DropdownContent, DropdownItem, DropdownTrigger, FilterIcon, FolderOpenIcon, PlusIcon, RefreshIcon, SearchIcon, Select, StocksIcon, UploadIcon } from "shivanya-ui";
 import { previewHref, readDashboardState } from "../../lib/preview-navigation";
 import { staffDashboardActions, staffFirstName, staffGreeting } from "../../lib/staff-dashboard-actions";
 import { StaffCategoryBadge, StaffStatusBadge, staffDate, staffLabel as label } from "../../components/staff/StaffPostBadges";
@@ -32,6 +32,7 @@ export default function StaffDashboardPage() {
 function Workspace({ accountId }: { accountId: string }) {
   const router = useRouter();
   const [revision, setRevision] = useState(0);
+  const [discardTarget,setDiscardTarget] = useState<PostRow|null>(null);
   const [page, setPage] = useState(1);
   const [scope, setScope] = useState<"mine" | "all">("mine");
   const [search, setSearch] = useState("");
@@ -118,7 +119,7 @@ function Workspace({ accountId }: { accountId: string }) {
     finally { setExporting(false); }
   }
   async function discardSubmission(row: PostRow) {
-    if (!row.can_delete || row.row_kind !== "submission" || busy || !window.confirm("Delete this private submission? The published original and audit history will be preserved.")) return;
+    if (!row.can_delete || row.row_kind !== "submission" || busy) return;
     setExporting(true); setExportError("");
     try {
       const response = await adminFetch(API_URL + "/staff/submissions/" + row.id + "/", {method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"discard",revision:row.revision})});
@@ -193,7 +194,7 @@ function Workspace({ accountId }: { accountId: string }) {
                       {row.can_edit && <Link href={proposal ? "/staff/submissions?submission=" + row.id + "&edit=1" : "/staff/submissions?target=" + row.id}>Edit</Link>}
                       {!proposal && row.status === "published" && row.is_active && row.published_at && data.configured_permissions.includes("posts.statistics") && <Link href={"/staff/post-statistics/" + row.id}>Stats</Link>}
                       {canExport && row.is_own && <button type="button" disabled={busy} onClick={() => void (proposal ? exportSubmission(row) : exportPosts([row.id]))}>JSON</button>}
-                      {row.can_delete && <button type="button" className="danger" disabled={busy} onClick={() => void discardSubmission(row)}>Delete</button>}
+                      {row.can_delete && <button type="button" className="danger" disabled={busy} onClick={() => setDiscardTarget(row)}>Delete</button>}
                     </>,
                   };
                 })}/>
@@ -201,6 +202,6 @@ function Workspace({ accountId }: { accountId: string }) {
             <div className="admin-table-footer"><span>{tableLoading ? "Loading posts…" : tableData?.total ? Math.min(tableData.total, (page - 1) * tableData.page_size + 1) + "–" + Math.min(tableData.total, page * tableData.page_size) + " of " + tableData.total + " posts" : "0 posts"}</span><div className="admin-pagination"><select value={pageSize} aria-label="Rows per page" onChange={event => {setPageSize(Number(event.target.value));setPage(1);}}>{[10,15,25,50].map(size => <option key={size} value={size}>{size} rows</option>)}</select><button type="button" disabled={busy || page <= 1} onClick={() => {setPage(value => value - 1);}}>Previous</button><span>Page {page} of {last}</span><button type="button" disabled={busy || page >= last} onClick={() => {setPage(value => value + 1);}}>Next</button></div></div>
           </section>
         </>}
-    </div>
+    </div><ConfirmDialog open={discardTarget!==null} title="Delete private submission?" message="The published original and audit history will be preserved." confirmText="Delete" cancelText="Cancel" variant="danger" loading={busy} onCancel={()=>setDiscardTarget(null)} onConfirm={()=>{const row=discardTarget;setDiscardTarget(null);if(row)void discardSubmission(row);}}/>
   </main>;
 }

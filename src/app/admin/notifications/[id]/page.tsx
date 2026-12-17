@@ -9,6 +9,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useAuth } from "shivanya-auth";
+import { ConfirmDialog } from "shivanya-ui";
 import { AdminLoadingSkeleton } from "../../../../components/admin/AdminLoadingSkeleton";
 import { ImportPostButton } from "../../../../components/admin/PostTransfer";
 import { API_URL } from "../../../../components/portal/category/CategoryGrid";
@@ -25,6 +26,7 @@ export default function NotificationReviewPage() {
   const router = useRouter();
   const isAdmin = user?.roles?.includes("admin") === true;
   const [notice, setNotice] = useState<Notice | null>(null);
+  const [confirmGeneration,setConfirmGeneration] = useState(false);
   const [editorial, setEditorial] = useState(() => initial());
   const [category, setCategory] = useState("jobs");
   const [mode, setMode] = useState("create");
@@ -107,7 +109,7 @@ export default function NotificationReviewPage() {
       <div style={{ display: "grid", gap: 8 }}>
         <h2>AI-assisted generation</h2>
         <p>{!notice.ai_configured ? "AI is disabled or not configured. Manual JSON review is available." : notice.document_type !== "pdf" || !notice.pdf_pages.length || notice.pdf_error ? "A successfully extracted PDF is required." : "Generation uses the configured paid API. Review every fact before import."}</p>
-        <div><button className="admin-secondary-button" type="button" disabled={busy || !notice.ai_configured || notice.document_type !== "pdf" || !notice.pdf_pages.length || !!notice.pdf_error} onClick={() => { if (window.confirm("Generate one AI-assisted draft? This may incur API charges.")) void validate(true); }}>Generate AI JSON</button></div>
+        <div><button className="admin-secondary-button" type="button" disabled={busy || !notice.ai_configured || notice.document_type !== "pdf" || !notice.pdf_pages.length || !!notice.pdf_error} onClick={() => setConfirmGeneration(true)}>Generate AI JSON</button></div>
       </div>
       <div style={{ display: "grid", gap: 8, minWidth: 0 }}>
       <h2>Manual JSON review</h2>
@@ -122,5 +124,5 @@ export default function NotificationReviewPage() {
         </div><p>Download and select the JSON in the existing import dialog. Recheck the import preview before saving.</p>
       </div>}
     </section>}
-  </div></main>;
+  </div><ConfirmDialog open={confirmGeneration} title="Generate AI draft?" message="Generate one AI-assisted draft? This may incur API charges." confirmText="Generate" cancelText="Cancel" loading={busy} onCancel={()=>setConfirmGeneration(false)} onConfirm={()=>{setConfirmGeneration(false);void validate(true);}}/></main>;
 }

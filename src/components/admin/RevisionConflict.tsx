@@ -2,6 +2,7 @@
 
 import {useRef,useState} from "react";
 import {createPortal} from "react-dom";
+import {ConfirmDialog} from "shivanya-ui";
 
 type Choice="live"|"draft";
 export type Conflict={blocked:boolean;message:string;token?:string;fields?:{key:string;draft:unknown;live:unknown;live_exists:boolean}[]};
@@ -11,6 +12,7 @@ export function RevisionConflict({conflict,canUpdate,busy,onUpdate}:{conflict:Co
   const dialog=useRef<HTMLDialogElement>(null);
   const [choices,setChoices]=useState<Record<string,Choice>>({});
   const [updateFailed,setUpdateFailed]=useState(false);
+  const [confirmOpen,setConfirmOpen]=useState(false);
   const fields=conflict.fields??[];
   const selected=fields.filter(field=>choices[field.key]).length;
   return <div className="preview-conflict">
@@ -29,7 +31,8 @@ export function RevisionConflict({conflict,canUpdate,busy,onUpdate}:{conflict:Co
       </fieldset>)}
       {!fields.length && <p>No differing supplied fields. You can update the base without changing content.</p>}
       {updateFailed && <p role="alert" className="preview-conflict-failure">Revision could not be updated. Close and refresh the preview before trying again.</p>}</div>
-      {canUpdate && <footer><span>{selected} of {fields.length} fields selected</span><button type="button" className="portal-preview-button primary" disabled={busy||fields.some(field=>!choices[field.key])} onClick={()=>{if(window.confirm("Save a new private draft using these choices? An under-review revision will need to be submitted again."))void onUpdate(choices).then(success=>{if(success)dialog.current?.close();else setUpdateFailed(true);});}}>{busy?"Updating…":"Update Revision"}</button></footer>}
+      {canUpdate && <footer><span>{selected} of {fields.length} fields selected</span><button type="button" className="portal-preview-button primary" disabled={busy||fields.some(field=>!choices[field.key])} onClick={()=>{dialog.current?.close();setConfirmOpen(true);}}>{busy?"Updating…":"Update Revision"}</button></footer>}
     </dialog>,document.body)}
+    <ConfirmDialog open={confirmOpen} title="Update revision?" message="Save a new private draft using these choices? An under-review revision will need to be submitted again." confirmText="Update Revision" cancelText="Cancel" loading={busy} onCancel={()=>{if(!busy){setConfirmOpen(false);dialog.current?.showModal();}}} onConfirm={()=>{if(busy)return;void onUpdate(choices).then(success=>{setConfirmOpen(false);if(!success){setUpdateFailed(true);dialog.current?.showModal();}});}}/>
   </div>;
 }

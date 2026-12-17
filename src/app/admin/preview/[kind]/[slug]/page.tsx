@@ -22,6 +22,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "shivanya-auth";
+import { ConfirmDialog } from "shivanya-ui";
 import { API_URL } from "../../../../../components/portal/category/CategoryGrid";
 import {
   mapPost,
@@ -82,6 +83,7 @@ export default function AdminPostPreviewPage() {
   const [postInfo,setPostInfo] = useState<{id:number|string;status:string;pendingId?:number;unpublished:boolean;historical:boolean;version?:string;workingVersion?:string;liveVersion?:string}|null>(null);
   const [refresh,setRefresh] = useState(0);
   const [publishing,setPublishing] = useState(false);
+  const [confirmPublish,setConfirmPublish] = useState(false);
   const [publishError,setPublishError] = useState("");
 
   useEffect(() => {
@@ -192,8 +194,8 @@ export default function AdminPostPreviewPage() {
   }
 
   async function publish() {
-    if (!postInfo || versionId || publishing || !window.confirm("Publish this saved post to the public website?")) return;
-    setPublishing(true);setPublishError("");
+    if (!postInfo || versionId || publishing) return;
+    setConfirmPublish(false);setPublishing(true);setPublishError("");
     try {
       const endpoint = postInfo.pendingId ? `${API_URL}/admin/content/${postInfo.id}/versions/${postInfo.pendingId}/publish/?compact=1` : `${API_URL}/admin/content/${postInfo.id}/review/`;
       const response = await adminFetch(endpoint, {
@@ -206,12 +208,12 @@ export default function AdminPostPreviewPage() {
     finally {setPublishing(false);}
   }
   const editKind = category === "exams" ? "exams" : category;
-  return <PortalPostDetail category={category} previewItem={previewItem} previewSidebar={<PreviewOwnPosts admin currentKey={"post:"+postInfo?.id} back={back} initialStatus={searchParams.get("sidebar_status")} revision={refresh}/>} previewStatus={<PreviewStatusBadges status={postInfo?.unpublished?"draft":postInfo?.status} historical={postInfo?.historical} version={postInfo?.unpublished?postInfo?.workingVersion:postInfo?.version} liveVersion={postInfo?.liveVersion}/>} previewToolbar={
+  return <><PortalPostDetail category={category} previewItem={previewItem} previewSidebar={<PreviewOwnPosts admin currentKey={"post:"+postInfo?.id} back={back} initialStatus={searchParams.get("sidebar_status")} revision={refresh}/>} previewStatus={<PreviewStatusBadges status={postInfo?.unpublished?"draft":postInfo?.status} historical={postInfo?.historical} version={postInfo?.unpublished?postInfo?.workingVersion:postInfo?.version} liveVersion={postInfo?.liveVersion}/>} previewToolbar={
     <div className="portal-preview-actions">
       <Link className="portal-preview-button" href={back}>Back to Dashboard</Link>
       <Link className="portal-preview-button" href={"/admin/edit-post/" + editKind + "/" + encodeURIComponent(params.slug)}>{versionId ? "Back to Editor" : "Edit Post"}</Link>
-      {!versionId && postInfo && (postInfo.pendingId || postInfo.status !== "published") && <button className="portal-preview-button primary" disabled={publishing} type="button" onClick={()=>void publish()}>{postInfo.unpublished ? "Publish Changes" : "Publish"}</button>}
+      {!versionId && postInfo && (postInfo.pendingId || postInfo.status !== "published") && <button className="portal-preview-button primary" disabled={publishing} type="button" onClick={()=>setConfirmPublish(true)}>{postInfo.unpublished ? "Publish Changes" : "Publish"}</button>}
       {publishError && <span className="portal-preview-error" role="alert">{publishError}</span>}
     </div>
-  }/>;
+  }/><ConfirmDialog open={confirmPublish} title="Publish post?" message="Publish this saved post to the public website?" confirmText="Publish" cancelText="Cancel" loading={publishing} onCancel={()=>setConfirmPublish(false)} onConfirm={()=>void publish()}/></>;
 }

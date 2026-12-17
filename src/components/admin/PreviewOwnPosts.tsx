@@ -6,6 +6,7 @@ import {Select} from "shivanya-ui";
 import {API_URL} from "../portal/category/CategoryGrid";
 import {adminFetch} from "../../app/admin/admin-utils";
 import {PreviewStatusBadges} from "./PreviewStatusBadges";
+import {PreviewOwnRowsSkeleton} from "./PreviewLoadingSkeleton";
 import {previewHref,sidebarDashboard} from "../../lib/preview-navigation";
 import {staffDate} from "../staff/StaffPostBadges";
 const statuses=[["all","All Posts"],["published","Published"],["draft","Draft"],["pending_review","Under Review"],["approved","Approved"],["changes_requested","Changes Requested"],["rejected","Rejected"],["archived","Archived"]];
@@ -30,7 +31,7 @@ export function PreviewOwnPosts({admin,currentKey,back,initialStatus,revision=0}
   const current=result?.key===key?result:null;
   return <section className="panelin post-sidebar-category preview-own-posts">
     <div className="post-sidebar-category-heading preview-own-heading"><strong>My Posts</strong><Select size="sm" value={status} onChange={event=>{setStatus(event.target.value);setPage(1);}} options={statuses.map(([value,label])=>({value,label}))} aria-label="Filter my posts"/></div>
-    <div className="preview-own-meta"><span>Last Changed</span><Link className="post-sidebar-category-count" href={sidebarDashboard(!admin,status)}>{current?.data?current.data.total+(current.data.total===1?" Post":" Posts"):"—"}</Link></div>
+    <div className="preview-own-meta"><span>Last Changed</span><Link className="post-sidebar-category-count" href={sidebarDashboard(!admin,status)}>{current?.data?current.data.total+(current.data.total===1?" Post":" Posts"):<span className="portal-post-skeleton-line preview-own-count-skeleton" aria-label="Loading post count"/>}</Link></div>
     <div className="post-sidebar-category-list">
       {current?.data?.rows.map(row=>{
         const path=admin?(row.row_kind==="submission"?"/admin/preview/submission/"+row.row_id:"/admin/preview/"+row.row_category+"/"+encodeURIComponent(row.row_slug)):"/staff/preview/"+row.row_kind+"/"+row.row_id;
@@ -43,7 +44,7 @@ export function PreviewOwnPosts({admin,currentKey,back,initialStatus,revision=0}
           <div className="preview-own-row-actions"><Link className="preview-own-button" href={previewHref(path,back,status,current?.data?.page)}>Preview</Link>{editable?<Link className="preview-own-button" href={edit}>Edit</Link>:<button className="preview-own-button" disabled title="Editing is unavailable for this status">Edit</button>}</div>
         </div>;
       })}
-      {current?.error?<p role="alert">{current.error}</p>:!current?<p role="status">Loading your posts…</p>:!current.data?.rows.length?<p>No posts found.</p>:null}
+      {current?.error?<p className="preview-own-message" role="alert">{current.error}</p>:!current?<PreviewOwnRowsSkeleton/>:!current.data?.rows.length?<p className="preview-own-message">No posts found.</p>:null}
     </div>
     {current?.data&&current.data.total>0&&<div className="preview-own-footer"><div className="preview-own-meta">Showing {(current.data.page-1)*20+1}–{(current.data.page-1)*20+current.data.rows.length} of {current.data.total} posts</div>{current.data.page_count>1&&<nav className="preview-own-pagination" aria-label="My posts pagination"><button className="preview-own-button" disabled={current.data.page<=1} onClick={()=>setPage(Math.max(1,current.data!.page-1))}>Previous</button><span>{current.data.page} / {current.data.page_count}</span><button className="preview-own-button" disabled={current.data.page>=current.data.page_count} onClick={()=>setPage(current.data!.page+1)}>Next</button></nav>}</div>}
   </section>;

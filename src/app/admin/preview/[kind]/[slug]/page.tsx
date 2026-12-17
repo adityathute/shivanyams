@@ -36,6 +36,7 @@ import {
 import { adminFetch } from "../../../admin-utils";
 import { PreviewStatusBadges } from "../../../../../components/admin/PreviewStatusBadges";
 import { PreviewOwnPosts } from "../../../../../components/admin/PreviewOwnPosts";
+import { PreviewLoadingSkeleton } from "../../../../../components/admin/PreviewLoadingSkeleton";
 import { safeDashboardReturn } from "../../../../../lib/preview-navigation";
 import { latestPendingPreviewVersion, type PreviewVersion } from "../../../../../lib/preview-status";
 
@@ -173,10 +174,11 @@ export default function AdminPostPreviewPage() {
     return () => controller.abort();
   }, [authLoading, isAdmin, category, params.slug, router, versionId, refresh]);
 
-  if (authLoading || !isAdmin) return null;
+  if (authLoading) return <PreviewLoadingSkeleton/>;
+  if (!isAdmin) return null;
 
   if (loading) {
-    return <main className="portal-post-detail"><div className="portal-post-loading">Loading preview...</div></main>;
+    return <PreviewLoadingSkeleton/>;
   }
 
   if (error || !previewItem || !category) {

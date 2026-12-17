@@ -10,6 +10,7 @@ import { PortalPostDetail, type CategorySlug } from "../portal/post/PortalPostDe
 import { adminFetch } from "../../app/admin/admin-utils";
 import { PreviewStatusBadges } from "./PreviewStatusBadges";
 import { PreviewOwnPosts } from "./PreviewOwnPosts";
+import { PreviewLoadingSkeleton } from "./PreviewLoadingSkeleton";
 import { safeDashboardReturn } from "../../lib/preview-navigation";
 
 const types: Record<CategorySlug, ItemType> = { jobs:"job",schemes:"scheme",exams:"examination","admit-cards":"admit",results:"result",guides:"guide",videos:"video",tools:"tool" };
@@ -62,8 +63,10 @@ export function SubmissionPreview({kind,id,admin=false}:{kind:string;id:string;a
     } catch(error) {setActionError(error instanceof Error ? error.message : "Action failed.");}
     finally {setBusy(false);}
   }
-  if (loading || !permitted) return null;
-  if (!current || !current.category || !current.item) return <main className="portal-post-detail"><div className="portal-post-loading">{current?.error || "Loading preview..."}</div></main>;
+  if (loading) return <PreviewLoadingSkeleton/>;
+  if (!permitted) return null;
+  if (current?.error) return <main className="portal-post-detail"><div className="portal-post-loading" role="alert">{current.error}</div></main>;
+  if (!current || !current.category || !current.item) return <PreviewLoadingSkeleton/>;
   const actions = current.actions ?? {};
   const editHref = kind === "submission" ? "/staff/submissions?submission=" + id + "&edit=1" : "/staff/submissions?target=" + id;
   return <PortalPostDetail category={current.category} previewItem={current.item} previewSidebar={<PreviewOwnPosts admin={admin} currentKey={kind+":"+id} back={back} initialStatus={searchParams.get("sidebar_status")} revision={refresh}/>} previewStatus={<PreviewStatusBadges status={current.status} version={current.version} liveVersion={current.liveVersion} historical={current.historical}/>} previewToolbar={

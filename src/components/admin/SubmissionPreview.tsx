@@ -8,6 +8,7 @@ import { API_URL } from "../portal/category/CategoryGrid";
 import { mapPost, type ApiPost, type Item, type ItemType } from "../portal/data/portal-data";
 import { PortalPostDetail, type CategorySlug } from "../portal/post/PortalPostDetail";
 import { adminFetch } from "../../app/admin/admin-utils";
+import { PreviewStatusBadges } from "./PreviewStatusBadges";
 
 const types: Record<CategorySlug, ItemType> = { jobs:"job",schemes:"scheme",exams:"examination","admit-cards":"admit",results:"result",guides:"guide",videos:"video",tools:"tool" };
 type PreviewActions = {can_edit?: boolean; can_submit?: boolean; can_approve?: boolean; can_publish?: boolean; revision?: number};
@@ -60,7 +61,7 @@ export function SubmissionPreview({kind,id,admin=false}:{kind:string;id:string;a
   if (!current || !current.category || !current.item) return <main className="portal-post-detail"><div className="portal-post-loading">{current?.error || "Loading preview..."}</div></main>;
   const actions = current.actions ?? {};
   const editHref = kind === "submission" ? "/staff/submissions?submission=" + id + "&edit=1" : "/staff/submissions?target=" + id;
-  return <PortalPostDetail category={current.category} previewItem={current.item} previewToolbar={
+  return <PortalPostDetail category={current.category} previewItem={current.item} previewStatus={<PreviewStatusBadges status={current.status}/>} previewToolbar={
     <div className="portal-preview-actions">
       <Link className="portal-preview-button" href={dashboard}>Back to Dashboard</Link>
       {admin ? <>
@@ -71,7 +72,6 @@ export function SubmissionPreview({kind,id,admin=false}:{kind:string;id:string;a
         {actions.can_edit && <Link className="portal-preview-button" href={editHref}>{current.status === "pending_review" ? "Withdraw & Edit" : "Edit Post"}</Link>}
         {actions.can_submit && <button className="portal-preview-button primary" type="button" disabled={busy} onClick={()=>void act("submit")}>Submit for Review</button>}
       </>}
-      {["approved","published","pending_review","rejected"].includes(current.status ?? "") && <span className="portal-preview-state">{current.status === "pending_review" ? "Under review" : current.status === "approved" ? "Approved · locked" : current.status === "published" ? "Published" : "Rejected"}</span>}
       {actionError && <span className="portal-preview-error" role="alert">{actionError}</span>}
     </div>
   }/>;

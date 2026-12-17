@@ -34,6 +34,8 @@ import {
   type CategorySlug,
 } from "../../../../../components/portal/post/PortalPostDetail";
 import { adminFetch } from "../../../admin-utils";
+import { PreviewStatusBadges } from "../../../../../components/admin/PreviewStatusBadges";
+import { latestPendingPreviewVersion, type PreviewVersion } from "../../../../../lib/preview-status";
 
 const PREVIEW_CATEGORIES: Record<CategorySlug, ItemType> = {
   jobs: "job",
@@ -58,9 +60,7 @@ function resolvePreviewCategory(kind: string): CategorySlug | null {
   return Object.hasOwn(LEGACY_CATEGORIES, kind) ? LEGACY_CATEGORIES[kind] : null;
 }
 
-type VersionPreview = {
-  id: number;
-  version_number: number;
+type VersionPreview = PreviewVersion & {
   payload?: Partial<ApiPost>;
 };
 
@@ -75,7 +75,8 @@ export default function AdminPostPreviewPage() {
   const [previewItem, setPreviewItem] = useState<Item | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [postInfo,setPostInfo] = useState<{id:number|string;status:string}|null>(null);
+  const [postInfo,setPostInfo] = useState<{id:number|string;status:string;pendingId?:number;unpublished:boolean;historical:boolean}|null>(null);
+  const [refresh,setRefresh] = useState(0);
   const [publishing,setPublishing] = useState(false);
   const [publishError,setPublishError] = useState("");
 
@@ -104,6 +105,7 @@ export default function AdminPostPreviewPage() {
       setLoading(true);
       setError("");
       setPreviewItem(null);
+      setPostInfo(null);
     });
 
     async function loadPreview() {
@@ -118,36 +120,34 @@ export default function AdminPostPreviewPage() {
         }
 
         let post = basePost as ApiPost;
-        if (versionId) {
+        let previewState = String(basePost.status ?? "");
+        let pendingId: number | undefined;
+        let unpublished = false;
+        if (versionId || basePost.has_unpublished_changes === true) {
           const postId = (basePost as { id?: number }).id;
           if (!postId) throw new Error("Unable to identify this post's version history.");
-
           const versionsResponse = await adminFetch(
-            `${API_URL}/admin/content/${postId}/versions/`,
+            `${API_URL}/admin/content/${postId}/versions/${versionId ? "" : "?compact=1"}`,
             { cache: "no-store", signal: controller.signal },
           );
           const versions = await versionsResponse.json().catch(() => []);
-          if (!versionsResponse.ok || !Array.isArray(versions)) {
-            throw new Error("Unable to load version history for this post.");
+          if (!versionsResponse.ok || !Array.isArray(versions)) throw new Error("Unable to load version history.");
+          const pending = latestPendingPreviewVersion(versions as VersionPreview[]);
+          const selected = versionId ? (versions as VersionPreview[]).find(version => String(version.id) === versionId) : pending;
+          if (!selected?.payload) throw new Error("The selected saved version is unavailable.");
+          post = {...post, ...selected.payload, id:post.id, slug:post.slug} as ApiPost;
+          // Some saved import relationships contain IDs only; the public renderer needs resolved targets.
+          if (Array.isArray(post.related_posts)) post.related_posts = post.related_posts.filter(relation => Boolean(relation.post?.id));
+          if (versionId) {
+            previewState = selected.is_published || selected.published_at ? "published" : "draft";
+            unpublished = pending?.id === selected.id;
+          } else {
+            pendingId = selected.id;
+            unpublished = previewState === "published";
           }
-
-          const selectedVersion = (versions as VersionPreview[]).find(
-            (version) => String(version.id) === versionId,
-          );
-          if (!selectedVersion?.payload) {
-            throw new Error("The selected version preview is unavailable.");
-          }
-
-          post = {
-            ...post,
-            ...selectedVersion.payload,
-            id: post.id,
-            slug: post.slug,
-          } as ApiPost;
         }
-
         if (!controller.signal.aborted) {
-          setPostInfo({id:post.id,status:String(basePost.status ?? "")});
+          setPostInfo({id:post.id,status:previewState,pendingId,unpublished,historical:Boolean(versionId)});
           setPreviewItem(mapPost(post, itemType));
         }
       } catch (cause) {
@@ -161,7 +161,7 @@ export default function AdminPostPreviewPage() {
 
     void loadPreview();
     return () => controller.abort();
-  }, [authLoading, isAdmin, category, params.slug, router, versionId]);
+  }, [authLoading, isAdmin, category, params.slug, router, versionId, refresh]);
 
   if (authLoading || !isAdmin) return null;
 
@@ -183,21 +183,22 @@ export default function AdminPostPreviewPage() {
     if (!postInfo || versionId || publishing || !window.confirm("Publish this saved post to the public website?")) return;
     setPublishing(true);setPublishError("");
     try {
-      const response = await adminFetch(`${API_URL}/admin/content/${postInfo.id}/review/`, {
-        method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({status:"published"}),
+      const endpoint = postInfo.pendingId ? `${API_URL}/admin/content/${postInfo.id}/versions/${postInfo.pendingId}/publish/?compact=1` : `${API_URL}/admin/content/${postInfo.id}/review/`;
+      const response = await adminFetch(endpoint, {
+        method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(postInfo.pendingId ? {} : {status:"published"}),
       });
       if (!response.ok) throw new Error("Unable to publish this post. Check the current status in the editor.");
-      setPostInfo({...postInfo,status:"published"});
+      setPostInfo({...postInfo,status:"published",pendingId:undefined,unpublished:false});
+      setRefresh(value=>value+1);
     } catch(error) {setPublishError(error instanceof Error ? error.message : "Publication failed.");}
     finally {setPublishing(false);}
   }
   const editKind = category === "exams" ? "exams" : category;
-  return <PortalPostDetail category={category} previewItem={previewItem} previewToolbar={
+  return <PortalPostDetail category={category} previewItem={previewItem} previewStatus={<PreviewStatusBadges status={postInfo?.status} unpublished={postInfo?.unpublished} historical={postInfo?.historical}/>} previewToolbar={
     <div className="portal-preview-actions">
       <Link className="portal-preview-button" href="/admin">Back to Dashboard</Link>
       <Link className="portal-preview-button" href={"/admin/edit-post/" + editKind + "/" + encodeURIComponent(params.slug)}>{versionId ? "Back to Editor" : "Edit Post"}</Link>
-      {!versionId && postInfo && postInfo.status !== "published" && <button className="portal-preview-button primary" disabled={publishing} type="button" onClick={()=>void publish()}>Publish</button>}
-      {versionId && <span className="portal-preview-state">Saved version · read-only</span>}
+      {!versionId && postInfo && (postInfo.pendingId || postInfo.status !== "published") && <button className="portal-preview-button primary" disabled={publishing} type="button" onClick={()=>void publish()}>{postInfo.unpublished ? "Publish Changes" : "Publish"}</button>}
       {publishError && <span className="portal-preview-error" role="alert">{publishError}</span>}
     </div>
   }/>;

@@ -66,7 +66,7 @@ function refreshImportantLinks() {
   void fetchImportantLinks().catch(error => console.error("Important links loading failed:", error));
 }
 
-export function useImportantLinks(rankByClicks = false, enabled = true) {
+export function useImportantLinks(rankByClicks = false, enabled = true, live = true) {
   const pathname = usePathname();
   const [links, setLinks] = useState<ImportantLink[]>([]);
   const [loading, setLoading] = useState(true);
@@ -78,7 +78,7 @@ export function useImportantLinks(rankByClicks = false, enabled = true) {
     const receive = (nextLinks: ImportantLink[]) => {
       if (mounted) { setLinks(nextLinks); setLoading(false); setFailed(false); }
     };
-    listeners.add(receive);
+    if (live) listeners.add(receive);
     if (memoryCache !== null) {
       const cached = memoryCache;
       queueMicrotask(() => receive(cached));
@@ -88,7 +88,7 @@ export function useImportantLinks(rankByClicks = false, enabled = true) {
       console.error("Important links loading failed:", error);
     });
 
-    if (listeners.size === 1) {
+    if (live && listeners.size === 1) {
       window.addEventListener("focus", refreshImportantLinks);
       window.addEventListener("shivanyams:outbound-click", refreshImportantLinks);
       document.addEventListener("visibilitychange", refreshImportantLinks);
@@ -96,6 +96,7 @@ export function useImportantLinks(rankByClicks = false, enabled = true) {
     }
     return () => {
       mounted = false;
+      if (!live) return;
       listeners.delete(receive);
       if (listeners.size === 0) {
         window.removeEventListener("focus", refreshImportantLinks);
@@ -105,7 +106,7 @@ export function useImportantLinks(rankByClicks = false, enabled = true) {
         refreshTimer = undefined;
       }
     };
-  }, [pathname, enabled]);
+  }, [pathname, enabled, live]);
 
   function getLinkTitle(link: ImportantLink, language: Language) {
     return {

@@ -4456,3 +4456,21 @@
 .portal-preview-actions .portal-preview-state { color:#15803d; font-weight:650; }
 .portal-preview-actions .portal-preview-error { color:#b91c1c; width:100%; text-align:right; }
 @media (max-width: 600px) { .portal-preview-actions { flex: 1 1 100%; margin:0; justify-content:flex-start; } .portal-preview-actions .portal-preview-button { flex: 1 1 auto; } }
+
+/* Preview-only status and action layout; public detail cards remain unchanged. */
+.portal-post-detail .portal-preview-heading { display:flex; align-items:center; flex-wrap:wrap; gap:8px; min-width:0; }
+.portal-post-detail .portal-preview-statuses { display:inline-flex; flex-wrap:wrap; align-items:center; gap:5px; }
+.portal-post-detail .portal-preview-banner .portal-preview-status { display:inline-flex; align-items:center; padding:4px 8px; border-radius:5px; font-size:11px; font-weight:650; line-height:1.25; white-space:nowrap; color:#475569; background:#f1f5f9; }
+.portal-post-detail .portal-preview-banner .status-pending_review { color:#a16207; background:#fff4d6; }
+.portal-post-detail .portal-preview-banner .status-changes_requested { color:#c2410c; background:#ffedd5; }
+.portal-post-detail .portal-preview-banner .status-approved { color:#1d4ed8; background:#dbeafe; }
+.portal-post-detail .portal-preview-banner .status-published { color:#15803d; background:#e4f5e9; }
+.portal-post-detail .portal-preview-banner .status-unpublished { color:#7c3aed; background:#f0e7ff; }
+.portal-post-detail .portal-preview-banner .status-rejected { color:#dc2626; background:#fee2e2; }
+.portal-post-detail .portal-preview-banner .status-historical { color:#475569; background:#e2e8f0; }
+@media (max-width:600px) {
+  .portal-post-detail .portal-preview-heading { flex-basis:100%; }
+  .portal-preview-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); width:100%; gap:8px; }
+  .portal-preview-actions .portal-preview-button { width:100%; min-width:0; min-height:36px; box-sizing:border-box; text-align:center; font-size:12px; }
+  .portal-preview-actions .portal-preview-button.primary, .portal-preview-actions .portal-preview-button:only-child, .portal-preview-actions .portal-preview-error { grid-column:1 / -1; }
+}

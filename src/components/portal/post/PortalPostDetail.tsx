@@ -1068,7 +1068,7 @@ const REQUIRED_DOCUMENT_CATEGORY_LABELS: Record<string, { en: string; mr: string
   }
 };
 
-export function PortalPostDetail({ category, previewItem, initialItem, previewToolbar }: { category: CategorySlug; previewItem?: Item | null; initialItem?: Item | null; previewToolbar?: ReactNode }) {
+export function PortalPostDetail({ category, previewItem, initialItem, previewToolbar, previewStatus }: { category: CategorySlug; previewItem?: Item | null; initialItem?: Item | null; previewToolbar?: ReactNode; previewStatus?: ReactNode }) {
   const params = useParams<{ slug: string }>();
   const slug = previewItem?.slug || decodeURIComponent(params.slug ?? "");
   const { data, revision } = usePortalData();
@@ -1187,7 +1187,7 @@ export function PortalPostDetail({ category, previewItem, initialItem, previewTo
     if (revision && !previewItem) window.dispatchEvent(new Event("shivanya-post-revision"));
   }, [revision, previewItem]);
   const { language } = usePortalLanguage();
-  const { links, getLinkTitle } = useImportantLinks(true, !previewItem);
+  const { links, getLinkTitle } = useImportantLinks(true, true, !previewItem);
   const postLayoutRef = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const layout = postLayoutRef.current;
@@ -2666,14 +2666,14 @@ export function PortalPostDetail({ category, previewItem, initialItem, previewTo
       <main className="portal-post-detail">
         {previewItem ? (
           <div className="portal-preview-banner">
-            <strong>Preview mode</strong>
+            <div className="portal-preview-heading"><strong>Preview mode</strong>{previewStatus}</div>
             {previewToolbar}
           </div>
         ) : null}
         <div className="portal-post-detail-inner">
           <div
             ref={postLayoutRef}
-            className={`content-layout ${(previewItem ? suggestedPosts.length > 0 : data.loading || detailPending || post || recommendedPosts.length > 0) ? "has-sidebar" : "no-sidebar"}${(data.loading || detailPending) && !post ? " post-sidebar-pending" : ""}${!post && !data.loading && !detailPending && recommendedPosts.length > 0 ? " not-found-fit-layout" : ""}`}
+            className={`content-layout ${(previewItem ? Boolean(post) : data.loading || detailPending || post || recommendedPosts.length > 0) ? "has-sidebar" : "no-sidebar"}${(data.loading || detailPending) && !post ? " post-sidebar-pending" : ""}${!post && !data.loading && !detailPending && recommendedPosts.length > 0 ? " not-found-fit-layout" : ""}`}
           >
             <div className="post-detail-main">
               {(data.loading || detailPending) && !post ? (
@@ -3488,15 +3488,15 @@ export function PortalPostDetail({ category, previewItem, initialItem, previewTo
             </div>
 
             {/* Right sidebar: useful links for a post, or category recommendations for a 404. */}
-            {(previewItem ? suggestedPosts.length > 0 : data.loading || detailPending || post || recommendedPosts.length > 0) && (
+            {(previewItem ? Boolean(post) : data.loading || detailPending || post || recommendedPosts.length > 0) && (
               <aside className="right-column">
                 {(data.loading || detailPending) && !post ? <PortalSidebarSkeleton /> : post ? (
                 <>
-                {!previewItem && <NewsletterSubscribeButton language={language as "en" | "mr" | "hi"} />}
+                <NewsletterSubscribeButton language={language as "en" | "mr" | "hi"} />
                 {!previewItem && data.loading && sidebarCategorySections.length === 0 ? <PortalSidebarSkeleton /> : null}
-                {!previewItem && post?.relatedVideos?.length ? (
+                {post?.relatedVideos?.length ? (
                       <section className="portal-post-related-videos">
-                        <h2>{renderPostSectionHeading("relatedVideos", language, post.relatedVideos.length)}</h2>
+                        <h2>{previewItem && !suggestedPosts.some(row => row.path === "videos") ? (language === "mr" ? "सुचवलेले व्हिडिओ" : language === "hi" ? "सुझाए गए वीडियो" : "Suggested Videos") : renderPostSectionHeading("relatedVideos", language, post.relatedVideos.length)}</h2>
                         <div className="portal-post-related-videos-list">
                           {post.relatedVideos.map((video, videoIndex) => {
                             const videoTitle = getLocalizedText(language, video.title_en, video.title_mr, video.title_hi) || video.title_en || "Watch video";
@@ -3562,13 +3562,17 @@ export function PortalPostDetail({ category, previewItem, initialItem, previewTo
                         </div>
                       </section>
                     ) : null}
-                {suggestedPosts.length > 0 && <section className="panelin post-sidebar-category post-sidebar-suggested">
+                {previewItem && suggestedPosts.some(row => row.path === "videos") && <section className="panelin post-sidebar-category post-sidebar-suggested">
+                  <div className="post-sidebar-category-heading"><strong>{language === "mr" ? "सुचवलेले व्हिडिओ" : language === "hi" ? "सुझाए गए वीडियो" : "Suggested Videos"}</strong></div>
+                  <div className="post-sidebar-category-list">{suggestedPosts.filter(row => row.path === "videos").map(({item}) => <Link className="post-sidebar-category-link" key={item.id} href={`/videos/${item.slug || createPostSlug(item.title)}`}><CategoryBadge category="videos" label=""/><span>{getLocalizedText(language, item.title_en, item.title_mr, item.title_hi) || item.title}</span></Link>)}</div>
+                </section>}
+                {suggestedPosts.some(row => !previewItem || row.path !== "videos") && <section className="panelin post-sidebar-category post-sidebar-suggested">
                   <div className="post-sidebar-category-heading">
                     <strong>{language === "mr" ? "सुचवलेल्या पोस्ट" : language === "hi" ? "सुझाई गई पोस्ट" : "Suggested Posts"}</strong>
-                    <span className="post-sidebar-category-count">{suggestedPosts.length}</span>
+                    <span className="post-sidebar-category-count">{suggestedPosts.filter(row => !previewItem || row.path !== "videos").length}</span>
                   </div>
                   <div className="post-sidebar-category-list">
-                    {suggestedPosts.map(({item, path}) => <Link className="post-sidebar-category-link" key={item.id} href={`/${path}/${item.slug || createPostSlug(item.title)}`}>
+                    {suggestedPosts.filter(row => !previewItem || row.path !== "videos").map(({item, path}) => <Link className="post-sidebar-category-link" key={item.id} href={`/${path}/${item.slug || createPostSlug(item.title)}`}>
                       <CategoryBadge category={path} label="" toolKey={item.tool_details?.tool_key ?? null} />
                       <span>{getLocalizedText(language, item.title_en, item.title_mr, item.title_hi) || item.title}</span>
                       <SidebarListingBadge item={item} language={language} />
@@ -3603,7 +3607,7 @@ export function PortalPostDetail({ category, previewItem, initialItem, previewTo
                     </div>
                   </section>
                 ))}
-                {!previewItem && links.slice(0, POST_PAGE_USEFUL_LINKS_DISPLAY_LIMIT).length > 0 ? (
+                {links.slice(0, POST_PAGE_USEFUL_LINKS_DISPLAY_LIMIT).length > 0 ? (
                   <section className="panelin important-panel">
                     <div className="section-heading">
                       <h2>{t("usefulLinks")}</h2>

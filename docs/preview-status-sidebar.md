@@ -1,0 +1,5 @@
+# Preview status and sidebar
+
+Admin and staff previews display compact status badges beside Preview mode, with existing purple/blue visual styling and responsive actions. Approved staff content remains locked. Normal admin previews with a pending saved version show that saved revision, the published/unpublished distinction, and publish via the existing latest-version endpoint; explicit version-history previews are read-only. A historical badge refers to the selected saved snapshot, not the current live state. Saved ID-only relations that are not resolved are omitted in the preview renderer.
+
+The preview sidebar restores the newsletter subscription card, related/suggested videos, Suggested Posts and Useful Links. General category listings, category grid and loading skeletons remain hidden in preview. Useful Links uses the existing shared request without registering a polling/focus listener; previews do not restart catalogue polling. Suggested video/post sections only render when matching entries exist. Public pages and backend permissions are unchanged. No schema changes. Browser checks remain necessary.

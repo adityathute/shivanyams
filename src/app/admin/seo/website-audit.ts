@@ -1,0 +1,157 @@
+// Read-only browser audit. Samples public same-origin pages; never treats missing evidence as a pass.
+export type AuditStatus = "passed" | "warning" | "failed" | "critical" | "not applicable" | "not verified";
+type Evidence = { status: AuditStatus; detail: string };
+type Rule = { id: string; label: string };
+type Group = { label: string; weight: number; rules: Rule[] };
+const rules = (entries: [string, string][]): Rule[] => entries.map(([id, label]) => ({ id, label }));
+export const groups: Group[] = [
+  { label: "Technical SEO", weight: 15, rules: rules([
+    ["home", "Homepage HTTP response"], ["html", "Sample pages return HTML"], ["title", "Rendered title present"], ["description", "Rendered description present"], ["canonical", "Canonical matches requested URL"], ["h1", "Visible document H1 markup"], ["lang", "Document language declared"], ["viewport", "Mobile viewport declared"], ["charset", "Character encoding"], ["favicon", "Favicon declared"], ["redirect", "Canonical host redirects"], ["error", "Genuine 404/410 behavior"],
+  ]) },
+  { label: "Crawling and indexing", weight: 15, rules: rules([
+    ["robots", "Robots.txt accessible"], ["robotsSitemap", "Robots declares sitemap"], ["sitemap", "XML sitemap accessible and valid"], ["sitemapLimit", "Sitemap URL limit"], ["sitemapOrigin", "Sitemap canonical origin"], ["sitemapPrivate", "No private URLs in sitemap"], ["sampleNoindex", "Sample pages not unintentionally noindexed"], ["sitemapCoverage", "All eligible URLs included"], ["googleIndex", "Google indexing coverage"], ["crawlerLogs", "Verified search crawler behavior"],
+  ]) },
+  { label: "Performance and Core Web Vitals", weight: 15, rules: rules([
+    ["lcp", "Field LCP ≤ 2.5 seconds"], ["inp", "Field INP ≤ 200 milliseconds"], ["cls", "Field CLS ≤ 0.1"], ["ttfb", "Server response timing"], ["payload", "HTML and RSC payload"], ["assets", "JavaScript and CSS costs"], ["cache", "Cache effectiveness"], ["images", "Image optimization"],
+  ]) },
+  { label: "Mobile usability", weight: 10, rules: rules([
+    ["responsive", "Responsive layouts"], ["overflow", "No horizontal overflow"], ["touch", "Touch target usability"], ["text", "Readable font sizing"], ["mobileParity", "Mobile content parity"], ["interstitial", "No intrusive interstitials"],
+  ]) },
+  { label: "Website architecture", weight: 10, rules: rules([
+    ["navigation", "Crawlable navigation links"], ["internal", "Sample internal links"], ["breadcrumb", "Breadcrumb navigation"], ["orphan", "Orphan page detection"], ["depth", "Click depth"], ["pagination", "Category pagination discovery"], ["broken", "Internal and external link health"], ["taxonomy", "Useful category structure"],
+  ]) },
+  { label: "Structured data infrastructure", weight: 10, rules: rules([
+    ["jsonld", "Sample JSON-LD parses"], ["organization", "Organization identity"], ["website", "WebSite markup"], ["article", "Editorial schema"], ["job", "Eligible JobPosting markup"], ["video", "Eligible VideoObject markup"], ["schema", "Rich result validation and content parity"],
+  ]) },
+  { label: "Multilingual SEO", weight: 10, rules: rules([
+    ["localeUrls", "Independently indexable locale URLs"], ["hreflang", "Reciprocal language alternates"], ["localeCanonical", "Self-canonical localized pages"], ["localeSitemap", "Locale discovery and sitemap"], ["localeParity", "Complete translations"], ["localeQuality", "Editorial translation accuracy"],
+  ]) },
+  { label: "Security and reliability", weight: 5, rules: rules([
+    ["https", "HTTPS origin"], ["hsts", "HSTS response header"], ["nosniff", "Content type protection"], ["private", "Private-page noindex and authorization"], ["mixed", "No insecure resource references in sample"], ["availability", "Availability over time"], ["errors", "Server error monitoring"],
+  ]) },
+  { label: "Website authority and credibility", weight: 5, rules: rules([
+    ["about", "About page accessible"], ["contact", "Contact page accessible"], ["privacy", "Privacy page accessible"], ["disclaimer", "Disclaimer page accessible"], ["editorial", "Editorial policy and corrections"], ["author", "Author attribution"], ["sources", "Primary source accuracy"], ["backlinks", "Relevant reputable backlinks"],
+  ]) },
+  { label: "Duplicate content and URL management", weight: 5, rules: rules([
+    ["duplicateSitemap", "No duplicate sitemap URLs"], ["duplicateTitle", "Distinct sample titles"], ["duplicateDesc", "Distinct sample descriptions"], ["parameters", "Query parameter canonicalization"], ["trailing", "Trailing slash consistency"], ["legacy", "Legacy URL redirects"], ["duplicates", "Duplicate content review"], ["expired", "Expired and removed content handling"],
+  ]) },
+];
+export type AuditRow = Rule & Evidence & { group: string; weight: number };
+export type AuditReport = { rows: AuditRow[]; score: number | null; coverage: number; sampled: number; sitemapCount: number | null; checkedAt: string; origin: string };
+type Page = { url: URL; response: Response; doc: Document | null };
+const isPrivate = (path: string) => /^\/(admin|staff|saved|ledger|search|tags|unsubscribe)(\/|$)/i.test(path) || /^\/jobs\/related(\/|$)/i.test(path);
+const category = /^\/(jobs|schemes|exams|admit-cards|results|guides|videos|tools)(\/|$)/;
+const meta = (doc: Document, name: string) => doc.querySelector<HTMLMetaElement>('meta[name="' + name + '"]')?.content.trim() || "";
+const canonical = (doc: Document) => Array.from(doc.querySelectorAll<HTMLLinkElement>('link[rel="canonical"]')).map(link => link.getAttribute("href") || "");
+const normalize = (v: string) => v.trim().toLowerCase().replace(/\s+/g, " ");
+async function request(url: URL, signal: AbortSignal) {
+  return fetch(url, { credentials: "omit", cache: "no-store", redirect: "error", signal: AbortSignal.any([signal, AbortSignal.timeout(12000)]) });
+}
+export async function runWebsiteAudit(signal: AbortSignal): Promise<AuditReport> {
+  const origin = window.location.origin;
+  const evidence = new Map<string, Evidence>();
+  const mark = (id: string, pass: boolean, detail: string, severity: AuditStatus = "failed") => evidence.set(id, { status: pass ? "passed" : severity, detail });
+  const uncertain = (id: string, detail: string) => evidence.set(id, { status: "not verified", detail });
+  const parser = new DOMParser();
+  const paths = ["/", "/about", "/contact", "/privacy", "/disclaimer"];
+  let urls: URL[] = [];
+  let sitemapCount: number | null = null;
+  let robotText = "";
+  try {
+    const response = await request(new URL("/robots.txt", origin), signal);
+    robotText = await response.text();
+    mark("robots", response.ok && /^\s*user-agent\s*:/im.test(robotText), "HTTP " + response.status);
+    if (response.ok) mark("robotsSitemap", /^\s*sitemap\s*:\s*https?:\/\/\S+/im.test(robotText), "Sitemap directive in robots.txt");
+  } catch { uncertain("robots", "Request could not be completed."); }
+  try {
+    const response = await request(new URL("/sitemap.xml", origin), signal);
+    const xml = parser.parseFromString(await response.text(), "application/xml");
+    const locs = Array.from(xml.getElementsByTagNameNS("*", "loc")).map(node => node.textContent?.trim() || "");
+    const valid = response.ok && xml.documentElement.localName === "urlset" && !xml.getElementsByTagName("parsererror").length && locs.length > 0;
+    if (xml.documentElement.localName === "sitemapindex") uncertain("sitemap", "Sitemap index requires a full multi-file audit.");
+    else mark("sitemap", valid, "HTTP " + response.status + "; " + locs.length + " entries", "critical");
+    if (valid) {
+      sitemapCount = locs.length;
+      mark("sitemapLimit", locs.length <= 50000, locs.length + " URLs");
+      mark("duplicateSitemap", new Set(locs).size === locs.length, "Compared literal sitemap locations");
+      let malformed = 0;
+      for (const loc of locs) {
+        try { const url = new URL(loc); if (!/^https?:$/.test(url.protocol) || url.username || url.password) malformed++; else urls.push(url); } catch { malformed++; }
+      }
+      mark("sitemapOrigin", malformed === 0 && urls.every(url => url.origin === origin), "Compared with current audit origin", "warning");
+      mark("sitemapPrivate", urls.every(url => !isPrivate(url.pathname)), "Checked listed paths", "critical");
+      const safe = urls.filter(url => url.origin === origin && category.test(url.pathname) && !url.search && !url.hash && !isPrivate(url.pathname));
+      for (const kind of ["jobs", "schemes", "exams", "admit-cards", "results", "guides", "videos", "tools"]) {
+        const list = safe.find(url => url.pathname === "/" + kind);
+        const detail = safe.find(url => url.pathname.startsWith("/" + kind + "/"));
+        if (list) paths.push(list.pathname);
+        if (detail) paths.push(detail.pathname);
+      }
+    }
+  } catch { uncertain("sitemap", "Request or XML parsing unavailable."); }
+  const pages: Page[] = [];
+  const sample = [...new Set(paths)].slice(0, 21);
+  for (let i = 0; i < sample.length && !signal.aborted; i += 3) {
+    await Promise.all(sample.slice(i, i + 3).map(async path => {
+      const url = new URL(path, origin);
+      try {
+        const response = await request(url, signal);
+        const doc = response.headers.get("content-type")?.includes("text/html") ? parser.parseFromString(await response.text(), "text/html") : null;
+        pages.push({ url, response, doc });
+      } catch { /* Missing samples are not successful results. */ }
+    }));
+  }
+  if (signal.aborted) throw new DOMException("Audit cancelled", "AbortError");
+  const complete = pages.length === sample.length;
+  const html = pages.filter(page => page.response.ok && page.doc);
+  const all = (id: string, check: (page: Page) => boolean, detail: string, severity: AuditStatus = "failed") => {
+    if (!complete || !pages.length) uncertain(id, "Only " + pages.length + " of " + sample.length + " requests completed.");
+    else mark(id, pages.every(check), detail + " (" + pages.length + " sampled)", severity);
+  };
+  const root = pages.find(page => page.url.pathname === "/");
+  if (root) mark("home", root.response.ok, "HTTP " + root.response.status, "critical");
+  all("html", p => p.response.ok && !!p.doc, "Successful HTML responses", "critical");
+  all("title", p => !!p.doc?.title.trim(), "Nonempty HTML title");
+  all("description", p => !!p.doc && !!meta(p.doc, "description"), "Nonempty meta description");
+  all("canonical", p => {
+    if (!p.doc) return false;
+    const links = canonical(p.doc);
+    try { return links.length === 1 && new URL(links[0], p.url).href === p.url.href; } catch { return false; }
+  }, "Exactly one self-referencing canonical", "warning");
+  all("h1", p => !!p.doc?.querySelector("h1")?.textContent?.trim(), "H1 in returned HTML; not a visual check", "warning");
+  all("lang", p => !!p.doc?.documentElement.lang, "HTML lang attribute");
+  all("viewport", p => !!p.doc && /width\s*=\s*device-width/i.test(meta(p.doc, "viewport")), "Mobile viewport declaration");
+  all("charset", p => !!p.doc?.querySelector("meta[charset]") || /charset=/i.test(p.response.headers.get("content-type") || ""), "Character encoding declaration");
+  if (root?.doc) {
+    mark("favicon", !!root.doc.querySelector('link[rel~="icon"]'), "Homepage icon declaration", "warning");
+    mark("navigation", Array.from(root.doc.querySelectorAll("a[href]")).some(a => category.test(a.getAttribute("href") || "")), "Homepage category anchors");
+  }
+  all("sampleNoindex", p => !!p.doc && !/\b(noindex|none)\b/i.test([meta(p.doc, "robots"), meta(p.doc, "googlebot"), p.response.headers.get("x-robots-tag") || ""].join(" ")), "HTML and header robots directives", "critical");
+  all("internal", p => !!p.doc && Array.from(p.doc.querySelectorAll("a[href]")).some(a => { try { return new URL(a.getAttribute("href") || "", p.url).origin === origin; } catch { return false; } }), "Same-origin anchors present", "warning");
+  all("jsonld", p => !!p.doc && Array.from(p.doc.querySelectorAll('script[type="application/ld+json"]')).every(s => { try { JSON.parse(s.textContent || ""); return true; } catch { return false; } }), "Syntax of JSON-LD scripts; absence is checked separately");
+  if (root?.doc) {
+    const scripts = Array.from(root.doc.querySelectorAll('script[type="application/ld+json"]')).map(s => s.textContent || "").join(" ");
+    mark("organization", /"@type"\s*:\s*"Organization"/.test(scripts), "Homepage Organization declaration");
+    mark("website", /"@type"\s*:\s*"WebSite"/.test(scripts), "Homepage WebSite declaration");
+  }
+  mark("https", location.protocol === "https:", "Current origin " + origin, "warning");
+  all("hsts", p => !!p.response.headers.get("strict-transport-security"), "Header in sampled responses", "warning");
+  all("nosniff", p => p.response.headers.get("x-content-type-options")?.toLowerCase() === "nosniff", "Header in sampled responses", "warning");
+  all("mixed", p => !!p.doc && !p.doc.querySelector('img[src^="http:"], script[src^="http:"], iframe[src^="http:"], link[rel="stylesheet"][href^="http:"]'), "Explicit insecure resource attributes in returned HTML", "warning");
+  for (const id of ["about", "contact", "privacy", "disclaimer"]) {
+    const page = pages.find(p => p.url.pathname === "/" + id);
+    if (page) mark(id, page.response.ok && !!page.doc, "HTTP " + page.response.status);
+  }
+  for (const [id, read] of [["duplicateTitle", (d: Document) => d.title], ["duplicateDesc", (d: Document) => meta(d, "description")]] as const) {
+    const values = html.map(p => normalize(read(p.doc!))).filter(Boolean);
+    if (complete && html.length === sample.length && values.length === sample.length) mark(id, new Set(values).size === values.length, "Compared " + values.length + " sampled values", "warning");
+    else uncertain(id, "Incomplete HTML or metadata sample.");
+  }
+  const rows = groups.flatMap(group => group.rules.map(rule => ({ ...rule, group: group.label, weight: group.weight / group.rules.length, ...(evidence.get(rule.id) || { status: "not verified" as const, detail: "Requires a dedicated crawler, browser measurement, external data or editorial review." }) })));
+  const applicable = rows.filter(row => row.status !== "not applicable");
+  const verified = applicable.filter(row => row.status !== "not verified");
+  const possible = verified.reduce((sum, row) => sum + row.weight, 0);
+  const earned = verified.filter(row => row.status === "passed").reduce((sum, row) => sum + row.weight, 0);
+  const total = applicable.reduce((sum, row) => sum + row.weight, 0);
+  return { rows, score: possible ? Math.round(100 * earned / possible) : null, coverage: total ? Math.round(100 * possible / total) : 0, sampled: pages.length, sitemapCount, checkedAt: new Date().toISOString(), origin };
+}

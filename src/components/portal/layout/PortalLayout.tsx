@@ -27,6 +27,7 @@ import { PortalActivityTracker } from "../../analytics/PortalActivityTracker";
 import SiteMobileFooter from "./footer/SiteMobileFooter";
 import { PortalHeader } from "./header/PortalHeader";
 import StaffWelcome from "../../staff/StaffWelcome";
+import { AchievementInbox } from "../../achievements/AchievementInbox";
 import { staffRouteAccess } from "../../../lib/staff-route-access";
 import { getPortalNavigation } from "./sidebar/PortalSidebar";
 import { PortalDataProvider, usePortalData, type PortalData } from "../data/portal-data";
@@ -389,7 +390,7 @@ function PortalShell({ children }: { children: ReactNode }) {
       navigation={navigation}
       pathname={pathname}
       linkComponent={Link}
-      headerEnd={<PortalHeader />}
+      headerEnd={<><PortalHeader />{!loading && isAuthenticated && user?.id != null && (user.roles?.includes("admin") === true || verifiedStaff !== null) && <AchievementInbox key={String(user.id)} admin={user.roles?.includes("admin") === true} />}</>}
       sidebarFooter={<SiteMobileFooter />}
       sidebarWidth={245}
       contentPadding={0}

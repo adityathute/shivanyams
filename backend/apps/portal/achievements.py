@@ -5,6 +5,7 @@ from datetime import date, timedelta
 
 from django.core.serializers.json import DjangoJSONEncoder
 from django.http import StreamingHttpResponse
+from django.db import transaction
 from django.db.models import Exists, OuterRef, Q
 from django.utils import timezone
 from rest_framework.exceptions import PermissionDenied, ValidationError
@@ -12,8 +13,8 @@ from rest_framework.response import Response
 
 from .achievement_calculations import measurement, website_measurements
 from .achievement_external import optional_search_measurements
-from .achievement_services import definitions, history_query, projection, reconcile, serialize_record
-from .models import AchievementRead, AchievementRecord, PortalStaff
+from .achievement_services import definitions, history_query, projection, reconcile, serialize_record, valid_records
+from .models import AchievementCorrection, AchievementRead, AchievementRecord, PortalStaff
 from .permissions import IsPortalAdmin
 from .staff_access import valid_identity
 from .staff_dashboard import PrivateStaffView, current_staff
@@ -161,7 +162,7 @@ class AchievementInbox(PrivateStaffView):
         if not IsPortalAdmin().has_permission(request, self) and current_staff(request) is None:
             raise PermissionDenied("Active staff or administrator access required.")
         account = str(request.user.id)
-        records = AchievementRecord.objects.filter(historical=False).filter(
+        records = valid_records(AchievementRecord.objects.filter(historical=False)).filter(
             Q(scope__in=("website", "team"), owner="") | Q(scope="personal", owner=account)
         ).annotate(seen=Exists(AchievementRead.objects.filter(account=account, record_id=OuterRef("pk")))).filter(seen=False)
         items = []
@@ -170,3 +171,40 @@ class AchievementInbox(PrivateStaffView):
             items.append({"id": record.pk, "scope": record.scope, "title": labels.get(record.metric, record.metric),
                           "threshold": record.threshold, "observed_at": record.observed_at})
         return Response({"count": records.count(), "items": items})
+
+
+class AchievementCorrections(PrivateStaffView):
+    def get(self, request):
+        if not IsPortalAdmin().has_permission(request, self):
+            raise PermissionDenied("Administrator access required.")
+        if set(request.query_params) != {"record"}:
+            raise ValidationError("Specify a record ID.")
+        raw = request.query_params["record"]
+        if not raw.isascii() or not raw.isdecimal() or len(raw) > 19 or not 0 < int(raw) <= 9223372036854775807:
+            raise ValidationError("Invalid record ID.")
+        record = AchievementRecord.objects.filter(pk=int(raw)).first()
+        if record is None:
+            return Response({"detail": "Record not found."}, status=404)
+        history = list(record.corrections.order_by("-pk").values("action", "reason", "actor", "created_at")[:100])
+        return Response({"record": serialize_record(record), "scope": record.scope,
+                         "valid": not history or history[0]["action"] == "restore", "corrections": history})
+
+    @transaction.atomic
+    def post(self, request):
+        if not IsPortalAdmin().has_permission(request, self):
+            raise PermissionDenied("Administrator access required.")
+        data = request.data
+        if request.query_params or not isinstance(data, dict) or set(data) != {"record", "action", "reason"}:
+            raise ValidationError("Specify record, action and reason.")
+        pk, action, reason = data["record"], data["action"], data["reason"]
+        if type(pk) is not int or not 0 < pk <= 9223372036854775807 or action not in ("invalidate", "restore") or not isinstance(reason, str) or not 5 <= len(reason.strip()) <= 500:
+            raise ValidationError("Invalid correction.")
+        record = AchievementRecord.objects.select_for_update().filter(pk=pk).first()
+        if record is None:
+            return Response({"detail": "Record not found."}, status=404)
+        latest = record.corrections.order_by("-pk").first()
+        valid = latest is None or latest.action == "restore"
+        if (action == "restore") == valid:
+            raise ValidationError("Record already has that state.")
+        AchievementCorrection.objects.create(record=record, actor=str(request.user.id), action=action, reason=reason.strip())
+        return Response({"record": pk, "valid": action == "restore"})

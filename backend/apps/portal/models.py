@@ -2469,3 +2469,14 @@ class AchievementRead(models.Model):
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=("account", "record"), name="portal_achievement_read_unique")]  # noqa: RUF012
+
+class AchievementCorrection(models.Model):
+    """Append-only administrative correction; original evidence stays intact."""
+    record = models.ForeignKey(AchievementRecord, on_delete=models.PROTECT, related_name="corrections")
+    actor = models.CharField(max_length=128)
+    reason = models.CharField(max_length=500)
+    action = models.CharField(max_length=12)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        indexes = [models.Index(fields=("record", "-id"), name="portal_achievement_corr_idx")]  # noqa: RUF012

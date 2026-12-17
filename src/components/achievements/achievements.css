@@ -27,3 +27,11 @@
 .achievement-celebration h2{margin:0 0 8px}.achievement-celebration p{margin:6px 0}
 @keyframes achievement-reveal{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
 @media(prefers-reduced-motion:reduce){.achievement-celebration{animation:none}}
+
+.achievement-inbox{position:relative;display:inline-flex;align-items:center;flex-shrink:0}
+.achievement-inbox-trigger{position:relative;display:grid;place-items:center;width:36px;height:36px;border:0;background:transparent;color:inherit;cursor:pointer;border-radius:8px}
+.achievement-inbox-count{position:absolute;inset-block-start:0;inset-inline-end:0;background:#b42318;color:#fff;border-radius:999px;font-size:10px;padding:2px 4px;line-height:1}
+.achievement-inbox-panel{position:absolute;z-index:1000;inset-inline-end:0;top:100%;width:min(340px,calc(100vw - 24px));max-height:65vh;overflow:auto;background:var(--shivanya-color-background,var(--admin-card,#fff));color:var(--shivanya-color-text-primary,var(--admin-text,#172b45));border:1px solid var(--shivanya-color-border,var(--admin-border,#dce1e8));border-radius:12px;padding:12px;box-shadow:0 8px 24px #0002;display:grid;gap:10px}
+.achievement-inbox-panel .achievement-card-heading{justify-content:space-between}
+.achievement-inbox-row{display:grid;gap:4px;padding:8px 0;border-bottom:1px solid var(--shivanya-color-border,var(--admin-border,#dce1e8))}
+.achievement-inbox-row small{text-transform:capitalize}

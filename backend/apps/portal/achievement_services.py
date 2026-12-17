@@ -4,12 +4,12 @@ from math import ceil
 from zoneinfo import ZoneInfo
 
 from django.db import transaction
-from django.db.models import Count, Exists, OuterRef
+from django.db.models import Count, Exists, OuterRef, Subquery, Q
 from django.db.models.functions import Coalesce, TruncDate
 from django.utils import timezone
 
 from .achievement_definitions import CONTRIBUTIONS, RULE_VERSION, WEBSITE, levels
-from .models import AchievementRead, AchievementRecord, AchievementState
+from .models import AchievementCorrection, AchievementRead, AchievementRecord, AchievementState
 
 
 def definitions(scope):
@@ -57,13 +57,18 @@ def reconcile(scope, owner, measurements, now=None):
     state.save(update_fields=["measurements", "checked_at"])
 
 
+def valid_records(records):
+    latest = AchievementCorrection.objects.filter(record_id=OuterRef("pk")).order_by("-pk").values("action")[:1]
+    return records.annotate(correction_action=Subquery(latest)).filter(Q(correction_action__isnull=True) | Q(correction_action="restore"))
+
+
 def history_query(scope, owner, category="all", term="", month=""):
     rules = definitions(scope)
     keys = [rule["key"] for rule in rules if
             (category == "all" or category == rule["category"]) and
             (not term or term.casefold() in rule["title"].casefold() or term.casefold() in rule["key"].casefold())]
     records = AchievementRecord.objects.filter(scope=scope, owner=owner, rule_version=RULE_VERSION, metric__in=keys)
-    records = records.annotate(display_date=Coalesce("achieved_date", TruncDate("observed_at", tzinfo=ZoneInfo("Asia/Kolkata"))))
+    records = valid_records(records).annotate(display_date=Coalesce("achieved_date", TruncDate("observed_at", tzinfo=ZoneInfo("Asia/Kolkata"))))
     if month:
         start = date.fromisoformat(month + "-01")
         end = (start + timedelta(days=32)).replace(day=1)
@@ -111,7 +116,7 @@ def growth_details(records, rows, measurements):
 def projection(scope, owner, account=None, page=1, category="all", term="", month=""):
     state = AchievementState.objects.filter(scope=scope, owner=owner).first()
     measurements = state.measurements if state else {}
-    records = AchievementRecord.objects.filter(scope=scope, owner=owner, rule_version=RULE_VERSION)
+    records = valid_records(AchievementRecord.objects.filter(scope=scope, owner=owner, rule_version=RULE_VERSION))
     maxima = {}
     for metric, threshold in records.order_by().values_list("metric", "threshold"):
         maxima[metric] = max(maxima.get(metric, 0), threshold)

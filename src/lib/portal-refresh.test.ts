@@ -98,7 +98,7 @@ test("unchanged rows and arrays retain identity while changed or reordered rows 
 });
 
 test("only ordinary admin routes skip public catalogue loading", () => {
-  for (const path of ["/admin", "/admin/", "/admin/comments", "/admin/edit-post/jobs/example"]) {
+  for (const path of ["/admin", "/admin/", "/admin/comments", "/admin/edit-post/jobs/example", "/staff", "/staff/", "/staff/posts"]) {
     assert.equal(shouldLoadPublicPortalData(path), false);
   }
   for (const path of [null, "/", "/jobs", "/search", "/administrator", "/ledger", "/admin/preview/jobs/example"]) {
@@ -164,7 +164,7 @@ test("detail pages omit the SSR catalogue without disabling client refresh", () 
   for (const path of [null, "/", "/search", "/updates", "/useful-links", "/jobs/example/extra", "/admin/preview/jobs/example"]) {
     assert.equal(shouldEmbedPublicPortalData(path), true, String(path));
   }
-  for (const path of ["/admin", "/admin/comments"]) {
+  for (const path of ["/admin", "/admin/comments", "/staff", "/staff/posts"]) {
     assert.equal(shouldEmbedPublicPortalData(path), false, path);
   }
 });

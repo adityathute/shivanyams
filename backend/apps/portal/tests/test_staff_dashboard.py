@@ -1,0 +1,98 @@
+from django.urls import reverse
+from rest_framework.test import APITestCase
+
+from apps.portal.authentication import ExternalAuthUser
+from apps.portal.models import Category, PortalStaff, Post, WebsiteView
+
+VERIFIED = {"roles": ["user"], "email_verified": True, "is_deletion_scheduled": False}
+
+
+class StaffDashboardTests(APITestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.jobs = Category.objects.create(name_en="Jobs", slug="jobs")
+        exams = Category.objects.create(name_en="Exams", slug="exams")
+        PortalStaff.objects.create(auth_user_id="staff-1", display_name="Staff One", is_active=True,
+                                   permissions=["posts.create", "posts.import"], categories=["jobs"])
+        cls.own = Post.objects.create(category=cls.jobs, owner_auth_id="staff-1", title_en="Own draft", slug="own-draft")
+        Post.objects.create(category=cls.jobs, owner_auth_id="other", title_en="Other draft", slug="other-draft")
+        Post.objects.create(category=exams, owner_auth_id="staff-1", title_en="Unpermitted exam", slug="unpermitted-exam")
+
+    def login(self, identity="staff-1", **changes):
+        self.client.force_authenticate(user=ExternalAuthUser(identity, {**VERIFIED, **changes}))
+
+    def test_scoped_dashboard_and_counts(self):
+        self.login()
+        response = self.client.get(reverse("staff-dashboard"))
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("no-store", response["Cache-Control"])
+        self.assertEqual(response.data["counts"]["total"], 1)
+        self.assertEqual(response.data["counts"]["draft"], 1)
+        self.assertEqual([row["id"] for row in response.data["rows"]], [self.own.pk])
+        self.assertFalse(response.data["feature_access_enabled"])
+        self.assertNotIn("owner_auth_id", response.data["rows"][0])
+
+    def test_filters_cannot_expand_scope(self):
+        self.login()
+        endpoint = reverse("staff-dashboard")
+        self.assertEqual(self.client.get(endpoint, {"q": "Other"}).data["total"], 0)
+        self.assertEqual(self.client.get(endpoint, {"status": "published"}).data["total"], 0)
+        self.assertEqual(self.client.get(endpoint, {"category": "exams"}).status_code, 400)
+        self.assertEqual(self.client.get(endpoint, {"owner_auth_id": "other"}).status_code, 400)
+        self.assertEqual(self.client.get(endpoint, {"page": 0}).status_code, 400)
+
+    def test_pagination_and_unfiltered_counts(self):
+        self.login()
+        for index in range(16):
+            Post.objects.create(category=self.jobs, owner_auth_id="staff-1",
+                                title_en=f"Extra {index}", slug=f"extra-{index}")
+        response = self.client.get(reverse("staff-dashboard"), {"page": 2})
+        self.assertEqual(response.data["total"], 17)
+        self.assertEqual(response.data["counts"]["total"], 17)
+        self.assertEqual(len(response.data["rows"]), 2)
+
+    def test_guest_nonstaff_admin_and_unverified_denied(self):
+        endpoint = reverse("staff-dashboard")
+        self.assertIn(self.client.get(endpoint).status_code, (401, 403))
+        for identity, changes in (("other", {}), ("staff-1", {"roles": ["admin"]}),
+                                  ("staff-1", {"email_verified": False}),
+                                  ("staff-1", {"is_deletion_scheduled": True})):
+            self.login(identity, **changes)
+            self.assertEqual(self.client.get(endpoint).status_code, 403)
+            self.assertFalse(self.client.get(reverse("staff-access")).data["available"])
+
+    def test_revocation_and_invalid_grants_fail_closed(self):
+        self.login()
+        self.assertTrue(self.client.get(reverse("staff-access")).data["available"])
+        PortalStaff.objects.filter(pk="staff-1").update(is_active=False)
+        self.assertEqual(self.client.get(reverse("staff-dashboard")).status_code, 403)
+        PortalStaff.objects.filter(pk="staff-1").update(is_active=True, permissions=[{"invalid": True}])
+        self.assertEqual(self.client.get(reverse("staff-dashboard")).status_code, 403)
+        self.assertFalse(self.client.get(reverse("staff-access")).data["available"])
+        self.assertTrue(Post.objects.filter(pk=self.own.pk).exists())
+
+    def test_no_categories_means_no_posts(self):
+        self.login()
+        PortalStaff.objects.filter(pk="staff-1").update(categories=[])
+        response = self.client.get(reverse("staff-dashboard"))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["counts"]["total"], 0)
+
+    def test_write_and_admin_routes_remain_blocked(self):
+        self.login()
+        self.assertEqual(self.client.post(reverse("staff-dashboard"), {}, format="json").status_code, 405)
+        self.assertEqual(self.client.post(reverse("admin-content-list", kwargs={"kind": "jobs"}),
+                                          {"title_en": "Blocked"}, format="json").status_code, 403)
+        self.assertEqual(self.client.post(reverse("post-transfer-import"), {}, format="json").status_code, 403)
+        self.assertEqual(self.client.post(reverse("admin-post-review", kwargs={"post_id": self.own.pk}),
+                                          {"status": "published"}, format="json").status_code, 403)
+        self.assertEqual(self.client.get(reverse("admin-staff-registry")).status_code, 403)
+        self.own.refresh_from_db()
+        self.assertEqual(self.own.status, Post.Status.DRAFT)
+
+    def test_staff_route_not_public_traffic(self):
+        self.login()
+        response = self.client.post(reverse("track-website-view"), {"visitor_id": "staff-browser", "path": "/staff"}, format="json")
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(response.data["tracked"])
+        self.assertFalse(WebsiteView.objects.exists())

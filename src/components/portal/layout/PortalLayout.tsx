@@ -216,7 +216,7 @@ function PortalShell({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (loading || !pathname || lastTrackedPath.current === pathname) return;
     lastTrackedPath.current = pathname;
-    if (pathname === "/admin" || pathname.startsWith("/admin/")) return;
+    if (pathname === "/admin" || pathname.startsWith("/admin/") || pathname === "/staff" || pathname.startsWith("/staff/")) return;
 
     const visitorId = getAnalyticsVisitorId();
     if (!visitorId) return;
@@ -279,7 +279,7 @@ function PortalShell({ children }: { children: ReactNode }) {
   }, [pathname, loading, user]);
 
   useEffect(() => {
-    if (!pathname || pathname.startsWith("/admin")) return;
+    if (!pathname || pathname.startsWith("/admin") || pathname === "/staff" || pathname.startsWith("/staff/")) return;
     const onOutbound = (event: MouseEvent) => {
       if (
         event.defaultPrevented ||

@@ -1,0 +1,93 @@
+"""Read-only staff workspace. Content mutations remain administrator-only."""
+from django.db.models import Count, Q
+from rest_framework.exceptions import PermissionDenied, ValidationError
+from rest_framework.response import Response
+from rest_framework.views import APIView
+
+from .models import PortalStaff, Post
+from .permissions import IsPortalIdentity
+from .staff_access import (
+    STAFF_CATEGORIES,
+    STAFF_PERMISSIONS,
+    valid_identity,
+    validate_grants,
+)
+from .staff_management import PAGE_SIZE, page_number
+
+
+def current_staff(request):
+    """Use the verified Auth identity, never a client-supplied owner ID."""
+    user = request.user
+    if not getattr(user, "is_authenticated", False):
+        return None
+    identity = getattr(user, "id", None)
+    data = getattr(user, "auth_data", None)
+    if not valid_identity(identity) or not isinstance(data, dict):
+        return None
+    roles = data.get("roles")
+    if (not isinstance(roles, list) or any(not isinstance(role, str) for role in roles)
+            or "admin" in roles or data.get("email_verified") is not True
+            or data.get("is_deletion_scheduled") is not False):
+        return None
+    staff = PortalStaff.objects.filter(pk=identity, is_active=True).first()
+    if staff is None:
+        return None
+    try:
+        permissions = validate_grants(staff.permissions, STAFF_PERMISSIONS, "permissions")
+        categories = validate_grants(staff.categories, STAFF_CATEGORIES, "categories")
+    except ValidationError:
+        return None
+    return staff, permissions, categories
+
+
+class PrivateStaffView(APIView):
+    permission_classes = (IsPortalIdentity,)
+
+    def finalize_response(self, request, response, *args, **kwargs):
+        result = super().finalize_response(request, response, *args, **kwargs)
+        result["Cache-Control"] = "private, no-store"
+        return result
+
+
+class StaffAccess(PrivateStaffView):
+    def get(self, request):
+        return Response({"available": current_staff(request) is not None})
+
+
+class StaffDashboard(PrivateStaffView):
+    def get(self, request):
+        access = current_staff(request)
+        if access is None:
+            raise PermissionDenied("Active staff access is required.")
+        staff, permissions, categories = access
+        if set(request.query_params) - {"page", "q", "status", "category"}:
+            raise ValidationError({"filters": "Unsupported staff dashboard filter."})
+        page = page_number(request.query_params.get("page", "1"))
+        term = request.query_params.get("q", "").strip()
+        status = request.query_params.get("status", "all")
+        category = request.query_params.get("category", "all")
+        if (len(term) > 200 or status not in ("all", *Post.Status.values)
+                or category not in ("all", *categories)):
+            raise ValidationError({"filters": "Invalid staff dashboard filters."})
+        own = Post.objects.filter(owner_auth_id=staff.auth_user_id, category__slug__in=categories,
+                                  category__is_active=True)
+        counts = own.aggregate(total=Count("pk"), **{
+            value: Count("pk", filter=Q(status=value)) for value in Post.Status.values
+        })
+        posts = own
+        if term:
+            posts = posts.filter(Q(title_en__icontains=term) | Q(title_mr__icontains=term)
+                                 | Q(title_hi__icontains=term) | Q(slug__icontains=term))
+        if status != "all":
+            posts = posts.filter(status=status)
+        if category != "all":
+            posts = posts.filter(category__slug=category)
+        rows = list(posts.order_by("-updated_at", "-pk").values(
+            "id", "title_en", "slug", "category__slug", "status", "is_active", "created_at", "updated_at",
+        )[(page - 1) * PAGE_SIZE:page * PAGE_SIZE])
+        return Response({
+            "display_name": staff.display_name,
+            "configured_permissions": permissions, "categories": categories,
+            "feature_access_enabled": False, "counts": counts,
+            "page": page, "page_size": PAGE_SIZE, "total": posts.count(), "rows": rows,
+        })

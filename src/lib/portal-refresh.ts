@@ -71,7 +71,8 @@ export function shouldLoadPublicPortalData(pathname: string | null): boolean {
   const path = pathname || "/";
   const admin = path === "/admin" || path.startsWith("/admin/");
   const preview = path === "/admin/preview" || path.startsWith("/admin/preview/");
-  return !admin || preview;
+  const staff = path === "/staff" || path.startsWith("/staff/");
+  return !staff && (!admin || preview);
 }
 
 export function isCompletePortalPage(count: number, remaining: number, hasNext: boolean): boolean {

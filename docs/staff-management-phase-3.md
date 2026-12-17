@@ -1,0 +1,5 @@
+# Staff management — phase 3
+
+The private, noindex /staff workspace is read-only. Staff see their own original posts in currently allowed active categories, with status counts, search, filtering and 15-row pagination. The account menu offers a Staff Dashboard link only after a successful access check. Auth identity, verified email, no scheduled deletion, non-admin role and active valid portal configuration are required on every staff API request. The page refreshes on focus and once per minute. No account ID supplied by the browser can expand ownership scope.
+
+Configured Add New Post, Import Post and Content Hub actions are shown disabled. No staff mutation routes or administrator permission changes are included. The approval workflow and separate object-scoped write endpoints must be implemented before enabling them. No migration or existing post changes. Private staff route traffic is not recorded as public website views; initial public catalogue loading is skipped for the workspace. Browser/live Auth testing and end-to-end deletion testing remain pending.

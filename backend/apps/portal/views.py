@@ -2480,7 +2480,7 @@ class TrackWebsiteView(APIView):
                     identity_key=account_key(str(request.user.id)), path=safe_path,
                 )
             return Response({"tracked": False})
-        if route == "/api" or route.startswith("/api/"):
+        if route in ("/api", "/staff") or route.startswith(("/api/", "/staff/")):
             return Response({"tracked": False})
         skipped = skip_non_public_tracking(request, "website", path=path)
         if skipped is not None:

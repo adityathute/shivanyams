@@ -41,6 +41,8 @@ import {
   AnalyticsIcon,
   FolderOpenIcon,
   UsersIcon,
+  SearchIcon,
+  FilterIcon,
 } from "shivanya-ui";
 import { AdminBarChart } from "../../components/admin/AdminBarChart";
 import {
@@ -471,6 +473,47 @@ export default function AdminDashboard({ statisticsMode = false }: { statisticsM
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(15);
   const [sortOrder, setSortOrder] = useState("updated");
+  const mobileFilterDialog = useRef<HTMLDialogElement>(null);
+  const postSearchInput = useRef<HTMLInputElement>(null);
+  const [filterDraft, setFilterDraft] = useState({
+    category: "all", status: "all", active: "all", changed: "all", sort: "updated",
+  });
+  const activeFilterCount = Number(categoryFilter !== "all") + Number(statusFilter !== "all") +
+    Number(activeFilter !== "all") + Number(updatedWithin !== "all") + Number(sortOrder !== "updated");
+
+  function changePostSearch(value: string) {
+    setSearch(value);
+    setSelectedIds(new Set());
+    setPage(1);
+  }
+
+  function openMobileFilters() {
+    setFilterDraft({
+      category: categoryFilter, status: statusFilter, active: activeFilter,
+      changed: updatedWithin, sort: sortOrder,
+    });
+    mobileFilterDialog.current?.showModal();
+  }
+
+  function commitMobileFilters(values: typeof filterDraft) {
+    setCategoryFilter(values.category);
+    setStatusFilter(values.status);
+    setActiveFilter(values.active);
+    setUpdatedWithin(values.changed);
+    setSortOrder(values.sort);
+    setSelectedIds(new Set());
+    setPage(1);
+    mobileFilterDialog.current?.close();
+  }
+
+  useEffect(() => {
+    const media = window.matchMedia("(max-width: 767px)");
+    const closeOnDesktop = () => {
+      if (!media.matches) mobileFilterDialog.current?.close();
+    };
+    media.addEventListener("change", closeOnDesktop);
+    return () => media.removeEventListener("change", closeOnDesktop);
+  }, []);
 
   useEffect(() => {
     if ((analyticsType !== "likes" && analyticsType !== "dislikes" && analyticsType !== "comments" && analyticsType !== "replies") || selectedPost || selectedVisitor || selectedLikeComment) return;
@@ -1647,17 +1690,19 @@ export default function AdminDashboard({ statisticsMode = false }: { statisticsM
             </div>
           </div>
 
-          <div className="admin-filters">
-            <input
-              value={search}
-              onChange={(event) => {
-                setSearch(event.target.value);
-                setSelectedIds(new Set());
-                setPage(1);
-              }}
-              placeholder="Search by post title or slug..."
-              aria-label="Search posts"
-            />
+          <div className="admin-filters admin-dashboard-post-filters">
+            <div className="portal-topbar-search admin-dashboard-post-search" role="search">
+              <SearchIcon size={17} aria-hidden="true" />
+              <input
+                ref={postSearchInput}
+                value={search}
+                onChange={event => changePostSearch(event.target.value)}
+                placeholder="Search posts..."
+                aria-label="Search by post title or slug"
+              />
+              {search && <button type="button" className="portal-search-clear" aria-label="Clear post search" onClick={() => { changePostSearch(""); postSearchInput.current?.focus(); }}><CloseIcon size={16} aria-hidden="true" /></button>}
+            </div>
+            <div className="admin-dashboard-desktop-filters">
             <Select
               size="sm"
               fullWidth
@@ -1746,7 +1791,98 @@ export default function AdminDashboard({ statisticsMode = false }: { statisticsM
                 { value: "visitors", label: "Most visitors" },
               ]}
             />
+            </div>
+            <button type="button" className="admin-secondary-button admin-dashboard-filter-trigger" aria-haspopup="dialog" aria-controls="admin-post-filter-dialog" onClick={openMobileFilters}>
+              <FilterIcon size={16} aria-hidden="true" /><span>Filters</span>{activeFilterCount > 0 && <span className="admin-dashboard-filter-count">{activeFilterCount}</span>}
+            </button>
           </div>
+
+          <dialog ref={mobileFilterDialog} id="admin-post-filter-dialog" className="admin-dashboard-filter-dialog" aria-labelledby="admin-post-filter-title">
+            <header className="admin-dashboard-filter-heading">
+              <div><h2 id="admin-post-filter-title">Filters</h2><p>Filter and sort website posts.</p></div>
+              <button type="button" className="admin-secondary-button" aria-label="Close filters" onClick={() => mobileFilterDialog.current?.close()}><CloseIcon size={18} aria-hidden="true" /></button>
+            </header>
+            <div className="admin-dashboard-filter-fields">
+            <Select
+              size="sm"
+              fullWidth
+              label="Category"
+              value={filterDraft.category}
+              onChange={event => setFilterDraft(previous => ({ ...previous, category: event.target.value }))}
+              aria-label="Filter by category"
+              options={[
+                { value: "all", label: "All categories" },
+                ...CONTENT_KINDS.map((kind) => ({
+                  value: kind.slug,
+                  label: kind.label,
+                })),
+              ]}
+            />
+            <Select
+              size="sm"
+              fullWidth
+              label="Publishing status"
+              value={filterDraft.status}
+              onChange={event => setFilterDraft(previous => ({ ...previous, status: event.target.value }))}
+              aria-label="Filter by publishing status"
+              options={STATUS_OPTIONS.map((status) => ({
+                value: status,
+                label:
+                  status === "all"
+                    ? "All publishing statuses"
+                    : statusLabel(status),
+              }))}
+            />
+            <Select
+              size="sm"
+              fullWidth
+              label="Active status"
+              value={filterDraft.active}
+              onChange={event => setFilterDraft(previous => ({ ...previous, active: event.target.value }))}
+              aria-label="Filter by active status"
+              options={[
+                { value: "all", label: "Active & inactive" },
+                { value: "active", label: "Active posts" },
+                { value: "inactive", label: "Inactive posts" },
+              ]}
+            />
+            <Select
+              size="sm"
+              fullWidth
+              label="Last changed"
+              value={filterDraft.changed}
+              onChange={event => setFilterDraft(previous => ({ ...previous, changed: event.target.value }))}
+              aria-label="Filter by last changed date"
+              options={[
+                { value: "all", label: "Changed any time" },
+                { value: "1", label: "Changed in 24 hours" },
+                { value: "7", label: "Changed in 7 days" },
+                { value: "30", label: "Changed in 30 days" },
+              ]}
+            />
+            <Select
+              size="sm"
+              fullWidth
+              label="Sort by"
+              value={filterDraft.sort}
+              onChange={event => setFilterDraft(previous => ({ ...previous, sort: event.target.value }))}
+              aria-label="Sort posts"
+              options={[
+                { value: "updated", label: "Last Changed: newest" },
+                { value: "updated_oldest", label: "Last Changed: oldest" },
+                { value: "newest", label: "Published: newest" },
+                { value: "oldest", label: "Published: oldest" },
+                { value: "title", label: "Title A–Z" },
+                { value: "views", label: "Most views" },
+                { value: "visitors", label: "Most visitors" },
+              ]}
+            />
+            </div>
+            <footer className="admin-dashboard-filter-footer">
+              <button type="button" className="admin-secondary-button" onClick={() => commitMobileFilters({ category: "all", status: "all", active: "all", changed: "all", sort: "updated" })}>Reset</button>
+              <button type="button" className="admin-primary-button" onClick={() => commitMobileFilters(filterDraft)}>Apply filters</button>
+            </footer>
+          </dialog>
 
           {error && <div className="admin-error">{error}</div>}
           {bulkNotice && <p role="status">{bulkNotice}</p>}

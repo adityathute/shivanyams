@@ -3790,3 +3790,146 @@ dialog.admin-post-import-dialog::backdrop {
     padding-inline: 6px;
   }
 }
+
+/* Admin post search reuses the portal search treatment; only mobile hides
+   inline filter controls behind the native modal. */
+.admin-dashboard-post-filters > .admin-dashboard-post-search {
+  width: 100%;
+  min-width: 0;
+  height: 40px;
+  box-sizing: border-box;
+  padding: 4px 8px 4px 12px;
+}
+
+.admin-dashboard-post-filters > .admin-dashboard-post-search input {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  border-radius: 0;
+  outline: 0;
+  box-shadow: none;
+  font-size: 13px;
+}
+
+.admin-dashboard-post-filters .admin-dashboard-desktop-filters {
+  display: contents;
+}
+
+.admin-dashboard-post-filters .admin-dashboard-filter-trigger {
+  display: none;
+}
+
+.admin-dashboard-filter-dialog:not([open]) {
+  display: none;
+}
+
+.admin-dashboard-filter-dialog[open] {
+  display: flex;
+  flex-direction: column;
+  width: min(420px, calc(100vw - 24px));
+  max-width: none;
+  max-height: min(86vh, 640px);
+  max-height: min(86dvh, 640px);
+  box-sizing: border-box;
+  margin: auto;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid #e1e8f2;
+  border-radius: 12px;
+  background: #fff;
+  color: #132642;
+  box-shadow: 0 20px 60px #13264230;
+}
+
+.admin-dashboard-filter-dialog::backdrop {
+  background: #13264266;
+}
+
+.admin-dashboard-filter-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex: 0 0 auto;
+  padding: 16px;
+  border-bottom: 1px solid #edf1f6;
+}
+
+.admin-dashboard-filter-heading h2 {
+  margin: 0 0 4px;
+  font-size: 18px;
+}
+
+.admin-dashboard-filter-heading p {
+  margin: 0;
+  color: #748299;
+  font-size: 12px;
+}
+
+.admin-dashboard-filter-heading > button {
+  width: 34px;
+  height: 34px;
+  flex: 0 0 34px;
+  padding: 0;
+}
+
+.admin-dashboard-filter-fields {
+  display: grid;
+  gap: 12px;
+  min-height: 0;
+  padding: 16px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.admin-dashboard-filter-footer {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  padding: 12px 16px;
+  flex: 0 0 auto;
+  border-top: 1px solid #edf1f6;
+}
+
+.admin-dashboard-filter-footer > button {
+  min-height: 40px;
+}
+
+@media (max-width: 767px) {
+  .admin-filters.admin-dashboard-post-filters {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 8px;
+    padding: 13px;
+  }
+
+  .admin-dashboard-post-filters .admin-dashboard-desktop-filters {
+    display: none;
+  }
+
+  .admin-dashboard-post-filters > .admin-dashboard-post-search {
+    height: 44px;
+  }
+
+  .admin-dashboard-post-filters .admin-dashboard-filter-trigger {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 44px;
+    box-sizing: border-box;
+    padding: 8px 12px;
+    white-space: nowrap;
+  }
+
+  .admin-dashboard-filter-count {
+    padding: 2px 5px;
+    border-radius: 5px;
+    color: #075be8;
+    background: #eaf2ff;
+    font-size: 10px;
+  }
+}

@@ -43,6 +43,9 @@ import {
   UsersIcon,
   SearchIcon,
   FilterIcon,
+  ChevronDownIcon,
+  ChevronUpIcon,
+  CheckIcon,
 } from "shivanya-ui";
 import { AdminBarChart } from "../../components/admin/AdminBarChart";
 import {
@@ -466,6 +469,8 @@ export default function AdminDashboard({ statisticsMode = false }: { statisticsM
   const [refreshKey, setRefreshKey] = useState(0);
   const [busyPost, setBusyPost] = useState<number | null>(null);
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
+  const [mobileSelectionOpen, setMobileSelectionOpen] = useState(false);
+  const mobileSelectionTrigger = useRef<HTMLButtonElement>(null);
   const [bulkTarget, setBulkTarget] = useState<{ ids: number[]; active: boolean } | null>(null);
   const [bulkBusy, setBulkBusy] = useState(false);
   const [bulkNotice, setBulkNotice] = useState("");
@@ -483,6 +488,7 @@ export default function AdminDashboard({ statisticsMode = false }: { statisticsM
 
   function changePostSearch(value: string) {
     setSearch(value);
+    setMobileSelectionOpen(false);
     setSelectedIds(new Set());
     setPage(1);
   }
@@ -501,6 +507,7 @@ export default function AdminDashboard({ statisticsMode = false }: { statisticsM
     setActiveFilter(values.active);
     setUpdatedWithin(values.changed);
     setSortOrder(values.sort);
+    setMobileSelectionOpen(false);
     setSelectedIds(new Set());
     setPage(1);
     mobileFilterDialog.current?.close();
@@ -509,7 +516,10 @@ export default function AdminDashboard({ statisticsMode = false }: { statisticsM
   useEffect(() => {
     const media = window.matchMedia("(max-width: 767px)");
     const closeOnDesktop = () => {
-      if (!media.matches) mobileFilterDialog.current?.close();
+      if (!media.matches) {
+        mobileFilterDialog.current?.close();
+        setMobileSelectionOpen(false);
+      }
     };
     media.addEventListener("change", closeOnDesktop);
     return () => media.removeEventListener("change", closeOnDesktop);
@@ -1887,8 +1897,32 @@ export default function AdminDashboard({ statisticsMode = false }: { statisticsM
           {error && <div className="admin-error">{error}</div>}
           {bulkNotice && <p role="status">{bulkNotice}</p>}
           {postsLoading ? <AdminSelectionSkeleton /> : (
-            <div className="admin-toolbar-actions admin-bulk-activity admin-selection-toolbar">
-              <div className="admin-selection-control">
+            <div className="admin-toolbar-actions admin-bulk-activity admin-selection-toolbar" data-has-selection={selectedMatching.length > 0}>
+              <div className="admin-mobile-selection" onKeyDown={event => {
+                if (event.key === "Escape" && mobileSelectionOpen) {
+                  event.preventDefault();
+                  setMobileSelectionOpen(false);
+                  mobileSelectionTrigger.current?.focus();
+                }
+              }}>
+                <div className="admin-mobile-selection-control">
+                  <Checkbox size="sm" aria-label="Select current page" checked={allPageSelected} disabled={selectionLocked || !visiblePosts.length} onChange={event => { selectPosts(visiblePosts, event.target.checked); setMobileSelectionOpen(false); }} />
+                  <button ref={mobileSelectionTrigger} type="button" className="admin-mobile-selection-trigger" aria-expanded={mobileSelectionOpen} aria-controls="admin-mobile-selection-options" aria-label={`${selectedMatching.length} selected, selection options`} disabled={selectionLocked || !filteredPosts.length} onClick={() => setMobileSelectionOpen(value => !value)}>
+                    <span aria-live="polite">{selectedMatching.length} selected</span>
+                    {mobileSelectionOpen ? <ChevronUpIcon size={16} aria-hidden="true" /> : <ChevronDownIcon size={16} aria-hidden="true" />}
+                  </button>
+                </div>
+                {mobileSelectionOpen && <div id="admin-mobile-selection-options" className="admin-mobile-selection-options" role="group" aria-label="Selection options">
+                  <button type="button" disabled={selectionLocked || !visiblePosts.length} onClick={() => { selectPosts(visiblePosts, true); setMobileSelectionOpen(false); mobileSelectionTrigger.current?.focus(); }}>
+                    <span>Select current page ({visiblePosts.length})</span>{allPageSelected && <CheckIcon size={16} aria-hidden="true" />}
+                  </button>
+                  <button type="button" disabled={selectionLocked || !filteredPosts.length} onClick={() => { selectPosts(filteredPosts, true); setMobileSelectionOpen(false); mobileSelectionTrigger.current?.focus(); }}>
+                    <span>Select all matching posts ({filteredPosts.length})</span>{filteredPosts.length > 0 && selectedMatching.length === filteredPosts.length && <CheckIcon size={16} aria-hidden="true" />}
+                  </button>
+                  <button type="button" disabled={selectionLocked || !selectedMatching.length} onClick={() => { setSelectedIds(new Set()); setMobileSelectionOpen(false); mobileSelectionTrigger.current?.focus(); }}>Clear selection</button>
+                </div>}
+              </div>
+              <div className="admin-selection-control admin-desktop-selection">
                 <Checkbox size="sm" aria-label="Select current page" checked={allPageSelected} disabled={selectionLocked || !visiblePosts.length} onChange={(event) => selectPosts(visiblePosts, event.target.checked)} />
                 <Dropdown placement="bottom-start" closeOnOutsideClick closeOnEscape closeOnSelect>
                   <DropdownTrigger className="admin-selection-trigger" aria-label="Selection options" disabled={selectionLocked || !filteredPosts.length}>{null}</DropdownTrigger>
@@ -1899,8 +1933,8 @@ export default function AdminDashboard({ statisticsMode = false }: { statisticsM
                   </DropdownContent>
                 </Dropdown>
               </div>
-              <span aria-live="polite">{selectedMatching.length} selected</span>
-              {selectedMatching.length > 0 && <button type="button" className="admin-selection-clear" aria-label="Clear selection" title="Clear selection" disabled={selectionLocked} onClick={() => setSelectedIds(new Set())}><CloseIcon size={14} /></button>}
+              <span className="admin-desktop-selection-count" aria-live="polite">{selectedMatching.length} selected</span>
+              {selectedMatching.length > 0 && <button type="button" className="admin-selection-clear admin-desktop-selection-clear" aria-label="Clear selection" title="Clear selection" disabled={selectionLocked} onClick={() => setSelectedIds(new Set())}><CloseIcon size={14} /></button>}
               <div className="admin-selection-actions">
                 <button type="button" className="admin-refresh-button" disabled={selectionLocked || !selectedMatching.length} onClick={exportCsv}><DownloadIcon size={16} /> Export CSV</button>
                 <button type="button" className="admin-refresh-button" disabled={selectionLocked || exportingJson || !selectedMatching.length} onClick={() => void exportJson(selectedMatching)}><DownloadIcon size={16} /> {exportingJson ? "Exporting…" : "Export JSON"}</button>

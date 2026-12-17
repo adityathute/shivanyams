@@ -4002,3 +4002,124 @@ dialog.admin-post-import-dialog::backdrop {
     height: 40px;
   }
 }
+
+/* The mobile selection disclosure is inline, not an overlapping SDK popup.
+   Desktop selection controls and bulk-action visibility stay unchanged. */
+.admin-selection-toolbar .admin-mobile-selection {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  .admin-selection-toolbar > .admin-desktop-selection,
+  .admin-selection-toolbar > .admin-desktop-selection-count,
+  .admin-selection-toolbar > .admin-desktop-selection-clear {
+    display: none;
+  }
+
+  .admin-selection-toolbar .admin-mobile-selection {
+    display: grid;
+    flex: 0 0 100%;
+    width: 100%;
+    min-width: 0;
+    gap: 8px;
+  }
+
+  .admin-mobile-selection-control {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    box-sizing: border-box;
+    padding: 0 12px;
+    border: 1px solid var(--admin-border, #dce1e8);
+    border-radius: 7px;
+    background: #fff;
+  }
+
+  .admin-mobile-selection-trigger {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 16px;
+    align-items: center;
+    flex: 1;
+    min-width: 0;
+    min-height: 42px;
+    gap: 8px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 650;
+    text-align: center;
+    cursor: pointer;
+  }
+
+  .admin-mobile-selection-trigger span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .admin-mobile-selection-options {
+    display: grid;
+    min-width: 0;
+    padding: 4px;
+    border: 1px solid var(--admin-border, #dce1e8);
+    border-radius: 7px;
+    background: #fff;
+  }
+
+  .admin-mobile-selection-options > button {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    width: 100%;
+    min-width: 0;
+    min-height: 40px;
+    box-sizing: border-box;
+    padding: 9px 10px;
+    border: 0;
+    border-radius: 5px;
+    background: transparent;
+    color: #36506f;
+    font: inherit;
+    font-size: 12px;
+    line-height: 1.4;
+    text-align: left;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+  }
+
+  .admin-mobile-selection-options > button svg {
+    flex-shrink: 0;
+    color: #075be8;
+  }
+
+  .admin-mobile-selection-options > button:hover:not(:disabled) {
+    background: #f1f5fb;
+  }
+
+  .admin-mobile-selection-trigger:focus-visible,
+  .admin-mobile-selection-options > button:focus-visible {
+    outline: 2px solid #075be8;
+    outline-offset: -2px;
+  }
+
+  .admin-mobile-selection-trigger:disabled,
+  .admin-mobile-selection-options > button:disabled {
+    opacity: .55;
+    cursor: not-allowed;
+  }
+
+  .admin-selection-toolbar[data-has-selection="false"] > .admin-selection-actions,
+  .admin-selection-toolbar.admin-post-skeleton > .admin-selection-actions,
+  .admin-selection-toolbar.admin-post-skeleton > .admin-selection-placeholder-count {
+    display: none;
+  }
+
+  .admin-selection-toolbar.admin-post-skeleton > .admin-selection-placeholder-control {
+    width: 100%;
+    height: 44px;
+  }
+}

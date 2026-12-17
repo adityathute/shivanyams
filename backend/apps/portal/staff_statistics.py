@@ -1,0 +1,204 @@
+"""Scoped staff statistics; count proposals separately from workflow events."""
+from datetime import datetime, time, timedelta
+from zoneinfo import ZoneInfo
+
+from django.db.models import (
+    Avg,
+    Count,
+    DurationField,
+    ExpressionWrapper,
+    F,
+    OuterRef,
+    Q,
+    Subquery,
+)
+from django.db.models.functions import TruncDay, TruncMonth
+from django.utils import timezone
+from rest_framework.exceptions import PermissionDenied, ValidationError
+from rest_framework.response import Response
+
+from .models import PortalStaff, StaffSubmission, StaffSubmissionEvent
+from .staff_access import valid_identity
+from .staff_dashboard import PrivateStaffView, current_staff
+from .staff_management import PAGE_SIZE, PrivateAdminView, page_number
+from .staff_submissions import STATUSES
+
+REPORT_TZ = ZoneInfo("Asia/Kolkata")
+PERIODS = ("today", "week", "month", "year", "all")
+SOURCES = ("manual", "json", "zip")
+EVENT_ACTIONS = ("created", "save", "submit", "approve", "request_changes", "reject", "publish", "discard")
+
+
+def month_start(day, months_ago=0):
+    month = day.year * 12 + day.month - 1 - months_ago
+    return day.replace(year=month // 12, month=month % 12 + 1, day=1)
+
+
+def period_bounds(period, now):
+    if period not in PERIODS:
+        raise ValidationError({"period": "Invalid reporting period."})
+    day = now.astimezone(REPORT_TZ).date()
+    first = {
+        "today": day,
+        "week": day - timedelta(days=day.weekday()),
+        "month": day.replace(day=1),
+        "year": day.replace(month=1, day=1),
+        "all": None,
+    }[period]
+    return datetime.combine(first, time.min, REPORT_TZ) if first else None, now
+
+
+def date_filter(start, end, field="created_at"):
+    condition = Q(**{field + "__lte": end})
+    if start is not None:
+        condition &= Q(**{field + "__gte": start})
+    return condition
+
+
+def review_cycles(events):
+    # A pending-review decision immediately follows the submit event's revision.
+    # Returning an already approved proposal is not a second completed review.
+    submit = StaffSubmissionEvent.objects.filter(
+        submission_id=OuterRef("submission_id"), revision=OuterRef("prior_revision"), action="submit",
+    ).order_by("-pk").values("created_at")[:1]
+    decisions = events.filter(action__in=("approve", "request_changes", "reject")).annotate(
+        prior_revision=F("revision") - 1,
+    ).annotate(submitted_at=Subquery(submit)).filter(
+        submitted_at__isnull=False, created_at__gte=F("submitted_at"),
+    )
+    totals = decisions.aggregate(
+        reviewed=Count("pk"),
+        approved=Count("pk", filter=Q(action="approve")),
+        returned=Count("pk", filter=Q(action="request_changes")),
+        rejected=Count("pk", filter=Q(action="reject")),
+        duration=Avg(ExpressionWrapper(F("created_at") - F("submitted_at"), output_field=DurationField())),
+    )
+    duration = totals.pop("duration")
+    totals["average_hours"] = round(duration.total_seconds() / 3600, 2) if duration is not None else None
+    totals["approval_rate"] = round(totals["approved"] * 100 / totals["reviewed"], 1) if totals["reviewed"] else None
+    return totals
+
+
+def timeline(submissions, events, period, start, end):
+    day = end.astimezone(REPORT_TZ).date()
+    monthly = period in ("year", "all")
+    first = start.astimezone(REPORT_TZ).date() if start else month_start(day, 11)
+    lower = datetime.combine(first, time.min, REPORT_TZ)
+    trunc = TruncMonth if monthly else TruncDay
+    created = submissions.filter(date_filter(lower, end)).order_by().annotate(
+        bucket=trunc("created_at", tzinfo=REPORT_TZ),
+    ).values("bucket").annotate(total=Count("pk"))
+    movements = events.filter(date_filter(lower, end), action__in=("submit", "publish")).order_by().annotate(
+        bucket=trunc("created_at", tzinfo=REPORT_TZ),
+    ).values("bucket", "action").annotate(total=Count("pk"))
+    rows = {}
+    cursor = first
+    while cursor <= day:
+        key = cursor.isoformat()
+        rows[key] = {"date": key, "created": 0, "submitted": 0, "published": 0}
+        cursor = month_start(cursor, -1) if monthly else cursor + timedelta(days=1)
+    for item in created:
+        key = item["bucket"].date().isoformat()
+        if key in rows:
+            rows[key]["created"] = item["total"]
+    for item in movements:
+        key = item["bucket"].date().isoformat()
+        if key in rows:
+            rows[key]["submitted" if item["action"] == "submit" else "published"] = item["total"]
+    return {"granularity": "month" if monthly else "day", "recent_only": period == "all", "rows": list(rows.values())}
+
+
+def report(request, queryset, *, admin, identity=None):
+    allowed = {"period", "page"}
+    if admin:
+        allowed |= {"auth_user_id", "contributors_page"}
+    if set(request.query_params) - allowed:
+        raise ValidationError({"filters": "Unsupported statistics filter."})
+    period = request.query_params.get("period", "month")
+    start, end = period_bounds(period, timezone.now())
+    page = page_number(request.query_params.get("page", "1"))
+    bounds = date_filter(start, end)
+    cohort = queryset.filter(bounds)
+    events = StaffSubmissionEvent.objects.filter(submission_id__in=queryset.values("pk"))
+    period_events = events.filter(bounds)
+    totals = cohort.aggregate(
+        created=Count("pk"),
+        new=Count("pk", filter=Q(target_post_id__isnull=True)),
+        revisions=Count("pk", filter=Q(target_post_id__isnull=False)),
+        manual=Count("pk", filter=Q(source="manual")),
+        json=Count("pk", filter=Q(source="json")),
+        zip=Count("pk", filter=Q(source="zip")),
+        unknown=Count("pk", filter=~Q(source__in=SOURCES)),
+    )
+    current = dict(queryset.order_by().values("status").annotate(total=Count("pk")).values_list("status", "total"))
+    cohort_states = dict(cohort.order_by().values("status").annotate(total=Count("pk")).values_list("status", "total"))
+    movements = dict(period_events.order_by().values("action").annotate(total=Count("pk")).values_list("action", "total"))
+    totals.update(period_events.aggregate(
+        unique_submitted=Count("submission_id", distinct=True, filter=Q(action="submit")),
+        published_new=Count("submission_id", distinct=True, filter=Q(action="publish", submission__target_post_id__isnull=True)),
+        published_revisions=Count("submission_id", distinct=True, filter=Q(action="publish", submission__target_post_id__isnull=False)),
+    ))
+    categories = list(cohort.order_by("category_slug").values("category_slug").annotate(
+        total=Count("pk"), new=Count("pk", filter=Q(target_post_id__isnull=True)),
+        revisions=Count("pk", filter=Q(target_post_id__isnull=False)),
+        published=Count("pk", filter=Q(status="published")),
+    ))
+    history = list(period_events.order_by("-created_at", "-pk").values(
+        "id", "submission_id", "submission__title", "submission__category_slug",
+        "submission__author_auth_id", "action", "revision", "created_at", "actor_auth_id",
+    )[(page - 1) * PAGE_SIZE:page * PAGE_SIZE])
+    if not admin:
+        for event in history:
+            event.pop("actor_auth_id")
+            event.pop("submission__author_auth_id")
+    result = {
+        "period": period, "timezone": "Asia/Kolkata", "start": start, "end": end,
+        "totals": totals, "current_status": {key: current.get(key, 0) for key in STATUSES},
+        "cohort_status": {key: cohort_states.get(key, 0) for key in STATUSES},
+        "movements": {key: movements.get(key, 0) for key in EVENT_ACTIONS},
+        "review": review_cycles(period_events), "categories": categories,
+        "timeline": timeline(queryset, events, period, start, end),
+        "activity": {"page": page, "page_size": PAGE_SIZE, "total": period_events.count(), "rows": history},
+    }
+    if admin:
+        result["identity"] = identity
+        if identity is not None:
+            profile = PortalStaff.objects.filter(pk=identity).first()
+            result["display_name"] = profile.display_name if profile else ""
+        else:
+            contributor_page = page_number(request.query_params.get("contributors_page", "1"))
+            # Keep authors with historical submissions even if their registry row is gone.
+            grouped = queryset.order_by("author_auth_id").values("author_auth_id").annotate(
+                total=Count("pk"),
+                created=Count("pk", filter=bounds),
+                published=Count("pk", filter=bounds & Q(status="published")),
+            )
+            rows = list(grouped[(contributor_page - 1) * PAGE_SIZE:contributor_page * PAGE_SIZE])
+            profiles = PortalStaff.objects.in_bulk([row["author_auth_id"] for row in rows])
+            for row in rows:
+                profile = profiles.get(row["author_auth_id"])
+                row["display_name"] = profile.display_name if profile else ""
+                row["configuration"] = ("configured_active" if profile.is_active else "inactive") if profile else "historical"
+            result["contributors"] = {"page": contributor_page, "page_size": PAGE_SIZE, "total": grouped.count(), "rows": rows}
+    return Response(result)
+
+
+class AdminStaffStatistics(PrivateAdminView):
+    def get(self, request):
+        identity = request.query_params.get("auth_user_id")
+        queryset = StaffSubmission.objects.all()
+        if identity is not None:
+            if not valid_identity(identity):
+                raise ValidationError({"auth_user_id": "Invalid staff identity."})
+            queryset = queryset.filter(author_auth_id=identity)
+        return report(request, queryset, admin=True, identity=identity)
+
+
+class StaffStatistics(PrivateStaffView):
+    def get(self, request):
+        access = current_staff(request)
+        if access is None:
+            raise PermissionDenied("Active staff access is required.")
+        staff, _, categories = access
+        queryset = StaffSubmission.objects.filter(author_auth_id=staff.auth_user_id, category_slug__in=categories)
+        return report(request, queryset, admin=False)

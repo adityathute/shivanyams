@@ -2399,6 +2399,7 @@ class StaffSubmission(TimestampedModel):
     slug = models.CharField(max_length=280)
     document = models.JSONField(default=dict)
     base_token = models.CharField(max_length=64, blank=True)
+    source = models.CharField(max_length=16, default="unknown")
     status = models.CharField(max_length=24, default="draft", db_index=True)
     revision = models.PositiveIntegerField(default=1)
     review_note = models.TextField(blank=True)

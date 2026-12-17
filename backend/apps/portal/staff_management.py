@@ -6,7 +6,7 @@ from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from .models import AdminIdentity, PortalStaff, PortalStaffAudit, Post
+from .models import AdminIdentity, PortalStaff, PortalStaffAudit, Post, StaffSubmission
 from .permissions import IsPortalAdmin
 from .staff_access import (
     STAFF_CATEGORIES,
@@ -86,7 +86,7 @@ class AdminStaffRegistry(PrivateAdminView):
                       .order_by().values("owner_auth_id").annotate(total=Count("pk"))
                       .values_list("owner_auth_id", "total"))
         return Response({
-            "phase": 4, "feature_access_enabled": False, "submission_workflow_enabled": True,
+            "phase": 5, "feature_access_enabled": False, "submission_workflow_enabled": True,
             "permissions": STAFF_PERMISSIONS, "categories": STAFF_CATEGORIES,
             "total": staff.count(), "configured_active": staff.filter(is_active=True).count(),
             "post_counts": Post.objects.filter(owner_auth_id__in=staff.values("auth_user_id")).aggregate(
@@ -97,6 +97,8 @@ class AdminStaffRegistry(PrivateAdminView):
                 published=Count("pk", filter=Q(status=Post.Status.PUBLISHED)),
                 returned=Count("pk", filter=Q(status=Post.Status.CHANGES_REQUESTED)),
             ),
+            "submission_counts": dict(StaffSubmission.objects.order_by().values("status")
+                                      .annotate(total=Count("pk")).values_list("status", "total")),
             "page": page, "page_size": PAGE_SIZE,
             "rows": [{**staff_row(row), "created_posts": counts.get(row.auth_user_id, 0)} for row in rows],
         })

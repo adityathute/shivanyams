@@ -4,7 +4,7 @@ from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from .models import PortalStaff, Post
+from .models import PortalStaff, Post, StaffSubmission
 from .permissions import IsPortalIdentity
 from .staff_access import (
     STAFF_CATEGORIES,
@@ -89,5 +89,8 @@ class StaffDashboard(PrivateStaffView):
             "display_name": staff.display_name,
             "configured_permissions": permissions, "categories": categories,
             "feature_access_enabled": False, "submission_workflow_enabled": True, "counts": counts,
+            "submission_counts": dict(StaffSubmission.objects.filter(
+                author_auth_id=staff.auth_user_id, category_slug__in=categories
+            ).order_by().values("status").annotate(total=Count("pk")).values_list("status", "total")),
             "page": page, "page_size": PAGE_SIZE, "total": posts.count(), "rows": rows,
         })

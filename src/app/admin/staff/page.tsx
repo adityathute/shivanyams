@@ -14,7 +14,7 @@ import "../../../styles/legacy/app/admin/staff/staff.css";
 type Grants = { is_active: boolean; permissions: string[]; categories: string[] };
 type Staff = Grants & { auth_user_id: string; display_name: string; created_posts: number };
 type Page<T> = { page: number; page_size: number; total: number; rows: T[] };
-type Registry = Page<Staff> & { configured_active: number; permissions: string[]; categories: string[]; post_counts: Record<string, number> };
+type Registry = Page<Staff> & { configured_active: number; permissions: string[]; categories: string[]; post_counts: Record<string, number>; submission_counts: Record<string, number> };
 type Creator = { owner_auth_id: string; display_name: string; staff_registered: boolean; total: number };
 type CreatorPost = { id: number; title_en: string; slug: string; category__slug: string; status: string; is_active: boolean; created_at: string };
 type Account = { auth_user_id: string; display_name: string; email: string; registered: boolean };
@@ -181,7 +181,7 @@ export default function StaffPage() {
   const metrics = [
     ["Total staff", data?.total], ["Configured active", data?.configured_active],
     ["Inactive staff", data ? data.total - data.configured_active : undefined],
-    ["Staff posts", counts?.total], ["Under review", counts?.pending], ["Published posts", counts?.published],
+    ["Staff posts", counts?.total], ["Under review", data?.submission_counts.pending_review ?? (data ? 0 : undefined)], ["Published submissions", data?.submission_counts.published ?? (data ? 0 : undefined)],
   ] as const;
 
   return (
@@ -193,6 +193,7 @@ export default function StaffPage() {
             <Link href="/admin" className="admin-secondary-button"><ArrowLeftIcon size={16} /><span>Back to dashboard</span></Link>
             <button type="button" className="admin-secondary-button" disabled={busy} onClick={() => setRevision(value => value + 1)}><RefreshIcon size={16} /><span>Refresh</span></button>
             <Link href="/admin/staff/review" className="admin-secondary-button">Review Queue</Link>
+            <Link href="/admin/staff/statistics" className="admin-secondary-button">Statistics</Link>
             <button type="button" className="admin-primary-button" disabled={busy || !data} onClick={() => openEditor()}><PlusIcon size={16} /> Add Staff</button>
           </div>
         </header>
@@ -212,7 +213,7 @@ export default function StaffPage() {
               {data.rows.length === 0 ? <div className="admin-empty">No staff on this page. Add an existing verified Auth account to get started.</div> :
                 <div className="admin-table-wrap staff-table-wrap" role="region" aria-label="Staff members" tabIndex={0}><table className="admin-post-table staff-table">
                   <thead><tr>{["Staff member", "Configuration", "Permissions", "Categories", "Created posts", "Actions"].map(value => <th key={value} scope="col">{value}</th>)}</tr></thead>
-                  <tbody>{data.rows.map(row => <tr key={row.auth_user_id}><td><strong>{identityLabel(row.display_name, row.auth_user_id)}</strong><small>{row.auth_user_id}</small></td><td><span className="staff-status" data-active={row.is_active}>{row.is_active ? "Configured active" : "Inactive"}</span></td><td>{row.permissions.length}</td><td>{row.categories.length}</td><td>{row.created_posts}</td><td><div className="staff-row-actions"><button type="button" className="admin-secondary-button" onClick={() => openEditor(row)}>Manage</button><button type="button" className="admin-secondary-button" onClick={() => viewPosts(row.auth_user_id, row.display_name)}>Posts</button><button type="button" className="admin-secondary-button" onClick={() => viewActivity(row.auth_user_id)}>Activity</button></div></td></tr>)}</tbody>
+                  <tbody>{data.rows.map(row => <tr key={row.auth_user_id}><td><strong>{identityLabel(row.display_name, row.auth_user_id)}</strong><small>{row.auth_user_id}</small></td><td><span className="staff-status" data-active={row.is_active}>{row.is_active ? "Configured active" : "Inactive"}</span></td><td>{row.permissions.length}</td><td>{row.categories.length}</td><td>{row.created_posts}</td><td><div className="staff-row-actions"><button type="button" className="admin-secondary-button" onClick={() => openEditor(row)}>Manage</button><button type="button" className="admin-secondary-button" onClick={() => viewPosts(row.auth_user_id, row.display_name)}>Posts</button><button type="button" className="admin-secondary-button" onClick={() => viewActivity(row.auth_user_id)}>Activity</button><Link className="admin-secondary-button" href={"/admin/staff/statistics?auth_user_id=" + encodeURIComponent(row.auth_user_id)}>Statistics</Link></div></td></tr>)}</tbody>
                 </table></div>}
               <Pagination page={data.page} total={data.total} onPage={setStaffPage} />
             </>}

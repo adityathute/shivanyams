@@ -113,7 +113,7 @@ def record(submission, request, action, note=""):
 def row(item, detail=False):
     result = {
         "id": item.pk, "author_auth_id": item.author_auth_id, "category": item.category_slug,
-        "title": item.title, "slug": item.slug, "status": item.status, "revision": item.revision,
+        "title": item.title, "slug": item.slug, "status": item.status, "revision": item.revision, "source": item.source,
         "target_post_id": item.target_post_id, "published_post_id": item.published_post_id,
         "review_note": item.review_note, "reviewed_by_auth_id": item.reviewed_by_auth_id,
         "updated_at": item.updated_at,
@@ -137,12 +137,12 @@ def listing(request, queryset):
                      "rows": [row(item) for item in rows]})
 
 
-def create_submission(request, document, staff, categories, target=None):
+def create_submission(request, document, staff, categories, target=None, source="manual"):
     category, writer = validate_document(request, document, categories, target)
     submission = StaffSubmission.objects.create(
         author_auth_id=staff.auth_user_id, target_post_id=target.pk if target else None,
         category_slug=category.slug, title=writer.validated_data["title_en"], slug=writer.validated_data["slug"],
-        document=document, base_token=target_state(target) if target else "",
+        document=document, base_token=target_state(target) if target else "", source=source,
     )
     record(submission, request, "created")
     return submission
@@ -189,7 +189,7 @@ class StaffSubmissionImport(PrivateStaffView):
         rows = []
         seen = set()
         for document in documents:
-            item = create_submission(request, document, staff, categories)
+            item = create_submission(request, document, staff, categories, source="zip" if upload is not None else "json")
             key = item.slug.casefold()
             if key in seen:
                 raise ValidationError({"slug": "Duplicate slug in batch."})

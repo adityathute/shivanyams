@@ -11,7 +11,7 @@ import "../../styles/legacy/app/admin/admin.css";
 import "../../styles/legacy/app/staff/staff-dashboard.css";
 
 type PostRow = { id: number; title_en: string; slug: string; category__slug: string; status: string; is_active: boolean; updated_at: string };
-type Dashboard = { display_name: string; configured_permissions: string[]; categories: string[]; feature_access_enabled: false; submission_workflow_enabled: boolean; counts: Record<string, number>; total: number; page: number; page_size: number; rows: PostRow[] };
+type Dashboard = { display_name: string; configured_permissions: string[]; categories: string[]; feature_access_enabled: false; submission_workflow_enabled: boolean; counts: Record<string, number>; submission_counts: Record<string, number>; total: number; page: number; page_size: number; rows: PostRow[] };
 type Result = { key: string; data: Dashboard | null; denied: boolean; error: string };
 
 const STATUS_OPTIONS = ["all", "draft", "pending_review", "changes_requested", "approved", "published", "rejected", "archived"];
@@ -70,7 +70,7 @@ function Workspace({ accountId }: { accountId: string }) {
   const current = result?.key === key ? result : null;
   const data = current?.data;
   const last = data ? Math.max(1, Math.ceil(data.total / data.page_size)) : 1;
-  const metrics = [["Total posts", "total"], ["Drafts", "draft"], ["Under review", "pending_review"], ["Approved", "approved"], ["Changes requested", "changes_requested"], ["Published", "published"]];
+  const metrics = [["Total submissions", "total"], ["Drafts", "draft"], ["Under review", "pending_review"], ["Approved", "approved"], ["Changes requested", "changes_requested"], ["Published submissions", "published"]];
   const reset = () => { setSearch(""); setSubmittedSearch(""); setCategory("all"); setStatus("all"); setPage(1); setRevision(value => value + 1); };
   return <main className="admin-page staff-workspace">
     <div className="admin-shell">
@@ -89,9 +89,9 @@ function Workspace({ accountId }: { accountId: string }) {
             {data.submission_workflow_enabled && data.configured_permissions.includes("posts.import") && <Link href="/staff/submissions?import=1" className="admin-secondary-button"><UploadIcon size={16} /> Import Post</Link>}
             {data.configured_permissions.includes("content_hub.access") && <button type="button" className="admin-secondary-button" disabled title="Staff Content Hub access is not enabled"><FolderOpenIcon size={16} /> Content Hub</button>}
           </div>
-          <p className="staff-workspace-note">All new content and revisions are private submissions. Only administrators can approve and publish. <Link href="/staff/submissions">My submissions and review feedback</Link></p>
-          <section className="staff-workspace-metrics" aria-label="My post statistics">
-            {metrics.map(([name, value]) => <div key={value}><span>{name}</span><strong>{data.counts[value] ?? 0}</strong></div>)}
+          <p className="staff-workspace-note">All new content and revisions are private submissions. Only administrators can approve and publish. <Link href="/staff/submissions">My submissions and review feedback</Link> · <Link href="/staff/statistics">My Statistics</Link></p>
+          <section className="staff-workspace-metrics" aria-label="My submission statistics">
+            {metrics.map(([name, value]) => <div key={value}><span>{name}</span><strong>{value === "total" ? Object.values(data.submission_counts).reduce((sum, count) => sum + count, 0) : data.submission_counts[value] ?? 0}</strong></div>)}
           </section>
           <section className="admin-post-panel staff-workspace-posts">
             <div className="admin-panel-heading"><div><h2>My Posts</h2><p>Original posts in your currently allowed categories.</p></div><strong>{data.total} matching</strong></div>

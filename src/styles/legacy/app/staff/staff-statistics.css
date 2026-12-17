@@ -1,0 +1,39 @@
+/* Private contribution reports use the existing admin layout. */
+.staff-statistics .admin-shell { min-width: 0; }
+.staff-statistics .admin-shell > .admin-post-panel { margin-top: 14px; }
+.staff-statistics .staff-stat-actions > :is(a,button) { min-height: 40px; gap: 8px; box-sizing: border-box; }
+.staff-statistics .staff-stat-period { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin: 12px 0; font-size: 13px; }
+.staff-statistics .staff-stat-period select { min-height: 40px; padding: 8px 12px; border: 1px solid #dbe4f0; border-radius: 7px; background: #fff; color: #132642; font: inherit; }
+.staff-statistics .staff-stat-period small, .staff-statistics .staff-stat-note { color: #64748b; font-size: 12px; line-height: 1.6; }
+.staff-statistics .staff-stat-note { margin: 0; padding: 0 16px 14px; }
+.staff-statistics .staff-stat-metrics { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 10px; padding: 14px 16px; }
+.staff-statistics .staff-stat-metrics > div { display: grid; gap: 8px; min-width: 0; padding: 14px 8px; border: 1px solid #e1e8f2; border-radius: 8px; background: #fff; text-align: center; }
+.staff-statistics .staff-stat-metrics span { color: #64748b; font-size: 12px; }
+.staff-statistics .staff-stat-metrics strong { color: #132642; font-size: 23px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.staff-statistics .admin-table-wrap { max-width: 100%; overflow-x: auto; }
+.staff-statistics .admin-post-table { min-width: 520px; }
+.staff-statistics .admin-post-table :is(th,td):first-child { text-align: left; max-width: 300px; white-space: normal; overflow-wrap: anywhere; }
+.staff-statistics .admin-post-table td small { display: block; color: #64748b; margin-top: 4px; }
+.staff-statistics .staff-stat-legend { display: flex; flex-wrap: wrap; gap: 14px; padding: 14px 16px 0; font-size: 12px; }
+.staff-statistics .staff-stat-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.staff-statistics .staff-stat-legend span::before { content: ""; width: 9px; height: 9px; border-radius: 2px; background: var(--series); }
+.staff-statistics [data-kind="created"] { --series: #2563eb; }
+.staff-statistics [data-kind="submitted"] { --series: #94a3b8; }
+.staff-statistics [data-kind="published"] { --series: #16a34a; }
+.staff-statistics .staff-stat-timeline { display: grid; gap: 10px; padding: 14px 16px; }
+.staff-statistics .staff-stat-bucket { display: grid; grid-template-columns: 74px minmax(0,1fr); align-items: center; gap: 8px; font-size: 12px; }
+.staff-statistics .staff-stat-bucket > div { display: grid; gap: 4px; }
+.staff-statistics .staff-stat-bar-row { display: grid; grid-template-columns: minmax(0,1fr) 48px; align-items: center; gap: 8px; }
+.staff-statistics .staff-stat-track { height: 7px; border-radius: 4px; background: #f1f5f9; overflow: hidden; }
+.staff-statistics .staff-stat-track span { display: block; height: 100%; background: var(--series); border-radius: 4px; }
+.staff-statistics .staff-stat-bar-row small { font-variant-numeric: tabular-nums; text-align: right; }
+@media (max-width: 800px) { .staff-statistics .staff-stat-metrics { grid-template-columns: repeat(3,minmax(0,1fr)); } }
+@media (max-width: 620px) {
+  .staff-statistics .staff-stat-actions { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); width: 100%; }
+  .staff-statistics .staff-stat-actions > :is(a,button) { width: 100%; min-width: 0; font-size: 12px; padding: 8px 5px; }
+  .staff-statistics .staff-stat-period { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); }
+  .staff-statistics .staff-stat-period small { grid-column: 1 / -1; }
+  .staff-statistics .staff-stat-metrics { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; padding: 12px; }
+  .staff-statistics .staff-stat-metrics strong { font-size: 20px; }
+  .staff-statistics .staff-stat-metrics span { font-size: 11px; }
+}

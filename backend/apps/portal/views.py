@@ -768,7 +768,7 @@ class AdminPostListing(APIView):
         ).select_related("category").only(
             "id", "slug", "title_en", "title_mr", "category", "status",
             "published_at", "created_at", "updated_at", "views_count",
-            ""unique_visitors_count", "is_active", "author_label", "owner_auth_id",
+            "unique_visitors_count", "is_active", "author_label", "owner_auth_id",
         ).order_by("-published_at", "-created_at", "-pk")
         posts = list(posts)
         rows = AdminPostListingSerializer(posts, many=True).data

@@ -353,3 +353,24 @@ class StaffSubmissionTests(APITestCase):
         self.assertEqual(result.data["document"]["post"]["summary_en"], "New live summary")
         self.assertEqual(result.data["title"], "Staff title")
         self.assertTrue(StaffSubmissionEvent.objects.filter(submission_id=item["id"], action="approve").exists())
+
+
+    def test_approve_and_publish_is_atomic_and_keeps_version(self):
+        item = self.create()
+        submitted = self.act(item, "submit").data
+        published = self.act(submitted, "approve_publish", admin=True)
+        self.assertEqual(published.status_code, 200, published.data)
+        self.assertEqual(published.data["status"], "published")
+        self.assertEqual(published.data["content_version"], submitted["content_version"])
+        self.assertEqual(list(StaffSubmissionEvent.objects.filter(submission_id=item["id"]).order_by("pk").values_list("action", flat=True)),
+                         ["created", "submit", "approve", "publish"])
+
+    def test_reopen_approval_requires_fresh_review(self):
+        item = self.create()
+        approved = self.act(self.act(item, "submit").data, "approve", admin=True).data
+        reopened = self.act(approved, "reopen", admin=True, note="Review again")
+        self.assertEqual(reopened.status_code, 200, reopened.data)
+        self.assertEqual(reopened.data["status"], "pending_review")
+        self.assertEqual(reopened.data["content_version"], approved["content_version"])
+        self.assertEqual(self.act(reopened.data, "publish", admin=True).status_code, 400)
+        self.assertEqual(self.act(reopened.data, "approve", admin=True).status_code, 200)

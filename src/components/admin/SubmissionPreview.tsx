@@ -17,7 +17,7 @@ import { RevisionConflict, type Conflict } from "./RevisionConflict";
 import { safeDashboardReturn } from "../../lib/preview-navigation";
 
 const types: Record<CategorySlug, ItemType> = { jobs:"job",schemes:"scheme",exams:"examination","admit-cards":"admit",results:"result",guides:"guide",videos:"video",tools:"tool" };
-type PreviewActions = {can_edit?: boolean; can_submit?: boolean; can_approve?: boolean; can_publish?: boolean; can_rebase?: boolean; revision?: number};
+type PreviewActions = {can_edit?: boolean; can_submit?: boolean; can_approve?: boolean; can_approve_publish?: boolean; can_publish?: boolean; can_rebase?: boolean; revision?: number};
 type PreviewResult = {key:string;category?:CategorySlug;item?:Item;status?:string;actions?:PreviewActions;error?:string;version?:string;liveVersion?:string|null;historical?:boolean;conflict?:Conflict|null;adminPending?:boolean;pendingAdminId?:number|null};
 
 export function SubmissionPreview({kind,id,admin=false}:{kind:string;id:string;admin?:boolean}) {
@@ -30,7 +30,7 @@ export function SubmissionPreview({kind,id,admin=false}:{kind:string;id:string;a
   const [result,setResult] = useState<PreviewResult|null>(null);
   const [refresh,setRefresh] = useState(0);
   const [busy,setBusy] = useState(false);
-  const [confirmation,setConfirmation] = useState<"submit"|"approve"|"publish"|null>(null);
+  const [confirmation,setConfirmation] = useState<"submit"|"approve"|"publish"|"approve_publish"|null>(null);
   const [actionError,setActionError] = useState("");
   const eventId=searchParams.get("event");
   const key = kind + ":" + id + ":" + userId + ":" + refresh + ":" + (eventId||"");
@@ -55,13 +55,13 @@ export function SubmissionPreview({kind,id,admin=false}:{kind:string;id:string;a
     void load(); return () => controller.abort();
   },[loading,permitted,kind,id,key,router,admin,dashboard,endpoint,eventId]);
   const current = result?.key === key ? result : null;
-  async function act(action:"submit"|"approve"|"publish") {
+  async function act(action:"submit"|"approve"|"publish"|"approve_publish") {
     if (busy || current?.actions?.revision === undefined) return;
     setConfirmation(null);
     setBusy(true);setActionError("");
     try {
-      const response = await adminFetch(API_URL + endpoint + "/",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({action,revision:current.actions.revision,...(action==="publish" && current.pendingAdminId ? {preserve_admin_draft:current.pendingAdminId}: {})})});
-      if (!response.ok) throw new Error("Action unavailable. Refresh the preview and check the current status.");
+      const response = await adminFetch(API_URL + endpoint + "/",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({action,revision:current.actions.revision,...(["publish","approve_publish"].includes(action) && current.pendingAdminId ? {preserve_admin_draft:current.pendingAdminId}: {})})});
+      if (!response.ok) {const data=await response.json().catch(()=>({}));throw new Error(typeof data.detail==="string"?data.detail:"Action unavailable. Refresh the preview and check the current status.");}
       setRefresh(value=>value+1);
     } catch(error) {setActionError(error instanceof Error ? error.message : "Action failed.");}
     finally {setBusy(false);}
@@ -93,6 +93,7 @@ export function SubmissionPreview({kind,id,admin=false}:{kind:string;id:string;a
       {admin ? <>
         {!current.historical && ["pending_review","approved"].includes(current.status ?? "") && <Link className="portal-preview-button" href={dashboard + "?submission=" + id}>Review Submission</Link>}
         {actions.can_approve && <button className="portal-preview-button primary" type="button" disabled={busy} onClick={()=>setConfirmation("approve")}>Approve</button>}
+        {actions.can_approve_publish && <button className="portal-preview-button primary" type="button" disabled={busy} onClick={()=>setConfirmation("approve_publish")}>Approve &amp; Publish</button>}
         {actions.can_publish && <button className="portal-preview-button primary" type="button" disabled={busy} onClick={()=>setConfirmation("publish")}>Publish</button>}
       </> : <>
         {actions.can_edit && <Link className="portal-preview-button" href={editHref}>{current.status === "pending_review" ? "Withdraw & Edit" : "Edit Post"}</Link>}
@@ -100,5 +101,5 @@ export function SubmissionPreview({kind,id,admin=false}:{kind:string;id:string;a
       </>}
       {actionError && <span className="portal-preview-error" role="alert">{actionError}</span>}
     </div>
-  }/><ConfirmDialog open={confirmation!==null} title={confirmation==="submit"?"Submit for review?":confirmation==="approve"?"Approve revision?":"Publish revision?"} message={confirmation==="submit"?"Submit this saved draft for administrator review?":confirmation==="approve"?"Approve this exact submitted version?":current.pendingAdminId?"Publish this approved revision? The competing administrator draft will remain in history for later restoration and comparison.":"Publish this approved submission to the public website?"} confirmText={confirmation==="submit"?"Submit":confirmation==="approve"?"Approve":"Publish"} cancelText="Cancel" loading={busy} onCancel={()=>setConfirmation(null)} onConfirm={()=>{if(confirmation)void act(confirmation);}}/></>;
+  }/><ConfirmDialog open={confirmation!==null} title={confirmation==="submit"?"Submit for review?":confirmation==="approve"?"Approve revision?":confirmation==="approve_publish"?"Approve and publish revision?":"Publish revision?"} message={confirmation==="submit"?"Submit this saved draft for administrator review?":confirmation==="approve"?"Approve this exact submitted version?":current.pendingAdminId?"Publish this approved revision? The competing administrator draft will remain in history for later restoration and comparison.":"Publish this approved submission to the public website?"} confirmText={confirmation==="submit"?"Submit":confirmation==="approve"?"Approve":confirmation==="approve_publish"?"Approve & Publish":"Publish"} cancelText="Cancel" loading={busy} onCancel={()=>setConfirmation(null)} onConfirm={()=>{if(confirmation)void act(confirmation);}}/></>;
 }

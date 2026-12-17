@@ -194,6 +194,7 @@ def row(item, detail=False, names=None, targets=None):
     }
     if detail:
         result["document"] = item.document
+        result["revision_conflict"] = revision_conflict(item, target) if item.target_post_id else None
         result["events"] = list(item.events.order_by("-pk").values("id", "actor_auth_id", "action", "revision", "note", "created_at", "content_major", "content_minor")[:50])
         event_names = author_names({event["actor_auth_id"]: "" for event in result["events"]})
         for event in result["events"]:
@@ -203,11 +204,23 @@ def row(item, detail=False, names=None, targets=None):
     return result
 
 
-def listing(request, queryset):
+def listing(request, queryset, *, admin=False):
     page = page_number(request.query_params.get("page", "1"))
     state = request.query_params.get("status", "all")
     if state not in ("all", *STATUSES):
         raise ValidationError({"status": "Invalid submission status."})
+    if admin:
+        author = request.query_params.get("author", "").strip()
+        query = request.query_params.get("q", "").strip()
+        category = request.query_params.get("category", "").strip()
+        if len(author) > 128 or len(query) > 200 or len(category) > 160:
+            raise ValidationError({"detail": "Review filter is too long."})
+        if author:
+            queryset = queryset.filter(author_auth_id=author)
+        if query:
+            queryset = queryset.filter(Q(title__icontains=query) | Q(slug__icontains=query))
+        if category:
+            queryset = queryset.filter(category_slug=category)
     counts = dict(queryset.order_by().values("status").annotate(total=Count("pk")).values_list("status", "total"))
     if state != "all":
         queryset = queryset.filter(status=state)
@@ -355,7 +368,7 @@ def submission_preview_payload(item, category, request):
     target = Post.objects.filter(pk=target_id).first() if target_id else None
     payload["live_version"] = live_label(target)
     if event:
-        payload.update(historical=True, status={"created": "draft", "save": "draft", "submit": "pending_review", "approve": "approved", "request_changes": "changes_requested", "publish": "published", "reject": "rejected", "discard": "rejected", "withdraw": "draft", "rebase": "draft"}.get(event.action, "draft"))
+        payload.update(historical=True, status={"created": "draft", "save": "draft", "submit": "pending_review", "approve": "approved", "request_changes": "changes_requested", "publish": "published", "reject": "rejected", "discard": "rejected", "withdraw": "draft", "rebase": "draft", "reopen": "pending_review"}.get(event.action, "draft"))
     return payload
 
 
@@ -377,6 +390,7 @@ class AdminStaffSubmissionPreview(PrivateAdminView):
         payload["preview_actions"] = {
             "can_edit": False, "can_submit": False, "revision": item.revision,
             "can_approve": not conflict and item.status == "pending_review",
+            "can_approve_publish": not conflict and item.status == "pending_review",
             "can_publish": not conflict and item.status == "approved",
         }
         return Response(payload)
@@ -555,7 +569,7 @@ class StaffSubmissionDetail(PrivateStaffView):
 
 class AdminStaffSubmissions(PrivateAdminView):
     def get(self, request):
-        return listing(request, StaffSubmission.objects.all())
+        return listing(request, StaffSubmission.objects.all(), admin=True)
 
 
 def publish(request, item):
@@ -609,7 +623,12 @@ def publish(request, item):
 
 class AdminStaffSubmissionDetail(PrivateAdminView):
     def get(self, request, pk):
-        return Response(row(get_object_or_404(StaffSubmission, pk=pk), True))
+        item = get_object_or_404(StaffSubmission, pk=pk)
+        result = row(item, True)
+        target = Post.objects.filter(pk=item.target_post_id).first() if item.target_post_id else None
+        pending = pending_version(target) if target and target.status == Post.Status.PUBLISHED else None
+        result["pending_admin_version_id"] = pending.pk if pending else None
+        return Response(result)
 
     def patch(self, request, pk):
         try:
@@ -619,13 +638,15 @@ class AdminStaffSubmissionDetail(PrivateAdminView):
                 if set(request.data) - {"revision", "action", "note", "preserve_admin_draft"}:
                     raise ValidationError({"detail": "Invalid review fields."})
                 action = request.data.get("action")
-                if "preserve_admin_draft" in request.data and (action != "publish" or type(request.data["preserve_admin_draft"]) is not int):
+                if "preserve_admin_draft" in request.data and (action not in ("publish", "approve_publish") or type(request.data["preserve_admin_draft"]) is not int):
                     raise ValidationError({"detail": "Invalid draft preservation confirmation."})
                 note = request.data.get("note", "")
                 if not isinstance(note, str) or len(note) > 4000:
                     raise ValidationError({"note": "Review note must be at most 4000 characters."})
                 transitions = {
                     ("pending_review", "approve"): "approved",
+                    ("pending_review", "approve_publish"): "published",
+                    ("approved", "reopen"): "pending_review",
                     ("pending_review", "request_changes"): "changes_requested",
                     ("pending_review", "reject"): "rejected",
                     ("approved", "request_changes"): "changes_requested",
@@ -634,9 +655,9 @@ class AdminStaffSubmissionDetail(PrivateAdminView):
                 next_status = transitions.get((item.status, action)) if isinstance(action, str) else None
                 if not next_status:
                     raise ValidationError({"action": "Invalid review transition."})
-                if action in ("request_changes", "reject") and not note.strip():
+                if action in ("request_changes", "reject", "reopen") and not note.strip():
                     raise ValidationError({"note": "Provide feedback for the staff member."})
-                if action == "approve":
+                if action in ("approve", "approve_publish"):
                     if item.target_post_id:
                         target = get_object_or_404(Post.objects.select_for_update().select_related("category"), pk=item.target_post_id)
                         if target_state(target) != item.base_token:
@@ -644,7 +665,14 @@ class AdminStaffSubmissionDetail(PrivateAdminView):
                     submitted = item.events.filter(action="submit", revision=item.revision).first()
                     if submitted is None or submitted.document != item.document:
                         raise ValidationError({"detail": "Submitted snapshot no longer matches. Request a new submission."})
-                if action == "publish":
+                if action == "approve_publish":
+                    item.status = "approved"
+                    item.reviewed_by_auth_id = str(request.user.id)
+                    item.review_note = note.strip()
+                    item.revision += 1
+                    item.save()
+                    record(item, request, "approve", note.strip())
+                if action in ("publish", "approve_publish"):
                     post = publish(request, item)
                     item.published_post_id = post.pk
                 else:
@@ -652,8 +680,12 @@ class AdminStaffSubmissionDetail(PrivateAdminView):
                     item.review_note = note.strip()
                 item.status = next_status
                 item.revision += 1
+                if action == "reopen":
+                    item.reviewed_by_auth_id = ""
                 item.save()
-                record(item, request, action, note.strip())
+                record(item, request, "publish" if action == "approve_publish" else action, note.strip())
+                if action == "reopen":
+                    record(item, request, "submit", "Reopened for administrator review.")
                 return Response(row(item, True))
         except IntegrityError as exc:
             raise ValidationError({"detail": "Publication conflicts with existing content. Review again."}) from exc

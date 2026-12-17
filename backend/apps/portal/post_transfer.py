@@ -481,13 +481,13 @@ class PostTransferImport(APIView):
         return Response({"valid": True, **result, "review_token": token}, status=status.HTTP_200_OK if validate_only else status.HTTP_201_CREATED)
 
 
-def export_post_payload(post):
+def export_post_payload(post, *, include_pending=True):
     kind = post.category.slug
     schema = contract(kind)
     data = dict(PostWriteSerializer(post).data)
     published_number = max(post.versions.filter(is_published=True).values_list("version_number", flat=True), default=0)
     pending = post.versions.filter(is_published=False, version_number__gt=published_number).order_by("-version_number").first()
-    if pending:
+    if include_pending and pending:
         data.update(pending.payload)
     relations = []
     for row in data.get("related_posts", []):

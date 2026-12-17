@@ -19,3 +19,9 @@ export function staffFirstName(displayName: string) {
   const first = displayName.trim().split(/\s+/)[0] || "";
   return first ? first.charAt(0).toLocaleUpperCase() + first.slice(1) : "";
 }
+
+export function staffGreeting(hour: number) {
+  if (hour < 12) return "Good morning";
+  if (hour < 17) return "Good afternoon";
+  return "Good evening";
+}

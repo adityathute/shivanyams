@@ -1,36 +1,26 @@
-/* Staff layout only. Shared cards, tables, badges, filters and buttons use admin.css. */
+/* Staff layout reuses admin.css; only navigation grouping is staff-specific. */
 .staff-workspace .admin-shell { min-width: 0; }
-.staff-workspace .staff-workspace-header { flex-direction: row; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
-.staff-workspace .staff-workspace-header h1 { margin: 0; min-width: 0; overflow-wrap: anywhere; }
-.staff-workspace .staff-workspace-header > button { flex: 0 0 36px; width: 36px; height: 36px; min-height: 36px; padding: 0; margin-left: auto; }
-.staff-workspace .staff-workspace-navigation { display: grid; gap: 8px; margin-bottom: 18px; }
-.staff-workspace .staff-workspace-feature-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.staff-workspace .staff-workspace-header { align-items: flex-end; }
+.staff-workspace .staff-workspace-header h1 { overflow-wrap: anywhere; }
+.staff-workspace .staff-workspace-navigation, .staff-workspace .staff-workspace-feature-row, .staff-workspace .staff-workspace-feature-links, .staff-workspace .staff-workspace-create-row { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 10px; }
 .staff-workspace .staff-workspace-features { min-width: 0; }
-.staff-workspace .staff-workspace-feature-links { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
 .staff-workspace .staff-workspace-feature-dropdown { display: none; }
-.staff-workspace .staff-workspace-create-row { display: flex; justify-content: flex-end; gap: 8px; }
 .staff-workspace .staff-workspace-navigation :is(a,button) { gap: 6px; min-height: 40px; box-sizing: border-box; }
-.staff-workspace .staff-workspace-metrics { grid-template-columns: repeat(6,minmax(0,1fr)); }
-.staff-workspace .staff-workspace-posts { margin-top: 14px; }
-.staff-workspace .staff-workspace-filters { grid-template-columns: minmax(180px,1fr) minmax(130px,auto) minmax(130px,auto) auto; }
+.staff-workspace .staff-workspace-posts { margin-top: 0; }
 .staff-workspace .staff-workspace-table { max-width: 100%; overflow-x: auto; }
-.staff-workspace .staff-workspace-table table { min-width: 850px; }
-.staff-workspace .staff-search-submit { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 30px; height: 30px; padding: 0; border: 0; background: transparent; color: #36506f; cursor: pointer; }
-@media (max-width: 1100px) {
-  .staff-workspace .staff-workspace-metrics { grid-template-columns: repeat(3,minmax(0,1fr)); }
-}
-@media (max-width: 650px) {
-  .staff-workspace .staff-workspace-header { flex-direction: row; align-items: center; }
-  .staff-workspace .staff-workspace-header h1 { font-size: 23px; }
+.staff-workspace .staff-import-action { color: #075be8; border-color: #075be8; background: #f1f6ff; }
+@media (max-width: 767px) {
+  .staff-workspace .staff-workspace-header { flex-direction: column; align-items: stretch; gap: 12px; }
+  .staff-workspace .staff-workspace-navigation { display: grid; width: 100%; gap: 8px; }
   .staff-workspace .staff-workspace-feature-row, .staff-workspace .staff-workspace-create-row { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
-  .staff-workspace .staff-workspace-create-row[data-single="true"] { grid-template-columns: minmax(0,1fr); }
+  .staff-workspace .staff-statistics-action { grid-column: 1; grid-row: 1; }
+  .staff-workspace .staff-workspace-features { grid-column: 2; grid-row: 1; }
+  .staff-workspace .staff-add-action { grid-column: 1; grid-row: 1; }
+  .staff-workspace .staff-import-action { grid-column: 2; grid-row: 1; }
+  .staff-workspace .staff-workspace-create-row[data-single="true"] > a { grid-column: 1 / -1; }
   .staff-workspace .staff-workspace-feature-links > a, .staff-workspace .staff-workspace-create-row > a, .staff-workspace .staff-statistics-action, .staff-workspace .staff-workspace-feature-dropdown .dropdownTrigger { width: 100%; min-width: 0; height: 40px; padding: 8px 5px; font-size: 11px; white-space: nowrap; }
   .staff-workspace .staff-workspace-features[data-multiple="true"] .staff-workspace-feature-links { display: none; }
   .staff-workspace .staff-workspace-features[data-multiple="true"] .staff-workspace-feature-dropdown { display: block; }
   .staff-workspace .staff-workspace-feature-dropdown .dropdownContent { right: 0; left: auto; }
-  .staff-workspace .staff-workspace-metrics { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px; }
-  .staff-workspace .staff-workspace-metrics .admin-stat-card { min-height: 86px; padding: 10px 7px; gap: 6px; }
-  .staff-workspace .staff-workspace-metrics .admin-stat-card > span { font-size: 10px; }
-  .staff-workspace .staff-workspace-metrics .admin-stat-card > strong { font-size: 21px; }
-  .staff-workspace .staff-workspace-filters { grid-template-columns: minmax(0,1fr) auto; }
+  .staff-workspace .admin-selection-toolbar[data-has-selection="false"] .admin-selection-actions { display: none; }
 }

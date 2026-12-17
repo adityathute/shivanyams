@@ -235,6 +235,27 @@ class StaffRevisionTargets(PrivateStaffView):
         return Response({"rows": rows, "page": page, "page_size": PAGE_SIZE, "total": posts.count()})
 
 
+class StaffOwnPostExport(PrivateStaffView):
+    """Export only owned posts, not unpublished administrator versions."""
+
+    @transaction.atomic
+    def post(self, request):
+        staff, _, categories = access(request, "posts.export")
+        data = request.data
+        if not isinstance(data, dict) or set(data) != {"ids"}:
+            raise ValidationError({"ids": "Select valid own post IDs."})
+        ids = data["ids"]
+        if not isinstance(ids, list) or not 1 <= len(ids) <= 50 or any(type(pk) is not int or pk <= 0 for pk in ids):
+            raise ValidationError({"ids": "Select 1–50 valid own post IDs."})
+        posts = list(Post.objects.filter(
+            pk__in=ids, owner_auth_id=staff.auth_user_id,
+            category__slug__in=categories, category__is_active=True,
+        ).select_related("category").order_by("pk"))
+        if len(posts) != len(set(ids)):
+            raise PermissionDenied("One or more selected posts are not accessible.")
+        return Response({"documents": [export_post_payload(post, include_pending=False) for post in posts]})
+
+
 class StaffSubmissionExport(PrivateStaffView):
     def get(self, request, pk):
         staff, _, categories = access(request, "posts.export")

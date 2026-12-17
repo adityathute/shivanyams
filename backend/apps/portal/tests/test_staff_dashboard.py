@@ -1,4 +1,7 @@
+from datetime import timedelta
+
 from django.urls import reverse
+from django.utils import timezone
 from rest_framework.test import APITestCase
 
 from apps.portal.authentication import ExternalAuthUser
@@ -96,3 +99,29 @@ class StaffDashboardTests(APITestCase):
         self.assertEqual(response.status_code, 200)
         self.assertFalse(response.data["tracked"])
         self.assertFalse(WebsiteView.objects.exists())
+
+    def test_admin_style_filters_and_page_sizes_are_scoped(self):
+        self.login()
+        recent = Post.objects.create(category=self.jobs, owner_auth_id="staff-1", slug="recent", title_en="A recent", is_active=False)
+        Post.objects.filter(pk=self.own.pk).update(updated_at=timezone.now() - timedelta(days=40))
+        endpoint = reverse("staff-dashboard")
+        response = self.client.get(endpoint, {"active": "inactive", "changed": "7", "sort": "title", "page_size": "10"})
+        self.assertEqual(response.status_code, 200, response.data)
+        self.assertEqual([row["id"] for row in response.data["rows"]], [recent.pk])
+        self.assertEqual(response.data["page_size"], 10)
+        self.assertEqual(response.data["counts"]["total"], 2)
+        for params in ({"active": "bad"}, {"changed": "2"}, {"sort": "bad"}, {"page_size": "1000"}):
+            self.assertEqual(self.client.get(endpoint, params).status_code, 400)
+
+    def test_own_post_export_requires_permission_and_scope(self):
+        self.login()
+        endpoint = reverse("staff-own-post-export")
+        self.assertEqual(self.client.post(endpoint, {"ids": [self.own.pk]}, format="json").status_code, 403)
+        PortalStaff.objects.filter(pk="staff-1").update(permissions=["posts.export"])
+        response = self.client.post(endpoint, {"ids": [self.own.pk]}, format="json")
+        self.assertEqual(response.status_code, 200, response.data)
+        self.assertEqual(response.data["documents"][0]["post"]["slug"], self.own.slug)
+        other = Post.objects.get(slug="other-draft")
+        self.assertEqual(self.client.post(endpoint, {"ids": [self.own.pk, other.pk]}, format="json").status_code, 403)
+        exam = Post.objects.get(slug="unpermitted-exam")
+        self.assertEqual(self.client.post(endpoint, {"ids": [exam.pk]}, format="json").status_code, 403)

@@ -1,4 +1,6 @@
 """Staff workspace and verified identity checks; live Post writes remain admin-only."""
+from datetime import timedelta
+
 from django.db import transaction
 from django.db.models import Count, Q
 from django.utils import timezone
@@ -91,12 +93,21 @@ class StaffDashboard(PrivateStaffView):
         if access is None:
             raise PermissionDenied("Active staff access is required.")
         staff, permissions, categories = access
-        if set(request.query_params) - {"page", "q", "status", "category"}:
+        if set(request.query_params) - {"page", "page_size", "q", "status", "category", "active", "changed", "sort"}:
             raise ValidationError({"filters": "Unsupported staff dashboard filter."})
         page = page_number(request.query_params.get("page", "1"))
         term = request.query_params.get("q", "").strip()
         status = request.query_params.get("status", "all")
         category = request.query_params.get("category", "all")
+        active = request.query_params.get("active", "all")
+        changed = request.query_params.get("changed", "all")
+        sort = request.query_params.get("sort", "updated")
+        size = request.query_params.get("page_size", str(PAGE_SIZE))
+        orders = {"updated": ("-updated_at", "-pk"), "updated_oldest": ("updated_at", "pk"),
+                  "newest": ("-published_at", "-pk"), "oldest": ("published_at", "pk"), "title": ("title_en", "pk")}
+        if active not in ("all", "active", "inactive") or changed not in ("all", "1", "7", "30") or sort not in orders or size not in ("10", "15", "25", "50"):
+            raise ValidationError({"filters": "Invalid staff dashboard filters."})
+        size = int(size)
         if (len(term) > 200 or status not in ("all", *Post.Status.values)
                 or category not in ("all", *categories)):
             raise ValidationError({"filters": "Invalid staff dashboard filters."})
@@ -105,6 +116,7 @@ class StaffDashboard(PrivateStaffView):
         counts = own.aggregate(total=Count("pk"), **{
             value: Count("pk", filter=Q(status=value)) for value in Post.Status.values
         })
+        published_total = own.filter(status=Post.Status.PUBLISHED, is_active=True, published_at__isnull=False).count()
         posts = own
         if term:
             posts = posts.filter(Q(title_en__icontains=term) | Q(title_mr__icontains=term)
@@ -113,9 +125,13 @@ class StaffDashboard(PrivateStaffView):
             posts = posts.filter(status=status)
         if category != "all":
             posts = posts.filter(category__slug=category)
-        rows = list(posts.order_by("-updated_at", "-pk").values(
+        if active != "all":
+            posts = posts.filter(is_active=active == "active")
+        if changed != "all":
+            posts = posts.filter(updated_at__gte=timezone.now() - timedelta(days=int(changed)))
+        rows = list(posts.order_by(*orders[sort]).values(
             "id", "title_en", "slug", "category__slug", "status", "is_active", "created_at", "updated_at", "published_at",
-        )[(page - 1) * PAGE_SIZE:page * PAGE_SIZE])
+        )[(page - 1) * size:page * size])
         return Response({
             "display_name": staff.display_name,
             "welcome_pending": staff.welcome_completed_at is None,
@@ -124,5 +140,5 @@ class StaffDashboard(PrivateStaffView):
             "submission_counts": dict(StaffSubmission.objects.filter(
                 author_auth_id=staff.auth_user_id, category_slug__in=categories
             ).order_by().values("status").annotate(total=Count("pk")).values_list("status", "total")),
-            "page": page, "page_size": PAGE_SIZE, "total": posts.count(), "rows": rows,
+            "page": page, "page_size": size, "total": posts.count(), "published_total": published_total, "rows": rows,
         })

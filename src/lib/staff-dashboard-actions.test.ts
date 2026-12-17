@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { staffDashboardActions, staffFirstName } from "./staff-dashboard-actions";
+import { staffDashboardActions, staffFirstName, staffGreeting } from "./staff-dashboard-actions";
 
 test("staff features contain only usable navigation and granted actions", () => {
   const minimal = staffDashboardActions([], true);
@@ -19,4 +19,13 @@ test("staff features contain only usable navigation and granted actions", () => 
 test("welcome uses the first name and preserves remaining letters", () => {
   assert.equal(staffFirstName("  aditya thute "), "Aditya");
   assert.equal(staffFirstName(""), "");
+});
+
+test("greeting changes at noon and 5 pm", () => {
+  assert.equal(staffGreeting(0), "Good morning");
+  assert.equal(staffGreeting(11), "Good morning");
+  assert.equal(staffGreeting(12), "Good afternoon");
+  assert.equal(staffGreeting(16), "Good afternoon");
+  assert.equal(staffGreeting(17), "Good evening");
+  assert.equal(staffGreeting(23), "Good evening");
 });

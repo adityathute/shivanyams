@@ -17,7 +17,13 @@ from django.utils import timezone
 from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.response import Response
 
-from .models import PortalStaff, Post, StaffSubmission, StaffSubmissionEvent, WebsiteView
+from .models import (
+    PortalStaff,
+    Post,
+    StaffSubmission,
+    StaffSubmissionEvent,
+    WebsiteView,
+)
 from .staff_access import valid_identity
 from .staff_dashboard import PrivateStaffView, current_staff
 from .staff_management import PAGE_SIZE, PrivateAdminView, page_number

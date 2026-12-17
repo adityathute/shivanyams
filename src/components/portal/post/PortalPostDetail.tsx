@@ -1068,7 +1068,7 @@ const REQUIRED_DOCUMENT_CATEGORY_LABELS: Record<string, { en: string; mr: string
   }
 };
 
-export function PortalPostDetail({ category, previewItem, initialItem, previewToolbar, previewStatus, previewSidebar }: { category: CategorySlug; previewItem?: Item | null; initialItem?: Item | null; previewToolbar?: ReactNode; previewStatus?: ReactNode; previewSidebar?: ReactNode }) {
+export function PortalPostDetail({ category, previewItem, initialItem, previewToolbar, previewStatus, previewSidebar, previewNotice }: { category: CategorySlug; previewItem?: Item | null; initialItem?: Item | null; previewToolbar?: ReactNode; previewStatus?: ReactNode; previewSidebar?: ReactNode; previewNotice?: ReactNode }) {
   const params = useParams<{ slug: string }>();
   const slug = previewItem?.slug || decodeURIComponent(params.slug ?? "");
   const { data, revision } = usePortalData();
@@ -2668,6 +2668,7 @@ export function PortalPostDetail({ category, previewItem, initialItem, previewTo
           <div className="portal-preview-banner">
             <div className="portal-preview-heading"><strong>Preview mode</strong>{previewStatus}</div>
             {previewToolbar}
+            {previewNotice && <div className="portal-preview-notice">{previewNotice}</div>}
           </div>
         ) : null}
         <div className="portal-post-detail-inner">

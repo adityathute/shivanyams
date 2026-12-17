@@ -83,7 +83,7 @@ export function SubmissionPreview({kind,id,admin=false}:{kind:string;id:string;a
   if (!current || !current.category || !current.item) return <PreviewLoadingSkeleton/>;
   const actions = current.actions ?? {};
   const editHref = kind === "submission" ? "/staff/submissions?submission=" + id + "&edit=1" : "/staff/submissions?target=" + id;
-  return <PortalPostDetail category={current.category} previewItem={current.item} previewSidebar={<PreviewOwnPosts admin={admin} currentKey={kind+":"+id} back={back} initialStatus={searchParams.get("sidebar_status")} revision={refresh}/>} previewStatus={<PreviewStatusBadges status={current.status} version={current.version} liveVersion={current.liveVersion} historical={current.historical}/>} previewToolbar={
+  return <PortalPostDetail category={current.category} previewItem={current.item} previewSidebar={<PreviewOwnPosts admin={admin} currentKey={kind+":"+id} back={back} initialStatus={searchParams.get("sidebar_status")} revision={refresh}/>} previewStatus={<PreviewStatusBadges status={current.status} version={current.version} liveVersion={current.liveVersion} historical={current.historical}/>} previewNotice={current.conflict && <RevisionConflict key={key} conflict={current.conflict} canUpdate={!!actions.can_rebase} busy={busy} onUpdate={rebase}/>} previewToolbar={
     <div className="portal-preview-actions">
       <Link className="portal-preview-button" href={back}>Back to Dashboard</Link>
       {admin ? <>
@@ -94,7 +94,6 @@ export function SubmissionPreview({kind,id,admin=false}:{kind:string;id:string;a
         {actions.can_edit && <Link className="portal-preview-button" href={editHref}>{current.status === "pending_review" ? "Withdraw & Edit" : "Edit Post"}</Link>}
         {actions.can_submit && <button className="portal-preview-button primary" type="button" disabled={busy} onClick={()=>void act("submit")}>Submit for Review</button>}
       </>}
-      {current.conflict && <RevisionConflict key={key} conflict={current.conflict} canUpdate={!!actions.can_rebase} busy={busy} onUpdate={rebase}/>}
       {actionError && <span className="portal-preview-error" role="alert">{actionError}</span>}
     </div>
   }/>;

@@ -4526,8 +4526,29 @@
 .preview-own-posts .preview-own-row:hover:not(.current) strong { color:inherit; }
 
 /* Private preview conflict review; shared portal colours and button treatments. */
-.preview-conflict { flex:1 1 100%; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; padding:10px; border:1px solid var(--border-color,#d9e1ec); border-radius:7px; }
-.preview-conflict p { margin:4px 0; font-size:12px; }
+.portal-preview-notice { flex:0 0 100%; min-width:0; box-sizing:border-box; border-top:1px solid var(--border-color,#d9e1ec); padding-top:10px; }
+.preview-conflict { display:flex; align-items:center; justify-content:space-between; gap:12px; color:var(--text-primary,#334155); }
+.preview-conflict-copy { display:flex; align-items:flex-start; gap:9px; flex:1 1 auto; min-width:0; }
+.preview-conflict-icon { flex:0 0 20px; margin-top:2px; color:#b7791f; }
+.portal-post-detail .portal-preview-banner .preview-conflict-copy strong { font-weight:650; color:var(--text-primary,#334155); }
+.preview-conflict-copy p { margin:2px 0 0; font-size:12px; color:var(--text-secondary,#64748b); overflow-wrap:anywhere; }
+.preview-conflict > .portal-preview-button,.preview-conflict-dialog .portal-preview-button { display:inline-flex; align-items:center; justify-content:center; min-height:34px; padding:7px 12px; border:1px solid var(--border-color,#d9e1ec); border-radius:7px; color:var(--text-primary,#334155); background:var(--surface-color,#fff); font:inherit; font-weight:650; line-height:1.3; cursor:pointer; text-align:center; box-sizing:border-box; transition:background-color .15s ease,border-color .15s ease,color .15s ease; }
+.preview-conflict > .portal-preview-button { flex:0 0 auto; }
+.preview-conflict-dialog .portal-preview-button.primary { color:#fff; background:#075be8; border-color:#075be8; }
+.preview-conflict-dialog .portal-preview-button:disabled { opacity:.55; cursor:not-allowed; }
+@media (hover:hover) {
+  .preview-conflict > .portal-preview-button:not(:disabled):hover,.preview-conflict-dialog .portal-preview-button:not(.primary):not(:disabled):hover { border-color:#2563eb; color:#2563eb; background:color-mix(in srgb,var(--surface-color,#fff) 94%,#2563eb); }
+  .preview-conflict-dialog .portal-preview-button.primary:not(:disabled):hover { background:#064fc9; border-color:#064fc9; }
+}
+.preview-conflict .portal-preview-button:focus-visible { outline:2px solid #2563eb; outline-offset:2px; }
+@media(max-width:600px) {
+  .portal-post-detail .portal-preview-banner:has(.portal-preview-notice) { padding:12px; gap:10px; }
+  .portal-post-detail .portal-preview-banner:has(.portal-preview-notice) .portal-preview-heading { flex-direction:column; align-items:flex-start; gap:6px; }
+  .portal-post-detail .portal-preview-banner:has(.portal-preview-notice) .portal-preview-actions { grid-template-columns:minmax(0,1fr); }
+  .preview-conflict { flex-direction:column; align-items:stretch; gap:10px; }
+  .preview-conflict > .portal-preview-button { width:100%; min-height:36px; }
+}
+@media(prefers-reduced-motion:reduce) { .preview-conflict .portal-preview-button { transition:none; } }
 .preview-conflict-dialog { width:min(850px,calc(100vw - 32px)); max-height:85vh; overflow:auto; padding:18px; border:1px solid var(--border-color,#d9e1ec); border-radius:12px; background:var(--surface,#fff); color:var(--text-primary,#334155); }
 .preview-conflict-dialog::backdrop { background:#0006; }
 .preview-conflict-dialog header,.preview-conflict-dialog footer { display:flex; align-items:center; justify-content:space-between; gap:10px; }

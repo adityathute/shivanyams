@@ -11,7 +11,7 @@ export function RevisionConflict({conflict,canUpdate,busy,onUpdate}:{conflict:Co
   const [choices,setChoices]=useState<Record<string,Choice>>({});
   const fields=conflict.fields??[];
   return <div className="preview-conflict">
-    <div role="status"><strong>Base revision outdated</strong><p>{conflict.message}</p></div>
+    <div className="preview-conflict-copy" role="status"><svg className="preview-conflict-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M10.3 3.9 2.5 18a2 2 0 0 0 1.7 3h15.6a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4m0 4h.01"/></svg><div><strong>Base revision outdated</strong><p>{conflict.message}</p></div></div>
     {!conflict.blocked && <button type="button" className="portal-preview-button" onClick={()=>dialog.current?.showModal()}>Compare Changes</button>}
     <dialog ref={dialog} className="preview-conflict-dialog" aria-label="Compare draft and current post">
       <header><strong>Compare Changes</strong><button className="portal-preview-button" type="button" disabled={busy} onClick={()=>dialog.current?.close()}>Close</button></header>

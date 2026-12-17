@@ -526,3 +526,26 @@
     padding-inline: 8px;
   }
 }
+
+/* Match the Reports header actions using the shared Shivanya UI icons. */
+.notification-admin .admin-top-actions > .admin-secondary-button {
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+.notification-admin .admin-top-actions > .admin-secondary-button svg {
+  display: block;
+  flex: 0 0 16px;
+  width: 16px;
+  height: 16px;
+}
+
+@media (max-width: 360px) {
+  .notification-admin .admin-top-actions > .admin-secondary-button {
+    gap: 5px;
+    font-size: 11px;
+  }
+}

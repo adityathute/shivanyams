@@ -23,7 +23,7 @@ export function RevisionConflict({conflict,canUpdate,busy,onUpdate}:{conflict:Co
       <div className="preview-conflict-body"><p>Choose which value to keep for conflicting fields. Non-overlapping changes are retained automatically. Lists and structured sections are compared as complete fields. Your previous saved revision stays in history.</p>
       {!!conflict.automatic_fields?.length && <p>{conflict.automatic_fields.length} non-conflicting draft fields will be retained automatically.</p>}
       {conflict.base_known===false && <p>Original base is unavailable for this historical revision. Review each difference manually.</p>}
-      {!canUpdate && <p>This revision is locked or read-only. An administrator must return an approved revision for changes before the author can update it.</p>}
+      {!canUpdate && <p>This revision is locked or read-only. The author can update an outdated approved revision if their current permissions allow it.</p>}
       {fields.map(field=><fieldset key={field.key}>
         <legend>{field.key.replaceAll("_"," ").replace(/^./,letter=>letter.toUpperCase())}</legend>
         {field.base_known && <div className="preview-conflict-option"><strong>Original base</strong><pre>{field.base_exists?format(field.base):"Not present"}</pre></div>}

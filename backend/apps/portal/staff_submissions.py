@@ -98,6 +98,17 @@ def target_state(post):
     return sha256(json.dumps(payload, cls=DjangoJSONEncoder, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
 
 
+def base_matches(item, target):
+    if target_state(target) == item.base_token:
+        return True
+    # Legacy proposals without a stored base require manual comparison.
+    if not item.base_document or not target.is_active or not target.category.is_active:
+        return False
+    if post_pair(target) >= (item.content_major, item.content_minor):
+        return False
+    return export_post_payload(target, include_pending=False) == item.base_document
+
+
 def revision_conflict(item, target):
     """Compare explicitly supplied draft fields against the current canonical post."""
     if not item.target_post_id or item.status not in (*EDITABLE, "pending_review", "approved"):
@@ -105,7 +116,7 @@ def revision_conflict(item, target):
     if target is None:
         return {"blocked": True, "message": "Original post is no longer available."}
     token = target_state(target)
-    if token == item.base_token:
+    if base_matches(item, target):
         return None
     live = export_post_payload(target, include_pending=False)
     base = item.base_document.get("post") if item.base_document else None
@@ -179,7 +190,7 @@ def record(submission, request, action, note=""):
                                         content_minor=submission.content_minor)
 
 
-def row(item, detail=False, names=None, targets=None):
+def row(item, detail=False, names=None, targets=None, allow_comparison=False):
     names = names if names is not None else author_names({item.author_auth_id: item.author_label})
     target_id = item.published_post_id or item.target_post_id
     target = (targets.get(target_id) if targets is not None else Post.objects.filter(pk=target_id).first()) if target_id else None
@@ -195,8 +206,9 @@ def row(item, detail=False, names=None, targets=None):
     }
     if detail:
         result["document"] = item.document
-        result["revision_conflict"] = revision_conflict(item, target) if item.target_post_id else None
-        result["outdated"] = bool(result["revision_conflict"])
+        result["revision_conflict"] = revision_conflict(item, target) if item.target_post_id and allow_comparison else None
+        if allow_comparison:
+            result["outdated"] = bool(result["revision_conflict"])
         result["events"] = list(item.events.order_by("-pk").values("id", "actor_auth_id", "action", "revision", "note", "created_at", "content_major", "content_minor")[:50])
         event_names = author_names({event["actor_auth_id"]: "" for event in result["events"]})
         for event in result["events"]:
@@ -505,9 +517,22 @@ def checked_revision(request, item):
 
 class StaffSubmissionDetail(PrivateStaffView):
     def get(self, request, pk):
-        staff, _, categories = access(request)
+        staff, grants, categories = access(request)
         item = get_object_or_404(StaffSubmission, pk=pk, author_auth_id=staff.auth_user_id, category_slug__in=categories)
-        return Response(row(item, True))
+        allowed = False
+        if item.target_post_id:
+            target = Post.objects.filter(pk=item.target_post_id).select_related("category").first()
+            if target:
+                try:
+                    permitted_target(target, staff, grants, categories)
+                    allowed = True
+                except PermissionDenied:
+                    pass
+        result = row(item, True, allow_comparison=allowed)
+        if item.target_post_id and not allowed and item.status in (*EDITABLE, "pending_review", "approved"):
+            result["revision_conflict"] = {"blocked": True, "message": "Original post access changed."}
+            result["outdated"] = True
+        return Response(result)
 
     @transaction.atomic
     def patch(self, request, pk):
@@ -547,7 +572,7 @@ class StaffSubmissionDetail(PrivateStaffView):
             if item.target_post_id:
                 target = get_object_or_404(Post.objects.select_for_update().select_related("category"), pk=item.target_post_id)
                 permitted_target(target, staff, grants, categories)
-                if target_state(target) != item.base_token:
+                if not base_matches(item, target):
                     raise ValidationError({"detail": "Original post changed. Start a fresh revision."})
             elif not can_prepare(item, grants):
                 raise PermissionDenied("Content preparation permission is required.")
@@ -588,11 +613,13 @@ def publish(request, item):
     target = None
     if item.target_post_id:
         target = get_object_or_404(Post.objects.select_for_update().select_related("category"), pk=item.target_post_id)
-        if target_state(target) != item.base_token:
+        if not base_matches(item, target):
             raise ValidationError({"detail": "Original post changed after submission. Request a fresh revision."})
+        if not target.category.is_active or not target.is_active or target.status in (Post.Status.ARCHIVED, Post.Status.REJECTED):
+            raise ValidationError({"detail": "The original post is inactive, archived, rejected, or its category is unavailable."})
         pending = pending_version(target) if target.status == Post.Status.PUBLISHED else None
-        if pending and request.data.get("preserve_admin_draft") != pending.pk:
-            raise ValidationError({"detail": "An administrator draft is pending. Confirm the exact draft to preserve before publication.", "pending_admin_version_id": pending.pk})
+        if request.data.get("preserve_admin_draft") != (pending.pk if pending else None):
+            raise ValidationError({"detail": "An administrator draft is pending. Confirm the exact draft to preserve before publication.", "pending_admin_version_id": pending.pk if pending else None})
     category, writer = validate_document(request, item.document, [item.category_slug], target)
     previous_status = target.status if target else ""
     previous_path = public_post_path(target) if target else None
@@ -633,7 +660,7 @@ def publish(request, item):
 class AdminStaffSubmissionDetail(PrivateAdminView):
     def get(self, request, pk):
         item = get_object_or_404(StaffSubmission, pk=pk)
-        result = row(item, True)
+        result = row(item, True, allow_comparison=True)
         target = Post.objects.filter(pk=item.target_post_id).first() if item.target_post_id else None
         pending = pending_version(target) if target and target.status == Post.Status.PUBLISHED else None
         result["pending_admin_version_id"] = pending.pk if pending else None
@@ -669,7 +696,7 @@ class AdminStaffSubmissionDetail(PrivateAdminView):
                 if action in ("approve", "approve_publish"):
                     if item.target_post_id:
                         target = get_object_or_404(Post.objects.select_for_update().select_related("category"), pk=item.target_post_id)
-                        if target_state(target) != item.base_token:
+                        if not base_matches(item, target):
                             raise ValidationError({"detail": "Original post changed after submission. Request a fresh revision."})
                     submitted = item.events.filter(action="submit", revision=item.revision).first()
                     if submitted is None or submitted.document != item.document:

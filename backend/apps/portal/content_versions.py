@@ -102,7 +102,7 @@ def baseline(post, snapshot, actor):
 def save_draft(post, snapshot, actor):
     """Caller holds the post lock. Changed saves append immutable snapshots."""
     latest = post.versions.order_by("-version_number").first()
-    if latest and same_snapshot(latest.payload, snapshot):
+    if latest and not latest.is_published and same_snapshot(latest.payload, snapshot):
         return latest
     major, minor = next_pair(post, initial=True)
     live = post.versions.filter(is_published=True).first()

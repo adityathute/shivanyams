@@ -394,3 +394,19 @@ class StaffSubmissionTests(APITestCase):
         response = self.client.get(reverse("staff-submissions"), {"status": "outdated"})
         self.assertEqual(response.status_code, 200, response.data)
         self.assertEqual([row["id"] for row in response.data["rows"]], [first["id"]])
+
+
+    def test_explicit_competing_draft_confirmation_preserves_history(self):
+        self.admin()
+        admin_draft = self.client.post(reverse("admin-post-versions", args=[self.original.pk]),
+                                       {"title_en": "Private administrator draft", "slug": "original"}, format="json")
+        self.assertEqual(admin_draft.status_code, 200, admin_draft.data)
+        item = self.create(self.document("original", "Staff correction"), target_post_id=self.original.pk)
+        approved = self.act(self.act(item, "submit").data, "approve", admin=True).data
+        self.assertEqual(self.act(approved, "publish", admin=True, preserve_admin_draft=0).status_code, 400)
+        published = self.act(approved, "publish", admin=True, preserve_admin_draft=admin_draft.data["id"])
+        self.assertEqual(published.status_code, 200, published.data)
+        self.assertEqual(published.data["content_version"], approved["content_version"])
+        self.assertEqual(self.original.versions.get(pk=admin_draft.data["id"]).payload["title_en"], "Private administrator draft")
+        self.original.refresh_from_db()
+        self.assertEqual(self.original.title_en, "Staff correction")

@@ -12,6 +12,7 @@ from django.urls import include, path
 from rest_framework.routers import DefaultRouter
 
 from .activity_tracking import TrackPortalActivity
+from .achievements import Achievements
 from .geoip_language import VisitorLanguage
 from .notification_inbox import AdminContentNotifications
 from .notification_review import AdminNotificationReview
@@ -188,6 +189,7 @@ urlpatterns = [
     path("portal-activity/", TrackPortalActivity.as_view(), name="track-portal-activity"),
     path("admin/website-analytics/", AdminWebsiteAnalytics.as_view(), name="admin-website-analytics"),
     # Admin dashboard statistics
+    path("achievements/", Achievements.as_view(), name="achievements"),
     path("admin/stats/", AdminDashboardStats.as_view(), name="admin-dashboard-stats"),
     path("admin/seo/metrics/<str:service>/", AdminSeoMetrics.as_view(), name="admin-seo-metrics"),
     path("admin/statistics/records/", AdminStatisticsRecords.as_view(), name="admin-statistics-records"),

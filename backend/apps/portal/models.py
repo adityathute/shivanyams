@@ -2430,3 +2430,33 @@ class StaffSubmissionEvent(models.Model):
     document = models.JSONField(default=dict)
     base_document = models.JSONField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
+
+
+class AchievementState(models.Model):
+    """Latest aggregate evidence, separate from immutable unlocked milestones."""
+    scope = models.CharField(max_length=12)
+    owner = models.CharField(max_length=128, blank=True, default="")
+    measurements = models.JSONField(default=dict)
+    checked_at = models.DateTimeField()
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=("scope", "owner"), name="portal_achievement_state_unique")]  # noqa: RUF012
+
+
+class AchievementRecord(models.Model):
+    """First verified observation; historical crossing time only with retained evidence."""
+    scope = models.CharField(max_length=12)
+    owner = models.CharField(max_length=128, blank=True, default="")
+    metric = models.CharField(max_length=80)
+    threshold = models.PositiveBigIntegerField()
+    measured_value = models.PositiveBigIntegerField()
+    rule_version = models.PositiveIntegerField(default=1)
+    observed_at = models.DateTimeField()
+    achieved_date = models.DateField(null=True, blank=True)
+    tracking_start = models.DateField(null=True, blank=True)
+    evidence = models.CharField(max_length=240)
+    historical = models.BooleanField(default=False)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=("scope", "owner", "metric", "threshold", "rule_version"), name="portal_achievement_record_unique")]  # noqa: RUF012
+        indexes = [models.Index(fields=("scope", "owner", "-observed_at"), name="portal_achievement_scope_idx")]  # noqa: RUF012

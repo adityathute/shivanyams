@@ -1,0 +1,19 @@
+"""Run outside web requests on a scheduler; no external credentials required."""
+from django.core.management.base import BaseCommand
+from django.utils import timezone
+
+from ...achievement_calculations import contribution_measurements, website_measurements
+from ...achievement_services import reconcile
+from ...models import PortalStaff
+
+
+class Command(BaseCommand):
+    help = "Reconcile retained website, team and personal achievements."
+
+    def handle(self, *args, **options):
+        now = timezone.now()
+        reconcile("website", "", website_measurements(now), now)
+        reconcile("team", "", contribution_measurements(now), now)
+        for owner in PortalStaff.objects.filter(is_active=True).values_list("pk", flat=True).iterator():
+            reconcile("personal", owner, contribution_measurements(now, owner), now)
+        self.stdout.write(self.style.SUCCESS("Achievement snapshots reconciled. Auth totals need an authorized admin refresh."))

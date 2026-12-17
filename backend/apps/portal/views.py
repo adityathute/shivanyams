@@ -82,6 +82,7 @@ from .models import (
     WebsiteVisitor,
 )
 from .permissions import IsPortalAdmin, IsPortalIdentity
+from .post_table_metadata import enrich_post_rows
 from .public_content import public_post_filter, public_video_filter
 from .serializers import (
     AdminPostListingSerializer,
@@ -767,9 +768,14 @@ class AdminPostListing(APIView):
         ).select_related("category").only(
             "id", "slug", "title_en", "title_mr", "category", "status",
             "published_at", "created_at", "updated_at", "views_count",
-            "unique_visitors_count", "is_active",
+            "unique_visitors_count", "is_active", "author_label",
         ).order_by("-published_at", "-created_at", "-pk")
-        response = Response(AdminPostListingSerializer(posts, many=True).data)
+        posts = list(posts)
+        rows = AdminPostListingSerializer(posts, many=True).data
+        for row, post in zip(rows, posts, strict=True):
+            row["author_label"] = post.author_label
+        enrich_post_rows(rows)
+        response = Response(rows)
         response["Cache-Control"] = "private, no-store"
         return response
 
@@ -850,6 +856,7 @@ class AdminContent(viewsets.ModelViewSet):
         serializer.save(
             category=category,
             owner_auth_id=str(self.request.user.id),
+            author_label="Admin",
             status=Post.Status.DRAFT,
             published_at=None,
             published_by_auth_id="",

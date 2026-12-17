@@ -11,7 +11,7 @@ import "../../styles/legacy/app/admin/admin.css";
 import "../../styles/legacy/app/staff/staff-submissions.css";
 import "../../styles/legacy/app/staff/staff-document-editor.css";
 
-type Entry = { updated_at?: string; source?: string; id: number; author_auth_id: string; title: string; slug: string; category: string; status: string; revision: number; target_post_id: number | null; published_post_id: number | null; review_note: string; document?: unknown; events?: { actor_auth_id: string; action: string; revision: number; note: string; created_at: string }[] };
+type Entry = { discarded?: boolean; updated_at?: string; source?: string; id: number; author_auth_id: string; title: string; slug: string; category: string; status: string; revision: number; target_post_id: number | null; published_post_id: number | null; review_note: string; document?: unknown; events?: { actor_auth_id: string; action: string; revision: number; note: string; created_at: string }[] };
 type Listing = { rows: Entry[]; total: number; page_size: number; counts: Record<string, number> };
 type Config = { configured_permissions: string[]; categories: string[] };
 const statuses = ["all", "draft", "pending_review", "changes_requested", "approved", "rejected", "published"];
@@ -68,8 +68,15 @@ function Workspace({ admin }: { admin: boolean }) {
         if (!initialized.current && grants) {
           initialized.current = true;
           const params = new URLSearchParams(window.location.search);
+          const submission = Number(params.get("submission"));
           const id = Number(params.get("target"));
-          if (id > 0 && Number.isSafeInteger(id)) {
+          if (submission > 0 && Number.isSafeInteger(submission)) {
+            let item = await request<Entry>(endpoint + submission + "/", {signal:controller.signal});
+            if (!controller.signal.aborted && params.has("edit") && ["pending_review","approved"].includes(item.status) && window.confirm("Withdraw this submission from review before editing? It must be submitted and approved again.")) {
+              item = await request<Entry>(endpoint + submission + "/", {...json("PATCH",{action:"withdraw",revision:item.revision}),signal:controller.signal});
+            }
+            if (!controller.signal.aborted) { setSelected(item); setDraft(JSON.stringify(item.document,null,2)); setMode("detail"); dialog.current?.showModal(); }
+          } else if (id > 0 && Number.isSafeInteger(id)) {
             const source = await request<{ document: unknown; base_token: string }>("staff/revision-source/" + id + "/", { signal: controller.signal });
             if (!controller.signal.aborted) {
               setTarget(id); setBaseToken(source.base_token); setDraft(JSON.stringify(source.document, null, 2)); setMode("new"); dialog.current?.showModal();
@@ -170,8 +177,9 @@ function Workspace({ admin }: { admin: boolean }) {
       <footer>
         {(mode === "new" || mode === "import") && <button className="admin-primary-button" type="button" disabled={busy || (mode === "import" && !file)} onClick={() => void act("create")}>Save private draft{mode === "import" ? "s" : ""}</button>}
         {mode === "detail" && !admin && selected && grants.includes("posts.export") && <button type="button" className="admin-secondary-button" disabled={busy} onClick={() => void exportDraft()}>Export JSON</button>}
+        {mode === "detail" && !admin && selected && preparing && ["pending_review","approved"].includes(selected.status) && <button type="button" className="admin-secondary-button" disabled={busy} onClick={() => { if(window.confirm("Withdraw this proposal before editing?")) void act("withdraw"); }}>Withdraw for editing</button>}
         {mode === "detail" && canEdit && <><button className="admin-secondary-button" type="button" disabled={busy} onClick={() => void act("save")}>Save draft</button>{canSubmit && <button className="admin-primary-button" type="button" disabled={busy || draft !== JSON.stringify(selected?.document, null, 2)} onClick={() => void act("submit")}>Submit for review</button>}</>}
-        {mode === "detail" && editable && grants.includes("posts.delete_own_drafts") && <button className="admin-secondary-button" type="button" disabled={busy} onClick={() => { if (window.confirm("Discard this draft? History will be preserved.")) void act("discard"); }}>Discard</button>}
+        {mode === "detail" && !admin && selected && !selected.discarded && selected.status !== "published" && grants.includes("posts.delete_own_drafts") && <button className="admin-secondary-button" type="button" disabled={busy} onClick={() => { if (window.confirm("Delete this private submission? History and published content will be preserved.")) void act("discard"); }}>Delete</button>}
         {mode === "detail" && admin && selected?.status === "pending_review" && <><button className="admin-secondary-button" type="button" disabled={busy || !note.trim()} onClick={() => void act("request_changes")}>Request changes</button><button className="admin-secondary-button" type="button" disabled={busy || !note.trim()} onClick={() => void act("reject")}>Reject</button><button className="admin-primary-button" type="button" disabled={busy} onClick={() => void act("approve")}>Approve</button></>}
         {mode === "detail" && admin && selected?.status === "approved" && <><button className="admin-secondary-button" type="button" disabled={busy || !note.trim()} onClick={() => void act("request_changes")}>Request changes</button><button className="admin-primary-button" type="button" disabled={busy} onClick={() => { if (window.confirm("Publish this approved submission to the public website?")) void act("publish"); }}>Publish</button></>}
       </footer>

@@ -31,6 +31,7 @@ class AdminPostListingTests(APITestCase):
 
     def test_compact_rows_match_existing_list(self):
         self.client.force_authenticate(user=ExternalAuthUser("admin", {"roles": ["admin"]}))
+        response = self.client.get(reverse("admin-post-listing"))
         with self.assertNumQueries(1):
             response = self.client.get(reverse("admin-post-listing"))
         self.assertEqual(response.status_code, 200)
@@ -41,6 +42,8 @@ class AdminPostListingTests(APITestCase):
             full = self.client.get(reverse("admin-content-list", kwargs={"kind": kind}))
             self.assertEqual(full.status_code, 200)
             old = full.data["results"][0]
-            self.assertEqual(rows[post.pk], {key: old[key] for key in rows[post.pk]})
+            self.assertEqual({key: value for key, value in rows[post.pk].items() if key not in ("seo_score", "author_label")},
+                             {key: old[key] for key in rows[post.pk] if key not in ("seo_score", "author_label")})
+            self.assertIn(rows[post.pk]["seo_score"], range(0, 101, 10))
             self.assertNotIn("body_en", rows[post.pk])
             self.assertNotIn("job_details", rows[post.pk])

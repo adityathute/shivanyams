@@ -32,7 +32,7 @@ from .staff_submissions import STATUSES
 REPORT_TZ = ZoneInfo("Asia/Kolkata")
 PERIODS = ("today", "week", "month", "year", "all")
 SOURCES = ("manual", "json", "zip")
-EVENT_ACTIONS = ("created", "save", "submit", "approve", "request_changes", "reject", "publish", "discard")
+EVENT_ACTIONS = ("created", "save", "submit", "approve", "request_changes", "reject", "publish", "discard", "withdraw")
 
 
 def month_start(day, months_ago=0):

@@ -8,13 +8,14 @@ import { Checkbox, DownloadIcon, CloseIcon, Dropdown, DropdownContent, DropdownI
 import { staffDashboardActions, staffFirstName, staffGreeting } from "../../lib/staff-dashboard-actions";
 import { StaffCategoryBadge, StaffStatusBadge, staffDate, staffLabel as label } from "../../components/staff/StaffPostBadges";
 import { AdminLoadingSkeleton } from "../../components/admin/AdminLoadingSkeleton";
+import { PostManagementTable } from "../../components/admin/PostManagementTable";
 import { API_URL } from "../../components/portal/category/CategoryGrid";
 import { adminFetch } from "../admin/admin-utils";
 import "../../styles/legacy/app/admin/admin.css";
 import "../../styles/legacy/app/staff/staff-dashboard.css";
 
-type PostRow = { id: number; title_en: string; slug: string; category__slug: string; status: string; is_active: boolean; updated_at: string; published_at: string | null; is_own: boolean };
-type Dashboard = { scope: "mine" | "all"; display_name: string; configured_permissions: string[]; categories: string[]; feature_access_enabled: false; submission_workflow_enabled: boolean; counts: Record<string, number>; submission_counts: Record<string, number>; total: number; published_total: number; page: number; page_size: number; rows: PostRow[] };
+type PostRow = { id: number; title_en: string; slug: string; category__slug: string; status: string; is_active: boolean; updated_at: string; published_at: string | null; is_own: boolean; row_kind: "post" | "submission"; views_count: number; author_label: string; seo_score: number | null; can_edit: boolean; can_delete: boolean; revision?: number };
+type Dashboard = { scope: "mine" | "all"; display_name: string; configured_permissions: string[]; categories: string[]; feature_access_enabled: false; submission_workflow_enabled: boolean; counts: Record<string, number>; submission_counts: Record<string, number>; total: number; table_total: number; published_total: number; page: number; page_size: number; rows: PostRow[] };
 type Result = { key: string; data: Dashboard | null; denied: boolean; error: string };
 
 const DEFAULT_FILTERS = { category: "all", status: "all", active: "all", changed: "all", sort: "updated" };
@@ -99,7 +100,7 @@ function Workspace({ accountId }: { accountId: string }) {
   const sortOptions = [{value:"updated",label:"Last Changed: newest"},{value:"updated_oldest",label:"Last Changed: oldest"},{value:"newest",label:"Published: newest"},{value:"oldest",label:"Published: oldest"},{value:"title",label:"Title A–Z"}];
   const filterFields = [{key:"category",label:"Category",options:categoryOptions},{key:"status",label:"Publishing status",options:statusOptions},{key:"active",label:"Active status",options:activeOptions},{key:"changed",label:"Last changed",options:changedOptions},{key:"sort",label:"Sort by",options:sortOptions}] as const;
   const canExport = Boolean(data?.configured_permissions.includes("posts.export"));
-  const selectableRows = tableData?.rows.filter(row => row.is_own) ?? [];
+  const selectableRows = tableData?.rows.filter(row => row.is_own && row.row_kind === "post") ?? [];
   const allSelected = Boolean(selectableRows.length && selectableRows.every(row => selected.has(row.id)));
   const busy = tableLoading || exporting;
   const selectRows = (ids: number[], checked: boolean) => setSelected(old => {
@@ -115,6 +116,27 @@ function Workspace({ accountId }: { accountId: string }) {
       const documents = payload.documents as unknown[];
       const url = URL.createObjectURL(new Blob([JSON.stringify(documents.length === 1 ? documents[0] : documents,null,2)],{type:"application/json"}));
       const anchor = document.createElement("a"); anchor.href = url; anchor.download = "shivanyams-staff-posts.json"; anchor.click(); window.setTimeout(() => URL.revokeObjectURL(url),1000);
+    } catch (error) { setExportError(error instanceof Error ? error.message : "Export failed."); }
+    finally { setExporting(false); }
+  }
+  async function discardSubmission(row: PostRow) {
+    if (!row.can_delete || row.row_kind !== "submission" || busy || !window.confirm("Delete this private submission? The published original and audit history will be preserved.")) return;
+    setExporting(true); setExportError("");
+    try {
+      const response = await adminFetch(API_URL + "/staff/submissions/" + row.id + "/", {method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"discard",revision:row.revision})});
+      if (!response.ok) throw new Error("Unable to delete this submission. Refresh and try again.");
+      setSelected(new Set()); setPage(1); setRevision(value => value + 1);
+    } catch (error) { setExportError(error instanceof Error ? error.message : "Delete failed."); }
+    finally { setExporting(false); }
+  }
+  async function exportSubmission(row: PostRow) {
+    if (!canExport || busy) return;
+    setExporting(true); setExportError("");
+    try {
+      const response = await adminFetch(API_URL + "/staff/submissions/" + row.id + "/export/", {cache:"no-store"});
+      if (!response.ok) throw new Error("Unable to export this submission.");
+      const url = URL.createObjectURL(new Blob([JSON.stringify(await response.json(),null,2)],{type:"application/json"}));
+      const anchor = document.createElement("a"); anchor.href = url; anchor.download = row.slug + ".json"; anchor.click(); window.setTimeout(() => URL.revokeObjectURL(url),1000);
     } catch (error) { setExportError(error instanceof Error ? error.message : "Export failed."); }
     finally { setExporting(false); }
   }
@@ -142,7 +164,7 @@ function Workspace({ accountId }: { accountId: string }) {
       </header>
       {!data ? current?.error ? <div className="admin-error" role="alert">{current.error} <button type="button" className="admin-secondary-button" onClick={reset}>Reset and retry</button></div> : <AdminLoadingSkeleton/> : <>
           <section className="admin-post-panel staff-workspace-posts">
-            <div className="admin-panel-heading admin-dashboard-posts-heading"><div className="admin-dashboard-posts-heading-copy"><h2>{scope === "mine" ? "My Posts" : "All Posts"}</h2><p>{scope === "mine" ? "View, search and manage your posts." : "View posts in your allowed categories."}</p></div><div className="admin-toolbar-actions"><div className="admin-posts-total"><strong>{data.scope === scope ? data.published_total : "—"}</strong><span>Published posts</span></div><div className="admin-posts-total"><strong>{data.scope === scope ? data.counts.total ?? 0 : "—"}</strong><span>Total posts</span></div><button type="button" className="admin-refresh-button admin-toolbar-action admin-toolbar-icon-button" aria-label="Refresh posts" title="Refresh posts" disabled={busy} onClick={() => {setSelected(new Set()); setRevision(value => value + 1);}}><RefreshIcon size={16}/></button></div></div>
+            <div className="admin-panel-heading admin-dashboard-posts-heading"><div className="admin-dashboard-posts-heading-copy"><h2>{scope === "mine" ? "My Posts" : "All Posts"}</h2><p>{scope === "mine" ? "View, search and manage your posts." : "View posts in your allowed categories."}</p></div><div className="admin-toolbar-actions"><div className="admin-posts-total"><strong>{data.scope === scope ? data.published_total : "—"}</strong><span>Published posts</span></div><div className="admin-posts-total"><strong>{data.scope === scope ? data.table_total ?? 0 : "—"}</strong><span>Total posts</span></div><button type="button" className="admin-refresh-button admin-toolbar-action admin-toolbar-icon-button" aria-label="Refresh posts" title="Refresh posts" disabled={busy} onClick={() => {setSelected(new Set()); setRevision(value => value + 1);}}><RefreshIcon size={16}/></button></div></div>
             <div className="admin-filters admin-dashboard-post-filters staff-workspace-filters">
               <form className="portal-topbar-search admin-dashboard-post-search" role="search" onSubmit={event => { event.preventDefault(); setSubmittedSearch(search.trim()); setPage(1); setSelected(new Set()); }}>
                 <SearchIcon size={17} aria-hidden="true"/><input value={search} onChange={event => setSearch(event.target.value)} maxLength={200} placeholder="Search posts..." aria-label={scope === "mine" ? "Search my posts" : "Search all permitted posts"}/>
@@ -160,18 +182,25 @@ function Workspace({ accountId }: { accountId: string }) {
             {exportError && <div className="admin-error" role="alert">{exportError}</div>}
             {tableLoading ? <AdminLoadingSkeleton/> : !tableData ? <div className="admin-error" role="alert">{current?.error || "Unable to load posts."}</div> : tableData.rows.length === 0 ? <div className="admin-empty">No posts match your current filters and category permissions.</div> :
               <div className="admin-table-wrap staff-workspace-table" role="region" aria-label={scope === "mine" ? "My posts" : "All permitted posts"} tabIndex={0}>
-                <table className="admin-post-table admin-post-table-stable">
-                  <colgroup>{[30,7,9,6,13,13,22].map((width,index) => <col key={index} style={{width: width + "%"}}/>)}</colgroup>
-                  <thead><tr><th scope="col">Post</th><th scope="col">Category</th><th scope="col">Status</th><th scope="col">Activity</th><th scope="col">Published</th><th scope="col">Last Changed</th><th scope="col">Actions</th></tr></thead>
-                  <tbody>{tableData.rows.map(row => <tr key={row.id}>
-                    <td><div className="admin-post-select-row"><Checkbox size="sm" aria-label={"Select " + row.title_en} checked={selected.has(row.id)} disabled={busy || !row.is_own} onChange={event => selectRows([row.id],event.target.checked)}/><div><strong>{row.title_en || row.slug}</strong><small>/{row.slug}</small></div></div></td>
-                    <td><StaffCategoryBadge category={row.category__slug}/></td>
-                    <td><StaffStatusBadge status={row.status}/></td>
-                    <td><span className={"admin-activity-badge " + (row.is_active ? "active" : "inactive")}>{row.is_active ? "Active" : "Inactive"}</span></td>
-                    <td>{staffDate(row.published_at)}</td><td>{staffDate(row.updated_at)}</td>
-                    <td><div className="admin-row-actions">{row.status === "published" && row.is_active && row.published_at && <Link href={"/" + row.category__slug + "/" + row.slug} target="_blank" rel="noopener noreferrer">View</Link>}{data.submission_workflow_enabled && data.configured_permissions.includes(row.is_own ? "posts.edit_own" : "posts.edit_others") && <Link href={"/staff/submissions?target=" + row.id}>Edit</Link>}{canExport && row.is_own && <button type="button" disabled={busy} onClick={() => void exportPosts([row.id])}>JSON</button>}</div></td>
-                  </tr>)}</tbody>
-                </table>
+                <PostManagementTable rows={tableData.rows.map(row => {
+                  const proposal = row.row_kind === "submission";
+                  return {
+                    key: row.row_kind + "-" + row.id, title: row.title_en, slug: row.slug, subtitle: proposal ? "Private submission" : undefined,
+                    views: row.views_count, author: row.author_label, seo: row.seo_score,
+                    category: <StaffCategoryBadge category={row.category__slug}/>,
+                    status: <StaffStatusBadge status={row.status}/>,
+                    activity: <span className={"admin-activity-badge " + (row.is_active ? "active" : "inactive")}>{proposal ? "Private" : row.is_active ? "Active" : "Inactive"}</span>,
+                    published: staffDate(row.published_at), updated: staffDate(row.updated_at),
+                    selection: <Checkbox size="sm" aria-label={"Select " + row.title_en} checked={!proposal && selected.has(row.id)} disabled={busy || proposal || !row.is_own} onChange={event => selectRows([row.id],event.target.checked)}/>,
+                    actions: <>
+                      <Link href={"/staff/preview/" + row.row_kind + "/" + row.id} target="_blank" rel="noopener noreferrer">Preview</Link>
+                      {row.can_edit && <Link href={proposal ? "/staff/submissions?submission=" + row.id + "&edit=1" : "/staff/submissions?target=" + row.id}>Edit</Link>}
+                      {!proposal && row.status === "published" && row.is_active && row.published_at && data.configured_permissions.includes("posts.statistics") && <Link href={"/staff/post-statistics/" + row.id}>Stats</Link>}
+                      {canExport && row.is_own && <button type="button" disabled={busy} onClick={() => void (proposal ? exportSubmission(row) : exportPosts([row.id]))}>JSON</button>}
+                      {row.can_delete && <button type="button" className="danger" disabled={busy} onClick={() => void discardSubmission(row)}>Delete</button>}
+                    </>,
+                  };
+                })}/>
               </div>}
             <div className="admin-table-footer"><span>{tableLoading ? "Loading posts…" : tableData?.total ? Math.min(tableData.total, (page - 1) * tableData.page_size + 1) + "–" + Math.min(tableData.total, page * tableData.page_size) + " of " + tableData.total + " posts" : "0 posts"}</span><div className="admin-pagination"><select value={pageSize} aria-label="Rows per page" onChange={event => {setPageSize(Number(event.target.value));setPage(1);setSelected(new Set());}}>{[10,15,25,50].map(size => <option key={size} value={size}>{size} rows</option>)}</select><button type="button" disabled={busy || page <= 1} onClick={() => {setPage(value => value - 1);setSelected(new Set());}}>Previous</button><span>Page {page} of {last}</span><button type="button" disabled={busy || page >= last} onClick={() => {setPage(value => value + 1);setSelected(new Set());}}>Next</button></div></div>
           </section>

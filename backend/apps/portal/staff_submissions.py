@@ -14,10 +14,12 @@ from .google_indexing import queue_google_indexing
 from .google_indexing import snapshot as google_indexing_snapshot
 from .indexnow import public_post_path, queue_indexnow
 from .models import (
+    Category,
     PortalStaff,
     Post,
     PostStatusHistory,
     PostVersion,
+    PostView,
     StaffSubmission,
     StaffSubmissionEvent,
 )
@@ -30,7 +32,8 @@ from .post_transfer import (
     read_import_archive,
     template,
 )
-from .serializers import PostWriteSerializer
+from .public_content import public_post_filter
+from .serializers import CategorySerializer, PostSerializer, PostWriteSerializer
 from .staff_dashboard import PrivateStaffView, current_staff
 from .staff_management import PAGE_SIZE, PrivateAdminView, page_number
 from .workflow import (
@@ -123,6 +126,7 @@ def row(item, detail=False):
     if detail:
         result["document"] = item.document
         result["events"] = list(item.events.order_by("-pk").values("actor_auth_id", "action", "revision", "note", "created_at")[:50])
+        result["discarded"] = any(event["action"] == "discard" for event in result["events"])
     return result
 
 
@@ -142,7 +146,8 @@ def listing(request, queryset):
 def create_submission(request, document, staff, categories, target=None, source="manual"):
     category, writer = validate_document(request, document, categories, target)
     submission = StaffSubmission.objects.create(
-        author_auth_id=staff.auth_user_id, target_post_id=target.pk if target else None,
+        author_auth_id=staff.auth_user_id, author_label=staff.display_name or "Unknown staff",
+        target_post_id=target.pk if target else None,
         category_slug=category.slug, title=writer.validated_data["title_en"], slug=writer.validated_data["slug"],
         document=document, base_token=target_state(target) if target else "", source=source,
     )
@@ -235,6 +240,46 @@ class StaffRevisionTargets(PrivateStaffView):
         return Response({"rows": rows, "page": page, "page_size": PAGE_SIZE, "total": posts.count()})
 
 
+def visible_staff_post(staff, categories, pk):
+    return get_object_or_404(Post.objects.filter(
+        category__slug__in=categories, category__is_active=True,
+    ).filter(Q(owner_auth_id=staff.auth_user_id) | public_post_filter()).select_related("category"), pk=pk)
+
+
+class StaffPostPreview(PrivateStaffView):
+    def get(self, request, pk):
+        staff, _, categories = access(request)
+        post = visible_staff_post(staff, categories, pk)
+        return Response(PostSerializer(post).data)
+
+
+class StaffSubmissionPreview(PrivateStaffView):
+    def get(self, request, pk):
+        staff, _, categories = access(request)
+        item = get_object_or_404(StaffSubmission.objects.exclude(events__action="discard"),
+                                 pk=pk, author_auth_id=staff.auth_user_id, category_slug__in=categories)
+        category = get_object_or_404(Category, slug=item.category_slug, is_active=True)
+        payload = dict(item.document.get("post", {}))
+        # Import relations use slug references; preview must never resolve private foreign posts.
+        payload.update(id="submission-" + str(item.pk), category=CategorySerializer(category).data,
+                       status=item.status, published_at=None, created_at=item.created_at, updated_at=item.updated_at,
+                       views_count=0, related_posts=[])
+        return Response(payload)
+
+
+class StaffPostStatistics(PrivateStaffView):
+    def get(self, request, pk):
+        staff, _, categories = access(request, "posts.statistics")
+        post = visible_staff_post(staff, categories, pk)
+        if post.status != Post.Status.PUBLISHED or not post.published_at or not post.is_active:
+            raise PermissionDenied("Published active post required.")
+        events = PostView.objects.filter(post=post)
+        return Response({"title": post.title_en, "views": post.views_count,
+                         "recorded_views": events.count(), "visitor_identities": events.values("visitor_id").distinct().count(),
+                         "likes": post.likes_count, "dislikes": post.dislikes_count, "comments": post.comments_count,
+                         "shares": post.shares_count, "saves": post.saves_count})
+
+
 class StaffOwnPostExport(PrivateStaffView):
     """Export only owned posts, not unpublished administrator versions."""
 
@@ -299,10 +344,15 @@ class StaffSubmissionDetail(PrivateStaffView):
         staff, grants, categories = access(request)
         item = get_object_or_404(StaffSubmission.objects.select_for_update(), pk=pk,
                                  author_auth_id=staff.auth_user_id, category_slug__in=categories)
-        if item.status not in EDITABLE:
-            raise ValidationError({"status": "Only drafts and returned submissions can be changed."})
         checked_revision(request, item)
         action = request.data.get("action")
+        if item.status == "published" or item.events.filter(action="discard").exists():
+            raise ValidationError({"status": "This submission cannot be changed."})
+        if action == "withdraw":
+            if item.status not in ("pending_review", "approved"):
+                raise ValidationError({"status": "Only submitted or approved proposals can be withdrawn."})
+        elif action != "discard" and item.status not in EDITABLE:
+            raise ValidationError({"status": "Withdraw the submission before editing."})
         if set(request.data) != ({"revision", "action", "document"} if action == "save" else {"revision", "action"}):
             raise ValidationError({"detail": "Invalid submission action fields."})
         if action == "discard":
@@ -319,7 +369,10 @@ class StaffSubmissionDetail(PrivateStaffView):
                     raise ValidationError({"detail": "Original post changed. Start a fresh revision."})
             elif not can_prepare(item, grants):
                 raise PermissionDenied("Content preparation permission is required.")
-            if action == "save":
+            if action == "withdraw":
+                item.status = "draft"
+                item.reviewed_by_auth_id = ""
+            elif action == "save":
                 category, writer = validate_document(request, request.data["document"], categories, target)
                 if category.slug != item.category_slug:
                     raise ValidationError({"category": "Create a new submission to change category."})
@@ -368,7 +421,8 @@ def publish(request, item):
                                        published_at=target.published_at, published_by_auth_id=target.published_by_auth_id)
         post = writer.save()
     else:
-        post = writer.save(category=category, owner_auth_id=item.author_auth_id)
+        post = writer.save(category=category, owner_auth_id=item.author_auth_id,
+                           author_label=item.author_label or "Unknown staff")
     post.status = Post.Status.PUBLISHED
     post.published_at = now
     post.published_by_auth_id = actor

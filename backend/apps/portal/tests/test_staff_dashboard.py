@@ -5,7 +5,13 @@ from django.utils import timezone
 from rest_framework.test import APITestCase
 
 from apps.portal.authentication import ExternalAuthUser
-from apps.portal.models import Category, PortalStaff, Post, WebsiteView
+from apps.portal.models import (
+    Category,
+    PortalStaff,
+    Post,
+    StaffSubmission,
+    WebsiteView,
+)
 
 VERIFIED = {"roles": ["user"], "email_verified": True, "is_deletion_scheduled": False}
 
@@ -161,3 +167,32 @@ class StaffDashboardTests(APITestCase):
         self.assertEqual(self.client.get(reverse("staff-revision-source", args=[public.pk])).status_code, 403)
         PortalStaff.objects.filter(pk="staff-1").update(is_active=False)
         self.assertEqual(self.client.get(reverse("staff-dashboard"), {"scope": "all"}).status_code, 403)
+
+    def test_private_submissions_in_same_table_and_preview_scope(self):
+        item = StaffSubmission.objects.create(author_auth_id="staff-1", author_label="Staff One", category_slug="jobs",
+                                              slug="proposal", title="Private proposal", status="pending_review", source="manual",
+                                              document={"post": {"slug": "proposal", "title_en": "Private proposal"}})
+        other = StaffSubmission.objects.create(author_auth_id="other", category_slug="jobs", slug="other-proposal", title="Other")
+        self.login()
+        endpoint = reverse("staff-dashboard")
+        response = self.client.get(endpoint, {"scope": "all", "status": "pending_review"})
+        self.assertEqual(response.status_code, 200, response.data)
+        self.assertEqual(response.data["table_total"], 2)
+        self.assertEqual([(row["row_kind"], row["id"]) for row in response.data["rows"]], [("submission", item.pk)])
+        self.assertEqual(self.client.get(reverse("staff-submission-preview", args=[item.pk])).status_code, 200)
+        self.assertEqual(self.client.get(reverse("staff-submission-preview", args=[other.pk])).status_code, 404)
+        other_post = Post.objects.get(slug="other-draft")
+        self.assertEqual(self.client.get(reverse("staff-post-preview", args=[other_post.pk])).status_code, 404)
+
+    def test_post_statistics_is_opt_in(self):
+        public = Post.objects.create(category=self.jobs, owner_auth_id="other", title_en="Public", slug="stats-public",
+                                     status=Post.Status.PUBLISHED, published_at=timezone.now(), views_count=12)
+        self.login()
+        endpoint = reverse("staff-post-statistics", args=[public.pk])
+        self.assertEqual(self.client.get(endpoint).status_code, 403)
+        PortalStaff.objects.filter(pk="staff-1").update(permissions=["posts.statistics"])
+        response = self.client.get(endpoint)
+        self.assertEqual(response.status_code, 200, response.data)
+        self.assertEqual(response.data["views"], 12)
+        self.assertNotIn("owner_auth_id", response.data)
+        self.assertEqual(self.client.get(reverse("staff-post-statistics", args=[self.own.pk])).status_code, 403)

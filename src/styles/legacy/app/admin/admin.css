@@ -4123,3 +4123,16 @@ dialog.admin-post-import-dialog::backdrop {
     height: 44px;
   }
 }
+
+/* Common admin and staff post-management table. */
+.admin-post-table.admin-management-table { min-width: 1460px; }
+.admin-management-table td, .admin-management-table th { text-align: center; vertical-align: middle; }
+.admin-management-table td:first-child, .admin-management-table th:first-child { text-align: left; }
+.admin-management-table .admin-post-views { font-variant-numeric: tabular-nums; font-weight: 600; }
+.admin-management-table .admin-post-author { font-weight: 500; overflow-wrap: anywhere; }
+.admin-management-table .admin-row-actions { flex-wrap: wrap; white-space: normal; gap: 6px; }
+.admin-table-seo { display: inline-flex; align-items: center; justify-content: center; }
+.admin-table-seo[data-tone="good"] { color: #15803d; }
+.admin-table-seo[data-tone="warning"] { color: #b45309; }
+.admin-table-seo[data-tone="poor"] { color: #dc2626; }
+.admin-table-seo-track { opacity: .15; }

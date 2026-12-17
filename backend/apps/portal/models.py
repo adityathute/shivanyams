@@ -132,6 +132,7 @@ class Post(TimestampedModel):
 
     # External identity from the existing SHIVANYAMS Auth system.
     owner_auth_id = models.CharField(max_length=128, db_index=True)
+    author_label = models.CharField(max_length=240, blank=True, default="")
 
     title_en = models.CharField(max_length=240)
     title_mr = models.CharField(max_length=240, blank=True)
@@ -2393,6 +2394,7 @@ class StaffSubmission(TimestampedModel):
     """Private proposal; external identity and target IDs never cascade."""
 
     author_auth_id = models.CharField(max_length=128, db_index=True)
+    author_label = models.CharField(max_length=240, blank=True, default="")
     target_post_id = models.PositiveBigIntegerField(null=True, blank=True)
     published_post_id = models.PositiveBigIntegerField(null=True, blank=True)
     category_slug = models.CharField(max_length=160)

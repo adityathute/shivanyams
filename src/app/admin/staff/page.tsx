@@ -23,8 +23,8 @@ type Activity = { id: number; staff_auth_id: string; staff_name: string; actor_a
 
 const PERMISSION_LABELS: Record<string, string> = {
   "posts.create": "Add new posts", "posts.edit_own": "Edit own posts", "posts.edit_others": "Edit other staff posts",
-  "posts.import": "Import JSON / ZIP", "posts.delete_own_drafts": "Delete own unpublished drafts", "posts.submit": "Submit for review",
-  "posts.export": "Export permitted posts", "content_hub.access": "Access Content Hub",
+  "posts.import": "Import JSON / ZIP", "posts.delete_own_drafts": "Delete own unpublished submissions", "posts.submit": "Submit for review",
+  "posts.export": "Export permitted posts", "posts.statistics": "View individual post statistics", "content_hub.access": "Access Content Hub",
   "tags.manage": "Manage tags", "contact.manage": "Manage contact messages", "comments.manage": "Manage comments",
   "questions.manage": "Manage questions", "reports.manage": "Manage reports", "statistics.website": "View website statistics",
 };

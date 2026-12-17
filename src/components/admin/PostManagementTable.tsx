@@ -1,0 +1,41 @@
+import type { ReactNode } from "react";
+
+const HEADINGS = ["Post", "Views", "Category", "Author", "Status", "Activity", "Published", "Last Changed", "Actions", "SEO Score"];
+const WIDTHS = [24, 5, 6, 8, 7, 5, 11, 11, 17, 6];
+
+export function PostTableColumns() {
+  return <><colgroup>{WIDTHS.map((width,index) => <col key={index} style={{width: width + "%"}}/>)}</colgroup>
+    <thead><tr>{HEADINGS.map(label => <th key={label} scope="col">{label}</th>)}</tr></thead></>;
+}
+
+export function SeoScore({ score }: { score?: number | null }) {
+  if (typeof score !== "number" || !Number.isFinite(score)) return <span aria-label="SEO score unavailable">—</span>;
+  const value = Math.max(0, Math.min(100, score));
+  const tone = value >= 70 ? "good" : value >= 40 ? "warning" : "poor";
+  return <span className="admin-table-seo" data-tone={tone} title={value + "/100 · saved English SEO checklist"}>
+    <svg viewBox="0 0 42 42" width="36" height="36" role="img" aria-label={"SEO score " + value + " out of 100"}>
+      <circle cx="21" cy="21" r="17" stroke="currentColor" className="admin-table-seo-track" strokeWidth="3" fill="none"/>
+      <circle cx="21" cy="21" r="17" stroke="currentColor" strokeWidth="3" fill="none" pathLength="100" strokeDasharray={value + " 100"} strokeLinecap="round" transform="rotate(-90 21 21)"/>
+      <text x="21" y="25" textAnchor="middle" fontSize="11" fontWeight="700" fill="currentColor">{value}</text>
+    </svg>
+  </span>;
+}
+
+type TableRow = {
+  key: string | number; title: string; slug: string; views?: number; author?: string;
+  category: ReactNode; status: ReactNode; activity: ReactNode; published: ReactNode; updated: ReactNode;
+  selection: ReactNode; actions: ReactNode; seo?: number | null; subtitle?: string;
+};
+
+export function PostManagementTable({ rows }: { rows: TableRow[] }) {
+  return <table className="admin-post-table admin-post-table-stable admin-management-table">
+    <PostTableColumns/>
+    <tbody>{rows.map(row => <tr key={row.key}>
+      <td><div className="admin-post-select-row">{row.selection}<div><strong>{row.title || row.slug}</strong><small>/{row.slug}{row.subtitle ? " · " + row.subtitle : ""}</small></div></div></td>
+      <td className="admin-post-views">{typeof row.views === "number" ? row.views.toLocaleString("en-IN") : "—"}</td>
+      <td>{row.category}</td><td className="admin-post-author">{row.author || "Unknown"}</td><td>{row.status}</td><td>{row.activity}</td>
+      <td>{row.published}</td><td>{row.updated}</td><td><div className="admin-row-actions">{row.actions}</div></td>
+      <td><SeoScore score={row.seo}/></td>
+    </tr>)}</tbody>
+  </table>;
+}

@@ -150,3 +150,20 @@ class StaffSubmissionTests(APITestCase):
         item = self.create()
         response = self.client.patch(reverse("staff-submission-detail", args=[item["id"]]), [], format="json")
         self.assertEqual(response.status_code, 400)
+
+    def test_withdraw_and_discard_under_review_never_touch_original(self):
+        PortalStaff.objects.filter(pk="staff").update(permissions=["posts.create", "posts.edit_own", "posts.submit", "posts.delete_own_drafts"])
+        item = self.create(self.document("original", "Revised"), target_post_id=self.original.pk)
+        submitted = self.act(item, "submit").data
+        withdrawn = self.act(submitted, "withdraw")
+        self.assertEqual(withdrawn.status_code, 200, withdrawn.data)
+        self.assertEqual(withdrawn.data["status"], "draft")
+        self.assertEqual(self.act(submitted, "approve", admin=True).status_code, 400)
+        resubmitted = self.act(withdrawn.data, "submit").data
+        discarded = self.act(resubmitted, "discard")
+        self.assertEqual(discarded.status_code, 200, discarded.data)
+        self.assertEqual(self.act(resubmitted, "approve", admin=True).status_code, 400)
+        self.original.refresh_from_db()
+        self.assertEqual(self.original.title_en, "Original")
+        self.staff()
+        self.assertEqual(self.client.get(reverse("staff-submission-preview", args=[item["id"]])).status_code, 404)

@@ -2,7 +2,7 @@
 from datetime import timedelta
 
 from django.db import transaction
-from django.db.models import Count, Q
+from django.db.models import BooleanField, Count, DateTimeField, F, Q, Value
 from django.utils import timezone
 from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.response import Response
@@ -10,6 +10,7 @@ from rest_framework.views import APIView
 
 from .models import Category, PortalStaff, Post, StaffSubmission
 from .permissions import IsPortalIdentity
+from .post_table_metadata import enrich_post_rows, score_document
 from .public_content import public_post_filter
 from .staff_access import (
     IMPLEMENTED_STAFF_PERMISSIONS,
@@ -123,24 +124,82 @@ class StaffDashboard(PrivateStaffView):
             value: Count("pk", filter=Q(status=value)) for value in Post.Status.values
         })
         published_total = visible.filter(public_post_filter()).count()
+        proposals = StaffSubmission.objects.filter(author_auth_id=staff.auth_user_id, category_slug__in=categories).exclude(status="published").exclude(events__action="discard")
+        table_total = counts["total"] + proposals.count()
         posts = visible
         if term:
             posts = posts.filter(Q(title_en__icontains=term) | Q(title_mr__icontains=term)
                                  | Q(title_hi__icontains=term) | Q(slug__icontains=term))
+            proposals = proposals.filter(Q(title__icontains=term) | Q(slug__icontains=term)
+                                         | Q(document__post__title_mr__icontains=term) | Q(document__post__title_hi__icontains=term))
         if status != "all":
             posts = posts.filter(status=status)
+            proposals = proposals.filter(status=status)
         if category != "all":
             posts = posts.filter(category__slug=category)
+            proposals = proposals.filter(category_slug=category)
         if active != "all":
             posts = posts.filter(is_active=active == "active")
+            if active == "active":
+                proposals = proposals.none()
         if changed != "all":
-            posts = posts.filter(updated_at__gte=timezone.now() - timedelta(days=int(changed)))
-        rows = list(posts.order_by(*orders[sort]).values(
-            "id", "title_en", "slug", "category__slug", "status", "is_active", "created_at", "updated_at", "published_at",
-            "owner_auth_id",
-        )[(page - 1) * size:page * size])
+            since = timezone.now() - timedelta(days=int(changed))
+            posts = posts.filter(updated_at__gte=since)
+            proposals = proposals.filter(updated_at__gte=since)
+        # The combined visible page is selected in the database, without retrieving all documents.
+        post_rows = posts.order_by().values(
+            row_kind=Value("post"), row_id=F("pk"), row_title=F("title_en"),
+            row_slug=F("slug"), row_category=F("category__slug"), row_status=F("status"),
+            row_active=F("is_active"), row_created=F("created_at"), row_updated=F("updated_at"),
+            row_published=F("published_at"), row_owner=F("owner_auth_id"),
+            row_views=F("views_count"), row_author=F("author_label"),
+        )
+        proposal_rows = proposals.order_by().values(
+            row_kind=Value("submission"), row_id=F("pk"), row_title=F("title"),
+            row_slug=F("slug"), row_category=F("category_slug"), row_status=F("status"),
+            row_active=Value(False, output_field=BooleanField()), row_created=F("created_at"), row_updated=F("updated_at"),
+            row_published=Value(None, output_field=DateTimeField()), row_owner=F("author_auth_id"),
+            row_views=Value(0), row_author=F("author_label"),
+        )
+        order = {
+            "updated": ("-row_updated", "-row_id"), "updated_oldest": ("row_updated", "row_id"),
+            "newest": ("-row_published", "-row_id"), "oldest": ("row_published", "row_id"),
+            "title": ("row_title", "row_id"),
+        }[sort]
+        combined = post_rows.union(proposal_rows, all=True).order_by(*order, "row_kind")
+        rows = [{
+            "id": item["row_id"], "row_kind": item["row_kind"], "title_en": item["row_title"],
+            "slug": item["row_slug"], "category__slug": item["row_category"], "status": item["row_status"],
+            "is_active": item["row_active"], "created_at": item["row_created"], "updated_at": item["row_updated"],
+            "published_at": item["row_published"], "is_own": item["row_owner"] == staff.auth_user_id,
+            "views_count": item["row_views"], "author_label": item["row_author"] or "Unknown",
+        } for item in combined[(page - 1) * size:page * size]]
+        enrich_post_rows([row for row in rows if row["row_kind"] == "post"])
+        private = StaffSubmission.objects.in_bulk([row["id"] for row in rows if row["row_kind"] == "submission"])
+        targets = Post.objects.in_bulk([item.target_post_id for item in private.values() if item.target_post_id])
+        active_category_ids = set(Category.objects.filter(slug__in=categories, is_active=True).values_list("pk", flat=True)) if private else set()
         for row in rows:
-            row["is_own"] = row.pop("owner_auth_id") == staff.auth_user_id
+            if row["row_kind"] == "post":
+                row["can_edit"] = ("posts.edit_own" if row["is_own"] else "posts.edit_others") in permissions
+                row["can_delete"] = False
+                continue
+            item = private.get(row["id"])
+            if item is None:
+                row.update(can_edit=False, can_delete=False, seo_score=None)
+                continue
+            target = targets.get(item.target_post_id)
+            if item.target_post_id:
+                allowed = target is not None and target.category_id in active_category_ids and (
+                    "posts.edit_own" in permissions if target.owner_auth_id == staff.auth_user_id else
+                    "posts.edit_others" in permissions and target.is_active and target.status == Post.Status.PUBLISHED and bool(target.published_at)
+                )
+            else:
+                required = {"manual": "posts.create", "json": "posts.import", "zip": "posts.import"}.get(item.source)
+                allowed = required in permissions if required else {"posts.create", "posts.import"}.issubset(permissions)
+            row["can_edit"] = bool(allowed and item.status in ("draft", "changes_requested", "pending_review", "approved"))
+            row["can_delete"] = "posts.delete_own_drafts" in permissions
+            row["seo_score"] = score_document(item.category_slug, item.document.get("post", {}))
+            row["revision"] = item.revision
         return Response({
             "scope": scope,
             "display_name": staff.display_name,
@@ -150,5 +209,6 @@ class StaffDashboard(PrivateStaffView):
             "submission_counts": dict(StaffSubmission.objects.filter(
                 author_auth_id=staff.auth_user_id, category_slug__in=categories
             ).order_by().values("status").annotate(total=Count("pk")).values_list("status", "total")),
-            "page": page, "page_size": size, "total": posts.count(), "published_total": published_total, "rows": rows,
+            "page": page, "page_size": size, "total": posts.count() + proposals.count(),
+            "table_total": table_total, "published_total": published_total, "rows": rows,
         })

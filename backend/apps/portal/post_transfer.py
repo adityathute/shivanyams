@@ -302,7 +302,7 @@ def save_import(request, category, writer, payload):
     actor = str(request.user.id)
     post = writer.instance
     if post is None:
-        post = writer.save(category=category, owner_auth_id=actor, status=Post.Status.DRAFT, published_at=None, published_by_auth_id="")
+        post = writer.save(category=category, owner_auth_id=actor, author_label="Admin", status=Post.Status.DRAFT, published_at=None, published_by_auth_id="")
         snapshot = PostWriteSerializer(post).data
     elif post.status != Post.Status.PUBLISHED or not post.published_at:
         post = writer.save()

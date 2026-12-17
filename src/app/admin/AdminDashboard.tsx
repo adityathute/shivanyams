@@ -56,6 +56,7 @@ import {
 import { ImportPostButton } from "../../components/admin/PostTransfer";
 import { StatisticsCards } from "./statistics/StatisticsCards";
 import { adminFetch, formatCompactNumber } from "./admin-utils";
+import { PostManagementTable, PostTableColumns } from "../../components/admin/PostManagementTable";
 import { createAdminPostFilter, summarizeAdminPosts } from "../../lib/admin-post-derivations";
 import { subscribePortalDataChanges } from "../../lib/authenticated-fetch";
 import type { Category } from "../../components/portal/category/CategoryGrid";
@@ -215,6 +216,8 @@ type AdminPost = {
   created_at?: string;
   updated_at?: string;
   views_count?: number;
+  author_label?: string;
+  seo_score?: number | null;
   unique_visitors_count?: number;
   users_count?: number;
   is_active?: boolean;
@@ -335,10 +338,8 @@ function AdminSelectionSkeleton() {
 function AdminPostsSkeleton({ pageSize }: { pageSize: number }) {
   return (
     <div className="admin-table-wrap" role="status" aria-label="Loading posts" aria-busy="true">
-              <table className="admin-post-table admin-post-table-stable admin-post-skeleton" aria-hidden="true">
-                <colgroup>{[30,7,9,6,13,13,22].map((width, index) => <col key={index} style={{ width: `${width}%` }} />)}</colgroup><thead>
-                  <tr>{["Post", "Category", "Status", "Activity", "Published", "Last Changed", "Actions"].map(label => <th key={label}>{label}</th>)}</tr>
-                </thead>
+              <table className="admin-post-table admin-post-table-stable admin-management-table admin-post-skeleton" aria-hidden="true">
+                <PostTableColumns/>
                 <tbody>
                   {Array.from({ length: Math.min(pageSize, 15) }, (_, index) => (
                     <tr key={index}>
@@ -349,9 +350,10 @@ function AdminPostsSkeleton({ pageSize }: { pageSize: number }) {
                           <span className="admin-post-placeholder admin-post-placeholder-slug" />
                         </div>
                       </div></td>
-                      {Array.from({ length: 3 }, (_, column) => <td key={column}><span className="admin-post-placeholder admin-post-placeholder-badge" /></td>)}
+                      {Array.from({ length: 5 }, (_, column) => <td key={column}><span className="admin-post-placeholder admin-post-placeholder-badge" /></td>)}
                       {Array.from({ length: 2 }, (_, column) => <td key={column}><span className="admin-post-placeholder admin-post-placeholder-date" /></td>)}
                       <td><div className="admin-row-actions">{Array.from({ length: 5 }, (_, column) => <span key={column} className="admin-post-placeholder admin-post-placeholder-action" />)}</div></td>
+                      <td><span className="admin-post-placeholder admin-post-placeholder-badge" /></td>
                     </tr>
                   ))}
                 </tbody>
@@ -1949,115 +1951,26 @@ export default function AdminDashboard({ statisticsMode = false }: { statisticsM
             <div className="admin-empty">No posts found for these filters.</div>
           ) : (
             <div className="admin-table-wrap">
-              <table className="admin-post-table admin-post-table-stable">
-                <colgroup>{[30,7,9,6,13,13,22].map((width, index) => <col key={index} style={{ width: `${width}%` }} />)}</colgroup>
-                <thead>
-                  <tr>
-                    <th>Post</th>
-                    <th>Category</th>
-                    <th>Status</th>
-                    <th>Activity</th>
-                    <th>Published</th>
-                    <th>Last Changed</th>
-                    <th>Actions</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {visiblePosts.map((post) => {
-                    const kind = getContentKindForCategory(post.category.slug);
-                    return (
-                      <tr key={post.id}>
-                        <td>
-                          <div className="admin-post-select-row">
-                            <Checkbox size="sm" aria-label={`Select ${post.title_en || post.slug}`} checked={selectedIds.has(post.id)} disabled={selectionLocked} onChange={(event) => selectPosts([post], event.target.checked)} />
-                            <div><strong>{post.title_en || post.slug}</strong><small>/{post.slug}</small></div>
-                          </div>
-                        </td>
-                        <td>
-                          <span
-                            className={`admin-category-badge ${categoryConfig[normalizeCategorySlug(post.category.slug)]?.type || "tool"}`}
-                          >
-                            {kind?.label || post.category.name_en}
-                          </span>
-                        </td>
-                        <td>
-                          {post.status === "published" && post.has_unpublished_changes ? (
-                            <span className="admin-post-status-stack">
-                              <span className="admin-status status-draft">Edited</span>
-                              <span className="admin-status status-published">Published</span>
-                            </span>
-                          ) : (
-                            <span className={`admin-status status-${post.status}`}>
-                              {statusLabel(post.status)}
-                            </span>
-                          )}
-                        </td>
-                        <td>
-                          <span
-                            className={`admin-activity-badge ${post.is_active === false ? "inactive" : "active"}`}
-                          >
-                            {post.is_active === false ? "Inactive" : "Active"}
-                          </span>
-                        </td>
-                        <td>
-                          {formatAdminDateTime(post.published_at)}
-                        </td>
-                        <td>
-                          {formatAdminDateTime(getLastChangedDate(post))}
-                        </td>
-                        <td>
-                          <div className="admin-row-actions">
-                            <Link
-                              href={
-                                post.status === "published" &&
-                                post.is_active !== false &&
-                                Boolean(post.published_at)
-                                  ? `/${kind?.slug || "jobs"}/${post.slug}`
-                                  : `/admin/preview/${kind?.slug || "jobs"}/${post.slug}`
-                              }
-                              target="_blank"
-                            >
-                              {post.status === "published" &&
-                              post.is_active !== false &&
-                              Boolean(post.published_at)
-                                ? "View"
-                                : "Preview"}
-                            </Link>
-                            <Link
-                              href={`/admin/edit-post/${kind?.api || "jobs"}/${post.slug}`}
-                            >
-                              Edit
-                            </Link>
-                            {post.status === "published" && (
-                              <Link href={`/admin/engagement/${post.id}`}>
-                                Stats
-                              </Link>
-                            )}
-                            {post.status !== "published" && (
-                              <button
-                                disabled={bulkBusy || bulkTarget !== null || busyPost === post.id}
-                                onClick={() =>
-                                  void changeStatus(post, "published")
-                                }
-                              >
-                                Publish
-                              </button>
-                            )}
-                            <button type="button" disabled={exportingJson || selectionLocked} onClick={() => void exportJson([post])}>JSON</button>
-                            <button
-                              className="danger"
-                              disabled={bulkBusy || bulkTarget !== null || busyPost === post.id}
-                              onClick={() => void deletePost(post)}
-                            >
-                              Delete
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
+              <PostManagementTable rows={visiblePosts.map(post => {
+                const kind = getContentKindForCategory(post.category.slug);
+                return {
+                  key: post.id, title: post.title_en, slug: post.slug, views: post.views_count,
+                  author: post.author_label, seo: post.seo_score,
+                  selection: <Checkbox size="sm" aria-label={`Select ${post.title_en || post.slug}`} checked={selectedIds.has(post.id)} disabled={selectionLocked} onChange={event => selectPosts([post],event.target.checked)}/>,
+                  category: <span className={`admin-category-badge ${categoryConfig[normalizeCategorySlug(post.category.slug)]?.type || "tool"}`}>{kind?.label || post.category.name_en}</span>,
+                  status: post.status === "published" && post.has_unpublished_changes ? <span className="admin-post-status-stack"><span className="admin-status status-draft">Edited</span><span className="admin-status status-published">Published</span></span> : <span className={`admin-status status-${post.status}`}>{statusLabel(post.status)}</span>,
+                  activity: <span className={`admin-activity-badge ${post.is_active === false ? "inactive" : "active"}`}>{post.is_active === false ? "Inactive" : "Active"}</span>,
+                  published: formatAdminDateTime(post.published_at), updated: formatAdminDateTime(getLastChangedDate(post)),
+                  actions: <>
+                    <Link href={`/admin/preview/${kind?.slug || "jobs"}/${post.slug}`} target="_blank" rel="noopener noreferrer">Preview</Link>
+                    <Link href={`/admin/edit-post/${kind?.api || "jobs"}/${post.slug}`}>Edit</Link>
+                    {post.status === "published" && <Link href={`/admin/engagement/${post.id}`}>Stats</Link>}
+                    {post.status !== "published" && <button disabled={bulkBusy || bulkTarget !== null || busyPost === post.id} onClick={() => void changeStatus(post,"published")}>Publish</button>}
+                    <button type="button" disabled={exportingJson || selectionLocked} onClick={() => void exportJson([post])}>JSON</button>
+                    <button className="danger" disabled={bulkBusy || bulkTarget !== null || busyPost === post.id} onClick={() => void deletePost(post)}>Delete</button>
+                  </>,
+                };
+              })}/>
             </div>
           )}
           <div className="admin-table-footer" aria-busy={postsLoading}>

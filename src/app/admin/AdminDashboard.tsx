@@ -225,6 +225,8 @@ type AdminPost = {
   is_active?: boolean;
   has_unpublished_changes?: boolean;
   latest_version_number?: number | null;
+  content_version?: string;
+  working_version?: string;
   published_version_number?: number | null;
   latest_version_updated_at?: string | null;
 };
@@ -1561,7 +1563,7 @@ export default function AdminDashboard({ statisticsMode = false }: { statisticsM
       post.is_active === false ? "Inactive" : "Active",
       post.views_count ?? 0, post.unique_visitors_count ?? 0, post.users_count ?? 0,
       post.created_at ?? "", post.published_at ?? "", getLastChangedDate(post) ?? "",
-      post.latest_version_number ?? "", post.published_version_number ?? "", post.has_unpublished_changes ? "Yes" : "No",
+      post.working_version ?? "", post.content_version ?? "", post.has_unpublished_changes ? "Yes" : "No",
     ]);
     const totals = ["TOTAL (sum of post counters)", "", "", "", "", "",
       selected.reduce((sum, post) => sum + (post.views_count ?? 0), 0),
@@ -1963,7 +1965,7 @@ export default function AdminDashboard({ statisticsMode = false }: { statisticsM
                   author: post.author_label, seo: post.seo_score,
                   selection: <Checkbox size="sm" aria-label={`Select ${post.title_en || post.slug}`} checked={selectedIds.has(post.id)} disabled={selectionLocked} onChange={event => selectPosts([post],event.target.checked)}/>,
                   category: <span className={`admin-category-badge ${categoryConfig[normalizeCategorySlug(post.category.slug)]?.type || "tool"}`}>{kind?.label || post.category.name_en}</span>,
-                  status: post.status === "published" && post.has_unpublished_changes ? <span className="admin-post-status-stack"><span className="admin-status status-draft">Edited</span><span className="admin-status status-published">Published</span></span> : <span className={`admin-status status-${post.status}`}>{statusLabel(post.status)}</span>,
+                  status: post.status === "published" && post.has_unpublished_changes ? <span className="admin-post-status-stack"><span className="admin-status status-draft">Edited · v{post.working_version ?? "—"}</span><span className="admin-status status-published">Published · v{post.content_version ?? "—"}</span></span> : <span className={`admin-status status-${post.status}`}>{statusLabel(post.status)} · v{post.content_version ?? "—"}</span>,
                   activity: <span className={`admin-activity-badge ${post.is_active === false ? "inactive" : "active"}`}>{post.is_active === false ? "Inactive" : "Active"}</span>,
                   published: formatAdminDateTime(post.published_at), updated: formatAdminDateTime(getLastChangedDate(post)),
                   actions: <>
@@ -3006,13 +3008,13 @@ export default function AdminDashboard({ statisticsMode = false }: { statisticsM
                               <td>
                                 {analyticsType === "edited" ? (
                                   <span className="admin-post-status-stack">
-                                    <span className="admin-status status-draft">Edited <span className="admin-status-version"><span className="admin-status-version-dot" />v{post.latest_version_number ?? "—"}</span></span>
-                                    <span className="admin-status status-published">Published <span className="admin-status-version"><span className="admin-status-version-dot" />v{post.published_version_number ?? "—"}</span></span>
+                                    <span className="admin-status status-draft">Edited <span className="admin-status-version"><span className="admin-status-version-dot" />v{post.working_version ?? post.content_version ?? "—"}</span></span>
+                                    <span className="admin-status status-published">Published <span className="admin-status-version"><span className="admin-status-version-dot" />v{post.content_version ?? "—"}</span></span>
                                   </span>
                                 ) : (
                                   <span className={`admin-status status-${post.status}`}>
                                     {statusLabel(post.status)}
-                                    <span className="admin-status-version"><span className="admin-status-version-dot" />v{post.latest_version_number ?? "—"}</span>
+                                    <span className="admin-status-version"><span className="admin-status-version-dot" />v{post.working_version ?? post.content_version ?? "—"}</span>
                                   </span>
                                 )}
                               </td>

@@ -332,7 +332,7 @@ function normalizeDateInput(item: Partial<DateInput>): DateInput {
     new_time: item.new_time ? item.new_time.slice(0, 5) : "",
   };
 }
-type PostVersionInfo = { id: number; version_number: number; is_published: boolean; created_at: string; published_at?: string | null; payload?: PostRecord; };
+type PostVersionInfo = { id: number; version_number: number; content_version?: string; is_published: boolean; created_at: string; published_at?: string | null; payload?: PostRecord; };
 
 type PostRecord = {
   id: number;
@@ -2280,6 +2280,7 @@ export default function PostEditor({
 
   const publishedVersionNumber = Math.max(0, ...postVersions.filter((version) => version.is_published).map((version) => version.version_number));
   const pendingVersion = postVersions.find((version) => !version.is_published && version.version_number > publishedVersionNumber);
+  const currentContentVersion = postStatus === "published" ? postVersions.find(version=>version.is_published)?.content_version ?? "1.00" : postVersions[0]?.content_version ?? "0.01";
   const canPublish = Boolean(activeCategory) && (editing || postCreated) && actionBaselineReady &&
     (postStatus !== "published" || hasUnsavedChanges || Boolean(pendingVersion));
 
@@ -2558,14 +2559,14 @@ export default function PostEditor({
           </div>
           <div className="post-editor-header-actions">
             
-            {(editing || postCreated) && <span className={`post-editor-status-badge post-editor-status-badge--${postStatus.toLowerCase().replaceAll("_", "-")}`}>{postStatus === "published" ? <>Published{postVersions.some((item) => item.is_published) && <> · v{Math.max(...postVersions.filter((item) => item.is_published).map((item) => item.version_number))}</>}</> : postStatus.replaceAll("_", " ")}</span>}
+            {(editing || postCreated) && <span className={`post-editor-status-badge post-editor-status-badge--${postStatus.toLowerCase().replaceAll("_", "-")}`}>{postStatus.replaceAll("_", " ")} · v{currentContentVersion}</span>}
             {(editing || postCreated) && postVersions.length > 0 && <div className="post-editor-publication-status">
               {postStatus === "published" ? (
-                postVersions.some((item) => !item.is_published && item.version_number > Math.max(0, ...postVersions.filter((version) => version.is_published).map((version) => version.version_number))) && <span className="post-editor-unpublished-version">Unpublished changes · v{Math.max(...postVersions.filter((item) => !item.is_published && item.version_number > Math.max(0, ...postVersions.filter((version) => version.is_published).map((version) => version.version_number))).map((item) => item.version_number))}</span>
+                postVersions.some((item) => !item.is_published && item.version_number > Math.max(0, ...postVersions.filter((version) => version.is_published).map((version) => version.version_number))) && <span className="post-editor-unpublished-version">Unpublished changes · v{pendingVersion?.content_version ?? "—"}</span>
               ) : (
-                <span className="post-editor-unpublished-version">Draft · v{Math.max(...postVersions.map((item) => item.version_number))}</span>
+                <span className="post-editor-unpublished-version">Draft · v{postVersions[0]?.content_version ?? "0.01"}</span>
               )}
-              <details ref={versionHistoryRef} className="post-editor-version-history"><summary>Version history ({postVersions.length})</summary><ol>{postVersions.map((version) => <li key={version.id}><button type="button" className="post-editor-version-preview" onClick={() => { const previewKind = kind.api; router.push(`/admin/preview/${previewKind}/${encodeURIComponent(currentSlugRef.current)}?version=${version.id}`); }}><b>Version {version.version_number}</b><span>{version.is_published ? "Published" : postVersions.some((item) => item.is_published && item.version_number > version.version_number) ? "Superseded" : "Unpublished changes"}</span><time>{new Date(version.created_at).toLocaleString()}</time></button></li>)}</ol></details>
+              <details ref={versionHistoryRef} className="post-editor-version-history"><summary>Version history ({postVersions.length})</summary><ol>{postVersions.map((version) => <li key={version.id}><button type="button" className="post-editor-version-preview" onClick={() => { const previewKind = kind.api; router.push(`/admin/preview/${previewKind}/${encodeURIComponent(currentSlugRef.current)}?version=${version.id}`); }}><b>Version {version.content_version ?? "—"}</b><span>{version.is_published ? "Published" : version.published_at ? "Previously published" : postVersions.some((item) => item.is_published && item.version_number > version.version_number) ? "Superseded" : "Unpublished changes"}</span><time>{new Date(version.created_at).toLocaleString()}</time></button></li>)}</ol></details>
             </div>}
             <div className="post-editor-save-status" aria-live="polite">
               <span className={`post-editor-save-dot ${autosaveBusy ? "saving" : autosaveState}`} />

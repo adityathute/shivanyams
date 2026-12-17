@@ -20,7 +20,8 @@ from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from .models import Category, Post, PostVersion
+from .content_versions import baseline, save_draft
+from .models import Category, Post
 from .permissions import IsPortalAdmin
 from .serializers import DETAIL_SERIALIZERS, PostWriteSerializer
 
@@ -309,18 +310,8 @@ def save_import(request, category, writer, payload):
         snapshot = PostWriteSerializer(post).data
     else:
         snapshot = payload
-        if not post.versions.filter(is_published=True).exists():
-            latest = max(post.versions.values_list("version_number", flat=True), default=0)
-            PostVersion.objects.create(post=post, version_number=latest + 1, payload=PostWriteSerializer(post).data, is_published=True, created_by_auth_id=actor, published_at=post.published_at, published_by_auth_id=post.published_by_auth_id)
-    published_number = max(post.versions.filter(is_published=True).values_list("version_number", flat=True), default=0)
-    pending = post.versions.filter(is_published=False, version_number__gt=published_number).order_by("-version_number").first()
-    if pending:
-        pending.payload = snapshot
-        pending.created_by_auth_id = actor
-        pending.save(update_fields=["payload", "created_by_auth_id", "updated_at"])
-    else:
-        latest = max(post.versions.values_list("version_number", flat=True), default=0)
-        PostVersion.objects.create(post=post, version_number=latest + 1, payload=snapshot, is_published=False, created_by_auth_id=actor)
+        baseline(post, PostWriteSerializer(post).data, actor)
+    save_draft(post, snapshot, actor)
     return post
 
 

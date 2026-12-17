@@ -201,3 +201,17 @@ class StaffSubmissionTests(APITestCase):
         self.assertEqual(returned.status_code, 200, returned.data)
         self.assertEqual(returned.data["status"], "changes_requested")
         self.assertEqual(self.act(returned.data, "save", document=self.document(title="Corrected")).status_code, 200)
+
+    def test_content_versions_do_not_increment_on_review_events(self):
+        item = self.create()
+        self.assertEqual(item["content_version"], "0.01")
+        saved = self.act(item, "save", document=self.document(title="Corrected")).data
+        self.assertEqual(saved["content_version"], "0.02")
+        same = self.act(saved, "save", document=self.document(title="Corrected")).data
+        self.assertEqual(same["content_version"], "0.02")
+        submitted = self.act(same, "submit").data
+        self.assertEqual(submitted["content_version"], "0.02")
+        approved = self.act(submitted, "approve", admin=True).data
+        self.assertEqual(approved["content_version"], "0.02")
+        published = self.act(approved, "publish", admin=True).data
+        self.assertEqual(published["content_version"], "1.00")

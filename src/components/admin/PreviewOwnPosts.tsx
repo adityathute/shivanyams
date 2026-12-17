@@ -8,7 +8,7 @@ import {PreviewStatusBadges} from "./PreviewStatusBadges";
 import {previewHref,sidebarDashboard} from "../../lib/preview-navigation";
 import {staffDate} from "../staff/StaffPostBadges";
 const statuses=[["all","All Posts"],["published","Published"],["draft","Draft"],["pending_review","Under Review"],["approved","Approved"],["changes_requested","Changes Requested"],["rejected","Rejected"],["archived","Archived"]];
-type Row={row_kind:"post"|"submission";row_id:number;row_title:string;row_slug:string;row_category:string;row_status:string;row_changed:string};
+type Row={row_kind:"post"|"submission";row_id:number;row_title:string;row_slug:string;row_category:string;row_status:string;row_changed:string;content_version?:string;working_version?:string};
 type Payload={total:number;rows:Row[]};
 export function PreviewOwnPosts({admin,currentKey,back,initialStatus,revision=0}:{admin:boolean;currentKey:string;back:string;initialStatus?:string|null;revision?:number}){
   const [status,setStatus]=useState(statuses.some(([value])=>value===initialStatus)?initialStatus!:"all");
@@ -32,7 +32,7 @@ export function PreviewOwnPosts({admin,currentKey,back,initialStatus,revision=0}
         const path=admin?"/admin/preview/"+row.row_category+"/"+encodeURIComponent(row.row_slug):"/staff/preview/"+row.row_kind+"/"+row.row_id;
         const active=currentKey===row.row_kind+":"+row.row_id;
         return <Link key={row.row_kind+":"+row.row_id} className={"preview-own-row"+(active?" current":"")} aria-current={active?"page":undefined} href={previewHref(path,back,status)}>
-          <strong>{row.row_title||row.row_slug}</strong><PreviewStatusBadges status={row.row_status}/><small>{staffDate(row.row_changed)}</small>
+          <strong>{row.row_title||row.row_slug}</strong><PreviewStatusBadges status={row.row_status} version={row.content_version} workingVersion={row.working_version} unpublished={row.row_status==="published"&&!!row.working_version&&row.working_version!==row.content_version}/><small>{staffDate(row.row_changed)}</small>
         </Link>;
       })}
       {current?.error?<p role="alert">{current.error}</p>:!current?<p role="status">Loading your posts…</p>:!current.data?.rows.length?<p>No posts found.</p>:null}

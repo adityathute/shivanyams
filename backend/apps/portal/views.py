@@ -44,6 +44,7 @@ from .admin_identity import AdminIdentityDisplayMixin
 from .authentication import ShivanyaAuthNoCSRFAuthentication
 from .client_ip import get_client_ip
 from .comment_moderation import contains_abusive_language, validate_comment_content
+from .content_versions import baseline, pending_version, post_pair, publish_snapshot, same_snapshot, save_draft, version_label
 from .google_indexing import queue_google_indexing
 from .google_indexing import snapshot as google_indexing_snapshot
 from .indexnow import public_post_path, queue_indexnow
@@ -720,6 +721,7 @@ def annotate_admin_post_rows(queryset):
     latest_post_version_number = PostVersion.objects.filter(
         post_id=OuterRef("pk")
     ).order_by("-version_number").values("version_number")[:1]
+    latest_content_version = PostVersion.objects.filter(post_id=OuterRef("pk")).order_by("-version_number")
     latest_post_version_updated_at = PostVersion.objects.filter(
         post_id=OuterRef("pk")
     ).order_by("-version_number").values("updated_at")[:1]
@@ -742,6 +744,8 @@ def annotate_admin_post_rows(queryset):
     return queryset.annotate(
         has_unpublished_changes=Exists(active_unpublished_revision),
         latest_version_number=Subquery(latest_post_version_number),
+        latest_content_major=Subquery(latest_content_version.values("content_major")[:1]),
+        latest_content_minor=Subquery(latest_content_version.values("content_minor")[:1]),
         latest_version_updated_at=Subquery(latest_post_version_updated_at),
         published_version_number=Subquery(latest_published_for_post),
         users_count=Coalesce(Subquery(distinct_viewers), Value(0)),
@@ -768,7 +772,7 @@ class AdminPostListing(APIView):
         ).select_related("category").only(
             "id", "slug", "title_en", "title_mr", "category", "status",
             "published_at", "created_at", "updated_at", "views_count",
-            "unique_visitors_count", "is_active", "author_label", "owner_auth_id",
+            "unique_visitors_count", "is_active", "author_label", "owner_auth_id", "content_major", "content_minor",
         ).order_by("-published_at", "-created_at", "-pk")
         posts = list(posts)
         rows = AdminPostListingSerializer(posts, many=True).data
@@ -869,7 +873,20 @@ class AdminContent(viewsets.ModelViewSet):
             previous_path = public_post_path(serializer.instance)
             previous_google = google_indexing_snapshot(serializer.instance)
             previous_parents = published_workflow_parent_ids(serializer.instance) if is_public_workflow_post(serializer.instance) else set()
+            locked = get_object_or_404(Post.objects.select_for_update(), pk=serializer.instance.pk)
+            serializer.instance = locked
+            actor = str(self.request.user.id)
+            before = PostWriteSerializer(locked).data
+            old_major = post_pair(locked)[0]
+            if locked.status == Post.Status.PUBLISHED:
+                baseline(locked, before, actor)
             post = serializer.save()
+            snapshot = PostWriteSerializer(post).data
+            if post.status == Post.Status.PUBLISHED:
+                if not same_snapshot(before, snapshot):
+                    publish_snapshot(post, snapshot, actor, timezone.now(), previous_major=old_major)
+            else:
+                save_draft(post, snapshot, actor)
             current_parents = published_workflow_parent_ids(post) if is_public_workflow_post(post) else set()
             queue_indexnow(post, previous_path, previous_parents | current_parents)
             queue_google_indexing(post, previous_google)
@@ -953,7 +970,7 @@ class AdminPostVersions(APIView):
                 for relation in (payload.get("related_posts") or [])
             ]}
 
-        return Response([{"id": x.id, "version_number": x.version_number, "is_published": x.is_published,
+        return Response([{"id": x.id, "version_number": x.version_number, "content_version": version_label(x), "is_published": x.is_published,
             "created_at": x.created_at, "created_by_auth_id": x.created_by_auth_id,
             "published_at": x.published_at, "published_by_auth_id": x.published_by_auth_id,
             **({"payload": preview_payload(x.payload)} if not compact or x is pending else {})}
@@ -965,48 +982,24 @@ class AdminPostVersions(APIView):
             payload = request.data
             if not isinstance(payload, dict):
                 raise ValidationError({"detail": "A valid post payload is required."})
-            validator = PostWriteSerializer(instance=post, data=payload)
-            validator.is_valid(raise_exception=True)
-
-            # Draft edits update the admin-facing Post record and its snapshot.
-            # Published edits stay isolated until an administrator publishes them.
-            if post.status != Post.Status.PUBLISHED or not post.published_at:
+            actor = str(request.user.id)
+            if post.status == Post.Status.PUBLISHED and post.published_at:
+                canonical = dict(PostWriteSerializer(post).data)
+                baseline(post, canonical, actor)
+                pending = pending_version(post)
+                snapshot = dict(pending.payload if pending else canonical)
+                snapshot.update(payload)
+                snapshot = {key: value for key, value in snapshot.items() if not (key.endswith("_details") and value is None)}
+                validator = PostWriteSerializer(instance=post, data=snapshot)
+                validator.is_valid(raise_exception=True)
+            else:
+                validator = PostWriteSerializer(instance=post, data=payload)
+                validator.is_valid(raise_exception=True)
                 post = validator.save()
                 snapshot = PostWriteSerializer(post, context={"request": request}).data
-            else:
-                snapshot = dict(payload)
-
-            if post.status == Post.Status.PUBLISHED and post.published_at and not post.versions.exists():
-                baseline = PostWriteSerializer(post, context={"request": request}).data
-                PostVersion.objects.create(
-                    post=post, version_number=1, payload=baseline, is_published=True,
-                    created_by_auth_id=post.published_by_auth_id or str(request.user.id),
-                    published_at=post.published_at,
-                    published_by_auth_id=post.published_by_auth_id,
-                )
-
-            published_version = post.versions.filter(is_published=True).order_by("-version_number").first()
-            published_number = published_version.version_number if published_version else 0
-            latest = post.versions.order_by("-version_number").first()
-            pending = post.versions.filter(
-                is_published=False, version_number__gt=published_number
-            ).order_by("-version_number").first()
-
-            if pending:
-                pending.payload = snapshot
-                pending.created_by_auth_id = str(request.user.id)
-                pending.save(update_fields=["payload", "created_by_auth_id", "updated_at"])
-                version = pending
-            elif published_version and published_version.payload == snapshot:
-                version = published_version
-            else:
-                version = PostVersion.objects.create(
-                    post=post, version_number=(latest.version_number if latest else 0) + 1,
-                    payload=snapshot, is_published=False,
-                    created_by_auth_id=str(request.user.id),
-                )
+            version = save_draft(post, snapshot, actor)
         return Response({
-            "id": version.id, "version_number": version.version_number,
+            "id": version.id, "version_number": version.version_number, "content_version": version_label(version),
             "is_published": version.is_published, "created_at": version.created_at,
             "versions": self.get(request, post_id).data,
         }, status=status.HTTP_200_OK)
@@ -1042,12 +1035,12 @@ class AdminPostVersionPublish(APIView):
                 writer.is_valid(raise_exception=True)
                 post = writer.save()
             previous_status = post.status
+            previous_major = post_pair(post)[0]
             now, auth_id = timezone.now(), str(request.user.id)
             post.status, post.published_at, post.published_by_auth_id = Post.Status.PUBLISHED, now, auth_id
             post.save(update_fields=["status", "published_at", "published_by_auth_id", "updated_at"])
-            PostVersion.objects.filter(post=post, is_published=True).update(is_published=False)
-            version.is_published, version.published_at, version.published_by_auth_id = True, now, auth_id
-            version.save(update_fields=["is_published", "published_at", "published_by_auth_id"])
+            version = publish_snapshot(post, PostWriteSerializer(post).data, auth_id, now,
+                                       author=version.created_by_auth_id, previous_major=previous_major)
             PostStatusHistory.objects.create(
                 post=post, previous_status=previous_status, new_status=Post.Status.PUBLISHED,
                 changed_by_auth_id=auth_id, note=f"Published content version {version.version_number}.",
@@ -1057,7 +1050,7 @@ class AdminPostVersionPublish(APIView):
             queue_indexnow(post, previous_path, previous_parents | current_parents)
             queue_google_indexing(post, previous_google)
 
-        result = {"status": post.status, "published_version": version.version_number}
+        result = {"status": post.status, "published_version": version.version_number, "content_version": version_label(version)}
         if request.query_params.get("compact") != "1":
             result["versions"] = AdminPostVersions().get(request, post_id).data
         return Response(result)
@@ -1089,6 +1082,7 @@ class AdminPostReview(APIView):
                 pk=post_id,
             )
             previous_status = post.status
+            previous_major = post_pair(post)[0]
             previous_path = public_post_path(post)
             previous_google = google_indexing_snapshot(post)
             previous_parents = published_workflow_parent_ids(post) if is_public_workflow_post(post) else set()
@@ -1134,6 +1128,8 @@ class AdminPostReview(APIView):
                 update_fields.extend(["published_at", "published_by_auth_id"])
 
             post.save(update_fields=list(set(update_fields)))
+            if new_status == Post.Status.PUBLISHED and previous_status != Post.Status.PUBLISHED:
+                publish_snapshot(post, PostWriteSerializer(post).data, auth_id, now, previous_major=previous_major)
 
             if previous_status != new_status:
                 PostStatusHistory.objects.create(

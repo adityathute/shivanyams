@@ -15,7 +15,7 @@ import { adminFetch } from "../admin/admin-utils";
 import "../../styles/legacy/app/admin/admin.css";
 import "../../styles/legacy/app/staff/staff-dashboard.css";
 
-type PostRow = { id: number; title_en: string; slug: string; category__slug: string; status: string; is_active: boolean; updated_at: string; published_at: string | null; is_own: boolean; row_kind: "post" | "submission"; views_count: number; author_label: string; seo_score: number | null; can_edit: boolean; can_delete: boolean; revision?: number };
+type PostRow = { id: number; title_en: string; slug: string; category__slug: string; status: string; is_active: boolean; updated_at: string; published_at: string | null; is_own: boolean; row_kind: "post" | "submission"; views_count: number; author_label: string; seo_score: number | null; content_version?: string; can_edit: boolean; can_delete: boolean; revision?: number };
 type Dashboard = { scope: "mine" | "all"; display_name: string; configured_permissions: string[]; categories: string[]; feature_access_enabled: false; submission_workflow_enabled: boolean; counts: Record<string, number>; submission_counts: Record<string, number>; total: number; table_total: number; published_total: number; page: number; page_size: number; rows: PostRow[] };
 type Result = { key: string; data: Dashboard | null; denied: boolean; error: string };
 
@@ -185,7 +185,7 @@ function Workspace({ accountId }: { accountId: string }) {
                     key: row.row_kind + "-" + row.id, title: row.title_en, slug: row.slug, subtitle: proposal ? "Private submission" : undefined,
                     views: row.views_count, author: row.author_label, seo: row.seo_score,
                     category: <StaffCategoryBadge category={row.category__slug}/>,
-                    status: <StaffStatusBadge status={row.status}/>,
+                    status: <StaffStatusBadge status={row.status} version={row.content_version}/>,
                     activity: <span className={"admin-activity-badge " + (row.is_active ? "active" : "inactive")}>{proposal ? "Private" : row.is_active ? "Active" : "Inactive"}</span>,
                     published: staffDate(row.published_at), updated: staffDate(row.updated_at),
                     actions: <>

@@ -1,0 +1,7 @@
+# Content version numbering
+
+Display versions use separate integer major and minor values (0.01, 0.02, 1.00, 1.01, etc.). The old sequence numbers, primary keys, publication dates, and staff review revision counters stay intact. Migration 0085 backfills chronological publication records using their recorded timestamps; an older published post without history is treated as the single known baseline. Missing overwritten legacy drafts cannot be reconstructed.
+
+Changed admin saves append snapshots; publication appends a new major snapshot rather than rewriting the draft. Staff corrections are retained in append-only submission events, with unchanged content retaining its label. Approval remains locked, and staff publication still requires exact approved snapshot and target fingerprint. Minor labels for competing proposals refer to their respective private proposal histories; stale target fingerprints prevent publishing a conflicting proposal. The existing direct admin PATCH API retains its immediate public-edit semantics and records that as a publication when content changes; the editor normally uses the private version endpoints. Historical staff event previews are read-only and scoped. No production deployment.
+
+Before production, test migration on a copy of the database, verify historical numbering, and test real staff review/publication and desktop/mobile preview navigation.

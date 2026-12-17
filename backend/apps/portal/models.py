@@ -133,6 +133,8 @@ class Post(TimestampedModel):
     # External identity from the existing SHIVANYAMS Auth system.
     owner_auth_id = models.CharField(max_length=128, db_index=True)
     author_label = models.CharField(max_length=240, blank=True, default="")
+    content_major = models.PositiveIntegerField(default=0)
+    content_minor = models.PositiveIntegerField(default=1)
 
     title_en = models.CharField(max_length=240)
     title_mr = models.CharField(max_length=240, blank=True)
@@ -2143,6 +2145,8 @@ class PostVersion(models.Model):
     """Immutable content snapshot; only one version is the live publication."""
     post = models.ForeignKey(Post, on_delete=models.CASCADE, related_name="versions")
     version_number = models.PositiveIntegerField()
+    content_major = models.PositiveIntegerField(default=0)
+    content_minor = models.PositiveIntegerField(default=1)
     payload = models.JSONField(default=dict)
     is_published = models.BooleanField(default=False, db_index=True)
     created_by_auth_id = models.CharField(max_length=128, db_index=True)
@@ -2405,6 +2409,8 @@ class StaffSubmission(TimestampedModel):
     source = models.CharField(max_length=16, default="unknown")
     status = models.CharField(max_length=24, default="draft", db_index=True)
     revision = models.PositiveIntegerField(default=1)
+    content_major = models.PositiveIntegerField(default=0)
+    content_minor = models.PositiveIntegerField(default=1)
     review_note = models.TextField(blank=True)
     reviewed_by_auth_id = models.CharField(max_length=128, blank=True)
 
@@ -2416,6 +2422,8 @@ class StaffSubmissionEvent(models.Model):
     actor_auth_id = models.CharField(max_length=128)
     action = models.CharField(max_length=24)
     revision = models.PositiveIntegerField()
+    content_major = models.PositiveIntegerField(default=0)
+    content_minor = models.PositiveIntegerField(default=1)
     note = models.TextField(blank=True)
     document = models.JSONField(default=dict)
     created_at = models.DateTimeField(auto_now_add=True)

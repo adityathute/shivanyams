@@ -4,6 +4,7 @@ from django.db.models.functions import Coalesce, Greatest
 from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.response import Response
 
+from .content_versions import label
 from .models import Post, PostVersion, StaffSubmission
 from .staff_dashboard import PrivateStaffView, current_staff
 from .staff_management import PrivateAdminView
@@ -19,13 +20,17 @@ def personal_posts(request, identity, categories=None):
     if state != "all":
         posts = posts.filter(status=state)
     if categories is None:
-        latest = PostVersion.objects.filter(post_id=OuterRef("pk")).order_by("-version_number").values("updated_at")[:1]
-        posts = posts.annotate(changed=Greatest("updated_at", Coalesce(Subquery(latest), F("updated_at"))))
+        latest = PostVersion.objects.filter(post_id=OuterRef("pk")).order_by("-version_number")
+        posts = posts.annotate(changed=Greatest("updated_at", Coalesce(Subquery(latest.values("updated_at")[:1]), F("updated_at"))),
+                               working_major=Coalesce(Subquery(latest.values("content_major")[:1]), F("content_major")),
+                               working_minor=Coalesce(Subquery(latest.values("content_minor")[:1]), F("content_minor")))
     else:
-        posts = posts.annotate(changed=F("updated_at"))
+        posts = posts.annotate(changed=F("updated_at"), working_major=F("content_major"), working_minor=F("content_minor"))
     rows = posts.order_by().values(
         row_kind=Value("post"), row_id=F("pk"), row_title=F("title_en"), row_slug=F("slug"),
         row_category=F("category__slug"), row_status=F("status"), row_changed=F("changed"),
+        row_major=F("content_major"), row_minor=F("content_minor"),
+        row_work_major=F("working_major"), row_work_minor=F("working_minor"),
     )
     total = posts.count()
     if categories is not None:
@@ -36,9 +41,17 @@ def personal_posts(request, identity, categories=None):
         private = proposals.order_by().values(
             row_kind=Value("submission"), row_id=F("pk"), row_title=F("title"), row_slug=F("slug"),
             row_category=F("category_slug"), row_status=F("status"), row_changed=F("updated_at"),
+            row_major=F("content_major"), row_minor=F("content_minor"),
+            row_work_major=F("content_major"), row_work_minor=F("content_minor"),
         )
         rows = rows.union(private, all=True)
-    return Response({"total": total, "rows": list(rows.order_by("-row_changed", "-row_id", "row_kind")[:20])})
+    data = list(rows.order_by("-row_changed", "-row_id", "row_kind")[:20])
+    for row in data:
+        major, minor = row.pop("row_major"), row.pop("row_minor")
+        working_major, working_minor = row.pop("row_work_major"), row.pop("row_work_minor")
+        row["content_version"] = label(1, 0) if row["row_kind"] == "post" and row["row_status"] == "published" and major == 0 else label(major, minor)
+        row["working_version"] = label(working_major, working_minor) if (working_major, working_minor) != (major, minor) else row["content_version"]
+    return Response({"total": total, "rows": data})
 
 
 class AdminPreviewPosts(PrivateAdminView):

@@ -10,6 +10,7 @@ from django.utils import timezone
 from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.response import Response
 
+from .content_versions import baseline, label, post_pair, publish_snapshot
 from .google_indexing import queue_google_indexing
 from .google_indexing import snapshot as google_indexing_snapshot
 from .indexnow import public_post_path, queue_indexnow
@@ -18,7 +19,6 @@ from .models import (
     PortalStaff,
     Post,
     PostStatusHistory,
-    PostVersion,
     PostView,
     StaffSubmission,
     StaffSubmissionEvent,
@@ -114,20 +114,24 @@ def validate_document(request, document, categories, target=None):
 def record(submission, request, action, note=""):
     StaffSubmissionEvent.objects.create(submission=submission, actor_auth_id=str(request.user.id),
                                         action=action, revision=submission.revision, note=note,
-                                        document=submission.document)
+                                        document=submission.document, content_major=submission.content_major,
+                                        content_minor=submission.content_minor)
 
 
 def row(item, detail=False):
     result = {
         "id": item.pk, "author_auth_id": item.author_auth_id, "category": item.category_slug,
         "title": item.title, "slug": item.slug, "status": item.status, "revision": item.revision, "source": item.source,
+        "content_version": label(item.content_major, item.content_minor),
         "target_post_id": item.target_post_id, "published_post_id": item.published_post_id,
         "review_note": item.review_note, "reviewed_by_auth_id": item.reviewed_by_auth_id,
         "updated_at": item.updated_at,
     }
     if detail:
         result["document"] = item.document
-        result["events"] = list(item.events.order_by("-pk").values("actor_auth_id", "action", "revision", "note", "created_at")[:50])
+        result["events"] = list(item.events.order_by("-pk").values("id", "actor_auth_id", "action", "revision", "note", "created_at", "content_major", "content_minor")[:50])
+        for event in result["events"]:
+            event["content_version"] = label(event.pop("content_major"), event.pop("content_minor"))
         result["discarded"] = any(event["action"] == "discard" for event in result["events"])
     return result
 
@@ -152,6 +156,7 @@ def create_submission(request, document, staff, categories, target=None, source=
         target_post_id=target.pk if target else None,
         category_slug=category.slug, title=writer.validated_data["title_en"], slug=writer.validated_data["slug"],
         document=document, base_token=target_state(target) if target else "", source=source,
+        content_major=post_pair(target)[0] if target else 0, content_minor=1,
     )
     record(submission, request, "created")
     return submission
@@ -257,12 +262,19 @@ class StaffPostPreview(PrivateStaffView):
         return Response({**PostSerializer(post).data, "preview_actions": {"can_edit": can_edit, "can_submit": False}})
 
 
-def submission_preview_payload(item, category):
-    payload = dict(item.document.get("post", {}))
+def submission_preview_payload(item, category, request):
+    event_id = request.query_params.get("event")
+    event = get_object_or_404(item.events, pk=event_id) if event_id and event_id.isdigit() else None
+    if event_id is not None and event is None:
+        raise ValidationError({"event": "Invalid saved revision."})
+    source = event or item
+    payload = dict(source.document.get("post", {}))
     # Never resolve private related content from an import document.
     payload.update(id="submission-" + str(item.pk), category=CategorySerializer(category).data,
                    status=item.status, published_at=None, created_at=item.created_at, updated_at=item.updated_at,
-                   views_count=0, related_posts=[])
+                   views_count=0, related_posts=[], content_version=label(source.content_major, source.content_minor))
+    if event:
+        payload.update(historical=True, status={"created": "draft", "save": "draft", "submit": "pending_review", "approve": "approved", "request_changes": "changes_requested", "publish": "published", "reject": "rejected", "discard": "rejected", "withdraw": "draft"}.get(event.action, "draft"))
     return payload
 
 
@@ -270,7 +282,10 @@ class AdminStaffSubmissionPreview(PrivateAdminView):
     def get(self, request, pk):
         item = get_object_or_404(StaffSubmission.objects.exclude(events__action="discard"), pk=pk)
         category = get_object_or_404(Category, slug=item.category_slug)
-        payload = submission_preview_payload(item, category)
+        payload = submission_preview_payload(item, category, request)
+        if payload.get("historical"):
+            payload["preview_actions"] = {}
+            return Response(payload)
         payload["preview_actions"] = {
             "can_edit": False, "can_submit": False, "revision": item.revision,
             "can_approve": item.status == "pending_review",
@@ -285,7 +300,10 @@ class StaffSubmissionPreview(PrivateStaffView):
         item = get_object_or_404(StaffSubmission.objects.exclude(events__action="discard"),
                                  pk=pk, author_auth_id=staff.auth_user_id, category_slug__in=categories)
         category = get_object_or_404(Category, slug=item.category_slug, is_active=True)
-        payload = submission_preview_payload(item, category)
+        payload = submission_preview_payload(item, category, request)
+        if payload.get("historical"):
+            payload["preview_actions"] = {}
+            return Response(payload)
         allowed = can_prepare(item, grants)
         if item.target_post_id:
             target = Post.objects.select_related("category").filter(pk=item.target_post_id).first()
@@ -413,6 +431,8 @@ class StaffSubmissionDetail(PrivateStaffView):
                 category, writer = validate_document(request, request.data["document"], categories, target)
                 if category.slug != item.category_slug:
                     raise ValidationError({"category": "Create a new submission to change category."})
+                if item.document != request.data["document"]:
+                    item.content_minor += 1
                 item.document = request.data["document"]
                 item.title = writer.validated_data["title_en"]
                 item.slug = writer.validated_data["slug"]
@@ -450,12 +470,9 @@ def publish(request, item):
     parents = published_workflow_parent_ids(target) if target and is_public_workflow_post(target) else set()
     now = timezone.now()
     actor = str(request.user.id)
+    previous_major = post_pair(target)[0] if target else 0
     if target:
-        if target.status == Post.Status.PUBLISHED and not target.versions.filter(is_published=True).exists():
-            number = max(target.versions.values_list("version_number", flat=True), default=0) + 1
-            PostVersion.objects.create(post=target, version_number=number, payload=PostWriteSerializer(target).data,
-                                       created_by_auth_id=target.owner_auth_id, is_published=True,
-                                       published_at=target.published_at, published_by_auth_id=target.published_by_auth_id)
+        baseline(target, PostWriteSerializer(target).data, actor)
         post = writer.save()
     else:
         post = writer.save(category=category, owner_auth_id=item.author_auth_id,
@@ -470,11 +487,9 @@ def publish(request, item):
     post.review_note = item.review_note
     post.save(update_fields=["status", "published_at", "published_by_auth_id", "reviewed_at", "reviewed_by_auth_id",
                              "approved_at", "approved_by_auth_id", "review_note", "updated_at"])
-    number = max(post.versions.values_list("version_number", flat=True), default=0) + 1
-    post.versions.filter(is_published=True).update(is_published=False)
-    PostVersion.objects.create(post=post, version_number=number, payload=PostWriteSerializer(post).data,
-                               created_by_auth_id=item.author_auth_id, is_published=True,
-                               published_at=now, published_by_auth_id=actor)
+    version = publish_snapshot(post, PostWriteSerializer(post).data, actor, now,
+                               author=item.author_auth_id, previous_major=previous_major)
+    item.content_major, item.content_minor = version.content_major, version.content_minor
     PostStatusHistory.objects.create(post=post, previous_status=previous_status, new_status=Post.Status.PUBLISHED,
                                      changed_by_auth_id=actor, note=f"Published approved staff submission {item.pk}.")
     current = published_workflow_parent_ids(post) if is_public_workflow_post(post) else set()

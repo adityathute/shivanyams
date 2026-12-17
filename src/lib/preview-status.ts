@@ -24,6 +24,7 @@ export type PreviewVersion = {
   version_number: number;
   is_published: boolean;
   published_at?: string | null;
+  content_version?: string;
 };
 
 export function latestPendingPreviewVersion<T extends PreviewVersion>(versions: T[]): T | undefined {

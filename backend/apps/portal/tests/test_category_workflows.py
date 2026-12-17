@@ -763,7 +763,7 @@ class RemainingCategoryWorkflowTests(APITestCase):
                 self.review(child, Post.Status.PUBLISHED)
         past = timezone.now() - timedelta(days=1)
         Post.objects.filter(pk__in=[job.pk, exam.pk, admit.pk]).update(published_at=past, updated_at=past)
-        pending = PostVersion.objects.create(post=job, version_number=1, payload={"title_en": "Unpublished job edit"}, is_published=False)
+        pending = PostVersion.objects.create(post=job, version_number=job.versions.count() + 1, payload={"title_en": "Unpublished job edit"}, is_published=False)
         # The editor publishes through the version endpoint.
         payload = {"title_en": result.title_en, "slug": result.slug,
                    "result_details": {"result_type": "final"},

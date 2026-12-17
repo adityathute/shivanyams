@@ -8,6 +8,7 @@ from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from .content_versions import label
 from .models import Category, PortalStaff, Post, StaffSubmission
 from .permissions import IsPortalIdentity
 from .post_table_metadata import enrich_post_rows, score_document
@@ -153,6 +154,7 @@ class StaffDashboard(PrivateStaffView):
             row_active=F("is_active"), row_created=F("created_at"), row_updated=F("updated_at"),
             row_published=F("published_at"), row_owner=F("owner_auth_id"),
             row_views=F("views_count"), row_author=F("author_label"),
+            row_major=F("content_major"), row_minor=F("content_minor"),
         )
         proposal_rows = proposals.order_by().values(
             row_kind=Value("submission"), row_id=F("pk"), row_title=F("title"),
@@ -160,6 +162,7 @@ class StaffDashboard(PrivateStaffView):
             row_active=Value(False, output_field=BooleanField()), row_created=F("created_at"), row_updated=F("updated_at"),
             row_published=Value(None, output_field=DateTimeField()), row_owner=F("author_auth_id"),
             row_views=Value(0), row_author=F("author_label"),
+            row_major=F("content_major"), row_minor=F("content_minor"),
         )
         order = {
             "updated": ("-row_updated", "-row_id"), "updated_oldest": ("row_updated", "row_id"),
@@ -173,6 +176,7 @@ class StaffDashboard(PrivateStaffView):
             "is_active": item["row_active"], "created_at": item["row_created"], "updated_at": item["row_updated"],
             "published_at": item["row_published"], "is_own": item["row_owner"] == staff.auth_user_id,
             "views_count": item["row_views"], "author_label": item["row_author"] or "Unknown",
+            "content_version": label(1, 0) if item["row_kind"] == "post" and item["row_status"] == "published" and item["row_major"] == 0 else label(item["row_major"], item["row_minor"]),
         } for item in combined[(page - 1) * size:page * size]]
         enrich_post_rows([row for row in rows if row["row_kind"] == "post"])
         private = StaffSubmission.objects.in_bulk([row["id"] for row in rows if row["row_kind"] == "submission"])

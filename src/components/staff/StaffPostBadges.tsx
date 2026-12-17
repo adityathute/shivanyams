@@ -7,8 +7,8 @@ export function staffLabel(value: string) {
 export function StaffCategoryBadge({ category }: { category: string }) {
   return <span className={"admin-category-badge " + (types[category] ?? "tool")}>{staffLabel(category)}</span>;
 }
-export function StaffStatusBadge({ status }: { status: string }) {
-  return <span className={"admin-status status-" + status}>{staffLabel(status)}</span>;
+export function StaffStatusBadge({ status, version }: { status: string; version?: string }) {
+  return <span className={"admin-status status-" + status}>{staffLabel(status)}{version ? <span className="admin-status-version"><span className="admin-status-version-dot"/>v{version}</span> : null}</span>;
 }
 export function staffDate(value: string | null | undefined) {
   return value ? new Date(value).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "short" }) : "—";

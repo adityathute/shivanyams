@@ -16,6 +16,7 @@ from django.utils import timezone
 from rest_framework import serializers
 
 from .comment_moderation import validate_comment_content
+from .content_versions import label, post_label
 from .models import (
     AdmitCardDetails,
     ArticleGuideDetails,
@@ -72,10 +73,22 @@ class CategorySerializer(serializers.ModelSerializer):
         read_only_fields = ("id",)
 
 
-class AdminPostListingSerializer(serializers.ModelSerializer):
+class ContentVersionMixin:
+    def get_content_version(self, obj):
+        return post_label(obj)
+
+    def get_working_version(self, obj):
+        major = getattr(obj, "latest_content_major", None)
+        minor = getattr(obj, "latest_content_minor", None)
+        return label(major, minor) if major is not None and minor is not None else post_label(obj)
+
+
+class AdminPostListingSerializer(ContentVersionMixin, serializers.ModelSerializer):
     """Only fields consumed by the admin dashboard table and its filters."""
 
     category = CategorySerializer(read_only=True)
+    content_version = serializers.SerializerMethodField()
+    working_version = serializers.SerializerMethodField()
     users_count = serializers.IntegerField(read_only=True)
     has_unpublished_changes = serializers.BooleanField(read_only=True)
     latest_version_number = serializers.IntegerField(read_only=True, allow_null=True)
@@ -89,7 +102,7 @@ class AdminPostListingSerializer(serializers.ModelSerializer):
             "published_at", "created_at", "updated_at", "views_count",
             "unique_visitors_count", "users_count", "is_active",
             "has_unpublished_changes", "latest_version_number",
-            "published_version_number", "latest_version_updated_at",
+            "published_version_number", "latest_version_updated_at", "content_version", "working_version",
         )
         read_only_fields = fields
 
@@ -1017,8 +1030,10 @@ class PostListSerializer(serializers.ListSerializer):
         return super().to_representation(posts)
 
 
-class PostSerializer(serializers.ModelSerializer):
+class PostSerializer(ContentVersionMixin, serializers.ModelSerializer):
     category = CategorySerializer(read_only=True)
+    content_version = serializers.SerializerMethodField()
+    working_version = serializers.SerializerMethodField()
     important_links = PostLinkSerializer(many=True, read_only=True)
     faqs = serializers.SerializerMethodField()
     required_documents = PostRequiredDocumentSerializer(many=True, read_only=True)
@@ -1090,6 +1105,7 @@ class PostSerializer(serializers.ModelSerializer):
             "latest_version_number",
             "latest_version_updated_at",
             "published_version_number",
+            "content_version", "working_version",
             "likes_count",
             "dislikes_count",
             "comments_count",

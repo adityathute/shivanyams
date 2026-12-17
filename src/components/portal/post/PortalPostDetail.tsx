@@ -1068,7 +1068,7 @@ const REQUIRED_DOCUMENT_CATEGORY_LABELS: Record<string, { en: string; mr: string
   }
 };
 
-export function PortalPostDetail({ category, previewItem, initialItem, previewToolbar, previewStatus }: { category: CategorySlug; previewItem?: Item | null; initialItem?: Item | null; previewToolbar?: ReactNode; previewStatus?: ReactNode }) {
+export function PortalPostDetail({ category, previewItem, initialItem, previewToolbar, previewStatus, previewSidebar }: { category: CategorySlug; previewItem?: Item | null; initialItem?: Item | null; previewToolbar?: ReactNode; previewStatus?: ReactNode; previewSidebar?: ReactNode }) {
   const params = useParams<{ slug: string }>();
   const slug = previewItem?.slug || decodeURIComponent(params.slug ?? "");
   const { data, revision } = usePortalData();
@@ -1187,7 +1187,7 @@ export function PortalPostDetail({ category, previewItem, initialItem, previewTo
     if (revision && !previewItem) window.dispatchEvent(new Event("shivanya-post-revision"));
   }, [revision, previewItem]);
   const { language } = usePortalLanguage();
-  const { links, getLinkTitle } = useImportantLinks(true, true, !previewItem);
+  const { links, getLinkTitle } = useImportantLinks(true, !previewItem);
   const postLayoutRef = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const layout = postLayoutRef.current;
@@ -3490,7 +3490,7 @@ export function PortalPostDetail({ category, previewItem, initialItem, previewTo
             {/* Right sidebar: useful links for a post, or category recommendations for a 404. */}
             {(previewItem ? Boolean(post) : data.loading || detailPending || post || recommendedPosts.length > 0) && (
               <aside className="right-column">
-                {(data.loading || detailPending) && !post ? <PortalSidebarSkeleton /> : post ? (
+                {previewItem ? previewSidebar : (data.loading || detailPending) && !post ? <PortalSidebarSkeleton /> : post ? (
                 <>
                 <NewsletterSubscribeButton language={language as "en" | "mr" | "hi"} />
                 {!previewItem && data.loading && sidebarCategorySections.length === 0 ? <PortalSidebarSkeleton /> : null}

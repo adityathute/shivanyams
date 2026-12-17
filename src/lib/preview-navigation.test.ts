@@ -1,0 +1,11 @@
+import assert from "node:assert/strict";
+import {test} from "node:test";
+import {readDashboardState,safeDashboardReturn,sidebarDashboard} from "./preview-navigation";
+test("preview return stays on the originating dashboard",()=>{
+  assert.equal(safeDashboardReturn("https://example.com",true,"/staff"),"/staff");
+  assert.equal(safeDashboardReturn("/admin?scope=all",true,"/staff"),"/staff");
+  const back=safeDashboardReturn("/staff?scope=all&page=3&status=published&q=exam",true,"/staff");
+  const state=readDashboardState(new URLSearchParams(back.split("?")[1]),true);
+  assert.equal(state.scope,"all");assert.equal(state.page,3);assert.equal(state.q,"exam");assert.equal(state.status,"published");
+  assert.equal(sidebarDashboard(true,"draft"),"/staff?scope=mine&status=draft&page=1&sort=updated");
+});

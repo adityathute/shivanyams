@@ -4474,3 +4474,19 @@
   .portal-preview-actions .portal-preview-button { width:100%; min-width:0; min-height:36px; box-sizing:border-box; text-align:center; font-size:12px; }
   .portal-preview-actions .portal-preview-button.primary, .portal-preview-actions .portal-preview-button:only-child, .portal-preview-actions .portal-preview-error { grid-column:1 / -1; }
 }
+
+/* Personal preview queue uses the portal sidebar's existing cards. */
+.preview-own-heading { gap:8px; align-items:center; }
+.preview-own-heading > :last-child { min-width:0; max-width:60%; }
+.preview-own-meta { display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:11px; color:var(--text-secondary,#64748b); padding:8px 0; }
+.preview-own-row { display:flex; flex-direction:column; align-items:flex-start; gap:6px; padding:10px 8px; border-bottom:1px solid var(--border-color,#e5e7eb); text-decoration:none; color:inherit; overflow-wrap:anywhere; }
+.preview-own-row strong { font-size:12px; font-weight:650; }
+.preview-own-row small { font-size:11px; color:var(--text-secondary,#64748b); }
+.preview-own-row.current { background:var(--surface-muted,#eff6ff); border-left:2px solid #2563eb; }
+.preview-own-row:hover strong,.preview-own-row.current strong { color:#2563eb; }
+.preview-own-row .portal-preview-status { display:inline-flex; align-items:center; border-radius:5px; padding:4px 8px; font-size:11px; font-weight:650; color:#475569; background:#f1f5f9; }
+.preview-own-row .status-published { color:#15803d; background:#e4f5e9; }
+.preview-own-row .status-pending_review { color:#a16207; background:#fff4d6; }
+.preview-own-row .status-approved { color:#1d4ed8; background:#dbeafe; }
+.preview-own-row .status-changes_requested { color:#c2410c; background:#ffedd5; }
+.preview-own-row .status-rejected { color:#dc2626; background:#fee2e2; }

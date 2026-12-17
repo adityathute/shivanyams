@@ -35,6 +35,8 @@ import {
 } from "../../../../../components/portal/post/PortalPostDetail";
 import { adminFetch } from "../../../admin-utils";
 import { PreviewStatusBadges } from "../../../../../components/admin/PreviewStatusBadges";
+import { PreviewOwnPosts } from "../../../../../components/admin/PreviewOwnPosts";
+import { safeDashboardReturn } from "../../../../../lib/preview-navigation";
 import { latestPendingPreviewVersion, type PreviewVersion } from "../../../../../lib/preview-status";
 
 const PREVIEW_CATEGORIES: Record<CategorySlug, ItemType> = {
@@ -69,6 +71,7 @@ export default function AdminPostPreviewPage() {
   const category = resolvePreviewCategory(params.kind);
   const searchParams = useSearchParams();
   const versionId = searchParams.get("version");
+  const back = safeDashboardReturn(searchParams.get("back"),false,"/admin");
   const router = useRouter();
   const { user, loading: authLoading } = useAuth();
   const isAdmin = user?.roles?.includes("admin") === true;
@@ -194,9 +197,9 @@ export default function AdminPostPreviewPage() {
     finally {setPublishing(false);}
   }
   const editKind = category === "exams" ? "exams" : category;
-  return <PortalPostDetail category={category} previewItem={previewItem} previewStatus={<PreviewStatusBadges status={postInfo?.status} unpublished={postInfo?.unpublished} historical={postInfo?.historical}/>} previewToolbar={
+  return <PortalPostDetail category={category} previewItem={previewItem} previewSidebar={<PreviewOwnPosts admin currentKey={"post:"+postInfo?.id} back={back} initialStatus={searchParams.get("sidebar_status")} revision={refresh}/>} previewStatus={<PreviewStatusBadges status={postInfo?.status} unpublished={postInfo?.unpublished} historical={postInfo?.historical}/>} previewToolbar={
     <div className="portal-preview-actions">
-      <Link className="portal-preview-button" href="/admin">Back to Dashboard</Link>
+      <Link className="portal-preview-button" href={back}>Back to Dashboard</Link>
       <Link className="portal-preview-button" href={"/admin/edit-post/" + editKind + "/" + encodeURIComponent(params.slug)}>{versionId ? "Back to Editor" : "Edit Post"}</Link>
       {!versionId && postInfo && (postInfo.pendingId || postInfo.status !== "published") && <button className="portal-preview-button primary" disabled={publishing} type="button" onClick={()=>void publish()}>{postInfo.unpublished ? "Publish Changes" : "Publish"}</button>}
       {publishError && <span className="portal-preview-error" role="alert">{publishError}</span>}

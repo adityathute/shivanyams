@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "shivanya-auth";
 import { CloseIcon, Dropdown, DropdownContent, DropdownItem, DropdownTrigger, FilterIcon, FolderOpenIcon, PlusIcon, RefreshIcon, SearchIcon, Select, StocksIcon, UploadIcon } from "shivanya-ui";
+import { previewHref, readDashboardState } from "../../lib/preview-navigation";
 import { staffDashboardActions, staffFirstName, staffGreeting } from "../../lib/staff-dashboard-actions";
 import { StaffCategoryBadge, StaffStatusBadge, staffDate, staffLabel as label } from "../../components/staff/StaffPostBadges";
 import { AdminLoadingSkeleton } from "../../components/admin/AdminLoadingSkeleton";
@@ -37,6 +38,8 @@ function Workspace({ accountId }: { accountId: string }) {
   const [submittedSearch, setSubmittedSearch] = useState("");
   const [filters, setFilters] = useState(DEFAULT_FILTERS);
   const [pageSize, setPageSize] = useState(15);
+  const [ready,setReady] = useState(false);
+  useEffect(()=>{const state=readDashboardState(new URLSearchParams(window.location.search),true);queueMicrotask(()=>{setScope(state.scope);setPage(state.page);setPageSize(state.page_size);setSearch(state.q);setSubmittedSearch(state.q);setFilters({category:state.category,status:state.status,active:state.active,changed:state.changed,sort:state.sort});setReady(true);});},[]);
   const [exporting, setExporting] = useState(false);
   const [exportError, setExportError] = useState("");
   const [greeting, setGreeting] = useState("");
@@ -58,6 +61,7 @@ function Workspace({ accountId }: { accountId: string }) {
   const key = accountId + ":" + query + ":" + revision;
 
   useEffect(() => {
+    if (!ready) return;
     const controller = new AbortController();
     async function load() {
       try {
@@ -76,7 +80,7 @@ function Workspace({ accountId }: { accountId: string }) {
     }
     void load();
     return () => controller.abort();
-  }, [query, key]);
+  }, [query, key, ready]);
 
   const current = result?.key === key ? result : null;
   useEffect(() => {
@@ -185,7 +189,7 @@ function Workspace({ accountId }: { accountId: string }) {
                     activity: <span className={"admin-activity-badge " + (row.is_active ? "active" : "inactive")}>{proposal ? "Private" : row.is_active ? "Active" : "Inactive"}</span>,
                     published: staffDate(row.published_at), updated: staffDate(row.updated_at),
                     actions: <>
-                      <Link href={"/staff/preview/" + row.row_kind + "/" + row.id} target="_blank" rel="noopener noreferrer">Preview</Link>
+                      <Link href={previewHref("/staff/preview/" + row.row_kind + "/" + row.id,"/staff?"+query)} target="_blank" rel="noopener noreferrer">Preview</Link>
                       {row.can_edit && <Link href={proposal ? "/staff/submissions?submission=" + row.id + "&edit=1" : "/staff/submissions?target=" + row.id}>Edit</Link>}
                       {!proposal && row.status === "published" && row.is_active && row.published_at && data.configured_permissions.includes("posts.statistics") && <Link href={"/staff/post-statistics/" + row.id}>Stats</Link>}
                       {canExport && row.is_own && <button type="button" disabled={busy} onClick={() => void (proposal ? exportSubmission(row) : exportPosts([row.id]))}>JSON</button>}

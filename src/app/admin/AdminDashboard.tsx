@@ -17,6 +17,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { previewHref, readDashboardState } from "../../lib/preview-navigation";
 import { useAuth } from "shivanya-auth";
 import {
   ConfirmDialog,
@@ -217,6 +218,7 @@ type AdminPost = {
   updated_at?: string;
   views_count?: number;
   author_label?: string;
+  is_own?: boolean;
   seo_score?: number | null;
   unique_visitors_count?: number;
   users_count?: number;
@@ -480,6 +482,9 @@ export default function AdminDashboard({ statisticsMode = false }: { statisticsM
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(15);
   const [sortOrder, setSortOrder] = useState("updated");
+  const [ownOnly,setOwnOnly] = useState(false);
+  useEffect(()=>{const state=readDashboardState(new URLSearchParams(window.location.search),false);queueMicrotask(()=>{setOwnOnly(state.scope==="mine");setPage(state.page);setPageSize(state.page_size);setSearch(state.q);setCategoryFilter(state.category);setStatusFilter(state.status);setActiveFilter(state.active);setUpdatedWithin(state.changed);setSortOrder(state.sort);});},[]);
+  const previewBack="/admin?"+new URLSearchParams({scope:ownOnly?"mine":"all",q:search,category:categoryFilter,status:statusFilter,active:activeFilter,changed:updatedWithin,sort:sortOrder,page:String(page),page_size:String(pageSize)}).toString();
   const mobileFilterDialog = useRef<HTMLDialogElement>(null);
   const postSearchInput = useRef<HTMLInputElement>(null);
   const [filterDraft, setFilterDraft] = useState({
@@ -832,11 +837,11 @@ export default function AdminDashboard({ statisticsMode = false }: { statisticsM
   }, [posts, categoryFilter, statusFilter, activeFilter, updatedWithin, search]);
 
   const filteredPosts = useMemo(
-    () => posts.filter(createAdminPostFilter<AdminPost>({
+    () => posts.filter(post=>!ownOnly||post.is_own).filter(createAdminPostFilter<AdminPost>({
       category: categoryFilter, status: statusFilter, active: activeFilter,
       updatedWithin, search, now: filterTimestamp,
     }, post => postDateTimestamp(getLastChangedDate(post)))),
-    [posts, categoryFilter, statusFilter, activeFilter, updatedWithin, search, filterTimestamp],
+    [posts, ownOnly, categoryFilter, statusFilter, activeFilter, updatedWithin, search, filterTimestamp],
   );
 
   const sortedPosts = useMemo(
@@ -1677,16 +1682,16 @@ export default function AdminDashboard({ statisticsMode = false }: { statisticsM
         <section className="admin-post-panel">
           <div className="admin-panel-heading admin-dashboard-posts-heading">
             <div className="admin-dashboard-posts-heading-copy">
-              <h2>All Posts</h2>
+              <h2>{ownOnly?"My Posts":"All Posts"}</h2>{ownOnly&&<button type="button" className="admin-secondary-button" onClick={()=>{setOwnOnly(false);setPage(1);setSelectedIds(new Set());}}>All Posts</button>}
               <p>View, search, edit and manage every category.</p>
             </div>
             <div className="admin-toolbar-actions">
               <div className="admin-posts-total" aria-live="polite">
-                <strong>{postsLoading ? <span className="admin-post-skeleton"><span className="admin-post-placeholder admin-selection-placeholder-number" /></span> : <DashboardNumber value={posts.filter(post => post.status === "published" && post.is_active !== false && Boolean(post.published_at)).length} />}</strong>
+                <strong>{postsLoading ? <span className="admin-post-skeleton"><span className="admin-post-placeholder admin-selection-placeholder-number" /></span> : <DashboardNumber value={posts.filter(post => (!ownOnly||post.is_own) && post.status === "published" && post.is_active !== false && Boolean(post.published_at)).length} />}</strong>
                 <span>Published posts</span>
               </div>
               <div className="admin-posts-total" aria-live="polite">
-                <strong>{postsLoading ? <span className="admin-post-skeleton"><span className="admin-post-placeholder admin-selection-placeholder-number" /></span> : <DashboardNumber value={posts.length} />}</strong>
+                <strong>{postsLoading ? <span className="admin-post-skeleton"><span className="admin-post-placeholder admin-selection-placeholder-number" /></span> : <DashboardNumber value={posts.filter(post=>!ownOnly||post.is_own).length} />}</strong>
                 <span>Total posts</span>
               </div>
               <button
@@ -1962,7 +1967,7 @@ export default function AdminDashboard({ statisticsMode = false }: { statisticsM
                   activity: <span className={`admin-activity-badge ${post.is_active === false ? "inactive" : "active"}`}>{post.is_active === false ? "Inactive" : "Active"}</span>,
                   published: formatAdminDateTime(post.published_at), updated: formatAdminDateTime(getLastChangedDate(post)),
                   actions: <>
-                    <Link href={`/admin/preview/${kind?.slug || "jobs"}/${post.slug}`} target="_blank" rel="noopener noreferrer">Preview</Link>
+                    <Link href={previewHref(`/admin/preview/${kind?.slug || "jobs"}/${post.slug}`,previewBack)} target="_blank" rel="noopener noreferrer">Preview</Link>
                     <Link href={`/admin/edit-post/${kind?.api || "jobs"}/${post.slug}`}>Edit</Link>
                     {post.status === "published" && <Link href={`/admin/engagement/${post.id}`}>Stats</Link>}
                     {post.status !== "published" && <button disabled={bulkBusy || bulkTarget !== null || busyPost === post.id} onClick={() => void changeStatus(post,"published")}>Publish</button>}

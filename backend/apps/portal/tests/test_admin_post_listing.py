@@ -42,8 +42,8 @@ class AdminPostListingTests(APITestCase):
             full = self.client.get(reverse("admin-content-list", kwargs={"kind": kind}))
             self.assertEqual(full.status_code, 200)
             old = full.data["results"][0]
-            self.assertEqual({key: value for key, value in rows[post.pk].items() if key not in ("seo_score", "author_label")},
-                             {key: old[key] for key in rows[post.pk] if key not in ("seo_score", "author_label")})
+            self.assertEqual({key: value for key, value in rows[post.pk].items() if key not in ("seo_score", "author_label", "is_own")},
+                             {key: old[key] for key in rows[post.pk] if key not in ("seo_score", "author_label", "is_own")})
             self.assertIn(rows[post.pk]["seo_score"], range(0, 101, 10))
             self.assertNotIn("body_en", rows[post.pk])
             self.assertNotIn("job_details", rows[post.pk])

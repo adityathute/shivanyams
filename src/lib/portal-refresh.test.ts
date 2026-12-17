@@ -101,7 +101,7 @@ test("only ordinary admin routes skip public catalogue loading", () => {
   for (const path of ["/admin", "/admin/", "/admin/comments", "/admin/edit-post/jobs/example", "/staff", "/staff/", "/staff/posts"]) {
     assert.equal(shouldLoadPublicPortalData(path), false);
   }
-  for (const path of [null, "/", "/jobs", "/search", "/administrator", "/ledger", "/admin/preview/jobs/example"]) {
+  for (const path of [null, "/", "/jobs", "/search", "/administrator", "/ledger"]) {
     assert.equal(shouldLoadPublicPortalData(path), true);
   }
 });
@@ -169,10 +169,10 @@ test("detail pages omit the SSR catalogue without disabling client refresh", () 
   }
 });
 
-test("private previews load suggestions once without embedding public catalogue", () => {
+test("private previews skip public catalogue loading", () => {
   for (const path of ["/admin/preview/jobs/example", "/staff/preview/post/1", "/staff/preview/submission/2"]) {
     assert.equal(isPortalPreviewRoute(path), true);
-    assert.equal(shouldLoadPublicPortalData(path), true);
+    assert.equal(shouldLoadPublicPortalData(path), false);
     assert.equal(shouldEmbedPublicPortalData(path), false);
   }
   assert.equal(isPortalPreviewRoute("/staff"), false);

@@ -196,3 +196,20 @@ class StaffDashboardTests(APITestCase):
         self.assertEqual(response.data["views"], 12)
         self.assertNotIn("owner_auth_id", response.data)
         self.assertEqual(self.client.get(reverse("staff-post-statistics", args=[self.own.pk])).status_code, 403)
+
+    def test_preview_sidebar_is_bounded_owned_and_filtered(self):
+        self.login()
+        for index in range(23):
+            Post.objects.create(category=self.jobs, owner_auth_id="staff-1", title_en=f"Extra {index}", slug=f"sidebar-{index}")
+        Post.objects.create(category=self.jobs, owner_auth_id="other", title_en="Other public", slug="sidebar-other",
+                            status=Post.Status.PUBLISHED, published_at=timezone.now())
+        endpoint = reverse("staff-preview-posts")
+        data = self.client.get(endpoint).data
+        self.assertEqual(data["total"], 24)
+        self.assertEqual(len(data["rows"]), 20)
+        self.assertTrue(all(row["row_slug"] != "sidebar-other" for row in data["rows"]))
+        self.assertEqual(self.client.get(endpoint, {"status": "published"}).data["total"], 0)
+        self.assertEqual(self.client.get(endpoint, {"owner_auth_id": "other"}).status_code, 400)
+        self.client.force_authenticate(user=ExternalAuthUser("other", {"roles": ["admin"]}))
+        self.assertEqual(self.client.get(endpoint).status_code, 403)
+        self.assertEqual(self.client.get(reverse("admin-preview-posts")).data["total"], 2)

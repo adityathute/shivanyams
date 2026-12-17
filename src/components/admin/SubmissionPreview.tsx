@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { useAuth } from "shivanya-auth";
 import { API_URL } from "../portal/category/CategoryGrid";
@@ -9,6 +9,8 @@ import { mapPost, type ApiPost, type Item, type ItemType } from "../portal/data/
 import { PortalPostDetail, type CategorySlug } from "../portal/post/PortalPostDetail";
 import { adminFetch } from "../../app/admin/admin-utils";
 import { PreviewStatusBadges } from "./PreviewStatusBadges";
+import { PreviewOwnPosts } from "./PreviewOwnPosts";
+import { safeDashboardReturn } from "../../lib/preview-navigation";
 
 const types: Record<CategorySlug, ItemType> = { jobs:"job",schemes:"scheme",exams:"examination","admit-cards":"admit",results:"result",guides:"guide",videos:"video",tools:"tool" };
 type PreviewActions = {can_edit?: boolean; can_submit?: boolean; can_approve?: boolean; can_publish?: boolean; revision?: number};
@@ -17,6 +19,7 @@ type PreviewResult = {key:string;category?:CategorySlug;item?:Item;status?:strin
 export function SubmissionPreview({kind,id,admin=false}:{kind:string;id:string;admin?:boolean}) {
   const {user,loading,isAuthenticated} = useAuth();
   const router = useRouter();
+  const searchParams = useSearchParams();
   const isAdmin = user?.roles?.includes("admin") === true;
   const userId = String(user?.id ?? "");
   const permitted = isAuthenticated && !!userId && (admin ? isAdmin : !isAdmin);
@@ -27,6 +30,7 @@ export function SubmissionPreview({kind,id,admin=false}:{kind:string;id:string;a
   const key = kind + ":" + id + ":" + userId + ":" + refresh;
   const endpoint = admin ? "/admin/staff-submissions/" + id : "/staff/" + (kind === "post" ? "posts/" : "submissions/") + id;
   const dashboard = admin ? "/admin/staff/review" : "/staff";
+  const back = safeDashboardReturn(searchParams.get("back"),!admin,dashboard);
   useEffect(() => {
     if (loading) return;
     if (!permitted) {router.replace("/");return;}
@@ -61,9 +65,9 @@ export function SubmissionPreview({kind,id,admin=false}:{kind:string;id:string;a
   if (!current || !current.category || !current.item) return <main className="portal-post-detail"><div className="portal-post-loading">{current?.error || "Loading preview..."}</div></main>;
   const actions = current.actions ?? {};
   const editHref = kind === "submission" ? "/staff/submissions?submission=" + id + "&edit=1" : "/staff/submissions?target=" + id;
-  return <PortalPostDetail category={current.category} previewItem={current.item} previewStatus={<PreviewStatusBadges status={current.status}/>} previewToolbar={
+  return <PortalPostDetail category={current.category} previewItem={current.item} previewSidebar={<PreviewOwnPosts admin={admin} currentKey={kind+":"+id} back={back} initialStatus={searchParams.get("sidebar_status")} revision={refresh}/>} previewStatus={<PreviewStatusBadges status={current.status}/>} previewToolbar={
     <div className="portal-preview-actions">
-      <Link className="portal-preview-button" href={dashboard}>Back to Dashboard</Link>
+      <Link className="portal-preview-button" href={back}>Back to Dashboard</Link>
       {admin ? <>
         {["pending_review","approved"].includes(current.status ?? "") && <Link className="portal-preview-button" href={dashboard + "?submission=" + id}>Review Submission</Link>}
         {actions.can_approve && <button className="portal-preview-button primary" type="button" disabled={busy} onClick={()=>void act("approve")}>Approve</button>}

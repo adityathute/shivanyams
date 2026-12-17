@@ -21,6 +21,7 @@ from .post_transfer import (
     PostTransferExport,
     PostTransferImport,
 )
+from .preview_posts import AdminPreviewPosts, StaffPreviewPosts
 from .staff_dashboard import StaffAccess, StaffDashboard, StaffWelcome
 from .staff_management import (
     AdminCreatorPosts,
@@ -189,8 +190,10 @@ urlpatterns = [
     path("admin/statistics/records/", AdminStatisticsRecords.as_view(), name="admin-statistics-records"),
     path("admin/statistics/auth-accounts/", AdminAuthAccountRecords.as_view(), name="admin-statistics-auth-accounts"),
     path("admin/post-listing/", AdminPostListing.as_view(), name="admin-post-listing"),
+    path("admin/preview-posts/", AdminPreviewPosts.as_view(), name="admin-preview-posts"),
     path("staff/access/", StaffAccess.as_view(), name="staff-access"),
     path("staff/dashboard/", StaffDashboard.as_view(), name="staff-dashboard"),
+    path("staff/preview-posts/", StaffPreviewPosts.as_view(), name="staff-preview-posts"),
     path("staff/welcome/", StaffWelcome.as_view(), name="staff-welcome"),
     path("staff/statistics/", StaffStatistics.as_view(), name="staff-statistics"),
     path("staff/website-statistics/", StaffWebsiteStatistics.as_view(), name="staff-website-statistics"),

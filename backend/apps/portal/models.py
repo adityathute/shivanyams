@@ -2460,3 +2460,12 @@ class AchievementRecord(models.Model):
     class Meta:
         constraints = [models.UniqueConstraint(fields=("scope", "owner", "metric", "threshold", "rule_version"), name="portal_achievement_record_unique")]  # noqa: RUF012
         indexes = [models.Index(fields=("scope", "owner", "-observed_at"), name="portal_achievement_scope_idx")]  # noqa: RUF012
+
+class AchievementRead(models.Model):
+    """Per-account acknowledgement, never a shared global read flag."""
+    account = models.CharField(max_length=128)
+    record = models.ForeignKey(AchievementRecord, on_delete=models.CASCADE)
+    read_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=("account", "record"), name="portal_achievement_read_unique")]  # noqa: RUF012

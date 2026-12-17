@@ -55,3 +55,32 @@ CONTRIBUTIONS = (
     definition("publishing_streak", "Longest consecutive publication days", "Consistency"),
     *(definition("published_" + key, "New " + key.replace("-", " ") + " published after review", "Contributions") for key in CATEGORIES),
 )
+
+WEBSITE += (
+    definition("yearly_views", "Best completed calendar year: website views", "Traffic", 100),
+    definition("active_days", "Recorded days with website views", "Consistency", 1),
+    definition("post_visitor_count", "Unique post visitors", "Audience", 10),
+    definition("combined_visitors", "Combined unique public visitors", "Audience", 10),
+    definition("mobile_views", "Mobile website views", "Traffic", 100),
+    definition("desktop_views", "Desktop website views", "Traffic", 100),
+    definition("tablet_views", "Tablet website views", "Traffic", 100),
+    definition("english_views", "English website views", "Audience", 100),
+    definition("marathi_views", "Marathi website views", "Audience", 100),
+    definition("hindi_views", "Hindi website views", "Audience", 100),
+    definition("published_days", "Distinct retained publication days", "Publishing", 1),
+    definition("guide_scroll", "Guide sessions reaching 90% scroll", "Usage", 10),
+    definition("video_samples", "Recorded video engagement samples", "Usage", 10),
+    definition("scheme_clicks", "Recorded scheme external actions", "Usage", 10),
+    definition("dislikes", "Recorded dislikes", "Engagement", 10),
+    definition("tracking_months", "Completed months since retained tracking start", "Anniversary", 1),
+    definition("tracking_years", "Completed years since retained tracking start", "Anniversary", 1),
+)
+CONTRIBUTIONS += (
+    definition("approved_new", "Distinct approved new submissions", "Quality"),
+    definition("approved_revisions", "Distinct approved revision submissions", "Quality"),
+    definition("published_days", "Distinct contribution publication days", "Consistency"),
+    definition("published_manual", "Published manual submissions", "Contributions"),
+    definition("published_json", "Published JSON submissions", "Contributions"),
+    definition("published_zip", "Published ZIP submissions", "Contributions"),
+    definition("approved_days", "Distinct approval days", "Quality"),
+)

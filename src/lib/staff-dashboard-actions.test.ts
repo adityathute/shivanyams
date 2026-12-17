@@ -5,13 +5,13 @@ import { staffDashboardActions, staffFirstName, staffGreeting } from "./staff-da
 test("staff features contain only usable navigation and granted actions", () => {
   const minimal = staffDashboardActions([], true);
   assert.equal(minimal.statistics.href, "/staff/statistics");
-  assert.equal(minimal.features.length, 2);
+  assert.equal(minimal.features.length, 3);
   assert.equal(minimal.features[0].href, "/staff/statistics");
   assert.equal(minimal.create, false);
   assert.equal(minimal.import, false);
   const editor = staffDashboardActions(["posts.create", "posts.import", "posts.edit_own", "statistics.website"], true);
   assert.equal(editor.statistics.href, "/staff/website-statistics");
-  assert.deepEqual(editor.features.map(item => item.kind), ["statistics", "statistics", "submissions", "revision"]);
+  assert.deepEqual(editor.features.map(item => item.kind), ["statistics", "statistics", "achievements", "submissions", "revision"]);
   assert.equal(editor.features[0].href, "/staff/website-statistics");
   assert.equal(editor.create, true);
   assert.equal(editor.import, true);

@@ -7,7 +7,7 @@ from django.db.models import Count, Min
 from django.db.models.functions import TruncDate
 
 from .achievement_definitions import CATEGORIES
-from .models import OutboundLinkClick, PortalActivity, Post, PostQuestion, PostView, StaffSubmissionEvent, WebsiteView
+from .models import OutboundLinkClick, PortalActivity, Post, PostQuestion, StaffSubmissionEvent
 from .statistics_scope import StatisticsScope
 
 TZ = ZoneInfo("Asia/Kolkata")
@@ -50,6 +50,9 @@ def completed_best(rows, today, period):
         elif period == "week":
             start = day - timedelta(days=day.weekday())
             end = start + timedelta(days=7)
+        elif period == "year":
+            start = day.replace(month=1, day=1)
+            end = start.replace(year=start.year + 1)
         else:
             start = day.replace(day=1)
             end = (start + timedelta(days=32)).replace(day=1)
@@ -87,6 +90,24 @@ def website_measurements(now):
         "publishing_streak": measurement(best_streak(row["day"] for row in publications), "Longest streak among currently active published posts."),
         "tracking_days": measurement((today - start).days if start else 0, "Elapsed calendar days since earliest retained website view; not launch date.", start),
     }
+    result["yearly_views"] = measurement(completed_best(days, today, "year"), "Highest completed IST calendar year in retained website views.")
+    result["active_days"] = measurement(len(days), "Distinct IST dates with retained public website views.")
+    post_keys = scope.identities.event_identity_keys(postviews, post=True)
+    result["post_visitor_count"] = measurement(len(post_keys), "Resolved retained post visitor identities.")
+    result["combined_visitors"] = measurement(len(keys | post_keys), "Union of resolved website and post visitor identities.")
+    for device in ("mobile", "desktop", "tablet"):
+        result[device + "_views"] = measurement(web.filter(device=device).count(), "Retained website views with recorded device classification.")
+    for lang, name in (("en", "english"), ("mr", "marathi"), ("hi", "hindi")):
+        result[name + "_views"] = measurement(web.filter(language=lang).count(), "Retained website views with recorded language.")
+    result["published_days"] = measurement(len(publications), "Distinct publication dates among active retained posts.")
+    activity = PortalActivity.objects.filter(started_at__lt=now)
+    result["guide_scroll"] = measurement(activity.filter(kind="page", path__startswith="/guides/", scroll_percent__gte=90).count(), "Recorded guide page samples with at least 90 percent scroll.")
+    result["video_samples"] = measurement(activity.filter(kind__in=("page", "youtube_sample"), video_percent__isnull=False).count(), "Recorded video engagement samples, not unique viewers.")
+    result["scheme_clicks"] = measurement(activity.filter(kind="scheme_click").count(), "Recorded consent-based scheme external actions.")
+    result["dislikes"] = measurement(scope.count("dislikes"), "Existing retained dislike records.")
+    months = (today.year - start.year) * 12 + today.month - start.month - int(today.day < start.day) if start else 0
+    result["tracking_months"] = measurement(max(0, months), "Completed calendar months since earliest retained website view; not launch date.", start)
+    result["tracking_years"] = measurement(max(0, months // 12), "Completed calendar years since earliest retained website view; not launch date.", start)
     for period in ("day", "week", "month"):
         key = {"day": "daily_views", "week": "weekly_views", "month": "monthly_views"}[period]
         result[key] = measurement(completed_best(days, today, period), "Highest completed IST calendar period among retained website views.")
@@ -113,6 +134,13 @@ def contribution_measurements(now, owner=None):
         "submitted": measurement(distinct(events.filter(action="submit")), "Distinct submissions sent for review; not a quality claim."),
         "publishing_streak": measurement(best_streak(date.astimezone(TZ).date() for date in dates), "Consecutive days of first retained publication events per submission."),
     }
+    approved = events.filter(action="approve")
+    result["approved_new"] = measurement(distinct(approved.filter(submission__target_post_id__isnull=True)), "Distinct new submissions with approval event.")
+    result["approved_revisions"] = measurement(distinct(approved.filter(submission__target_post_id__isnull=False)), "Distinct revision submissions with approval event.")
+    result["published_days"] = measurement(len(set(stamp.astimezone(TZ).date() for stamp in dates)), "Distinct dates of first retained publish events per submission.")
+    result["approved_days"] = measurement(approved.order_by().annotate(day=TruncDate("created_at", tzinfo=TZ)).values("day").distinct().count(), "Distinct IST dates with approval events.")
+    for source in ("manual", "json", "zip"):
+        result["published_" + source] = measurement(distinct(published.filter(submission__source=source)), "Distinct published submissions by recorded source.")
     for key in CATEGORIES:
         result["published_" + key] = measurement(distinct(new.filter(submission__category_slug=key)), "Distinct new published staff submissions in this category.")
     return result

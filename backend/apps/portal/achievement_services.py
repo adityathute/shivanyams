@@ -2,10 +2,11 @@
 from datetime import date
 
 from django.db import transaction
+from django.db.models import Exists, OuterRef
 from django.utils import timezone
 
 from .achievement_definitions import CONTRIBUTIONS, RULE_VERSION, WEBSITE, levels
-from .models import AchievementRecord, AchievementState
+from .models import AchievementRead, AchievementRecord, AchievementState
 
 
 def definitions(scope):
@@ -51,7 +52,7 @@ def reconcile(scope, owner, measurements, now=None):
     state.save(update_fields=["measurements", "checked_at"])
 
 
-def projection(scope, owner):
+def projection(scope, owner, account=None, page=1):
     state = AchievementState.objects.filter(scope=scope, owner=owner).first()
     measurements = state.measurements if state else {}
     records = AchievementRecord.objects.filter(scope=scope, owner=owner, rule_version=RULE_VERSION)
@@ -67,12 +68,22 @@ def projection(scope, owner):
         rows.append({**rule, "value": value, "next": target, "highest_unlocked": maxima.get(rule["key"]),
                      "evidence": item.get("evidence") if item else "Not measured",
                      "measured_at": item.get("measured_at") if item else None})
+    unread = records.none()
+    if account and (scope != "personal" or owner == account):
+        unread = records.filter(historical=False).annotate(
+            seen=Exists(AchievementRead.objects.filter(account=account, record_id=OuterRef("pk")))
+        ).filter(seen=False)
+    unread_count = unread.count()
+    unread_ids = set(unread.order_by("-observed_at", "-pk").values_list("pk", flat=True)[:50])
     history = []
-    for record in records.order_by("-observed_at", "-threshold", "-pk")[:200]:
+    for record in records.order_by("-observed_at", "-threshold", "-pk")[(page - 1) * 100:page * 100]:
         elapsed = (record.achieved_date - record.tracking_start).days if record.achieved_date and record.tracking_start else None
         history.append({"id": record.pk, "metric": record.metric, "threshold": record.threshold,
                         "measured_value": record.measured_value, "observed_at": record.observed_at,
                         "achieved_date": record.achieved_date, "tracking_start": record.tracking_start,
                         "elapsed_days": elapsed, "evidence": record.evidence, "historical": record.historical})
     return {"scope": scope, "checked_at": state.checked_at if state else None,
-            "metrics": rows, "unlocked": records.count(), "history": history}
+            "metrics": rows, "unlocked": records.count(), "history": history,
+            "page": page, "page_size": 100, "unread_count": unread_count,
+            "unread_ids": sorted(unread_ids),
+            "latest_unread": next(iter(unread.order_by("-observed_at", "-pk").values("id", "metric", "threshold", "observed_at")[:1]), None)}

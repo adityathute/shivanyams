@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { formatAuthorName } from "../../lib/format-author-name";
 
 const HEADINGS = ["Post", "Views", "Category", "Author", "Status", "Activity", "Published", "Last Changed", "Actions", "SEO Score"];
-const WIDTHS = [24, 5, 6, 8, 7, 5, 11, 11, 17, 6];
+const WIDTHS = [23, 5, 6, 9, 13, 6, 9, 10, 13, 6];
 
 export function PostTableColumns() {
   return <><colgroup>{WIDTHS.map((width,index) => <col key={index} style={{width: width + "%"}}/>)}</colgroup>

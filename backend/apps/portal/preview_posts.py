@@ -12,8 +12,14 @@ from .staff_management import PrivateAdminView
 
 def personal_posts(request, identity, categories=None):
     state = request.query_params.get("status", "all")
-    if set(request.query_params) - {"status"} or state not in ("all", *Post.Status.values):
+    if set(request.query_params) - {"status", "page"} or state not in ("all", *Post.Status.values):
         raise ValidationError({"status": "Invalid sidebar filter."})
+    try:
+        page = int(request.query_params.get("page", "1"))
+        if not 1 <= page <= 100000:
+            raise ValueError
+    except ValueError:
+        raise ValidationError({"page": "Invalid sidebar page."})
     posts = Post.objects.filter(owner_auth_id=identity, category__is_active=True)
     if categories is not None:
         posts = posts.filter(category__slug__in=categories)
@@ -45,13 +51,16 @@ def personal_posts(request, identity, categories=None):
             row_work_major=F("content_major"), row_work_minor=F("content_minor"),
         )
         rows = rows.union(private, all=True)
-    data = list(rows.order_by("-row_changed", "-row_id", "row_kind")[:20])
+    page_count = max(1, (total + 19) // 20)
+    page = min(page, page_count)
+    offset = (page - 1) * 20
+    data = list(rows.order_by("-row_changed", "-row_id", "row_kind")[offset:offset + 20])
     for row in data:
         major, minor = row.pop("row_major"), row.pop("row_minor")
         working_major, working_minor = row.pop("row_work_major"), row.pop("row_work_minor")
         row["content_version"] = label(1, 0) if row["row_kind"] == "post" and row["row_status"] == "published" and major == 0 else label(major, minor)
         row["working_version"] = label(working_major, working_minor) if (working_major, working_minor) != (major, minor) else row["content_version"]
-    return Response({"total": total, "rows": data})
+    return Response({"total": total, "rows": data, "page": page, "page_count": page_count})
 
 
 class AdminPreviewPosts(PrivateAdminView):

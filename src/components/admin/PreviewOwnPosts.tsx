@@ -1,6 +1,7 @@
 "use client";
 import {useEffect,useState} from "react";
 import Link from "next/link";
+import {useSearchParams} from "next/navigation";
 import {Select} from "shivanya-ui";
 import {API_URL} from "../portal/category/CategoryGrid";
 import {adminFetch} from "../../app/admin/admin-utils";
@@ -9,34 +10,41 @@ import {previewHref,sidebarDashboard} from "../../lib/preview-navigation";
 import {staffDate} from "../staff/StaffPostBadges";
 const statuses=[["all","All Posts"],["published","Published"],["draft","Draft"],["pending_review","Under Review"],["approved","Approved"],["changes_requested","Changes Requested"],["rejected","Rejected"],["archived","Archived"]];
 type Row={row_kind:"post"|"submission";row_id:number;row_title:string;row_slug:string;row_category:string;row_status:string;row_changed:string;content_version?:string;working_version?:string};
-type Payload={total:number;rows:Row[]};
+type Payload={total:number;rows:Row[];page:number;page_count:number};
 export function PreviewOwnPosts({admin,currentKey,back,initialStatus,revision=0}:{admin:boolean;currentKey:string;back:string;initialStatus?:string|null;revision?:number}){
   const [status,setStatus]=useState(statuses.some(([value])=>value===initialStatus)?initialStatus!:"all");
+  const params=useSearchParams();
+  const initialPage=Number(params.get("sidebar_page")||1);
+  const [page,setPage]=useState(Number.isSafeInteger(initialPage)&&initialPage>0?Math.min(initialPage,100000):1);
   const [result,setResult]=useState<{key:string;data?:Payload;error?:string}|null>(null);
-  const key=status+":"+revision+":"+admin;
+  const key=status+":"+page+":"+revision+":"+admin;
   useEffect(()=>{
     const controller=new AbortController();
-    void adminFetch(API_URL+(admin?"/admin/preview-posts/":"/staff/preview-posts/")+"?"+new URLSearchParams({status}),{cache:"no-store",signal:controller.signal}).then(async response=>{
+    void adminFetch(API_URL+(admin?"/admin/preview-posts/":"/staff/preview-posts/")+"?"+new URLSearchParams({status,page:String(page)}),{cache:"no-store",signal:controller.signal}).then(async response=>{
       if(!response.ok)throw new Error("Unable to load your posts.");
       const data:Payload=await response.json();
       if(!controller.signal.aborted)setResult({key,data});
     }).catch(error=>{if(!controller.signal.aborted)setResult({key,error:error instanceof Error?error.message:"Unable to load posts."});});
     return ()=>controller.abort();
-  },[admin,status,key]);
+  },[admin,status,page,key]);
   const current=result?.key===key?result:null;
   return <section className="panelin post-sidebar-category preview-own-posts">
-    <div className="post-sidebar-category-heading preview-own-heading"><strong>My Posts</strong><Select size="sm" value={status} onChange={event=>setStatus(event.target.value)} options={statuses.map(([value,label])=>({value,label}))} aria-label="Filter my posts"/></div>
-    <div className="preview-own-meta"><span>Last Changed</span><Link className="post-sidebar-category-count" href={sidebarDashboard(!admin,status)}>{current?.data?current.data.total+" Posts":"—"}</Link></div>
+    <div className="post-sidebar-category-heading preview-own-heading"><strong>My Posts</strong><Select size="sm" value={status} onChange={event=>{setStatus(event.target.value);setPage(1);}} options={statuses.map(([value,label])=>({value,label}))} aria-label="Filter my posts"/></div>
+    <div className="preview-own-meta"><span>Last Changed</span><Link className="post-sidebar-category-count" href={sidebarDashboard(!admin,status)}>{current?.data?current.data.total+(current.data.total===1?" Post":" Posts"):"—"}</Link></div>
     <div className="post-sidebar-category-list">
       {current?.data?.rows.map(row=>{
-        const path=admin?"/admin/preview/"+row.row_category+"/"+encodeURIComponent(row.row_slug):"/staff/preview/"+row.row_kind+"/"+row.row_id;
+        const path=admin?(row.row_kind==="submission"?"/admin/preview/submission/"+row.row_id:"/admin/preview/"+row.row_category+"/"+encodeURIComponent(row.row_slug)):"/staff/preview/"+row.row_kind+"/"+row.row_id;
+        const edit=admin?(row.row_kind==="submission"?"/admin/staff/review?submission="+row.row_id:"/admin/edit-post/"+row.row_category+"/"+encodeURIComponent(row.row_slug)):(row.row_kind==="submission"?"/staff/submissions?submission="+row.row_id+"&edit=1":"/staff/submissions?target="+row.row_id);
+        const editable=admin||row.row_kind==="post"||["draft","pending_review","changes_requested","rejected"].includes(row.row_status);
         const active=currentKey===row.row_kind+":"+row.row_id;
-        return <Link key={row.row_kind+":"+row.row_id} className={"preview-own-row"+(active?" current":"")} aria-current={active?"page":undefined} href={previewHref(path,back,status)}>
-          <strong>{row.row_title||row.row_slug}</strong><PreviewStatusBadges status={row.row_status} version={row.content_version} workingVersion={row.working_version} unpublished={row.row_status==="published"&&!!row.working_version&&row.working_version!==row.content_version}/><small>{staffDate(row.row_changed)}</small>
-        </Link>;
+        return <div key={row.row_kind+":"+row.row_id} className={"preview-own-row"+(active?" current":"")} aria-current={active?"true":undefined}>
+          <div className="preview-own-row-content">
+          <strong>{row.row_title||row.row_slug}</strong><PreviewStatusBadges status={row.row_status} version={row.content_version} workingVersion={row.working_version} unpublished={row.row_status==="published"&&!!row.working_version&&row.working_version!==row.content_version}/><small>{staffDate(row.row_changed)}</small></div>
+          <div className="preview-own-row-actions"><Link className="preview-own-button" href={previewHref(path,back,status,current?.data?.page)}>Preview</Link>{editable?<Link className="preview-own-button" href={edit}>Edit</Link>:<button className="preview-own-button" disabled title="Editing is unavailable for this status">Edit</button>}</div>
+        </div>;
       })}
       {current?.error?<p role="alert">{current.error}</p>:!current?<p role="status">Loading your posts…</p>:!current.data?.rows.length?<p>No posts found.</p>:null}
     </div>
-    {current?.data&&current.data.total>0&&<div className="preview-own-meta">Showing {current.data.rows.length} of {current.data.total} posts</div>}
+    {current?.data&&current.data.total>0&&<div className="preview-own-footer"><div className="preview-own-meta">Showing {(current.data.page-1)*20+1}–{(current.data.page-1)*20+current.data.rows.length} of {current.data.total} posts</div>{current.data.page_count>1&&<nav className="preview-own-pagination" aria-label="My posts pagination"><button className="preview-own-button" disabled={current.data.page<=1} onClick={()=>setPage(Math.max(1,current.data!.page-1))}>Previous</button><span>{current.data.page} / {current.data.page_count}</span><button className="preview-own-button" disabled={current.data.page>=current.data.page_count} onClick={()=>setPage(current.data!.page+1)}>Next</button></nav>}</div>}
   </section>;
 }

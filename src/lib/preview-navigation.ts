@@ -24,9 +24,10 @@ export function safeDashboardReturn(raw:string|null, staff:boolean, fallback:str
   const state=readDashboardState(new URLSearchParams(raw.split("?")[1]||""),staff);
   return path+"?"+new URLSearchParams(Object.entries(state).map(([key,value])=>[key,String(value)])).toString();
 }
-export function previewHref(path:string,back:string,status?:string) {
+export function previewHref(path:string,back:string,status?:string,page?:number) {
   const query=new URLSearchParams({back});
   if(status&&statuses.includes(status)) query.set("sidebar_status",status);
+  if(page && Number.isSafeInteger(page) && page>1) query.set("sidebar_page",String(page));
   return path+"?"+query.toString();
 }
 export function sidebarDashboard(staff:boolean,status:string) {

@@ -3678,3 +3678,115 @@ dialog.admin-post-import-dialog::backdrop {
 .admin-sdk-chart-details dl > div { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 5px 0; }
 .admin-sdk-chart-details dt { min-width: 0; overflow-wrap: anywhere; }
 .admin-sdk-chart-details dd { margin: 0; flex-shrink: 0; font-variant-numeric: tabular-nums; }
+
+/* Mobile dashboard only: two action rows and a compact All Posts header. */
+@media (max-width: 650px) {
+  .admin-dashboard-header-actions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .admin-dashboard-header-actions > .admin-statistics-action {
+    grid-area: 1 / 1;
+  }
+
+  .admin-dashboard-header-actions > .admin-dashboard-mobile-actions {
+    grid-area: 1 / 2;
+  }
+
+  .admin-dashboard-header-actions > .admin-dashboard-add-post {
+    grid-area: 2 / 1;
+  }
+
+  .admin-dashboard-header-actions > .admin-post-import-trigger.shivanya-button {
+    grid-area: 2 / 2;
+  }
+
+  .admin-dashboard-header-actions > .admin-statistics-action,
+  .admin-dashboard-header-actions > .admin-dashboard-add-post,
+  .admin-dashboard-header-actions > .admin-post-import-trigger.shivanya-button,
+  .admin-dashboard-header-actions .admin-dashboard-mobile-actions .dropdownTrigger {
+    width: 100%;
+    min-width: 0;
+    min-height: 40px;
+    height: 40px;
+    box-sizing: border-box;
+    padding: 8px;
+    gap: 6px;
+  }
+
+  .admin-dashboard-header-actions .admin-dashboard-mobile-actions .dropdownTrigger {
+    font-size: 11px;
+    white-space: nowrap;
+  }
+
+  .admin-dashboard-header-actions .admin-dashboard-mobile-actions .dropdownContent {
+    left: auto;
+    right: 0;
+  }
+
+  .admin-page .admin-post-panel > .admin-dashboard-posts-heading {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: center;
+    gap: 10px 8px;
+  }
+
+  .admin-dashboard-posts-heading > .admin-dashboard-posts-heading-copy {
+    grid-row: 1;
+    grid-column: 1 / -1;
+    min-width: 0;
+    padding-right: 44px;
+    box-sizing: border-box;
+  }
+
+  .admin-dashboard-posts-heading-copy p {
+    line-height: 1.5;
+  }
+
+  .admin-page .admin-post-panel > .admin-dashboard-posts-heading > .admin-toolbar-actions {
+    display: contents;
+  }
+
+  .admin-post-panel > .admin-dashboard-posts-heading .admin-posts-total {
+    grid-row: 2;
+    width: 100%;
+  }
+
+  .admin-dashboard-posts-heading .admin-posts-total:nth-child(1) {
+    grid-column: 1;
+  }
+
+  .admin-dashboard-posts-heading .admin-posts-total:nth-child(2) {
+    grid-column: 2;
+  }
+
+  .admin-post-panel > .admin-dashboard-posts-heading .admin-toolbar-icon-button {
+    grid-row: 1;
+    grid-column: 2;
+    align-self: center;
+    justify-self: end;
+    width: 36px;
+    min-width: 36px;
+    height: 36px;
+    min-height: 36px;
+    padding: 0;
+    margin: 0;
+  }
+}
+
+@media (max-width: 360px) {
+  .admin-dashboard-header-actions > .admin-statistics-action,
+  .admin-dashboard-header-actions > .admin-dashboard-add-post,
+  .admin-dashboard-header-actions > .admin-post-import-trigger.shivanya-button {
+    font-size: 11px;
+    gap: 5px;
+    padding-inline: 6px;
+  }
+
+  .admin-dashboard-header-actions .admin-dashboard-mobile-actions .dropdownTrigger {
+    font-size: 10px;
+    gap: 4px;
+    padding-inline: 6px;
+  }
+}

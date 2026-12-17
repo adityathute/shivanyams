@@ -1601,7 +1601,7 @@ export default function AdminDashboard({ statisticsMode = false }: { statisticsM
             </Dropdown>
             <Link href="/admin/statistics" className="admin-secondary-button admin-statistics-action"><StocksIcon size={16} /><span>Statistics</span></Link>
             <ImportPostButton />
-            <Link href="/admin/add-post" className="admin-primary-button">
+            <Link href="/admin/add-post" className="admin-primary-button admin-dashboard-add-post">
               <PlusIcon size={16} />
               <span>Add New Post</span>
             </Link>
@@ -1620,8 +1620,8 @@ export default function AdminDashboard({ statisticsMode = false }: { statisticsM
         )} */}
 
         <section className="admin-post-panel">
-          <div className="admin-panel-heading">
-            <div>
+          <div className="admin-panel-heading admin-dashboard-posts-heading">
+            <div className="admin-dashboard-posts-heading-copy">
               <h2>All Posts</h2>
               <p>View, search, edit and manage every category.</p>
             </div>

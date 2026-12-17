@@ -365,11 +365,6 @@
     grid-column: 1 / -1;
   }
 
-  .notification-admin .notification-inbox-filters {
-    flex: 1 1 100%;
-    margin-left: 0;
-    gap: 8px;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -467,5 +462,67 @@
   .notification-admin .notification-pagination {
     flex-wrap: wrap;
     gap: 10px;
+  }
+}
+
+/* Shared admin headings become column flexboxes at 620px. Reset the
+   desktop horizontal flex bases so they cannot become vertical heights. */
+@media (max-width: 620px) {
+  .notification-admin .admin-shell > .admin-topbar {
+    align-items: stretch;
+    gap: 14px;
+    margin-bottom: 18px;
+  }
+
+  .notification-admin .admin-topbar > div {
+    min-width: 0;
+  }
+
+  .notification-admin .admin-topbar > .admin-top-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+    gap: 8px;
+  }
+
+  .notification-admin .admin-top-actions > .admin-secondary-button {
+    box-sizing: border-box;
+    min-width: 0;
+    min-height: 40px;
+    width: 100%;
+    padding: 9px 8px;
+    text-align: center;
+  }
+
+  .notification-admin .notification-inbox-heading {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+    justify-content: stretch;
+    gap: 12px;
+    padding: 14px 16px;
+  }
+
+  .notification-admin .notification-inbox-heading-copy,
+  .notification-admin .notification-inbox-filters {
+    flex: none;
+    width: 100%;
+    min-width: 0;
+    margin: 0;
+  }
+
+  .notification-admin .notification-inbox-heading-copy p {
+    overflow-wrap: anywhere;
+    line-height: 1.5;
+  }
+
+  .notification-admin .notification-inbox-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .notification-admin .notification-inbox-filters select {
+    height: 40px;
+    padding-inline: 8px;
   }
 }

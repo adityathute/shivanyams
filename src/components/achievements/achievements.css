@@ -22,3 +22,8 @@
 .achievement-month{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:12px 0}.achievement-month input{font:inherit;color:inherit;background:transparent;border:1px solid var(--admin-border,#dce1e8);border-radius:6px;padding:6px}
 .achievement-detail dl{display:grid;grid-template-columns:minmax(100px,1fr) 2fr;gap:8px}.achievement-detail dd{margin:0;overflow-wrap:anywhere}
 @media(max-width:560px){.achievement-history-row{gap:6px}.achievement-history-state{display:none}.achievement-medal svg{width:44px;height:50px}.achievement-detail dl{grid-template-columns:1fr}.achievement-detail dt{font-weight:600}}
+
+.achievement-celebration{display:flex;align-items:center;gap:18px;border-color:var(--admin-accent,#6366f1);animation:achievement-reveal .35s ease-out}
+.achievement-celebration h2{margin:0 0 8px}.achievement-celebration p{margin:6px 0}
+@keyframes achievement-reveal{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){.achievement-celebration{animation:none}}

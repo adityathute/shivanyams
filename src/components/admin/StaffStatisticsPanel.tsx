@@ -133,7 +133,7 @@ function Workspace({ admin, identity }: { admin: boolean; identity?: string }) {
       <section className="admin-post-panel"><div className="admin-panel-heading"><div><h2>Contribution activity</h2><p>Recorded workflow transitions in the selected period.</p></div></div>
         {data.activity.rows.length ? <div className="admin-table-wrap"><table className="admin-post-table"><thead><tr><th>Post</th><th>Action</th><th>Revision</th>{admin && <th>Actor ID</th>}<th>Date (IST)</th></tr></thead><tbody>{data.activity.rows.map(row => <tr key={row.id}><td><strong>{row.submission__title}</strong><small>{name(row.submission__category_slug)} · #{row.submission_id}</small>{admin && <small>Creator: {row.submission__author_auth_id}</small>}</td><td>{name(row.action)}</td><td>{row.revision}</td>{admin && <td>{row.actor_auth_id}</td>}<td>{format(row.created_at)}</td></tr>)}</tbody></table></div> : <div className="admin-empty">No recorded activity in this period.</div>}
         <Pagination data={data.activity} onPage={setPage}/>
-      </section>}
+      </section>
     </>}
   </div></main>;
 }

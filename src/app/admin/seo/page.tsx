@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { StatisticsAccess } from "../statistics/StatisticsAccess";
 import { groups, runWebsiteAudit, type AuditReport } from "./website-audit";
+import { ExternalSeoMetrics } from "./ExternalSeoMetrics";
 
 function SeoDashboard() {
   const [report, setReport] = useState<AuditReport | null>(null);
@@ -34,6 +35,7 @@ function SeoDashboard() {
       <p>{report ? "Origin: " + report.origin + " · Sampled pages: " + report.sampled + " · Sitemap URLs: " + (report.sitemapCount ?? "Unknown") + " · Checked: " + new Date(report.checkedAt).toLocaleString() : "The audit uses at most 21 public same-origin pages. It is not a complete crawl and does not measure Google indexing or real-user performance."}</p>
       <p>Unverified and non-applicable checks are excluded from the provisional score; coverage is shown separately. Critical issues need attention regardless of score.</p>
     </section>
+    <ExternalSeoMetrics />
     {groups.map(group => <section className="admin-post-panel" key={group.label}>
       <div className="admin-panel-heading"><h2>{group.label}</h2><small>{group.rules.length} checks · {group.weight} weight</small></div>
       <div className="admin-table-wrap"><table className="admin-post-table"><thead><tr><th>Check</th><th>Status</th><th>Evidence</th></tr></thead><tbody>

@@ -52,6 +52,7 @@ from .staff_submissions import (
     StaffSubmissionPreview,
     StaffSubmissions,
 )
+from .seo_metrics import AdminSeoMetrics
 from .statistics_auth import AdminAuthAccountRecords
 from .statistics_records import AdminStatisticsRecords
 from .views import (
@@ -188,6 +189,7 @@ urlpatterns = [
     path("admin/website-analytics/", AdminWebsiteAnalytics.as_view(), name="admin-website-analytics"),
     # Admin dashboard statistics
     path("admin/stats/", AdminDashboardStats.as_view(), name="admin-dashboard-stats"),
+    path("admin/seo/metrics/<str:service>/", AdminSeoMetrics.as_view(), name="admin-seo-metrics"),
     path("admin/statistics/records/", AdminStatisticsRecords.as_view(), name="admin-statistics-records"),
     path("admin/statistics/auth-accounts/", AdminAuthAccountRecords.as_view(), name="admin-statistics-auth-accounts"),
     path("admin/post-listing/", AdminPostListing.as_view(), name="admin-post-listing"),

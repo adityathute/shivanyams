@@ -291,3 +291,101 @@
     transition: none;
   }
 }
+
+/* One visible table at a time, with persistent collection controls above. */
+.notification-admin .notification-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  padding: 10px 14px;
+  border-bottom: 1px solid #e1e8f2;
+  background: #f8fafc;
+}
+
+.notification-admin .notification-tabs > button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+  min-height: 42px;
+  padding: 8px 10px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: #52657c;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.35;
+  text-align: center;
+  cursor: pointer;
+}
+
+.notification-admin .notification-tabs > button:hover {
+  background: #eef4fb;
+}
+
+.notification-admin .notification-tabs > button[aria-selected="true"] {
+  border-color: #d4e4fb;
+  background: #fff;
+  color: #075be8;
+}
+
+.notification-admin .notification-tabs > button:focus-visible {
+  outline: 2px solid #075be8;
+  outline-offset: -2px;
+}
+
+.notification-admin .notification-tabs small {
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: #e8eef6;
+  color: inherit;
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+}
+
+.notification-admin .notification-tab-panel [role="tabpanel"][hidden] {
+  display: none;
+}
+
+.notification-admin .notification-tab-panel .notification-source-scroll,
+.notification-admin .notification-inbox-scroll {
+  max-height: min(55vh, 520px);
+  max-width: 100%;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.notification-admin .notification-inbox-scroll .admin-post-table th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+
+.notification-admin .notification-inbox-scroll:focus-visible {
+  outline: 2px solid #075be8;
+  outline-offset: -2px;
+}
+
+@media (max-width: 600px) {
+  .notification-admin .notification-tabs {
+    gap: 4px;
+    padding: 7px;
+  }
+
+  .notification-admin .notification-tabs > button {
+    flex-direction: column;
+    gap: 3px;
+    min-height: 56px;
+    padding: 6px 4px;
+    font-size: 11px;
+  }
+
+  .notification-admin .notification-tab-panel .notification-source-scroll,
+  .notification-admin .notification-inbox-scroll {
+    max-height: min(60vh, 460px);
+  }
+}

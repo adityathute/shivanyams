@@ -159,7 +159,7 @@ export default function ContentNotificationsPage() {
     <main className="admin-page notification-admin">
       <div className="admin-shell">
         <header className="admin-topbar">
-          <div><span className="admin-eyebrow">SHIVANYAMS CONTENT AUTOMATION</span><h1>Content Notifications</h1><p>Review unverified official notice candidates. Reviewing does not import or publish a post.</p></div>
+          <div><span className="admin-eyebrow">SHIVANYAMS CONTENT AUTOMATION</span><h1>Content Hub</h1><p>Review unverified official notice candidates. Reviewing does not import or publish a post.</p></div>
           <div className="admin-top-actions">
             <Link href="/admin" className="admin-secondary-button"><ArrowLeftIcon size={16} /><span>Back to dashboard</span></Link>
             <button type="button" className="admin-secondary-button" onClick={reload} aria-label="Refresh notifications"><RefreshIcon size={16} /><span>Refresh</span></button>

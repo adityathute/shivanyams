@@ -1,0 +1,73 @@
+/* Staff foundation page: reuse shared admin layout and button styles. */
+.staff-admin .admin-shell {
+  min-width: 0;
+}
+
+.staff-admin .admin-shell > .admin-post-panel + .admin-post-panel {
+  margin-top: 18px;
+}
+
+.staff-admin .staff-header-actions > .admin-secondary-button {
+  gap: 8px;
+  min-height: 40px;
+  box-sizing: border-box;
+  white-space: nowrap;
+}
+
+.staff-admin .staff-header-actions svg,
+.staff-admin .staff-panel-title svg {
+  flex: 0 0 auto;
+}
+
+.staff-admin .staff-panel-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.staff-admin .staff-panel-copy {
+  padding: 18px 22px;
+  color: #52657c;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.staff-admin .staff-panel-copy p {
+  margin: 0;
+}
+
+.staff-admin .staff-role-table-wrap {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.staff-admin .staff-role-table :is(th, td):first-child {
+  min-width: 0;
+  width: 30%;
+  text-align: left;
+}
+
+.staff-admin .staff-role-table :is(th, td):last-child {
+  white-space: normal;
+  text-align: left;
+}
+
+@media (max-width: 620px) {
+  .staff-admin .admin-shell > .admin-topbar {
+    align-items: stretch;
+    gap: 14px;
+    margin-bottom: 18px;
+  }
+
+  .staff-admin .staff-header-actions > .admin-secondary-button {
+    width: 100%;
+  }
+
+  .staff-admin .admin-shell > .admin-post-panel + .admin-post-panel {
+    margin-top: 12px;
+  }
+
+  .staff-admin .staff-panel-copy {
+    padding: 14px 16px;
+  }
+}

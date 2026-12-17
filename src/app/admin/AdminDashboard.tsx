@@ -39,6 +39,8 @@ import {
   QuestionMarkCircleIcon,
   TagIcon,
   AnalyticsIcon,
+  FolderOpenIcon,
+  UsersIcon,
 } from "shivanya-ui";
 import { AdminBarChart } from "../../components/admin/AdminBarChart";
 import {
@@ -1540,12 +1542,13 @@ export default function AdminDashboard({ statisticsMode = false }: { statisticsM
   }
 
   const dashboardActions = [
-    { href: "/admin/contact-messages", label: "Contact & Feedback", icon: <MailIcon size={16} /> },
+    { href: "/admin/contact-messages", label: "Contact", icon: <MailIcon size={16} /> },
     { href: "/admin/tags", label: "Tags", icon: <TagIcon size={16} /> },
-    { href: "/admin/comments", label: "Comments & Replies", icon: <MessagesIcon size={16} /> },
+    { href: "/admin/comments", label: "Comments", icon: <MessagesIcon size={16} /> },
     { href: "/admin/questions", label: "Questions", icon: <QuestionMarkCircleIcon size={16} /> },
     { href: "/admin/reports", label: "Reports", icon: <ReportIcon size={16} color="#F59E0B" /> },
-    { href: "/admin/notifications", label: "Content Notifications", icon: <MailIcon size={16} /> },
+    { href: "/admin/notifications", label: "Content Hub", icon: <FolderOpenIcon size={16} /> },
+    { href: "/admin/staff", label: "Staff", icon: <UsersIcon size={16} /> },
   ];
 
   if (loading) return <AdminInitialSkeleton />;

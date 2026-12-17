@@ -41,7 +41,12 @@ from .post_transfer import (
     template,
 )
 from .public_content import public_post_filter
-from .serializers import CategorySerializer, PostSerializer, PostWriteSerializer, RelatedPostSerializer
+from .serializers import (
+    CategorySerializer,
+    PostSerializer,
+    PostWriteSerializer,
+    RelatedPostSerializer,
+)
 from .staff_dashboard import PrivateStaffView, current_staff
 from .staff_management import PAGE_SIZE, PrivateAdminView, page_number
 from .workflow import (

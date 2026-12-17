@@ -77,7 +77,6 @@ from .models import (
     PostQuestion,
     PostQuestionHelpfulVote,
     PostReaction,
-    PostRelation,
     PostReport,
     PostShare,
     PostStatusHistory,

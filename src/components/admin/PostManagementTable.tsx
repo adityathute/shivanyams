@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { formatAuthorName } from "../../lib/format-author-name";
 
 const HEADINGS = ["Post", "Views", "Category", "Author", "Status", "Activity", "Published", "Last Changed", "Actions", "SEO Score"];
 const WIDTHS = [24, 5, 6, 8, 7, 5, 11, 11, 17, 6];
@@ -33,7 +34,7 @@ export function PostManagementTable({ rows }: { rows: TableRow[] }) {
     <tbody>{rows.map(row => <tr key={row.key}>
       <td><div className="admin-post-select-row">{row.selection}<div><strong>{row.title || row.slug}</strong><small>/{row.slug}{row.subtitle ? " · " + row.subtitle : ""}</small></div></div></td>
       <td className="admin-post-views">{typeof row.views === "number" ? row.views.toLocaleString("en-IN") : "—"}</td>
-      <td>{row.category}</td><td className="admin-post-author" title={row.publisher ? "Published by: " + row.publisher : undefined}>{row.author || "Unknown"}{row.revisionAuthor && row.revisionAuthor !== row.author && <small style={{display:"block"}}>Revision: {row.revisionAuthor}</small>}</td><td>{row.status}</td><td>{row.activity}</td>
+      <td>{row.category}</td><td className="admin-post-author" title={row.publisher ? "Published by: " + formatAuthorName(row.publisher) : undefined}>{formatAuthorName(row.author)}{row.revisionAuthor && row.revisionAuthor !== row.author && <small style={{display:"block"}}>Revision: {formatAuthorName(row.revisionAuthor)}</small>}</td><td>{row.status}</td><td>{row.activity}</td>
       <td>{row.published}</td><td>{row.updated}</td><td><div className="admin-row-actions">{row.actions}</div></td>
       <td><SeoScore score={row.seo}/></td>
     </tr>)}</tbody>

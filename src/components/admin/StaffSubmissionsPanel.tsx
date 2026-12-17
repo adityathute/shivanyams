@@ -65,25 +65,25 @@ function Workspace({ admin }: { admin: boolean }) {
         const data = await request<Listing>(endpoint + "?page=" + page + "&status=" + filter, { signal: controller.signal });
         if (controller.signal.aborted) return;
         setConfig(grants); setListing(data); setError("");
-        if (!initialized.current && grants) {
+        if (!initialized.current) {
           initialized.current = true;
           const params = new URLSearchParams(window.location.search);
           const submission = Number(params.get("submission"));
           const id = Number(params.get("target"));
           if (submission > 0 && Number.isSafeInteger(submission)) {
             let item = await request<Entry>(endpoint + submission + "/", {signal:controller.signal});
-            if (!controller.signal.aborted && params.has("edit") && ["pending_review","approved"].includes(item.status) && window.confirm("Withdraw this submission from review before editing? It must be submitted and approved again.")) {
+            if (!admin && !controller.signal.aborted && params.has("edit") && ["pending_review"].includes(item.status) && window.confirm("Withdraw this submission from review before editing? It must be submitted and approved again.")) {
               item = await request<Entry>(endpoint + submission + "/", {...json("PATCH",{action:"withdraw",revision:item.revision}),signal:controller.signal});
             }
             if (!controller.signal.aborted) { setSelected(item); setDraft(JSON.stringify(item.document,null,2)); setMode("detail"); dialog.current?.showModal(); }
-          } else if (id > 0 && Number.isSafeInteger(id)) {
+          } else if (grants && id > 0 && Number.isSafeInteger(id)) {
             const source = await request<{ document: unknown; base_token: string }>("staff/revision-source/" + id + "/", { signal: controller.signal });
             if (!controller.signal.aborted) {
               setTarget(id); setBaseToken(source.base_token); setDraft(JSON.stringify(source.document, null, 2)); setMode("new"); dialog.current?.showModal();
             }
-          } else if (params.has("new") && grants.configured_permissions.includes("posts.create")) {
+          } else if (params.has("new") && grants?.configured_permissions.includes("posts.create")) {
             setTarget(null); setDraft(JSON.stringify({ schema_version: "1.0", category: grants.categories[0] ?? "", post: { title_en: "", slug: "" } }, null, 2)); setMode("new"); dialog.current?.showModal();
-          } else if (params.has("import") && grants.configured_permissions.includes("posts.import")) {
+          } else if (params.has("import") && grants?.configured_permissions.includes("posts.import")) {
             setMode("import"); dialog.current?.showModal();
           }
         }
@@ -162,7 +162,7 @@ function Workspace({ admin }: { admin: boolean }) {
         {!admin && config?.configured_permissions.includes("posts.create") && <button type="button" className="admin-primary-button" onClick={() => start("new")}>Add New Post</button>}
         {!admin && config?.configured_permissions.includes("posts.import") && <button type="button" className="admin-secondary-button" onClick={() => start("import")}>Import Post</button>}
       </div>
-      {listing.rows.length === 0 ? <div className="admin-empty">No submissions found.</div> : <div className="admin-table-wrap"><table className="admin-post-table admin-post-table-stable"><thead><tr><th>Post</th><th>Category</th><th>Status</th><th>Last Changed</th><th>Actions</th></tr></thead><tbody>{listing.rows.map(item => <tr key={item.id}><td><div className="admin-post-select-row"><div><strong>{item.title}</strong><small>/{item.slug} · {item.target_post_id ? "Revision" : "New post"}{admin ? " · " + item.author_auth_id : ""}</small></div></div></td><td><StaffCategoryBadge category={item.category}/></td><td><StaffStatusBadge status={item.status}/></td><td>{staffDate(item.updated_at)}</td><td><div className="admin-row-actions"><button disabled={busy} type="button" onClick={() => void open(item.id)}>{!admin && ["draft","changes_requested"].includes(item.status) ? "Open" : "View"}</button></div></td></tr>)}</tbody></table></div>}
+      {listing.rows.length === 0 ? <div className="admin-empty">No submissions found.</div> : <div className="admin-table-wrap"><table className="admin-post-table admin-post-table-stable"><thead><tr><th>Post</th><th>Category</th><th>Status</th><th>Last Changed</th><th>Actions</th></tr></thead><tbody>{listing.rows.map(item => <tr key={item.id}><td><div className="admin-post-select-row"><div><strong>{item.title}</strong><small>/{item.slug} · {item.target_post_id ? "Revision" : "New post"}{admin ? " · " + item.author_auth_id : ""}</small></div></div></td><td><StaffCategoryBadge category={item.category}/></td><td><StaffStatusBadge status={item.status}/></td><td>{staffDate(item.updated_at)}</td><td><div className="admin-row-actions"><Link href={admin ? "/admin/preview/submission/" + item.id : "/staff/preview/submission/" + item.id}>Preview</Link><button disabled={busy} type="button" onClick={() => void open(item.id)}>{!admin && ["draft","changes_requested"].includes(item.status) ? "Open" : "View"}</button></div></td></tr>)}</tbody></table></div>}
       <div className="admin-table-footer"><span>{listing.total} submissions</span><div className="admin-pagination"><button type="button" disabled={page <= 1} onClick={() => setPage(value => value - 1)}>Previous</button><span>Page {page}</span><button type="button" disabled={page * listing.page_size >= listing.total} onClick={() => setPage(value => value + 1)}>Next</button></div></div>
     </section>}
     <dialog ref={dialog} className={"submission-dialog" + (mode !== "import" ? " staff-editor-dialog" : "")} onCancel={event => { if (lock.current) event.preventDefault(); }} aria-labelledby="submission-heading">
@@ -177,9 +177,9 @@ function Workspace({ admin }: { admin: boolean }) {
       <footer>
         {(mode === "new" || mode === "import") && <button className="admin-primary-button" type="button" disabled={busy || (mode === "import" && !file)} onClick={() => void act("create")}>Save private draft{mode === "import" ? "s" : ""}</button>}
         {mode === "detail" && !admin && selected && grants.includes("posts.export") && <button type="button" className="admin-secondary-button" disabled={busy} onClick={() => void exportDraft()}>Export JSON</button>}
-        {mode === "detail" && !admin && selected && preparing && ["pending_review","approved"].includes(selected.status) && <button type="button" className="admin-secondary-button" disabled={busy} onClick={() => { if(window.confirm("Withdraw this proposal before editing?")) void act("withdraw"); }}>Withdraw for editing</button>}
+        {mode === "detail" && !admin && selected && preparing && ["pending_review"].includes(selected.status) && <button type="button" className="admin-secondary-button" disabled={busy} onClick={() => { if(window.confirm("Withdraw this proposal before editing?")) void act("withdraw"); }}>Withdraw for editing</button>}
         {mode === "detail" && canEdit && <><button className="admin-secondary-button" type="button" disabled={busy} onClick={() => void act("save")}>Save draft</button>{canSubmit && <button className="admin-primary-button" type="button" disabled={busy || draft !== JSON.stringify(selected?.document, null, 2)} onClick={() => void act("submit")}>Submit for review</button>}</>}
-        {mode === "detail" && !admin && selected && !selected.discarded && selected.status !== "published" && grants.includes("posts.delete_own_drafts") && <button className="admin-secondary-button" type="button" disabled={busy} onClick={() => { if (window.confirm("Delete this private submission? History and published content will be preserved.")) void act("discard"); }}>Delete</button>}
+        {mode === "detail" && !admin && selected && !selected.discarded && ["draft","changes_requested","pending_review"].includes(selected.status) && grants.includes("posts.delete_own_drafts") && <button className="admin-secondary-button" type="button" disabled={busy} onClick={() => { if (window.confirm("Delete this private submission? History and published content will be preserved.")) void act("discard"); }}>Delete</button>}
         {mode === "detail" && admin && selected?.status === "pending_review" && <><button className="admin-secondary-button" type="button" disabled={busy || !note.trim()} onClick={() => void act("request_changes")}>Request changes</button><button className="admin-secondary-button" type="button" disabled={busy || !note.trim()} onClick={() => void act("reject")}>Reject</button><button className="admin-primary-button" type="button" disabled={busy} onClick={() => void act("approve")}>Approve</button></>}
         {mode === "detail" && admin && selected?.status === "approved" && <><button className="admin-secondary-button" type="button" disabled={busy || !note.trim()} onClick={() => void act("request_changes")}>Request changes</button><button className="admin-primary-button" type="button" disabled={busy} onClick={() => { if (window.confirm("Publish this approved submission to the public website?")) void act("publish"); }}>Publish</button></>}
       </footer>

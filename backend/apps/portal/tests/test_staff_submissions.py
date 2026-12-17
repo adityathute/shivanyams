@@ -167,3 +167,37 @@ class StaffSubmissionTests(APITestCase):
         self.assertEqual(self.original.title_en, "Original")
         self.staff()
         self.assertEqual(self.client.get(reverse("staff-submission-preview", args=[item["id"]])).status_code, 404)
+
+    def test_approved_and_published_submissions_are_locked_for_staff(self):
+        PortalStaff.objects.filter(pk="staff").update(permissions=["posts.create", "posts.edit_own", "posts.submit", "posts.delete_own_drafts"])
+        item = self.create(self.document("original", "Revised"), target_post_id=self.original.pk)
+        approved = self.act(self.act(item, "submit").data, "approve", admin=True).data
+        before = StaffSubmission.objects.get(pk=item["id"])
+        for action in ("withdraw", "discard", "submit"):
+            self.assertEqual(self.act(approved, action).status_code, 400)
+        self.assertEqual(self.act(approved, "save", document=self.document("original", "Changed")).status_code, 400)
+        after = StaffSubmission.objects.get(pk=item["id"])
+        self.assertEqual(after.revision, before.revision)
+        self.assertEqual(after.document, before.document)
+        self.assertEqual(after.status, "approved")
+        self.staff()
+        preview = self.client.get(reverse("staff-submission-preview", args=[item["id"]]))
+        self.assertFalse(preview.data["preview_actions"]["can_edit"])
+        self.assertFalse(preview.data["preview_actions"]["can_submit"])
+        self.original.refresh_from_db()
+        self.assertEqual(self.original.title_en, "Original")
+        published = self.act(approved, "publish", admin=True)
+        self.assertEqual(published.status_code, 200, published.data)
+        self.assertEqual(self.act(published.data, "withdraw").status_code, 400)
+        self.assertEqual(self.act(published.data, "discard").status_code, 400)
+        self.original.refresh_from_db()
+        self.assertEqual(self.original.title_en, "Revised")
+        self.assertTrue(self.original.versions.filter(is_published=True).exists())
+
+    def test_admin_can_return_approved_submission_for_changes(self):
+        item = self.create()
+        approved = self.act(self.act(item, "submit").data, "approve", admin=True).data
+        returned = self.act(approved, "request_changes", admin=True, note="Correct details")
+        self.assertEqual(returned.status_code, 200, returned.data)
+        self.assertEqual(returned.data["status"], "changes_requested")
+        self.assertEqual(self.act(returned.data, "save", document=self.document(title="Corrected")).status_code, 200)

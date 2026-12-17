@@ -180,7 +180,7 @@ class StaffDashboard(PrivateStaffView):
         active_category_ids = set(Category.objects.filter(slug__in=categories, is_active=True).values_list("pk", flat=True)) if private else set()
         for row in rows:
             if row["row_kind"] == "post":
-                row["can_edit"] = ("posts.edit_own" if row["is_own"] else "posts.edit_others") in permissions
+                row["can_edit"] = row["status"] not in ("approved", "rejected") and ("posts.edit_own" if row["is_own"] else "posts.edit_others") in permissions
                 row["can_delete"] = False
                 continue
             item = private.get(row["id"])
@@ -189,15 +189,15 @@ class StaffDashboard(PrivateStaffView):
                 continue
             target = targets.get(item.target_post_id)
             if item.target_post_id:
-                allowed = target is not None and target.category_id in active_category_ids and (
+                allowed = target is not None and target.status not in ("approved", "rejected") and target.category_id in active_category_ids and (
                     "posts.edit_own" in permissions if target.owner_auth_id == staff.auth_user_id else
                     "posts.edit_others" in permissions and target.is_active and target.status == Post.Status.PUBLISHED and bool(target.published_at)
                 )
             else:
                 required = {"manual": "posts.create", "json": "posts.import", "zip": "posts.import"}.get(item.source)
                 allowed = required in permissions if required else {"posts.create", "posts.import"}.issubset(permissions)
-            row["can_edit"] = bool(allowed and item.status in ("draft", "changes_requested", "pending_review", "approved"))
-            row["can_delete"] = "posts.delete_own_drafts" in permissions
+            row["can_edit"] = bool(allowed and item.status in ("draft", "changes_requested", "pending_review"))
+            row["can_delete"] = item.status in ("draft", "changes_requested", "pending_review") and "posts.delete_own_drafts" in permissions
             row["seo_score"] = score_document(item.category_slug, item.document.get("post", {}))
             row["revision"] = item.revision
         return Response({

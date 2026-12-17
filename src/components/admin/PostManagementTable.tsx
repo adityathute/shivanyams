@@ -24,7 +24,7 @@ export function SeoScore({ score }: { score?: number | null }) {
 type TableRow = {
   key: string | number; title: string; slug: string; views?: number; author?: string;
   category: ReactNode; status: ReactNode; activity: ReactNode; published: ReactNode; updated: ReactNode;
-  selection: ReactNode; actions: ReactNode; seo?: number | null; subtitle?: string;
+  selection?: ReactNode; actions: ReactNode; seo?: number | null; subtitle?: string;
 };
 
 export function PostManagementTable({ rows }: { rows: TableRow[] }) {

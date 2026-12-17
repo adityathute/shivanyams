@@ -64,6 +64,8 @@ def permitted_target(target, staff, grants, categories):
     if target.category.slug not in categories or not target.category.is_active:
         raise PermissionDenied("Category access is required.")
     if target.owner_auth_id == staff.auth_user_id:
+        if target.status in (Post.Status.APPROVED, Post.Status.REJECTED):
+            raise PermissionDenied("Approved or rejected posts are locked.")
         if "posts.edit_own" not in grants:
             raise PermissionDenied("Edit own posts permission is required.")
     elif ("posts.edit_others" not in grants or target.status != Post.Status.PUBLISHED
@@ -248,22 +250,57 @@ def visible_staff_post(staff, categories, pk):
 
 class StaffPostPreview(PrivateStaffView):
     def get(self, request, pk):
-        staff, _, categories = access(request)
+        staff, grants, categories = access(request)
         post = visible_staff_post(staff, categories, pk)
-        return Response(PostSerializer(post).data)
+        can_edit = ("posts.edit_own" if post.owner_auth_id == staff.auth_user_id else "posts.edit_others") in grants
+        can_edit = can_edit and post.status not in (Post.Status.APPROVED, Post.Status.REJECTED)
+        return Response({**PostSerializer(post).data, "preview_actions": {"can_edit": can_edit, "can_submit": False}})
+
+
+def submission_preview_payload(item, category):
+    payload = dict(item.document.get("post", {}))
+    # Never resolve private related content from an import document.
+    payload.update(id="submission-" + str(item.pk), category=CategorySerializer(category).data,
+                   status=item.status, published_at=None, created_at=item.created_at, updated_at=item.updated_at,
+                   views_count=0, related_posts=[])
+    return payload
+
+
+class AdminStaffSubmissionPreview(PrivateAdminView):
+    def get(self, request, pk):
+        item = get_object_or_404(StaffSubmission.objects.exclude(events__action="discard"), pk=pk)
+        category = get_object_or_404(Category, slug=item.category_slug)
+        payload = submission_preview_payload(item, category)
+        payload["preview_actions"] = {
+            "can_edit": False, "can_submit": False, "revision": item.revision,
+            "can_approve": item.status == "pending_review",
+            "can_publish": item.status == "approved",
+        }
+        return Response(payload)
 
 
 class StaffSubmissionPreview(PrivateStaffView):
     def get(self, request, pk):
-        staff, _, categories = access(request)
+        staff, grants, categories = access(request)
         item = get_object_or_404(StaffSubmission.objects.exclude(events__action="discard"),
                                  pk=pk, author_auth_id=staff.auth_user_id, category_slug__in=categories)
         category = get_object_or_404(Category, slug=item.category_slug, is_active=True)
-        payload = dict(item.document.get("post", {}))
-        # Import relations use slug references; preview must never resolve private foreign posts.
-        payload.update(id="submission-" + str(item.pk), category=CategorySerializer(category).data,
-                       status=item.status, published_at=None, created_at=item.created_at, updated_at=item.updated_at,
-                       views_count=0, related_posts=[])
+        payload = submission_preview_payload(item, category)
+        allowed = can_prepare(item, grants)
+        if item.target_post_id:
+            target = Post.objects.select_related("category").filter(pk=item.target_post_id).first()
+            allowed = False
+            if target is not None:
+                try:
+                    permitted_target(target, staff, grants, categories)
+                    allowed = True
+                except PermissionDenied:
+                    pass
+        payload["preview_actions"] = {
+            "can_edit": allowed and item.status in (*EDITABLE, "pending_review"),
+            "can_submit": allowed and item.status in EDITABLE and "posts.submit" in grants,
+            "revision": item.revision,
+        }
         return Response(payload)
 
 
@@ -290,8 +327,8 @@ class StaffOwnPostExport(PrivateStaffView):
         if not isinstance(data, dict) or set(data) != {"ids"}:
             raise ValidationError({"ids": "Select valid own post IDs."})
         ids = data["ids"]
-        if not isinstance(ids, list) or not 1 <= len(ids) <= 50 or any(type(pk) is not int or pk <= 0 for pk in ids):
-            raise ValidationError({"ids": "Select 1–50 valid own post IDs."})
+        if not isinstance(ids, list) or len(ids) != 1 or any(type(pk) is not int or pk <= 0 for pk in ids):
+            raise ValidationError({"ids": "Select exactly one own post."})
         posts = list(Post.objects.filter(
             pk__in=ids, owner_auth_id=staff.auth_user_id,
             category__slug__in=categories, category__is_active=True,
@@ -346,11 +383,11 @@ class StaffSubmissionDetail(PrivateStaffView):
                                  author_auth_id=staff.auth_user_id, category_slug__in=categories)
         checked_revision(request, item)
         action = request.data.get("action")
-        if item.status == "published" or item.events.filter(action="discard").exists():
+        if item.status in ("approved", "published", "rejected") or item.events.filter(action="discard").exists():
             raise ValidationError({"status": "This submission cannot be changed."})
         if action == "withdraw":
-            if item.status not in ("pending_review", "approved"):
-                raise ValidationError({"status": "Only submitted or approved proposals can be withdrawn."})
+            if item.status != "pending_review":
+                raise ValidationError({"status": "Only submissions awaiting review can be withdrawn."})
         elif action != "discard" and item.status not in EDITABLE:
             raise ValidationError({"status": "Withdraw the submission before editing."})
         if set(request.data) != ({"revision", "action", "document"} if action == "save" else {"revision", "action"}):

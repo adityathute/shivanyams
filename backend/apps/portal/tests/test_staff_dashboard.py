@@ -128,7 +128,7 @@ class StaffDashboardTests(APITestCase):
         self.assertEqual(response.status_code, 200, response.data)
         self.assertEqual(response.data["documents"][0]["post"]["slug"], self.own.slug)
         other = Post.objects.get(slug="other-draft")
-        self.assertEqual(self.client.post(endpoint, {"ids": [self.own.pk, other.pk]}, format="json").status_code, 403)
+        self.assertEqual(self.client.post(endpoint, {"ids": [self.own.pk, other.pk]}, format="json").status_code, 400)
         exam = Post.objects.get(slug="unpermitted-exam")
         self.assertEqual(self.client.post(endpoint, {"ids": [exam.pk]}, format="json").status_code, 403)
 

@@ -66,13 +66,14 @@ function refreshImportantLinks() {
   void fetchImportantLinks().catch(error => console.error("Important links loading failed:", error));
 }
 
-export function useImportantLinks(rankByClicks = false) {
+export function useImportantLinks(rankByClicks = false, enabled = true) {
   const pathname = usePathname();
   const [links, setLinks] = useState<ImportantLink[]>([]);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
+    if (!enabled) return;
     let mounted = true;
     const receive = (nextLinks: ImportantLink[]) => {
       if (mounted) { setLinks(nextLinks); setLoading(false); setFailed(false); }
@@ -104,7 +105,7 @@ export function useImportantLinks(rankByClicks = false) {
         refreshTimer = undefined;
       }
     };
-  }, [pathname]);
+  }, [pathname, enabled]);
 
   function getLinkTitle(link: ImportantLink, language: Language) {
     return {

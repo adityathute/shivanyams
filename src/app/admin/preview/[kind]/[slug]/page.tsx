@@ -19,6 +19,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "shivanya-auth";
 import { API_URL } from "../../../../../components/portal/category/CategoryGrid";
@@ -74,6 +75,9 @@ export default function AdminPostPreviewPage() {
   const [previewItem, setPreviewItem] = useState<Item | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [postInfo,setPostInfo] = useState<{id:number|string;status:string}|null>(null);
+  const [publishing,setPublishing] = useState(false);
+  const [publishError,setPublishError] = useState("");
 
   useEffect(() => {
     if (authLoading) return;
@@ -143,6 +147,7 @@ export default function AdminPostPreviewPage() {
         }
 
         if (!controller.signal.aborted) {
+          setPostInfo({id:post.id,status:String(basePost.status ?? "")});
           setPreviewItem(mapPost(post, itemType));
         }
       } catch (cause) {
@@ -174,18 +179,26 @@ export default function AdminPostPreviewPage() {
     );
   }
 
-  return (
-    <>
-      {versionId && (
-        <div className="admin-version-preview-banner">
-          <span>Previewing saved version</span>
-          <button type="button" onClick={() => router.back()}>Back to editor</button>
-        </div>
-      )}
-      <PortalPostDetail
-        category={category}
-        previewItem={previewItem}
-      />
-    </>
-  );
+  async function publish() {
+    if (!postInfo || versionId || publishing || !window.confirm("Publish this saved post to the public website?")) return;
+    setPublishing(true);setPublishError("");
+    try {
+      const response = await adminFetch(`${API_URL}/admin/content/${postInfo.id}/review/`, {
+        method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({status:"published"}),
+      });
+      if (!response.ok) throw new Error("Unable to publish this post. Check the current status in the editor.");
+      setPostInfo({...postInfo,status:"published"});
+    } catch(error) {setPublishError(error instanceof Error ? error.message : "Publication failed.");}
+    finally {setPublishing(false);}
+  }
+  const editKind = category === "exams" ? "exams" : category;
+  return <PortalPostDetail category={category} previewItem={previewItem} previewToolbar={
+    <div className="portal-preview-actions">
+      <Link className="portal-preview-button" href="/admin">Back to Dashboard</Link>
+      <Link className="portal-preview-button" href={"/admin/edit-post/" + editKind + "/" + encodeURIComponent(params.slug)}>{versionId ? "Back to Editor" : "Edit Post"}</Link>
+      {!versionId && postInfo && postInfo.status !== "published" && <button className="portal-preview-button primary" disabled={publishing} type="button" onClick={()=>void publish()}>Publish</button>}
+      {versionId && <span className="portal-preview-state">Saved version · read-only</span>}
+      {publishError && <span className="portal-preview-error" role="alert">{publishError}</span>}
+    </div>
+  }/>;
 }

@@ -59,7 +59,7 @@ export const PORTAL_DATA_REQUEST_HEADER = "x-shivanya-public-data";
  * Match only known public post routes; preserve listing/search/home SSR behavior.
  */
 export function shouldEmbedPublicPortalData(pathname: string | null): boolean {
-  if (!shouldLoadPublicPortalData(pathname)) return false;
+  if (isPortalPreviewRoute(pathname) || !shouldLoadPublicPortalData(pathname)) return false;
   const segments = (pathname || "/").split("/").filter(Boolean);
   return !(
     segments.length === 2 &&
@@ -67,12 +67,16 @@ export function shouldEmbedPublicPortalData(pathname: string | null): boolean {
   );
 }
 
+export function isPortalPreviewRoute(pathname: string | null): boolean {
+  return ["/admin/preview", "/staff/preview"].some(prefix => pathname === prefix || pathname?.startsWith(prefix + "/"));
+}
+
 export function shouldLoadPublicPortalData(pathname: string | null): boolean {
   const path = pathname || "/";
   const admin = path === "/admin" || path.startsWith("/admin/");
-  const preview = path === "/admin/preview" || path.startsWith("/admin/preview/");
+  const preview = isPortalPreviewRoute(path);
   const staff = path === "/staff" || path.startsWith("/staff/");
-  return !staff && (!admin || preview);
+  return preview || (!staff && !admin);
 }
 
 export function isCompletePortalPage(count: number, remaining: number, hasNext: boolean): boolean {

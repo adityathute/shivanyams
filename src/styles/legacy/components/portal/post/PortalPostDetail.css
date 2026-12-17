@@ -4446,3 +4446,13 @@
 /* Existing player dimensions are unchanged; the wrapper owns the optional player API. */
 .portal-post-detail-video > .portal-measured-youtube, .portal-measured-youtube > iframe { position: absolute; inset: 0; display: block; width: 100%; height: 100%; border: 0; }
 .portal-guide-completion { display: flex; justify-content: flex-end; margin: 12px 0; }
+
+/* Private preview toolbar — one banner, compact responsive actions. */
+.portal-post-detail .portal-preview-banner { justify-content: space-between; }
+.portal-preview-actions { display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:8px; margin-left:auto; min-width:0; }
+.portal-preview-actions .portal-preview-button { display:inline-flex; align-items:center; justify-content:center; min-height:34px; padding:7px 12px; border:1px solid var(--border-color,#d9e1ec); border-radius:7px; color:var(--text-primary,#334155); background:var(--surface-color,#fff); font:inherit; font-weight:650; line-height:1.3; text-decoration:none; cursor:pointer; }
+.portal-preview-actions .portal-preview-button.primary { color:#fff; background:#075be8; border-color:#075be8; }
+.portal-preview-actions .portal-preview-button:disabled { opacity:.55; cursor:not-allowed; }
+.portal-preview-actions .portal-preview-state { color:#15803d; font-weight:650; }
+.portal-preview-actions .portal-preview-error { color:#b91c1c; width:100%; text-align:right; }
+@media (max-width: 600px) { .portal-preview-actions { flex: 1 1 100%; margin:0; justify-content:flex-start; } .portal-preview-actions .portal-preview-button { flex: 1 1 auto; } }

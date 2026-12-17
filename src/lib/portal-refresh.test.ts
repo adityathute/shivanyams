@@ -7,7 +7,7 @@
  */
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { applyViewCounts, createPortalRefreshCoordinator, createRevisionSnapshotCache, isCompletePortalPage, reuseUnchangedRows, shouldEmbedPublicPortalData, shouldLoadPublicPortalData } from "./portal-refresh";
+import { applyViewCounts, createPortalRefreshCoordinator, createRevisionSnapshotCache, isCompletePortalPage, reuseUnchangedRows, shouldEmbedPublicPortalData, shouldLoadPublicPortalData, isPortalPreviewRoute } from "./portal-refresh";
 
 function deferred() {
   let finish!: () => void;
@@ -161,10 +161,19 @@ test("detail pages omit the SSR catalogue without disabling client refresh", () 
     assert.equal(shouldEmbedPublicPortalData(`/${kind}`), true);
     assert.equal(shouldEmbedPublicPortalData(`/${kind}/`), true);
   }
-  for (const path of [null, "/", "/search", "/updates", "/useful-links", "/jobs/example/extra", "/admin/preview/jobs/example"]) {
+  for (const path of [null, "/", "/search", "/updates", "/useful-links", "/jobs/example/extra"]) {
     assert.equal(shouldEmbedPublicPortalData(path), true, String(path));
   }
   for (const path of ["/admin", "/admin/comments", "/staff", "/staff/posts"]) {
     assert.equal(shouldEmbedPublicPortalData(path), false, path);
   }
+});
+
+test("private previews load suggestions once without embedding public catalogue", () => {
+  for (const path of ["/admin/preview/jobs/example", "/staff/preview/post/1", "/staff/preview/submission/2"]) {
+    assert.equal(isPortalPreviewRoute(path), true);
+    assert.equal(shouldLoadPublicPortalData(path), true);
+    assert.equal(shouldEmbedPublicPortalData(path), false);
+  }
+  assert.equal(isPortalPreviewRoute("/staff"), false);
 });

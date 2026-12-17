@@ -37,6 +37,7 @@ import {
   createPortalRefreshCoordinator,
   reuseUnchangedRows,
   shouldLoadPublicPortalData,
+  isPortalPreviewRoute,
 } from "../../../lib/portal-refresh";
 export { mapPost };
 import {
@@ -1053,6 +1054,7 @@ export function PortalDataProvider({
 }) {
   const pathname = usePathname();
   const loadPublicData = shouldLoadPublicPortalData(pathname);
+  const previewRoute = isPortalPreviewRoute(pathname);
   const [data, setData] = useState<PortalData>(() => initialData ?? emptyData);
   const [revision, setRevision] = useState<string | null>(
     () => initialData?.snapshotRevision ?? null,
@@ -1197,7 +1199,7 @@ export function PortalDataProvider({
     if (loadPublicData) void refresh();
   }, [pathname, loadPublicData, refresh]);
   useEffect(() => {
-    if (!loadPublicData) return;
+    if (!loadPublicData || previewRoute) return;
     // Focus and visibilitychange frequently fire together, and tab switching
     // can emit several resume events in quick succession. Keep mutation
     // invalidation independent so published changes are never suppressed.
@@ -1225,7 +1227,7 @@ export function PortalDataProvider({
       document.removeEventListener("visibilitychange", onVisible);
       window.clearInterval(timer);
     };
-  }, [loadPublicData, refresh, invalidate]);
+  }, [loadPublicData, previewRoute, refresh, invalidate]);
 
   const value = useMemo(
     () => ({ data, refresh, revision }),

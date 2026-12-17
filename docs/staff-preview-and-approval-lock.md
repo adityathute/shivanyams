@@ -1,0 +1,5 @@
+# Preview and approval lock
+
+Private admin/staff previews now use one responsive toolbar, with only Suggested Posts in the right sidebar. Useful-link polling and catalogue background polling are disabled on preview routes; one shared catalogue refresh on entry supplies suggestions. Public pages retain their existing behaviour. Historical admin version previews remain read-only with an editor link. Staff preview actions derive from current server grants and status; the admin review queue links to an administrator-only submission preview with approve/publish actions. Feedback and request-changes remain in the review editor.
+
+Approved, published and rejected staff submissions cannot be edited, withdrawn or discarded by staff. Only pending-review proposals may be withdrawn. Administrators can return approved submissions for corrections. Publishing still verifies the exact approved snapshot, retains existing version history and original ownership. Existing live posts can only be revised through a new private submission. Staff bulk selection and bulk export have been removed; individual export remains permission-gated. No migration or production deployment.

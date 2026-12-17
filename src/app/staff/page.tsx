@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "shivanya-auth";
-import { Checkbox, DownloadIcon, CloseIcon, Dropdown, DropdownContent, DropdownItem, DropdownTrigger, FilterIcon, FolderOpenIcon, PlusIcon, RefreshIcon, SearchIcon, Select, StocksIcon, UploadIcon } from "shivanya-ui";
+import { CloseIcon, Dropdown, DropdownContent, DropdownItem, DropdownTrigger, FilterIcon, FolderOpenIcon, PlusIcon, RefreshIcon, SearchIcon, Select, StocksIcon, UploadIcon } from "shivanya-ui";
 import { staffDashboardActions, staffFirstName, staffGreeting } from "../../lib/staff-dashboard-actions";
 import { StaffCategoryBadge, StaffStatusBadge, staffDate, staffLabel as label } from "../../components/staff/StaffPostBadges";
 import { AdminLoadingSkeleton } from "../../components/admin/AdminLoadingSkeleton";
@@ -37,7 +37,6 @@ function Workspace({ accountId }: { accountId: string }) {
   const [submittedSearch, setSubmittedSearch] = useState("");
   const [filters, setFilters] = useState(DEFAULT_FILTERS);
   const [pageSize, setPageSize] = useState(15);
-  const [selected, setSelected] = useState<Set<number>>(new Set());
   const [exporting, setExporting] = useState(false);
   const [exportError, setExportError] = useState("");
   const [greeting, setGreeting] = useState("");
@@ -49,7 +48,7 @@ function Workspace({ accountId }: { accountId: string }) {
   useEffect(() => {
     const next = search.trim();
     if (next === submittedSearch) return;
-    const timer = window.setTimeout(() => { setSubmittedSearch(next); setPage(1); setSelected(new Set()); }, 300);
+    const timer = window.setTimeout(() => { setSubmittedSearch(next); setPage(1);  }, 300);
     return () => window.clearTimeout(timer);
   }, [search, submittedSearch]);
   const filterDialog = useRef<HTMLDialogElement>(null);
@@ -92,26 +91,21 @@ function Workspace({ accountId }: { accountId: string }) {
   const categoryOptions = [{ value: "all", label: "All allowed categories" }, ...(data?.categories ?? []).map(value => ({ value, label: label(value) }))];
   const statusOptions = STATUS_OPTIONS.map(value => ({ value, label: value === "all" ? "All statuses" : label(value) }));
   const last = data ? Math.max(1, Math.ceil(data.total / data.page_size)) : 1;
-  const reset = () => { setSearch(""); setSubmittedSearch(""); setFilters(DEFAULT_FILTERS); setPage(1); setSelected(new Set()); setRevision(value => value + 1); };
-  const applyFilters = (next: typeof DEFAULT_FILTERS) => { setFilters(next); setPage(1); setSelected(new Set()); };
-  const switchScope = () => { setScope(value => value === "mine" ? "all" : "mine"); setPage(1); setSelected(new Set()); setExportError(""); };
+  const reset = () => { setSearch(""); setSubmittedSearch(""); setFilters(DEFAULT_FILTERS); setPage(1);  setRevision(value => value + 1); };
+  const applyFilters = (next: typeof DEFAULT_FILTERS) => { setFilters(next); setPage(1);  };
+  const switchScope = () => { setScope(value => value === "mine" ? "all" : "mine"); setPage(1);  setExportError(""); };
   const activeOptions = [{value:"all",label:"Active & inactive"},{value:"active",label:"Active posts"},{value:"inactive",label:"Inactive posts"}];
   const changedOptions = [{value:"all",label:"Changed any time"},{value:"1",label:"Changed in 24 hours"},{value:"7",label:"Changed in 7 days"},{value:"30",label:"Changed in 30 days"}];
   const sortOptions = [{value:"updated",label:"Last Changed: newest"},{value:"updated_oldest",label:"Last Changed: oldest"},{value:"newest",label:"Published: newest"},{value:"oldest",label:"Published: oldest"},{value:"title",label:"Title A–Z"}];
   const filterFields = [{key:"category",label:"Category",options:categoryOptions},{key:"status",label:"Publishing status",options:statusOptions},{key:"active",label:"Active status",options:activeOptions},{key:"changed",label:"Last changed",options:changedOptions},{key:"sort",label:"Sort by",options:sortOptions}] as const;
   const canExport = Boolean(data?.configured_permissions.includes("posts.export"));
-  const selectableRows = tableData?.rows.filter(row => row.is_own && row.row_kind === "post") ?? [];
-  const allSelected = Boolean(selectableRows.length && selectableRows.every(row => selected.has(row.id)));
   const busy = tableLoading || exporting;
-  const selectRows = (ids: number[], checked: boolean) => setSelected(old => {
-    const next = new Set(old); ids.forEach(id => { if (checked) next.add(id); else next.delete(id); }); return next;
-  });
   async function exportPosts(ids: number[]) {
     if (!ids.length || !canExport || busy) return;
     setExporting(true); setExportError("");
     try {
       const response = await adminFetch(API_URL + "/staff/posts/export/", {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({ids})});
-      if (!response.ok) throw new Error("Unable to export selected posts (" + response.status + ").");
+      if (!response.ok) throw new Error("Unable to export post (" + response.status + ").");
       const payload = await response.json();
       const documents = payload.documents as unknown[];
       const url = URL.createObjectURL(new Blob([JSON.stringify(documents.length === 1 ? documents[0] : documents,null,2)],{type:"application/json"}));
@@ -125,7 +119,7 @@ function Workspace({ accountId }: { accountId: string }) {
     try {
       const response = await adminFetch(API_URL + "/staff/submissions/" + row.id + "/", {method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"discard",revision:row.revision})});
       if (!response.ok) throw new Error("Unable to delete this submission. Refresh and try again.");
-      setSelected(new Set()); setPage(1); setRevision(value => value + 1);
+       setPage(1); setRevision(value => value + 1);
     } catch (error) { setExportError(error instanceof Error ? error.message : "Delete failed."); }
     finally { setExporting(false); }
   }
@@ -164,11 +158,11 @@ function Workspace({ accountId }: { accountId: string }) {
       </header>
       {!data ? current?.error ? <div className="admin-error" role="alert">{current.error} <button type="button" className="admin-secondary-button" onClick={reset}>Reset and retry</button></div> : <AdminLoadingSkeleton/> : <>
           <section className="admin-post-panel staff-workspace-posts">
-            <div className="admin-panel-heading admin-dashboard-posts-heading"><div className="admin-dashboard-posts-heading-copy"><h2>{scope === "mine" ? "My Posts" : "All Posts"}</h2><p>{scope === "mine" ? "View, search and manage your posts." : "View posts in your allowed categories."}</p></div><div className="admin-toolbar-actions"><div className="admin-posts-total"><strong>{data.scope === scope ? data.published_total : "—"}</strong><span>Published posts</span></div><div className="admin-posts-total"><strong>{data.scope === scope ? data.table_total ?? 0 : "—"}</strong><span>Total posts</span></div><button type="button" className="admin-refresh-button admin-toolbar-action admin-toolbar-icon-button" aria-label="Refresh posts" title="Refresh posts" disabled={busy} onClick={() => {setSelected(new Set()); setRevision(value => value + 1);}}><RefreshIcon size={16}/></button></div></div>
+            <div className="admin-panel-heading admin-dashboard-posts-heading"><div className="admin-dashboard-posts-heading-copy"><h2>{scope === "mine" ? "My Posts" : "All Posts"}</h2><p>{scope === "mine" ? "View, search and manage your posts." : "View posts in your allowed categories."}</p></div><div className="admin-toolbar-actions"><div className="admin-posts-total"><strong>{data.scope === scope ? data.published_total : "—"}</strong><span>Published posts</span></div><div className="admin-posts-total"><strong>{data.scope === scope ? data.table_total ?? 0 : "—"}</strong><span>Total posts</span></div><button type="button" className="admin-refresh-button admin-toolbar-action admin-toolbar-icon-button" aria-label="Refresh posts" title="Refresh posts" disabled={busy} onClick={() => { setRevision(value => value + 1);}}><RefreshIcon size={16}/></button></div></div>
             <div className="admin-filters admin-dashboard-post-filters staff-workspace-filters">
-              <form className="portal-topbar-search admin-dashboard-post-search" role="search" onSubmit={event => { event.preventDefault(); setSubmittedSearch(search.trim()); setPage(1); setSelected(new Set()); }}>
+              <form className="portal-topbar-search admin-dashboard-post-search" role="search" onSubmit={event => { event.preventDefault(); setSubmittedSearch(search.trim()); setPage(1);  }}>
                 <SearchIcon size={17} aria-hidden="true"/><input value={search} onChange={event => setSearch(event.target.value)} maxLength={200} placeholder="Search posts..." aria-label={scope === "mine" ? "Search my posts" : "Search all permitted posts"}/>
-                {search && <button type="button" className="portal-search-clear" aria-label="Clear search" onClick={() => { setSearch(""); setSubmittedSearch(""); setPage(1); setSelected(new Set()); }}><CloseIcon size={16}/></button>}
+                {search && <button type="button" className="portal-search-clear" aria-label="Clear search" onClick={() => { setSearch(""); setSubmittedSearch(""); setPage(1);  }}><CloseIcon size={16}/></button>}
               </form>
               <div className="admin-dashboard-desktop-filters">{filterFields.map(field => <Select key={field.key} size="sm" fullWidth aria-label={field.label} value={filters[field.key]} options={field.options} onChange={event => applyFilters({...filters,[field.key]:event.target.value})}/>)}</div>
               <button type="button" className="admin-secondary-button admin-dashboard-filter-trigger" aria-haspopup="dialog" onClick={() => { setFilterDraft(filters); filterDialog.current?.showModal(); }}><FilterIcon size={16}/><span>Filters</span></button>
@@ -178,7 +172,6 @@ function Workspace({ accountId }: { accountId: string }) {
               <div className="admin-dashboard-filter-fields">{filterFields.map(field => <Select key={field.key} size="sm" fullWidth label={field.label} value={filterDraft[field.key]} options={field.options} onChange={event => setFilterDraft(old => ({ ...old,[field.key]:event.target.value }))}/>)}</div>
               <footer className="admin-dashboard-filter-footer"><button type="button" className="admin-secondary-button" onClick={() => { reset(); filterDialog.current?.close(); }}>Reset</button><button type="button" className="admin-primary-button" onClick={() => { applyFilters(filterDraft); filterDialog.current?.close(); }}>Apply filters</button></footer>
             </dialog>
-            <div className="admin-toolbar-actions admin-bulk-activity admin-selection-toolbar" data-has-selection={selected.size > 0}><div className="admin-selection-control"><Checkbox size="sm" aria-label="Select current page" checked={allSelected} disabled={busy || !selectableRows.length} onChange={event => selectRows(selectableRows.map(row => row.id),event.target.checked)}/></div><span aria-live="polite">{selected.size} selected</span>{selected.size > 0 && <button className="admin-selection-clear" type="button" aria-label="Clear selection" onClick={() => setSelected(new Set())}><CloseIcon size={16}/></button>}{canExport && <div className="admin-selection-actions"><button className="admin-secondary-button" type="button" disabled={busy || !selected.size} onClick={() => void exportPosts([...selected])}><DownloadIcon size={16}/> Export JSON</button></div>}</div>
             {exportError && <div className="admin-error" role="alert">{exportError}</div>}
             {tableLoading ? <AdminLoadingSkeleton/> : !tableData ? <div className="admin-error" role="alert">{current?.error || "Unable to load posts."}</div> : tableData.rows.length === 0 ? <div className="admin-empty">No posts match your current filters and category permissions.</div> :
               <div className="admin-table-wrap staff-workspace-table" role="region" aria-label={scope === "mine" ? "My posts" : "All permitted posts"} tabIndex={0}>
@@ -191,7 +184,6 @@ function Workspace({ accountId }: { accountId: string }) {
                     status: <StaffStatusBadge status={row.status}/>,
                     activity: <span className={"admin-activity-badge " + (row.is_active ? "active" : "inactive")}>{proposal ? "Private" : row.is_active ? "Active" : "Inactive"}</span>,
                     published: staffDate(row.published_at), updated: staffDate(row.updated_at),
-                    selection: <Checkbox size="sm" aria-label={"Select " + row.title_en} checked={!proposal && selected.has(row.id)} disabled={busy || proposal || !row.is_own} onChange={event => selectRows([row.id],event.target.checked)}/>,
                     actions: <>
                       <Link href={"/staff/preview/" + row.row_kind + "/" + row.id} target="_blank" rel="noopener noreferrer">Preview</Link>
                       {row.can_edit && <Link href={proposal ? "/staff/submissions?submission=" + row.id + "&edit=1" : "/staff/submissions?target=" + row.id}>Edit</Link>}
@@ -202,7 +194,7 @@ function Workspace({ accountId }: { accountId: string }) {
                   };
                 })}/>
               </div>}
-            <div className="admin-table-footer"><span>{tableLoading ? "Loading posts…" : tableData?.total ? Math.min(tableData.total, (page - 1) * tableData.page_size + 1) + "–" + Math.min(tableData.total, page * tableData.page_size) + " of " + tableData.total + " posts" : "0 posts"}</span><div className="admin-pagination"><select value={pageSize} aria-label="Rows per page" onChange={event => {setPageSize(Number(event.target.value));setPage(1);setSelected(new Set());}}>{[10,15,25,50].map(size => <option key={size} value={size}>{size} rows</option>)}</select><button type="button" disabled={busy || page <= 1} onClick={() => {setPage(value => value - 1);setSelected(new Set());}}>Previous</button><span>Page {page} of {last}</span><button type="button" disabled={busy || page >= last} onClick={() => {setPage(value => value + 1);setSelected(new Set());}}>Next</button></div></div>
+            <div className="admin-table-footer"><span>{tableLoading ? "Loading posts…" : tableData?.total ? Math.min(tableData.total, (page - 1) * tableData.page_size + 1) + "–" + Math.min(tableData.total, page * tableData.page_size) + " of " + tableData.total + " posts" : "0 posts"}</span><div className="admin-pagination"><select value={pageSize} aria-label="Rows per page" onChange={event => {setPageSize(Number(event.target.value));setPage(1);}}>{[10,15,25,50].map(size => <option key={size} value={size}>{size} rows</option>)}</select><button type="button" disabled={busy || page <= 1} onClick={() => {setPage(value => value - 1);}}>Previous</button><span>Page {page} of {last}</span><button type="button" disabled={busy || page >= last} onClick={() => {setPage(value => value + 1);}}>Next</button></div></div>
           </section>
         </>}
     </div>

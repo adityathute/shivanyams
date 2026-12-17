@@ -20,6 +20,7 @@ import { schemeGovernmentLabels, schemeCategoryLabels, schemeStatusLabels, schem
 import { examTypeLabels, examModeLabels, examStatusLabels, examStageLabels, examApplicationModeLabels, examQuestionTypeLabels } from "../../examination/exam-copy";
 
 import { useParams } from "next/navigation";
+import type { ReactNode } from "react";
 import { useAuth } from "shivanya-auth";
 import Link from "next/link";
 import { formatPublicPostDate, selectPostDetailItem, groupPostRows } from "../../../lib/post-presentation";
@@ -1067,9 +1068,9 @@ const REQUIRED_DOCUMENT_CATEGORY_LABELS: Record<string, { en: string; mr: string
   }
 };
 
-export function PortalPostDetail({ category, previewItem, initialItem }: { category: CategorySlug; previewItem?: Item | null; initialItem?: Item | null }) {
+export function PortalPostDetail({ category, previewItem, initialItem, previewToolbar }: { category: CategorySlug; previewItem?: Item | null; initialItem?: Item | null; previewToolbar?: ReactNode }) {
   const params = useParams<{ slug: string }>();
-  const slug = decodeURIComponent(params.slug ?? "");
+  const slug = previewItem?.slug || decodeURIComponent(params.slug ?? "");
   const { data, revision } = usePortalData();
   const { user, loading: authLoading } = useAuth();
   const viewerKey = String(user?.id ?? "");
@@ -1186,7 +1187,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
     if (revision && !previewItem) window.dispatchEvent(new Event("shivanya-post-revision"));
   }, [revision, previewItem]);
   const { language } = usePortalLanguage();
-  const { links, getLinkTitle } = useImportantLinks(true);
+  const { links, getLinkTitle } = useImportantLinks(true, !previewItem);
   const postLayoutRef = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const layout = postLayoutRef.current;
@@ -2664,15 +2665,15 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
       ) : null}
       <main className="portal-post-detail">
         {previewItem ? (
-          <div className="portal-preview-banner" role="status">
+          <div className="portal-preview-banner">
             <strong>Preview mode</strong>
-            <span>Only authorized admins can view this preview.</span>
+            {previewToolbar}
           </div>
         ) : null}
         <div className="portal-post-detail-inner">
           <div
             ref={postLayoutRef}
-            className={`content-layout ${data.loading || detailPending || post || recommendedPosts.length > 0 ? "has-sidebar" : "no-sidebar"}${(data.loading || detailPending) && !post ? " post-sidebar-pending" : ""}${!post && !data.loading && !detailPending && recommendedPosts.length > 0 ? " not-found-fit-layout" : ""}`}
+            className={`content-layout ${(previewItem ? suggestedPosts.length > 0 : data.loading || detailPending || post || recommendedPosts.length > 0) ? "has-sidebar" : "no-sidebar"}${(data.loading || detailPending) && !post ? " post-sidebar-pending" : ""}${!post && !data.loading && !detailPending && recommendedPosts.length > 0 ? " not-found-fit-layout" : ""}`}
           >
             <div className="post-detail-main">
               {(data.loading || detailPending) && !post ? (
@@ -3487,13 +3488,13 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
             </div>
 
             {/* Right sidebar: useful links for a post, or category recommendations for a 404. */}
-            {(data.loading || detailPending || post || recommendedPosts.length > 0) && (
+            {(previewItem ? suggestedPosts.length > 0 : data.loading || detailPending || post || recommendedPosts.length > 0) && (
               <aside className="right-column">
                 {(data.loading || detailPending) && !post ? <PortalSidebarSkeleton /> : post ? (
                 <>
-                <NewsletterSubscribeButton language={language as "en" | "mr" | "hi"} />
-                {data.loading && sidebarCategorySections.length === 0 ? <PortalSidebarSkeleton /> : null}
-                {post?.relatedVideos?.length ? (
+                {!previewItem && <NewsletterSubscribeButton language={language as "en" | "mr" | "hi"} />}
+                {!previewItem && data.loading && sidebarCategorySections.length === 0 ? <PortalSidebarSkeleton /> : null}
+                {!previewItem && post?.relatedVideos?.length ? (
                       <section className="portal-post-related-videos">
                         <h2>{renderPostSectionHeading("relatedVideos", language, post.relatedVideos.length)}</h2>
                         <div className="portal-post-related-videos-list">
@@ -3574,12 +3575,12 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                     </Link>)}
                   </div>
                 </section>}
-                {enabledCategoryCount > 0 && enabledCategoryCount <= 2 && (
+                {!previewItem && enabledCategoryCount > 0 && enabledCategoryCount <= 2 && (
                   <div className={`portal post-detail-category-sidebar post-detail-category-count-${enabledCategoryCount}`}>
                     <CategoryGrid language={language as CategoryLanguage} />
                   </div>
                 )}
-                {sidebarCategorySections.map((section) => (
+                {!previewItem && sidebarCategorySections.map((section) => (
                   <section className={`panelin post-sidebar-category post-sidebar-category-${section.slug}`} key={section.slug}>
                     <div className="post-sidebar-category-heading">
                       <CategoryBadge category={section.slug} label={section.title} />
@@ -3602,7 +3603,7 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
                     </div>
                   </section>
                 ))}
-                {links.slice(0, POST_PAGE_USEFUL_LINKS_DISPLAY_LIMIT).length > 0 ? (
+                {!previewItem && links.slice(0, POST_PAGE_USEFUL_LINKS_DISPLAY_LIMIT).length > 0 ? (
                   <section className="panelin important-panel">
                     <div className="section-heading">
                       <h2>{t("usefulLinks")}</h2>
@@ -3659,14 +3660,14 @@ export function PortalPostDetail({ category, previewItem, initialItem }: { categ
           </div>
 
         </div>
-        <div className={`portal portal-post-category-grid${(data.loading || post) && enabledCategoryCount > 0 && enabledCategoryCount <= 2 ? " post-detail-category-bottom" : ""}`}>
+        {!previewItem && <div className={`portal portal-post-category-grid${(data.loading || post) && enabledCategoryCount > 0 && enabledCategoryCount <= 2 ? " post-detail-category-bottom" : ""}`}>
           <CategoryGrid language={language as CategoryLanguage} />
-        </div>
+        </div>}
         {post && !previewItem && isPortalCategoryEnabled("videos") ? <VideosSection mostViewed /> : null}
       </main>
 
       <PortalFooter />
-      {post && isBackToTopPostCategory(category) && <BackToTop key={`${category}/${slug}`} language={language} />}
+      {post && !previewItem && isBackToTopPostCategory(category) && <BackToTop key={`${category}/${slug}`} language={language} />}
     </>
   );
 }

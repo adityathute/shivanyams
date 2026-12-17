@@ -40,7 +40,7 @@ def normalize(value):
 
 def editorial(value):
     if isinstance(value, str):
-        return "" if re.match(r"https?://", value.strip(), re.I) else value.strip()
+        return "" if re.match(r"https?://", value.strip(), re.IGNORECASE) else value.strip()
     if isinstance(value, list):
         return " ".join(filter(None, map(editorial, value)))
     if isinstance(value, dict):
@@ -81,7 +81,7 @@ def score_document(kind, data):
 
     detail_key, field_names = DETAILS.get(kind, ("", ""))
     details = data.get(detail_key) or {}
-    title = re.sub(r"\s*\|\s*SHIVANYAMS\s*$", "", first("meta_title_en", "title_en", "title_mr", "title_hi"), flags=re.I)
+    title = re.sub(r"\s*\|\s*SHIVANYAMS\s*$", "", first("meta_title_en", "title_en", "title_mr", "title_hi"), flags=re.IGNORECASE)
     description = first("meta_description_en", "summary_en", "summary_mr", "summary_hi")
     slug = first("slug")
     tags = [tag.strip() for tag in (data.get("meta_keywords") or []) if isinstance(tag, str)]

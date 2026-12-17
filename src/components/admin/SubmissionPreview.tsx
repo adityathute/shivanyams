@@ -1,0 +1,78 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import Link from "next/link";
+import { useAuth } from "shivanya-auth";
+import { API_URL } from "../portal/category/CategoryGrid";
+import { mapPost, type ApiPost, type Item, type ItemType } from "../portal/data/portal-data";
+import { PortalPostDetail, type CategorySlug } from "../portal/post/PortalPostDetail";
+import { adminFetch } from "../../app/admin/admin-utils";
+
+const types: Record<CategorySlug, ItemType> = { jobs:"job",schemes:"scheme",exams:"examination","admit-cards":"admit",results:"result",guides:"guide",videos:"video",tools:"tool" };
+type PreviewActions = {can_edit?: boolean; can_submit?: boolean; can_approve?: boolean; can_publish?: boolean; revision?: number};
+type PreviewResult = {key:string;category?:CategorySlug;item?:Item;status?:string;actions?:PreviewActions;error?:string};
+
+export function SubmissionPreview({kind,id,admin=false}:{kind:string;id:string;admin?:boolean}) {
+  const {user,loading,isAuthenticated} = useAuth();
+  const router = useRouter();
+  const isAdmin = user?.roles?.includes("admin") === true;
+  const userId = String(user?.id ?? "");
+  const permitted = isAuthenticated && !!userId && (admin ? isAdmin : !isAdmin);
+  const [result,setResult] = useState<PreviewResult|null>(null);
+  const [refresh,setRefresh] = useState(0);
+  const [busy,setBusy] = useState(false);
+  const [actionError,setActionError] = useState("");
+  const key = kind + ":" + id + ":" + userId + ":" + refresh;
+  const endpoint = admin ? "/admin/staff-submissions/" + id : "/staff/" + (kind === "post" ? "posts/" : "submissions/") + id;
+  const dashboard = admin ? "/admin/staff/review" : "/staff";
+  useEffect(() => {
+    if (loading) return;
+    if (!permitted) {router.replace("/");return;}
+    if (![ "post","submission" ].includes(kind) || !/^\d+$/.test(id) || (admin && kind !== "submission")) {router.replace(dashboard);return;}
+    const controller = new AbortController();
+    async function load() {
+      try {
+        const response = await adminFetch(API_URL + endpoint + "/preview/",{signal:controller.signal,cache:"no-store"});
+        if (!response.ok) throw new Error("Preview is unavailable.");
+        const post:ApiPost & {status?:string;preview_actions?:PreviewActions} = await response.json();
+        const category = post.category?.slug as CategorySlug;
+        if (!Object.hasOwn(types,category)) throw new Error("Invalid preview category.");
+        if (!controller.signal.aborted) setResult({key,category,item:mapPost(post,types[category]),status:post.status,actions:post.preview_actions});
+      } catch(error) { if (!controller.signal.aborted) setResult({key,error:error instanceof Error ? error.message : "Preview failed."}); }
+    }
+    void load(); return () => controller.abort();
+  },[loading,permitted,kind,id,key,router,admin,dashboard,endpoint]);
+  const current = result?.key === key ? result : null;
+  async function act(action:"submit"|"approve"|"publish") {
+    if (busy || current?.actions?.revision === undefined) return;
+    const message = action === "submit" ? "Submit this saved draft for administrator review?" : action === "approve" ? "Approve this exact submitted version?" : "Publish this approved submission to the public website?";
+    if (!window.confirm(message)) return;
+    setBusy(true);setActionError("");
+    try {
+      const response = await adminFetch(API_URL + endpoint + "/",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({action,revision:current.actions.revision})});
+      if (!response.ok) throw new Error("Action unavailable. Refresh the preview and check the current status.");
+      setRefresh(value=>value+1);
+    } catch(error) {setActionError(error instanceof Error ? error.message : "Action failed.");}
+    finally {setBusy(false);}
+  }
+  if (loading || !permitted) return null;
+  if (!current || !current.category || !current.item) return <main className="portal-post-detail"><div className="portal-post-loading">{current?.error || "Loading preview..."}</div></main>;
+  const actions = current.actions ?? {};
+  const editHref = kind === "submission" ? "/staff/submissions?submission=" + id + "&edit=1" : "/staff/submissions?target=" + id;
+  return <PortalPostDetail category={current.category} previewItem={current.item} previewToolbar={
+    <div className="portal-preview-actions">
+      <Link className="portal-preview-button" href={dashboard}>Back to Dashboard</Link>
+      {admin ? <>
+        {["pending_review","approved"].includes(current.status ?? "") && <Link className="portal-preview-button" href={dashboard + "?submission=" + id}>Review Submission</Link>}
+        {actions.can_approve && <button className="portal-preview-button primary" type="button" disabled={busy} onClick={()=>void act("approve")}>Approve</button>}
+        {actions.can_publish && <button className="portal-preview-button primary" type="button" disabled={busy} onClick={()=>void act("publish")}>Publish</button>}
+      </> : <>
+        {actions.can_edit && <Link className="portal-preview-button" href={editHref}>{current.status === "pending_review" ? "Withdraw & Edit" : "Edit Post"}</Link>}
+        {actions.can_submit && <button className="portal-preview-button primary" type="button" disabled={busy} onClick={()=>void act("submit")}>Submit for Review</button>}
+      </>}
+      {["approved","published","pending_review","rejected"].includes(current.status ?? "") && <span className="portal-preview-state">{current.status === "pending_review" ? "Under review" : current.status === "approved" ? "Approved · locked" : current.status === "published" ? "Published" : "Rejected"}</span>}
+      {actionError && <span className="portal-preview-error" role="alert">{actionError}</span>}
+    </div>
+  }/>;
+}

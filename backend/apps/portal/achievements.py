@@ -1,11 +1,17 @@
 """Aggregate achievements for verified admins and active staff."""
+import csv
+import json
+from datetime import date
+
+from django.core.serializers.json import DjangoJSONEncoder
+from django.http import StreamingHttpResponse
 from django.db.models import Q
 from django.utils import timezone
 from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.response import Response
 
 from .achievement_calculations import measurement, website_measurements
-from .achievement_services import projection, reconcile
+from .achievement_services import definitions, history_query, projection, reconcile, serialize_record
 from .models import AchievementRead, AchievementRecord, PortalStaff
 from .permissions import IsPortalAdmin
 from .staff_access import valid_identity
@@ -13,25 +19,44 @@ from .staff_dashboard import PrivateStaffView, current_staff
 from .statistics_auth import auth_statistics
 
 
+def authorized_scope(request, view):
+    admin = IsPortalAdmin().has_permission(request, view)
+    if not admin and current_staff(request) is None:
+        raise PermissionDenied("Active staff or administrator access required.")
+    scope = request.query_params.get("scope", "website")
+    owner = request.query_params.get("owner")
+    if scope not in ("website", "team", "personal"):
+        raise ValidationError("Invalid scope.")
+    if owner is not None and (not admin or scope != "personal" or not valid_identity(owner)):
+        raise PermissionDenied("Only administrators can select a contributor.")
+    return admin, scope, (owner or str(request.user.id)) if scope == "personal" else ""
+
+
+def history_filters(request, scope):
+    category = request.query_params.get("category", "all")
+    term = request.query_params.get("q", "").strip()
+    month = request.query_params.get("month", "")
+    if category not in {"all", *(rule["category"] for rule in definitions(scope))} or len(term) > 120:
+        raise ValidationError("Invalid history filter.")
+    if month:
+        try:
+            if len(month) != 7 or date.fromisoformat(month + "-01").isoformat()[:7] != month or month >= "9999-12":
+                raise ValueError
+        except ValueError as exc:
+            raise ValidationError("Invalid month.") from exc
+    return category, term, month
+
+
 class Achievements(PrivateStaffView):
     def get(self, request):
-        admin = IsPortalAdmin().has_permission(request, self)
-        access = None if admin else current_staff(request)
-        if not admin and access is None:
-            raise PermissionDenied("Active staff or administrator access required.")
-        if set(request.query_params) - {"scope", "owner", "page"}:
+        if set(request.query_params) - {"scope", "owner", "page", "category", "q", "month"}:
             raise ValidationError("Unsupported filters.")
-        scope = request.query_params.get("scope", "website")
-        owner = request.query_params.get("owner")
-        if scope not in ("website", "team", "personal"):
-            raise ValidationError("Invalid scope.")
-        if owner is not None and (not admin or scope != "personal" or not valid_identity(owner)):
-            raise PermissionDenied("Only administrators can select a contributor.")
-        owner = (owner or str(request.user.id)) if scope == "personal" else ""
+        admin, scope, owner = authorized_scope(request, self)
+        category, term, month = history_filters(request, scope)
         raw_page = request.query_params.get("page", "1")
         if not raw_page.isascii() or not raw_page.isdecimal() or len(raw_page) > 6 or not 1 <= int(raw_page) <= 100000:
             raise ValidationError("Invalid page.")
-        result = projection(scope, owner, str(request.user.id), int(raw_page))
+        result = projection(scope, owner, str(request.user.id), int(raw_page), category, term, month)
         if admin and scope == "personal":
             result["contributors"] = list(PortalStaff.objects.order_by("display_name", "pk").values("auth_user_id", "display_name")[:500])
         return Response(result)
@@ -76,3 +101,49 @@ class AchievementAcknowledgement(PrivateStaffView):
             raise PermissionDenied("One or more achievements cannot be acknowledged.")
         AchievementRead.objects.bulk_create([AchievementRead(account=account, record_id=pk) for pk in allowed], ignore_conflicts=True)
         return Response({"acknowledged": len(allowed)})
+
+
+class CsvEcho:
+    def write(self, value):
+        return value
+
+
+def csv_safe(value):
+    text = "" if value is None else str(value)
+    return "'" + text if text.lstrip().startswith(("=", "+", "-", "@")) or text.startswith(("\t", "\r", "\n")) else text
+
+
+class AchievementExport(PrivateStaffView):
+    def get(self, request):
+        if set(request.query_params) - {"scope", "owner", "category", "q", "month", "format"}:
+            raise ValidationError("Unsupported export filters.")
+        _, scope, owner = authorized_scope(request, self)
+        category, term, month = history_filters(request, scope)
+        kind = request.query_params.get("format", "csv")
+        if kind not in ("csv", "json"):
+            raise ValidationError("Invalid export format.")
+        records = history_query(scope, owner, category, term, month).order_by("-display_date", "-threshold", "-pk")
+        labels = {rule["key"]: rule["title"] for rule in definitions(scope)}
+
+        def rows():
+            for record in records.iterator(chunk_size=500):
+                yield {**serialize_record(record), "title": labels.get(record.metric, record.metric)}
+
+        def stream():
+            if kind == "json":
+                yield "["
+                first = True
+                for row in rows():
+                    yield ("" if first else ",") + json.dumps(row, cls=DjangoJSONEncoder, ensure_ascii=False)
+                    first = False
+                yield "]"
+            else:
+                columns = ("id", "metric", "title", "threshold", "measured_value", "observed_at", "achieved_date", "tracking_start", "elapsed_days", "evidence", "historical")
+                writer = csv.writer(CsvEcho())
+                yield "\ufeff" + writer.writerow(columns)
+                for row in rows():
+                    yield writer.writerow([csv_safe(row.get(key)) for key in columns])
+
+        response = StreamingHttpResponse(stream(), content_type="application/json" if kind == "json" else "text/csv; charset=utf-8")
+        response["Content-Disposition"] = f'attachment; filename="shivanyams-{scope}-achievements.{kind}"'
+        return response

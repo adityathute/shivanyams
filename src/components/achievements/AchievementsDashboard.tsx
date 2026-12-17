@@ -2,12 +2,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { Select, Input } from "shivanya-ui";
-import { getAchievements, refreshWebsiteAchievements, acknowledgeAchievements } from "./achievements-api";
+import { getAchievements, refreshWebsiteAchievements, acknowledgeAchievements, exportAllAchievements } from "./achievements-api";
 import { AchievementBadge } from "./AchievementBadge";
 import { AchievementProgress } from "./AchievementProgress";
 import { AchievementTimeline } from "./AchievementTimeline";
 import { day, fmt, type Milestone, type Report, type Scope } from "./achievement-types";
-import { downloadCertificate, exportHistory } from "./achievement-export";
+import { downloadCertificate, download } from "./achievement-export";
 import "./achievements.css";
 
 export function AchievementsDashboard({accountId,admin}:{accountId:string;admin:boolean}) {
@@ -19,6 +19,8 @@ export function AchievementsDashboard({accountId,admin}:{accountId:string;admin:
   const [month,setMonth]=useState("");
   const [revision,setRevision]=useState(0);
   const [page,setPage]=useState(1);
+  const [exporting,setExporting]=useState(false);
+  const exportController=useRef<AbortController|null>(null);
   const [acknowledging,setAcknowledging]=useState(false);
   const ackController=useRef<AbortController|null>(null);
   const [result,setResult]=useState<{key:string;report?:Report;error?:string}|null>(null);
@@ -26,17 +28,17 @@ export function AchievementsDashboard({accountId,admin}:{accountId:string;admin:
   const [refreshing,setRefreshing]=useState(false);
   const [refreshError,setRefreshError]=useState("");
   const refreshController=useRef<AbortController|null>(null);
-  const key=[accountId,scope,owner,revision,page].join(":");
+  const key=[accountId,scope,owner,revision,page,category,query,month].join(":");
   useEffect(()=>{
     const controller=new AbortController();
-    getAchievements(scope,admin?owner:"",controller.signal,page).then(report=>{
+    getAchievements(scope,admin?owner:"",controller.signal,page,{category,q:query,month}).then(report=>{
       if(!controller.signal.aborted)setResult({key,report});
     }).catch(error=>{
       if(!controller.signal.aborted)setResult({key,error:error instanceof Error?error.message:"Unable to load achievements."});
     });
     return ()=>controller.abort();
-  },[key,scope,owner,admin,page]);
-  useEffect(()=>()=>{refreshController.current?.abort();ackController.current?.abort();},[]);
+  },[key,scope,owner,admin,page,category,query,month]);
+  useEffect(()=>()=>{refreshController.current?.abort();ackController.current?.abort();exportController.current?.abort();},[]);
   useEffect(()=>{const timer=window.setInterval(()=>{if(document.visibilityState==="visible")setRevision(value=>value+1);},300000);return ()=>window.clearInterval(timer);},[]);
   const report=result?.key===key?result.report:undefined;
   const error=result?.key===key?result.error:undefined;
@@ -44,9 +46,8 @@ export function AchievementsDashboard({accountId,admin}:{accountId:string;admin:
   const categories=Array.from(new Set((report?.metrics??[]).map(item=>item.category)));
   const matching=(text:string)=>text.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase());
   const metrics=(report?.metrics??[]).filter(item=>(category==="all"||item.category===category)&&matching(item.title)&&(status==="all"||(status==="unlocked"?item.highest_unlocked!==null:status==="unknown"?item.value===null:item.next!==null&&item.value!==null)));
-  const metricKeys=new Set(metrics.map(item=>item.key));
-  const history=(report?.history??[]).filter(item=>metricKeys.has(item.metric)&&(!month||(item.achieved_date??item.observed_at.slice(0,10)).startsWith(month)));
-  const latest=page===1?report?.history[0]:undefined;
+  const history=report?.history??[];
+  const latest=report?.latest;
   const celebration=report?.latest_unread;
   const switchScope=(next:Scope)=>{setScope(next);setPage(1);setOwner("");setCategory("all");setStatus("all");setQuery("");setMonth("");setSelected(null);};
   async function refresh(){
@@ -64,6 +65,13 @@ export function AchievementsDashboard({accountId,admin}:{accountId:string;admin:
     catch(error){if(!controller.signal.aborted)setRefreshError(error instanceof Error?error.message:"Acknowledgement unavailable.");}
     finally{if(ackController.current===controller){ackController.current=null;if(!controller.signal.aborted)setAcknowledging(false);}}
   }
+  async function exportAll(format:"csv"|"json"){
+    if(exportController.current)return;
+    const controller=new AbortController();exportController.current=controller;setExporting(true);setRefreshError("");
+    try{const blob=await exportAllAchievements(scope,admin?owner:"",{category,q:query,month},format,controller.signal);if(!controller.signal.aborted)download(blob,"shivanyams-"+scope+"-achievements."+format);}
+    catch(error){if(!controller.signal.aborted)setRefreshError(error instanceof Error?error.message:"Export unavailable.");}
+    finally{if(exportController.current===controller){exportController.current=null;if(!controller.signal.aborted)setExporting(false);}}
+  }
   return <div className="achievements-workspace">
     <header className="admin-topbar"><div><span className="admin-eyebrow">SHIVANYAMS · GROW TOGETHER</span><h1>Achievements</h1><p>Celebrate verified milestones and work towards the next goal.</p></div><div className="admin-top-actions"><Link className="admin-secondary-button" href={admin?"/admin":"/staff"}>Dashboard</Link><button className="admin-secondary-button" type="button" onClick={()=>setRevision(value=>value+1)}>Reload</button>{admin&&scope==="website"&&<button className="admin-primary-button" type="button" disabled={refreshing} onClick={()=>void refresh()}>{refreshing?"Measuring…":"Refresh website totals"}</button>}</div></header>
     <nav className="achievement-tabs" aria-label="Achievement scope">{(["website","team","personal"] as const).map(value=><button className="admin-secondary-button" type="button" key={value} aria-pressed={scope===value} onClick={()=>switchScope(value)}>{value==="website"?"Website":value==="team"?"Team":admin?"Personal / Staff":"My Achievements"}</button>)}</nav>
@@ -77,10 +85,12 @@ export function AchievementsDashboard({accountId,admin}:{accountId:string;admin:
         <div className="achievement-summary">{[{title:"Unlocked",value:fmt(report.unlocked)},{title:"Unread",value:fmt(report.unread_count)},{title:"Measured metrics",value:fmt(report.metrics.filter(item=>item.value!==null).length)},{title:"Available next targets",value:fmt(report.metrics.filter(item=>item.next!==null&&item.value!==null).length)},{title:"Snapshot date",value:day(report.checked_at)}].map(item=><div key={item.title}><small>{item.title}</small><strong>{item.value}</strong></div>)}</div>
       </section>
       <section className="admin-post-panel"><div className="admin-panel-heading"><h2>Progress and next milestones</h2></div>
-        <div className="achievement-filters"><Input label="Search milestones" value={query} onChange={event=>setQuery(event.target.value)} fullWidth/><Select label="Category" value={category} options={[{value:"all",label:"All categories"},...categories.map(value=>({value,label:value}))]} onChange={event=>setCategory(event.target.value)}/><Select label="Status" value={status} options={[{value:"all",label:"All"},{value:"unlocked",label:"Has unlocked milestones"},{value:"upcoming",label:"Measured next target"},{value:"unknown",label:"Not measured"}]} onChange={event=>setStatus(event.target.value)}/></div>
+        <div className="achievement-filters"><Input label="Search milestones" value={query} onChange={event=>{setQuery(event.target.value.slice(0,120));setPage(1);setSelected(null);}} fullWidth/><Select label="Category" value={category} options={[{value:"all",label:"All categories"},...categories.map(value=>({value,label:value}))]} onChange={event=>{setCategory(event.target.value);setPage(1);setSelected(null);}}/><Select label="Status" value={status} options={[{value:"all",label:"All"},{value:"unlocked",label:"Has unlocked milestones"},{value:"upcoming",label:"Measured next target"},{value:"unknown",label:"Not measured"}]} onChange={event=>setStatus(event.target.value)}/></div>
         <div className="achievement-grid">{metrics.map(item=><AchievementProgress key={item.key} metric={item}/>)}</div>{!metrics.length&&<p>No matching metrics.</p>}
       </section>
-      <section className="admin-post-panel"><div className="admin-panel-heading"><h2>Achievement timeline</h2><small>Page {report.page} · {fmt(report.unlocked)} total records</small></div><div className="achievement-tabs"><button type="button" className="admin-secondary-button" onClick={()=>exportHistory(report,"csv")} disabled={!report.history.length}>Export page CSV</button><button type="button" className="admin-secondary-button" onClick={()=>exportHistory(report,"json")} disabled={!report.history.length}>Export page JSON</button></div><label className="achievement-month">Filter by month <input type="month" value={month} onChange={event=>setMonth(event.target.value)}/></label><AchievementTimeline rows={history} labels={labels} onOpen={setSelected}/>{!history.length&&<p>No matching verified achievements on this page.</p>}<div className="achievement-tabs"><button type="button" className="admin-secondary-button" disabled={page<=1} onClick={()=>{setPage(value=>value-1);setSelected(null);}}>Previous</button><button type="button" className="admin-secondary-button" disabled={page*report.page_size>=report.unlocked} onClick={()=>{setPage(value=>value+1);setSelected(null);}}>Next</button></div><small>History filters and exports apply to the loaded page.</small></section>
+      <section className="admin-post-panel"><div className="admin-panel-heading"><h2>Achievement timeline</h2><small>Page {report.page} · {fmt(report.history_total)} matching records</small></div><div className="achievement-tabs"><button type="button" className="admin-secondary-button" onClick={()=>void exportAll("csv")} disabled={exporting||!report.history_total}>Export all matching CSV</button><button type="button" className="admin-secondary-button" onClick={()=>void exportAll("json")} disabled={exporting||!report.history_total}>Export all matching JSON</button></div><label className="achievement-month">Filter by month <input type="month" value={month} onChange={event=>{setMonth(event.target.value);setPage(1);setSelected(null);}}/></label><AchievementTimeline rows={history} labels={labels} onOpen={setSelected}/>{!history.length&&<p>No matching verified achievements on this page.</p>}<div className="achievement-tabs"><button type="button" className="admin-secondary-button" disabled={page<=1} onClick={()=>{setPage(value=>value-1);setSelected(null);}}>Previous</button><button type="button" className="admin-secondary-button" disabled={page*report.page_size>=report.history_total} onClick={()=>{setPage(value=>value+1);setSelected(null);}}>Next</button></div><small>Search, category and month filters apply to all history records. Status filters apply to progress cards only.</small></section>
+      <section className="admin-post-panel"><div className="admin-panel-heading"><h2>Achievement calendar</h2><small>Up to 366 most recent matching dates</small></div><div className="achievement-grid">{report.calendar.map(item=><button type="button" className="admin-secondary-button" key={item.display_date} onClick={()=>{setMonth(item.display_date.slice(0,7));setPage(1);setSelected(null);}}>{day(item.display_date)} · {fmt(item.total)}</button>)}</div>{!report.calendar.length&&<p>No recorded dates.</p>}<small>Uses retained crossing date, or first observed date where crossing is unknown.</small></section>
+      {!!report.growth.length&&<section className="admin-post-panel"><h2>Milestone growth speed</h2>{report.growth.map(item=><article key={item.metric}><h3>{labels[item.metric]??item.metric}</h3><p>{fmt(item.previous.threshold)} ({day(item.previous.achieved_date)}) → {fmt(item.latest.threshold)} ({day(item.latest.achieved_date)})</p><p>Elapsed: {fmt(item.days_between)} calendar days · Rate: {fmt(item.rate_per_day)} per day</p><p>Estimated next milestone: {day(item.estimated_next_date)}</p><small>{item.forecast_basis}</small></article>)}</section>}
       {selected&&<section className="admin-post-panel achievement-detail" aria-label="Achievement details"><div className="admin-panel-heading"><h2>Achievement details</h2><button type="button" className="admin-secondary-button" onClick={()=>setSelected(null)}>Close</button></div><AchievementBadge value={selected.threshold}/><h3>{fmt(selected.threshold)} · {labels[selected.metric]??selected.metric}</h3><dl><dt>Measured total</dt><dd>{fmt(selected.measured_value)}</dd><dt>Retained crossing date</dt><dd>{day(selected.achieved_date)}</dd><dt>First observed</dt><dd>{day(selected.observed_at)}</dd><dt>Tracking start</dt><dd>{day(selected.tracking_start)}</dd><dt>Elapsed calendar days</dt><dd>{fmt(selected.elapsed_days)}</dd><dt>Evidence</dt><dd>{selected.evidence}</dd></dl><button type="button" className="admin-secondary-button" onClick={()=>downloadCertificate(selected,labels[selected.metric]??selected.metric)}>Download achievement certificate</button></section>}
       <p className="achievement-note">All dates use Asia/Kolkata. Historical dates are shown only when retained evidence supports them. Records are permanent; current totals can decrease. No estimated dates or fabricated milestones are displayed.</p>
     </>}

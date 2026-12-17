@@ -1,6 +1,6 @@
 import { day, fmt, type Milestone, type Report } from "./achievement-types";
 
-function download(content:Blob,filename:string) {
+export function download(content:Blob,filename:string) {
   const url=URL.createObjectURL(content);
   const anchor=document.createElement("a");anchor.href=url;anchor.download=filename;anchor.click();
   window.setTimeout(()=>URL.revokeObjectURL(url),1000);

@@ -109,3 +109,8 @@ CONTRIBUTIONS += (
     definition("approved_streak", "Longest consecutive approval days", "Consistency"),
     definition("published_revision_manual", "Manual revisions published", "Contributions"),
 )
+
+WEBSITE += (
+    definition("registered_verified", "Email-verified registered accounts", "Users"),
+    definition("registered_active", "Active registered accounts", "Users"),
+)

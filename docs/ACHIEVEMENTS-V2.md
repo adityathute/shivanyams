@@ -50,3 +50,6 @@ milestones, comprehensive calendar and global filters/exports, rate forecasts,
 record correction and audited configuration, and cross-page/global achievement
 notifications require further implementation. No deployment, production worker
 activation, manual tests or migration execution are part of this development push.
+
+## Signed Auth integration
+Auth development branch adds GET /api/v1/users/statistics/achievements/. Configure the same independent high-entropy secret (at least 43 characters, e.g. generated with Python secrets.token_urlsafe(48)) in both backend environments under ACHIEVEMENT_STATISTICS_SERVICE_SECRET. Never use a NEXT_PUBLIC variable or commit a real value. HTTPS is required except explicit local/internal development hosts. The worker sends a timestamped HMAC, not an admin session token; the response contains only counts. Clock synchronization is required. Auth failure preserves the last verified observation and timestamp. Account counts describe surviving accounts, not lifetime registrations. No service has been activated. Migrations 0087–0090 must be reviewed and applied only in the approved development environment. The service secret needs independent provisioning and rotation.

@@ -67,3 +67,53 @@ def optional_search_measurements():
     except Exception:
         # Missing credentials, quota, malformed responses and network errors are not zero.
         return {}
+
+
+def auth_service_measurements():
+    """Read only signed aggregates from the configured Auth service."""
+    import hashlib
+    import hmac
+    import json
+    import time
+    from urllib.parse import urlunsplit
+    from urllib.request import Request
+
+    from django.conf import settings
+    from django.utils.dateparse import parse_datetime
+    from django.utils import timezone
+    from .authentication import urlopen
+
+    secret = setting("ACHIEVEMENT_STATISTICS_SERVICE_SECRET")
+    if len(secret) < 43:
+        return {}
+    base = urlsplit(settings.AUTH_ME_URL)
+    suffix = "/auth/me/"
+    if (base.scheme != "https" and not (base.scheme == "http" and base.hostname in ("localhost", "127.0.0.1", "auth-api", "shivanya-auth-api"))) or not base.hostname or base.username or base.password or base.query or base.fragment or not base.path.endswith(suffix):
+        return {}
+    stamp = str(int(time.time()))
+    signature = hmac.new(secret.encode(), ("shivanyams:achievement-statistics:v1:" + stamp).encode(), hashlib.sha256).hexdigest()
+    endpoint = urlunsplit((base.scheme, base.netloc, base.path[:-len(suffix)] + "/users/statistics/achievements/", "", ""))
+    request = Request(endpoint, headers={"X-Achievement-Timestamp": stamp, "X-Achievement-Signature": signature, "Accept": "application/json"})
+    try:
+        with urlopen(request, timeout=settings.AUTH_REQUEST_TIMEOUT) as response:
+            payload = json.loads(response.read(16384).decode("utf-8"))
+        if not isinstance(payload, dict) or payload.get("schema_version") != 1:
+            return {}
+        observed = parse_datetime(payload.get("observed_at", ""))
+        if observed is None or timezone.is_naive(observed) or abs((timezone.now() - observed).total_seconds()) > 120:
+            return {}
+        total = payload.get("total_registered_users")
+        fields = {"registered_accounts": "total_registered_users", "registered_new_30d": "new_registrations",
+                  "registered_verified": "verified_accounts", "registered_active": "active_accounts"}
+        if type(total) is not int or not 0 <= total <= 9223372036854775807:
+            return {}
+        result = {}
+        for key, field in fields.items():
+            value = payload.get(field)
+            if type(value) is not int or not 0 <= value <= total:
+                return {}
+            result[key] = measurement(value, "Authoritative retained Auth account aggregate from signed service endpoint.")
+            result[key]["measured_at"] = observed.isoformat()
+        return result
+    except Exception:
+        return {}

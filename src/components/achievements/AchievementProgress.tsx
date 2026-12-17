@@ -6,7 +6,7 @@ export function AchievementProgress({metric}:{metric:Metric}) {
   return <article className="achievement-progress-card">
     <div className="achievement-card-heading"><AchievementBadge value={next??metric.highest_unlocked??metric.first} locked/><div><small>{metric.category}</small><h3>{metric.title}</h3></div></div>
     <strong className="achievement-number">{fmt(value)}</strong>
-    <p>{next===null?"No further supported integer threshold":"Next milestone: "+fmt(next)}</p>
+    <p>{!metric.enabled?"New milestones paused":next===null?"No further supported integer threshold":"Next milestone: "+fmt(next)}</p>
     {progress!==null&&<><progress aria-label={metric.title+" progress"} value={progress} max={100}/><div className="achievement-progress-caption"><span>{progress.toFixed(1)}%</span><span>{fmt(Math.max(0,next!-value!))} remaining</span></div></>}
     <small>Highest unlocked: {metric.highest_unlocked===null?"None yet":fmt(metric.highest_unlocked)}</small>
     <small>Measured: {day(metric.measured_at)}</small>

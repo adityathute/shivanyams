@@ -35,7 +35,7 @@ def reconcile(scope, owner, measurements, now=None):
     merged = dict(measurements)
     # Auth accounts are measured independently with authorized admin credentials.
     if scope == "website":
-        for key in ("registered_accounts", "registered_new_30d", "gsc_clicks_30d", "gsc_impressions_30d", "gsc_clicks_day", "gsc_impressions_day"):
+        for key in ("registered_accounts", "registered_new_30d", "registered_verified", "registered_active", "gsc_clicks_30d", "gsc_impressions_30d", "gsc_clicks_day", "gsc_impressions_day"):
             if key not in merged and key in previous:
                 merged[key] = previous[key]
     for rule in definitions(scope):

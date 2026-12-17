@@ -1,10 +1,10 @@
 """Transactional milestone persistence and privacy-safe aggregate projections."""
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from math import ceil
 from zoneinfo import ZoneInfo
 
 from django.db import transaction
-from django.db.models import Count, Exists, OuterRef, Q
+from django.db.models import Count, Exists, OuterRef
 from django.db.models.functions import Coalesce, TruncDate
 from django.utils import timezone
 
@@ -27,8 +27,10 @@ def reconcile(scope, owner, measurements, now=None):
     first_snapshot = not bool(previous)
     merged = dict(measurements)
     # Auth accounts are measured independently with authorized admin credentials.
-    if scope == "website" and "registered_accounts" not in merged and "registered_accounts" in previous:
-        merged["registered_accounts"] = previous["registered_accounts"]
+    if scope == "website":
+        for key in ("registered_accounts", "registered_new_30d", "gsc_clicks_30d", "gsc_impressions_30d", "gsc_clicks_day", "gsc_impressions_day"):
+            if key not in merged and key in previous:
+                merged[key] = previous[key]
     for rule in definitions(scope):
         key = rule["key"]
         item = merged.get(key)
@@ -95,7 +97,7 @@ def growth_details(records, rows, measurements):
         item = measurements.get(row["key"], {})
         stamp = item.get("measured_at")
         if rate and stamp and row["next"] is not None and row["value"] is not None and row["value"] >= latest["threshold"]:
-            base = timezone.datetime.fromisoformat(stamp).astimezone(ZoneInfo("Asia/Kolkata")).date()
+            base = datetime.fromisoformat(stamp).astimezone(ZoneInfo("Asia/Kolkata")).date()
             remaining = max(0, row["next"] - row["value"])
             estimate = ceil(remaining / rate)
             if 0 < estimate <= 3650:

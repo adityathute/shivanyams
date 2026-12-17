@@ -1,16 +1,17 @@
 """Aggregate achievements for verified admins and active staff."""
 import csv
 import json
-from datetime import date
+from datetime import date, timedelta
 
 from django.core.serializers.json import DjangoJSONEncoder
 from django.http import StreamingHttpResponse
-from django.db.models import Q
+from django.db.models import Exists, OuterRef, Q
 from django.utils import timezone
 from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.response import Response
 
 from .achievement_calculations import measurement, website_measurements
+from .achievement_external import optional_search_measurements
 from .achievement_services import definitions, history_query, projection, reconcile, serialize_record
 from .models import AchievementRead, AchievementRecord, PortalStaff
 from .permissions import IsPortalAdmin
@@ -74,10 +75,14 @@ class Achievements(PrivateStaffView):
             return Response({"detail": "Refresh already running."}, status=409)
         try:
             data = website_measurements(now)
-            auth = auth_statistics(request.auth, end=now)
+            auth = auth_statistics(request.auth, start=now - timedelta(days=30), end=now)
             count = auth.get("total_registered_users")
             if type(count) is int and count >= 0:
                 data["registered_accounts"] = measurement(count, "Observed authoritative Auth account total; deleted accounts and historical crossing dates unavailable.")
+            recent = auth.get("new_registrations")
+            if type(recent) is int and recent >= 0:
+                data["registered_new_30d"] = measurement(recent, "Existing Auth accounts created within last 30 days; deleted accounts excluded.")
+            data.update(optional_search_measurements())
             reconcile("website", "", data, now)
         finally:
             cache.delete(lock)
@@ -147,3 +152,21 @@ class AchievementExport(PrivateStaffView):
         response = StreamingHttpResponse(stream(), content_type="application/json" if kind == "json" else "text/csv; charset=utf-8")
         response["Content-Disposition"] = f'attachment; filename="shivanyams-{scope}-achievements.{kind}"'
         return response
+
+
+class AchievementInbox(PrivateStaffView):
+    def get(self, request):
+        if request.query_params:
+            raise ValidationError("No parameters accepted.")
+        if not IsPortalAdmin().has_permission(request, self) and current_staff(request) is None:
+            raise PermissionDenied("Active staff or administrator access required.")
+        account = str(request.user.id)
+        records = AchievementRecord.objects.filter(historical=False).filter(
+            Q(scope__in=("website", "team"), owner="") | Q(scope="personal", owner=account)
+        ).annotate(seen=Exists(AchievementRead.objects.filter(account=account, record_id=OuterRef("pk")))).filter(seen=False)
+        items = []
+        for record in records.order_by("-observed_at", "-pk")[:20]:
+            labels = {rule["key"]: rule["title"] for rule in definitions(record.scope)}
+            items.append({"id": record.pk, "scope": record.scope, "title": labels.get(record.metric, record.metric),
+                          "threshold": record.threshold, "observed_at": record.observed_at})
+        return Response({"count": records.count(), "items": items})

@@ -108,6 +108,12 @@ def website_measurements(now):
     months = (today.year - start.year) * 12 + today.month - start.month - int(today.day < start.day) if start else 0
     result["tracking_months"] = measurement(max(0, months), "Completed calendar months since earliest retained website view; not launch date.", start)
     result["tracking_years"] = measurement(max(0, months // 12), "Completed calendar years since earliest retained website view; not launch date.", start)
+    result["post_page_views"] = measurement(postviews.filter(view_type="page").count(), "Retained post page events.")
+    result["post_quick_use"] = measurement(postviews.filter(view_type="quick_use").count(), "Retained quick-use events.")
+    result["registered_web_views"] = measurement(web.exclude(auth_user_id="").count(), "Website events with authenticated identity at view time.")
+    result["anonymous_web_views"] = measurement(web.filter(auth_user_id="").count(), "Website events without authenticated identity at view time.")
+    for lang, name in (("en", "english"), ("mr", "marathi"), ("hi", "hindi")):
+        result["published_" + name] = measurement(public.exclude(**{"title_" + lang: ""}).exclude(**{"summary_" + lang: ""}).count(), "Current active posts with nonempty localized title and summary; not translation quality.")
     for period in ("day", "week", "month"):
         key = {"day": "daily_views", "week": "weekly_views", "month": "monthly_views"}[period]
         result[key] = measurement(completed_best(days, today, period), "Highest completed IST calendar period among retained website views.")
@@ -139,7 +145,11 @@ def contribution_measurements(now, owner=None):
     result["approved_revisions"] = measurement(distinct(approved.filter(submission__target_post_id__isnull=False)), "Distinct revision submissions with approval event.")
     result["published_days"] = measurement(len(set(stamp.astimezone(TZ).date() for stamp in dates)), "Distinct dates of first retained publish events per submission.")
     result["approved_days"] = measurement(approved.order_by().annotate(day=TruncDate("created_at", tzinfo=TZ)).values("day").distinct().count(), "Distinct IST dates with approval events.")
+    result["approved_streak"] = measurement(best_streak(approved.order_by().annotate(day=TruncDate("created_at", tzinfo=TZ)).values_list("day", flat=True).distinct()), "Longest retained streak of approval dates.")
+    result["published_revision_manual"] = measurement(distinct(published.filter(submission__target_post_id__isnull=False, submission__source="manual")), "Distinct published manual revision submissions.")
     for source in ("manual", "json", "zip"):
+        result["published_new_" + source] = measurement(distinct(new.filter(submission__source=source)), "Distinct published new submissions by source.")
+        result["approved_" + source] = measurement(distinct(approved.filter(submission__source=source)), "Distinct approved submissions by source.")
         result["published_" + source] = measurement(distinct(published.filter(submission__source=source)), "Distinct published submissions by recorded source.")
     for key in CATEGORIES:
         result["published_" + key] = measurement(distinct(new.filter(submission__category_slug=key)), "Distinct new published staff submissions in this category.")

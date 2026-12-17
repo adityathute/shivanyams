@@ -4,6 +4,7 @@ from django.utils import timezone
 
 from ...achievement_calculations import contribution_measurements, website_measurements
 from ...achievement_services import reconcile
+from ...achievement_external import optional_search_measurements
 from ...models import PortalStaff
 
 
@@ -12,7 +13,9 @@ class Command(BaseCommand):
 
     def handle(self, *args, **options):
         now = timezone.now()
-        reconcile("website", "", website_measurements(now), now)
+        data = website_measurements(now)
+        data.update(optional_search_measurements())
+        reconcile("website", "", data, now)
         reconcile("team", "", contribution_measurements(now), now)
         for owner in PortalStaff.objects.filter(is_active=True).values_list("pk", flat=True).iterator():
             reconcile("personal", owner, contribution_measurements(now, owner), now)

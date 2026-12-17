@@ -22,7 +22,7 @@ export function SeoScore({ score }: { score?: number | null }) {
 }
 
 type TableRow = {
-  key: string | number; title: string; slug: string; views?: number; author?: string;
+  key: string | number; title: string; slug: string; views?: number; author?: string; revisionAuthor?: string; publisher?: string | null;
   category: ReactNode; status: ReactNode; activity: ReactNode; published: ReactNode; updated: ReactNode;
   selection?: ReactNode; actions: ReactNode; seo?: number | null; subtitle?: string;
 };
@@ -33,7 +33,7 @@ export function PostManagementTable({ rows }: { rows: TableRow[] }) {
     <tbody>{rows.map(row => <tr key={row.key}>
       <td><div className="admin-post-select-row">{row.selection}<div><strong>{row.title || row.slug}</strong><small>/{row.slug}{row.subtitle ? " · " + row.subtitle : ""}</small></div></div></td>
       <td className="admin-post-views">{typeof row.views === "number" ? row.views.toLocaleString("en-IN") : "—"}</td>
-      <td>{row.category}</td><td className="admin-post-author">{row.author || "Unknown"}</td><td>{row.status}</td><td>{row.activity}</td>
+      <td>{row.category}</td><td className="admin-post-author" title={row.publisher ? "Published by: " + row.publisher : undefined}>{row.author || "Unknown"}{row.revisionAuthor && row.revisionAuthor !== row.author && <small style={{display:"block"}}>Revision: {row.revisionAuthor}</small>}</td><td>{row.status}</td><td>{row.activity}</td>
       <td>{row.published}</td><td>{row.updated}</td><td><div className="admin-row-actions">{row.actions}</div></td>
       <td><SeoScore score={row.seo}/></td>
     </tr>)}</tbody>

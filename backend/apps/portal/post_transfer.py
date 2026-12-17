@@ -20,6 +20,7 @@ from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from .admin_identity import verified_author_name
 from .content_versions import baseline, save_draft
 from .models import Category, Post
 from .permissions import IsPortalAdmin
@@ -247,7 +248,7 @@ def check_duplicate_slug(payload):
         }]})
 
 
-def prepare(request, data=None, mode="create", batch_ids=None):
+def prepare(request, data=None, mode="create", batch_ids=None, *, include_pending=True):
     data = request.data if data is None else data
     limit_structure(data)
     if len(json.dumps(data, ensure_ascii=False).encode("utf-8")) > MAX_BYTES:
@@ -285,7 +286,7 @@ def prepare(request, data=None, mode="create", batch_ids=None):
         baseline = dict(PostWriteSerializer(existing).data)
         published_number = max(existing.versions.filter(is_published=True).values_list("version_number", flat=True), default=0)
         pending = existing.versions.filter(is_published=False, version_number__gt=published_number).order_by("-version_number").first()
-        if pending:
+        if include_pending and pending:
             baseline.update(pending.payload)
         baseline.update(payload)
         payload = baseline
@@ -303,7 +304,7 @@ def save_import(request, category, writer, payload):
     actor = str(request.user.id)
     post = writer.instance
     if post is None:
-        post = writer.save(category=category, owner_auth_id=actor, author_label="Admin", status=Post.Status.DRAFT, published_at=None, published_by_auth_id="")
+        post = writer.save(category=category, owner_auth_id=actor, author_label=verified_author_name(request.user, "Admin"), status=Post.Status.DRAFT, published_at=None, published_by_auth_id="")
         snapshot = PostWriteSerializer(post).data
     elif post.status != Post.Status.PUBLISHED or not post.published_at:
         post = writer.save()

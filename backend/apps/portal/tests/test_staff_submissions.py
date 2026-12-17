@@ -276,3 +276,49 @@ class StaffSubmissionTests(APITestCase):
         self.assertTrue(StaffSubmissionEvent.objects.filter(submission_id=item["id"], action="rebase").exists())
         self.original.refresh_from_db()
         self.assertEqual(self.original.title_en, "New live title")
+
+
+    def test_admin_draft_does_not_block_private_staff_work_or_leak(self):
+        self.admin()
+        version_url = reverse("admin-post-versions", args=[self.original.pk])
+        admin_draft = self.client.post(version_url, {"title_en": "Private admin draft", "slug": "original"}, format="json")
+        self.assertEqual(admin_draft.status_code, 200, admin_draft.data)
+        self.staff()
+        source = self.client.get(reverse("staff-revision-source", args=[self.original.pk]))
+        self.assertEqual(source.status_code, 200, source.data)
+        self.assertEqual(source.data["document"]["post"]["title_en"], "Original")
+        self.assertTrue(source.data["admin_revision_pending"])
+        item = self.create(self.document("original", "Staff draft"), target_post_id=self.original.pk)
+        self.assertEqual(item["content_version"], "1.02")
+        submitted = self.act(item, "submit").data
+        approved = self.act(submitted, "approve", admin=True).data
+        self.assertEqual(self.act(approved, "publish", admin=True).status_code, 400)
+        self.original.refresh_from_db()
+        self.assertEqual(self.original.title_en, "Original")
+        self.admin()
+        published = self.client.post(reverse("admin-post-version-publish", args=[self.original.pk, admin_draft.data["id"]]), {}, format="json")
+        self.assertEqual(published.status_code, 200, published.data)
+        self.assertEqual(self.act(approved, "publish", admin=True).status_code, 400)
+
+    def test_staff_revision_author_is_not_publisher_or_original_owner(self):
+        PortalStaff.objects.create(auth_user_id="other", display_name="Other Staff", is_active=True,
+                                   categories=["jobs"], permissions=["posts.edit_others", "posts.submit"])
+        self.staff("other")
+        source = self.client.get(reverse("staff-revision-source", args=[self.original.pk]))
+        response = self.client.post(reverse("staff-submissions"), {
+            "document": self.document("original", "Other revision"),
+            "target_post_id": self.original.pk, "base_token": source.data["base_token"],
+        }, format="json")
+        self.assertEqual(response.status_code, 201, response.data)
+        self.assertEqual(response.data["author_label"], "Other Staff")
+        submitted = self.client.patch(reverse("staff-submission-detail", args=[response.data["id"]]),
+            {"revision": response.data["revision"], "action": "submit"}, format="json")
+        self.assertEqual(submitted.status_code, 200, submitted.data)
+        approved = self.act(submitted.data, "approve", admin=True).data
+        published = self.act(approved, "publish", admin=True)
+        self.assertEqual(published.status_code, 200, published.data)
+        self.original.refresh_from_db()
+        self.assertEqual(self.original.owner_auth_id, "staff")
+        live = self.original.versions.get(is_published=True)
+        self.assertEqual(live.created_by_auth_id, "other")
+        self.assertEqual(live.published_by_auth_id, "admin")

@@ -218,6 +218,8 @@ type AdminPost = {
   updated_at?: string;
   views_count?: number;
   author_label?: string;
+  revision_author_label?: string;
+  publisher_label?: string | null;
   is_own?: boolean;
   seo_score?: number | null;
   unique_visitors_count?: number;
@@ -1962,7 +1964,7 @@ export default function AdminDashboard({ statisticsMode = false }: { statisticsM
                 const kind = getContentKindForCategory(post.category.slug);
                 return {
                   key: post.id, title: post.title_en, slug: post.slug, views: post.views_count,
-                  author: post.author_label, seo: post.seo_score,
+                  author: post.author_label, revisionAuthor: post.revision_author_label, publisher: post.publisher_label, seo: post.seo_score,
                   selection: <Checkbox size="sm" aria-label={`Select ${post.title_en || post.slug}`} checked={selectedIds.has(post.id)} disabled={selectionLocked} onChange={event => selectPosts([post],event.target.checked)}/>,
                   category: <span className={`admin-category-badge ${categoryConfig[normalizeCategorySlug(post.category.slug)]?.type || "tool"}`}>{kind?.label || post.category.name_en}</span>,
                   status: post.status === "published" && post.has_unpublished_changes ? <span className="admin-post-status-stack"><span className="admin-status status-draft">Edited · v{post.working_version ?? "—"}</span><span className="admin-status status-published">Published · v{post.content_version ?? "—"}</span></span> : <span className={`admin-status status-${post.status}`}>{statusLabel(post.status)} · v{post.content_version ?? "—"}</span>,

@@ -8,6 +8,7 @@ from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from .admin_identity import author_names, enrich_post_authors
 from .content_versions import label, post_label
 from .models import Category, PortalStaff, Post, StaffSubmission
 from .permissions import IsPortalIdentity
@@ -178,8 +179,11 @@ class StaffDashboard(PrivateStaffView):
             "views_count": item["row_views"], "author_label": item["row_author"] or "Unknown",
             "content_version": label(item["row_major"], item["row_minor"]),
         } for item in combined[(page - 1) * size:page * size]]
-        enrich_post_rows([row for row in rows if row["row_kind"] == "post"])
+        post_entries = [row for row in rows if row["row_kind"] == "post"]
+        enrich_post_rows(post_entries)
+        enrich_post_authors(post_entries, Post.objects.filter(pk__in=[row["id"] for row in post_entries]).only("id", "owner_auth_id", "author_label"))
         private = StaffSubmission.objects.in_bulk([row["id"] for row in rows if row["row_kind"] == "submission"])
+        names = author_names({item.author_auth_id: item.author_label for item in private.values()})
         targets = Post.objects.in_bulk([item.target_post_id for item in private.values() if item.target_post_id])
         active_category_ids = set(Category.objects.filter(slug__in=categories, is_active=True).values_list("pk", flat=True)) if private else set()
         legacy_candidates = Post.objects.in_bulk([row["id"] for row in rows if row["row_kind"] == "post" and row["status"] == "published" and row["content_version"] == "0.01"])
@@ -194,6 +198,7 @@ class StaffDashboard(PrivateStaffView):
             if item is None:
                 row.update(can_edit=False, can_delete=False, seo_score=None)
                 continue
+            row["author_label"] = names.get(item.author_auth_id, item.author_label or "Unknown staff")
             target = targets.get(item.target_post_id)
             if item.target_post_id:
                 allowed = target is not None and target.status not in ("approved", "rejected") and target.category_id in active_category_ids and (

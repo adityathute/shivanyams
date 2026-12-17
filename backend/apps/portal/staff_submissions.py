@@ -10,12 +10,14 @@ from django.utils import timezone
 from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.response import Response
 
+from .admin_identity import author_names, verified_author_name
 from .content_versions import (
     advance_pair,
     baseline,
     label,
     live_label,
     next_pair,
+    pending_version,
     post_pair,
     publish_snapshot,
 )
@@ -87,11 +89,10 @@ def permitted_target(target, staff, grants, categories):
 
 
 def target_state(post):
+    # Private administrator drafts must not enter the canonical source fingerprint.
     published = max(post.versions.filter(is_published=True).values_list("version_number", flat=True), default=0)
-    if post.versions.filter(is_published=False, version_number__gt=published).exists():
-        raise ValidationError({"detail": "An administrator revision already exists. Ask the administrator to resolve it first."})
     payload = [post.pk, post.owner_auth_id, post.status, post.published_at, post.updated_at,
-               list(post.versions.order_by("pk").values_list("pk", "updated_at", "is_published")),
+               list(post.versions.filter(version_number__lte=published).order_by("pk").values_list("pk", "updated_at", "is_published")),
                PostWriteSerializer(post).data]
     return sha256(json.dumps(payload, cls=DjangoJSONEncoder, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
 
@@ -102,10 +103,7 @@ def revision_conflict(item, target):
         return None
     if target is None:
         return {"blocked": True, "message": "Original post is no longer available."}
-    try:
-        token = target_state(target)
-    except ValidationError:
-        return {"blocked": True, "message": "An administrator revision must be resolved first."}
+    token = target_state(target)
     if token == item.base_token:
         return None
     live = export_post_payload(target, include_pending=False)
@@ -159,7 +157,7 @@ def validate_document(request, document, categories, target=None):
         raise ValidationError({"slug": "This slug is already in use."})
     # The existing import contract validates nested multilingual fields and relation targets.
     try:
-        category, writer, _ = prepare(request, document, "update" if target else "create")
+        category, writer, _ = prepare(request, document, "update" if target else "create", include_pending=False)
     except ValidationError as exc:
         if isinstance(exc.detail, dict) and "matches" in exc.detail:
             raise ValidationError({"slug": "This slug is already in use."}) from exc
@@ -178,9 +176,10 @@ def record(submission, request, action, note=""):
                                         content_minor=submission.content_minor)
 
 
-def row(item, detail=False):
+def row(item, detail=False, names=None):
+    names = names if names is not None else author_names({item.author_auth_id: item.author_label})
     result = {
-        "id": item.pk, "author_auth_id": item.author_auth_id, "category": item.category_slug,
+        "id": item.pk, "author_auth_id": item.author_auth_id, "author_label": names.get(item.author_auth_id, item.author_label or "Unknown staff"), "category": item.category_slug,
         "title": item.title, "slug": item.slug, "status": item.status, "revision": item.revision, "source": item.source,
         "content_version": label(item.content_major, item.content_minor),
         "target_post_id": item.target_post_id, "published_post_id": item.published_post_id,
@@ -190,7 +189,9 @@ def row(item, detail=False):
     if detail:
         result["document"] = item.document
         result["events"] = list(item.events.order_by("-pk").values("id", "actor_auth_id", "action", "revision", "note", "created_at", "content_major", "content_minor")[:50])
+        event_names = author_names({event["actor_auth_id"]: "" for event in result["events"]})
         for event in result["events"]:
+            event["actor_label"] = event_names.get(event["actor_auth_id"], "Unknown")
             event["content_version"] = label(event.pop("content_major"), event.pop("content_minor"))
         result["discarded"] = any(event["action"] == "discard" for event in result["events"])
     return result
@@ -204,16 +205,17 @@ def listing(request, queryset):
     counts = dict(queryset.order_by().values("status").annotate(total=Count("pk")).values_list("status", "total"))
     if state != "all":
         queryset = queryset.filter(status=state)
-    rows = queryset.defer("document").order_by("-updated_at", "-pk")[(page - 1) * PAGE_SIZE:page * PAGE_SIZE]
+    rows = list(queryset.defer("document").order_by("-updated_at", "-pk")[(page - 1) * PAGE_SIZE:page * PAGE_SIZE])
+    names = author_names({item.author_auth_id: item.author_label for item in rows})
     return Response({"page": page, "page_size": PAGE_SIZE, "total": queryset.count(), "counts": counts,
-                     "rows": [row(item) for item in rows]})
+                     "rows": [row(item, names=names) for item in rows]})
 
 
 def create_submission(request, document, staff, categories, target=None, source="manual"):
     category, writer = validate_document(request, document, categories, target)
     major, minor = next_pair(target) if target else (0, 1)
     submission = StaffSubmission.objects.create(
-        author_auth_id=staff.auth_user_id, author_label=staff.display_name or "Unknown staff",
+        author_auth_id=staff.auth_user_id, author_label=verified_author_name(request.user, staff.display_name or "Unknown staff"),
         target_post_id=target.pk if target else None,
         category_slug=category.slug, title=writer.validated_data["title_en"], slug=writer.validated_data["slug"],
         document=document, base_token=target_state(target) if target else "", source=source,
@@ -340,6 +342,7 @@ def submission_preview_payload(item, category, request):
     payload.update(id="submission-" + str(item.pk), category=CategorySerializer(category).data,
                    status=item.status, published_at=None, created_at=item.created_at, updated_at=item.updated_at,
                    views_count=0, related_posts=related, content_version=label(source.content_major, source.content_minor))
+    payload["author_label"] = author_names({item.author_auth_id: item.author_label}).get(item.author_auth_id, "Unknown staff")
     target_id = item.published_post_id or item.target_post_id
     target = Post.objects.filter(pk=target_id).first() if target_id else None
     payload["live_version"] = live_label(target)
@@ -359,10 +362,12 @@ class AdminStaffSubmissionPreview(PrivateAdminView):
         target = Post.objects.filter(pk=item.target_post_id).select_related("category").first() if item.target_post_id else None
         conflict = revision_conflict(item, target)
         payload["revision_conflict"] = conflict
+        admin_pending = bool(target and target.status == Post.Status.PUBLISHED and pending_version(target))
+        payload["admin_revision_pending"] = admin_pending
         payload["preview_actions"] = {
             "can_edit": False, "can_submit": False, "revision": item.revision,
             "can_approve": not conflict and item.status == "pending_review",
-            "can_publish": not conflict and item.status == "approved",
+            "can_publish": not conflict and not admin_pending and item.status == "approved",
         }
         return Response(payload)
 
@@ -447,7 +452,7 @@ class StaffRevisionSource(PrivateStaffView):
         target = get_object_or_404(Post.objects.select_for_update().select_related("category"), pk=post_id)
         permitted_target(target, staff, grants, categories)
         token = target_state(target)
-        return Response({"document": export_post_payload(target), "base_token": token})
+        return Response({"document": export_post_payload(target, include_pending=False), "base_token": token, "admin_revision_pending": bool(pending_version(target))})
 
 
 def can_prepare(item, grants):
@@ -552,6 +557,8 @@ def publish(request, item):
         target = get_object_or_404(Post.objects.select_for_update().select_related("category"), pk=item.target_post_id)
         if target_state(target) != item.base_token:
             raise ValidationError({"detail": "Original post changed after submission. Request a fresh revision."})
+        if target.status == Post.Status.PUBLISHED and pending_version(target):
+            raise ValidationError({"detail": "An administrator draft is pending. Publish or resolve it before publishing this staff revision."})
     category, writer = validate_document(request, item.document, [item.category_slug], target)
     previous_status = target.status if target else ""
     previous_path = public_post_path(target) if target else None
@@ -570,7 +577,7 @@ def publish(request, item):
     post.published_at = now
     post.published_by_auth_id = actor
     post.reviewed_at = now
-    post.reviewed_by_auth_id = actor
+    post.reviewed_by_auth_id = item.reviewed_by_auth_id
     post.approved_at = now
     post.approved_by_auth_id = item.reviewed_by_auth_id
     post.review_note = item.review_note

@@ -118,6 +118,7 @@ def publish_snapshot(post, snapshot, actor, now, *, author=None, previous_major=
         latest = pending_version(post)
         if latest and same_snapshot(latest.payload, snapshot):
             pair = (latest.content_major, latest.content_minor)
+            author = author or latest.created_by_auth_id
         elif not post.versions.exists() and previous_major == 0:
             pair = (post.content_major, post.content_minor)
         else:

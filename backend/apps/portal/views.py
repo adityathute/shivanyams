@@ -40,7 +40,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from .activity_tracking import operating_system
-from .admin_identity import AdminIdentityDisplayMixin
+from .admin_identity import AdminIdentityDisplayMixin, enrich_post_authors, verified_author_name
 from .authentication import ShivanyaAuthNoCSRFAuthentication
 from .client_ip import get_client_ip
 from .comment_moderation import contains_abusive_language, validate_comment_content
@@ -787,6 +787,7 @@ class AdminPostListing(APIView):
             row["author_label"] = post.author_label
             row["is_own"] = post.owner_auth_id == str(request.user.id)
         enrich_post_rows(rows)
+        enrich_post_authors(rows, posts)
         response = Response(rows)
         response["Cache-Control"] = "private, no-store"
         return response
@@ -868,7 +869,7 @@ class AdminContent(viewsets.ModelViewSet):
         serializer.save(
             category=category,
             owner_auth_id=str(self.request.user.id),
-            author_label="Admin",
+            author_label=verified_author_name(self.request.user, "Admin"),
             status=Post.Status.DRAFT,
             published_at=None,
             published_by_auth_id="",

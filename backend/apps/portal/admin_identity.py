@@ -4,7 +4,7 @@
 # Cleanup Info: Verified identity snapshots and admin-only display fallback. Runtime tests pending.
 from collections.abc import Mapping
 
-from .models import AdminIdentity, NewsletterSubscription
+from .models import AdminIdentity, NewsletterSubscription, PortalStaff, PostVersion
 
 
 def capture_admin_identity(user):
@@ -91,3 +91,53 @@ class AdminIdentityDisplayMixin:
         if request.method == "GET" and 200 <= response.status_code < 300 and hasattr(response, "data"):
             enrich_admin_identities(response.data)
         return super().finalize_response(request, response, *args, **kwargs)
+
+
+def verified_author_name(user, fallback="Unknown"):
+    data = getattr(user, "auth_data", {})
+    if isinstance(data, dict):
+        sources = [data] + [data[key] for key in ("user", "profile", "data") if isinstance(data.get(key), dict)]
+        for source in sources:
+            name = " ".join(source[key].strip() for key in ("first_name", "last_name")
+                            if isinstance(source.get(key), str) and source[key].strip())
+            if name:
+                return name[:240]
+            if isinstance(source.get("full_name"), str) and source["full_name"].strip():
+                return source["full_name"].strip()[:240]
+    return fallback[:240]
+
+
+def author_names(fallbacks):
+    """Private author labels; never expose cached email addresses."""
+    ids = {identity for identity in fallbacks if identity}
+    profiles = AdminIdentity.objects.in_bulk(ids)
+    staff = PortalStaff.objects.in_bulk(ids)
+    return {
+        identity: (profiles[identity].full_name if identity in profiles else "")
+        or (staff[identity].display_name if identity in staff else "")
+        or fallbacks[identity] or "Unknown"
+        for identity in ids
+    }
+
+
+def enrich_post_authors(rows, posts):
+    """Keep original creator, published revision author and publisher separate."""
+    posts = {post.pk: post for post in posts}
+    live = {}
+    for version in PostVersion.objects.filter(post_id__in=posts, is_published=True).only(
+        "post_id", "created_by_auth_id", "published_by_auth_id", "version_number",
+    ).order_by("post_id", "-version_number"):
+        live.setdefault(version.post_id, version)
+    fallbacks = {post.owner_auth_id: post.author_label for post in posts.values()}
+    for version in live.values():
+        fallbacks.setdefault(version.created_by_auth_id, "")
+        fallbacks.setdefault(version.published_by_auth_id, "")
+    names = author_names(fallbacks)
+    for row in rows:
+        post = posts.get(row["id"])
+        if not post:
+            continue
+        row["author_label"] = names.get(post.owner_auth_id, post.author_label or "Unknown")
+        version = live.get(post.pk)
+        row["revision_author_label"] = names.get(version.created_by_auth_id, "Unknown") if version else row["author_label"]
+        row["publisher_label"] = names.get(version.published_by_auth_id, "Unknown") if version else None

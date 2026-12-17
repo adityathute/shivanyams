@@ -1,0 +1,130 @@
+from django.urls import reverse
+from django.utils import timezone
+from rest_framework.test import APITestCase
+
+from apps.portal.authentication import ExternalAuthUser
+from apps.portal.models import (
+    Category,
+    PortalStaff,
+    Post,
+    PostVersion,
+    StaffSubmission,
+    StaffSubmissionEvent,
+)
+
+VERIFIED = {"roles": ["user"], "email_verified": True, "is_deletion_scheduled": False}
+
+
+class StaffSubmissionTests(APITestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.jobs = Category.objects.create(name_en="Jobs", slug="jobs")
+        Category.objects.create(name_en="Exams", slug="exams")
+        PortalStaff.objects.create(auth_user_id="staff", is_active=True, categories=["jobs"],
+                                   permissions=["posts.create", "posts.import", "posts.edit_own", "posts.submit"])
+        cls.original = Post.objects.create(category=cls.jobs, owner_auth_id="staff", title_en="Original",
+                                           slug="original", status=Post.Status.PUBLISHED, published_at=timezone.now())
+
+    def staff(self, identity="staff"):
+        self.client.force_authenticate(user=ExternalAuthUser(identity, VERIFIED))
+
+    def admin(self):
+        self.client.force_authenticate(user=ExternalAuthUser("admin", {"roles": ["admin"]}))
+
+    def document(self, slug="new-job", title="New job", category="jobs"):
+        return {"schema_version": "1.0", "category": category, "post": {"title_en": title, "slug": slug}}
+
+    def create(self, document=None, **extra):
+        self.staff()
+        response = self.client.post(reverse("staff-submissions"), {"document": document or self.document(), **extra}, format="json")
+        self.assertEqual(response.status_code, 201, response.data)
+        return response.data
+
+    def act(self, row, action, admin=False, **extra):
+        if admin:
+            self.admin()
+        else:
+            self.staff()
+        name = "admin-staff-submission-detail" if admin else "staff-submission-detail"
+        return self.client.patch(reverse(name, args=[row["id"]]), {"revision": row["revision"], "action": action, **extra}, format="json")
+
+    def test_new_post_requires_approval_and_preserves_creator(self):
+        item = self.create()
+        self.assertFalse(Post.objects.filter(slug="new-job").exists())
+        self.assertEqual(self.act(item, "publish", admin=True).status_code, 400)
+        submitted = self.act(item, "submit").data
+        self.assertEqual(submitted["status"], "pending_review")
+        self.assertEqual(self.act(submitted, "save", document=self.document()).status_code, 400)
+        self.assertEqual(self.act(submitted, "publish").status_code, 400)
+        approved = self.act(submitted, "approve", admin=True).data
+        self.assertEqual(approved["status"], "approved")
+        self.assertFalse(Post.objects.filter(slug="new-job").exists())
+        PortalStaff.objects.filter(pk="staff").delete()
+        response = self.act(approved, "publish", admin=True)
+        self.assertEqual(response.status_code, 200, response.data)
+        post = Post.objects.get(slug="new-job")
+        self.assertEqual(post.owner_auth_id, "staff")
+        self.assertEqual(post.published_by_auth_id, "admin")
+        self.assertEqual(PostVersion.objects.get(post=post).created_by_auth_id, "staff")
+        self.assertEqual(StaffSubmissionEvent.objects.filter(submission_id=item["id"]).count(), 4)
+
+    def test_published_revision_stays_private_until_publish(self):
+        item = self.create(self.document("original", "Revised"), target_post_id=self.original.pk)
+        submitted = self.act(item, "submit").data
+        approved = self.act(submitted, "approve", admin=True).data
+        self.original.refresh_from_db()
+        self.assertEqual(self.original.title_en, "Original")
+        response = self.act(approved, "publish", admin=True)
+        self.assertEqual(response.status_code, 200, response.data)
+        self.original.refresh_from_db()
+        self.assertEqual(self.original.title_en, "Revised")
+        self.assertEqual(self.original.owner_auth_id, "staff")
+        self.assertEqual(self.original.versions.count(), 2)
+
+    def test_changed_live_post_blocks_stale_publication(self):
+        item = self.create(self.document("original", "Revised"), target_post_id=self.original.pk)
+        approved = self.act(self.act(item, "submit").data, "approve", admin=True).data
+        self.original.title_en = "Admin change"
+        self.original.save()
+        self.assertEqual(self.act(approved, "publish", admin=True).status_code, 400)
+        self.original.refresh_from_db()
+        self.assertEqual(self.original.title_en, "Admin change")
+
+    def test_return_and_resubmit_with_revision_check(self):
+        item = self.create()
+        submitted = self.act(item, "submit").data
+        returned = self.act(submitted, "request_changes", admin=True, note="Check details").data
+        self.assertEqual(returned["status"], "changes_requested")
+        self.assertEqual(self.act(item, "save", document=self.document()).status_code, 400)
+        updated = self.act(returned, "save", document=self.document(title="Corrected")).data
+        self.assertEqual(updated["title"], "Corrected")
+        self.assertEqual(self.act(updated, "submit").data["status"], "pending_review")
+
+    def test_category_and_ownership_and_admin_bypass(self):
+        self.staff()
+        endpoint = reverse("staff-submissions")
+        self.assertEqual(self.client.post(endpoint, {"document": self.document(category="exams")}, format="json").status_code, 403)
+        item = self.create()
+        self.assertEqual(self.client.get(reverse("admin-staff-submissions")).status_code, 403)
+        other = Post.objects.create(category=self.jobs, owner_auth_id="other", title_en="Other", slug="other")
+        self.assertEqual(self.client.post(endpoint, {"document": self.document("other"), "target_post_id": other.pk}, format="json").status_code, 403)
+        PortalStaff.objects.create(auth_user_id="other", is_active=True, categories=["jobs"], permissions=["posts.create"])
+        self.staff("other")
+        self.assertEqual(self.client.get(reverse("staff-submission-detail", args=[item["id"]])).status_code, 404)
+
+    def test_import_is_atomic_and_never_public(self):
+        self.staff()
+        endpoint = reverse("staff-submission-import")
+        response = self.client.post(endpoint, [self.document(), self.document(category="exams")], format="json")
+        self.assertEqual(response.status_code, 403)
+        self.assertFalse(StaffSubmission.objects.exists())
+        response = self.client.post(endpoint, [self.document(), self.document("second-job")], format="json")
+        self.assertEqual(response.status_code, 201, response.data)
+        self.assertEqual(StaffSubmission.objects.count(), 2)
+        self.assertFalse(Post.objects.filter(slug__in=["new-job", "second-job"]).exists())
+
+    def test_revocation_blocks_submission_and_import(self):
+        item = self.create()
+        PortalStaff.objects.filter(pk="staff").update(is_active=False)
+        self.assertEqual(self.act(item, "submit").status_code, 403)
+        self.assertEqual(self.client.post(reverse("staff-submission-import"), self.document(), format="json").status_code, 403)

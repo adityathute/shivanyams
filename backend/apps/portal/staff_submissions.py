@@ -1,0 +1,353 @@
+"""Staff proposals are isolated from the live Post table until admin publication."""
+import json
+from hashlib import sha256
+
+from django.core.serializers.json import DjangoJSONEncoder
+from django.db import IntegrityError, transaction
+from django.db.models import Count
+from django.shortcuts import get_object_or_404
+from django.utils import timezone
+from rest_framework.exceptions import PermissionDenied, ValidationError
+from rest_framework.response import Response
+
+from .google_indexing import queue_google_indexing
+from .google_indexing import snapshot as google_indexing_snapshot
+from .indexnow import public_post_path, queue_indexnow
+from .models import (
+    PortalStaff,
+    Post,
+    PostStatusHistory,
+    PostVersion,
+    StaffSubmission,
+    StaffSubmissionEvent,
+)
+from .post_transfer import (
+    MAX_BYTES,
+    duplicate_matches,
+    export_post_payload,
+    prepare,
+    read_import_archive,
+)
+from .serializers import PostWriteSerializer
+from .staff_dashboard import PrivateStaffView, current_staff
+from .staff_management import PAGE_SIZE, PrivateAdminView, page_number
+from .workflow import (
+    is_public_workflow_post,
+    propagate_parent_publication,
+    published_workflow_parent_ids,
+)
+
+EDITABLE = ("draft", "changes_requested")
+STATUSES = ("draft", "pending_review", "changes_requested", "approved", "rejected", "published")
+
+
+def access(request, permission=None):
+    result = current_staff(request)
+    if result is None or (permission and permission not in result[1]):
+        raise PermissionDenied("Staff permission is required.")
+    # Serialize staff writes against local grant revocation.
+    if request.method not in ("GET", "HEAD", "OPTIONS"):
+        PortalStaff.objects.select_for_update().get(pk=result[0].pk)
+        result = current_staff(request)
+        if result is None or (permission and permission not in result[1]):
+            raise PermissionDenied("Staff permission is required.")
+    return result
+
+
+def permitted_target(target, staff, grants, categories):
+    if target.category.slug not in categories or not target.category.is_active:
+        raise PermissionDenied("Category access is required.")
+    if target.owner_auth_id == staff.auth_user_id:
+        if "posts.edit_own" not in grants:
+            raise PermissionDenied("Edit own posts permission is required.")
+    elif ("posts.edit_others" not in grants or target.status != Post.Status.PUBLISHED
+          or not target.published_at or not target.is_active):
+        raise PermissionDenied("Post access is required.")
+
+
+def target_state(post):
+    published = max(post.versions.filter(is_published=True).values_list("version_number", flat=True), default=0)
+    if post.versions.filter(is_published=False, version_number__gt=published).exists():
+        raise ValidationError({"detail": "An administrator revision already exists. Ask the administrator to resolve it first."})
+    payload = [post.pk, post.owner_auth_id, post.status, post.published_at, post.updated_at,
+               list(post.versions.order_by("pk").values_list("pk", "updated_at", "is_published")),
+               PostWriteSerializer(post).data]
+    return sha256(json.dumps(payload, cls=DjangoJSONEncoder, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
+
+
+def validate_document(request, document, categories, target=None):
+    if request.query_params:
+        raise ValidationError({"detail": "Unexpected query parameters."})
+    if not isinstance(document, dict) or not isinstance(document.get("category"), str):
+        raise ValidationError({"document": "Provide a SHIVANYAMS JSON object."})
+    if document["category"] not in categories:
+        raise PermissionDenied("Category access is required.")
+    content = document.get("post")
+    if not isinstance(content, dict) or not isinstance(content.get("slug"), str):
+        raise ValidationError({"document": "Post slug is required."})
+    if target and (document["category"] != target.category.slug or content["slug"] != target.slug):
+        raise ValidationError({"document": "A revision must retain its original category and slug."})
+    if not target and Post.objects.filter(slug__iexact=content["slug"]).exists():
+        raise ValidationError({"slug": "This slug is already in use."})
+    # The existing import contract validates nested multilingual fields and relation targets.
+    try:
+        category, writer, _ = prepare(request, document, "update" if target else "create")
+    except ValidationError as exc:
+        if isinstance(exc.detail, dict) and "matches" in exc.detail:
+            raise ValidationError({"slug": "This slug is already in use."}) from exc
+        raise
+    if target and (writer.instance is None or writer.instance.pk != target.pk):
+        raise ValidationError({"detail": "Revision target changed."})
+    if not target and any(row["blocking"] for row in duplicate_matches(category, writer.validated_data)):
+        raise ValidationError({"document": "Matching content already exists."})
+    return category, writer
+
+
+def record(submission, request, action, note=""):
+    StaffSubmissionEvent.objects.create(submission=submission, actor_auth_id=str(request.user.id),
+                                        action=action, revision=submission.revision, note=note,
+                                        document=submission.document)
+
+
+def row(item, detail=False):
+    result = {
+        "id": item.pk, "author_auth_id": item.author_auth_id, "category": item.category_slug,
+        "title": item.title, "slug": item.slug, "status": item.status, "revision": item.revision,
+        "target_post_id": item.target_post_id, "published_post_id": item.published_post_id,
+        "review_note": item.review_note, "reviewed_by_auth_id": item.reviewed_by_auth_id,
+        "updated_at": item.updated_at,
+    }
+    if detail:
+        result["document"] = item.document
+        result["events"] = list(item.events.order_by("-pk").values("actor_auth_id", "action", "revision", "note", "created_at")[:50])
+    return result
+
+
+def listing(request, queryset):
+    page = page_number(request.query_params.get("page", "1"))
+    state = request.query_params.get("status", "all")
+    if state not in ("all", *STATUSES):
+        raise ValidationError({"status": "Invalid submission status."})
+    counts = dict(queryset.order_by().values("status").annotate(total=Count("pk")).values_list("status", "total"))
+    if state != "all":
+        queryset = queryset.filter(status=state)
+    rows = queryset.defer("document").order_by("-updated_at", "-pk")[(page - 1) * PAGE_SIZE:page * PAGE_SIZE]
+    return Response({"page": page, "page_size": PAGE_SIZE, "total": queryset.count(), "counts": counts,
+                     "rows": [row(item) for item in rows]})
+
+
+def create_submission(request, document, staff, categories, target=None):
+    category, writer = validate_document(request, document, categories, target)
+    submission = StaffSubmission.objects.create(
+        author_auth_id=staff.auth_user_id, target_post_id=target.pk if target else None,
+        category_slug=category.slug, title=writer.validated_data["title_en"], slug=writer.validated_data["slug"],
+        document=document, base_token=target_state(target) if target else "",
+    )
+    record(submission, request, "created")
+    return submission
+
+
+class StaffSubmissions(PrivateStaffView):
+    def get(self, request):
+        staff, _, categories = access(request)
+        return listing(request, StaffSubmission.objects.filter(author_auth_id=staff.auth_user_id, category_slug__in=categories))
+
+    @transaction.atomic
+    def post(self, request):
+        staff, grants, categories = access(request)
+        data = request.data
+        if not isinstance(data, dict) or set(data) - {"document", "target_post_id"} or "document" not in data:
+            raise ValidationError({"detail": "Provide a document and optional revision target."})
+        target = None
+        if "target_post_id" in data:
+            pk = data["target_post_id"]
+            if type(pk) is not int or pk <= 0:
+                raise ValidationError({"target_post_id": "Invalid post."})
+            target = get_object_or_404(Post.objects.select_for_update().select_related("category"), pk=pk)
+            permitted_target(target, staff, grants, categories)
+            target_state(target)
+        elif "posts.create" not in grants:
+            raise PermissionDenied("Create posts permission is required.")
+        item = create_submission(request, data["document"], staff, categories, target)
+        return Response(row(item, True), status=201)
+
+
+class StaffSubmissionImport(PrivateStaffView):
+    @transaction.atomic
+    def post(self, request):
+        staff, _, categories = access(request, "posts.import")
+        upload = request.FILES.get("archive")
+        data = read_import_archive(upload) if upload is not None else request.data
+        documents = data if isinstance(data, list) else [data]
+        if (not documents or len(documents) > 100
+                or len(json.dumps(documents, ensure_ascii=False).encode()) > 20 * MAX_BYTES):
+            raise ValidationError({"file": "Provide 1–100 posts, up to 40 MB."})
+        rows = []
+        seen = set()
+        for document in documents:
+            item = create_submission(request, document, staff, categories)
+            key = item.slug.casefold()
+            if key in seen:
+                raise ValidationError({"slug": "Duplicate slug in batch."})
+            seen.add(key)
+            rows.append(row(item))
+        return Response({"count": len(rows), "rows": rows}, status=201)
+
+
+class StaffRevisionSource(PrivateStaffView):
+    @transaction.atomic
+    def get(self, request, post_id):
+        staff, grants, categories = access(request)
+        target = get_object_or_404(Post.objects.select_for_update().select_related("category"), pk=post_id)
+        permitted_target(target, staff, grants, categories)
+        target_state(target)
+        return Response(export_post_payload(target))
+
+
+def checked_revision(request, item):
+    if type(request.data.get("revision")) is not int or request.data["revision"] != item.revision:
+        raise ValidationError({"revision": "Submission changed. Refresh before continuing."})
+
+
+class StaffSubmissionDetail(PrivateStaffView):
+    def get(self, request, pk):
+        staff, _, categories = access(request)
+        item = get_object_or_404(StaffSubmission, pk=pk, author_auth_id=staff.auth_user_id, category_slug__in=categories)
+        return Response(row(item, True))
+
+    @transaction.atomic
+    def patch(self, request, pk):
+        staff, grants, categories = access(request)
+        item = get_object_or_404(StaffSubmission.objects.select_for_update(), pk=pk,
+                                 author_auth_id=staff.auth_user_id, category_slug__in=categories)
+        if item.status not in EDITABLE:
+            raise ValidationError({"status": "Only drafts and returned submissions can be changed."})
+        checked_revision(request, item)
+        action = request.data.get("action")
+        if set(request.data) != ({"revision", "action", "document"} if action == "save" else {"revision", "action"}):
+            raise ValidationError({"detail": "Invalid submission action fields."})
+        if action == "discard":
+            if "posts.delete_own_drafts" not in grants:
+                raise PermissionDenied("Discard drafts permission is required.")
+            # Keep attribution and audit, even when staff discards a draft.
+            item.status = "rejected"
+        else:
+            target = None
+            if item.target_post_id:
+                target = get_object_or_404(Post.objects.select_for_update().select_related("category"), pk=item.target_post_id)
+                permitted_target(target, staff, grants, categories)
+                if target_state(target) != item.base_token:
+                    raise ValidationError({"detail": "Original post changed. Start a fresh revision."})
+            elif "posts.create" not in grants and "posts.import" not in grants:
+                raise PermissionDenied("Content preparation permission is required.")
+            if action == "save":
+                category, writer = validate_document(request, request.data["document"], categories, target)
+                if category.slug != item.category_slug:
+                    raise ValidationError({"category": "Create a new submission to change category."})
+                item.document = request.data["document"]
+                item.title = writer.validated_data["title_en"]
+                item.slug = writer.validated_data["slug"]
+            elif action == "submit":
+                if "posts.submit" not in grants:
+                    raise PermissionDenied("Submit for review permission is required.")
+                validate_document(request, item.document, categories, target)
+                item.status = "pending_review"
+            else:
+                raise ValidationError({"action": "Unsupported action."})
+        item.revision += 1
+        item.save()
+        record(item, request, action)
+        return Response(row(item, True))
+
+
+class AdminStaffSubmissions(PrivateAdminView):
+    def get(self, request):
+        return listing(request, StaffSubmission.objects.all())
+
+
+def publish(request, item):
+    target = None
+    if item.target_post_id:
+        target = get_object_or_404(Post.objects.select_for_update().select_related("category"), pk=item.target_post_id)
+        if target_state(target) != item.base_token:
+            raise ValidationError({"detail": "Original post changed after submission. Request a fresh revision."})
+    category, writer = validate_document(request, item.document, [item.category_slug], target)
+    previous_status = target.status if target else ""
+    previous_path = public_post_path(target) if target else None
+    previous_google = google_indexing_snapshot(target) if target else None
+    parents = published_workflow_parent_ids(target) if target and is_public_workflow_post(target) else set()
+    now = timezone.now()
+    actor = str(request.user.id)
+    if target:
+        if target.status == Post.Status.PUBLISHED and not target.versions.filter(is_published=True).exists():
+            number = max(target.versions.values_list("version_number", flat=True), default=0) + 1
+            PostVersion.objects.create(post=target, version_number=number, payload=PostWriteSerializer(target).data,
+                                       created_by_auth_id=target.owner_auth_id, is_published=True,
+                                       published_at=target.published_at, published_by_auth_id=target.published_by_auth_id)
+        post = writer.save()
+    else:
+        post = writer.save(category=category, owner_auth_id=item.author_auth_id)
+    post.status = Post.Status.PUBLISHED
+    post.published_at = now
+    post.published_by_auth_id = actor
+    post.reviewed_at = now
+    post.reviewed_by_auth_id = actor
+    post.approved_at = now
+    post.approved_by_auth_id = item.reviewed_by_auth_id
+    post.review_note = item.review_note
+    post.save(update_fields=["status", "published_at", "published_by_auth_id", "reviewed_at", "reviewed_by_auth_id",
+                             "approved_at", "approved_by_auth_id", "review_note", "updated_at"])
+    number = max(post.versions.values_list("version_number", flat=True), default=0) + 1
+    post.versions.filter(is_published=True).update(is_published=False)
+    PostVersion.objects.create(post=post, version_number=number, payload=PostWriteSerializer(post).data,
+                               created_by_auth_id=item.author_auth_id, is_published=True,
+                               published_at=now, published_by_auth_id=actor)
+    PostStatusHistory.objects.create(post=post, previous_status=previous_status, new_status=Post.Status.PUBLISHED,
+                                     changed_by_auth_id=actor, note=f"Published approved staff submission {item.pk}.")
+    current = published_workflow_parent_ids(post) if is_public_workflow_post(post) else set()
+    propagate_parent_publication(parents | current, now)
+    queue_indexnow(post, previous_path, parents | current)
+    queue_google_indexing(post, previous_google)
+    return post
+
+
+class AdminStaffSubmissionDetail(PrivateAdminView):
+    def get(self, request, pk):
+        return Response(row(get_object_or_404(StaffSubmission, pk=pk), True))
+
+    def patch(self, request, pk):
+        try:
+            with transaction.atomic():
+                item = get_object_or_404(StaffSubmission.objects.select_for_update(), pk=pk)
+                checked_revision(request, item)
+                if set(request.data) - {"revision", "action", "note"}:
+                    raise ValidationError({"detail": "Invalid review fields."})
+                action = request.data.get("action")
+                note = request.data.get("note", "")
+                if not isinstance(note, str) or len(note) > 4000:
+                    raise ValidationError({"note": "Review note must be at most 4000 characters."})
+                transitions = {
+                    ("pending_review", "approve"): "approved",
+                    ("pending_review", "request_changes"): "changes_requested",
+                    ("pending_review", "reject"): "rejected",
+                    ("approved", "request_changes"): "changes_requested",
+                    ("approved", "publish"): "published",
+                }
+                next_status = transitions.get((item.status, action)) if isinstance(action, str) else None
+                if not next_status:
+                    raise ValidationError({"action": "Invalid review transition."})
+                if action in ("request_changes", "reject") and not note.strip():
+                    raise ValidationError({"note": "Provide feedback for the staff member."})
+                if action == "publish":
+                    post = publish(request, item)
+                    item.published_post_id = post.pk
+                else:
+                    item.reviewed_by_auth_id = str(request.user.id)
+                    item.review_note = note.strip()
+                item.status = next_status
+                item.revision += 1
+                item.save()
+                record(item, request, action, note.strip())
+                return Response(row(item, True))
+        except IntegrityError as exc:
+            raise ValidationError({"detail": "Publication conflicts with existing content. Review again."}) from exc

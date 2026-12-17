@@ -30,6 +30,14 @@ from .staff_management import (
     AdminStaffConfiguration,
     AdminStaffRegistry,
 )
+from .staff_submissions import (
+    AdminStaffSubmissionDetail,
+    AdminStaffSubmissions,
+    StaffRevisionSource,
+    StaffSubmissionDetail,
+    StaffSubmissionImport,
+    StaffSubmissions,
+)
 from .statistics_auth import AdminAuthAccountRecords
 from .statistics_records import AdminStatisticsRecords
 from .views import (
@@ -170,6 +178,12 @@ urlpatterns = [
     path("admin/post-listing/", AdminPostListing.as_view(), name="admin-post-listing"),
     path("staff/access/", StaffAccess.as_view(), name="staff-access"),
     path("staff/dashboard/", StaffDashboard.as_view(), name="staff-dashboard"),
+    path("staff/submissions/", StaffSubmissions.as_view(), name="staff-submissions"),
+    path("staff/submissions/import/", StaffSubmissionImport.as_view(), name="staff-submission-import"),
+    path("staff/submissions/<int:pk>/", StaffSubmissionDetail.as_view(), name="staff-submission-detail"),
+    path("staff/revision-source/<int:post_id>/", StaffRevisionSource.as_view(), name="staff-revision-source"),
+    path("admin/staff-submissions/", AdminStaffSubmissions.as_view(), name="admin-staff-submissions"),
+    path("admin/staff-submissions/<int:pk>/", AdminStaffSubmissionDetail.as_view(), name="admin-staff-submission-detail"),
     path("admin/staff/", AdminStaffRegistry.as_view(), name="admin-staff-registry"),
     path("admin/staff/accounts/", AdminStaffAccounts.as_view(), name="admin-staff-accounts"),
     path("admin/staff/activity/", AdminStaffActivity.as_view(), name="admin-staff-activity"),

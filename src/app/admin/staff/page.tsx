@@ -192,6 +192,7 @@ export default function StaffPage() {
           <div className="admin-top-actions staff-header-actions">
             <Link href="/admin" className="admin-secondary-button"><ArrowLeftIcon size={16} /><span>Back to dashboard</span></Link>
             <button type="button" className="admin-secondary-button" disabled={busy} onClick={() => setRevision(value => value + 1)}><RefreshIcon size={16} /><span>Refresh</span></button>
+            <Link href="/admin/staff/review" className="admin-secondary-button">Review Queue</Link>
             <button type="button" className="admin-primary-button" disabled={busy || !data} onClick={() => openEditor()}><PlusIcon size={16} /> Add Staff</button>
           </div>
         </header>

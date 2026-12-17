@@ -1,0 +1,156 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { useAuth } from "shivanya-auth";
+import { API_URL } from "../portal/category/CategoryGrid";
+import { adminFetch } from "../../app/admin/admin-utils";
+import "../../styles/legacy/app/admin/admin.css";
+import "../../styles/legacy/app/staff/staff-submissions.css";
+
+type Entry = { id: number; author_auth_id: string; title: string; slug: string; category: string; status: string; revision: number; target_post_id: number | null; published_post_id: number | null; review_note: string; document?: unknown; events?: { actor_auth_id: string; action: string; revision: number; note: string; created_at: string }[] };
+type Listing = { rows: Entry[]; total: number; page_size: number; counts: Record<string, number> };
+type Config = { configured_permissions: string[]; categories: string[] };
+const statuses = ["all", "draft", "pending_review", "changes_requested", "approved", "rejected", "published"];
+const label = (value: string) => value.replaceAll("_", " ").replaceAll("-", " ");
+const message = (error: unknown) => error instanceof Error ? error.message : "Request failed.";
+
+async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const response = await adminFetch(API_URL + "/" + path, init);
+  const data = await response.json().catch(() => null);
+  if (!response.ok || data === null) throw new Error(data ? JSON.stringify(data, null, 2) : "Request failed (" + response.status + ")");
+  return data as T;
+}
+function json(method: string, body: unknown): RequestInit {
+  return { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) };
+}
+
+export default function StaffSubmissionsPanel({ admin = false }: { admin?: boolean }) {
+  const { user, loading, isAuthenticated } = useAuth();
+  if (loading) return <main className="admin-page"><div className="admin-shell">Loading workspace…</div></main>;
+  if (!isAuthenticated || !user || (admin && !user.roles?.includes("admin"))) return <main className="admin-page"><div className="admin-shell">Access unavailable. <Link href="/">Website</Link></div></main>;
+  return <Workspace key={String(user.id)} admin={admin} />;
+}
+
+function Workspace({ admin }: { admin: boolean }) {
+  const endpoint = admin ? "admin/staff-submissions/" : "staff/submissions/";
+  const [config, setConfig] = useState<Config | null>(null);
+  const [listing, setListing] = useState<Listing | null>(null);
+  const [page, setPage] = useState(1);
+  const [filter, setFilter] = useState(admin ? "pending_review" : "all");
+  const [revision, refresh] = useState(0);
+  const [selected, setSelected] = useState<Entry | null>(null);
+  const [draft, setDraft] = useState("");
+  const [note, setNote] = useState("");
+  const [target, setTarget] = useState<number | null>(null);
+  const [mode, setMode] = useState<"detail" | "new" | "import" | null>(null);
+  const [error, setError] = useState("");
+  const [formError, setFormError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState("");
+  const [file, setFile] = useState<File | null>(null);
+  const lock = useRef(false);
+  const initialized = useRef(false);
+  const dialog = useRef<HTMLDialogElement>(null);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    async function load() {
+      try {
+        const grants = admin ? null : await request<Config>("staff/dashboard/", { signal: controller.signal });
+        const data = await request<Listing>(endpoint + "?page=" + page + "&status=" + filter, { signal: controller.signal });
+        if (controller.signal.aborted) return;
+        setConfig(grants); setListing(data); setError("");
+        if (!initialized.current && grants) {
+          initialized.current = true;
+          const params = new URLSearchParams(window.location.search);
+          const id = Number(params.get("target"));
+          if (id > 0 && Number.isSafeInteger(id)) {
+            const source = await request<unknown>("staff/revision-source/" + id + "/", { signal: controller.signal });
+            if (!controller.signal.aborted) {
+              setTarget(id); setDraft(JSON.stringify(source, null, 2)); setMode("new"); dialog.current?.showModal();
+            }
+          } else if (params.has("new") && grants.configured_permissions.includes("posts.create")) {
+            setTarget(null); setDraft(JSON.stringify({ schema_version: "1.0", category: grants.categories[0] ?? "", post: { title_en: "", slug: "" } }, null, 2)); setMode("new"); dialog.current?.showModal();
+          } else if (params.has("import") && grants.configured_permissions.includes("posts.import")) {
+            setMode("import"); dialog.current?.showModal();
+          }
+        }
+      } catch (failure) {
+        if (!controller.signal.aborted) { setListing(null); setConfig(null); setError(message(failure)); }
+      }
+    }
+    void load();
+    return () => controller.abort();
+  }, [admin, endpoint, page, filter, revision]);
+
+  function start(kind: "new" | "import") {
+    setSelected(null); setTarget(null); setFile(null); setNote(""); setFormError("");
+    setDraft(JSON.stringify({ schema_version: "1.0", category: config?.categories[0] ?? "", post: { title_en: "", slug: "", title_mr: "", title_hi: "" } }, null, 2));
+    setMode(kind); dialog.current?.showModal();
+  }
+  async function open(id: number) {
+    if (lock.current) return;
+    lock.current = true; setBusy(true); setError("");
+    try {
+      const data = await request<Entry>(endpoint + id + "/");
+      setSelected(data); setDraft(JSON.stringify(data.document, null, 2)); setNote(""); setFormError(""); setMode("detail"); dialog.current?.showModal();
+    } catch (failure) { setError(message(failure)); }
+    finally { lock.current = false; setBusy(false); }
+  }
+  async function act(action: string) {
+    if (lock.current) return;
+    lock.current = true; setBusy(true); setFormError(""); setNotice("");
+    try {
+      if (mode === "new") {
+        await request(endpoint, json("POST", { document: JSON.parse(draft), ...(target ? { target_post_id: target } : {}) }));
+      } else if (mode === "import") {
+        if (!file) throw new Error("Select JSON or ZIP.");
+        if (file.name.toLowerCase().endsWith(".zip")) {
+          const form = new FormData(); form.append("archive", file);
+          await request(endpoint + "import/", { method: "POST", body: form });
+        } else {
+          await request(endpoint + "import/", json("POST", JSON.parse(await file.text())));
+        }
+      } else if (selected) {
+        const body = { revision: selected.revision, action, ...(admin ? { note } : action === "save" ? { document: JSON.parse(draft) } : {}) };
+        await request(endpoint + selected.id + "/", json("PATCH", body));
+      }
+      setNotice(action === "publish" ? "Approved submission published." : "Submission saved / updated.");
+      dialog.current?.close(); refresh(value => value + 1);
+    } catch (failure) { setFormError(message(failure)); }
+    finally { lock.current = false; setBusy(false); }
+  }
+
+  const canEdit = !admin && selected && ["draft", "changes_requested"].includes(selected.status);
+  const canSubmit = config?.configured_permissions.includes("posts.submit");
+  return <main className="admin-page staff-submissions"><div className="admin-shell">
+    <header className="admin-topbar"><div><span className="admin-eyebrow">SHIVANYAMS</span><h1>{admin ? "Staff Review Queue" : "My Submissions"}</h1><p>{admin ? "Review the exact proposal before approving and publishing." : "Private drafts and review feedback. Nothing publishes without admin approval."}</p></div><div className="admin-top-actions"><Link href={admin ? "/admin/staff" : "/staff"} className="admin-secondary-button">Back</Link><button className="admin-secondary-button" type="button" onClick={() => refresh(value => value + 1)}>Refresh</button></div></header>
+    {notice && <p role="status">{notice}</p>}{error && <pre className="admin-error" role="alert">{error}</pre>}
+    {listing && <section className="admin-post-panel">
+      <div className="submission-toolbar">
+        <select aria-label="Submission status" value={filter} onChange={event => { setFilter(event.target.value); setPage(1); }}>{statuses.map(value => <option key={value} value={value}>{label(value)}{value !== "all" ? " (" + (listing.counts[value] ?? 0) + ")" : ""}</option>)}</select>
+        {!admin && config?.configured_permissions.includes("posts.create") && <button type="button" className="admin-primary-button" onClick={() => start("new")}>Add New Post</button>}
+        {!admin && config?.configured_permissions.includes("posts.import") && <button type="button" className="admin-secondary-button" onClick={() => start("import")}>Import Post</button>}
+      </div>
+      {listing.rows.length === 0 ? <div className="admin-empty">No submissions found.</div> : <div className="admin-table-wrap"><table className="admin-post-table"><thead><tr><th>Post</th><th>Category</th><th>Status</th><th>Action</th></tr></thead><tbody>{listing.rows.map(item => <tr key={item.id}><td><strong>{item.title}</strong><small>{item.target_post_id ? "Revision" : "New post"}{admin ? " · " + item.author_auth_id : ""}</small></td><td>{label(item.category)}</td><td>{label(item.status)}</td><td><button className="admin-secondary-button" disabled={busy} type="button" onClick={() => void open(item.id)}>View</button></td></tr>)}</tbody></table></div>}
+      <div className="admin-table-footer"><span>{listing.total} submissions</span><div className="admin-pagination"><button type="button" disabled={page <= 1} onClick={() => setPage(value => value - 1)}>Previous</button><span>Page {page}</span><button type="button" disabled={page * listing.page_size >= listing.total} onClick={() => setPage(value => value + 1)}>Next</button></div></div>
+    </section>}
+    <dialog ref={dialog} className="submission-dialog" onCancel={event => { if (lock.current) event.preventDefault(); }} aria-labelledby="submission-heading">
+      <header><h2 id="submission-heading">{mode === "import" ? "Import JSON / ZIP" : mode === "new" ? target ? "Propose revision" : "Add New Post" : selected?.title}</h2><button type="button" className="admin-secondary-button" disabled={busy} onClick={() => dialog.current?.close()}>Close</button></header>
+      <div className="submission-body">
+        {selected && mode === "detail" && <><p>Status: <strong>{label(selected.status)}</strong> · Revision {selected.revision}</p>{selected.review_note && <p>Review feedback: {selected.review_note}</p>}</>}
+        {mode === "import" ? <label>JSON or ZIP file<input type="file" accept=".json,.zip" disabled={busy} onChange={event => setFile(event.target.files?.[0] ?? null)} /></label> : <label>Complete multilingual SHIVANYAMS JSON<textarea rows={18} spellCheck={false} disabled={busy} readOnly={mode === "detail" && !canEdit} value={draft} onChange={event => setDraft(event.target.value)} /></label>}
+        {admin && selected && ["pending_review", "approved"].includes(selected.status) && <label>Administrator feedback<textarea rows={3} maxLength={4000} value={note} disabled={busy} onChange={event => setNote(event.target.value)} /></label>}
+        {selected?.events?.length && mode === "detail" ? <details><summary>Review history</summary>{selected.events.map((event, index) => <p key={index}>{label(event.action)} · v{event.revision} · {event.actor_auth_id} · {new Date(event.created_at).toLocaleString()} {event.note}</p>)}</details> : null}
+        {formError && <pre className="admin-error" role="alert">{formError}</pre>}
+      </div>
+      <footer>
+        {(mode === "new" || mode === "import") && <button className="admin-primary-button" type="button" disabled={busy || (mode === "import" && !file)} onClick={() => void act("create")}>Save private draft{mode === "import" ? "s" : ""}</button>}
+        {mode === "detail" && canEdit && <><button className="admin-secondary-button" type="button" disabled={busy} onClick={() => void act("save")}>Save draft</button>{canSubmit && <button className="admin-primary-button" type="button" disabled={busy || draft !== JSON.stringify(selected?.document, null, 2)} onClick={() => void act("submit")}>Submit for review</button>}{config?.configured_permissions.includes("posts.delete_own_drafts") && <button className="admin-secondary-button" type="button" disabled={busy} onClick={() => { if (window.confirm("Discard this draft? History will be preserved.")) void act("discard"); }}>Discard</button>}</>}
+        {mode === "detail" && admin && selected?.status === "pending_review" && <><button className="admin-secondary-button" type="button" disabled={busy || !note.trim()} onClick={() => void act("request_changes")}>Request changes</button><button className="admin-secondary-button" type="button" disabled={busy || !note.trim()} onClick={() => void act("reject")}>Reject</button><button className="admin-primary-button" type="button" disabled={busy} onClick={() => void act("approve")}>Approve</button></>}
+        {mode === "detail" && admin && selected?.status === "approved" && <><button className="admin-secondary-button" type="button" disabled={busy || !note.trim()} onClick={() => void act("request_changes")}>Request changes</button><button className="admin-primary-button" type="button" disabled={busy} onClick={() => { if (window.confirm("Publish this approved submission to the public website?")) void act("publish"); }}>Publish</button></>}
+      </footer>
+    </dialog>
+  </div></main>;
+}

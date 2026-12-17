@@ -2386,3 +2386,32 @@ class PortalStaffAudit(models.Model):
     before = models.JSONField(default=dict)
     after = models.JSONField(default=dict)
     created_at = models.DateTimeField(auto_now_add=True)
+
+
+class StaffSubmission(TimestampedModel):
+    """Private proposal; external identity and target IDs never cascade."""
+
+    author_auth_id = models.CharField(max_length=128, db_index=True)
+    target_post_id = models.PositiveBigIntegerField(null=True, blank=True)
+    published_post_id = models.PositiveBigIntegerField(null=True, blank=True)
+    category_slug = models.CharField(max_length=160)
+    title = models.CharField(max_length=240)
+    slug = models.CharField(max_length=280)
+    document = models.JSONField(default=dict)
+    base_token = models.CharField(max_length=64, blank=True)
+    status = models.CharField(max_length=24, default="draft", db_index=True)
+    revision = models.PositiveIntegerField(default=1)
+    review_note = models.TextField(blank=True)
+    reviewed_by_auth_id = models.CharField(max_length=128, blank=True)
+
+
+class StaffSubmissionEvent(models.Model):
+    """Append-only transition record with the exact submitted document."""
+
+    submission = models.ForeignKey(StaffSubmission, on_delete=models.PROTECT, related_name="events")
+    actor_auth_id = models.CharField(max_length=128)
+    action = models.CharField(max_length=24)
+    revision = models.PositiveIntegerField()
+    note = models.TextField(blank=True)
+    document = models.JSONField(default=dict)
+    created_at = models.DateTimeField(auto_now_add=True)

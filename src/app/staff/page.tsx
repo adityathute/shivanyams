@@ -85,11 +85,11 @@ function Workspace({ accountId }: { accountId: string }) {
         <section className="admin-post-panel staff-workspace-message"><h2>Staff access unavailable</h2><p>Your account does not have an active, verified staff configuration. Contact your administrator if you need access.</p></section> : current.error ?
         <div className="admin-error" role="alert">{current.error} <button type="button" className="admin-secondary-button" onClick={reset}>Reset and retry</button></div> : data && <>
           <div className="staff-workspace-action-grid">
-            {data.configured_permissions.includes("posts.create") && <button type="button" className="admin-primary-button" disabled title="Available after review and approval is implemented"><PlusIcon size={16} /> Add New Post</button>}
-            {data.configured_permissions.includes("posts.import") && <button type="button" className="admin-secondary-button" disabled title="Available after review and approval is implemented"><UploadIcon size={16} /> Import Post</button>}
+            {data.configured_permissions.includes("posts.create") && <Link href="/staff/submissions?new=1" className="admin-primary-button"><PlusIcon size={16} /> Add New Post</Link>}
+            {data.configured_permissions.includes("posts.import") && <Link href="/staff/submissions?import=1" className="admin-secondary-button"><UploadIcon size={16} /> Import Post</Link>}
             {data.configured_permissions.includes("content_hub.access") && <button type="button" className="admin-secondary-button" disabled title="Staff Content Hub access is not enabled"><FolderOpenIcon size={16} /> Content Hub</button>}
           </div>
-          <p className="staff-workspace-note">Read-only workspace. Assigned editing and import actions will be enabled after review and approval safeguards are complete. Publishing remains administrator-only.</p>
+          <p className="staff-workspace-note">All new content and revisions are private submissions. Only administrators can approve and publish. <Link href="/staff/submissions">My submissions and review feedback</Link></p>
           <section className="staff-workspace-metrics" aria-label="My post statistics">
             {metrics.map(([name, value]) => <div key={value}><span>{name}</span><strong>{data.counts[value] ?? 0}</strong></div>)}
           </section>
@@ -105,8 +105,8 @@ function Workspace({ accountId }: { accountId: string }) {
             </div>
             {data.rows.length === 0 ? <div className="admin-empty">No posts match your current filters and category permissions.</div> :
               <div className="admin-table-wrap staff-workspace-table" role="region" aria-label="My posts" tabIndex={0}>
-                <table className="admin-post-table"><thead><tr><th scope="col">Post</th><th scope="col">Category</th><th scope="col">Status</th><th scope="col">Last changed</th></tr></thead>
-                  <tbody>{data.rows.map(row => <tr key={row.id}><td><strong>{row.title_en}</strong><small>/{row.slug}</small></td><td>{label(row.category__slug)}</td><td><span className="staff-workspace-status" data-status={row.status}>{label(row.status)}</span>{!row.is_active && <small>Inactive</small>}</td><td>{new Date(row.updated_at).toLocaleString()}</td></tr>)}</tbody>
+                <table className="admin-post-table"><thead><tr><th scope="col">Post</th><th scope="col">Category</th><th scope="col">Status</th><th scope="col">Last changed</th><th scope="col">Revision</th></tr></thead>
+                  <tbody>{data.rows.map(row => <tr key={row.id}><td><strong>{row.title_en}</strong><small>/{row.slug}</small></td><td>{label(row.category__slug)}</td><td><span className="staff-workspace-status" data-status={row.status}>{label(row.status)}</span>{!row.is_active && <small>Inactive</small>}</td><td>{new Date(row.updated_at).toLocaleString()}</td><td>{data.configured_permissions.includes("posts.edit_own") && <Link className="admin-secondary-button" href={"/staff/submissions?target=" + row.id}>Propose edit</Link>}</td></tr>)}</tbody>
                 </table>
               </div>}
             <div className="admin-table-footer"><span>{data.total ? Math.min(data.total, (page - 1) * data.page_size + 1) + "–" + Math.min(data.total, page * data.page_size) : "0"} of {data.total} posts</span><div className="admin-pagination"><button type="button" disabled={page <= 1} onClick={() => setPage(value => value - 1)}>Previous</button><span>Page {page} of {last}</span><button type="button" disabled={page >= last} onClick={() => setPage(value => value + 1)}>Next</button></div></div>

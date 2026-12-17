@@ -67,3 +67,33 @@ class StaffWelcomeTests(APITestCase):
             self.login(identity, **changes)
             self.assertEqual(self.acknowledge().status_code, 403)
         self.assertIsNone(PortalStaff.objects.get(pk="first").welcome_completed_at)
+
+    def test_shared_site_access_reports_welcome_without_dashboard_visit(self):
+        self.login()
+        endpoint = reverse("staff-access")
+        response = self.client.get(endpoint)
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("no-store", response["Cache-Control"])
+        self.assertEqual(response.data, {
+            "available": True, "welcome_pending": True, "display_name": "First Staff",
+        })
+        self.assertIsNone(PortalStaff.objects.get(pk="first").welcome_completed_at)
+        self.assertEqual(self.acknowledge().status_code, 200)
+        self.assertFalse(self.client.get(endpoint).data["welcome_pending"])
+        self.assertFalse(self.pending())
+
+    def test_shared_site_access_does_not_reveal_ineligible_staff_welcome(self):
+        endpoint = reverse("staff-access")
+        self.assertIn(self.client.get(endpoint).status_code, (401, 403))
+        for identity, changes in (("unknown", {}), ("first", {"roles": ["admin"]}),
+                                  ("first", {"email_verified": False}),
+                                  ("first", {"is_deletion_scheduled": True})):
+            self.login(identity, **changes)
+            self.assertEqual(self.client.get(endpoint).data, {
+                "available": False, "welcome_pending": False,
+            })
+        self.login()
+        PortalStaff.objects.filter(pk="first").update(is_active=False)
+        self.assertEqual(self.client.get(endpoint).data, {
+            "available": False, "welcome_pending": False,
+        })

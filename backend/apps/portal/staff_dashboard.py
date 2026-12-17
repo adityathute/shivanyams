@@ -55,7 +55,15 @@ class PrivateStaffView(APIView):
 
 class StaffAccess(PrivateStaffView):
     def get(self, request):
-        return Response({"available": current_staff(request) is not None})
+        access = current_staff(request)
+        if access is None:
+            return Response({"available": False, "welcome_pending": False})
+        staff = access[0]
+        return Response({
+            "available": True,
+            "welcome_pending": staff.welcome_completed_at is None,
+            "display_name": staff.display_name,
+        })
 
 
 class StaffWelcome(PrivateStaffView):

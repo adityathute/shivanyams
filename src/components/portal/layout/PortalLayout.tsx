@@ -26,6 +26,7 @@ import { GoogleAnalytics } from "../../analytics/GoogleAnalytics";
 import { PortalActivityTracker } from "../../analytics/PortalActivityTracker";
 import SiteMobileFooter from "./footer/SiteMobileFooter";
 import { PortalHeader } from "./header/PortalHeader";
+import StaffWelcome from "../../staff/StaffWelcome";
 import { getPortalNavigation } from "./sidebar/PortalSidebar";
 import { PortalDataProvider, usePortalData, type PortalData } from "../data/portal-data";
 import { getPortalApiUrl } from "../category/CategoryGrid";
@@ -49,9 +50,12 @@ function PortalShell({ children }: { children: ReactNode }) {
   const router = useRouter();
   const { user, loading, isAuthenticated, refreshUser, client } = useAuth();
   const staffAccountId = !loading && isAuthenticated && user?.id != null && user.roles?.includes("admin") !== true ? String(user.id) : null;
-  const [staffAccess, setStaffAccess] = useState<{ accountId: string; available: boolean } | null>(null);
+  const [staffAccess, setStaffAccess] = useState<{ accountId: string; available: boolean; welcomePending: boolean; name: string } | null>(null);
+  const [staffAccessRevision, setStaffAccessRevision] = useState(0);
+  // A successful acknowledgement must also win over any earlier in-flight access response.
+  const completedWelcomes = useRef(new Set<string>());
 
-  // Server-verified navigation only; guests and administrators need no staff lookup.
+  // One shared access and onboarding check for all website routes.
   useEffect(() => {
     if (staffAccountId === null) return;
     let controller: AbortController | null = null;
@@ -62,17 +66,22 @@ function PortalShell({ children }: { children: ReactNode }) {
       void authenticatedFetch(getPortalApiUrl("staff/access/"), { signal: request.signal, cache: "no-store" })
         .then(async response => response.ok ? response.json() : null)
         .then(result => {
-          if (!request.signal.aborted) setStaffAccess({ accountId: staffAccountId, available: result?.available === true });
+          if (!request.signal.aborted) setStaffAccess({
+            accountId: staffAccountId,
+            available: result?.available === true,
+            welcomePending: result?.available === true && result?.welcome_pending === true && !completedWelcomes.current.has(staffAccountId),
+            name: typeof result?.display_name === "string" ? result.display_name : "",
+          });
         })
         .catch(() => {
-          if (!request.signal.aborted) setStaffAccess({ accountId: staffAccountId, available: false });
+          if (!request.signal.aborted) setStaffAccess({ accountId: staffAccountId, available: false, welcomePending: false, name: "" });
         });
     };
     check();
     const timer = window.setInterval(() => { if (document.visibilityState === "visible") check(); }, 60000);
     window.addEventListener("focus", check);
     return () => { controller?.abort(); window.clearInterval(timer); window.removeEventListener("focus", check); };
-  }, [staffAccountId]);
+  }, [staffAccountId, pathname, staffAccessRevision]);
   const disabledFeature = getDisabledFeatureForPath(pathname || "");
   const { data } = usePortalData();
   // Render the original bar during SSR too, before the first client effects can run.
@@ -357,8 +366,8 @@ function PortalShell({ children }: { children: ReactNode }) {
     return () => main.removeEventListener("scroll", onScroll);
   }, []);
 
-  const navigation = getPortalNavigation(language, loading ? null : user,
-    staffAccountId !== null && staffAccess?.accountId === staffAccountId && staffAccess.available);
+  const verifiedStaff = staffAccountId !== null && staffAccess?.accountId === staffAccountId && staffAccess.available ? staffAccess : null;
+  const navigation = getPortalNavigation(language, loading ? null : user, verifiedStaff !== null);
 
   return (
     <DashboardShell
@@ -379,6 +388,17 @@ function PortalShell({ children }: { children: ReactNode }) {
       contentPadding={0}
     >
       {disabledFeature ? null : children}
+      {verifiedStaff?.welcomePending && !disabledFeature && (
+        <StaffWelcome
+          key={verifiedStaff.accountId}
+          name={verifiedStaff.name}
+          onComplete={() => {
+            completedWelcomes.current.add(verifiedStaff.accountId);
+            setStaffAccess(current => current?.accountId === verifiedStaff.accountId ? { ...current, welcomePending: false } : current);
+          }}
+          onAccessLost={() => setStaffAccessRevision(value => value + 1)}
+        />
+      )}
     </DashboardShell>
   );
 }

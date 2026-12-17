@@ -5,14 +5,13 @@ import Link from "next/link";
 import { useAuth } from "shivanya-auth";
 import { ArrowLeftIcon, FolderOpenIcon, PlusIcon, RefreshIcon, SearchIcon, UploadIcon } from "shivanya-ui";
 import { AdminLoadingSkeleton } from "../../components/admin/AdminLoadingSkeleton";
-import StaffWelcome from "../../components/staff/StaffWelcome";
 import { API_URL } from "../../components/portal/category/CategoryGrid";
 import { adminFetch } from "../admin/admin-utils";
 import "../../styles/legacy/app/admin/admin.css";
 import "../../styles/legacy/app/staff/staff-dashboard.css";
 
 type PostRow = { id: number; title_en: string; slug: string; category__slug: string; status: string; is_active: boolean; updated_at: string };
-type Dashboard = { display_name: string; welcome_pending: boolean; configured_permissions: string[]; categories: string[]; feature_access_enabled: false; submission_workflow_enabled: boolean; counts: Record<string, number>; submission_counts: Record<string, number>; total: number; page: number; page_size: number; rows: PostRow[] };
+type Dashboard = { display_name: string; configured_permissions: string[]; categories: string[]; feature_access_enabled: false; submission_workflow_enabled: boolean; counts: Record<string, number>; submission_counts: Record<string, number>; total: number; page: number; page_size: number; rows: PostRow[] };
 type Result = { key: string; data: Dashboard | null; denied: boolean; error: string };
 
 const STATUS_OPTIONS = ["all", "draft", "pending_review", "changes_requested", "approved", "published", "rejected", "archived"];
@@ -37,7 +36,6 @@ function Workspace({ accountId }: { accountId: string }) {
   const [category, setCategory] = useState("all");
   const [status, setStatus] = useState("all");
   const [result, setResult] = useState<Result | null>(null);
-  const [welcomeCompleted, setWelcomeCompleted] = useState(false);
   const query = new URLSearchParams({ page: String(page), q: submittedSearch, category, status }).toString();
   const key = accountId + ":" + query + ":" + revision;
 
@@ -115,8 +113,5 @@ function Workspace({ accountId }: { accountId: string }) {
           </section>
         </>}
     </div>
-    {!welcomeCompleted && result?.data?.welcome_pending === true && (
-      <StaffWelcome name={result.data.display_name} onComplete={() => setWelcomeCompleted(true)} onAccessLost={() => setRevision(value => value + 1)} />
-    )}
   </main>;
 }

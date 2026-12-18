@@ -32,7 +32,11 @@ from .post_transfer import (
     PostTransferImport,
 )
 from .preview_posts import AdminPreviewPosts, StaffPreviewPosts
-from .seo_corrections import SeoCorrectionCreate, SeoCorrectionPreview, SeoCorrectionQueue
+from .seo_corrections import (
+    SeoCorrectionCreate,
+    SeoCorrectionPreview,
+    SeoCorrectionQueue,
+)
 from .seo_metrics import AdminSeoMetrics
 from .staff_dashboard import StaffAccess, StaffDashboard, StaffWelcome
 from .staff_management import (

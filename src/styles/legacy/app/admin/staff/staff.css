@@ -91,3 +91,10 @@
 .staff-admin .staff-role-field { display:grid; gap:6px; margin-top:14px; font-size:12px; font-weight:700; }
 .staff-admin .staff-role-field select { width:100%; min-height:40px; box-sizing:border-box; padding:8px 10px; border:1px solid #dbe4f0; border-radius:7px; background:var(--shivanya-color-surface,#fff); color:inherit; font:inherit; }
 .staff-admin .staff-role-badge { display:inline-flex; align-items:center; padding:4px 8px; border:1px solid #dbe4f0; border-radius:6px; font-size:11px; white-space:normal; }
+
+/* Staff registry actions: align SDK icons with text without changing panel layout. */
+.staff-admin :is(.staff-tabs,.staff-pagination,.staff-directory-pagination) button { display:inline-flex; align-items:center; justify-content:center; gap:6px; }
+.staff-admin :is(.staff-tabs,.staff-pagination,.staff-directory-pagination,.staff-row-actions,.staff-editor-footer) svg { flex:0 0 auto; display:block; }
+.staff-admin .staff-tabs button { min-width:0; }
+.staff-admin .staff-tabs button span { min-width:0; overflow-wrap:anywhere; }
+@media(max-width:380px){.staff-admin .staff-tabs button { gap:4px; padding-inline:4px; }}

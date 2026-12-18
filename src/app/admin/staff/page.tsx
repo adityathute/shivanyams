@@ -6,7 +6,7 @@ import Link from "next/link";
 import { AdminNotificationCount, useAdminNotificationCounts } from "../../../components/admin/AdminNotificationCount";
 import { useRouter } from "next/navigation";
 import { useAuth } from "shivanya-auth";
-import { ArrowLeftIcon, PlusIcon, RefreshIcon, UsersIcon, StocksIcon, FolderOpenIcon, HistoryIcon } from "shivanya-ui";
+import { ArrowLeftIcon, PlusIcon, RefreshIcon, UsersIcon, StocksIcon, FolderOpenIcon, HistoryIcon, ClipboardIcon, EditIcon, FileTextIcon, ChevronLeftIcon, ChevronRightIcon, CheckIcon } from "shivanya-ui";
 import { AdminLoadingSkeleton } from "../../../components/admin/AdminLoadingSkeleton";
 import { API_URL } from "../../../components/portal/category/CategoryGrid";
 import { adminFetch } from "../admin-utils";
@@ -84,9 +84,9 @@ function Pagination({ page, total, size = 15, onPage }: { page: number; total: n
   return <div className="admin-table-footer staff-pagination">
     <span>{total === 0 ? "0" : Math.min(total, (page - 1) * size + 1) + "–" + Math.min(total, page * size)} of {total}</span>
     <div className="admin-pagination">
-      <button type="button" disabled={page <= 1} onClick={() => onPage(page - 1)}>Previous</button>
+      <button type="button" disabled={page <= 1} onClick={() => onPage(page - 1)}><ChevronLeftIcon size={14}/><span>Previous</span></button>
       <span>Page {page} of {last}</span>
-      <button type="button" disabled={page >= last} onClick={() => onPage(page + 1)}>Next</button>
+      <button type="button" disabled={page >= last} onClick={() => onPage(page + 1)}><span>Next</span><ChevronRightIcon size={14}/></button>
     </div>
   </div>;
 }
@@ -115,9 +115,9 @@ function AccountPicker({ target, page, revision, onPage, selected, onSelect, ena
         <span><strong>{identityLabel(row.display_name, row.auth_user_id)}</strong><small>{row.email}</small></span>
       </label>)}
       <div className="staff-directory-pagination">
-        <button type="button" className="admin-secondary-button" disabled={page === 1} onClick={() => onPage(page - 1)}>Previous</button>
+        <button type="button" className="admin-secondary-button" disabled={page === 1} onClick={() => onPage(page - 1)}><ChevronLeftIcon size={14}/><span>Previous</span></button>
         <span>Directory page {page}</span>
-        <button type="button" className="admin-secondary-button" disabled={!data.has_next} onClick={() => onPage(page + 1)}>Next</button>
+        <button type="button" className="admin-secondary-button" disabled={!data.has_next} onClick={() => onPage(page + 1)}><span>Next</span><ChevronRightIcon size={14}/></button>
       </div>
     </>}
   </section>;
@@ -206,9 +206,9 @@ export default function StaffPage() {
           <div className="admin-top-actions staff-header-actions">
             <Link href="/admin" className="admin-secondary-button"><ArrowLeftIcon size={16} /><span>Back to dashboard</span></Link>
             <button type="button" className="admin-secondary-button" disabled={busy} onClick={() => setRevision(value => value + 1)}><RefreshIcon size={16} /><span>Refresh</span></button>
-            <Link href="/admin/staff/review" className="admin-secondary-button">Review Queue <AdminNotificationCount count={notificationCounts.staff} label="pending reviews"/></Link>
+            <Link href="/admin/staff/review" className="admin-secondary-button"><ClipboardIcon size={16}/><span>Review Queue</span><AdminNotificationCount count={notificationCounts.staff} label="pending reviews"/></Link>
             <Link href="/admin/staff/statistics" className="admin-secondary-button"><StocksIcon size={16}/><span>Statistics</span></Link>
-            <button type="button" className="admin-primary-button" disabled={busy || !data} onClick={() => openEditor()}><PlusIcon size={16} /> Add Staff</button>
+            <button type="button" className="admin-primary-button" disabled={busy || !data} onClick={() => openEditor()}><PlusIcon size={16}/><span>Add Staff</span></button>
           </div>
         </header>
         <div className="staff-metrics">
@@ -218,7 +218,7 @@ export default function StaffPage() {
         {notice && <p className="staff-notice" role="status">{notice}</p>}
         <section className="admin-post-panel staff-content-panel">
           <nav className="staff-tabs" aria-label="Staff management sections">
-            {TABS.map(item => <button type="button" key={item} aria-pressed={tab === item} onClick={() => { setTab(item); if (item === "Post creators") setCreator(null); if (item === "Activity") { setActivityFilter(null); setActivityPage(1); } }}>{item}</button>)}
+            {TABS.map(item => <button type="button" key={item} aria-pressed={tab === item} onClick={() => { setTab(item); if (item === "Post creators") setCreator(null); if (item === "Activity") { setActivityFilter(null); setActivityPage(1); } }}>{item==="Staff"?<UsersIcon size={16}/>:item==="Post creators"?<FileTextIcon size={16}/>:<HistoryIcon size={16}/>}<span>{item}</span></button>)}
           </nav>
           {tab === "Staff" && <>
             <div className="admin-panel-heading"><div><h2 className="staff-panel-title"><UsersIcon size={18} /> Staff members</h2><p>Manage existing accounts. Deactivation never deletes posts.</p></div></div>
@@ -227,19 +227,19 @@ export default function StaffPage() {
               {data.rows.length === 0 ? <div className="admin-empty">No staff on this page. Add an existing verified Auth account to get started.</div> :
                 <div className="admin-table-wrap staff-table-wrap" role="region" aria-label="Staff members" tabIndex={0}><table className="admin-post-table staff-table">
                   <thead><tr>{["Staff member", "Role", "Configuration", "Permissions", "Categories", "Created posts", "Actions"].map(value => <th key={value} scope="col">{value}</th>)}</tr></thead>
-                  <tbody>{data.rows.map(row => <tr key={row.auth_user_id}><td><strong>{identityLabel(row.display_name, row.auth_user_id)}</strong><small>{row.auth_user_id}</small></td><td><span className="staff-role-badge">{data.roles?.find(role => role.value === row.role)?.label || "Custom"}</span></td><td><span className="staff-status" data-active={row.is_active}>{row.is_active ? "Configured active" : "Inactive"}</span></td><td><strong>{row.permissions.length}</strong><small>{row.permissions.filter(value => data.implemented_permissions.includes(value)).length} implemented</small></td><td>{row.categories.length} / {data.categories.length}</td><td>{row.created_posts.toLocaleString("en-IN")}</td><td><div className="staff-row-actions"><button type="button" className="admin-secondary-button" onClick={() => openEditor(row)}>Manage</button><button type="button" className="admin-secondary-button" onClick={() => viewPosts(row.auth_user_id, row.display_name)}><FolderOpenIcon size={14}/><span>Posts</span></button><button type="button" className="admin-secondary-button" onClick={() => viewActivity(row.auth_user_id)}><HistoryIcon size={14}/><span>Activity</span></button><Link className="admin-secondary-button" href={"/admin/staff/statistics?auth_user_id=" + encodeURIComponent(row.auth_user_id)}>Statistics</Link></div></td></tr>)}</tbody>
+                  <tbody>{data.rows.map(row => <tr key={row.auth_user_id}><td><strong>{identityLabel(row.display_name, row.auth_user_id)}</strong><small>{row.auth_user_id}</small></td><td><span className="staff-role-badge">{data.roles?.find(role => role.value === row.role)?.label || "Custom"}</span></td><td><span className="staff-status" data-active={row.is_active}>{row.is_active ? "Configured active" : "Inactive"}</span></td><td><strong>{row.permissions.length}</strong><small>{row.permissions.filter(value => data.implemented_permissions.includes(value)).length} implemented</small></td><td>{row.categories.length} / {data.categories.length}</td><td>{row.created_posts.toLocaleString("en-IN")}</td><td><div className="staff-row-actions"><button type="button" className="admin-secondary-button" onClick={() => openEditor(row)}><EditIcon size={14}/><span>Manage</span></button><button type="button" className="admin-secondary-button" onClick={() => viewPosts(row.auth_user_id, row.display_name)}><FolderOpenIcon size={14}/><span>Posts</span></button><button type="button" className="admin-secondary-button" onClick={() => viewActivity(row.auth_user_id)}><HistoryIcon size={14}/><span>Activity</span></button><Link className="admin-secondary-button" href={"/admin/staff/statistics?auth_user_id=" + encodeURIComponent(row.auth_user_id)}><StocksIcon size={14}/><span>Statistics</span></Link></div></td></tr>)}</tbody>
                 </table></div>}
               <Pagination page={data.page} total={data.total} onPage={setStaffPage} />
             </>}
           </>}
           {tab === "Post creators" && <>
-            <div className="admin-panel-heading"><div><h2>{creator ? identityLabel(creator.name, creator.id) : "Post creators"}</h2><p>{creator ? "Posts attributed to this original owner." : "Includes existing administrator posts and historical account IDs."}</p></div>{creator && <button type="button" className="admin-secondary-button" onClick={() => setCreator(null)}><ArrowLeftIcon size={16} /> All creators</button>}</div>
+            <div className="admin-panel-heading"><div><h2>{creator ? identityLabel(creator.name, creator.id) : "Post creators"}</h2><p>{creator ? "Posts attributed to this original owner." : "Includes existing administrator posts and historical account IDs."}</p></div>{creator && <button type="button" className="admin-secondary-button" onClick={() => setCreator(null)}><ArrowLeftIcon size={16}/><span>All creators</span></button>}</div>
             {creator ? <>
               <LoadingState loading={posts.loading} error={posts.error} />
               {posts.data && <>
                 {posts.data.rows.length === 0 ? <div className="admin-empty">No attributed posts on this page.</div> :
                   <div className="admin-table-wrap staff-table-wrap" role="region" aria-label="Creator posts" tabIndex={0}><table className="admin-post-table staff-table"><thead><tr>{["Post", "Category", "Status", "Created", "Action"].map(value => <th key={value} scope="col">{value}</th>)}</tr></thead><tbody>
-                    {posts.data.rows.map(row => <tr key={row.id}><td><strong>{row.title_en}</strong><small>/{row.slug}</small></td><td>{label(row.category__slug)}</td><td>{label(row.status)}{!row.is_active && " · Inactive"}</td><td>{dateLabel(row.created_at)}</td><td><Link className="admin-secondary-button" href={"/admin/edit-post/" + encodeURIComponent(row.category__slug) + "/" + encodeURIComponent(row.slug)}>View / edit</Link></td></tr>)}
+                    {posts.data.rows.map(row => <tr key={row.id}><td><strong>{row.title_en}</strong><small>/{row.slug}</small></td><td>{label(row.category__slug)}</td><td>{label(row.status)}{!row.is_active && " · Inactive"}</td><td>{dateLabel(row.created_at)}</td><td><Link className="admin-secondary-button" href={"/admin/edit-post/" + encodeURIComponent(row.category__slug) + "/" + encodeURIComponent(row.slug)}><EditIcon size={14}/><span>View / edit</span></Link></td></tr>)}
                   </tbody></table></div>}
                 <Pagination page={posts.data.page} total={posts.data.total} onPage={setPostPage} />
               </>}
@@ -248,14 +248,14 @@ export default function StaffPage() {
               {creators.data && <>
                 {creators.data.rows.length === 0 ? <div className="admin-empty">No creator records on this page.</div> :
                   <div className="admin-table-wrap staff-table-wrap" role="region" aria-label="Post creators" tabIndex={0}><table className="admin-post-table staff-table"><thead><tr>{["Creator", "Registry", "Created posts", "Action"].map(value => <th key={value} scope="col">{value}</th>)}</tr></thead><tbody>
-                    {creators.data.rows.map(row => <tr key={row.owner_auth_id}><td><strong>{identityLabel(row.display_name, row.owner_auth_id)}</strong><small>{row.owner_auth_id || "No recorded ID"}</small></td><td>{row.staff_registered ? "Registered staff" : "Historical / other account"}</td><td>{row.total}</td><td><button className="admin-secondary-button" type="button" onClick={() => viewPosts(row.owner_auth_id, row.display_name)}>View posts</button></td></tr>)}
+                    {creators.data.rows.map(row => <tr key={row.owner_auth_id}><td><strong>{identityLabel(row.display_name, row.owner_auth_id)}</strong><small>{row.owner_auth_id || "No recorded ID"}</small></td><td>{row.staff_registered ? "Registered staff" : "Historical / other account"}</td><td>{row.total}</td><td><button className="admin-secondary-button" type="button" onClick={() => viewPosts(row.owner_auth_id, row.display_name)}><FolderOpenIcon size={14}/><span>View posts</span></button></td></tr>)}
                   </tbody></table></div>}
                 <Pagination page={creators.data.page} total={creators.data.total} onPage={setCreatorPage} />
               </>}
             </>}
           </>}
           {tab === "Activity" && <>
-            <div className="admin-panel-heading"><div><h2>Permission activity</h2><p>{activityFilter ? "Showing one staff member." : "Administrator registration and configuration history."}</p></div>{activityFilter && <button type="button" className="admin-secondary-button" onClick={() => { setActivityFilter(null); setActivityPage(1); }}>All activity</button>}</div>
+            <div className="admin-panel-heading"><div><h2>Permission activity</h2><p>{activityFilter ? "Showing one staff member." : "Administrator registration and configuration history."}</p></div>{activityFilter && <button type="button" className="admin-secondary-button" onClick={() => { setActivityFilter(null); setActivityPage(1); }}><ArrowLeftIcon size={16}/><span>All activity</span></button>}</div>
             <LoadingState loading={activity.loading} error={activity.error} />
             {activity.data && <>
               {activity.data.rows.length === 0 ? <div className="admin-empty">No configuration activity on this page.</div> :
@@ -283,7 +283,7 @@ export default function StaffPage() {
             </fieldset>
             {mutationError && <div className="admin-error" role="alert">{mutationError}</div>}
           </div>
-          <footer className="staff-editor-footer"><button type="button" className="admin-secondary-button" disabled={busy} onClick={closeEditor}>Cancel</button><button type="button" className="admin-primary-button" disabled={busy || !mode || (mode === "add" ? !account : !member || (draft.is_active && account?.auth_user_id !== member.auth_user_id))} onClick={() => void save()}>{busy ? "Saving…" : mode === "add" ? "Add inactive staff" : "Save permissions"}</button></footer>
+          <footer className="staff-editor-footer"><button type="button" className="admin-secondary-button" disabled={busy} onClick={closeEditor}>Cancel</button><button type="button" className="admin-primary-button" disabled={busy || !mode || (mode === "add" ? !account : !member || (draft.is_active && account?.auth_user_id !== member.auth_user_id))} onClick={() => void save()}>{mode==="add"?<PlusIcon size={16}/>:<CheckIcon size={16}/>}<span>{busy ? "Saving…" : mode === "add" ? "Add inactive staff" : "Save permissions"}</span></button></footer>
         </dialog>
       </div>
     </main>

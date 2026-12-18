@@ -29,7 +29,7 @@ function SeoDashboard() {
   return <div className="seo-dashboard-layout">
     <header className="admin-topbar">
       <div><span className="admin-eyebrow">SHIVANYAMS SEO MANAGEMENT</span><h1>Website SEO</h1><p>Read-only evidence-based website audit. Scores are advisory, not Google ranking scores.</p></div>
-      <div className="admin-top-actions"><Link className="admin-secondary-button" href="/admin"><ArrowLeftIcon size={16}/> Back to dashboard</Link><button type="button" className="admin-primary-button" onClick={() => void run()} disabled={busy}><RefreshIcon size={16}/> {busy ? "Auditing…" : "Run website audit"}</button>{busy && <button type="button" className="admin-secondary-button" onClick={() => controller.current?.abort()}>Cancel</button>}</div>
+      <div className="admin-top-actions seo-header-actions" data-busy={busy}><Link className="admin-secondary-button" href="/admin"><ArrowLeftIcon size={16} decorative/><span>Back to dashboard</span></Link><button type="button" className="admin-primary-button" onClick={() => void run()} disabled={busy}><RefreshIcon size={16} decorative/><span>{busy ? "Auditing…" : "Run website audit"}</span></button>{busy && <button type="button" className="admin-secondary-button seo-cancel-audit" onClick={() => controller.current?.abort()}>Cancel</button>}</div>
     </header>
     <section className="admin-post-panel seo-website-panel">
       <div className="admin-panel-heading"><div><h2>Website audit overview</h2><p>Technical, content and indexing evidence from sampled public pages.</p></div></div>

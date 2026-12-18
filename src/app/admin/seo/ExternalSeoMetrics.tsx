@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { RefreshIcon, AlertCircleIcon } from "shivanya-ui";
 import { API_URL } from "../../../components/portal/category/CategoryGrid";
 import { adminFetch } from "../admin-utils";
 
@@ -57,9 +58,9 @@ export function ExternalSeoMetrics({onField}: {onField?: (payload: Payload) => v
       const metrics = value?.metrics;
       const dateLabel = (date?: {year:number; month:number; day:number}) => date ? [date.year, date.month, date.day].join("-") : "Unknown";
       return <div className="seo-external-card" key={service.id}>
-        <div className="admin-panel-heading"><h3>{service.title}</h3><button type="button" className="admin-secondary-button" disabled={busy[service.id]} onClick={() => void load(service.id)}>{busy[service.id] ? "Loading…" : "Load measurement"}</button></div>
+        <div className="seo-metric-card-heading"><h3>{service.title}</h3><button type="button" className="admin-secondary-button seo-metric-load" disabled={busy[service.id]} onClick={() => void load(service.id)}><RefreshIcon size={15} decorative/><span>{busy[service.id] ? "Loading…" : "Load measurement"}</span></button></div>
         <p>{service.description}</p>
-        {!value ? <p>Not loaded.</p> : !value.available ? <div className="seo-metric-unavailable" role="status"><strong>Measurement unavailable</strong><p>{value.reason || "Unavailable."}</p>{value.reason?.includes("SEO_METRICS_SITE_URL")&&<small>Set SEO_METRICS_SITE_URL=https://www.shivanyams.com in the backend environment, then restart Django.</small>}</div> : <>
+        {!value ? <p className="seo-metric-not-loaded">Not loaded.</p> : !value.available ? <div className="seo-metric-unavailable" role="status"><div className="seo-metric-state"><AlertCircleIcon size={15} decorative/><strong>Measurement unavailable</strong></div><p>{value.reason || "Unavailable."}</p>{value.reason?.includes("SEO_METRICS_SITE_URL")&&<small>Set SEO_METRICS_SITE_URL=https://www.shivanyams.com in the backend environment, then restart Django.</small>}</div> : <>
           {service.id === "search-console" && <><p>{value.property} · {value.start} to {value.end} (Pacific time)</p><p>Clicks: {display(metrics?.clicks)} · Impressions: {display(metrics?.impressions)} · CTR: {display(metrics?.ctr == null ? null : metrics.ctr * 100, "%")} · Average position: {display(metrics?.position)}</p></>}
           {service.id === "inspection" && <><p>{value.url}</p><dl>{Object.entries(value.result || {}).map(([key, val]) => <div key={key}><dt>{key}</dt><dd>{val || "Not available"}</dd></div>)}</dl></>}
           {service.id === "crux" && <><p>{value.origin} · Mobile · {dateLabel(value.period?.firstDate)} to {dateLabel(value.period?.lastDate)}</p><p>LCP: {display(metrics?.lcp_ms, " ms")} · INP: {display(metrics?.inp_ms, " ms")} · CLS: {display(metrics?.cls)} · TTFB: {display(metrics?.ttfb_ms, " ms")}</p></>}
@@ -68,7 +69,7 @@ export function ExternalSeoMetrics({onField}: {onField?: (payload: Payload) => v
         </>}
       </div>;
     })}</div>
-    <p><a href="https://search.google.com/search-console" target="_blank" rel="noopener noreferrer">Open Google Search Console</a> · <a href="https://pagespeed.web.dev/" target="_blank" rel="noopener noreferrer">Open PageSpeed Insights</a></p>
-    <p>Sitewide indexed/non-indexed URL totals, rich-result errors, GA4 organic visitors, backlink reports and SEO history need separate verified data sources; these measurements do not supply them.</p>
+    <div className="seo-metric-links"><a className="admin-secondary-button" href="https://search.google.com/search-console" target="_blank" rel="noopener noreferrer">Open Google Search Console</a><a className="admin-secondary-button" href="https://pagespeed.web.dev/" target="_blank" rel="noopener noreferrer">Open PageSpeed Insights</a></div>
+    <p className="seo-metric-limitations">Sitewide indexed/non-indexed URL totals, rich-result errors, GA4 organic visitors, backlink reports and SEO history need separate verified data sources; these measurements do not supply them.</p>
   </section>;
 }

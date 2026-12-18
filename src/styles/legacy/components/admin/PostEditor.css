@@ -2124,7 +2124,7 @@ padding-right: 24px;
 
 
 .post-editor-version-preview { display: grid; width: 100%; gap: 3px; padding: 7px 0; border: 0; background: transparent; text-align: left; color: inherit; font: inherit; cursor: pointer; }
-.post-editor-version-preview:hover b { color: #2563eb; text-decoration: underline; }
+.post-editor-version-preview:hover b { color: #075be8; text-decoration: none; }
 .post-editor-version-preview span { color: #64748b; }
 .post-editor-version-preview time { color: #94a3b8; font-size: 10px; }
 .admin-version-preview-banner { position: relative; z-index: 5; display: flex; align-items: center; justify-content: center; gap: 14px; padding: 10px 16px; border-bottom: 1px solid #dbe3ed; background: #eff6ff; color: #1e40af; font-size: 13px; font-weight: 700; }
@@ -2590,8 +2590,8 @@ padding-right: 24px;
 .post-editor-version-history li { padding: 2px 0; }
 .post-editor-version-history .post-editor-version-preview { grid-template-columns: minmax(0, 1fr) auto; gap: 3px 8px; padding: 7px 8px; border-radius: 6px; }
 .post-editor-version-preview > span, .post-editor-version-preview > time { grid-column: 1 / -1; letter-spacing: 0; text-transform: none; overflow-wrap: anywhere; }
-.post-editor-version-preview:hover, .post-editor-version-preview:focus-visible { background: var(--shivanya-color-border, #e8edf4); }
-.post-editor-version-history[open] > summary { border-color: currentColor; }
+
+
 @media (max-width: 650px) {
         .post-editor-history-controls { width: 100%; }
   .post-editor-version-history { max-width: 100%; }
@@ -2622,4 +2622,70 @@ padding-right: 24px;
   .post-editor-history-controls > .post-editor-version-history > summary { display: flex; width: 100%; box-sizing: border-box; }
   .post-editor-history-controls > .post-editor-preview-action, .post-editor-history-controls > .post-editor-version-history > summary { min-height: 40px; font-size: 11px; padding: 5px 6px; }
   .post-editor-history-controls > .post-editor-version-history ol { left: 0; right: auto; box-sizing: border-box; width: min(280px, calc(100vw - 64px)); }
+}
+
+/* Shared editor toolbar: white surfaces and consistent interactive states. */
+.post-editor-header-actions .post-editor-preview-action,
+.post-editor-header-actions .post-editor-version-history > summary {
+  background: var(--surface, #fff);
+  color: #132642;
+  border: 1px solid #dbe4f0;
+  border-radius: 7px;
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, box-shadow 150ms ease;
+}
+.post-editor-header-actions .post-editor-preview-action:not(:disabled):hover,
+.post-editor-header-actions .post-editor-version-history > summary:hover,
+.post-editor-header-actions .post-editor-version-history[open] > summary {
+  background: #eff6ff;
+  border-color: #93b9f4;
+  color: #075be8;
+}
+.post-editor-header-actions .post-editor-preview-action:not(:disabled):active,
+.post-editor-header-actions .post-editor-version-history > summary:active {
+  background: #e2edff;
+}
+.post-editor-header-actions .post-editor-preview-action:focus-visible,
+.post-editor-header-actions .post-editor-version-history > summary:focus-visible,
+.post-editor-version-history .post-editor-version-preview:focus-visible {
+  outline: 2px solid #075be8;
+  outline-offset: 2px;
+}
+.post-editor-header-actions .post-editor-version-history > summary > svg,
+.post-editor-header-actions .post-editor-preview-action > svg { flex-shrink: 0; }
+.post-editor-version-history ol {
+  background: var(--surface, #fff);
+  border: 1px solid #dbe4f0;
+  border-radius: 9px;
+  padding: 6px;
+  box-sizing: border-box;
+  box-shadow: 0 8px 24px #1326421a;
+  scrollbar-width: thin;
+  scroll-padding: 6px;
+}
+.post-editor-version-history .post-editor-version-preview {
+  color: #132642;
+  background: transparent;
+  border: 1px solid transparent;
+  box-sizing: border-box;
+  gap: 3px 8px;
+  padding: 8px;
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+}
+.post-editor-version-history .post-editor-version-preview > b { font-size: 12px; line-height: 1.4; }
+.post-editor-version-history .post-editor-version-preview > span { font-size: 11px; font-weight: 500; line-height: 1.4; color: #64748b; }
+.post-editor-version-history .post-editor-version-preview > time { font-size: 10px; color: #64748b; }
+.post-editor-version-history .post-editor-version-preview > svg { color: #64748b; align-self: center; }
+.post-editor-version-history .post-editor-version-preview:not(:disabled):hover,
+.post-editor-version-history .post-editor-version-preview:not(:disabled):focus-visible {
+  background: #eff6ff;
+  border-color: #c5dcfc;
+  color: #075be8;
+}
+.post-editor-version-history .post-editor-version-preview:not(:disabled):hover > svg,
+.post-editor-version-history .post-editor-version-preview:not(:disabled):focus-visible > svg { color: #075be8; }
+.post-editor-version-history .post-editor-version-preview:disabled { opacity: .55; cursor: not-allowed; }
+@media (prefers-reduced-motion: reduce) {
+  .post-editor-header-actions .post-editor-preview-action,
+  .post-editor-header-actions .post-editor-version-history > summary,
+  .post-editor-version-history .post-editor-version-preview { transition: none; }
 }

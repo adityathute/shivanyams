@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { authenticatedFetch, subscribePortalDataChanges } from "../../lib/authenticated-fetch";
 import { getPortalApiUrl } from "../portal/category/CategoryGrid";
 
-export type AdminNotificationCounts = Partial<Record<"contact"|"comments"|"questions"|"reports"|"content"|"staff"|"achievements"|"achievement_website"|"achievement_team"|"achievement_personal", number>>;
+export type AdminNotificationCounts = Partial<Record<"seo"|"contact"|"comments"|"questions"|"reports"|"content"|"staff"|"achievements"|"achievement_website"|"achievement_team"|"achievement_personal", number>>;
 
 export function useAdminNotificationCounts(account: string | null) {
   const [snapshot,setSnapshot]=useState<{account:string;counts:AdminNotificationCounts}|null>(null);

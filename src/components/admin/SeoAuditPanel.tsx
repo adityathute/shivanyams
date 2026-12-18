@@ -1,6 +1,6 @@
 "use client";
-import { useState } from "react";
-import { Input, Select } from "shivanya-ui";
+import { useState, type ReactNode } from "react";
+import { SearchIcon, Select } from "shivanya-ui";
 
 export type AuditStatus = "passed"|"warning"|"failed"|"critical"|"not verified"|"not applicable";
 export type SeoAuditRow = {id:string;label:string;group:string;weight:number;status:AuditStatus;detail:string};
@@ -31,7 +31,7 @@ export function SeoAuditSummary({score,coverage,rows}:{score:number|null;coverag
   </div>;
 }
 
-export function SeoAuditChecks({rows,initialFilter="improve"}:{rows:SeoAuditRow[];initialFilter?:string}){
+export function SeoAuditChecks({rows,initialFilter="improve",renderEdit}:{rows:SeoAuditRow[];initialFilter?:string;renderEdit?:(row:SeoAuditRow)=>ReactNode}){
   const [filter,setFilter]=useState(initialFilter);
   const [group,setGroup]=useState("all");
   const [query,setQuery]=useState("");
@@ -43,12 +43,12 @@ export function SeoAuditChecks({rows,initialFilter="improve"}:{rows:SeoAuditRow[
     </div>
     <div className="seo-audit-filters">
       <div className="seo-audit-tabs" aria-label="Audit status filters">{[{key:"all",label:"All checks"},{key:"improve",label:"Improve ("+rows.filter(row=>needsWork(row.status)).length+")"},{key:"passed",label:"Passed"},{key:"not verified",label:"Unverified"}].map(tab=><button type="button" key={tab.key} aria-pressed={filter===tab.key} onClick={()=>setFilter(tab.key)}>{tab.label}</button>)}</div>
-      <div className="seo-audit-search"><Input type="search" size="sm" fullWidth placeholder="Search checks…" aria-label="Search audit checks" value={query} onChange={event=>setQuery(event.target.value)}/><Select size="sm" fullWidth aria-label="Audit category" value={group} onChange={event=>setGroup(event.target.value)} options={[{value:"all",label:"All categories"},...groups.map(value=>({value,label:value}))]}/></div>
+      <div className="seo-audit-search"><div className="portal-topbar-search seo-audit-search-box" role="search"><SearchIcon size={17} aria-hidden="true"/><input placeholder="Search checks…" aria-label="Search audit checks" value={query} onChange={event=>setQuery(event.target.value)}/></div><Select size="sm" fullWidth aria-label="Audit category" value={group} onChange={event=>setGroup(event.target.value)} options={[{value:"all",label:"All categories"},...groups.map(value=>({value,label:value}))]}/></div>
     </div>
     <div className="seo-audit-results">
       {visible.length===0?<p className="admin-empty">No checks match these filters.</p>:visible.map(row=><article className="seo-audit-check" key={row.id}>
         <div className="seo-audit-check-head"><div><small>{row.group} · Weight {Number(row.weight.toFixed(2))}</small><h4>{row.label}</h4></div><span className="seo-audit-status" data-status={row.status}>{titles[row.status]}</span></div>
-        <p>{row.detail}</p>
+        <p>{row.detail}</p>{renderEdit?.(row)}
       </article>)}
     </div>
   </div>;

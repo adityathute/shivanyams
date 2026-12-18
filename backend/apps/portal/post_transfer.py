@@ -331,21 +331,36 @@ class PostTransferContract(APIView):
     permission_classes = [IsPortalAdmin]  # noqa: RUF012 - DRF class policy
 
     def get(self, request, kind):
-        schema = contract(kind)
-        instructions = (
-            "# SHIVANYAMS Post Import v1.0\n"
-            "Use the downloaded category JSON schema as the contract and the template as a field inventory. "
-            "Omit unknown optional fields and unused nested objects; do not invent facts or fill missing dates with guesses. "
-            "Write accurate English, Marathi and Hindi translations. Use ISO dates, HTTP(S) URLs and plain text. "
-            "Use a unique English slug. Tags are meta_keywords, focus keyword first. "
-            "Related posts must reference existing published category and slug, never database IDs. "
-            "Tool instructions belong in tool_details.configuration.instructions. "
-            "For videos, set video_details.upload_date to the verified original publication date (YYYY-MM-DD), or null if unknown. Never use the portal post date as a substitute. "
-            "Do not include status, ownership, analytics or database IDs (guide section IDs are allowed). "
-            "Return one valid JSON file, maximum 2 MB. Import creates or updates draft revisions. Bulk import accepts up to 100 posts in a JSON array or ZIP of JSON files. Use existing category and slug for updates. Publish linked parents before children. "
-            "The template is an inventory, not a publishable example; remove unused optional fields before upload.\n"
-        )
-        return Response({"schema": schema, "template": template(kind), "instructions": instructions})
+        return import_contract_response(request, kind)
+
+
+def import_contract_response(request, kind):
+    schema = contract(kind)
+    instructions = (
+        "# SHIVANYAMS Post Import v1.0\n"
+        "Use the downloaded category JSON schema as the contract and the template as a field inventory. "
+        "Omit unknown optional fields and unused nested objects; do not invent facts or fill missing dates with guesses. "
+        "Write accurate English, Marathi and Hindi translations. Use ISO dates, HTTP(S) URLs and plain text. "
+        "Use a unique English slug. Tags are meta_keywords, focus keyword first. "
+        "Related posts must reference existing published category and slug, never database IDs. "
+        "Tool instructions belong in tool_details.configuration.instructions. "
+        "For videos, set video_details.upload_date to the verified original publication date (YYYY-MM-DD), or null if unknown. Never use the portal post date as a substitute. "
+        "Do not include status, ownership, analytics or database IDs (guide section IDs are allowed). "
+        "Return one valid JSON file, maximum 2 MB. Import creates or updates draft revisions. Bulk import accepts up to 100 posts in a JSON array or ZIP of JSON files. Use existing category and slug for updates. Publish linked parents before children. "
+        "The template is an inventory, not a publishable example; remove unused optional fields before upload.\n"
+    )
+    data = {"schema": schema, "template": template(kind), "instructions": instructions}
+    if request.query_params.get("download") != "zip":
+        return Response(data)
+    output = BytesIO()
+    with ZipFile(output, "w", compression=ZIP_DEFLATED) as archive:
+        archive.writestr("category-template.json", json.dumps(data["template"], cls=DjangoJSONEncoder, ensure_ascii=False, indent=2))
+        archive.writestr("json-schema.json", json.dumps(schema, ensure_ascii=False, indent=2))
+        archive.writestr("AI-INSTRUCTIONS.md", instructions)
+    response = HttpResponse(output.getvalue(), content_type="application/zip")
+    response["Content-Disposition"] = f'attachment; filename="shivanyams-{kind}-import-kit.zip"'
+    response["Cache-Control"] = "private, no-store"
+    return response
 
 
 def read_import_archive(upload):

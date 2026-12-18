@@ -198,3 +198,27 @@ class StaffSecurityTests(APITestCase):
         self.assertFalse(self.client.get(endpoint).data["rows"][0]["can_edit"])
         PortalStaff.objects.filter(pk="staff").update(categories=[])
         self.assertEqual(self.client.get(endpoint).data["rows"], [])
+
+
+    def test_staff_import_kit_and_validation(self):
+        self.login()
+        response = self.client.get(reverse("staff-post-contract", args=["jobs"]), {"download": "zip"})
+        self.assertEqual(response.status_code, 200)
+        from io import BytesIO
+        from zipfile import ZipFile
+        with ZipFile(BytesIO(response.content)) as archive:
+            self.assertEqual(set(archive.namelist()), {"category-template.json", "json-schema.json", "AI-INSTRUCTIONS.md"})
+        endpoint = reverse("staff-submission-import")
+        response = self.client.post(endpoint, self.document(), format="json", HTTP_X_VALIDATE_IMPORT="1")
+        self.assertEqual(response.status_code, 200, response.data)
+        self.assertFalse(StaffSubmission.objects.exists())
+        item = self.create()
+        document = self.document()
+        document["post"]["title_en"] = "Imported change"
+        checked = self.act(item, "validate_import", document=document)
+        self.assertEqual(checked.status_code, 200, checked.data)
+        self.assertEqual(StaffSubmission.objects.get(pk=item["id"]).title, "Proposal")
+        result = self.act(item, "import", document=document)
+        self.assertEqual(result.status_code, 200, result.data)
+        self.assertEqual(result.data["content_version"], item["content_version"])
+        self.assertEqual(StaffSubmission.objects.count(), 1)

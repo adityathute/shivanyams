@@ -4,7 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "shivanya-auth";
-import { GridIcon, BadgeIcon, ClipboardIcon, TagIcon, MailIcon, MessagesIcon, QuestionMarkCircleIcon, ReportIcon, GlobeIcon, HistoryIcon, ConfirmDialog, CloseIcon, Dropdown, DropdownContent, DropdownItem, DropdownTrigger, FilterIcon, FolderOpenIcon, PlusIcon, RefreshIcon, SearchIcon, Select, StocksIcon, UploadIcon } from "shivanya-ui";
+import { ImportPostButton } from "../../components/admin/PostTransfer";
+import { GridIcon, BadgeIcon, ClipboardIcon, TagIcon, MailIcon, MessagesIcon, QuestionMarkCircleIcon, ReportIcon, GlobeIcon, HistoryIcon, ConfirmDialog, CloseIcon, Dropdown, DropdownContent, DropdownItem, DropdownTrigger, FilterIcon, FolderOpenIcon, PlusIcon, RefreshIcon, SearchIcon, Select, StocksIcon } from "shivanya-ui";
 import { previewHref, readDashboardState, rememberDashboardPosition, restoreDashboardPosition } from "../../lib/preview-navigation";
 import { staffDashboardActions, staffFirstName, staffGreeting } from "../../lib/staff-dashboard-actions";
 import { StaffCategoryBadge, StaffStatusBadge, staffDate, staffLabel as label } from "../../components/staff/StaffPostBadges";
@@ -183,7 +184,7 @@ function Workspace({ accountId }: { accountId: string }) {
           </Dropdown>
           <Link href={actions.statistics.href} className="admin-secondary-button admin-statistics-action"><StocksIcon size={16}/><span>Statistics</span></Link>
           {(actions.create || actions.import) && <span className="admin-dashboard-desktop-break" aria-hidden="true"/>}
-          {actions.import && <Link href="/staff/submissions?import=1" className="admin-secondary-button staff-import-action"><UploadIcon size={16}/><span>Import Post</span></Link>}
+          {actions.import && <ImportPostButton staff initialCategory={data.categories[0]??"jobs"} allowedCategories={data.categories} />}
           {actions.create && <Link href={previewHref("/staff/editor",dashboardBack)} onClick={()=>rememberDashboardPosition(dashboardBack)} className="admin-primary-button admin-dashboard-add-post"><PlusIcon size={16}/><span>Add New Post</span></Link>}
         </div>}
       </header>

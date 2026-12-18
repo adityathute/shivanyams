@@ -41,7 +41,7 @@ from .post_transfer import (
     prepare,
     project,
     read_import_archive,
-    template,
+    import_contract_response,
 )
 from .public_content import public_post_filter
 from .revision_merge import compare_fields
@@ -309,6 +309,7 @@ class StaffSubmissionImport(PrivateStaffView):
     def post(self, request):
         staff, _, categories = access(request, "posts.import")
         upload = request.FILES.get("archive")
+        validate_only = request.headers.get("X-Validate-Import") == "1"
         data = read_import_archive(upload) if upload is not None else request.data
         documents = data if isinstance(data, list) else [data]
         if (not documents or len(documents) > 100
@@ -323,7 +324,9 @@ class StaffSubmissionImport(PrivateStaffView):
                 raise ValidationError({"slug": "Duplicate slug in batch."})
             seen.add(key)
             rows.append(row(item))
-        return Response({"count": len(rows), "rows": rows}, status=201)
+        if validate_only:
+            transaction.set_rollback(True)
+        return Response({"count": len(rows), "rows": rows}, status=200 if validate_only else 201)
 
 
 
@@ -423,7 +426,7 @@ class StaffPostContract(PrivateStaffView):
             "posts.create", "posts.import", "posts.edit_own", "posts.edit_others",
         )):
             raise PermissionDenied("Editor permission is required.")
-        return Response({"schema": contract(kind), "template": template(kind)})
+        return import_contract_response(request, kind)
 
 
 class StaffRevisionTargets(PrivateStaffView):
@@ -652,6 +655,13 @@ class StaffSubmissionDetail(PrivateStaffView):
                                  author_auth_id=staff.auth_user_id, category_slug__in=categories)
         checked_revision(request, item)
         action = request.data.get("action")
+        validate_import = action == "validate_import"
+        if action in ("import", "validate_import"):
+            if "posts.import" not in grants:
+                raise PermissionDenied("Import permission is required.")
+            if set(request.data) != {"revision", "action", "document"}:
+                raise ValidationError({"detail": "Provide one JSON document."})
+            action = "save"
         if item.status in ("published", "rejected") or (item.status == "approved" and action != "rebase") or item.events.filter(action="discard").exists():
             raise ValidationError({"status": "This submission cannot be changed."})
         if action == "rebase":
@@ -696,6 +706,8 @@ class StaffSubmissionDetail(PrivateStaffView):
                 category, writer = validate_document(request, document, categories, target)
                 if category.slug != item.category_slug:
                     raise ValidationError({"category": "Create a new submission to change category."})
+                if validate_import:
+                    return Response({"id": item.pk, "title": writer.validated_data["title_en"], "slug": writer.validated_data["slug"], "category": category.slug, "revision": item.revision})
                 # Identical saves are not content revisions or workflow events.
                 if item.document == document:
                     return Response(row(item, True))

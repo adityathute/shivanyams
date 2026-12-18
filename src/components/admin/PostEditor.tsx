@@ -17,7 +17,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import { useRouter } from "next/navigation";
 import { previewHref, safeDashboardReturn } from "../../lib/preview-navigation";
 import { schemeGovernmentLabels, schemeCategoryLabels, schemeStatusLabels, schemeModeLabels, schemeTextFields } from "../scheme/scheme-copy";
-import { Checkbox, EyeIcon, HistoryIcon, Input, ChevronDownIcon, ChevronUpIcon, SearchIcon, Select, Skeleton, DownloadIcon, UploadIcon, Textarea as SDKTextarea } from "shivanya-ui";
+import { Checkbox, EyeIcon, HistoryIcon, Input, ChevronDownIcon, ChevronUpIcon, SearchIcon, Select, Skeleton, DownloadIcon, Textarea as SDKTextarea } from "shivanya-ui";
 import { guideSectionTypes, type GuideSection, type GuideSectionType, type GuideText, type GuideSectionItem } from "../portal/data/portal-data";
 import { emptyInstructionText, isUtility, readToolInstructions, titles, toolTypes, type ToolInstructions } from "../tools/utilities";
 import { ToolIcon } from "../tools/icons";
@@ -2536,16 +2536,6 @@ export default function PostEditor({
     finally{saveInFlightRef.current=false;setSaving(false);}
   }
 
-  async function openStaffImport() {
-    if(!staffEditor?.canImport || saveInFlightRef.current) return;
-    saveInFlightRef.current=true;setSaving(true);setNotice("");
-    try{
-      if(hasUnsavedChanges) await persistPost();
-      router.push("/staff/submissions?import=1");
-    }catch(error){setNotice(error instanceof Error?error.message:"Save the current draft before importing.");}
-    finally{saveInFlightRef.current=false;setSaving(false);}
-  }
-
   async function submitStaffReview() {
     if(!staffEditor?.canSubmit || saveInFlightRef.current) return;
     if(!window.confirm("Save the current private draft and submit it for administrator review? Editing will be locked until it is withdrawn or returned.")) return;
@@ -4337,7 +4327,7 @@ export default function PostEditor({
           </fieldset>
           <div className="post-editor-actions post-editor-actions-draft">
             <div className="post-editor-transfer-actions">
-              {staffEditor?.canImport && <button type="button" className="admin-secondary-button admin-post-import-trigger" disabled={saving||autosaveBusy} onClick={()=>void openStaffImport()}><UploadIcon size={16} decorative/><span>Import JSON / ZIP</span></button>}
+              {staffEditor?.canImport && <ImportPostButton key={"staff-import-"+(staffDraftId??kind.api)} staff staffDraft={staffDraftId&&staffRevisionRef.current!==undefined?{id:staffDraftId,revision:staffRevisionRef.current,category:kind.api}:undefined} initialCategory={kind.api} singleCreate allowedCategories={staffEditor.categories} disabled={saving||autosaveBusy||hasUnsavedChanges||Boolean(staffEditor.targetId&&!staffDraftId)} />}
               {!staffMode && <ImportPostButton key={renderedPostId || kind.api} target={renderedPostId ? { id: renderedPostId, category: kind.api } : undefined} initialCategory={kind.api} singleCreate={!renderedPostId} disabled={Boolean((editing && !renderedPostId) || hasUnsavedChanges || autosaveBusy || autosaveState === "saving" || saving)} />}
             </div>
             <div className="post-editor-action-buttons">

@@ -115,10 +115,12 @@ function download(name: string, content: unknown, type = "application/json") {
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-export function ImportPostButton({ target, initialCategory = "jobs", disabled = false, singleCreate = false }: { target?: { id: number; category: string }; initialCategory?: string; disabled?: boolean; singleCreate?: boolean } = {}) {
+export function ImportPostButton({ target, initialCategory = "jobs", disabled = false, singleCreate = false, staff = false, staffDraft, allowedCategories, onImported }: { target?: { id: number; category: string }; initialCategory?: string; disabled?: boolean; singleCreate?: boolean; staff?: boolean; staffDraft?: {id:number;revision:number;category:string}; allowedCategories?: string[]; onImported?: (id:number)=>void } = {}) {
   const router = useRouter();
   const dialog = useRef<HTMLDialogElement>(null);
-  const [category, setCategory] = useState(target?.category || initialCategory);
+  const [category, setCategory] = useState(staffDraft?.category || target?.category || initialCategory);
+  const selectedCategory=staffDraft?.category || target?.category || (singleCreate ? initialCategory : category);
+  const inside=Boolean(target || singleCreate || staffDraft);
   const [files, setFiles] = useState<File[]>([]);
   const [mode, setMode] = useState(target ? "update" : "create");
   const importMode = target ? "update&target_id=" + encodeURIComponent(String(target.id)) : singleCreate ? "create" : mode;
@@ -146,15 +148,40 @@ export function ImportPostButton({ target, initialCategory = "jobs", disabled = 
   const [pendingAction, setPendingAction] = useState<string | null>(null);
   const [error, setError] = useState("");
 
-  async function run(action: "schema" | "template" | "instructions" | "validate" | "import") {
+  async function run(action: "kit" | "validate" | "import") {
     setBusy(true);
     setPendingAction(action);
     setError("");
     setErrorMatches([]);
     try {
-      if (action === "schema" || action === "template" || action === "instructions") {
-        const data = await requestJson("contract/" + (target?.category || (singleCreate ? initialCategory : category)) + "/");
-        download(action === "instructions" ? "SHIVANYAMS-AI-INSTRUCTIONS.md" : "shivanyams-" + category + "-" + action + ".json", data[action], action === "instructions" ? "text/markdown" : "application/json");
+      if(action==="kit"){
+        const response=await adminFetch(API_URL+(staff?"/staff/contract/":"/admin/post-transfer/contract/")+encodeURIComponent(selectedCategory)+"/?download=zip");
+        if(!response.ok)throw new Error("Unable to download import kit.");
+        const url=URL.createObjectURL(await response.blob());
+        const anchor=document.createElement("a");anchor.href=url;anchor.download="shivanyams-"+selectedCategory+"-import-kit.zip";anchor.click();window.setTimeout(()=>URL.revokeObjectURL(url),1000);
+        return;
+      }
+      if(staff){
+        if(!files.length)throw new Error("Choose a file first.");
+        let body:RequestInit;
+        if(zipFile){if(inside)throw new Error("Choose one JSON file.");body=importBody("");}
+        else{
+          const docs:unknown[]=[];
+          for(const file of files){const value=JSON.parse(await file.text());if(inside&&Array.isArray(value))throw new Error("Choose one JSON object.");docs.push(...(Array.isArray(value)?value:[value]));}
+          if(inside&&(docs.length!==1||(docs[0] as {category?:string})?.category!==selectedCategory))throw new Error("Choose one JSON file for the current category.");
+          body=staffDraft?{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({revision:staffDraft.revision,action:action==="validate"?"validate_import":"import",document:docs[0]})}:importBody(JSON.stringify(docs.length===1?docs[0]:docs));
+        }
+        if(action==="validate"&&!staffDraft)body.headers={...body.headers,"X-Validate-Import":"1"};
+        const response=await adminFetch(API_URL+(staffDraft?"/staff/submissions/"+staffDraft.id+"/":"/staff/submissions/import/"),body);
+        const data=await response.json();
+        if(!response.ok)throw new Error(JSON.stringify(data,null,2));
+        const rows=(staffDraft?[data]:data.rows) as (ImportRow&{id:number})[];
+        setValidated(rows.map(row=>({...row,action:staffDraft?"replace":"create"})));
+        if(action==="import"){
+          setCompleted(true);
+          if(rows.length===1){dialog.current?.close();if(onImported)onImported(rows[0].id);else if(staffDraft)window.location.reload();else router.push("/staff/editor?submission="+rows[0].id);}
+          else router.refresh();
+        }
         return;
       }
       if (action === "validate") {
@@ -175,7 +202,7 @@ export function ImportPostButton({ target, initialCategory = "jobs", disabled = 
           const parsed = JSON.parse(await file.text());
           docs.push(...(Array.isArray(parsed) ? parsed : [parsed]));
         }
-        if ((target || singleCreate) && (docs.length !== 1 || Array.isArray(docs[0]) || (docs[0] as { category?: string })?.category !== (target?.category || initialCategory))) throw new Error("Choose one JSON file for the current post category.");
+        if ((inside) && (docs.length !== 1 || Array.isArray(docs[0]) || (docs[0] as { category?: string })?.category !== (target?.category || initialCategory))) throw new Error("Choose one JSON file for the current post category.");
         if (!docs.length || docs.length > 100) throw new Error("Select between 1 and 100 posts.");
         const content = JSON.stringify(docs.length === 1 ? docs[0] : docs);
         const result = await requestJson("import/?validate=1&mode=" + importMode, { method: "POST", headers: { "Content-Type": "application/json" }, body: content });
@@ -191,7 +218,7 @@ export function ImportPostButton({ target, initialCategory = "jobs", disabled = 
       setValidated(rows);
       setCompleted(true);
       setRaw("");
-      if (target || singleCreate) {
+      if (inside) {
         const editorPath = "/admin/edit-post/" + encodeURIComponent(target?.category || result.category) + "/" + encodeURIComponent(result.slug);
         // Reload even on the same slug: the editor holds local draft state that
         // must be reinitialized after the server-side import replaces the draft.
@@ -210,7 +237,7 @@ export function ImportPostButton({ target, initialCategory = "jobs", disabled = 
 
   function chooseFile(next: File[]) {
     resetValidation();
-    if ((target || singleCreate) && (next.length > 1 || next.some(file => !file.name.toLowerCase().endsWith(".json")))) {
+    if ((inside) && (next.length > 1 || next.some(file => !file.name.toLowerCase().endsWith(".json")))) {
       setFiles([]); setUploadKey(key => key + 1); setError("Choose one JSON file for this post."); return;
     }
     if (next.length > 100 || (next.some(file => file.name.toLowerCase().endsWith(".zip")) ? next.length !== 1 || next[0].size > 40 * 1024 * 1024 : next.some(file => !file.name.toLowerCase().endsWith(".json") || file.size > 2 * 1024 * 1024))) {
@@ -224,7 +251,7 @@ export function ImportPostButton({ target, initialCategory = "jobs", disabled = 
   }
 
   return <>
-    <Button type="button" variant="outline-primary" className="admin-post-import-trigger" disabled={disabled} startIcon={<UploadIcon size={16} />} onClick={() => { setFiles([]); setCompleted(false); setUploadKey(key => key + 1); setRaw(""); setValidated(null); setError(""); setErrorMatches([]); setConfirmed(false); dialog.current?.showModal(); }}>{target || singleCreate ? "Import JSON" : "Import Post"}</Button>
+    <Button type="button" variant="outline-primary" className="admin-post-import-trigger" disabled={disabled} startIcon={<UploadIcon size={16} />} onClick={() => { setFiles([]); setCompleted(false); setUploadKey(key => key + 1); setRaw(""); setValidated(null); setError(""); setErrorMatches([]); setConfirmed(false); dialog.current?.showModal(); }}>{inside ? "Import JSON" : "Import Post"}</Button>
     <dialog ref={dialog} className="admin-analytics-modal admin-post-import-dialog" aria-labelledby="import-post-title" onCancel={event => { if (busy) event.preventDefault(); }}>
       <header className="admin-analytics-header">
         <div className="post-import-heading">
@@ -234,32 +261,25 @@ export function ImportPostButton({ target, initialCategory = "jobs", disabled = 
         <ModalCloseButton disabled={busy} onClick={()=>dialog.current?.close()}/>
       </header>
       <div className="post-import-body">
-        {target ? <Alert color="info" title="Update current post">Only this existing post will be updated. Published content remains unchanged until you publish the revision.</Alert> : singleCreate ? <Alert color="info" title="Create draft">Import one JSON file for the selected category to create a draft and open it in the editor.</Alert> : <Select label="Import Mode" value={mode} fullWidth size="md" disabled={busy} options={[{value:"create",label:"Create new posts"},{value:"update",label:"Update existing posts"},{value:"upsert",label:"Create or update"}]} onChange={event => { setMode(event.target.value); resetValidation(); }} />}
-        <Select label="Schema / Template Category" value={target?.category || (singleCreate ? initialCategory : category)} fullWidth size="md" disabled={busy || Boolean(target) || singleCreate}
-          options={categories.map(([value, label]) => ({ value, label }))}
+        {staffDraft ? <Alert color="info" title="Update current private draft">Only this saved submission will be updated. Administrator approval is still required.</Alert> : target ? <Alert color="info" title="Update current post">Only this existing post will be updated. Published content remains unchanged until you publish the revision.</Alert> : singleCreate ? <Alert color="info" title="Create draft">Import one JSON file for the selected category to create a draft and open it in the editor.</Alert> : staff ? <Alert color="info" title="Create private drafts">Imported posts require administrator review.</Alert> : <Select label="Import Mode" value={mode} fullWidth size="md" disabled={busy} options={[{value:"create",label:"Create new posts"},{value:"update",label:"Update existing posts"},{value:"upsert",label:"Create or update"}]} onChange={event => { setMode(event.target.value); resetValidation(); }} />}
+        <Select label="Schema / Template Category" value={selectedCategory} fullWidth size="md" disabled={busy || inside}
+          options={categories.filter(([value])=>!allowedCategories||allowedCategories.includes(value)).map(([value, label]) => ({ value, label }))}
           onChange={event => { setCategory(event.target.value); setValidated(null); setRaw(""); setError(""); setErrorMatches([]); setConfirmed(false); }} />
         <section className="post-import-resources" aria-label="AI resources">
           <div><h3>Prepare your JSON file</h3><p>Download these files and use them with your AI assistant.</p></div>
-          <div className="post-import-downloads">
-            {([{ action: "template", title: "Category Template", subtitle: "JSON · Field examples" }, { action: "schema", title: "JSON Schema", subtitle: "JSON · Field rules" }, { action: "instructions", title: "AI Instructions", subtitle: "MD · Generation guide" }] as const).map(item => (
-              <Button key={item.action} type="button" variant="outline" disabled={busy} className="post-import-download" onClick={() => void run(item.action)}>
-                <span className="post-import-download-icon"><FileTextIcon size={19} /></span>
-                <span className="post-import-download-copy"><strong>{item.title}</strong><small>{item.subtitle}</small></span>
-                <DownloadIcon size={16} />
-              </Button>
-            ))}
-          </div>
+          <Button type="button" variant="outline" disabled={busy} loading={pendingAction==="kit"} startIcon={<FileTextIcon size={19}/>} endIcon={<DownloadIcon size={16}/>} onClick={()=>void run("kit")}>Download category import kit (ZIP)</Button>
+          <p>Includes category template, JSON schema and AI instructions. Extract the ZIP before preparing your post JSON.</p>
         </section>
         <section className="post-import-upload" aria-label="Upload JSON">
           <h3>Upload Post File</h3>
-          <FileUpload key={uploadKey} files={files} accept={target || singleCreate ? ".json,application/json" : ".json,.zip,application/json,application/zip,application/x-zip-compressed"} maxFiles={target || singleCreate ? 1 : 100} maxFileSize={(target || singleCreate ? 2 : 40) * 1024 * 1024} disabled={busy} removable={!busy} onChange={chooseFile} onError={message => { setFiles([]); setCompleted(false); setValidated(null); setRaw(""); setUploadKey(key => key + 1); setError(message); }}>
+          <FileUpload key={uploadKey} files={files} accept={inside ? ".json,application/json" : ".json,.zip,application/json,application/zip,application/x-zip-compressed"} maxFiles={inside ? 1 : 100} maxFileSize={(inside ? 2 : 40) * 1024 * 1024} disabled={busy} removable={!busy} onChange={chooseFile} onError={message => { setFiles([]); setCompleted(false); setValidated(null); setRaw(""); setUploadKey(key => key + 1); setError(message); }}>
             <span className="post-import-upload-icon"><UploadIcon size={24} /></span>
             <strong>{files.length ? zipFile ? zipFile.name : `${files.length} JSON file(s) selected` : "Click to upload or drag and drop"}</strong>
-            <span>{target || singleCreate ? "One JSON file · maximum 2 MB" : "One ZIP or up to 100 JSON files · 2 MB per JSON · mixed categories allowed"}</span>
+            <span>{inside ? "One JSON file · maximum 2 MB" : "One ZIP or up to 100 JSON files · 2 MB per JSON · mixed categories allowed"}</span>
           </FileUpload>
         </section>
         {error && <Alert color="danger" title="Unable to complete action"><pre className="post-import-error">{error}</pre>{errorMatches.length > 0 && <DuplicateMatches matches={errorMatches} />}</Alert>}
-        {validated && <Alert color="success" icon={<CheckCircleIcon size={18} />} title={completed ? "Import completed" : "Validation successful"}><p>{validated.length} posts · {validated.filter(row => row.action === "update").length} updates · {validated.filter(row => row.action === "create").length} new posts</p><ul>{validated.map(row => <li key={row.slug}>{completed ? <a href={`/admin/edit-post/${encodeURIComponent(row.category)}/${encodeURIComponent(row.slug)}`}>{row.title}</a> : row.title} · {row.category} · {row.action}</li>)}</ul></Alert>}
+        {validated && <Alert color="success" icon={<CheckCircleIcon size={18} />} title={completed ? "Import completed" : "Validation successful"}><p>{validated.length} posts · {validated.filter(row => row.action === "update").length} updates · {validated.filter(row => row.action === "create").length} new posts</p><ul>{validated.map(row => <li key={row.slug}>{completed && !staff ? <a href={`/admin/edit-post/${encodeURIComponent(row.category)}/${encodeURIComponent(row.slug)}`}>{row.title}</a> : row.title} · {row.category} · {row.action}</li>)}</ul></Alert>}
         {!completed && updates.length > 0 && <><ReviewChanges rows={updates} /><label className="post-import-review-confirm"><input type="checkbox" checked={reviewConfirmed} disabled={busy || !reviewToken || updates.some(row => row.changes === undefined)} onChange={event => setReviewConfirmed(event.target.checked)} /> I reviewed the changes and want to update the draft.</label></>}
         {!completed && matches.length > 0 && <Alert color="warning" title="Possible duplicate posts"><DuplicateMatches matches={matches} /><label><input type="checkbox" checked={confirmed} disabled={busy} onChange={event => setConfirmed(event.target.checked)} /> I reviewed the matches and want to proceed.</label></Alert>}
         <Alert color="info" size="sm" icon={<ShieldCheckIcon size={18} />} title="Draft only">Imported posts remain unpublished until you review and publish them manually.</Alert>

@@ -6,6 +6,7 @@ from django.urls import reverse
 from rest_framework.test import APITestCase
 
 from apps.portal.authentication import ExternalAuthUser
+from apps.portal.models import Category, Post
 from apps.portal.post_transfer import CATEGORIES, contract, template, inspect_value, import_instructions
 
 
@@ -25,3 +26,17 @@ class ImportKitContractTests(APITestCase):
                     self.assertEqual(json.loads(archive.read("category-template.json")), template(kind))
                     self.assertEqual(archive.read("AI-INSTRUCTIONS.md").decode(), import_instructions(kind))
                 inspect_value({"schema_version": "1.0", "category": kind, "post": {"title_en": "Example", "slug": "example"}}, schema)
+
+
+    def test_starter_templates_validate_without_creating_posts(self):
+        self.client.force_authenticate(user=ExternalAuthUser("admin", {"roles": ["admin"]}))
+        for kind in CATEGORIES:
+            Category.objects.create(slug=kind, name_en=kind)
+        for kind in CATEGORIES:
+            with self.subTest(category=kind):
+                document = template(kind)
+                document["post"]["slug"] = "starter-" + kind
+                inspect_value(document, contract(kind))
+                response = self.client.post(reverse("post-transfer-import") + "?validate=1", document, format="json")
+                self.assertEqual(response.status_code, 200, response.data)
+        self.assertFalse(Post.objects.exists())

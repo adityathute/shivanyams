@@ -42,7 +42,7 @@ RELATION = {"type": "object", "additionalProperties": False, "required": ["categ
 JSON_SCHEMAS = {
     "meta_keywords": {"type": "array", "items": {"type": "string"}, "maxItems": 100},
     "available_languages": {"type": "array", "items": {"enum": ["en", "mr", "hi"]}},
-    "month_years": {"type": "array", "items": {"type": "object", "additionalProperties": False, "required": ["month", "year"], "properties": {"month": {"type": "integer", "minimum": 1, "maximum": 12}, "year": {"type": "integer"}}}},
+    "month_years": {"type": "array", "items": {"type": "object", "additionalProperties": False, "required": ["month", "year"], "properties": {"month": {"type": "integer", "minimum": 1, "maximum": 12}, "year": {"type": "integer", "minimum": 1, "maximum": 9999}}}},
     "configuration": {"type": "object", "additionalProperties": False, "properties": {
         "display_mode": {"enum": ["page", "both"]},
         "instructions": {"type": "object", "additionalProperties": False, "properties": {
@@ -94,7 +94,7 @@ def field_schema(field, name=""):
         if getattr(field, "min_length", None) is not None:
             result["minLength"] = field.min_length
         if isinstance(field, serializers.SlugField):
-            result["pattern"] = r"^[a-zA-Z0-9_-]+$"
+            result["pattern"] = r"^[a-zA-Z0-9_-]*$" if field.allow_blank else r"^[a-zA-Z0-9_-]+$"
         if getattr(field, "allow_blank", False) and "format" in result:
             result["description"] = "Empty string is allowed; otherwise use the specified format."
     if result.get("type") in ("integer", "number"):
@@ -119,7 +119,10 @@ def contract(kind):
     schema["required"] = ["title_en", "slug"]
     schema["properties"]["title_en"]["minLength"] = 1
     schema["properties"]["slug"]["minLength"] = 1
-    return {"$schema": "https://json-schema.org/draft/2020-12/schema", "type": "object", "additionalProperties": False,
+    schema["properties"]["related_posts"]["description"] = "Existing published targets by category and slug; no self-links, duplicate relationships, more than eight suggested posts or multiple workflow parents."
+    schema["properties"]["important_dates"]["description"] = "Structured dates: use only the fields appropriate to date_format. See AI-INSTRUCTIONS.md for the cross-field rules."
+    schema["properties"][CATEGORIES[kind]]["description"] = CATEGORY_INSTRUCTIONS[kind]
+    return {"$schema": "https://json-schema.org/draft/2020-12/schema", "title": f"ShivanyaMS {kind} import contract", "description": "Serializer-derived draft import contract; server semantic validation remains authoritative.", "type": "object", "additionalProperties": False,
             "required": ["schema_version", "category", "post"], "properties": {
                 "schema_version": {"const": VERSION}, "category": {"const": kind}, "post": schema}}
 
@@ -142,15 +145,21 @@ def example_value(schema):
 
 
 def template(kind):
-    schema = contract(kind)["properties"]["post"]
-    post = {}
-    for key, value in schema["properties"].items():
-        if key == CATEGORIES[kind]:
-            post[key] = {name: example_value(spec) for name, spec in value.get("properties", {}).items()}
-        else:
-            post[key] = example_value(value)
-    post.update(title_en="Replace with verified English title", slug="replace-with-unique-slug",
-                default_language="en", country="India", is_active=True, comments_enabled=True, reactions_enabled=True)
+    """Minimal non-destructive starter; use the schema for the complete inventory."""
+    contract(kind)  # validate category
+    post = {
+        "title_en": "Replace with verified English title",
+        "slug": "replace-with-unique-slug",
+        "title_mr": "", "title_hi": "",
+        "summary_en": "", "summary_mr": "", "summary_hi": "",
+        "body_en": "", "body_mr": "", "body_hi": "",
+        "meta_title_en": "", "meta_title_mr": "", "meta_title_hi": "",
+        "meta_description_en": "", "meta_description_mr": "", "meta_description_hi": "",
+        "default_language": "en",
+        CATEGORIES[kind]: {},
+    }
+    if kind == "videos":
+        post["video_details"]["upload_date"] = None
     return {"schema_version": VERSION, "category": kind, "post": post}
 
 
@@ -373,7 +382,7 @@ def import_instructions(kind):
         f"# SHIVANYAMS import kit — {kind}\n\n"
         "## Compatibility\n"
         "Keep schema_version as 1.0. This kit is generated from the current server serializers. "
-        "The template is a field inventory, not a ready-to-import post. Remove unused placeholders and empty nested objects before validation. "
+        "The template is a minimal starter, not verified content. Replace all placeholders; add relevant fields from the schema. For updates, start with the actual exported post rather than the starter. "
         "Use the schema to discover all optional fields and exact enums. Server validation also enforces cross-field rules.\n\n"
         "## Research and content\n"
         "Verify every fact against official sources. Check the existing website for duplicates and corrections. "
@@ -390,6 +399,7 @@ def import_instructions(kind):
         "- Inside the editor upload one JSON object (2 MB maximum); outside the editor upload JSON or ZIP containing at most 100 JSON posts (40 MB maximum). The resource kit itself is not an uploadable post archive.\n"
         "- Import saves drafts only. Staff must have assigned category access and appropriate permissions; administrator approval is required for staff publication.\n\n"
         f"## Category-specific rules\n{CATEGORY_INSTRUCTIONS[kind]}\n\n"
+        "## AI handoff: read all supplied files before generating content\n\nThe operator may attach this kit, a full-project CSV or publishing tracker, a ZIP of existing post JSON exports, official notices/PDFs, and correction requests. Read the entire relevant set before selecting a post. Do not assume files exist when they are not attached. If an archive cannot be opened, report that limitation and do not claim duplicate checking is complete.\n\n| Input | How to use |\n| --- | --- |\n| AI-INSTRUCTIONS.md | Workflow, editorial standards and cross-field rules |\n| category-template.json | Minimal new-post starter, never factual evidence |\n| json-schema.json | Exact category, permitted fields, types and limits |\n| CSV / tracker | Inventory of existing posts, statuses, deadlines, URLs and review state when present |\n| Existing posts ZIP | Full saved content and related-post references; use the exact existing document for updates |\n| Official notifications / official website | Factual authority; verify issue date, corrigenda and current status |\n\nCSV and JSON exports are snapshots, not proof that an item is currently live or accurate. Reconcile rows by exact category + slug and, when available, ID. Check every category for the same event; an exam, admit card and result may be separate legitimate linked posts. Never include CSV-only IDs, status, analytics, account details or private workflow fields in import JSON. Do not expose private drafts or personal information to another operator. If a staff export is scoped or incomplete, acknowledge that duplicate checking is limited. Never request administrator access to bypass it.\n\n## Editorial decision workflow\n\n1. Inventory existing records across all supplied categories; compare category, slug, normalized titles in all languages, advertisement/notice number, authority, event/stage, academic year and official URLs. Check prior generated output in this batch too.\n2. Verify official sources first, including amendments, extensions, cancellations, revised dates and result notices. Distinguish publication date from event date. Prefer official PDFs and official application portals over aggregators. If an official source is unavailable, mark the item for review; do not fabricate a ready-to-publish document.\n3. Classify as NEW, UPDATE, UNCHANGED, or NEEDS REVIEW. For UPDATE, use the existing category and exact slug and preserve unaffected content and relationships. Do not create a second post just because dates changed. For UNCHANGED, produce no import document. For NEEDS REVIEW, explain the missing evidence separately.\n4. Prepare one complete post at a time unless a batch is explicitly requested. Work only in requested/assigned categories. Do not generate Tools or Videos unless explicitly requested. For multiple posts, provide a separate JSON per post inside one upload ZIP, not a ZIP of schema or instruction files. Preserve stable guide section IDs on updates.\n5. Validate the complete output against the downloaded category schema and semantic rules. Never hide validation errors by dropping required factual data, making up values, or changing permissions. If the user shares errors, fix the named paths, retain correct existing information, and revalidate the entire document.\n\n## Existing post updates and versions\n\nUse the exported existing post as the base, not a blank template. Preserve slug, category, translated fields, official links, dates, documents, related posts, and nested rows that are still correct. Explicitly replace changed lists in full: a list is not a patch to individual items. Do not use empty arrays or empty strings as placeholders in an update. Preserve values not contradicted by current evidence. When merging, ensure no obsolete deadline survives in a summary, body, SEO description, date row or link label in any language. Do not assign version numbers, workflow status, publication dates or authorship. The application handles drafts, revisions and approvals. Staff may only work within their grants; approval and publication remain administrator operations.\n\n## Structured dates: exact payload rules\n\n- single / tentative: date required; optional time; omit range, month and revised fields.\n- range: start_date and end_date required, chronological order; omit unrelated date fields.\n- month_year: use month_years as nonempty array of objects with integer month 1–12 and year 1–9999 (legacy month + year also supported). Never invent an exact day.\n- revised: old_date and new_date required, no old_time/new_time.\n- revised_with_time: old_date and new_date required; include old_time and new_time only when officially confirmed. Never invent times.\n- announced_later: no dates, times, month/year or month_years values. Describe unknown schedule in translated descriptions.\n- Each row requires label_en; translate label_mr, label_hi and descriptions. Use a valid date_type. Keep sort_order integer. Use null only for nullable fields, and omit unused optional fields.\n\n## Content and SEO quality\n\nTranslate facts faithfully into English, Marathi and Hindi, without changing numbers, dates or eligibility. Preserve official names and acronyms when translation would be misleading. Use concise distinct meta titles and descriptions within the schema limits, relevant keywords with the main topic first, and a stable readable slug. Avoid clickbait, unsupported claims, keyword stuffing, duplicate text, excessive emojis and copied notification prose. Separate required documents, application steps, dates, fees and official links into their intended structured fields. Do not repeat the same document in narrative and structured lists unless needed for explanation. Verify that every related-post slug exists in the supplied inventory and is an active published target; if status is unknown, leave the relation out pending confirmation.\n\n## Final response to the operator\n\nIf requested to deliver a JSON post, provide valid JSON only in the file, without Markdown fences or report fields. Keep any separate review summary outside the import document: category, NEW/UPDATE/UNCHANGED/NEEDS REVIEW, existing slug if applicable, verified official sources, changes made, and checks actually performed. Never claim server validation passed unless the application's Validate File action actually succeeded. The resource ZIP is not the import ZIP. Do not include AI-INSTRUCTIONS.md, schema or template in a post-upload archive.\n\n"
         "## Final checklist\n"
         "Check official sources, duplicates, translations, length limits, numeric types, dates, nested rows and relationships. "
         "Return valid JSON only, without Markdown fences or explanatory text. Run Validate File before importing.\n"

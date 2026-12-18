@@ -4,14 +4,19 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "shivanya-auth";
-import { ArrowLeftIcon, RefreshIcon, Select } from "shivanya-ui";
+import { ArrowLeftIcon, RefreshIcon, Select, ChevronLeftIcon, ChevronRightIcon } from "shivanya-ui";
 import { API_URL } from "../../../components/portal/category/CategoryGrid";
 import { AdminLoadingSkeleton } from "../../../components/admin/AdminLoadingSkeleton";
 import { StaffCategoryBadge, staffDate } from "../../../components/staff/StaffPostBadges";
 import { adminFetch } from "../../admin/admin-utils";
 import "../../../styles/legacy/app/admin/admin.css";
+import "../../admin/statistics/statistics.css";
+import { StatisticsCardGrid } from "../../admin/statistics/StatisticsCardGrid";
+import { AudienceStatistics } from "../../admin/statistics/AudienceStatistics";
+import { AdminBarChart } from "../../../components/admin/AdminBarChart";
 
-type Report = { start: string | null; end: string; views: number; visitor_identities: number; published_posts: number; categories: { category__slug: string; total: number }[] };
+type Distribution<K extends string> = (Record<K,string>&{views:number})[];
+type Report = { start: string | null; end: string; views: number; visitor_identities: number; published_posts: number; categories: { category__slug: string; total: number }[]; timeline:{granularity:"day"|"month";rows:{bucket:string;views:number}[]}; category_views:Distribution<"post__category__slug">; most_viewed_posts:{post_id:number;post__title_en:string;post__category__slug:string;views:number}[]; devices:Distribution<"device">;browsers:Distribution<"browser">;languages:Distribution<"language">;operating_systems:Distribution<"operating_system">;sources:Distribution<"source">;geography:{available:boolean;countries:Distribution<"country">;regions:Distribution<"region">} };
 const periods = [{ value: "today", label: "Today" }, { value: "week", label: "This week" }, { value: "month", label: "This month" }, { value: "year", label: "This year" }, { value: "all", label: "All time" }];
 
 export default function WebsiteStatisticsPage() {
@@ -51,17 +56,44 @@ function WebsiteStatistics() {
   }, []);
   const current = result?.key === key ? result : null;
   const report = current?.report;
-  return <main className="admin-page"><div className="admin-shell">
-    <header className="admin-topbar"><h1>Website Statistics</h1><div className="admin-top-actions"><Link href="/staff" className="admin-secondary-button"><ArrowLeftIcon size={16}/> Back</Link><button type="button" className="admin-refresh-button admin-toolbar-icon-button" title="Refresh" aria-label="Refresh statistics" onClick={() => refresh(value => value + 1)}><RefreshIcon size={16}/></button></div></header>
-    <section className="admin-post-panel" style={{marginBottom: 16}}><div className="admin-panel-heading"><div><h2>Website traffic</h2><p>{report ? (report.start ? staffDate(report.start) + " – " : "All history through ") + staffDate(report.end) + " IST" : "India Standard Time"}</p></div><Select size="sm" aria-label="Reporting period" value={period} options={periods} onChange={event => setPeriod(event.target.value)}/></div></section>
-    {!current ? <AdminLoadingSkeleton/> : current.error ? <div className="admin-error" role="alert">{current.error}</div> : report && <>
-      <section className="admin-stats" aria-label="Website totals">
-        <article className="admin-stat-card admin-stat-website"><span>Recorded website views</span><strong>{report.views.toLocaleString("en-IN")}</strong></article>
-        <article className="admin-stat-card admin-stat-users"><span>Recorded visitor identities</span><strong>{report.visitor_identities.toLocaleString("en-IN")}</strong></article>
-        <article className="admin-stat-card admin-stat-posts"><span>Currently published posts</span><strong>{report.published_posts.toLocaleString("en-IN")}</strong></article>
-      </section>
-      <section className="admin-post-panel"><div className="admin-panel-heading"><div><h2>Published posts by category</h2><p>Current public content across all categories, independent of the traffic reporting period.</p></div></div><div className="admin-table-wrap"><table className="admin-post-table"><thead><tr><th>Category</th><th>Published posts</th></tr></thead><tbody>{report.categories.map(row => <tr key={row.category__slug}><td><StaffCategoryBadge category={row.category__slug}/></td><td>{row.total.toLocaleString("en-IN")}</td></tr>)}</tbody></table></div>{!report.categories.length && <div className="admin-empty">No published posts.</div>}</section>
-      <p className="admin-footer">Read-only totals. Visitor identities are recorded browser/account identifiers, not a count of distinct people.</p>
-    </>}
+  return <main className="admin-page statistics-workspace staff-website-statistics"><div className="admin-shell statistics-dashboard">
+    <header className="admin-topbar statistics-header"><div><span className="admin-eyebrow">SHIVANYAMS WEBSITE ANALYTICS</span><h1>Website Statistics</h1><p>Monitor aggregate public website traffic and content performance.</p></div><div className="admin-top-actions"><Link href="/staff" className="admin-secondary-button"><ArrowLeftIcon size={16}/><span>Back to Manage Site</span></Link><button type="button" className="admin-secondary-button" disabled={!current} onClick={()=>refresh(value=>value+1)}><RefreshIcon size={16}/><span>Refresh</span></button></div></header>
+    <section className="admin-post-panel staff-website-period"><div><h2>Reporting period</h2><p>{report?(report.start?staffDate(report.start)+" – ":"All history through ")+staffDate(report.end)+" IST":"India Standard Time"}</p></div><Select fullWidth aria-label="Reporting period" value={period} options={periods} onChange={event=>setPeriod(event.target.value)}/></section>
+    {!current?<AdminLoadingSkeleton/>:current.error?<div className="admin-error" role="alert">{current.error}</div>:report&&<div className="statistics-stack">
+      <StatisticsCardGrid className="admin-stats" label="Website totals">
+        {[["Recorded website views",report.views,"Selected reporting period"],["Recorded visitor identities",report.visitor_identities,"Distinct recorded identifiers, not people"],["Currently published posts",report.published_posts,"Current public content"]].map(([label,value,note])=><article key={label} className="admin-stat-card admin-stat-website"><span>{label}</span><strong>{value.toLocaleString("en-IN")}</strong><small>{note}</small></article>)}
+      </StatisticsCardGrid>
+      <TrafficHistory key={period} report={report}/>
+      <h2>Content Statistics</h2>
+      <div className="statistics-chart-grid staff-website-charts">
+        <AggregateChart title="Published posts by category" note="Current public content, independent of reporting period." rows={report.categories.map(row=>({id:row.category__slug,label:row.category__slug.replaceAll("-"," "),value:row.total}))}/>
+        <AggregateChart title="Post views by category" note="Recorded post views for currently public posts during the period." rows={report.category_views.map(row=>({id:row.post__category__slug,label:row.post__category__slug.replaceAll("-"," "),value:row.views}))}/>
+      </div>
+      <section className="admin-stat-card"><div className="admin-panel-heading"><div><h2>Most viewed posts</h2><p>Top 10 currently public posts by recorded views.</p></div></div>{report.most_viewed_posts.length?<div className="admin-table-wrap" role="region" aria-label="Most viewed posts" tabIndex={0}><table className="admin-post-table staff-website-ranking"><thead><tr><th>Post</th><th>Category</th><th>Views</th></tr></thead><tbody>{report.most_viewed_posts.map(row=><tr key={row.post_id}><td>{row.post__title_en}</td><td><StaffCategoryBadge category={row.post__category__slug}/></td><td>{row.views.toLocaleString("en-IN")}</td></tr>)}</tbody></table></div>:<div className="admin-empty">No recorded post views.</div>}</section>
+      <AudienceStatistics dashboard={report}/>
+      <div className="statistics-chart-grid staff-website-charts">
+        <AggregateChart title="Operating systems" rows={report.operating_systems.map(row=>({id:row.operating_system,label:row.operating_system||"Unknown",value:row.views}))}/>
+        <AggregateChart title="Traffic sources" note="Recorded referrer types, not session acquisition. No referrer does not prove direct traffic." rows={report.sources.map(row=>({id:row.source,label:row.source,value:row.views}))}/>
+      </div>
+      <h2>Geographic Statistics</h2>
+      <p className="admin-statistics-note">{report.geography.available?"Approximate country and region from local GeoIP data. Groups below five views are combined.":"Local GeoIP data is unavailable. Locations cannot be verified."}</p>
+      <div className="statistics-chart-grid staff-website-charts">
+        <AggregateChart title="Countries" rows={report.geography.countries.map(row=>({id:row.country,label:row.country,value:row.views}))}/>
+        <AggregateChart title="States / regions" rows={report.geography.regions.map(row=>({id:row.region,label:row.region,value:row.views}))}/>
+      </div>
+      <p className="admin-statistics-note">Read-only aggregate reports. Website views and post views are separate event sources. No individual visitor records, IP addresses or administrator analytics controls are exposed.</p>
+    </div>}
   </div></main>;
+}
+function AggregateChart({title,note,rows}:{title:string;note?:string;rows:{id:string;label:string;value:number}[]}) {
+  return <section className="admin-stat-card"><div className="admin-panel-heading"><div><h2>{title}</h2>{note&&<p>{note}</p>}</div></div><div className="statistics-chart-body">{rows.length?<AdminBarChart data={rows} direction="horizontal" showValues animate={false} aria-label={title}/>:<p className="admin-statistics-note">No recorded data.</p>}</div></section>;
+}
+function TrafficHistory({report}:{report:Report}){
+  const [page,setPage]=useState(0);
+  const rows=report.timeline.rows;
+  const pages=Math.max(1,Math.ceil(rows.length/14));
+  const current=Math.min(page,pages-1);
+  const end=rows.length-current*14;
+  const visible=rows.slice(Math.max(0,end-14),end).map(row=>({id:row.bucket,label:row.bucket.slice(0,report.timeline.granularity==="month"?7:10),value:row.views}));
+  return <section className="admin-stat-card"><div className="admin-panel-heading"><div><h2>Website Traffic</h2><p>{report.timeline.granularity==="month"?"Monthly":"Daily"} recorded website views · IST</p></div></div><div className="statistics-chart-body">{visible.length?<AdminBarChart data={visible} direction="horizontal" showValues animate={false} aria-label="Website traffic"/>:<p className="admin-statistics-note">No recorded traffic.</p>}{pages>1&&<div className="admin-top-actions"><button type="button" className="admin-secondary-button" disabled={current>=pages-1} onClick={()=>setPage(current+1)}><ChevronLeftIcon size={14}/>Older</button><small>{current+1} / {pages}</small><button type="button" className="admin-secondary-button" disabled={current===0} onClick={()=>setPage(current-1)}>Newer<ChevronRightIcon size={14}/></button></div>}</div></section>;
 }

@@ -16,7 +16,7 @@ function distribution<T extends { views: number }>(rows: T[], label: (row: T) =>
     .sort((a, b) => b.value - a.value || a.label.localeCompare(b.label));
 }
 
-export function AudienceStatistics({ dashboard }: { dashboard?: StatisticsV2 }) {
+export function AudienceStatistics({ dashboard }: { dashboard?: Pick<StatisticsV2, "devices" | "browsers" | "languages"> }) {
   const groups = [
     { title: "Device Statistics", data: distribution(dashboard?.devices ?? [], row => row.device), chart: "donut" },
     { title: "Browser Statistics", data: distribution(dashboard?.browsers ?? [], row => row.browser), chart: "donut" },

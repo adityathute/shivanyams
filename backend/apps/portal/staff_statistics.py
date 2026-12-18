@@ -1,5 +1,7 @@
 """Scoped staff statistics; count proposals separately from workflow events."""
+from collections import Counter
 from datetime import datetime, time, timedelta
+from urllib.parse import urlsplit
 from zoneinfo import ZoneInfo
 
 from django.db.models import (
@@ -12,7 +14,9 @@ from django.db.models import (
     Q,
     Subquery,
 )
-from django.db.models.functions import TruncDay, TruncMonth
+from django.db.models.functions import TruncDay, TruncMonth, TruncDate
+
+from .advanced_statistics import geographic
 from django.utils import timezone
 from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.response import Response
@@ -20,6 +24,7 @@ from rest_framework.response import Response
 from .models import (
     PortalStaff,
     Post,
+    PostView,
     StaffSubmission,
     StaffSubmissionEvent,
     WebsiteView,
@@ -227,7 +232,53 @@ class StaffWebsiteStatistics(PrivateStaffView):
         public = Post.objects.filter(status=Post.Status.PUBLISHED, is_active=True,
                                      published_at__isnull=False, category__is_active=True)
         categories = list(public.order_by("category__slug").values("category__slug").annotate(total=Count("pk")))
+        # Build an explicit aggregate-only response; never reuse the admin payload.
+        post_views = PostView.objects.filter(
+            date_filter(start, end, "viewed_at"), post_id__in=public.values("pk"),
+        )
+        def grouped(query, field):
+            return list(query.order_by().values(field).annotate(views=Count("pk")).order_by("-views", field))
+
+        # Fixed source buckets, never disclose URLs, query parameters or domains.
+        sources = Counter()
+        for url, count in views.order_by().values("referrer_url").annotate(
+            total=Count("pk"),
+        ).values_list("referrer_url", "total").iterator(chunk_size=2000):
+            try:
+                host = (urlsplit(url).hostname or "").lower()
+            except ValueError:
+                host = ""
+            source = ("No referrer" if not url else "Unknown" if not host else
+                      "Internal" if host == "shivanyams.com" or host.endswith(".shivanyams.com") else "External")
+            sources[source] += count
+
+        # Reuse local GeoIP lookup. Suppress small location buckets rather than
+        # expose narrow geographic groups. No IPs or lookup details leave this API.
+        geo = geographic(views)
+        def safe_locations(rows, field):
+            counts = Counter()
+            for row in rows:
+                name = row[field] if row["views"] >= 5 else "Other / unknown"
+                counts[name] += row["views"]
+            return [{field: name, "views": count} for name, count in sorted(counts.items(), key=lambda pair: (-pair[1], pair[0]))]
+
+        monthly = period in ("year", "all")
+        bucket = TruncMonth("viewed_at", tzinfo=REPORT_TZ) if monthly else TruncDate("viewed_at", tzinfo=REPORT_TZ)
+        series = list(views.order_by().annotate(bucket=bucket).values("bucket").annotate(views=Count("pk")).order_by("bucket"))
         return Response({
             "period": period, "timezone": "Asia/Kolkata", "start": start, "end": end,
             **traffic, "published_posts": public.count(), "categories": categories,
+            "timeline": {"granularity": "month" if monthly else "day", "rows": series},
+            "category_views": grouped(post_views, "post__category__slug"),
+            "most_viewed_posts": list(post_views.order_by().values(
+                "post_id", "post__title_en", "post__category__slug",
+            ).annotate(views=Count("pk")).order_by("-views", "post_id")[:10]),
+            "devices": grouped(views, "device"),
+            "browsers": grouped(views, "browser"),
+            "languages": grouped(views, "language"),
+            "operating_systems": grouped(views, "operating_system"),
+            "sources": [{"source": name, "views": count} for name, count in sorted(sources.items())],
+            "geography": {"available": geo["available"],
+                          "countries": safe_locations(geo["countries"], "country"),
+                          "regions": safe_locations(geo["regions"], "region")},
         })

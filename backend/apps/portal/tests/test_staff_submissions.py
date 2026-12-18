@@ -410,3 +410,35 @@ class StaffSubmissionTests(APITestCase):
         self.assertEqual(self.original.versions.get(pk=admin_draft.data["id"]).payload["title_en"], "Private administrator draft")
         self.original.refresh_from_db()
         self.assertEqual(self.original.title_en, "Staff correction")
+
+
+    def test_shared_editor_payload_stays_private(self):
+        self.staff()
+        response = self.client.post(reverse("staff-submissions"), {
+            "category": "jobs", "editor_post": {"title_en": "Shared editor draft", "slug": "shared-editor",
+                "related_posts": [{"target_post_id": self.original.pk, "relation_type": "suggested", "sort_order": 0}]},
+        }, format="json")
+        self.assertEqual(response.status_code, 201, response.data)
+        item = response.data
+        self.assertFalse(Post.objects.filter(slug="shared-editor").exists())
+        detail = self.client.get(reverse("staff-submission-detail", args=[item["id"]]), {"editor": "1"})
+        self.assertEqual(detail.status_code, 200, detail.data)
+        self.assertEqual(detail.data["editor_post"]["related_posts"][0]["target_post_id"], self.original.pk)
+        self.assertTrue(detail.data["editor_actions"]["can_edit"])
+        updated = self.act(item, "save", editor_post={"title_en": "Corrected draft", "slug": "shared-editor"})
+        self.assertEqual(updated.status_code, 200, updated.data)
+        self.assertEqual(self.act(item, "save", editor_post={"title_en": "Stale", "slug": "shared-editor"}).status_code, 400)
+
+    def test_shared_editor_library_does_not_expose_private_posts(self):
+        private = Post.objects.create(category=self.jobs, owner_auth_id="other", title_en="Private", slug="private")
+        self.staff()
+        response = self.client.get(reverse("staff-editor-library"))
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(self.original.pk, [item["id"] for item in response.data])
+        self.assertNotIn(private.pk, [item["id"] for item in response.data])
+        response = self.client.post(reverse("staff-submissions"), {"category": "jobs", "editor_post": {
+            "title_en": "Blocked", "slug": "blocked", "related_posts": [
+                {"target_post_id": private.pk, "relation_type": "suggested"}]}}, format="json")
+        self.assertEqual(response.status_code, 400)
+        PortalStaff.objects.filter(pk="staff").update(permissions=[])
+        self.assertEqual(self.client.get(reverse("staff-editor-library")).status_code, 403)

@@ -28,6 +28,7 @@ from .models import (
     Category,
     PortalStaff,
     Post,
+    PostOrganizationType,
     PostStatusHistory,
     PostView,
     StaffSubmission,
@@ -39,6 +40,7 @@ from .post_transfer import (
     duplicate_matches,
     export_post_payload,
     prepare,
+    project,
     read_import_archive,
     template,
 )
@@ -276,7 +278,7 @@ class StaffSubmissions(PrivateStaffView):
     def post(self, request):
         staff, grants, categories = access(request)
         data = request.data
-        if not isinstance(data, dict) or set(data) - {"document", "target_post_id", "base_token"} or "document" not in data:
+        if not isinstance(data, dict) or set(data) - {"document", "editor_post", "category", "target_post_id", "base_token"} or ("document" in data) == ("editor_post" in data):
             raise ValidationError({"detail": "Provide a document and optional revision target."})
         target = None
         if "target_post_id" in data:
@@ -291,7 +293,15 @@ class StaffSubmissions(PrivateStaffView):
             raise ValidationError({"base_token": "Only revisions require a source fingerprint."})
         elif "posts.create" not in grants:
             raise PermissionDenied("Create posts permission is required.")
-        item = create_submission(request, data["document"], staff, categories, target)
+        if "editor_post" in data:
+            if data.get("category") not in categories:
+                raise PermissionDenied("Category access is required.")
+            document = editor_document(data["category"], data["editor_post"])
+        else:
+            if "category" in data:
+                raise ValidationError({"category": "Use the document category."})
+            document = data["document"]
+        item = create_submission(request, document, staff, categories, target)
         return Response(row(item, True), status=201)
 
 
@@ -315,6 +325,96 @@ class StaffSubmissionImport(PrivateStaffView):
             seen.add(key)
             rows.append(row(item))
         return Response({"count": len(rows), "rows": rows}, status=201)
+
+
+
+def editor_access(request):
+    staff, grants, categories = access(request)
+    if not any(grant in grants for grant in (
+        "posts.create", "posts.import", "posts.edit_own", "posts.edit_others",
+    )):
+        raise PermissionDenied("Editor permission is required.")
+    return staff, grants, categories
+
+
+def editor_document(kind, payload):
+    """Adapt shared editor fields to the existing private submission contract."""
+    if not isinstance(kind, str) or not isinstance(payload, dict):
+        raise ValidationError({"document": "Invalid editor payload."})
+    schema = contract(kind)
+    relations = payload.get("related_posts", [])
+    if not isinstance(relations, list) or len(relations) > 500:
+        raise ValidationError({"related_posts": "Invalid relation list."})
+    ids = []
+    for relation in relations:
+        if not isinstance(relation, dict) or type(relation.get("target_post_id")) is not int or relation["target_post_id"] <= 0:
+            raise ValidationError({"related_posts": "Invalid relation target."})
+        ids.append(relation["target_post_id"])
+    targets = Post.objects.filter(public_post_filter(), category__is_active=True, pk__in=ids).select_related("category").in_bulk()
+    if len(targets) != len(set(ids)):
+        raise ValidationError({"related_posts": "Only active published relation targets are allowed."})
+    post = dict(payload)
+    post["related_posts"] = [
+        {"category": targets[item["target_post_id"]].category.slug, "slug": targets[item["target_post_id"]].slug,
+         "relation_type": item.get("relation_type"), "sort_order": item.get("sort_order", 0)}
+        for item in relations
+    ]
+    post = project(post, schema["properties"]["post"])
+    return {"schema_version": schema["properties"]["schema_version"]["const"], "category": kind, "post": post}
+
+
+def editor_payload(document):
+    """Return an ID-based working copy without accessing administrator drafts."""
+    payload = dict(document["post"])
+    relations = payload.get("related_posts", [])
+    slugs = [item["slug"] for item in relations]
+    targets = {(post.category.slug, post.slug): post.pk for post in Post.objects.filter(
+        public_post_filter(), category__is_active=True, slug__in=slugs,
+    ).select_related("category")}
+    missing = [item for item in relations if (item["category"], item["slug"]) not in targets]
+    if missing:
+        raise ValidationError({"related_posts": "A saved relation is no longer publicly available. Correct it in the JSON editor before continuing."})
+    payload["related_posts"] = [
+        {"target_post_id": targets[(item["category"], item["slug"])],
+         "relation_type": item["relation_type"], "sort_order": item.get("sort_order", 0)}
+        for item in relations
+    ]
+    return payload
+
+
+class StaffEditorLibrary(PrivateStaffView):
+    def get(self, request):
+        editor_access(request)
+        rows = Post.objects.filter(public_post_filter(), category__is_active=True).values(
+            "id", "slug", "title_en", "category__slug", "status", "is_active",
+            "published_at", "featured_image_url", "tool_details__tool_key",
+        ).order_by("pk")
+        return Response(list(rows))
+
+
+class StaffEditorOrganizationTypes(PrivateStaffView):
+    def get(self, request):
+        editor_access(request)
+        return Response([{"value": value, "label": label_text} for value, label_text in PostOrganizationType.choices])
+
+
+class StaffEditorSlugAvailability(PrivateStaffView):
+    def get(self, request):
+        staff, grants, categories = editor_access(request)
+        if set(request.query_params) - {"slug", "target_id"}:
+            raise ValidationError({"detail": "Unsupported slug parameters."})
+        slug = request.query_params.get("slug", "").strip()
+        if not slug or len(slug) > 280:
+            raise ValidationError({"slug": "Enter a slug up to 280 characters."})
+        posts = Post.objects.filter(slug__iexact=slug)
+        target_id = request.query_params.get("target_id")
+        if target_id:
+            if not target_id.isdecimal():
+                raise ValidationError({"target_id": "Invalid revision target."})
+            target = get_object_or_404(Post.objects.select_related("category"), pk=int(target_id))
+            permitted_target(target, staff, grants, categories)
+            return Response({"available": slug == target.slug, "suggested_slug": target.slug})
+        return Response({"available": not posts.exists()})
 
 
 class StaffPostContract(PrivateStaffView):
@@ -497,7 +597,11 @@ class StaffRevisionSource(PrivateStaffView):
         target = get_object_or_404(Post.objects.select_for_update().select_related("category"), pk=post_id)
         permitted_target(target, staff, grants, categories)
         token = target_state(target)
-        return Response({"document": export_post_payload(target, include_pending=False), "base_token": token, "admin_revision_pending": bool(pending_version(target))})
+        document = export_post_payload(target, include_pending=False)
+        result = {"document": document, "base_token": token, "admin_revision_pending": bool(pending_version(target))}
+        if request.query_params.get("editor") == "1":
+            result["editor_post"] = editor_payload(document)
+        return Response(result)
 
 
 def can_prepare(item, grants):
@@ -532,6 +636,9 @@ class StaffSubmissionDetail(PrivateStaffView):
         if item.target_post_id and not allowed and item.status in (*EDITABLE, "pending_review", "approved"):
             result["revision_conflict"] = {"blocked": True, "message": "Original post access changed."}
             result["outdated"] = True
+        result["editor_actions"] = {"can_edit": bool(item.status in EDITABLE and not result.get("revision_conflict") and not result.get("discarded") and (allowed if item.target_post_id else can_prepare(item, grants))), "can_submit": "posts.submit" in grants, "can_export": "posts.export" in grants}
+        if request.query_params.get("editor") == "1":
+            result["editor_post"] = editor_payload(item.document)
         return Response(result)
 
     @transaction.atomic
@@ -560,7 +667,8 @@ class StaffSubmissionDetail(PrivateStaffView):
                 raise ValidationError({"status": "Only submissions awaiting review can be withdrawn."})
         elif action != "discard" and item.status not in EDITABLE:
             raise ValidationError({"status": "Withdraw the submission before editing."})
-        if set(request.data) != ({"revision", "action", "document"} if action == "save" else {"revision", "action"}):
+        allowed_fields = ({"revision", "action", "editor_post"} if "editor_post" in request.data else {"revision", "action", "document"}) if action == "save" else {"revision", "action"}
+        if set(request.data) != allowed_fields:
             raise ValidationError({"detail": "Invalid submission action fields."})
         if action == "discard":
             if "posts.delete_own_drafts" not in grants:
@@ -580,12 +688,13 @@ class StaffSubmissionDetail(PrivateStaffView):
                 item.status = "draft"
                 item.reviewed_by_auth_id = ""
             elif action == "save":
-                category, writer = validate_document(request, request.data["document"], categories, target)
+                document = editor_document(item.category_slug, request.data["editor_post"]) if "editor_post" in request.data else request.data["document"]
+                category, writer = validate_document(request, document, categories, target)
                 if category.slug != item.category_slug:
                     raise ValidationError({"category": "Create a new submission to change category."})
-                if item.document != request.data["document"]:
+                if item.document != document:
                     item.content_major, item.content_minor = next_pair(target) if target else advance_pair(item.content_major, item.content_minor)
-                item.document = request.data["document"]
+                item.document = document
                 item.title = writer.validated_data["title_en"]
                 item.slug = writer.validated_data["slug"]
             elif action == "submit":

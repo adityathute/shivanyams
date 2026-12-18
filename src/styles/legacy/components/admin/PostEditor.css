@@ -2777,3 +2777,40 @@ padding-right: 24px;
     width: 100%;
   }
 }
+
+/* Job details: prevent intrinsic content widths from expanding the mobile grid. */
+.post-editor-form section { grid-template-columns: minmax(0, 1fr); }
+.post-editor-job-posts,
+.post-editor-job-primary-fields,
+.post-editor-job-heading,
+.post-editor-job-heading-actions,
+.post-editor-job-overview,
+.post-editor-common-education,
+.post-editor-common-fee-fields,
+.post-editor-fee-fields { min-width: 0; max-width: 100%; box-sizing: border-box; }
+@media (max-width: 600px) {
+  .post-editor-job-primary-fields { grid-template-columns: minmax(0, 1fr); }
+  .post-editor-job-heading-actions { flex-direction: column; align-items: stretch; margin-left: 0; width: 100%; }
+  .post-editor-mode-switch { display: flex; width: 100%; min-width: 0; max-width: 100%; box-sizing: border-box; }
+  .post-editor-mode-switch > span { flex: 0 1 auto; min-width: 0; padding-inline: 7px; }
+  .post-editor-mode-switch > button { flex: 1 1 0; min-width: 0; padding-inline: 5px; white-space: normal; overflow-wrap: anywhere; }
+  .post-editor-job-heading-actions > button { width: 100%; max-width: 100%; box-sizing: border-box; }
+  .post-editor-job-overview { flex-direction: column; align-items: stretch; }
+  .post-editor-job-overview .post-editor-vacancy-total {
+    grid-template-columns: minmax(0, 1fr);
+    justify-content: stretch;
+    min-width: 0;
+    max-width: 100%;
+    white-space: normal;
+    padding: 8px 0 0;
+    border-left: 0;
+    border-top: 1px solid #e1e7ef;
+  }
+  .post-editor-job-overview .post-editor-vacancy-total > * { min-width: 0; max-width: 100%; }
+  .post-editor-job-overview .post-editor-vacancy-total small { text-align: left; overflow-wrap: anywhere; }
+  .post-editor-job-overview .post-editor-info-note p { min-width: 0; overflow-wrap: anywhere; }
+  .post-editor-form .post-editor-translation-heading { flex-wrap: wrap; padding-right: 0; gap: 6px; }
+  .post-editor-form .post-editor-translation-heading > * { min-width: 0; max-width: 100%; }
+  .post-editor-form .post-editor-translation-heading > .post-editor-show-translations { flex: 0 1 auto; white-space: normal; margin-right: 0; }
+  .post-editor-form :is(.shivanya-input-wrapper, .shivanya-input-container, .shivanya-select-field, .shivanya-textarea-field) { min-width: 0; max-width: 100%; box-sizing: border-box; }
+}

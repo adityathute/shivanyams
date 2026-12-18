@@ -4499,3 +4499,14 @@ dialog.admin-post-import-dialog::backdrop {
 .seo-persistent-grid .seo-audit-disclosure summary { cursor:pointer;font-size:12px;font-weight:600; }
 .seo-persistent-grid dl { margin:0; }
 @media(max-width:700px){.seo-metrics-heading{flex-wrap:wrap;}.seo-metrics-heading>button{width:100%;}.seo-metric-tile{padding:8px;}.seo-metric-tile strong{font-size:18px;}.seo-lighthouse-score svg{width:64px;}}
+
+/* Website SEO navigation: review work has a dedicated page. */
+.seo-dashboard-layout .seo-review-header-actions { display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap; }
+.seo-review-header-actions>a { display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:40px; }
+.seo-dashboard-layout h1 .admin-notification-count,.seo-dashboard-layout h2 .admin-notification-count { vertical-align:middle; }
+@media(max-width:700px){
+  .seo-header-actions.admin-top-actions { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .seo-header-actions:not([data-busy="true"])>button { grid-column:1/-1; }
+  .seo-header-actions[data-busy="true"] .seo-cancel-audit { grid-column:auto; }
+  .seo-review-header-actions>a { flex:1 1 0;min-width:0;text-align:center;white-space:normal; }
+}

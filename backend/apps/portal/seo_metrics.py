@@ -7,9 +7,11 @@ from zoneinfo import ZoneInfo
 import requests
 from decouple import config
 from django.core.cache import cache
+from django.utils import timezone
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from .models import SeoMeasurement
 from .permissions import IsPortalAdmin
 
 GSC_SCOPE = "https://www.googleapis.com/auth/webmasters.readonly"
@@ -129,7 +131,7 @@ def crux(origin):
         timeout=(4, 12), allow_redirects=False,
     )
     if response.status_code == 404:
-        return unavailable("No eligible Chrome UX Report field data for this origin and device category.")
+        return {**unavailable("No eligible Chrome UX Report field data for this origin and device category."), "no_field_data": True}
     failure = checked_response(response)
     if failure:
         return failure
@@ -144,15 +146,15 @@ def crux(origin):
     }
 
 
-def pagespeed(origin):
+def pagespeed(origin, strategy="mobile"):
     if not enabled("GOOGLE_PAGESPEED_ENABLED"):
         return unavailable("PageSpeed Insights integration is disabled.")
     key = setting("GOOGLE_PAGESPEED_API_KEY")
     if not origin or not key:
         return unavailable("Configure the site origin and PageSpeed Insights API key.")
     response = requests.get(
-        PSI_ENDPOINT, params={"key": key, "url": origin + "/", "strategy": "mobile", "category": ["performance", "accessibility", "seo"]},
-        timeout=(4, 30), allow_redirects=False,
+        PSI_ENDPOINT, params={"key": key, "url": origin + "/", "strategy": strategy, "category": ["performance", "accessibility", "seo"]},
+        timeout=(4, 90), allow_redirects=False,
     )
     failure = checked_response(response)
     if failure:
@@ -164,7 +166,7 @@ def pagespeed(origin):
     audits = result.get("audits", {})
     scores = {name: number(categories.get(name, {}).get("score")) for name in ("performance", "accessibility", "seo")}
     return {
-        "available": True, "url": origin + "/", "strategy": "mobile",
+        "available": True, "url": origin + "/", "strategy": strategy,
         "fetch_time": result.get("fetchTime"),
         "scores": {name: round(value * 100) if value is not None else None for name, value in scores.items()},
         "metrics": {label: number(audits.get(name, {}).get("numericValue")) for label, name in {
@@ -174,43 +176,104 @@ def pagespeed(origin):
     }
 
 
+SERVICES = {
+    "search-console": "GOOGLE_SEARCH_CONSOLE_ENABLED",
+    "inspection": "GOOGLE_SEARCH_CONSOLE_ENABLED",
+    "crux": "GOOGLE_CRUX_ENABLED",
+    "pagespeed": "GOOGLE_PAGESPEED_ENABLED",
+    "pagespeed-desktop": "GOOGLE_PAGESPEED_ENABLED",
+}
+DAILY = timedelta(hours=24)
+MANUAL_INTERVAL = timedelta(minutes=15)
+
+
+def measurement_state(origin, service, record=None):
+    if record is None:
+        record = SeoMeasurement.objects.filter(origin=origin, service=service).first()
+    configured = bool(origin and enabled(SERVICES[service]))
+    latest = record.latest if record else {}
+    attempt = record.last_attempt if record else {}
+    attempted_at = record.attempted_at if record else None
+    next_refresh = attempted_at + DAILY if attempted_at else None
+    due = configured and (next_refresh is None or timezone.now() >= next_refresh)
+    if not origin:
+        reason = "Configure SEO_METRICS_SITE_URL as the canonical HTTPS origin."
+    elif not configured:
+        reason = "This integration is disabled."
+    else:
+        reason = attempt.get("reason", "")
+    return {
+        "available": bool(latest.get("available")),
+        "report": latest or None,
+        "previous": record.previous or None if record else None,
+        "last_attempt": attempt or None,
+        "attempted_at": attempted_at,
+        "next_refresh": next_refresh if configured else None,
+        "due": due,
+        "configured": configured,
+        "reason": reason,
+        "refreshing": bool(origin and cache.get("portal:seo:v3:lock:" + service + ":" + origin)),
+    }
+
+
+def refresh_measurement(origin, service, manual=False):
+    state = measurement_state(origin, service)
+    if not state["configured"]:
+        return state
+    lock_key = "portal:seo:v3:lock:" + service + ":" + origin
+    if not cache.add(lock_key, True, timeout=180):
+        return measurement_state(origin, service)
+    try:
+        record, _ = SeoMeasurement.objects.get_or_create(origin=origin, service=service)
+        now = timezone.now()
+        interval = MANUAL_INTERVAL if manual and record.latest else timedelta(seconds=30) if manual else DAILY
+        if record.attempted_at and now - record.attempted_at < interval:
+            return measurement_state(origin, service, record)
+        try:
+            if service in ("search-console", "inspection"):
+                payload = search_console(service, origin)
+            elif service == "crux":
+                payload = crux(origin)
+            else:
+                payload = pagespeed(origin, "desktop" if service == "pagespeed-desktop" else "mobile")
+        except requests.exceptions.Timeout:
+            payload = unavailable("Google measurement timed out. Previous report is retained.")
+        except Exception:  # noqa: BLE001 - Never expose credential paths or API keys.
+            payload = unavailable("Google measurement unavailable. Check server configuration and API access.")
+        record.attempted_at = timezone.now()
+        record.last_attempt = {"available": bool(payload.get("available")), "reason": payload.get("reason", ""),
+                               "no_field_data": bool(payload.get("no_field_data"))}
+        if payload.get("available"):
+            payload["retrieved_at"] = record.attempted_at.isoformat()
+            record.previous = record.latest
+            record.latest = payload
+        record.save(update_fields=["latest", "previous", "last_attempt", "attempted_at", "updated_at"])
+    finally:
+        cache.delete(lock_key)
+    return measurement_state(origin, service, record)
+
+
 class AdminSeoMetrics(APIView):
     permission_classes = (IsPortalAdmin,)
 
     def get(self, request, service):
-        if service not in ("search-console", "inspection", "crux", "pagespeed"):
-            return Response({"detail": "Unknown SEO metric."}, status=404)
         origin = safe_origin()
-        cache_key = "portal:seo:v2:" + service + ":" + origin
-        if not origin:
-            payload = unavailable("Configure SEO_METRICS_SITE_URL as the canonical HTTPS origin.")
+        if service == "summary":
+            records = {item.service: item for item in SeoMeasurement.objects.filter(origin=origin)}
+            payload = {name: measurement_state(origin, name, records.get(name)) for name in SERVICES}
+        elif service in SERVICES:
+            payload = measurement_state(origin, service)
         else:
-            flag = {"search-console": "GOOGLE_SEARCH_CONSOLE_ENABLED", "inspection": "GOOGLE_SEARCH_CONSOLE_ENABLED",
-                    "crux": "GOOGLE_CRUX_ENABLED", "pagespeed": "GOOGLE_PAGESPEED_ENABLED"}[service]
-            if not enabled(flag):
-                payload = unavailable("This integration is disabled.")
-            else:
-                payload = cache.get(cache_key)
-                if payload is None:
-                    # Shared cache prevents repeated manual calls from consuming API quotas.
-                    lock_key = cache_key + ":lock"
-                    if not cache.add(lock_key, True, timeout=60):
-                        payload = unavailable("A measurement request is already in progress.")
-                    else:
-                        try:
-                            if service in ("search-console", "inspection"):
-                                payload = search_console(service, origin)
-                            elif service == "crux":
-                                payload = crux(origin)
-                            else:
-                                payload = pagespeed(origin)
-                            if payload.get("available"):
-                                payload["retrieved_at"] = datetime.now(ZoneInfo("UTC")).isoformat()
-                                cache.set(cache_key, payload, timeout=900)
-                        except Exception:  # noqa: BLE001 - External failure must not leak keys or credential paths.
-                            payload = unavailable("Google measurement unavailable. Check server configuration and API access.")
-                        finally:
-                            cache.delete(lock_key)
+            return Response({"detail": "Unknown SEO metric."}, status=404)
         response = Response(payload)
+        response["Cache-Control"] = "private, no-store"
+        return response
+
+    def post(self, request, service):
+        if service not in SERVICES:
+            return Response({"detail": "Unknown SEO metric."}, status=404)
+        if not isinstance(request.data, dict) or set(request.data) - {"manual"} or not isinstance(request.data.get("manual", False), bool):
+            return Response({"detail": "Invalid refresh request."}, status=400)
+        response = Response(refresh_measurement(safe_origin(), service, request.data.get("manual", False)))
         response["Cache-Control"] = "private, no-store"
         return response

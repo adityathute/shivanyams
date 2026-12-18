@@ -2516,3 +2516,19 @@ class PostSeoCorrection(TimestampedModel):
     changes = models.JSONField(default=dict)
     language = models.CharField(max_length=2, default="en")
     reviewed_at = models.DateTimeField(null=True, blank=True)
+
+
+class SeoMeasurement(TimestampedModel):
+    """Bounded, persistent measurement state for each configured origin and service."""
+
+    origin = models.CharField(max_length=300)
+    service = models.CharField(max_length=32)
+    latest = models.JSONField(default=dict)
+    previous = models.JSONField(default=dict)
+    last_attempt = models.JSONField(default=dict)
+    attempted_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["origin", "service"], name="unique_seo_measurement_origin_service"),
+        ]

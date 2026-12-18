@@ -187,3 +187,14 @@ class StaffSecurityTests(APITestCase):
         self.assertEqual(StaffFeatureAudit.objects.get().actor_auth_id, "staff")
         PortalStaff.objects.filter(pk="staff").update(categories=[])
         self.assertEqual(self.client.patch(endpoint, payload, format="json").status_code, 404)
+
+
+    def test_preview_sidebar_defaults_to_own_drafts_and_checks_edit_grant(self):
+        item = self.create()
+        endpoint = reverse("staff-preview-posts")
+        self.assertEqual([row["row_id"] for row in self.client.get(endpoint).data["rows"]], [item["id"]])
+        self.assertTrue(self.client.get(endpoint).data["rows"][0]["can_edit"])
+        PortalStaff.objects.filter(pk="staff").update(permissions=[])
+        self.assertFalse(self.client.get(endpoint).data["rows"][0]["can_edit"])
+        PortalStaff.objects.filter(pk="staff").update(categories=[])
+        self.assertEqual(self.client.get(endpoint).data["rows"], [])

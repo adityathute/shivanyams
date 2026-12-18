@@ -1,17 +1,18 @@
 """Private, bounded post list for the authenticated creator."""
-from django.db.models import F, OuterRef, Subquery, Value
+from django.db.models import F, OuterRef, Subquery, Value, Q
 from django.db.models.functions import Coalesce, Greatest
 from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.response import Response
 
 from .content_versions import label, live_label
+from .staff_submissions import can_prepare, permitted_target, base_matches, EDITABLE
 from .models import Post, PostVersion, StaffSubmission
 from .staff_dashboard import PrivateStaffView, current_staff
 from .staff_management import PrivateAdminView
 
 
-def personal_posts(request, identity, categories=None):
-    state = request.query_params.get("status", "all")
+def personal_posts(request, identity, categories=None, staff=None, grants=()):
+    state = request.query_params.get("status", "draft")
     if set(request.query_params) - {"status", "page"} or state not in ("all", *Post.Status.values):
         raise ValidationError({"status": "Invalid sidebar filter."})
     try:
@@ -23,7 +24,14 @@ def personal_posts(request, identity, categories=None):
     posts = Post.objects.filter(owner_auth_id=identity, category__is_active=True)
     if categories is not None:
         posts = posts.filter(category__slug__in=categories)
-    if state != "all":
+    if categories is None:
+        latest_version = PostVersion.objects.filter(post_id=OuterRef("pk")).order_by("-version_number")
+        posts = posts.annotate(latest_is_published=Subquery(latest_version.values("is_published")[:1]))
+        if state == "draft":
+            posts = posts.filter(Q(status="draft") | Q(status="published", latest_is_published=False))
+        elif state != "all":
+            posts = posts.filter(status=state)
+    elif state != "all":
         posts = posts.filter(status=state)
     if categories is None:
         latest = PostVersion.objects.filter(post_id=OuterRef("pk")).order_by("-version_number")
@@ -58,7 +66,7 @@ def personal_posts(request, identity, categories=None):
     proposals_by_id = StaffSubmission.objects.in_bulk([row["row_id"] for row in data if row["row_kind"] == "submission"])
     post_ids = [row["row_id"] for row in data if row["row_kind"] == "post"]
     post_ids += [item.target_post_id for item in proposals_by_id.values() if item.target_post_id]
-    posts_by_id = Post.objects.in_bulk(post_ids)
+    posts_by_id = Post.objects.select_related("category").in_bulk(post_ids)
     for row in data:
         major, minor = row.pop("row_major"), row.pop("row_minor")
         working_major, working_minor = row.pop("row_work_major"), row.pop("row_work_minor")
@@ -66,6 +74,24 @@ def personal_posts(request, identity, categories=None):
         row["live_version"] = live_label(posts_by_id.get(target_id))
         row["content_version"] = row["live_version"] if row["row_kind"] == "post" and row["live_version"] else label(major, minor)
         row["working_version"] = label(working_major, working_minor) if (working_major, working_minor) != (major, minor) else row["content_version"]
+        if categories is None:
+            row["can_edit"] = True
+            row["preview_live"] = state == "published"
+            if row["row_status"] == "published" and row["working_version"] != row["content_version"] and state != "published":
+                row["row_status"] = "draft"
+        else:
+            item = proposals_by_id.get(row["row_id"]) if row["row_kind"] == "submission" else None
+            target = posts_by_id.get(target_id)
+            allowed = False
+            if target:
+                try:
+                    permitted_target(target, staff, grants, categories)
+                    allowed = not item or base_matches(item, target)
+                except PermissionDenied:
+                    pass
+            elif item and not item.target_post_id:
+                allowed = can_prepare(item, grants)
+            row["can_edit"] = bool(allowed and (not item or item.status in (*EDITABLE, "pending_review")))
     return Response({"total": total, "rows": data, "page": page, "page_count": page_count})
 
 
@@ -79,5 +105,5 @@ class StaffPreviewPosts(PrivateStaffView):
         access = current_staff(request)
         if access is None:
             raise PermissionDenied("Active staff access is required.")
-        staff, _, categories = access
-        return personal_posts(request, staff.auth_user_id, categories)
+        staff, grants, categories = access
+        return personal_posts(request, staff.auth_user_id, categories, staff, grants)

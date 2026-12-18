@@ -473,6 +473,9 @@ def submission_preview_payload(item, category, request):
         raise ValidationError({"event": "Invalid saved revision."})
     source = event or item
     payload = dict(source.document.get("post", {}))
+    # Apply partial revisions to their retained base, never to newer live content.
+    if source.base_document and isinstance(source.base_document.get("post"), dict):
+        payload = {**source.base_document["post"], **payload}
     # Resolve only currently public targets; never expose private related content.
     related = []
     for relation in payload.get("related_posts", []):
@@ -481,7 +484,7 @@ def submission_preview_payload(item, category, request):
         if target:
             related.append({**relation, "post": RelatedPostSerializer(target, context={"request": request}).data})
     payload.update(id="submission-" + str(item.pk), category=CategorySerializer(category).data,
-                   status=item.status, published_at=None, created_at=item.created_at, updated_at=item.updated_at,
+                   status=item.status, published_at=None, created_at=item.created_at, updated_at=event.created_at if event else item.updated_at,
                    views_count=0, related_posts=related, content_version=label(source.content_major, source.content_minor))
     payload["author_label"] = author_names({item.author_auth_id: item.author_label}).get(item.author_auth_id, "Unknown staff")
     target_id = item.published_post_id or item.target_post_id

@@ -74,6 +74,7 @@ export default function AdminPostPreviewPage() {
   const category = resolvePreviewCategory(params.kind);
   const searchParams = useSearchParams();
   const versionId = searchParams.get("version");
+  const liveOnly = searchParams.get("live") === "1";
   const back = safeDashboardReturn(searchParams.get("back"),false,"/admin");
   const router = useRouter();
   const { user, loading: authLoading } = useAuth();
@@ -133,7 +134,7 @@ export default function AdminPostPreviewPage() {
         const liveVersion: string | undefined = basePost.status === "published" ? basePost.content_version : undefined;
         let pendingId: number | undefined;
         let unpublished = false;
-        if (versionId || basePost.has_unpublished_changes === true) {
+        if (versionId || (!liveOnly && basePost.has_unpublished_changes === true)) {
           const postId = (basePost as { id?: number }).id;
           if (!postId) throw new Error("Unable to identify this post's version history.");
           const versionsResponse = await adminFetch(
@@ -145,7 +146,7 @@ export default function AdminPostPreviewPage() {
           const pending = latestPendingPreviewVersion(versions as VersionPreview[]);
           const selected = versionId ? (versions as VersionPreview[]).find(version => String(version.id) === versionId) : pending;
           if (!selected?.payload) throw new Error("The selected saved version is unavailable.");
-          post = {...post, ...selected.payload, id:post.id, slug:post.slug} as ApiPost;
+          post = {...post, ...selected.payload, id:post.id, category:post.category, slug:selected.payload.slug??post.slug} as ApiPost;
           // Some saved import relationships contain IDs only; the public renderer needs resolved targets.
           if (Array.isArray(post.related_posts)) post.related_posts = post.related_posts.filter(relation => Boolean(relation.post?.id));
           if (versionId) {
@@ -175,7 +176,7 @@ export default function AdminPostPreviewPage() {
 
     void loadPreview();
     return () => controller.abort();
-  }, [authLoading, isAdmin, category, params.slug, router, versionId, refresh]);
+  }, [authLoading, isAdmin, category, params.slug, router, versionId, liveOnly, refresh]);
 
   if (authLoading) return <PreviewLoadingSkeleton/>;
   if (!isAdmin) return null;
@@ -195,7 +196,7 @@ export default function AdminPostPreviewPage() {
   }
 
   async function publish() {
-    if (!postInfo || versionId || publishing) return;
+    if (!postInfo || versionId || liveOnly || publishing) return;
     setConfirmPublish(false);setPublishing(true);setPublishError("");
     try {
       const endpoint = postInfo.pendingId ? `${API_URL}/admin/content/${postInfo.id}/versions/${postInfo.pendingId}/publish/?compact=1` : `${API_URL}/admin/content/${postInfo.id}/review/`;
@@ -214,7 +215,7 @@ export default function AdminPostPreviewPage() {
       <Link className="portal-preview-button" href={back}><ArrowLeftIcon size={16}/><span>Back to Dashboard</span></Link>
       <Link className="portal-preview-button" href={previewHref("/admin/edit-post/" + editKind + "/" + encodeURIComponent(params.slug),back,searchParams.get("sidebar_status")??undefined,Number(searchParams.get("sidebar_page")||1))}>{versionId ? "Back to Editor" : "Edit Post"}</Link>
       {postInfo && <RevisionHistory endpoint={"/admin/content/"+postInfo.id+"/versions/"} adminPost previewHref={id=>"?"+new URLSearchParams({version:String(id),back})} onRestore={()=>{router.replace("/admin/preview/"+category+"/"+encodeURIComponent(params.slug)+"?"+new URLSearchParams({back}));setRefresh(value=>value+1);}}/>}
-      {!versionId && postInfo && (postInfo.pendingId || postInfo.status !== "published") && <button className="portal-preview-button primary" disabled={publishing} type="button" onClick={()=>setConfirmPublish(true)}>{postInfo.unpublished ? "Publish Changes" : "Publish"}</button>}
+      {!versionId && !liveOnly && postInfo && (postInfo.pendingId || postInfo.status !== "published") && <button className="portal-preview-button primary" disabled={publishing} type="button" onClick={()=>setConfirmPublish(true)}>{postInfo.unpublished ? "Publish Changes" : "Publish"}</button>}
       {publishError && <span className="portal-preview-error" role="alert">{publishError}</span>}
     </div>
   }/><ConfirmDialog open={confirmPublish} title="Publish post?" message="Publish this saved post to the public website?" confirmText="Publish" cancelText="Cancel" loading={publishing} onCancel={()=>setConfirmPublish(false)} onConfirm={()=>void publish()}/></>;

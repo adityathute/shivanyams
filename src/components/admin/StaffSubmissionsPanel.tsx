@@ -1,5 +1,6 @@
 "use client";
 
+import { ModalCloseButton } from "./ModalCloseButton";
 import { useEffect, useRef, useState } from "react";
 import { formatAuthorName } from "../../lib/format-author-name";
 import Link from "next/link";
@@ -184,7 +185,7 @@ function Workspace({ admin }: { admin: boolean }) {
       <div className="admin-table-footer"><span>{listing.total} submissions</span><div className="admin-pagination"><button type="button" disabled={page <= 1} onClick={() => setPage(value => value - 1)}>Previous</button><span>Page {page}</span><button type="button" disabled={page * listing.page_size >= listing.total} onClick={() => setPage(value => value + 1)}>Next</button></div></div>
     </section>}
     <dialog ref={dialog} className={"submission-dialog" + (mode !== "import" ? " staff-editor-dialog" : "")} onCancel={event => { if (lock.current||dirty){event.preventDefault();if(!lock.current)closeEditor();} }} aria-labelledby="submission-heading">
-      <header><h2 id="submission-heading">{mode === "import" ? "Import JSON / ZIP" : mode === "new" ? target ? "Propose revision" : "Add New Post" : selected?.title}</h2><button type="button" className="admin-secondary-button" disabled={busy} onClick={closeEditor}>Close</button></header>
+      <header><h2 id="submission-heading">{mode === "import" ? "Import JSON / ZIP" : mode === "new" ? target ? "Propose revision" : "Add New Post" : selected?.title}</h2><ModalCloseButton disabled={busy} onClick={closeEditor}/></header>
       <div className="submission-body">
         {selected && mode === "detail" && <><p><StaffStatusBadge status={selected.status} version={selected.content_version} liveVersion={selected.live_version} outdated={selected.outdated}/> · Author: {formatAuthorName(selected.author_label, "Unknown Staff")}</p>{selected.review_note && <p>Review feedback: {selected.review_note}</p>}{selected.revision_conflict && <p role="status">{selected.revision_conflict.message} <Link href={(admin?"/admin/preview/submission/":"/staff/preview/submission/")+selected.id}>Compare Changes</Link></p>}{admin && selected.pending_admin_version_id && <p role="status">A competing administrator draft exists. Publication will preserve it in history.</p>}</>}
         {mode === "import" ? <label>JSON or ZIP file<input type="file" accept=".json,.zip" disabled={busy} onChange={event => setFile(event.target.files?.[0] ?? null)} /></label> : <StaffDocumentEditor key={(mode ?? "") + ":" + (selected?.id ?? target ?? "new")} value={draft} onChange={setDraft} categories={config?.categories ?? []} disabled={busy || (mode === "detail" && !canEdit)} categoryLocked={Boolean(target || mode === "detail")} admin={admin} />}

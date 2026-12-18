@@ -10,7 +10,8 @@
 // Visitor grouping: existing admin table, links and pagination reused; canonical visitor drill-down and page scope; no UI components or CSS added. Runtime pending.
 // React F: precompile filter inputs, single-pass status totals, memoize analytics sorting and shared view lookup; local verification pending.
 
-// Cleanup Information: Mobile dashboard actions reuse SDK Dropdown components; responsive statistics and post toolbar use existing admin CSS. Post table uses actual publication and latest saved content timestamps; matching date filters/sort and status-analytics dates, no UI component or CSS changes. Large legacy admin dashboard and legacy CSS import require a dedicated dependency/component/stylesheet audit; runtime verification pending. Default post ordering now uses latest saved change (including drafts), shared with status tables and CSV. Website analytics header switches mutually exclusive views and external clicks; existing reaction controls and pagination reused. Silent revision-aware dashboard refresh; stable rows/counters, open top-level analytics update without filter or page resets. Existing UI/CSS retained; no new component types/selectors. Runtime pending.
+// Cleanup Information: Mobile dashboard actions reuse SDK Dropdown components; responsive statistics and post toolbar use existing admin CSS. Post table uses actual publication and latest saved content timestamps; matching date filters/sort and status-analytics dates, no UI component or CSS changes. Large legacy admin dashboard and legacy CSS import { ModalCloseButton } from "../../components/admin/ModalCloseButton";
+import require a dedicated dependency/component/stylesheet audit; runtime verification pending. Default post ordering now uses latest saved change (including drafts), shared with status tables and CSV. Website analytics header switches mutually exclusive views and external clicks; existing reaction controls and pagination reused. Silent revision-aware dashboard refresh; stable rows/counters, open top-level analytics update without filter or page resets. Existing UI/CSS retained; no new component types/selectors. Runtime pending.
 
 "use client";
 
@@ -1834,7 +1835,7 @@ export default function AdminDashboard({ statisticsMode = false }: { statisticsM
           <dialog ref={mobileFilterDialog} id="admin-post-filter-dialog" className="admin-dashboard-filter-dialog" aria-labelledby="admin-post-filter-title">
             <header className="admin-dashboard-filter-heading">
               <div><h2 id="admin-post-filter-title">Filters</h2><p>Filter and sort website posts.</p></div>
-              <button type="button" className="admin-secondary-button" aria-label="Close filters" onClick={() => mobileFilterDialog.current?.close()}><CloseIcon size={18} aria-hidden="true" /></button>
+              <ModalCloseButton label="Close filters" onClick={()=>mobileFilterDialog.current?.close()}/>
             </header>
             <div className="admin-dashboard-filter-fields">
             <Select
@@ -2260,7 +2261,7 @@ export default function AdminDashboard({ statisticsMode = false }: { statisticsM
                 size="lg"
                 variant="ghost"
                 iconRotateOnHover
-                className="admin-analytics-close"
+                className="admin-analytics-close portal-modal-close"
                 onClick={() => {
                   setAnalyticsType(null);
                   setAnalyticsLoading(false);
@@ -2380,7 +2381,7 @@ export default function AdminDashboard({ statisticsMode = false }: { statisticsM
                             size="md"
                             variant="ghost"
                             iconRotateOnHover
-                            className="admin-share-chart-close"
+                            className="admin-share-chart-close portal-modal-close"
                             onClick={() => setShowAllShareAnalytics(false)}
                             aria-label="Close sharing methods analytics"
                             title="Close"

@@ -1,5 +1,6 @@
 "use client";
 
+import { ModalCloseButton } from "./ModalCloseButton";
 import {useRef,useState} from "react";
 import {createPortal} from "react-dom";
 import {ConfirmDialog} from "shivanya-ui";
@@ -19,7 +20,7 @@ export function RevisionConflict({conflict,canUpdate,busy,onUpdate}:{conflict:Co
     <div className="preview-conflict-copy" role="status"><svg className="preview-conflict-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M10.3 3.9 2.5 18a2 2 0 0 0 1.7 3h15.6a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4m0 4h.01"/></svg><div><strong>Base revision outdated</strong><p>{conflict.message}</p></div></div>
     {!conflict.blocked && <button type="button" className="portal-preview-button" onClick={()=>dialog.current?.showModal()}>Compare Changes</button>}
     {typeof document !== "undefined" && createPortal(<dialog ref={dialog} className="preview-conflict-dialog" aria-labelledby="revision-compare-title" onCancel={event=>{if(busy)event.preventDefault();}}>
-      <header><div><h2 id="revision-compare-title">Compare Changes</h2><p>{fields.length} differing {fields.length===1?"field":"fields"}</p></div><button className="portal-preview-button" type="button" disabled={busy} onClick={()=>dialog.current?.close()}>Close</button></header>
+      <header><div><h2 id="revision-compare-title">Compare Changes</h2><p>{fields.length} differing {fields.length===1?"field":"fields"}</p></div><ModalCloseButton disabled={busy} onClick={()=>dialog.current?.close()}/></header>
       <div className="preview-conflict-body"><p>Choose which value to keep for conflicting fields. Non-overlapping changes are retained automatically. Lists and structured sections are compared as complete fields. Your previous saved revision stays in history.</p>
       {!!conflict.automatic_fields?.length && <p>{conflict.automatic_fields.length} non-conflicting draft fields will be retained automatically.</p>}
       {conflict.base_known===false && <p>Original base is unavailable for this historical revision. Review each difference manually.</p>}

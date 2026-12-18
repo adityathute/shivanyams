@@ -1,4 +1,5 @@
 "use client";
+import { ModalCloseButton } from "./ModalCloseButton";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { authenticatedFetch } from "../../lib/authenticated-fetch";
@@ -32,7 +33,7 @@ export function PostSeoAuditModal({target,onClose}:{target:SeoAuditTarget;onClos
   },[target.kind,target.id,language,revision]);
   return <dialog className="seo-audit-dialog" ref={dialog} aria-labelledby="post-seo-audit-title" onCancel={event=>{event.preventDefault();onClose();}} onClick={event=>{if(event.target===event.currentTarget)onClose();}}>
     <div className="seo-audit-modal-layout">
-      <header className="seo-audit-modal-header"><div><span className="admin-eyebrow">SHIVANYAMS SEO ANALYSIS</span><h2 id="post-seo-audit-title">Post SEO Audit</h2></div><button type="button" className="admin-secondary-button" aria-label="Close SEO audit" onClick={onClose}>×</button></header>
+      <header className="seo-audit-modal-header"><div><span className="admin-eyebrow">SHIVANYAMS SEO ANALYSIS</span><h2 id="post-seo-audit-title">Post SEO Audit</h2></div><ModalCloseButton label="Close SEO audit" onClick={onClose}/></header>
       <div className="seo-audit-modal-body">
         <h3 className="seo-audit-post-title">{report?.title||target.title}</h3>
         {report&&<div className="seo-audit-post-meta"><div><small>/{report.slug}</small><span className="admin-status"> {report.status.replaceAll("_"," ")} · v{report.version}</span></div><select value={language} aria-label="Audit language" disabled={busy} onChange={event=>setLanguage(event.target.value)}>{report.languages.map(value=><option key={value} value={value}>{({en:"English",mr:"Marathi",hi:"Hindi"} as Record<string,string>)[value]}</option>)}</select></div>}

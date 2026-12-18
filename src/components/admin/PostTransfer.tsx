@@ -2,14 +2,15 @@
  * Reference Repositories: shivanya-sdk (sdk-v2); shivanya-auth (auth-v2), read-only.
  * Repository Commit: d3149e291f9f94b812dc6150f79d3bd991adfeb5
  * Cleanup Status: Cleanup Pending
- * Cleanup Info: Shared admin import/export; SDK Select, FileUpload, Button, Alert and icons reused; native dialog retained for focus/inert behavior. Duplicate-match results and explicit review confirmation added. Scoped import/export toolbar typography and icon spacing; SDK import variant and existing export behavior retained. Runtime pending.
+ * Cleanup Info: Shared admin import/export; SDK Select, FileUpload, Button, Alert and icons reused; native dialog retained for focus/inert behavior. Duplicate-match results and explicit review confirmation added. Scoped import/export toolbar typography and icon spacing; SDK import { ModalCloseButton } from "./ModalCloseButton";
+import variant and existing export behavior retained. Runtime pending.
  */
 "use client";
 
 import { useRef, useState } from "react";
 import "../../styles/legacy/app/admin/admin.css";
 import { useRouter } from "next/navigation";
-import { Alert, Button, Select, FileUpload, DownloadIcon, CloseIcon, UploadIcon, FileTextIcon, CheckCircleIcon, ShieldCheckIcon, ArrowRightIcon } from "shivanya-ui";
+import { Alert, Button, Select, FileUpload, DownloadIcon, UploadIcon, FileTextIcon, CheckCircleIcon, ShieldCheckIcon, ArrowRightIcon } from "shivanya-ui";
 import { API_URL } from "../portal/category/CategoryGrid";
 import { adminFetch } from "../../app/admin/admin-utils";
 
@@ -229,7 +230,7 @@ export function ImportPostButton({ target, initialCategory = "jobs", disabled = 
           <span className="post-import-heading-icon"><UploadIcon size={22} /></span>
           <div><h2 id="import-post-title">Import Post</h2><p>Create or update drafts from one or multiple JSON files.</p></div>
         </div>
-        <button type="button" disabled={busy} aria-label="Close" onClick={() => dialog.current?.close()}><CloseIcon size={18} /></button>
+        <ModalCloseButton disabled={busy} onClick={()=>dialog.current?.close()}/>
       </header>
       <div className="post-import-body">
         {target ? <Alert color="info" title="Update current post">Only this existing post will be updated. Published content remains unchanged until you publish the revision.</Alert> : singleCreate ? <Alert color="info" title="Create draft">Import one JSON file for the selected category to create a draft and open it in the editor.</Alert> : <Select label="Import Mode" value={mode} fullWidth size="md" disabled={busy} options={[{value:"create",label:"Create new posts"},{value:"update",label:"Update existing posts"},{value:"upsert",label:"Create or update"}]} onChange={event => { setMode(event.target.value); resetValidation(); }} />}

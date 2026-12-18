@@ -258,7 +258,7 @@ export default function AdminContactMessagesPage() {
           <section className="admin-comments-reply-modal admin-contact-message-modal" role="dialog" aria-modal="true" aria-labelledby="admin-contact-message-title">
             <div className="admin-comments-reply-modal-head">
               <div><span className="admin-eyebrow">{selected.submission_type === "contact" ? "CONTACT ENQUIRY" : "WEBSITE FEEDBACK"}</span><h2 id="admin-contact-message-title">{selected.subject}</h2><p>Received {new Date(selected.created_at).toLocaleString()}</p></div>
-              <IconButton type="button" size="lg" variant="ghost" iconRotateOnHover className="admin-comments-reply-close" onClick={() => setSelected(null)} disabled={busy} aria-label="Close message"><CloseIcon /></IconButton>
+              <IconButton type="button" size="lg" variant="ghost" iconRotateOnHover className="admin-comments-reply-close portal-modal-close" onClick={() => setSelected(null)} disabled={busy} aria-label="Close message"><CloseIcon /></IconButton>
             </div>
             {selected.is_registered_user ? (
               <div className="admin-contact-user-profile">

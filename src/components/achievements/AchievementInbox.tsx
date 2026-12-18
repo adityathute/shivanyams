@@ -1,4 +1,5 @@
 "use client";
+import { ModalCloseButton } from "../admin/ModalCloseButton";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { authenticatedFetch } from "../../lib/authenticated-fetch";
@@ -42,6 +43,6 @@ export function AchievementInbox({admin}:{admin:boolean}){
   }
   return <div className="achievement-inbox">
     <button type="button" className="achievement-inbox-trigger" aria-label={"Achievement notifications"+(data?": "+data.count+" unread":"")} aria-expanded={open} onClick={()=>{setOpen(value=>!value);setRevision(value=>value+1);}}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M7 3h10v6a5 5 0 0 1-10 0V3ZM7 5H3v2a5 5 0 0 0 5 5m9-7h4v2a5 5 0 0 1-5 5M12 14v6m-5 0h10" strokeLinecap="round" strokeLinejoin="round"/></svg>{!!data?.count&&<span className="achievement-inbox-count">{data.count>99?"99+":data.count}</span>}</button>
-    {open&&<section className="achievement-inbox-panel" aria-label="Achievement notifications"><div className="achievement-card-heading"><strong>Achievements</strong><button type="button" className="admin-secondary-button" onClick={()=>setOpen(false)}>Close</button></div>{!data?<p>Notifications unavailable or loading.</p>:!data.count?<p>You are all caught up.</p>:<><p>{fmt(data.count)} unread milestones</p>{data.items.map(item=><div key={item.id} className="achievement-inbox-row"><strong>{fmt(item.threshold)} · {item.title}</strong><small>{item.scope} · {day(item.observed_at)}</small></div>)}<button type="button" className="admin-secondary-button" disabled={busy} onClick={()=>void mark()}>Mark displayed as read</button></>}{error&&<p role="alert">{error}</p>}<Link href={admin?"/admin/achievements":"/staff/achievements"} onClick={()=>setOpen(false)}>View all achievements</Link></section>}
+    {open&&<section className="achievement-inbox-panel" aria-label="Achievement notifications"><div className="achievement-card-heading"><strong>Achievements</strong><ModalCloseButton onClick={()=>setOpen(false)}/></div>{!data?<p>Notifications unavailable or loading.</p>:!data.count?<p>You are all caught up.</p>:<><p>{fmt(data.count)} unread milestones</p>{data.items.map(item=><div key={item.id} className="achievement-inbox-row"><strong>{fmt(item.threshold)} · {item.title}</strong><small>{item.scope} · {day(item.observed_at)}</small></div>)}<button type="button" className="admin-secondary-button" disabled={busy} onClick={()=>void mark()}>Mark displayed as read</button></>}{error&&<p role="alert">{error}</p>}<Link href={admin?"/admin/achievements":"/staff/achievements"} onClick={()=>setOpen(false)}>View all achievements</Link></section>}
   </div>;
 }

@@ -1,11 +1,12 @@
 "use client";
 
+import { ModalCloseButton } from "../../../components/admin/ModalCloseButton";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { AdminNotificationCount, useAdminNotificationCounts } from "../../../components/admin/AdminNotificationCount";
 import { useRouter } from "next/navigation";
 import { useAuth } from "shivanya-auth";
-import { ArrowLeftIcon, CloseIcon, PlusIcon, RefreshIcon, UsersIcon } from "shivanya-ui";
+import { ArrowLeftIcon, PlusIcon, RefreshIcon, UsersIcon } from "shivanya-ui";
 import { AdminLoadingSkeleton } from "../../../components/admin/AdminLoadingSkeleton";
 import { API_URL } from "../../../components/portal/category/CategoryGrid";
 import { adminFetch } from "../admin-utils";
@@ -254,7 +255,7 @@ export default function StaffPage() {
         </section>
 
         <dialog ref={dialog} className="staff-editor" aria-labelledby="staff-editor-title" onClose={() => { setMode(null); setAccount(null); }} onCancel={event => { if (saving.current) event.preventDefault(); }}>
-          <header className="staff-editor-heading"><div><h2 id="staff-editor-title">{mode === "add" ? "Add Staff" : "Manage staff"}</h2>{member && mode === "edit" && <p>{identityLabel(member.display_name, member.auth_user_id)}</p>}</div><button type="button" className="admin-secondary-button" aria-label="Close" disabled={busy} onClick={closeEditor}><CloseIcon size={18} /></button></header>
+          <header className="staff-editor-heading"><div><h2 id="staff-editor-title">{mode === "add" ? "Add Staff" : "Manage staff"}</h2>{member && mode === "edit" && <p>{identityLabel(member.display_name, member.auth_user_id)}</p>}</div><ModalCloseButton disabled={busy} onClick={closeEditor}/></header>
           <div className="staff-editor-body">
             <fieldset disabled={busy} className="staff-editor-fieldset">
               {mode === "edit" && <>

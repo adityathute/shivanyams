@@ -4293,3 +4293,18 @@ dialog.admin-post-import-dialog::backdrop {
   .seo-external-grid { grid-template-columns:1fr; }
   .seo-website-panel { padding:12px; }
 }
+
+/* Use the SDK's existing rotating icon, with no border or background. */
+.portal-modal-close.shivanya-icon-button,
+.portal-modal-close.shivanya-icon-button:hover,
+.portal-modal-close.shivanya-icon-button:active,
+.portal-modal-close.shivanya-icon-button:focus-visible {
+  border:0 !important;background:transparent !important;box-shadow:none !important;color:#dc2626 !important;
+  min-width:36px;width:36px;height:36px;padding:0;flex-shrink:0;cursor:pointer;
+}
+.portal-modal-close.shivanya-icon-button svg path { stroke:currentColor;stroke-width:3; }
+.portal-modal-close.shivanya-icon-button:disabled { opacity:.45;cursor:not-allowed; }
+.portal-modal-close.shivanya-icon-button:focus-visible { outline:2px solid #dc2626;outline-offset:2px; }
+@media(prefers-reduced-motion:reduce) {
+  .portal-modal-close .shivanya-icon-button-icon { transition:none;transform:none !important; }
+}

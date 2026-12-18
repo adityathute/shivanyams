@@ -1,5 +1,6 @@
 "use client";
 
+import { ModalCloseButton } from "./ModalCloseButton";
 import { useState } from "react";
 import Link from "next/link";
 import { ConfirmDialog } from "shivanya-ui";
@@ -45,7 +46,7 @@ export function RevisionHistory({endpoint,previewHref,adminPost=false,onRestore}
   const fields=a&&b?[...new Set([...Object.keys(a),...Object.keys(b)])].filter(key=>JSON.stringify(a[key])!==JSON.stringify(b[key])):[];
   return <><button className="portal-preview-button" type="button" onClick={()=>void load()}>Version History</button>
     {open&&<div className="revision-history-overlay" role="presentation"><section className="revision-history-panel" role="dialog" aria-modal="true" aria-label="Version history">
-      <header className="revision-history-header"><h2>Version History</h2><button className="portal-preview-button" type="button" onClick={()=>setOpen(false)}>Close</button></header>
+      <header className="revision-history-header"><h2>Version History</h2><ModalCloseButton onClick={()=>setOpen(false)}/></header>
       <input aria-label="Filter version history" placeholder="Filter by version, author or action" value={query} onChange={event=>setQuery(event.target.value)}/>
       {busy&&<p role="status">Loading history…</p>}{error&&<p role="alert">{error}</p>}
       {filtered.map(row=><div className="revision-history-row" key={row.id}><div><strong>v{row.content_version} · {row.is_published?"Published":row.action?row.action.replaceAll("_"," "):row.published_at?"Previously published":"Saved revision"}</strong><small>{formatAuthorName(row.author_label??row.actor_label)}{row.publisher_label?" · Published by "+formatAuthorName(row.publisher_label):""}</small><small>{row.created_at?new Date(row.created_at).toLocaleString("en-IN",{timeZone:"Asia/Kolkata"}):""}</small></div><Link className="portal-preview-button" href={previewHref(row.id)} onClick={()=>setOpen(false)}>Preview</Link>{adminPost&&!row.is_published&&<button className="portal-preview-button" type="button" disabled={busy} onClick={()=>setRestore(row)}>Restore</button>}</div>)}

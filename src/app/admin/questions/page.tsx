@@ -12,13 +12,14 @@
 
 "use client";
 
+import { ModalCloseButton } from "../../../components/admin/ModalCloseButton";
 import { AdminLoadingSkeleton } from "../../../components/admin/AdminLoadingSkeleton";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "shivanya-auth";
-import { ArrowLeftIcon, CloseIcon, QuestionMarkCircleIcon, RefreshIcon, Select } from "shivanya-ui";
+import { ArrowLeftIcon, QuestionMarkCircleIcon, RefreshIcon, Select } from "shivanya-ui";
 import { API_URL } from "../../../components/portal/category/CategoryGrid";
 import { AdminNotificationCount, useAdminNotificationCounts } from "../../../components/admin/AdminNotificationCount";
 import { adminFetch, formatCompactNumber } from "../admin-utils";
@@ -280,7 +281,7 @@ export default function AdminQuestionsPage() {
                 <h2 id="admin-questions-modal-title">{selectedQuestion.answered ? "Edit answer" : "Answer question"}</h2>
                 <p>Your answer will be published in this post&apos;s FAQ.</p>
               </div>
-              <button type="button" onClick={() => setSelectedQuestion(null)} disabled={saving} aria-label="Close answer dialog"><CloseIcon size={18} /></button>
+              <ModalCloseButton label="Close answer dialog" disabled={saving} onClick={()=>setSelectedQuestion(null)}/>
             </div>
             <div className="admin-questions-context">
               <span>POST</span>

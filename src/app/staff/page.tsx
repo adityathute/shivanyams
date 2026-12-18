@@ -4,10 +4,11 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "shivanya-auth";
+import { formatAuthorName } from "../../lib/format-author-name";
 import { ImportPostButton } from "../../components/admin/PostTransfer";
 import { GridIcon, BadgeIcon, ClipboardIcon, TagIcon, MailIcon, MessagesIcon, QuestionMarkCircleIcon, ReportIcon, GlobeIcon, HistoryIcon, ConfirmDialog, CloseIcon, Dropdown, DropdownContent, DropdownItem, DropdownTrigger, FilterIcon, FolderOpenIcon, PlusIcon, RefreshIcon, SearchIcon, Select, StocksIcon } from "shivanya-ui";
 import { previewHref, readDashboardState, rememberDashboardPosition, restoreDashboardPosition } from "../../lib/preview-navigation";
-import { staffDashboardActions, staffFirstName, staffGreeting } from "../../lib/staff-dashboard-actions";
+import { staffDashboardActions, staffGreeting } from "../../lib/staff-dashboard-actions";
 import { StaffCategoryBadge, StaffStatusBadge, staffDate, staffLabel as label } from "../../components/staff/StaffPostBadges";
 import { AdminLoadingSkeleton } from "../../components/admin/AdminLoadingSkeleton";
 import { ModalCloseButton } from "../../components/admin/ModalCloseButton";
@@ -96,7 +97,7 @@ function Workspace({ accountId }: { accountId: string }) {
   const tableData = current?.data;
   const dashboardBack = "/staff?"+query;
   useEffect(()=>{if(ready && tableData)return restoreDashboardPosition(dashboardBack);},[ready,tableData,dashboardBack]);
-  const firstName = staffFirstName(result?.data?.display_name ?? "");
+  const fullName = formatAuthorName(result?.data?.display_name, "");
   const actions = data ? staffDashboardActions(data.configured_permissions, data.submission_workflow_enabled) : null;
   const featureIcon = (href: string) => {
     const icons = {
@@ -168,7 +169,7 @@ function Workspace({ accountId }: { accountId: string }) {
   return <main className="admin-page staff-workspace">
     <div className="admin-shell">
       <header className="admin-topbar staff-workspace-header">
-        <div><h1>{firstName ? "Welcome, " + firstName : "Welcome"}</h1><p>{greeting}</p></div>
+        <div><span className="admin-eyebrow">SHIVANYAMS STAFF WORKSPACE</span><h1>{fullName ? "Welcome, " + fullName : "Welcome"}</h1><p>{greeting}</p></div>
         {actions && <div className="admin-top-actions admin-dashboard-header-actions staff-workspace-navigation" data-create={actions.create} data-import={actions.import}>
           {secondaryFeatures.map(action => (
             <Link key={action.href} href={action.href} className="admin-secondary-button admin-dashboard-desktop-action">

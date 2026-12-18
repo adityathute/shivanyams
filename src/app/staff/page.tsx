@@ -14,7 +14,7 @@ import { ModalCloseButton } from "../../components/admin/ModalCloseButton";
 import { SeoCorrectionQueue } from "../../components/admin/SeoCorrectionQueue";
 import { PostManagementTable } from "../../components/admin/PostManagementTable";
 import { API_URL } from "../../components/portal/category/CategoryGrid";
-import { adminFetch } from "../admin/admin-utils";
+import { adminFetch, formatCompactNumber } from "../admin/admin-utils";
 import "../../styles/legacy/app/admin/admin.css";
 import "../../styles/legacy/app/staff/staff-dashboard.css";
 
@@ -59,6 +59,7 @@ function Workspace({ accountId }: { accountId: string }) {
     return () => window.clearTimeout(timer);
   }, [search, submittedSearch]);
   const filterDialog = useRef<HTMLDialogElement>(null);
+  const postSearchInput = useRef<HTMLInputElement>(null);
   const [filterDraft, setFilterDraft] = useState(DEFAULT_FILTERS);
   const [result, setResult] = useState<Result | null>(null);
   const query = new URLSearchParams({ page: String(page), page_size: String(pageSize), q: submittedSearch, scope, ...filters }).toString();
@@ -96,6 +97,8 @@ function Workspace({ accountId }: { accountId: string }) {
   const firstName = staffFirstName(result?.data?.display_name ?? "");
   const actions = data ? staffDashboardActions(data.configured_permissions, data.submission_workflow_enabled) : null;
   const featureIcon = (kind: string) => kind === "statistics" ? <StocksIcon size={16}/> : <FolderOpenIcon size={16}/>;
+  const secondaryFeatures = actions?.features.filter(action => action.href !== actions.statistics.href) ?? [];
+  const activeFilterCount = Object.keys(DEFAULT_FILTERS).filter(key => filters[key as keyof typeof DEFAULT_FILTERS] !== DEFAULT_FILTERS[key as keyof typeof DEFAULT_FILTERS]).length;
   const categoryOptions = [{ value: "all", label: "All allowed categories" }, ...(data?.categories ?? []).map(value => ({ value, label: label(value) }))];
   const statusOptions = STATUS_OPTIONS.map(value => ({ value, label: value === "all" ? "All statuses" : label(value) }));
   const last = data ? Math.max(1, Math.ceil(data.total / data.page_size)) : 1;
@@ -147,33 +150,34 @@ function Workspace({ accountId }: { accountId: string }) {
     <div className="admin-shell">
       <header className="admin-topbar staff-workspace-header">
         <div><h1>{firstName ? "Welcome, " + firstName : "Welcome"}</h1><p>{greeting}</p>{actions && <AchievementInbox key={accountId} admin={false} />}</div>
-        {actions && <div className="admin-top-actions staff-workspace-navigation">
-          <div className="staff-workspace-feature-row">
-            <button type="button" className="admin-secondary-button staff-statistics-action staff-scope-action" disabled={busy} onClick={switchScope}><FolderOpenIcon size={16}/><span>{scope === "mine" ? "All Posts" : "My Posts"}</span></button>
-            <div className="staff-workspace-features" data-multiple={actions.features.length > 1}>
-              {actions.features.length === 1 ? <Link href={actions.features[0].href} className="admin-secondary-button staff-single-feature">{featureIcon(actions.features[0].kind)}<span>{actions.features[0].label}</span></Link> :
-                <Dropdown className="staff-workspace-feature-dropdown" size="sm" placement="bottom-end" closeOnOutsideClick closeOnEscape closeOnSelect>
-                  <DropdownTrigger className="admin-secondary-button"><span className="staff-feature-trigger-label">Dashboard Actions</span></DropdownTrigger>
-                  <DropdownContent>{actions.features.map(action => <DropdownItem key={action.href} icon={featureIcon(action.kind)} onClick={() => router.push(action.href)}>{action.label}</DropdownItem>)}</DropdownContent>
-                </Dropdown>}
-            </div>
-          </div>
-          {(actions.create || actions.import) && <div className="staff-workspace-create-row" data-single={!(actions.create && actions.import)}>
-            {actions.import && <Link href="/staff/submissions?import=1" className="admin-secondary-button staff-import-action"><UploadIcon size={16}/><span>Import Post</span></Link>}
-            {actions.create && <Link href="/staff/submissions?new=1" className="admin-primary-button staff-add-action"><PlusIcon size={16}/><span>Add New Post</span></Link>}
-          </div>}
+        {actions && <div className="admin-top-actions admin-dashboard-header-actions staff-workspace-navigation" data-create={actions.create} data-import={actions.import}>
+          {secondaryFeatures.map(action => (
+            <Link key={action.href} href={action.href} className="admin-secondary-button admin-dashboard-desktop-action">
+              {featureIcon(action.kind)}<span>{action.label}</span>
+            </Link>
+          ))}
+          <Dropdown className="admin-dashboard-mobile-actions" placement="bottom-end" closeOnOutsideClick closeOnEscape closeOnSelect>
+            <DropdownTrigger className="admin-secondary-button">Dashboard Actions</DropdownTrigger>
+            <DropdownContent>{secondaryFeatures.map(action => (
+              <DropdownItem key={action.href} icon={featureIcon(action.kind)} onClick={() => router.push(action.href)}>{action.label}</DropdownItem>
+            ))}</DropdownContent>
+          </Dropdown>
+          <Link href={actions.statistics.href} className="admin-secondary-button admin-statistics-action"><StocksIcon size={16}/><span>Statistics</span></Link>
+          {(actions.create || actions.import) && <span className="admin-dashboard-desktop-break" aria-hidden="true"/>}
+          {actions.import && <Link href="/staff/submissions?import=1" className="admin-secondary-button staff-import-action"><UploadIcon size={16}/><span>Import Post</span></Link>}
+          {actions.create && <Link href="/staff/submissions?new=1" className="admin-primary-button admin-dashboard-add-post"><PlusIcon size={16}/><span>Add New Post</span></Link>}
         </div>}
       </header>
       {!data ? current?.error ? <div className="admin-error" role="alert">{current.error} <button type="button" className="admin-secondary-button" onClick={reset}>Reset and retry</button></div> : <AdminLoadingSkeleton/> : <>
           <section className="admin-post-panel staff-workspace-posts">
-            <div className="admin-panel-heading admin-dashboard-posts-heading"><div className="admin-dashboard-posts-heading-copy"><h2>{scope === "mine" ? "My Posts" : "All Posts"}</h2>{scope==="mine" && <div className="admin-row-actions"><Link href="/staff/submissions?status=published">My Published Contributions ({data.submission_counts.published??0})</Link><Link href="/staff/submissions?status=outdated">My Outdated Revisions</Link></div>}<p>{scope === "mine" ? "View, search and manage your posts." : "View posts in your allowed categories."}</p></div><div className="admin-toolbar-actions"><div className="admin-posts-total"><strong>{data.scope === scope ? data.published_total : "—"}</strong><span>Published posts</span></div><div className="admin-posts-total"><strong>{data.scope === scope ? data.table_total ?? 0 : "—"}</strong><span>Total posts</span></div><button type="button" className="admin-refresh-button admin-toolbar-action admin-toolbar-icon-button" aria-label="Refresh posts" title="Refresh posts" disabled={busy} onClick={() => { setRevision(value => value + 1);}}><RefreshIcon size={16}/></button></div></div>
+            <div className="admin-panel-heading admin-dashboard-posts-heading"><div className="admin-dashboard-posts-heading-copy"><h2>{scope === "mine" ? "My Posts" : "All Posts"}</h2><button type="button" className="admin-secondary-button" disabled={busy} onClick={switchScope}><FolderOpenIcon size={16}/><span>{scope === "mine" ? "All Posts" : "My Posts"}</span></button>{scope==="mine" && <div className="admin-row-actions"><Link href="/staff/submissions?status=published">My Published Contributions ({data.submission_counts.published??0})</Link><Link href="/staff/submissions?status=outdated">My Outdated Revisions</Link></div>}<p>{scope === "mine" ? "View, search and manage your posts." : "View posts in your allowed categories."}</p></div><div className="admin-toolbar-actions"><div className="admin-posts-total" aria-live="polite"><strong>{data.scope === scope ? formatCompactNumber(data.published_total) : "—"}</strong><span>Published posts</span></div><div className="admin-posts-total" aria-live="polite"><strong>{data.scope === scope ? formatCompactNumber(data.table_total ?? 0) : "—"}</strong><span>Total posts</span></div><button type="button" className="admin-refresh-button admin-toolbar-action admin-toolbar-icon-button" aria-label="Refresh posts" title="Refresh posts" disabled={busy} onClick={() => { setRevision(value => value + 1);}}><RefreshIcon size={16}/></button></div></div>
             <div className="admin-filters admin-dashboard-post-filters staff-workspace-filters">
               <form className="portal-topbar-search admin-dashboard-post-search" role="search" onSubmit={event => { event.preventDefault(); setSubmittedSearch(search.trim()); setPage(1);  }}>
-                <SearchIcon size={17} aria-hidden="true"/><input value={search} onChange={event => setSearch(event.target.value)} maxLength={200} placeholder="Search posts..." aria-label={scope === "mine" ? "Search my posts" : "Search all permitted posts"}/>
-                {search && <button type="button" className="portal-search-clear" aria-label="Clear search" onClick={() => { setSearch(""); setSubmittedSearch(""); setPage(1);  }}><CloseIcon size={16}/></button>}
+                <SearchIcon size={17} aria-hidden="true"/><input ref={postSearchInput} value={search} onChange={event => setSearch(event.target.value)} maxLength={200} placeholder="Search posts..." aria-label={scope === "mine" ? "Search my posts" : "Search all permitted posts"}/>
+                {search && <button type="button" className="portal-search-clear" aria-label="Clear search" onClick={() => { setSearch(""); setSubmittedSearch(""); setPage(1); postSearchInput.current?.focus(); }}><CloseIcon size={16}/></button>}
               </form>
               <div className="admin-dashboard-desktop-filters">{filterFields.map(field => <Select key={field.key} size="sm" fullWidth aria-label={field.label} value={filters[field.key]} options={field.options} onChange={event => applyFilters({...filters,[field.key]:event.target.value})}/>)}</div>
-              <button type="button" className="admin-secondary-button admin-dashboard-filter-trigger" aria-haspopup="dialog" aria-controls="staff-post-filter-dialog" onClick={() => { setFilterDraft(filters); filterDialog.current?.showModal(); }}><FilterIcon size={16}/><span>Filters</span></button>
+              <button type="button" className="admin-secondary-button admin-dashboard-filter-trigger" aria-haspopup="dialog" aria-controls="staff-post-filter-dialog" onClick={() => { setFilterDraft(filters); filterDialog.current?.showModal(); }}><FilterIcon size={16}/><span>Filters</span>{activeFilterCount > 0 && <span className="admin-dashboard-filter-count">{activeFilterCount}</span>}</button>
             </div>
             <dialog ref={filterDialog} id="staff-post-filter-dialog" className="admin-dashboard-filter-dialog" aria-labelledby="staff-filter-title">
               <header className="admin-dashboard-filter-heading"><div><h2 id="staff-filter-title">Filters</h2><p>Filter and sort permitted posts.</p></div><ModalCloseButton label="Close filters" onClick={() => filterDialog.current?.close()}/></header>
@@ -203,7 +207,7 @@ function Workspace({ accountId }: { accountId: string }) {
                   };
                 })}/>
               </div>}
-            <div className="admin-table-footer"><span>{tableLoading ? "Loading posts…" : tableData?.total ? Math.min(tableData.total, (page - 1) * tableData.page_size + 1) + "–" + Math.min(tableData.total, page * tableData.page_size) + " of " + tableData.total + " posts" : "0 posts"}</span><div className="admin-pagination"><select value={pageSize} aria-label="Rows per page" onChange={event => {setPageSize(Number(event.target.value));setPage(1);}}>{[10,15,25,50].map(size => <option key={size} value={size}>{size} rows</option>)}</select><button type="button" disabled={busy || page <= 1} onClick={() => {setPage(value => value - 1);}}>Previous</button><span>Page {page} of {last}</span><button type="button" disabled={busy || page >= last} onClick={() => {setPage(value => value + 1);}}>Next</button></div></div>
+            <div className="admin-table-footer" aria-busy={tableLoading}><span>{tableLoading ? "Loading posts…" : tableData ? "Showing " + (tableData.rows.length ? (page - 1) * tableData.page_size + 1 : 0) + "–" + (tableData.rows.length ? (page - 1) * tableData.page_size + tableData.rows.length : 0) + " of " + formatCompactNumber(tableData.total) + " filtered posts · " + formatCompactNumber(tableData.table_total) + " total" : "0 posts"}</span><div className="admin-pagination"><select value={pageSize} disabled={busy} aria-label="Rows per page" onChange={event => {setPageSize(Number(event.target.value));setPage(1);}}>{[10,15,25,50].map(size => <option key={size} value={size}>{size} rows</option>)}</select><button type="button" disabled={busy || page <= 1} onClick={() => {setPage(value => value - 1);}}>Previous</button><span>Page {page} of {last}</span><button type="button" disabled={busy || page >= last} onClick={() => {setPage(value => value + 1);}}>Next</button></div></div>
           </section>
         </>}
     </div><ConfirmDialog open={discardTarget!==null} title="Delete private submission?" message="The published original and audit history will be preserved." confirmText="Delete" cancelText="Cancel" variant="danger" loading={busy} onCancel={()=>setDiscardTarget(null)} onConfirm={()=>{const row=discardTarget;setDiscardTarget(null);if(row)void discardSubmission(row);}}/>

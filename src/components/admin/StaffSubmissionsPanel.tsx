@@ -6,7 +6,7 @@ import { formatAuthorName } from "../../lib/format-author-name";
 import Link from "next/link";
 import { AdminNotificationCount } from "./AdminNotificationCount";
 import { useAuth } from "shivanya-auth";
-import { ConfirmDialog } from "shivanya-ui";
+import { ChevronDownIcon, ChevronUpIcon, ConfirmDialog, EyeIcon } from "shivanya-ui";
 import StaffDocumentEditor from "./StaffDocumentEditor";
 import { StaffCategoryBadge, StaffStatusBadge, staffDate } from "../staff/StaffPostBadges";
 import { API_URL } from "../portal/category/CategoryGrid";
@@ -130,7 +130,8 @@ function Workspace({ admin }: { admin: boolean }) {
     lock.current = true; setBusy(true); setFormError(""); setNotice("");
     try {
       if (mode === "new") {
-        await request(endpoint, json("POST", { document: JSON.parse(draft), ...(target ? { target_post_id: target, base_token: baseToken } : {}) }));
+        const created=await request<Entry>(endpoint, json("POST", { document: JSON.parse(draft), ...(target ? { target_post_id: target, base_token: baseToken } : {}) }));
+        if(action==="preview"){dialog.current?.close();window.location.assign("/staff/preview/submission/"+created.id);return;}
       } else if (mode === "import") {
         if (!file) throw new Error("Select JSON or ZIP.");
         if (file.name.toLowerCase().endsWith(".zip")) {
@@ -140,8 +141,9 @@ function Workspace({ admin }: { admin: boolean }) {
           await request(endpoint + "import/", json("POST", JSON.parse(await file.text())));
         }
       } else if (selected) {
-        const body = { revision: selected.revision, action, ...(admin ? { note, ...(["publish","approve_publish"].includes(action) && selected.pending_admin_version_id ? {preserve_admin_draft:selected.pending_admin_version_id}: {}) } : action === "save" ? { document: JSON.parse(draft) } : {}) };
+        const body = { revision: selected.revision, action:action==="preview"?"save":action, ...(admin ? { note, ...(["publish","approve_publish"].includes(action) && selected.pending_admin_version_id ? {preserve_admin_draft:selected.pending_admin_version_id}: {}) } : action === "save" || action === "preview" ? { document: JSON.parse(draft) } : {}) };
         await request(endpoint + selected.id + "/", json("PATCH", body));
+        if(action==="preview"){dialog.current?.close();window.location.assign("/staff/preview/submission/"+selected.id);return;}
       }
       setNotice(["publish","approve_publish"].includes(action) ? "Approved submission published." : "Submission saved / updated.");
       setOriginalDraft(draft);dialog.current?.close(); refresh(value => value + 1);
@@ -190,10 +192,12 @@ function Workspace({ admin }: { admin: boolean }) {
         {selected && mode === "detail" && <><p><StaffStatusBadge status={selected.status} version={selected.content_version} liveVersion={selected.live_version} outdated={selected.outdated}/> · Author: {formatAuthorName(selected.author_label, "Unknown Staff")}</p>{selected.review_note && <p>Review feedback: {selected.review_note}</p>}{selected.revision_conflict && <p role="status">{selected.revision_conflict.message} <Link href={(admin?"/admin/preview/submission/":"/staff/preview/submission/")+selected.id}>Compare Changes</Link></p>}{admin && selected.pending_admin_version_id && <p role="status">A competing administrator draft exists. Publication will preserve it in history.</p>}</>}
         {mode === "import" ? <label>JSON or ZIP file<input type="file" accept=".json,.zip" disabled={busy} onChange={event => setFile(event.target.files?.[0] ?? null)} /></label> : <StaffDocumentEditor key={(mode ?? "") + ":" + (selected?.id ?? target ?? "new")} value={draft} onChange={setDraft} categories={config?.categories ?? []} disabled={busy || (mode === "detail" && !canEdit)} categoryLocked={Boolean(target || mode === "detail")} admin={admin} />}
         {admin && selected && ["pending_review", "approved"].includes(selected.status) && <label>Administrator feedback<textarea rows={3} maxLength={4000} value={note} disabled={busy} onChange={event => setNote(event.target.value)} /></label>}
-        {selected?.events?.length && mode === "detail" ? <details><summary>Review history</summary>{selected.events.map((event, index) => <p key={index}>{label(event.action)} · v{event.content_version ?? "—"} · {formatAuthorName(event.actor_label)} · {new Date(event.created_at).toLocaleString()} {event.note} · <Link href={(admin?"/admin/preview/submission/":"/staff/preview/submission/")+selected.id+"?event="+event.id}>Preview</Link></p>)}</details> : null}
+        {selected?.events?.length && mode === "detail" ? <details className="seo-audit-disclosure"><summary><span>Review history</span><span className="seo-disclosure-icons" aria-hidden="true"><ChevronDownIcon size={14} className="seo-disclosure-down"/><ChevronUpIcon size={14} className="seo-disclosure-up"/></span></summary>{selected.events.map((event, index) => <p key={index}>{label(event.action)} · v{event.content_version ?? "—"} · {formatAuthorName(event.actor_label)} · {new Date(event.created_at).toLocaleString()} {event.note} · <Link href={(admin?"/admin/preview/submission/":"/staff/preview/submission/")+selected.id+"?event="+event.id}>Preview</Link></p>)}</details> : null}
         {formError && <pre className="admin-error" role="alert">{formError}</pre>}
       </div>
       <footer>
+        {mode==="new"&&!admin&&<button type="button" className="admin-secondary-button staff-editor-preview-action" disabled={busy} onClick={()=>void act("preview")}><EyeIcon size={16} decorative/> Save &amp; Preview</button>}
+        {mode==="detail"&&selected&&(canEdit&&dirty?<button type="button" className="admin-secondary-button staff-editor-preview-action" disabled={busy} onClick={()=>void act("preview")}><EyeIcon size={16} decorative/> Save &amp; Preview</button>:<Link className="admin-secondary-button staff-editor-preview-action" href={(admin?"/admin/preview/submission/":"/staff/preview/submission/")+selected.id}><EyeIcon size={16} decorative/> Preview</Link>)}
         {(mode === "new" || mode === "import") && <button className="admin-primary-button" type="button" disabled={busy || (mode === "import" && !file)} onClick={() => void act("create")}>Save private draft{mode === "import" ? "s" : ""}</button>}
         {mode === "detail" && !admin && selected && grants.includes("posts.export") && <button type="button" className="admin-secondary-button" disabled={busy} onClick={() => void exportDraft()}>Export JSON</button>}
         {mode === "detail" && !admin && selected && preparing && ["pending_review"].includes(selected.status) && <button type="button" className="admin-secondary-button" disabled={busy} onClick={() => { dialog.current?.close();setConfirmation("withdraw"); }}>Withdraw for editing</button>}

@@ -14,7 +14,7 @@ import { ImportPostButton, ExportPostButton } from "./PostTransfer";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentPropsWithoutRef, type Dispatch, type SetStateAction, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { schemeGovernmentLabels, schemeCategoryLabels, schemeStatusLabels, schemeModeLabels, schemeTextFields } from "../scheme/scheme-copy";
-import { AlertCircleIcon, CheckCircleIcon, Checkbox, Input, ChevronDownIcon, ChevronUpIcon, SearchIcon, Select, Skeleton, InfoCircleIcon, MinusIcon, XCircleIcon, Textarea as SDKTextarea } from "shivanya-ui";
+import { AlertCircleIcon, CheckCircleIcon, Checkbox, EyeIcon, HistoryIcon, Input, ChevronDownIcon, ChevronUpIcon, SearchIcon, Select, Skeleton, InfoCircleIcon, MinusIcon, XCircleIcon, Textarea as SDKTextarea } from "shivanya-ui";
 import { getVideoThumbnail, validVideoUrl } from "../../lib/video-availability";
 import { guideSectionTypes, type GuideSection, type GuideSectionType, type GuideText, type GuideSectionItem } from "../portal/data/portal-data";
 import { emptyInstructionText, isUtility, readToolInstructions, titles, toolTypes, type ToolInstructions } from "../tools/utilities";
@@ -2517,6 +2517,26 @@ export default function PostEditor({
     return () => window.clearTimeout(timer);
   }, [loading, saving, activeCategory, editing, editSlug, form, slugAvailable, autosaveRevision, currentSnapshot, persistPost]);
 
+  async function previewSavedPost() {
+    if (saveInFlightRef.current || saving) return;
+    saveInFlightRef.current = true;
+    setSaving(true);
+    setNotice("");
+    try {
+      if (!postIdRef.current || currentSnapshot !== lastSavedSnapshotRef.current) {
+        if (!currentTitle || !form.slug.trim() || slugAvailable !== true) throw new Error("Enter a title and confirm the URL slug before previewing.");
+        await persistPost();
+      }
+      if (!postIdRef.current || !currentSlugRef.current) throw new Error("Save a private draft before previewing.");
+      router.push(`/admin/preview/${kind.api}/${encodeURIComponent(currentSlugRef.current)}`);
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Unable to save preview.");
+    } finally {
+      saveInFlightRef.current = false;
+      setSaving(false);
+    }
+  }
+
   async function changePostStatus(status: "draft" | "published") {
     if (saveInFlightRef.current || (status === "published" && !canPublish)) return;
     saveInFlightRef.current = true;
@@ -2611,8 +2631,9 @@ export default function PostEditor({
               ) : (
                 <span className="post-editor-unpublished-version">Draft · v{postVersions[0]?.content_version ?? "0.01"}</span>
               )}
-              <details ref={versionHistoryRef} className="post-editor-version-history"><summary>Version history ({postVersions.length})</summary><ol>{postVersions.map((version) => <li key={version.id}><button type="button" className="post-editor-version-preview" onClick={() => { const previewKind = kind.api; router.push(`/admin/preview/${previewKind}/${encodeURIComponent(currentSlugRef.current)}?version=${version.id}`); }}><b>Version {version.content_version ?? "—"}</b><span>{version.is_published ? "Published" : version.published_at ? "Previously published" : postVersions.some((item) => item.is_published && item.version_number > version.version_number) ? "Superseded" : "Unpublished changes"}</span><time>{new Date(version.created_at).toLocaleString()}</time></button></li>)}</ol></details>
+              <details ref={versionHistoryRef} className="post-editor-version-history"><summary><HistoryIcon size={14} decorative/><span>Version history ({postVersions.length})</span><ChevronDownIcon size={14} className="seo-disclosure-down"/><ChevronUpIcon size={14} className="seo-disclosure-up"/></summary><ol>{postVersions.map((version) => <li key={version.id}><button type="button" className="post-editor-version-preview" onClick={() => { const previewKind = kind.api; router.push(`/admin/preview/${previewKind}/${encodeURIComponent(currentSlugRef.current)}?version=${version.id}`); }}><b>Version {version.content_version ?? "—"}</b><span>{version.is_published ? "Published" : version.published_at ? "Previously published" : postVersions.some((item) => item.is_published && item.version_number > version.version_number) ? "Superseded" : "Unpublished changes"}</span><time>{new Date(version.created_at).toLocaleString()}</time></button></li>)}</ol></details>
             </div>}
+            <button type="button" className="post-editor-preview-action" disabled={saving||autosaveBusy||(!renderedPostId&&(!currentTitle||slugAvailable!==true))} onClick={()=>void previewSavedPost()}><EyeIcon size={16} decorative/><span>Preview</span></button>
             <div className="post-editor-save-status" aria-live="polite">
               <span className={`post-editor-save-dot ${autosaveBusy ? "saving" : autosaveState}`} />
               {autosaveBusy || autosaveState === "saving" ? "Saving changes..." : autosaveState === "saved" ? "All changes saved" : autosaveState === "error" ? "Autosave failed — edit to retry" : autosaveState === "unsaved" ? "Unsaved changes" : editing ? "No changes to save" : form.title_en.trim() ? "Draft will be saved automatically" : "Add an English title to start autosaving"}
@@ -3757,10 +3778,7 @@ export default function PostEditor({
           <section className="post-editor-important-dates">
             <div className="post-editor-section-heading">
               <h2>Important Dates</h2>
-              <label className="post-editor-date-type-toggle" style={{ display: "inline-flex", alignItems: "center", gap: 6, marginInlineStart: "auto", fontSize: 12 }}>
-                <input type="checkbox" checked={showAllDateTypes} onChange={(event) => setShowAllDateTypes(event.target.checked)} />
-                Show all date types
-              </label>
+              <div className="post-editor-date-type-toggle"><Checkbox label="Show all date types" size="sm" checked={showAllDateTypes} onChange={event=>setShowAllDateTypes(event.target.checked)}/></div>
               <button
                 type="button"
                 onClick={() =>

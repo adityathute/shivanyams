@@ -13,3 +13,5 @@
 .staff-submissions .staff-document-editor .staff-editor-add > select { flex: 1; min-width: 0; }
 .staff-submissions .staff-document-editor .shivanya-textarea { font-family: inherit; }
 @media (max-width: 650px) { .staff-submissions .staff-editor-dialog[open] { width: calc(100vw - 16px); } }
+
+.staff-editor-preview-action { display:inline-flex;align-items:center;justify-content:center;gap:6px; }

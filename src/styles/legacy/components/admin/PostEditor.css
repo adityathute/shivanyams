@@ -2554,3 +2554,25 @@ padding-right: 24px;
   .post-editor-seo-check-icon { margin-top:1px; }
   .post-editor-seo-check-meta { grid-column:2;justify-content:flex-start;flex-wrap:wrap;gap:6px; }
 }
+
+/* Shared editor header controls and date toolbar. */
+.post-editor-important-dates>.post-editor-section-heading { display:flex;align-items:center;gap:12px;flex-wrap:wrap; }
+.post-editor-important-dates>.post-editor-section-heading h2 { flex:1 1 auto; }
+.post-editor-date-type-toggle { flex:0 0 auto;display:inline-flex;align-items:center;white-space:nowrap; }
+.post-editor-date-type-toggle .shivanya-checkbox,.post-editor-date-type-toggle .shivanya-checkbox-content { width:auto;min-width:0;flex:0 0 auto; }
+.post-editor-date-type-toggle .shivanya-checkbox-label { white-space:nowrap; }
+.post-editor-important-dates>.post-editor-section-heading>button { flex:0 0 auto;white-space:nowrap; }
+.post-editor-preview-action,.post-editor-version-history>summary { display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:34px;padding:6px 10px;border:1px solid var(--shivanya-color-border,#dce4ee);border-radius:7px;background:transparent;color:inherit;font:inherit;font-size:12px;font-weight:600;cursor:pointer; }
+.post-editor-preview-action:disabled { opacity:.5;cursor:not-allowed; }
+.post-editor-version-history>summary { list-style:none; }
+.post-editor-version-history>summary::-webkit-details-marker { display:none; }
+.post-editor-version-history>summary::marker { content:""; }
+.post-editor-version-history:not([open])>summary .seo-disclosure-up,.post-editor-version-history[open]>summary .seo-disclosure-down { display:none; }
+.post-editor-version-history ol { list-style:none;padding:8px; }
+.post-editor-version-history li+li { border-top:1px solid var(--shivanya-color-border,#dce4ee); }
+.post-editor-version-history .post-editor-version-preview { width:100%;text-align:left; }
+@media(max-width:650px){
+  .post-editor-important-dates>.post-editor-section-heading h2 { flex:1 1 100%; }
+  .post-editor-date-type-toggle { margin-right:auto; }
+  .post-editor-version-history ol { right:auto;left:0;width:min(290px,calc(100vw - 48px)); }
+}

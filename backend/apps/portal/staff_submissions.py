@@ -12,7 +12,6 @@ from rest_framework.response import Response
 
 from .admin_identity import author_names, verified_author_name
 from .content_versions import (
-    advance_pair,
     baseline,
     label,
     live_label,
@@ -695,7 +694,7 @@ class StaffSubmissionDetail(PrivateStaffView):
                 # Identical saves are not content revisions or workflow events.
                 if item.document == document:
                     return Response(row(item, True))
-                item.content_major, item.content_minor = next_pair(target) if target else advance_pair(item.content_major, item.content_minor)
+                # Autosave changes the working document and workflow revision, not its content label.
                 item.document = document
                 item.title = writer.validated_data["title_en"]
                 item.slug = writer.validated_data["slug"]

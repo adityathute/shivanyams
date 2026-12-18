@@ -2501,3 +2501,18 @@ class AchievementRuleAudit(models.Model):
     after = models.JSONField(default=dict)
     reason = models.CharField(max_length=500)
     created_at = models.DateTimeField(auto_now_add=True)
+
+
+class PostSeoCorrection(TimestampedModel):
+    """Separate SEO-only review history; never changes the content version."""
+
+    post = models.ForeignKey(Post, on_delete=models.CASCADE, related_name="seo_corrections")
+    author_auth_id = models.CharField(max_length=128, db_index=True)
+    reviewer_auth_id = models.CharField(max_length=128, blank=True)
+    status = models.CharField(max_length=16, default="pending_review", db_index=True)
+    base_token = models.CharField(max_length=64)
+    content_version = models.CharField(max_length=24)
+    before = models.JSONField(default=dict)
+    changes = models.JSONField(default=dict)
+    language = models.CharField(max_length=2, default="en")
+    reviewed_at = models.DateTimeField(null=True, blank=True)

@@ -13,6 +13,7 @@ from .models import (
     ContentNotification,
     PostQuestion,
     PostReport,
+    PostSeoCorrection,
     StaffSubmission,
 )
 from .permissions import IsPortalAdmin
@@ -33,6 +34,7 @@ class AdminNotificationCounts(PrivateStaffView):
             "questions": PostQuestion.objects.filter(status=PostQuestion.Status.ACTIVE, answer="").count(),
             "reports": PostReport.objects.filter(status=PostReport.Status.OPEN).count() + CommentReport.objects.filter(status=CommentReport.Status.OPEN).count(),
             "content": ContentNotification.objects.filter(status=ContentNotification.Status.PENDING).count(),
+            "seo": PostSeoCorrection.objects.filter(status="pending_review").count(),
             "staff": StaffSubmission.objects.filter(status="pending_review").count(),
             "achievements": unread.count(),
             "achievement_website": unread.filter(scope="website").count(),

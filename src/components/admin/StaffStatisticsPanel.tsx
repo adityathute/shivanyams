@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useAuth } from "shivanya-auth";
-import { ArrowLeftIcon, RefreshIcon } from "shivanya-ui";
+import { ArrowLeftIcon, RefreshIcon, Select, ChevronLeftIcon, ChevronRightIcon, StocksIcon, UsersIcon, HistoryIcon } from "shivanya-ui";
 import { API_URL } from "../portal/category/CategoryGrid";
 import { AdminLoadingSkeleton } from "./AdminLoadingSkeleton";
 import { adminFetch } from "../../app/admin/admin-utils";
@@ -32,7 +32,7 @@ const total = (values: Counts) => Object.values(values).reduce((sum, value) => s
 function Pagination<T>({ data, onPage }: { data: Page<T>; onPage: (page: number) => void }) {
   const last = Math.max(1, Math.ceil(data.total / data.page_size));
   return <div className="admin-table-footer"><span>{data.total} records</span><div className="admin-pagination">
-    <button type="button" disabled={data.page <= 1} onClick={() => onPage(data.page - 1)}>Previous</button><span>Page {data.page} of {last}</span><button type="button" disabled={data.page >= last} onClick={() => onPage(data.page + 1)}>Next</button>
+    <button type="button" disabled={data.page <= 1} onClick={() => onPage(data.page - 1)}><ChevronLeftIcon size={14}/><span>Previous</span></button><span>Page {data.page} of {last}</span><button type="button" disabled={data.page >= last} onClick={() => onPage(data.page + 1)}><span>Next</span><ChevronRightIcon size={14}/></button>
   </div></div>;
 }
 function Metrics({ values }: { values: { title: string; value: number | string }[] }) {
@@ -40,7 +40,7 @@ function Metrics({ values }: { values: { title: string; value: number | string }
 }
 function Timeline({ data }: { data: Report["timeline"] }) {
   const max = Math.max(1, ...data.rows.flatMap(row => [row.created, row.submitted, row.published]));
-  return <section className="admin-post-panel"><div className="admin-panel-heading"><div><h2>Contribution timeline</h2><p>{data.recent_only ? "Most recent 12 calendar months; totals above remain all-time." : "Calendar periods in India Standard Time."}</p></div></div>
+  return <section className="admin-post-panel"><div className="admin-panel-heading"><div><h2><StocksIcon size={18}/><span>Contribution timeline</span></h2><p>{data.recent_only ? "Most recent 12 calendar months; totals above remain all-time." : "Calendar periods in India Standard Time."}</p></div></div>
     <div className="staff-stat-legend"><span data-kind="created">Created drafts</span><span data-kind="submitted">Submission rounds</span><span data-kind="published">Publications</span></div>
     <div className="staff-stat-timeline">{data.rows.map(row => <div className="staff-stat-bucket" key={row.date}>
       <strong>{data.granularity === "month" ? row.date.slice(0, 7) : row.date.slice(5)}</strong>
@@ -96,10 +96,10 @@ function Workspace({ admin, identity }: { admin: boolean; identity?: string }) {
   const t = data?.totals;
   const review = data?.review;
   return <main className="admin-page staff-statistics"><div className="admin-shell">
-    <header className="admin-topbar"><div><span className="admin-eyebrow">SHIVANYAMS STAFF REPORTS</span><h1>{admin ? "Staff Statistics" : "My Statistics"}</h1><p>{admin ? identity !== undefined ? data?.display_name || "Account " + identity : "All registered and historical staff contributions" : "Your submissions in currently permitted categories"}</p></div><div className="admin-top-actions staff-stat-actions"><Link className="admin-secondary-button" href={admin ? "/admin/staff" : "/staff"}><ArrowLeftIcon size={16} /> Back</Link><button className="admin-secondary-button" type="button" onClick={() => setRevision(value => value + 1)}><RefreshIcon size={16} /> Refresh</button>{admin && identity !== undefined && <Link className="admin-secondary-button" href="/admin/staff/statistics">All staff</Link>}</div></header>
-    <div className="staff-stat-period"><label htmlFor="staff-period">Reporting period</label><select id="staff-period" value={period} onChange={event => { setPeriod(event.target.value); setPage(1); setContributorsPage(1); }}>{PERIODS.map(item => <option key={item.value} value={item.value}>{item.label}</option>)}</select>{data && <small>{data.start ? format(data.start) + " – " : "All history through "}{format(data.end)} IST</small>}</div>
+    <header className="admin-topbar"><div><span className="admin-eyebrow">SHIVANYAMS STAFF REPORTS</span><h1>{admin ? "Staff Statistics" : "My Statistics"}</h1><p>{admin ? identity !== undefined ? data?.display_name || "Account " + identity : "All registered and historical staff contributions" : "Your submissions in currently permitted categories"}</p></div><div className="admin-top-actions staff-stat-actions"><Link className="admin-secondary-button" href={admin ? "/admin/staff" : "/staff"}><ArrowLeftIcon size={16}/><span>{admin?"Back to Staff":"Back to Manage Site"}</span></Link><button className="admin-secondary-button" type="button" onClick={() => setRevision(value => value + 1)}><RefreshIcon size={16}/><span>Refresh</span></button>{admin && identity !== undefined && <Link className="admin-secondary-button" href="/admin/staff/statistics"><UsersIcon size={16}/><span>All staff</span></Link>}</div></header>
+    <div className="staff-stat-period"><div className="staff-stat-period-control"><Select label="Reporting period" fullWidth value={period} options={PERIODS} onChange={event=>{setPeriod(event.target.value);setPage(1);setContributorsPage(1);}}/></div>{data && <small>{data.start ? format(data.start) + " – " : "All history through "}{format(data.end)} IST</small>}</div>
     {!current ? <AdminLoadingSkeleton /> : current.error ? <div className="admin-error" role="alert">{current.error}</div> : data && t && review && <>
-      <section className="admin-post-panel"><div className="admin-panel-heading"><div><h2>Contributions in selected period</h2><p>Creation counts refer to proposals; publications refer to completed actions in this period.</p></div></div>
+      <section className="admin-post-panel"><div className="admin-panel-heading"><div><h2><StocksIcon size={18}/><span>Contributions in selected period</span></h2><p>Creation counts refer to proposals; publications refer to completed actions in this period.</p></div></div>
         <Metrics values={[
           { title: "Drafts created", value: t.created }, { title: "New post proposals", value: t.new }, { title: "Revision proposals", value: t.revisions },
           { title: "Unique submissions sent", value: t.unique_submitted }, { title: "New posts published", value: t.published_new }, { title: "Revisions published", value: t.published_revisions },
@@ -107,7 +107,7 @@ function Workspace({ admin, identity }: { admin: boolean; identity?: string }) {
         ]}/>
         <p className="staff-stat-note">Older submissions have unknown source because it was not recorded before this update.</p>
       </section>
-      <section className="admin-post-panel"><div className="admin-panel-heading"><div><h2>Review performance</h2><p>Completed review rounds decided during the period. Resubmissions are separate review rounds.</p></div></div>
+      <section className="admin-post-panel"><div className="admin-panel-heading"><div><h2><StocksIcon size={18}/><span>Review performance</span></h2><p>Completed review rounds decided during the period. Resubmissions are separate review rounds.</p></div></div>
         <Metrics values={[
           { title: "Submission rounds sent", value: data.movements.submit }, { title: "Completed review rounds", value: review.reviewed }, { title: "Approved rounds", value: review.approved },
           { title: "Returned rounds", value: review.returned }, { title: "Rejected rounds", value: review.rejected },
@@ -116,22 +116,22 @@ function Workspace({ admin, identity }: { admin: boolean; identity?: string }) {
         ]}/>
         <p className="staff-stat-note">Approval rate = approved rounds ÷ completed rounds. Review time runs from submission to the first decision, including rounds submitted before the selected period.</p>
       </section>
-      <section className="admin-post-panel"><div className="admin-panel-heading"><div><h2>Current submission status</h2><p>Current state, not a historical snapshot. All-time and selected creation period are separate.</p></div></div>
-        <div className="admin-table-wrap" role="region" aria-label="Statistics table" tabIndex={0}><table className="admin-post-table"><thead><tr><th>Status</th><th>All time</th><th>Created in period</th></tr></thead><tbody>
+      <section className="admin-post-panel"><div className="admin-panel-heading"><div><h2><HistoryIcon size={18}/><span>Current submission status</span></h2><p>Current state, not a historical snapshot. All-time and selected creation period are separate.</p></div></div>
+        <div className="admin-table-wrap" role="region" aria-label="Staff statistics table" tabIndex={0}><table className="admin-post-table"><thead><tr><th>Status</th><th>All time</th><th>Created in period</th></tr></thead><tbody>
           <tr><td><strong>Total</strong></td><td>{total(data.current_status)}</td><td>{total(data.cohort_status)}</td></tr>
           {STATUS.map(([key, label]) => <tr key={key}><td>{label}</td><td>{data.current_status[key] ?? 0}</td><td>{data.cohort_status[key] ?? 0}</td></tr>)}
         </tbody></table></div>
       </section>
       <Timeline data={data.timeline}/>
-      <section className="admin-post-panel"><div className="admin-panel-heading"><div><h2>Category contributions</h2><p>Proposals created in the selected period.</p></div></div>
-        {data.categories.length ? <div className="admin-table-wrap" role="region" aria-label="Statistics table" tabIndex={0}><table className="admin-post-table"><thead><tr><th>Category</th><th>Total</th><th>New</th><th>Revisions</th><th>Now published</th></tr></thead><tbody>{data.categories.map(row => <tr key={row.category_slug}><td>{name(row.category_slug)}</td><td>{row.total}</td><td>{row.new}</td><td>{row.revisions}</td><td>{row.published}</td></tr>)}</tbody></table></div> : <div className="admin-empty">No proposals created in this period.</div>}
+      <section className="admin-post-panel"><div className="admin-panel-heading"><div><h2><StocksIcon size={18}/><span>Category contributions</span></h2><p>Proposals created in the selected period.</p></div></div>
+        {data.categories.length ? <div className="admin-table-wrap" role="region" aria-label="Staff statistics table" tabIndex={0}><table className="admin-post-table"><thead><tr><th>Category</th><th>Total</th><th>New</th><th>Revisions</th><th>Now published</th></tr></thead><tbody>{data.categories.map(row => <tr key={row.category_slug}><td>{name(row.category_slug)}</td><td>{row.total}</td><td>{row.new}</td><td>{row.revisions}</td><td>{row.published}</td></tr>)}</tbody></table></div> : <div className="admin-empty">No proposals created in this period.</div>}
       </section>
-      {data.contributors && <section className="admin-post-panel"><div className="admin-panel-heading"><div><h2>Individual staff reports</h2><p>Contributors with recorded submissions, including inactive or removed accounts. Staff with no submissions can be opened from Staff Management.</p></div></div>
-        {data.contributors.rows.length ? <div className="admin-table-wrap" role="region" aria-label="Statistics table" tabIndex={0}><table className="admin-post-table"><thead><tr><th>Staff member</th><th>Configuration</th><th>All-time proposals</th><th>Created in period</th><th>Now published from period</th><th>Report</th></tr></thead><tbody>{data.contributors.rows.map(row => <tr key={row.author_auth_id}><td><strong>{row.display_name || "Account " + row.author_auth_id}</strong></td><td>{name(row.configuration)}</td><td>{row.total}</td><td>{row.created}</td><td>{row.published}</td><td><Link className="admin-secondary-button" href={"/admin/staff/statistics?auth_user_id=" + encodeURIComponent(row.author_auth_id)}>View</Link></td></tr>)}</tbody></table></div> : <div className="admin-empty">No recorded staff contributions.</div>}
+      {data.contributors && <section className="admin-post-panel"><div className="admin-panel-heading"><div><h2><UsersIcon size={18}/><span>Individual staff reports</span></h2><p>Contributors with recorded submissions, including inactive or removed accounts. Staff with no submissions can be opened from Staff Management.</p></div></div>
+        {data.contributors.rows.length ? <div className="admin-table-wrap" role="region" aria-label="Staff statistics table" tabIndex={0}><table className="admin-post-table"><thead><tr><th>Staff member</th><th>Configuration</th><th>All-time proposals</th><th>Created in period</th><th>Now published from period</th><th>Report</th></tr></thead><tbody>{data.contributors.rows.map(row => <tr key={row.author_auth_id}><td><strong>{row.display_name || "Account " + row.author_auth_id}</strong></td><td>{name(row.configuration)}</td><td>{row.total}</td><td>{row.created}</td><td>{row.published}</td><td><Link className="admin-secondary-button" href={"/admin/staff/statistics?auth_user_id=" + encodeURIComponent(row.author_auth_id)}><StocksIcon size={14}/><span>View report</span></Link></td></tr>)}</tbody></table></div> : <div className="admin-empty">No recorded staff contributions.</div>}
         <Pagination data={data.contributors} onPage={setContributorsPage}/>
       </section>}
-      <section className="admin-post-panel"><div className="admin-panel-heading"><div><h2>Contribution activity</h2><p>Recorded workflow transitions in the selected period.</p></div></div>
-        {data.activity.rows.length ? <div className="admin-table-wrap" role="region" aria-label="Statistics table" tabIndex={0}><table className="admin-post-table"><thead><tr><th>Post</th><th>Action</th><th>Revision</th>{admin && <th>Actor ID</th>}<th>Date (IST)</th></tr></thead><tbody>{data.activity.rows.map(row => <tr key={row.id}><td><strong>{row.submission__title}</strong><small>{name(row.submission__category_slug)} · #{row.submission_id}</small>{admin && <small>Creator: {row.submission__author_auth_id}</small>}</td><td>{name(row.action)}</td><td>{row.revision}</td>{admin && <td>{row.actor_auth_id}</td>}<td>{format(row.created_at)}</td></tr>)}</tbody></table></div> : <div className="admin-empty">No recorded activity in this period.</div>}
+      <section className="admin-post-panel"><div className="admin-panel-heading"><div><h2><HistoryIcon size={18}/><span>Contribution activity</span></h2><p>Recorded workflow transitions in the selected period.</p></div></div>
+        {data.activity.rows.length ? <div className="admin-table-wrap" role="region" aria-label="Staff statistics table" tabIndex={0}><table className="admin-post-table"><thead><tr><th>Post</th><th>Action</th><th>Revision</th>{admin && <th>Actor ID</th>}<th>Date (IST)</th></tr></thead><tbody>{data.activity.rows.map(row => <tr key={row.id}><td><strong>{row.submission__title}</strong><small>{name(row.submission__category_slug)} · #{row.submission_id}</small>{admin && <small>Creator: {row.submission__author_auth_id}</small>}</td><td>{name(row.action)}</td><td>{row.revision}</td>{admin && <td>{row.actor_auth_id}</td>}<td>{format(row.created_at)}</td></tr>)}</tbody></table></div> : <div className="admin-empty">No recorded activity in this period.</div>}
         <Pagination data={data.activity} onPage={setPage}/>
       </section>
     </>}

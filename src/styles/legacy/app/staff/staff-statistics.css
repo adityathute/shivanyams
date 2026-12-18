@@ -43,3 +43,55 @@
 .staff-statistics .admin-post-table td { vertical-align:middle; font-variant-numeric:tabular-nums; }
 .staff-statistics .staff-stat-period select { width:100%; min-width:0; max-width:220px; box-sizing:border-box; }
 .staff-statistics .staff-stat-period small { overflow-wrap:anywhere; }
+
+/* Shared staff report layout, scoped to statistics only. */
+.staff-statistics .admin-topbar {gap:14px;align-items:center;}
+.staff-statistics .admin-topbar > div:first-child {min-width:0;overflow-wrap:anywhere;}
+.staff-statistics .staff-stat-actions > :is(a,button) {display:inline-flex;align-items:center;justify-content:center;}
+.staff-statistics .staff-stat-actions svg,.staff-statistics .admin-panel-heading h2 svg {flex-shrink:0;}
+.staff-statistics .staff-stat-period {padding:12px 16px;border:1px solid var(--shivanya-color-border,#e1e8f2);border-radius:9px;background:var(--shivanya-color-background,#fff);align-items:flex-end;gap:14px;}
+.staff-statistics .staff-stat-period-control {flex:0 1 220px;min-width:0;}
+.staff-statistics .staff-stat-period-control select {max-width:none;}
+.staff-statistics .staff-stat-period small {flex:1 1 200px;min-width:0;padding-bottom:8px;}
+.staff-statistics .admin-panel-heading h2 {display:flex;align-items:center;gap:8px;}
+.staff-statistics .admin-panel-heading h2 span {min-width:0;overflow-wrap:anywhere;}
+.staff-statistics .staff-stat-metrics {grid-template-columns:repeat(5,minmax(0,1fr));}
+.staff-statistics .staff-stat-metrics > div {grid-template-rows:minmax(2.5em,auto) auto;align-items:center;gap:5px;background:var(--shivanya-color-background,#fff);border-color:var(--shivanya-color-border,#e1e8f2);}
+.staff-statistics .staff-stat-metrics span {line-height:1.35;overflow-wrap:anywhere;}
+.staff-statistics .staff-stat-metrics strong {line-height:1.2;color:var(--shivanya-color-text-primary,#132642);}
+.staff-statistics .staff-stat-metrics span,.staff-statistics .staff-stat-note {color:var(--shivanya-color-text-secondary,#64748b);}
+.staff-statistics .admin-table-wrap {overscroll-behavior-x:contain;}
+.staff-statistics .admin-post-table :is(th,td):not(:first-child) {text-align:center;}
+.staff-statistics .admin-post-table td .admin-secondary-button,.staff-statistics .admin-pagination button {display:inline-flex;align-items:center;justify-content:center;gap:5px;}
+.staff-statistics .admin-post-table td {overflow-wrap:anywhere;}
+.staff-statistics .admin-table-footer {gap:8px;flex-wrap:wrap;}
+.staff-statistics .staff-stat-track {background:var(--shivanya-color-border,#f1f5f9);}
+@media(max-width:1100px){.staff-statistics .staff-stat-metrics {grid-template-columns:repeat(3,minmax(0,1fr));}}
+@media(max-width:620px){
+ .staff-statistics .admin-topbar {display:flex;flex-direction:column;align-items:stretch;gap:10px;}
+ .staff-statistics .admin-topbar h1 {font-size:clamp(20px,5vw,24px);line-height:1.25;margin-block:4px;}
+ .staff-statistics .admin-topbar p {font-size:12px;line-height:1.45; margin-block:4px 0;}
+ .staff-statistics .staff-stat-actions {display:flex;flex-wrap:wrap;gap:6px;}
+ .staff-statistics .staff-stat-actions > :is(a,button) {flex:1 1 90px;width:auto;min-width:0;min-height:38px;font-size:11px;padding:7px 8px;gap:5px;white-space:normal;text-align:center;}
+ .staff-statistics .staff-stat-period {display:grid;grid-template-columns:minmax(0,1fr);gap:6px;margin:10px 0;padding:10px;}
+ .staff-statistics .staff-stat-period small {padding:0;font-size:11px;line-height:1.4;}
+ .staff-statistics .staff-stat-period select {min-height:38px;}
+ .staff-statistics .admin-shell > .admin-post-panel {margin-top:10px;}
+ .staff-statistics .admin-panel-heading {padding:12px;gap:6px;}
+ .staff-statistics .admin-panel-heading h2 {font-size:14px;gap:6px;}
+ .staff-statistics .admin-panel-heading p {font-size:11px;line-height:1.4;}
+ .staff-statistics .staff-stat-metrics {grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:10px;}
+ .staff-statistics .staff-stat-metrics > div {padding:9px 5px;gap:4px;}
+ .staff-statistics .staff-stat-metrics strong {font-size:19px;}
+ .staff-statistics .staff-stat-note {padding:0 10px 10px;font-size:11px;line-height:1.45;}
+ .staff-statistics .staff-stat-legend {padding:10px 10px 0;gap:8px;font-size:10px;}
+ .staff-statistics .staff-stat-timeline {padding:10px;gap:8px;}
+ .staff-statistics .staff-stat-bucket {grid-template-columns:56px minmax(0,1fr);gap:6px;font-size:11px;}
+ .staff-statistics .staff-stat-bar-row {grid-template-columns:minmax(0,1fr) 30px;gap:5px;}
+ .staff-statistics .admin-post-table :is(th,td) {padding:9px 8px;font-size:11px;}
+ .staff-statistics .admin-table-footer {padding:9px 10px;font-size:11px;}
+ .staff-statistics .admin-pagination {gap:5px;max-width:100%;}
+ .staff-statistics .admin-pagination button {min-height:34px;padding:5px 7px;font-size:11px;}
+ .staff-statistics .admin-pagination span {white-space:nowrap;}
+}
+@media(max-width:360px){.staff-statistics .admin-table-footer {justify-content:center;} .staff-statistics .admin-pagination {justify-content:center;width:100%;}}

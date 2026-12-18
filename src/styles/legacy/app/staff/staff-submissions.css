@@ -19,3 +19,15 @@
 }
 
 .staff-submissions .submission-dialog header,.staff-submissions .submission-dialog footer { flex-shrink:0; }
+
+.staff-submissions :is(.admin-shell,.admin-post-panel,.submission-table-wrap,.submission-body) { min-width:0; max-width:100%; box-sizing:border-box; }
+.staff-submissions .submission-table { min-width:760px; }
+.staff-submissions .submission-table .admin-row-actions { flex-wrap:wrap; gap:8px; }
+.staff-submissions .submission-toolbar > * { min-width:0; max-width:100%; }
+.staff-submissions .admin-top-actions > :is(a,button) { display:inline-flex; align-items:center; gap:8px; min-height:40px; }
+.staff-submissions .submission-dialog[open] { max-height:calc(100dvh - 24px); }
+.staff-submissions .submission-body { overflow-x:hidden; }
+.staff-submissions .submission-dialog footer > :is(a,button) { min-height:40px; box-sizing:border-box; }
+@media(max-width:620px) {
+ .staff-submissions .submission-dialog footer > :is(a,button) { flex:1 1 140px; min-width:0; white-space:normal; }
+}

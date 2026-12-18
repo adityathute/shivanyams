@@ -64,3 +64,26 @@
   .staff-admin .staff-metric strong { font-size: 21px; }
   .staff-admin .staff-grant-grid, .staff-admin .staff-audit-values { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Registry, profile and grant controls share the Admin spacing and tokens. */
+.staff-admin :is(.admin-post-panel,.staff-table-wrap,.staff-editor-heading > div) { min-width:0; max-width:100%; }
+.staff-admin .staff-row-actions { flex-wrap:wrap; align-items:center; gap:6px; }
+.staff-admin .staff-row-actions > :is(a,button) { display:inline-flex; align-items:center; justify-content:center; gap:5px; min-height:34px; padding:7px 10px; box-sizing:border-box; }
+.staff-admin .staff-row-actions svg { flex-shrink:0; }
+.staff-admin .staff-table td { vertical-align:middle; font-variant-numeric:tabular-nums; }
+.staff-admin .staff-editor[open] { position:fixed; inset:0; width:min(720px,calc(100vw - 24px)); max-height:calc(100dvh - 24px); }
+.staff-admin .staff-editor-body { flex:1 1 auto; overflow-x:hidden; }
+.staff-admin .staff-profile-id { display:block; margin-top:3px; overflow-wrap:anywhere; }
+.staff-admin .staff-grant-heading { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.staff-admin .staff-grant-heading small { font-size:11px; font-weight:500; color:#64748b; }
+.staff-admin .staff-grant-grid label > span { min-width:0; overflow-wrap:anywhere; }
+.staff-admin .staff-grant-grid label:has(input:checked), .staff-admin .staff-account-option:has(input:checked) { border-color:#93b9f4; background:#f4f8ff; }
+.staff-admin .staff-grant-grid label:has(input:disabled) { opacity:.65; cursor:not-allowed; }
+.staff-admin .staff-grant-unavailable { display:block; font-size:10px; color:#64748b; margin-top:3px; }
+.staff-admin .staff-audit-values > div { background:var(--shivanya-color-surface,#fff); }
+.staff-admin .staff-header-actions > :is(a,button) { white-space:normal; text-align:center; }
+@media(max-width:380px) {
+ .staff-admin .staff-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); }
+ .staff-admin .staff-directory-pagination { flex-wrap:wrap; }
+ .staff-admin .staff-editor-body { padding:12px; }
+}

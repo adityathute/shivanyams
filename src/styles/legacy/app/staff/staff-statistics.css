@@ -37,3 +37,9 @@
   .staff-statistics .staff-stat-metrics strong { font-size: 20px; }
   .staff-statistics .staff-stat-metrics span { font-size: 11px; }
 }
+
+.staff-statistics :is(.admin-post-panel,.admin-table-wrap,.staff-stat-period) { min-width:0; max-width:100%; box-sizing:border-box; }
+.staff-statistics .admin-table-wrap:focus-visible { outline:2px solid #075be8; outline-offset:-2px; }
+.staff-statistics .admin-post-table td { vertical-align:middle; font-variant-numeric:tabular-nums; }
+.staff-statistics .staff-stat-period select { width:100%; min-width:0; max-width:220px; box-sizing:border-box; }
+.staff-statistics .staff-stat-period small { overflow-wrap:anywhere; }

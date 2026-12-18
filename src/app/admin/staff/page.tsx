@@ -6,7 +6,7 @@ import Link from "next/link";
 import { AdminNotificationCount, useAdminNotificationCounts } from "../../../components/admin/AdminNotificationCount";
 import { useRouter } from "next/navigation";
 import { useAuth } from "shivanya-auth";
-import { ArrowLeftIcon, PlusIcon, RefreshIcon, UsersIcon } from "shivanya-ui";
+import { ArrowLeftIcon, PlusIcon, RefreshIcon, UsersIcon, StocksIcon, FolderOpenIcon, HistoryIcon } from "shivanya-ui";
 import { AdminLoadingSkeleton } from "../../../components/admin/AdminLoadingSkeleton";
 import { API_URL } from "../../../components/portal/category/CategoryGrid";
 import { adminFetch } from "../admin-utils";
@@ -37,7 +37,7 @@ type Tab = typeof TABS[number];
 function label(value: string) {
   return value.replaceAll("_", " ").replaceAll("-", " ").replace(/\b\w/g, letter => letter.toUpperCase());
 }
-function dateLabel(value: string) { return new Date(value).toLocaleString(); }
+function dateLabel(value: string) { return new Date(value).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "short" }); }
 function identityLabel(name: string, id: string) { return name || (id ? "Account " + id : "Unknown creator"); }
 function errorMessage(error: unknown) { return error instanceof Error ? error.message : "Request failed."; }
 
@@ -196,12 +196,12 @@ export default function StaffPage() {
             <Link href="/admin" className="admin-secondary-button"><ArrowLeftIcon size={16} /><span>Back to dashboard</span></Link>
             <button type="button" className="admin-secondary-button" disabled={busy} onClick={() => setRevision(value => value + 1)}><RefreshIcon size={16} /><span>Refresh</span></button>
             <Link href="/admin/staff/review" className="admin-secondary-button">Review Queue <AdminNotificationCount count={notificationCounts.staff} label="pending reviews"/></Link>
-            <Link href="/admin/staff/statistics" className="admin-secondary-button">Statistics</Link>
+            <Link href="/admin/staff/statistics" className="admin-secondary-button"><StocksIcon size={16}/><span>Statistics</span></Link>
             <button type="button" className="admin-primary-button" disabled={busy || !data} onClick={() => openEditor()}><PlusIcon size={16} /> Add Staff</button>
           </div>
         </header>
         <div className="staff-metrics">
-          {metrics.map(([name, value]) => <div className="staff-metric" key={name}><span>{name}</span><strong>{value ?? "—"}</strong></div>)}
+          {metrics.map(([name, value]) => <div className="staff-metric" key={name}><span>{name}</span><strong>{value === undefined ? "—" : value.toLocaleString("en-IN")}</strong></div>)}
         </div>
         <p className="staff-access-note">Configured staff can prepare private submissions with their assigned grants. Approval and publishing remain administrator-only. Configured active does not confirm current Auth account availability.</p>
         {notice && <p className="staff-notice" role="status">{notice}</p>}
@@ -216,7 +216,7 @@ export default function StaffPage() {
               {data.rows.length === 0 ? <div className="admin-empty">No staff on this page. Add an existing verified Auth account to get started.</div> :
                 <div className="admin-table-wrap staff-table-wrap" role="region" aria-label="Staff members" tabIndex={0}><table className="admin-post-table staff-table">
                   <thead><tr>{["Staff member", "Configuration", "Permissions", "Categories", "Created posts", "Actions"].map(value => <th key={value} scope="col">{value}</th>)}</tr></thead>
-                  <tbody>{data.rows.map(row => <tr key={row.auth_user_id}><td><strong>{identityLabel(row.display_name, row.auth_user_id)}</strong><small>{row.auth_user_id}</small></td><td><span className="staff-status" data-active={row.is_active}>{row.is_active ? "Configured active" : "Inactive"}</span></td><td>{row.permissions.length}</td><td>{row.categories.length}</td><td>{row.created_posts}</td><td><div className="staff-row-actions"><button type="button" className="admin-secondary-button" onClick={() => openEditor(row)}>Manage</button><button type="button" className="admin-secondary-button" onClick={() => viewPosts(row.auth_user_id, row.display_name)}>Posts</button><button type="button" className="admin-secondary-button" onClick={() => viewActivity(row.auth_user_id)}>Activity</button><Link className="admin-secondary-button" href={"/admin/staff/statistics?auth_user_id=" + encodeURIComponent(row.auth_user_id)}>Statistics</Link></div></td></tr>)}</tbody>
+                  <tbody>{data.rows.map(row => <tr key={row.auth_user_id}><td><strong>{identityLabel(row.display_name, row.auth_user_id)}</strong><small>{row.auth_user_id}</small></td><td><span className="staff-status" data-active={row.is_active}>{row.is_active ? "Configured active" : "Inactive"}</span></td><td><strong>{row.permissions.length}</strong><small>{row.permissions.filter(value => data.implemented_permissions.includes(value)).length} implemented</small></td><td>{row.categories.length} / {data.categories.length}</td><td>{row.created_posts.toLocaleString("en-IN")}</td><td><div className="staff-row-actions"><button type="button" className="admin-secondary-button" onClick={() => openEditor(row)}>Manage</button><button type="button" className="admin-secondary-button" onClick={() => viewPosts(row.auth_user_id, row.display_name)}><FolderOpenIcon size={14}/><span>Posts</span></button><button type="button" className="admin-secondary-button" onClick={() => viewActivity(row.auth_user_id)}><HistoryIcon size={14}/><span>Activity</span></button><Link className="admin-secondary-button" href={"/admin/staff/statistics?auth_user_id=" + encodeURIComponent(row.auth_user_id)}>Statistics</Link></div></td></tr>)}</tbody>
                 </table></div>}
               <Pagination page={data.page} total={data.total} onPage={setStaffPage} />
             </>}
@@ -255,14 +255,14 @@ export default function StaffPage() {
         </section>
 
         <dialog ref={dialog} className="staff-editor" aria-labelledby="staff-editor-title" onClose={() => { setMode(null); setAccount(null); }} onCancel={event => { if (saving.current) event.preventDefault(); }}>
-          <header className="staff-editor-heading"><div><h2 id="staff-editor-title">{mode === "add" ? "Add Staff" : "Manage staff"}</h2>{member && mode === "edit" && <p>{identityLabel(member.display_name, member.auth_user_id)}</p>}</div><ModalCloseButton disabled={busy} onClick={closeEditor}/></header>
+          <header className="staff-editor-heading"><div><h2 id="staff-editor-title">{mode === "add" ? "Add Staff" : "Manage staff"}</h2>{member && mode === "edit" && <p>{identityLabel(member.display_name, member.auth_user_id)}<small className="staff-profile-id">{member.auth_user_id}</small></p>}</div><ModalCloseButton disabled={busy} onClick={closeEditor}/></header>
           <div className="staff-editor-body">
             <fieldset disabled={busy} className="staff-editor-fieldset">
               {mode === "edit" && <>
                 <label className="staff-active-option"><input type="checkbox" checked={draft.is_active} onChange={event => { setDraft(old => ({ ...old, is_active: event.target.checked })); setAccount(null); }} /> Configured active</label>
-                <h3>Feature permissions</h3>
-                <div className="staff-grant-grid">{data?.permissions.map(value => <label key={value}><input type="checkbox" checked={draft.permissions.includes(value)} disabled={!data.implemented_permissions.includes(value) && !draft.permissions.includes(value)} onChange={() => setDraft(old => ({ ...old, permissions: toggleValue(old.permissions, value) }))} />{PERMISSION_LABELS[value] || value}{!data.implemented_permissions.includes(value) && " (not implemented)"}</label>)}</div>
-                <h3>Allowed categories</h3>
+                <h3 className="staff-grant-heading">Feature permissions <small>{draft.permissions.length} selected</small></h3>
+                <div className="staff-grant-grid">{data?.permissions.map(value => <label key={value}><input type="checkbox" checked={draft.permissions.includes(value)} disabled={!data.implemented_permissions.includes(value) && !draft.permissions.includes(value)} onChange={() => setDraft(old => ({ ...old, permissions: toggleValue(old.permissions, value) }))} /><span>{PERMISSION_LABELS[value] || value}{!data.implemented_permissions.includes(value) && <small className="staff-grant-unavailable">Not implemented</small>}</span></label>)}</div>
+                <h3 className="staff-grant-heading">Allowed categories <small>{draft.categories.length} selected</small></h3>
                 <div className="staff-grant-grid">{data?.categories.map(value => <label key={value}><input type="checkbox" checked={draft.categories.includes(value)} onChange={() => setDraft(old => ({ ...old, categories: toggleValue(old.categories, value) }))} />{label(value)}</label>)}</div>
                 <p className="staff-access-note">Approval, publishing, permanent deletion and staff management remain administrator-only. Empty categories grant no content categories.</p>
               </>}

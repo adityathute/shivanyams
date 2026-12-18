@@ -43,7 +43,7 @@
   line-height: 1.6;
 }
 .post-editor-header > button,
-.post-editor-actions button {
+.post-editor-actions button:not(.admin-post-import-dialog button) {
   border: 1px solid #dbe4f0;
   border-radius: 7px;
   background: #fff;
@@ -57,7 +57,7 @@
   display: grid;
   gap: 16px;
 }
-.post-editor-form section {
+.post-editor-form section:not(.admin-post-import-dialog section) {
   background: #fff;
   border: 1px solid #e1e8f2;
   border-radius: 11px;
@@ -120,12 +120,12 @@
   gap: 10px;
   margin-bottom: 16px;
 }
-.post-editor-actions button[type="submit"] {
+.post-editor-actions button:not(.admin-post-import-dialog button)[type="submit"] {
   background: #075be8;
   border-color: #075be8;
   color: #fff;
 }
-.post-editor-actions button:disabled {
+.post-editor-actions button:not(.admin-post-import-dialog button):disabled {
   opacity: 0.55;
   cursor: not-allowed;
 }
@@ -148,13 +148,13 @@
   .post-editor-header h1 {
     font-size: 25px;
   }
-  .post-editor-form section {
+  .post-editor-form section:not(.admin-post-import-dialog section) {
     padding: 16px;
   }
   .post-editor-grid {
     grid-template-columns: 1fr;
   }
-  .post-editor-actions button {
+  .post-editor-actions button:not(.admin-post-import-dialog button) {
     flex: 1;
   }
 }
@@ -257,7 +257,7 @@
 .post-editor-form {
   gap: 10px;
 }
-.post-editor-form section {
+.post-editor-form section:not(.admin-post-import-dialog section) {
   padding: 16px;
   gap: 11px;
   border-radius: 9px;
@@ -368,7 +368,7 @@
   .post-editor-page {
     padding: 12px 9px 24px;
   }
-  .post-editor-form section {
+  .post-editor-form section:not(.admin-post-import-dialog section) {
     padding: 12px;
   }
   .post-editor-card-summary {
@@ -384,7 +384,7 @@
   color: #17263b;
   background: #f5f7fb;
 }
-.post-editor-form section {
+.post-editor-form section:not(.admin-post-import-dialog section) {
   border-color: #e3e9f2;
   box-shadow: 0 2px 8px rgba(25, 45, 75, 0.035);
 }
@@ -2745,19 +2745,19 @@ padding-right: 24px;
 /* Narrow editor: shrink grid tracks and wrap heading actions instead of clipping. */
 .post-editor-page, .post-editor-shell, .post-editor-form { min-width: 0; max-width: 100%; box-sizing: border-box; }
 .post-editor-form { grid-template-columns: minmax(0, 1fr); }
-.post-editor-form section, .post-editor-section-heading > div { min-width: 0; max-width: 100%; box-sizing: border-box; }
+.post-editor-form section:not(.admin-post-import-dialog section), .post-editor-section-heading > div { min-width: 0; max-width: 100%; box-sizing: border-box; }
 .post-editor-section-description { overflow-wrap: anywhere; }
 @media (max-width: 600px) {
-  .post-editor-form section > .post-editor-section-heading {
+  .post-editor-form section:not(.admin-post-import-dialog section) > .post-editor-section-heading {
     flex-wrap: wrap;
     align-items: flex-start;
     gap: 8px;
   }
-  .post-editor-form section > .post-editor-section-heading > div:first-child {
+  .post-editor-form section:not(.admin-post-import-dialog section) > .post-editor-section-heading > div:first-child {
     flex: 1 1 100%;
     min-width: 0;
   }
-  .post-editor-form section > .post-editor-section-heading > button {
+  .post-editor-form section:not(.admin-post-import-dialog section) > .post-editor-section-heading > button {
     flex: 0 1 auto;
     max-width: 100%;
     min-width: 0;
@@ -2779,7 +2779,7 @@ padding-right: 24px;
 }
 
 /* Job details: prevent intrinsic content widths from expanding the mobile grid. */
-.post-editor-form section { grid-template-columns: minmax(0, 1fr); }
+.post-editor-form section:not(.admin-post-import-dialog section) { grid-template-columns: minmax(0, 1fr); }
 .post-editor-job-posts,
 .post-editor-job-primary-fields,
 .post-editor-job-heading,

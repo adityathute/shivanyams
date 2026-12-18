@@ -4569,3 +4569,20 @@ dialog.admin-post-import-dialog::backdrop {
 .admin-post-import-dialog .post-import-select-row > * { width: 100%; min-width: 0; }
 .admin-post-import-dialog .post-import-resources { align-items: center; }
 .admin-post-import-dialog .post-import-kit-button { flex-shrink: 0; align-self: center; }
+
+/* The import dialog is rendered inside the editor form as well as on dashboards.
+   Keep its resource row independent of editor section and action styles. */
+dialog.admin-post-import-dialog .post-import-body > .post-import-resources {
+  display: flex; flex-direction: row; align-items: center; justify-content: space-between;
+  gap: 12px; padding: 0; margin: 0; border: 0; border-radius: 0;
+  background: transparent; box-shadow: none;
+}
+dialog.admin-post-import-dialog .post-import-kit-copy { flex: 1 1 0; min-width: 0; }
+dialog.admin-post-import-dialog .post-import-resources > .post-import-kit-button {
+  flex: 0 0 auto; width: auto; min-width: 0; max-width: 100%; align-self: center;
+  white-space: nowrap; font-size: 12px; min-height: 34px; padding: 7px 10px;
+}
+@media (max-width: 380px) {
+  dialog.admin-post-import-dialog .post-import-body > .post-import-resources { gap: 8px; }
+  dialog.admin-post-import-dialog .post-import-resources > .post-import-kit-button { padding-inline: 8px; }
+}

@@ -187,3 +187,26 @@ dialog.achievement-detail-dialog[open] {position:fixed;inset:0;margin:auto;displ
  .achievement-settings-card,.achievement-settings-audit {padding:10px;gap:8px}
  .achievement-settings-card .achievement-record-fields > button {padding-inline:9px;font-size:11px}
 }
+
+/* Notification popover uses compact SDK-sized controls and rounded surfaces. */
+.achievement-inbox-trigger {width:36px;height:36px;border:1px solid var(--shivanya-color-border,#dbe4f0);border-radius:50%;background:var(--shivanya-color-background,#fff);color:var(--shivanya-color-text-primary,#132642)}
+.achievement-inbox-trigger:hover,.achievement-inbox-trigger[aria-expanded=true] {border-color:#b9d1f5;background:#f4f8ff;color:#075be8}
+.achievement-inbox-panel {box-sizing:border-box;width:min(320px,calc(100vw - 24px));top:calc(100% + 8px);padding:0;gap:0;border-radius:14px;background:var(--shivanya-color-background,#fff);box-shadow:0 10px 28px #13264224}
+.achievement-inbox-heading {display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 14px;border-bottom:1px solid var(--shivanya-color-border,#e1e8f2)}
+.achievement-inbox-heading>div {display:grid;gap:3px;min-width:0}
+.achievement-inbox-heading strong,.achievement-inbox-empty strong {font-size:13px}
+.achievement-inbox-heading small,.achievement-inbox-empty small {font-size:11px;color:var(--shivanya-color-text-secondary,#64748b)}
+.achievement-inbox-close {display:grid;place-items:center;width:24px;height:24px;padding:0;flex:0 0 24px;border:0;border-radius:6px;background:transparent;color:#b42318;cursor:pointer}
+.achievement-inbox-close:hover {background:#fef2f2}
+.achievement-inbox-empty {display:flex;align-items:center;gap:10px;padding:16px 14px}
+.achievement-inbox-empty>svg {flex-shrink:0;color:#64748b}
+.achievement-inbox-empty>div {display:grid;gap:4px;min-width:0}
+.achievement-inbox-panel>p {margin:0;padding:10px 14px;font-size:12px}
+.achievement-inbox-row {padding:10px 14px;overflow-wrap:anywhere;font-size:12px}
+.achievement-inbox-row small {font-size:11px;color:#64748b}
+.achievement-inbox-panel>.admin-secondary-button {margin:8px 14px;min-height:34px}
+.achievement-inbox-footer {display:flex;justify-content:space-between;align-items:center;gap:8px;padding:11px 14px;border-top:1px solid var(--shivanya-color-border,#e1e8f2);color:#075be8;font-size:12px;font-weight:600;text-decoration:none}
+.achievement-inbox-footer:hover {background:#f4f8ff}
+.achievement-inbox :is(button,a):focus-visible {outline:2px solid #075be8;outline-offset:-2px}
+.achievements-workspace > nav.achievement-tabs button[aria-pressed=true] {border-color:#b9d1f5;color:#075be8;background:#fff}
+@media(max-width:560px){.achievement-inbox-panel {position:fixed;inset-inline:12px;top:64px;width:auto;max-height:calc(100dvh - 88px)}}

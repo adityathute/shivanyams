@@ -9,7 +9,6 @@ import { GridIcon, BadgeIcon, ClipboardIcon, TagIcon, MailIcon, MessagesIcon, Qu
 import { previewHref, readDashboardState, rememberDashboardPosition, restoreDashboardPosition } from "../../lib/preview-navigation";
 import { staffDashboardActions, staffFirstName, staffGreeting } from "../../lib/staff-dashboard-actions";
 import { StaffCategoryBadge, StaffStatusBadge, staffDate, staffLabel as label } from "../../components/staff/StaffPostBadges";
-import { AchievementInbox } from "../../components/achievements/AchievementInbox";
 import { AdminLoadingSkeleton } from "../../components/admin/AdminLoadingSkeleton";
 import { ModalCloseButton } from "../../components/admin/ModalCloseButton";
 import { SeoCorrectionQueue } from "../../components/admin/SeoCorrectionQueue";
@@ -169,7 +168,7 @@ function Workspace({ accountId }: { accountId: string }) {
   return <main className="admin-page staff-workspace">
     <div className="admin-shell">
       <header className="admin-topbar staff-workspace-header">
-        <div><h1>{firstName ? "Welcome, " + firstName : "Welcome"}</h1><p>{greeting}</p>{actions && <AchievementInbox key={accountId} admin={false} />}</div>
+        <div><h1>{firstName ? "Welcome, " + firstName : "Welcome"}</h1><p>{greeting}</p></div>
         {actions && <div className="admin-top-actions admin-dashboard-header-actions staff-workspace-navigation" data-create={actions.create} data-import={actions.import}>
           {secondaryFeatures.map(action => (
             <Link key={action.href} href={action.href} className="admin-secondary-button admin-dashboard-desktop-action">

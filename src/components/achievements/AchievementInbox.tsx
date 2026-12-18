@@ -1,6 +1,6 @@
 "use client";
-import { ModalCloseButton } from "../admin/ModalCloseButton";
-import { useEffect, useState } from "react";
+import { CloseIcon, ChevronRightIcon, CheckIcon } from "shivanya-ui";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { authenticatedFetch } from "../../lib/authenticated-fetch";
 import { getPortalApiUrl } from "../portal/category/CategoryGrid";
@@ -12,6 +12,9 @@ type Inbox={count:number;items:{id:number;scope:string;title:string;threshold:nu
 export function AchievementInbox({admin}:{admin:boolean}){
   const [data,setData]=useState<Inbox|null>(null);
   const [open,setOpen]=useState(false);
+  const root=useRef<HTMLDivElement>(null);
+  const trigger=useRef<HTMLButtonElement>(null);
+  useEffect(()=>{if(!open)return;const outside=(event:PointerEvent)=>{if(event.target instanceof Node&&!root.current?.contains(event.target))setOpen(false);};const escape=(event:KeyboardEvent)=>{if(event.key==="Escape"){setOpen(false);trigger.current?.focus();}};document.addEventListener("pointerdown",outside);document.addEventListener("keydown",escape);return()=>{document.removeEventListener("pointerdown",outside);document.removeEventListener("keydown",escape);};},[open]);
   const [revision,setRevision]=useState(0);
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState("");
@@ -41,8 +44,8 @@ export function AchievementInbox({admin}:{admin:boolean}){
     catch{setError("Unable to acknowledge achievements.");}
     finally{setBusy(false);}
   }
-  return <div className="achievement-inbox">
-    <button type="button" className="achievement-inbox-trigger" aria-label={"Achievement notifications"+(data?": "+data.count+" unread":"")} aria-expanded={open} onClick={()=>{setOpen(value=>!value);setRevision(value=>value+1);}}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M7 3h10v6a5 5 0 0 1-10 0V3ZM7 5H3v2a5 5 0 0 0 5 5m9-7h4v2a5 5 0 0 1-5 5M12 14v6m-5 0h10" strokeLinecap="round" strokeLinejoin="round"/></svg>{!!data?.count&&<span className="achievement-inbox-count">{data.count>99?"99+":data.count}</span>}</button>
-    {open&&<section className="achievement-inbox-panel" aria-label="Achievement notifications"><div className="achievement-card-heading"><strong>Achievements</strong><ModalCloseButton onClick={()=>setOpen(false)}/></div>{!data?<p>Notifications unavailable or loading.</p>:!data.count?<p>You are all caught up.</p>:<><p>{fmt(data.count)} unread milestones</p>{data.items.map(item=><div key={item.id} className="achievement-inbox-row"><strong>{fmt(item.threshold)} · {item.title}</strong><small>{item.scope} · {day(item.observed_at)}</small></div>)}<button type="button" className="admin-secondary-button" disabled={busy} onClick={()=>void mark()}>Mark displayed as read</button></>}{error&&<p role="alert">{error}</p>}<Link href={admin?"/admin/achievements":"/staff/achievements"} onClick={()=>setOpen(false)}>View all achievements</Link></section>}
+  return <div ref={root} className="achievement-inbox">
+    <button ref={trigger} type="button" className="achievement-inbox-trigger" aria-label={"Achievement notifications"+(data?": "+data.count+" unread":"")} aria-expanded={open} onClick={()=>{setOpen(value=>!value);setRevision(value=>value+1);}}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M7 3h10v6a5 5 0 0 1-10 0V3ZM7 5H3v2a5 5 0 0 0 5 5m9-7h4v2a5 5 0 0 1-5 5M12 14v6m-5 0h10" strokeLinecap="round" strokeLinejoin="round"/></svg>{!!data?.count&&<span className="achievement-inbox-count">{data.count>99?"99+":data.count}</span>}</button>
+    {open&&<section className="achievement-inbox-panel" aria-label="Achievement notifications"><div className="achievement-inbox-heading"><div><strong>Achievements</strong><small>Milestone notifications</small></div><button type="button" className="achievement-inbox-close" aria-label="Close achievement notifications" onClick={()=>{setOpen(false);trigger.current?.focus();}}><CloseIcon size={12}/></button></div>{!data?<p>Notifications unavailable or loading.</p>:!data.count?<div className="achievement-inbox-empty"><CheckIcon size={18}/><div><strong>You are all caught up</strong><small>No unread achievements.</small></div></div>:<><p>{fmt(data.count)} unread milestones</p>{data.items.map(item=><div key={item.id} className="achievement-inbox-row"><strong>{fmt(item.threshold)} · {item.title}</strong><small>{item.scope} · {day(item.observed_at)}</small></div>)}<button type="button" className="admin-secondary-button" disabled={busy} onClick={()=>void mark()}>Mark displayed as read</button></>}{error&&<p role="alert">{error}</p>}<Link className="achievement-inbox-footer" href={admin?"/admin/achievements":"/staff/achievements"} onClick={()=>setOpen(false)}><span>View all achievements</span><ChevronRightIcon size={14}/></Link></section>}
   </div>;
 }

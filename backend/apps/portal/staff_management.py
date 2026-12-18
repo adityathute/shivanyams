@@ -10,14 +10,14 @@ from .models import AdminIdentity, PortalStaff, PortalStaffAudit, Post, StaffSub
 from .permissions import IsPortalAdmin
 from .staff_access import (
     IMPLEMENTED_STAFF_PERMISSIONS,
+    ROLE_LABELS,
+    ROLE_PRESETS,
     STAFF_CATEGORIES,
     STAFF_PERMISSIONS,
-    ROLE_PRESETS,
-    ROLE_LABELS,
-    validate_role,
-    validate_role_permissions,
     valid_identity,
     validate_grants,
+    validate_role,
+    validate_role_permissions,
 )
 from .statistics_auth import auth_account_page
 

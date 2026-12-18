@@ -1129,15 +1129,34 @@ export function PostEditorSkeleton({ isTools = false }: { isTools?: boolean } = 
   );
 }
 
+export type StaffEditorConfig = {
+  categories: string[];
+  initialPost?: Record<string, unknown>;
+  submissionId?: number;
+  revision?: number;
+  targetId?: number;
+  baseToken?: string;
+  contentVersion?: string;
+  status?: string;
+  canSubmit: boolean;
+};
+
 export default function PostEditor({
   initialKind = "jobs",
   editSlug,
+  staffEditor,
 }: {
   initialKind?: string;
   editSlug?: string;
+  staffEditor?: StaffEditorConfig;
 }) {
   const router = useRouter();
-  const editing = Boolean(editSlug);
+  const editing = Boolean(editSlug || staffEditor?.initialPost);
+  const staffMode = Boolean(staffEditor);
+  const staffSubmissionRef = useRef(staffEditor?.submissionId);
+  const staffRevisionRef = useRef(staffEditor?.revision);
+  const [staffVersion,setStaffVersion] = useState(staffEditor?.contentVersion || "0.01");
+  const backHref = staffMode ? "/staff/submissions" : "/admin";
   const [categories, setCategories] = useState<Category[]>([]);
   const [kind, setKind] = useState(
     KINDS.find((item) => item.api === initialKind) ?? KINDS[0],
@@ -1167,7 +1186,7 @@ export default function PostEditor({
   const [libraryState, setLibraryState] = useState<"loading" | "ready" | "error">("loading");
   useEffect(() => {
     const controller = new AbortController();
-    void adminFetch(`${API_URL}/admin/post-listing/?library=1`, { signal: controller.signal, cache: "no-store" })
+    void adminFetch(`${API_URL}${staffMode ? "/staff/editor/library/" : "/admin/post-listing/?library=1"}`, { signal: controller.signal, cache: "no-store" })
       .then(async response => {
         if (!response.ok) throw new Error("Unable to load linked posts.");
         const rows: unknown = await response.json();
@@ -1179,7 +1198,7 @@ export default function PostEditor({
       })
       .catch(() => { if (!controller.signal.aborted) setLibraryState("error"); });
     return () => controller.abort();
-  }, []);
+  }, [staffMode]);
 
   useEffect(() => {
     const categories = kind.api === "exams" ? [["job", "jobs"]] as const
@@ -1320,7 +1339,7 @@ export default function PostEditor({
 
     const loadOrganizationTypes = async () => {
       try {
-        const response = await adminFetch(`${API_URL}/admin/organization-types/`, {
+        const response = await adminFetch(`${API_URL}${staffMode ? "/staff/editor/organization-types/" : "/admin/organization-types/"}`, {
           signal: controller.signal,
         });
 
@@ -1340,7 +1359,7 @@ export default function PostEditor({
     loadOrganizationTypes();
 
     return () => controller.abort();
-  }, []);
+  }, [staffMode]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -1356,7 +1375,7 @@ export default function PostEditor({
           ? payload
           : (payload.results ?? []);
         setCategories(
-          list.filter((item) => item.is_active ?? item.active ?? false),
+          list.filter((item) => (item.is_active ?? item.active ?? false) && (!staffEditor || staffEditor.categories.includes(item.slug))),
         );
       } catch (error) {
         if (!controller.signal.aborted)
@@ -1369,10 +1388,10 @@ export default function PostEditor({
     }
     void load();
     return () => controller.abort();
-  }, []);
+  }, [staffEditor]);
 
   useEffect(() => {
-    if (!editSlug) {
+    if (!editSlug && !staffEditor?.initialPost) {
       const template = detailTemplate(kind.api);
       let active = true;
       queueMicrotask(() => { if (active) setDetails(template); });
@@ -1381,6 +1400,11 @@ export default function PostEditor({
     const controller = new AbortController();
     async function loadPost() {
       try {
+        let record: PostRecord;
+        if (staffEditor?.initialPost) {
+          record = {...staffEditor.initialPost, status: staffEditor.status || "draft"} as unknown as PostRecord;
+          currentSlugRef.current = record.slug;
+        } else {
         const response = await adminFetch(
           `${API_URL}/admin/content/${kind.api}/${editSlug}/`,
           { signal: controller.signal },
@@ -1390,7 +1414,7 @@ export default function PostEditor({
           throw new Error(
             payload.detail || `Unable to load post (${response.status}).`,
           );
-        let record = payload as PostRecord;
+        record = payload as PostRecord;
         setWorkflowConnections(record.workflow_connections || []);
         postIdRef.current = record.id;
         setRenderedPostId(record.id);
@@ -1406,9 +1430,10 @@ export default function PostEditor({
             record = { ...record, ...workingVersion.payload, id: record.id, status: "published", slug: record.slug };
           }
         }
+        }
         setPostStatus(record.status || "draft");
         setOrganizationType(record.organization_type || "");
-        setSlugManuallyEdited(false);
+        setSlugManuallyEdited(staffMode);
         const defaultLanguage = (record.default_language || "en") as ContentLanguage;
         setActiveLanguage(defaultLanguage);
         setPostInfoLanguages({ title: [defaultLanguage], summary: [defaultLanguage], body: [defaultLanguage] });
@@ -1571,7 +1596,7 @@ export default function PostEditor({
     }
     void loadPost();
     return () => controller.abort();
-  }, [editSlug, kind.api]);
+  }, [editSlug, kind.api, staffEditor, staffMode]);
 
   function update<K extends keyof FormState>(key: K, value: FormState[K]) {
     setForm((current) => ({ ...current, [key]: value }));
@@ -1599,9 +1624,10 @@ export default function PostEditor({
       try {
         const params = new URLSearchParams({ slug });
         if (editing && editSlug) params.set("exclude_slug", editSlug);
+        if (staffEditor?.targetId) params.set("target_id", String(staffEditor.targetId));
 
         const response = await adminFetch(
-          `${API_URL}/admin/content/slug-availability/?${params.toString()}`,
+          `${API_URL}${staffMode ? "/staff/editor/slug-availability/" : "/admin/content/slug-availability/"}?${params.toString()}`,
           { signal: controller.signal },
         );
         if (!response.ok) throw new Error("Unable to check slug availability.");
@@ -1635,7 +1661,7 @@ export default function PostEditor({
       window.clearTimeout(timeout);
       controller.abort();
     };
-  }, [form.slug, editSlug, editing]);
+  }, [form.slug, editSlug, editing, staffMode, staffEditor]);
 
   function addTags(value: string) {
     const nextTags = value.split(",").map((tag) => tag.trim()).filter(Boolean);
@@ -1662,7 +1688,7 @@ export default function PostEditor({
 
   function changeKind(api: string) {
     const next = KINDS.find((item) => item.api === api);
-    if (!next || editing) return;
+    if (!next || editing || (staffMode && postCreated)) return;
     if (next.api !== kind.api) {
       setExamLibraryLoading(["exams", "admit-cards", "results", "schemes", "guides"].includes(next.api));
       setExamLibraryError("");
@@ -2174,7 +2200,7 @@ export default function PostEditor({
 
   const publishedVersionNumber = Math.max(0, ...postVersions.filter((version) => version.is_published).map((version) => version.version_number));
   const pendingVersion = postVersions.find((version) => !version.is_published && version.version_number > publishedVersionNumber);
-  const currentContentVersion = postStatus === "published" ? postVersions.find(version=>version.is_published)?.content_version ?? "1.00" : postVersions[0]?.content_version ?? "0.01";
+  const currentContentVersion = staffMode ? staffVersion : postStatus === "published" ? postVersions.find(version=>version.is_published)?.content_version ?? "1.00" : postVersions[0]?.content_version ?? "0.01";
   const canPublish = Boolean(activeCategory) && (editing || postCreated) && actionBaselineReady &&
     (postStatus !== "published" || hasUnsavedChanges || Boolean(pendingVersion));
 
@@ -2199,7 +2225,7 @@ export default function PostEditor({
           await persistPost();
         }
       }
-      router.push("/admin");
+      router.push(backHref);
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "Unable to save your changes.");
     } finally {
@@ -2219,6 +2245,24 @@ export default function PostEditor({
 
   const persistPost = useCallback(async () => {
     if (!activeCategory) throw new Error("The selected category is not active in the backend.");
+    if (staffEditor) {
+      const id=staffSubmissionRef.current;
+      if (id && currentSnapshot===lastSavedSnapshotRef.current) return {};
+      const body=id ? {revision:staffRevisionRef.current,action:"save",editor_post:payload} : {category:kind.api,editor_post:payload,...(staffEditor.targetId?{target_post_id:staffEditor.targetId,base_token:staffEditor.baseToken}:{})};
+      const response=await adminFetch(`${API_URL}/staff/submissions/${id?`${id}/`:""}`,{method:id?"PATCH":"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+      const result=await response.json().catch(()=>({}));
+      if(!response.ok) throw new Error(typeof result.detail==="string"?result.detail:JSON.stringify(result));
+      staffSubmissionRef.current=result.id;
+      staffRevisionRef.current=result.revision;
+      setStaffVersion(result.content_version);
+      setPostCreated(true);
+      setPostStatus(result.status);
+      currentSlugRef.current=result.slug;
+      lastSavedSnapshotRef.current=currentSnapshot;
+      setLastSavedSnapshot(currentSnapshot);
+      setAutosaveState("saved");
+      return result as Record<string,unknown>;
+    }
     if (postIdRef.current) {
       const response = await adminFetch(`${API_URL}/admin/content/${postIdRef.current}/versions/?compact=1`, {
         method: "POST", headers: { "Content-Type": "application/json" }, body: currentSnapshot,
@@ -2317,7 +2361,7 @@ export default function PostEditor({
     }
     setAutosaveState("saved");
     return result as Record<string, unknown>;
-  }, [activeCategory, payload, currentSnapshot, editing, form.slug, form.title_en, kind.api, editSlug]);
+  }, [activeCategory, payload, currentSnapshot, editing, form.slug, form.title_en, kind.api, editSlug, staffEditor]);
 
   useEffect(() => {
     if (loading || saving || !activeCategory) return;
@@ -2372,10 +2416,11 @@ export default function PostEditor({
     setSaving(true);
     setNotice("");
     try {
-      if (!postIdRef.current || currentSnapshot !== lastSavedSnapshotRef.current) {
+      if (!(staffMode?staffSubmissionRef.current:postIdRef.current) || currentSnapshot !== lastSavedSnapshotRef.current) {
         if (!currentTitle || !form.slug.trim() || slugAvailable !== true) throw new Error("Enter a title and confirm the URL slug before previewing.");
         await persistPost();
       }
+      if(staffMode){if(!staffSubmissionRef.current) throw new Error("Save a private draft before previewing.");router.push(`/staff/preview/submission/${staffSubmissionRef.current}`);return;}
       if (!postIdRef.current || !currentSlugRef.current) throw new Error("Save a private draft before previewing.");
       router.push(`/admin/preview/${kind.api}/${encodeURIComponent(currentSlugRef.current)}`);
     } catch (error) {
@@ -2387,7 +2432,7 @@ export default function PostEditor({
   }
 
   async function changePostStatus(status: "draft" | "published") {
-    if (saveInFlightRef.current || (status === "published" && !canPublish)) return;
+    if (staffMode || saveInFlightRef.current || (status === "published" && !canPublish)) return;
     saveInFlightRef.current = true;
     setSaving(true);
     setNotice("");
@@ -2403,7 +2448,7 @@ export default function PostEditor({
       if (!postId) throw new Error("The post has not been saved yet.");
       if (status === "published") {
         if (savedResult.is_published === true) {
-          router.push("/admin");
+          router.push(backHref);
           return;
         }
         const savedVersionId = typeof savedResult.id === "number" ? savedResult.id : null;
@@ -2415,7 +2460,7 @@ export default function PostEditor({
         });
         const publishResult = await publishResponse.json().catch(() => ({}));
         if (!publishResponse.ok) throw new Error(publishResult.detail || "Unable to publish this version.");
-        router.push("/admin");
+        router.push(backHref);
         return;
       }
       const response = await adminFetch(`${API_URL}/admin/content/${postId}/review/`, {
@@ -2426,13 +2471,26 @@ export default function PostEditor({
       const result = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(result.detail || `Unable to change post status (${response.status}).`);
       setPostStatus(result.status || status);
-      router.push("/admin");
+      router.push(backHref);
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "Unable to update post.");
     } finally {
       saveInFlightRef.current = false;
       setSaving(false);
     }
+  }
+
+  async function submitStaffReview() {
+    if(!staffEditor?.canSubmit || saveInFlightRef.current) return;
+    saveInFlightRef.current=true;setSaving(true);setNotice("");
+    try {
+      await persistPost();
+      const response=await adminFetch(`${API_URL}/staff/submissions/${staffSubmissionRef.current}/`,{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({revision:staffRevisionRef.current,action:"submit"})});
+      const result=await response.json().catch(()=>({}));
+      if(!response.ok) throw new Error(JSON.stringify(result));
+      router.push(backHref);
+    } catch(error){setNotice(error instanceof Error?error.message:"Unable to submit review.");}
+    finally {saveInFlightRef.current=false;setSaving(false);}
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -2443,7 +2501,7 @@ export default function PostEditor({
     setSaving(true);
     try {
       await persistPost();
-      router.push("/admin");
+      router.push(backHref);
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "Unable to save post.");
     } finally {
@@ -2500,7 +2558,7 @@ export default function PostEditor({
               <Select
                 label="Category"
                 value={kind.api}
-                disabled={editing}
+                disabled={editing || (staffMode && postCreated)}
                 fullWidth
                 size="sm"
                 options={KINDS.filter((item) => categories.some((category) => normalizeAdminCategorySlug(category.slug) === normalizeAdminCategorySlug(item.slug))).map((item) => ({
@@ -2579,6 +2637,7 @@ export default function PostEditor({
                 />
                 <Input
                   label="URL Slug"
+                  disabled={Boolean(staffEditor?.targetId)}
                   value={form.slug}
                   onChange={(event) => {
                     setSlugManuallyEdited(true);
@@ -3860,9 +3919,9 @@ export default function PostEditor({
             })}
           </section>
           )}
-<LinkedPostPicker kind="suggested" options={postLibrary.filter(item => item.id !== renderedPostId).map(item => ({ id: item.id, title_en: `${item.category__slug} · ${item.title_en || item.slug}`, isActive: item.is_active !== false && item.status === "published" && Boolean(item.published_at) }))} selectedIds={otherRelations.filter(row => row.relation_type === "suggested").map(row => row.target_post_id)} setSelectedIds={action => updateExamRelations("suggested", action)} loading={libraryState === "loading"} error={libraryState === "error" ? "Unable to load suggested posts." : undefined} />
-{parentKinds.map(type => <LinkedPostPicker key={type} parent kind={type} options={(examLibraries[type] || []).filter(item=>item.id !== renderedPostId)} selectedIds={otherRelations.filter(row=>row.relation_type===type).map(row=>row.target_post_id)} setSelectedIds={action=>updateExamRelations(type, action)} loading={examLibraryLoading} error={examLibraryError} />)}
-          {["schemes", "guides"].includes(kind.api) && <LinkedPostPicker kind="related" options={(examLibraries.related || []).filter(item => item.id !== renderedPostId)} selectedIds={otherRelations.filter(row => row.relation_type === "related").map(row => row.target_post_id)} setSelectedIds={action => updateExamRelations("related", action)} loading={examLibraryLoading} error={examLibraryError} />}
+<LinkedPostPicker kind="suggested" options={postLibrary.filter(item => item.id !== (staffMode?staffEditor?.targetId:renderedPostId)).map(item => ({ id: item.id, title_en: `${item.category__slug} · ${item.title_en || item.slug}`, isActive: item.is_active !== false && item.status === "published" && Boolean(item.published_at) }))} selectedIds={otherRelations.filter(row => row.relation_type === "suggested").map(row => row.target_post_id)} setSelectedIds={action => updateExamRelations("suggested", action)} loading={libraryState === "loading"} error={libraryState === "error" ? "Unable to load suggested posts." : undefined} />
+{parentKinds.map(type => <LinkedPostPicker key={type} parent kind={type} options={(examLibraries[type] || []).filter(item=>item.id !== (staffMode?staffEditor?.targetId:renderedPostId))} selectedIds={otherRelations.filter(row=>row.relation_type===type).map(row=>row.target_post_id)} setSelectedIds={action=>updateExamRelations(type, action)} loading={examLibraryLoading} error={examLibraryError} />)}
+          {["schemes", "guides"].includes(kind.api) && <LinkedPostPicker kind="related" options={(examLibraries.related || []).filter(item => item.id !== (staffMode?staffEditor?.targetId:renderedPostId))} selectedIds={otherRelations.filter(row => row.relation_type === "related").map(row => row.target_post_id)} setSelectedIds={action => updateExamRelations("related", action)} loading={examLibraryLoading} error={examLibraryError} />}
           {kind.api === "results" && <p className="post-editor-section-description">Select either a parent admit card or a parent exam, not both.</p>}
           {["jobs", "exams", "admit-cards", "results"].includes(kind.api) && (
             <section className="post-editor-videos">
@@ -3871,7 +3930,7 @@ export default function PostEditor({
                 {workflowConnections.length ? workflowConnections.map(({direction, post}) => (
                   <div key={post.id} className="post-editor-video-selected-row">
                     <span className="post-editor-video-selected-title">{direction === "parent" ? "Parent" : "Child"} · {post.category.slug} · {post.title_en} ({post.status})</span>
-                    <button type="button" className="post-editor-video-remove" onClick={() => router.push(`/admin/edit-post/${post.category.slug}/${encodeURIComponent(post.slug)}`)}>Edit</button>
+                    {!staffMode && <button type="button" className="post-editor-video-remove" onClick={() => router.push(`/admin/edit-post/${post.category.slug}/${encodeURIComponent(post.slug)}`)}>Edit</button>}
                   </div>
                 )) : <p className="post-editor-video-empty">No saved workflow connections yet.</p>}
               </div>
@@ -3882,7 +3941,7 @@ export default function PostEditor({
         )}
           {!isTools && (
           <>
-          <LinkedPostPicker kind="tool" options={availableTools.filter(item => item.id !== renderedPostId)} selectedIds={selectedToolIds} setSelectedIds={setSelectedToolIds} error={toolLibraryError} loading={toolLibraryLoading} />
+          <LinkedPostPicker kind="tool" options={availableTools.filter(item => item.id !== (staffMode?staffEditor?.targetId:renderedPostId))} selectedIds={selectedToolIds} setSelectedIds={setSelectedToolIds} error={toolLibraryError} loading={toolLibraryLoading} />
           <section className="post-editor-important-links">
             <div className="post-editor-section-heading">
               <div>
@@ -4210,14 +4269,14 @@ export default function PostEditor({
           </section>
           <div className="post-editor-actions post-editor-actions-draft" style={{ justifyContent: "space-between", flexWrap: "wrap", gap: 8 }}>
             <div style={{ marginInlineEnd: "auto" }}>
-              <ImportPostButton key={renderedPostId || kind.api} target={renderedPostId ? { id: renderedPostId, category: kind.api } : undefined} initialCategory={kind.api} singleCreate={!renderedPostId} disabled={Boolean((editing && !renderedPostId) || hasUnsavedChanges || autosaveBusy || autosaveState === "saving" || saving)} />
+              {!staffMode && <ImportPostButton key={renderedPostId || kind.api} target={renderedPostId ? { id: renderedPostId, category: kind.api } : undefined} initialCategory={kind.api} singleCreate={!renderedPostId} disabled={Boolean((editing && !renderedPostId) || hasUnsavedChanges || autosaveBusy || autosaveState === "saving" || saving)} />}
             </div>
             <div className="post-editor-action-buttons">
               <button type="button" disabled={saving || autosaveBusy || autosaveState === "saving"} onClick={() => void leaveEditor()}>Cancel</button>
-              {(editing || postCreated) && <ExportPostButton category={kind.api} getSlug={() => currentSlugRef.current} disabled={hasUnsavedChanges || autosaveBusy || autosaveState === "saving" || saving} />}
-              {!editing && <button type="button" disabled={saving || autosaveBusy || autosaveState === "saving" || !activeCategory || !hasPendingActionChanges} onClick={() => void changePostStatus("draft")}>Save as Draft</button>}
-              <button type="submit" disabled={saving || autosaveBusy || autosaveState === "saving" || !activeCategory || (editing ? !hasUnsavedChanges : !hasPendingActionChanges)}>{saving ? "Saving..." : "Save & Exit"}</button>
-              <button type="button" className="post-editor-publish-button" disabled={saving || autosaveBusy || autosaveState === "saving" || !canPublish} onClick={() => void changePostStatus("published")}>Publish</button>
+              {!staffMode && (editing || postCreated) && <ExportPostButton category={kind.api} getSlug={() => currentSlugRef.current} disabled={hasUnsavedChanges || autosaveBusy || autosaveState === "saving" || saving} />}
+              {!staffMode && !editing && <button type="button" disabled={saving || autosaveBusy || autosaveState === "saving" || !activeCategory || !hasPendingActionChanges} onClick={() => void changePostStatus("draft")}>Save as Draft</button>}
+              <button type="submit" disabled={saving || autosaveBusy || autosaveState === "saving" || !activeCategory || (staffMode ? !currentTitle || !form.slug : (editing ? !hasUnsavedChanges : !hasPendingActionChanges))}>{saving ? "Saving..." : "Save & Exit"}</button>
+              {staffMode ? staffEditor?.canSubmit && <button type="button" className="post-editor-publish-button" disabled={saving||autosaveBusy||!currentTitle||!form.slug} onClick={()=>void submitStaffReview()}>Submit for review</button> : <button type="button" className="post-editor-publish-button" disabled={saving || autosaveBusy || autosaveState === "saving" || !canPublish} onClick={() => void changePostStatus("published")}>Publish</button>}
             </div>
           </div>
         </form>

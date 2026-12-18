@@ -42,3 +42,9 @@ def configured_grants(staff):
     except ValidationError:
         return [], []
     return permissions, categories
+
+
+def effective_grants(staff):
+    """Single capability boundary for portal-local roles and future presets."""
+    permissions, categories = configured_grants(staff)
+    return [value for value in permissions if value in IMPLEMENTED_STAFF_PERMISSIONS], categories

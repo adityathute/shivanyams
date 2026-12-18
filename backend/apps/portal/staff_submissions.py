@@ -637,6 +637,8 @@ class StaffSubmissionDetail(PrivateStaffView):
             result["outdated"] = True
         result["editor_actions"] = {"can_edit": bool(item.status in EDITABLE and not result.get("revision_conflict") and not result.get("discarded") and (allowed if item.target_post_id else can_prepare(item, grants))), "can_submit": "posts.submit" in grants, "can_export": "posts.export" in grants}
         if request.query_params.get("editor") == "1":
+            if not result["editor_actions"]["can_edit"]:
+                raise PermissionDenied("Editor permission is required for this submission.")
             result["editor_post"] = editor_payload(item.document)
         return Response(result)
 

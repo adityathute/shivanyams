@@ -51,7 +51,7 @@ function PortalShell({ children }: { children: ReactNode }) {
   const router = useRouter();
   const { user, loading, isAuthenticated, refreshUser, client } = useAuth();
   const staffAccountId = !loading && isAuthenticated && user?.id != null && user.roles?.includes("admin") !== true ? String(user.id) : null;
-  const [staffAccess, setStaffAccess] = useState<{ accountId: string; checkKey: string; available: boolean; welcomePending: boolean; name: string } | null>(null);
+  const [staffAccess, setStaffAccess] = useState<{ accountId: string; checkKey: string; available: boolean; welcomePending: boolean; name: string; permissions?: string[] } | null>(null);
   const [staffAccessRevision, setStaffAccessRevision] = useState(0);
   const staffCheckKey = (pathname ?? "") + ":" + staffAccessRevision;
   const staffGate = staffRouteAccess(pathname, loading, staffAccountId, staffCheckKey, staffAccess);
@@ -76,6 +76,7 @@ function PortalShell({ children }: { children: ReactNode }) {
             accountId: staffAccountId,
             checkKey: staffCheckKey,
             available: result?.available === true,
+            permissions: Array.isArray(result?.permissions) ? result.permissions.filter((value: unknown): value is string => typeof value === "string") : [],
             welcomePending: result?.available === true && result?.welcome_pending === true && !completedWelcomes.current.has(staffAccountId),
             name: typeof result?.display_name === "string" ? result.display_name : "",
           });

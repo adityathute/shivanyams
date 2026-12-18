@@ -4,11 +4,18 @@ export function staffRouteAccess(
   loading: boolean,
   accountId: string | null,
   checkKey: string,
-  access: { accountId: string; checkKey: string; available: boolean } | null,
+  access: { accountId: string; checkKey: string; available: boolean; permissions?: string[] } | null,
 ): "public" | "checking" | "allowed" | "redirect" {
   if (pathname !== "/staff" && !pathname?.startsWith("/staff/")) return "public";
   if (loading) return "checking";
   if (!accountId) return "redirect";
   if (!access || access.accountId !== accountId || access.checkKey !== checkKey) return "checking";
-  return access.available ? "allowed" : "redirect";
+  if (!access.available) return "redirect";
+  const grants = access.permissions ?? [];
+  const route = pathname.replace(/\/+$/, "");
+  if (route === "/staff/website-statistics" && !grants.includes("statistics.website")) return "redirect";
+  if (route.startsWith("/staff/post-statistics/") && !grants.includes("posts.statistics")) return "redirect";
+  if (route === "/staff/revisions" && !grants.some(value => value === "posts.edit_own" || value === "posts.edit_others")) return "redirect";
+  if (route === "/staff/editor" && !grants.some(value => ["posts.create","posts.import","posts.edit_own","posts.edit_others"].includes(value))) return "redirect";
+  return "allowed";
 }

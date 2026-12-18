@@ -25,3 +25,17 @@ test("staff pages require fresh verification for the same account and route", ()
   assert.equal(staffRouteAccess("/staff", false, "staff-1", "/staff:0", access), "allowed");
   assert.equal(staffRouteAccess("/staff", false, "staff-1", "/staff:0", { ...access, available: false }), "redirect");
 });
+
+test("direct feature routes require effective grants", () => {
+  for (const [path, permission] of [
+    ["/staff/website-statistics", "statistics.website"],
+    ["/staff/post-statistics/12", "posts.statistics"],
+    ["/staff/revisions", "posts.edit_own"],
+    ["/staff/editor", "posts.create"],
+  ]) {
+    const key = path + ":0";
+    const checked = {...access, checkKey:key, permissions:[]};
+    assert.equal(staffRouteAccess(path,false,"staff-1",key,checked),"redirect");
+    assert.equal(staffRouteAccess(path,false,"staff-1",key,{...checked,permissions:[permission]}),"allowed");
+  }
+});

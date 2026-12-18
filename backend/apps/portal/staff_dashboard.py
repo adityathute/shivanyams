@@ -15,9 +15,9 @@ from .permissions import IsPortalIdentity
 from .post_table_metadata import enrich_post_rows, score_document
 from .public_content import public_post_filter
 from .staff_access import (
-    IMPLEMENTED_STAFF_PERMISSIONS,
     STAFF_CATEGORIES,
     STAFF_PERMISSIONS,
+    effective_grants,
     valid_identity,
     validate_grants,
 )
@@ -47,7 +47,8 @@ def current_staff(request):
     except ValidationError:
         return None
     active_categories = set(Category.objects.filter(slug__in=categories, is_active=True).values_list("slug", flat=True))
-    return staff, [value for value in permissions if value in IMPLEMENTED_STAFF_PERMISSIONS], [value for value in categories if value in active_categories]
+    permissions, categories = effective_grants(staff)
+    return staff, permissions, [value for value in categories if value in active_categories]
 
 
 class PrivateStaffView(APIView):
@@ -69,6 +70,8 @@ class StaffAccess(PrivateStaffView):
             "available": True,
             "welcome_pending": staff.welcome_completed_at is None,
             "display_name": staff.display_name,
+            "permissions": access[1],
+            "categories": access[2],
         })
 
 

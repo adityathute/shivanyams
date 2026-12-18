@@ -128,3 +128,22 @@ class StaffSecurityTests(APITestCase):
         response = self.act(submitted, "approve", admin=True)
         self.assertEqual(response.status_code, 400)
         self.assertEqual(StaffSubmission.objects.get(pk=item["id"]).status, "pending_review")
+
+    def test_revoked_editor_access_denies_direct_editor_payload(self):
+        item = self.create()
+        endpoint = reverse("staff-submission-detail", args=[item["id"]])
+        self.assertEqual(self.client.get(endpoint, {"editor": "1"}).status_code, 200)
+        PortalStaff.objects.filter(pk="staff").update(permissions=[])
+        self.assertEqual(self.client.get(endpoint, {"editor": "1"}).status_code, 403)
+        self.assertFalse(self.client.get(endpoint).data["editor_actions"]["can_edit"])
+
+    def test_effective_access_excludes_unimplemented_grants_and_inactive_categories(self):
+        self.login()
+        PortalStaff.objects.filter(pk="staff").update(
+            permissions=["posts.create", "comments.manage"], categories=["jobs", "exams"])
+        Category.objects.filter(pk=self.exams.pk).update(is_active=False)
+        response = self.client.get(reverse("staff-access"))
+        self.assertEqual(response.data["permissions"], ["posts.create"])
+        self.assertEqual(response.data["categories"], ["jobs"])
+        PortalStaff.objects.filter(pk="staff").update(is_active=False)
+        self.assertFalse(self.client.get(reverse("staff-access")).data["available"])

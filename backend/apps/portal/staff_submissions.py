@@ -692,8 +692,10 @@ class StaffSubmissionDetail(PrivateStaffView):
                 category, writer = validate_document(request, document, categories, target)
                 if category.slug != item.category_slug:
                     raise ValidationError({"category": "Create a new submission to change category."})
-                if item.document != document:
-                    item.content_major, item.content_minor = next_pair(target) if target else advance_pair(item.content_major, item.content_minor)
+                # Identical saves are not content revisions or workflow events.
+                if item.document == document:
+                    return Response(row(item, True))
+                item.content_major, item.content_minor = next_pair(target) if target else advance_pair(item.content_major, item.content_minor)
                 item.document = document
                 item.title = writer.validated_data["title_en"]
                 item.slug = writer.validated_data["slug"]

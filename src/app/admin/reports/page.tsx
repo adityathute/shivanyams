@@ -21,6 +21,7 @@ import { useRouter } from "next/navigation";
 import { useAuth } from "shivanya-auth";
 import { ArrowLeftIcon, Avatar, ConfirmDialog, RefreshIcon, ReportIcon, Select } from "shivanya-ui";
 import { API_URL } from "../../../components/portal/category/CategoryGrid";
+import { AdminNotificationCount, useAdminNotificationCounts } from "../../../components/admin/AdminNotificationCount";
 import { adminFetch, formatCompactNumber } from "../admin-utils";
 import "./../../../styles/legacy/app/admin/admin.css";
 import "./../../../styles/legacy/app/admin/reports/reports.css";
@@ -36,8 +37,10 @@ export default function AdminReportsPage() {
   const router = useRouter();
   const { user, loading } = useAuth();
   const isAdmin = user?.roles?.includes("admin") === true;
+  const notificationCounts=useAdminNotificationCounts(isAdmin&&user?.id!=null?String(user.id):null);
   const [comments, setComments] = useState<CommentWithReports[]>([]);
   const [statusFilter, setStatusFilter] = useState("all");
+  useEffect(()=>{if(new URLSearchParams(window.location.search).get("status")==="open")setStatusFilter("open");},[]);
   const [typeFilter, setTypeFilter] = useState("all");
   const [search, setSearch] = useState("");
   const [sortKey] = useState<SortKey>("date");
@@ -143,7 +146,7 @@ export default function AdminReportsPage() {
         <header className="admin-topbar">
           <div><span className="admin-eyebrow">SHIVANYAMS COMMUNITY</span><h1>Reports</h1><p>Review and manage reports submitted against posts, comments, and replies.</p></div>
           <div className="admin-top-actions admin-reports-header-actions">
-            <Link href="/admin" className="admin-secondary-button"><ArrowLeftIcon size={16} /><span>Back to dashboard</span></Link>
+            <button type="button" className="admin-secondary-button" onClick={()=>{setStatusFilter("open");setPage(1);}}>Open reports <AdminNotificationCount count={notificationCounts.reports} label="pending items"/></button><Link href="/admin" className="admin-secondary-button"><ArrowLeftIcon size={16} /><span>Back to dashboard</span></Link>
             <button type="button" className="admin-secondary-button" onClick={() => void loadReports()} disabled={loadingRows} aria-label="Refresh reports"><RefreshIcon size={16} /><span>Refresh</span></button>
           </div>
         </header>

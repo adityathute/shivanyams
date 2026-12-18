@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { formatAuthorName } from "../../lib/format-author-name";
 import Link from "next/link";
+import { AdminNotificationCount } from "./AdminNotificationCount";
 import { useAuth } from "shivanya-auth";
 import { ConfirmDialog } from "shivanya-ui";
 import StaffDocumentEditor from "./StaffDocumentEditor";
@@ -172,6 +173,7 @@ function Workspace({ admin }: { admin: boolean }) {
     {notice && <p role="status">{notice}</p>}{error && <pre className="admin-error" role="alert">{error}</pre>}
     {listing && <section className="admin-post-panel">
       <div className="submission-toolbar">
+        {admin&&<button type="button" className="admin-secondary-button" onClick={()=>{setFilter("pending_review");setQuery("");setAuthor("");setCategory("");setPage(1);}}>Pending Review <AdminNotificationCount count={listing.counts.pending_review} label="pending reviews"/></button>}
         <select aria-label="Submission status" value={filter} onChange={event => { setFilter(event.target.value); setPage(1); }}>{statuses.map(value => <option key={value} value={value}>{label(value)}{value !== "all" ? " (" + (listing.counts[value] ?? 0) + ")" : ""}</option>)}</select>
         {!admin && <><button type="button" className="admin-secondary-button" onClick={()=>{setFilter("changes_requested");setPage(1);}}>Feedback ({listing.counts.changes_requested??0})</button><button type="button" className="admin-secondary-button" onClick={()=>{setFilter("approved");setPage(1);}}>Approved ({listing.counts.approved??0})</button><button type="button" className="admin-secondary-button" onClick={()=>{setFilter("published");setPage(1);}}>Published Contributions ({listing.counts.published??0})</button></>}
         {admin && <><input aria-label="Search submissions" placeholder="Search title or slug" value={query} onChange={event=>{setQuery(event.target.value);setPage(1);}}/><input aria-label="Staff identity" placeholder="Staff ID" value={author} onChange={event=>{setAuthor(event.target.value);setPage(1);}}/><select aria-label="Category" value={category} onChange={event=>{setCategory(event.target.value);setPage(1);}}><option value="">All categories</option>{["jobs","schemes","exams","admit-cards","results","guides","videos","tools"].map(value=><option key={value} value={value}>{label(value)}</option>)}</select></>}

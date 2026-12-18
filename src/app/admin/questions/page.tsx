@@ -20,6 +20,7 @@ import { useRouter } from "next/navigation";
 import { useAuth } from "shivanya-auth";
 import { ArrowLeftIcon, CloseIcon, QuestionMarkCircleIcon, RefreshIcon, Select } from "shivanya-ui";
 import { API_URL } from "../../../components/portal/category/CategoryGrid";
+import { AdminNotificationCount, useAdminNotificationCounts } from "../../../components/admin/AdminNotificationCount";
 import { adminFetch, formatCompactNumber } from "../admin-utils";
 import "./../../../styles/legacy/app/admin/admin.css";
 import "./../../../styles/legacy/app/admin/questions/questions.css";
@@ -48,8 +49,10 @@ export default function AdminQuestionsPage() {
   const router = useRouter();
   const { user, loading } = useAuth();
   const isAdmin = user?.roles?.includes("admin") === true;
+  const notificationCounts=useAdminNotificationCounts(isAdmin&&user?.id!=null?String(user.id):null);
   const [rows, setRows] = useState<QuestionRow[]>([]);
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
+  useEffect(()=>{if(new URLSearchParams(window.location.search).get("status")==="unanswered")setStatusFilter("unanswered");},[]);
   const [search, setSearch] = useState("");
   const [loadingRows, setLoadingRows] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -184,7 +187,7 @@ export default function AdminQuestionsPage() {
             <p>Review questions submitted by visitors and publish official answers in the post FAQ.</p>
           </div>
           <div className="admin-top-actions admin-questions-header-actions">
-            <Link href="/admin" className="admin-secondary-button"><ArrowLeftIcon size={16} /><span>Back to dashboard</span></Link>
+            <button type="button" className="admin-secondary-button" onClick={()=>{setStatusFilter("unanswered");setPage(1);}}>Awaiting answer <AdminNotificationCount count={notificationCounts.questions} label="pending items"/></button><Link href="/admin" className="admin-secondary-button"><ArrowLeftIcon size={16} /><span>Back to dashboard</span></Link>
             <button type="button" className="admin-secondary-button" onClick={() => void loadQuestions()} disabled={loadingRows}>
               <RefreshIcon size={16} /><span>Refresh</span>
             </button>

@@ -8,6 +8,7 @@ import { useRouter } from "next/navigation";
 import { useAuth } from "shivanya-auth";
 import { ArrowLeftIcon, Avatar, CloseIcon, IconButton, MailIcon, RefreshIcon, Select } from "shivanya-ui";
 import { API_URL } from "../../../components/portal/category/CategoryGrid";
+import { AdminNotificationCount, useAdminNotificationCounts } from "../../../components/admin/AdminNotificationCount";
 import { adminFetch, formatCompactNumber } from "../admin-utils";
 import "./../../../styles/legacy/app/admin/admin.css";
 import "./../../../styles/legacy/app/admin/comments/comments.css";
@@ -44,11 +45,13 @@ export default function AdminContactMessagesPage() {
   const router = useRouter();
   const { user, loading } = useAuth();
   const isAdmin = user?.roles?.includes("admin") === true;
+  const notificationCounts=useAdminNotificationCounts(isAdmin&&user?.id!=null?String(user.id):null);
   const [rows, setRows] = useState<ContactMessage[]>([]);
   const [selected, setSelected] = useState<ContactMessage | null>(null);
   const [reply, setReply] = useState("");
   const [typeFilter, setTypeFilter] = useState<Filter>("all");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
+  useEffect(()=>{if(new URLSearchParams(window.location.search).get("status")==="new")setStatusFilter("new");},[]);
   const [search, setSearch] = useState("");
   const [loadingRows, setLoadingRows] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -178,7 +181,7 @@ export default function AdminContactMessagesPage() {
             <p>Read website enquiries and feedback, then reply directly to the sender by email.</p>
           </div>
           <div className="admin-top-actions admin-comments-header-actions">
-            <Link href="/admin" className="admin-secondary-button"><ArrowLeftIcon size={16} /><span>Back to dashboard</span></Link>
+            <button type="button" className="admin-secondary-button" onClick={()=>{setStatusFilter("new");setPage(1);}}>New messages <AdminNotificationCount count={notificationCounts.contact} label="pending items"/></button><Link href="/admin" className="admin-secondary-button"><ArrowLeftIcon size={16} /><span>Back to dashboard</span></Link>
             <button type="button" className="admin-secondary-button" onClick={() => void loadMessages()} disabled={loadingRows}><RefreshIcon size={16} /><span>Refresh</span></button>
           </div>
         </header>

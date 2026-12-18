@@ -37,8 +37,8 @@ async function observePortalMutation(request: Request, pending: Promise<Response
   const response = await pending;
   if (response.ok && !["GET", "HEAD", "OPTIONS", "TRACE"].includes(request.method.toUpperCase())) {
     const path = new URL(request.url).pathname;
-    if (/\/admin\/(?:content|tags|post-transfer|questions|comments|contact-messages)\//.test(path)
-      || /\/saved-posts\//.test(path)) notifyPortalDataChanged();
+    if (/\/admin\/(?:content|tags|post-transfer|questions|comments|contact-messages|content-notifications|staff-submissions)\//.test(path)
+      || /\/(?:saved-posts|achievements)\//.test(path)) notifyPortalDataChanged();
   }
   return response;
 }

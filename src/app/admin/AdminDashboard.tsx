@@ -57,6 +57,7 @@ import {
 import { ImportPostButton } from "../../components/admin/PostTransfer";
 import { StatisticsCards } from "./statistics/StatisticsCards";
 import { adminFetch, formatCompactNumber } from "./admin-utils";
+import { AdminNotificationCount, useAdminNotificationCounts, type AdminNotificationCounts } from "../../components/admin/AdminNotificationCount";
 import { PostManagementTable, PostTableColumns } from "../../components/admin/PostManagementTable";
 import { createAdminPostFilter, summarizeAdminPosts } from "../../lib/admin-post-derivations";
 import { subscribePortalDataChanges } from "../../lib/authenticated-fetch";
@@ -393,6 +394,7 @@ export default function AdminDashboard({ statisticsMode = false }: { statisticsM
   const router = useRouter();
   const { user, loading } = useAuth();
   const isAdmin = user?.roles?.includes("admin") === true;
+  const notificationCounts=useAdminNotificationCounts(isAdmin && user?.id != null && !statisticsMode ? String(user.id) : null);
   const [posts, setPosts] = useState<AdminPost[]>([]);
   const [usersCount, setUsersCount] = useState(0);
   const [websiteViewsCount, setWebsiteViewsCount] = useState(0);
@@ -1605,18 +1607,26 @@ export default function AdminDashboard({ statisticsMode = false }: { statisticsM
     }
   }
 
-  const dashboardActions = [
-    { href: "/admin/contact-messages", label: "Contact", icon: <MailIcon size={16} /> },
+  const dashboardActions: {href:string;label:string;icon:React.ReactNode;countKey?:keyof AdminNotificationCounts;countLabel?:string}[] = [
+    { href: "/admin/contact-messages", label: "Contact", countKey: "contact" as keyof AdminNotificationCounts, countLabel: "new messages", icon: <MailIcon size={16} /> },
     { href: "/admin/tags", label: "Tags", icon: <TagIcon size={16} /> },
     { href: "/admin/seo", label: "SEO", icon: <StocksIcon size={16} /> },
-    { href: "/admin/achievements", label: "Achievements", icon: <StocksIcon size={16} /> },
-    { href: "/admin/comments", label: "Comments", icon: <MessagesIcon size={16} /> },
-    { href: "/admin/questions", label: "Questions", icon: <QuestionMarkCircleIcon size={16} /> },
-    { href: "/admin/reports", label: "Reports", icon: <ReportIcon size={16} color="#F59E0B" /> },
-    { href: "/admin/notifications", label: "Content Hub", icon: <FolderOpenIcon size={16} /> },
-    { href: "/admin/staff", label: "Staff", icon: <UsersIcon size={16} /> },
+    { href: "/admin/achievements", label: "Achievements", countKey: "achievements" as keyof AdminNotificationCounts, countLabel: "unread achievements", icon: <StocksIcon size={16} /> },
+    { href: "/admin/comments", label: "Comments", countKey: "comments" as keyof AdminNotificationCounts, countLabel: "pending moderation", icon: <MessagesIcon size={16} /> },
+    { href: "/admin/questions", label: "Questions", countKey: "questions" as keyof AdminNotificationCounts, countLabel: "unanswered questions", icon: <QuestionMarkCircleIcon size={16} /> },
+    { href: "/admin/reports", label: "Reports", countKey: "reports" as keyof AdminNotificationCounts, countLabel: "open reports", icon: <ReportIcon size={16} color="#F59E0B" /> },
+    { href: "/admin/notifications", label: "Content Hub", countKey: "content" as keyof AdminNotificationCounts, countLabel: "pending notices", icon: <FolderOpenIcon size={16} /> },
+    { href: "/admin/staff", label: "Staff", countKey: "staff" as keyof AdminNotificationCounts, countLabel: "pending reviews", icon: <UsersIcon size={16} /> },
   ];
 
+  const actionCount=(action:typeof dashboardActions[number])=>action.countKey?notificationCounts[action.countKey]:undefined;
+  const actionHref=(action:typeof dashboardActions[number])=>{
+    if(!actionCount(action))return action.href;
+    const filters:Record<string,string>={contact:"new",comments:"pending",questions:"unanswered",reports:"open"};
+    const filter=action.countKey?filters[action.countKey]:undefined;
+    return filter?action.href+"?status="+filter:action.href;
+  };
+  const notificationTotal=dashboardActions.reduce((sum,action)=>sum+(actionCount(action)??0),0);
   if (loading) return <AdminInitialSkeleton />;
   if (!isAdmin) return null;
 
@@ -1651,16 +1661,16 @@ export default function AdminDashboard({ statisticsMode = false }: { statisticsM
           </div>
           <div className="admin-top-actions admin-dashboard-header-actions">
             {dashboardActions.map(action => (
-              <Link key={action.href} href={action.href} className="admin-secondary-button admin-dashboard-desktop-action">
-                {action.icon}<span>{action.label}</span>
+              <Link key={action.href} href={actionHref(action)} className={"admin-secondary-button admin-dashboard-desktop-action"+(action.countKey==="content"||action.countKey==="staff"?" admin-dashboard-upper-action":"")}>
+                {action.icon}<span>{action.label}</span><AdminNotificationCount count={actionCount(action)} label={action.countLabel??"pending items"}/>
               </Link>
             ))}
             <Dropdown className="admin-dashboard-mobile-actions" placement="bottom-start" closeOnOutsideClick closeOnEscape closeOnSelect>
-              <DropdownTrigger className="admin-secondary-button">Dashboard Actions</DropdownTrigger>
+              <DropdownTrigger className="admin-secondary-button">Dashboard Actions <AdminNotificationCount count={notificationTotal} label="actionable items"/></DropdownTrigger>
               <DropdownContent>
                 {dashboardActions.map(action => (
-                  <DropdownItem key={action.href} icon={action.icon} onClick={() => router.push(action.href)}>
-                    {action.label}
+                  <DropdownItem key={action.href} icon={action.icon} onClick={() => router.push(actionHref(action))}>
+                    <span className="admin-notification-menu-label">{action.label}<AdminNotificationCount count={actionCount(action)} label={action.countLabel??"pending items"}/></span>
                   </DropdownItem>
                 ))}
               </DropdownContent>

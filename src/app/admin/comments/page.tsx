@@ -21,6 +21,7 @@ import { useRouter } from "next/navigation";
 import { useAuth } from "shivanya-auth";
 import { ArrowLeftIcon, Avatar, ConfirmDialog, CloseIcon, AlertCircleIcon as DislikeIcon, IconButton, FavoriteIcon as LikeIcon, MessagesIcon, RefreshIcon, Select } from "shivanya-ui";
 import { API_URL } from "../../../components/portal/category/CategoryGrid";
+import { AdminNotificationCount, useAdminNotificationCounts } from "../../../components/admin/AdminNotificationCount";
 import { adminFetch, formatCompactNumber } from "../admin-utils";
 import "./../../../styles/legacy/app/admin/admin.css";
 import "./../../../styles/legacy/app/admin/comments/comments.css";
@@ -38,8 +39,10 @@ export default function AdminCommentsPage() {
   const router = useRouter();
   const { user, loading } = useAuth();
   const isAdmin = user?.roles?.includes("admin") === true;
+  const notificationCounts=useAdminNotificationCounts(isAdmin&&user?.id!=null?String(user.id):null);
   const [allComments, setAllComments] = useState<CommentRow[]>([]);
   const [statusFilter, setStatusFilter] = useState("all");
+  useEffect(()=>{if(new URLSearchParams(window.location.search).get("status")==="pending")setStatusFilter("pending");},[]);
   const [typeFilter, setTypeFilter] = useState("all");
   const [search, setSearch] = useState("");
   const [sortKey] = useState<SortKey>("date");
@@ -155,7 +158,7 @@ export default function AdminCommentsPage() {
         <header className="admin-topbar">
           <div><span className="admin-eyebrow">SHIVANYAMS COMMUNITY</span><h1>Comments & Replies</h1><p>Review community discussions and reply as SHIVANYAMS.</p></div>
           <div className="admin-top-actions admin-comments-header-actions">
-            <Link href="/admin" className="admin-secondary-button"><ArrowLeftIcon size={16} /><span>Back to dashboard</span></Link>
+            <button type="button" className="admin-secondary-button" onClick={()=>{setStatusFilter("pending");setPage(1);}}>Pending moderation <AdminNotificationCount count={notificationCounts.comments} label="pending items"/></button><Link href="/admin" className="admin-secondary-button"><ArrowLeftIcon size={16} /><span>Back to dashboard</span></Link>
             <button type="button" className="admin-secondary-button" onClick={() => void loadComments()} disabled={loadingRows} aria-label="Refresh comments and replies"><RefreshIcon size={16} /><span>Refresh</span></button>
           </div>
         </header>

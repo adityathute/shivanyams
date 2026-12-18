@@ -7,6 +7,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import { AdminNotificationCount } from "../../../components/admin/AdminNotificationCount";
 import { useRouter } from "next/navigation";
 import { useAuth } from "shivanya-auth";
 import { ArrowLeftIcon, RefreshIcon } from "shivanya-ui";
@@ -220,7 +221,7 @@ export default function ContentNotificationsPage() {
                 }}
               >
                 <span>{item.label}</span>
-                {item.id === "inbox" && inbox && <small aria-label="Pending candidates">{inbox.counts.pending}</small>}
+                {item.id === "inbox" && inbox && <AdminNotificationCount count={inbox.counts.pending} label="pending candidates"/>}
                 {item.id === "sources" && inbox && <small>{inbox.source_monitoring.sources.length}</small>}
                 {item.id === "results" && control && <small>{control.reports.length}</small>}
               </button>

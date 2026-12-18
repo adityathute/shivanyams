@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { AdminNotificationCount, useAdminNotificationCounts } from "../../../components/admin/AdminNotificationCount";
 import { useRouter } from "next/navigation";
 import { useAuth } from "shivanya-auth";
 import { ArrowLeftIcon, CloseIcon, PlusIcon, RefreshIcon, UsersIcon } from "shivanya-ui";
@@ -116,6 +117,7 @@ export default function StaffPage() {
   const { user, loading } = useAuth();
   const router = useRouter();
   const isAdmin = user?.roles?.includes("admin") === true;
+  const notificationCounts=useAdminNotificationCounts(isAdmin&&user?.id!=null?String(user.id):null);
   const [tab, setTab] = useState<Tab>("Staff");
   const [revision, setRevision] = useState(0);
   const [staffPage, setStaffPage] = useState(1);
@@ -192,7 +194,7 @@ export default function StaffPage() {
           <div className="admin-top-actions staff-header-actions">
             <Link href="/admin" className="admin-secondary-button"><ArrowLeftIcon size={16} /><span>Back to dashboard</span></Link>
             <button type="button" className="admin-secondary-button" disabled={busy} onClick={() => setRevision(value => value + 1)}><RefreshIcon size={16} /><span>Refresh</span></button>
-            <Link href="/admin/staff/review" className="admin-secondary-button">Review Queue</Link>
+            <Link href="/admin/staff/review" className="admin-secondary-button">Review Queue <AdminNotificationCount count={notificationCounts.staff} label="pending reviews"/></Link>
             <Link href="/admin/staff/statistics" className="admin-secondary-button">Statistics</Link>
             <button type="button" className="admin-primary-button" disabled={busy || !data} onClick={() => openEditor()}><PlusIcon size={16} /> Add Staff</button>
           </div>

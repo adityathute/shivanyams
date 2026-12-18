@@ -129,7 +129,7 @@
 .achievement-growth-grid h3 {margin:0 0 10px;font-size:14px}
 .achievement-growth-crossings,.achievement-growth-stats {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:8px}
 .achievement-growth-stats {grid-template-columns:repeat(3,minmax(0,1fr))}
-.achievement-growth-crossings>div,.achievement-growth-stats>div {display:grid;gap:4px;padding:10px;background:#f8fafc;border-radius:7px;min-width:0;text-align:center;overflow-wrap:anywhere}
+.achievement-growth-crossings>div,.achievement-growth-stats>div {display:grid;gap:4px;padding:10px;background:#f8fafc;border:1px solid var(--shivanya-color-border,#e1e8f2);border-radius:7px;min-width:0;text-align:center;overflow-wrap:anywhere}
 .achievement-growth-grid small,.achievement-growth-grid p,.achievement-growth-crossings span {font-size:11px;color:#64748b}
 .achievement-growth-grid p {margin:8px 0 0;line-height:1.5}
 .achievement-history-row>svg {flex-shrink:0;color:#64748b}

@@ -88,6 +88,24 @@ def field_schema(field, name=""):
         elif isinstance(field, serializers.URLField):
             result["format"] = "uri"
     result = dict(result)
+    if result.get("type") == "string":
+        if getattr(field, "max_length", None) is not None:
+            result["maxLength"] = field.max_length
+        if getattr(field, "min_length", None) is not None:
+            result["minLength"] = field.min_length
+        if isinstance(field, serializers.SlugField):
+            result["pattern"] = r"^[a-zA-Z0-9_-]+$"
+        if getattr(field, "allow_blank", False) and "format" in result:
+            result["description"] = "Empty string is allowed; otherwise use the specified format."
+    if result.get("type") in ("integer", "number"):
+        for attr, keyword in (("min_value", "minimum"), ("max_value", "maximum")):
+            bound = getattr(field, attr, None)
+            if bound is not None:
+                result[keyword] = bound
+    if isinstance(field, serializers.DecimalField):
+        result["description"] = f"Decimal value with at most {field.max_digits} digits and {field.decimal_places} decimal places; use a number or numeric string."
+    if getattr(field, "help_text", None):
+        result.setdefault("description", str(field.help_text))
     if getattr(field, "allow_null", False):
         result = {"anyOf": [result, {"type": "null"}]}
     return result
@@ -99,6 +117,8 @@ def contract(kind):
     schema = field_schema(PostWriteSerializer())
     schema["properties"] = {key: value for key, value in schema["properties"].items() if key not in DETAIL_SERIALIZERS or key == CATEGORIES[kind]}
     schema["required"] = ["title_en", "slug"]
+    schema["properties"]["title_en"]["minLength"] = 1
+    schema["properties"]["slug"]["minLength"] = 1
     return {"$schema": "https://json-schema.org/draft/2020-12/schema", "type": "object", "additionalProperties": False,
             "required": ["schema_version", "category", "post"], "properties": {
                 "schema_version": {"const": VERSION}, "category": {"const": kind}, "post": schema}}
@@ -334,21 +354,51 @@ class PostTransferContract(APIView):
         return import_contract_response(request, kind)
 
 
+CATEGORY_INSTRUCTIONS = {
+    "jobs": """Use job_details. Verify advertisement number, department, vacancies, qualifications, fees, selection process, application mode and deadline from the official notification.
+Use unique post_number values. Keep unknown vacancies null; do not substitute zero. Supply a total only when confirmed. Avoid duplicate fee categories inside a post.
+For post-specific age data, select age_criteria_type explicitly: age_range requires both ages; minimum_only requires minimum and no maximum; maximum_only requires maximum and no minimum; dob_range requires actual DOB bounds instead of numeric ages; text_only requires a translated age note and no numeric ages. When age is shared, omit unused post-specific age fields instead of repeating them. Use the exact enum values in the schema. Do not invent age reference dates or relaxations.""",
+    "schemes": """Use scheme_details. Verify government level, scheme category, beneficiaries, eligibility, benefit amount and frequency, application mode, required documents and official application channel. Use scheme_status only when confirmed; omit unknown application dates. Each benefit_rows item needs a name and value in at least one language. Do not duplicate the structured document list in narrative fields.""",
+    "exams": """Use examination_details. Verify exam name, authority, academic year, stage, mode, status, eligibility, dates, syllabus, groups, subjects, marks and fees. Every group, subject and fee row needs a name in at least one language. Marks and fee amounts are numeric or decimal strings; unknown values are null, not descriptive text. Use confirmed exam dates separately from application deadlines.""",
+    "admit-cards": """Use admit_card_details. Verify issuing authority, examination name, stage, release date, examination date, official download/login link, required credentials and download instructions. Do not claim release without official evidence. Include revised exam schedules as structured important_dates. Link the correct existing parent examination or recruitment where applicable.""",
+    "results": """Use result_details. Select the exact result_type for written result, final result, merit list, cut-off, answer key or scorecard. Verify issuing authority, stage, result date, exam date, direct official links and required credentials. Do not label an anticipated result as declared. Link only the appropriate verified existing parent.""",
+    "guides": """Use article_guide_details. Include official source name and URL, accurate application steps, fees, eligibility and documents where applicable. Sections: unique id (letters, digits, underscore or hyphen; 1–64 characters), exact type, maximum 40 sections. Text/info/tips/warning require body text in at least one language. Steps/bullets/checklist need a nonempty items array with a title or body per item. Troubleshooting needs both problem title and solution body per item. Image requires exactly one item; gallery requires one or more. Each image needs an HTTPS image_url and accessible title. Table/comparison require columns and rows with matching cell counts, at least one body value, maximum 8 columns and 50 rows. Maximum 50 items per section. Titles up to 240 characters; bodies up to 12000 characters. Do not create empty sections or duplicate required_documents.""",
+    "videos": """Use video_details. Verify provider, playable video URL, optional embed and thumbnail URLs, duration in integer seconds, available_languages using en/mr/hi, and original upload_date. Never substitute today's date or portal publication date for the original upload date. Unknown dates are null or omitted; future upload dates are invalid.""",
+    "tools": """Use tool_details. Only registered tool_key implementations are accepted: age, passport-photo, signature, image-compressor, image-converter, image-resizer, passport-sheet, background-remover, document-scanner, image-to-pdf, qr-code, pdf-compressor, pdf-resizer, pdf-unlock, pdf-protect, pdf-merge, pdf-split, pdf-rotate, pdf-remove-pages, pdf-organizer, document-generator. Age requires calculator; passport-photo, signature, passport-sheet, qr-code and document-generator require generator; remaining listed keys require converter. configuration.display_mode is page or both. configuration.instructions contains steps (each with title and description translation objects), guidelines (translation objects), and note (translation object). Translation keys are en, mr, hi. Do not use instructions_en inside configuration or add unregistered implementations.""",
+}
+
+
+def import_instructions(kind):
+    return (
+        f"# SHIVANYAMS import kit — {kind}\n\n"
+        "## Compatibility\n"
+        "Keep schema_version as 1.0. This kit is generated from the current server serializers. "
+        "The template is a field inventory, not a ready-to-import post. Remove unused placeholders and empty nested objects before validation. "
+        "Use the schema to discover all optional fields and exact enums. Server validation also enforces cross-field rules.\n\n"
+        "## Research and content\n"
+        "Verify every fact against official sources. Check the existing website for duplicates and corrections. "
+        "Write complete English, Marathi and Hindi titles, summaries, bodies and relevant nested translations. "
+        "Use natural language, plain text, verified HTTP(S) links and no executable markup. "
+        "Do not invent dates, vacancies, fees, eligibility, documents or links. Keep unknown values omitted or null only where allowed.\n\n"
+        "## Common validation\n"
+        "- Follow every maxLength, numeric bound and enum in json-schema.json. Meta descriptions must not exceed 320 characters per language.\n"
+        "- Use a unique slug; retain the original category and slug for updates. Do not include database IDs (except guide section IDs), status, ownership or analytics.\n"
+        "- Dates: YYYY-MM-DD; times: HH:MM or HH:MM:SS. End dates cannot precede start dates. Use the matching date_format fields; revised_with_time needs old/new dates and times. Do not invent exact dates from month-only announcements.\n"
+        "- Use meta_keywords as an array of strings, focus keyword first; avoid duplicate keywords, document rows, fee categories and links.\n"
+        "- Related posts use category, slug, relation_type and sort_order. Use verified active published targets, no self-links or duplicate relationships, at most eight suggested posts and one workflow parent.\n"
+        "- Omitted fields retain existing values on an update where supported; explicit empty lists can remove saved rows. Review removals before confirming.\n"
+        "- Inside the editor upload one JSON object (2 MB maximum); outside the editor upload JSON or ZIP containing at most 100 JSON posts (40 MB maximum). The resource kit itself is not an uploadable post archive.\n"
+        "- Import saves drafts only. Staff must have assigned category access and appropriate permissions; administrator approval is required for staff publication.\n\n"
+        f"## Category-specific rules\n{CATEGORY_INSTRUCTIONS[kind]}\n\n"
+        "## Final checklist\n"
+        "Check official sources, duplicates, translations, length limits, numeric types, dates, nested rows and relationships. "
+        "Return valid JSON only, without Markdown fences or explanatory text. Run Validate File before importing.\n"
+    )
+
+
 def import_contract_response(request, kind):
     schema = contract(kind)
-    instructions = (
-        "# SHIVANYAMS Post Import v1.0\n"
-        "Use the downloaded category JSON schema as the contract and the template as a field inventory. "
-        "Omit unknown optional fields and unused nested objects; do not invent facts or fill missing dates with guesses. "
-        "Write accurate English, Marathi and Hindi translations. Use ISO dates, HTTP(S) URLs and plain text. "
-        "Use a unique English slug. Tags are meta_keywords, focus keyword first. "
-        "Related posts must reference existing published category and slug, never database IDs. "
-        "Tool instructions belong in tool_details.configuration.instructions. "
-        "For videos, set video_details.upload_date to the verified original publication date (YYYY-MM-DD), or null if unknown. Never use the portal post date as a substitute. "
-        "Do not include status, ownership, analytics or database IDs (guide section IDs are allowed). "
-        "Return one valid JSON file, maximum 2 MB. Import creates or updates draft revisions. Bulk import accepts up to 100 posts in a JSON array or ZIP of JSON files. Use existing category and slug for updates. Publish linked parents before children. "
-        "The template is an inventory, not a publishable example; remove unused optional fields before upload.\n"
-    )
+    instructions = import_instructions(kind)
     data = {"schema": schema, "template": template(kind), "instructions": instructions}
     if request.query_params.get("download") != "zip":
         return Response(data)

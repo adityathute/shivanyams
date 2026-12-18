@@ -87,3 +87,43 @@
  .staff-submissions .admin-table-footer {justify-content:center;}
  .staff-submissions .admin-pagination {justify-content:center;width:100%;}
 }
+
+/* Shared staff workspaces: desktop toolbar and compact mobile controls. */
+.staff-submissions .admin-topbar {align-items:center}
+.staff-submissions .admin-top-actions {justify-content:flex-end}
+.staff-submissions .submission-table {table-layout:auto;min-width:700px;width:100%}
+.staff-submissions .submission-table :is(th,td):first-child {min-width:180px;max-width:340px}
+.staff-submissions .submission-table :is(th,td) {padding:12px 14px}
+.staff-submissions .submission-table .admin-row-actions > :is(a,button) {display:inline-flex;align-items:center;justify-content:center;gap:5px;white-space:nowrap}
+.staff-submissions .submission-table-wrap {overscroll-behavior-x:contain}
+.staff-my-submissions .submission-toolbar {display:grid;grid-template-columns:minmax(150px,220px) minmax(0,1fr) auto;align-items:end;gap:12px}
+.staff-my-submissions .submission-toolbar-heading {grid-column:1/-1}
+.staff-my-submissions .submission-filters {grid-template-columns:minmax(0,1fr)}
+.staff-my-submissions .submission-shortcuts,.staff-my-submissions .submission-create-actions {display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-width:0}
+.staff-my-submissions .submission-create-actions {justify-content:flex-end}
+.staff-my-submissions :is(.submission-shortcuts,.submission-create-actions) button {display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px}
+.staff-my-submissions .submission-shortcuts button[aria-pressed=true] {border-color:#b9d1f5;color:#075be8;background:#f4f8ff}
+.staff-revisions .revision-search {display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:end;width:100%}
+.staff-revisions .revision-search>* {min-width:0}
+.staff-revisions .revision-search button,.staff-revisions .revision-target-table a {display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px}
+.staff-revisions .revision-target-table {width:100%;min-width:480px}
+.staff-revisions .revision-target-table :is(th,td):first-child {width:60%;min-width:180px;max-width:none}
+.staff-revisions .revision-target-table td strong,.staff-revisions .revision-target-table td small {overflow-wrap:anywhere;white-space:normal}
+.staff-revisions .revision-error {margin:12px}
+@media(max-width:1100px){.staff-my-submissions .submission-toolbar {grid-template-columns:minmax(140px,220px) minmax(0,1fr)}.staff-my-submissions .submission-create-actions {grid-column:1/-1;justify-content:flex-end}}
+@media(max-width:620px){
+ .staff-submissions .admin-topbar {align-items:stretch}
+ .staff-my-submissions .submission-toolbar {grid-template-columns:minmax(0,1fr);gap:8px}
+ .staff-my-submissions .submission-shortcuts {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+ .staff-my-submissions .submission-shortcuts>button:last-child:nth-child(odd) {grid-column:1/-1}
+ .staff-my-submissions .submission-create-actions {display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:6px}
+ .staff-my-submissions :is(.submission-shortcuts,.submission-create-actions) button {min-width:0;min-height:36px;font-size:11px;padding:6px 8px;white-space:normal}
+ .staff-revisions .revision-search {grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+ .staff-revisions .revision-search>:first-child {grid-column:1/-1}
+ .staff-revisions .revision-search button {min-height:36px;font-size:11px;padding:6px}
+ .staff-revisions .revision-target-table {min-width:430px}
+ .staff-revisions .revision-target-table :is(th,td),.staff-submissions .submission-table :is(th,td) {padding:9px 8px;font-size:11px}
+ .staff-revisions .revision-target-table a {min-height:34px;padding:6px 8px;font-size:11px;white-space:nowrap}
+ .staff-submissions .admin-table-footer {flex-direction:row;align-items:center}
+ .staff-submissions .admin-pagination {width:auto}
+}

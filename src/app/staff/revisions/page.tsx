@@ -3,6 +3,10 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useAuth } from "shivanya-auth";
+import { ArrowLeftIcon, RefreshIcon, SearchIcon, HistoryIcon, EditIcon, ChevronLeftIcon, ChevronRightIcon, Input } from "shivanya-ui";
+import { AdminLoadingSkeleton } from "../../../components/admin/AdminLoadingSkeleton";
+import { StaffCategoryBadge } from "../../../components/staff/StaffPostBadges";
+import "../../../styles/legacy/app/staff/staff-submissions.css";
 import { API_URL } from "../../../components/portal/category/CategoryGrid";
 import { adminFetch } from "../../admin/admin-utils";
 import "../../../styles/legacy/app/admin/admin.css";
@@ -10,7 +14,7 @@ import "../../../styles/legacy/app/admin/admin.css";
 type Page = { total: number; page_size: number; rows: { id: number; title_en: string; slug: string; category__slug: string }[] };
 export default function RevisionPage() {
   const { user, loading, isAuthenticated } = useAuth();
-  if (loading) return <main className="admin-page">Loading…</main>;
+  if (loading) return <AdminLoadingSkeleton fullPage/>;
   if (!user || !isAuthenticated) return <main className="admin-page">Access unavailable.</main>;
   return <Targets key={String(user.id)}/>;
 }
@@ -18,6 +22,7 @@ function Targets() {
   const [search, setSearch] = useState("");
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
+  const [revision,setRevision]=useState(0);
   const [result, setResult] = useState<{key: string; data: Page | null; error: string} | null>(null);
   const key = new URLSearchParams({q: query, page: String(page)}).toString();
   useEffect(() => {
@@ -25,12 +30,25 @@ function Targets() {
     void adminFetch(API_URL + "/staff/revision-targets/?" + key, {signal: controller.signal, cache: "no-store"}).then(async response => {
       if (!response.ok) throw new Error("Revision access unavailable.");
       const data: Page = await response.json();
-      if (!controller.signal.aborted) setResult({key, data, error: ""});
-    }).catch(error => { if (!controller.signal.aborted) setResult({key, data: null, error: String(error)}); });
+      if (!controller.signal.aborted) setResult({key:key+":"+revision, data, error: ""});
+    }).catch(error => { if (!controller.signal.aborted) setResult({key:key+":"+revision, data: null, error: String(error)}); });
     return () => controller.abort();
-  }, [key]);
-  const current = result?.key === key ? result : null;
-  return <main className="admin-page"><div className="admin-shell"><header className="admin-topbar"><div><h1>Propose Revision</h1><p>Only permitted posts are listed. Live content stays unchanged until administrator publication.</p></div><Link href="/staff" className="admin-secondary-button">Back</Link></header><section className="admin-post-panel"><form className="admin-filters" onSubmit={event => { event.preventDefault(); setQuery(search.trim()); setPage(1); }}><input aria-label="Search posts" placeholder="Search by title or slug" maxLength={200} value={search} onChange={event => setSearch(event.target.value)}/><button type="submit" className="admin-secondary-button">Search</button></form>
-  {!current ? <p>Loading posts…</p> : current.error ? <p role="alert">{current.error}</p> : current.data && <><div className="admin-table-wrap"><table className="admin-post-table"><thead><tr><th>Post</th><th>Category</th><th>Action</th></tr></thead><tbody>{current.data.rows.map(row => <tr key={row.id}><td>{row.title_en}</td><td>{row.category__slug}</td><td><Link className="admin-secondary-button" href={"/staff/submissions?target=" + row.id}>Propose edit</Link></td></tr>)}</tbody></table></div><div className="admin-table-footer"><span>{current.data.total} posts</span><div className="admin-pagination"><button disabled={page <= 1} onClick={() => setPage(value => value - 1)}>Previous</button><span>Page {page}</span><button disabled={page * current.data.page_size >= current.data.total} onClick={() => setPage(value => value + 1)}>Next</button></div></div></>}
-  </section></div></main>;
+  }, [key,revision]);
+  const current = result?.key === key+":"+revision ? result : null;
+  return <main className="admin-page staff-submissions staff-revisions"><div className="admin-shell">
+    <header className="admin-topbar"><div><span className="admin-eyebrow">SHIVANYAMS</span><h1>Propose Revision</h1><p>Only permitted posts are listed. Live content stays unchanged until administrator publication.</p></div><div className="admin-top-actions"><Link href="/staff" className="admin-secondary-button"><ArrowLeftIcon size={16}/><span>Back to Manage Site</span></Link><button type="button" className="admin-secondary-button" disabled={!current} onClick={()=>setRevision(value=>value+1)}><RefreshIcon size={16}/><span>Refresh</span></button></div></header>
+    <section className="admin-post-panel">
+      <div className="submission-toolbar">
+        <div className="submission-toolbar-heading"><div><h2><HistoryIcon size={18}/> Revision targets</h2><p>{current?.data?current.data.total+" matching posts":"Find a post to propose an update."}</p></div></div>
+        <form className="revision-search" onSubmit={event=>{event.preventDefault();setQuery(search.trim());setPage(1);}}>
+          <Input label="Search posts" fullWidth placeholder="Search by title or slug" maxLength={200} value={search} onChange={event=>setSearch(event.target.value)}/>
+          <button type="submit" className="admin-secondary-button"><SearchIcon size={16}/><span>Search</span></button>
+          <button type="button" className="admin-secondary-button" disabled={!search&&!query} onClick={()=>{setSearch("");setQuery("");setPage(1);}}>Reset</button>
+        </form>
+      </div>
+      {!current?<AdminLoadingSkeleton/>:current.error?<div className="admin-error revision-error" role="alert">{current.error}</div>:current.data&&<>
+        {current.data.rows.length===0?<div className="admin-empty submission-empty"><HistoryIcon size={30}/><strong>No matching posts</strong><p>Try another search or check your assigned categories and editing permissions.</p></div>:<div className="admin-table-wrap submission-table-wrap" role="region" aria-label="Revision targets" tabIndex={0}><table className="admin-post-table revision-target-table"><thead><tr><th scope="col">Post</th><th scope="col">Category</th><th scope="col">Action</th></tr></thead><tbody>{current.data.rows.map(row=><tr key={row.id}><td><strong>{row.title_en}</strong><small>/{row.slug}</small></td><td><StaffCategoryBadge category={row.category__slug}/></td><td><Link className="admin-secondary-button" href={"/staff/submissions?target="+row.id}><EditIcon size={14}/><span>Propose edit</span></Link></td></tr>)}</tbody></table></div>}
+        <div className="admin-table-footer"><span>{current.data.total} posts</span><div className="admin-pagination"><button type="button" disabled={page<=1} onClick={()=>setPage(value=>value-1)}><ChevronLeftIcon size={14}/><span>Previous</span></button><span>Page {page} of {Math.max(1,Math.ceil(current.data.total/current.data.page_size))}</span><button type="button" disabled={page*current.data.page_size>=current.data.total} onClick={()=>setPage(value=>value+1)}><span>Next</span><ChevronRightIcon size={14}/></button></div></div>
+      </>}
+    </section></div></main>;
 }

@@ -22,18 +22,22 @@ class ContentVersionTests(APITestCase):
         self.assertEqual(response.status_code, 200, response.data)
         return response.data
 
-    def test_append_only_content_versions(self):
+    def test_working_version_stays_stable_with_append_only_snapshots(self):
         first = self.save("First draft")
         self.assertEqual(first["content_version"], "0.01")
         second = self.save("Second draft")
-        self.assertEqual(second["content_version"], "0.02")
+        self.assertEqual(second["content_version"], "0.01")
+        self.assertNotEqual(first["id"], second["id"])
+        loaded = self.client.get(self.url, {"compact": "1"})
+        self.assertEqual(loaded.data[0]["content_version"], "0.01")
+        self.assertEqual(loaded.data[0]["payload"]["title_en"], "Second draft")
         self.assertEqual(self.save("Second draft")["id"], second["id"])
-        self.assertEqual(self.publish(second)["content_version"], "0.02")
+        self.assertEqual(self.publish(second)["content_version"], "0.01")
         third = self.save("Third draft")
-        self.assertEqual(third["content_version"], "0.03")
+        self.assertEqual(third["content_version"], "0.02")
         self.post.refresh_from_db()
         self.assertEqual(self.post.title_en, "Second draft")
-        self.assertEqual(self.publish(third)["content_version"], "0.03")
+        self.assertEqual(self.publish(third)["content_version"], "0.02")
         self.assertEqual(self.post.versions.get(pk=first["id"]).payload["title_en"], "First draft")
         self.assertEqual(self.post.versions.count(), 5)
 
@@ -44,7 +48,9 @@ class ContentVersionTests(APITestCase):
         self.post.save(update_fields=["content_major", "content_minor"])
         # A stored snapshot makes this an existing revision rather than a new post.
         self.post.versions.create(version_number=1, content_major=1, content_minor=99,
-                                  payload={"title_en": "Previous"}, created_by_auth_id="admin")
+                                  payload={"title_en": "Previous"}, created_by_auth_id="admin", is_published=True)
+        self.post.status = Post.Status.PUBLISHED
+        self.post.save(update_fields=["status"])
         revision = self.save("Major rollover")
         self.assertEqual(revision["content_version"], "2.00")
         self.assertEqual(self.publish(revision)["content_version"], "2.00")

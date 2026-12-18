@@ -37,7 +37,7 @@ function Editor() {
           const item=await get("/staff/submissions/"+id+"/?editor=1",controller.signal);
           if(!item.editor_actions?.can_edit) throw new Error("This submission is not editable. Open its preview or review feedback.");
           kind=item.category;
-          Object.assign(config,{initialPost:item.editor_post,submissionId:item.id,revision:item.revision,targetId:item.target_post_id||undefined,status:item.status,contentVersion:item.content_version,canSubmit:item.editor_actions.can_submit,canExport:item.editor_actions.can_export});
+          Object.assign(config,{initialPost:item.editor_post,submissionId:item.id,revision:item.revision,targetId:item.target_post_id||undefined,status:item.status,contentVersion:item.content_version,events:item.events,reviewNote:item.review_note,canSubmit:item.editor_actions.can_submit,canExport:item.editor_actions.can_export});
         }else if(target){
           if(!/^\d+$/.test(target)) throw new Error("Invalid revision source.");
           const source=await get("/staff/revision-source/"+target+"/?editor=1",controller.signal);

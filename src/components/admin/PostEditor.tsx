@@ -1129,6 +1129,8 @@ export function PostEditorSkeleton({ isTools = false }: { isTools?: boolean } = 
   );
 }
 
+export type StaffEditorEvent = {id:number; action:string; content_version:string; created_at:string; actor_label?:string; note?:string};
+
 export type StaffEditorConfig = {
   categories: string[];
   initialPost?: Record<string, unknown>;
@@ -1138,6 +1140,8 @@ export type StaffEditorConfig = {
   baseToken?: string;
   contentVersion?: string;
   status?: string;
+  events?: StaffEditorEvent[];
+  reviewNote?: string;
   canSubmit: boolean;
   canImport?: boolean;
   canExport?: boolean;
@@ -1158,6 +1162,8 @@ export default function PostEditor({
   const staffSubmissionRef = useRef(staffEditor?.submissionId);
   const staffRevisionRef = useRef(staffEditor?.revision);
   const [staffDraftId,setStaffDraftId] = useState(staffEditor?.submissionId);
+  const [staffEvents,setStaffEvents] = useState<StaffEditorEvent[]>(staffEditor?.events ?? []);
+  const [staffReviewNote,setStaffReviewNote] = useState(staffEditor?.reviewNote ?? "");
   const [staffVersion,setStaffVersion] = useState(staffEditor?.contentVersion || "0.01");
   const backHref = staffMode ? "/staff/submissions" : "/admin";
   const [categories, setCategories] = useState<Category[]>([]);
@@ -2263,6 +2269,8 @@ export default function PostEditor({
       setStaffDraftId(result.id);
       staffRevisionRef.current=result.revision;
       setStaffVersion(result.content_version);
+      if(Array.isArray(result.events)) setStaffEvents(result.events);
+      setStaffReviewNote(result.review_note || "");
       setPostCreated(true);
       setPostStatus(result.status);
       currentSlugRef.current=result.slug;
@@ -2516,6 +2524,7 @@ export default function PostEditor({
 
   async function submitStaffReview() {
     if(!staffEditor?.canSubmit || saveInFlightRef.current) return;
+    if(!window.confirm("Save the current private draft and submit it for administrator review? Editing will be locked until it is withdrawn or returned.")) return;
     saveInFlightRef.current=true;setSaving(true);setNotice("");
     try {
       await persistPost();
@@ -2574,7 +2583,8 @@ export default function PostEditor({
               )}
               <details ref={versionHistoryRef} className="post-editor-version-history"><summary><HistoryIcon size={14} decorative/><span>Version history ({postVersions.length})</span><ChevronDownIcon size={14} className="seo-disclosure-down"/><ChevronUpIcon size={14} className="seo-disclosure-up"/></summary><ol>{postVersions.map((version) => <li key={version.id}><button type="button" className="post-editor-version-preview" onClick={() => { const previewKind = kind.api; router.push(`/admin/preview/${previewKind}/${encodeURIComponent(currentSlugRef.current)}?version=${version.id}`); }}><b>Version {version.content_version ?? "—"}</b><span>{version.is_published ? "Published" : version.published_at ? "Previously published" : postVersions.some((item) => item.is_published && item.version_number > version.version_number) ? "Superseded" : "Unpublished changes"}</span><time>{new Date(version.created_at).toLocaleString()}</time></button></li>)}</ol></details>
             </div>}
-            <button type="button" className="post-editor-preview-action" disabled={saving||autosaveBusy||(!renderedPostId&&(!currentTitle||slugAvailable!==true))} onClick={()=>void previewSavedPost()}><EyeIcon size={16} decorative/><span>Preview</span></button>
+            {staffMode && staffDraftId && staffEvents.length>0 && <details ref={versionHistoryRef} className="post-editor-version-history"><summary><HistoryIcon size={14} decorative/><span>Version history ({staffEvents.length})</span><ChevronDownIcon size={14} className="seo-disclosure-down"/><ChevronUpIcon size={14} className="seo-disclosure-up"/></summary><ol>{staffEvents.map(event=><li key={event.id}><button type="button" className="post-editor-version-preview" disabled={saving||autosaveBusy} onClick={()=>window.open(`/staff/preview/submission/${staffDraftId}?event=${event.id}`,"_blank","noopener,noreferrer")}><b>Version {event.content_version}</b><span>{event.action.replaceAll("_"," ")}{event.actor_label ? " · "+event.actor_label : ""}</span><time>{new Date(event.created_at).toLocaleString()}</time></button></li>)}</ol></details>}
+            <button type="button" className="post-editor-preview-action" disabled={saving||autosaveBusy||(!(staffMode?staffDraftId:renderedPostId)&&(!currentTitle||slugAvailable!==true))} onClick={()=>void previewSavedPost()}><EyeIcon size={16} decorative/><span>Preview</span></button>
             <div className="post-editor-save-status" aria-live="polite">
               <span className={`post-editor-save-dot ${autosaveBusy ? "saving" : autosaveState}`} />
               {autosaveBusy || autosaveState === "saving" ? "Saving changes..." : autosaveState === "saved" ? "All changes saved" : autosaveState === "error" ? "Autosave failed — edit to retry" : autosaveState === "unsaved" ? "Unsaved changes" : editing ? "No changes to save" : form.title_en.trim() ? "Draft will be saved automatically" : "Add an English title to start autosaving"}
@@ -2582,6 +2592,7 @@ export default function PostEditor({
           </div>
         </header>
         {notice && <div className="post-editor-notice">{notice}</div>}
+        {staffMode && staffReviewNote && <section className="post-editor-notice"><strong>Administrator feedback</strong><p>{staffReviewNote}</p></section>}
         <form className="post-editor-form" onSubmit={submit}>
           {staffMode && staffDraftId && <p className="post-editor-section-description">Private draft #{staffDraftId} · reopen from My Submissions after leaving this editor.</p>}
           <fieldset disabled={staffMode && (saving || autosaveBusy)} className="post-editor-shared-fields">

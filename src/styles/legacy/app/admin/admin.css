@@ -4344,3 +4344,26 @@ dialog.admin-post-import-dialog::backdrop {
 .seo-inline-edit { display:grid;gap:8px;justify-items:start;margin-top:10px; }
 .seo-inline-edit textarea { width:100%;min-height:90px;box-sizing:border-box;border:1px solid var(--admin-border,#e0e5ec);border-radius:8px;padding:10px;font:inherit;color:inherit;background:transparent; }
 .seo-correction-diff { overflow-wrap:anywhere;padding:8px 0; }
+
+/* Compact metadata and inline correction layout. */
+.seo-audit-post-meta { display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:nowrap;gap:12px;margin-bottom:14px; }
+.seo-audit-post-meta > div:first-child { flex:1 1 auto;min-width:0; }
+.seo-audit-post-meta .seo-audit-post-title { margin:0;font-size:17px; }
+.seo-language-control { flex:0 0 145px;width:145px;min-width:0; }
+.seo-language-static { display:inline-flex;align-items:center;min-height:30px;padding:4px 12px;border:1px solid var(--admin-border,#e0e5ec);border-radius:8px;font-size:12px;flex:0 0 auto; }
+.seo-inline-edit { display:grid;justify-items:start;width:100%;min-width:0;gap:8px; }
+.seo-current-value { box-sizing:border-box;width:100%;min-width:0;background:var(--shivanya-color-surface-secondary,transparent);border:1px solid var(--admin-border,#e0e5ec);border-radius:8px;padding:10px 12px; }
+.seo-current-value p { white-space:pre-wrap;overflow-wrap:anywhere;margin:4px 0; }
+.seo-inline-field { display:grid;width:100%;gap:6px;min-width:0; }
+.seo-inline-field label { font-size:12px;font-weight:600; }
+.seo-inline-field-meta { display:flex;justify-content:space-between;gap:8px;align-items:center; }
+.seo-reset-edit { border:0;background:transparent;color:#075be8;font:inherit;font-size:12px;cursor:pointer; }
+.seo-edit-hint a { color:#075be8;text-decoration:underline; }
+@media(max-width:700px) {
+  .seo-audit-post-meta { gap:8px; }
+  .seo-language-control { flex-basis:110px;width:110px; }
+  .seo-language-static { padding:4px 8px;font-size:11px; }
+  .seo-audit-post-meta .seo-audit-post-title { font-size:15px; }
+  .seo-current-value { padding:8px; }
+  .seo-inline-field textarea { font-size:16px; }
+}

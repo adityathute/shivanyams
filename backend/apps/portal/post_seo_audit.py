@@ -10,7 +10,7 @@ from .permissions import IsPortalAdmin
 from .post_table_metadata import audit_document, saved_post_payload
 from .public_content import public_post_filter
 from .staff_dashboard import PrivateStaffView, current_staff
-from .seo_corrections import editable_fields, token, values
+from .seo_corrections import FIELDS, editable_fields, token
 
 
 class PostSeoAudit(PrivateStaffView):
@@ -47,5 +47,6 @@ class PostSeoAudit(PrivateStaffView):
         result = audit_document(category, data, language)
         editable = kind == "post" and item.status == "published" and (admin or ("posts.submit" in access[1] and ("posts.edit_own" if item.owner_auth_id == access[0].auth_user_id else "posts.edit_others") in access[1]))
         return Response({**result, "editable_fields": editable_fields(result) if editable else [],
-                         "seo_values": values(item) if editable else {}, "base_token": token(item) if editable else "", "admin": admin, "title": title, "slug": slug, "status": status, "version": version,
+                         "seo_values": {field: data.get(field, [] if field == "meta_keywords" else "") for field in FIELDS},
+                         "current_values": {field: data.get(field, "") for field in ("title_en", "title_mr", "title_hi", "summary_en", "summary_mr", "summary_hi", "featured_image_url", "slug")}, "base_token": token(item) if editable else "", "admin": admin, "title": title, "slug": slug, "status": status, "version": version,
                          "category": category, "languages": ["en", "mr", "hi"] if category == "guides" else ["en"]})

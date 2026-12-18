@@ -22,3 +22,7 @@
 @media (max-width: 360px) {
   .staff-workspace .staff-import-action { font-size: 11px; gap: 5px; padding-inline: 6px; }
 }
+
+.staff-workspace .staff-workspace-header,.staff-workspace .staff-workspace-navigation { min-width:0; max-width:100%; }
+.staff-workspace .staff-workspace-navigation > * { min-width:0; box-sizing:border-box; }
+@media(max-width:650px){.staff-workspace .staff-workspace-navigation > :is(a,button){white-space:normal;text-align:center;}}

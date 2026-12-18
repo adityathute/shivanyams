@@ -95,3 +95,37 @@
  .staff-statistics .admin-pagination span {white-space:nowrap;}
 }
 @media(max-width:360px){.staff-statistics .admin-table-footer {justify-content:center;} .staff-statistics .admin-pagination {justify-content:center;width:100%;}}
+
+/* Desktop report layout: align controls and keep report tables independent
+   of the wider post management table defaults. */
+@media (min-width: 621px) {
+  .staff-statistics .admin-shell { display: flex; flex-direction: column; gap: 14px; }
+  .staff-statistics .admin-shell > .admin-topbar { margin: 0; }
+  .staff-statistics .admin-shell > .staff-stat-period { margin: 0; }
+  .staff-statistics .admin-shell > .admin-post-panel { margin: 0; }
+  .staff-statistics .staff-stat-period { align-items: center; }
+  .staff-statistics .staff-stat-period small { padding-bottom: 0; text-align: right; }
+  .staff-statistics .admin-panel-heading { padding: 16px 18px; border-bottom: 1px solid var(--shivanya-color-border, #e1e8f2); }
+  .staff-statistics .admin-panel-heading h2 { font-size: 16px; }
+  .staff-statistics .admin-panel-heading p { line-height: 1.5; }
+  .staff-statistics .staff-stat-metrics { padding: 14px 18px; gap: 10px; }
+  .staff-statistics .staff-stat-metrics > div { padding: 12px 10px; }
+  .staff-statistics .staff-stat-metrics strong { font-size: 24px; }
+  .staff-statistics .staff-stat-note { padding: 0 18px 14px; }
+  .staff-statistics .admin-post-table { table-layout: auto; width: 100%; }
+  .staff-statistics .admin-post-table :is(th,td):first-child { min-width: 150px; width: auto; max-width: 320px; }
+  .staff-statistics .admin-post-table th { white-space: normal; padding: 12px 14px; }
+  .staff-statistics .admin-post-table td { padding: 12px 14px; }
+  .staff-statistics .admin-post-table td .admin-secondary-button { white-space: nowrap; }
+  .staff-statistics .admin-table-footer { flex-direction: row; align-items: center; }
+  .staff-statistics .admin-pagination { width: auto; }
+  .staff-statistics .staff-stat-timeline { padding: 14px 18px; }
+  .staff-statistics .staff-stat-bucket { grid-template-columns: 86px minmax(0,1fr); }
+}
+@media (min-width: 1101px) {
+  .staff-statistics .admin-topbar { flex-direction: row; align-items: center; justify-content: space-between; }
+  .staff-statistics .staff-stat-actions { width: auto; flex-wrap: nowrap; flex-shrink: 0; }
+  .staff-statistics .staff-stat-actions > :is(a,button) { white-space: nowrap; }
+  .staff-statistics .staff-stat-metrics { grid-template-columns: repeat(5,minmax(0,1fr)); }
+  .staff-statistics .staff-stat-metrics:has(>div:nth-child(7):last-child) { grid-template-columns: repeat(4,minmax(0,1fr)); }
+}

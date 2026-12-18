@@ -2533,3 +2533,13 @@ class SeoMeasurement(TimestampedModel):
         constraints = [  # noqa: RUF012 - Django Meta configuration
             models.UniqueConstraint(fields=["origin", "service"], name="unique_seo_measurement_origin_service"),
         ]
+
+
+class StaffFeatureAudit(models.Model):
+    """Append-only delegated feature operation history."""
+    actor_auth_id = models.CharField(max_length=128, db_index=True)
+    feature = models.CharField(max_length=32)
+    target = models.CharField(max_length=128)
+    before = models.JSONField(default=dict)
+    after = models.JSONField(default=dict)
+    created_at = models.DateTimeField(auto_now_add=True)

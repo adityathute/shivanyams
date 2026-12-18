@@ -19,10 +19,10 @@ export function staffRouteAccess(
   if (route === "/staff/editor" && !grants.some(value => ["posts.create","posts.import","posts.edit_own","posts.edit_others"].includes(value))) return "redirect";
   if (route === "/staff/content-hub" && !grants.includes("content_hub.access")) return "redirect";
   if (route === "/staff/seo" && !grants.includes("seo.correct")) return "redirect";
-  if (route === "/staff/features/tags" && !grants.includes("tags.view")) return "redirect";
-  if (route === "/staff/features/contact-messages" && !grants.includes("contact.summary")) return "redirect";
-  if (route === "/staff/features/comments" && !grants.includes("comments.view")) return "redirect";
-  if (route === "/staff/features/questions" && !grants.includes("questions.view")) return "redirect";
-  if (route === "/staff/features/reports" && !grants.includes("reports.view")) return "redirect";
+  if (route === "/staff/features/tags" && !grants.includes("tags.view") && !grants.includes("tags.manage.delegated")) return "redirect";
+  if (route === "/staff/features/contact-messages" && !grants.includes("contact.summary") && !grants.includes("contact.manage.delegated")) return "redirect";
+  if (route === "/staff/features/comments" && !grants.includes("comments.view") && !grants.includes("comments.manage.delegated")) return "redirect";
+  if (route === "/staff/features/questions" && !grants.includes("questions.view") && !grants.includes("questions.manage.delegated")) return "redirect";
+  if (route === "/staff/features/reports" && !grants.includes("reports.view") && !grants.includes("reports.manage.delegated")) return "redirect";
   return "allowed";
 }

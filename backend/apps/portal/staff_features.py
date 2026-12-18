@@ -1,9 +1,16 @@
 """Category-scoped published content workspace. No private administrator drafts."""
+from django.db import transaction
 from django.db.models import Q
+from django.shortcuts import get_object_or_404
+from django.utils import timezone
+from django.core.mail import send_mail
+from .content_versions import pending_version
+from .google_indexing import queue_google_indexing, snapshot as google_snapshot
+from .indexnow import queue_indexnow
 from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.response import Response
 
-from .models import Post, Comment, PostQuestion, PostReport, CommentReport, ContactMessage
+from .models import Post, Comment, PostQuestion, PostReport, CommentReport, ContactMessage, StaffFeatureAudit
 from .public_content import public_post_filter
 from .staff_dashboard import PrivateStaffView
 from .staff_management import page_number
@@ -42,23 +49,33 @@ FEATURES = {
 }
 
 
+WRITE_GRANTS = {"tags":"tags.manage.delegated","contact-messages":"contact.manage.delegated","comments":"comments.manage.delegated","questions":"questions.manage.delegated","reports":"reports.manage.delegated"}
+
+
 class StaffFeatureQueue(PrivateStaffView):
     def get(self, request, feature):
         permission = FEATURES.get(feature)
         if permission is None:
             raise ValidationError("Unknown feature.")
-        _, _, categories = access(request, permission)
+        member, grants, categories = access(request)
+        can_write = WRITE_GRANTS[feature] in grants
+        if permission not in grants and not can_write:
+            raise PermissionDenied("Feature permission required.")
         if set(request.query_params) - {"page"}:
             raise ValidationError("Unsupported filter.")
         page = page_number(request.query_params.get("page", "1"))
         posts = Post.objects.filter(public_post_filter(), category__is_active=True, category__slug__in=categories)
-        if feature == "tags":
+        if feature == "tags" and can_write:
+            rows = [{"id": row.pk, "title": row.title_en, "status": "Published", "detail": ", ".join(row.meta_keywords or [])} for row in posts.order_by("-updated_at", "-pk")[:500]]
+        elif feature == "tags":
             # Keywords are shared globally; never rename or delete across categories.
             counts = {}
             for keywords in posts.values_list("meta_keywords", flat=True).iterator():
                 for tag in set(value.strip() for value in keywords if isinstance(value, str) and value.strip()) if isinstance(keywords, list) else ():
                     counts[tag] = counts.get(tag, 0) + 1
             rows = [{"id": tag, "title": tag, "status": str(count) + " posts"} for tag, count in sorted(counts.items())]
+        elif feature == "contact-messages" and can_write:
+            rows = [{"id": row.pk, "title": row.subject, "status": row.status, "detail": row.message} for row in ContactMessage.objects.filter(category__in=categories).order_by("-created_at", "-pk")[:500]]
         elif feature == "contact-messages":
             # Contact categories are not post categories. Expose counts only, not private messages.
             rows = [{"id": status, "title": status.title(), "status": str(ContactMessage.objects.filter(status=status).count()) + " messages"} for status in ContactMessage.Status.values]
@@ -69,4 +86,84 @@ class StaffFeatureQueue(PrivateStaffView):
         else:
             rows = [{"id": "post-" + str(row.pk), "title": row.post.title_en, "status": row.status, "detail": row.reason} for row in PostReport.objects.filter(post__in=posts).select_related("post").order_by("-created_at", "-pk")[:250]]
             rows += [{"id": "comment-" + str(row.pk), "title": row.comment.post.title_en, "status": row.status, "detail": row.reason} for row in CommentReport.objects.filter(comment__post__in=posts).select_related("comment__post").order_by("-created_at", "-pk")[:250]]
-        return Response({"rows": rows[(page-1)*15:page*15], "total": len(rows), "page": page, "page_size": 15, "read_only": True})
+        return Response({"rows": rows[(page-1)*15:page*15], "total": len(rows), "page": page, "page_size": 15, "read_only": not can_write})
+
+
+    @transaction.atomic
+    def patch(self, request, feature):
+        permission = WRITE_GRANTS.get(feature)
+        if permission is None:
+            raise ValidationError("Unknown feature.")
+        member, _, categories = access(request, permission)
+        data = request.data
+        if not isinstance(data, dict) or set(data) != {"id", "value"}:
+            raise ValidationError("Provide an item ID and action value.")
+        value = data["value"]
+        if not isinstance(value, str) or not value.strip() or len(value) > 2000:
+            raise ValidationError("Invalid action value.")
+        value = value.strip()
+        key = str(data["id"])
+        posts = Post.objects.filter(public_post_filter(), category__is_active=True, category__slug__in=categories)
+        if feature != "reports" and (not key.isascii() or not key.isdecimal() or len(key) > 18):
+            raise ValidationError("Invalid item ID.")
+        if feature == "tags":
+            item = get_object_or_404(posts.select_for_update(), pk=int(key))
+            if pending_version(item):
+                raise ValidationError("Resolve pending content revision first.")
+            before = {"keywords": item.meta_keywords}
+            tags = list(dict.fromkeys(tag.strip() for tag in value.split(",") if tag.strip()))
+            if not tags or len(tags) > 30 or any(len(tag) > 120 for tag in tags):
+                raise ValidationError("Provide 1–30 tags, up to 120 characters each.")
+            previous = google_snapshot(item)
+            item.meta_keywords = tags
+            item.save(update_fields=["meta_keywords", "updated_at"])
+            after = {"keywords": tags}
+            queue_indexnow(item)
+            queue_google_indexing(item, previous)
+        elif feature == "comments":
+            item = get_object_or_404(Comment.objects.select_for_update(), pk=int(key), post__in=posts)
+            if value not in Comment.Status.values:
+                raise ValidationError("Invalid comment status.")
+            before = {"status": item.status}
+            item.status = value
+            item.reviewed_by_auth_id = member.auth_user_id
+            item.reviewed_at = timezone.now()
+            item.save(update_fields=["status", "reviewed_by_auth_id", "reviewed_at", "updated_at"])
+            after = {"status": value}
+        elif feature == "questions":
+            item = get_object_or_404(PostQuestion.objects.select_for_update(), pk=int(key), post__in=posts, status=PostQuestion.Status.ACTIVE, answer_visibility=PostQuestion.AnswerVisibility.PUBLIC)
+            before = {"answer": item.answer}
+            item.answer = value
+            item.answered_by_auth_id = member.auth_user_id
+            item.answered_at = timezone.now()
+            item.save(update_fields=["answer", "answered_by_auth_id", "answered_at", "updated_at"])
+            after = {"answer": value}
+        elif feature == "reports":
+            prefix, _, number = key.partition("-")
+            if not number.isascii() or not number.isdecimal() or len(number) > 18 or prefix not in ("post", "comment"):
+                raise ValidationError("Invalid report ID.")
+            queryset = PostReport.objects.filter(post__in=posts) if prefix == "post" else CommentReport.objects.filter(comment__post__in=posts)
+            item = get_object_or_404(queryset.select_for_update(), pk=int(number))
+            if value not in ("reviewed", "dismissed"):
+                raise ValidationError("Invalid resolution.")
+            before = {"status": item.status}
+            item.status = value
+            item.save(update_fields=["status", "updated_at"])
+            after = {"status": value}
+        else:
+            item = get_object_or_404(ContactMessage.objects.select_for_update(), pk=int(key), category__in=categories)
+            if not item.email or item.status == ContactMessage.Status.REPLIED:
+                raise ValidationError("Message already replied to or missing email.")
+            before = {"status": item.status}
+            # Record the reply before sending via a committed outbox is preferred;
+            # existing support workflow uses synchronous SMTP.
+            sent = send_mail("Re: " + item.subject, value + "\n\nSHIVANYAMS Support", None, [item.email], fail_silently=False)
+            if not sent:
+                raise ValidationError("Email provider did not accept the message.")
+            item.admin_reply = value
+            item.status = ContactMessage.Status.REPLIED
+            item.replied_at = timezone.now()
+            item.save(update_fields=["admin_reply", "status", "replied_at", "updated_at"])
+            after = {"status": item.status}
+        StaffFeatureAudit.objects.create(actor_auth_id=member.auth_user_id, feature=feature, target=key, before=before, after=after)
+        return Response({"ok": True})

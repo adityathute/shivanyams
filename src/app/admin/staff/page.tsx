@@ -25,6 +25,11 @@ type Directory = { available: boolean; reason?: string; page: number; has_next: 
 type Activity = { id: number; staff_auth_id: string; staff_name: string; actor_auth_id: string; actor_name: string; action: string; before: Partial<Grants>; after: Grants; created_at: string };
 
 const PERMISSION_LABELS: Record<string, string> = {
+  "tags.manage.delegated": "Delegated tags management",
+  "contact.manage.delegated": "Delegated contact-messages management",
+  "comments.manage.delegated": "Delegated comments management",
+  "questions.manage.delegated": "Delegated questions management",
+  "reports.manage.delegated": "Delegated reports management",
   "tags.view": "View Tags overview",
   "contact.summary": "View Contact Messages overview",
   "comments.view": "View Comments overview",

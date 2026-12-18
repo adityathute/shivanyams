@@ -172,3 +172,16 @@ class StaffSecurityTests(APITestCase):
         self.assertEqual(self.client.patch(endpoint, {}, format="json").status_code, 405)
         PortalStaff.objects.filter(pk="staff").update(permissions=[])
         self.assertEqual(self.client.get(endpoint).status_code, 403)
+
+    def test_delegated_comment_action_is_scoped_and_audited(self):
+        from apps.portal.models import Comment, StaffFeatureAudit
+        self.login()
+        comment = Comment.objects.create(post=self.public, user_auth_id="visitor", content="Test")
+        endpoint = reverse("staff-feature-queue", args=["comments"])
+        payload = {"id": comment.pk, "value": "approved"}
+        self.assertEqual(self.client.patch(endpoint, payload, format="json").status_code, 403)
+        PortalStaff.objects.filter(pk="staff").update(permissions=["comments.manage.delegated"])
+        self.assertEqual(self.client.patch(endpoint, payload, format="json").status_code, 200)
+        self.assertEqual(StaffFeatureAudit.objects.get().actor_auth_id, "staff")
+        PortalStaff.objects.filter(pk="staff").update(categories=[])
+        self.assertEqual(self.client.patch(endpoint, payload, format="json").status_code, 404)

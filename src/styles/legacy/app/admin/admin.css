@@ -4342,7 +4342,7 @@ dialog.admin-post-import-dialog::backdrop {
 .seo-audit-search-box svg { flex-shrink:0; }
 .seo-audit-search-box input { flex:1;min-width:0;width:100%;border:0;background:transparent;outline:none; }
 .seo-inline-edit { display:grid;gap:8px;justify-items:start;margin-top:10px; }
-.seo-inline-edit textarea { width:100%;min-height:90px;box-sizing:border-box;border:1px solid var(--admin-border,#e0e5ec);border-radius:8px;padding:10px;font:inherit;color:inherit;background:transparent; }
+
 .seo-correction-diff { overflow-wrap:anywhere;padding:8px 0; }
 
 /* Compact metadata and inline correction layout. */
@@ -4365,7 +4365,7 @@ dialog.admin-post-import-dialog::backdrop {
   .seo-language-static { padding:4px 8px;font-size:11px; }
   .seo-audit-post-meta .seo-audit-post-title { font-size:15px; }
   .seo-current-value { padding:8px; }
-  .seo-inline-field textarea { font-size:16px; }
+  
 }
 
 /* Grouped SEO workspace */
@@ -4381,3 +4381,15 @@ dialog.admin-post-import-dialog::backdrop {
 .seo-search-preview>small { font-size:12px; }
 .seo-search-preview>p { font-size:13px; }
 @media(max-width:700px){.seo-workspace-tabs button{padding:8px 4px;font-size:11px;}.seo-compact-score{flex-wrap:wrap;}.seo-grouped-rule{gap:4px;}.seo-search-preview{padding:10px;}}
+
+/* Use SDK textarea styling and SDK chevrons instead of native disclosure markers. */
+.seo-audit-disclosure>summary { display:flex;align-items:center;justify-content:space-between;gap:8px;list-style:none; }
+.seo-audit-disclosure>summary::-webkit-details-marker { display:none; }
+.seo-audit-disclosure>summary::marker { content:""; }
+.seo-audit-disclosure>summary>span:first-child { min-width:0; }
+.seo-disclosure-icons { display:inline-flex;align-items:center;justify-content:center;flex:0 0 18px;color:var(--shivanya-color-text-secondary); }
+.seo-disclosure-icons svg { width:14px;height:14px; }
+.seo-audit-disclosure:not([open])>summary .seo-disclosure-up,.seo-audit-disclosure[open]>summary .seo-disclosure-down { display:none; }
+.seo-inline-field .shivanya-textarea-field { min-width:0;width:100%; }
+.seo-inline-field .shivanya-textarea { box-sizing:border-box;width:100%;min-height:64px;line-height:1.5; }
+@media(max-width:700px){.seo-inline-field .shivanya-textarea{font-size:16px;}}

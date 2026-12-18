@@ -1,3 +1,4 @@
+import { ChevronDownIcon } from "shivanya-ui";
 import { AchievementBadge } from "./AchievementBadge";
 import { day, fmt, type Metric } from "./achievement-types";
 export function AchievementProgress({metric}:{metric:Metric}) {
@@ -10,6 +11,6 @@ export function AchievementProgress({metric}:{metric:Metric}) {
     {progress!==null&&<><progress aria-label={metric.title+" progress"} value={progress} max={100}/><div className="achievement-progress-caption"><span>{progress.toFixed(1)}%</span><span>{fmt(Math.max(0,next!-value!))} remaining</span></div></>}
     <small>Highest unlocked: {metric.highest_unlocked===null?"None yet":fmt(metric.highest_unlocked)}</small>
     <small>Measured: {day(metric.measured_at)}</small>
-    <details><summary>Measurement evidence</summary><p>{metric.evidence}</p></details>
+    <details><summary><span>Measurement evidence</span><ChevronDownIcon size={14}/></summary><p>{metric.evidence}</p></details>
   </article>;
 }

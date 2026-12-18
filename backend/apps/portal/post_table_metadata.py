@@ -1,6 +1,6 @@
 """Saved-content English SEO checklist and compact cached table metadata.
 
-Mirrors the ten advisory checks in PostEditor (not a search ranking signal).
+Mirrors the verified weighted advisory checks in PostEditor (not a ranking signal).
 Never serializes pending admin revisions or exposes source content to table clients.
 """
 import re
@@ -118,13 +118,36 @@ def score_document(kind, data):
         (tool_ready or instructions) and bool(normalize(content)) if kind == "tools" else instructions
     )
     slug_ready = bool(slug) and all(part and all(unicodedata.category(c)[0] in "LMN" for c in part) for part in slug.split("-"))
+    # Only verified applicable checks contribute to the editor's provisional score.
+    related = bool(data.get("related_posts"))
+    summary = " ".join(str(data.get("summary_" + lang) or "") for lang in ("en", "mr", "hi"))
     checks = [
-        30 <= len(title) <= 60, 120 <= len(description) <= 160, contains(title), contains(description),
-        slug_ready, content_ready, len({tag.lower() for tag in tags if tag}) > 1,
-        instructions if kind == "tools" else video_ready if kind == "videos" else link_ready,
-        (tool_ready or image_ready) if kind == "tools" else image_ready, contains(content),
+        (3, bool(normalize(title))),
+        (1, 30 <= len(title) <= 60),
+        (3, bool(normalize(description))),
+        (1, 120 <= len(description) <= 160),
+        (2, bool(keyword)),
+        (5, content_ready),
+        (3, bool(normalize(summary))),
+        (2, instructions if kind == "tools" else video_ready if kind == "videos" else link_ready),
+        (2, len({tag.lower() for tag in tags if tag}) > 1),
+        (2, slug_ready),
+        (2, related),
+        (2, (tool_ready or image_ready) if kind == "tools" else image_ready),
+        (2, all(bool(normalize(str(data.get("title_" + lang) or ""))) for lang in ("en", "mr", "hi"))),
+        (1, all(bool(normalize(str(data.get("summary_" + lang) or ""))) for lang in ("en", "mr", "hi"))),
     ]
-    return sum(bool(check) for check in checks) * 10
+    # Slug availability is unverified for arbitrary submission documents.
+    # A saved post's own canonical slug is known to be reserved.
+    if data.get("_saved_canonical"):
+        checks.append((1, True))
+    if keyword:
+        checks.extend(((1, contains(title)), (1, contains(description)), (2, contains(content))))
+    if kind not in ("tools", "videos"):
+        checks.append((3, link_ready))
+    possible = sum(weight for weight, _ in checks)
+    earned = sum(weight for weight, passed in checks if passed)
+    return (200 * earned + possible) // (2 * possible) if possible else 0
 
 
 def enrich_post_rows(rows):
@@ -134,7 +157,7 @@ def enrich_post_rows(rows):
         if isinstance(stamp, str):
             stamp = parse_datetime(stamp)
         revision = stamp.timestamp() if stamp else ""
-        return "post-table-seo-v1:" + sha256(f"{row['id']}:{revision}".encode()).hexdigest()
+        return "post-table-seo-v2:" + sha256(f"{row['id']}:{revision}".encode()).hexdigest()
 
     keys = {row["id"]: key(row) for row in rows}
     if not keys:
@@ -160,6 +183,7 @@ def enrich_post_rows(rows):
                     serializer.fields.pop(field)
             payload = dict(serializer.data)
             payload["related_posts"] = bool(post.outgoing_relations.all())
+            payload["_saved_canonical"] = True
             new_scores[keys[post.pk]] = score_document(post.category.slug, payload)
         cache.set_many(new_scores, timeout=86400)
         scores.update(new_scores)

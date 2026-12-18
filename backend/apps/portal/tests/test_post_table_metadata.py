@@ -15,11 +15,11 @@ class PostTableMetadataTests(SimpleTestCase):
             "featured_image_url": "https://example.com/image.jpg",
             "important_links": [{"name_en": "Official application", "url": "https://example.com", "is_active": True}],
         }
-        self.assertEqual(score_document("guides", document), 100)
-        self.assertEqual(score_document("guides", {"title_en": "Short", "slug": "short"}), 10)
+        self.assertEqual(score_document("guides", document), 87)
+        self.assertEqual(score_document("guides", {"title_en": "Short", "slug": "short"}), 15)
 
     def test_video_and_tool_category_specific_checks(self):
         video = {"slug": "video", "summary_en": "Helpful tutorial", "video_details": {"video_url": "https://youtu.be/dQw4w9WgXcQ"}}
-        self.assertEqual(score_document("videos", video), 40)
+        self.assertEqual(score_document("videos", video), 55)
         tool = {"slug": "age-calculator", "summary_en": "Calculate age", "tool_details": {"tool_key": "age", "tool_type": "calculator"}}
-        self.assertEqual(score_document("tools", tool), 30)
+        self.assertEqual(score_document("tools", tool), 48)

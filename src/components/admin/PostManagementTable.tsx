@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { formatAuthorName } from "../../lib/format-author-name";
 
 const HEADINGS = ["Post", "Views", "Category", "Author", "Status", "Activity", "Published", "Last Changed", "Actions", "SEO Score"];
-const WIDTHS = [23, 5, 6, 9, 13, 6, 9, 10, 13, 6];
+const WIDTHS = [22, 4.5, 6, 9, 12, 5.5, 10, 10, 14, 7];
 
 export function PostTableColumns() {
   return <><colgroup>{WIDTHS.map((width,index) => <col key={index} style={{width: width + "%"}}/>)}</colgroup>
@@ -13,11 +13,11 @@ export function SeoScore({ score }: { score?: number | null }) {
   if (typeof score !== "number" || !Number.isFinite(score)) return <span aria-label="SEO score unavailable">—</span>;
   const value = Math.max(0, Math.min(100, score));
   const tone = value >= 70 ? "good" : value >= 40 ? "warning" : "poor";
-  return <span className="admin-table-seo" data-tone={tone} title={value + "/100 · saved English SEO checklist"}>
-    <svg viewBox="0 0 42 42" width="36" height="36" role="img" aria-label={"SEO score " + value + " out of 100"}>
-      <circle cx="21" cy="21" r="17" stroke="currentColor" className="admin-table-seo-track" strokeWidth="3" fill="none"/>
-      <circle cx="21" cy="21" r="17" stroke="currentColor" strokeWidth="3" fill="none" pathLength="100" strokeDasharray={value + " 100"} strokeLinecap="round" transform="rotate(-90 21 21)"/>
-      <text x="21" y="25" textAnchor="middle" fontSize="11" fontWeight="700" fill="currentColor">{value}</text>
+  return <span className="admin-table-seo" data-tone={tone} title={value + "/100 · saved English weighted SEO checklist · provisional"}>
+    <svg viewBox="0 0 42 42" width="48" height="48" role="img" aria-label={"SEO score " + value + " out of 100"}>
+      <circle cx="21" cy="21" r="17" stroke="currentColor" className="admin-table-seo-track" strokeWidth="2.7" fill="none"/>
+      <circle cx="21" cy="21" r="17" stroke="currentColor" strokeWidth="2.7" fill="none" pathLength="100" strokeDasharray={value + " 100"} strokeLinecap="round" transform="rotate(-90 21 21)"/>
+      <text x="21" y="25.8" textAnchor="middle" fontSize="14" fontWeight="700" fill="currentColor">{value}</text>
     </svg>
   </span>;
 }

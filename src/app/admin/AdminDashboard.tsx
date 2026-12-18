@@ -1608,7 +1608,7 @@ export default function AdminDashboard({ statisticsMode = false }: { statisticsM
   const dashboardActions = [
     { href: "/admin/contact-messages", label: "Contact", icon: <MailIcon size={16} /> },
     { href: "/admin/tags", label: "Tags", icon: <TagIcon size={16} /> },
-    { href: "/admin/seo", label: "SEO Management", icon: <StocksIcon size={16} /> },
+    { href: "/admin/seo", label: "SEO", icon: <StocksIcon size={16} /> },
     { href: "/admin/achievements", label: "Achievements", icon: <StocksIcon size={16} /> },
     { href: "/admin/comments", label: "Comments", icon: <MessagesIcon size={16} /> },
     { href: "/admin/questions", label: "Questions", icon: <QuestionMarkCircleIcon size={16} /> },
@@ -1666,6 +1666,7 @@ export default function AdminDashboard({ statisticsMode = false }: { statisticsM
               </DropdownContent>
             </Dropdown>
             <Link href="/admin/statistics" className="admin-secondary-button admin-statistics-action"><StocksIcon size={16} /><span>Statistics</span></Link>
+            <span className="admin-dashboard-desktop-break" aria-hidden="true" />
             <ImportPostButton />
             <Link href="/admin/add-post" className="admin-primary-button admin-dashboard-add-post">
               <PlusIcon size={16} />

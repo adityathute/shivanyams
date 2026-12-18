@@ -51,7 +51,7 @@ export function ExternalSeoMetrics({onField}: {onField?: (payload: Payload) => v
   }
   return <section className="admin-post-panel seo-website-panel seo-external-panel">
     <div className="admin-panel-heading"><h2>Search performance and real measurements</h2></div>
-    <p>Google metrics are opt-in, read-only and never substituted with estimated values. Configure API access on the backend. Successful results are cached for 15 minutes.</p>
+    <p className="seo-metric-description">Google metrics are opt-in, read-only and never substituted with estimated values. Configure API access on the backend. Successful results are cached for 15 minutes.</p>
     <div className="seo-external-grid">{services.map(service => {
       const value = data[service.id];
       const metrics = value?.metrics;
@@ -59,7 +59,7 @@ export function ExternalSeoMetrics({onField}: {onField?: (payload: Payload) => v
       return <div className="seo-external-card" key={service.id}>
         <div className="admin-panel-heading"><h3>{service.title}</h3><button type="button" className="admin-secondary-button" disabled={busy[service.id]} onClick={() => void load(service.id)}>{busy[service.id] ? "Loading…" : "Load measurement"}</button></div>
         <p>{service.description}</p>
-        {!value ? <p>Not loaded.</p> : !value.available ? <p role="status">{value.reason || "Unavailable."}</p> : <>
+        {!value ? <p>Not loaded.</p> : !value.available ? <div className="seo-metric-unavailable" role="status"><strong>Measurement unavailable</strong><p>{value.reason || "Unavailable."}</p>{value.reason?.includes("SEO_METRICS_SITE_URL")&&<small>Set SEO_METRICS_SITE_URL=https://www.shivanyams.com in the backend environment, then restart Django.</small>}</div> : <>
           {service.id === "search-console" && <><p>{value.property} · {value.start} to {value.end} (Pacific time)</p><p>Clicks: {display(metrics?.clicks)} · Impressions: {display(metrics?.impressions)} · CTR: {display(metrics?.ctr == null ? null : metrics.ctr * 100, "%")} · Average position: {display(metrics?.position)}</p></>}
           {service.id === "inspection" && <><p>{value.url}</p><dl>{Object.entries(value.result || {}).map(([key, val]) => <div key={key}><dt>{key}</dt><dd>{val || "Not available"}</dd></div>)}</dl></>}
           {service.id === "crux" && <><p>{value.origin} · Mobile · {dateLabel(value.period?.firstDate)} to {dateLabel(value.period?.lastDate)}</p><p>LCP: {display(metrics?.lcp_ms, " ms")} · INP: {display(metrics?.inp_ms, " ms")} · CLS: {display(metrics?.cls)} · TTFB: {display(metrics?.ttfb_ms, " ms")}</p></>}

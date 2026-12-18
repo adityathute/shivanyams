@@ -14,7 +14,7 @@ import { ImportPostButton, ExportPostButton } from "./PostTransfer";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentPropsWithoutRef, type Dispatch, type SetStateAction, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { schemeGovernmentLabels, schemeCategoryLabels, schemeStatusLabels, schemeModeLabels, schemeTextFields } from "../scheme/scheme-copy";
-import { AlertCircleIcon, CheckCircleIcon, Checkbox, Input, SearchIcon, Select, Skeleton, Textarea as SDKTextarea } from "shivanya-ui";
+import { AlertCircleIcon, CheckCircleIcon, Checkbox, Input, ChevronDownIcon, ChevronUpIcon, SearchIcon, Select, Skeleton, Textarea as SDKTextarea } from "shivanya-ui";
 import { getVideoThumbnail, validVideoUrl } from "../../lib/video-availability";
 import { guideSectionTypes, type GuideSection, type GuideSectionType, type GuideText, type GuideSectionItem } from "../portal/data/portal-data";
 import { emptyInstructionText, isUtility, readToolInstructions, titles, toolTypes, type ToolInstructions } from "../tools/utilities";
@@ -4276,7 +4276,7 @@ export default function PostEditor({
             {kind.api === "guides" && <Select label="SEO language" value={seoPreviewLanguage} onChange={event => setSeoPreviewLanguage(event.target.value as ContentLanguage)} options={[{ value: "en", label: "English" }, { value: "mr", label: "Marathi" }, { value: "hi", label: "Hindi" }]} size="sm" />}
             {kind.api === "guides" && <small>Each language uses its own saved SEO title and description, with post content and English metadata as fallbacks.</small>}
             <div className="post-editor-seo-score" data-tone={seoTone} role="status">
-              <svg viewBox="0 0 110 110" width="100" height="100" aria-hidden="true">
+              <svg viewBox="0 0 110 110" width="72" height="72" aria-hidden="true">
                 <circle cx="55" cy="55" r="46" fill="none" stroke="currentColor" opacity=".14" strokeWidth="8" />
                 <circle cx="55" cy="55" r="46" fill="none" stroke="currentColor" strokeWidth="8" strokeLinecap="round" pathLength="100" strokeDasharray={seo.score + " 100"} transform="rotate(-90 55 55)" />
                 <text x="55" y="54" textAnchor="middle" fontSize="28" fontWeight="700" fill="currentColor">{seo.score}</text>
@@ -4288,6 +4288,7 @@ export default function PostEditor({
                 <small>Score covers verified applicable checks only; not a Google ranking score.</small>
               </div>
             </div>
+            <details className="post-editor-seo-disclosure" open><summary><span>Search metadata</span><span className="post-editor-seo-disclosure-icons" aria-hidden="true"><ChevronDownIcon size={14} className="seo-disclosure-down"/><ChevronUpIcon size={14} className="seo-disclosure-up"/></span></summary><div className="post-editor-seo-disclosure-body">
             <div className="post-editor-seo-field">
               <Input label={`SEO Title (${seoLanguageLabel})`} maxLength={240} value={form[`meta_title_${seoLanguage}`]} placeholder="Uses post title when empty" onChange={event => update(`meta_title_${seoLanguage}`, event.target.value)} fullWidth size="sm" />
               <div className="post-editor-seo-counter"><small>Recommended: 30–60 characters</small><small data-pass={seo.titleLength >= 30 && seo.titleLength <= 60}>{seo.titleLength} / 60</small></div>
@@ -4324,7 +4325,8 @@ export default function PostEditor({
               </div>
               <small>Press comma, Enter or Shift + Enter to add a tag. Each tag appears as a separate clickable chip on the post.</small>
             </div>
-            <div className="post-editor-seo-preview">
+            </div></details>
+            <details className="post-editor-seo-disclosure"><summary><span>Google Search Preview</span><span className="post-editor-seo-disclosure-icons" aria-hidden="true"><ChevronDownIcon size={14} className="seo-disclosure-down"/><ChevronUpIcon size={14} className="seo-disclosure-up"/></span></summary><div className="post-editor-seo-preview">
               <div className="post-editor-seo-heading">
                 <h3>Google Search Preview</h3>
               </div>
@@ -4336,7 +4338,8 @@ export default function PostEditor({
               </div>
               <small>Illustrative preview; search engines may rewrite or shorten titles and descriptions.</small>
             </div>
-            <div className="post-editor-seo-analysis">
+            </details>
+            <details className="post-editor-seo-disclosure"><summary><span>SEO Analysis · {seo.passed}/{seo.checks.length} passed · {seo.checks.filter(check=>["warning","failed","critical"].includes(check.status)).length} improvements</span><span className="post-editor-seo-disclosure-icons" aria-hidden="true"><ChevronDownIcon size={14} className="seo-disclosure-down"/><ChevronUpIcon size={14} className="seo-disclosure-up"/></span></summary><div className="post-editor-seo-analysis">
               <div className="post-editor-seo-heading"><h3>SEO Analysis</h3><small>{seo.passed} of {seo.checks.length} checks passed</small></div>
               <ul>
                 {seo.checks.map(check => <li key={check.good} data-pass={check.status === "not verified" || check.status === "not applicable" ? undefined : check.pass}>
@@ -4346,6 +4349,7 @@ export default function PostEditor({
               </ul>
               <small>Checks adapt to the post category. Public-page checks and editorial judgement remain unverified until evidence is available.</small>
             </div>
+            </details>
           </section>
           <div className="post-editor-actions post-editor-actions-draft" style={{ justifyContent: "space-between", flexWrap: "wrap", gap: 8 }}>
             <div style={{ marginInlineEnd: "auto" }}>

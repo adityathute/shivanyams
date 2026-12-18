@@ -12,7 +12,7 @@ from .content_versions import pending_version, post_label
 from .google_indexing import queue_google_indexing
 from .google_indexing import snapshot as google_snapshot
 from .indexnow import queue_indexnow
-from .models import Post, PostSeoCorrection
+from .models import PortalStaff, Post, PostSeoCorrection
 from .permissions import IsPortalAdmin
 from .post_table_metadata import audit_document, saved_post_payload
 from .staff_dashboard import PrivateStaffView, current_staff
@@ -87,10 +87,22 @@ def apply_correction(post, correction, actor):
 
 
 def serialize(item):
+    # Historical scores were not stored. Never reconstruct them from unrelated later content.
+    before_score = proposed_score = None
+    stale = False
+    if item.status == "pending_review":
+        stale = item.base_token != token(item.post) or bool(pending_version(item.post))
+        if not stale:
+            payload = saved_post_payload(item.post)
+            before_score = audit_document(item.post.category.slug, payload, item.language)["score"]
+            proposed_score = audit_document(item.post.category.slug, {**payload, **item.changes}, item.language)["score"]
+    author = PortalStaff.objects.filter(auth_user_id=item.author_auth_id).values_list("display_name", flat=True).first()
     return {"id": item.pk, "post_id": item.post_id, "title": item.post.title_en,
             "version": item.content_version, "status": item.status, "before": item.before,
             "changes": item.changes, "author_auth_id": item.author_auth_id,
-            "created_at": item.created_at}
+            "created_at": item.created_at, "author_label": author or "Unknown contributor",
+            "before_score": before_score, "proposed_score": proposed_score, "stale": stale,
+            "language": item.language}
 
 
 class SeoCorrectionPreview(PrivateStaffView):

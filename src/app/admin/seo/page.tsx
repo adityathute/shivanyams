@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { ArrowLeftIcon, RefreshIcon } from "shivanya-ui";
 import { StatisticsAccess } from "../statistics/StatisticsAccess";
 import { groups, runWebsiteAudit, type AuditReport } from "./website-audit";
 import { SeoAuditChecks, SeoAuditSummary } from "../../../components/admin/SeoAuditPanel";
@@ -25,10 +26,10 @@ function SeoDashboard() {
     finally { if (controller.current === current) { controller.current = null; setBusy(false); } }
   }
   const totalChecks=groups.reduce((sum,group)=>sum+group.rules.length,0);
-  return <>
+  return <div className="seo-dashboard-layout">
     <header className="admin-topbar">
       <div><span className="admin-eyebrow">SHIVANYAMS SEO MANAGEMENT</span><h1>Website SEO</h1><p>Read-only evidence-based website audit. Scores are advisory, not Google ranking scores.</p></div>
-      <div className="admin-top-actions"><Link className="admin-secondary-button" href="/admin">Admin Dashboard</Link><button type="button" className="admin-primary-button" onClick={() => void run()} disabled={busy}>{busy ? "Auditing…" : "Run website audit"}</button>{busy && <button type="button" className="admin-secondary-button" onClick={() => controller.current?.abort()}>Cancel</button>}</div>
+      <div className="admin-top-actions"><Link className="admin-secondary-button" href="/admin"><ArrowLeftIcon size={16}/> Back to dashboard</Link><button type="button" className="admin-primary-button" onClick={() => void run()} disabled={busy}><RefreshIcon size={16}/> {busy ? "Auditing…" : "Run website audit"}</button>{busy && <button type="button" className="admin-secondary-button" onClick={() => controller.current?.abort()}>Cancel</button>}</div>
     </header>
     <section className="admin-post-panel seo-website-panel">
       <div className="admin-panel-heading"><div><h2>Website audit overview</h2><p>Technical, content and indexing evidence from sampled public pages.</p></div></div>
@@ -48,7 +49,7 @@ function SeoDashboard() {
       <div className="admin-panel-heading"><div><h2>Website audit checks</h2><p>Filter verified findings, improvements and checks requiring further evidence.</p></div></div>
       {report?<SeoAuditChecks rows={report.rows}/>:<div className="seo-website-facts">{groups.map(group=><div key={group.label}><small>{group.label}</small><strong>{group.rules.length} checks</strong></div>)}</div>}
     </section>
-  </>;
+  </div>;
 }
 
 export default function SeoPage() {

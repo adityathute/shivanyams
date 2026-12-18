@@ -2526,3 +2526,14 @@ padding-right: 24px;
   display: block;
   flex: 0 0 auto;
 }
+
+.post-editor-seo { gap:10px; }
+.post-editor-seo-score { padding:10px 12px;gap:12px; }
+.post-editor-seo-disclosure { border:1px solid var(--shivanya-color-border,#dce4ee);border-radius:8px;padding:10px 12px;min-width:0; }
+.post-editor-seo-disclosure>summary { display:flex;align-items:center;justify-content:space-between;gap:8px;list-style:none;cursor:pointer;font-weight:600;font-size:13px; }
+.post-editor-seo-disclosure>summary::-webkit-details-marker { display:none; }
+.post-editor-seo-disclosure>summary::marker { content:""; }
+.post-editor-seo-disclosure-icons { display:inline-flex;flex-shrink:0; }
+.post-editor-seo-disclosure:not([open]) .seo-disclosure-up,.post-editor-seo-disclosure[open] .seo-disclosure-down { display:none; }
+.post-editor-seo-disclosure-body { display:grid;gap:10px;padding-top:12px;min-width:0; }
+.post-editor-seo-disclosure .post-editor-seo-preview,.post-editor-seo-disclosure .post-editor-seo-analysis { border:0;padding-top:10px; }

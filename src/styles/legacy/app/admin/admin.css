@@ -4408,3 +4408,22 @@ dialog.admin-post-import-dialog::backdrop {
 }
 .seo-audit-dialog .shivanya-select-sm,
 .seo-website-panel .shivanya-select-sm { padding-right:30px; }
+
+.seo-dashboard-layout { display:grid;gap:16px;min-width:0; }
+.seo-dashboard-layout .admin-topbar,.seo-dashboard-layout .admin-post-panel { margin:0;min-width:0; }
+.seo-queue-filter { width:190px;flex:0 0 190px;max-width:100%; }
+.seo-queue-count { color:var(--shivanya-color-text-secondary);font-size:12px;margin:0 0 10px; }
+.seo-review-card { display:grid;gap:12px;margin-bottom:10px; }
+.seo-review-heading { display:flex;justify-content:space-between;gap:12px;align-items:flex-start; }
+.seo-review-heading h3 { margin:0 0 5px;font-size:15px;overflow-wrap:anywhere; }
+.seo-review-score { display:grid;gap:4px;text-align:right;flex-shrink:0; }
+.seo-review-score strong { font-size:20px; }
+.seo-review-diff-grid { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:6px; }
+.seo-review-diff-grid>div,.seo-metric-unavailable { border:1px solid var(--shivanya-color-border,#dce4ee);border-radius:8px;padding:10px;min-width:0;overflow-wrap:anywhere; }
+.seo-review-diff-grid p { margin:4px 0;white-space:pre-wrap; }
+.seo-metric-unavailable strong { font-size:12px; }
+.seo-metric-description { color:var(--shivanya-color-text-secondary); }
+.seo-external-card { display:grid;gap:8px;align-content:start; }
+.seo-external-card p { margin:0; }
+.seo-external-card .admin-panel-heading { margin:0; }
+@media(max-width:700px){.seo-dashboard-layout{gap:10px;}.seo-queue-filter{width:100%;flex:1 1 100%;}.seo-review-heading{flex-wrap:wrap;}.seo-review-score{text-align:left;}.seo-review-diff-grid{grid-template-columns:1fr;}}

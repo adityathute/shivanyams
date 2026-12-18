@@ -16,8 +16,8 @@ from .achievements import (
     AchievementCorrections,
     AchievementExport,
     AchievementInbox,
-    Achievements,
     AchievementSettings,
+    Achievements,
 )
 from .activity_tracking import TrackPortalActivity
 from .admin_notification_counts import AdminNotificationCounts

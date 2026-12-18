@@ -147,3 +147,18 @@ class StaffSecurityTests(APITestCase):
         self.assertEqual(response.data["categories"], ["jobs"])
         PortalStaff.objects.filter(pk="staff").update(is_active=False)
         self.assertFalse(self.client.get(reverse("staff-access")).data["available"])
+
+    def test_content_hub_scope_and_seo_role(self):
+        self.login()
+        endpoint = reverse("staff-content-hub")
+        self.assertEqual(self.client.get(endpoint).status_code, 403)
+        PortalStaff.objects.filter(pk="staff").update(role="seo_manager", permissions=["seo.correct", "content_hub.access"])
+        other = Post.objects.create(category=self.exams, title_en="Other", slug="other", status=Post.Status.PUBLISHED, published_at=timezone.now())
+        result = self.client.get(endpoint)
+        self.assertEqual(result.status_code, 200)
+        self.assertEqual([row["id"] for row in result.data["rows"]], [self.public.pk])
+        self.assertEqual(self.client.get(reverse("post-seo-audit", args=["post", other.pk])).status_code, 404)
+        self.assertEqual(self.client.post(reverse("staff-submissions"), {"document": self.document()}, format="json").status_code, 403)
+        self.assertEqual(self.client.patch(reverse("seo-correction-review", args=[1]), {"action": "approve"}, format="json").status_code, 403)
+        PortalStaff.objects.filter(pk="staff").update(is_active=False)
+        self.assertEqual(self.client.get(endpoint).status_code, 403)

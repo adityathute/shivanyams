@@ -17,6 +17,7 @@ from .permissions import IsPortalAdmin
 from .post_table_metadata import audit_document, saved_post_payload
 from .staff_dashboard import PrivateStaffView, current_staff
 from .staff_submissions import access, permitted_target
+from .public_content import public_post_filter
 
 FIELDS = ("meta_title_en", "meta_title_mr", "meta_title_hi", "meta_description_en",
           "meta_description_mr", "meta_description_hi", "meta_keywords")
@@ -105,15 +106,26 @@ def serialize(item):
             "language": item.language}
 
 
+def permitted_seo_target(post, staff):
+    member, grants, categories = staff
+    if "seo.correct" in grants:
+        if post.category.slug not in categories or not post.category.is_active or not Post.objects.filter(public_post_filter(), pk=post.pk).exists():
+            raise PermissionDenied("Published post in an assigned category required.")
+        return
+    if "posts.submit" not in grants:
+        raise PermissionDenied("SEO correction permission is required.")
+    permitted_target(post, member, grants, categories)
+
+
 class SeoCorrectionPreview(PrivateStaffView):
     def post(self, request, post_id):
         admin = IsPortalAdmin().has_permission(request, self)
         staff = None if admin else current_staff(request)
-        if not admin and (staff is None or "posts.submit" not in staff[1]):
+        if not admin and (staff is None or not {"posts.submit", "seo.correct"}.intersection(staff[1])):
             raise PermissionDenied("SEO correction permission is required.")
         post = get_object_or_404(Post.objects.select_related("category"), pk=post_id)
         if staff:
-            permitted_target(post, *staff)
+            permitted_seo_target(post, staff)
         if post.status != Post.Status.PUBLISHED or not post.published_at:
             raise ValidationError("Only published posts support SEO corrections.")
         data = request.data
@@ -147,10 +159,10 @@ class SeoCorrectionCreate(PrivateStaffView):
     @transaction.atomic
     def post(self, request, post_id):
         admin = IsPortalAdmin().has_permission(request, self)
-        staff = None if admin else access(request, "posts.submit")
+        staff = None if admin else access(request)
         post = get_object_or_404(Post.objects.select_for_update().select_related("category"), pk=post_id)
         if staff:
-            permitted_target(post, *staff)
+            permitted_seo_target(post, staff)
         if post.status != Post.Status.PUBLISHED or not post.published_at:
             raise ValidationError("SEO-only publication is available for published posts.")
         if post.versions.filter(is_published=False, version_number__gt=post.versions.filter(is_published=True).values_list("version_number", flat=True).first() or 0).exists():
@@ -176,7 +188,7 @@ class SeoCorrectionQueue(PrivateStaffView):
         queryset = PostSeoCorrection.objects.select_related("post")
         if not IsPortalAdmin().has_permission(request, self):
             staff, _, categories = access(request)
-            queryset = queryset.filter(author_auth_id=staff.auth_user_id, post__category__slug__in=categories)
+            queryset = queryset.filter(author_auth_id=staff.auth_user_id, post__category__slug__in=categories, post__category__is_active=True)
         status = request.query_params.get("status", "pending_review")
         if status not in ("pending_review", "approved", "rejected"):
             raise ValidationError("Invalid status.")

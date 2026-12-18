@@ -29,7 +29,7 @@ const PERMISSION_LABELS: Record<string, string> = {
   "posts.import": "Import JSON / ZIP", "posts.delete_own_drafts": "Delete own unpublished submissions", "posts.submit": "Submit for review",
   "posts.export": "Export permitted posts", "posts.statistics": "View individual post statistics", "content_hub.access": "Access Content Hub",
   "tags.manage": "Manage tags", "contact.manage": "Manage contact messages", "comments.manage": "Manage comments",
-  "questions.manage": "Manage questions", "reports.manage": "Manage reports", "statistics.website": "View website statistics",
+  "seo.correct": "Propose SEO metadata corrections", "questions.manage": "Manage questions", "reports.manage": "Manage reports", "statistics.website": "View website statistics",
 };
 
 const TABS = ["Staff", "Post creators", "Activity"] as const;
@@ -262,7 +262,7 @@ export default function StaffPage() {
               {mode === "edit" && <>
                 <label className="staff-active-option"><input type="checkbox" checked={draft.is_active} onChange={event => { setDraft(old => ({ ...old, is_active: event.target.checked })); setAccount(null); }} /> Configured active</label>
                 <label className="staff-role-field">Staff role<select value={draft.role} onChange={event => { const role = event.target.value; const preset = data?.roles.find(item => item.value === role); setDraft(old => ({ ...old, role, permissions: role === "custom" ? old.permissions : (preset?.permissions ?? []).filter(value => data?.implemented_permissions.includes(value)) })); }}><option value="main_admin" disabled>Main Admin — Auth managed</option>{data?.roles.map(role => <option key={role.value} value={role.value}>{role.label}</option>)}</select></label>
-                <p className="staff-access-note">Role presets do not grant Auth administrator access. Select Custom for permissions outside a preset. SEO-specific access is not yet enabled.</p>
+                <p className="staff-access-note">Role presets do not grant Auth administrator access. Select Custom for permissions outside a preset. SEO corrections require administrator approval.</p>
                 <h3 className="staff-grant-heading">Feature permissions <small>{draft.permissions.length} selected</small></h3>
                 <div className="staff-grant-grid">{data?.permissions.map(value => <label key={value}><input type="checkbox" checked={draft.permissions.includes(value)} disabled={(!data.implemented_permissions.includes(value) || (draft.role !== "custom" && !data.roles.find(role => role.value === draft.role)?.permissions.includes(value))) && !draft.permissions.includes(value)} onChange={() => setDraft(old => ({ ...old, permissions: toggleValue(old.permissions, value) }))} /><span>{PERMISSION_LABELS[value] || value}{!data.implemented_permissions.includes(value) && <small className="staff-grant-unavailable">Not implemented</small>}</span></label>)}</div>
                 <h3 className="staff-grant-heading">Allowed categories <small>{draft.categories.length} selected</small></h3>

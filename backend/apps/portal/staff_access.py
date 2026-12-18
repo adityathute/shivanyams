@@ -6,11 +6,11 @@ STAFF_PERMISSIONS = (
     "posts.create", "posts.edit_own", "posts.edit_others", "posts.import",
     "posts.delete_own_drafts", "posts.submit", "posts.export", "content_hub.access",
     "tags.manage", "contact.manage", "comments.manage", "questions.manage",
-    "reports.manage", "statistics.website", "posts.statistics",
+    "reports.manage", "statistics.website", "posts.statistics", "seo.correct",
 )
 IMPLEMENTED_STAFF_PERMISSIONS = (
     "posts.create", "posts.edit_own", "posts.edit_others", "posts.import",
-    "posts.delete_own_drafts", "posts.submit", "posts.export", "statistics.website", "posts.statistics",
+    "posts.delete_own_drafts", "posts.submit", "posts.export", "statistics.website", "posts.statistics", "content_hub.access", "seo.correct",
 )
 STAFF_CATEGORIES = (
     "jobs", "schemes", "exams", "admit-cards", "results", "guides", "videos", "tools",
@@ -18,13 +18,13 @@ STAFF_CATEGORIES = (
 
 # Presets are explicit, portal-local ceilings; no role confers Auth admin.
 ROLE_PRESETS = {
-    "administrator": ("posts.create", "posts.edit_own", "posts.edit_others", "posts.import", "posts.delete_own_drafts", "posts.submit", "posts.export", "statistics.website", "posts.statistics"),
-    "manager": ("posts.create", "posts.edit_own", "posts.edit_others", "posts.import", "posts.submit", "posts.statistics"),
+    "administrator": ("posts.create", "posts.edit_own", "posts.edit_others", "posts.import", "posts.delete_own_drafts", "posts.submit", "posts.export", "statistics.website", "posts.statistics", "content_hub.access", "seo.correct"),
+    "manager": ("posts.create", "posts.edit_own", "posts.edit_others", "posts.import", "posts.submit", "posts.statistics", "content_hub.access"),
     "post_editor": ("posts.create", "posts.edit_own", "posts.import", "posts.submit"),
-    "seo_manager": (),
+    "seo_manager": ("seo.correct", "content_hub.access"),
     "statistics": ("statistics.website", "posts.statistics"),
-    "viewer": (),
-    "family_member": (),
+    "viewer": ("content_hub.access",),
+    "family_member": ("content_hub.access",),
     "custom": (),
 }
 ROLE_LABELS = {"administrator":"Administrator","manager":"Manager","post_editor":"Post Editor","seo_manager":"SEO Manager","statistics":"Statistics","viewer":"Viewer","family_member":"Family Member","custom":"Custom"}

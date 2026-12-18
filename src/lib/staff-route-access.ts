@@ -17,5 +17,7 @@ export function staffRouteAccess(
   if (route.startsWith("/staff/post-statistics/") && !grants.includes("posts.statistics")) return "redirect";
   if (route === "/staff/revisions" && !grants.some(value => value === "posts.edit_own" || value === "posts.edit_others")) return "redirect";
   if (route === "/staff/editor" && !grants.some(value => ["posts.create","posts.import","posts.edit_own","posts.edit_others"].includes(value))) return "redirect";
+  if (route === "/staff/content-hub" && !grants.includes("content_hub.access")) return "redirect";
+  if (route === "/staff/seo" && !grants.includes("seo.correct")) return "redirect";
   return "allowed";
 }

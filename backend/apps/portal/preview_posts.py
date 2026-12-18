@@ -1,14 +1,14 @@
 """Private, bounded post list for the authenticated creator."""
-from django.db.models import F, OuterRef, Subquery, Value, Q
+from django.db.models import F, OuterRef, Q, Subquery, Value
 from django.db.models.functions import Coalesce, Greatest
 from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.response import Response
 
 from .content_versions import label, live_label
-from .staff_submissions import can_prepare, permitted_target, base_matches, EDITABLE
 from .models import Post, PostVersion, StaffSubmission
 from .staff_dashboard import PrivateStaffView, current_staff
 from .staff_management import PrivateAdminView
+from .staff_submissions import EDITABLE, base_matches, can_prepare, permitted_target
 
 
 def personal_posts(request, identity, categories=None, staff=None, grants=()):

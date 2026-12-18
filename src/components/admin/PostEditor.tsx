@@ -1052,7 +1052,7 @@ function LinkedPostPicker({ kind, options, selectedIds, setSelectedIds, error, l
       </div>
       <div className="post-editor-video-picker">
         <button type="button" className="post-editor-video-picker-toggle" aria-expanded={open} onClick={() => { setOpen(current => !current); setSearch(""); }}>
-          <span>{open ? `Close ${kind} selector` : parent ? `Select parent ${kind === "job" ? "Job" : kind === "admit_card" ? "Admit Card" : "Exam"}` : `＋ Add ${plural}`}</span><span aria-hidden="true">{open ? "⌃" : "⌄"}</span>
+          <span>{open ? `Close ${kind} selector` : parent ? `Select parent ${kind === "job" ? "Job" : kind === "admit_card" ? "Admit Card" : "Exam"}` : `＋ Add ${plural}`}</span>{open ? <ChevronUpIcon size={16} decorative/> : <ChevronDownIcon size={16} decorative/>}
         </button>
         {open && (
           <div className="post-editor-video-dropdown">

@@ -91,3 +91,24 @@ class ContentVersionTests(APITestCase):
         self.assertEqual(self.post.title_en, "Second")
         self.assertEqual(self.post.versions.get(pk=response.data["id"]).payload["title_en"], "First")
         self.assertEqual(self.post.versions.get(pk=first["id"]).payload["title_en"], "First")
+
+    def test_unchanged_live_snapshot_does_not_allocate_working_version(self):
+        from apps.portal.content_versions import save_draft
+        first = self.save("Initial")
+        self.publish(first)
+        live = self.post.versions.get(is_published=True)
+        self.post.refresh_from_db()
+        count = self.post.versions.count()
+        self.assertEqual(save_draft(self.post, live.payload, "admin").pk, live.pk)
+        self.assertEqual(self.post.versions.count(), count)
+
+    def test_working_label_survives_author_change_and_explicit_restore_allocates(self):
+        from apps.portal.content_versions import save_draft
+        first = self.save("Initial")
+        second = save_draft(self.post, {"title_en": "Second"}, "other-admin")
+        self.assertEqual((second.content_major, second.content_minor), (0, 1))
+        self.assertEqual(second.created_by_auth_id, "other-admin")
+        self.assertNotEqual(second.pk, first["id"])
+        restored = save_draft(self.post, second.payload, "other-admin", new_version=True)
+        self.assertEqual((restored.content_major, restored.content_minor), (0, 2))
+        self.assertNotEqual(restored.pk, second.pk)

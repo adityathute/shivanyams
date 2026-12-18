@@ -102,11 +102,11 @@ def baseline(post, snapshot, actor):
 def save_draft(post, snapshot, actor, *, new_version=False):
     """Append audit snapshots while retaining the active working content label."""
     latest = post.versions.order_by("-version_number").first()
-    if latest and not latest.is_published and same_snapshot(latest.payload, snapshot):
+    if not new_version and latest and same_snapshot(latest.payload, snapshot):
         return latest
     live = post.versions.filter(is_published=True).first()
     working = latest if latest and not latest.is_published and not latest.published_at else None
-    if working and not new_version and working.created_by_auth_id == actor:
+    if working and not new_version:
         major, minor = working.content_major, working.content_minor
     else:
         major, minor = next_pair(post, initial=True)

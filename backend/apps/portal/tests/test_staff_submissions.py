@@ -209,7 +209,12 @@ class StaffSubmissionTests(APITestCase):
         self.assertEqual(saved["content_version"], "0.01")
         same = self.act(saved, "save", document=self.document(title="Corrected")).data
         self.assertEqual(same["content_version"], "0.01")
-        submitted = self.act(same, "submit").data
+        self.assertEqual(same["revision"], saved["revision"])
+        self.assertEqual(len(same["events"]), len(saved["events"]))
+        changed_again = self.act(same, "save", document=self.document(title="Corrected twice")).data
+        self.assertEqual(changed_again["content_version"], "0.01")
+        self.assertGreater(changed_again["revision"], same["revision"])
+        submitted = self.act(changed_again, "submit").data
         self.assertEqual(submitted["content_version"], "0.01")
         approved = self.act(submitted, "approve", admin=True).data
         self.assertEqual(approved["content_version"], "0.01")

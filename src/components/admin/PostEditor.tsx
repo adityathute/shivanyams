@@ -1272,6 +1272,7 @@ export default function PostEditor({
   const [postStatus, setPostStatus] = useState("draft");
   const [postCreated, setPostCreated] = useState(false);
   const [postVersions, setPostVersions] = useState<PostVersionInfo[]>([]);
+  const adminRevisionRef = useRef<number | null>(null);
   const postIdRef = useRef<number | null>(null);
   const [renderedPostId, setRenderedPostId] = useState<number | null>(null);
   const currentSlugRef = useRef(editSlug || "");
@@ -1440,6 +1441,7 @@ export default function PostEditor({
         if (!versionsResponse.ok) throw new Error("Unable to load saved versions. Reload before editing.");
         if (versionsResponse.ok) {
           const versions = await versionsResponse.json() as PostVersionInfo[];
+          adminRevisionRef.current = Math.max(0, ...versions.map(version => version.version_number));
           setPostVersions(versions);
           const publishedVersionNumber = Math.max(0, ...versions.filter((version) => version.is_published).map((version) => version.version_number));
           const workingVersion = versions.find((version) => !version.is_published && version.version_number > publishedVersionNumber && version.payload);
@@ -2293,15 +2295,17 @@ export default function PostEditor({
       lastSavedSnapshotRef.current=currentSnapshot;
       setLastSavedSnapshot(currentSnapshot);
       setAutosaveState("saved");
-      if (!id) window.history.replaceState(null, "", `/staff/editor?submission=${result.id}`);
+      if (!id) window.history.replaceState(window.history.state, "", previewHref(`/staff/editor?submission=${result.id}`,backHref,sidebarStatus,sidebarPage));
       return result as Record<string,unknown>;
     }
     if (postIdRef.current) {
+      if (adminRevisionRef.current === null) throw new Error("Saved revision is unknown. Reload before editing.");
       const response = await adminFetch(`${API_URL}/admin/content/${postIdRef.current}/versions/?compact=1`, {
-        method: "POST", headers: { "Content-Type": "application/json" }, body: currentSnapshot,
+        method: "POST", headers: { "Content-Type": "application/json", "If-Revision": String(adminRevisionRef.current) }, body: currentSnapshot,
       });
       const result = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(result.detail || "Unable to save post version.");
+      if (typeof result.version_number === "number") adminRevisionRef.current = result.version_number;
       if (Array.isArray(result.versions)) setPostVersions(result.versions);
       lastSavedSnapshotRef.current = currentSnapshot;
       setLastSavedSnapshot(lastSavedSnapshotRef.current);
@@ -2363,14 +2367,15 @@ export default function PostEditor({
       if (typeof result.slug === "string") currentSlugRef.current = result.slug;
       if (typeof result.status === "string") setPostStatus(result.status);
       if (typeof result.content_version === "string") setServerContentVersion(result.content_version);
-      if (creating) window.history.replaceState(null, "", `/admin/edit-post/${kind.api}/${encodeURIComponent(currentSlugRef.current)}`);
+      if (creating) { adminRevisionRef.current = 0; window.history.replaceState(window.history.state, "", previewHref(`/admin/edit-post/${kind.api}/${encodeURIComponent(currentSlugRef.current)}`,backHref,sidebarStatus,sidebarPage)); }
       const versionResponse = await adminFetch(`${API_URL}/admin/content/${result.id}/versions/?compact=1`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", "If-Revision": String(adminRevisionRef.current ?? 0) },
         body: currentSnapshot,
       });
       const versionResult = await versionResponse.json().catch(() => ({}));
       if (!versionResponse.ok) throw new Error(versionResult.detail || "Post created, but its initial version could not be saved. Retry saving.");
+      if (typeof versionResult.version_number === "number") adminRevisionRef.current = versionResult.version_number;
       if (Array.isArray(versionResult.versions)) setPostVersions(versionResult.versions);
       const savedSnapshot = currentSnapshot;
       lastSavedSnapshotRef.current = savedSnapshot;
@@ -2396,7 +2401,7 @@ export default function PostEditor({
     }
     setAutosaveState("saved");
     return result as Record<string, unknown>;
-  }, [activeCategory, payload, currentSnapshot, editing, form.slug, form.title_en, kind.api, editSlug, staffEditor, currentTitle, slugAvailable]);
+  }, [activeCategory, payload, currentSnapshot, editing, form.slug, form.title_en, kind.api, editSlug, staffEditor, currentTitle, slugAvailable, backHref, sidebarStatus, sidebarPage]);
 
   useEffect(() => {
     if (loading || saving || !activeCategory) return;
@@ -2430,7 +2435,7 @@ export default function PostEditor({
       try {
         await persistPost();
       } catch (error) {
-        if(staffMode) setNotice(error instanceof Error?error.message:"Unable to autosave private draft.");
+        setNotice(error instanceof Error?error.message:"Unable to autosave draft.");
         // Autosave failures are reflected in the editor status; avoid noisy
         // console errors for expected validation responses.
         setAutosaveState("error");
@@ -4340,7 +4345,7 @@ export default function PostEditor({
               {staffEditor?.canExport && staffDraftId && <button type="button" className="admin-secondary-button admin-post-export-trigger" disabled={saving||autosaveBusy} onClick={()=>void exportStaffDraft()}><DownloadIcon size={16} decorative/><span>Export JSON</span></button>}
               {!staffMode && (editing || postCreated) && <ExportPostButton category={kind.api} getSlug={() => currentSlugRef.current} disabled={hasUnsavedChanges || autosaveBusy || autosaveState === "saving" || saving} />}
               {!staffMode && !editing && <button type="button" disabled={saving || autosaveBusy || autosaveState === "saving" || !activeCategory || !hasPendingActionChanges} onClick={() => void changePostStatus("draft")}>Save as Draft</button>}
-              <button type="submit" disabled={saving || autosaveBusy || autosaveState === "saving" || !activeCategory || (staffMode ? !currentTitle || !form.slug : (editing ? !hasUnsavedChanges : !hasPendingActionChanges))}>{saving ? "Saving..." : "Save & Exit"}</button>
+              <button type="submit" disabled={saving || autosaveBusy || autosaveState === "saving" || !activeCategory || (staffMode ? !currentTitle || !form.slug : (!renderedPostId && !hasPendingActionChanges))}>{saving ? "Saving..." : "Save & Exit"}</button>
               {staffMode ? staffEditor?.canSubmit && <button type="button" className="post-editor-publish-button post-editor-submit-review" disabled={saving||autosaveBusy||!currentTitle||!form.slug} onClick={()=>void submitStaffReview()}>Submit for review</button> : <button type="button" className="post-editor-publish-button" disabled={saving || autosaveBusy || autosaveState === "saving" || !canPublish} onClick={() => void changePostStatus("published")}>Publish</button>}
             </div>
           </div>

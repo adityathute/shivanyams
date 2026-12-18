@@ -210,3 +210,35 @@ dialog.achievement-detail-dialog[open] {position:fixed;inset:0;margin:auto;displ
 .achievement-inbox :is(button,a):focus-visible {outline:2px solid #075be8;outline-offset:-2px}
 .achievements-workspace > nav.achievement-tabs button[aria-pressed=true] {border-color:#b9d1f5;color:#075be8;background:#fff}
 @media(max-width:560px){.achievement-inbox-panel {position:fixed;inset-inline:12px;top:64px;width:auto;max-height:calc(100dvh - 88px)}}
+
+/* Timeline controls: exports left, month filter right, shared on both roles. */
+.achievement-history-toolbar {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;padding:12px 16px;min-width:0}
+.achievement-history-exports,.achievement-pagination-actions {display:flex;align-items:center;gap:8px;min-width:0}
+.achievement-history-toolbar .achievement-month {margin:0;gap:8px;font-size:12px;font-weight:600}
+.achievement-history-toolbar .achievement-month input {min-height:40px;box-sizing:border-box;min-width:0;max-width:100%;padding:8px 10px;background:var(--shivanya-color-background,#fff)}
+.achievement-history-exports button,.achievement-pagination-actions button {display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;white-space:nowrap}
+.achievement-history-pagination {display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 16px 12px}
+.achievement-history-pagination small {font-size:11px;color:var(--shivanya-color-text-secondary,#64748b)}
+.achievements-workspace .achievement-history-toolbar+.achievement-timeline {margin-top:0}
+.achievement-calendar-grid button {white-space:normal}
+@media(max-width:620px){
+ .achievements-workspace{width:100%;max-width:100%;box-sizing:border-box}
+ .achievement-history-toolbar{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;padding:10px}
+ .achievement-history-exports{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+ .achievement-history-exports button,.achievement-pagination-actions button{min-height:36px;padding:6px 8px;font-size:11px;white-space:normal}
+ .achievement-history-toolbar .achievement-month{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:8px;font-size:11px}
+ .achievement-history-toolbar .achievement-month input{width:100%;min-height:36px;font-size:12px}
+ .achievement-history-pagination{padding:0 10px 10px;flex-wrap:wrap}
+ .achievement-pagination-actions{gap:6px}
+ .achievement-filters{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+ .achievement-filters>button{min-height:36px;white-space:normal;font-size:11px}
+ .achievement-filters> :first-child{min-width:0}
+ .achievement-history-row{min-width:0;gap:8px}
+ .achievement-history-row strong{font-size:12px}
+ .achievement-history-row small{font-size:10px;line-height:1.4}
+ .achievement-calendar-grid button{flex-wrap:wrap;justify-content:center}
+ .achievement-growth-crossings>div,.achievement-growth-stats>div{padding:8px 5px}
+ .achievement-growth-crossings strong,.achievement-growth-stats strong{font-size:13px}
+ .achievement-hero-highlight,.achievement-card-heading{align-items:center}
+}
+@media(max-width:360px){.achievement-history-pagination{justify-content:center}.achievement-pagination-actions{width:100%;justify-content:space-between}.achievement-history-toolbar .achievement-month{grid-template-columns:minmax(0,1fr)}}

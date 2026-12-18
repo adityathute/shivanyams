@@ -8,14 +8,14 @@ from django.utils import timezone
 from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.response import Response
 
-from .content_versions import post_label
+from .content_versions import pending_version, post_label
 from .google_indexing import queue_google_indexing
 from .google_indexing import snapshot as google_snapshot
 from .indexnow import queue_indexnow
 from .models import Post, PostSeoCorrection
 from .permissions import IsPortalAdmin
 from .post_table_metadata import audit_document, saved_post_payload
-from .staff_dashboard import PrivateStaffView
+from .staff_dashboard import PrivateStaffView, current_staff
 from .staff_submissions import access, permitted_target
 
 FIELDS = ("meta_title_en", "meta_title_mr", "meta_title_hi", "meta_description_en",
@@ -68,6 +68,8 @@ def validate_changes(post, language, changes):
 
 
 def apply_correction(post, correction, actor):
+    if pending_version(post):
+        raise ValidationError("A content revision is pending. Resolve it before applying SEO corrections.")
     if correction.base_token != token(post):
         raise ValidationError("The post changed after the correction was prepared. Reject and submit a fresh correction.")
     changes = validate_changes(post, correction.language, correction.changes)
@@ -89,6 +91,44 @@ def serialize(item):
             "version": item.content_version, "status": item.status, "before": item.before,
             "changes": item.changes, "author_auth_id": item.author_auth_id,
             "created_at": item.created_at}
+
+
+class SeoCorrectionPreview(PrivateStaffView):
+    def post(self, request, post_id):
+        admin = IsPortalAdmin().has_permission(request, self)
+        staff = None if admin else current_staff(request)
+        if not admin and (staff is None or "posts.submit" not in staff[1]):
+            raise PermissionDenied("SEO correction permission is required.")
+        post = get_object_or_404(Post.objects.select_related("category"), pk=post_id)
+        if staff:
+            permitted_target(post, *staff)
+        if post.status != Post.Status.PUBLISHED or not post.published_at:
+            raise ValidationError("Only published posts support SEO corrections.")
+        data = request.data
+        if not isinstance(data, dict) or set(data) != {"base_token", "language", "changes"} or data["language"] not in ("en", "mr", "hi"):
+            raise ValidationError("Invalid SEO correction.")
+        if token(post) != data["base_token"]:
+            raise ValidationError("Post changed. Refresh the audit.")
+        payload = saved_post_payload(post)
+        before = audit_document(post.category.slug, payload, data["language"])
+        changes = data["changes"]
+        if not isinstance(changes, dict) or set(changes) - set(editable_fields(before)):
+            raise ValidationError("Only eligible SEO fields may be previewed.")
+        for key, value in changes.items():
+            if key == "meta_keywords":
+                if not isinstance(value, list) or len(value) > 30 or any(not isinstance(tag, str) or len(tag) > 120 for tag in value):
+                    raise ValidationError("Invalid keywords.")
+            elif not isinstance(value, str) or len(value) > (240 if "title" in key else 320):
+                raise ValidationError("Invalid metadata.")
+        result = audit_document(post.category.slug, {**payload, **changes}, data["language"])
+        try:
+            validate_changes(post, data["language"], dict(changes))
+            valid, reason = not bool(pending_version(post)), ""
+            if not valid:
+                reason = "A content revision is pending."
+        except ValidationError as error:
+            valid, reason = False, str(error.detail)
+        return Response({**result, "can_save": valid, "reason": reason})
 
 
 class SeoCorrectionCreate(PrivateStaffView):

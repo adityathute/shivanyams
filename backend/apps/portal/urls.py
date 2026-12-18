@@ -25,7 +25,6 @@ from .geoip_language import VisitorLanguage
 from .notification_inbox import AdminContentNotifications
 from .notification_review import AdminNotificationReview
 from .post_seo_audit import PostSeoAudit
-from .seo_corrections import SeoCorrectionCreate, SeoCorrectionQueue
 from .post_transfer import (
     PostTransferBulkExport,
     PostTransferContract,
@@ -33,6 +32,7 @@ from .post_transfer import (
     PostTransferImport,
 )
 from .preview_posts import AdminPreviewPosts, StaffPreviewPosts
+from .seo_corrections import SeoCorrectionCreate, SeoCorrectionPreview, SeoCorrectionQueue
 from .seo_metrics import AdminSeoMetrics
 from .staff_dashboard import StaffAccess, StaffDashboard, StaffWelcome
 from .staff_management import (
@@ -207,6 +207,7 @@ urlpatterns = [
     path("achievements/acknowledge/", AchievementAcknowledgement.as_view(), name="achievement-acknowledge"),
     path("admin/notification-counts/", AdminNotificationCounts.as_view(), name="admin-notification-counts"),
     path("admin/stats/", AdminDashboardStats.as_view(), name="admin-dashboard-stats"),
+    path("seo/corrections/<int:post_id>/preview/", SeoCorrectionPreview.as_view(), name="seo-correction-preview"),
     path("seo/corrections/<int:post_id>/create/", SeoCorrectionCreate.as_view(), name="seo-correction-create"),
     path("seo/corrections/", SeoCorrectionQueue.as_view(), name="seo-correction-queue"),
     path("seo/corrections/<int:correction_id>/review/", SeoCorrectionQueue.as_view(), name="seo-correction-review"),

@@ -53,7 +53,7 @@ export default function AdminQuestionsPage() {
   const notificationCounts=useAdminNotificationCounts(isAdmin&&user?.id!=null?String(user.id):null);
   const [rows, setRows] = useState<QuestionRow[]>([]);
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
-  useEffect(()=>{if(new URLSearchParams(window.location.search).get("status")==="unanswered")setStatusFilter("unanswered");},[]);
+  useEffect(()=>{const timer=window.setTimeout(()=>{if(new URLSearchParams(window.location.search).get("status")==="unanswered")setStatusFilter("unanswered");},0);return()=>window.clearTimeout(timer);},[]);
   const [search, setSearch] = useState("");
   const [loadingRows, setLoadingRows] = useState(true);
   const [saving, setSaving] = useState(false);

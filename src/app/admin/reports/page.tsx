@@ -40,7 +40,7 @@ export default function AdminReportsPage() {
   const notificationCounts=useAdminNotificationCounts(isAdmin&&user?.id!=null?String(user.id):null);
   const [comments, setComments] = useState<CommentWithReports[]>([]);
   const [statusFilter, setStatusFilter] = useState("all");
-  useEffect(()=>{if(new URLSearchParams(window.location.search).get("status")==="open")setStatusFilter("open");},[]);
+  useEffect(()=>{const timer=window.setTimeout(()=>{if(new URLSearchParams(window.location.search).get("status")==="open")setStatusFilter("open");},0);return()=>window.clearTimeout(timer);},[]);
   const [typeFilter, setTypeFilter] = useState("all");
   const [search, setSearch] = useState("");
   const [sortKey] = useState<SortKey>("date");

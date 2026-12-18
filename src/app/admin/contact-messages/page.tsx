@@ -51,7 +51,7 @@ export default function AdminContactMessagesPage() {
   const [reply, setReply] = useState("");
   const [typeFilter, setTypeFilter] = useState<Filter>("all");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
-  useEffect(()=>{if(new URLSearchParams(window.location.search).get("status")==="new")setStatusFilter("new");},[]);
+  useEffect(()=>{const timer=window.setTimeout(()=>{if(new URLSearchParams(window.location.search).get("status")==="new")setStatusFilter("new");},0);return()=>window.clearTimeout(timer);},[]);
   const [search, setSearch] = useState("");
   const [loadingRows, setLoadingRows] = useState(true);
   const [busy, setBusy] = useState(false);

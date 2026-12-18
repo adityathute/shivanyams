@@ -9,8 +9,8 @@ from .models import Post, StaffSubmission
 from .permissions import IsPortalAdmin
 from .post_table_metadata import audit_document, saved_post_payload
 from .public_content import public_post_filter
-from .staff_dashboard import PrivateStaffView, current_staff
 from .seo_corrections import FIELDS, editable_fields, token
+from .staff_dashboard import PrivateStaffView, current_staff
 
 
 class PostSeoAudit(PrivateStaffView):

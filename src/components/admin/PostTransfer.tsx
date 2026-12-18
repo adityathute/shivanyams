@@ -8,7 +8,7 @@
 
 import { ModalCloseButton } from "./ModalCloseButton";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import "../../styles/legacy/app/admin/admin.css";
 import { useRouter } from "next/navigation";
 import { Alert, Button, Select, FileUpload, DownloadIcon, UploadIcon, CheckCircleIcon, ShieldCheckIcon, ArrowRightIcon } from "shivanya-ui";
@@ -115,7 +115,7 @@ function download(name: string, content: unknown, type = "application/json") {
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-export function ImportPostButton({ target, initialCategory = "jobs", disabled = false, singleCreate = false, staff = false, staffDraft, allowedCategories, onImported }: { target?: { id: number; category: string }; initialCategory?: string; disabled?: boolean; singleCreate?: boolean; staff?: boolean; staffDraft?: {id:number;revision:number;category:string}; allowedCategories?: string[]; onImported?: (id:number)=>void } = {}) {
+export function ImportPostButton({ target, initialCategory = "jobs", disabled = false, singleCreate = false, staff = false, staffDraft, allowedCategories, onImported, onImportComplete, autoOpen = false }: { target?: { id: number; category: string }; initialCategory?: string; disabled?: boolean; singleCreate?: boolean; staff?: boolean; staffDraft?: {id:number;revision:number;category:string}; allowedCategories?: string[]; onImported?: (id:number)=>void; onImportComplete?:()=>void; autoOpen?:boolean } = {}) {
   const router = useRouter();
   const dialog = useRef<HTMLDialogElement>(null);
   const [category, setCategory] = useState(staffDraft?.category || target?.category || initialCategory);
@@ -148,6 +148,7 @@ export function ImportPostButton({ target, initialCategory = "jobs", disabled = 
   const [uploadKey, setUploadKey] = useState(0);
   const [pendingAction, setPendingAction] = useState<string | null>(null);
   const [error, setError] = useState("");
+  useEffect(()=>{if(autoOpen&&!dialog.current?.open)dialog.current?.showModal();},[autoOpen]);
 
   async function run(action: "kit" | "validate" | "import") {
     setBusy(true);
@@ -181,7 +182,7 @@ export function ImportPostButton({ target, initialCategory = "jobs", disabled = 
         if(action==="import"){
           setCompleted(true);
           if(rows.length===1){dialog.current?.close();if(onImported)onImported(rows[0].id);else if(staffDraft)window.location.reload();else router.push("/staff/editor?submission="+rows[0].id);}
-          else router.refresh();
+          else {onImportComplete?.();router.refresh();}
         }
         return;
       }

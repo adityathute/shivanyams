@@ -43,7 +43,7 @@ export function PostSeoAuditModal({target,onClose}:{target:SeoAuditTarget;onClos
           <SeoAuditChecks rows={report.rows}/>
         </>}
       </div>
-      <footer className="seo-audit-modal-footer"><button type="button" className="admin-secondary-button" disabled={busy} onClick={()=>setRevision(value=>value+1)}>Refresh Audit</button><button type="button" className="admin-secondary-button" onClick={onClose}>Close</button>{target.editHref&&<Link className="admin-primary-button" href={target.editHref} onClick={onClose}>Edit Post</Link>}</footer>
+      <footer className="seo-audit-modal-footer"><button type="button" className="admin-secondary-button" disabled={busy} onClick={()=>setRevision(value=>value+1)}>Refresh Audit</button>{target.editHref&&<Link className="admin-primary-button" href={target.editHref} onClick={onClose}>Edit Post</Link>}</footer>
     </div>
   </dialog>;
 }

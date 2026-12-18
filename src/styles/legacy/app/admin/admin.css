@@ -4309,3 +4309,29 @@ dialog.admin-post-import-dialog::backdrop {
 @media(prefers-reduced-motion:reduce) {
   .portal-modal-close .shivanya-icon-button-icon { transition:none;transform:none !important; }
 }
+
+/* Fit native SEO dialog within the visible mobile viewport; scroll only its body. */
+.seo-audit-dialog { position:fixed;inset:0;margin:auto;box-sizing:border-box;max-width:calc(100vw - 24px);max-height:calc(100dvh - 24px); }
+.seo-audit-modal-layout { min-height:0;max-height:calc(100dvh - 26px);overflow:hidden; }
+.seo-audit-modal-body { flex:1 1 auto;min-height:0;min-width:0;overflow-y:auto;overflow-x:hidden; }
+@media(max-width:700px) {
+  .seo-audit-dialog { width:calc(100% - 16px);max-width:calc(100% - 16px);max-height:calc(100dvh - 16px);border-radius:12px; }
+  .seo-audit-modal-layout { max-height:calc(100dvh - 18px); }
+  .seo-audit-modal-header { padding:10px 12px;gap:6px; }
+  .seo-audit-modal-header h2 { font-size:19px; }
+  .seo-audit-modal-body { padding:10px 12px; }
+  .seo-audit-modal-footer { padding:10px 12px max(10px,env(safe-area-inset-bottom));gap:8px; }
+  .seo-audit-modal-footer>* { flex:1 1 0;justify-content:center;min-width:0;white-space:normal;text-align:center; }
+  .seo-audit-summary { gap:10px;padding:10px; }
+  .seo-audit-ring { width:76px;flex-basis:76px; }
+  .seo-audit-summary-copy { gap:4px; }
+  .seo-audit-summary-copy small { overflow-wrap:anywhere; }
+  .seo-audit-count-grid { gap:6px;margin-bottom:10px; }
+  .seo-audit-count { padding:8px 3px; }
+  .seo-audit-count strong { font-size:20px; }
+  .seo-audit-tabs,.seo-audit-search { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;gap:6px; }
+  .seo-audit-tabs button,.seo-audit-search input,.seo-audit-search select { width:100%;min-width:0;box-sizing:border-box; }
+  .seo-audit-check { padding:10px; }
+  .seo-audit-check-head>div { min-width:0;overflow-wrap:anywhere; }
+  .seo-audit-post-meta { flex-wrap:wrap; }
+}

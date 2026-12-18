@@ -15,7 +15,7 @@ import "./achievements.css";
 
 export function AchievementsDashboard({accountId,admin,scopes=["website","team","personal"]}:{accountId:string;admin:boolean;scopes?:Scope[]}) {
   const notificationCounts=useAdminNotificationCounts(admin?accountId:null);
-  const [scope,setScope]=useState<Scope>(scopes[0]??"personal");
+  const [scope,setScope]=useState<Scope>(()=>!admin&&scopes.includes("personal")?"personal":scopes[0]??"personal");
   const [owner,setOwner]=useState("");
   const [category,setCategory]=useState("all");
   const [query,setQuery]=useState("");

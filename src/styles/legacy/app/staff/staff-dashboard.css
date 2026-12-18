@@ -7,7 +7,17 @@
 .staff-workspace .staff-workspace-posts { margin-top: 0; }
 .staff-workspace .staff-workspace-table { max-width: 100%; overflow-x: auto; }
 .staff-workspace .staff-import-action { color: #075be8; border-color: #075be8; background: #f1f6ff; }
-.staff-workspace .admin-dashboard-posts-heading-copy > button { display: inline-flex; align-items: center; gap: 6px; margin-block: 4px; }
+.staff-workspace .staff-post-scope {width:176px;max-width:100%;min-width:0;}
+.staff-workspace .staff-post-scope .shivanya-select {height:40px;font-size:14px;font-weight:600;}
+.staff-workspace .admin-dashboard-posts-heading-copy:has(.staff-post-scope) {display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-width:0;}
+.staff-workspace .admin-dashboard-posts-heading-copy:has(.staff-post-scope) p {margin:0;line-height:1.45;}
+.staff-workspace .admin-dashboard-posts-heading:has(.staff-post-scope) {align-items:center;}
+@media(max-width:620px){
+ .staff-workspace .staff-post-scope {width:160px;}
+ .staff-workspace .staff-post-scope .shivanya-select {height:36px;font-size:12px;}
+ .staff-workspace .admin-dashboard-posts-heading-copy:has(.staff-post-scope) {gap:4px;}
+ .staff-workspace .admin-dashboard-posts-heading-copy:has(.staff-post-scope) p {font-size:11px;}
+}
 @media (min-width: 901px) {
   .staff-workspace .staff-import-action { order: -2; }
 }

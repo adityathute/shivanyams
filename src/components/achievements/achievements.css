@@ -37,3 +37,19 @@
 .achievement-inbox-row small{text-transform:capitalize}
 
 .achievement-admin-fields{display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin:12px 0}.achievement-admin-fields label{display:grid;gap:5px;min-width:0}.achievement-admin-fields input:not([type=checkbox]),.achievement-admin-fields select{max-width:100%;min-height:36px;padding:6px 8px;border:1px solid var(--admin-border,#dce1e8);border-radius:8px;background:var(--admin-card,transparent);color:inherit}
+
+/* Keep shared achievement panels within the Admin shell on narrow screens. */
+.achievements-workspace :is(.admin-post-panel,.achievement-grid,.achievement-summary,.achievement-detail,.achievement-filters){min-width:0;max-width:100%;box-sizing:border-box}
+.achievements-workspace .achievement-tabs{align-items:center}
+.achievements-workspace .achievement-tabs button{min-height:40px;white-space:normal}
+.achievement-card-heading>div,.achievement-hero-highlight>div,.achievement-celebration>div{min-width:0;overflow-wrap:anywhere}
+.achievement-progress-card details{overflow-wrap:anywhere}
+.achievement-progress-card progress{max-width:100%}
+.achievement-history-row:focus-visible,.achievement-tabs button:focus-visible{outline:2px solid var(--admin-accent,#6366f1);outline-offset:2px}
+@media(max-width:560px){
+ .achievement-summary{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .achievement-summary>div{padding:10px}
+ .achievement-celebration{align-items:flex-start;gap:10px}
+ .achievement-tabs>button{flex:1 1 120px}
+ .achievement-inbox-panel{position:fixed;inset-inline:12px;top:64px;width:auto;box-sizing:border-box}
+}

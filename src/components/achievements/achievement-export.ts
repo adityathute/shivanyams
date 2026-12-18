@@ -21,7 +21,7 @@ export function exportHistory(report:Report,format:"csv"|"json") {
   const csv=[keys.join(","),...rows.map(row=>keys.map(key=>csvCell(row[key])).join(","))].join("\r\n");
   download(new Blob(["\ufeff",csv],{type:"text/csv;charset=utf-8"}),filename+".csv");
 }
-export function downloadCertificate(record:Milestone,title:string) {
+export function downloadCertificate(record:Milestone,title:string,scope:Report["scope"]="website") {
   const canvas=document.createElement("canvas");canvas.width=1200;canvas.height=800;
   const ctx=canvas.getContext("2d");if(!ctx)throw new Error("Certificate generation is unavailable.");
   ctx.fillStyle="#f8fafc";ctx.fillRect(0,0,1200,800);
@@ -33,7 +33,7 @@ export function downloadCertificate(record:Milestone,title:string) {
   ctx.fillStyle="#243047";ctx.font="bold 30px sans-serif";ctx.fillText(title,600,400,1000);
   ctx.font="24px sans-serif";ctx.fillText(record.achieved_date?"Retained crossing date: "+day(record.achieved_date):"First verified observation: "+day(record.observed_at),600,470,1000);
   ctx.fillText(record.elapsed_days==null?"Exact elapsed time unavailable":fmt(record.elapsed_days)+" calendar days from retained tracking start",600,520,1000);
-  ctx.font="20px sans-serif";ctx.fillText("Internal website milestone · Record #"+record.id,600,650);
+  ctx.font="20px sans-serif";ctx.fillText("Internal "+scope+" milestone · Record #"+record.id,600,650);
   ctx.fillText("Celebrating verified growth and contributions",600,690);
   canvas.toBlob(blob=>{if(blob)download(blob,"shivanyams-achievement-"+record.id+".png");},"image/png");
 }

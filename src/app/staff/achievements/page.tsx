@@ -1,11 +1,32 @@
 "use client";
-import { useAuth } from "shivanya-auth";
-import { AdminLoadingSkeleton } from "../../../components/admin/AdminLoadingSkeleton";
-import { AchievementsDashboard } from "../../../components/achievements/AchievementsDashboard";
+import {useEffect,useState} from "react";
+import {useAuth} from "shivanya-auth";
+import {AdminLoadingSkeleton} from "../../../components/admin/AdminLoadingSkeleton";
+import {AchievementsDashboard} from "../../../components/achievements/AchievementsDashboard";
+import {authenticatedFetch} from "../../../lib/authenticated-fetch";
+import {getPortalApiUrl} from "../../../components/portal/category/CategoryGrid";
+import type {Scope} from "../../../components/achievements/achievement-types";
 import "../../../styles/legacy/app/admin/admin.css";
-export default function StaffAchievements() {
-  const { user, loading, isAuthenticated } = useAuth();
-  if (loading) return <AdminLoadingSkeleton fullPage />;
-  if (!isAuthenticated || !user) return null;
-  return <main className="admin-page"><div className="admin-shell"><AchievementsDashboard key={String(user.id)} accountId={String(user.id)} admin={false} /></div></main>;
+
+export default function StaffAchievements(){
+ const {user,loading,isAuthenticated}=useAuth();
+ const accountId=!loading&&isAuthenticated&&user?String(user.id):null;
+ const [result,setResult]=useState<{account:string;scopes:Scope[];error:string}|null>(null);
+ useEffect(()=>{
+  if(!accountId)return;
+  const controller=new AbortController();
+  void(async()=>{try{
+   const response=await authenticatedFetch(getPortalApiUrl("achievements/inbox/"),{signal:controller.signal,cache:"no-store"});
+   if(!response.ok)throw new Error("Achievement access unavailable.");
+   const data=await response.json();
+   const scopes:Scope[]=Array.isArray(data.scopes)?data.scopes.filter((value:unknown):value is Scope=>value==="website"||value==="team"||value==="personal"):[];
+   if(!scopes.length)throw new Error("Achievement scope unavailable.");
+   if(!controller.signal.aborted)setResult({account:accountId,scopes,error:""});
+  }catch(error){if(!controller.signal.aborted)setResult({account:accountId,scopes:[],error:error instanceof Error?error.message:"Achievement access unavailable."});}})();
+  return()=>controller.abort();
+ },[accountId]);
+ if(loading)return <AdminLoadingSkeleton fullPage/>;
+ if(!accountId)return null;
+ if(result?.account!==accountId)return <AdminLoadingSkeleton fullPage/>;
+ return <main className="admin-page"><div className="admin-shell">{result.error?<p role="alert" className="admin-error">{result.error}</p>:<AchievementsDashboard key={accountId} accountId={accountId} admin={false} scopes={result.scopes}/>}</div></main>;
 }

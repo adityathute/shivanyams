@@ -36,14 +36,31 @@ from .staff_dashboard import PrivateStaffView, current_staff
 from .statistics_auth import auth_statistics
 
 
-def authorized_scope(request, view):
-    admin = IsPortalAdmin().has_permission(request, view)
-    if not admin and current_staff(request) is None:
+def achievement_scopes(request, view):
+    if IsPortalAdmin().has_permission(request, view):
+        return True, ("website", "team", "personal")
+    staff = current_staff(request)
+    if staff is None:
         raise PermissionDenied("Active staff or administrator access required.")
-    scope = request.query_params.get("scope", "website")
+    return False, ("website", "team", "personal") if "statistics.website" in staff[1] else ("personal",)
+
+
+def achievement_visibility(account, scopes):
+    visible = Q(scope="personal", owner=account)
+    shared = [scope for scope in scopes if scope != "personal"]
+    if shared:
+        visible |= Q(scope__in=shared, owner="")
+    return visible
+
+
+def authorized_scope(request, view):
+    admin, scopes = achievement_scopes(request, view)
+    scope = request.query_params.get("scope", scopes[0])
     owner = request.query_params.get("owner")
     if scope not in ("website", "team", "personal"):
         raise ValidationError("Invalid scope.")
+    if scope not in scopes:
+        raise PermissionDenied("Website statistics permission is required for shared achievements.")
     if owner is not None and (not admin or scope != "personal" or not valid_identity(owner)):
         raise PermissionDenied("Only administrators can select a contributor.")
     return admin, scope, (owner or str(request.user.id)) if scope == "personal" else ""
@@ -107,16 +124,12 @@ class Achievements(PrivateStaffView):
 
 class AchievementAcknowledgement(PrivateStaffView):
     def post(self, request):
-        admin = IsPortalAdmin().has_permission(request, self)
-        if not admin and current_staff(request) is None:
-            raise PermissionDenied("Active staff or administrator access required.")
+        _, scopes = achievement_scopes(request, self)
         ids = request.data.get("ids") if isinstance(request.data, dict) else None
         if request.query_params or not isinstance(ids, list) or not 1 <= len(ids) <= 50 or any(type(value) is not int or not 0 < value <= 9223372036854775807 for value in ids):
             raise ValidationError("Provide up to 50 valid milestone IDs.")
         account = str(request.user.id)
-        records = AchievementRecord.objects.filter(pk__in=ids, historical=False).filter(
-            Q(scope__in=("website", "team"), owner="") | Q(scope="personal", owner=account)
-        )
+        records = valid_records(AchievementRecord.objects.filter(pk__in=ids, historical=False)).filter(achievement_visibility(account, scopes))
         allowed = list(records.values_list("pk", flat=True))
         if set(allowed) != set(ids):
             raise PermissionDenied("One or more achievements cannot be acknowledged.")
@@ -174,18 +187,15 @@ class AchievementInbox(PrivateStaffView):
     def get(self, request):
         if request.query_params:
             raise ValidationError("No parameters accepted.")
-        if not IsPortalAdmin().has_permission(request, self) and current_staff(request) is None:
-            raise PermissionDenied("Active staff or administrator access required.")
+        _, scopes = achievement_scopes(request, self)
         account = str(request.user.id)
-        records = valid_records(AchievementRecord.objects.filter(historical=False)).filter(
-            Q(scope__in=("website", "team"), owner="") | Q(scope="personal", owner=account)
-        ).annotate(seen=Exists(AchievementRead.objects.filter(account=account, record_id=OuterRef("pk")))).filter(seen=False)
+        records = valid_records(AchievementRecord.objects.filter(historical=False)).filter(achievement_visibility(account, scopes)).annotate(seen=Exists(AchievementRead.objects.filter(account=account, record_id=OuterRef("pk")))).filter(seen=False)
         items = []
         for record in records.order_by("-observed_at", "-pk")[:20]:
             labels = {rule["key"]: rule["title"] for rule in definitions(record.scope)}
             items.append({"id": record.pk, "scope": record.scope, "title": labels.get(record.metric, record.metric),
                           "threshold": record.threshold, "observed_at": record.observed_at})
-        return Response({"count": records.count(), "items": items})
+        return Response({"count": records.count(), "items": items, "scopes": scopes})
 
 
 class AchievementCorrections(PrivateStaffView):

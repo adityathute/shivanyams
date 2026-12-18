@@ -1,16 +1,25 @@
 """Category-scoped published content workspace. No private administrator drafts."""
+from django.core.mail import send_mail
 from django.db import transaction
 from django.db.models import Q
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
-from django.core.mail import send_mail
-from .content_versions import pending_version
-from .google_indexing import queue_google_indexing, snapshot as google_snapshot
-from .indexnow import queue_indexnow
 from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.response import Response
 
-from .models import Post, Comment, PostQuestion, PostReport, CommentReport, ContactMessage, StaffFeatureAudit
+from .content_versions import pending_version
+from .google_indexing import queue_google_indexing
+from .google_indexing import snapshot as google_snapshot
+from .indexnow import queue_indexnow
+from .models import (
+    Comment,
+    CommentReport,
+    ContactMessage,
+    Post,
+    PostQuestion,
+    PostReport,
+    StaffFeatureAudit,
+)
 from .public_content import public_post_filter
 from .staff_dashboard import PrivateStaffView
 from .staff_management import page_number
@@ -57,7 +66,7 @@ class StaffFeatureQueue(PrivateStaffView):
         permission = FEATURES.get(feature)
         if permission is None:
             raise ValidationError("Unknown feature.")
-        member, grants, categories = access(request)
+        _member, grants, categories = access(request)
         can_write = WRITE_GRANTS[feature] in grants
         if permission not in grants and not can_write:
             raise PermissionDenied("Feature permission required.")

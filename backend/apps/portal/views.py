@@ -1046,7 +1046,7 @@ class AdminPostVersionRestore(APIView):
         canonical = {key: value for key, value in canonical.items() if not (key.endswith("_details") and value is None)}
         validator = PostWriteSerializer(instance=post, data=canonical)
         validator.is_valid(raise_exception=True)
-        version = save_draft(post, canonical, str(request.user.id))
+        version = save_draft(post, canonical, str(request.user.id), new_version=True)
         return Response({"id": version.pk, "content_version": version_label(version), "version_number": version.version_number})
 
 

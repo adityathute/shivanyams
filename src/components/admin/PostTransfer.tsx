@@ -276,7 +276,7 @@ export function ImportPostButton({ target, initialCategory = "jobs", disabled = 
         </section>
         <section className="post-import-upload" aria-label="Upload JSON">
           <h3>Upload Post File</h3>
-          <FileUpload key={uploadKey} files={files} accept={inside ? ".json,application/json" : ".json,.zip,application/json,application/zip,application/x-zip-compressed"} maxFiles={inside ? 1 : 100} maxFileSize={(inside ? 2 : 40) * 1024 * 1024} disabled={busy} removable={!busy} onChange={chooseFile} onError={message => { setFiles([]); setCompleted(false); setValidated(null); setRaw(""); setUploadKey(key => key + 1); setError(message); }}>
+          <FileUpload key={uploadKey} files={files} accept={inside ? ".json,application/json" : ".json,.zip,application/json,application/zip,application/x-zip-compressed"} multiple={!inside} maxFiles={inside ? 1 : 100} maxFileSize={(inside ? 2 : 40) * 1024 * 1024} disabled={busy} removable={!busy} onChange={chooseFile} onError={message => { setFiles([]); setCompleted(false); setValidated(null); setRaw(""); setUploadKey(key => key + 1); setError(message); }}>
             <span className="post-import-upload-icon"><UploadIcon size={24} /></span>
             <strong>{files.length ? zipFile ? zipFile.name : `${files.length} JSON file(s) selected` : "Click to upload or drag and drop"}</strong>
             <span>{inside ? "One JSON file · maximum 2 MB" : "One ZIP or up to 100 JSON files · 2 MB per JSON · mixed categories allowed"}</span>

@@ -1,5 +1,5 @@
 .staff-submissions .submission-toolbar { display: flex; flex-wrap: wrap; gap: 14px; padding: 16px; border-bottom: 1px solid var(--shivanya-color-border,#e1e8f2); }
-.staff-submissions .submission-toolbar select:not(.shivanya-select) { min-height: 40px; border: 1px solid #dbe4f0; border-radius: 7px; padding: 8px; font: inherit; }
+.staff-submissions .submission-toolbar select:not(.shivanya-select):not(dialog select) { min-height: 40px; border: 1px solid #dbe4f0; border-radius: 7px; padding: 8px; font: inherit; }
 .staff-submissions td:first-child { text-align: left; white-space: normal; overflow-wrap: anywhere; }
 .staff-submissions td small { display: block; color: #64748b; margin-top: 4px; }
 .staff-submissions .admin-error { white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -101,7 +101,7 @@
 .staff-my-submissions .submission-filters {grid-template-columns:minmax(0,1fr)}
 .staff-my-submissions .submission-shortcuts,.staff-my-submissions .submission-create-actions {display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-width:0}
 .staff-my-submissions .submission-create-actions {justify-content:flex-end}
-.staff-my-submissions :is(.submission-shortcuts,.submission-create-actions) button {display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px}
+.staff-my-submissions :is(.submission-shortcuts,.submission-create-actions) > button {display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px}
 .staff-my-submissions .submission-shortcuts button[aria-pressed=true] {border-color:#b9d1f5;color:#075be8;background:#f4f8ff}
 .staff-revisions .revision-search {display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:end;width:100%}
 .staff-revisions .revision-search>* {min-width:0}
@@ -117,7 +117,7 @@
  .staff-my-submissions .submission-shortcuts {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
  .staff-my-submissions .submission-shortcuts>button:last-child:nth-child(odd) {grid-column:1/-1}
  .staff-my-submissions .submission-create-actions {display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:6px}
- .staff-my-submissions :is(.submission-shortcuts,.submission-create-actions) button {min-width:0;min-height:36px;font-size:11px;padding:6px 8px;white-space:normal}
+ .staff-my-submissions :is(.submission-shortcuts,.submission-create-actions) > button {min-width:0;min-height:36px;font-size:11px;padding:6px 8px;white-space:normal}
  .staff-revisions .revision-search {grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
  .staff-revisions .revision-search>:first-child {grid-column:1/-1}
  .staff-revisions .revision-search button {min-height:36px;font-size:11px;padding:6px}
@@ -137,7 +137,7 @@
  .staff-my-submissions .submission-filters {min-width:0;}
  .staff-my-submissions .submission-shortcuts,.staff-my-submissions .submission-create-actions {flex-wrap:nowrap;}
  .staff-my-submissions .submission-create-actions {grid-column:auto;justify-content:flex-end;}
- .staff-my-submissions :is(.submission-shortcuts,.submission-create-actions) button {white-space:nowrap;padding-inline:10px;}
+ .staff-my-submissions :is(.submission-shortcuts,.submission-create-actions) > button {white-space:nowrap;padding-inline:10px;}
 }
 
 /* Match the compact submission toolbar controls to the existing admin buttons. */

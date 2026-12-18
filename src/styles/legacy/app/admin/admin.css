@@ -4586,3 +4586,20 @@ dialog.admin-post-import-dialog .post-import-resources > .post-import-kit-button
   dialog.admin-post-import-dialog .post-import-body > .post-import-resources { gap: 8px; }
   dialog.admin-post-import-dialog .post-import-resources > .post-import-kit-button { padding-inline: 8px; }
 }
+
+/* Import dialogs are mounted beside toolbar buttons; isolate their layout. */
+dialog.admin-post-import-dialog[open] {box-sizing:border-box;max-width:calc(100vw - 24px);min-width:0;}
+dialog.admin-post-import-dialog > .post-import-body {grid-template-columns:minmax(0,1fr);width:100%;max-width:100%;box-sizing:border-box;overflow-x:hidden;overflow-y:auto;min-width:0;overscroll-behavior:contain;}
+dialog.admin-post-import-dialog .post-import-body > * {min-width:0;max-width:100%;box-sizing:border-box;overflow-wrap:anywhere;}
+dialog.admin-post-import-dialog .post-import-upload .shivanya-file-upload {width:100%;min-width:0;max-width:100%;grid-template-columns:minmax(0,1fr);}
+dialog.admin-post-import-dialog .post-import-upload .shivanya-file-dropzone {display:grid;grid-template-columns:minmax(0,1fr);place-items:center;align-content:center;gap:8px;width:100%;min-width:0;max-width:100%;min-height:136px;padding:16px;white-space:normal;text-align:center;}
+dialog.admin-post-import-dialog .shivanya-file-dropzone > :is(strong,span) {max-width:100%;white-space:normal;overflow-wrap:anywhere;}
+dialog.admin-post-import-dialog .shivanya-file-list {min-width:0;grid-template-columns:minmax(0,1fr);}
+dialog.admin-post-import-dialog .post-import-select-row .shivanya-select {min-width:0;max-width:100%;}
+dialog.admin-post-import-dialog .post-import-actions {min-width:0;}
+dialog.admin-post-import-dialog .post-import-footer button {white-space:normal;}
+@media(max-width:480px){
+ dialog.admin-post-import-dialog .post-import-body {padding:12px;gap:12px;}
+ dialog.admin-post-import-dialog .post-import-select-row-pair {grid-template-columns:minmax(0,1fr);}
+ dialog.admin-post-import-dialog .post-import-upload .shivanya-file-dropzone {min-height:110px;padding:12px;}
+}

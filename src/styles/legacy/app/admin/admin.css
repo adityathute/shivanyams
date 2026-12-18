@@ -4393,3 +4393,18 @@ dialog.admin-post-import-dialog::backdrop {
 .seo-inline-field .shivanya-textarea-field { min-width:0;width:100%; }
 .seo-inline-field .shivanya-textarea { box-sizing:border-box;width:100%;min-height:64px;line-height:1.5; }
 @media(max-width:700px){.seo-inline-field .shivanya-textarea{font-size:16px;}}
+
+/* Small SDK selects need a relative vertical center, not the legacy 20px offset. */
+.seo-audit-dialog .shivanya-select-arrow,
+.seo-website-panel .shivanya-select-arrow {
+  top:50%;
+  right:12px;
+  margin:0;
+  transform:translateY(-75%) rotate(45deg);
+}
+.seo-audit-dialog .shivanya-select-arrow.is-open,
+.seo-website-panel .shivanya-select-arrow.is-open {
+  transform:translateY(-25%) rotate(225deg);
+}
+.seo-audit-dialog .shivanya-select-sm,
+.seo-website-panel .shivanya-select-sm { padding-right:30px; }

@@ -36,7 +36,7 @@
 .achievement-inbox-row{display:grid;gap:4px;padding:8px 0;border-bottom:1px solid var(--shivanya-color-border,var(--admin-border,#dce1e8))}
 .achievement-inbox-row small{text-transform:capitalize}
 
-.achievement-admin-fields{display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin:12px 0}.achievement-admin-fields label{display:grid;gap:5px;min-width:0}.achievement-admin-fields input:not([type=checkbox]),.achievement-admin-fields select{max-width:100%;min-height:36px;padding:6px 8px;border:1px solid var(--admin-border,#dce1e8);border-radius:8px;background:var(--admin-card,transparent);color:inherit}
+.achievement-admin-fields{display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin:12px 0}.achievement-admin-fields label{display:grid;gap:5px;min-width:0}.achievement-admin-fields > label > input:not([type=checkbox]),.achievement-admin-fields > label > select{max-width:100%;min-height:36px;padding:6px 8px;border:1px solid var(--admin-border,#dce1e8);border-radius:8px;background:var(--admin-card,transparent);color:inherit}
 
 /* Keep shared achievement panels within the Admin shell on narrow screens. */
 .achievements-workspace :is(.admin-post-panel,.achievement-grid,.achievement-summary,.achievement-detail,.achievement-filters){min-width:0;max-width:100%;box-sizing:border-box}
@@ -163,4 +163,27 @@ dialog.achievement-detail-dialog[open] {position:fixed;inset:0;margin:auto;displ
  .achievement-detail-body {padding:12px}
  .achievement-detail-dialog header,.achievement-detail-dialog footer {padding:12px;gap:8px}
  .achievement-detail-dialog footer button {flex:1;min-width:0;white-space:normal;font-size:12px}
+}
+
+/* Settings cards share dashboard spacing; do not restyle nested SDK inputs. */
+.achievement-settings-toggle {display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.achievement-settings-toggle[aria-expanded=true] svg {transform:rotate(180deg)}
+.achievement-settings-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}
+.achievement-settings-card {display:grid;gap:10px;min-width:0;padding:14px;border:1px solid var(--shivanya-color-border,#e1e8f2);border-radius:9px;background:var(--shivanya-color-background,#fff)}
+.achievement-settings-body .achievement-settings-card h3,.achievement-settings-body .achievement-settings-audit h3 {padding:0;border:0;margin:0}
+.achievement-settings-card .achievement-rule-fields {display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+.achievement-settings-card .achievement-rule-select {width:100%;max-width:none;min-width:0}
+.achievement-settings-card .achievement-record-fields {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:8px}
+.achievement-settings-card .achievement-record-fields > * {min-width:0}
+.achievement-settings-card .achievement-record-fields > button {white-space:nowrap;min-height:40px}
+.achievement-settings-card .achievement-rule-fields > label {min-width:0}
+.achievement-settings-card .achievement-rule-fields > label:has(input[type=checkbox]) {display:flex;align-items:center;gap:8px}
+.achievement-settings-card .achievement-rule-fields > label > input:not([type=checkbox]) {width:100%;box-sizing:border-box}
+.achievement-record-result {display:grid;gap:10px;padding-top:10px;border-top:1px solid var(--shivanya-color-border,#e1e8f2)}
+.achievement-settings-audit {display:grid;gap:8px;padding:12px 14px;border:1px solid var(--shivanya-color-border,#e1e8f2);border-radius:9px}
+.achievement-settings-audit > p:not(.achievement-settings-note) {padding:8px 0;border-top:1px solid var(--shivanya-color-border,#e1e8f2)}
+@media(max-width:760px){
+ .achievement-settings-grid {grid-template-columns:minmax(0,1fr);gap:8px}
+ .achievement-settings-card,.achievement-settings-audit {padding:10px;gap:8px}
+ .achievement-settings-card .achievement-record-fields > button {padding-inline:9px;font-size:11px}
 }

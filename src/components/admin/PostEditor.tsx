@@ -17,7 +17,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import { useRouter } from "next/navigation";
 import { previewHref, safeDashboardReturn } from "../../lib/preview-navigation";
 import { schemeGovernmentLabels, schemeCategoryLabels, schemeStatusLabels, schemeModeLabels, schemeTextFields } from "../scheme/scheme-copy";
-import { Checkbox, EyeIcon, HistoryIcon, Input, ChevronDownIcon, ChevronUpIcon, SearchIcon, Select, Skeleton, Textarea as SDKTextarea } from "shivanya-ui";
+import { Checkbox, EyeIcon, HistoryIcon, Input, ChevronDownIcon, ChevronUpIcon, SearchIcon, Select, Skeleton, DownloadIcon, UploadIcon, Textarea as SDKTextarea } from "shivanya-ui";
 import { guideSectionTypes, type GuideSection, type GuideSectionType, type GuideText, type GuideSectionItem } from "../portal/data/portal-data";
 import { emptyInstructionText, isUtility, readToolInstructions, titles, toolTypes, type ToolInstructions } from "../tools/utilities";
 import { ToolIcon } from "../tools/icons";
@@ -1100,9 +1100,8 @@ export function PostEditorSkeleton({ isTools = false }: { isTools?: boolean } = 
             <Skeleton width="90%" height={13} />
           </div>
           <div className="post-editor-header-actions">
-            <Skeleton width={120} height={24} borderRadius={6} />
-            <Skeleton width={110} height={12} />
-            <Skeleton width={100} height={12} />
+            <div className="post-editor-status-row"><Skeleton width={110} height={12}/><Skeleton width={96} height={24} borderRadius={6}/></div>
+            <div className="post-editor-history-controls"><Skeleton width={142} height={34} borderRadius={7}/><Skeleton width={90} height={34} borderRadius={7}/></div>
           </div>
         </header>
         <div className="post-editor-form">
@@ -2586,8 +2585,8 @@ export default function PostEditor({
       <div className="post-editor-shell">
         <header className="post-editor-header">
           <div>
-            <span>CONTENT MANAGEMENT</span>
-            <h1>{editing ? "Edit Post" : "Add New Post"}</h1>
+            <span className="post-editor-eyebrow">CONTENT MANAGEMENT</span>
+            <h1>{editing || postCreated ? "Edit Post" : "Add New Post"}</h1>
             <p>
               {staffMode ? (staffDraftId ? `Private draft #${staffDraftId} · reopen from My Submissions after leaving this editor.` : "Your private draft can be reopened from My Submissions after saving.") : "Manage multilingual content and category-specific information."}
             </p>
@@ -2608,7 +2607,7 @@ export default function PostEditor({
             </div>
           </div>
         </header>
-        {notice && <div className="post-editor-notice">{notice}</div>}
+        {notice && <div className="post-editor-notice" role="status">{notice}</div>}
         {staffMode && staffReviewNote && <section className="post-editor-notice"><strong>Administrator feedback</strong><p>{staffReviewNote}</p></section>}
         <form className="post-editor-form" onSubmit={submit}>
           <fieldset disabled={staffMode && (saving || autosaveBusy)} className="post-editor-shared-fields">
@@ -4331,18 +4330,18 @@ export default function PostEditor({
             <PostEditorSeoAnalysis seo={seo}/>
           </section>
           </fieldset>
-          <div className="post-editor-actions post-editor-actions-draft" style={{ justifyContent: "space-between", flexWrap: "wrap", gap: 8 }}>
-            <div style={{ marginInlineEnd: "auto" }}>
-              {staffEditor?.canImport && <button type="button" className="post-editor-preview-action" disabled={saving||autosaveBusy} onClick={()=>void openStaffImport()}>Import JSON / ZIP</button>}
+          <div className="post-editor-actions post-editor-actions-draft">
+            <div className="post-editor-transfer-actions">
+              {staffEditor?.canImport && <button type="button" className="admin-secondary-button admin-post-import-trigger" disabled={saving||autosaveBusy} onClick={()=>void openStaffImport()}><UploadIcon size={16} decorative/><span>Import JSON / ZIP</span></button>}
               {!staffMode && <ImportPostButton key={renderedPostId || kind.api} target={renderedPostId ? { id: renderedPostId, category: kind.api } : undefined} initialCategory={kind.api} singleCreate={!renderedPostId} disabled={Boolean((editing && !renderedPostId) || hasUnsavedChanges || autosaveBusy || autosaveState === "saving" || saving)} />}
             </div>
             <div className="post-editor-action-buttons">
               <button type="button" disabled={saving || autosaveBusy || autosaveState === "saving"} onClick={() => void leaveEditor()}>Cancel</button>
-              {staffEditor?.canExport && staffDraftId && <button type="button" disabled={saving||autosaveBusy} onClick={()=>void exportStaffDraft()}>Export JSON</button>}
+              {staffEditor?.canExport && staffDraftId && <button type="button" className="admin-secondary-button admin-post-export-trigger" disabled={saving||autosaveBusy} onClick={()=>void exportStaffDraft()}><DownloadIcon size={16} decorative/><span>Export JSON</span></button>}
               {!staffMode && (editing || postCreated) && <ExportPostButton category={kind.api} getSlug={() => currentSlugRef.current} disabled={hasUnsavedChanges || autosaveBusy || autosaveState === "saving" || saving} />}
               {!staffMode && !editing && <button type="button" disabled={saving || autosaveBusy || autosaveState === "saving" || !activeCategory || !hasPendingActionChanges} onClick={() => void changePostStatus("draft")}>Save as Draft</button>}
               <button type="submit" disabled={saving || autosaveBusy || autosaveState === "saving" || !activeCategory || (staffMode ? !currentTitle || !form.slug : (editing ? !hasUnsavedChanges : !hasPendingActionChanges))}>{saving ? "Saving..." : "Save & Exit"}</button>
-              {staffMode ? staffEditor?.canSubmit && <button type="button" className="post-editor-publish-button" disabled={saving||autosaveBusy||!currentTitle||!form.slug} onClick={()=>void submitStaffReview()}>Submit for review</button> : <button type="button" className="post-editor-publish-button" disabled={saving || autosaveBusy || autosaveState === "saving" || !canPublish} onClick={() => void changePostStatus("published")}>Publish</button>}
+              {staffMode ? staffEditor?.canSubmit && <button type="button" className="post-editor-publish-button post-editor-submit-review" disabled={saving||autosaveBusy||!currentTitle||!form.slug} onClick={()=>void submitStaffReview()}>Submit for review</button> : <button type="button" className="post-editor-publish-button" disabled={saving || autosaveBusy || autosaveState === "saving" || !canPublish} onClick={() => void changePostStatus("published")}>Publish</button>}
             </div>
           </div>
         </form>

@@ -25,7 +25,7 @@
   margin-bottom: 20px;
   margin-left: 9px;
 }
-.post-editor-header span {
+.post-editor-header .post-editor-eyebrow {
   font-size: 10px;
   letter-spacing: 1.5px;
   color: #075be8;
@@ -1989,7 +1989,7 @@ padding-right: 24px;
 
 
 /* Autosave and publishing controls */
-.post-editor-actions-draft { align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 14px; }
+.post-editor-actions-draft { align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
 .post-editor-header-actions { display: flex; flex-direction: column; align-items: flex-end; justify-content: center; gap: 12px; }
 .post-editor-header-actions .post-editor-save-status { min-height: 18px; }
 .post-editor-save-status { display: inline-flex; align-items: center; gap: 8px; color: #718198; font-size: 12px; font-weight: 600; white-space: nowrap; }
@@ -2492,7 +2492,7 @@ padding-right: 24px;
 }
 
 /* Scope transfer-button typography so the header eyebrow cannot style SDK labels. */
-.post-editor-header-actions .admin-post-import-trigger.shivanya-button {
+.post-editor-transfer-actions .admin-post-import-trigger {
   box-sizing: border-box;
   height: 40px;
   min-height: 40px;
@@ -2505,8 +2505,8 @@ padding-right: 24px;
   letter-spacing: normal;
   gap: 8px;
 }
-.post-editor-header-actions .admin-post-import-trigger .shivanya-button-content,
-.post-editor-header-actions .admin-post-import-trigger .shivanya-button-icon {
+.post-editor-transfer-actions .admin-post-import-trigger .shivanya-button-content,
+.post-editor-transfer-actions .admin-post-import-trigger .shivanya-button-icon {
   font: inherit;
   letter-spacing: normal;
   color: inherit;
@@ -2813,4 +2813,42 @@ padding-right: 24px;
   .post-editor-form .post-editor-translation-heading > * { min-width: 0; max-width: 100%; }
   .post-editor-form .post-editor-translation-heading > .post-editor-show-translations { flex: 0 1 auto; white-space: normal; margin-right: 0; }
   .post-editor-form :is(.shivanya-input-wrapper, .shivanya-input-container, .shivanya-select-field, .shivanya-textarea-field) { min-width: 0; max-width: 100%; box-sizing: border-box; }
+}
+
+/* Shared editor controls: preserve category grids, constrain intrinsic widths. */
+.post-editor-header { margin-inline-start: 0; }
+.post-editor-header > div:first-child { overflow-wrap: anywhere; }
+.post-editor-header-actions { max-width: 100%; }
+.post-editor-status-row { flex-wrap: wrap; }
+.post-editor-status-row > .post-editor-save-status { white-space: normal; min-width: 0; }
+.post-editor-history-controls > .post-editor-version-history { min-width: 0; max-width: 100%; }
+.post-editor-history-controls > .post-editor-version-history > summary { white-space: normal; }
+.post-editor-history-controls > .post-editor-version-history > summary > span { min-width: 0; overflow-wrap: anywhere; }
+.post-editor-history-controls > .post-editor-version-history > summary > svg,
+.post-editor-history-controls > .post-editor-preview-action > svg { width: 16px; height: 16px; flex: 0 0 16px; align-self: center; }
+.post-editor-version-history > summary > :is(.seo-disclosure-down,.seo-disclosure-up) { margin-inline-start: auto; }
+.post-editor-form :is(.post-editor-grid,.post-editor-translation-group,.post-editor-repeat-card,.post-editor-collapsible,.post-editor-post-body,.post-editor-guide-fields) { min-width: 0; max-width: 100%; box-sizing: border-box; }
+.post-editor-form :is(.post-editor-grid,.post-editor-translation-group,.post-editor-repeat-card) > * { min-width: 0; }
+.post-editor-form .post-editor-card-summary { min-width: 0; max-width: 100%; box-sizing: border-box; align-items: center; }
+.post-editor-form .post-editor-card-summary > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+.post-editor-form .post-editor-card-summary::after { flex-shrink: 0; pointer-events: none; }
+.post-editor-transfer-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-inline-end: auto; min-width: 0; max-width: 100%; }
+.post-editor-action-buttons { min-width: 0; max-width: 100%; }
+.post-editor-actions :is(.post-editor-transfer-actions,.post-editor-action-buttons) > button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; box-sizing: border-box; line-height: 1.25; white-space: normal; }
+.post-editor-actions :is(.post-editor-transfer-actions,.post-editor-action-buttons) > button svg { flex: 0 0 auto; display: block; }
+.post-editor-actions .post-editor-submit-review { background: #075be8; border-color: #075be8; }
+@media (max-width: 650px) {
+  .post-editor-status-row { justify-content: flex-start; }
+  .post-editor-status-row > .post-editor-save-status { text-align: start; }
+  .post-editor-history-controls { flex-wrap: wrap; }
+  .post-editor-transfer-actions:not(:empty) { width: 100%; margin: 0; }
+  .post-editor-transfer-actions > button { flex: 1 1 100%; width: 100%; }
+  .post-editor-action-buttons { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
+  .post-editor-action-buttons > button { width: 100%; min-width: 0; padding-inline: 8px; }
+  .post-editor-action-buttons > button:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .post-editor-action-buttons > [role="alert"] { grid-column: 1 / -1; overflow-wrap: anywhere; }
+}
+@media (max-width: 360px) {
+  .post-editor-history-controls > .post-editor-version-history { flex: 1 1 150px; }
+  .post-editor-history-controls > .post-editor-preview-action { flex: 1 1 80px; }
 }

@@ -6,11 +6,11 @@ STAFF_PERMISSIONS = (
     "posts.create", "posts.edit_own", "posts.edit_others", "posts.import",
     "posts.delete_own_drafts", "posts.submit", "posts.export", "content_hub.access",
     "tags.manage", "contact.manage", "comments.manage", "questions.manage",
-    "reports.manage", "statistics.website", "posts.statistics", "seo.correct",
+    "reports.manage", "statistics.website", "posts.statistics", "seo.correct", "tags.view", "contact.summary", "comments.view", "questions.view", "reports.view",
 )
 IMPLEMENTED_STAFF_PERMISSIONS = (
     "posts.create", "posts.edit_own", "posts.edit_others", "posts.import",
-    "posts.delete_own_drafts", "posts.submit", "posts.export", "statistics.website", "posts.statistics", "content_hub.access", "seo.correct",
+    "posts.delete_own_drafts", "posts.submit", "posts.export", "statistics.website", "posts.statistics", "content_hub.access", "seo.correct", "tags.view", "contact.summary", "comments.view", "questions.view", "reports.view",
 )
 STAFF_CATEGORIES = (
     "jobs", "schemes", "exams", "admit-cards", "results", "guides", "videos", "tools",
@@ -18,7 +18,7 @@ STAFF_CATEGORIES = (
 
 # Presets are explicit, portal-local ceilings; no role confers Auth admin.
 ROLE_PRESETS = {
-    "administrator": ("posts.create", "posts.edit_own", "posts.edit_others", "posts.import", "posts.delete_own_drafts", "posts.submit", "posts.export", "statistics.website", "posts.statistics", "content_hub.access", "seo.correct"),
+    "administrator": ("posts.create", "posts.edit_own", "posts.edit_others", "posts.import", "posts.delete_own_drafts", "posts.submit", "posts.export", "statistics.website", "posts.statistics", "content_hub.access", "seo.correct", "tags.view", "contact.summary", "comments.view", "questions.view", "reports.view"),
     "manager": ("posts.create", "posts.edit_own", "posts.edit_others", "posts.import", "posts.submit", "posts.statistics", "content_hub.access"),
     "post_editor": ("posts.create", "posts.edit_own", "posts.import", "posts.submit"),
     "seo_manager": ("seo.correct", "content_hub.access"),

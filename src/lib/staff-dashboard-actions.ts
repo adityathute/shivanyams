@@ -9,6 +9,11 @@ export function staffDashboardActions(permissions: string[], workflowEnabled: bo
       ...(websiteStatistics ? [{ label: "My Statistics", href: "/staff/statistics", kind: "statistics" }] : []),
       { label: "Achievements", href: "/staff/achievements", kind: "achievements" },
       { label: "My Submissions", href: "/staff/submissions", kind: "submissions" },
+      ...(has("tags.view") ? [{label:"Tags",href:"/staff/features/tags",kind:"feature"}] : []),
+      ...(has("contact.summary") ? [{label:"Contact Messages",href:"/staff/features/contact-messages",kind:"feature"}] : []),
+      ...(has("comments.view") ? [{label:"Comments",href:"/staff/features/comments",kind:"feature"}] : []),
+      ...(has("questions.view") ? [{label:"Questions",href:"/staff/features/questions",kind:"feature"}] : []),
+      ...(has("reports.view") ? [{label:"Reports",href:"/staff/features/reports",kind:"feature"}] : []),
       ...(has("content_hub.access") ? [{label:"Content Hub",href:"/staff/content-hub",kind:"content"}] : []),
       ...(has("seo.correct") ? [{label:"SEO",href:"/staff/seo",kind:"seo"}] : []),
       ...(workflowEnabled && (has("posts.edit_own") || has("posts.edit_others"))

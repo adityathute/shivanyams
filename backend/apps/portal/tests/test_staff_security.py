@@ -162,3 +162,13 @@ class StaffSecurityTests(APITestCase):
         self.assertEqual(self.client.patch(reverse("seo-correction-review", args=[1]), {"action": "approve"}, format="json").status_code, 403)
         PortalStaff.objects.filter(pk="staff").update(is_active=False)
         self.assertEqual(self.client.get(endpoint).status_code, 403)
+
+    def test_delegated_read_queue_rechecks_grants(self):
+        self.login()
+        endpoint = reverse("staff-feature-queue", args=["tags"])
+        self.assertEqual(self.client.get(endpoint).status_code, 403)
+        PortalStaff.objects.filter(pk="staff").update(permissions=["tags.view"])
+        self.assertEqual(self.client.get(endpoint).status_code, 200)
+        self.assertEqual(self.client.patch(endpoint, {}, format="json").status_code, 405)
+        PortalStaff.objects.filter(pk="staff").update(permissions=[])
+        self.assertEqual(self.client.get(endpoint).status_code, 403)

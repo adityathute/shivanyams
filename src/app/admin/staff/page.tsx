@@ -25,6 +25,11 @@ type Directory = { available: boolean; reason?: string; page: number; has_next: 
 type Activity = { id: number; staff_auth_id: string; staff_name: string; actor_auth_id: string; actor_name: string; action: string; before: Partial<Grants>; after: Grants; created_at: string };
 
 const PERMISSION_LABELS: Record<string, string> = {
+  "tags.view": "View Tags overview",
+  "contact.summary": "View Contact Messages overview",
+  "comments.view": "View Comments overview",
+  "questions.view": "View Questions overview",
+  "reports.view": "View Reports overview",
   "posts.create": "Add new posts", "posts.edit_own": "Edit own posts", "posts.edit_others": "Edit other staff posts",
   "posts.import": "Import JSON / ZIP", "posts.delete_own_drafts": "Delete own unpublished submissions", "posts.submit": "Submit for review",
   "posts.export": "Export permitted posts", "posts.statistics": "View individual post statistics", "content_hub.access": "Access Content Hub",

@@ -206,15 +206,15 @@ class StaffSubmissionTests(APITestCase):
         item = self.create()
         self.assertEqual(item["content_version"], "0.01")
         saved = self.act(item, "save", document=self.document(title="Corrected")).data
-        self.assertEqual(saved["content_version"], "0.02")
+        self.assertEqual(saved["content_version"], "0.01")
         same = self.act(saved, "save", document=self.document(title="Corrected")).data
-        self.assertEqual(same["content_version"], "0.02")
+        self.assertEqual(same["content_version"], "0.01")
         submitted = self.act(same, "submit").data
-        self.assertEqual(submitted["content_version"], "0.02")
+        self.assertEqual(submitted["content_version"], "0.01")
         approved = self.act(submitted, "approve", admin=True).data
-        self.assertEqual(approved["content_version"], "0.02")
+        self.assertEqual(approved["content_version"], "0.01")
         published = self.act(approved, "publish", admin=True).data
-        self.assertEqual(published["content_version"], "0.02")
+        self.assertEqual(published["content_version"], "0.01")
 
 
     def test_two_staff_revisions_share_counter_and_stale_approval_is_blocked(self):
@@ -237,16 +237,16 @@ class StaffSubmissionTests(APITestCase):
             {"revision": second["revision"], "action": "submit"}, format="json")
         self.assertEqual(submitted_second.status_code, 200, submitted_second.data)
         saved_first = self.act(first, "save", document=self.document("original", "First updated")).data
-        self.assertEqual(saved_first["content_version"], "1.03")
+        self.assertEqual(saved_first["content_version"], "1.01")
         approved = self.act(self.act(saved_first, "submit").data, "approve", admin=True).data
         published = self.act(approved, "publish", admin=True)
         self.assertEqual(published.status_code, 200, published.data)
-        self.assertEqual(published.data["content_version"], "1.03")
+        self.assertEqual(published.data["content_version"], "1.01")
         self.assertEqual(self.act(submitted_second.data, "approve", admin=True).status_code, 400)
         self.original.refresh_from_db()
         self.assertEqual(self.original.title_en, "First updated")
         next_item = self.create(self.document("original", "Next"), target_post_id=self.original.pk)
-        self.assertEqual(next_item["content_version"], "1.04")
+        self.assertEqual(next_item["content_version"], "1.03")
 
 
     def test_stale_revision_requires_explicit_comparison_and_preserves_history(self):

@@ -9,7 +9,7 @@ from .models import Post, StaffSubmission
 from .permissions import IsPortalAdmin
 from .post_table_metadata import audit_document, saved_post_payload
 from .public_content import public_post_filter
-from .seo_corrections import FIELDS, editable_fields, token, permitted_seo_target
+from .seo_corrections import FIELDS, editable_fields, permitted_seo_target, token
 from .staff_dashboard import PrivateStaffView, current_staff
 
 

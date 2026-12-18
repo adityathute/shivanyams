@@ -116,7 +116,9 @@ class StaffSecurityTests(APITestCase):
         PortalStaff.objects.filter(pk="staff").update(permissions=["content_hub.access", "comments.manage"])
         self.login()
         data = self.client.get(reverse("staff-dashboard")).data
-        self.assertEqual(data["configured_permissions"], [])
+        self.assertEqual(data["configured_permissions"], ["content_hub.access"])
+        self.assertEqual(self.client.get(reverse("staff-content-hub")).status_code, 200)
+        self.assertEqual(self.client.get(reverse("staff-feature-queue", args=["comments"])).status_code, 403)
         self.assertEqual(self.client.post(reverse("staff-submissions"), {"document": self.document()}, format="json").status_code, 403)
 
     def test_approval_requires_exact_submitted_snapshot(self):
@@ -169,7 +171,7 @@ class StaffSecurityTests(APITestCase):
         self.assertEqual(self.client.get(endpoint).status_code, 403)
         PortalStaff.objects.filter(pk="staff").update(permissions=["tags.view"])
         self.assertEqual(self.client.get(endpoint).status_code, 200)
-        self.assertEqual(self.client.patch(endpoint, {}, format="json").status_code, 405)
+        self.assertEqual(self.client.patch(endpoint, {}, format="json").status_code, 403)
         PortalStaff.objects.filter(pk="staff").update(permissions=[])
         self.assertEqual(self.client.get(endpoint).status_code, 403)
 

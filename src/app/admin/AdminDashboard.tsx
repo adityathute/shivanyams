@@ -42,7 +42,9 @@ import {
   QuestionMarkCircleIcon,
   TagIcon,
   AnalyticsIcon,
-  FolderOpenIcon,
+  GridIcon,
+  GlobeIcon,
+  BadgeIcon,
   UsersIcon,
   SearchIcon,
   FilterIcon,
@@ -1614,12 +1616,12 @@ export default function AdminDashboard({ statisticsMode = false }: { statisticsM
   const dashboardActions: {href:string;label:string;icon:React.ReactNode;countKey?:keyof AdminNotificationCounts;countLabel?:string}[] = [
     { href: "/admin/contact-messages", label: "Contact", countKey: "contact" as keyof AdminNotificationCounts, countLabel: "new messages", icon: <MailIcon size={16} /> },
     { href: "/admin/tags", label: "Tags", icon: <TagIcon size={16} /> },
-    { href: "/admin/seo", label: "SEO", countKey: "seo" as keyof AdminNotificationCounts, countLabel: "pending SEO reviews", icon: <StocksIcon size={16} /> },
-    { href: "/admin/achievements", label: "Achievements", countKey: "achievements" as keyof AdminNotificationCounts, countLabel: "unread achievements", icon: <StocksIcon size={16} /> },
+    { href: "/admin/seo", label: "SEO", countKey: "seo" as keyof AdminNotificationCounts, countLabel: "pending SEO reviews", icon: <GlobeIcon size={16} /> },
+    { href: "/admin/achievements", label: "Achievements", countKey: "achievements" as keyof AdminNotificationCounts, countLabel: "unread achievements", icon: <BadgeIcon size={16} /> },
     { href: "/admin/comments", label: "Comments", countKey: "comments" as keyof AdminNotificationCounts, countLabel: "pending moderation", icon: <MessagesIcon size={16} /> },
     { href: "/admin/questions", label: "Questions", countKey: "questions" as keyof AdminNotificationCounts, countLabel: "unanswered questions", icon: <QuestionMarkCircleIcon size={16} /> },
     { href: "/admin/reports", label: "Reports", countKey: "reports" as keyof AdminNotificationCounts, countLabel: "open reports", icon: <ReportIcon size={16} color="#F59E0B" /> },
-    { href: "/admin/notifications", label: "Content Hub", countKey: "content" as keyof AdminNotificationCounts, countLabel: "pending notices", icon: <FolderOpenIcon size={16} /> },
+    { href: "/admin/notifications", label: "Content Hub", countKey: "content" as keyof AdminNotificationCounts, countLabel: "pending notices", icon: <GridIcon size={16} /> },
     { href: "/admin/staff", label: "Staff", countKey: "staff" as keyof AdminNotificationCounts, countLabel: "pending reviews", icon: <UsersIcon size={16} /> },
   ];
 

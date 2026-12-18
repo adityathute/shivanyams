@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { useAuth } from "shivanya-auth";
-import { ConfirmDialog } from "shivanya-ui";
+import { ArrowLeftIcon, ConfirmDialog } from "shivanya-ui";
 import { API_URL } from "../portal/category/CategoryGrid";
 import { mapPost, type ApiPost, type Item, type ItemType } from "../portal/data/portal-data";
 import { PortalPostDetail, type CategorySlug } from "../portal/post/PortalPostDetail";
@@ -82,7 +82,7 @@ export function SubmissionPreview({kind,id,admin=false}:{kind:string;id:string;a
   }
   if (loading) return <PreviewLoadingSkeleton/>;
   if (!permitted) return null;
-  if (current?.error) return <main className="portal-post-detail"><div className="portal-post-loading" role="alert">{current.error}<Link className="portal-preview-button" href={back}>Back to Dashboard</Link></div></main>;
+  if (current?.error) return <main className="portal-post-detail"><div className="portal-post-loading" role="alert">{current.error}<Link className="portal-preview-button" href={back}><ArrowLeftIcon size={16}/><span>Back to Dashboard</span></Link></div></main>;
   if (!current || !current.category || !current.item) return <PreviewLoadingSkeleton/>;
   const actions = current.actions ?? {};
   // Editable drafts open the shared editor directly; pending review must first be withdrawn.
@@ -91,7 +91,7 @@ export function SubmissionPreview({kind,id,admin=false}:{kind:string;id:string;a
     : "/staff/editor?target=" + id;
   return <><PortalPostDetail category={current.category} previewItem={current.item} previewSidebar={<PreviewOwnPosts admin={admin} currentKey={kind+":"+id} back={back} initialStatus={searchParams.get("sidebar_status")} revision={refresh}/>} previewStatus={<PreviewStatusBadges status={current.status} version={current.version} liveVersion={current.liveVersion} historical={current.historical}/>} previewNotice={current.conflict ? <RevisionConflict key={key} conflict={current.conflict} canUpdate={!!actions.can_rebase} busy={busy} onUpdate={rebase}/> : !current.historical && current.status==="approved" ? <p className="staff-version-status-note">{current.adminPending ? "Approved. Publishing will preserve the competing administrator draft in version history; it must be restored and compared before reuse." : "Approved by administrator. Awaiting publication."}</p> : undefined} previewToolbar={
     <div className="portal-preview-actions">
-      <Link className="portal-preview-button" href={back}>Back to Dashboard</Link>
+      <Link className="portal-preview-button" href={back}><ArrowLeftIcon size={16}/><span>Back to Dashboard</span></Link>
       {kind==="submission" && <RevisionHistory endpoint={endpoint+"/"} previewHref={event=>"?"+new URLSearchParams({event:String(event),back})}/>}
       {admin ? <>
         {!current.historical && ["pending_review","approved"].includes(current.status ?? "") && <Link className="portal-preview-button" href={dashboard + "?submission=" + id}>Review Submission</Link>}

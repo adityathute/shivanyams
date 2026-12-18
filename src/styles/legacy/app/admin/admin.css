@@ -4545,3 +4545,10 @@ dialog.admin-post-import-dialog::backdrop {
  .seo-audit-summary { flex-wrap:wrap; }
  .seo-audit-count-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
 }
+
+/* Consistent management action icon alignment without changing button colors. */
+.admin-shell :is(.admin-secondary-button,.admin-primary-button) { align-items:center; justify-content:center; gap:8px; }
+.admin-shell :is(.admin-secondary-button,.admin-primary-button) > svg { flex:0 0 auto; display:block; }
+.admin-shell :is(.admin-secondary-button,.admin-primary-button) > span { min-width:0; }
+.portal-preview-button:has(>svg) { display:inline-flex; align-items:center; justify-content:center; gap:8px; }
+.portal-preview-button > svg { display:block; flex-shrink:0; }

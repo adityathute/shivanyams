@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { AdminNotificationCount, useAdminNotificationCounts } from "../admin/AdminNotificationCount";
-import { Select, Input } from "shivanya-ui";
+import { ArrowLeftIcon, RefreshIcon, Select, Input } from "shivanya-ui";
 import { getAchievements, refreshWebsiteAchievements, acknowledgeAchievements, exportAllAchievements } from "./achievements-api";
 import { AchievementInbox } from "./AchievementInbox";
 import { AchievementBadge } from "./AchievementBadge";
@@ -78,7 +78,7 @@ export function AchievementsDashboard({accountId,admin,scopes=["website","team",
     finally{if(exportController.current===controller){exportController.current=null;if(!controller.signal.aborted)setExporting(false);}}
   }
   return <div className="achievements-workspace">
-    <header className="admin-topbar"><div><span className="admin-eyebrow">SHIVANYAMS · GROW TOGETHER</span><h1>Achievements</h1><p>Celebrate verified milestones and work towards the next goal.</p></div><div className="admin-top-actions"><AchievementInbox key={accountId+":"+revision} admin={admin} /><Link className="admin-secondary-button" href={admin?"/admin":"/staff"}>Dashboard</Link><button className="admin-secondary-button" type="button" onClick={()=>setRevision(value=>value+1)}>Reload</button>{admin&&scope==="website"&&<button className="admin-primary-button" type="button" disabled={refreshing} onClick={()=>void refresh()}>{refreshing?"Measuring…":"Refresh website totals"}</button>}</div></header>
+    <header className="admin-topbar"><div><span className="admin-eyebrow">SHIVANYAMS · GROW TOGETHER</span><h1>Achievements</h1><p>Celebrate verified milestones and work towards the next goal.</p></div><div className="admin-top-actions"><AchievementInbox key={accountId+":"+revision} admin={admin} /><Link className="admin-secondary-button" href={admin?"/admin":"/staff"}><ArrowLeftIcon size={16}/><span>Back to dashboard</span></Link><button className="admin-secondary-button" type="button" onClick={()=>setRevision(value=>value+1)}><RefreshIcon size={16}/><span>Reload</span></button>{admin&&scope==="website"&&<button className="admin-primary-button" type="button" disabled={refreshing} onClick={()=>void refresh()}><RefreshIcon size={16}/><span>{refreshing?"Measuring…":"Refresh website totals"}</span></button>}</div></header>
     <nav className="achievement-tabs" aria-label="Achievement scope">{scopes.map(value=><button className="admin-secondary-button" type="button" key={value} aria-pressed={scope===value} onClick={()=>switchScope(value)}>{value==="website"?"Website":value==="team"?"Team":admin?"Personal / Staff":"My Achievements"}<AdminNotificationCount count={notificationCounts[value==="website"?"achievement_website":value==="team"?"achievement_team":"achievement_personal"]} label="unread achievements"/></button>)}</nav>
     {admin&&scope==="personal"&&<Select label="Contributor" value={owner} options={[{value:"",label:"My achievements"},...(report?.contributors??(result?.report?.contributors??[])).map(item=>({value:item.auth_user_id,label:item.display_name||item.auth_user_id}))]} onChange={event=>{setOwner(event.target.value);setPage(1);setCategory("all");setSelected(null);}}/>}
     {admin&&<AchievementAdminSettings onChange={()=>{setSelected(null);setRevision(value=>value+1);}}/>}

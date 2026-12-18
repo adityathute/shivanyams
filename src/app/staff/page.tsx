@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "shivanya-auth";
-import { ConfirmDialog, CloseIcon, Dropdown, DropdownContent, DropdownItem, DropdownTrigger, FilterIcon, FolderOpenIcon, PlusIcon, RefreshIcon, SearchIcon, Select, StocksIcon, UploadIcon } from "shivanya-ui";
+import { GridIcon, BadgeIcon, ClipboardIcon, TagIcon, MailIcon, MessagesIcon, QuestionMarkCircleIcon, ReportIcon, GlobeIcon, HistoryIcon, ConfirmDialog, CloseIcon, Dropdown, DropdownContent, DropdownItem, DropdownTrigger, FilterIcon, FolderOpenIcon, PlusIcon, RefreshIcon, SearchIcon, Select, StocksIcon, UploadIcon } from "shivanya-ui";
 import { previewHref, readDashboardState, rememberDashboardPosition, restoreDashboardPosition } from "../../lib/preview-navigation";
 import { staffDashboardActions, staffFirstName, staffGreeting } from "../../lib/staff-dashboard-actions";
 import { StaffCategoryBadge, StaffStatusBadge, staffDate, staffLabel as label } from "../../components/staff/StaffPostBadges";
@@ -98,7 +98,24 @@ function Workspace({ accountId }: { accountId: string }) {
   useEffect(()=>{if(ready && tableData)return restoreDashboardPosition(dashboardBack);},[ready,tableData,dashboardBack]);
   const firstName = staffFirstName(result?.data?.display_name ?? "");
   const actions = data ? staffDashboardActions(data.configured_permissions, data.submission_workflow_enabled) : null;
-  const featureIcon = (kind: string) => kind === "statistics" ? <StocksIcon size={16}/> : <FolderOpenIcon size={16}/>;
+  const featureIcon = (href: string) => {
+    const icons = {
+      "/staff/website-statistics": StocksIcon,
+      "/staff/statistics": StocksIcon,
+      "/staff/achievements": BadgeIcon,
+      "/staff/submissions": ClipboardIcon,
+      "/staff/features/tags": TagIcon,
+      "/staff/features/contact-messages": MailIcon,
+      "/staff/features/comments": MessagesIcon,
+      "/staff/features/questions": QuestionMarkCircleIcon,
+      "/staff/features/reports": ReportIcon,
+      "/staff/content-hub": GridIcon,
+      "/staff/seo": GlobeIcon,
+      "/staff/revisions": HistoryIcon,
+    };
+    const Icon = icons[href as keyof typeof icons] ?? FolderOpenIcon;
+    return <Icon size={16}/>;
+  };
   const secondaryFeatures = actions?.features.filter(action => action.href !== actions.statistics.href) ?? [];
   const activeFilterCount = Object.keys(DEFAULT_FILTERS).filter(key => filters[key as keyof typeof DEFAULT_FILTERS] !== DEFAULT_FILTERS[key as keyof typeof DEFAULT_FILTERS]).length;
   const categoryOptions = [{ value: "all", label: "All allowed categories" }, ...(data?.categories ?? []).map(value => ({ value, label: label(value) }))];
@@ -155,13 +172,13 @@ function Workspace({ accountId }: { accountId: string }) {
         {actions && <div className="admin-top-actions admin-dashboard-header-actions staff-workspace-navigation" data-create={actions.create} data-import={actions.import}>
           {secondaryFeatures.map(action => (
             <Link key={action.href} href={action.href} className="admin-secondary-button admin-dashboard-desktop-action">
-              {featureIcon(action.kind)}<span>{action.label}</span>
+              {featureIcon(action.href)}<span>{action.label}</span>
             </Link>
           ))}
           <Dropdown className="admin-dashboard-mobile-actions" placement="bottom-end" closeOnOutsideClick closeOnEscape closeOnSelect>
             <DropdownTrigger className="admin-secondary-button">Dashboard Actions</DropdownTrigger>
             <DropdownContent>{secondaryFeatures.map(action => (
-              <DropdownItem key={action.href} icon={featureIcon(action.kind)} onClick={() => router.push(action.href)}>{action.label}</DropdownItem>
+              <DropdownItem key={action.href} icon={featureIcon(action.href)} onClick={() => router.push(action.href)}>{action.label}</DropdownItem>
             ))}</DropdownContent>
           </Dropdown>
           <Link href={actions.statistics.href} className="admin-secondary-button admin-statistics-action"><StocksIcon size={16}/><span>Statistics</span></Link>

@@ -84,8 +84,12 @@ def audit_document(kind, data, language="en"):
     localized = kind == "guides" and language in ("mr", "hi")
     title_keys = [f"meta_title_{language}", f"title_{language}"] if localized else []
     description_keys = [f"meta_description_{language}", f"summary_{language}"] if localized else []
-    title = re.sub(r"\s*\|\s*SHIVANYAMS\s*$", "", first(*title_keys, "meta_title_en", "title_en", "title_mr", "title_hi"), flags=re.IGNORECASE)
-    description = first(*description_keys, "meta_description_en", "summary_en", "summary_mr", "summary_hi")
+    title_candidates = (*title_keys, "meta_title_en", "title_en", "title_mr", "title_hi")
+    description_candidates = (*description_keys, "meta_description_en", "summary_en", "summary_mr", "summary_hi")
+    title_source = next((key for key in title_candidates if first(key)), "")
+    description_source = next((key for key in description_candidates if first(key)), "")
+    title = re.sub(r"\s*\|\s*SHIVANYAMS\s*$", "", first(title_source), flags=re.IGNORECASE)
+    description = first(description_source)
     slug = first("slug")
     tags = [tag.strip() for tag in (data.get("meta_keywords") or []) if isinstance(tag, str)]
     keyword = normalize(tags[0]) if tags else ""
@@ -178,7 +182,9 @@ def audit_document(kind, data, language="en"):
     earned = sum(row["weight"] for row in rows if row["status"] == "passed")
     return {"score": (200 * earned + possible) // (2 * possible) if possible else None,
             "coverage": (200 * possible + applicable) // (2 * applicable) if applicable else 0,
-            "rows": rows, "language": language if localized else "en"}
+            "rows": rows, "language": language if localized else "en",
+            "effective_title": title, "effective_description": description,
+            "title_source": title_source, "description_source": description_source}
 
 
 def score_document(kind, data):

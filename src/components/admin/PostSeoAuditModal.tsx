@@ -10,7 +10,7 @@ import { AdminLoadingSkeleton } from "./AdminLoadingSkeleton";
 
 export type SeoAuditTarget={kind:"post"|"submission";id:number;title:string;score?:number|null;editHref?:string};
 type SeoValue=string|string[];
-type Report={current_values:Record<string,string>;editable_fields:string[];seo_values:Record<string,SeoValue>;base_token:string;admin:boolean;title:string;slug:string;status:string;version:string;category:string;language:string;languages:string[];score:number|null;coverage:number;rows:SeoAuditRow[]};
+type Report={effective_title:string;effective_description:string;title_source:string;description_source:string;current_values:Record<string,string>;editable_fields:string[];seo_values:Record<string,SeoValue>;base_token:string;admin:boolean;title:string;slug:string;status:string;version:string;category:string;language:string;languages:string[];score:number|null;coverage:number;rows:SeoAuditRow[]};
 export function PostSeoAuditModal({target,onClose}:{target:SeoAuditTarget;onClose:()=>void}){
   const dialog=useRef<HTMLDialogElement>(null);
   const [language,setLanguage]=useState("en");
@@ -56,13 +56,16 @@ export function PostSeoAuditModal({target,onClose}:{target:SeoAuditTarget;onClos
       return <div className="seo-inline-edit">{row.id in shown&&<div className="seo-current-value"><small>Current saved value · Read-only</small><p>{shown[row.id]||"Not provided"}</p></div>}{isImprovement&&<small className="seo-edit-hint">{["21","22"].includes(row.id)?"Protected URL — cannot be changed through SEO-only editing.":target.editHref?<Link href={target.editHref} onClick={close}>Correct in post editor</Link>:"Requires content or technical verification."}</small>}</div>;
     }
     const stored=report.seo_values[field]??"";
-    const effective=Array.isArray(stored)?stored.join(", "):stored||fallback(field.includes("title")?"title":"summary");
+    const isTitle=field.startsWith("meta_title_");
+    const isTags=field==="meta_keywords";
+    const effective=isTags?(Array.isArray(stored)?stored.join(", "):""):(isTitle?report.effective_title:report.effective_description)??"";
+    const source=isTitle?report.title_source:report.description_source;
     const canEdit=isImprovement&&report.editable_fields.includes(field)&&!(notice&&!report.admin);
     const value=changes[field]??(field==="meta_keywords"?stored:effective);
     const textValue=Array.isArray(value)?value.join(","):value;
     const isEditing=editing===row.id&&canEdit;
     return <div className="seo-inline-edit">
-      <div className="seo-current-value"><small>{field==="meta_keywords"?"Current tags":field.includes("title")?"Current effective SEO title":"Current effective SEO description"}{!canEdit?" · Read-only":""}</small><p>{effective||"Not provided"}</p>{!Array.isArray(stored)&&!stored&&effective&&<small>Using post content as fallback.</small>}</div>
+      <div className="seo-current-value"><small>{field==="meta_keywords"?"Current tags":field.includes("title")?"Current effective SEO title":"Current effective SEO description"}{!canEdit?" · Read-only":""}</small><p>{effective||"Not provided"}</p>{!isTags&&<small>{source===field?"Using custom SEO metadata":source?.startsWith("meta_")?"Using "+source.replaceAll("_"," ")+" as fallback":source?"Using "+source.replaceAll("_"," ")+" as fallback":"No effective metadata available"} · {Array.from(effective).length} characters</small>}{!isTags&&source!==field&&typeof stored==="string"&&stored.trim()&&<small>Saved custom metadata: {stored}</small>}</div>
       {canEdit&&<button type="button" className="admin-secondary-button" disabled={saving} onClick={()=>setEditing(isEditing?null:row.id)}>{isEditing?"Hide editor":"Edit SEO"}</button>}
       {isEditing&&<div className="seo-inline-field"><label>New {field==="meta_keywords"?"tags":field.includes("title")?"SEO title":"SEO description"}</label><textarea aria-label={field.replaceAll("_"," ")} value={textValue} disabled={saving} rows={field.includes("title")?2:3} maxLength={field==="meta_keywords"?3600:field.includes("title")?240:320} onChange={event=>setChanges(previous=>({...previous,[field]:field==="meta_keywords"?event.target.value.split(","):event.target.value}))}/><div className="seo-inline-field-meta"><small>{field==="meta_keywords"?"Comma-separated tags":Array.from(textValue).length+" characters · Recommended "+(field.includes("title")?"30–60":"120–160")}</small><button type="button" className="seo-reset-edit" disabled={saving} onClick={()=>{setChanges(previous=>{const next={...previous};delete next[field];return next;});setEditing(null);}}>Reset</button></div></div>}
       {!isEditing&&field in changes&&<div className="seo-current-value"><small>Unsaved correction</small><p>{textValue}</p></div>}
@@ -72,7 +75,7 @@ export function PostSeoAuditModal({target,onClose}:{target:SeoAuditTarget;onClos
     <div className="seo-audit-modal-layout">
       <header className="seo-audit-modal-header"><div><span className="admin-eyebrow">SHIVANYAMS SEO ANALYSIS</span><h2 id="post-seo-audit-title">Post SEO Audit</h2></div><ModalCloseButton label="Close SEO audit" disabled={saving} onClick={close}/></header>
       <div className="seo-audit-modal-body">
-        <div className="seo-audit-post-meta"><div><h3 className="seo-audit-post-title">{report?.title||target.title}</h3>{report&&<><small>/{report.slug}</small><span className="admin-status"> {report.status.replaceAll("_"," ")} · v{report.version}</span></>}</div>{report&&(report.languages.length>1?<div className="seo-language-control"><Select size="sm" fullWidth value={language} aria-label="Audit language" disabled={busy||saving||Object.keys(changes).length>0} onChange={event=>setLanguage(event.target.value)} options={report.languages.map(value=>({value,label:({en:"English",mr:"Marathi",hi:"Hindi"} as Record<string,string>)[value]??value}))}/></div>:<span className="seo-language-static">English</span>)}</div>
+        <div className="seo-audit-post-meta"><div><small>Post title · Read-only</small><h3 className="seo-audit-post-title">{report?.title||target.title}</h3>{report&&<><small>/{report.slug}</small><span className="admin-status"> {report.status.replaceAll("_"," ")} · v{report.version}</span></>}</div>{report&&(report.languages.length>1?<div className="seo-language-control"><Select size="sm" fullWidth value={language} aria-label="Audit language" disabled={busy||saving||Object.keys(changes).length>0} onChange={event=>setLanguage(event.target.value)} options={report.languages.map(value=>({value,label:({en:"English",mr:"Marathi",hi:"Hindi"} as Record<string,string>)[value]??value}))}/></div>:<span className="seo-language-static">English</span>)}</div>
         {busy?<AdminLoadingSkeleton/>:error?<p className="admin-error" role="alert">{error}</p>:report&&<>
           {language==="en"&&target.score!=null&&target.score!==report.score&&<p className="seo-audit-note">Saved audit score has changed since the table loaded. Refresh the table for the latest score.</p>}
           <SeoAuditSummary score={report.score} coverage={report.coverage} rows={report.rows}/>

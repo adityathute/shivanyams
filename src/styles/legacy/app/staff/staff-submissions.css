@@ -139,3 +139,8 @@
  .staff-my-submissions .submission-create-actions {grid-column:auto;}
  .staff-my-submissions :is(.submission-shortcuts,.submission-create-actions) button {white-space:nowrap;padding-inline:10px;}
 }
+
+/* Match the compact submission toolbar controls to the existing admin buttons. */
+.staff-my-submissions .submission-create-actions > .admin-post-import-trigger {font-size:12px;line-height:1.4;font-weight:600;min-height:40px;}
+.staff-my-submissions .submission-toolbar {align-items:center;}
+@media(max-width:620px){.staff-my-submissions .submission-create-actions > .admin-post-import-trigger {font-size:11px;min-height:36px;}}

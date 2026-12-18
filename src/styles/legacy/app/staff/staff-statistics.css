@@ -3,7 +3,7 @@
 .staff-statistics .admin-shell > .admin-post-panel { margin-top: 14px; }
 .staff-statistics .staff-stat-actions > :is(a,button) { min-height: 40px; gap: 8px; box-sizing: border-box; }
 .staff-statistics .staff-stat-period { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin: 12px 0; font-size: 13px; }
-.staff-statistics .staff-stat-period select { min-height: 40px; padding: 8px 12px; border: 1px solid #dbe4f0; border-radius: 7px; background: #fff; color: #132642; font: inherit; }
+.staff-statistics .staff-stat-period select:not(.shivanya-select) { min-height: 40px; padding: 8px 12px; border: 1px solid #dbe4f0; border-radius: 7px; background: #fff; color: #132642; font: inherit; }
 .staff-statistics .staff-stat-period small, .staff-statistics .staff-stat-note { color: #64748b; font-size: 12px; line-height: 1.6; }
 .staff-statistics .staff-stat-note { margin: 0; padding: 0 16px 14px; }
 .staff-statistics .staff-stat-metrics { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 10px; padding: 14px 16px; }
@@ -41,7 +41,7 @@
 .staff-statistics :is(.admin-post-panel,.admin-table-wrap,.staff-stat-period) { min-width:0; max-width:100%; box-sizing:border-box; }
 .staff-statistics .admin-table-wrap:focus-visible { outline:2px solid #075be8; outline-offset:-2px; }
 .staff-statistics .admin-post-table td { vertical-align:middle; font-variant-numeric:tabular-nums; }
-.staff-statistics .staff-stat-period select { width:100%; min-width:0; max-width:220px; box-sizing:border-box; }
+.staff-statistics .staff-stat-period select:not(.shivanya-select) { width:100%; min-width:0; max-width:220px; box-sizing:border-box; }
 .staff-statistics .staff-stat-period small { overflow-wrap:anywhere; }
 
 /* Shared staff report layout, scoped to statistics only. */
@@ -75,7 +75,7 @@
  .staff-statistics .staff-stat-actions > :is(a,button) {flex:1 1 90px;width:auto;min-width:0;min-height:38px;font-size:11px;padding:7px 8px;gap:5px;white-space:normal;text-align:center;}
  .staff-statistics .staff-stat-period {display:grid;grid-template-columns:minmax(0,1fr);gap:6px;margin:10px 0;padding:10px;}
  .staff-statistics .staff-stat-period small {padding:0;font-size:11px;line-height:1.4;}
- .staff-statistics .staff-stat-period select {min-height:38px;}
+ .staff-statistics .staff-stat-period select:not(.shivanya-select) {min-height:38px;}
  .staff-statistics .admin-shell > .admin-post-panel {margin-top:10px;}
  .staff-statistics .admin-panel-heading {padding:12px;gap:6px;}
  .staff-statistics .admin-panel-heading h2 {font-size:14px;gap:6px;}
@@ -133,4 +133,18 @@
 /* Fill the last row on mobile when the metric count is odd. */
 @media (max-width: 620px) {
   .staff-statistics .staff-stat-metrics > div:last-child:nth-child(odd) { grid-column: 1 / -1; }
+}
+
+/* Reporting period: title and range on the left, period selector on the right. */
+.staff-statistics .staff-stat-period {display:grid;grid-template-columns:minmax(0,1fr) minmax(140px,220px);align-items:center;gap:12px;}
+.staff-statistics .staff-stat-period-copy {display:grid;gap:4px;min-width:0;}
+.staff-statistics .staff-stat-period-copy label {font-size:14px;font-weight:600;}
+.staff-statistics .staff-stat-period-copy small {display:block;text-align:left;padding:0;line-height:1.5;overflow-wrap:anywhere;}
+.staff-statistics .staff-stat-period-control {width:100%;min-width:0;}
+.staff-statistics .staff-stat-period-control .shivanya-select {height:40px;min-width:0;width:100%;padding-inline:12px 32px;}
+@media(max-width:620px){
+ .staff-statistics .staff-stat-period {grid-template-columns:minmax(0,1fr) minmax(112px,136px);gap:8px;}
+ .staff-statistics .staff-stat-period-copy label {font-size:12px;}
+ .staff-statistics .staff-stat-period-copy small {font-size:11px;}
+ .staff-statistics .staff-stat-period-control .shivanya-select {height:36px;font-size:11px;padding-inline:8px 28px;}
 }

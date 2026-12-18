@@ -4465,3 +4465,18 @@ dialog.admin-post-import-dialog::backdrop {
   .seo-header-actions[data-busy="true"] { grid-template-columns:repeat(2,minmax(0,1fr)); }
   .seo-header-actions[data-busy="true"] .seo-cancel-audit { grid-column:1/-1; }
 }
+
+/* Keep SEO review comparisons and actions balanced on narrow screens. */
+.seo-review-score-values { display:flex;align-items:center;justify-content:center;gap:8px;font-variant-numeric:tabular-nums; }
+.seo-review-score-values svg { flex-shrink:0; }
+.seo-review-card .seo-review-actions { display:flex;justify-content:flex-end;align-items:center;gap:8px; }
+.seo-review-actions>button { display:inline-flex;justify-content:center;align-items:center;min-height:40px; }
+.seo-review-card .seo-audit-disclosure>summary { padding:8px 0; }
+@media(max-width:700px){
+  .seo-review-heading { display:grid;grid-template-columns:minmax(0,1fr);gap:10px; }
+  .seo-review-score { width:100%;box-sizing:border-box;text-align:center;padding:9px;border:1px solid var(--shivanya-color-border,#dce4ee);border-radius:8px; }
+  .seo-review-card .seo-review-actions { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%; }
+  .seo-review-actions>button { width:100%;min-width:0;white-space:normal; }
+  .seo-review-card { padding:10px;gap:10px; }
+  .seo-external-panel .seo-metric-unavailable { padding:10px; }
+}

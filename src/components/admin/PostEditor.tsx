@@ -2573,26 +2573,18 @@ export default function PostEditor({
             </p>
           </div>
           <div className="post-editor-header-actions">
-            
-            {(editing || postCreated) && <span className={`post-editor-status-badge post-editor-status-badge--${postStatus.toLowerCase().replaceAll("_", "-")}`}>{postStatus.replaceAll("_", " ")} · v{currentContentVersion}</span>}
-            <div className="post-editor-publication-status">
-            {staffMode && staffDraftId && <span className="post-editor-unpublished-version">My version · v{staffVersion}</span>}
-            {(editing || postCreated) && postVersions.length > 0 && <>
-              {postStatus === "published" ? (
-                postVersions.some((item) => !item.is_published && item.version_number > Math.max(0, ...postVersions.filter((version) => version.is_published).map((version) => version.version_number))) && <span className="post-editor-unpublished-version">Unpublished changes · v{pendingVersion?.content_version ?? "—"}</span>
-              ) : (
-                <span className="post-editor-unpublished-version">Draft · v{postVersions[0]?.content_version ?? "0.01"}</span>
-              )}
-            </>}
-            <button type="button" className="post-editor-preview-action" disabled={saving||autosaveBusy||(!(staffMode?staffDraftId:renderedPostId)&&(!currentTitle||slugAvailable!==true))} onClick={()=>void previewSavedPost()}><EyeIcon size={16} decorative/><span>Preview</span></button>
+            <div className="post-editor-status-row">
+              <div className="post-editor-save-status" aria-live="polite">
+              <span className={`post-editor-save-dot ${autosaveBusy ? "saving" : autosaveState}`} />
+              {autosaveBusy || autosaveState === "saving" ? "Saving changes..." : autosaveState === "saved" ? "All changes saved" : autosaveState === "error" ? "Autosave failed — edit to retry" : autosaveState === "unsaved" ? "Unsaved changes" : editing ? "No changes to save" : form.title_en.trim() ? "Draft will be saved automatically" : "Add an English title to start autosaving"}
+            </div>
+              {!staffMode && postStatus === "published" && pendingVersion && <span className="post-editor-unpublished-version">Unpublished changes · v{pendingVersion.content_version ?? "—"}</span>}
+              {(editing || postCreated) && <span className={`post-editor-status-badge post-editor-status-badge--${postStatus.toLowerCase().replaceAll("_", "-")}`}>{postStatus.replaceAll("_", " ")} · v{currentContentVersion}</span>}
             </div>
             <div className="post-editor-history-controls">
               {(editing || postCreated) && postVersions.length > 0 && <details ref={versionHistoryRef} className="post-editor-version-history"><summary><HistoryIcon size={14} decorative/><span>Version history ({postVersions.length})</span><ChevronDownIcon size={14} className="seo-disclosure-down"/><ChevronUpIcon size={14} className="seo-disclosure-up"/></summary><ol>{postVersions.map((version) => <li key={version.id}><button type="button" className="post-editor-version-preview" onClick={() => { const previewKind = kind.api; router.push(`/admin/preview/${previewKind}/${encodeURIComponent(currentSlugRef.current)}?version=${version.id}`); }}><b>v{version.content_version ?? "—"}</b><EyeIcon size={14} decorative/><span>{version.is_published ? "Published" : version.published_at ? "Previously published" : postVersions.some((item) => item.is_published && item.version_number > version.version_number) ? "Superseded" : "Unpublished changes"}</span><time>{new Date(version.created_at).toLocaleString()}</time></button></li>)}</ol></details>}
-            {staffMode && staffDraftId && staffEvents.length>0 && <details ref={versionHistoryRef} className="post-editor-version-history"><summary><HistoryIcon size={14} decorative/><span>Version history ({staffEvents.length})</span><ChevronDownIcon size={14} className="seo-disclosure-down"/><ChevronUpIcon size={14} className="seo-disclosure-up"/></summary><ol>{staffEvents.map(event=><li key={event.id}><button type="button" className="post-editor-version-preview" disabled={saving||autosaveBusy} onClick={()=>window.open(`/staff/preview/submission/${staffDraftId}?event=${event.id}`,"_blank","noopener,noreferrer")}><b>v{event.content_version}</b><EyeIcon size={14} decorative/><span>{event.action.replaceAll("_"," ")}{event.actor_label ? " · "+event.actor_label : ""}</span><time>{new Date(event.created_at).toLocaleString()}</time></button></li>)}</ol></details>}
-            </div>
-            <div className="post-editor-save-status" aria-live="polite">
-              <span className={`post-editor-save-dot ${autosaveBusy ? "saving" : autosaveState}`} />
-              {autosaveBusy || autosaveState === "saving" ? "Saving changes..." : autosaveState === "saved" ? "All changes saved" : autosaveState === "error" ? "Autosave failed — edit to retry" : autosaveState === "unsaved" ? "Unsaved changes" : editing ? "No changes to save" : form.title_en.trim() ? "Draft will be saved automatically" : "Add an English title to start autosaving"}
+              {staffMode && staffDraftId && staffEvents.length>0 && <details ref={versionHistoryRef} className="post-editor-version-history"><summary><HistoryIcon size={14} decorative/><span>Version history ({staffEvents.length})</span><ChevronDownIcon size={14} className="seo-disclosure-down"/><ChevronUpIcon size={14} className="seo-disclosure-up"/></summary><ol>{staffEvents.map(event=><li key={event.id}><button type="button" className="post-editor-version-preview" disabled={saving||autosaveBusy} onClick={()=>window.open(`/staff/preview/submission/${staffDraftId}?event=${event.id}`,"_blank","noopener,noreferrer")}><b>v{event.content_version}</b><EyeIcon size={14} decorative/><span>{event.action.replaceAll("_"," ")}{event.actor_label ? " · "+event.actor_label : ""}</span><time>{new Date(event.created_at).toLocaleString()}</time></button></li>)}</ol></details>}
+              <button type="button" className="post-editor-preview-action" disabled={saving||autosaveBusy||(!(staffMode?staffDraftId:renderedPostId)&&(!currentTitle||slugAvailable!==true))} onClick={()=>void previewSavedPost()}><EyeIcon size={16} decorative/><span>Preview</span></button>
             </div>
           </div>
         </header>

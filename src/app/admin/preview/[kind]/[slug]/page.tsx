@@ -39,7 +39,7 @@ import { PreviewStatusBadges } from "../../../../../components/admin/PreviewStat
 import { RevisionHistory } from "../../../../../components/admin/RevisionHistory";
 import { PreviewOwnPosts } from "../../../../../components/admin/PreviewOwnPosts";
 import { PreviewLoadingSkeleton } from "../../../../../components/admin/PreviewLoadingSkeleton";
-import { safeDashboardReturn } from "../../../../../lib/preview-navigation";
+import { safeDashboardReturn, previewHref } from "../../../../../lib/preview-navigation";
 import { latestPendingPreviewVersion, type PreviewVersion } from "../../../../../lib/preview-status";
 
 const PREVIEW_CATEGORIES: Record<CategorySlug, ItemType> = {
@@ -188,7 +188,7 @@ export default function AdminPostPreviewPage() {
     return (
       <main className="portal-post-detail">
         <div className="portal-post-detail-inner">
-          <div className="portal-post-loading">{error || "This post preview is unavailable."}</div>
+          <div className="portal-post-loading">{error || "This post preview is unavailable."}<Link className="portal-preview-button" href={back}>Back to Dashboard</Link></div>
         </div>
       </main>
     );
@@ -212,7 +212,7 @@ export default function AdminPostPreviewPage() {
   return <><PortalPostDetail category={category} previewItem={previewItem} previewSidebar={<PreviewOwnPosts admin currentKey={"post:"+postInfo?.id} back={back} initialStatus={searchParams.get("sidebar_status")} revision={refresh}/>} previewStatus={<PreviewStatusBadges status={postInfo?.unpublished?"draft":postInfo?.status} historical={postInfo?.historical} version={postInfo?.unpublished?postInfo?.workingVersion:postInfo?.version} liveVersion={postInfo?.liveVersion}/>} previewToolbar={
     <div className="portal-preview-actions">
       <Link className="portal-preview-button" href={back}>Back to Dashboard</Link>
-      <Link className="portal-preview-button" href={"/admin/edit-post/" + editKind + "/" + encodeURIComponent(params.slug)}>{versionId ? "Back to Editor" : "Edit Post"}</Link>
+      <Link className="portal-preview-button" href={previewHref("/admin/edit-post/" + editKind + "/" + encodeURIComponent(params.slug),back,searchParams.get("sidebar_status")??undefined,Number(searchParams.get("sidebar_page")||1))}>{versionId ? "Back to Editor" : "Edit Post"}</Link>
       {postInfo && <RevisionHistory endpoint={"/admin/content/"+postInfo.id+"/versions/"} adminPost previewHref={id=>"?"+new URLSearchParams({version:String(id),back})} onRestore={()=>{router.replace("/admin/preview/"+category+"/"+encodeURIComponent(params.slug)+"?"+new URLSearchParams({back}));setRefresh(value=>value+1);}}/>}
       {!versionId && postInfo && (postInfo.pendingId || postInfo.status !== "published") && <button className="portal-preview-button primary" disabled={publishing} type="button" onClick={()=>setConfirmPublish(true)}>{postInfo.unpublished ? "Publish Changes" : "Publish"}</button>}
       {publishError && <span className="portal-preview-error" role="alert">{publishError}</span>}

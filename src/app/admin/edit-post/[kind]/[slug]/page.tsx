@@ -17,12 +17,13 @@
 
 "use client";
 
-import { useEffect } from "react";
-import { useParams, useRouter } from "next/navigation";
+import { Suspense, useEffect } from "react";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "shivanya-auth";
 import PostEditor, { PostEditorSkeleton } from "../../../../../components/admin/PostEditor";
 
-export default function EditPostPage() {
+function EditPost() {
+  const searchParams=useSearchParams();
   const router = useRouter();
   const params = useParams<{ kind: string; slug: string }>();
   const { user, loading } = useAuth();
@@ -34,5 +35,7 @@ export default function EditPostPage() {
 
   if (loading) return <PostEditorSkeleton isTools={params.kind === "tools"} />;
   if (!isAdmin) return null;
-  return <PostEditor initialKind={params.kind} editSlug={params.slug} />;
+  return <PostEditor initialKind={params.kind} editSlug={params.slug} returnHref={searchParams.get("back")} sidebarStatus={searchParams.get("sidebar_status")??undefined} sidebarPage={Number(searchParams.get("sidebar_page")||1)} />;
 }
+
+export default function EditPostPage(){return <Suspense fallback={<PostEditorSkeleton/>}><EditPost/></Suspense>;}

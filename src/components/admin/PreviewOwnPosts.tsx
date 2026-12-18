@@ -35,13 +35,13 @@ export function PreviewOwnPosts({admin,currentKey,back,initialStatus,revision=0}
     <div className="post-sidebar-category-list">
       {current?.data?.rows.map(row=>{
         const path=admin?(row.row_kind==="submission"?"/admin/preview/submission/"+row.row_id:"/admin/preview/"+row.row_category+"/"+encodeURIComponent(row.row_slug)):"/staff/preview/"+row.row_kind+"/"+row.row_id;
-        const edit=admin?(row.row_kind==="submission"?"/admin/staff/review?submission="+row.row_id:"/admin/edit-post/"+row.row_category+"/"+encodeURIComponent(row.row_slug)):(row.row_kind==="submission"?"/staff/submissions?submission="+row.row_id+"&edit=1":"/staff/submissions?target="+row.row_id);
+        const edit=admin?(row.row_kind==="submission"?"/admin/staff/review?submission="+row.row_id:"/admin/edit-post/"+row.row_category+"/"+encodeURIComponent(row.row_slug)):(row.row_kind==="submission"?(row.row_status==="pending_review"?"/staff/submissions?submission="+row.row_id+"&edit=1":"/staff/editor?submission="+row.row_id):"/staff/editor?target="+row.row_id);
         const editable=admin||row.row_kind==="post"||["draft","pending_review","changes_requested"].includes(row.row_status);
         const active=currentKey===row.row_kind+":"+row.row_id;
         return <div key={row.row_kind+":"+row.row_id} className={"preview-own-row"+(active?" current":"")} aria-current={active?"true":undefined}>
           <div className="preview-own-row-content">
           <strong>{row.row_title||row.row_slug}</strong><PreviewStatusBadges status={row.row_status==="published"&&!!row.working_version&&row.working_version!==row.content_version?"draft":row.row_status} version={row.row_status==="published"&&!!row.working_version?row.working_version:row.content_version} liveVersion={row.live_version}/><small>{staffDate(row.row_changed)}</small></div>
-          <div className="preview-own-row-actions"><Link className="preview-own-button" href={previewHref(path,back,status,current?.data?.page)}>Preview</Link>{editable?<Link className="preview-own-button" href={edit}>Edit</Link>:<button className="preview-own-button" disabled title="Editing is unavailable for this status">Edit</button>}</div>
+          <div className="preview-own-row-actions"><Link className="preview-own-button" href={previewHref(path,back,status,current?.data?.page)}>Preview</Link>{editable?<Link className="preview-own-button" href={previewHref(edit,back,status,current?.data?.page)}>Edit</Link>:<button className="preview-own-button" disabled title="Editing is unavailable for this status">Edit</button>}</div>
         </div>;
       })}
       {current?.error?<p className="preview-own-message" role="alert">{current.error}</p>:!current?<PreviewOwnRowsSkeleton/>:!current.data?.rows.length?<p className="preview-own-message">No posts found.</p>:null}

@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "shivanya-auth";
 import { ConfirmDialog, CloseIcon, Dropdown, DropdownContent, DropdownItem, DropdownTrigger, FilterIcon, FolderOpenIcon, PlusIcon, RefreshIcon, SearchIcon, Select, StocksIcon, UploadIcon } from "shivanya-ui";
-import { previewHref, readDashboardState } from "../../lib/preview-navigation";
+import { previewHref, readDashboardState, rememberDashboardPosition, restoreDashboardPosition } from "../../lib/preview-navigation";
 import { staffDashboardActions, staffFirstName, staffGreeting } from "../../lib/staff-dashboard-actions";
 import { StaffCategoryBadge, StaffStatusBadge, staffDate, staffLabel as label } from "../../components/staff/StaffPostBadges";
 import { AchievementInbox } from "../../components/achievements/AchievementInbox";
@@ -94,6 +94,8 @@ function Workspace({ accountId }: { accountId: string }) {
   const data = current?.data ?? (current ? null : result?.data);
   const tableLoading = !current;
   const tableData = current?.data;
+  const dashboardBack = "/staff?"+query;
+  useEffect(()=>{if(ready && tableData)return restoreDashboardPosition(dashboardBack);},[ready,tableData,dashboardBack]);
   const firstName = staffFirstName(result?.data?.display_name ?? "");
   const actions = data ? staffDashboardActions(data.configured_permissions, data.submission_workflow_enabled) : null;
   const featureIcon = (kind: string) => kind === "statistics" ? <StocksIcon size={16}/> : <FolderOpenIcon size={16}/>;
@@ -165,7 +167,7 @@ function Workspace({ accountId }: { accountId: string }) {
           <Link href={actions.statistics.href} className="admin-secondary-button admin-statistics-action"><StocksIcon size={16}/><span>Statistics</span></Link>
           {(actions.create || actions.import) && <span className="admin-dashboard-desktop-break" aria-hidden="true"/>}
           {actions.import && <Link href="/staff/submissions?import=1" className="admin-secondary-button staff-import-action"><UploadIcon size={16}/><span>Import Post</span></Link>}
-          {actions.create && <Link href="/staff/submissions?new=1" className="admin-primary-button admin-dashboard-add-post"><PlusIcon size={16}/><span>Add New Post</span></Link>}
+          {actions.create && <Link href={previewHref("/staff/editor",dashboardBack)} onClick={()=>rememberDashboardPosition(dashboardBack)} className="admin-primary-button admin-dashboard-add-post"><PlusIcon size={16}/><span>Add New Post</span></Link>}
         </div>}
       </header>
       {!data ? current?.error ? <div className="admin-error" role="alert">{current.error} <button type="button" className="admin-secondary-button" onClick={reset}>Reset and retry</button></div> : <AdminLoadingSkeleton/> : <>
@@ -191,15 +193,15 @@ function Workspace({ accountId }: { accountId: string }) {
                   const proposal = row.row_kind === "submission";
                   return {
                     key: row.row_kind + "-" + row.id, title: row.title_en, slug: row.slug, subtitle: proposal ? "Private submission" : undefined,
-                    auditTarget:{kind:row.row_kind,id:row.id,title:row.title_en,score:row.seo_score,editHref:row.can_edit&&!(proposal&&row.outdated)?proposal?"/staff/submissions?submission="+row.id+"&edit=1":"/staff/submissions?target="+row.id:undefined},
+                    auditTarget:{kind:row.row_kind,id:row.id,title:row.title_en,score:row.seo_score,editHref:row.can_edit&&!(proposal&&row.outdated)?previewHref(proposal?(row.status==="pending_review"?"/staff/submissions?submission="+row.id+"&edit=1":"/staff/editor?submission="+row.id):"/staff/editor?target="+row.id,dashboardBack):undefined},
                     views: row.views_count, author: row.author_label, revisionAuthor: row.revision_author_label, publisher: row.publisher_label, seo: row.seo_score,
                     category: <StaffCategoryBadge category={row.category__slug}/>,
                     status: <StaffStatusBadge status={row.status} version={row.content_version} liveVersion={row.live_version} outdated={row.outdated}/>,
                     activity: <span className={"admin-activity-badge " + (row.is_active ? "active" : "inactive")}>{proposal ? "Private" : row.is_active ? "Active" : "Inactive"}</span>,
                     published: staffDate(row.published_at), updated: staffDate(row.updated_at),
                     actions: <>
-                      <Link href={previewHref("/staff/preview/" + row.row_kind + "/" + row.id,"/staff?"+query)} target="_blank" rel="noopener noreferrer">Preview</Link>
-                      {row.outdated && proposal ? <Link href={"/staff/preview/submission/"+row.id}>Compare</Link> : row.can_edit && <Link href={proposal ? "/staff/submissions?submission=" + row.id + "&edit=1" : "/staff/submissions?target=" + row.id}>Edit</Link>}
+                      <Link href={previewHref("/staff/preview/" + row.row_kind + "/" + row.id,dashboardBack)} onClick={()=>rememberDashboardPosition(dashboardBack)}>Preview</Link>
+                      {row.outdated && proposal ? <Link href={previewHref("/staff/preview/submission/"+row.id,dashboardBack)} onClick={()=>rememberDashboardPosition(dashboardBack)}>Compare</Link> : row.can_edit && <Link href={previewHref(proposal?(row.status==="pending_review"?"/staff/submissions?submission="+row.id+"&edit=1":"/staff/editor?submission="+row.id):"/staff/editor?target="+row.id,dashboardBack)} onClick={()=>rememberDashboardPosition(dashboardBack)}>Edit</Link>}
                       {!proposal && row.status === "published" && row.is_active && row.published_at && data.configured_permissions.includes("posts.statistics") && <Link href={"/staff/post-statistics/" + row.id}>Stats</Link>}
                       {canExport && row.is_own && <button type="button" disabled={busy} onClick={() => void (proposal ? exportSubmission(row) : exportPosts([row.id]))}>JSON</button>}
                       {row.can_delete && <button type="button" className="danger" disabled={busy} onClick={() => setDiscardTarget(row)}>Delete</button>}

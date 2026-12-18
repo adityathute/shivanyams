@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { formatAuthorName } from "../../lib/format-author-name";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { previewHref, safeDashboardReturn } from "../../lib/preview-navigation";
 import { AdminNotificationCount } from "./AdminNotificationCount";
 import { useAuth } from "shivanya-auth";
 import { ChevronDownIcon, ChevronUpIcon, ConfirmDialog, EyeIcon } from "shivanya-ui";
@@ -90,13 +91,13 @@ function Workspace({ admin }: { admin: boolean }) {
           if (submission > 0 && Number.isSafeInteger(submission)) {
             const item = await request<Entry>(endpoint + submission + "/", {signal:controller.signal});
             if (!controller.signal.aborted) {
-              if(!admin && !params.has("json") && item.status!=="pending_review" && ["draft","changes_requested"].includes(item.status)){router.replace("/staff/editor?submission="+item.id);return;}
+              if(!admin && !params.has("json") && item.status!=="pending_review" && ["draft","changes_requested"].includes(item.status)){router.replace(previewHref("/staff/editor?submission="+item.id,safeDashboardReturn(params.get("back"),true,"/staff/submissions"),params.get("sidebar_status")??undefined,Number(params.get("sidebar_page")||1)));return;}
               setSelected(item); loadDraft(JSON.stringify(item.document,null,2)); setMode("detail");
               if (!admin && params.has("edit") && item.status==="pending_review") setConfirmation("withdraw");
               else dialog.current?.showModal();
             }
           } else if (grants && id > 0 && Number.isSafeInteger(id)) {
-            if(!params.has("json")){router.replace("/staff/editor?target="+id);return;}
+            if(!params.has("json")){router.replace(previewHref("/staff/editor?target="+id,safeDashboardReturn(params.get("back"),true,"/staff/submissions")));return;}
             const source = await request<{ document: unknown; base_token: string }>("staff/revision-source/" + id + "/", { signal: controller.signal });
             if (!controller.signal.aborted) {
               setTarget(id); setBaseToken(source.base_token); loadDraft(JSON.stringify(source.document, null, 2)); setMode("new"); dialog.current?.showModal();
@@ -152,6 +153,7 @@ function Workspace({ admin }: { admin: boolean }) {
       } else if (selected) {
         const body = { revision: selected.revision, action:action==="preview"?"save":action, ...(admin ? { note, ...(["publish","approve_publish"].includes(action) && selected.pending_admin_version_id ? {preserve_admin_draft:selected.pending_admin_version_id}: {}) } : action === "save" || action === "preview" ? { document: JSON.parse(draft) } : {}) };
         await request(endpoint + selected.id + "/", json("PATCH", body));
+        if(action==="withdraw"&&!admin){dialog.current?.close();const params=new URLSearchParams(window.location.search);router.replace(previewHref("/staff/editor?submission="+selected.id,safeDashboardReturn(params.get("back"),true,"/staff/submissions"),params.get("sidebar_status")??undefined,Number(params.get("sidebar_page")||1)));return;}
         if(action==="preview"){dialog.current?.close();window.location.assign("/staff/preview/submission/"+selected.id);return;}
       }
       setNotice(["publish","approve_publish"].includes(action) ? "Approved submission published." : "Submission saved / updated.");

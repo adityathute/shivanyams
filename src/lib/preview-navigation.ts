@@ -20,16 +20,48 @@ export function readDashboardState(params:URLSearchParams, staff:boolean) {
 }
 export function safeDashboardReturn(raw:string|null, staff:boolean, fallback:string) {
   const path=staff?"/staff":"/admin";
+  if (staff && raw === "/staff/submissions") return raw;
+  if (!staff && raw === "/admin/staff/review") return raw;
   if (!raw || !(raw===path || raw.startsWith(path+"?"))) return fallback;
   const state=readDashboardState(new URLSearchParams(raw.split("?")[1]||""),staff);
   return path+"?"+new URLSearchParams(Object.entries(state).map(([key,value])=>[key,String(value)])).toString();
 }
 export function previewHref(path:string,back:string,status?:string,page?:number) {
-  const query=new URLSearchParams({back});
+  const [pathname, existing = ""] = path.split("?");
+  const query=new URLSearchParams(existing);
+  query.set("back",back);
   if(status&&statuses.includes(status)) query.set("sidebar_status",status);
   if(page && Number.isSafeInteger(page) && page>1) query.set("sidebar_page",String(page));
-  return path+"?"+query.toString();
+  return pathname+"?"+query.toString();
 }
 export function sidebarDashboard(staff:boolean,status:string) {
   return (staff?"/staff":"/admin")+"?"+new URLSearchParams({scope:"mine",status,page:"1",sort:"updated"}).toString();
+}
+
+/** Store only scroll position; dashboard filter state stays in the validated URL. */
+export function rememberDashboardPosition(back: string) {
+  const staff = back.startsWith("/staff?");
+  const safe = safeDashboardReturn(back,staff,staff?"/staff":"/admin");
+  if (window.location.pathname !== (staff?"/staff":"/admin")) return;
+  try {
+    sessionStorage.setItem("shivanyams-dashboard-scroll:"+safe,String(window.scrollY));
+    window.history.replaceState(window.history.state,"",safe);
+  } catch { /* Storage may be disabled; explicit return links still work. */ }
+}
+export function restoreDashboardPosition(back: string) {
+  const staff=back.startsWith("/staff?");
+  const safe=safeDashboardReturn(back,staff,staff?"/staff":"/admin");
+  let frame=0;
+  try {
+    const key="shivanyams-dashboard-scroll:"+safe;
+    const raw=sessionStorage.getItem(key);
+    if(raw===null)return;
+    const y=Number(raw);
+    if(!Number.isFinite(y)||y<0){sessionStorage.removeItem(key);return;}
+    frame=window.requestAnimationFrame(()=>{
+      window.scrollTo({top:y,behavior:"instant"});
+      sessionStorage.removeItem(key);
+    });
+  } catch { /* Normal browser navigation remains available. */ }
+  return ()=>window.cancelAnimationFrame(frame);
 }

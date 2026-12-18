@@ -19,7 +19,7 @@ import { ModalCloseButton } from "../../components/admin/ModalCloseButton";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { previewHref, readDashboardState } from "../../lib/preview-navigation";
+import { previewHref, readDashboardState, rememberDashboardPosition, restoreDashboardPosition } from "../../lib/preview-navigation";
 import { useAuth } from "shivanya-auth";
 import {
   ConfirmDialog,
@@ -494,6 +494,7 @@ export default function AdminDashboard({ statisticsMode = false }: { statisticsM
   const [ownOnly,setOwnOnly] = useState(false);
   useEffect(()=>{const state=readDashboardState(new URLSearchParams(window.location.search),false);queueMicrotask(()=>{setOwnOnly(state.scope==="mine");setPage(state.page);setPageSize(state.page_size);setSearch(state.q);setCategoryFilter(state.category);setStatusFilter(state.status);setActiveFilter(state.active);setUpdatedWithin(state.changed);setSortOrder(state.sort);});},[]);
   const previewBack="/admin?"+new URLSearchParams({scope:ownOnly?"mine":"all",q:search,category:categoryFilter,status:statusFilter,active:activeFilter,changed:updatedWithin,sort:sortOrder,page:String(page),page_size:String(pageSize)}).toString();
+  useEffect(()=>{if(!postsLoading && !postsRefreshing)return restoreDashboardPosition(previewBack);},[postsLoading,postsRefreshing,previewBack]);
   const mobileFilterDialog = useRef<HTMLDialogElement>(null);
   const postSearchInput = useRef<HTMLInputElement>(null);
   const [filterDraft, setFilterDraft] = useState({
@@ -1980,7 +1981,7 @@ export default function AdminDashboard({ statisticsMode = false }: { statisticsM
                 const kind = getContentKindForCategory(post.category.slug);
                 return {
                   key: post.id, title: post.title_en, slug: post.slug, views: post.views_count,
-                  auditTarget: {kind:"post",id:post.id,title:post.title_en,score:post.seo_score,editHref:`/admin/edit-post/${kind?.api || "jobs"}/${post.slug}`},
+                  auditTarget: {kind:"post",id:post.id,title:post.title_en,score:post.seo_score,editHref:previewHref(`/admin/edit-post/${kind?.api || "jobs"}/${post.slug}`,previewBack)},
                   author: post.author_label, revisionAuthor: post.revision_author_label, publisher: post.publisher_label, seo: post.seo_score,
                   selection: <Checkbox size="sm" aria-label={`Select ${post.title_en || post.slug}`} checked={selectedIds.has(post.id)} disabled={selectionLocked} onChange={event => selectPosts([post],event.target.checked)}/>,
                   category: <span className={`admin-category-badge ${categoryConfig[normalizeCategorySlug(post.category.slug)]?.type || "tool"}`}>{kind?.label || post.category.name_en}</span>,
@@ -1988,8 +1989,8 @@ export default function AdminDashboard({ statisticsMode = false }: { statisticsM
                   activity: <span className={`admin-activity-badge ${post.is_active === false ? "inactive" : "active"}`}>{post.is_active === false ? "Inactive" : "Active"}</span>,
                   published: formatAdminDateTime(post.published_at), updated: formatAdminDateTime(getLastChangedDate(post)),
                   actions: <>
-                    <Link href={previewHref(`/admin/preview/${kind?.slug || "jobs"}/${post.slug}`,previewBack)} target="_blank" rel="noopener noreferrer">Preview</Link>
-                    <Link href={`/admin/edit-post/${kind?.api || "jobs"}/${post.slug}`}>Edit</Link>
+                    <Link href={previewHref(`/admin/preview/${kind?.slug || "jobs"}/${post.slug}`,previewBack)} onClick={()=>rememberDashboardPosition(previewBack)}>Preview</Link>
+                    <Link href={previewHref(`/admin/edit-post/${kind?.api || "jobs"}/${post.slug}`,previewBack)} onClick={()=>rememberDashboardPosition(previewBack)}>Edit</Link>
                     {post.status === "published" && <Link href={`/admin/engagement/${post.id}`}>Stats</Link>}
                     {post.status !== "published" && <button disabled={bulkBusy || bulkTarget !== null || busyPost === post.id} onClick={() => void changeStatus(post,"published")}>Publish</button>}
                     <button type="button" disabled={exportingJson || selectionLocked} onClick={() => void exportJson([post])}>JSON</button>

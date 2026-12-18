@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useAuth } from "shivanya-auth";
 import PostEditor, { PostEditorSkeleton, type StaffEditorConfig } from "../../../components/admin/PostEditor";
 import { adminFetch } from "../../admin/admin-utils";
+import { safeDashboardReturn } from "../../../lib/preview-navigation";
 import { API_URL } from "../../../components/portal/category/CategoryGrid";
 
 type Loaded = {kind:string; config:StaffEditorConfig};
@@ -52,7 +53,7 @@ function Editor() {
   },[loading,isAuthenticated,user,id,target,key]);
   if(!loading&&!isAuthenticated)return <p>Sign in to access the staff editor.</p>;
   if(result?.key!==key)return <PostEditorSkeleton/>;
-  if(!result.data)return <main className="post-editor-page"><div className="post-editor-shell"><p role="alert">{result.error}</p><Link href="/staff/submissions">Back to submissions / JSON editor</Link></div></main>;
-  return <PostEditor key={key} initialKind={result.data.kind} staffEditor={result.data.config}/>;
+  if(!result.data)return <main className="post-editor-page"><div className="post-editor-shell"><p role="alert">{result.error}</p><Link href={safeDashboardReturn(params.get("back"),true,"/staff/submissions")}>Back to Manage Site / Submissions</Link></div></main>;
+  return <PostEditor key={key} initialKind={result.data.kind} staffEditor={result.data.config} returnHref={params.get("back")} sidebarStatus={params.get("sidebar_status")??undefined} sidebarPage={Number(params.get("sidebar_page")||1)}/>;
 }
 export default function StaffEditorPage(){return <Suspense fallback={<PostEditorSkeleton/>}><Editor/></Suspense>;}

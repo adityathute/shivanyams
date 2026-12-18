@@ -15,6 +15,7 @@ import { PostEditorSeoAnalysis } from "./PostEditorSeoAnalysis";
 import { ImportPostButton, ExportPostButton } from "./PostTransfer";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentPropsWithoutRef, type Dispatch, type SetStateAction, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import { previewHref, safeDashboardReturn } from "../../lib/preview-navigation";
 import { schemeGovernmentLabels, schemeCategoryLabels, schemeStatusLabels, schemeModeLabels, schemeTextFields } from "../scheme/scheme-copy";
 import { Checkbox, EyeIcon, HistoryIcon, Input, ChevronDownIcon, ChevronUpIcon, SearchIcon, Select, Skeleton, Textarea as SDKTextarea } from "shivanya-ui";
 import { guideSectionTypes, type GuideSection, type GuideSectionType, type GuideText, type GuideSectionItem } from "../portal/data/portal-data";
@@ -1152,10 +1153,16 @@ export default function PostEditor({
   initialKind = "jobs",
   editSlug,
   staffEditor,
+  returnHref,
+  sidebarStatus,
+  sidebarPage,
 }: {
   initialKind?: string;
   editSlug?: string;
   staffEditor?: StaffEditorConfig;
+  returnHref?: string | null;
+  sidebarStatus?: string;
+  sidebarPage?: number;
 }) {
   const router = useRouter();
   const editing = Boolean(editSlug || staffEditor?.initialPost);
@@ -1167,7 +1174,7 @@ export default function PostEditor({
   const [staffReviewNote,setStaffReviewNote] = useState(staffEditor?.reviewNote ?? "");
   const [serverContentVersion,setServerContentVersion] = useState<string>();
   const [staffVersion,setStaffVersion] = useState(staffEditor?.contentVersion || "0.01");
-  const backHref = staffMode ? "/staff/submissions" : "/admin";
+  const backHref = safeDashboardReturn(returnHref??null,staffMode,staffMode?"/staff/submissions":"/admin");
   const [categories, setCategories] = useState<Category[]>([]);
   const [kind, setKind] = useState(
     KINDS.find((item) => item.api === initialKind) ?? KINDS[0],
@@ -2450,9 +2457,9 @@ export default function PostEditor({
         if (!currentTitle || !form.slug.trim() || slugAvailable !== true) throw new Error("Enter a title and confirm the URL slug before previewing.");
         await persistPost();
       }
-      if(staffMode){if(!staffSubmissionRef.current) throw new Error("Save a private draft before previewing.");router.push(`/staff/preview/submission/${staffSubmissionRef.current}`);return;}
+      if(staffMode){if(!staffSubmissionRef.current) throw new Error("Save a private draft before previewing.");router.push(previewHref(`/staff/preview/submission/${staffSubmissionRef.current}`,backHref,sidebarStatus,sidebarPage));return;}
       if (!postIdRef.current || !currentSlugRef.current) throw new Error("Save a private draft before previewing.");
-      router.push(`/admin/preview/${kind.api}/${encodeURIComponent(currentSlugRef.current)}`);
+      router.push(previewHref(`/admin/preview/${kind.api}/${encodeURIComponent(currentSlugRef.current)}`,backHref,sidebarStatus,sidebarPage));
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "Unable to save preview.");
     } finally {
@@ -2595,8 +2602,8 @@ export default function PostEditor({
               {(editing || postCreated) && <span className={`post-editor-status-badge post-editor-status-badge--${postStatus.toLowerCase().replaceAll("_", "-")}`}>{postStatus.replaceAll("_", " ")} · v{currentContentVersion}</span>}
             </div>
             <div className="post-editor-history-controls">
-              {(editing || postCreated) && postVersions.length > 0 && <details ref={versionHistoryRef} className="post-editor-version-history"><summary><HistoryIcon size={14} decorative/><span>Version history ({displayedPostVersions.length})</span><ChevronDownIcon size={14} className="seo-disclosure-down"/><ChevronUpIcon size={14} className="seo-disclosure-up"/></summary><ol>{displayedPostVersions.map((version) => <li key={version.id}><button type="button" className="post-editor-version-preview" onClick={() => { const previewKind = kind.api; router.push(`/admin/preview/${previewKind}/${encodeURIComponent(currentSlugRef.current)}?version=${version.id}`); }}><b>v{version.content_version ?? "—"}</b><EyeIcon size={14} decorative/><span>{version.is_published ? "Published" : version.published_at ? "Previously published" : postVersions.some((item) => item.is_published && item.version_number > version.version_number) ? "Superseded" : "Unpublished changes"}</span><time>{new Date(version.created_at).toLocaleString()}</time></button></li>)}</ol></details>}
-              {staffMode && staffDraftId && staffEvents.length>0 && <details ref={versionHistoryRef} className="post-editor-version-history"><summary><HistoryIcon size={14} decorative/><span>Version history ({displayedStaffEvents.length})</span><ChevronDownIcon size={14} className="seo-disclosure-down"/><ChevronUpIcon size={14} className="seo-disclosure-up"/></summary><ol>{displayedStaffEvents.map(event=><li key={event.id}><button type="button" className="post-editor-version-preview" disabled={saving||autosaveBusy} onClick={()=>window.open(`/staff/preview/submission/${staffDraftId}?event=${event.id}`,"_blank","noopener,noreferrer")}><b>v{event.content_version}</b><EyeIcon size={14} decorative/><span>{event.action.replaceAll("_"," ")}{event.actor_label ? " · "+event.actor_label : ""}</span><time>{new Date(event.created_at).toLocaleString()}</time></button></li>)}</ol></details>}
+              {(editing || postCreated) && postVersions.length > 0 && <details ref={versionHistoryRef} className="post-editor-version-history"><summary><HistoryIcon size={14} decorative/><span>Version history ({displayedPostVersions.length})</span><ChevronDownIcon size={14} className="seo-disclosure-down"/><ChevronUpIcon size={14} className="seo-disclosure-up"/></summary><ol>{displayedPostVersions.map((version) => <li key={version.id}><button type="button" className="post-editor-version-preview" onClick={() => { const previewKind = kind.api; router.push(previewHref(`/admin/preview/${previewKind}/${encodeURIComponent(currentSlugRef.current)}?version=${version.id}`,backHref,sidebarStatus,sidebarPage)); }}><b>v{version.content_version ?? "—"}</b><EyeIcon size={14} decorative/><span>{version.is_published ? "Published" : version.published_at ? "Previously published" : postVersions.some((item) => item.is_published && item.version_number > version.version_number) ? "Superseded" : "Unpublished changes"}</span><time>{new Date(version.created_at).toLocaleString()}</time></button></li>)}</ol></details>}
+              {staffMode && staffDraftId && staffEvents.length>0 && <details ref={versionHistoryRef} className="post-editor-version-history"><summary><HistoryIcon size={14} decorative/><span>Version history ({displayedStaffEvents.length})</span><ChevronDownIcon size={14} className="seo-disclosure-down"/><ChevronUpIcon size={14} className="seo-disclosure-up"/></summary><ol>{displayedStaffEvents.map(event=><li key={event.id}><button type="button" className="post-editor-version-preview" disabled={saving||autosaveBusy} onClick={()=>router.push(previewHref(`/staff/preview/submission/${staffDraftId}?event=${event.id}`,backHref,sidebarStatus,sidebarPage))}><b>v{event.content_version}</b><EyeIcon size={14} decorative/><span>{event.action.replaceAll("_"," ")}{event.actor_label ? " · "+event.actor_label : ""}</span><time>{new Date(event.created_at).toLocaleString()}</time></button></li>)}</ol></details>}
               <button type="button" className="post-editor-preview-action" disabled={saving||autosaveBusy||(!(staffMode?staffDraftId:renderedPostId)&&(!currentTitle||slugAvailable!==true))} onClick={()=>void previewSavedPost()}><EyeIcon size={16} decorative/><span>Preview</span></button>
             </div>
           </div>

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import {test} from "node:test";
-import {readDashboardState,safeDashboardReturn,sidebarDashboard} from "./preview-navigation";
+import {readDashboardState,safeDashboardReturn,sidebarDashboard,previewHref} from "./preview-navigation";
 test("preview return stays on the originating dashboard",()=>{
   assert.equal(safeDashboardReturn("https://example.com",true,"/staff"),"/staff");
   assert.equal(safeDashboardReturn("/admin?scope=all",true,"/staff"),"/staff");
@@ -8,4 +8,15 @@ test("preview return stays on the originating dashboard",()=>{
   const state=readDashboardState(new URLSearchParams(back.split("?")[1]),true);
   assert.equal(state.scope,"all");assert.equal(state.page,3);assert.equal(state.q,"exam");assert.equal(state.status,"published");
   assert.equal(sidebarDashboard(true,"draft"),"/staff?scope=mine&status=draft&page=1&sort=updated");
+});
+
+test("editor and historical preview preserve safe workspace return",()=>{
+  const back="/staff?scope=all&page=3&q=exam";
+  const href=previewHref("/staff/editor?submission=12",back,"draft",2);
+  const params=new URLSearchParams(href.split("?")[1]);
+  assert.equal(params.get("submission"),"12");assert.equal(params.get("back"),back);
+  assert.equal(params.get("sidebar_status"),"draft");assert.equal(params.get("sidebar_page"),"2");
+  assert.equal(safeDashboardReturn("/staff/submissions",true,"/staff"),"/staff/submissions");
+  assert.equal(safeDashboardReturn("/admin/staff/review",false,"/admin"),"/admin/staff/review");
+  assert.equal(safeDashboardReturn("/staff/submissions?target=123",true,"/staff"),"/staff");
 });

@@ -14,7 +14,7 @@ import { RevisionHistory } from "./RevisionHistory";
 import { PreviewOwnPosts } from "./PreviewOwnPosts";
 import { PreviewLoadingSkeleton } from "./PreviewLoadingSkeleton";
 import { RevisionConflict, type Conflict } from "./RevisionConflict";
-import { safeDashboardReturn } from "../../lib/preview-navigation";
+import { safeDashboardReturn, previewHref } from "../../lib/preview-navigation";
 
 const types: Record<CategorySlug, ItemType> = { jobs:"job",schemes:"scheme",exams:"examination","admit-cards":"admit",results:"result",guides:"guide",videos:"video",tools:"tool" };
 type PreviewActions = {can_edit?: boolean; can_submit?: boolean; can_approve?: boolean; can_approve_publish?: boolean; can_publish?: boolean; can_rebase?: boolean; revision?: number};
@@ -82,7 +82,7 @@ export function SubmissionPreview({kind,id,admin=false}:{kind:string;id:string;a
   }
   if (loading) return <PreviewLoadingSkeleton/>;
   if (!permitted) return null;
-  if (current?.error) return <main className="portal-post-detail"><div className="portal-post-loading" role="alert">{current.error}</div></main>;
+  if (current?.error) return <main className="portal-post-detail"><div className="portal-post-loading" role="alert">{current.error}<Link className="portal-preview-button" href={back}>Back to Dashboard</Link></div></main>;
   if (!current || !current.category || !current.item) return <PreviewLoadingSkeleton/>;
   const actions = current.actions ?? {};
   // Editable drafts open the shared editor directly; pending review must first be withdrawn.
@@ -99,7 +99,7 @@ export function SubmissionPreview({kind,id,admin=false}:{kind:string;id:string;a
         {actions.can_approve_publish && <button className="portal-preview-button primary" type="button" disabled={busy} onClick={()=>setConfirmation("approve_publish")}>Approve &amp; Publish</button>}
         {actions.can_publish && <button className="portal-preview-button primary" type="button" disabled={busy} onClick={()=>setConfirmation("publish")}>Publish</button>}
       </> : <>
-        {actions.can_edit && <Link className="portal-preview-button" href={editHref}>{current.status === "pending_review" ? "Withdraw & Edit" : "Edit Post"}</Link>}
+        {actions.can_edit && <Link className="portal-preview-button" href={previewHref(editHref,back,searchParams.get("sidebar_status")??undefined,Number(searchParams.get("sidebar_page")||1))}>{current.status === "pending_review" ? "Withdraw & Edit" : "Edit Post"}</Link>}
         {actions.can_submit && <button className="portal-preview-button primary" type="button" disabled={busy} onClick={()=>setConfirmation("submit")}>Submit for Review</button>}
       </>}
       {actionError && <span className="portal-preview-error" role="alert">{actionError}</span>}

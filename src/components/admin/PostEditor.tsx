@@ -1168,6 +1168,7 @@ export default function PostEditor({
   const staffMode = Boolean(staffEditor);
   const staffSubmissionRef = useRef(staffEditor?.submissionId);
   const staffRevisionRef = useRef(staffEditor?.revision);
+  const [staffRevision, setStaffRevision] = useState(staffEditor?.revision);
   const [staffDraftId,setStaffDraftId] = useState(staffEditor?.submissionId);
   const [staffEvents,setStaffEvents] = useState<StaffEditorEvent[]>(staffEditor?.events ?? []);
   const [staffReviewNote,setStaffReviewNote] = useState(staffEditor?.reviewNote ?? "");
@@ -2286,6 +2287,7 @@ export default function PostEditor({
       staffSubmissionRef.current=result.id;
       setStaffDraftId(result.id);
       staffRevisionRef.current=result.revision;
+      setStaffRevision(result.revision);
       setStaffVersion(result.content_version);
       if(Array.isArray(result.events)) setStaffEvents(result.events);
       setStaffReviewNote(result.review_note || "");
@@ -4327,7 +4329,7 @@ export default function PostEditor({
           </fieldset>
           <div className="post-editor-actions post-editor-actions-draft">
             <div className="post-editor-transfer-actions">
-              {staffEditor?.canImport && <ImportPostButton key={"staff-import-"+(staffDraftId??kind.api)} staff staffDraft={staffDraftId&&staffRevisionRef.current!==undefined?{id:staffDraftId,revision:staffRevisionRef.current,category:kind.api}:undefined} initialCategory={kind.api} singleCreate allowedCategories={staffEditor.categories} disabled={saving||autosaveBusy||hasUnsavedChanges||Boolean(staffEditor.targetId&&!staffDraftId)} />}
+              {staffEditor?.canImport && <ImportPostButton key={"staff-import-"+(staffDraftId??kind.api)} staff staffDraft={staffDraftId&&staffRevision!==undefined?{id:staffDraftId,revision:staffRevision,category:kind.api}:undefined} initialCategory={kind.api} singleCreate allowedCategories={staffEditor.categories} disabled={saving||autosaveBusy||hasUnsavedChanges||Boolean(staffEditor.targetId&&!staffDraftId)} />}
               {!staffMode && <ImportPostButton key={renderedPostId || kind.api} target={renderedPostId ? { id: renderedPostId, category: kind.api } : undefined} initialCategory={kind.api} singleCreate={!renderedPostId} disabled={Boolean((editing && !renderedPostId) || hasUnsavedChanges || autosaveBusy || autosaveState === "saving" || saving)} />}
             </div>
             <div className="post-editor-action-buttons">

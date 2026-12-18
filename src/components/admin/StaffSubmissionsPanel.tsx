@@ -139,7 +139,7 @@ function Workspace({ admin }: { admin: boolean }) {
     try {
       if (mode === "new") {
         const created=await request<Entry>(endpoint, json("POST", { document: JSON.parse(draft), ...(target ? { target_post_id: target, base_token: baseToken } : {}) }));
-        if(action==="preview"){dialog.current?.close();window.location.assign("/staff/preview/submission/"+created.id);return;}
+        if(action==="preview"){setOriginalDraft(draft);dialog.current?.close();router.push(previewHref("/staff/preview/submission/"+created.id,"/staff/submissions"));return;}
       } else if (mode === "import") {
         if (!file) throw new Error("Select JSON or ZIP.");
         let imported:{count:number;rows:Entry[]};
@@ -154,7 +154,7 @@ function Workspace({ admin }: { admin: boolean }) {
         const body = { revision: selected.revision, action:action==="preview"?"save":action, ...(admin ? { note, ...(["publish","approve_publish"].includes(action) && selected.pending_admin_version_id ? {preserve_admin_draft:selected.pending_admin_version_id}: {}) } : action === "save" || action === "preview" ? { document: JSON.parse(draft) } : {}) };
         await request(endpoint + selected.id + "/", json("PATCH", body));
         if(action==="withdraw"&&!admin){dialog.current?.close();const params=new URLSearchParams(window.location.search);router.replace(previewHref("/staff/editor?submission="+selected.id,safeDashboardReturn(params.get("back"),true,"/staff/submissions"),params.get("sidebar_status")??undefined,Number(params.get("sidebar_page")||1)));return;}
-        if(action==="preview"){dialog.current?.close();window.location.assign("/staff/preview/submission/"+selected.id);return;}
+        if(action==="preview"){setOriginalDraft(draft);dialog.current?.close();router.push(previewHref("/staff/preview/submission/"+selected.id,admin?"/admin/staff/review":"/staff/submissions"));return;}
       }
       setNotice(["publish","approve_publish"].includes(action) ? "Approved submission published." : "Submission saved / updated.");
       setOriginalDraft(draft);dialog.current?.close(); refresh(value => value + 1);

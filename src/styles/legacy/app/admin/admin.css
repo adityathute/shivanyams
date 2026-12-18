@@ -4563,3 +4563,9 @@ dialog.admin-post-import-dialog::backdrop {
 .admin-shell :is(.admin-secondary-button,.admin-primary-button) > span { min-width:0; }
 .portal-preview-button:has(>svg) { display:inline-flex; align-items:center; justify-content:center; gap:8px; }
 .portal-preview-button > svg { display:block; flex-shrink:0; }
+
+/* Same import dialog layout regardless of editor/dashboard parent. */
+.admin-post-import-dialog .post-import-select-row { align-items: end; }
+.admin-post-import-dialog .post-import-select-row > * { width: 100%; min-width: 0; }
+.admin-post-import-dialog .post-import-resources { align-items: center; }
+.admin-post-import-dialog .post-import-kit-button { flex-shrink: 0; align-self: center; }

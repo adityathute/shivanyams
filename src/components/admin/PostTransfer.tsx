@@ -122,7 +122,8 @@ export function ImportPostButton({ target, initialCategory = "jobs", disabled = 
   const selectedCategory=staffDraft?.category || target?.category || (singleCreate ? initialCategory : category);
   const inside=Boolean(target || singleCreate || staffDraft);
   const [files, setFiles] = useState<File[]>([]);
-  const [mode, setMode] = useState(target ? "update" : "create");
+  const defaultMode = target || staffDraft ? "update" : singleCreate || staff ? "create" : "upsert";
+  const [mode, setMode] = useState(defaultMode);
   const importMode = target ? "update&target_id=" + encodeURIComponent(String(target.id)) : singleCreate ? "create" : mode;
   const [completed, setCompleted] = useState(false);
   const [validated, setValidated] = useState<ImportRow[] | null>(null);
@@ -251,7 +252,7 @@ export function ImportPostButton({ target, initialCategory = "jobs", disabled = 
   }
 
   return <>
-    <Button type="button" variant="outline-primary" className="admin-post-import-trigger" disabled={disabled} startIcon={<UploadIcon size={16} />} onClick={() => { setFiles([]); setCompleted(false); setUploadKey(key => key + 1); setRaw(""); setValidated(null); setError(""); setErrorMatches([]); setConfirmed(false); dialog.current?.showModal(); }}>{inside ? "Import JSON" : "Import Post"}</Button>
+    <Button type="button" variant="outline-primary" className="admin-post-import-trigger" disabled={disabled} startIcon={<UploadIcon size={16} />} onClick={() => { setMode(defaultMode); setFiles([]); setCompleted(false); setUploadKey(key => key + 1); setRaw(""); setValidated(null); setError(""); setErrorMatches([]); setConfirmed(false); dialog.current?.showModal(); }}>{inside ? "Import JSON" : "Import Post"}</Button>
     <dialog ref={dialog} className="admin-analytics-modal admin-post-import-dialog" aria-labelledby="import-post-title" onCancel={event => { if (busy) event.preventDefault(); }}>
       <header className="admin-analytics-header">
         <div className="post-import-heading">
@@ -262,8 +263,8 @@ export function ImportPostButton({ target, initialCategory = "jobs", disabled = 
       </header>
       <div className="post-import-body">
         {staffDraft ? <Alert color="info" title="Update current private draft">Only this saved submission will be updated. Administrator approval is still required.</Alert> : target ? <Alert color="info" title="Update current post">Only this existing post will be updated. Published content remains unchanged until you publish the revision.</Alert> : singleCreate ? <Alert color="info" title="Create draft">Import one JSON file for the selected category to create a draft and open it in the editor.</Alert> : staff ? <Alert color="info" title="Create private drafts">Imported posts require administrator review.</Alert> : null}
-        <div className={"post-import-select-row"+(!inside&&!staff?" post-import-select-row-pair":"")}>
-        {!inside&&!staff && <Select label="Import Mode" value={mode} fullWidth size="md" disabled={busy} options={[{value:"create",label:"Create new posts"},{value:"update",label:"Update existing posts"},{value:"upsert",label:"Create or update"}]} onChange={event => { setMode(event.target.value); resetValidation(); }} />}
+        <div className="post-import-select-row post-import-select-row-pair">
+        <Select label="Import Mode" value={inside||staff?defaultMode:mode} fullWidth size="md" disabled={busy||inside||staff} options={staffDraft||target?[{value:"update",label:"Update current draft"}]:singleCreate||staff?[{value:"create",label:staff?"Create private drafts":"Create new draft"}]:[{value:"create",label:"Create new posts"},{value:"update",label:"Update existing posts"},{value:"upsert",label:"Create or update"}]} onChange={event => { setMode(event.target.value); resetValidation(); }} />
         <Select label="Schema / Template Category" value={selectedCategory} fullWidth size="md" disabled={busy || inside}
           options={categories.filter(([value])=>!allowedCategories||allowedCategories.includes(value)).map(([value, label]) => ({ value, label }))}
           onChange={event => { setCategory(event.target.value); setValidated(null); setRaw(""); setError(""); setErrorMatches([]); setConfirmed(false); }} />

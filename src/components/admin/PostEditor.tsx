@@ -2582,7 +2582,7 @@ export default function PostEditor({
             <span>CONTENT MANAGEMENT</span>
             <h1>{editing ? "Edit Post" : "Add New Post"}</h1>
             <p>
-              Manage multilingual content and category-specific information.
+              {staffMode ? (staffDraftId ? `Private draft #${staffDraftId} · reopen from My Submissions after leaving this editor.` : "Your private draft can be reopened from My Submissions after saving.") : "Manage multilingual content and category-specific information."}
             </p>
           </div>
           <div className="post-editor-header-actions">
@@ -2604,7 +2604,6 @@ export default function PostEditor({
         {notice && <div className="post-editor-notice">{notice}</div>}
         {staffMode && staffReviewNote && <section className="post-editor-notice"><strong>Administrator feedback</strong><p>{staffReviewNote}</p></section>}
         <form className="post-editor-form" onSubmit={submit}>
-          {staffMode && staffDraftId && <p className="post-editor-section-description">Private draft #{staffDraftId} · reopen from My Submissions after leaving this editor.</p>}
           <fieldset disabled={staffMode && (saving || autosaveBusy)} className="post-editor-shared-fields">
           <section>
             <div className="post-editor-section-title-row">

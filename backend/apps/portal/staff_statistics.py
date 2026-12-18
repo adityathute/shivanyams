@@ -14,13 +14,12 @@ from django.db.models import (
     Q,
     Subquery,
 )
-from django.db.models.functions import TruncDay, TruncMonth, TruncDate
-
-from .advanced_statistics import geographic
+from django.db.models.functions import TruncDate, TruncDay, TruncMonth
 from django.utils import timezone
 from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.response import Response
 
+from .advanced_statistics import geographic
 from .models import (
     PortalStaff,
     Post,

@@ -87,3 +87,7 @@
  .staff-admin .staff-directory-pagination { flex-wrap:wrap; }
  .staff-admin .staff-editor-body { padding:12px; }
 }
+
+.staff-admin .staff-role-field { display:grid; gap:6px; margin-top:14px; font-size:12px; font-weight:700; }
+.staff-admin .staff-role-field select { width:100%; min-height:40px; box-sizing:border-box; padding:8px 10px; border:1px solid #dbe4f0; border-radius:7px; background:var(--shivanya-color-surface,#fff); color:inherit; font:inherit; }
+.staff-admin .staff-role-badge { display:inline-flex; align-items:center; padding:4px 8px; border:1px solid #dbe4f0; border-radius:6px; font-size:11px; white-space:normal; }

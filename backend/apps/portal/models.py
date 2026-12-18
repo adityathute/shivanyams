@@ -2382,6 +2382,7 @@ class PortalStaff(TimestampedModel):
     permissions = models.JSONField(default=list, blank=True)
     categories = models.JSONField(default=list, blank=True)
     welcome_completed_at = models.DateTimeField(null=True, blank=True)
+    role = models.CharField(max_length=24, default="custom", choices=[["administrator","Administrator"],["manager","Manager"],["post_editor","Post Editor"],["seo_manager","SEO Manager"],["statistics","Statistics"],["viewer","Viewer"],["family_member","Family Member"],["custom","Custom"]])
 
 
 class PortalStaffAudit(models.Model):

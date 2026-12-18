@@ -70,6 +70,7 @@ class StaffAccess(PrivateStaffView):
             "available": True,
             "welcome_pending": staff.welcome_completed_at is None,
             "display_name": staff.display_name,
+            "role": staff.role,
             "permissions": access[1],
             "categories": access[2],
         })
@@ -221,6 +222,7 @@ class StaffDashboard(PrivateStaffView):
             "scope": scope,
             "display_name": staff.display_name,
             "welcome_pending": staff.welcome_completed_at is None,
+            "role": staff.role,
             "configured_permissions": permissions, "categories": categories,
             "feature_access_enabled": False, "submission_workflow_enabled": True, "counts": counts,
             "submission_counts": dict(StaffSubmission.objects.filter(

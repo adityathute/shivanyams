@@ -16,6 +16,31 @@ STAFF_CATEGORIES = (
     "jobs", "schemes", "exams", "admit-cards", "results", "guides", "videos", "tools",
 )
 
+# Presets are explicit, portal-local ceilings; no role confers Auth admin.
+ROLE_PRESETS = {
+    "administrator": ("posts.create", "posts.edit_own", "posts.edit_others", "posts.import", "posts.delete_own_drafts", "posts.submit", "posts.export", "statistics.website", "posts.statistics"),
+    "manager": ("posts.create", "posts.edit_own", "posts.edit_others", "posts.import", "posts.submit", "posts.statistics"),
+    "post_editor": ("posts.create", "posts.edit_own", "posts.import", "posts.submit"),
+    "seo_manager": (),
+    "statistics": ("statistics.website", "posts.statistics"),
+    "viewer": (),
+    "family_member": (),
+    "custom": (),
+}
+ROLE_LABELS = {"administrator":"Administrator","manager":"Manager","post_editor":"Post Editor","seo_manager":"SEO Manager","statistics":"Statistics","viewer":"Viewer","family_member":"Family Member","custom":"Custom"}
+ROLE_CEILINGS = {**ROLE_PRESETS, "custom": STAFF_PERMISSIONS}
+
+
+def validate_role(value):
+    if not isinstance(value, str) or value not in ROLE_PRESETS:
+        raise ValidationError({"role": "Select an assignable portal role."})
+    return value
+
+
+def validate_role_permissions(role, permissions):
+    if not set(permissions).issubset(ROLE_CEILINGS[role]):
+        raise ValidationError({"permissions": "Permission exceeds this role. Choose Custom for individually configured access."})
+
 
 def valid_identity(value):
     return (
@@ -41,7 +66,10 @@ def configured_grants(staff):
         categories = validate_grants(staff.categories, STAFF_CATEGORIES, "categories")
     except ValidationError:
         return [], []
-    return permissions, categories
+    role = getattr(staff, "role", "custom")
+    if role not in ROLE_CEILINGS:
+        return [], []
+    return [value for value in permissions if value in ROLE_CEILINGS[role]], categories
 
 
 def effective_grants(staff):

@@ -13,10 +13,11 @@ import { adminFetch } from "../admin-utils";
 import "../../../styles/legacy/app/admin/admin.css";
 import "../../../styles/legacy/app/admin/staff/staff.css";
 
-type Grants = { is_active: boolean; permissions: string[]; categories: string[] };
+type Grants = { is_active: boolean; permissions: string[]; categories: string[]; role: string };
+type RolePreset = { value: string; label: string; permissions: string[] };
 type Staff = Grants & { auth_user_id: string; display_name: string; created_posts: number };
 type Page<T> = { page: number; page_size: number; total: number; rows: T[] };
-type Registry = Page<Staff> & { configured_active: number; permissions: string[]; implemented_permissions: string[]; categories: string[]; post_counts: Record<string, number>; submission_counts: Record<string, number> };
+type Registry = Page<Staff> & { roles: RolePreset[]; configured_active: number; permissions: string[]; implemented_permissions: string[]; categories: string[]; post_counts: Record<string, number>; submission_counts: Record<string, number> };
 type Creator = { owner_auth_id: string; display_name: string; staff_registered: boolean; total: number };
 type CreatorPost = { id: number; title_en: string; slug: string; category__slug: string; status: string; is_active: boolean; created_at: string };
 type Account = { auth_user_id: string; display_name: string; email: string; registered: boolean };
@@ -129,7 +130,7 @@ export default function StaffPage() {
   const [activityFilter, setActivityFilter] = useState<string | null>(null);
   const [mode, setMode] = useState<"add" | "edit" | null>(null);
   const [member, setMember] = useState<Staff | null>(null);
-  const [draft, setDraft] = useState<Grants>({ is_active: false, permissions: [], categories: [] });
+  const [draft, setDraft] = useState<Grants>({ is_active: false, permissions: [], categories: [], role: "custom" });
   const [directoryPage, setDirectoryPage] = useState(1);
   const [account, setAccount] = useState<Account | null>(null);
   const [busy, setBusy] = useState(false);
@@ -147,7 +148,7 @@ export default function StaffPage() {
   function openEditor(row?: Staff) {
     setMode(row ? "edit" : "add");
     setMember(row ?? null);
-    setDraft(row ? { is_active: row.is_active, permissions: [...row.permissions], categories: [...row.categories] } : { is_active: false, permissions: [], categories: [] });
+    setDraft(row ? { is_active: row.is_active, permissions: [...row.permissions], categories: [...row.categories], role: row.role || "custom" } : { is_active: false, permissions: [], categories: [], role: "custom" });
     setDirectoryPage(1); setAccount(null); setMutationError(""); setNotice("");
     dialog.current?.showModal();
   }
@@ -215,8 +216,8 @@ export default function StaffPage() {
             {data && <>
               {data.rows.length === 0 ? <div className="admin-empty">No staff on this page. Add an existing verified Auth account to get started.</div> :
                 <div className="admin-table-wrap staff-table-wrap" role="region" aria-label="Staff members" tabIndex={0}><table className="admin-post-table staff-table">
-                  <thead><tr>{["Staff member", "Configuration", "Permissions", "Categories", "Created posts", "Actions"].map(value => <th key={value} scope="col">{value}</th>)}</tr></thead>
-                  <tbody>{data.rows.map(row => <tr key={row.auth_user_id}><td><strong>{identityLabel(row.display_name, row.auth_user_id)}</strong><small>{row.auth_user_id}</small></td><td><span className="staff-status" data-active={row.is_active}>{row.is_active ? "Configured active" : "Inactive"}</span></td><td><strong>{row.permissions.length}</strong><small>{row.permissions.filter(value => data.implemented_permissions.includes(value)).length} implemented</small></td><td>{row.categories.length} / {data.categories.length}</td><td>{row.created_posts.toLocaleString("en-IN")}</td><td><div className="staff-row-actions"><button type="button" className="admin-secondary-button" onClick={() => openEditor(row)}>Manage</button><button type="button" className="admin-secondary-button" onClick={() => viewPosts(row.auth_user_id, row.display_name)}><FolderOpenIcon size={14}/><span>Posts</span></button><button type="button" className="admin-secondary-button" onClick={() => viewActivity(row.auth_user_id)}><HistoryIcon size={14}/><span>Activity</span></button><Link className="admin-secondary-button" href={"/admin/staff/statistics?auth_user_id=" + encodeURIComponent(row.auth_user_id)}>Statistics</Link></div></td></tr>)}</tbody>
+                  <thead><tr>{["Staff member", "Role", "Configuration", "Permissions", "Categories", "Created posts", "Actions"].map(value => <th key={value} scope="col">{value}</th>)}</tr></thead>
+                  <tbody>{data.rows.map(row => <tr key={row.auth_user_id}><td><strong>{identityLabel(row.display_name, row.auth_user_id)}</strong><small>{row.auth_user_id}</small></td><td><span className="staff-role-badge">{data.roles?.find(role => role.value === row.role)?.label || "Custom"}</span></td><td><span className="staff-status" data-active={row.is_active}>{row.is_active ? "Configured active" : "Inactive"}</span></td><td><strong>{row.permissions.length}</strong><small>{row.permissions.filter(value => data.implemented_permissions.includes(value)).length} implemented</small></td><td>{row.categories.length} / {data.categories.length}</td><td>{row.created_posts.toLocaleString("en-IN")}</td><td><div className="staff-row-actions"><button type="button" className="admin-secondary-button" onClick={() => openEditor(row)}>Manage</button><button type="button" className="admin-secondary-button" onClick={() => viewPosts(row.auth_user_id, row.display_name)}><FolderOpenIcon size={14}/><span>Posts</span></button><button type="button" className="admin-secondary-button" onClick={() => viewActivity(row.auth_user_id)}><HistoryIcon size={14}/><span>Activity</span></button><Link className="admin-secondary-button" href={"/admin/staff/statistics?auth_user_id=" + encodeURIComponent(row.auth_user_id)}>Statistics</Link></div></td></tr>)}</tbody>
                 </table></div>}
               <Pagination page={data.page} total={data.total} onPage={setStaffPage} />
             </>}
@@ -248,7 +249,7 @@ export default function StaffPage() {
             <LoadingState loading={activity.loading} error={activity.error} />
             {activity.data && <>
               {activity.data.rows.length === 0 ? <div className="admin-empty">No configuration activity on this page.</div> :
-                <div className="staff-activity-list">{activity.data.rows.map(row => <details key={row.id}><summary><strong>{identityLabel(row.staff_name, row.staff_auth_id)} — {label(row.action)}</strong><small>{identityLabel(row.actor_name, row.actor_auth_id)} · {dateLabel(row.created_at)}</small></summary><div className="staff-audit-values">{[["Before", row.before], ["After", row.after]].map(([name, values]) => { const grants = values as Partial<Grants>; return <div key={String(name)}><strong>{String(name)}</strong><p>{grants.is_active === undefined ? "No prior configuration" : grants.is_active ? "Configured active" : "Inactive"}</p><p>Permissions: {grants.permissions?.map(value => PERMISSION_LABELS[value] || value).join(", ") || "None"}</p><p>Categories: {grants.categories?.map(label).join(", ") || "None"}</p></div>; })}</div></details>)}</div>}
+                <div className="staff-activity-list">{activity.data.rows.map(row => <details key={row.id}><summary><strong>{identityLabel(row.staff_name, row.staff_auth_id)} — {label(row.action)}</strong><small>{identityLabel(row.actor_name, row.actor_auth_id)} · {dateLabel(row.created_at)}</small></summary><div className="staff-audit-values">{[["Before", row.before], ["After", row.after]].map(([name, values]) => { const grants = values as Partial<Grants>; return <div key={String(name)}><strong>{String(name)}</strong><p>{grants.is_active === undefined ? "No prior configuration" : grants.is_active ? "Configured active" : "Inactive"}</p><p>Role: {grants.role ? label(grants.role) : "Custom (legacy)"}</p><p>Permissions: {grants.permissions?.map(value => PERMISSION_LABELS[value] || value).join(", ") || "None"}</p><p>Categories: {grants.categories?.map(label).join(", ") || "None"}</p></div>; })}</div></details>)}</div>}
               <Pagination page={activity.data.page} total={activity.data.total} onPage={setActivityPage} />
             </>}
           </>}
@@ -260,8 +261,10 @@ export default function StaffPage() {
             <fieldset disabled={busy} className="staff-editor-fieldset">
               {mode === "edit" && <>
                 <label className="staff-active-option"><input type="checkbox" checked={draft.is_active} onChange={event => { setDraft(old => ({ ...old, is_active: event.target.checked })); setAccount(null); }} /> Configured active</label>
+                <label className="staff-role-field">Staff role<select value={draft.role} onChange={event => { const role = event.target.value; const preset = data?.roles.find(item => item.value === role); setDraft(old => ({ ...old, role, permissions: role === "custom" ? old.permissions : (preset?.permissions ?? []).filter(value => data?.implemented_permissions.includes(value)) })); }}><option value="main_admin" disabled>Main Admin — Auth managed</option>{data?.roles.map(role => <option key={role.value} value={role.value}>{role.label}</option>)}</select></label>
+                <p className="staff-access-note">Role presets do not grant Auth administrator access. Select Custom for permissions outside a preset. SEO-specific access is not yet enabled.</p>
                 <h3 className="staff-grant-heading">Feature permissions <small>{draft.permissions.length} selected</small></h3>
-                <div className="staff-grant-grid">{data?.permissions.map(value => <label key={value}><input type="checkbox" checked={draft.permissions.includes(value)} disabled={!data.implemented_permissions.includes(value) && !draft.permissions.includes(value)} onChange={() => setDraft(old => ({ ...old, permissions: toggleValue(old.permissions, value) }))} /><span>{PERMISSION_LABELS[value] || value}{!data.implemented_permissions.includes(value) && <small className="staff-grant-unavailable">Not implemented</small>}</span></label>)}</div>
+                <div className="staff-grant-grid">{data?.permissions.map(value => <label key={value}><input type="checkbox" checked={draft.permissions.includes(value)} disabled={(!data.implemented_permissions.includes(value) || (draft.role !== "custom" && !data.roles.find(role => role.value === draft.role)?.permissions.includes(value))) && !draft.permissions.includes(value)} onChange={() => setDraft(old => ({ ...old, permissions: toggleValue(old.permissions, value) }))} /><span>{PERMISSION_LABELS[value] || value}{!data.implemented_permissions.includes(value) && <small className="staff-grant-unavailable">Not implemented</small>}</span></label>)}</div>
                 <h3 className="staff-grant-heading">Allowed categories <small>{draft.categories.length} selected</small></h3>
                 <div className="staff-grant-grid">{data?.categories.map(value => <label key={value}><input type="checkbox" checked={draft.categories.includes(value)} onChange={() => setDraft(old => ({ ...old, categories: toggleValue(old.categories, value) }))} />{label(value)}</label>)}</div>
                 <p className="staff-access-note">Approval, publishing, permanent deletion and staff management remain administrator-only. Empty categories grant no content categories.</p>

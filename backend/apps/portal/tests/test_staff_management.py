@@ -151,3 +151,30 @@ class StaffManagementTests(APITestCase):
         self.client.force_authenticate(user=ExternalAuthUser("staff-1", {"roles": ["user"]}))
         for url in (activity, reverse("admin-staff-accounts")):
             self.assertEqual(self.client.get(url).status_code, 403)
+
+    def test_role_ceiling_and_owner_protection(self):
+        self.add_staff()
+        base = {"is_active": False, "categories": ["jobs"], "permissions": []}
+        for role in ("main_admin", "owner", "unknown"):
+            self.assertEqual(self.client.patch(self.config, {**base, "role": role}, format="json").status_code, 400)
+        self.assertEqual(self.client.patch(self.config, {**base, "role": "family_member", "permissions": ["posts.create"]}, format="json").status_code, 400)
+        with patch("apps.portal.staff_management.auth_account_page", return_value=DIRECTORY):
+            result = self.client.patch(self.config, {**base, "is_active": True, "auth_page": 1, "role": "administrator", "permissions": ["posts.create"]}, format="json")
+        self.assertEqual(result.status_code, 200, result.data)
+        self.assertEqual(result.data["role"], "administrator")
+        self.client.force_authenticate(user=ExternalAuthUser("staff-1", {"roles": ["user"], "email_verified": True, "is_deletion_scheduled": False}))
+        self.assertEqual(self.client.get(self.registry).status_code, 403)
+        self.assertEqual(self.client.patch(self.config, base, format="json").status_code, 403)
+
+    def test_custom_legacy_and_read_only_ceiling(self):
+        self.add_staff()
+        staff = PortalStaff.objects.get()
+        self.assertEqual(staff.role, "custom")
+        staff.is_active = True
+        staff.permissions = ["posts.create"]
+        staff.categories = ["jobs"]
+        self.assertEqual(configured_grants(staff), (["posts.create"], ["jobs"]))
+        staff.role = "viewer"
+        self.assertEqual(configured_grants(staff), ([], ["jobs"]))
+        staff.role = "family_member"
+        self.assertEqual(configured_grants(staff), ([], ["jobs"]))

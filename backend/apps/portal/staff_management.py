@@ -12,6 +12,10 @@ from .staff_access import (
     IMPLEMENTED_STAFF_PERMISSIONS,
     STAFF_CATEGORIES,
     STAFF_PERMISSIONS,
+    ROLE_PRESETS,
+    ROLE_LABELS,
+    validate_role,
+    validate_role_permissions,
     valid_identity,
     validate_grants,
 )
@@ -53,7 +57,7 @@ def account_name(request, identity, directory_page):
 
 
 def configuration(staff):
-    return {"is_active": staff.is_active, "permissions": staff.permissions, "categories": staff.categories}
+    return {"is_active": staff.is_active, "permissions": staff.permissions, "categories": staff.categories, "role": staff.role}
 
 
 def staff_row(staff):
@@ -89,6 +93,7 @@ class AdminStaffRegistry(PrivateAdminView):
         return Response({
             "phase": 6, "feature_access_enabled": False, "submission_workflow_enabled": True,
             "permissions": STAFF_PERMISSIONS, "implemented_permissions": IMPLEMENTED_STAFF_PERMISSIONS, "categories": STAFF_CATEGORIES,
+            "roles": [{"value": key, "label": ROLE_LABELS[key], "permissions": ROLE_PRESETS[key]} for key in ROLE_PRESETS],
             "total": staff.count(), "configured_active": staff.filter(is_active=True).count(),
             "post_counts": Post.objects.filter(owner_auth_id__in=staff.values("auth_user_id")).aggregate(
                 total=Count("pk"),
@@ -126,7 +131,7 @@ class AdminStaffConfiguration(PrivateAdminView):
         data = request.data
         required = {"is_active", "permissions", "categories"}
         if (not isinstance(data, dict) or not required <= set(data)
-                or set(data) - required - {"auth_page"}
+                or set(data) - required - {"auth_page", "role"}
                 or type(data["is_active"]) is not bool):
             raise ValidationError({"detail": "Provide complete staff access configuration."})
         permissions = validate_grants(data["permissions"], STAFF_PERMISSIONS, "permissions")
@@ -139,6 +144,9 @@ class AdminStaffConfiguration(PrivateAdminView):
         with transaction.atomic():
             staff = get_object_or_404(PortalStaff.objects.select_for_update(), pk=auth_user_id)
             before = configuration(staff)
+            role = validate_role(data.get("role", staff.role))
+            validate_role_permissions(role, permissions)
+            staff.role = role
             staff.is_active = data["is_active"]
             staff.permissions = permissions
             staff.categories = categories

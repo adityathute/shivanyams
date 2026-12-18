@@ -1,6 +1,6 @@
 from django.test import SimpleTestCase
 
-from apps.portal.post_table_metadata import score_document
+from apps.portal.post_table_metadata import audit_document, score_document
 
 
 class PostTableMetadataTests(SimpleTestCase):
@@ -23,3 +23,11 @@ class PostTableMetadataTests(SimpleTestCase):
         self.assertEqual(score_document("videos", video), 55)
         tool = {"slug": "age-calculator", "summary_en": "Calculate age", "tool_details": {"tool_key": "age", "tool_type": "calculator"}}
         self.assertEqual(score_document("tools", tool), 48)
+
+    def test_audit_and_table_share_score(self):
+        document = {"title_en": "Income certificate", "slug": "income-certificate", "_saved_canonical": True}
+        report = audit_document("guides", document)
+        self.assertEqual(len(report["rows"]), 40)
+        self.assertEqual(report["score"], score_document("guides", document))
+        self.assertTrue(any(row["status"] == "not verified" for row in report["rows"]))
+        self.assertLess(report["coverage"], 100)

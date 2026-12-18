@@ -75,14 +75,17 @@ def youtube_thumbnail(value):
     return bool(re.fullmatch(r"[A-Za-z0-9_-]{11}", key))
 
 
-def score_document(kind, data):
+def audit_document(kind, data, language="en"):
     def first(*keys):
         return next((data[key].strip() for key in keys if isinstance(data.get(key), str) and data[key].strip()), "")
 
     detail_key, field_names = DETAILS.get(kind, ("", ""))
     details = data.get(detail_key) or {}
-    title = re.sub(r"\s*\|\s*SHIVANYAMS\s*$", "", first("meta_title_en", "title_en", "title_mr", "title_hi"), flags=re.IGNORECASE)
-    description = first("meta_description_en", "summary_en", "summary_mr", "summary_hi")
+    localized = kind == "guides" and language in ("mr", "hi")
+    title_keys = [f"meta_title_{language}", f"title_{language}"] if localized else []
+    description_keys = [f"meta_description_{language}", f"summary_{language}"] if localized else []
+    title = re.sub(r"\s*\|\s*SHIVANYAMS\s*$", "", first(*title_keys, "meta_title_en", "title_en", "title_mr", "title_hi"), flags=re.IGNORECASE)
+    description = first(*description_keys, "meta_description_en", "summary_en", "summary_mr", "summary_hi")
     slug = first("slug")
     tags = [tag.strip() for tag in (data.get("meta_keywords") or []) if isinstance(tag, str)]
     keyword = normalize(tags[0]) if tags else ""
@@ -118,36 +121,83 @@ def score_document(kind, data):
         (tool_ready or instructions) and bool(normalize(content)) if kind == "tools" else instructions
     )
     slug_ready = bool(slug) and all(part and all(unicodedata.category(c)[0] in "LMN" for c in part) for part in slug.split("-"))
-    # Only verified applicable checks contribute to the editor's provisional score.
     related = bool(data.get("related_posts"))
     summary = " ".join(str(data.get("summary_" + lang) or "") for lang in ("en", "mr", "hi"))
-    checks = [
-        (3, bool(normalize(title))),
-        (1, 30 <= len(title) <= 60),
-        (3, bool(normalize(description))),
-        (1, 120 <= len(description) <= 160),
-        (2, bool(keyword)),
-        (5, content_ready),
-        (3, bool(normalize(summary))),
-        (2, instructions if kind == "tools" else video_ready if kind == "videos" else link_ready),
-        (2, len({tag.lower() for tag in tags if tag}) > 1),
-        (2, slug_ready),
-        (2, related),
-        (2, (tool_ready or image_ready) if kind == "tools" else image_ready),
-        (2, all(bool(normalize(str(data.get("title_" + lang) or ""))) for lang in ("en", "mr", "hi"))),
-        (1, all(bool(normalize(str(data.get("summary_" + lang) or ""))) for lang in ("en", "mr", "hi"))),
-    ]
-    # Slug availability is unverified for arbitrary submission documents.
-    # A saved post's own canonical slug is known to be reserved.
-    if data.get("_saved_canonical"):
-        checks.append((1, True))
-    if keyword:
-        checks.extend(((1, contains(title)), (1, contains(description)), (2, contains(content))))
-    if kind not in ("tools", "videos"):
-        checks.append((3, link_ready))
-    possible = sum(weight for weight, _ in checks)
-    earned = sum(weight for weight, passed in checks if passed)
-    return (200 * earned + possible) // (2 * possible) if possible else 0
+    rows = []
+
+    def add(group, weight, label, detail, result, advisory=False):
+        status = result if isinstance(result, str) else "passed" if result else "warning" if advisory else "failed"
+        rows.append({"id": str(len(rows) + 1), "group": group, "weight": weight, "label": label,
+                     "status": status, "detail": "Check passed." if status == "passed" else detail})
+
+    unknown = "not verified"
+    na = "not applicable"
+    reference = kind not in ("tools", "videos")
+    add("Metadata", 3, "Effective title present", "Add a descriptive title.", bool(normalize(title)))
+    add("Metadata", 1, "Title length guidance", f"Current length: {len(title)} characters. Review the 30–60 character guideline.", 30 <= len(title) <= 60, True)
+    add("Metadata", 3, "Effective description present", "Add a useful distinct description.", bool(normalize(description)))
+    add("Metadata", 1, "Description length guidance", f"Current length: {len(description)} characters. Review the 120–160 character guideline.", 120 <= len(description) <= 160, True)
+    add("Metadata", 2, "Metadata uniqueness", "Compare rendered metadata with other indexed posts.", unknown)
+    add("Search intent", 2, "Focus topic identified", "Add a relevant focus topic.", bool(keyword), True)
+    add("Search intent", 1, "Focus topic in title", "Use the topic naturally in the title.", contains(title) if keyword else na, True)
+    add("Search intent", 1, "Focus topic in description", "Describe the topic naturally.", contains(description) if keyword else na, True)
+    add("Search intent", 6, "Search intent satisfaction", "Review whether the post answers the visitor's question.", unknown)
+    add("Content quality", 5, "Category-specific content present", "Add useful category-specific content.", content_ready)
+    add("Content quality", 3, "Summary present", "Add a useful summary.", bool(normalize(summary)))
+    add("Content quality", 5, "Factual accuracy", "Verify facts and dates against official sources.", unknown)
+    add("Content quality", 4, "Completeness", "Review missing category-specific facts.", unknown)
+    add("Content quality", 4, "Original value", "Review useful original explanations.", unknown)
+    add("Content quality", 2, "Natural topic coverage", "Review natural topic coverage.", contains(content) if keyword else na, True)
+    add("Content quality", 2, "Category functionality or reference", "Check tool instructions, playable video or reference links.", instructions if kind == "tools" else video_ready if kind == "videos" else link_ready)
+    add("Structure", 3, "Rendered heading hierarchy", "Inspect rendered headings.", unknown)
+    add("Structure", 3, "Readability", "Review language and formatting.", unknown)
+    add("Structure", 2, "Accessible tables and lists", "Inspect rendered table and list semantics.", unknown)
+    add("Structure", 2, "Related topic tags", "Add relevant tags where useful.", len({tag.lower() for tag in tags if tag}) > 1, True)
+    add("URL", 2, "Readable URL slug", "Use a descriptive URL slug.", slug_ready)
+    add("URL", 1, "Slug availability", "Verify URL availability.", True if data.get("_saved_canonical") else unknown)
+    add("URL", 2, "Rendered canonical", "Verify public canonical and HTTP status.", unknown)
+    add("Links", 2, "Related post links", "Link relevant posts where useful.", related, True)
+    add("Links", 3, "Reference link present", "Add relevant reference links.", link_ready if reference else na)
+    add("Links", 3, "Official source credibility", "Verify source authority and relevance.", unknown if reference else na)
+    add("Links", 2, "Link health", "Verify link destinations and responses.", unknown)
+    add("Media", 2, "Preview image or tool configured", "Add a relevant preview or configured tool.", (tool_ready or image_ready) if kind == "tools" else image_ready, True)
+    add("Media", 2, "Media accessibility", "Review alt text and captions.", unknown if image_ready or kind == "videos" else na)
+    add("Media", 1, "Media performance", "Check media size and loading.", unknown if image_ready or kind == "videos" else na)
+    add("Structured data", 4, "Applicable schema rendered", "Inspect public structured data.", unknown)
+    add("Structured data", 4, "Schema validity", "Validate applicable schema and required fields.", unknown)
+    add("Structured data", 2, "Rich result eligibility", "Verify eligibility and visible content consistency.", unknown)
+    add("Credibility", 3, "Freshness and dates", "Verify status, deadlines and update dates.", unknown)
+    add("Credibility", 3, "Editorial attribution", "Review author and publisher transparency.", unknown)
+    add("Credibility", 2, "Independent publisher clarity", "Review clarity of independent publisher identity.", unknown)
+    add("Credibility", 2, "Corrections and update accuracy", "Review changes against authoritative evidence.", unknown)
+    add("Languages", 2, "Titles in all three languages", "Complete English, Marathi and Hindi titles.", all(bool(normalize(str(data.get("title_" + lang) or ""))) for lang in ("en", "mr", "hi")))
+    add("Languages", 1, "Summaries in all three languages", "Complete English, Marathi and Hindi summaries.", all(bool(normalize(str(data.get("summary_" + lang) or ""))) for lang in ("en", "mr", "hi")))
+    add("Languages", 2, "Translation accuracy", "Review translation accuracy and language consistency.", unknown)
+    applicable = sum(row["weight"] for row in rows if row["status"] != na)
+    possible = sum(row["weight"] for row in rows if row["status"] not in (na, unknown))
+    earned = sum(row["weight"] for row in rows if row["status"] == "passed")
+    return {"score": (200 * earned + possible) // (2 * possible) if possible else None,
+            "coverage": (200 * possible + applicable) // (2 * applicable) if applicable else 0,
+            "rows": rows, "language": language if localized else "en"}
+
+
+def score_document(kind, data):
+    return audit_document(kind, data)["score"]
+
+
+def saved_post_payload(post):
+    from .serializers import PostWriteSerializer
+
+    serializer = PostWriteSerializer(post)
+    needed = {"slug", "meta_keywords", "featured_image_url", "important_links", DETAILS.get(post.category.slug, ("", ""))[0]}
+    needed.update(f"{field}_{lang}" for field in ("title", "summary", "body", "meta_title", "meta_description") for lang in ("en", "mr", "hi"))
+    for field in list(serializer.fields):
+        if field not in needed:
+            serializer.fields.pop(field)
+    payload = dict(serializer.data)
+    payload["related_posts"] = bool(post.outgoing_relations.all())
+    payload["_saved_canonical"] = True
+    return payload
 
 
 def enrich_post_rows(rows):
@@ -157,7 +207,7 @@ def enrich_post_rows(rows):
         if isinstance(stamp, str):
             stamp = parse_datetime(stamp)
         revision = stamp.timestamp() if stamp else ""
-        return "post-table-seo-v2:" + sha256(f"{row['id']}:{revision}".encode()).hexdigest()
+        return "post-table-seo-v3:" + sha256(f"{row['id']}:{revision}".encode()).hexdigest()
 
     keys = {row["id"]: key(row) for row in rows}
     if not keys:
@@ -165,8 +215,6 @@ def enrich_post_rows(rows):
     scores = cache.get_many(keys.values())
     missing = [pk for pk, key in keys.items() if key not in scores]
     if missing:
-        from .serializers import PostWriteSerializer
-
         posts = Post.objects.filter(pk__in=missing).select_related("category", *[v[0] for v in DETAILS.values()]).prefetch_related(
             "important_links", "outgoing_relations",
             "job_details__vacancy_breakdowns", "job_details__posts__educations", "job_details__posts__fees",
@@ -175,16 +223,7 @@ def enrich_post_rows(rows):
         # Relation existence is sufficient for the checklist; don't serialize related post details.
         new_scores = {}
         for post in posts:
-            serializer = PostWriteSerializer(post)
-            needed = {"slug", "meta_keywords", "featured_image_url", "important_links", DETAILS.get(post.category.slug, ("", ""))[0]}
-            needed.update(f"{field}_{lang}" for field in ("title", "summary", "body", "meta_title", "meta_description") for lang in ("en", "mr", "hi"))
-            for field in list(serializer.fields):
-                if field not in needed:
-                    serializer.fields.pop(field)
-            payload = dict(serializer.data)
-            payload["related_posts"] = bool(post.outgoing_relations.all())
-            payload["_saved_canonical"] = True
-            new_scores[keys[post.pk]] = score_document(post.category.slug, payload)
+            new_scores[keys[post.pk]] = score_document(post.category.slug, saved_post_payload(post))
         cache.set_many(new_scores, timeout=86400)
         scores.update(new_scores)
     for row in rows:

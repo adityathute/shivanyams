@@ -1,3 +1,5 @@
+import { PostVersionBadge } from "../admin/PostVersionBadge";
+
 const types: Record<string, string> = { jobs: "job", schemes: "scheme", exams: "exam", "admit-cards": "admit", results: "result", guides: "guide", videos: "video", tools: "tool" };
 
 export function staffLabel(value: string) {
@@ -10,8 +12,8 @@ export function StaffCategoryBadge({ category }: { category: string }) {
 export function StaffStatusBadge({ status, version, liveVersion, outdated = false }: { status: string; version?: string; liveVersion?: string | null; outdated?: boolean }) {
   const showLive = liveVersion && (status !== "published" || liveVersion !== version);
   return <span className="staff-version-status-stack">
-    <span className={"admin-status status-" + status} title={status === "approved" ? "Approved by administrator. Awaiting publication." : undefined}>{staffLabel(status)}{version ? <span className="admin-status-version"><span className="admin-status-version-dot"/>v{version}</span> : null}</span>
-    {showLive && <span className="admin-status status-published">Live<span className="admin-status-version"><span className="admin-status-version-dot"/>v{liveVersion}</span></span>}
+    <PostVersionBadge status={status} label={staffLabel(status)} version={version} title={status === "approved" ? "Approved by administrator. Awaiting publication." : undefined}/>
+    {showLive && <PostVersionBadge status="published" label="Live" version={liveVersion}/>}
     {outdated && <span className="admin-status status-changes_requested">{status==="approved"||status==="pending_review"?"Review Required":"Outdated Draft"}</span>}
     {status === "approved" && !outdated && <span className="staff-version-status-note">Awaiting publication</span>}
   </span>;

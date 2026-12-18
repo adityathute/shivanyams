@@ -4125,7 +4125,7 @@ dialog.admin-post-import-dialog::backdrop {
 }
 
 /* Common admin and staff post-management table. */
-.admin-post-table.admin-management-table { min-width: 1460px; }
+.admin-post-table.admin-management-table { min-width: 1280px; }
 /* Give long workflow labels their own cell; compact dates and actions. */
 .admin-management-table th, .admin-management-table td { padding-inline: 8px; }
 .admin-management-table td:nth-child(5) .admin-status {
@@ -4212,7 +4212,15 @@ dialog.admin-post-import-dialog::backdrop {
 .admin-management-table th, .admin-management-table td { padding-inline: 8px; }
 .admin-management-table th:first-child, .admin-management-table td:first-child { min-width: 0; }
 .admin-management-table .admin-post-select-row > div { min-width: 0; overflow-wrap: anywhere; }
-.admin-management-table .admin-row-actions { gap: 5px 8px; align-items: center; justify-content: center; }
+.admin-post-table.admin-management-table .admin-row-actions { flex-wrap: wrap; white-space: normal; gap: 5px 8px; align-items: center; justify-content: center; }
+.admin-management-table .admin-row-actions > :is(a,button) { display: inline-flex; align-items: center; justify-content: center; min-height: 24px; padding: 2px 0; }
+.admin-management-table .admin-row-actions > :is(a,button):focus-visible { outline: 2px solid #075be8; outline-offset: 2px; border-radius: 3px; }
+.admin-management-table .admin-post-revision-author { display: block; white-space: normal; }
+.admin-management-table .admin-management-date { white-space: normal; font-variant-numeric: tabular-nums; }
+.admin-management-table td:nth-child(4) { white-space: normal; }
+.admin-management-table .admin-category-badge { min-width: 0; white-space: normal; box-sizing: border-box; }
+.admin-management-table .admin-post-select-row > :first-child { flex-shrink: 0; }
+.admin-management-table .admin-post-select-row > div:last-child { flex: 1 1 0; min-width: 0; }
 .admin-management-table .admin-table-seo { width: 48px; height: 48px; vertical-align: middle; flex-shrink: 0; font-variant-numeric: tabular-nums; }
 .admin-management-table .admin-table-seo svg { display: block; width: 48px; height: 48px; flex-shrink: 0; }
 

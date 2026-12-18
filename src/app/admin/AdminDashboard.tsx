@@ -61,6 +61,7 @@ import { StatisticsCards } from "./statistics/StatisticsCards";
 import { adminFetch, formatCompactNumber } from "./admin-utils";
 import { AdminNotificationCount, useAdminNotificationCounts, type AdminNotificationCounts } from "../../components/admin/AdminNotificationCount";
 import { PostManagementTable, PostTableColumns } from "../../components/admin/PostManagementTable";
+import { PostVersionBadge } from "../../components/admin/PostVersionBadge";
 import { createAdminPostFilter, summarizeAdminPosts } from "../../lib/admin-post-derivations";
 import { subscribePortalDataChanges } from "../../lib/authenticated-fetch";
 import type { Category } from "../../components/portal/category/CategoryGrid";
@@ -1983,7 +1984,7 @@ export default function AdminDashboard({ statisticsMode = false }: { statisticsM
                   author: post.author_label, revisionAuthor: post.revision_author_label, publisher: post.publisher_label, seo: post.seo_score,
                   selection: <Checkbox size="sm" aria-label={`Select ${post.title_en || post.slug}`} checked={selectedIds.has(post.id)} disabled={selectionLocked} onChange={event => selectPosts([post],event.target.checked)}/>,
                   category: <span className={`admin-category-badge ${categoryConfig[normalizeCategorySlug(post.category.slug)]?.type || "tool"}`}>{kind?.label || post.category.name_en}</span>,
-                  status: post.status === "published" && post.has_unpublished_changes ? <span className="admin-post-status-stack"><span className="admin-status status-draft">Edited · v{post.working_version ?? "—"}</span><span className="admin-status status-published">Published · v{post.content_version ?? "—"}</span></span> : <span className={`admin-status status-${post.status}`}>{statusLabel(post.status)} · v{post.content_version ?? "—"}</span>,
+                  status: post.status === "published" && post.has_unpublished_changes ? <span className="admin-post-status-stack"><PostVersionBadge status="draft" label="Edited" version={post.working_version ?? "—"}/><PostVersionBadge status="published" label="Published" version={post.content_version ?? "—"}/></span> : <PostVersionBadge status={post.status} label={statusLabel(post.status)} version={post.content_version ?? "—"}/>,
                   activity: <span className={`admin-activity-badge ${post.is_active === false ? "inactive" : "active"}`}>{post.is_active === false ? "Inactive" : "Active"}</span>,
                   published: formatAdminDateTime(post.published_at), updated: formatAdminDateTime(getLastChangedDate(post)),
                   actions: <>

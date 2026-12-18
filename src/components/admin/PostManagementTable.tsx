@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import { formatAuthorName } from "../../lib/format-author-name";
 
 const HEADINGS = ["Post", "Views", "Category", "Author", "Status", "Activity", "Published", "Last Changed", "Actions", "SEO Score"];
-const WIDTHS = [22, 4.5, 6, 9, 12, 5.5, 10, 10, 14, 7];
+const WIDTHS = [20, 5, 8, 9, 13, 6, 9, 9, 15, 6];
 
 export function PostTableColumns() {
   return <><colgroup>{WIDTHS.map((width,index) => <col key={index} style={{width: width + "%"}}/>)}</colgroup>
@@ -34,13 +34,13 @@ type TableRow = {
 
 export function PostManagementTable({ rows }: { rows: TableRow[] }) {
   const [audit,setAudit]=useState<SeoAuditTarget|null>(null);
-  return <><table className="admin-post-table admin-post-table-stable admin-management-table">
+  return <><table className="admin-post-table admin-post-table-stable admin-management-table" aria-label="Post management">
     <PostTableColumns/>
     <tbody>{rows.map(row => <tr key={row.key}>
       <td><div className="admin-post-select-row">{row.selection}<div><strong>{row.title || row.slug}</strong><small>/{row.slug}{row.subtitle ? " · " + row.subtitle : ""}</small></div></div></td>
       <td className="admin-post-views">{typeof row.views === "number" ? row.views.toLocaleString("en-IN") : "—"}</td>
-      <td>{row.category}</td><td className="admin-post-author" title={row.publisher ? "Published by: " + formatAuthorName(row.publisher) : undefined}>{formatAuthorName(row.author)}{row.revisionAuthor && row.revisionAuthor !== row.author && <small style={{display:"block"}}>Revision: {formatAuthorName(row.revisionAuthor)}</small>}</td><td>{row.status}</td><td>{row.activity}</td>
-      <td>{row.published}</td><td>{row.updated}</td><td><div className="admin-row-actions">{row.actions}</div></td>
+      <td>{row.category}</td><td className="admin-post-author" title={row.publisher ? "Published by: " + formatAuthorName(row.publisher) : undefined}>{formatAuthorName(row.author)}{row.revisionAuthor && row.revisionAuthor !== row.author && <small className="admin-post-revision-author">Revision: {formatAuthorName(row.revisionAuthor)}</small>}</td><td>{row.status}</td><td>{row.activity}</td>
+      <td className="admin-management-date">{row.published}</td><td className="admin-management-date">{row.updated}</td><td><div className="admin-row-actions">{row.actions}</div></td>
       <td><SeoScore score={row.seo} onOpen={row.auditTarget?()=>setAudit(row.auditTarget!):undefined}/></td>
     </tr>)}</tbody>
   </table>{audit&&<PostSeoAuditModal key={audit.kind+audit.id} target={audit} onClose={()=>setAudit(null)}/>}</>;

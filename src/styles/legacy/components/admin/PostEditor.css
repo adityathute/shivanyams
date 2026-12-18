@@ -2537,3 +2537,20 @@ padding-right: 24px;
 .post-editor-seo-disclosure:not([open]) .seo-disclosure-up,.post-editor-seo-disclosure[open] .seo-disclosure-down { display:none; }
 .post-editor-seo-disclosure-body { display:grid;gap:10px;padding-top:12px;min-width:0; }
 .post-editor-seo-disclosure .post-editor-seo-preview,.post-editor-seo-disclosure .post-editor-seo-analysis { border:0;padding-top:10px; }
+
+/* Match the audit modal's semantic colors without changing the SEO rules. */
+.post-editor-seo-analysis li { --seo-check-color:var(--shivanya-color-text-secondary,#64748b); }
+.post-editor-seo-analysis li[data-status="passed"] { --seo-check-color:#15803d; }
+.post-editor-seo-analysis li[data-status="warning"] { --seo-check-color:#b45309; }
+.post-editor-seo-analysis li[data-status="failed"],.post-editor-seo-analysis li[data-status="critical"] { --seo-check-color:#dc2626; }
+.post-editor-seo-check-icon { display:inline-flex;align-items:center;justify-content:center;color:var(--seo-check-color); }
+.post-editor-seo-check-icon svg { flex-shrink:0; }
+.post-editor-seo-check-copy { min-width:0;line-height:1.5; }
+.post-editor-seo-check-meta { display:flex;align-items:center;justify-content:flex-end;gap:8px; }
+.post-editor-seo-check-status { color:var(--seo-check-color);border:1px solid currentColor;border-radius:999px;padding:2px 7px;font-size:10px;font-weight:600;white-space:nowrap;text-transform:capitalize; }
+.post-editor-seo-check-meta small { white-space:nowrap; }
+@media(max-width:600px){
+  .post-editor-seo-analysis li { grid-template-columns:18px minmax(0,1fr);align-items:start;gap:4px 8px; }
+  .post-editor-seo-check-icon { margin-top:1px; }
+  .post-editor-seo-check-meta { grid-column:2;justify-content:flex-start;flex-wrap:wrap;gap:6px; }
+}

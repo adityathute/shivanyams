@@ -14,7 +14,7 @@ import { ImportPostButton, ExportPostButton } from "./PostTransfer";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentPropsWithoutRef, type Dispatch, type SetStateAction, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { schemeGovernmentLabels, schemeCategoryLabels, schemeStatusLabels, schemeModeLabels, schemeTextFields } from "../scheme/scheme-copy";
-import { AlertCircleIcon, CheckCircleIcon, Checkbox, Input, ChevronDownIcon, ChevronUpIcon, SearchIcon, Select, Skeleton, Textarea as SDKTextarea } from "shivanya-ui";
+import { AlertCircleIcon, CheckCircleIcon, Checkbox, Input, ChevronDownIcon, ChevronUpIcon, SearchIcon, Select, Skeleton, InfoCircleIcon, MinusIcon, XCircleIcon, Textarea as SDKTextarea } from "shivanya-ui";
 import { getVideoThumbnail, validVideoUrl } from "../../lib/video-availability";
 import { guideSectionTypes, type GuideSection, type GuideSectionType, type GuideText, type GuideSectionItem } from "../portal/data/portal-data";
 import { emptyInstructionText, isUtility, readToolInstructions, titles, toolTypes, type ToolInstructions } from "../tools/utilities";
@@ -4342,9 +4342,10 @@ export default function PostEditor({
             <details className="post-editor-seo-disclosure"><summary><span>SEO Analysis · {seo.passed}/{seo.checks.length} passed · {seo.checks.filter(check=>["warning","failed","critical"].includes(check.status)).length} improvements</span><span className="post-editor-seo-disclosure-icons" aria-hidden="true"><ChevronDownIcon size={14} className="seo-disclosure-down"/><ChevronUpIcon size={14} className="seo-disclosure-up"/></span></summary><div className="post-editor-seo-analysis">
               <div className="post-editor-seo-heading"><h3>SEO Analysis</h3><small>{seo.passed} of {seo.checks.length} checks passed</small></div>
               <ul>
-                {seo.checks.map(check => <li key={check.good} data-pass={check.status === "not verified" || check.status === "not applicable" ? undefined : check.pass}>
-                  {check.pass ? <CheckCircleIcon size={18} decorative /> : <AlertCircleIcon size={18} decorative />}
-                  <span>{check.group}: {check.pass ? check.good : check.fix}</span><small>{check.status} · {check.weight} weight</small>
+                {seo.checks.map(check => <li key={check.good} data-status={check.status}>
+                  <span className="post-editor-seo-check-icon" aria-hidden="true">{check.status === "passed" ? <CheckCircleIcon size={18} decorative /> : check.status === "failed" || check.status === "critical" ? <XCircleIcon size={18} decorative /> : check.status === "warning" ? <AlertCircleIcon size={18} decorative /> : check.status === "not applicable" ? <MinusIcon size={18} decorative /> : <InfoCircleIcon size={18} decorative />}</span>
+                  <span className="post-editor-seo-check-copy">{check.group}: {check.pass ? check.good : check.fix}</span>
+                  <span className="post-editor-seo-check-meta"><span className="post-editor-seo-check-status">{check.status}</span><small>{check.weight} weight</small></span>
                 </li>)}
               </ul>
               <small>Checks adapt to the post category. Public-page checks and editorial judgement remain unverified until evidence is available.</small>

@@ -2579,3 +2579,30 @@ padding-right: 24px;
 
 /* Keep shared editor form grid and section spacing unchanged. */
 .post-editor-shared-fields { display: contents; border: 0; padding: 0; margin: 0; min-width: 0; }
+
+/* Compact shared Admin/Staff version controls. */
+.post-editor-header-actions { gap: 6px; min-width: 0; }
+.post-editor-publication-status { display: flex; align-items: center; gap: 6px; max-width: 100%; }
+.post-editor-publication-status > .post-editor-unpublished-version { font-size: 11px; line-height: 1.3; letter-spacing: 0; text-transform: none; }
+.post-editor-publication-status > .post-editor-preview-action { flex: 0 0 auto; white-space: nowrap; }
+.post-editor-history-controls { display: flex; gap: 6px; flex-wrap: wrap; max-width: 100%; }
+.post-editor-history-controls:empty { display: none; }
+.post-editor-version-history > summary { gap: 5px; white-space: nowrap; }
+.post-editor-version-history > summary > span, .post-editor-preview-action > span { font-size: inherit; letter-spacing: 0; text-transform: none; color: inherit; }
+.post-editor-version-history ol { width: min(290px, calc(100vw - 32px)); max-height: 280px; overscroll-behavior: contain; padding: 5px; background: var(--shivanya-color-surface, var(--surface, #fff)); color: inherit; border-color: var(--shivanya-color-border, #dce4ee); }
+.post-editor-version-history li { padding: 2px 0; }
+.post-editor-version-history .post-editor-version-preview { grid-template-columns: minmax(0, 1fr) auto; gap: 3px 8px; padding: 7px 8px; border-radius: 6px; }
+.post-editor-version-preview > span, .post-editor-version-preview > time { grid-column: 1 / -1; letter-spacing: 0; text-transform: none; overflow-wrap: anywhere; }
+.post-editor-version-preview:hover, .post-editor-version-preview:focus-visible { background: var(--shivanya-color-border, #e8edf4); }
+.post-editor-version-history[open] > summary { border-color: currentColor; }
+@media (max-width: 650px) {
+  .post-editor-header-actions { width: 100%; gap: 5px; align-items: stretch; }
+  .post-editor-publication-status { justify-content: space-between; gap: 4px; }
+  .post-editor-publication-status > .post-editor-unpublished-version { font-size: 10px; white-space: normal; min-width: 0; }
+  .post-editor-publication-status > .post-editor-preview-action { padding: 5px 7px; min-height: 36px; font-size: 11px; }
+  .post-editor-history-controls { width: 100%; }
+  .post-editor-version-history { max-width: 100%; }
+  .post-editor-version-history > summary { min-height: 36px; padding: 5px 8px; font-size: 11px; }
+  .post-editor-version-history ol { left: 0; right: auto; width: min(260px, calc(100vw - 64px)); max-height: min(280px, 50vh); }
+  .post-editor-header-actions .post-editor-save-status { min-height: 0; font-size: 11px; }
+}

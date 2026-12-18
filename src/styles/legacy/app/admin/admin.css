@@ -3409,7 +3409,18 @@ dialog.admin-post-import-dialog::backdrop {
 .post-import-heading-icon, .post-import-upload-icon { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: 12px; background: #eaf1ff; color: #2563eb; }
 .admin-post-import-dialog .post-import-body { display: grid; gap: 18px; padding: 20px; overflow-y: auto; min-height: 0; }
 .post-import-body h3 { margin: 0 0 6px; font-size: 14px; font-weight: 650; color: var(--shivanya-color-text-primary, #172b45); }
-.post-import-resources { display: grid; gap: 12px; }
+.post-import-resources { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-width: 0; }
+.post-import-kit-copy { flex: 1 1 auto; min-width: 0; }
+.post-import-kit-copy p { margin: 0; overflow-wrap: anywhere; }
+.post-import-resources .post-import-kit-button { flex: 0 0 auto; width: auto; min-height: 34px; padding: 7px 10px; font-size: 12px; white-space: nowrap; }
+.post-import-select-row { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; min-width: 0; align-items: end; }
+.post-import-select-row-pair { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.post-import-select-row > * { min-width: 0; }
+@media (max-width: 380px) {
+  .post-import-select-row-pair { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .post-import-resources { gap: 8px; }
+  .post-import-resources .post-import-kit-button { padding-inline: 8px; }
+}
 .post-import-downloads { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .post-import-downloads .post-import-download { min-width: 0; min-height: 84px; height: auto; padding: 12px 8px; white-space: normal; text-align: left; background: var(--shivanya-color-background, #fff); }
 .post-import-download .shivanya-button-content { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; width: 100%; }

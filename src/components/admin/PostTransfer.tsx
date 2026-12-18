@@ -11,7 +11,7 @@ import { ModalCloseButton } from "./ModalCloseButton";
 import { useRef, useState } from "react";
 import "../../styles/legacy/app/admin/admin.css";
 import { useRouter } from "next/navigation";
-import { Alert, Button, Select, FileUpload, DownloadIcon, UploadIcon, FileTextIcon, CheckCircleIcon, ShieldCheckIcon, ArrowRightIcon } from "shivanya-ui";
+import { Alert, Button, Select, FileUpload, DownloadIcon, UploadIcon, CheckCircleIcon, ShieldCheckIcon, ArrowRightIcon } from "shivanya-ui";
 import { API_URL } from "../portal/category/CategoryGrid";
 import { adminFetch } from "../../app/admin/admin-utils";
 
@@ -261,14 +261,16 @@ export function ImportPostButton({ target, initialCategory = "jobs", disabled = 
         <ModalCloseButton disabled={busy} onClick={()=>dialog.current?.close()}/>
       </header>
       <div className="post-import-body">
-        {staffDraft ? <Alert color="info" title="Update current private draft">Only this saved submission will be updated. Administrator approval is still required.</Alert> : target ? <Alert color="info" title="Update current post">Only this existing post will be updated. Published content remains unchanged until you publish the revision.</Alert> : singleCreate ? <Alert color="info" title="Create draft">Import one JSON file for the selected category to create a draft and open it in the editor.</Alert> : staff ? <Alert color="info" title="Create private drafts">Imported posts require administrator review.</Alert> : <Select label="Import Mode" value={mode} fullWidth size="md" disabled={busy} options={[{value:"create",label:"Create new posts"},{value:"update",label:"Update existing posts"},{value:"upsert",label:"Create or update"}]} onChange={event => { setMode(event.target.value); resetValidation(); }} />}
+        {staffDraft ? <Alert color="info" title="Update current private draft">Only this saved submission will be updated. Administrator approval is still required.</Alert> : target ? <Alert color="info" title="Update current post">Only this existing post will be updated. Published content remains unchanged until you publish the revision.</Alert> : singleCreate ? <Alert color="info" title="Create draft">Import one JSON file for the selected category to create a draft and open it in the editor.</Alert> : staff ? <Alert color="info" title="Create private drafts">Imported posts require administrator review.</Alert> : null}
+        <div className={"post-import-select-row"+(!inside&&!staff?" post-import-select-row-pair":"")}>
+        {!inside&&!staff && <Select label="Import Mode" value={mode} fullWidth size="md" disabled={busy} options={[{value:"create",label:"Create new posts"},{value:"update",label:"Update existing posts"},{value:"upsert",label:"Create or update"}]} onChange={event => { setMode(event.target.value); resetValidation(); }} />}
         <Select label="Schema / Template Category" value={selectedCategory} fullWidth size="md" disabled={busy || inside}
           options={categories.filter(([value])=>!allowedCategories||allowedCategories.includes(value)).map(([value, label]) => ({ value, label }))}
           onChange={event => { setCategory(event.target.value); setValidated(null); setRaw(""); setError(""); setErrorMatches([]); setConfirmed(false); }} />
+        </div>
         <section className="post-import-resources" aria-label="AI resources">
-          <div><h3>Prepare your JSON file</h3><p>Download these files and use them with your AI assistant.</p></div>
-          <Button type="button" variant="outline" disabled={busy} loading={pendingAction==="kit"} startIcon={<FileTextIcon size={19}/>} endIcon={<DownloadIcon size={16}/>} onClick={()=>void run("kit")}>Download category import kit (ZIP)</Button>
-          <p>Includes category template, JSON schema and AI instructions. Extract the ZIP before preparing your post JSON.</p>
+          <div className="post-import-kit-copy"><h3>Prepare your JSON file</h3><p>Template, schema and AI instructions. Extract the ZIP to use with your AI assistant.</p></div>
+          <Button type="button" variant="outline" className="post-import-kit-button" disabled={busy} loading={pendingAction==="kit"} startIcon={<DownloadIcon size={16}/>} onClick={()=>void run("kit")}>Download ZIP</Button>
         </section>
         <section className="post-import-upload" aria-label="Upload JSON">
           <h3>Upload Post File</h3>

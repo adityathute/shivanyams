@@ -36,3 +36,10 @@
 .staff-workspace .staff-workspace-header,.staff-workspace .staff-workspace-navigation { min-width:0; max-width:100%; }
 .staff-workspace .staff-workspace-navigation > * { min-width:0; box-sizing:border-box; }
 @media(max-width:650px){.staff-workspace .staff-workspace-navigation > :is(a,button){white-space:normal;text-align:center;}}
+
+/* Staff mobile prioritizes personal statistics; website statistics stays permission-scoped in the menu. */
+.staff-workspace .staff-workspace-navigation > .staff-mobile-statistics {display:none;}
+@media(max-width:900px){
+ .staff-workspace .staff-workspace-navigation > .staff-desktop-statistics {display:none;}
+ .staff-workspace .staff-workspace-navigation > .staff-mobile-statistics {display:inline-flex;align-items:center;justify-content:center;}
+}

@@ -118,6 +118,7 @@ function Workspace({ accountId }: { accountId: string }) {
     return <Icon size={16}/>;
   };
   const secondaryFeatures = actions?.features.filter(action => action.href !== actions.statistics.href) ?? [];
+  const mobileFeatures = actions?.features.filter(action => action.href !== "/staff/statistics") ?? [];
   const activeFilterCount = Object.keys(DEFAULT_FILTERS).filter(key => filters[key as keyof typeof DEFAULT_FILTERS] !== DEFAULT_FILTERS[key as keyof typeof DEFAULT_FILTERS]).length;
   const categoryOptions = [{ value: "all", label: "All allowed categories" }, ...(data?.categories ?? []).map(value => ({ value, label: label(value) }))];
   const statusOptions = STATUS_OPTIONS.map(value => ({ value, label: value === "all" ? "All statuses" : label(value) }));
@@ -178,11 +179,12 @@ function Workspace({ accountId }: { accountId: string }) {
           ))}
           <Dropdown className="admin-dashboard-mobile-actions" placement="bottom-end" closeOnOutsideClick closeOnEscape closeOnSelect>
             <DropdownTrigger className="admin-secondary-button">Dashboard Actions</DropdownTrigger>
-            <DropdownContent>{secondaryFeatures.map(action => (
+            <DropdownContent>{mobileFeatures.map(action => (
               <DropdownItem key={action.href} icon={featureIcon(action.href)} onClick={() => router.push(action.href)}>{action.label}</DropdownItem>
             ))}</DropdownContent>
           </Dropdown>
-          <Link href={actions.statistics.href} className="admin-secondary-button admin-statistics-action"><StocksIcon size={16}/><span>Statistics</span></Link>
+          <Link href={actions.statistics.href} className="admin-secondary-button admin-statistics-action staff-desktop-statistics"><StocksIcon size={16}/><span>Statistics</span></Link>
+          <Link href="/staff/statistics" className="admin-secondary-button admin-statistics-action staff-mobile-statistics"><StocksIcon size={16}/><span>My Statistics</span></Link>
           {(actions.create || actions.import) && <span className="admin-dashboard-desktop-break" aria-hidden="true"/>}
           {actions.import && <ImportPostButton staff initialCategory={data.categories[0]??"jobs"} allowedCategories={data.categories} />}
           {actions.create && <Link href={previewHref("/staff/editor",dashboardBack)} onClick={()=>rememberDashboardPosition(dashboardBack)} className="admin-primary-button admin-dashboard-add-post"><PlusIcon size={16}/><span>Add New Post</span></Link>}

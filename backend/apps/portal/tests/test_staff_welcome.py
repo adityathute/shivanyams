@@ -76,6 +76,7 @@ class StaffWelcomeTests(APITestCase):
         self.assertIn("no-store", response["Cache-Control"])
         self.assertEqual(response.data, {
             "available": True, "welcome_pending": True, "display_name": "First Staff",
+            "role": "custom", "permissions": [], "categories": [],
         })
         self.assertIsNone(PortalStaff.objects.get(pk="first").welcome_completed_at)
         self.assertEqual(self.acknowledge().status_code, 200)

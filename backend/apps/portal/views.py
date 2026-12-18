@@ -1085,7 +1085,11 @@ class AdminPostVersionPublish(APIView):
             # row and can fail on legacy database constraints. Only apply the
             # snapshot again when publishing a revision of an existing post.
             if latest_published:
-                writer = PostWriteSerializer(instance=post, data=version.payload)
+                # Older snapshots may contain null reverse one-to-one detail fields.
+                # Omit absent details as in draft validation; keep the stored snapshot intact.
+                payload = {key: value for key, value in version.payload.items()
+                           if not (key.endswith('_details') and value is None)}
+                writer = PostWriteSerializer(instance=post, data=payload)
                 writer.is_valid(raise_exception=True)
                 post = writer.save()
             previous_status = post.status

@@ -13,7 +13,7 @@
 .achievement-progress-caption{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:12px}
 .achievement-medal{display:inline-flex;flex-shrink:0;color:#a66b37}
 .achievement-medal[data-tier=silver]{color:#8795a8}.achievement-medal[data-tier=gold]{color:#b98b12}.achievement-medal[data-tier=platinum]{color:#0891b2}.achievement-medal[data-tier=diamond]{color:#6366f1}.achievement-medal[data-tier=legendary]{color:#9333ea}
-.achievement-medal[data-locked=true]{opacity:.65}
+.achievement-medal[data-locked=true]{opacity:.72;filter:grayscale(1)}
 .achievement-filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:12px;margin:12px 0}
 .achievement-timeline{display:grid;gap:8px}
 .achievement-history-row{width:100%;display:flex;align-items:center;gap:12px;text-align:start;border:1px solid var(--admin-border,#dce1e8);background:var(--admin-card,transparent);color:inherit;border-radius:10px;padding:10px;font:inherit;cursor:pointer}
@@ -242,3 +242,8 @@ dialog.achievement-detail-dialog[open] {position:fixed;inset:0;margin:auto;displ
  .achievement-hero-highlight,.achievement-card-heading{align-items:center}
 }
 @media(max-width:360px){.achievement-history-pagination{justify-content:center}.achievement-pagination-actions{width:100%;justify-content:space-between}.achievement-history-toolbar .achievement-month{grid-template-columns:minmax(0,1fr)}}
+
+/* Metallic medals retain their intrinsic proportions at every display size. */
+.achievement-medal svg {display:block;flex-shrink:0;max-width:100%;object-fit:contain;}
+.achievement-detail-highlight .achievement-medal svg {width:72px;height:80px;}
+@media(max-width:620px){.achievement-detail-highlight .achievement-medal svg {width:54px;height:60px;}}

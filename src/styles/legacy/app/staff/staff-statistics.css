@@ -127,5 +127,10 @@
   .staff-statistics .staff-stat-actions { width: auto; flex-wrap: nowrap; flex-shrink: 0; }
   .staff-statistics .staff-stat-actions > :is(a,button) { white-space: nowrap; }
   .staff-statistics .staff-stat-metrics { grid-template-columns: repeat(5,minmax(0,1fr)); }
-  .staff-statistics .staff-stat-metrics:has(>div:nth-child(7):last-child) { grid-template-columns: repeat(4,minmax(0,1fr)); }
+  .staff-statistics .staff-stat-metrics:has(>div:nth-child(7):last-child) { grid-template-columns: repeat(7,minmax(0,1fr)); }
+}
+
+/* Fill the last row on mobile when the metric count is odd. */
+@media (max-width: 620px) {
+  .staff-statistics .staff-stat-metrics > div:last-child:nth-child(odd) { grid-column: 1 / -1; }
 }

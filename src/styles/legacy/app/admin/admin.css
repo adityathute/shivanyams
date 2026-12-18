@@ -4367,3 +4367,17 @@ dialog.admin-post-import-dialog::backdrop {
   .seo-current-value { padding:8px; }
   .seo-inline-field textarea { font-size:16px; }
 }
+
+/* Grouped SEO workspace */
+.seo-workspace-tabs { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:12px; }
+.seo-compact-score { display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 12px;font-size:12px;border:1px solid var(--admin-border,#e0e5ec);border-radius:8px;margin-bottom:12px; }
+.seo-grouped-field { display:grid;gap:10px;margin-bottom:10px; }
+.seo-grouped-field summary,.seo-other-improvements summary { font-weight:600;font-size:13px;cursor:pointer;padding:8px 0; }
+.seo-grouped-rule { display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 8px;padding:8px 0;border-top:1px solid var(--admin-border,#e0e5ec);font-size:12px; }
+.seo-grouped-rule small { grid-column:1/-1;overflow-wrap:anywhere; }
+.seo-search-preview { display:grid;gap:6px;border:1px solid var(--admin-border,#e0e5ec);border-radius:10px;padding:14px;margin-top:14px;overflow-wrap:anywhere; }
+.seo-search-preview h4,.seo-search-preview p { margin:0; }
+.seo-search-preview>strong { color:#185abc;font-size:17px; }
+.seo-search-preview>small { font-size:12px; }
+.seo-search-preview>p { font-size:13px; }
+@media(max-width:700px){.seo-workspace-tabs button{padding:8px 4px;font-size:11px;}.seo-compact-score{flex-wrap:wrap;}.seo-grouped-rule{gap:4px;}.seo-search-preview{padding:10px;}}

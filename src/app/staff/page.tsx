@@ -184,6 +184,7 @@ function Workspace({ accountId }: { accountId: string }) {
                   const proposal = row.row_kind === "submission";
                   return {
                     key: row.row_kind + "-" + row.id, title: row.title_en, slug: row.slug, subtitle: proposal ? "Private submission" : undefined,
+                    auditTarget:{kind:row.row_kind,id:row.id,title:row.title_en,score:row.seo_score,editHref:row.can_edit&&!(proposal&&row.outdated)?proposal?"/staff/submissions?submission="+row.id+"&edit=1":"/staff/submissions?target="+row.id:undefined},
                     views: row.views_count, author: row.author_label, revisionAuthor: row.revision_author_label, publisher: row.publisher_label, seo: row.seo_score,
                     category: <StaffCategoryBadge category={row.category__slug}/>,
                     status: <StaffStatusBadge status={row.status} version={row.content_version} liveVersion={row.live_version} outdated={row.outdated}/>,

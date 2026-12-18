@@ -49,14 +49,14 @@ export function ExternalSeoMetrics({onField}: {onField?: (payload: Payload) => v
       }
     }
   }
-  return <section className="admin-post-panel">
+  return <section className="admin-post-panel seo-website-panel seo-external-panel">
     <div className="admin-panel-heading"><h2>Search performance and real measurements</h2></div>
     <p>Google metrics are opt-in, read-only and never substituted with estimated values. Configure API access on the backend. Successful results are cached for 15 minutes.</p>
-    {services.map(service => {
+    <div className="seo-external-grid">{services.map(service => {
       const value = data[service.id];
       const metrics = value?.metrics;
       const dateLabel = (date?: {year:number; month:number; day:number}) => date ? [date.year, date.month, date.day].join("-") : "Unknown";
-      return <div className="admin-post-panel" key={service.id}>
+      return <div className="seo-external-card" key={service.id}>
         <div className="admin-panel-heading"><h3>{service.title}</h3><button type="button" className="admin-secondary-button" disabled={busy[service.id]} onClick={() => void load(service.id)}>{busy[service.id] ? "Loading…" : "Load measurement"}</button></div>
         <p>{service.description}</p>
         {!value ? <p>Not loaded.</p> : !value.available ? <p role="status">{value.reason || "Unavailable."}</p> : <>
@@ -67,7 +67,7 @@ export function ExternalSeoMetrics({onField}: {onField?: (payload: Payload) => v
           {value.retrieved_at && <small>Retrieved {new Date(value.retrieved_at).toLocaleString()}</small>}
         </>}
       </div>;
-    })}
+    })}</div>
     <p><a href="https://search.google.com/search-console" target="_blank" rel="noopener noreferrer">Open Google Search Console</a> · <a href="https://pagespeed.web.dev/" target="_blank" rel="noopener noreferrer">Open PageSpeed Insights</a></p>
     <p>Sitewide indexed/non-indexed URL totals, rich-result errors, GA4 organic visitors, backlink reports and SEO history need separate verified data sources; these measurements do not supply them.</p>
   </section>;

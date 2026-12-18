@@ -1977,6 +1977,7 @@ export default function AdminDashboard({ statisticsMode = false }: { statisticsM
                 const kind = getContentKindForCategory(post.category.slug);
                 return {
                   key: post.id, title: post.title_en, slug: post.slug, views: post.views_count,
+                  auditTarget: {kind:"post",id:post.id,title:post.title_en,score:post.seo_score,editHref:`/admin/edit-post/${kind?.api || "jobs"}/${post.slug}`},
                   author: post.author_label, revisionAuthor: post.revision_author_label, publisher: post.publisher_label, seo: post.seo_score,
                   selection: <Checkbox size="sm" aria-label={`Select ${post.title_en || post.slug}`} checked={selectedIds.has(post.id)} disabled={selectionLocked} onChange={event => selectPosts([post],event.target.checked)}/>,
                   category: <span className={`admin-category-badge ${categoryConfig[normalizeCategorySlug(post.category.slug)]?.type || "tool"}`}>{kind?.label || post.category.name_en}</span>,

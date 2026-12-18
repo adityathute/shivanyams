@@ -85,7 +85,10 @@ export function SubmissionPreview({kind,id,admin=false}:{kind:string;id:string;a
   if (current?.error) return <main className="portal-post-detail"><div className="portal-post-loading" role="alert">{current.error}</div></main>;
   if (!current || !current.category || !current.item) return <PreviewLoadingSkeleton/>;
   const actions = current.actions ?? {};
-  const editHref = kind === "submission" ? "/staff/submissions?submission=" + id + "&edit=1" : "/staff/submissions?target=" + id;
+  // Editable drafts open the shared editor directly; pending review must first be withdrawn.
+  const editHref = kind === "submission"
+    ? current.status === "pending_review" ? "/staff/submissions?submission=" + id + "&edit=1" : "/staff/editor?submission=" + id
+    : "/staff/editor?target=" + id;
   return <><PortalPostDetail category={current.category} previewItem={current.item} previewSidebar={<PreviewOwnPosts admin={admin} currentKey={kind+":"+id} back={back} initialStatus={searchParams.get("sidebar_status")} revision={refresh}/>} previewStatus={<PreviewStatusBadges status={current.status} version={current.version} liveVersion={current.liveVersion} historical={current.historical}/>} previewNotice={current.conflict ? <RevisionConflict key={key} conflict={current.conflict} canUpdate={!!actions.can_rebase} busy={busy} onUpdate={rebase}/> : !current.historical && current.status==="approved" ? <p className="staff-version-status-note">{current.adminPending ? "Approved. Publishing will preserve the competing administrator draft in version history; it must be restored and compared before reuse." : "Approved by administrator. Awaiting publication."}</p> : undefined} previewToolbar={
     <div className="portal-preview-actions">
       <Link className="portal-preview-button" href={back}>Back to Dashboard</Link>

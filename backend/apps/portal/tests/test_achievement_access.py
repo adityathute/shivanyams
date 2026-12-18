@@ -3,7 +3,7 @@ from django.utils import timezone
 from rest_framework.test import APITestCase
 
 from apps.portal.authentication import ExternalAuthUser
-from apps.portal.models import AchievementRecord, AchievementRead, PortalStaff
+from apps.portal.models import AchievementRead, AchievementRecord, PortalStaff
 
 
 class AchievementAccessTests(APITestCase):

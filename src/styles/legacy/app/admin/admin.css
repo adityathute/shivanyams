@@ -1575,8 +1575,8 @@
   gap: 10px;
 }
 
-.admin-dashboard-header-actions .admin-secondary-button,
-.admin-dashboard-header-actions .admin-primary-button {
+:is(.admin-dashboard-header-actions, .staff-workspace-navigation) .admin-secondary-button,
+:is(.admin-dashboard-header-actions, .staff-workspace-navigation) .admin-primary-button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1587,8 +1587,8 @@
   white-space: nowrap;
 }
 
-.admin-dashboard-header-actions .admin-secondary-button svg,
-.admin-dashboard-header-actions .admin-primary-button svg {
+:is(.admin-dashboard-header-actions, .staff-workspace-navigation) .admin-secondary-button svg,
+:is(.admin-dashboard-header-actions, .staff-workspace-navigation) .admin-primary-button svg {
   display: block;
   flex: 0 0 auto;
 }

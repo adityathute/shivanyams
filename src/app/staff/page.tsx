@@ -10,6 +10,7 @@ import { staffDashboardActions, staffFirstName, staffGreeting } from "../../lib/
 import { StaffCategoryBadge, StaffStatusBadge, staffDate, staffLabel as label } from "../../components/staff/StaffPostBadges";
 import { AchievementInbox } from "../../components/achievements/AchievementInbox";
 import { AdminLoadingSkeleton } from "../../components/admin/AdminLoadingSkeleton";
+import { ModalCloseButton } from "../../components/admin/ModalCloseButton";
 import { SeoCorrectionQueue } from "../../components/admin/SeoCorrectionQueue";
 import { PostManagementTable } from "../../components/admin/PostManagementTable";
 import { API_URL } from "../../components/portal/category/CategoryGrid";
@@ -172,10 +173,10 @@ function Workspace({ accountId }: { accountId: string }) {
                 {search && <button type="button" className="portal-search-clear" aria-label="Clear search" onClick={() => { setSearch(""); setSubmittedSearch(""); setPage(1);  }}><CloseIcon size={16}/></button>}
               </form>
               <div className="admin-dashboard-desktop-filters">{filterFields.map(field => <Select key={field.key} size="sm" fullWidth aria-label={field.label} value={filters[field.key]} options={field.options} onChange={event => applyFilters({...filters,[field.key]:event.target.value})}/>)}</div>
-              <button type="button" className="admin-secondary-button admin-dashboard-filter-trigger" aria-haspopup="dialog" onClick={() => { setFilterDraft(filters); filterDialog.current?.showModal(); }}><FilterIcon size={16}/><span>Filters</span></button>
+              <button type="button" className="admin-secondary-button admin-dashboard-filter-trigger" aria-haspopup="dialog" aria-controls="staff-post-filter-dialog" onClick={() => { setFilterDraft(filters); filterDialog.current?.showModal(); }}><FilterIcon size={16}/><span>Filters</span></button>
             </div>
-            <dialog ref={filterDialog} className="admin-dashboard-filter-dialog" aria-labelledby="staff-filter-title">
-              <header className="admin-dashboard-filter-heading"><h2 id="staff-filter-title">Filters</h2><button type="button" className="admin-secondary-button" aria-label="Close filters" onClick={() => filterDialog.current?.close()}><CloseIcon size={18}/></button></header>
+            <dialog ref={filterDialog} id="staff-post-filter-dialog" className="admin-dashboard-filter-dialog" aria-labelledby="staff-filter-title">
+              <header className="admin-dashboard-filter-heading"><div><h2 id="staff-filter-title">Filters</h2><p>Filter and sort permitted posts.</p></div><ModalCloseButton label="Close filters" onClick={() => filterDialog.current?.close()}/></header>
               <div className="admin-dashboard-filter-fields">{filterFields.map(field => <Select key={field.key} size="sm" fullWidth label={field.label} value={filterDraft[field.key]} options={field.options} onChange={event => setFilterDraft(old => ({ ...old,[field.key]:event.target.value }))}/>)}</div>
               <footer className="admin-dashboard-filter-footer"><button type="button" className="admin-secondary-button" onClick={() => { reset(); filterDialog.current?.close(); }}>Reset</button><button type="button" className="admin-primary-button" onClick={() => { applyFilters(filterDraft); filterDialog.current?.close(); }}>Apply filters</button></footer>
             </dialog>

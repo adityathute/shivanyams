@@ -7,7 +7,13 @@ from rest_framework.test import APITestCase
 
 from apps.portal.authentication import ExternalAuthUser
 from apps.portal.models import Category, Post
-from apps.portal.post_transfer import CATEGORIES, contract, template, inspect_value, import_instructions
+from apps.portal.post_transfer import (
+    CATEGORIES,
+    contract,
+    import_instructions,
+    inspect_value,
+    template,
+)
 
 
 class ImportKitContractTests(APITestCase):

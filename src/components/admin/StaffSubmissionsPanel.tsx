@@ -141,12 +141,14 @@ function Workspace({ admin }: { admin: boolean }) {
         if(action==="preview"){dialog.current?.close();window.location.assign("/staff/preview/submission/"+created.id);return;}
       } else if (mode === "import") {
         if (!file) throw new Error("Select JSON or ZIP.");
+        let imported:{count:number;rows:Entry[]};
         if (file.name.toLowerCase().endsWith(".zip")) {
           const form = new FormData(); form.append("archive", file);
-          await request(endpoint + "import/", { method: "POST", body: form });
+          imported=await request(endpoint + "import/", { method: "POST", body: form });
         } else {
-          await request(endpoint + "import/", json("POST", JSON.parse(await file.text())));
+          imported=await request(endpoint + "import/", json("POST", JSON.parse(await file.text())));
         }
+        if(imported.count===1 && imported.rows[0]){dialog.current?.close();router.push("/staff/editor?submission="+imported.rows[0].id);return;}
       } else if (selected) {
         const body = { revision: selected.revision, action:action==="preview"?"save":action, ...(admin ? { note, ...(["publish","approve_publish"].includes(action) && selected.pending_admin_version_id ? {preserve_admin_draft:selected.pending_admin_version_id}: {}) } : action === "save" || action === "preview" ? { document: JSON.parse(draft) } : {}) };
         await request(endpoint + selected.id + "/", json("PATCH", body));

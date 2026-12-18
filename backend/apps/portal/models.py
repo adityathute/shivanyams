@@ -2529,6 +2529,6 @@ class SeoMeasurement(TimestampedModel):
     attempted_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
-        constraints = [
+        constraints = [  # noqa: RUF012 - Django Meta configuration
             models.UniqueConstraint(fields=["origin", "service"], name="unique_seo_measurement_origin_service"),
         ]

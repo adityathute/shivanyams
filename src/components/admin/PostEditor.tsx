@@ -1139,6 +1139,8 @@ export type StaffEditorConfig = {
   contentVersion?: string;
   status?: string;
   canSubmit: boolean;
+  canImport?: boolean;
+  canExport?: boolean;
 };
 
 export default function PostEditor({
@@ -1155,6 +1157,7 @@ export default function PostEditor({
   const staffMode = Boolean(staffEditor);
   const staffSubmissionRef = useRef(staffEditor?.submissionId);
   const staffRevisionRef = useRef(staffEditor?.revision);
+  const [staffDraftId,setStaffDraftId] = useState(staffEditor?.submissionId);
   const [staffVersion,setStaffVersion] = useState(staffEditor?.contentVersion || "0.01");
   const backHref = staffMode ? "/staff/submissions" : "/admin";
   const [categories, setCategories] = useState<Category[]>([]);
@@ -1688,7 +1691,7 @@ export default function PostEditor({
 
   function changeKind(api: string) {
     const next = KINDS.find((item) => item.api === api);
-    if (!next || editing || (staffMode && postCreated)) return;
+    if (!next || editing || (staffMode && (postCreated || saveInFlightRef.current))) return;
     if (next.api !== kind.api) {
       setExamLibraryLoading(["exams", "admit-cards", "results", "schemes", "guides"].includes(next.api));
       setExamLibraryError("");
@@ -2215,6 +2218,8 @@ export default function PostEditor({
   }, [editing, loading, currentSnapshot]);
 
   async function leaveEditor() {
+    if(saveInFlightRef.current) return;
+    saveInFlightRef.current=true;
     setNotice("");
     setSaving(true);
     try {
@@ -2229,6 +2234,7 @@ export default function PostEditor({
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "Unable to save your changes.");
     } finally {
+      saveInFlightRef.current=false;
       setSaving(false);
     }
   }
@@ -2246,6 +2252,7 @@ export default function PostEditor({
   const persistPost = useCallback(async () => {
     if (!activeCategory) throw new Error("The selected category is not active in the backend.");
     if (staffEditor) {
+      if(!currentTitle || !form.slug.trim() || slugAvailable !== true) throw new Error("Enter an English title and an available URL slug before saving.");
       const id=staffSubmissionRef.current;
       if (id && currentSnapshot===lastSavedSnapshotRef.current) return {};
       const body=id ? {revision:staffRevisionRef.current,action:"save",editor_post:payload} : {category:kind.api,editor_post:payload,...(staffEditor.targetId?{target_post_id:staffEditor.targetId,base_token:staffEditor.baseToken}:{})};
@@ -2253,6 +2260,7 @@ export default function PostEditor({
       const result=await response.json().catch(()=>({}));
       if(!response.ok) throw new Error(typeof result.detail==="string"?result.detail:JSON.stringify(result));
       staffSubmissionRef.current=result.id;
+      setStaffDraftId(result.id);
       staffRevisionRef.current=result.revision;
       setStaffVersion(result.content_version);
       setPostCreated(true);
@@ -2361,7 +2369,7 @@ export default function PostEditor({
     }
     setAutosaveState("saved");
     return result as Record<string, unknown>;
-  }, [activeCategory, payload, currentSnapshot, editing, form.slug, form.title_en, kind.api, editSlug, staffEditor]);
+  }, [activeCategory, payload, currentSnapshot, editing, form.slug, form.title_en, kind.api, editSlug, staffEditor, currentTitle, slugAvailable]);
 
   useEffect(() => {
     if (loading || saving || !activeCategory) return;
@@ -2394,7 +2402,8 @@ export default function PostEditor({
       setAutosaveState("saving");
       try {
         await persistPost();
-      } catch {
+      } catch (error) {
+        if(staffMode) setNotice(error instanceof Error?error.message:"Unable to autosave private draft.");
         // Autosave failures are reflected in the editor status; avoid noisy
         // console errors for expected validation responses.
         setAutosaveState("error");
@@ -2408,7 +2417,7 @@ export default function PostEditor({
       }
     }, 1000);
     return () => window.clearTimeout(timer);
-  }, [loading, saving, activeCategory, editing, editSlug, form, slugAvailable, autosaveRevision, currentSnapshot, persistPost]);
+  }, [loading, saving, activeCategory, editing, editSlug, form, slugAvailable, autosaveRevision, currentSnapshot, persistPost, staffMode]);
 
   async function previewSavedPost() {
     if (saveInFlightRef.current || saving) return;
@@ -2480,6 +2489,31 @@ export default function PostEditor({
     }
   }
 
+  async function exportStaffDraft() {
+    if(!staffEditor?.canExport || !staffSubmissionRef.current || saveInFlightRef.current) return;
+    saveInFlightRef.current=true;setSaving(true);setNotice("");
+    try {
+      if(currentSnapshot!==lastSavedSnapshotRef.current) await persistPost();
+      const response=await adminFetch(`${API_URL}/staff/submissions/${staffSubmissionRef.current}/export/`,{cache:"no-store"});
+      const document=await response.json();
+      if(!response.ok) throw new Error(JSON.stringify(document));
+      const url=URL.createObjectURL(new Blob([JSON.stringify(document,null,2)],{type:"application/json"}));
+      const anchor=window.document.createElement("a");anchor.href=url;anchor.download=(currentSlugRef.current||"draft")+".json";anchor.click();
+      window.setTimeout(()=>URL.revokeObjectURL(url),1000);
+    }catch(error){setNotice(error instanceof Error?error.message:"Unable to export draft.");}
+    finally{saveInFlightRef.current=false;setSaving(false);}
+  }
+
+  async function openStaffImport() {
+    if(!staffEditor?.canImport || saveInFlightRef.current) return;
+    saveInFlightRef.current=true;setSaving(true);setNotice("");
+    try{
+      if(hasUnsavedChanges) await persistPost();
+      router.push("/staff/submissions?import=1");
+    }catch(error){setNotice(error instanceof Error?error.message:"Save the current draft before importing.");}
+    finally{saveInFlightRef.current=false;setSaving(false);}
+  }
+
   async function submitStaffReview() {
     if(!staffEditor?.canSubmit || saveInFlightRef.current) return;
     saveInFlightRef.current=true;setSaving(true);setNotice("");
@@ -2549,6 +2583,8 @@ export default function PostEditor({
         </header>
         {notice && <div className="post-editor-notice">{notice}</div>}
         <form className="post-editor-form" onSubmit={submit}>
+          {staffMode && staffDraftId && <p className="post-editor-section-description">Private draft #{staffDraftId} · reopen from My Submissions after leaving this editor.</p>}
+          <fieldset disabled={staffMode && (saving || autosaveBusy)} className="post-editor-shared-fields">
           <section>
             <div className="post-editor-section-title-row">
               <h2>Post Information</h2>
@@ -4267,12 +4303,15 @@ export default function PostEditor({
             </details>
             <PostEditorSeoAnalysis seo={seo}/>
           </section>
+          </fieldset>
           <div className="post-editor-actions post-editor-actions-draft" style={{ justifyContent: "space-between", flexWrap: "wrap", gap: 8 }}>
             <div style={{ marginInlineEnd: "auto" }}>
+              {staffEditor?.canImport && <button type="button" className="post-editor-preview-action" disabled={saving||autosaveBusy} onClick={()=>void openStaffImport()}>Import JSON / ZIP</button>}
               {!staffMode && <ImportPostButton key={renderedPostId || kind.api} target={renderedPostId ? { id: renderedPostId, category: kind.api } : undefined} initialCategory={kind.api} singleCreate={!renderedPostId} disabled={Boolean((editing && !renderedPostId) || hasUnsavedChanges || autosaveBusy || autosaveState === "saving" || saving)} />}
             </div>
             <div className="post-editor-action-buttons">
               <button type="button" disabled={saving || autosaveBusy || autosaveState === "saving"} onClick={() => void leaveEditor()}>Cancel</button>
+              {staffEditor?.canExport && staffDraftId && <button type="button" disabled={saving||autosaveBusy} onClick={()=>void exportStaffDraft()}>Export JSON</button>}
               {!staffMode && (editing || postCreated) && <ExportPostButton category={kind.api} getSlug={() => currentSlugRef.current} disabled={hasUnsavedChanges || autosaveBusy || autosaveState === "saving" || saving} />}
               {!staffMode && !editing && <button type="button" disabled={saving || autosaveBusy || autosaveState === "saving" || !activeCategory || !hasPendingActionChanges} onClick={() => void changePostStatus("draft")}>Save as Draft</button>}
               <button type="submit" disabled={saving || autosaveBusy || autosaveState === "saving" || !activeCategory || (staffMode ? !currentTitle || !form.slug : (editing ? !hasUnsavedChanges : !hasPendingActionChanges))}>{saving ? "Saving..." : "Save & Exit"}</button>

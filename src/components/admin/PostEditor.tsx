@@ -338,6 +338,7 @@ type PostVersionInfo = { id: number; version_number: number; content_version?: s
 type PostRecord = {
   id: number;
   status?: string;
+  content_version?: string;
   slug: string;
   organization_type?: string;
   title_en: string;
@@ -1164,6 +1165,7 @@ export default function PostEditor({
   const [staffDraftId,setStaffDraftId] = useState(staffEditor?.submissionId);
   const [staffEvents,setStaffEvents] = useState<StaffEditorEvent[]>(staffEditor?.events ?? []);
   const [staffReviewNote,setStaffReviewNote] = useState(staffEditor?.reviewNote ?? "");
+  const [serverContentVersion,setServerContentVersion] = useState<string>();
   const [staffVersion,setStaffVersion] = useState(staffEditor?.contentVersion || "0.01");
   const backHref = staffMode ? "/staff/submissions" : "/admin";
   const [categories, setCategories] = useState<Category[]>([]);
@@ -1429,17 +1431,19 @@ export default function PostEditor({
         setRenderedPostId(record.id);
         currentSlugRef.current = record.slug;
         const versionsResponse = await adminFetch(`${API_URL}/admin/content/${record.id}/versions/?compact=1`, { signal: controller.signal });
+        if (!versionsResponse.ok) throw new Error("Unable to load saved versions. Reload before editing.");
         if (versionsResponse.ok) {
           const versions = await versionsResponse.json() as PostVersionInfo[];
           setPostVersions(versions);
           const publishedVersionNumber = Math.max(0, ...versions.filter((version) => version.is_published).map((version) => version.version_number));
           const workingVersion = versions.find((version) => !version.is_published && version.version_number > publishedVersionNumber && version.payload);
-          if (record.status === "published" && workingVersion?.payload) {
+          if (workingVersion?.payload) {
             // Open the unpublished working copy in the editor, while the public post remains unchanged.
-            record = { ...record, ...workingVersion.payload, id: record.id, status: "published", slug: record.slug };
+            record = { ...record, ...workingVersion.payload, id: record.id, status: record.status, slug: record.slug };
           }
         }
         }
+        setServerContentVersion(record.content_version);
         setPostStatus(record.status || "draft");
         setOrganizationType(record.organization_type || "");
         setSlugManuallyEdited(staffMode);
@@ -1632,7 +1636,7 @@ export default function PostEditor({
     const timeout = window.setTimeout(async () => {
       try {
         const params = new URLSearchParams({ slug });
-        if (editing && editSlug) params.set("exclude_slug", editSlug);
+        if (!staffMode && (editSlug || postIdRef.current)) params.set("exclude_slug", currentSlugRef.current || editSlug || "");
         if (staffEditor?.targetId) params.set("target_id", String(staffEditor.targetId));
 
         const response = await adminFetch(
@@ -2209,7 +2213,7 @@ export default function PostEditor({
 
   const publishedVersionNumber = Math.max(0, ...postVersions.filter((version) => version.is_published).map((version) => version.version_number));
   const pendingVersion = postVersions.find((version) => !version.is_published && version.version_number > publishedVersionNumber);
-  const currentContentVersion = staffMode ? staffVersion : postStatus === "published" ? postVersions.find(version=>version.is_published)?.content_version ?? "1.00" : postVersions[0]?.content_version ?? "0.01";
+  const currentContentVersion = staffMode ? staffVersion : postStatus === "published" ? postVersions.find(version=>version.is_published)?.content_version ?? serverContentVersion ?? "—" : pendingVersion?.content_version ?? serverContentVersion ?? "—";
   const canPublish = Boolean(activeCategory) && (editing || postCreated) && actionBaselineReady &&
     (postStatus !== "published" || hasUnsavedChanges || Boolean(pendingVersion));
 
@@ -2277,6 +2281,7 @@ export default function PostEditor({
       lastSavedSnapshotRef.current=currentSnapshot;
       setLastSavedSnapshot(currentSnapshot);
       setAutosaveState("saved");
+      if (!id) window.history.replaceState(null, "", `/staff/editor?submission=${result.id}`);
       return result as Record<string,unknown>;
     }
     if (postIdRef.current) {
@@ -2345,6 +2350,8 @@ export default function PostEditor({
       setPostCreated(true);
       if (typeof result.slug === "string") currentSlugRef.current = result.slug;
       if (typeof result.status === "string") setPostStatus(result.status);
+      if (typeof result.content_version === "string") setServerContentVersion(result.content_version);
+      if (creating) window.history.replaceState(null, "", `/admin/edit-post/${kind.api}/${encodeURIComponent(currentSlugRef.current)}`);
       const versionResponse = await adminFetch(`${API_URL}/admin/content/${result.id}/versions/?compact=1`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },

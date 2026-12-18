@@ -8,6 +8,7 @@ import { ConfirmDialog, CloseIcon, Dropdown, DropdownContent, DropdownItem, Drop
 import { previewHref, readDashboardState } from "../../lib/preview-navigation";
 import { staffDashboardActions, staffFirstName, staffGreeting } from "../../lib/staff-dashboard-actions";
 import { StaffCategoryBadge, StaffStatusBadge, staffDate, staffLabel as label } from "../../components/staff/StaffPostBadges";
+import { AchievementInbox } from "../../components/achievements/AchievementInbox";
 import { AdminLoadingSkeleton } from "../../components/admin/AdminLoadingSkeleton";
 import { SeoCorrectionQueue } from "../../components/admin/SeoCorrectionQueue";
 import { PostManagementTable } from "../../components/admin/PostManagementTable";
@@ -144,7 +145,7 @@ function Workspace({ accountId }: { accountId: string }) {
   return <main className="admin-page staff-workspace">
     <div className="admin-shell">
       <header className="admin-topbar staff-workspace-header">
-        <div><h1>{firstName ? "Welcome, " + firstName : "Welcome"}</h1><p>{greeting}</p></div>
+        <div><h1>{firstName ? "Welcome, " + firstName : "Welcome"}</h1><p>{greeting}</p>{actions && <AchievementInbox key={accountId} admin={false} />}</div>
         {actions && <div className="admin-top-actions staff-workspace-navigation">
           <div className="staff-workspace-feature-row">
             <button type="button" className="admin-secondary-button staff-statistics-action staff-scope-action" disabled={busy} onClick={switchScope}><FolderOpenIcon size={16}/><span>{scope === "mine" ? "All Posts" : "My Posts"}</span></button>

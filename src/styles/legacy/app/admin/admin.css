@@ -4480,3 +4480,22 @@ dialog.admin-post-import-dialog::backdrop {
   .seo-review-card { padding:10px;gap:10px; }
   .seo-external-panel .seo-metric-unavailable { padding:10px; }
 }
+
+/* Persistent external measurements */
+.seo-persistent-grid { align-items:start; }
+.seo-persistent-grid .seo-external-card { grid-template-rows:none;align-content:start;gap:12px; }
+.seo-metrics-heading { display:flex;justify-content:space-between;align-items:center;gap:10px; }
+.seo-metric-tiles { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px; }
+.seo-metric-tile { display:grid;align-content:start;gap:4px;min-width:0;padding:10px;border:1px solid var(--shivanya-color-border,#dce4ee);border-radius:8px; }
+.seo-metric-tile strong { font-size:22px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere; }
+.seo-metric-tile small,.seo-metric-footer,.seo-metric-delta { font-size:11px;color:var(--shivanya-color-text-secondary,#64748b); }
+.seo-metric-footer { display:grid;gap:4px;border-top:1px solid var(--shivanya-color-border,#dce4ee);padding-top:8px; }
+.seo-lighthouse-scores { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px; }
+.seo-lighthouse-score { display:grid;justify-items:center;gap:4px;text-align:center;min-width:0;font-size:12px; }
+.seo-lighthouse-score svg { width:76px;max-width:100%;color:var(--shivanya-color-text-secondary); }
+.seo-lighthouse-score svg[data-tone="good"],.seo-index-verdict[data-pass="true"] { color:#15803d; }
+.seo-lighthouse-score svg[data-tone="warning"] { color:#b45309; }
+.seo-lighthouse-score svg[data-tone="poor"] { color:#dc2626; }
+.seo-persistent-grid .seo-audit-disclosure summary { cursor:pointer;font-size:12px;font-weight:600; }
+.seo-persistent-grid dl { margin:0; }
+@media(max-width:700px){.seo-metrics-heading{flex-wrap:wrap;}.seo-metrics-heading>button{width:100%;}.seo-metric-tile{padding:8px;}.seo-metric-tile strong{font-size:18px;}.seo-lighthouse-score svg{width:64px;}}

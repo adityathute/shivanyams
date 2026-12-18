@@ -1,75 +1,105 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { RefreshIcon, AlertCircleIcon } from "shivanya-ui";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { AlertCircleIcon, ChevronDownIcon, ChevronUpIcon, RefreshIcon } from "shivanya-ui";
 import { API_URL } from "../../../components/portal/category/CategoryGrid";
 import { adminFetch } from "../admin-utils";
 
-type Service = "search-console" | "inspection" | "crux" | "pagespeed";
+type Service = "search-console" | "inspection" | "crux" | "pagespeed" | "pagespeed-desktop";
 type Payload = {
-  available: boolean; reason?: string; retrieved_at?: string; property?: string;
-  start?: string; end?: string; origin?: string; url?: string; form_factor?: string;
+  available: boolean; retrieved_at?: string; property?: string;
+  start?: string; end?: string; origin?: string; url?: string;
   period?: {firstDate?: {year:number; month:number; day:number}; lastDate?: {year:number; month:number; day:number}};
   metrics?: Record<string, number | null>; scores?: Record<string, number | null>;
   result?: Record<string, string | null>;
 };
-const services: { id: Service; title: string; description: string }[] = [
-  { id: "search-console", title: "Google Search Console", description: "Finalized web-search property totals for a 30-day reporting period." },
-  { id: "inspection", title: "Google homepage index inspection", description: "Google's stored index status for the configured homepage only; not sitewide indexing coverage." },
-  { id: "crux", title: "Chrome UX Report", description: "Mobile origin-level real-user 75th-percentile metrics, not a Lighthouse test." },
-  { id: "pagespeed", title: "PageSpeed Insights", description: "Mobile homepage Lighthouse lab measurements, separate from actual user experience and internal SEO scores." },
+type Measurement = {
+  available: boolean; configured: boolean; due: boolean; reason: string;
+  report: Payload | null; previous: Payload | null; attempted_at: string | null; next_refresh: string | null;
+  last_attempt: {available:boolean;reason:string;no_field_data:boolean} | null;
+};
+const services: {id:Service;title:string;description:string}[] = [
+  {id:"search-console",title:"Google Search Console",description:"Finalized 30-day web-search property totals."},
+  {id:"inspection",title:"Homepage index inspection",description:"Google’s stored homepage index status, not sitewide coverage."},
+  {id:"crux",title:"Chrome UX Report",description:"Mobile real-user measurements at the 75th percentile."},
+  {id:"pagespeed",title:"PageSpeed Insights",description:"Mobile homepage Lighthouse lab test."},
+  {id:"pagespeed-desktop",title:"PageSpeed Insights · Desktop",description:"Desktop homepage Lighthouse lab test."},
 ];
-const display = (n: number | null | undefined, suffix = "") => typeof n === "number" && Number.isFinite(n) ? n.toLocaleString(undefined, {maximumFractionDigits: 3}) + suffix : "Not available";
-
-export function ExternalSeoMetrics({onField}: {onField?: (payload: Payload) => void}) {
-  const [data, setData] = useState<Partial<Record<Service, Payload>>>({});
-  const [busy, setBusy] = useState<Partial<Record<Service, boolean>>>({});
-  const pending = useRef(new Map<Service, AbortController>());
-  useEffect(() => {
-    const requests = pending.current;
-    return () => { requests.forEach(controller => controller.abort()); requests.clear(); };
-  }, []);
-  async function load(service: Service) {
-    if (pending.current.has(service)) return;
-    const controller = new AbortController();
-    pending.current.set(service, controller);
-    setBusy(value => ({...value, [service]: true}));
-    try {
-      const response = await adminFetch(API_URL + "/admin/seo/metrics/" + service + "/", {signal: controller.signal, cache: "no-store"});
-      const payload: Payload = response.ok ? await response.json() : {available: false, reason: "Measurement request returned HTTP " + response.status};
-      if (!controller.signal.aborted) {
-        setData(value => ({...value, [service]: payload}));
-        if (service === "crux") onField?.(payload);
-      }
-    } catch {
-      if (!controller.signal.aborted) setData(value => ({...value, [service]: {available:false, reason:"Measurement service unavailable."}}));
-    } finally {
-      if (pending.current.get(service) === controller) {
-        pending.current.delete(service);
-        setBusy(value => ({...value, [service]: false}));
-      }
+const display=(n:number|null|undefined,suffix="")=>typeof n==="number"&&Number.isFinite(n)?n.toLocaleString(undefined,{maximumFractionDigits:2})+suffix:"—";
+const dateTime=(value?:string|null)=>value?new Date(value).toLocaleString():"Not yet retrieved";
+const endpoint=(service:string)=>API_URL+"/admin/seo/metrics/"+service+"/";
+function Delta({value,previous,suffix=""}:{value?:number|null;previous?:number|null;suffix?:string}){
+  if(value==null||previous==null)return null;
+  const delta=value-previous;
+  return <small className="seo-metric-delta">{delta>0?"+":""}{display(delta,suffix)} vs previous</small>;
+}
+function Metric({label,value,previous,suffix=""}:{label:string;value?:number|null;previous?:number|null;suffix?:string}){
+  return <div className="seo-metric-tile"><small>{label}</small><strong>{display(value,suffix)}</strong><Delta value={value} previous={previous} suffix={suffix}/></div>;
+}
+function Score({label,value,previous}:{label:string;value?:number|null;previous?:number|null}){
+  const tone=value==null?"neutral":value>=90?"good":value>=50?"warning":"poor";
+  return <div className="seo-lighthouse-score"><svg viewBox="0 0 80 80" role="img" aria-label={label+" "+display(value)+" out of 100"} data-tone={tone}><circle cx="40" cy="40" r="33" fill="none" stroke="currentColor" strokeWidth="5" opacity=".15"/><circle cx="40" cy="40" r="33" fill="none" stroke="currentColor" strokeWidth="5" strokeLinecap="round" pathLength="100" strokeDasharray={(value??0)+" 100"} transform="rotate(-90 40 40)"/><text x="40" y="47" fontSize="23" fontWeight="700" textAnchor="middle" fill="currentColor">{display(value)}</text></svg><strong>{label}</strong><Delta value={value} previous={previous}/></div>;
+}
+function Report({service,value,previous}:{service:Service;value:Payload;previous:Payload|null}){
+  const m=value.metrics,p=previous?.metrics;
+  if(service==="search-console")return <><small>{value.start} – {value.end} · Pacific time</small><div className="seo-metric-tiles"><Metric label="Clicks" value={m?.clicks} previous={p?.clicks}/><Metric label="Impressions" value={m?.impressions} previous={p?.impressions}/><Metric label="CTR" value={m?.ctr==null?null:m.ctr*100} previous={p?.ctr==null?null:p.ctr*100} suffix="%"/><Metric label="Average position" value={m?.position} previous={p?.position}/></div></>;
+  if(service==="inspection"){const result=value.result??{};return <><strong className="seo-index-verdict" data-pass={result.verdict==="PASS"}>{result.coverageState||"Index status unavailable"}</strong><dl><div><dt>Indexing</dt><dd>{result.indexingState==="INDEXING_ALLOWED"?"Allowed":result.indexingState||"Unknown"}</dd></div><div><dt>Robots.txt</dt><dd>{result.robotsTxtState||"Unknown"}</dd></div><div><dt>Canonical</dt><dd>{result.googleCanonical&&result.userCanonical?result.googleCanonical===result.userCanonical?"Matching":"Different":"Unknown"}</dd></div><div><dt>Last crawl</dt><dd>{dateTime(result.lastCrawlTime)}</dd></div></dl><details className="seo-audit-disclosure"><summary><span>Technical details</span><span className="seo-disclosure-icons" aria-hidden="true"><ChevronDownIcon size={14} className="seo-disclosure-down"/><ChevronUpIcon size={14} className="seo-disclosure-up"/></span></summary><dl>{Object.entries(result).map(([key,val])=><div key={key}><dt>{key}</dt><dd>{val||"Not available"}</dd></div>)}</dl></details></>;}
+  if(service==="crux")return <><div className="seo-metric-tiles"><Metric label="LCP" value={m?.lcp_ms} previous={p?.lcp_ms} suffix=" ms"/><Metric label="INP" value={m?.inp_ms} previous={p?.inp_ms} suffix=" ms"/><Metric label="CLS" value={m?.cls} previous={p?.cls}/><Metric label="TTFB" value={m?.ttfb_ms} previous={p?.ttfb_ms} suffix=" ms"/></div></>;
+  return <><div className="seo-lighthouse-scores">{(["performance","accessibility","seo"] as const).map(key=><Score key={key} label={key==="seo"?"SEO":key[0].toUpperCase()+key.slice(1)} value={value.scores?.[key]} previous={previous?.scores?.[key]}/>)}</div><div className="seo-metric-tiles"><Metric label="Lab LCP" value={m?.lcp_ms==null?null:m.lcp_ms/1000} previous={p?.lcp_ms==null?null:p.lcp_ms/1000} suffix=" s"/><Metric label="Lab CLS" value={m?.cls} previous={p?.cls}/><Metric label="Total blocking time" value={m?.tbt_ms} previous={p?.tbt_ms} suffix=" ms"/><Metric label="Speed index" value={m?.speed_index_ms==null?null:m.speed_index_ms/1000} previous={p?.speed_index_ms==null?null:p.speed_index_ms/1000} suffix=" s"/></div></>;
+}
+export function ExternalSeoMetrics(){
+  const [data,setData]=useState<Partial<Record<Service,Measurement>>>({});
+  const [busy,setBusy]=useState<Partial<Record<Service,boolean>>>({});
+  const [errors,setErrors]=useState<Partial<Record<Service,string>>>({});
+  const [summaryError,setSummaryError]=useState("");
+  const [device,setDevice]=useState<"pagespeed"|"pagespeed-desktop">("pagespeed");
+  const pending=useRef(new Map<Service,AbortController>());
+  const load=useCallback(async(service:Service,manual:boolean)=>{
+    if(pending.current.has(service))return;
+    const controller=new AbortController();
+    pending.current.set(service,controller);setBusy(value=>({...value,[service]:true}));setErrors(value=>({...value,[service]:""}));
+    try{const response=await adminFetch(endpoint(service),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({manual}),signal:controller.signal,cache:"no-store"});
+      if(!response.ok)throw new Error("Measurement request returned HTTP "+response.status);
+      const result:Measurement=await response.json();
+      if(!controller.signal.aborted)setData(value=>({...value,[service]:result}));
+    }catch(err){if(!controller.signal.aborted)setErrors(value=>({...value,[service]:err instanceof Error?err.message:"Refresh unavailable."}));}
+    finally{if(pending.current.get(service)===controller){pending.current.delete(service);if(!controller.signal.aborted)setBusy(value=>({...value,[service]:false}));}}
+  },[]);
+  useEffect(()=>{
+    const controller=new AbortController(),requests=pending.current;
+    async function initialize(){
+      try{const response=await adminFetch(endpoint("summary"),{signal:controller.signal,cache:"no-store"});
+        if(!response.ok)throw new Error("Saved reports could not be loaded.");
+        const result:Record<Service,Measurement>=await response.json();
+        if(controller.signal.aborted)return;
+        setData(result);setSummaryError("");
+        // Sequential requests avoid running two Lighthouse tests concurrently on a small server.
+        for(const service of services){if(controller.signal.aborted)break;if(result[service.id]?.due)await load(service.id,false);}
+      }catch(err){if(!controller.signal.aborted)setSummaryError(err instanceof Error?err.message:"Reports unavailable.");}
     }
-  }
+    void initialize();
+    return()=>{controller.abort();requests.forEach(request=>request.abort());requests.clear();};
+  },[load]);
+  async function refreshAll(){for(const service of services){if(data[service.id]?.configured)await load(service.id,true);}}
+  const anyBusy=Object.values(busy).some(Boolean);
   return <section className="admin-post-panel seo-website-panel seo-external-panel">
-    <div className="admin-panel-heading"><h2>Search performance and real measurements</h2></div>
-    <p className="seo-metric-description">Google metrics are opt-in, read-only and never substituted with estimated values. Configure API access on the backend. Successful results are cached for 15 minutes.</p>
-    <div className="seo-external-grid">{services.map(service => {
-      const value = data[service.id];
-      const metrics = value?.metrics;
-      const dateLabel = (date?: {year:number; month:number; day:number}) => date ? [date.year, date.month, date.day].join("-") : "Unknown";
-      return <div className="seo-external-card" key={service.id}>
-        <div className="seo-metric-card-heading"><h3>{service.title}</h3><button type="button" className="admin-secondary-button seo-metric-load" disabled={busy[service.id]} onClick={() => void load(service.id)}><RefreshIcon size={15} decorative/><span>{busy[service.id] ? "Loading…" : "Load measurement"}</span></button></div>
+    <div className="admin-panel-heading seo-metrics-heading"><div><h2>Search performance and real measurements</h2><p>Saved Google reports · daily refresh when opened</p></div><button type="button" className="admin-secondary-button seo-metric-load" disabled={anyBusy} onClick={()=>void refreshAll()}><RefreshIcon size={15} decorative/><span>Refresh all</span></button></div>
+    {summaryError&&<p role="alert" className="admin-error">{summaryError}</p>}
+    <div className="seo-external-grid seo-persistent-grid">{services.filter(service=>service.id!=="pagespeed"&&service.id!=="pagespeed-desktop"||service.id===device).map(service=>{
+      const state=data[service.id],value=state?.report;
+      return <article className="seo-external-card" key={service.id}>
+        <div className="seo-metric-card-heading"><h3>{service.id.startsWith("pagespeed")?"PageSpeed Insights":service.title}</h3><button type="button" className="admin-secondary-button seo-metric-load" disabled={!!busy[service.id]||state?.configured===false} onClick={()=>void load(service.id,true)}><RefreshIcon size={15} decorative/><span>{busy[service.id]?"Refreshing…":value?"Refresh":"Load measurement"}</span></button></div>
+        {service.id.startsWith("pagespeed")&&<div className="seo-audit-tabs">{(["pagespeed","pagespeed-desktop"] as const).map(id=><button type="button" key={id} aria-pressed={device===id} onClick={()=>setDevice(id)}>{id==="pagespeed"?"Mobile":"Desktop"}</button>)}</div>}
         <p>{service.description}</p>
-        {!value ? <p className="seo-metric-not-loaded">Not loaded.</p> : !value.available ? <div className="seo-metric-unavailable" role="status"><div className="seo-metric-state"><AlertCircleIcon size={15} decorative/><strong>Measurement unavailable</strong></div><p>{value.reason || "Unavailable."}</p>{value.reason?.includes("SEO_METRICS_SITE_URL")&&<small>Set SEO_METRICS_SITE_URL=https://www.shivanyams.com in the backend environment, then restart Django.</small>}</div> : <>
-          {service.id === "search-console" && <><p>{value.property} · {value.start} to {value.end} (Pacific time)</p><p>Clicks: {display(metrics?.clicks)} · Impressions: {display(metrics?.impressions)} · CTR: {display(metrics?.ctr == null ? null : metrics.ctr * 100, "%")} · Average position: {display(metrics?.position)}</p></>}
-          {service.id === "inspection" && <><p>{value.url}</p><dl>{Object.entries(value.result || {}).map(([key, val]) => <div key={key}><dt>{key}</dt><dd>{val || "Not available"}</dd></div>)}</dl></>}
-          {service.id === "crux" && <><p>{value.origin} · Mobile · {dateLabel(value.period?.firstDate)} to {dateLabel(value.period?.lastDate)}</p><p>LCP: {display(metrics?.lcp_ms, " ms")} · INP: {display(metrics?.inp_ms, " ms")} · CLS: {display(metrics?.cls)} · TTFB: {display(metrics?.ttfb_ms, " ms")}</p></>}
-          {service.id === "pagespeed" && <><p>{value.url} · Mobile lab</p><p>Lighthouse performance: {display(value.scores?.performance)}/100 · Accessibility: {display(value.scores?.accessibility)}/100 · Lighthouse SEO: {display(value.scores?.seo)}/100</p><p>Lab LCP: {display(metrics?.lcp_ms, " ms")} · Lab CLS: {display(metrics?.cls)} · Total blocking time: {display(metrics?.tbt_ms, " ms")}</p></>}
-          {value.retrieved_at && <small>Retrieved {new Date(value.retrieved_at).toLocaleString()}</small>}
-        </>}
-      </div>;
+        {value&&<Report service={service.id} value={value} previous={state.previous}/>}
+        {errors[service.id]&&<p role="alert" className="seo-metric-unavailable">{errors[service.id]} {value?"Previous report retained.":""}</p>}
+        {!state&&!errors[service.id]&&<p role="status">Loading saved report…</p>}
+        {state?.last_attempt?.no_field_data&&!value?<div className="seo-metric-unavailable"><strong>API connected · No eligible field data</strong><p>Google has no eligible mobile field measurements for this origin yet.</p></div>:state?.reason&&<div className="seo-metric-unavailable" role="status"><div className="seo-metric-state"><AlertCircleIcon size={15} decorative/><strong>{value?"Saved report retained":"Measurement unavailable"}</strong></div><p>{state.reason}</p></div>}
+        {state?.configured&&!value&&!state.reason&&<p role="status">{busy[service.id]?"Collecting measurement…":"No saved report yet."}</p>}
+        {state&&<footer className="seo-metric-footer"><small>{value?"Last retrieved: "+dateTime(value.retrieved_at):"Last attempt: "+dateTime(state.attempted_at)}</small>{state.next_refresh&&<small>Next eligible refresh: {dateTime(state.next_refresh)}</small>}<small>{value?"Persistent saved report · ":""}{busy[service.id]?"Refreshing":state.due?"Refresh due":"Daily refresh policy"}</small></footer>}
+      </article>;
     })}</div>
     <div className="seo-metric-links"><a className="admin-secondary-button" href="https://search.google.com/search-console" target="_blank" rel="noopener noreferrer">Open Google Search Console</a><a className="admin-secondary-button" href="https://pagespeed.web.dev/" target="_blank" rel="noopener noreferrer">Open PageSpeed Insights</a></div>
-    <p className="seo-metric-limitations">Sitewide indexed/non-indexed URL totals, rich-result errors, GA4 organic visitors, backlink reports and SEO history need separate verified data sources; these measurements do not supply them.</p>
+    <p className="seo-metric-limitations">Measurements are read-only. Lab scores are not real-user measurements or Google ranking scores. Sitewide indexing totals, backlinks and GA4 organic visitors require separate verified data sources.</p>
   </section>;
 }

@@ -38,10 +38,10 @@ from .post_transfer import (
     contract,
     duplicate_matches,
     export_post_payload,
+    import_contract_response,
     prepare,
     project,
     read_import_archive,
-    import_contract_response,
 )
 from .public_content import public_post_filter
 from .revision_merge import compare_fields

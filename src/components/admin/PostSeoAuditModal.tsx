@@ -2,6 +2,7 @@
 import { ModalCloseButton } from "./ModalCloseButton";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { Select } from "shivanya-ui";
 import { authenticatedFetch } from "../../lib/authenticated-fetch";
 import { getPortalApiUrl } from "../portal/category/CategoryGrid";
 import { SeoAuditChecks, SeoAuditSummary, type SeoAuditRow } from "./SeoAuditPanel";
@@ -36,7 +37,7 @@ export function PostSeoAuditModal({target,onClose}:{target:SeoAuditTarget;onClos
       <header className="seo-audit-modal-header"><div><span className="admin-eyebrow">SHIVANYAMS SEO ANALYSIS</span><h2 id="post-seo-audit-title">Post SEO Audit</h2></div><ModalCloseButton label="Close SEO audit" onClick={onClose}/></header>
       <div className="seo-audit-modal-body">
         <h3 className="seo-audit-post-title">{report?.title||target.title}</h3>
-        {report&&<div className="seo-audit-post-meta"><div><small>/{report.slug}</small><span className="admin-status"> {report.status.replaceAll("_"," ")} · v{report.version}</span></div><select value={language} aria-label="Audit language" disabled={busy} onChange={event=>setLanguage(event.target.value)}>{report.languages.map(value=><option key={value} value={value}>{({en:"English",mr:"Marathi",hi:"Hindi"} as Record<string,string>)[value]}</option>)}</select></div>}
+        {report&&<div className="seo-audit-post-meta"><div><small>/{report.slug}</small><span className="admin-status"> {report.status.replaceAll("_"," ")} · v{report.version}</span></div><Select size="sm" value={language} aria-label="Audit language" disabled={busy} onChange={event=>setLanguage(event.target.value)} options={report.languages.map(value=>({value,label:({en:"English",mr:"Marathi",hi:"Hindi"} as Record<string,string>)[value]??value}))}/></div>}
         {busy?<AdminLoadingSkeleton/>:error?<p className="admin-error" role="alert">{error}</p>:report&&<>
           {language==="en"&&target.score!=null&&target.score!==report.score&&<p className="seo-audit-note">Saved audit score has changed since the table loaded. Refresh the table for the latest score.</p>}
           <SeoAuditSummary score={report.score} coverage={report.coverage} rows={report.rows}/>

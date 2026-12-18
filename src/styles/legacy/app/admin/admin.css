@@ -4259,9 +4259,11 @@ dialog.admin-post-import-dialog::backdrop {
 .seo-audit-count[aria-pressed="true"],.seo-audit-tabs button[aria-pressed="true"] { border-color:#075be8;color:#075be8; }
 .seo-audit-filters { display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:12px; }
 .seo-audit-tabs,.seo-audit-search { display:flex;flex-wrap:wrap;gap:6px; }
-.seo-audit-tabs button,.seo-audit-search input,.seo-audit-search select,.seo-audit-post-meta select { font:inherit;font-size:12px;min-height:34px;max-width:100%;border:1px solid var(--admin-border,#e0e5ec);border-radius:7px;padding:6px 10px;color:inherit;background:var(--shivanya-color-surface,#fff); }
+.seo-audit-tabs button { font:inherit;font-size:12px;min-height:34px;max-width:100%;border:1px solid var(--admin-border,#e0e5ec);border-radius:7px;padding:6px 10px;color:inherit;background:var(--shivanya-color-surface,#fff); }
 .seo-audit-tabs button { cursor:pointer; }
-.seo-audit-search input { width:180px; }
+.seo-audit-search { display:grid;grid-template-columns:minmax(0,180px) minmax(0,180px);align-items:center; }
+.seo-audit-search > *, .seo-audit-post-meta > :last-child { min-width:0; }
+.seo-audit-search input { min-width:0; }
 .seo-audit-results { display:grid;gap:10px; }
 .seo-audit-check { border:1px solid var(--admin-border,#e0e5ec);border-radius:9px;padding:13px 15px;min-width:0; }
 .seo-audit-check-head { display:flex;align-items:flex-start;justify-content:space-between;gap:10px; }
@@ -4330,7 +4332,7 @@ dialog.admin-post-import-dialog::backdrop {
   .seo-audit-count { padding:8px 3px; }
   .seo-audit-count strong { font-size:20px; }
   .seo-audit-tabs,.seo-audit-search { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;gap:6px; }
-  .seo-audit-tabs button,.seo-audit-search input,.seo-audit-search select { width:100%;min-width:0;box-sizing:border-box; }
+  .seo-audit-tabs button,.seo-audit-search > * { width:100%;min-width:0;box-sizing:border-box; }
   .seo-audit-check { padding:10px; }
   .seo-audit-check-head>div { min-width:0;overflow-wrap:anywhere; }
   .seo-audit-post-meta { flex-wrap:wrap; }

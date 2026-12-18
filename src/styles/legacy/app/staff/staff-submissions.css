@@ -130,13 +130,13 @@
 
 /* Keep title, status and actions on one line when the panel has room. */
 .staff-my-submissions .admin-post-panel {container-type:inline-size;}
-@container (min-width: 1200px) {
- .staff-my-submissions .submission-toolbar {grid-template-columns:minmax(135px,auto) minmax(210px,225px) minmax(0,1fr) auto;align-items:center;gap:10px;}
+@container (min-width: 1400px) {
+ .staff-my-submissions .submission-toolbar {grid-template-columns:minmax(0,1fr) minmax(210px,225px) max-content minmax(0,1fr);align-items:center;gap:10px;}
  .staff-my-submissions .submission-toolbar-heading {grid-column:auto;min-width:0;}
  .staff-my-submissions .submission-toolbar-heading h2 {font-size:14px;}
  .staff-my-submissions .submission-filters {min-width:0;}
  .staff-my-submissions .submission-shortcuts,.staff-my-submissions .submission-create-actions {flex-wrap:nowrap;}
- .staff-my-submissions .submission-create-actions {grid-column:auto;}
+ .staff-my-submissions .submission-create-actions {grid-column:auto;justify-content:flex-end;}
  .staff-my-submissions :is(.submission-shortcuts,.submission-create-actions) button {white-space:nowrap;padding-inline:10px;}
 }
 
@@ -157,7 +157,7 @@
 }
 
 /* Preserve the SDK chevron's reserved space and center the selected label. */
-.staff-my-submissions .submission-filters .shivanya-select {appearance:none;height:40px;min-height:40px;padding:0 32px 0 32px;text-align:center;text-align-last:center;line-height:normal;font-size:12px;white-space:nowrap;text-overflow:ellipsis;}
+.staff-my-submissions .submission-filters .shivanya-select {appearance:none;height:40px;min-height:40px;padding:0 32px 0 12px;text-align:start;text-align-last:start;line-height:normal;font-size:12px;white-space:nowrap;text-overflow:ellipsis;}
 .staff-my-submissions .submission-filters .shivanya-select option {text-align:start;}
 .staff-my-submissions .submission-filters .shivanya-select-arrow {right:12px;pointer-events:none;}
 @media(max-width:620px){.staff-my-submissions .submission-filters .shivanya-select {height:36px;min-height:36px;font-size:11px;}}

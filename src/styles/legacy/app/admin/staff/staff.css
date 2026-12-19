@@ -131,3 +131,14 @@
 @media(max-width:380px){.staff-admin .staff-tabs button { gap:4px; padding-inline:4px; }}
 
 .staff-manage-page .staff-editor-fieldset{display:grid;gap:16px;min-width:0}.staff-manage-inner{padding:20px;display:grid;gap:14px}.staff-manage-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.staff-manage-feature{border:1px solid var(--border,#dce1e7);border-radius:10px;padding:14px;display:grid;gap:10px}.staff-manage-feature .staff-grant-grid{grid-template-columns:1fr}.staff-manage-description{display:block;font-weight:400;margin-top:4px;opacity:.8}.staff-manage-summary{display:flex;justify-content:space-between;gap:12px;padding:10px;border-bottom:1px solid var(--border,#dce1e7)}@media(max-width:700px){.staff-manage-grid{grid-template-columns:1fr}.staff-manage-inner{padding:12px}}
+
+/* Clearly distinguish unavailable actions on the staff management page. */
+.staff-manage-page button.admin-primary-button:disabled,
+.staff-manage-page button.admin-primary-button:disabled:hover,
+.staff-manage-page button.admin-primary-button:disabled:active {
+  opacity: .45;
+  cursor: not-allowed;
+  box-shadow: none;
+  transform: none;
+  filter: none;
+}

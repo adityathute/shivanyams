@@ -142,3 +142,24 @@
   transform: none;
   filter: none;
 }
+
+/* Compact profile and native, keyboard-accessible switches; scoped to Manage Staff. */
+.staff-admin .staff-manage-profile .admin-panel-heading{padding:12px 16px}
+.staff-manage-identity{display:flex;align-items:center;gap:10px;min-width:0}
+.staff-manage-avatar{display:grid;place-items:center;width:40px;height:40px;flex:none;border-radius:50%;background:#edf2ff;color:#2563eb;font-weight:700;font-size:14px}
+.staff-manage-identity h2,.staff-manage-identity p{margin:0}
+.staff-admin .staff-manage-profile-controls{padding:12px 16px;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:end;gap:10px 16px}
+.staff-admin .staff-manage-profile-controls .staff-role-field{margin:0;grid-column:1;grid-row:1}
+.staff-admin .staff-manage-profile-controls .staff-active-option{grid-column:2;grid-row:1;min-height:40px;box-sizing:border-box}
+.staff-manage-profile-controls .staff-access-note{grid-column:1/-1;margin:0}
+.staff-admin .staff-manage-page input.staff-modern-switch{appearance:none;-webkit-appearance:none;position:relative;display:inline-block;flex:0 0 36px;width:36px;height:21px;margin:0 0 0 auto;order:2;border:1px solid transparent;border-radius:999px;background:#cbd5e1;cursor:pointer;transition:background .15s ease;box-shadow:none}
+.staff-admin .staff-manage-page input.staff-modern-switch::before{content:"";position:absolute;top:2px;left:2px;width:15px;height:15px;border-radius:50%;background:#fff;box-shadow:0 1px 2px #0002;transition:transform .15s ease}
+.staff-admin .staff-manage-page input.staff-modern-switch:checked{background:#0860e8}
+.staff-admin .staff-manage-page input.staff-modern-switch:checked::before{transform:translateX(15px)}
+.staff-admin .staff-manage-page input.staff-modern-switch:focus-visible{outline:2px solid #2563eb;outline-offset:3px}
+.staff-admin .staff-manage-page input.staff-modern-switch:disabled{opacity:.45;cursor:not-allowed}
+.staff-admin .staff-manage-page .staff-grant-grid label:has(.staff-modern-switch:checked){background:transparent;border-color:#e1e8f2}
+.staff-admin .staff-manage-page .staff-grant-grid label{justify-content:space-between}
+.staff-admin .staff-manage-page .staff-manage-feature .staff-grant-grid{grid-template-columns:minmax(0,1fr)}
+@media(max-width:700px){.staff-admin .staff-manage-profile-controls{grid-template-columns:minmax(0,1fr);padding:12px}.staff-admin .staff-manage-profile-controls .staff-active-option{grid-column:1;grid-row:2}}
+@media(prefers-reduced-motion:reduce){.staff-admin .staff-manage-page input.staff-modern-switch,.staff-admin .staff-manage-page input.staff-modern-switch::before{transition:none}}

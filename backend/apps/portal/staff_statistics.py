@@ -7,6 +7,7 @@ from zoneinfo import ZoneInfo
 from django.db.models import (
     Avg,
     Count,
+    Min,
     DurationField,
     ExpressionWrapper,
     F,
@@ -315,7 +316,31 @@ class StaffWebsiteStatistics(PrivateStaffView):
             activity = measured_activity(start, end, PortalActivity.objects.filter(path__in=public_paths))
             # Explicit allowlist: never expose activity paths, tool keys or identities.
             activity = {key: activity[key] for key in ("measured_page_visits", "measured_sessions", "foreground_seconds", "average_engagement_seconds", "average_observed_session_seconds", "ended_sample_sessions", "short_single_page_percent", "scroll_samples", "average_scroll_percent", "definition", "tool_runs", "guide_samples", "guide_completion_confirmations", "video_samples", "youtube_samples", "scheme_external_clicks")}
-            advanced = {"windows": windows, "activity": activity,
+            today = end.astimezone(REPORT_TZ).replace(hour=0, minute=0, second=0, microsecond=0)
+            cohort_start = today - timedelta(days=60)
+            first_seen = dict(recent.order_by().values("visitor_id").annotate(first=Min("viewed_at")).filter(first__gte=cohort_start, first__lt=today).values_list("visitor_id", "first"))
+            cohorts = {key: stamp.astimezone(REPORT_TZ).date() for key, stamp in first_seen.items()}
+            offsets = (1, 7, 30)
+            returned = {offset: set() for offset in offsets}
+            for key, day in recent.filter(viewed_at__gte=cohort_start, viewed_at__lt=today).annotate(day=TruncDate("viewed_at", tzinfo=REPORT_TZ)).order_by().values_list("visitor_id", "day").distinct().iterator(chunk_size=2000):
+                if key in cohorts:
+                    offset = (day - cohorts[key]).days
+                    if offset in returned:
+                        returned[offset].add(key)
+            retention = []
+            for offset in offsets:
+                eligible = sum(day + timedelta(days=offset) < today.date() for day in cohorts.values())
+                retention.append({"day": offset, "eligible": eligible, "returned": len(returned[offset]), "percentage": round(100 * len(returned[offset]) / eligible, 2) if eligible else None})
+            baseline_start = today - timedelta(days=8)
+            daily = dict(recent.filter(viewed_at__gte=baseline_start, viewed_at__lt=today).annotate(day=TruncDate("viewed_at", tzinfo=REPORT_TZ)).order_by().values("day").annotate(total=Count("pk")).values_list("day", "total"))
+            baseline = sorted(daily.get((baseline_start + timedelta(days=i)).date(), 0) for i in range(7))[3]
+            yesterday = daily.get((today - timedelta(days=1)).date(), 0)
+            alert = "Traffic spike" if baseline >= 10 and yesterday >= baseline * 3 else "Traffic drop" if baseline >= 10 and yesterday <= baseline * 0.25 else "No threshold alert"
+            advanced = {"windows": windows, "activity": activity, "retention": retention,
+                        "anonymous_visitors": views.filter(auth_user_id="").aggregate(total=Count("visitor_id", distinct=True))["total"],
+                        "quality": {"geolocated_views": geo["located_views"], "unknown_location_views": geo["unknown_views"], "recorded_views": traffic["views"]},
+                        "anomaly": {"baseline": baseline, "yesterday": yesterday, "alert": alert},
+                        "registered_users": None, "new_registrations": None, "newsletter_subscribers": None,
                         "registered_visitors": views.exclude(auth_user_id__isnull=True).exclude(auth_user_id="").aggregate(total=Count("auth_user_id", distinct=True))["total"],
                         "recent_visitors": recent.filter(viewed_at__gte=end-timedelta(minutes=5)).aggregate(total=Count("visitor_id", distinct=True))["total"]}
         return Response({

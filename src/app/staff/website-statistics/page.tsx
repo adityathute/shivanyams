@@ -16,7 +16,8 @@ import { AudienceStatistics } from "../../admin/statistics/AudienceStatistics";
 import { AdminBarChart } from "../../../components/admin/AdminBarChart";
 
 type Distribution<K extends string> = (Record<K,string>&{views:number})[];
-type Report = { start: string | null; end: string; views: number; visitor_identities: number; published_posts: number; categories: { category__slug: string; total: number }[]; timeline:{granularity:"day"|"month";rows:{bucket:string;views:number}[]}; category_views:Distribution<"post__category__slug">; most_viewed_posts:{post_id:number;post__title_en:string;post__category__slug:string;views:number}[]; devices:Distribution<"device">;browsers:Distribution<"browser">;languages:Distribution<"language">;operating_systems:Distribution<"operating_system">;sources:Distribution<"source">;geography:{available:boolean;countries:Distribution<"country">;regions:Distribution<"region">} };
+type Standard = { previous:{views:number;visitor_identities:number}|null; engagement:Record<string,number>; category_engagement:Record<string,Record<string,number>>; popular_pages:Distribution<"path">; detailed_sources:Distribution<"source"> };
+type Report = { statistics_level?:number; standard?:Standard; start: string | null; end: string; views: number; visitor_identities: number; published_posts: number; categories: { category__slug: string; total: number }[]; timeline:{granularity:"day"|"month";rows:{bucket:string;views:number}[]}; category_views:Distribution<"post__category__slug">; most_viewed_posts:{post_id:number;post__title_en:string;post__category__slug:string;views:number}[]; devices:Distribution<"device">;browsers:Distribution<"browser">;languages:Distribution<"language">;operating_systems:Distribution<"operating_system">;sources:Distribution<"source">;geography:{available:boolean;countries:Distribution<"country">;regions:Distribution<"region">} };
 const periods = [{ value: "today", label: "Today" }, { value: "week", label: "This week" }, { value: "month", label: "This month" }, { value: "year", label: "This year" }, { value: "all", label: "All time" }];
 
 export default function WebsiteStatisticsPage() {
@@ -64,12 +65,13 @@ function WebsiteStatistics() {
         {[["Recorded website views",report.views,"Selected reporting period"],["Recorded visitor identities",report.visitor_identities,"Distinct recorded identifiers, not people"],["Currently published posts",report.published_posts,"Current public content"]].map(([label,value,note])=><article key={label} className={"statistics-metric statistics-metric-"+(label==="Currently published posts"?"posts":label==="Recorded visitor identities"?"users":"website")}><div className="statistics-metric-body"><span className="statistics-card-label">{label}</span><strong className="statistics-card-value">{value.toLocaleString("en-IN")}</strong><small className="statistics-card-note">{note}</small></div></article>)}
       </StatisticsCardGrid>
       <TrafficHistory key={period} report={report}/>
+      {(report.statistics_level??0)>=2&&report.standard&&<StandardAnalytics report={report} data={report.standard}/>}
       <h2>Content Statistics</h2>
       <div className="statistics-chart-grid staff-website-charts">
         <AggregateChart title="Published posts by category" note="Current public content, independent of reporting period." rows={report.categories.map(row=>({id:row.category__slug,label:row.category__slug.replaceAll("-"," "),value:row.total}))}/>
         <AggregateChart title="Post views by category" note="Recorded post views for currently public posts during the period." rows={report.category_views.map(row=>({id:row.post__category__slug,label:row.post__category__slug.replaceAll("-"," "),value:row.views}))}/>
       </div>
-      <section className="admin-stat-card"><div className="admin-panel-heading"><div><h2>Most viewed posts</h2><p>Top 10 currently public posts by recorded views.</p></div></div>{report.most_viewed_posts.length?<div className="statistics-table-scroll" role="region" aria-label="Most viewed posts" tabIndex={0}><table className="statistics-table staff-website-ranking"><thead><tr><th>Post</th><th>Category</th><th>Views</th></tr></thead><tbody>{report.most_viewed_posts.map(row=><tr key={row.post_id}><td>{row.post__title_en}</td><td><StaffCategoryBadge category={row.post__category__slug}/></td><td>{row.views.toLocaleString("en-IN")}</td></tr>)}</tbody></table></div>:<div className="admin-empty">No recorded post views.</div>}</section>
+      <PostRanking key={period} report={report}/>
       <AudienceStatistics dashboard={report}/>
       <div className="statistics-chart-grid staff-website-charts">
         <AggregateChart title="Operating systems" rows={report.operating_systems.map(row=>({id:row.operating_system,label:row.operating_system||"Unknown",value:row.views}))}/>
@@ -96,4 +98,30 @@ function TrafficHistory({report}:{report:Report}){
   const end=rows.length-current*14;
   const visible=rows.slice(Math.max(0,end-14),end).map(row=>({id:row.bucket,label:row.bucket.slice(0,report.timeline.granularity==="month"?7:10),value:row.views}));
   return <section className="admin-stat-card"><div className="admin-panel-heading"><div><h2>Website Traffic</h2><p>{report.timeline.granularity==="month"?"Monthly":"Daily"} recorded website views · IST</p></div></div><div className="statistics-chart-body">{visible.length?<AdminBarChart data={visible} direction="horizontal" showValues animate={false} aria-label="Website traffic"/>:<p className="admin-statistics-note">No recorded traffic.</p>}{pages>1&&<div className="admin-top-actions"><button type="button" className="admin-secondary-button" disabled={current>=pages-1} onClick={()=>setPage(current+1)}><ChevronLeftIcon size={14}/>Older</button><small>{current+1} / {pages}</small><button type="button" className="admin-secondary-button" disabled={current===0} onClick={()=>setPage(current-1)}>Newer<ChevronRightIcon size={14}/></button></div>}</div></section>;
+}
+
+function PostRanking({report}:{report:Report}){
+  const extended=(report.statistics_level??0)>=2&&!!report.standard;
+  const [search,setSearch]=useState("");
+  const [sort,setSort]=useState("views");
+  const [page,setPage]=useState(1);
+  const rows=report.most_viewed_posts.filter(row=>!extended||row.post__title_en.toLowerCase().includes(search.toLowerCase())).sort((a,b)=>extended&&sort==="title"?a.post__title_en.localeCompare(b.post__title_en):b.views-a.views);
+  const pages=Math.max(1,Math.ceil(rows.length/10));
+  const current=extended?Math.min(page,pages):1;
+  return <section className="admin-stat-card"><div className="admin-panel-heading"><div><h2>Most viewed posts</h2><p>Top {extended?50:10} currently public posts by recorded views.</p></div></div>
+    {extended&&<div className="statistics-record-filters"><label><span>Search posts</span><input value={search} onChange={e=>{setSearch(e.target.value);setPage(1);}}/></label><Select aria-label="Sort posts" value={sort} options={[{value:"views",label:"Most viewed"},{value:"title",label:"Title A–Z"}]} onChange={e=>{setSort(e.target.value);setPage(1);}}/></div>}
+    <div className="statistics-table-scroll" role="region" aria-label="Most viewed posts" tabIndex={0}><table className="statistics-table"><thead><tr><th>Post</th><th>Category</th><th>Views</th></tr></thead><tbody>{rows.slice((current-1)*10,current*10).map(row=><tr key={row.post_id}><td>{row.post__title_en}</td><td><StaffCategoryBadge category={row.post__category__slug}/></td><td>{row.views.toLocaleString("en-IN")}</td></tr>)}{!rows.length&&<tr><td colSpan={3}>No matching posts.</td></tr>}</tbody></table></div>
+    {extended&&<div className="statistics-pagination"><span>Page {current} of {pages}</span><div><button type="button" className="admin-secondary-button" disabled={current<=1} onClick={()=>setPage(current-1)}>Previous</button><button type="button" className="admin-secondary-button" disabled={current>=pages} onClick={()=>setPage(current+1)}>Next</button></div></div>}</section>;
+}
+function StandardAnalytics({report,data}:{report:Report;data:Standard}){
+  const growth=(value:number,previous:number|undefined)=>previous?((value-previous)*100/previous).toFixed(1)+"% vs preceding equal-duration period":"No comparable previous period";
+  const cards:[string,number,string][]=[["Website views",report.views,growth(report.views,data.previous?.views)],["Visitor identities",report.visitor_identities,growth(report.visitor_identities,data.previous?.visitor_identities)],...Object.entries(data.engagement).map(([key,value]):[string,number,string]=>[key,value,"Retained records created in selected period"])];
+  function exportReport(){
+    const rows=[["Metric","Value"],["Start",report.start??"All history"],["End",report.end],...cards.map(([label,value])=>[label,String(value)]),...data.detailed_sources.map(row=>["Source: "+row.source,String(row.views)]),...data.popular_pages.map(row=>["Page: "+row.path,String(row.views)]),...Object.entries(data.category_engagement).flatMap(([category,values])=>Object.entries(values).map(([metric,value])=>[category+" "+metric,String(value)]))];
+    const csv=rows.map(row=>row.map(value=>'"'+value.replaceAll('"','""')+'"').join(",")).join("\r\n");
+    const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));const link=document.createElement("a");link.href=url;link.download="website-statistics.csv";link.click();URL.revokeObjectURL(url);
+  }
+  return <><h2>Standard Analytics</h2><StatisticsCardGrid className="statistics-metric-grid" label="Period comparison and engagement">{cards.map(([label,value,note])=><article key={label} className="statistics-metric statistics-metric-content"><div className="statistics-metric-body"><span className="statistics-card-label">{label}</span><strong className="statistics-card-value">{value.toLocaleString("en-IN")}</strong><small className="statistics-card-note">{note}</small></div></article>)}</StatisticsCardGrid>
+  <div className="statistics-chart-grid"><AggregateChart title="Detailed referral sources" rows={data.detailed_sources.map(row=>({id:row.source,label:row.source,value:row.views}))}/><AggregateChart title="Popular public pages" rows={data.popular_pages.slice(0,10).map(row=>({id:row.path,label:row.path,value:row.views}))}/></div>
+  <section className="admin-stat-card"><div className="admin-panel-heading"><h2>Category engagement</h2><button type="button" className="admin-secondary-button" onClick={exportReport}>Export CSV</button></div><div className="statistics-table-scroll"><table className="statistics-table"><thead><tr><th>Category</th>{Object.keys(data.engagement).map(key=><th key={key}>{key}</th>)}</tr></thead><tbody>{Object.entries(data.category_engagement).map(([category,values])=><tr key={category}><td>{category}</td>{Object.keys(data.engagement).map(key=><td key={key}>{values[key]??0}</td>)}</tr>)}</tbody></table></div></section></>;
 }

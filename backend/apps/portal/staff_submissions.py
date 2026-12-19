@@ -220,6 +220,7 @@ def row(item, detail=False, names=None, targets=None, allow_comparison=False):
 
 
 def listing(request, queryset, *, admin=False):
+    queryset = queryset.exclude(events__action="discard")
     page = page_number(request.query_params.get("page", "1"))
     state = request.query_params.get("status", "all")
     if state not in ("all", "outdated", *STATUSES):

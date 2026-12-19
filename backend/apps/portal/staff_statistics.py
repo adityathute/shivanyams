@@ -134,8 +134,10 @@ def report(request, queryset, *, admin, identity=None):
     start, end = period_bounds(period, timezone.now())
     page = page_number(request.query_params.get("page", "1"))
     bounds = date_filter(start, end)
-    cohort = queryset.filter(bounds)
+    # Preserve historical audit activity, but exclude discarded drafts from inventory and status totals.
     events = StaffSubmissionEvent.objects.filter(submission_id__in=queryset.values("pk"))
+    queryset = queryset.exclude(events__action="discard")
+    cohort = queryset.filter(bounds)
     period_events = events.filter(bounds)
     totals = cohort.aggregate(
         created=Count("pk"),

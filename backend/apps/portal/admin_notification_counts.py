@@ -37,7 +37,7 @@ class AdminNotificationCounts(PrivateStaffView):
             "reports": PostReport.objects.filter(status=PostReport.Status.OPEN).count() + CommentReport.objects.filter(status=CommentReport.Status.OPEN).count(),
             "content": ContentNotification.objects.filter(status=ContentNotification.Status.PENDING).count(),
             "seo": PostSeoCorrection.objects.filter(status="pending_review").count(),
-            "staff": StaffSubmission.objects.filter(status="pending_review").count(),
+            "staff": StaffSubmission.objects.filter(status="pending_review").exclude(events__action="discard").count(),
             "achievements": unread.count(),
             "achievement_website": unread.filter(scope="website").count(),
             "achievement_team": unread.filter(scope="team").count(),

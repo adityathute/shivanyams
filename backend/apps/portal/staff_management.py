@@ -103,7 +103,7 @@ class AdminStaffRegistry(PrivateAdminView):
                 published=Count("pk", filter=Q(status=Post.Status.PUBLISHED)),
                 returned=Count("pk", filter=Q(status=Post.Status.CHANGES_REQUESTED)),
             ),
-            "submission_counts": dict(StaffSubmission.objects.order_by().values("status")
+            "submission_counts": dict(StaffSubmission.objects.exclude(events__action="discard").order_by().values("status")
                                       .annotate(total=Count("pk")).values_list("status", "total")),
             "page": page, "page_size": PAGE_SIZE,
             "rows": [{**staff_row(row), "created_posts": counts.get(row.auth_user_id, 0)} for row in rows],

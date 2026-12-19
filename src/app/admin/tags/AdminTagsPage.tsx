@@ -29,10 +29,12 @@ type TagRow = { name: string; count: number };
 type TagSort = "popular" | "least" | "az" | "za";
 
 
-export default function AdminTagsPage() {
+export default function AdminTagsPage({ staff = false }: { staff?: boolean }) {
   const router = useRouter();
   const { user, loading } = useAuth();
-  const isAdmin = user?.roles?.includes("admin") === true;
+  const isAdmin = staff ? !!user : user?.roles?.includes("admin") === true;
+  const endpoint = `${API_URL}/${staff ? "staff" : "admin"}/tags/`;
+  const [readOnly, setReadOnly] = useState(staff);
   const [tags, setTags] = useState<TagRow[]>([]);
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState<TagSort>("popular");
@@ -48,17 +50,18 @@ export default function AdminTagsPage() {
 
   const loadTagsData = useCallback(async () => {
     try {
-      const response = await adminFetch(`${API_URL}/admin/tags/`, { cache: "no-store" });
+      const response = await adminFetch(endpoint, { cache: "no-store" });
       const payload = await response.json().catch(() => []);
       if (!response.ok) throw new Error(payload.detail || `Unable to load tags (${response.status}).`);
-      setTags(Array.isArray(payload) ? payload : []);
+      setTags(Array.isArray(payload) ? payload : (Array.isArray(payload.tags) ? payload.tags : []));
+      setReadOnly(staff && payload.read_only !== false);
       setAnimationKey((value) => value + 1);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Unable to load tags.");
     } finally {
       setLoadingTags(false);
     }
-  }, []);
+  }, [endpoint, staff]);
 
   useEffect(() => {
     if (!loading && !isAdmin) router.replace("/");
@@ -139,7 +142,7 @@ export default function AdminTagsPage() {
     setBusyTag(editingTag.name);
     setError("");
     try {
-      const response = await adminFetch(`${API_URL}/admin/tags/`, {
+      const response = await adminFetch(endpoint, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ old_name: editingTag.name, new_name: nextName }),
@@ -161,7 +164,7 @@ export default function AdminTagsPage() {
     setBusyTag(name);
     setError("");
     try {
-      const response = await adminFetch(`${API_URL}/admin/tags/`, {
+      const response = await adminFetch(endpoint, {
         method: "DELETE",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ name }),
@@ -190,9 +193,9 @@ export default function AdminTagsPage() {
             <p>Rename or delete tags used across jobs, schemes, articles and other content.</p>
           </div>
           <div className="admin-top-actions admin-tags-header-actions">
-            <Link href="/admin" className="admin-secondary-button">
+            <Link href={staff ? "/staff" : "/admin"} className="admin-secondary-button">
               <ArrowLeftIcon size={16} />
-              <span>Back to dashboard</span>
+              <span>{staff ? "Manage Site" : "Back to dashboard"}</span>
             </Link>
             <button type="button" className="admin-secondary-button" onClick={() => void loadTags()} disabled={loadingTags}>
               <RefreshIcon size={16} />
@@ -205,7 +208,7 @@ export default function AdminTagsPage() {
           <div className="admin-panel-heading admin-tags-panel-heading">
             <div>
               <h2><TagIcon size={18} /> All tags</h2>
-              <p>Changes apply to every post using the tag.</p>
+              <p>{staff ? "Changes apply only to permitted published posts." : "Changes apply to every post using the tag."}</p>
             </div>
             <div className="admin-tags-total" aria-label={`${tags.length} total tags`}>
               <strong><AnimatedNumber value={tags.length} replayKey={animationKey} /></strong>
@@ -247,7 +250,7 @@ export default function AdminTagsPage() {
                   <tr>
                     <th scope="col">Tag</th>
                     <th scope="col">Posts</th>
-                    <th>Actions</th>
+                    {!readOnly && <th>Actions</th>}
                   </tr>
                 </thead>
                 <tbody>
@@ -259,12 +262,12 @@ export default function AdminTagsPage() {
                           <Link href={`/tags/${slug}`} target="_blank" className="admin-tag-name">{tag.name}</Link>
                         </td>
                         <td>{formatCompactNumber(tag.count)}</td>
-                        <td>
+                        {!readOnly && <td>
                           <div className="admin-tag-actions">
                             <button type="button" disabled={busyTag !== null} onClick={() => openEdit(tag)}>Edit</button>
                             <button type="button" className="danger" disabled={busyTag !== null} onClick={() => setDeleteTarget(tag.name)}>Delete</button>
                           </div>
-                        </td>
+                        </td>}
                       </tr>
                     );
                   })}
@@ -321,7 +324,7 @@ export default function AdminTagsPage() {
             }}
             placeholder="Enter tag name"
           />
-          <small>Changing this name updates the tag on all posts that use it.</small>
+          <small>{staff ? "Changing this name updates permitted published posts only." : "Changing this name updates the tag on all posts that use it."}</small>
         </div>
       </Modal>
 
@@ -330,7 +333,7 @@ export default function AdminTagsPage() {
         title="Delete tag?"
         message={
           <div>
-            {deleteTarget ? `Delete “${deleteTarget}” from every post that uses it? This action cannot be undone.` : ""}
+            {deleteTarget ? `Delete “${deleteTarget}” from ${staff ? "permitted published posts" : "every post that uses it"}? This action cannot be undone.` : ""}
             {error ? <p className="admin-tags-dialog-error" role="alert">{error}</p> : null}
           </div>
         }

@@ -1,6 +1,7 @@
 "use client";
 import {useEffect,useState} from "react";
 import Link from "next/link";
+import AdminTagsPage from "../../../admin/tags/AdminTagsPage";
 import { ArrowLeftIcon, RefreshIcon, EditIcon } from "shivanya-ui";
 import {useParams} from "next/navigation";
 import {authenticatedFetch} from "../../../../lib/authenticated-fetch";
@@ -9,6 +10,10 @@ import {AdminLoadingSkeleton} from "../../../../components/admin/AdminLoadingSke
 import "../../../../styles/legacy/app/admin/admin.css";
 type Data={rows:{id:string|number;title:string;status:string;detail?:string}[];total:number;page_size:number;read_only:boolean};
 export default function Page(){
+ const params=useParams<{feature:string}>();
+ return params.feature==="tags" ? <AdminTagsPage staff /> : <FeatureQueue key={params.feature}/>;
+}
+function FeatureQueue(){
  const params=useParams<{feature:string}>();
  const feature=params.feature;
  const [page,setPage]=useState(1);

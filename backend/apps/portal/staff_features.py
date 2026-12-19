@@ -176,3 +176,61 @@ class StaffFeatureQueue(PrivateStaffView):
             after = {"status": item.status}
         StaffFeatureAudit.objects.create(actor_auth_id=member.auth_user_id, feature=feature, target=key, before=before, after=after)
         return Response({"ok": True})
+
+
+class StaffTags(PrivateStaffView):
+    """Tag operations affect only permitted published posts."""
+    def scope(self, request, write=False):
+        member, grants, categories = access(request)
+        can_write = "tags.manage.delegated" in grants
+        if not can_write and (write or "tags.view" not in grants):
+            raise PermissionDenied("Tag permission required.")
+        return member, can_write, Post.objects.filter(
+            public_post_filter(), category__is_active=True, category__slug__in=categories)
+
+    def listing(self, posts):
+        counts = {}
+        for keywords in posts.values_list("meta_keywords", flat=True).iterator():
+            for tag in set(t for t in keywords if isinstance(t, str) and t.strip()) if isinstance(keywords, list) else ():
+                counts[tag] = counts.get(tag, 0) + 1
+        return [{"name": name, "count": count} for name, count in sorted(counts.items())]
+
+    def get(self, request):
+        _, can_write, posts = self.scope(request)
+        return Response({"tags": self.listing(posts), "read_only": not can_write})
+
+    @transaction.atomic
+    def change(self, request, delete=False):
+        member, _, posts = self.scope(request, write=True)
+        data = request.data
+        if not isinstance(data, dict) or set(data) != ({"name"} if delete else {"old_name", "new_name"}):
+            raise ValidationError("Invalid tag action.")
+        old = data["name" if delete else "old_name"]
+        new = None if delete else data["new_name"]
+        if not isinstance(old, str) or not old.strip() or (not delete and (
+                not isinstance(new, str) or not new.strip() or len(new.strip()) > 100)):
+            raise ValidationError("Invalid tag name.")
+        if new is not None:
+            new = new.strip()
+        for item in posts.filter(meta_keywords__contains=[old]).select_for_update().order_by("pk"):
+            if pending_version(item):
+                raise ValidationError("Resolve pending content revision first.")
+            before = list(item.meta_keywords)
+            after = list(dict.fromkeys(new if tag == old else tag for tag in before if not (delete and tag == old)))
+            if before == after:
+                continue
+            previous = google_snapshot(item)
+            item.meta_keywords = after
+            item.save(update_fields=["meta_keywords", "updated_at"])
+            queue_indexnow(item)
+            queue_google_indexing(item, previous)
+            StaffFeatureAudit.objects.create(actor_auth_id=member.auth_user_id, feature="tags",
+                                             target=str(item.pk), before={"keywords": before},
+                                             after={"keywords": after})
+        return Response({"tags": self.listing(posts)})
+
+    def patch(self, request):
+        return self.change(request)
+
+    def delete(self, request):
+        return self.change(request, delete=True)

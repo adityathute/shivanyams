@@ -157,10 +157,10 @@ export function ImportPostButton({ target, initialCategory = "jobs", disabled = 
     setErrorMatches([]);
     try {
       if(action==="kit"){
-        const response=await adminFetch(API_URL+(staff?"/staff/contract/":"/admin/post-transfer/contract/")+encodeURIComponent(selectedCategory)+"/?download=zip");
+        const response=await adminFetch(API_URL+(staff?"/staff/contract/":"/admin/post-transfer/contract/")+"all/?download=zip");
         if(!response.ok)throw new Error("Unable to download import kit.");
         const url=URL.createObjectURL(await response.blob());
-        const anchor=document.createElement("a");anchor.href=url;anchor.download="shivanyams-"+selectedCategory+"-import-kit.zip";anchor.click();window.setTimeout(()=>URL.revokeObjectURL(url),1000);
+        const anchor=document.createElement("a");anchor.href=url;anchor.download="shivanyams-universal-import-kit.zip";anchor.click();window.setTimeout(()=>URL.revokeObjectURL(url),1000);
         return;
       }
       if(staff){
@@ -271,7 +271,7 @@ export function ImportPostButton({ target, initialCategory = "jobs", disabled = 
           onChange={event => { setCategory(event.target.value); setValidated(null); setRaw(""); setError(""); setErrorMatches([]); setConfirmed(false); }} />
         </div>
         <section className="post-import-resources" aria-label="AI resources">
-          <div className="post-import-kit-copy"><h3>Prepare your JSON file</h3><p>Template, schema and AI instructions. Extract the ZIP to use with your AI assistant.</p></div>
+          <div className="post-import-kit-copy"><h3>Prepare your JSON file</h3><p>All eight category schemas, templates and AI instructions. Upload this ZIP and your latest authorized published-post export ZIP to your AI assistant for duplicate checks and related posts.</p></div>
           <Button type="button" variant="outline" className="post-import-kit-button" disabled={busy} loading={pendingAction==="kit"} startIcon={<DownloadIcon size={16}/>} onClick={()=>void run("kit")}>Download ZIP</Button>
         </section>
         <section className="post-import-upload" aria-label="Upload JSON">

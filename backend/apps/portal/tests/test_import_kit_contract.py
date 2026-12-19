@@ -28,11 +28,22 @@ class ImportKitContractTests(APITestCase):
                 response = self.client.get(reverse("post-transfer-contract", args=[kind]), {"download": "zip"})
                 self.assertEqual(response.status_code, 200)
                 with ZipFile(BytesIO(response.content)) as archive:
-                    self.assertEqual(json.loads(archive.read("json-schema.json")), schema)
-                    self.assertEqual(json.loads(archive.read("category-template.json")), template(kind))
-                    self.assertEqual(archive.read("AI-INSTRUCTIONS.md").decode(), import_instructions(kind))
+                    self.assertEqual(json.loads(archive.read(f"{kind}/json-schema.json")), schema)
+                    self.assertEqual(json.loads(archive.read(f"{kind}/category-template.json")), template(kind))
+                    self.assertEqual(archive.read(f"{kind}/AI-INSTRUCTIONS.md").decode(), import_instructions(kind))
                 inspect_value({"schema_version": "1.0", "category": kind, "post": {"title_en": "Example", "slug": "example"}}, schema)
 
+
+    def test_universal_kit_contains_every_category(self):
+        self.client.force_authenticate(user=ExternalAuthUser("admin", {"roles": ["admin"]}))
+        response = self.client.get(reverse("post-transfer-contract", args=["all"]), {"download": "zip"})
+        self.assertEqual(response.status_code, 200)
+        with ZipFile(BytesIO(response.content)) as archive:
+            self.assertEqual(set(json.loads(archive.read("FIELD-REFERENCE.json"))), set(CATEGORIES))
+            for kind in CATEGORIES:
+                self.assertEqual(json.loads(archive.read(f"{kind}/json-schema.json")), contract(kind))
+                self.assertEqual(json.loads(archive.read(f"{kind}/category-template.json")), template(kind))
+                self.assertIn(f"{kind}/AI-INSTRUCTIONS.md", archive.namelist())
 
     def test_starter_templates_validate_without_creating_posts(self):
         self.client.force_authenticate(user=ExternalAuthUser("admin", {"roles": ["admin"]}))

@@ -423,7 +423,7 @@ class StaffEditorSlugAvailability(PrivateStaffView):
 class StaffPostContract(PrivateStaffView):
     def get(self, request, kind):
         _, grants, categories = access(request)
-        if kind not in categories or not any(value in grants for value in (
+        if (kind not in categories and not (kind == "all" and categories and request.query_params.get("download") == "zip")) or not any(value in grants for value in (
             "posts.create", "posts.import", "posts.edit_own", "posts.edit_others",
         )):
             raise PermissionDenied("Editor permission is required.")

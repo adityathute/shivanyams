@@ -406,19 +406,36 @@ def import_instructions(kind):
     )
 
 
+def universal_instructions():
+    return """# ShivanyaMS universal AI content kit
+
+Upload this entire resource ZIP and the latest authorized export ZIP of all active published posts across all eight categories to your AI assistant. Include official notices, PDFs, corrigenda and any publishing tracker. If the full published export is missing, ask the operator to supply it before claiming comprehensive duplicate or relationship checks. Staff must use only authorized exports; never share private drafts, account data or audit records.
+
+Read the category-specific AI-INSTRUCTIONS.md, json-schema.json and category-template.json in the appropriate category folder. The schema is generated from the current writable serializers; templates are minimal starters, not factual examples. FIELD-REFERENCE.json enumerates the category contracts including optional nested fields. Review every relevant field, including types, nullability, enum choices, limits, translations, SEO, dates, documents, links and category details. Do not populate irrelevant fields or fabricate values merely to fill a template. Server semantic validation remains authoritative.
+
+## Research and relationships
+Inventory all supplied published posts by category and exact slug, authority, advertisement number, examination name, year and stage. Verify official sources and amendments. Decide NEW, UPDATE, UNCHANGED or NEEDS REVIEW. For updates start with the exported original and preserve unaffected fields and relationships. Never create duplicates across batches.
+For an examination, find its matching existing recruitment or examination notice; for an admit card or result, find the matching recruitment/examination and other relevant stages. Match the authority, advertisement number, year and stage, not just similar titles. Use only verified active published targets with exact category and slug, the schema's relation_type and integer sort_order. Preserve valid existing relationships, allow at most eight suggested posts and one workflow parent. Do not invent targets or link unrelated jobs. If the parent is missing or ambiguous, report it separately and omit the unverified relation.
+Write complete English, Marathi and Hindi content. Keep facts consistent, use structured fields rather than duplicated prose, and verify all dates, fees, eligibility and URLs. Generate one JSON document per post, or an upload ZIP of JSON documents only when requested. Do not include the resource kit in the import archive. Run Validate File before import; never claim server validation succeeded without its result. Category permissions and review workflow remain unchanged.
+"""
+
+
 def import_contract_response(request, kind):
-    schema = contract(kind)
-    instructions = import_instructions(kind)
-    data = {"schema": schema, "template": template(kind), "instructions": instructions}
     if request.query_params.get("download") != "zip":
-        return Response(data)
+        return Response({"schema": contract(kind), "template": template(kind), "instructions": import_instructions(kind)})
+    if kind != "all" and kind not in CATEGORIES:
+        raise ValidationError({"category": "Unsupported category."})
+    schemas = {category: contract(category) for category in CATEGORIES}
     output = BytesIO()
     with ZipFile(output, "w", compression=ZIP_DEFLATED) as archive:
-        archive.writestr("category-template.json", json.dumps(data["template"], cls=DjangoJSONEncoder, ensure_ascii=False, indent=2))
-        archive.writestr("json-schema.json", json.dumps(schema, ensure_ascii=False, indent=2))
-        archive.writestr("AI-INSTRUCTIONS.md", instructions)
+        archive.writestr("AI-INSTRUCTIONS.md", universal_instructions())
+        archive.writestr("FIELD-REFERENCE.json", json.dumps(schemas, cls=DjangoJSONEncoder, ensure_ascii=False, indent=2))
+        for category, schema in schemas.items():
+            archive.writestr(f"{category}/category-template.json", json.dumps(template(category), cls=DjangoJSONEncoder, ensure_ascii=False, indent=2))
+            archive.writestr(f"{category}/json-schema.json", json.dumps(schema, cls=DjangoJSONEncoder, ensure_ascii=False, indent=2))
+            archive.writestr(f"{category}/AI-INSTRUCTIONS.md", import_instructions(category))
     response = HttpResponse(output.getvalue(), content_type="application/zip")
-    response["Content-Disposition"] = f'attachment; filename="shivanyams-{kind}-import-kit.zip"'
+    response["Content-Disposition"] = 'attachment; filename="shivanyams-universal-import-kit.zip"'
     response["Cache-Control"] = "private, no-store"
     return response
 

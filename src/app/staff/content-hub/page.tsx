@@ -1,2 +1,2 @@
-import StaffContentWorkspace from "../../../components/admin/StaffContentWorkspace";
-export default function Page(){return <StaffContentWorkspace/>;}
+import { ContentNotificationsWorkspace } from "../../admin/notifications/ContentNotificationsWorkspace";
+export default function Page(){return <ContentNotificationsWorkspace staff />;}

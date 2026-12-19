@@ -22,7 +22,7 @@ from .achievements import (
 from .activity_tracking import TrackPortalActivity
 from .admin_notification_counts import AdminNotificationCounts
 from .geoip_language import VisitorLanguage
-from .notification_inbox import AdminContentNotifications
+from .notification_inbox import AdminContentNotifications, StaffContentNotifications
 from .notification_review import AdminNotificationReview
 from .post_seo_audit import PostSeoAudit
 from .post_transfer import (
@@ -226,6 +226,7 @@ urlpatterns = [
     path("admin/post-listing/", AdminPostListing.as_view(), name="admin-post-listing"),
     path("admin/preview-posts/", AdminPreviewPosts.as_view(), name="admin-preview-posts"),
     path("staff/access/", StaffAccess.as_view(), name="staff-access"),
+    path("staff/content-notifications/", StaffContentNotifications.as_view(), name="staff-content-notifications"),
     path("staff/content-hub/", StaffContentHub.as_view(), name="staff-content-hub"),
     path("staff/features/<str:feature>/", StaffFeatureQueue.as_view(), name="staff-feature-queue"),
     path("staff/dashboard/", StaffDashboard.as_view(), name="staff-dashboard"),

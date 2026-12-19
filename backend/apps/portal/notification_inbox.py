@@ -78,8 +78,14 @@ class AdminContentNotifications(APIView):
         result["Cache-Control"] = "private, no-store"
         return result
 
+    def inbox_queryset(self, request):
+        return ContentNotification.objects.all()
+
+    def monitoring(self, request):
+        return source_status()
+
     def get(self, request):
-        queryset = ContentNotification.objects.all()
+        queryset = self.inbox_queryset(request)
         counts = {key: 0 for key in ContentNotification.Status.values}
         for row in queryset.order_by().values("status").annotate(total=Count("pk")):
             counts[row["status"]] = row["total"]
@@ -110,7 +116,7 @@ class AdminContentNotifications(APIView):
             "amendment_signals", "previous_title", "title_changed_at",
             "pdf_sha256", "pdf_checked_at", "pdf_changed_at", "pdf_error",
         )[(page - 1) * PAGE_SIZE:page * PAGE_SIZE])
-        return Response({"source_monitoring": source_status(), "counts": counts, "amendment_count": amendment_count, "changed_count": changed_count, "total": total, "page": page, "page_size": PAGE_SIZE, "rows": rows})
+        return Response({"source_monitoring": self.monitoring(request), "counts": counts, "amendment_count": amendment_count, "changed_count": changed_count, "total": total, "page": page, "page_size": PAGE_SIZE, "rows": rows})
 
     def post(self, request):
         data = request.data
@@ -141,3 +147,28 @@ class AdminContentNotifications(APIView):
         row.reviewed_at = timezone.now() if row.status != ContentNotification.Status.PENDING else None
         row.save(update_fields=["status", "reviewed_by_auth_id", "reviewed_at", "updated_at"])
         return Response({"id": row.pk, "status": row.status})
+
+
+from .staff_dashboard import PrivateStaffView
+from .staff_submissions import access
+
+
+class StaffContentNotifications(PrivateStaffView):
+    """Read-only candidate inbox; never inherit administrator write methods."""
+    def inbox_queryset(self, request):
+        _, _, categories = access(request, "content_hub.access")
+        return ContentNotification.objects.filter(possible_categories__contained_by=categories).exclude(possible_categories=[])
+
+    def monitoring(self, request):
+        _, _, categories = access(request, "content_hub.access")
+        allowed = {source.key for source in SOURCES if set(source.categories) <= set(categories)}
+        state = source_status()
+        sources = [row for row in state["sources"] if row["source_key"] in allowed]
+        control = state["control"]
+        reports = [{**row, "error": "", "diagnostic": ""} for row in control["reports"] if row["source"] in allowed]
+        return {"scheduled_enabled": state["scheduled_enabled"], "sources": sources,
+                "control": {**control, "reports": reports, "current_source": "", "last_error": "",
+                            "total_sources": len(sources), "completed_sources": len(reports)}}
+
+    def get(self, request):
+        return AdminContentNotifications.get(self, request)

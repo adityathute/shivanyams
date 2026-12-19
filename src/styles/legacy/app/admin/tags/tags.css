@@ -404,3 +404,12 @@
   outline: 3px solid var(--primary, #8b5cf6);
   outline-offset: 2px;
 }
+
+/* Text fields retain the purple focus border without a second blue ring. */
+.admin-tags-edit-field input:focus,
+.admin-tags-edit-field input:focus-visible,
+.admin-tags-page .admin-tags-edit-field input:focus-visible {
+  outline: none;
+  box-shadow: none;
+  border-color: #8b5cf6;
+}

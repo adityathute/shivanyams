@@ -1,3 +1,4 @@
+import ManagementLayout from "@/components/admin/ManagementLayout";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 
@@ -7,5 +8,5 @@ export const metadata: Metadata = {
 };
 
 export default function StaffLayout({ children }: { children: ReactNode }) {
-  return children;
+  return <ManagementLayout workspace="staff">{children}</ManagementLayout>;
 }

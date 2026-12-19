@@ -1,3 +1,4 @@
+import ManagementLayout from "@/components/admin/ManagementLayout";
 import type { ReactNode } from "react";
 import type { Metadata } from "next";
 
@@ -11,5 +12,5 @@ export default function PrivateSectionLayout({
 }: {
   children: ReactNode;
 }) {
-  return children;
+  return <ManagementLayout workspace="admin">{children}</ManagementLayout>;
 }

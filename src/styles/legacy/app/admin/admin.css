@@ -4609,3 +4609,10 @@ dialog.admin-post-import-dialog .post-import-footer button {white-space:normal;}
  dialog.admin-post-import-dialog .post-import-select-row-pair {grid-template-columns:minmax(0,1fr);}
  dialog.admin-post-import-dialog .post-import-upload .shivanya-file-dropzone {min-height:110px;padding:12px;}
 }
+
+/* Shared management route footer; legacy page footers are suppressed. */
+.management-route { display:flex; flex-direction:column; min-height:calc(100dvh - 65px); min-width:0; width:100%; }
+.management-route-content { flex:1 0 auto; display:flex; flex-direction:column; min-width:0; }
+.management-route-content > .admin-page { flex:1; min-height:0; }
+.management-route-content .admin-footer { display:none; }
+.management-route > .admin-footer { height:52px; min-height:52px; max-height:52px; flex:0 0 52px; width:100%; box-sizing:border-box; padding:0 16px; }

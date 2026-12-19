@@ -877,14 +877,6 @@
   }
 }
 
-/* Render the same greeting markup on the server and client; the scene controls visibility. */
-
-
-.home-scene-hero:is(.scene-dawn, html[data-home-scene="dawn"] .home-scene-hero.scene-pending) .home-scene-greeting-dawn,
-.home-scene-hero:is(.scene-day, html[data-home-scene="day"] .home-scene-hero.scene-pending) .home-scene-greeting-day,
-.home-scene-hero:is(.scene-sunset, html[data-home-scene="sunset"] .home-scene-hero.scene-pending) .home-scene-greeting-sunset,
-
-
 /* Typed sky colors let the existing gradient interpolate rather than jump. */
 @property --home-scene-sky-top {
   syntax: "<color>";

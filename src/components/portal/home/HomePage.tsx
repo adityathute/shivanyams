@@ -36,7 +36,7 @@ import { getSidebarToolCountLabel } from "../../tools/utilities";
 import { isPortalCategoryEnabled } from "../../../features/category-access";
 import { SidebarListingBadge } from "../utils/SidebarListingBadge";
 import { selectSmartSidebarPosts } from "../utils/sidebar-smart-sort";
-import "./../../../styles/legacy/components/portal/post/PortalPostDetail.css";
+import "./../../../styles/legacy/components/portal/post/PortalPostSidebar.css";
 
 const HOME_UPDATE_EXCLUDED_TYPES: readonly ItemType[] = ["tool", "video", "guide"];
 

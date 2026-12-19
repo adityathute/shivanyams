@@ -2306,7 +2306,7 @@ export default function PostEditor({
         method: "POST", headers: { "Content-Type": "application/json", "If-Revision": String(adminRevisionRef.current) }, body: currentSnapshot,
       });
       const result = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(result.detail || "Unable to save post version.");
+      if (!response.ok) throw new Error(typeof result.detail === "string" ? result.detail : Object.keys(result).length ? JSON.stringify(result) : `Unable to save post version (${response.status}).`);
       if (typeof result.version_number === "number") adminRevisionRef.current = result.version_number;
       if (Array.isArray(result.versions)) setPostVersions(result.versions);
       lastSavedSnapshotRef.current = currentSnapshot;

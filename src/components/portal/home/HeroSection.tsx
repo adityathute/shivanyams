@@ -89,7 +89,8 @@ export const HeroSection = memo(function HeroSection() {
     }
     const decoded = url ? artwork.decode() : Promise.resolve();
     // Failed assets also settle so a missing illustration cannot block the page.
-    void Promise.allSettled([decoded, document.fonts.ready]).then(() => {
+    // Artwork readiness is independent of unrelated font downloads.
+    void Promise.allSettled([decoded]).then(() => {
       if (!cancelled) setArtReady(true);
     });
     return () => { cancelled = true; };

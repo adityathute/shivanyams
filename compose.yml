@@ -25,6 +25,13 @@ services:
     volumes:
       - ${SHIV_DATA_ROOT:-/opt/shivanya/data}/portal/static:/app/staticfiles
       - ${SHIV_GEOIP_DIR:-/opt/shivanya/geoip}:/app/geoip:ro
+      # Disabled integrations use a tracked, non-secret placeholder by default.
+      - type: bind
+        source: ${SHIV_GOOGLE_CREDENTIALS_FILE:-./deploy/google-credentials-disabled.json}
+        target: /app/credentials/google-indexing.json
+        read_only: true
+        bind:
+          create_host_path: false
     command: [gunicorn, '--bind', '0.0.0.0:8000', '--workers', '1', '--threads', '2', '--timeout', '60', '--access-logfile', '-', 'config.wsgi:application']
     healthcheck:
       test: [CMD, python, '-c', 'import urllib.request; urllib.request.urlopen(urllib.request.Request("http://127.0.0.1:8000/health/", headers={"X-Forwarded-Proto":"https"}), timeout=5).close()']

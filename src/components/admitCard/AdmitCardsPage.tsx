@@ -21,7 +21,7 @@ import { useMemo } from "react";
 import type { Language } from "shivanya-i18n";
 import { AdmitCardsCharacters } from "./AdmitCardsCharacters";
 import { getLocalizedPostSummary, getLocalizedPostTitle, usePortalData, useRefreshPortalDataOnMount } from "../portal/data/portal-data";
-import { createPostSlug } from "../portal/post/PortalPostDetail";
+import { slugify as createPostSlug } from "../../lib/slugify";
 import { CategoryBadge, getCategorySlugForType, getLocalizedCategoryLabel } from "../portal/category/CategoryGrid";
 import { categoryConfig, CategoryListingHeader, useCategoryListingFilter, getCategoryFilterEmptyText } from "../portal/category/CategoryGrid";
 import { usePortalLanguage } from "../portal/context/PortalLanguageContext";

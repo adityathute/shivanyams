@@ -3,7 +3,11 @@ from types import SimpleNamespace
 from django.test import SimpleTestCase
 from rest_framework.exceptions import ValidationError
 
-from apps.portal.staff_access import effective_grants, validate_role_permissions, website_statistics_level
+from apps.portal.staff_access import (
+    effective_grants,
+    validate_role_permissions,
+    website_statistics_level,
+)
 
 
 class WebsiteStatisticsLevelsTests(SimpleTestCase):

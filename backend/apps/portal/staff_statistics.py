@@ -7,10 +7,10 @@ from zoneinfo import ZoneInfo
 from django.db.models import (
     Avg,
     Count,
-    Min,
     DurationField,
     ExpressionWrapper,
     F,
+    Min,
     OuterRef,
     Q,
     Subquery,
@@ -23,13 +23,13 @@ from rest_framework.response import Response
 from .advanced_statistics import geographic, measured_activity
 from .models import (
     Comment,
-    PostReaction,
-    PostShare,
-    SavedPost,
     PortalActivity,
     PortalStaff,
     Post,
+    PostReaction,
+    PostShare,
     PostView,
+    SavedPost,
     StaffSubmission,
     StaffSubmissionEvent,
     WebsiteView,

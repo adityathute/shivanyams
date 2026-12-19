@@ -27,6 +27,8 @@ from apps.portal.notification_controls import (
 from apps.portal.notification_discovery import source_document_link
 from apps.portal.notification_schedule import source_status
 from apps.portal.permissions import IsPortalAdmin
+from apps.portal.staff_dashboard import PrivateStaffView
+from apps.portal.staff_submissions import access
 
 PAGE_SIZE = 15
 
@@ -148,9 +150,6 @@ class AdminContentNotifications(APIView):
         row.save(update_fields=["status", "reviewed_by_auth_id", "reviewed_at", "updated_at"])
         return Response({"id": row.pk, "status": row.status})
 
-
-from .staff_dashboard import PrivateStaffView
-from .staff_submissions import access
 
 
 class StaffContentNotifications(PrivateStaffView):

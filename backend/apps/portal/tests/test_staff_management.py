@@ -181,7 +181,11 @@ class StaffManagementTests(APITestCase):
 
 
     def test_legacy_management_grants_never_enable_delegated_access(self):
-        from apps.portal.staff_access import effective_grants, ROLE_PRESETS, IMPLEMENTED_STAFF_PERMISSIONS
+        from apps.portal.staff_access import (
+            IMPLEMENTED_STAFF_PERMISSIONS,
+            ROLE_PRESETS,
+            effective_grants,
+        )
         self.add_staff()
         staff = PortalStaff.objects.get()
         staff.is_active = True

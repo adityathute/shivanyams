@@ -41,7 +41,8 @@ export const PortalClock = memo(function PortalClock({ previewDate = "" }: { pre
           if (digit && digit.textContent !== time[i]) digit.textContent = time[i];
         }
         timeRef.current.dateTime = date.toISOString();
-        timeRef.current.setAttribute("aria-label", time);
+        const accessibleTime = timeRef.current.querySelector("[data-clock-accessible]");
+        if (accessibleTime) accessibleTime.textContent = time;
       }
       const key = `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
       if (key === lastDay) return;
@@ -54,8 +55,6 @@ export const PortalClock = memo(function PortalClock({ previewDate = "" }: { pre
       if (mobileRef.current) mobileRef.current.textContent = preview ? label : short.format(date);
     };
     update();
-    // Only the initial placeholder is pending. Live seconds are not page loads.
-    timeRef.current?.setAttribute("aria-busy", "false");
     if (preview) return;
     const interval = window.setInterval(update, 1000);
     document.addEventListener("visibilitychange", update);
@@ -67,7 +66,8 @@ export const PortalClock = memo(function PortalClock({ previewDate = "" }: { pre
 
   return (
     <div className="portal-clock">
-      <time ref={timeRef} className="portal-clock-time" aria-busy="true">
+      <time ref={timeRef} className="portal-clock-time">
+        <span data-clock-accessible style={{ position: "absolute", width: 1, height: 1, padding: 0, margin: -1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" }}>--:--:--</span>
         {"--:--:--".split("").map((character, index) => (
           <span key={index} className={character === ":" ? "portal-clock-colon" : "portal-clock-digit"} aria-hidden="true" ref={node => { if (node) digitsRef.current[index] = node; }}>{character}</span>
         ))}

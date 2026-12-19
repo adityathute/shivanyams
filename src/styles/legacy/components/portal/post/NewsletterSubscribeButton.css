@@ -192,9 +192,13 @@
 
 .newsletter-subscribe-content p {
   margin: 0;
-  color: var(--text-secondary, #6a7890);
+  color: #52627a;
   font-size: 13px;
   line-height: 1.5;
+}
+
+:root[data-theme="dark"] .newsletter-subscribe-content p {
+  color: #c0ccda;
 }
 
 @media (max-width: 600px) {

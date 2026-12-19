@@ -22,7 +22,7 @@
   --stats-hover: #223147;
   --stats-focus: #93c5fd;
 }
-.statistics-workspace .admin-shell { min-width: 0; width: 100%; max-width: 1800px; margin-inline: auto; padding: clamp(12px, 2vw, 24px); }
+.statistics-workspace .admin-shell { min-width: 0; width: 100%; max-width: 1800px; margin-inline: auto; padding: 16px; }
 .statistics-dashboard { display: grid; gap: 16px; min-width: 0; }
 .statistics-workspace .statistics-header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px; margin: 0; }
 .statistics-workspace .statistics-header h1 { display: flex; align-items: center; gap: 8px; color: var(--stats-text); margin: 4px 0; font-size: clamp(22px, 2.4vw, 30px); }

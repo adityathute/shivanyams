@@ -177,7 +177,7 @@
 /* Compact My Submissions header, with or without a success notice. */
 .staff-my-submissions .admin-topbar { margin-bottom: 10px; }
 @media (max-width: 620px) {
-  .staff-my-submissions .admin-shell { padding-top: 10px; }
+
   .staff-my-submissions .admin-topbar { gap: 6px; margin-bottom: 8px; }
   .staff-my-submissions .admin-topbar h1 { margin-block: 3px; }
   .staff-my-submissions .admin-topbar p { margin-top: 2px; }

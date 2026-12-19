@@ -154,12 +154,6 @@ html[data-css-mode="organized"] .video-library-card-tags {
   width: 100%;
 }
 
-html[data-css-mode="organized"] .video-library-card-tags .portal-post-category-badge {
-  min-height: 27px;
-  padding: 4px 8px;
-  font-size: 11px;
-}
-
 html[data-css-mode="organized"] .video-library-card-language {
   display: inline-flex;
   align-items: center;
@@ -279,6 +273,7 @@ html[data-css-mode="organized"] .video-library-card-tags .portal-post-category-b
   height: auto;
   min-height: 27px;
   padding: 4px 9px;
+  font-size: 11px;
   box-sizing: border-box;
   line-height: 1.5;
   white-space: nowrap;

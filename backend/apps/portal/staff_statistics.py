@@ -28,7 +28,7 @@ from .models import (
     StaffSubmissionEvent,
     WebsiteView,
 )
-from .staff_access import valid_identity
+from .staff_access import valid_identity, website_statistics_level
 from .staff_dashboard import PrivateStaffView, current_staff
 from .staff_management import PAGE_SIZE, PrivateAdminView, page_number
 from .staff_submissions import STATUSES
@@ -218,7 +218,7 @@ class StaffWebsiteStatistics(PrivateStaffView):
 
     def get(self, request):
         access = current_staff(request)
-        if access is None or "statistics.website" not in access[1]:
+        if access is None or not website_statistics_level(access[1]):
             raise PermissionDenied("Website statistics permission is required.")
         if set(request.query_params) - {"period"}:
             raise ValidationError({"filters": "Unsupported website statistics filter."})
@@ -266,6 +266,7 @@ class StaffWebsiteStatistics(PrivateStaffView):
         series = list(views.order_by().annotate(bucket=bucket).values("bucket").annotate(views=Count("pk")).order_by("bucket"))
         return Response({
             "period": period, "timezone": "Asia/Kolkata", "start": start, "end": end,
+            "statistics_level": website_statistics_level(access[1]),
             **traffic, "published_posts": public.count(), "categories": categories,
             "timeline": {"granularity": "month" if monthly else "day", "rows": series},
             "category_views": grouped(post_views, "post__category__slug"),

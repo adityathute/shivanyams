@@ -2,6 +2,8 @@
 
 from rest_framework.exceptions import ValidationError
 
+WEBSITE_STATISTICS_LEVELS = ("statistics.website", "statistics.website.standard", "statistics.website.advanced")
+
 STAFF_PERMISSIONS = (
     "posts.create", "posts.edit_own", "posts.edit_others", "posts.import",
     "posts.delete_own_drafts", "posts.submit", "posts.export", "content_hub.access",
@@ -11,12 +13,12 @@ STAFF_PERMISSIONS = (
     "comments.manage.delegated",
     "questions.manage.delegated",
     "reports.manage.delegated",
-    "reports.manage", "statistics.website", "posts.statistics", "seo.correct", "tags.view", "contact.summary", "comments.view", "questions.view", "reports.view",
+    "reports.manage", "statistics.website", "statistics.website.standard", "statistics.website.advanced", "posts.statistics", "seo.correct", "tags.view", "contact.summary", "comments.view", "questions.view", "reports.view",
 )
 IMPLEMENTED_STAFF_PERMISSIONS = (
     "tags.manage.delegated", "contact.manage.delegated", "comments.manage.delegated", "questions.manage.delegated", "reports.manage.delegated",
     "posts.create", "posts.edit_own", "posts.edit_others", "posts.import",
-    "posts.delete_own_drafts", "posts.submit", "posts.export", "statistics.website", "posts.statistics", "content_hub.access", "seo.correct", "tags.view", "contact.summary", "comments.view", "questions.view", "reports.view",
+    "posts.delete_own_drafts", "posts.submit", "posts.export", "statistics.website", "statistics.website.standard", "statistics.website.advanced", "posts.statistics", "content_hub.access", "seo.correct", "tags.view", "contact.summary", "comments.view", "questions.view", "reports.view",
 )
 STAFF_CATEGORIES = (
     "jobs", "schemes", "exams", "admit-cards", "results", "guides", "videos", "tools",
@@ -44,6 +46,8 @@ def validate_role(value):
 
 
 def validate_role_permissions(role, permissions):
+    if len(set(permissions).intersection(WEBSITE_STATISTICS_LEVELS)) > 1:
+        raise ValidationError({"permissions": "Select only one website statistics level."})
     if not set(permissions).issubset(ROLE_CEILINGS[role]):
         raise ValidationError({"permissions": "Permission exceeds this role. Choose Custom for individually configured access."})
 
@@ -81,4 +85,17 @@ def configured_grants(staff):
 def effective_grants(staff):
     """Single capability boundary for portal-local roles and future presets."""
     permissions, categories = configured_grants(staff)
-    return [value for value in permissions if value in IMPLEMENTED_STAFF_PERMISSIONS], categories
+    permissions = [value for value in permissions if value in IMPLEMENTED_STAFF_PERMISSIONS]
+    if len(set(permissions).intersection(WEBSITE_STATISTICS_LEVELS)) > 1:
+        permissions = [value for value in permissions if value not in WEBSITE_STATISTICS_LEVELS]
+    # Preserve existing navigation and basic endpoint access for higher levels.
+    if website_statistics_level(permissions) > 1:
+        permissions.append("statistics.website")
+    return permissions, categories
+
+
+def website_statistics_level(permissions):
+    for level in (3, 2, 1):
+        if WEBSITE_STATISTICS_LEVELS[level - 1] in permissions:
+            return level
+    return 0

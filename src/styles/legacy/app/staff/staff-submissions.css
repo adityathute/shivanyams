@@ -166,3 +166,10 @@
 .staff-revisions .staff-compact-management-table { min-width: 430px; }
 .staff-submissions .staff-compact-management-table .admin-row-actions { display:flex; align-items:center; justify-content:center; flex-wrap:wrap; }
 .staff-submissions .staff-compact-management-table .admin-row-actions > :is(a,button) { white-space:nowrap; }
+
+.staff-submission-notice { display:flex; align-items:center; gap:8px; padding:9px 12px; margin:0 0 12px; border:1px solid #86efac; border-radius:8px; background:#f0fdf4; color:#166534; font-size:12px; font-weight:500; }
+.staff-submission-notice > svg { flex:none; }
+.staff-submission-notice > span { flex:1; min-width:0; }
+.staff-submission-notice > button { display:inline-flex; align-items:center; justify-content:center; width:28px; height:28px; flex:none; padding:0; border:0; border-radius:5px; background:transparent; color:inherit; cursor:pointer; }
+.staff-submission-notice > button:hover { background:#dcfce7; }
+@media (max-width:600px) { .staff-submission-notice { padding:7px 9px; margin-bottom:10px; } }

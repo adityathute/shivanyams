@@ -153,7 +153,7 @@ function Workspace({ admin }: { admin: boolean }) {
         if(action==="withdraw"&&!admin){dialog.current?.close();const params=new URLSearchParams(window.location.search);router.replace(previewHref("/staff/editor?submission="+selected.id,safeDashboardReturn(params.get("back"),true,"/staff/submissions"),params.get("sidebar_status")??undefined,Number(params.get("sidebar_page")||1)));return;}
         if(action==="preview"){setOriginalDraft(draft);dialog.current?.close();router.push(previewHref("/staff/preview/submission/"+selected.id,admin?"/admin/staff/review":"/staff/submissions"));return;}
       }
-      setNotice(["publish","approve_publish"].includes(action) ? "Approved submission published." : "Submission saved / updated.");
+      setNotice(action==="discard"?"Draft deleted successfully.":action==="withdraw"?"Submission withdrawn successfully.":["publish","approve_publish"].includes(action)?"Approved submission published.":"Submission updated successfully.");
       setOriginalDraft(draft);dialog.current?.close(); refresh(value => value + 1);
     } catch (failure) { setFormError(message(failure)); setError(message(failure)); }
     finally { lock.current = false; setBusy(false); }
@@ -181,7 +181,7 @@ function Workspace({ admin }: { admin: boolean }) {
   const canSubmit = config?.configured_permissions.includes("posts.submit");
   return <main className={"admin-page staff-submissions"+(!admin?" staff-my-submissions":"")}><div className="admin-shell">
     <header className="admin-topbar"><div><span className="admin-eyebrow">SHIVANYAMS</span><h1>{admin ? "Staff Review Queue" : "My Submissions"}</h1><p>{admin ? "Review the exact proposal before approving and publishing." : "Private drafts and review feedback. Nothing publishes without admin approval."}</p></div><div className="admin-top-actions"><Link href={admin ? "/admin/staff" : "/staff"} className="admin-secondary-button"><ArrowLeftIcon size={16}/><span>{admin?"Back to Staff":"Back to Manage Site"}</span></Link><button className="admin-secondary-button" type="button" disabled={busy} onClick={() => refresh(value => value + 1)}><RefreshIcon size={16}/><span>Refresh</span></button></div></header>
-    {notice && <p role="status">{notice}</p>}{error && <pre className="admin-error" role="alert">{error}</pre>}
+    {notice && <div className="staff-submission-notice" role="status"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 2.5 2.5L16 9"/></svg><span>{notice}</span><button type="button" aria-label="Dismiss message" onClick={()=>setNotice("")}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>}{error && <pre className="admin-error" role="alert">{error}</pre>}
     {!listing&&!error&&<section className="admin-post-panel"><AdminLoadingSkeleton/></section>}
     {listing && <section className="admin-post-panel">
       <div className="submission-toolbar">

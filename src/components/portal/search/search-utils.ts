@@ -29,7 +29,11 @@ export function createPostSearchIndex(value: unknown): string {
   };
 
   visit(value);
-  return [...searchableValues].join(" ");
+  const raw = [...searchableValues].join(" ");
+  // Queries match independent normalized terms by substring, never phrases.
+  // Normalize the complete legacy index first, then retain each word once.
+  const normalized = normalizeSearchText(raw);
+  return normalized ? [...new Set(normalized.split(" "))].join(" ") : raw;
 }
 
 /** Normalize multilingual search input without changing Indic characters. */

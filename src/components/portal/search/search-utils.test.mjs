@@ -85,3 +85,16 @@ test("compact index retains all original normalized word matches", () => {
     assert.equal(match({ search_index: newIndex }), match({ search_index: oldIndex }));
   }
 });
+
+test("word compaction preserves substring matches across repeated multilingual values", () => {
+  const payload = { title_en: "Café Jobs", title_mr: "पुणे सरकारी नोकरी",
+    body_en: "Café jobs jobs recruitment 2027", body_hi: "सरकारी नौकरी पुणे",
+    nested: [{ text: "ＪＯＢＳ recruitment 2027" }, { text: "Café Jobs" }] };
+  const old = "title en Café Jobs title mr पुणे सरकारी नोकरी body en Café jobs jobs recruitment 2027 body hi सरकारी नौकरी पुणे nested text ＪＯＢＳ recruitment 2027 Café Jobs";
+  const compact = createPostSearchIndex(payload);
+  assert.ok(compact.length < old.length);
+  assert.deepEqual(new Set(normalizeSearchText(compact).split(" ")), new Set(normalizeSearchText(old).split(" ")));
+  for (const query of ["caf job", "पुणे 2027", "नोकरी", "नौकरी", "cruit", "missing", "title nested", "!!!"]) {
+    assert.equal(matchesPostSearch({ search_index: compact }, query), matchesPostSearch({ search_index: old }, query));
+  }
+});

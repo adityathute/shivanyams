@@ -23,7 +23,7 @@ import { schemeGovernmentLabels, schemeCategoryLabels, schemeGovernment, schemeC
 import type { Language } from "shivanya-i18n";
 import { SchemesCharacters } from "./SchemesCharacters";
 import { getLocalizedPostSummary, getLocalizedPostTitle, usePortalData, useRefreshPortalDataOnMount } from "../portal/data/portal-data";
-import { createPostSlug } from "../portal/post/PortalPostDetail";
+import { slugify as createPostSlug } from "../../lib/slugify";
 import { CategoryBadge, getCategorySlugForType, getLocalizedCategoryLabel } from "../portal/category/CategoryGrid";
 import { categoryConfig, CategoryListingHeader, useCategoryListingFilter, getCategoryFilterEmptyText } from "../portal/category/CategoryGrid";
 import { usePortalLanguage } from "../portal/context/PortalLanguageContext";

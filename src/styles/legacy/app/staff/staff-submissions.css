@@ -161,3 +161,8 @@
 .staff-my-submissions .submission-filters .shivanya-select option {text-align:start;}
 .staff-my-submissions .submission-filters .shivanya-select-arrow {right:12px;pointer-events:none;}
 @media(max-width:620px){.staff-my-submissions .submission-filters .shivanya-select {height:36px;min-height:36px;font-size:11px;}}
+
+.staff-submissions .staff-compact-management-table { table-layout: auto; width:100%; min-width: 640px; }
+.staff-revisions .staff-compact-management-table { min-width: 430px; }
+.staff-submissions .staff-compact-management-table .admin-row-actions { display:flex; align-items:center; justify-content:center; flex-wrap:wrap; }
+.staff-submissions .staff-compact-management-table .admin-row-actions > :is(a,button) { white-space:nowrap; }

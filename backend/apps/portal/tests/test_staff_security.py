@@ -207,7 +207,15 @@ class StaffSecurityTests(APITestCase):
         from io import BytesIO
         from zipfile import ZipFile
         with ZipFile(BytesIO(response.content)) as archive:
-            self.assertEqual(set(archive.namelist()), {"category-template.json", "json-schema.json", "AI-INSTRUCTIONS.md"})
+            categories = ("jobs", "schemes", "exams", "admit-cards", "results", "guides", "videos", "tools")
+            expected = {"AI-INSTRUCTIONS.md", "FIELD-REFERENCE.json"}
+            expected.update(
+                f"{category}/{filename}"
+                for category in categories
+                for filename in ("category-template.json", "json-schema.json", "AI-INSTRUCTIONS.md")
+            )
+            self.assertEqual(set(archive.namelist()), expected)
+            self.assertIsNone(archive.testzip())
         endpoint = reverse("staff-submission-import")
         response = self.client.post(endpoint, self.document(), format="json", HTTP_X_VALIDATE_IMPORT="1")
         self.assertEqual(response.status_code, 200, response.data)

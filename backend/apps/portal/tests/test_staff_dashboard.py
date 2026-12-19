@@ -212,4 +212,13 @@ class StaffDashboardTests(APITestCase):
         self.assertEqual(self.client.get(endpoint, {"owner_auth_id": "other"}).status_code, 400)
         self.client.force_authenticate(user=ExternalAuthUser("other", {"roles": ["admin"]}))
         self.assertEqual(self.client.get(endpoint).status_code, 403)
-        self.assertEqual(self.client.get(reverse("admin-preview-posts")).data["total"], 2)
+        admin_endpoint = reverse("admin-preview-posts")
+        draft = self.client.get(admin_endpoint).data
+        self.assertEqual(draft["total"], 1)
+        self.assertEqual([row["row_slug"] for row in draft["rows"]], ["other-draft"])
+        all_posts = self.client.get(admin_endpoint, {"status": "all"}).data
+        self.assertEqual(all_posts["total"], 2)
+        self.assertEqual({row["row_slug"] for row in all_posts["rows"]}, {"other-draft", "sidebar-other"})
+        published = self.client.get(admin_endpoint, {"status": "published"}).data
+        self.assertEqual(published["total"], 1)
+        self.assertEqual([row["row_slug"] for row in published["rows"]], ["sidebar-other"])

@@ -1,0 +1,634 @@
+/* Homepage sidebar and loading styles, retained in original cascade order. */
+.portal-post-skeleton-line {
+  display: block;
+  width: 100%;
+  height: 13px;
+  border-radius: 7px;
+  background: linear-gradient(90deg, #edf0f4 25%, #f7f8fa 50%, #edf0f4 75%);
+  background-size: 200% 100%;
+  animation: portal-post-skeleton-shimmer 1.35s ease-in-out infinite;
+}
+
+.portal-post-skeleton-line-short {
+  width: 64%;
+}
+
+@keyframes portal-post-skeleton-shimmer {
+  to { background-position: -200% 0; }
+}
+
+:root[data-theme="dark"] .portal-post-skeleton-line {
+  background: linear-gradient(90deg, #252d3a 25%, #303a49 50%, #252d3a 75%);
+  background-size: 200% 100%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+.portal-post-skeleton-line {
+    animation: none;
+  }
+
+}
+
+.post-sidebar-category {
+  min-width: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--line, var(--border-color, #e5e7eb));
+  border-radius: 10px;
+  background: var(--surface, #fff);
+  box-shadow: 0 2px 8px #1e3c6409;
+}
+
+.post-sidebar-category .section-heading {
+  margin-bottom: 0;
+}
+
+.post-sidebar-category-list {
+  display: grid;
+  gap: 0;
+}
+
+.post-sidebar-category-link {
+  display: flex;
+  min-height: 53px;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 12px;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--line, #edf1f6);
+  color: var(--text-primary, #1f2937);
+  font-family: "Outfit", "Hind", sans-serif;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.45;
+  text-decoration: none;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.post-sidebar-category-link:last-child {
+  border-bottom: 0;
+}
+
+.post-sidebar-category-link span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.post-sidebar-category-link .post-sidebar-job-deadline {
+  flex: 0 0 auto;
+  margin-left: auto;
+  white-space: nowrap;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+.post-sidebar-job-deadline.deadline-urgent {
+  color: #dc2626;
+}
+
+.post-sidebar-job-deadline.deadline-soon {
+  color: #ea580c;
+}
+
+.post-sidebar-job-deadline.deadline-open {
+  color: #16a34a;
+}
+
+.post-sidebar-job-deadline.deadline-expired {
+  color: #718096;
+  text-decoration: line-through;
+  text-decoration-thickness: 1.5px;
+  text-decoration-color: currentColor;
+}
+
+[data-theme="dark"] .post-sidebar-job-deadline.deadline-urgent {
+  color: #f87171;
+}
+
+[data-theme="dark"] .post-sidebar-job-deadline.deadline-soon {
+  color: #fb923c;
+}
+
+[data-theme="dark"] .post-sidebar-job-deadline.deadline-open {
+  color: #4ade80;
+}
+
+[data-theme="dark"] .post-sidebar-job-deadline.deadline-expired {
+  color: #a9b7c8;
+}
+
+.post-sidebar-category-link {
+  gap: 8px;
+}
+
+.post-sidebar-category-link > .portal-post-category-badge {
+  flex: 0 0 24px;
+  width: 24px;
+  min-width: 24px;
+  min-height: 24px;
+  height: 24px;
+  padding: 3px;
+  gap: 0;
+  border-radius: 50%;
+}
+
+.post-sidebar-category-link > .portal-post-category-badge > span:not(.portal-post-category-icon) {
+  display: none;
+}
+
+.post-sidebar-category-link > .portal-post-category-badge .portal-post-category-icon,
+.post-sidebar-category-link > .portal-post-category-badge .portal-post-category-icon svg {
+  width: 15px;
+  height: 15px;
+}
+
+.post-sidebar-category-link > span:not(.portal-post-category-badge):not(.post-sidebar-deadline-group):not(.utility-tool-icon) {
+  flex: 1 1 auto;
+}
+
+.right-column .post-sidebar-category-link:hover > span:not(.portal-post-category-badge):not(.post-sidebar-deadline-group):not(.utility-tool-icon) {
+  color: inherit;
+}
+
+.right-column .post-sidebar-category-jobs .post-sidebar-category-link:hover {
+  background: #eff6ff;
+  color: #075be8;
+}
+
+.right-column .post-sidebar-category-schemes .post-sidebar-category-link:hover {
+  background: #f0fdf4;
+  color: #15803d;
+}
+
+.right-column .post-sidebar-category-exams .post-sidebar-category-link:hover {
+  background: #eef2ff;
+  color: #4338ca;
+}
+
+.right-column .post-sidebar-category-results .post-sidebar-category-link:hover {
+  background: #faf5ff;
+  color: #7e22ce;
+}
+
+.right-column .post-sidebar-category-admit-cards .post-sidebar-category-link:hover {
+  background: #ecfeff;
+  color: #0e7490;
+}
+
+.right-column .post-sidebar-category-guides .post-sidebar-category-link:hover {
+  background: #fff7ed;
+  color: #c2410c;
+}
+
+.right-column .post-sidebar-category-tools .post-sidebar-category-link:hover {
+  background: #f3f4f6;
+  color: #075be8;
+}
+
+:root[data-theme="dark"] .post-sidebar-category {
+  background: #151b23;
+  border-color: #293544;
+  color: #e6edf3;
+}
+
+:root[data-theme="dark"] .post-sidebar-category-link {
+  color: #e6edf3;
+  border-bottom-color: #293544;
+}
+
+:root[data-theme="dark"] .right-column .post-sidebar-category-jobs .post-sidebar-category-link:hover {
+  background: rgba(37, 99, 235, 0.2);
+  color: #93c5fd;
+}
+
+:root[data-theme="dark"] .right-column .post-sidebar-category-schemes .post-sidebar-category-link:hover {
+  background: rgba(22, 163, 74, 0.18);
+  color: #86efac;
+}
+
+:root[data-theme="dark"] .right-column .post-sidebar-category-exams .post-sidebar-category-link:hover {
+  background: rgba(79, 70, 229, 0.2);
+  color: #a5b4fc;
+}
+
+:root[data-theme="dark"] .right-column .post-sidebar-category-results .post-sidebar-category-link:hover {
+  background: rgba(147, 51, 234, 0.2);
+  color: #d8b4fe;
+}
+
+:root[data-theme="dark"] .right-column .post-sidebar-category-admit-cards .post-sidebar-category-link:hover {
+  background: rgba(8, 145, 178, 0.2);
+  color: #67e8f9;
+}
+
+:root[data-theme="dark"] .right-column .post-sidebar-category-guides .post-sidebar-category-link:hover {
+  background: rgba(234, 88, 12, 0.2);
+  color: #fdba74;
+}
+
+:root[data-theme="dark"] .right-column .post-sidebar-category-tools .post-sidebar-category-link:hover {
+  background: rgba(107, 114, 128, 0.2);
+  color: #93c5fd;
+}
+
+@media (max-width: 760px) {
+.post-sidebar-category-link {
+    min-height: 53px;
+    padding-right: 12px;
+    padding-left: 12px;
+  }
+
+}
+
+.post-sidebar-category-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--line, #edf1f6);
+  background: var(--surface, #fff);
+}
+
+.post-sidebar-category-heading .category-badge {
+  min-width: 0;
+  max-width: 70%;
+}
+
+.post-sidebar-category-count {
+  flex: 0 0 auto;
+  text-decoration: none;
+  color: var(--text-secondary, #64748b);
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+:root[data-theme="dark"] .post-sidebar-category-heading {
+  border-bottom-color: #293544;
+  background: #151b23;
+}
+
+:root[data-theme="dark"] .post-sidebar-category-count {
+  color: #aab8c8;
+}
+
+@media (max-width: 760px) {
+.post-sidebar-category-heading {
+    padding: 11px 12px;
+  }
+
+}
+
+.portal-sidebar-skeleton { display: grid; gap: 12px; min-width: 0; }
+
+.portal-sidebar-skeleton-panel { display: grid; gap: 12px; padding: 16px; border: 1px solid var(--border-color, var(--border, #e5e7eb)); border-radius: 12px; background: var(--surface, #fff); }
+
+.portal-sidebar-skeleton-heading { width: 58%; height: 20px; margin-bottom: 4px; }
+
+.portal-sidebar-skeleton.compact .portal-sidebar-skeleton-panel { padding: 12px; gap: 9px; }
+
+.post-sidebar-category-link > span.post-sidebar-deadline-group {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column-reverse;
+  align-items: flex-end;
+  gap: 4px;
+  margin-left: auto;
+  min-width: max-content;
+  width: max-content;
+}
+
+.post-sidebar-deadline-group .post-sidebar-deadline-extended {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 3px 7px;
+  border: 1px solid #fed7aa;
+  border-radius: 999px;
+  background: #fff7ed;
+  color: #c2410c;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1.2;
+  text-align: center;
+  white-space: nowrap;
+  overflow-wrap: normal;
+}
+
+[data-theme="dark"] .post-sidebar-deadline-group .post-sidebar-deadline-extended {
+  border-color: #7c2d12;
+  background: #431407;
+  color: #fdba74;
+}
+
+@media (max-width: 760px) {
+.post-sidebar-category-link > .portal-post-category-badge {
+    display: none;
+  }
+
+}
+
+.portal-post-detail .right-column .post-sidebar-category-link > .post-sidebar-deadline-group {
+  display: flex !important;
+  flex: 0 0 auto;
+  flex-direction: column-reverse;
+  align-items: flex-end;
+  min-width: max-content;
+}
+
+.portal-post-detail .right-column .post-sidebar-deadline-group > .post-sidebar-job-deadline {
+  display: block !important;
+  visibility: visible;
+  white-space: nowrap;
+}
+
+.portal-post-detail .right-column .post-sidebar-deadline-group > .post-sidebar-deadline-extended {
+  display: inline-flex !important;
+  visibility: visible;
+  white-space: nowrap;
+}
+
+@media (max-width: 760px) {
+.right-column .post-sidebar-category-link:not(:hover):not(:focus-visible):not(:active) > span:not(.portal-post-category-badge):not(.post-sidebar-deadline-group):not(.utility-tool-icon) {
+    color: var(--blue, #075be8);
+  }
+
+[data-theme="dark"] .right-column .post-sidebar-category-link:not(:hover):not(:focus-visible):not(:active) > span:not(.portal-post-category-badge):not(.post-sidebar-deadline-group):not(.utility-tool-icon) {
+    color: #93c5fd;
+  }
+
+}
+
+.right-column .post-sidebar-category-heading a.post-sidebar-category-count:hover,
+.right-column .post-sidebar-category-heading a.post-sidebar-category-count:focus-visible {
+  color: var(--text-secondary, #64748b);
+  text-decoration: underline;
+  background: transparent;
+}
+
+:root[data-theme="dark"] .right-column .post-sidebar-category-heading a.post-sidebar-category-count:hover,
+:root[data-theme="dark"] .right-column .post-sidebar-category-heading a.post-sidebar-category-count:focus-visible {
+  color: #aab8c8;
+}
+
+.right-column .post-sidebar-category-link > .post-sidebar-deadline-group.post-sidebar-status {
+  display: flex;
+  flex: 0 0 112px;
+  flex-direction: column-reverse;
+  align-items: center;
+  justify-content: center;
+  justify-self: end;
+  gap: 3px;
+  width: 112px;
+  min-width: 0;
+  max-width: 112px;
+  margin-left: auto;
+  text-align: center;
+}
+
+.right-column .post-sidebar-status > .post-sidebar-status-date {
+  display: block;
+  width: 100%;
+  font-size: 12px;
+  font-weight: 750;
+  line-height: 1.3;
+  text-align: center;
+  white-space: normal;
+  overflow-wrap: normal;
+}
+
+.right-column .post-sidebar-status > .post-sidebar-status-badge {
+  display: inline-flex;
+  width: fit-content;
+  max-width: 100%;
+  box-sizing: border-box;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid;
+  border-radius: 999px;
+  padding: 2px 5px;
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+  white-space: normal;
+}
+
+.right-column .post-sidebar-status > .post-sidebar-status-date.post-sidebar-status-open,
+.right-column .post-sidebar-status > .post-sidebar-status-date.post-sidebar-tone-success { color: #15803d; }
+
+.right-column .post-sidebar-status > .post-sidebar-status-date.post-sidebar-status-soon,
+.right-column .post-sidebar-status > .post-sidebar-status-date.post-sidebar-tone-warning { color: #c2410c; }
+
+.right-column .post-sidebar-status > .post-sidebar-status-date.post-sidebar-status-urgent,
+.right-column .post-sidebar-status > .post-sidebar-status-date.post-sidebar-tone-danger { color: #b91c1c; }
+
+.right-column .post-sidebar-status > .post-sidebar-status-date.post-sidebar-tone-info { color: #1d4ed8; }
+
+.right-column .post-sidebar-status > .post-sidebar-status-date.post-sidebar-status-expired,
+.right-column .post-sidebar-status > .post-sidebar-status-date.post-sidebar-tone-secondary { color: #64748b; }
+
+.right-column .post-sidebar-status > .post-sidebar-status-date.is-expired,
+.right-column .post-sidebar-status > .post-sidebar-status-date.post-sidebar-status-expired { text-decoration: line-through; }
+
+.right-column .post-sidebar-status > .post-sidebar-status-badge.post-sidebar-status-open,
+.right-column .post-sidebar-status > .post-sidebar-status-badge.post-sidebar-tone-success { color:#15803d; background:#f0fdf4; border-color:#bbf7d0; }
+
+.right-column .post-sidebar-status > .post-sidebar-status-badge.post-sidebar-status-soon,
+.right-column .post-sidebar-status > .post-sidebar-status-badge.post-sidebar-tone-warning { color:#c2410c; background:#fff7ed; border-color:#fed7aa; }
+
+.right-column .post-sidebar-status > .post-sidebar-status-badge.post-sidebar-status-urgent,
+.right-column .post-sidebar-status > .post-sidebar-status-badge.post-sidebar-tone-danger { color:#b91c1c; background:#fef2f2; border-color:#fecaca; }
+
+.right-column .post-sidebar-status > .post-sidebar-status-badge.post-sidebar-tone-info { color:#1d4ed8; background:#eff6ff; border-color:#bfdbfe; }
+
+.right-column .post-sidebar-status > .post-sidebar-status-badge.post-sidebar-status-expired,
+.right-column .post-sidebar-status > .post-sidebar-status-badge.post-sidebar-tone-secondary { color:#64748b; background:#f1f5f9; border-color:#cbd5e1; }
+
+@media (max-width: 390px) {
+.right-column .post-sidebar-category-link > .post-sidebar-deadline-group.post-sidebar-status {
+    flex-basis: 104px;
+    width: 104px;
+    max-width: 104px;
+  }
+
+}
+
+.post-sidebar-category-link > .post-sidebar-deadline-group.post-sidebar-status-compact,
+.right-column .post-sidebar-category-link > .post-sidebar-deadline-group.post-sidebar-status-compact,
+.portal-post-detail .right-column .post-sidebar-category-link > .post-sidebar-deadline-group.post-sidebar-status-compact {
+  display: flex;
+  flex-direction: column-reverse;
+  flex: 0 0 auto;
+  width: max-content;
+  min-width: max-content;
+  max-width: none;
+  margin-left: auto;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  text-align: center;
+}
+
+.post-sidebar-category-link > .post-sidebar-status-compact > .post-sidebar-status-date,
+.right-column .post-sidebar-status-compact > .post-sidebar-status-date {
+  display: block;
+  flex: 0 0 auto;
+  width: auto;
+  max-width: none;
+  margin: 0;
+  white-space: nowrap;
+  overflow-wrap: normal;
+  word-break: normal;
+  text-align: center;
+}
+
+.post-sidebar-category-link > .post-sidebar-status-compact > .post-sidebar-status-badge,
+.right-column .post-sidebar-status-compact > .post-sidebar-status-badge {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-self: center;
+  width: max-content;
+  max-width: none;
+  margin: 0;
+  white-space: nowrap;
+  overflow-wrap: normal;
+  word-break: normal;
+  text-align: center;
+}
+
+.right-column .post-sidebar-category-link > .post-sidebar-deadline-group.post-sidebar-status:not(.post-sidebar-status-compact),
+.post-sidebar-category-link > .post-sidebar-deadline-group.post-sidebar-status:not(.post-sidebar-status-compact) {
+  display: flex;
+  flex-direction: column-reverse;
+  flex: 0 0 96px;
+  width: 96px;
+  min-width: 96px;
+  max-width: 96px;
+  margin-left: auto;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  text-align: center;
+}
+
+.right-column .post-sidebar-category-link > .post-sidebar-deadline-group.post-sidebar-status:not(.post-sidebar-status-compact) > .post-sidebar-status-date,
+.post-sidebar-category-link > .post-sidebar-deadline-group.post-sidebar-status:not(.post-sidebar-status-compact) > .post-sidebar-status-date {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  margin: 0;
+  text-align: center;
+  white-space: normal;
+  overflow-wrap: normal;
+  word-break: normal;
+}
+
+.right-column .post-sidebar-category-link > .post-sidebar-deadline-group.post-sidebar-status:not(.post-sidebar-status-compact) > .post-sidebar-status-badge,
+.post-sidebar-category-link > .post-sidebar-deadline-group.post-sidebar-status:not(.post-sidebar-status-compact) > .post-sidebar-status-badge {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-self: center;
+  justify-content: center;
+  width: max-content;
+  max-width: 100%;
+  margin: 0;
+  text-align: center;
+  white-space: normal;
+  overflow-wrap: normal;
+  word-break: normal;
+}
+
+@media (max-width: 390px) {
+.right-column .post-sidebar-category-link > .post-sidebar-deadline-group.post-sidebar-status:not(.post-sidebar-status-compact),
+  .post-sidebar-category-link > .post-sidebar-deadline-group.post-sidebar-status:not(.post-sidebar-status-compact) {
+    flex-basis: 92px;
+    width: 92px;
+    min-width: 92px;
+    max-width: 92px;
+  }
+
+}
+
+.right-column .post-sidebar-category-link > .post-sidebar-deadline-group.post-sidebar-status,
+.portal-post-detail .right-column .post-sidebar-category-link > .post-sidebar-deadline-group.post-sidebar-status {
+  display: flex;
+  flex-direction: column-reverse;
+  flex: 0 0 108px;
+  box-sizing: border-box;
+  width: 108px;
+  min-width: 108px;
+  max-width: 108px;
+  align-self: center;
+  align-items: center;
+  justify-content: center;
+  margin: auto 0 auto auto;
+  gap: 3px;
+  text-align: center;
+}
+
+.right-column .post-sidebar-category-link > .post-sidebar-status > .post-sidebar-status-date {
+  display: block;
+  flex: 0 0 auto;
+  width: 100%;
+  max-width: 100%;
+  margin: 0;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.right-column .post-sidebar-category-link > .post-sidebar-status > .post-sidebar-status-badge {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-self: center;
+  align-items: center;
+  justify-content: center;
+  width: max-content;
+  max-width: 100%;
+  margin: 0;
+  text-align: center;
+  white-space: normal;
+  overflow-wrap: normal;
+  word-break: normal;
+}
+
+.right-column .post-sidebar-category-link:has(> .post-sidebar-deadline-group > .post-sidebar-status-date) {
+  padding-right: 0;
+}
+
+.right-column .post-sidebar-category-admit-cards .post-sidebar-category-link:has(> .post-sidebar-deadline-group > .post-sidebar-status-date) {
+  padding-right: 5px;
+}
+
+.right-column :is(.post-sidebar-category-exams, .post-sidebar-category-admit-cards)
+  .post-sidebar-category-link > .post-sidebar-deadline-group.post-sidebar-status {
+  flex: 0 0 clamp(126px, 42%, 164px);
+  width: auto;
+  min-width: 0;
+  max-width: none;
+}
+
+.right-column :is(.post-sidebar-category-exams, .post-sidebar-category-admit-cards)
+  .post-sidebar-category-link > .post-sidebar-deadline-group.post-sidebar-status > .post-sidebar-status-date {
+  white-space: normal;
+  overflow-wrap: normal;
+  word-break: normal;
+}
+
+.portal-post-detail .right-column .post-sidebar-suggested .post-sidebar-category-link:has(> .post-sidebar-deadline-group) {
+  padding-right: 5px;
+}
+
+.preview-loading-toolbar .portal-post-skeleton-line { width:94px; height:34px; }
+
+@media (max-width:600px) {
+.preview-loading-toolbar .portal-post-skeleton-line { flex:1 1 80px; }
+
+}
+

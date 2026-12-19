@@ -322,3 +322,14 @@ body:has(.statistics-record-modal[open]) { overflow: hidden; }
 @media (max-width: 600px) {
   .staff-website-statistics .staff-retention-table :is(th,td) { padding: 10px 6px; font-size: 11px; }
 }
+
+/* Label-free ranking filters use a single intrinsic control row. */
+.statistics-workspace.staff-website-statistics .staff-ranking-filters { --statistics-filter-height: 36px; align-content: start; grid-auto-rows: max-content; }
+.statistics-workspace.staff-website-statistics .staff-ranking-filters > :is(label,.shivanya-select-field) { grid-template-rows: auto; align-self: center; gap: 0; height: auto; min-height: 0; }
+.staff-website-statistics .statistics-stack > .admin-stat-card { align-content: start; grid-auto-rows: max-content; }
+.staff-website-statistics .statistics-chart-body .admin-top-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
+@media (max-width: 600px) {
+  .staff-website-statistics .statistics-chart-body .admin-top-actions { justify-content: center; flex-wrap: nowrap; gap: 6px; }
+  .staff-website-statistics .statistics-chart-body .admin-top-actions > button { min-width: 0; min-height: 32px; padding: 6px 10px; margin: 0; white-space: nowrap; }
+  .staff-website-statistics .statistics-chart-body .admin-top-actions > small { white-space: nowrap; }
+}

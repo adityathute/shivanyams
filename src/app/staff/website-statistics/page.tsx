@@ -50,12 +50,6 @@ function WebsiteStatistics() {
     void load();
     return () => controller.abort();
   }, [key, period, router]);
-  useEffect(() => {
-    const reload = () => refresh(value => value + 1);
-    window.addEventListener("focus", reload);
-    const timer = window.setInterval(reload, 60000);
-    return () => { window.removeEventListener("focus", reload); window.clearInterval(timer); };
-  }, []);
   const current = result?.key === key ? result : null;
   const report = current?.report;
   const [section,setSection]=useState("Overview");

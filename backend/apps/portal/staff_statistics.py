@@ -21,6 +21,10 @@ from rest_framework.response import Response
 
 from .advanced_statistics import geographic
 from .models import (
+    Comment,
+    PostReaction,
+    PostShare,
+    SavedPost,
     PortalStaff,
     Post,
     PostView,
@@ -264,15 +268,55 @@ class StaffWebsiteStatistics(PrivateStaffView):
         monthly = period in ("year", "all")
         bucket = TruncMonth("viewed_at", tzinfo=REPORT_TZ) if monthly else TruncDate("viewed_at", tzinfo=REPORT_TZ)
         series = list(views.order_by().annotate(bucket=bucket).values("bucket").annotate(views=Count("pk")).order_by("bucket"))
+        level = website_statistics_level(access[1])
+        standard = {}
+        if level >= 2:
+            previous = None
+            if start is not None:
+                previous_views = WebsiteView.objects.filter(
+                    viewed_at__gte=start - (end - start), viewed_at__lt=start,
+                ).exclude(Q(path__in=("/staff", "/admin")) | Q(path__startswith="/staff/") | Q(path__startswith="/admin/"))
+                previous = previous_views.aggregate(views=Count("pk"), visitor_identities=Count("visitor_id", distinct=True))
+            engagement = {}
+            category_engagement = {}
+            for name, model, extra in (
+                ("likes", PostReaction, {"reaction": "like"}),
+                ("dislikes", PostReaction, {"reaction": "dislike"}),
+                ("comments", Comment, {"status": "approved"}),
+                ("shares", PostShare, {}),
+                ("saves", SavedPost, {}),
+            ):
+                events = model.objects.filter(date_filter(start, end), post_id__in=public.values("pk"), **extra)
+                engagement[name] = events.count()
+                for row in events.order_by().values("post__category__slug").annotate(total=Count("pk")):
+                    category_engagement.setdefault(row["post__category__slug"], {})[name] = row["total"]
+            public_paths = {"/" + category + "/" + slug for category, slug in public.values_list("category__slug", "slug")}
+            public_paths.update({"/", "/jobs", "/schemes", "/exams", "/admit-cards", "/results", "/guides", "/videos", "/tools"})
+            pages = views.filter(path__in=public_paths).order_by().values("path").annotate(views=Count("pk")).order_by("-views", "path")[:50]
+            providers = Counter()
+            for url, count in views.order_by().values("referrer_url").annotate(total=Count("pk")).values_list("referrer_url", "total").iterator(chunk_size=2000):
+                try:
+                    host = (urlsplit(url).hostname or "").lower()
+                except ValueError:
+                    host = ""
+                label = "No referrer" if not url else "Unknown" if not host else "Other external"
+                for domain, provider in (("shivanyams.com", "Internal"), ("google.com", "Google"), ("google.co.in", "Google"), ("bing.com", "Bing"), ("facebook.com", "Facebook"), ("instagram.com", "Instagram"), ("youtube.com", "YouTube"), ("whatsapp.com", "WhatsApp"), ("t.co", "X"), ("telegram.org", "Telegram")):
+                    if host == domain or host.endswith("." + domain):
+                        label = provider
+                        break
+                providers[label] += count
+            standard = {"previous": previous, "engagement": engagement, "category_engagement": category_engagement,
+                        "popular_pages": list(pages), "detailed_sources": [{"source": name, "views": count} for name, count in providers.most_common()]}
         return Response({
             "period": period, "timezone": "Asia/Kolkata", "start": start, "end": end,
+            **({"standard": standard} if level >= 2 else {}),
             "statistics_level": website_statistics_level(access[1]),
             **traffic, "published_posts": public.count(), "categories": categories,
             "timeline": {"granularity": "month" if monthly else "day", "rows": series},
             "category_views": grouped(post_views, "post__category__slug"),
             "most_viewed_posts": list(post_views.order_by().values(
                 "post_id", "post__title_en", "post__category__slug",
-            ).annotate(views=Count("pk")).order_by("-views", "post_id")[:10]),
+            ).annotate(views=Count("pk")).order_by("-views", "post_id")[:50 if level >= 2 else 10]),
             "devices": grouped(views, "device"),
             "browsers": grouped(views, "browser"),
             "languages": grouped(views, "language"),

@@ -24,6 +24,7 @@
 
 .site-mobile-copyright span {
   margin: 0;
+  white-space: nowrap;
 }
 
 .site-mobile-footer {
@@ -37,7 +38,4 @@ html[data-theme="dark"] .site-mobile-copyright,
   --site-mobile-footer-text: #a1a1b2;
 }
 
-.site-mobile-copyright span {
-  white-space: nowrap;
-}
 

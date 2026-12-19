@@ -24,7 +24,7 @@ import {
   usePortalData,
   useRefreshPortalDataOnMount,
 } from "../portal/data/portal-data";
-import { createPostSlug } from "../portal/post/PortalPostDetail";
+import { slugify as createPostSlug } from "../../lib/slugify";
 import {
   CategoryBadge,
   getCategorySlugForType,

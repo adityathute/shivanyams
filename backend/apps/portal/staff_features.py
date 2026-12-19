@@ -84,7 +84,7 @@ class StaffFeatureQueue(PrivateStaffView):
                     counts[tag] = counts.get(tag, 0) + 1
             rows = [{"id": tag, "title": tag, "status": str(count) + " posts"} for tag, count in sorted(counts.items())]
         elif feature == "contact-messages" and can_write:
-            rows = [{"id": row.pk, "title": row.subject, "status": row.status, "detail": row.message} for row in ContactMessage.objects.filter(category__in=categories).order_by("-created_at", "-pk")[:500]]
+            rows = [{"id": row.pk, "title": row.subject, "status": row.status, "detail": row.message} for row in ContactMessage.objects.all().order_by("-created_at", "-pk")[:500]]
         elif feature == "contact-messages":
             # Contact categories are not post categories. Expose counts only, not private messages.
             rows = [{"id": status, "title": status.title(), "status": str(ContactMessage.objects.filter(status=status).count()) + " messages"} for status in ContactMessage.Status.values]
@@ -160,7 +160,7 @@ class StaffFeatureQueue(PrivateStaffView):
             item.save(update_fields=["status", "updated_at"])
             after = {"status": value}
         else:
-            item = get_object_or_404(ContactMessage.objects.select_for_update(), pk=int(key), category__in=categories)
+            item = get_object_or_404(ContactMessage.objects.select_for_update(), pk=int(key))
             if not item.email or item.status == ContactMessage.Status.REPLIED:
                 raise ValidationError("Message already replied to or missing email.")
             before = {"status": item.status}
@@ -234,3 +234,49 @@ class StaffTags(PrivateStaffView):
 
     def delete(self, request):
         return self.change(request, delete=True)
+
+
+class StaffContact(PrivateStaffView):
+    def get(self, request):
+        _, grants, _ = access(request)
+        if "contact.manage.delegated" not in grants:
+            if "contact.summary" not in grants:
+                raise PermissionDenied("Contact permission required.")
+            return Response({"summary": {status: ContactMessage.objects.filter(status=status).count()
+                                         for status in ContactMessage.Status.values}})
+        fields = ("id", "submission_type", "name", "email", "user_full_name",
+                  "category", "rating", "subject", "message", "status",
+                  "admin_reply", "created_at", "replied_at")
+        return Response(list(ContactMessage.objects.order_by("-created_at", "-pk").values(*fields)))
+
+    @transaction.atomic
+    def patch(self, request):
+        member, _, _ = access(request, "contact.manage.delegated")
+        data = request.data
+        if not isinstance(data, dict) or data.get("action") not in ("read", "reply"):
+            raise ValidationError("Invalid contact action.")
+        key = data.get("id")
+        if type(key) is not int or key <= 0:
+            raise ValidationError("Invalid message ID.")
+        item = get_object_or_404(ContactMessage.objects.select_for_update(), pk=key)
+        before = {"status": item.status}
+        if data["action"] == "read":
+            if item.status == ContactMessage.Status.NEW:
+                item.status = ContactMessage.Status.READ
+                item.save(update_fields=["status", "updated_at"])
+        else:
+            reply = data.get("reply")
+            if not isinstance(reply, str) or not reply.strip() or len(reply) > 2000:
+                raise ValidationError("Enter a reply of up to 2000 characters.")
+            if not item.email or item.status == ContactMessage.Status.REPLIED:
+                raise ValidationError("Message already replied to or missing email.")
+            if not send_mail("Re: " + item.subject, reply.strip() + "\\n\\nSHIVANYAMS Support",
+                             None, [item.email], fail_silently=False):
+                raise ValidationError("Email provider did not accept the message.")
+            item.admin_reply = reply.strip()
+            item.status = ContactMessage.Status.REPLIED
+            item.replied_at = timezone.now()
+            item.save(update_fields=["admin_reply", "status", "replied_at", "updated_at"])
+        StaffFeatureAudit.objects.create(actor_auth_id=member.auth_user_id, feature="contact-messages",
+                                         target=str(key), before=before, after={"status": item.status})
+        return Response({"status": item.status, "replied_at": item.replied_at})

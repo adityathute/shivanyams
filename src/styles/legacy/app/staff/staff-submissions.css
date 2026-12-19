@@ -173,3 +173,13 @@
 .staff-submission-notice > button { display:inline-flex; align-items:center; justify-content:center; width:24px; height:24px; flex:none; padding:0; border:0; border-radius:4px; background:transparent; color:inherit; cursor:pointer; }
 .staff-submission-notice > button:hover { background:#dcfce7; }
 @media (max-width:600px) { .staff-submission-notice { padding:3px 8px; margin-bottom:6px; font-size:11px; } }
+
+/* Compact My Submissions header, with or without a success notice. */
+.staff-my-submissions .admin-topbar { margin-bottom: 10px; }
+@media (max-width: 620px) {
+  .staff-my-submissions .admin-shell { padding-top: 10px; }
+  .staff-my-submissions .admin-topbar { gap: 6px; margin-bottom: 8px; }
+  .staff-my-submissions .admin-topbar h1 { margin-block: 3px; }
+  .staff-my-submissions .admin-topbar p { margin-top: 2px; }
+  .staff-my-submissions .staff-submission-notice { margin-bottom: 6px; }
+}

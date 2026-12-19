@@ -178,3 +178,22 @@ class StaffManagementTests(APITestCase):
         self.assertEqual(configured_grants(staff), ([], ["jobs"]))
         staff.role = "family_member"
         self.assertEqual(configured_grants(staff), ([], ["jobs"]))
+
+
+    def test_legacy_management_grants_never_enable_delegated_access(self):
+        from apps.portal.staff_access import effective_grants, ROLE_PRESETS, IMPLEMENTED_STAFF_PERMISSIONS
+        self.add_staff()
+        staff = PortalStaff.objects.get()
+        staff.is_active = True
+        staff.categories = ["jobs"]
+        staff.permissions = ["tags.manage", "contact.manage", "comments.manage",
+                             "questions.manage", "reports.manage", "posts.create"]
+        self.assertEqual(effective_grants(staff), (["posts.create"], ["jobs"]))
+        for role, permissions in ROLE_PRESETS.items():
+            self.assertTrue(set(permissions).issubset(IMPLEMENTED_STAFF_PERMISSIONS), role)
+        staff.permissions.append("comments.manage.delegated")
+        self.assertEqual(set(effective_grants(staff)[0]), {"posts.create", "comments.manage.delegated"})
+        staff.role = "viewer"
+        self.assertEqual(effective_grants(staff)[0], [])
+        staff.is_active = False
+        self.assertEqual(effective_grants(staff), ([], []))

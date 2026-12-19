@@ -39,7 +39,7 @@ from .seo_corrections import (
 )
 from .seo_metrics import AdminSeoMetrics
 from .staff_dashboard import StaffAccess, StaffDashboard, StaffWelcome
-from .staff_features import StaffContentHub, StaffFeatureQueue, StaffTags, StaffContact
+from .staff_features import StaffContentHub, StaffFeatureQueue, StaffTags, StaffContact, StaffComments
 from .staff_management import (
     AdminCreatorPosts,
     AdminPostCreators,
@@ -230,6 +230,7 @@ urlpatterns = [
     path("staff/content-notifications/", StaffContentNotifications.as_view(), name="staff-content-notifications"),
     path("staff/content-hub/", StaffContentHub.as_view(), name="staff-content-hub"),
     path("staff/contact-messages/", StaffContact.as_view(), name="staff-contact-messages"),
+    path("staff/comments/", StaffComments.as_view(), name="staff-comments"),
     path("staff/tags/", StaffTags.as_view(), name="staff-tags"),
     path("staff/features/<str:feature>/", StaffFeatureQueue.as_view(), name="staff-feature-queue"),
     path("staff/dashboard/", StaffDashboard.as_view(), name="staff-dashboard"),

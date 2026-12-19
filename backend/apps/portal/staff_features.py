@@ -1,7 +1,7 @@
 """Category-scoped published content workspace. No private administrator drafts."""
 from django.core.mail import send_mail
 from django.db import transaction
-from django.db.models import Q
+from django.db.models import Count, Q
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework.exceptions import PermissionDenied, ValidationError
@@ -280,3 +280,68 @@ class StaffContact(PrivateStaffView):
         StaffFeatureAudit.objects.create(actor_auth_id=member.auth_user_id, feature="contact-messages",
                                          target=str(key), before=before, after={"status": item.status})
         return Response({"status": item.status, "replied_at": item.replied_at})
+
+
+class StaffComments(PrivateStaffView):
+    def scope(self, request, write=False):
+        member, grants, categories = access(request)
+        can_write = "comments.manage.delegated" in grants
+        if not can_write and (write or "comments.view" not in grants):
+            raise PermissionDenied("Comment permission required.")
+        posts = Post.objects.filter(public_post_filter(), category__is_active=True, category__slug__in=categories)
+        return member, can_write, Comment.objects.filter(post__in=posts)
+
+    def get(self, request):
+        _, can_write, comments = self.scope(request)
+        rows = comments.select_related("post").annotate(
+            likes_count=Count("reactions", filter=Q(reactions__reaction="like")),
+            dislikes_count=Count("reactions", filter=Q(reactions__reaction="dislike")),
+        ).order_by("-created_at", "-pk")
+        return Response({"rows": [{
+            "id": row.pk, "post": row.post_id, "post_title": row.post.title_en,
+            "parent": row.parent_id, "author_name": row.author_name,
+            "author_avatar": row.author_avatar, "user_auth_id": "",
+            "content": row.content, "status": row.status, "is_admin_reply": row.is_admin_reply,
+            "likes_count": row.likes_count, "dislikes_count": row.dislikes_count,
+            "created_at": row.created_at,
+        } for row in rows], "read_only": not can_write})
+
+    @transaction.atomic
+    def patch(self, request):
+        member, _, comments = self.scope(request, write=True)
+        data = request.data
+        if not isinstance(data, dict) or set(data) != {"id", "status"} or type(data["id"]) is not int:
+            raise ValidationError("Invalid moderation action.")
+        if data["status"] not in ("approved", "hidden", "rejected"):
+            raise ValidationError("Invalid comment status.")
+        item = get_object_or_404(comments.select_for_update(), pk=data["id"])
+        before = {"status": item.status}
+        item.status = data["status"]
+        item.reviewed_by_auth_id = member.auth_user_id
+        item.reviewed_at = timezone.now()
+        item.save(update_fields=["status", "reviewed_by_auth_id", "reviewed_at", "updated_at"])
+        StaffFeatureAudit.objects.create(actor_auth_id=member.auth_user_id, feature="comments",
+                                         target=str(item.pk), before=before, after={"status": item.status})
+        return Response({"ok": True})
+
+    @transaction.atomic
+    def post(self, request):
+        member, _, comments = self.scope(request, write=True)
+        data = request.data
+        if not isinstance(data, dict) or set(data) != {"post", "parent", "content"}:
+            raise ValidationError("Invalid reply.")
+        if type(data["post"]) is not int or type(data["parent"]) is not int:
+            raise ValidationError("Invalid reply target.")
+        content = data["content"]
+        if not isinstance(content, str) or not content.strip() or len(content) > 2000:
+            raise ValidationError("Enter a reply of up to 2000 characters.")
+        parent = get_object_or_404(comments.select_for_update(), pk=data["parent"],
+                                   post_id=data["post"], parent__isnull=True, status=Comment.Status.APPROVED)
+        item = Comment.objects.create(post_id=parent.post_id, parent=parent,
+                                      user_auth_id=member.auth_user_id, author_name=member.display_name or "SHIVANYAMS Staff",
+                                      content=content.strip(), language=parent.language,
+                                      status=Comment.Status.APPROVED, reviewed_by_auth_id=member.auth_user_id,
+                                      reviewed_at=timezone.now())
+        StaffFeatureAudit.objects.create(actor_auth_id=member.auth_user_id, feature="comments",
+                                         target=str(item.pk), before={}, after={"action": "reply", "parent": parent.pk})
+        return Response({"id": item.pk}, status=201)

@@ -174,13 +174,13 @@ function Workspace({ accountId }: { accountId: string }) {
         {actions && <div className="admin-top-actions admin-dashboard-header-actions staff-workspace-navigation" data-create={actions.create} data-import={actions.import}>
           {secondaryFeatures.map(action => (
             <Link key={action.href} href={action.href} className="admin-secondary-button admin-dashboard-desktop-action">
-              {featureIcon(action.href)}<span>{action.label}</span>
+              {featureIcon(action.href)}<span>{action.href === "/staff/features/contact-messages" ? "Contact" : action.label}</span>
             </Link>
           ))}
           <Dropdown className="admin-dashboard-mobile-actions" placement="bottom-end" closeOnOutsideClick closeOnEscape closeOnSelect>
             <DropdownTrigger className="admin-secondary-button">Dashboard Actions</DropdownTrigger>
             <DropdownContent>{mobileFeatures.map(action => (
-              <DropdownItem key={action.href} icon={featureIcon(action.href)} onClick={() => router.push(action.href)}>{action.label}</DropdownItem>
+              <DropdownItem key={action.href} icon={featureIcon(action.href)} onClick={() => router.push(action.href)}>{action.href === "/staff/features/contact-messages" ? "Contact" : action.label}</DropdownItem>
             ))}</DropdownContent>
           </Dropdown>
           <Link href={actions.statistics.href} className="admin-secondary-button admin-statistics-action staff-desktop-statistics"><StocksIcon size={16}/><span>Statistics</span></Link>

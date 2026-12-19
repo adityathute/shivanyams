@@ -13,7 +13,6 @@ import { StaffCategoryBadge, StaffStatusBadge, staffDate, staffLabel as label } 
 import { AdminNotificationCount, useAdminNotificationCounts, type AdminNotificationCounts } from "../../components/admin/AdminNotificationCount";
 import { AdminLoadingSkeleton } from "../../components/admin/AdminLoadingSkeleton";
 import { ModalCloseButton } from "../../components/admin/ModalCloseButton";
-import { SeoCorrectionQueue } from "../../components/admin/SeoCorrectionQueue";
 import { PostManagementTable } from "../../components/admin/PostManagementTable";
 import { API_URL } from "../../components/portal/category/CategoryGrid";
 import { adminFetch, formatCompactNumber } from "../admin/admin-utils";
@@ -239,6 +238,6 @@ function Workspace({ accountId }: { accountId: string }) {
           </section>
         </>}
     </div><ConfirmDialog open={discardTarget!==null} title="Delete private submission?" message="The published original and audit history will be preserved." confirmText="Delete" cancelText="Cancel" variant="danger" loading={busy} onCancel={()=>setDiscardTarget(null)} onConfirm={()=>{const row=discardTarget;setDiscardTarget(null);if(row)void discardSubmission(row);}}/>
-  <SeoCorrectionQueue admin={false}/>
+  
     </main>;
 }

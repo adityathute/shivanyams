@@ -17,7 +17,8 @@ import { AdminBarChart } from "../../../components/admin/AdminBarChart";
 
 type Distribution<K extends string> = (Record<K,string>&{views:number})[];
 type Standard = { previous:{views:number;visitor_identities:number}|null; engagement:Record<string,number>; category_engagement:Record<string,Record<string,number>>; popular_pages:Distribution<"path">; detailed_sources:Distribution<"source"> };
-type Report = { statistics_level?:number; standard?:Standard; start: string | null; end: string; views: number; visitor_identities: number; published_posts: number; categories: { category__slug: string; total: number }[]; timeline:{granularity:"day"|"month";rows:{bucket:string;views:number}[]}; category_views:Distribution<"post__category__slug">; most_viewed_posts:{post_id:number;post__title_en:string;post__category__slug:string;views:number}[]; devices:Distribution<"device">;browsers:Distribution<"browser">;languages:Distribution<"language">;operating_systems:Distribution<"operating_system">;sources:Distribution<"source">;geography:{available:boolean;countries:Distribution<"country">;regions:Distribution<"region">} };
+type Advanced = {windows:Record<string,number>;activity:Record<string,number|null|string>;registered_visitors:number;recent_visitors:number};
+type Report = { advanced?:Advanced; statistics_level?:number; standard?:Standard; start: string | null; end: string; views: number; visitor_identities: number; published_posts: number; categories: { category__slug: string; total: number }[]; timeline:{granularity:"day"|"month";rows:{bucket:string;views:number}[]}; category_views:Distribution<"post__category__slug">; most_viewed_posts:{post_id:number;post__title_en:string;post__category__slug:string;views:number}[]; devices:Distribution<"device">;browsers:Distribution<"browser">;languages:Distribution<"language">;operating_systems:Distribution<"operating_system">;sources:Distribution<"source">;geography:{available:boolean;countries:Distribution<"country">;regions:Distribution<"region">} };
 const periods = [{ value: "today", label: "Today" }, { value: "week", label: "This week" }, { value: "month", label: "This month" }, { value: "year", label: "This year" }, { value: "all", label: "All time" }];
 
 export default function WebsiteStatisticsPage() {
@@ -57,22 +58,26 @@ function WebsiteStatistics() {
   }, []);
   const current = result?.key === key ? result : null;
   const report = current?.report;
+  const [section,setSection]=useState("Overview");
+  const extended=(report?.statistics_level??0)>=2;
+  const advanced=(report?.statistics_level??0)>=3?report?.advanced:undefined;
   return <main className="admin-page statistics-workspace staff-website-statistics"><div className="admin-shell statistics-dashboard">
     <header className="admin-topbar statistics-header"><div><span className="admin-eyebrow">SHIVANYAMS WEBSITE ANALYTICS</span><h1><StocksIcon size={24}/> Website Statistics</h1><p>Monitor aggregate public website traffic and content performance.</p></div><div className="statistics-controls"><Link href="/staff" className="admin-secondary-button" aria-label="Back to Manage Site" title="Back to Manage Site"><ArrowLeftIcon size={16}/></Link><Select size="sm" aria-label="Reporting period" value={period} options={periods} onChange={event=>setPeriod(event.target.value)}/><button type="button" className="admin-refresh-button statistics-refresh" aria-label="Refresh statistics" title="Refresh statistics" disabled={!current} onClick={()=>refresh(value=>value+1)}><RefreshIcon size={16}/></button></div></header>
     <div className="statistics-period-status" role="status"><span>Reporting period · {report?(report.start?staffDate(report.start)+" – ":"All history through ")+staffDate(report.end)+" IST":"India Standard Time"}</span><small>{!current?"Updating…":report?"Read-only website analytics":""}</small></div>
+    {extended&&<nav className="statistics-nav" aria-label="Statistics sections">{["Overview","Traffic","Content","Audience","Engagement",...(advanced?["Behaviour","Retention","Usage","Data Quality"]:[])].map(name=><a key={name} href={"#stats-"+name.toLowerCase().replaceAll(" ","-")} aria-current={section===name?"page":undefined} onClick={()=>setSection(name)}>{name}</a>)}</nav>}
     {!current?<AdminLoadingSkeleton/>:current.error?<div className="statistics-error" role="alert">{current.error}<button type="button" className="admin-secondary-button" onClick={()=>refresh(value=>value+1)}>Retry</button></div>:report&&<div className="statistics-stack">
-      <h2>Main Statistics</h2><StatisticsCardGrid className="statistics-metric-grid" label="Website totals">
+      <h2 id="stats-overview">Main Statistics</h2><StatisticsCardGrid className="statistics-metric-grid" label="Website totals">
         {[["Recorded website views",report.views,"Selected reporting period"],["Recorded visitor identities",report.visitor_identities,"Distinct recorded identifiers, not people"],["Currently published posts",report.published_posts,"Current public content"]].map(([label,value,note])=><article key={label} className={"statistics-metric statistics-metric-"+(label==="Currently published posts"?"posts":label==="Recorded visitor identities"?"users":"website")}><div className="statistics-metric-body"><span className="statistics-card-label">{label}</span><strong className="statistics-card-value">{value.toLocaleString("en-IN")}</strong><small className="statistics-card-note">{note}</small></div></article>)}
       </StatisticsCardGrid>
-      <TrafficHistory key={period} report={report}/>
+      <div id="stats-traffic"><TrafficHistory key={period} report={report}/></div>
       {(report.statistics_level??0)>=2&&report.standard&&<StandardAnalytics report={report} data={report.standard}/>}
-      <h2>Content Statistics</h2>
+      <h2 id="stats-content">Content Statistics</h2>
       <div className="statistics-chart-grid staff-website-charts">
         <AggregateChart title="Published posts by category" note="Current public content, independent of reporting period." rows={report.categories.map(row=>({id:row.category__slug,label:row.category__slug.replaceAll("-"," "),value:row.total}))}/>
         <AggregateChart title="Post views by category" note="Recorded post views for currently public posts during the period." rows={report.category_views.map(row=>({id:row.post__category__slug,label:row.post__category__slug.replaceAll("-"," "),value:row.views}))}/>
       </div>
       <PostRanking key={period} report={report}/>
-      <AudienceStatistics dashboard={report}/>
+      <div id="stats-audience"><AudienceStatistics dashboard={report}/></div>
       <div className="statistics-chart-grid staff-website-charts">
         <AggregateChart title="Operating systems" rows={report.operating_systems.map(row=>({id:row.operating_system,label:row.operating_system||"Unknown",value:row.views}))}/>
         <AggregateChart title="Traffic sources" note="Recorded referrer types, not session acquisition. No referrer does not prove direct traffic." rows={report.sources.map(row=>({id:row.source,label:row.source,value:row.views}))}/>
@@ -83,6 +88,7 @@ function WebsiteStatistics() {
         <AggregateChart title="Countries" rows={report.geography.countries.map(row=>({id:row.country,label:row.country,value:row.views}))}/>
         <AggregateChart title="States / regions" rows={report.geography.regions.map(row=>({id:row.region,label:row.region,value:row.views}))}/>
       </div>
+      {advanced&&<AdvancedAnalytics data={advanced}/>}
       <p className="admin-statistics-note">Read-only aggregate reports. Website views and post views are separate event sources. No individual visitor records, IP addresses or administrator analytics controls are exposed.</p>
     </div>}
   </div></main>;
@@ -121,7 +127,16 @@ function StandardAnalytics({report,data}:{report:Report;data:Standard}){
     const csv=rows.map(row=>row.map(value=>'"'+value.replaceAll('"','""')+'"').join(",")).join("\r\n");
     const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));const link=document.createElement("a");link.href=url;link.download="website-statistics.csv";link.click();URL.revokeObjectURL(url);
   }
-  return <><h2>Standard Analytics</h2><StatisticsCardGrid className="statistics-metric-grid" label="Period comparison and engagement">{cards.map(([label,value,note])=><article key={label} className="statistics-metric statistics-metric-content"><div className="statistics-metric-body"><span className="statistics-card-label">{label}</span><strong className="statistics-card-value">{value.toLocaleString("en-IN")}</strong><small className="statistics-card-note">{note}</small></div></article>)}</StatisticsCardGrid>
-  <div className="statistics-chart-grid"><AggregateChart title="Detailed referral sources" rows={data.detailed_sources.map(row=>({id:row.source,label:row.source,value:row.views}))}/><AggregateChart title="Popular public pages" rows={data.popular_pages.slice(0,10).map(row=>({id:row.path,label:row.path,value:row.views}))}/></div>
+  return <><h2 id="stats-engagement">Standard Analytics</h2><StatisticsCardGrid className="statistics-metric-grid" label="Period comparison and engagement">{cards.map(([label,value,note])=><article key={label} className="statistics-metric statistics-metric-content"><div className="statistics-metric-body"><span className="statistics-card-label">{label}</span><strong className="statistics-card-value">{value.toLocaleString("en-IN")}</strong><small className="statistics-card-note">{note}</small></div></article>)}</StatisticsCardGrid>
+  {data.previous&&<AggregateChart title="Website traffic comparison" note="Current and preceding equal-duration periods" rows={[{id:"current",label:"Current period",value:report.views},{id:"previous",label:"Previous period",value:data.previous.views}]}/>}<div className="statistics-chart-grid"><AggregateChart title="Detailed referral sources" rows={data.detailed_sources.map(row=>({id:row.source,label:row.source,value:row.views}))}/><AggregateChart title="Popular public pages" rows={data.popular_pages.slice(0,10).map(row=>({id:row.path,label:row.path,value:row.views}))}/></div>
   <section className="admin-stat-card"><div className="admin-panel-heading"><h2>Category engagement</h2><button type="button" className="admin-secondary-button" onClick={exportReport}>Export CSV</button></div><div className="statistics-table-scroll"><table className="statistics-table"><thead><tr><th>Category</th>{Object.keys(data.engagement).map(key=><th key={key}>{key}</th>)}</tr></thead><tbody>{Object.entries(data.category_engagement).map(([category,values])=><tr key={category}><td>{category}</td>{Object.keys(data.engagement).map(key=><td key={key}>{values[key]??0}</td>)}</tr>)}</tbody></table></div></section></>;
+}
+
+function AdvancedAnalytics({data}:{data:Advanced}){
+ const groups:[string,string,[string,number|null|string|undefined][]][]=[
+ ["behaviour","Measured visitor behaviour",[["Registered visitor accounts",data.registered_visitors],["Recent visitor identities",data.recent_visitors],["Measured page visits",data.activity.measured_page_visits],["Observed sessions",data.activity.measured_sessions],["Average engagement seconds",data.activity.average_engagement_seconds],["Average session span seconds",data.activity.average_observed_session_seconds],["Average scroll percent",data.activity.average_scroll_percent]]],
+ ["retention","Rolling active visitor identities",Object.entries(data.windows).map(([days,value])=>[days+" day window",value])],
+ ["usage","Website usage",[["Tool runs",data.activity.tool_runs],["Guide samples",data.activity.guide_samples],["Guide read confirmations",data.activity.guide_completion_confirmations],["Video samples",data.activity.video_samples],["YouTube samples",data.activity.youtube_samples],["Scheme external clicks",data.activity.scheme_external_clicks]]]
+ ];
+ return <>{groups.map(([id,title,cards])=><section key={id} id={"stats-"+id} className="statistics-stack"><h2>{title}</h2><StatisticsCardGrid className="statistics-metric-grid" label={title}>{cards.map(([label,value])=><article key={label} className="statistics-metric statistics-metric-website"><div className="statistics-metric-body"><span className="statistics-card-label">{label}</span><strong className="statistics-card-value">{typeof value==="number"?value.toLocaleString("en-IN"):"N/A"}</strong><small className="statistics-card-note">Aggregate recorded data</small></div></article>)}</StatisticsCardGrid></section>)}<h2 id="stats-data-quality">Data Quality</h2><p className="admin-statistics-note">{String(data.activity.definition??"Optional measurements only.")}</p></>;
 }

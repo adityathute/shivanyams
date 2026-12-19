@@ -221,8 +221,8 @@ def category_activity(start, now, identities):
             "definition": "Current active published inventory, selected-period post events and distinct identities per category. Schedule counts use only explicit structured single/range/revised dates; not verification of real-world availability or completed exams."}
 
 
-def measured_activity(start, now):
-    samples = scoped(PortalActivity.objects.all(), start, now, "started_at")
+def measured_activity(start, now, queryset=None):
+    samples = scoped(PortalActivity.objects.all() if queryset is None else queryset, start, now, "started_at")
     started_pages = samples.filter(kind="page")
     pages = started_pages.filter(elapsed_seconds__gt=0)
     page_starts = started_pages.count()

@@ -19,12 +19,13 @@ from django.utils import timezone
 from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.response import Response
 
-from .advanced_statistics import geographic
+from .advanced_statistics import geographic, measured_activity
 from .models import (
     Comment,
     PostReaction,
     PostShare,
     SavedPost,
+    PortalActivity,
     PortalStaff,
     Post,
     PostView,
@@ -307,8 +308,19 @@ class StaffWebsiteStatistics(PrivateStaffView):
                 providers[label] += count
             standard = {"previous": previous, "engagement": engagement, "category_engagement": category_engagement,
                         "popular_pages": list(pages), "detailed_sources": [{"source": name, "views": count} for name, count in providers.most_common()]}
+        advanced = {}
+        if level >= 3:
+            recent = WebsiteView.objects.exclude(Q(path__in=("/staff", "/admin")) | Q(path__startswith="/staff/") | Q(path__startswith="/admin/")).filter(viewed_at__lte=end)
+            windows = {str(days): recent.filter(viewed_at__gte=end-timedelta(days=days)).aggregate(total=Count("visitor_id", distinct=True))["total"] for days in (1, 7, 30)}
+            activity = measured_activity(start, end, PortalActivity.objects.filter(path__in=public_paths))
+            # Explicit allowlist: never expose activity paths, tool keys or identities.
+            activity = {key: activity[key] for key in ("measured_page_visits", "measured_sessions", "foreground_seconds", "average_engagement_seconds", "average_observed_session_seconds", "ended_sample_sessions", "short_single_page_percent", "scroll_samples", "average_scroll_percent", "definition", "tool_runs", "guide_samples", "guide_completion_confirmations", "video_samples", "youtube_samples", "scheme_external_clicks")}
+            advanced = {"windows": windows, "activity": activity,
+                        "registered_visitors": views.exclude(auth_user_id__isnull=True).exclude(auth_user_id="").aggregate(total=Count("auth_user_id", distinct=True))["total"],
+                        "recent_visitors": recent.filter(viewed_at__gte=end-timedelta(minutes=5)).aggregate(total=Count("visitor_id", distinct=True))["total"]}
         return Response({
             "period": period, "timezone": "Asia/Kolkata", "start": start, "end": end,
+            **({"advanced": advanced} if level >= 3 else {}),
             **({"standard": standard} if level >= 2 else {}),
             "statistics_level": website_statistics_level(access[1]),
             **traffic, "published_posts": public.count(), "categories": categories,

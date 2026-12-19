@@ -87,7 +87,10 @@ export const HeroSection = memo(function HeroSection() {
     const background = lighting ? getComputedStyle(lighting).backgroundImage : "";
     const url = background.match(/^url\(["']?(.+?)["']?\)$/)?.[1];
     const artwork = new Image();
-    if (url) artwork.src = url;
+    if (url) {
+      artwork.fetchPriority = "high";
+      artwork.src = url;
+    }
     const decoded = url ? artwork.decode() : Promise.resolve();
     // Failed assets also settle so a missing illustration cannot block the page.
     void Promise.allSettled([decoded, document.fonts.ready]).then(() => {

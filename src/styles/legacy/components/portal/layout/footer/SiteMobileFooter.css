@@ -16,7 +16,7 @@
   width: 100%;
   align-items: center;
   justify-content: center;
-  color: var(--site-mobile-footer-text, #777787);
+  color: var(--site-mobile-footer-text, #595969);
   font-size: 12px;
   line-height: 1.5;
   text-align: center;
@@ -39,3 +39,8 @@ html[data-theme="dark"] .site-mobile-copyright,
 }
 
 
+
+/* Keep the small brand suffix readable against the footer surface. */
+.site-mobile-copyright .site-mobile-footer-brand-ms {
+  color: inherit;
+}

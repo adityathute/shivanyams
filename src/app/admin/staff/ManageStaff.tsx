@@ -113,6 +113,12 @@ const FEATURES = [
  ["Questions","questions.view","questions.manage.delegated","View public questions and answers","Submit and update answers"],
  ["Reports","reports.view","reports.manage.delegated","View reports and statuses","Review and dismiss reports"],
 ];
+function toggleGrant(values:string[],value:string){
+ const next=toggleValue(values,value);
+ if(!next.includes(value))return next;
+ const pair=FEATURES.find(([,read,write])=>read===value||write===value);
+ return pair?next.filter(v=>v!==(pair[1]===value?pair[2]:pair[1])):next;
+}
 export default function ManageStaff({id}:{id:string}){
  const {user,loading}=useAuth(); const router=useRouter(); const isAdmin=user?.roles?.includes("admin")===true;
  const [loaded,setLoaded]=useState<{registry:Registry;member:Staff}|null>(null);
@@ -128,7 +134,7 @@ export default function ManageStaff({id}:{id:string}){
  async function save(){if(!draft||saving.current||!loaded||!canSave)return;saving.current=true;setBusy(true);setError("");try{await request("staff/"+encodeURIComponent(id)+"/",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({...draft,...(draft.is_active?{auth_page:directoryPage}:{})})});router.push("/admin/staff");}catch(e){setError(errorMessage(e));}finally{saving.current=false;setBusy(false);}}
  if(loading)return <AdminLoadingSkeleton fullPage/>;if(!isAdmin)return null;
  const data=loaded?.registry;
- function grant(value:string,description?:string){if(!draft||!data?.implemented_permissions.includes(value))return null;return <label key={value}><input type="checkbox" checked={draft.permissions.includes(value)} disabled={draft.role!=="custom"&&!data.roles.find(role=>role.value===draft.role)?.permissions.includes(value)&&!draft.permissions.includes(value)} onChange={()=>setDraft(old=>old?{...old,permissions:toggleValue(old.permissions,value)}:old)}/><span>{PERMISSION_LABELS[value]||value}{description&&<small className="staff-manage-description">{description}</small>}</span></label>;}
+ function grant(value:string,description?:string){if(!draft||!data?.implemented_permissions.includes(value))return null;return <label key={value}><input type="checkbox" checked={draft.permissions.includes(value)} disabled={draft.role!=="custom"&&!data.roles.find(role=>role.value===draft.role)?.permissions.includes(value)&&!draft.permissions.includes(value)} onChange={()=>setDraft(old=>old?{...old,permissions:toggleGrant(old.permissions,value)}:old)}/><span>{PERMISSION_LABELS[value]||value}{description&&<small className="staff-manage-description">{description}</small>}</span></label>;}
  function accessText(read:string,write:string){return !draft?.is_active?"Inactive — no access":draft.permissions.includes(write)?"View and manage":draft.permissions.includes(read)?"Read-only access":"No access";}
  return <main className="admin-page staff-admin"><div className="admin-shell staff-manage-page"><header className="admin-topbar"><div><span className="admin-eyebrow">SHIVANYAMS STAFF MANAGEMENT</span><h1>Manage Staff</h1><p>Configure role, permissions and assigned categories.</p></div><Link href="/admin/staff" className="admin-secondary-button"><ArrowLeftIcon size={16}/>Back to Staff</Link></header>
  {error&&<div className="admin-error" role="alert">{error}</div>}

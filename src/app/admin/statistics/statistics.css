@@ -333,3 +333,9 @@ body:has(.statistics-record-modal[open]) { overflow: hidden; }
   .staff-website-statistics .statistics-chart-body .admin-top-actions > button { min-width: 0; min-height: 32px; padding: 6px 10px; margin: 0; white-space: nowrap; }
   .staff-website-statistics .statistics-chart-body .admin-top-actions > small { white-space: nowrap; }
 }
+
+/* Match all staff reporting controls on desktop and mobile. */
+.staff-website-statistics .statistics-controls { align-items: center; }
+.staff-website-statistics .statistics-controls > :is(a,button) { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 36px; width: 36px; height: 36px; min-height: 36px; max-height: 36px; padding: 0; margin: 0; box-sizing: border-box; }
+.staff-website-statistics .statistics-controls :is(.shivanya-select-control,.shivanya-select) { height: 36px; min-height: 36px; max-height: 36px; box-sizing: border-box; }
+.staff-website-statistics .statistics-controls .shivanya-select-field { margin: 0; }

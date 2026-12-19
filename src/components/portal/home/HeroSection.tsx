@@ -7,6 +7,7 @@
  * Repository Commit: dbc53d0a3cdee97d2b83c8d35b2904023b0fd0d7
  * Both repositories are read-only references.
  * Cleanup Status: Cleanup Pending
+ * Illustrated landscape is now the sole hero implementation; legacy fallback removed.
  * Cleanup Info: Shared observer sky clock drives Sun and Moon; auto scene follows solar altitude, development-only date and phase preview retained. Solar eclipse dimming limited to artwork; development eclipse date presets, unified dismissible tester and synchronized accelerated preview clock. Temporary illustrated landscape mode hides legacy artwork without removing its implementation; sky colors and clock retained. Shared live-sky JSX across the illustrated and reversible legacy landscape paths; DOM order, tester and CSS retained. Local verification pending.
  */
 "use client";
@@ -18,8 +19,6 @@ import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from "rea
 import type { Language } from "shivanya-i18n";
 import { usePortalLanguage } from "../context/PortalLanguageContext";
 import { baseDictionary, getBaseText } from "../../../i18n/dictionaries/base";
-import { LandscapeTerrain } from "../../animation/LandscapeTerrain/LandscapeTerrain";
-import { BanyanTree } from "../../animation/BanyanTree/BanyanTree";
 import { Stars } from "../../animation/Stars/Stars";
 import { Sun } from "../../animation/Sun/Sun";
 import { Moon, useSky } from "../../animation/Moon/Moon";
@@ -42,9 +41,6 @@ function getSavedPreview(): PreviewTime {
     return "auto";
   }
 }
-
-// Temporary illustrated landscape preview; false restores the existing animated artwork.
-const USE_ILLUSTRATED_LANDSCAPE = true;
 
 const ECLIPSE_PRESETS = [
   { label: "Surya Grahan — 6 Feb 2027 (global)", time: "2027-02-06T16:00:00Z" },
@@ -98,7 +94,6 @@ export const HeroSection = memo(function HeroSection() {
     });
     return () => { cancelled = true; };
   }, []);
-  const [sceneTransitionsReady, setSceneTransitionsReady] = useState(false);
   const [moonPreviewDate, setMoonPreviewDate] = useState("");
   const [moonPreviewPhase, setMoonPreviewPhase] = useState("");
 
@@ -272,20 +267,9 @@ export const HeroSection = memo(function HeroSection() {
     };
   }, []);
 
-  useEffect(() => {
-    if (USE_ILLUSTRATED_LANDSCAPE || !scene || sceneTransitionsReady) return;
-    let secondFrame = 0;
-    const firstFrame = window.requestAnimationFrame(() => {
-      secondFrame = window.requestAnimationFrame(() => setSceneTransitionsReady(true));
-    });
-    return () => {
-      window.cancelAnimationFrame(firstFrame);
-      window.cancelAnimationFrame(secondFrame);
-    };
-  }, [scene, sceneTransitionsReady]);
 
   return (
-    <section ref={heroRef} aria-busy={!activeScene || !sky || !artReady} className={`hero home-scene-hero${USE_ILLUSTRATED_LANDSCAPE ? " hero-illustration-mode" : ""} ${activeScene ? `scene-${activeScene}` : "scene-pending"}${sceneTransitionsReady ? " scene-transitions-ready" : ""}${USE_ILLUSTRATED_LANDSCAPE ? " sky-v2-ready" : ""}`} style={USE_ILLUSTRATED_LANDSCAPE ? skyStyle : undefined}>
+    <section ref={heroRef} aria-busy={!activeScene || !sky || !artReady} className={`hero home-scene-hero hero-illustration-mode ${activeScene ? `scene-${activeScene}` : "scene-pending"} sky-v2-ready`} style={skyStyle}>
       {ENABLE_SCENE_TESTER && (
         <div className="scene-tester" ref={testerRef}>
           <button type="button" className="scene-tester-toggle" aria-expanded={testerOpen} onClick={() => setTesterOpen(open => !open)}>Sky Tester {testerOpen ? "▴" : "▾"}</button>
@@ -381,38 +365,11 @@ export const HeroSection = memo(function HeroSection() {
       </div>
 
       <div className="hero-art" aria-hidden="true" style={eclipseStyle}>
-        {!USE_ILLUSTRATED_LANDSCAPE && (
-          <>
-            <div className="sky-glow" />
-            <div className="sky-horizon" />
-          </>
-        )}
         <Stars meteorActive={activeScene === "night"} />
         <Sun sun={sky?.sun} eclipse={sky?.solar} />
         <Moon moon={sky?.moon} eclipse={sky?.lunar} />
         {palette && <Clouds coverage={palette.clouds.coverage} daySeed={palette.clouds.daySeed} />}
-        {USE_ILLUSTRATED_LANDSCAPE ? (
-          <div className="hero-landscape-illustration"><div className="hero-landscape-lighting" /><div className="hero-treehouse-light" /></div>
-        ) : (
-          <>
-            <div className="landscape">
-              <LandscapeTerrain />
-
-              <div className="banyan-tree">
-                <BanyanTree />
-              </div>
-            </div>
-
-            <div className="scene-label">
-              <span className="scene-label-dot" />
-              <span className="home-scene-greeting home-scene-greeting-dawn">Good morning</span>
-              <span className="home-scene-greeting home-scene-greeting-day">Have a great day</span>
-              <span className="home-scene-greeting home-scene-greeting-sunset">Good evening</span>
-              <span className="home-scene-greeting home-scene-greeting-night">Good night</span>
-            </div>
-
-          </>
-        )}
+        <div className="hero-landscape-illustration"><div className="hero-landscape-lighting" /><div className="hero-treehouse-light" /></div>
       </div>
     </section>
   );

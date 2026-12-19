@@ -878,16 +878,12 @@
 }
 
 /* Render the same greeting markup on the server and client; the scene controls visibility. */
-.home-scene-hero .home-scene-greeting {
-  display: none;
-}
+
 
 .home-scene-hero:is(.scene-dawn, html[data-home-scene="dawn"] .home-scene-hero.scene-pending) .home-scene-greeting-dawn,
 .home-scene-hero:is(.scene-day, html[data-home-scene="day"] .home-scene-hero.scene-pending) .home-scene-greeting-day,
 .home-scene-hero:is(.scene-sunset, html[data-home-scene="sunset"] .home-scene-hero.scene-pending) .home-scene-greeting-sunset,
-.home-scene-hero:is(.scene-night, html[data-home-scene="night"] .home-scene-hero.scene-pending) .home-scene-greeting-night {
-  display: inline;
-}
+
 
 /* Typed sky colors let the existing gradient interpolate rather than jump. */
 @property --home-scene-sky-top {
@@ -992,25 +988,11 @@
     inset: 0;
   }
 
-  .home-scene-hero .landscape {
-    height: calc(var(--narrow-tree-height) + 12px);
-  }
 
-  .home-scene-hero .landscape > .banyan-tree {
-    left: auto;
-    right: 8px;
-    top: auto;
-    bottom: 4px;
-    width: var(--narrow-tree-width);
-    height: auto;
-    aspect-ratio: 640 / 500;
-  }
 
-  .home-scene-hero .landscape > .banyan-tree > .banyan-tree {
-    position: static;
-    width: 100%;
-    height: 100%;
-  }
+
+
+
 
   /* One right-side celestial anchor for the entire narrow-phone range. */
   .home-scene-hero .sun-rays {
@@ -1062,23 +1044,11 @@
     inset: auto auto 10px 12px;
   }
 
-  .home-scene-hero .landscape {
-    height: var(--mid-disc-bottom);
-  }
 
-  .home-scene-hero .landscape > .banyan-tree {
-    left: auto;
-    right: var(--mid-tree-right);
-    bottom: 4px;
-    width: var(--mid-tree-width);
-    height: var(--mid-tree-height);
-  }
 
-  .home-scene-hero .landscape > .banyan-tree > .banyan-tree {
-    position: static;
-    width: 100%;
-    height: 100%;
-  }
+
+
+
 
   .home-scene-hero .sun-orbit {
     inset: 0;
@@ -1160,18 +1130,8 @@
     --scene-orbit-top: calc(var(--scene-sun-size) / 2 + 14px);
     --scene-orbit-gap: calc(var(--scene-sun-size) / 2 + 10px);
   }
-  .home-scene-hero .landscape > .banyan-tree {
-    left: auto;
-    right: var(--scene-tree-right);
-    bottom: 4px;
-    width: var(--scene-tree-width);
-    height: var(--scene-tree-height);
-  }
-  .home-scene-hero .landscape > .banyan-tree > .banyan-tree {
-    position: static;
-    width: 100%;
-    height: 100%;
-  }
+
+
   .home-scene-hero .sun-orbit {
     z-index: 2;
   }
@@ -1215,9 +1175,7 @@
   }
 }
 @media (min-width: 361px) and (max-width: 760px) {
-  .hero.home-scene-hero:not(.hero-illustration-mode):has(.sun-orbit[data-visible="true"] + .moon[data-visible="true"]) {
-    padding-bottom: calc(var(--mid-disc-bottom) + var(--mid-disc) + 8px);
-  }
+
   .home-scene-hero .sun-orbit[data-visible="true"] + .moon[data-visible="true"] {
     right: calc(var(--mid-disc-right) + var(--mid-disc) / 2 + 12px);
   }

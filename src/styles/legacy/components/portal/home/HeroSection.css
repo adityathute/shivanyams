@@ -925,8 +925,7 @@
   }
 }
 
-/* Narrow phones: keep the entire SVG inside the artwork band, below all text.
-   The nested BanyanTree wrapper must not inherit the outer absolute offset. */
+
 @media (max-width: 360px) {
   .hero.home-scene-hero {
     flex-direction: column;

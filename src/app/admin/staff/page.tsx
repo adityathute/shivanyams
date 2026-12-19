@@ -25,11 +25,11 @@ type Directory = { available: boolean; reason?: string; page: number; has_next: 
 type Activity = { id: number; staff_auth_id: string; staff_name: string; actor_auth_id: string; actor_name: string; action: string; before: Partial<Grants>; after: Grants; created_at: string };
 
 const PERMISSION_LABELS: Record<string, string> = {
-  "tags.manage.delegated": "Delegated tags management",
-  "contact.manage.delegated": "Delegated contact-messages management",
-  "comments.manage.delegated": "Delegated comments management",
-  "questions.manage.delegated": "Delegated questions management",
-  "reports.manage.delegated": "Delegated reports management",
+  "tags.manage.delegated": "Manage tags",
+  "contact.manage.delegated": "Manage contact messages",
+  "comments.manage.delegated": "Manage comments",
+  "questions.manage.delegated": "Manage questions",
+  "reports.manage.delegated": "Manage reports",
   "tags.view": "View Tags overview",
   "contact.summary": "View Contact Messages overview",
   "comments.view": "View Comments overview",
@@ -273,8 +273,14 @@ export default function StaffPage() {
                 <label className="staff-active-option"><input type="checkbox" checked={draft.is_active} onChange={event => { setDraft(old => ({ ...old, is_active: event.target.checked })); setAccount(null); }} /> Configured active</label>
                 <label className="staff-role-field">Staff role<select value={draft.role} onChange={event => { const role = event.target.value; const preset = data?.roles.find(item => item.value === role); setDraft(old => ({ ...old, role, permissions: role === "custom" ? old.permissions : (preset?.permissions ?? []).filter(value => data?.implemented_permissions.includes(value)) })); }}><option value="main_admin" disabled>Main Admin — Auth managed</option>{data?.roles.map(role => <option key={role.value} value={role.value}>{role.label}</option>)}</select></label>
                 <p className="staff-access-note">Role presets do not grant Auth administrator access. Select Custom for permissions outside a preset. SEO corrections require administrator approval.</p>
-                <h3 className="staff-grant-heading">Feature permissions <small>{draft.permissions.length} selected</small></h3>
-                <div className="staff-grant-grid">{data?.permissions.map(value => <label key={value}><input type="checkbox" checked={draft.permissions.includes(value)} disabled={(!data.implemented_permissions.includes(value) || (draft.role !== "custom" && !data.roles.find(role => role.value === draft.role)?.permissions.includes(value))) && !draft.permissions.includes(value)} onChange={() => setDraft(old => ({ ...old, permissions: toggleValue(old.permissions, value) }))} /><span>{PERMISSION_LABELS[value] || value}{!data.implemented_permissions.includes(value) && <small className="staff-grant-unavailable">Not implemented</small>}</span></label>)}</div>
+                <h3 className="staff-grant-heading">Feature permissions <small>{draft.permissions.filter(value => data?.implemented_permissions.includes(value)).length} selected</small></h3>
+                {[
+                  { heading: "Content management", values: ["posts.create", "posts.edit_own", "posts.edit_others", "posts.import", "posts.delete_own_drafts", "posts.submit", "posts.export", "content_hub.access"] },
+                  { heading: "Website management", values: ["tags.manage.delegated", "contact.manage.delegated", "comments.manage.delegated", "questions.manage.delegated", "reports.manage.delegated"] },
+                  { heading: "Statistics and SEO", values: ["statistics.website", "posts.statistics", "seo.correct"] },
+                  { heading: "Read-only access", values: ["tags.view", "contact.summary", "comments.view", "questions.view", "reports.view"] },
+                ].map(({ heading, values }) => <section key={heading}><h3>{heading}</h3><div className="staff-grant-grid">{values.filter(value => data?.implemented_permissions.includes(value)).map(value => <label key={value}><input type="checkbox" checked={draft.permissions.includes(value)} disabled={draft.role !== "custom" && !data?.roles.find(role => role.value === draft.role)?.permissions.includes(value) && !draft.permissions.includes(value)} onChange={() => setDraft(old => ({ ...old, permissions: toggleValue(old.permissions, value) }))} /><span>{PERMISSION_LABELS[value] || value}</span></label>)}</div></section>)}
+                {draft.permissions.some(value => !data?.implemented_permissions.includes(value)) && <p className="staff-grant-unavailable">Existing inactive legacy grants are preserved and do not provide access.</p>}
                 <h3 className="staff-grant-heading">Allowed categories <small>{draft.categories.length} selected</small></h3>
                 <div className="staff-grant-grid">{data?.categories.map(value => <label key={value}><input type="checkbox" checked={draft.categories.includes(value)} onChange={() => setDraft(old => ({ ...old, categories: toggleValue(old.categories, value) }))} />{label(value)}</label>)}</div>
                 <p className="staff-access-note">Approval, publishing, permanent deletion and staff management remain administrator-only. Empty categories grant no content categories.</p>

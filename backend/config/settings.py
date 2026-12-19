@@ -63,6 +63,10 @@ DATABASES = {
         "PASSWORD": config("DB_PASSWORD"),
         "HOST": config("DB_HOST", default="localhost"),
         "PORT": config("DB_PORT", default=5432, cast=int),
+        # Avoid LLVM compilation overhead for latency-sensitive Portal queries.
+        "OPTIONS": {
+            "options": "-c jit=" + ("on" if config("PORTAL_DB_JIT_ENABLED", default=False, cast=bool) else "off"),
+        },
     }
 }
 

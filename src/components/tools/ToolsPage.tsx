@@ -18,7 +18,7 @@ import "./../../styles/legacy/components/tools/ToolsPage.css";
 import { useMemo, useState } from "react";
 import { BoltIcon, Button } from "shivanya-ui";
 import { getLocalizedPostSummary, getLocalizedPostTitle, usePortalData, useRefreshPortalDataOnMount } from "../portal/data/portal-data";
-import { createPostSlug } from "../portal/post/PortalPostDetail";
+import { slugify as createPostSlug } from "../../lib/slugify";
 import { categoryConfig, CategoryListingHeader, useCategoryListingFilter, getCategoryFilterEmptyText } from "../portal/category/CategoryGrid";
 import { PortalFooter } from "../portal/layout/footer/PortalFooter";
 import { PortalEmptyState } from "../portal/category/PortalEmptyState";

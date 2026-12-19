@@ -5,8 +5,8 @@ import { getPortalApiUrl } from "../portal/category/CategoryGrid";
 
 export type AdminNotificationCounts = Partial<Record<"seo"|"contact"|"comments"|"questions"|"reports"|"content"|"staff"|"achievements"|"achievement_website"|"achievement_team"|"achievement_personal", number>>;
 
-export function useAdminNotificationCounts(account: string | null) {
-  const [snapshot,setSnapshot]=useState<{account:string;counts:AdminNotificationCounts}|null>(null);
+export function useAdminNotificationCounts(account: string | null, scope: "admin" | "staff" = "admin") {
+  const [snapshot,setSnapshot]=useState<{account:string;scope:string;counts:AdminNotificationCounts}|null>(null);
   useEffect(()=>{
     if(!account)return;
     const controller=new AbortController();
@@ -16,10 +16,10 @@ export function useAdminNotificationCounts(account: string | null) {
       if(running){again=true;return;}
       running=true;
       try{
-        const response=await authenticatedFetch(getPortalApiUrl("admin/notification-counts/"),{signal:controller.signal,cache:"no-store"});
+        const response=await authenticatedFetch(getPortalApiUrl(scope + "/notification-counts/"),{signal:controller.signal,cache:"no-store"});
         if(!response.ok)throw new Error("Unavailable");
         const counts=await response.json() as AdminNotificationCounts;
-        if(!controller.signal.aborted)setSnapshot({account:account!,counts});
+        if(!controller.signal.aborted)setSnapshot({account:account!,scope,counts});
       }catch{if(!controller.signal.aborted)setSnapshot(null);}
       finally{running=false;if(again&&!controller.signal.aborted){again=false;void load();}}
     }
@@ -28,8 +28,8 @@ export function useAdminNotificationCounts(account: string | null) {
     const unsubscribe=subscribePortalDataChanges(()=>void load());
     document.addEventListener("visibilitychange",load);
     return()=>{controller.abort();window.clearInterval(timer);unsubscribe();document.removeEventListener("visibilitychange",load);};
-  },[account]);
-  return snapshot?.account===account?snapshot.counts:{};
+  },[account,scope]);
+  return snapshot?.account===account&&snapshot.scope===scope?snapshot.counts:{};
 }
 export function AdminNotificationCount({count,label}:{count?:number;label:string}){
   if(typeof count!=="number"||!Number.isSafeInteger(count)||count<=0)return null;

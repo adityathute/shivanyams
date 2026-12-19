@@ -20,7 +20,7 @@ from .achievements import (
     AchievementSettings,
 )
 from .activity_tracking import TrackPortalActivity
-from .admin_notification_counts import AdminNotificationCounts
+from .admin_notification_counts import AdminNotificationCounts, StaffNotificationCounts
 from .geoip_language import VisitorLanguage
 from .notification_inbox import AdminContentNotifications, StaffContentNotifications
 from .notification_review import AdminNotificationReview
@@ -213,6 +213,7 @@ urlpatterns = [
     path("achievements/inbox/", AchievementInbox.as_view(), name="achievement-inbox"),
     path("achievements/export/", AchievementExport.as_view(), name="achievement-export"),
     path("achievements/acknowledge/", AchievementAcknowledgement.as_view(), name="achievement-acknowledge"),
+    path("staff/notification-counts/", StaffNotificationCounts.as_view(), name="staff-notification-counts"),
     path("admin/notification-counts/", AdminNotificationCounts.as_view(), name="admin-notification-counts"),
     path("admin/stats/", AdminDashboardStats.as_view(), name="admin-dashboard-stats"),
     path("seo/corrections/<int:post_id>/preview/", SeoCorrectionPreview.as_view(), name="seo-correction-preview"),

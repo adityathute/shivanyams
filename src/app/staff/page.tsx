@@ -10,6 +10,7 @@ import { GridIcon, BadgeIcon, ClipboardIcon, TagIcon, MailIcon, MessagesIcon, Qu
 import { previewHref, readDashboardState, rememberDashboardPosition, restoreDashboardPosition } from "../../lib/preview-navigation";
 import { staffDashboardActions, staffGreeting } from "../../lib/staff-dashboard-actions";
 import { StaffCategoryBadge, StaffStatusBadge, staffDate, staffLabel as label } from "../../components/staff/StaffPostBadges";
+import { AdminNotificationCount, useAdminNotificationCounts, type AdminNotificationCounts } from "../../components/admin/AdminNotificationCount";
 import { AdminLoadingSkeleton } from "../../components/admin/AdminLoadingSkeleton";
 import { ModalCloseButton } from "../../components/admin/ModalCloseButton";
 import { SeoCorrectionQueue } from "../../components/admin/SeoCorrectionQueue";
@@ -35,6 +36,11 @@ export default function StaffDashboardPage() {
 
 function Workspace({ accountId }: { accountId: string }) {
   const router = useRouter();
+  const notificationCounts = useAdminNotificationCounts(accountId, "staff");
+  const featureCount = (href: string) => {
+    const keys: Record<string, keyof AdminNotificationCounts> = {"/staff/features/contact-messages":"contact","/staff/features/comments":"comments","/staff/features/questions":"questions","/staff/features/reports":"reports","/staff/content-hub":"content"};
+    return notificationCounts[keys[href]];
+  };
   const [revision, setRevision] = useState(0);
   const [discardTarget,setDiscardTarget] = useState<PostRow|null>(null);
   const [page, setPage] = useState(1);
@@ -174,13 +180,13 @@ function Workspace({ accountId }: { accountId: string }) {
         {actions && <div className="admin-top-actions admin-dashboard-header-actions staff-workspace-navigation" data-create={actions.create} data-import={actions.import}>
           {secondaryFeatures.map(action => (
             <Link key={action.href} href={action.href} className="admin-secondary-button admin-dashboard-desktop-action">
-              {featureIcon(action.href)}<span>{action.href === "/staff/features/contact-messages" ? "Contact" : action.label}</span>
+              {featureIcon(action.href)}<span>{action.href === "/staff/features/contact-messages" ? "Contact" : action.label}</span><AdminNotificationCount count={featureCount(action.href)} label="pending items"/>
             </Link>
           ))}
           <Dropdown className="admin-dashboard-mobile-actions" placement="bottom-end" closeOnOutsideClick closeOnEscape closeOnSelect>
             <DropdownTrigger className="admin-secondary-button">Dashboard Actions</DropdownTrigger>
             <DropdownContent>{mobileFeatures.map(action => (
-              <DropdownItem key={action.href} icon={featureIcon(action.href)} onClick={() => router.push(action.href)}>{action.href === "/staff/features/contact-messages" ? "Contact" : action.label}</DropdownItem>
+              <DropdownItem key={action.href} icon={featureIcon(action.href)} onClick={() => router.push(action.href)}><span className="admin-notification-menu-label">{action.href === "/staff/features/contact-messages" ? "Contact" : action.label}<AdminNotificationCount count={featureCount(action.href)} label="pending items"/></span></DropdownItem>
             ))}</DropdownContent>
           </Dropdown>
           <Link href={actions.statistics.href} className="admin-secondary-button admin-statistics-action staff-desktop-statistics"><StocksIcon size={16}/><span>Statistics</span></Link>

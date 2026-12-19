@@ -345,3 +345,89 @@ class StaffComments(PrivateStaffView):
         StaffFeatureAudit.objects.create(actor_auth_id=member.auth_user_id, feature="comments",
                                          target=str(item.pk), before={}, after={"action": "reply", "parent": parent.pk})
         return Response({"id": item.pk}, status=201)
+
+
+class StaffQuestions(PrivateStaffView):
+    def scope(self, request, write=False):
+        member, grants, categories = access(request)
+        can_write = "questions.manage.delegated" in grants
+        if not can_write and (write or "questions.view" not in grants):
+            raise PermissionDenied("Question permission required.")
+        posts = Post.objects.filter(public_post_filter(), category__is_active=True, category__slug__in=categories)
+        return member, can_write, PostQuestion.objects.filter(post__in=posts, status=PostQuestion.Status.ACTIVE, answer_visibility=PostQuestion.AnswerVisibility.PUBLIC)
+
+    def get(self, request):
+        _, can_write, questions = self.scope(request)
+        rows = questions.select_related("post").annotate(helpful_count=Count("helpful_votes")).order_by("-created_at", "-pk")
+        return Response({"read_only": not can_write, "results": [{
+            "id": row.pk, "post": row.post_id, "post_title": row.post.title_en,
+            "post_slug": row.post.slug, "author_name": row.author_name, "user_auth_id": "",
+            "question": row.question, "language": row.language, "answer": row.answer,
+            "answer_visibility": row.answer_visibility, "answered": bool(row.answer),
+            "status": row.status, "helpful_count": row.helpful_count,
+            "created_at": row.created_at, "answered_at": row.answered_at,
+        } for row in rows]})
+
+    @transaction.atomic
+    def patch(self, request):
+        member, _, questions = self.scope(request, write=True)
+        data = request.data
+        if not isinstance(data, dict) or set(data) != {"id", "answer"} or type(data["id"]) is not int:
+            raise ValidationError("Invalid answer action.")
+        answer = data["answer"]
+        if not isinstance(answer, str) or not answer.strip() or len(answer) > 2000:
+            raise ValidationError("Enter an answer of up to 2000 characters.")
+        item = get_object_or_404(questions.select_for_update(), pk=data["id"])
+        before = {"answer": item.answer}
+        item.answer = answer.strip()
+        item.answered_by_auth_id = member.auth_user_id
+        item.answered_at = timezone.now()
+        item.save(update_fields=["answer", "answered_by_auth_id", "answered_at", "updated_at"])
+        StaffFeatureAudit.objects.create(actor_auth_id=member.auth_user_id, feature="questions",
+                                         target=str(item.pk), before=before, after={"answer": item.answer})
+        return Response({"ok": True})
+
+
+class StaffReports(PrivateStaffView):
+    def get(self, request):
+        _, grants, categories = access(request)
+        can_write = "reports.manage.delegated" in grants
+        if not can_write and "reports.view" not in grants:
+            raise PermissionDenied("Report permission required.")
+        posts = Post.objects.filter(public_post_filter(), category__is_active=True, category__slug__in=categories)
+        rows = []
+        for report in PostReport.objects.filter(post__in=posts).select_related("post"):
+            rows.append({"id": report.post_id, "post": report.post_id, "post_title": report.post.title_en,
+                         "parent": None, "author_name": "", "content": report.post.title_en,
+                         "reports": [self.report_data(report, "post", report.post_id)]})
+        for report in CommentReport.objects.filter(comment__post__in=posts).select_related("comment__post"):
+            comment = report.comment
+            rows.append({"id": comment.pk, "post": comment.post_id, "post_title": comment.post.title_en,
+                         "parent": comment.parent_id, "author_name": comment.author_name, "content": comment.content,
+                         "reports": [self.report_data(report, "reply" if comment.parent_id else "comment", comment.pk)]})
+        return Response({"rows": rows, "read_only": not can_write})
+
+    @staticmethod
+    def report_data(report, kind, target):
+        return {"id": report.pk, "reporter_auth_id": "", "reporter_name": "Community member",
+                "reason": report.reason, "details": report.details, "status": report.status,
+                "created_at": report.created_at, "report_type": kind, "target_id": target}
+
+    @transaction.atomic
+    def patch(self, request):
+        member, _, categories = access(request, "reports.manage.delegated")
+        data = request.data
+        if not isinstance(data, dict) or set(data) not in ({"post_report_id", "report_status"}, {"report_id", "report_status"}):
+            raise ValidationError("Invalid report action.")
+        key = "post_report_id" if "post_report_id" in data else "report_id"
+        if type(data[key]) is not int or data["report_status"] not in ("reviewed", "dismissed"):
+            raise ValidationError("Invalid report resolution.")
+        posts = Post.objects.filter(public_post_filter(), category__is_active=True, category__slug__in=categories)
+        reports = PostReport.objects.filter(post__in=posts) if key == "post_report_id" else CommentReport.objects.filter(comment__post__in=posts)
+        item = get_object_or_404(reports.select_for_update(), pk=data[key], status="open")
+        before = {"status": item.status}
+        item.status = data["report_status"]
+        item.save(update_fields=["status", "updated_at"])
+        StaffFeatureAudit.objects.create(actor_auth_id=member.auth_user_id, feature="reports",
+                                         target=key + "-" + str(item.pk), before=before, after={"status": item.status})
+        return Response({"ok": True})

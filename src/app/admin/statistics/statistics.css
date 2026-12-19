@@ -316,3 +316,9 @@ body:has(.statistics-record-modal[open]) { overflow: hidden; }
 .staff-website-statistics .staff-ranking-filters > * { min-width: 0; margin: 0; }
 .staff-website-statistics .staff-ranking-filters input, .staff-website-statistics .staff-ranking-filters .shivanya-select { width: 100%; height: 36px; min-height: 36px; box-sizing: border-box; margin: 0; }
 @media (max-width: 600px) { .staff-website-statistics .staff-ranking-filters { grid-template-columns: minmax(0,1fr) minmax(0,1fr); padding: 10px 12px; } }
+
+.staff-website-statistics .staff-retention-table { width: 100%; min-width: 0; table-layout: fixed; }
+.staff-website-statistics .staff-retention-table :is(th,td) { white-space: normal; overflow-wrap: anywhere; }
+@media (max-width: 600px) {
+  .staff-website-statistics .staff-retention-table :is(th,td) { padding: 10px 6px; font-size: 11px; }
+}

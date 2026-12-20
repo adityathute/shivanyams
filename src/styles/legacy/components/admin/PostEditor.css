@@ -2747,6 +2747,27 @@ padding-right: 24px;
 .post-editor-form { grid-template-columns: minmax(0, 1fr); }
 .post-editor-form section:not(.admin-post-import-dialog section), .post-editor-section-heading > div { min-width: 0; max-width: 100%; box-sizing: border-box; }
 .post-editor-section-description { overflow-wrap: anywhere; }
+
+/* Wrap section actions based on available editor width, not only viewport width. */
+.post-editor-form :is(.post-editor-required-documents, .post-editor-faqs, .post-editor-important-links) > .post-editor-section-heading {
+  min-width: 0;
+  max-width: 100%;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+.post-editor-form :is(.post-editor-required-documents, .post-editor-faqs, .post-editor-important-links) > .post-editor-section-heading > div:first-child {
+  flex: 1 1 16rem;
+  min-width: 0;
+}
+.post-editor-form :is(.post-editor-required-documents, .post-editor-faqs, .post-editor-important-links) > .post-editor-section-heading > button {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  min-height: 34px;
+}
 @media (max-width: 600px) {
   .post-editor-form section:not(.admin-post-import-dialog section) > .post-editor-section-heading {
     flex-wrap: wrap;

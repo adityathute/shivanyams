@@ -2,6 +2,7 @@
 import {useEffect,useState} from "react";
 import Link from "next/link";
 import {useSearchParams} from "next/navigation";
+import {useAuth} from "shivanya-auth";
 import {Select} from "shivanya-ui";
 import {API_URL} from "../portal/category/CategoryGrid";
 import {adminFetch} from "../../app/admin/admin-utils";
@@ -9,16 +10,17 @@ import {PreviewStatusBadges} from "./PreviewStatusBadges";
 import {PreviewOwnRowsSkeleton} from "./PreviewLoadingSkeleton";
 import {previewHref,sidebarDashboard} from "../../lib/preview-navigation";
 import {staffDate} from "../staff/StaffPostBadges";
-const statuses=[["all","All Posts"],["published","Published"],["draft","Draft"],["pending_review","Under Review"],["approved","Approved"],["changes_requested","Changes Requested"],["rejected","Rejected"],["archived","Archived"]];
+const statuses=[["all","All Posts"],["published","Published"],["draft","Draft"],["edited","Edited"],["pending_review","Under Review"],["approved","Approved"],["changes_requested","Changes Requested"],["rejected","Rejected"],["archived","Archived"]];
 type Row={row_kind:"post"|"submission";row_id:number;row_title:string;row_slug:string;row_category:string;row_status:string;row_changed:string;content_version?:string;working_version?:string;live_version?:string|null;can_edit:boolean;preview_live?:boolean};
 type Payload={total:number;rows:Row[];page:number;page_count:number};
 export function PreviewOwnPosts({admin,currentKey,back,initialStatus,revision=0}:{admin:boolean;currentKey:string;back:string;initialStatus?:string|null;revision?:number}){
+  const {user}=useAuth();
   const [status,setStatus]=useState(statuses.some(([value])=>value===initialStatus)?initialStatus!:"draft");
   const params=useSearchParams();
   const initialPage=Number(params.get("sidebar_page")||1);
   const [page,setPage]=useState(Number.isSafeInteger(initialPage)&&initialPage>0?Math.min(initialPage,100000):1);
   const [result,setResult]=useState<{key:string;data?:Payload;error?:string}|null>(null);
-  const key=status+":"+page+":"+revision+":"+admin;
+  const key=status+":"+page+":"+revision+":"+admin+":"+currentKey+":"+String(user?.id??"");
   useEffect(()=>{
     const controller=new AbortController();
     void adminFetch(API_URL+(admin?"/admin/preview-posts/":"/staff/preview-posts/")+"?"+new URLSearchParams({status,page:String(page)}),{cache:"no-store",signal:controller.signal}).then(async response=>{
@@ -41,7 +43,7 @@ export function PreviewOwnPosts({admin,currentKey,back,initialStatus,revision=0}
         const active=currentKey===row.row_kind+":"+row.row_id;
         return <div key={row.row_kind+":"+row.row_id} className={"preview-own-row"+(active?" current":"")} aria-current={active?"true":undefined}>
           <div className="preview-own-row-content">
-          <strong>{row.row_title||row.row_slug}</strong><PreviewStatusBadges status={row.row_status} version={row.row_status==="draft"?row.working_version??row.content_version:row.content_version} liveVersion={row.live_version}/><small>{staffDate(row.row_changed)}</small></div>
+          <strong>{row.row_title||row.row_slug}</strong><PreviewStatusBadges status={row.row_status} version={["draft","edited"].includes(row.row_status)?row.working_version??row.content_version:row.content_version} liveVersion={row.live_version}/><small>{staffDate(row.row_changed)}</small></div>
           <div className="preview-own-row-actions"><Link className="preview-own-button" href={previewHref(path,back,status,current?.data?.page)}>Preview</Link>{editable?<Link className="preview-own-button" href={previewHref(edit,back,status,current?.data?.page)}>Edit</Link>:<button className="preview-own-button" disabled title="Editing is unavailable for this status">Edit</button>}</div>
         </div>;
       })}

@@ -30,12 +30,12 @@ export function previewHref(path:string,back:string,status?:string,page?:number)
   const [pathname, existing = ""] = path.split("?");
   const query=new URLSearchParams(existing);
   query.set("back",back);
-  if(status&&statuses.includes(status)) query.set("sidebar_status",status);
+  if(status&&(statuses.includes(status)||status==="edited")) query.set("sidebar_status",status);
   if(page && Number.isSafeInteger(page) && page>1) query.set("sidebar_page",String(page));
   return pathname+"?"+query.toString();
 }
 export function sidebarDashboard(staff:boolean,status:string) {
-  return (staff?"/staff":"/admin")+"?"+new URLSearchParams({scope:"mine",status,page:"1",sort:"updated"}).toString();
+  return (staff?"/staff":"/admin")+"?"+new URLSearchParams({scope:"mine",status:status==="edited"?"draft":status,page:"1",sort:"updated"}).toString();
 }
 
 /** Store only scroll position; dashboard filter state stays in the validated URL. */

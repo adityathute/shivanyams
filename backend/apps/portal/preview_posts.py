@@ -4,7 +4,7 @@ from django.db.models.functions import Coalesce, Greatest
 from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.response import Response
 
-from .content_versions import label, live_label
+from .content_versions import label, live_label, post_label
 from .models import Post, PostVersion, StaffSubmission
 from .staff_dashboard import PrivateStaffView, current_staff
 from .staff_management import PrivateAdminView
@@ -13,7 +13,7 @@ from .staff_submissions import EDITABLE, base_matches, can_prepare, permitted_ta
 
 def personal_posts(request, identity, categories=None, staff=None, grants=()):
     state = request.query_params.get("status", "draft")
-    if set(request.query_params) - {"status", "page"} or state not in ("all", *Post.Status.values):
+    if set(request.query_params) - {"status", "page"} or state not in ("all", "edited", *Post.Status.values):
         raise ValidationError({"status": "Invalid sidebar filter."})
     try:
         page = int(request.query_params.get("page", "1"))
@@ -27,13 +27,18 @@ def personal_posts(request, identity, categories=None, staff=None, grants=()):
     if categories is None:
         latest_version = PostVersion.objects.filter(post_id=OuterRef("pk")).order_by("-version_number")
         posts = posts.annotate(latest_is_published=Subquery(latest_version.values("is_published")[:1]))
+        edited = Q(status="published", latest_is_published=False)
         if state == "draft":
-            posts = posts.filter(Q(status="draft") | Q(status="published", latest_is_published=False))
+            posts = posts.filter(Q(status="draft") | edited)
+        elif state == "edited":
+            posts = posts.filter(edited)
         elif state != "all":
             posts = posts.filter(status=state)
+    elif state == "edited":
+        posts = posts.none()
     elif state != "all":
         posts = posts.filter(status=state)
-    if categories is None:
+    if categories is None and state != "published":
         latest = PostVersion.objects.filter(post_id=OuterRef("pk")).order_by("-version_number")
         posts = posts.annotate(changed=Greatest("updated_at", Coalesce(Subquery(latest.values("updated_at")[:1]), F("updated_at"))),
                                working_major=Coalesce(Subquery(latest.values("content_major")[:1]), F("content_major")),
@@ -49,7 +54,9 @@ def personal_posts(request, identity, categories=None, staff=None, grants=()):
     total = posts.count()
     if categories is not None:
         proposals = StaffSubmission.objects.filter(author_auth_id=identity, category_slug__in=categories).exclude(status="published").exclude(events__action="discard")
-        if state != "all":
+        if state == "edited":
+            proposals = proposals.filter(status="draft", target_post_id__isnull=False)
+        elif state != "all":
             proposals = proposals.filter(status=state)
         total += proposals.count()
         private = proposals.order_by().values(
@@ -67,21 +74,37 @@ def personal_posts(request, identity, categories=None, staff=None, grants=()):
     post_ids = [row["row_id"] for row in data if row["row_kind"] == "post"]
     post_ids += [item.target_post_id for item in proposals_by_id.values() if item.target_post_id]
     posts_by_id = Post.objects.select_related("category").in_bulk(post_ids)
+    # Fetch the newest saved snapshot only for the visible Admin page.
+    # Staff never receive another account's administrator working version.
+    pending_by_post = {}
+    if categories is None and state != "published":
+        latest_pk = PostVersion.objects.filter(post_id=OuterRef("post_id")).order_by("-version_number").values("pk")[:1]
+        pending_by_post = {
+            version.post_id: version
+            for version in PostVersion.objects.filter(post_id__in=post_ids, pk=Subquery(latest_pk), is_published=False)
+        }
     for row in data:
         major, minor = row.pop("row_major"), row.pop("row_minor")
         working_major, working_minor = row.pop("row_work_major"), row.pop("row_work_minor")
         target_id = row["row_id"] if row["row_kind"] == "post" else proposals_by_id[row["row_id"]].target_post_id
-        row["live_version"] = live_label(posts_by_id.get(target_id))
-        row["content_version"] = row["live_version"] if row["row_kind"] == "post" and row["live_version"] else label(major, minor)
+        target = posts_by_id.get(target_id)
+        row["live_version"] = live_label(target) if categories is None or (target and target.category.slug in categories and target.category.is_active) else None
+        row["content_version"] = post_label(target) if row["row_kind"] == "post" and target else label(major, minor)
         row["working_version"] = label(working_major, working_minor) if (working_major, working_minor) != (major, minor) else row["content_version"]
         if categories is None:
             row["can_edit"] = True
             row["preview_live"] = state == "published"
-            if row["row_status"] == "published" and row["working_version"] != row["content_version"] and state != "published":
-                row["row_status"] = "draft"
+            pending = pending_by_post.get(target_id)
+            if pending:
+                row["working_version"] = label(pending.content_major, pending.content_minor)
+                if isinstance(pending.payload, dict):
+                    row["row_title"] = pending.payload.get("title_en") or row["row_title"]
+                if row["row_status"] == "published":
+                    row["row_status"] = "edited"
         else:
             item = proposals_by_id.get(row["row_id"]) if row["row_kind"] == "submission" else None
-            target = posts_by_id.get(target_id)
+            if item and item.target_post_id and row["row_status"] == "draft":
+                row["row_status"] = "edited"
             allowed = False
             if target:
                 try:

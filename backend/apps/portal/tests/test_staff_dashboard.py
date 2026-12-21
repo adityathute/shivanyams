@@ -9,6 +9,7 @@ from apps.portal.models import (
     Category,
     PortalStaff,
     Post,
+    PostVersion,
     StaffSubmission,
     WebsiteView,
 )
@@ -222,3 +223,45 @@ class StaffDashboardTests(APITestCase):
         published = self.client.get(admin_endpoint, {"status": "published"}).data
         self.assertEqual(published["total"], 1)
         self.assertEqual([row["row_slug"] for row in published["rows"]], ["sidebar-other"])
+
+    def test_admin_preview_sidebar_distinguishes_saved_edits_and_live_content(self):
+        post = Post.objects.create(category=self.jobs, owner_auth_id="admin", title_en="Live title", slug="edited-admin",
+                                   status=Post.Status.PUBLISHED, published_at=timezone.now(), content_major=1, content_minor=0)
+        PostVersion.objects.create(post=post, version_number=1, is_published=True, published_at=timezone.now(),
+                                   content_major=1, content_minor=0, created_by_auth_id="admin", payload={"title_en": "Live title"})
+        PostVersion.objects.create(post=post, version_number=2, content_major=1, content_minor=1,
+                                   created_by_auth_id="admin", payload={"title_en": "Edited title"})
+        Post.objects.create(category=self.jobs, owner_auth_id="admin", title_en="New draft", slug="new-admin")
+        self.client.force_authenticate(user=ExternalAuthUser("admin", {"roles": ["admin"]}))
+        url = reverse("admin-preview-posts")
+        draft = self.client.get(url).data
+        self.assertEqual(draft["total"], 2)
+        self.assertEqual({row["row_status"] for row in draft["rows"]}, {"draft", "edited"})
+        edited = self.client.get(url, {"status": "edited"}).data["rows"][0]
+        self.assertEqual((edited["row_title"], edited["row_status"], edited["working_version"], edited["live_version"]),
+                         ("Edited title", "edited", "1.01", "1.00"))
+        self.assertFalse(edited["preview_live"])
+        live = self.client.get(url, {"status": "published"}).data["rows"][0]
+        self.assertEqual((live["row_title"], live["row_status"], live["working_version"]), ("Live title", "published", "1.00"))
+        self.assertTrue(live["preview_live"])
+
+    def test_staff_preview_sidebar_distinguishes_own_revision_from_new_draft(self):
+        target = Post.objects.create(category=self.jobs, owner_auth_id="other", title_en="Live post", slug="live-target",
+                                     status=Post.Status.PUBLISHED, published_at=timezone.now(), content_major=1, content_minor=0)
+        edit = StaffSubmission.objects.create(author_auth_id="staff-1", category_slug="jobs", title="My revision",
+                                              slug="live-target", target_post=target, status="draft", content_major=1, content_minor=1)
+        StaffSubmission.objects.create(author_auth_id="other", category_slug="jobs", title="Private other",
+                                       slug="live-target", target_post=target, status="draft")
+        StaffSubmission.objects.create(author_auth_id="staff-1", category_slug="exams", title="Forbidden",
+                                       slug="forbidden", status="draft")
+        self.login()
+        url = reverse("staff-preview-posts")
+        draft = self.client.get(url).data
+        self.assertEqual(draft["total"], 2)
+        self.assertEqual({row["row_status"] for row in draft["rows"]}, {"draft", "edited"})
+        edited = self.client.get(url, {"status": "edited"}).data
+        self.assertEqual(edited["total"], 1)
+        row = edited["rows"][0]
+        self.assertEqual((row["row_kind"], row["row_id"], row["working_version"], row["live_version"]),
+                         ("submission", edit.pk, "1.01", "1.00"))
+        self.assertEqual(self.client.get(url, {"status": "published"}).data["total"], 0)

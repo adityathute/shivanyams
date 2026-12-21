@@ -20,3 +20,9 @@ test("editor and historical preview preserve safe workspace return",()=>{
   assert.equal(safeDashboardReturn("/admin/staff/review",false,"/admin"),"/admin/staff/review");
   assert.equal(safeDashboardReturn("/staff/submissions?target=123",true,"/staff"),"/staff");
 });
+
+test("edited sidebar filter survives navigation without introducing unsupported dashboard filters",()=>{
+  const href=previewHref("/admin/preview/jobs/example","/admin","edited",2);
+  assert.equal(new URLSearchParams(href.split("?")[1]).get("sidebar_status"),"edited");
+  assert.equal(sidebarDashboard(false,"edited"),"/admin?scope=mine&status=draft&page=1&sort=updated");
+});

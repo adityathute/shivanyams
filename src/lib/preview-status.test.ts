@@ -4,6 +4,7 @@ import { latestPendingPreviewVersion, previewStatusBadges } from "./preview-stat
 
 test("preview badges distinguish live, pending and historical content", () => {
   assert.deepEqual(previewStatusBadges("draft").map(row => row.label), ["Draft"]);
+  assert.deepEqual(previewStatusBadges("edited").map(row => row.label), ["Edited"]);
   assert.deepEqual(previewStatusBadges("approved").map(row => row.label), ["Approved"]);
   assert.deepEqual(previewStatusBadges("published", true).map(row => row.label), ["Published", "Unpublished Changes"]);
   assert.deepEqual(previewStatusBadges("published", false, true).map(row => row.label), ["Saved Version", "Published"]);

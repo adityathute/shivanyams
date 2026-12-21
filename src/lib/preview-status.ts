@@ -1,6 +1,7 @@
 /** Preview status is independent of the live publication state of another revision. */
 const labels: Record<string, string> = {
   draft: "Draft",
+  edited: "Edited",
   pending_review: "Under Review",
   changes_requested: "Changes Requested",
   approved: "Approved",

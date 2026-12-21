@@ -25,7 +25,7 @@ export function ExportManagerButton({staff = false, allowedCategories}: {staff?:
   const [busy,setBusy] = useState(false);
   const [error,setError] = useState("");
   const [received,setReceived] = useState(0);
-  const endpoint = API_URL + (staff ? "/staff/posts/export-manager/" : "/admin/post-transfer/export-manager/");
+  const endpoint = API_URL + (staff ? "/staff/posts/export-manager/" : "/admin/post-export-manager/");
   useEffect(() => () => controller.current?.abort(), []);
 
   function reset() {

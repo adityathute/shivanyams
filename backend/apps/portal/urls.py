@@ -282,7 +282,7 @@ urlpatterns = [
     path("admin/post-transfer/contract/<str:kind>/", PostTransferContract.as_view(), name="post-transfer-contract"),
     path("admin/post-transfer/import/", PostTransferImport.as_view(), name="post-transfer-import"),
     path("admin/post-transfer/bulk-export/", PostTransferBulkExport.as_view(), name="post-transfer-bulk-export"),
-    path("admin/post-transfer/export-manager/", AdminPostExportManager.as_view(), name="admin-post-export-manager"),
+    path("admin/post-export-manager/", AdminPostExportManager.as_view(), name="admin-post-export-manager"),
     path("admin/post-transfer/export/<str:kind>/<slug:slug>/", PostTransferExport.as_view(), name="post-transfer-export"),
     # Admin content management
     path("admin/tags/", AdminTags.as_view(), name="admin-tags"),

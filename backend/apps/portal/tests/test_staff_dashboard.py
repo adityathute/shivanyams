@@ -249,9 +249,9 @@ class StaffDashboardTests(APITestCase):
         target = Post.objects.create(category=self.jobs, owner_auth_id="other", title_en="Live post", slug="live-target",
                                      status=Post.Status.PUBLISHED, published_at=timezone.now(), content_major=1, content_minor=0)
         edit = StaffSubmission.objects.create(author_auth_id="staff-1", category_slug="jobs", title="My revision",
-                                              slug="live-target", target_post=target, status="draft", content_major=1, content_minor=1)
+                                              slug="live-target", target_post_id=target.pk, status="draft", content_major=1, content_minor=1)
         StaffSubmission.objects.create(author_auth_id="other", category_slug="jobs", title="Private other",
-                                       slug="live-target", target_post=target, status="draft")
+                                       slug="live-target", target_post_id=target.pk, status="draft")
         StaffSubmission.objects.create(author_auth_id="staff-1", category_slug="exams", title="Forbidden",
                                        slug="forbidden", status="draft")
         self.login()

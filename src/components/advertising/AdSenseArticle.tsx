@@ -58,8 +58,8 @@ function AdSenseArticleSlot({ slotId, language }: { slotId: string; language: st
     getAdQueue(host).pauseAdRequests = 1;
     let active = true;
     host.googlefc ??= {};
-    host.googlefc.callbackQueue ??= [];
-    host.googlefc.callbackQueue.push({
+    const callbackQueue = host.googlefc.callbackQueue ??= new Array<{ CONSENT_DATA_READY: () => void }>();
+    callbackQueue.push({
       CONSENT_DATA_READY: () => {
         if (active && window.location.pathname === pathname &&
             isAdSenseEligibleLocation(window.location)) {

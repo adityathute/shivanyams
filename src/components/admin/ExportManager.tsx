@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useImperativeHandle, useRef, useState, type Ref } from "react";
 import { DownloadIcon, Select } from "shivanya-ui";
 import { adminFetch } from "../../app/admin/admin-utils";
 import { API_URL } from "../portal/category/CategoryGrid";
@@ -11,7 +11,9 @@ const categories = [["jobs","Jobs"],["schemes","Schemes"],["exams","Examination"
 type Plan = { token: string; total: number; parts: number; part_size: number };
 type Ready = { part: number; blob: Blob };
 
-export function ExportManagerButton({staff = false, allowedCategories}: {staff?: boolean; allowedCategories?: string[]} = {}) {
+export type ExportManagerHandle = { open: () => void };
+
+export function ExportManagerButton({staff = false, allowedCategories, ref}: {staff?: boolean; allowedCategories?: string[]; ref?: Ref<ExportManagerHandle>} = {}) {
   const titleId = useId();
   const dialog = useRef<HTMLDialogElement>(null);
   const controller = useRef<AbortController | null>(null);
@@ -33,6 +35,8 @@ export function ExportManagerButton({staff = false, allowedCategories}: {staff?:
     controller.current = null;
     setPlan(null); setReady(null); setSaved(0); setBusy(false); setError(""); setReceived(0);
   }
+  function open() { if (dialog.current?.open) return; reset(); setCategory("all"); dialog.current?.showModal(); }
+  useImperativeHandle(ref, () => ({open}));
   function close() { reset(); dialog.current?.close(); }
   async function request(body: object, signal: AbortSignal) {
     const response = await adminFetch(endpoint, {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body),signal});
@@ -96,7 +100,7 @@ export function ExportManagerButton({staff = false, allowedCategories}: {staff?:
   const complete = Boolean(plan && saved===plan.parts);
   const validCategory = category==="all" || !staff || allowedCategories?.includes(category);
   return <>
-    <button type="button" className="admin-secondary-button admin-export-manager-trigger" onClick={()=>{reset();setCategory("all");dialog.current?.showModal();}}><DownloadIcon size={16}/><span>Export Manager</span></button>
+    <button type="button" className="admin-secondary-button admin-export-manager-trigger" onClick={open}><DownloadIcon size={16}/><span>Export Manager</span></button>
     <dialog ref={dialog} className="admin-analytics-modal admin-export-manager-dialog" aria-labelledby={titleId} onCancel={event=>{event.preventDefault();close();}}>
       <header className="admin-analytics-header"><div><h2 id={titleId}>Export Manager</h2><p>Download up to 10,000 posts as JSON ZIP archives.</p></div><ModalCloseButton onClick={close}/></header>
       <div className="admin-export-manager-body">

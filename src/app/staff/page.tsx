@@ -6,8 +6,8 @@ import { useRouter } from "next/navigation";
 import { useAuth } from "shivanya-auth";
 import { formatAuthorName } from "../../lib/format-author-name";
 import { ImportPostButton } from "../../components/admin/PostTransfer";
-import { ExportManagerButton } from "../../components/admin/ExportManager";
-import { GridIcon, BadgeIcon, ClipboardIcon, TagIcon, MailIcon, MessagesIcon, QuestionMarkCircleIcon, ReportIcon, GlobeIcon, HistoryIcon, ConfirmDialog, CloseIcon, Dropdown, DropdownContent, DropdownItem, DropdownTrigger, FilterIcon, FolderOpenIcon, PlusIcon, RefreshIcon, SearchIcon, Select, StocksIcon } from "shivanya-ui";
+import { ExportManagerButton, type ExportManagerHandle } from "../../components/admin/ExportManager";
+import { DownloadIcon, GridIcon, BadgeIcon, ClipboardIcon, TagIcon, MailIcon, MessagesIcon, QuestionMarkCircleIcon, ReportIcon, GlobeIcon, HistoryIcon, ConfirmDialog, CloseIcon, Dropdown, DropdownContent, DropdownItem, DropdownTrigger, FilterIcon, FolderOpenIcon, PlusIcon, RefreshIcon, SearchIcon, Select, StocksIcon } from "shivanya-ui";
 import { previewHref, readDashboardState, rememberDashboardPosition, restoreDashboardPosition } from "../../lib/preview-navigation";
 import { staffDashboardActions, staffGreeting } from "../../lib/staff-dashboard-actions";
 import { StaffCategoryBadge, StaffStatusBadge, staffDate, staffLabel as label } from "../../components/staff/StaffPostBadges";
@@ -52,6 +52,7 @@ function Workspace({ accountId }: { accountId: string }) {
   const [ready,setReady] = useState(false);
   useEffect(()=>{const state=readDashboardState(new URLSearchParams(window.location.search),true);queueMicrotask(()=>{setScope(state.scope);setPage(state.page);setPageSize(state.page_size);setSearch(state.q);setSubmittedSearch(state.q);setFilters({category:state.category,status:state.status,active:state.active,changed:state.changed,sort:state.sort});setReady(true);});},[]);
   const [exporting, setExporting] = useState(false);
+  const exportManagerRef = useRef<ExportManagerHandle>(null);
   const [exportError, setExportError] = useState("");
   const [greeting, setGreeting] = useState("");
   useEffect(() => {
@@ -137,6 +138,7 @@ function Workspace({ accountId }: { accountId: string }) {
   const sortOptions = [{value:"updated",label:"Last Changed: newest"},{value:"updated_oldest",label:"Last Changed: oldest"},{value:"newest",label:"Published: newest"},{value:"oldest",label:"Published: oldest"},{value:"title",label:"Title A–Z"}];
   const filterFields = [{key:"category",label:"Category",options:categoryOptions},{key:"status",label:"Publishing status",options:statusOptions},{key:"active",label:"Active status",options:activeOptions},{key:"changed",label:"Last changed",options:changedOptions},{key:"sort",label:"Sort by",options:sortOptions}] as const;
   const canExport = Boolean(data?.configured_permissions.includes("posts.export"));
+  const canUseExportManager = canExport && Boolean(data?.categories.length);
   const busy = tableLoading || exporting;
   async function exportPosts(ids: number[]) {
     if (!ids.length || !canExport || busy) return;
@@ -187,13 +189,13 @@ function Workspace({ accountId }: { accountId: string }) {
             <DropdownTrigger className="admin-secondary-button">Dashboard Actions</DropdownTrigger>
             <DropdownContent>{mobileFeatures.map(action => (
               <DropdownItem key={action.href} icon={featureIcon(action.href)} onClick={() => router.push(action.href)}><span className="admin-notification-menu-label">{action.href === "/staff/features/contact-messages" ? "Contact" : action.label}<AdminNotificationCount count={featureCount(action.href)} label="pending items"/></span></DropdownItem>
-            ))}</DropdownContent>
+            ))}{canUseExportManager&&<DropdownItem icon={<DownloadIcon size={16}/>} onClick={()=>exportManagerRef.current?.open()}>Export Manager</DropdownItem>}</DropdownContent>
           </Dropdown>
           <Link href={actions.statistics.href} className="admin-secondary-button admin-statistics-action staff-desktop-statistics"><StocksIcon size={16}/><span>Statistics</span></Link>
           <Link href="/staff/statistics" className="admin-secondary-button admin-statistics-action staff-mobile-statistics"><StocksIcon size={16}/><span>My Statistics</span></Link>
           {(actions.create || actions.import) && <span className="admin-dashboard-desktop-break" aria-hidden="true"/>}
           {actions.import && data && <ImportPostButton staff initialCategory={data.categories[0]??"jobs"} allowedCategories={data.categories} />}
-           {canExport && data && data.categories.length > 0 && <ExportManagerButton staff allowedCategories={data.categories}/>}
+          {canUseExportManager && data && <ExportManagerButton ref={exportManagerRef} staff allowedCategories={data.categories}/>}
           {actions.create && <Link href={previewHref("/staff/editor",dashboardBack)} onClick={()=>rememberDashboardPosition(dashboardBack)} className="admin-primary-button admin-dashboard-add-post"><PlusIcon size={16}/><span>Add New Post</span></Link>}
         </div>}
       </header>

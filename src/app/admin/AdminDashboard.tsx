@@ -59,7 +59,7 @@ import {
   normalizeCategorySlug,
 } from "../../components/portal/category/CategoryGrid";
 import { ImportPostButton } from "../../components/admin/PostTransfer";
-import { ExportManagerButton } from "../../components/admin/ExportManager";
+import { ExportManagerButton, type ExportManagerHandle } from "../../components/admin/ExportManager";
 import { StatisticsCards } from "./statistics/StatisticsCards";
 import { adminFetch, formatCompactNumber } from "./admin-utils";
 import { AdminNotificationCount, useAdminNotificationCounts, type AdminNotificationCounts } from "../../components/admin/AdminNotificationCount";
@@ -473,6 +473,7 @@ export default function AdminDashboard({ statisticsMode = false }: { statisticsM
   const [analyticsEventsPage, setAnalyticsEventsPage] = useState(1);
   const [analyticsPageSize, setAnalyticsPageSize] = useState(10);
   const [exportingJson, setExportingJson] = useState(false);
+  const exportManagerRef = useRef<ExportManagerHandle>(null);
   const [postsLoading, setPostsLoading] = useState(true);
   const [postsRefreshing, setPostsRefreshing] = useState(false);
   const adminRevisionRef = useRef<string | null>(null);
@@ -1680,12 +1681,13 @@ export default function AdminDashboard({ statisticsMode = false }: { statisticsM
                     <span className="admin-notification-menu-label">{action.label}<AdminNotificationCount count={actionCount(action)} label={action.countLabel??"pending items"}/></span>
                   </DropdownItem>
                 ))}
+                <DropdownItem icon={<DownloadIcon size={16}/>} onClick={()=>exportManagerRef.current?.open()}>Export Manager</DropdownItem>
               </DropdownContent>
             </Dropdown>
             <Link href="/admin/statistics" className="admin-secondary-button admin-statistics-action"><StocksIcon size={16} /><span>Statistics</span></Link>
             <span className="admin-dashboard-desktop-break" aria-hidden="true" />
             <ImportPostButton />
-            <ExportManagerButton/>
+            <ExportManagerButton ref={exportManagerRef}/>
             <Link href="/admin/add-post" className="admin-primary-button admin-dashboard-add-post">
               <PlusIcon size={16} />
               <span>Add New Post</span>

@@ -14,5 +14,6 @@
 .admin-export-manager-progress small,.admin-export-manager-ready small{font-size:12px;color:var(--shivanya-color-text-secondary,#64748b)}
 .admin-export-manager-footer{display:flex;align-items:center;justify-content:flex-end;gap:8px;padding:12px 16px;border-top:1px solid var(--shivanya-color-border,#e1e8f2);flex-wrap:wrap;flex-shrink:0}
 @media(min-width:901px){.admin-dashboard-header-actions>.admin-export-manager-trigger{order:-2}}
-@media(max-width:650px){.admin-dashboard-header-actions>.admin-export-manager-trigger{grid-area:3 / 1 / 4 / -1;width:100%;min-width:0;box-sizing:border-box}.admin-export-manager-body{padding:12px}.admin-export-manager-footer{padding:12px}.admin-export-manager-fields{gap:8px}}
+@media(max-width:900px){.admin-dashboard-header-actions>.admin-export-manager-trigger.admin-secondary-button{display:none}}
+@media(max-width:650px){.admin-export-manager-body{padding:12px}.admin-export-manager-footer{padding:12px}.admin-export-manager-fields{gap:8px}}
 @media(max-width:380px){.admin-export-manager-fields{grid-template-columns:minmax(0,1fr)}}

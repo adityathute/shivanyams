@@ -37,6 +37,9 @@ export const metadata: Metadata = {
   description:
     "Find the latest government job notifications, schemes, examination updates, results, admit cards and useful public-service guides.",
   applicationName: "SHIVANYAMS",
+  other: {
+    "google-adsense-account": "ca-pub-5281001529230934",
+  },
   manifest: "/manifest.webmanifest",
   alternates: { types: { "application/rss+xml": "/rss.xml" } },
   icons: {

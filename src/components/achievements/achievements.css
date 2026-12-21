@@ -247,3 +247,39 @@ dialog.achievement-detail-dialog[open] {position:fixed;inset:0;margin:auto;displ
 .achievement-medal svg {display:block;flex-shrink:0;max-width:100%;object-fit:contain;}
 .achievement-detail-highlight .achievement-medal svg {width:72px;height:80px;}
 @media(max-width:620px){.achievement-detail-highlight .achievement-medal svg {width:54px;height:60px;}}
+
+/* Shared Admin/Staff achievements loading states, aligned with the loaded cards. */
+.achievements-workspace .achievement-loading-content,
+.achievements-workspace .achievement-loading-panels {display:grid;gap:16px;min-width:0;max-width:100%}
+.achievements-workspace .achievement-loading-lines {display:grid;gap:8px;min-width:0;flex:1;max-width:100%}
+.achievements-workspace .admin-post-skeleton .achievement-placeholder {min-width:0;max-width:100%;height:12px;border-radius:5px;box-sizing:border-box}
+.achievements-workspace .achievement-placeholder--short {width:min(72px,100%)}
+.achievements-workspace .achievement-placeholder--medium {width:min(130px,75%)}
+.achievements-workspace .achievement-placeholder--long {width:min(260px,90%)}
+.achievements-workspace .achievement-placeholder--full {width:100%}
+.achievements-workspace .admin-post-skeleton .achievement-placeholder--title {width:min(230px,100%);height:18px}
+.achievements-workspace .admin-post-skeleton .achievement-placeholder--number {width:min(64px,85%);height:24px}
+.achievements-workspace .admin-post-skeleton .achievement-placeholder--control {width:100%;height:40px;border-radius:8px}
+.achievements-workspace .admin-post-skeleton .achievement-placeholder--medal {width:34px;height:40px;flex:0 0 34px;border-radius:10px}
+.achievements-workspace .admin-post-skeleton .achievement-placeholder--hero-medal {width:64px;height:72px;flex:0 0 64px;border-radius:12px}
+.achievements-workspace .admin-post-skeleton .achievement-placeholder--progress {width:100%;height:10px;border-radius:999px}
+.achievements-workspace .achievement-loading-header > .achievement-loading-lines {flex:1 1 260px}
+.achievements-workspace .achievement-loading-header .admin-top-actions {display:flex;flex-wrap:wrap;gap:8px}
+.achievements-workspace .achievement-loading-header .admin-top-actions > span {width:140px;flex:1 1 110px}
+.achievements-workspace .achievement-loading-tabs > span {min-width:0}
+.achievements-workspace .achievement-loading-content .achievement-summary > div {min-height:64px;justify-items:center}
+.achievements-workspace .achievement-loading-content .achievement-grid > div {min-height:196px}
+.achievements-workspace .achievement-loading-content .achievement-history-exports {width:min(250px,100%)}
+.achievements-workspace .achievement-loading-month {width:min(150px,100%);min-width:0}
+.achievements-workspace .achievement-loading-row {cursor:default;min-height:62px;box-sizing:border-box}
+.achievements-workspace .achievement-loading-row > .achievement-loading-lines {flex:1}
+@media(max-width:620px){
+ .achievements-workspace .achievement-loading-content,
+ .achievements-workspace .achievement-loading-panels {gap:10px}
+ .achievements-workspace .achievement-loading-header > .achievement-loading-lines {flex:initial}
+ .achievements-workspace .admin-post-skeleton .achievement-placeholder--control {height:36px}
+ .achievements-workspace .admin-post-skeleton .achievement-placeholder--hero-medal {width:44px;height:50px;flex-basis:44px}
+ .achievements-workspace .achievement-loading-content .achievement-grid > div:nth-child(n+5) {display:none}
+ .achievements-workspace .achievement-loading-row > .achievement-placeholder--short {display:none}
+ .achievements-workspace .achievement-loading-month {width:min(150px,100%)}
+}

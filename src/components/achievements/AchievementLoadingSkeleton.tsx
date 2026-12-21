@@ -1,0 +1,71 @@
+import "../../styles/legacy/app/admin/admin.css";
+import "./achievements.css";
+
+function Line({ size = "medium" }: { size?: "short" | "medium" | "long" | "full" | "title" | "number" | "control" | "medal" | "hero-medal" | "progress" }) {
+  return <span className={`admin-post-placeholder achievement-placeholder achievement-placeholder--${size}`} />;
+}
+
+export function AchievementLoadingSkeleton({ fullPage = false, admin = false }: { fullPage?: boolean; admin?: boolean }) {
+  const content = (
+    <div className="achievement-loading-content admin-post-skeleton" role="status" aria-label="Loading achievements" aria-busy="true">
+      <div aria-hidden="true" className="achievement-loading-panels">
+        <section className="admin-post-panel achievement-hero">
+          <div className="achievement-hero-highlight">
+            <Line size="hero-medal" />
+            <div className="achievement-loading-lines"><Line size="short" /><Line size="title" /><Line size="long" /></div>
+          </div>
+          <div className="achievement-summary">
+            {Array.from({ length: 5 }, (_, i) => <div key={i}><Line size="medium" /><Line size="number" /></div>)}
+          </div>
+        </section>
+        <section className="admin-post-panel">
+          <div className="admin-panel-heading">
+            <div className="achievement-loading-lines"><Line size="title" /><Line size="medium" /></div>
+          </div>
+          <div className="achievement-filters">
+            {Array.from({ length: 4 }, (_, i) => <Line key={i} size="control" />)}
+          </div>
+          <div className="achievement-grid achievement-loading-grid">
+            {Array.from({ length: 8 }, (_, i) => <div key={i} className="achievement-progress-card">
+              <div className="achievement-card-heading"><Line size="medal" /><div className="achievement-loading-lines"><Line size="short" /><Line size="full" /></div></div>
+              <Line size="number" /><Line size="medium" /><Line size="progress" /><Line size="long" /><Line size="medium" /><Line size="short" />
+            </div>)}
+          </div>
+        </section>
+        <section className="admin-post-panel">
+          <div className="admin-panel-heading"><div className="achievement-loading-lines"><Line size="title" /></div><Line size="short" /></div>
+          <div className="achievement-history-toolbar">
+            <div className="achievement-history-exports"><Line size="control" /><Line size="control" /></div>
+            <div className="achievement-loading-month"><Line size="control" /></div>
+          </div>
+          <div className="achievement-timeline">
+            {Array.from({ length: 3 }, (_, i) => <div className="achievement-history-row achievement-loading-row" key={i}>
+              <Line size="medal" /><div className="achievement-loading-lines"><Line size="long" /><Line size="medium" /></div><Line size="short" />
+            </div>)}
+          </div>
+        </section>
+        <section className="admin-post-panel"><div className="admin-panel-heading"><div className="achievement-loading-lines"><Line size="title" /><Line size="medium" /></div><div className="achievement-loading-month"><Line size="control" /></div></div></section>
+      </div>
+    </div>
+  );
+  if (!fullPage) return content;
+  return (
+    <main className={`admin-page${admin ? " statistics-workspace" : ""}`}>
+      <div className="admin-shell">
+        <div className="achievements-workspace">
+          <header className="admin-topbar admin-post-skeleton achievement-loading-header" aria-hidden="true">
+            <div className="achievement-loading-lines"><Line size="short" /><Line size="title" /><Line size="long" /></div>
+            <div className="admin-top-actions">
+              {Array.from({ length: admin ? 3 : 2 }, (_, i) => <Line key={i} size="control" />)}
+            </div>
+          </header>
+          <nav className="achievement-tabs admin-post-skeleton achievement-loading-tabs" aria-hidden="true">
+            {Array.from({ length: 3 }, (_, i) => <Line key={i} size="control" />)}
+          </nav>
+          {admin && <section className="admin-post-panel admin-post-skeleton" aria-hidden="true"><div className="admin-panel-heading"><div className="achievement-loading-lines"><Line size="title" /></div><div className="achievement-loading-month"><Line size="control" /></div></div></section>}
+          {content}
+        </div>
+      </div>
+    </main>
+  );
+}

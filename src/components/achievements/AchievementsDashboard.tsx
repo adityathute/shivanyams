@@ -11,6 +11,7 @@ import { day, fmt, type Milestone, type Report, type Scope } from "./achievement
 import { downloadCertificate, download } from "./achievement-export";
 import { ModalCloseButton } from "../admin/ModalCloseButton";
 import { AchievementAdminSettings } from "./AchievementAdminSettings";
+import { AchievementLoadingSkeleton } from "./AchievementLoadingSkeleton";
 import "./achievements.css";
 
 export function AchievementsDashboard({accountId,admin,scopes=["website","team","personal"]}:{accountId:string;admin:boolean;scopes?:Scope[]}) {
@@ -87,7 +88,7 @@ export function AchievementsDashboard({accountId,admin,scopes=["website","team",
     {admin&&scope==="personal"&&<Select label="Contributor" value={owner} options={[{value:"",label:"My achievements"},...(report?.contributors??(result?.report?.contributors??[])).map(item=>({value:item.auth_user_id,label:item.display_name||item.auth_user_id}))]} onChange={event=>{setOwner(event.target.value);setPage(1);setCategory("all");setSelected(null);}}/>}
     {admin&&<AchievementAdminSettings onChange={()=>{setSelected(null);setRevision(value=>value+1);}}/>}
     {refreshError&&<p className="admin-error achievement-error" role="alert">{refreshError}</p>}
-    {error?<section className="admin-post-panel" role="alert">{error}</section>:!report?<section className="admin-post-panel" role="status">Loading achievements…</section>:<>
+    {error?<section className="admin-post-panel" role="alert">{error}</section>:!report?<AchievementLoadingSkeleton/>:<>
       {!report.checked_at&&<section className="admin-post-panel achievement-initialize" role="status"><div><h2>Measurements not initialized</h2><p>{admin?"Initialize retained website, team and personal data with the reconciliation command. Website totals can also be refreshed here.":"Your achievements will appear after an administrator initializes the measurements."}</p>{admin&&<code>python manage.py rebuild_achievements</code>}</div>{admin&&scope==="website"&&<button type="button" className="admin-primary-button" disabled={refreshing} onClick={()=>void refresh()}><RefreshIcon size={16}/><span>{refreshing?"Measuring…":"Initialize website totals"}</span></button>}</section>}
       {celebration&&<section className="admin-post-panel achievement-celebration" aria-label="New achievement" role="status"><AchievementBadge value={celebration.threshold}/><div><h2>Congratulations! Achievement unlocked</h2><p>{fmt(celebration.threshold)} · {labels[celebration.metric]??celebration.metric}</p><p>{fmt(report.unread_count)} unread achievements in this scope.</p><div className="achievement-tabs"><button className="admin-primary-button" type="button" disabled={acknowledging} onClick={()=>void acknowledge([celebration.id])}>Celebrate &amp; dismiss</button>{report.unread_ids.length>1&&<button className="admin-secondary-button" type="button" disabled={acknowledging} onClick={()=>void acknowledge(report.unread_ids)}>Mark {report.unread_ids.length} as read</button>}</div></div></section>}
       <section className="admin-post-panel achievement-hero">

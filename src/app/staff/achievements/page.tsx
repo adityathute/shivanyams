@@ -1,7 +1,7 @@
 "use client";
 import {useEffect,useState} from "react";
 import {useAuth} from "shivanya-auth";
-import {AdminLoadingSkeleton} from "../../../components/admin/AdminLoadingSkeleton";
+import {AchievementLoadingSkeleton} from "../../../components/achievements/AchievementLoadingSkeleton";
 import {AchievementsDashboard} from "../../../components/achievements/AchievementsDashboard";
 import {authenticatedFetch} from "../../../lib/authenticated-fetch";
 import {getPortalApiUrl} from "../../../components/portal/category/CategoryGrid";
@@ -25,8 +25,8 @@ export default function StaffAchievements(){
   }catch(error){if(!controller.signal.aborted)setResult({account:accountId,scopes:[],error:error instanceof Error?error.message:"Achievement access unavailable."});}})();
   return()=>controller.abort();
  },[accountId]);
- if(loading)return <AdminLoadingSkeleton fullPage/>;
+ if(loading)return <AchievementLoadingSkeleton fullPage/>;
  if(!accountId)return null;
- if(result?.account!==accountId)return <AdminLoadingSkeleton fullPage/>;
+ if(result?.account!==accountId)return <AchievementLoadingSkeleton fullPage/>;
  return <main className="admin-page"><div className="admin-shell">{result.error?<p role="alert" className="admin-error">{result.error}</p>:<AchievementsDashboard key={accountId} accountId={accountId} admin={false} scopes={result.scopes}/>}</div></main>;
 }

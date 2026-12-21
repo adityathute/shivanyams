@@ -55,6 +55,29 @@ npm run lint
 npx tsc --noEmit
 ```
 
+Before deployment, run the read-only release gate with the local frontend and backend running:
+
+```sh
+npm run verify:adsense
+```
+
+After deployment (while advertising is still disabled):
+
+```sh
+npm run verify:adsense -- https://www.shivanyams.com
+```
+
+The gate checks the repository ads.txt entry, configuration template defaults, Docker
+build wiring, policy unit tests, served ads.txt status/content type/publisher, the
+production HTTP/HTTPS host variants, homepage ownership metadata, the advertising
+disclosures and privacy links in all three languages, and actual initial HTML ad
+script/slot tags on the homepage, privacy page and a representative guide.
+It uses HTTP GET only, does not execute JavaScript, and exits nonzero on any failure.
+Production checks deliberately fail on older releases missing the new metadata.
+An optional second argument can replace the representative guide path if its slug changes.
+This is a pre-activation gate: do not use it as evidence of browser network behavior,
+actual deployment flag values, external link availability, CMP compliance or Google approval.
+
 With flags disabled, visit public articles and management pages and confirm there are no
 AdSense or Funding Choices requests or ad slots. Before activation, use a mocked browser
 test for CMP readiness, denial, revocation, SPA navigation, duplicate script prevention,

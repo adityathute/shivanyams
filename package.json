@@ -19,7 +19,8 @@
     "verify:performance-release": "node scripts/verify-performance-release.mjs",
     "audit:all-html": "node scripts/audit-all-html-sizes.mjs",
     "prepare:standalone": "node scripts/prepare-standalone.mjs",
-    "verify:favicons": "node scripts/verify-favicons.mjs"
+    "verify:favicons": "node scripts/verify-favicons.mjs",
+    "verify:adsense": "node scripts/verify-adsense.mjs"
   },
   "dependencies": {
     "@mediapipe/tasks-vision": "0.10.21",

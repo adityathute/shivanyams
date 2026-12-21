@@ -33,9 +33,9 @@ const privacyPageDictionary = {
     hi: "अंतिम अपडेट:",
   },
 updatedDate: {
-  en: "9 December 2026",
-  mr: "९ डिसेंबर २०२६",
-  hi: "9 दिसंबर 2026",
+  en: "21 December 2026",
+  mr: "२१ डिसेंबर २०२६",
+  hi: "21 दिसंबर 2026",
 },
 
   welcomeParagraph: {
@@ -194,9 +194,34 @@ section5Paragraph1: {
     hi: "विज्ञापन और तृतीय-पक्ष कुकीज़",
   },
   advertisingDataParagraph: {
-    en: "If third-party advertising is enabled, providers such as Google AdSense may use cookies or similar identifiers to deliver, measure and, where permitted, personalize ads under their own policies. Ad-related consent choices will depend on the advertising services actually enabled. Newsletter subscriptions are optional and can be stopped using the unsubscribe option.",
-    mr: "तृतीय-पक्ष जाहिराती सुरू असल्यास Google AdSense सारखे प्रदाते त्यांच्या धोरणांनुसार जाहिराती दाखवण्यासाठी, मोजण्यासाठी आणि परवानगी असल्यास वैयक्तिकृत करण्यासाठी कुकीज वापरू शकतात. जाहिरातींचे संमती पर्याय प्रत्यक्ष सुरू असलेल्या सेवांवर अवलंबून असतात. वृत्तपत्र सदस्यत्व ऐच्छिक आहे आणि सदस्यत्व रद्द करता येते.",
-    hi: "तृतीय-पक्ष विज्ञापन चालू होने पर Google AdSense जैसे प्रदाता अपनी नीतियों के अनुसार विज्ञापन दिखाने, मापने और अनुमति होने पर वैयक्तिकृत करने के लिए कुकीज़ इस्तेमाल कर सकते हैं। विज्ञापन सहमति विकल्प वास्तव में सक्रिय सेवाओं पर निर्भर हैं। न्यूज़लेटर सदस्यता वैकल्पिक है और अनसब्सक्राइब की जा सकती है।",
+    en: "When advertising is enabled, Google AdSense and other participating advertising vendors or networks may collect, use and share information to deliver and measure ads, prevent fraud and, where permitted, personalize advertising. Third parties may place or read cookies in your browser or use web beacons, IP addresses, device or browser information and other identifiers. Google and its advertising partners may use cookies to select ads based on your previous visits to this website or other websites. Non-personalized ads may still use information or cookies for purposes such as frequency limits, reporting and fraud prevention.",
+    mr: "जाहिराती सुरू केल्यावर Google AdSense आणि सहभागी जाहिरात प्रदाते किंवा नेटवर्क जाहिराती दाखवण्यासाठी, त्यांचे मोजमाप करण्यासाठी, फसवणूक रोखण्यासाठी आणि परवानगी असल्यास जाहिराती वैयक्तिकृत करण्यासाठी माहिती गोळा करू शकतात, वापरू शकतात आणि सामायिक करू शकतात. तृतीय पक्ष तुमच्या ब्राउझरमध्ये कुकीज ठेवू किंवा वाचू शकतात तसेच वेब बीकन्स, IP पत्ते, उपकरण किंवा ब्राउझरची माहिती आणि इतर ओळखचिन्हे वापरू शकतात. Google आणि त्याचे जाहिरात भागीदार या किंवा इतर वेबसाइटवरील तुमच्या पूर्वीच्या भेटींनुसार जाहिराती निवडण्यासाठी कुकीज वापरू शकतात. वैयक्तिकृत नसलेल्या जाहिरातींसाठीही जाहिराती दाखवण्याच्या वारंवारतेवर मर्यादा ठेवणे, अहवाल तयार करणे आणि फसवणूक रोखणे यासाठी माहिती किंवा कुकीज वापरल्या जाऊ शकतात.",
+    hi: "विज्ञापन चालू होने पर Google AdSense और अन्य सहभागी विज्ञापन प्रदाता या नेटवर्क विज्ञापन दिखाने, उनका मापन करने, धोखाधड़ी रोकने और अनुमति होने पर विज्ञापन वैयक्तिकृत करने के लिए जानकारी एकत्र, उपयोग और साझा कर सकते हैं। तृतीय पक्ष आपके ब्राउज़र में कुकीज़ रख या पढ़ सकते हैं तथा वेब बीकन, IP पते, डिवाइस या ब्राउज़र की जानकारी और अन्य पहचानकर्ताओं का उपयोग कर सकते हैं। Google और उसके विज्ञापन भागीदार इस या अन्य वेबसाइटों पर आपकी पिछली विज़िट के आधार पर विज्ञापन चुनने के लिए कुकीज़ इस्तेमाल कर सकते हैं। गैर-वैयक्तिकृत विज्ञापनों में भी विज्ञापन दिखाने की आवृत्ति सीमित करने, रिपोर्टिंग और धोखाधड़ी रोकने के लिए जानकारी या कुकीज़ इस्तेमाल हो सकती हैं।",
+  },
+  advertisingChoicesParagraph: {
+    en: "You can opt out of personalized Google ads through Google My Ad Center and manage certain other vendors through their own privacy settings or the Digital Advertising Alliance opt-out service. Where consent is required, advertising will be subject to applicable consent choices; use the advertising privacy controls when available to change or withdraw your choice. These controls are separate from the optional analytics settings above. Turning off ad personalization does not necessarily stop all advertising or all cookie use.",
+    mr: "Google My Ad Center मधून तुम्ही Google च्या वैयक्तिकृत जाहिराती बंद करू शकता. काही इतर प्रदात्यांसाठी त्यांच्या गोपनीयता सेटिंग्ज किंवा Digital Advertising Alliance च्या निवड रद्द करण्याच्या सेवेद्वारे पर्याय व्यवस्थापित करू शकता. संमती आवश्यक असेल तेथे लागू संमतीच्या पर्यायांनुसार जाहिराती दाखवल्या जातील; उपलब्ध झाल्यावर जाहिरात गोपनीयता नियंत्रणातून तुमची निवड बदलू किंवा संमती मागे घेऊ शकता. ही नियंत्रणे वरील ऐच्छिक विश्लेषण सेटिंग्जपेक्षा स्वतंत्र आहेत. जाहिरातींचे वैयक्तिकरण बंद केल्याने सर्व जाहिराती किंवा सर्व कुकीजचा वापर बंद होईलच असे नाही.",
+    hi: "Google My Ad Center के माध्यम से आप Google के वैयक्तिकृत विज्ञापन बंद कर सकते हैं। कुछ अन्य प्रदाताओं के विकल्प उनकी गोपनीयता सेटिंग या Digital Advertising Alliance की ऑप्ट-आउट सेवा से प्रबंधित कर सकते हैं। जहां सहमति आवश्यक है, विज्ञापन लागू सहमति विकल्पों के अधीन होंगे; उपलब्ध होने पर विज्ञापन गोपनीयता नियंत्रण से अपनी पसंद बदलें या सहमति वापस लें। ये नियंत्रण ऊपर दी गई वैकल्पिक एनालिटिक्स सेटिंग से अलग हैं। विज्ञापन का वैयक्तिकरण बंद करने से सभी विज्ञापन या सभी कुकीज़ का उपयोग आवश्यक रूप से बंद नहीं होता।",
+  },
+  advertisingGoogleDataLink: {
+    en: "How Google uses data from partner websites and apps",
+    mr: "भागीदार वेबसाइट आणि अॅप्समधील माहिती Google कशी वापरते",
+    hi: "Google भागीदार वेबसाइटों और ऐप्स की जानकारी कैसे इस्तेमाल करता है",
+  },
+  advertisingGoogleSettingsLink: {
+    en: "Google My Ad Center — personalized ad settings",
+    mr: "Google My Ad Center — वैयक्तिकृत जाहिरातींच्या सेटिंग्ज",
+    hi: "Google My Ad Center — वैयक्तिकृत विज्ञापन सेटिंग",
+  },
+  advertisingVendorsLink: {
+    en: "Google ad technology partners and their privacy information",
+    mr: "Google जाहिरात तंत्रज्ञान भागीदार आणि त्यांची गोपनीयता माहिती",
+    hi: "Google विज्ञापन तकनीक भागीदार और उनकी गोपनीयता जानकारी",
+  },
+  advertisingOptOutLink: {
+    en: "Digital Advertising Alliance — third-party ad opt-out",
+    mr: "Digital Advertising Alliance — तृतीय-पक्ष जाहिरात निवड रद्द करण्याचा पर्याय",
+    hi: "Digital Advertising Alliance — तृतीय-पक्ष विज्ञापन ऑप्ट-आउट",
   },
   section6Title: {
     en: "6. External Links",

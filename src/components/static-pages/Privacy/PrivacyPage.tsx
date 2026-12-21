@@ -104,6 +104,13 @@ export function PrivacyPage() {
 
           <h3>{t("advertisingDataTitle")}</h3>
           <p>{t("advertisingDataParagraph")}</p>
+          <p>{t("advertisingChoicesParagraph")}</p>
+          <ul className="privacy-list">
+            <li><a href="https://policies.google.com/technologies/partner-sites" target="_blank" rel="noopener noreferrer">{t("advertisingGoogleDataLink")}</a></li>
+            <li><a href="https://myadcenter.google.com/" target="_blank" rel="noopener noreferrer">{t("advertisingGoogleSettingsLink")}</a></li>
+            <li><a href="https://support.google.com/adsense/answer/9012903" target="_blank" rel="noopener noreferrer">{t("advertisingVendorsLink")}</a></li>
+            <li><a href="https://optout.aboutads.info/" target="_blank" rel="noopener noreferrer">{t("advertisingOptOutLink")}</a></li>
+          </ul>
 
           <h3>{t("section6Title")}</h3>
           <p>{t("section6Paragraph")}</p>

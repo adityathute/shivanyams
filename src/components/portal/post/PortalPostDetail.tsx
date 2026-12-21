@@ -76,6 +76,7 @@ import {
 } from "shivanya-ui";
 import { getVideoLanguageLabels, getVideoProvider } from "../../videos/VideoCard";
 import { GuideCompletion } from "../../analytics/GuideCompletion";
+import { AdSenseArticle } from "../../advertising/AdSenseArticle";
 import { MeasuredYouTube } from "../../analytics/MeasuredYouTube";
 import { VideosSection } from "../../videos/VideosSection";
 import { buildVideoStructuredData, getVideoPublicationDate, getYouTubeThumbnail, isPublicVideoAvailable, validVideoUrl } from "../../../lib/video-availability";
@@ -3398,6 +3399,7 @@ export function PortalPostDetail({ category, previewItem, initialItem, previewTo
                   </div>
                 ) : null}
                 </article>
+                {!previewItem && <AdSenseArticle key={`${category}/${slug}`} language={language} />}
                 <>
                     {post.relatedVideos?.length ? (
                       <section className="portal-post-related-videos" id={getShortcutTargetId("relatedVideos")} data-job-shortcut-target>

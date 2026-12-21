@@ -59,6 +59,7 @@ import {
   normalizeCategorySlug,
 } from "../../components/portal/category/CategoryGrid";
 import { ImportPostButton } from "../../components/admin/PostTransfer";
+import { ExportManagerButton } from "../../components/admin/ExportManager";
 import { StatisticsCards } from "./statistics/StatisticsCards";
 import { adminFetch, formatCompactNumber } from "./admin-utils";
 import { AdminNotificationCount, useAdminNotificationCounts, type AdminNotificationCounts } from "../../components/admin/AdminNotificationCount";
@@ -1684,6 +1685,7 @@ export default function AdminDashboard({ statisticsMode = false }: { statisticsM
             <Link href="/admin/statistics" className="admin-secondary-button admin-statistics-action"><StocksIcon size={16} /><span>Statistics</span></Link>
             <span className="admin-dashboard-desktop-break" aria-hidden="true" />
             <ImportPostButton />
+            <ExportManagerButton/>
             <Link href="/admin/add-post" className="admin-primary-button admin-dashboard-add-post">
               <PlusIcon size={16} />
               <span>Add New Post</span>

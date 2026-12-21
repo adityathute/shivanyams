@@ -1,0 +1,128 @@
+"""Bounded, stateless JSON ZIP parts with authorization on every request."""
+import json
+from io import BytesIO
+from zipfile import ZIP_DEFLATED, ZipFile
+
+from django.core import signing
+from django.core.serializers.json import DjangoJSONEncoder
+from django.db import transaction
+from django.http import HttpResponse
+from rest_framework.exceptions import PermissionDenied, ValidationError
+from rest_framework.response import Response
+from rest_framework.views import APIView
+
+from .models import Post
+from .permissions import IsPortalAdmin, IsPortalIdentity
+from .post_transfer import CATEGORIES, contract, export_post_payload
+from .public_content import public_post_filter
+from .staff_submissions import access
+
+MAX_EXPORT_POSTS = 10_000
+PART_SIZES = (100, 250, 500)
+PLAN_SALT = "portal.post-export-manager.v1"
+PLAN_AGE = 60 * 60 * 6
+
+
+class AdminPostExportManager(APIView):
+    permission_classes = (IsPortalAdmin,)
+    staff_mode = False
+
+    def finalize_response(self, request, response, *args, **kwargs):
+        result = super().finalize_response(request, response, *args, **kwargs)
+        result["Cache-Control"] = "private, no-store"
+        return result
+
+    def permitted_posts(self, request, filters):
+        scope = filters["scope"]
+        category = filters["category"]
+        status = filters["status"]
+        if not all(isinstance(value, str) for value in (scope, category, status)):
+            raise ValidationError({"detail": "Invalid export filters."})
+        if status not in ("all", "published"):
+            raise ValidationError({"detail": "Invalid export status."})
+        posts = Post.objects.filter(category__slug__in=CATEGORIES)
+        if self.staff_mode:
+            staff, _, categories = access(request, "posts.export")
+            if category != "all" and category not in categories:
+                raise PermissionDenied("Category access is required.")
+            posts = posts.filter(category__slug__in=categories, category__is_active=True)
+            if scope == "mine":
+                posts = posts.filter(owner_auth_id=staff.auth_user_id)
+            elif scope == "accessible" and status == "published":
+                posts = posts.filter(public_post_filter())
+            else:
+                raise ValidationError({"detail": "Invalid staff export scope."})
+        elif scope == "mine":
+            posts = posts.filter(owner_auth_id=str(request.user.id))
+        elif scope != "all":
+            raise ValidationError({"detail": "Invalid administrator export scope."})
+        if category != "all":
+            if category not in CATEGORIES:
+                raise ValidationError({"detail": "Invalid category."})
+            posts = posts.filter(category__slug=category)
+        if status == "published":
+            posts = posts.filter(status=Post.Status.PUBLISHED)
+        return posts
+
+    @transaction.atomic
+    def post(self, request):
+        data = request.data
+        if not isinstance(data, dict) or request.query_params:
+            raise ValidationError({"detail": "Invalid export request."})
+        identity = str(request.user.id)
+        if data.get("action") == "plan" and set(data) == {"action", "scope", "category", "status", "part_size"}:
+            filters = {key: data[key] for key in ("scope", "category", "status")}
+            part_size = data["part_size"]
+            if type(part_size) is not int or part_size not in PART_SIZES:
+                raise ValidationError({"detail": "Invalid archive part size."})
+            posts = self.permitted_posts(request, filters)
+            ids = list(posts.order_by("pk").values_list("pk", flat=True)[:MAX_EXPORT_POSTS + 1])
+            if len(ids) > MAX_EXPORT_POSTS:
+                raise ValidationError({"detail": "Maximum 10,000 posts per export. Narrow the category or status."})
+            if not ids:
+                raise ValidationError({"detail": "No posts match your permitted export filters."})
+            plan = {"identity": identity, "staff": self.staff_mode, "filters": filters, "ids": ids, "size": part_size}
+            return Response({"token": signing.dumps(plan, salt=PLAN_SALT, compress=True),
+                             "total": len(ids), "parts": (len(ids) + part_size - 1) // part_size,
+                             "part_size": part_size})
+        if data.get("action") != "part" or set(data) != {"action", "token", "part"}:
+            raise ValidationError({"detail": "Invalid export request."})
+        token, part = data["token"], data["part"]
+        if not isinstance(token, str) or len(token) > 200_000 or type(part) is not int or part < 1:
+            raise ValidationError({"detail": "Invalid export part."})
+        try:
+            plan = signing.loads(token, salt=PLAN_SALT, max_age=PLAN_AGE)
+        except signing.BadSignature as exc:
+            raise ValidationError({"detail": "Export plan expired or invalid. Start a new export."}) from exc
+        if plan["identity"] != identity or plan["staff"] != self.staff_mode:
+            raise PermissionDenied("Export plan belongs to another account.")
+        if len(plan["ids"]) > MAX_EXPORT_POSTS or plan["size"] not in PART_SIZES:
+            raise ValidationError({"detail": "Invalid export plan."})
+        posts = self.permitted_posts(request, plan["filters"])
+        size = plan["size"]
+        total_parts = (len(plan["ids"]) + size - 1) // size
+        if part > total_parts:
+            raise ValidationError({"detail": "Invalid export part."})
+        ids = plan["ids"][(part - 1) * size:part * size]
+        # Recheck live ownership, publication state, active categories and grants.
+        rows = list(posts.filter(pk__in=ids).select_related("category").order_by("pk"))
+        if len(rows) != len(ids):
+            raise PermissionDenied("Export access or post availability changed. Start a new export.")
+        output = BytesIO()
+        schemas = {}
+        with ZipFile(output, "w", compression=ZIP_DEFLATED) as archive:
+            for post in rows:
+                kind = post.category.slug
+                if kind not in schemas:
+                    schemas[kind] = contract(kind)
+                payload = export_post_payload(post, include_pending=not self.staff_mode, schema=schemas[kind])
+                archive.writestr(f"{kind}/{post.pk}-{post.slug}.json",
+                                 json.dumps(payload, cls=DjangoJSONEncoder, ensure_ascii=False, indent=2))
+        response = HttpResponse(output.getvalue(), content_type="application/zip")
+        response["Content-Disposition"] = f'attachment; filename="shivanyams-posts-part-{part:03d}.zip"'
+        return response
+
+
+class StaffPostExportManager(AdminPostExportManager):
+    permission_classes = (IsPortalIdentity,)
+    staff_mode = True

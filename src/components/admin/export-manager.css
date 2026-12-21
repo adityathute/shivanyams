@@ -1,0 +1,18 @@
+/* Shared compact export manager; no changes to selection controls. */
+.admin-export-manager-dialog:not([open]){display:none}
+.admin-export-manager-dialog[open]{position:fixed;inset:0;margin:auto;width:min(540px,calc(100% - 24px));max-height:calc(100dvh - 32px);padding:0;overflow:hidden;display:flex;flex-direction:column;box-sizing:border-box}
+.admin-export-manager-dialog::backdrop{background:rgba(15,23,42,.48)}
+.admin-export-manager-body{display:grid;gap:14px;padding:16px;overflow-y:auto;min-height:0}
+.admin-export-manager-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.admin-export-manager-fields>*{min-width:0}
+.admin-export-manager-note{font-size:12px;color:var(--shivanya-color-text-secondary,#64748b);line-height:1.5;margin:0;overflow-wrap:anywhere}
+.admin-export-manager-progress{display:grid;gap:8px;border:1px solid var(--shivanya-color-border,#e1e8f2);border-radius:8px;padding:12px;min-width:0}
+.admin-export-manager-progress>div,.admin-export-manager-ready{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.admin-export-manager-progress progress{width:100%;height:10px;accent-color:var(--shivanya-color-primary,#2563eb)}
+.admin-export-manager-ready{border:1px solid var(--shivanya-color-border,#e1e8f2);border-radius:8px;padding:12px}
+.admin-export-manager-ready>div{display:grid;gap:4px;min-width:0}
+.admin-export-manager-progress small,.admin-export-manager-ready small{font-size:12px;color:var(--shivanya-color-text-secondary,#64748b)}
+.admin-export-manager-footer{display:flex;align-items:center;justify-content:flex-end;gap:8px;padding:12px 16px;border-top:1px solid var(--shivanya-color-border,#e1e8f2);flex-wrap:wrap;flex-shrink:0}
+@media(min-width:901px){.admin-dashboard-header-actions>.admin-export-manager-trigger{order:-2}}
+@media(max-width:650px){.admin-dashboard-header-actions>.admin-export-manager-trigger{grid-area:3 / 1 / 4 / -1;width:100%;min-width:0;box-sizing:border-box}.admin-export-manager-body{padding:12px}.admin-export-manager-footer{padding:12px}.admin-export-manager-fields{gap:8px}}
+@media(max-width:380px){.admin-export-manager-fields{grid-template-columns:minmax(0,1fr)}}

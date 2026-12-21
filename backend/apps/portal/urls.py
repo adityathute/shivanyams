@@ -24,6 +24,7 @@ from .admin_notification_counts import AdminNotificationCounts, StaffNotificatio
 from .geoip_language import VisitorLanguage
 from .notification_inbox import AdminContentNotifications, StaffContentNotifications
 from .notification_review import AdminNotificationReview
+from .post_export_manager import AdminPostExportManager, StaffPostExportManager
 from .post_seo_audit import PostSeoAudit
 from .post_transfer import (
     PostTransferBulkExport,
@@ -250,6 +251,7 @@ urlpatterns = [
     path("staff/website-statistics/", StaffWebsiteStatistics.as_view(), name="staff-website-statistics"),
     path("admin/staff-statistics/", AdminStaffStatistics.as_view(), name="admin-staff-statistics"),
     path("staff/posts/export/", StaffOwnPostExport.as_view(), name="staff-own-post-export"),
+    path("staff/posts/export-manager/", StaffPostExportManager.as_view(), name="staff-post-export-manager"),
     path("staff/posts/<int:pk>/preview/", StaffPostPreview.as_view(), name="staff-post-preview"),
     path("staff/posts/<int:pk>/statistics/", StaffPostStatistics.as_view(), name="staff-post-statistics"),
     path("staff/submissions/<int:pk>/preview/", StaffSubmissionPreview.as_view(), name="staff-submission-preview"),
@@ -280,6 +282,7 @@ urlpatterns = [
     path("admin/post-transfer/contract/<str:kind>/", PostTransferContract.as_view(), name="post-transfer-contract"),
     path("admin/post-transfer/import/", PostTransferImport.as_view(), name="post-transfer-import"),
     path("admin/post-transfer/bulk-export/", PostTransferBulkExport.as_view(), name="post-transfer-bulk-export"),
+    path("admin/post-transfer/export-manager/", AdminPostExportManager.as_view(), name="admin-post-export-manager"),
     path("admin/post-transfer/export/<str:kind>/<slug:slug>/", PostTransferExport.as_view(), name="post-transfer-export"),
     # Admin content management
     path("admin/tags/", AdminTags.as_view(), name="admin-tags"),

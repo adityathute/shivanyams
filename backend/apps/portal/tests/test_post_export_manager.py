@@ -1,0 +1,97 @@
+import json
+from io import BytesIO
+from unittest.mock import patch
+from zipfile import ZipFile
+
+from django.urls import reverse
+from django.utils import timezone
+from rest_framework.test import APITestCase
+
+from apps.portal.authentication import ExternalAuthUser
+from apps.portal.models import Category, PortalStaff, Post, PostVersion
+
+
+class PostExportManagerTests(APITestCase):
+    def setUp(self):
+        self.jobs = Category.objects.create(slug="jobs", name_en="Jobs")
+        self.guides = Category.objects.create(slug="guides", name_en="Guides")
+        self.staff = PortalStaff.objects.create(auth_user_id="staff", is_active=True,
+                                                categories=["jobs"], permissions=["posts.export"])
+        self.other = Post.objects.create(category=self.jobs, title_en="Public", slug="public",
+                                         owner_auth_id="other", status=Post.Status.PUBLISHED, published_at=timezone.now())
+        self.private = Post.objects.create(category=self.jobs, title_en="Private", slug="private", owner_auth_id="other")
+        self.own = Post.objects.create(category=self.jobs, title_en="Own", slug="own", owner_auth_id="staff")
+        self.denied = Post.objects.create(category=self.guides, title_en="Denied", slug="denied",
+                                          owner_auth_id="staff", status=Post.Status.PUBLISHED, published_at=timezone.now())
+        self.login_staff()
+
+    def login_staff(self):
+        self.client.force_authenticate(user=ExternalAuthUser("staff", {"roles": ["user"], "email_verified": True,
+                                                                       "is_deletion_scheduled": False}))
+
+    def plan(self, scope="accessible", category="all", status="published", admin=False):
+        return self.client.post(reverse("admin-post-export-manager" if admin else "staff-post-export-manager"),
+                                {"action": "plan", "scope": scope, "category": category,
+                                 "status": status, "part_size": 100}, format="json")
+
+    def part(self, token, part=1, admin=False):
+        return self.client.post(reverse("admin-post-export-manager" if admin else "staff-post-export-manager"),
+                                {"action": "part", "token": token, "part": part}, format="json")
+
+    def documents(self, response):
+        self.assertEqual(response.status_code, 200, getattr(response, "data", None))
+        with ZipFile(BytesIO(response.content)) as archive:
+            return [json.loads(archive.read(name)) for name in archive.namelist()]
+
+    def test_staff_published_and_owned_are_category_scoped(self):
+        PostVersion.objects.create(post=self.other, version_number=101, is_published=False,
+                                   payload={"title_en": "SECRET pending revision"})
+        plan = self.plan()
+        self.assertEqual(plan.status_code, 200, plan.data)
+        self.assertEqual(plan.data["total"], 1)
+        docs = self.documents(self.part(plan.data["token"]))
+        self.assertEqual([doc["post"]["title_en"] for doc in docs], ["Public"])
+        own = self.plan(scope="mine", status="all")
+        self.assertEqual(own.data["total"], 1)
+        self.assertEqual(self.documents(self.part(own.data["token"]))[0]["post"]["slug"], "own")
+        self.assertEqual(self.plan(category="guides").status_code, 403)
+        self.assertEqual(self.plan(scope="accessible", status="all").status_code, 400)
+        self.assertEqual(self.plan(scope="all").status_code, 400)
+
+    def test_revocation_tampering_and_cross_account_denied(self):
+        token = self.plan().data["token"]
+        self.assertEqual(self.part(token + "x").status_code, 400)
+        self.assertEqual(self.part(token, 2).status_code, 400)
+        self.staff.categories = ["guides"]
+        self.staff.save(update_fields=["categories"])
+        self.assertEqual(self.part(token).status_code, 403)
+        self.staff.permissions = []
+        self.staff.save(update_fields=["permissions"])
+        self.assertEqual(self.plan().status_code, 403)
+        self.client.force_authenticate(user=ExternalAuthUser("admin", {"roles": ["admin"]}))
+        self.assertEqual(self.part(token, admin=True).status_code, 403)
+
+    def test_admin_full_export_and_limit(self):
+        self.client.force_authenticate(user=ExternalAuthUser("admin", {"roles": ["admin"]}))
+        plan = self.plan(scope="all", status="all", admin=True)
+        self.assertEqual(plan.status_code, 200, plan.data)
+        self.assertEqual(plan.data["total"], 4)
+        self.assertEqual(len(self.documents(self.part(plan.data["token"], admin=True))), 4)
+        with patch("apps.portal.post_export_manager.MAX_EXPORT_POSTS", 3):
+            self.assertEqual(self.plan(scope="all", status="all", admin=True).status_code, 400)
+
+    def test_plan_batches_preserve_membership(self):
+        Post.objects.bulk_create([Post(category=self.jobs, title_en=f"Post {i}", slug=f"batch-{i}",
+                                        owner_auth_id="staff") for i in range(100)])
+        plan = self.plan(scope="mine", status="all")
+        self.assertEqual(plan.data["total"], 101)
+        self.assertEqual(plan.data["parts"], 2)
+        Post.objects.create(category=self.jobs, title_en="New", slug="new", owner_auth_id="staff")
+        with patch("apps.portal.post_export_manager.export_post_payload",
+                   side_effect=lambda post, **kwargs: {"post": {"slug": post.slug}}):
+            first = self.documents(self.part(plan.data["token"]))
+            second = self.documents(self.part(plan.data["token"], 2))
+        self.assertEqual(len(first), 100)
+        self.assertEqual(len(second), 1)
+        self.assertEqual(len({row["post"]["slug"] for row in first+second}), 101)
+        self.assertNotIn("new", {row["post"]["slug"] for row in first+second})

@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useAuth } from "shivanya-auth";
 import { formatAuthorName } from "../../lib/format-author-name";
 import { ImportPostButton } from "../../components/admin/PostTransfer";
+import { ExportManagerButton } from "../../components/admin/ExportManager";
 import { GridIcon, BadgeIcon, ClipboardIcon, TagIcon, MailIcon, MessagesIcon, QuestionMarkCircleIcon, ReportIcon, GlobeIcon, HistoryIcon, ConfirmDialog, CloseIcon, Dropdown, DropdownContent, DropdownItem, DropdownTrigger, FilterIcon, FolderOpenIcon, PlusIcon, RefreshIcon, SearchIcon, Select, StocksIcon } from "shivanya-ui";
 import { previewHref, readDashboardState, rememberDashboardPosition, restoreDashboardPosition } from "../../lib/preview-navigation";
 import { staffDashboardActions, staffGreeting } from "../../lib/staff-dashboard-actions";
@@ -192,6 +193,7 @@ function Workspace({ accountId }: { accountId: string }) {
           <Link href="/staff/statistics" className="admin-secondary-button admin-statistics-action staff-mobile-statistics"><StocksIcon size={16}/><span>My Statistics</span></Link>
           {(actions.create || actions.import) && <span className="admin-dashboard-desktop-break" aria-hidden="true"/>}
           {actions.import && data && <ImportPostButton staff initialCategory={data.categories[0]??"jobs"} allowedCategories={data.categories} />}
+           {canExport && data && data.categories.length > 0 && <ExportManagerButton staff allowedCategories={data.categories}/>}
           {actions.create && <Link href={previewHref("/staff/editor",dashboardBack)} onClick={()=>rememberDashboardPosition(dashboardBack)} className="admin-primary-button admin-dashboard-add-post"><PlusIcon size={16}/><span>Add New Post</span></Link>}
         </div>}
       </header>

@@ -3,6 +3,7 @@
 # Cleanup Info: All-category transfer and draft safety regression tests; not executed.
 import json
 from io import BytesIO
+from unittest.mock import patch
 from zipfile import ZipFile
 
 from django.urls import reverse
@@ -10,7 +11,7 @@ from rest_framework.test import APITestCase
 
 from apps.portal.authentication import ExternalAuthUser
 from apps.portal.models import Category, Post, PostVersion
-from apps.portal.post_transfer import CATEGORIES
+from apps.portal.post_transfer import CATEGORIES, MAX_BULK_EXPORT_POSTS, contract
 
 
 class PostTransferTests(APITestCase):
@@ -187,3 +188,37 @@ class PostTransferTests(APITestCase):
         self.assertEqual(self.client.post(url, {"ids": []}, format="json").status_code, 400)
         self.client.force_authenticate(user=ExternalAuthUser("member", {"roles": ["user"]}))
         self.assertEqual(self.client.post(url, {"ids": [posts[0].pk]}, format="json").status_code, 403)
+
+    def test_bulk_export_accepts_more_than_500_posts(self):
+        category = Category.objects.get(slug="guides")
+        Post.objects.bulk_create([
+            Post(category=category, title_en=f"Export {i}", slug=f"large-export-{i}", owner_auth_id="admin")
+            for i in range(501)
+        ])
+        ids = list(Post.objects.filter(category=category).values_list("pk", flat=True))
+        self.assertEqual(len(ids), 501)
+
+        # Exercise real endpoint selection and ZIP creation without 501 expensive
+        # serializer calls. The existing small export test covers real payloads.
+        def payload(post, *, schema):
+            self.assertIsNotNone(schema)
+            return {"schema_version": "1.0", "category": post.category.slug, "post": {"slug": post.slug}}
+
+        with (
+            patch("apps.portal.post_transfer.export_post_payload", side_effect=payload) as export,
+            patch("apps.portal.post_transfer.contract", wraps=contract) as build_contract,
+        ):
+            response = self.client.post(reverse("post-transfer-bulk-export"), {"ids": ids}, format="json")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response["Content-Type"], "application/zip")
+        self.assertEqual(export.call_count, 501)
+        build_contract.assert_called_once_with("guides")
+        with ZipFile(BytesIO(response.content)) as archive:
+            self.assertEqual(len(archive.namelist()), 501)
+            self.assertEqual({int(name.split("/")[1].split("-")[0]) for name in archive.namelist()}, set(ids))
+
+    def test_bulk_export_rejects_excessive_or_invalid_selection(self):
+        url = reverse("post-transfer-bulk-export")
+        for ids in (list(range(1, MAX_BULK_EXPORT_POSTS + 2)), [], [True], [0], ["1"], [999999999]):
+            with self.subTest(count=len(ids)):
+                self.assertEqual(self.client.post(url, {"ids": ids}, format="json").status_code, 400)

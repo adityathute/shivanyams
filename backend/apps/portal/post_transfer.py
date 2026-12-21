@@ -33,6 +33,8 @@ CATEGORIES = dict(zip(
 ))
 MAX_BYTES = 2 * 1024 * 1024
 MAX_ROWS = 500
+# Separate export ceiling; do not relax nested import/schema validation.
+MAX_BULK_EXPORT_POSTS = 2000
 TRANSLATION = {"type": "object", "properties": {key: {"type": "string"} for key in ("en", "mr", "hi")}, "additionalProperties": False}
 RELATION = {"type": "object", "additionalProperties": False, "required": ["category", "slug", "relation_type"], "properties": {
     "category": {"enum": list(CATEGORIES)}, "slug": {"type": "string"},
@@ -565,9 +567,10 @@ class PostTransferImport(APIView):
         return Response({"valid": True, **result, "review_token": token}, status=status.HTTP_200_OK if validate_only else status.HTTP_201_CREATED)
 
 
-def export_post_payload(post, *, include_pending=True):
+def export_post_payload(post, *, include_pending=True, schema=None):
     kind = post.category.slug
-    schema = contract(kind)
+    if schema is None:
+        schema = contract(kind)
     data = dict(PostWriteSerializer(post).data)
     published_number = max(post.versions.filter(is_published=True).values_list("version_number", flat=True), default=0)
     pending = post.versions.filter(is_published=False, version_number__gt=published_number).order_by("-version_number").first()
@@ -600,10 +603,10 @@ class PostTransferBulkExport(APIView):
 
     def post(self, request):
         ids = request.data.get("ids")
-        if not isinstance(ids, list) or not ids or len(ids) > 500 or any(
+        if not isinstance(ids, list) or not ids or len(ids) > MAX_BULK_EXPORT_POSTS or any(
             type(pk) is not int or pk <= 0 for pk in ids
         ):
-            raise ValidationError({"detail": "Select 1–500 valid post IDs."})
+            raise ValidationError({"detail": f"Select 1–{MAX_BULK_EXPORT_POSTS:,} valid post IDs."})
         ids = set(ids)
         posts = list(Post.objects.filter(pk__in=ids, category__slug__in=CATEGORIES).select_related("category").order_by("pk"))
         if len(posts) != len(ids):
@@ -614,9 +617,13 @@ class PostTransferBulkExport(APIView):
             response["Cache-Control"] = "private, no-store"
             return response
         output = BytesIO()
+        schemas = {}
         with ZipFile(output, "w", compression=ZIP_DEFLATED) as archive:
             for post in posts:
-                payload = export_post_payload(post)
+                kind = post.category.slug
+                if kind not in schemas:
+                    schemas[kind] = contract(kind)
+                payload = export_post_payload(post, schema=schemas[kind])
                 archive.writestr(
                     f"{post.category.slug}/{post.pk}-{post.slug}.json",
                     json.dumps(payload, cls=DjangoJSONEncoder, ensure_ascii=False, indent=2),

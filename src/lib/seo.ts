@@ -362,7 +362,7 @@ async function loadPublicPortalSnapshot(enabledKinds: typeof portalContentKinds)
       if (type === "video" && !isPublicVideoAvailable(post)) return;
       // Keep list/search metadata while excluding large detail-only documents
       // from the initial server catalogue. Post pages fetch their own details.
-      const item = { ...mapPost(post, type) };
+      const item = { ...mapPost(post, type, false) };
       delete item.body;
       delete item.body_en;
       delete item.body_mr;
@@ -447,6 +447,7 @@ async function loadPublicPortalSnapshot(enabledKinds: typeof portalContentKinds)
       loading: false,
       error: "",
       failedTypes,
+      searchReady: false,
       jobsReady: results.some(
         ({ type, page }) =>
           type === "job" && page?.complete === true
@@ -475,7 +476,8 @@ export async function getPublicPortalData(): Promise<PortalData | null> {
     ...snapshot.data,
     items: applyViewCounts(snapshot.data.items, version.view_counts),
     videos: applyViewCounts(snapshot.data.videos, version.view_counts),
-    ...(snapshot.complete ? { snapshotRevision: version.revision } : {}),
+    // A compact SSR snapshot is not a complete searchable browser catalogue.
+    ...(snapshot.complete && snapshot.data.searchReady !== false ? { snapshotRevision: version.revision } : {}),
   };
 }
 

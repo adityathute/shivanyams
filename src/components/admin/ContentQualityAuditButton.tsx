@@ -41,6 +41,12 @@ export function PublishedContentFindings({postId}:{postId:number}) {
 type Props={category:string;document:object;postId?:number|null;className?:string;label?:string};
 function AuditDialog({category,document,postId,onClose}:{category:string;document:object;postId?:number|null;onClose:()=>void}){
   const dialog=useRef<HTMLDialogElement>(null);
+  const body=useRef<HTMLDivElement>(null);
+  const [tab,setTab]=useState<"working"|"published">("working");
+  function changeTab(next:"working"|"published"){
+    setTab(next);
+    if(body.current)body.current.scrollTop=0;
+  }
   const [result,setResult]=useState<Result|null>(null);
   const [error,setError]=useState("");
   const [busy,setBusy]=useState(true);
@@ -65,13 +71,21 @@ function AuditDialog({category,document,postId,onClose}:{category:string;documen
     }
     void load();return()=>controller.abort();
   },[category,document]);
-  return <dialog ref={dialog} className="seo-audit-dialog" aria-label="Content Quality Audit" onCancel={event=>{event.preventDefault();onClose();}} onClick={event=>{if(event.target===event.currentTarget)onClose();}}>
+  return <dialog ref={dialog} className="seo-audit-dialog content-quality-dialog" aria-label="Content Quality Audit" onCancel={event=>{event.preventDefault();onClose();}} onClick={event=>{if(event.target===event.currentTarget)onClose();}}>
     <div className="seo-audit-modal-layout"><header className="seo-audit-modal-header"><div><span className="admin-eyebrow">SHIVANYAMS CONTENT QUALITY</span><h2>Content Audit{postId?" · #"+postId:""}</h2></div><ModalCloseButton label="Close content audit" onClick={onClose}/></header>
-    <div className="seo-audit-modal-body">
-      <p className="seo-audit-note">Advisory checks of the document when this dialog was opened. No changes saved. Correct findings in the editor, then reopen the audit. Live source and translation verification are manual.</p>
-      {busy?<p role="status">Checking working document…</p>:error?<p role="alert" className="admin-error">{error}</p>:result&&<Findings result={result} snapshot={false}/>}
-      {postId!=null&&<PublishedContentFindings key={postId} postId={postId}/>}
-    </div><footer className="seo-audit-modal-footer"><button type="button" className="admin-secondary-button" onClick={onClose}>Close</button></footer></div>
+    <div className="content-quality-toolbar">
+      {postId!=null&&<div className="content-quality-tabs" role="group" aria-label="Audit report">
+        <button type="button" aria-pressed={tab==="working"} onClick={()=>changeTab("working")}>Current document</button>
+        <button type="button" aria-pressed={tab==="published"} onClick={()=>changeTab("published")}>Last published audit</button>
+      </div>}
+      <p>Read-only advisory checks. Verify sources and translations manually. Edit the post and reopen to recheck.</p>
+    </div>
+    <div className="seo-audit-modal-body" ref={body}>
+      <div hidden={tab!=="working"} className="content-quality-report">
+        {busy?<p className="content-quality-state" role="status">Checking working document…</p>:error?<p role="alert" className="admin-error">{error}</p>:result&&<Findings result={result} snapshot={false}/>}
+      </div>
+      {postId!=null&&<div hidden={tab!=="published"} className="content-quality-report"><PublishedContentFindings key={postId} postId={postId}/></div>}
+    </div><footer className="seo-audit-modal-footer"><span className="content-quality-footer-note">No content changes saved</span><button type="button" className="admin-secondary-button" onClick={onClose}>Close</button></footer></div>
   </dialog>;
 }
 export function ContentQualityAuditButton({category,document,postId,className="admin-secondary-button",label="Content Audit"}:Props){

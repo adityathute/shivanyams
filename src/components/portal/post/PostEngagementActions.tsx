@@ -24,12 +24,14 @@ import "./../../../styles/legacy/components/portal/post/PostEngagementActions.cs
 type Props = {
   postId: number;
   title: string;
-  placement?: "header" | "footer";
+  placement?: "header" | "footer" | "report";
 };
 
 type Reaction = "like" | "dislike" | null;
 
 export function PostEngagementActions({ postId, title, placement = "footer" }: Props) {
+  const showReactions = placement !== "report";
+  const showReport = placement !== "header";
   const { user } = useAuth();
   const { openLogin } = usePortalAuth();
   const [reaction, setReaction] = useState<Reaction>(null);
@@ -94,23 +96,24 @@ export function PostEngagementActions({ postId, title, placement = "footer" }: P
 
   useEffect(() => {
     let active = true;
-    queueMicrotask(() => { if (active) void loadPostReaction(); });
+    queueMicrotask(() => { if (active && showReactions) void loadPostReaction(); });
     return () => { active = false; };
-  }, [loadPostReaction]);
+  }, [loadPostReaction, showReactions]);
   useEffect(() => {
     let active = true;
-    queueMicrotask(() => { if (active) void loadSavedState(); });
+    queueMicrotask(() => { if (active && showReactions) void loadSavedState(); });
     return () => { active = false; };
-  }, [loadSavedState]);
+  }, [loadSavedState, showReactions]);
 
   useEffect(() => {
+    if (!showReactions) return;
     const syncSavedState = (event: Event) => {
       const detail = (event as CustomEvent<{ postId: number; saved: boolean }>).detail;
       if (detail?.postId === postId) setSaved(detail.saved);
     };
     window.addEventListener("portal-post-saved-state", syncSavedState);
     return () => window.removeEventListener("portal-post-saved-state", syncSavedState);
-  }, [postId]);
+  }, [postId, showReactions]);
 
   const loadPostReportState = useCallback(async () => {
     if (!user) {
@@ -125,9 +128,9 @@ export function PostEngagementActions({ postId, title, placement = "footer" }: P
 
   useEffect(() => {
     let active = true;
-    queueMicrotask(() => { if (active) void loadPostReportState(); });
+    queueMicrotask(() => { if (active && showReport) void loadPostReportState(); });
     return () => { active = false; };
-  }, [loadPostReportState]);
+  }, [loadPostReportState, showReport]);
 
   async function sendPostReaction(next: "like" | "dislike") {
     const method = reaction === next ? "DELETE" : "POST";
@@ -341,8 +344,8 @@ export function PostEngagementActions({ postId, title, placement = "footer" }: P
   }, [shareMenuOpen, recordShare]);
 
   return (
-    <section className={`portal-post-engagement-actions ${placement === "header" ? "is-header" : "is-footer"}`} aria-label="Post actions">
-      <div className="portal-post-reaction-actions">
+    <section className={`portal-post-engagement-actions ${placement === "header" ? "is-header" : placement === "report" ? "is-report" : "is-footer"}`} aria-label="Post actions">
+      {showReactions && <div className="portal-post-reaction-actions">
         <button
           type="button"
           className={`portal-action-like${reaction === "like" ? " is-active" : ""}`}
@@ -387,15 +390,15 @@ export function PostEngagementActions({ postId, title, placement = "footer" }: P
         <button type="button" className={`portal-action-bookmark${saved ? " is-active" : ""}`} onClick={() => void toggleSaved()} title={saved ? "Saved" : "Save"} aria-label={saved ? "Remove saved post" : "Save post"}>
           <BookmarkIcon size={19} />
         </button>
-      </div>
-      {placement === "footer" && userReportCount < 3 ? (
+      </div>}
+      {showReport && userReportCount < 3 ? (
         <button type="button" className="portal-action-report" onClick={requestReport} title="Report" aria-label="Report post">
           <ReportIcon size={18} />
           <span>Report</span>
         </button>
       ) : null}
       {message ? <p className="portal-engagement-message" role="status" aria-live="polite">{message}</p> : null}
-      {placement === "footer" && reportOpen && typeof document !== "undefined"
+      {showReport && reportOpen && typeof document !== "undefined"
         ? createPortal(
             <div
           className="portal-post-report-modal"

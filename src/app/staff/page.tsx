@@ -138,11 +138,12 @@ function Workspace({ accountId }: { accountId: string }) {
   const sortOptions = [{value:"updated",label:"Last Changed: newest"},{value:"updated_oldest",label:"Last Changed: oldest"},{value:"newest",label:"Published: newest"},{value:"oldest",label:"Published: oldest"},{value:"title",label:"Title A–Z"}];
   const filterFields = [{key:"category",label:"Category",options:categoryOptions},{key:"status",label:"Publishing status",options:statusOptions},{key:"active",label:"Active status",options:activeOptions},{key:"changed",label:"Last changed",options:changedOptions},{key:"sort",label:"Sort by",options:sortOptions}] as const;
   const canExport = Boolean(data?.configured_permissions.includes("posts.export"));
-  const canExportOthers = canExport && Boolean(data?.configured_permissions.includes("posts.export_others"));
+  const canExportOthers = Boolean(data?.configured_permissions.includes("posts.export_others"));
   const canUseExportManager = canExport && Boolean(data?.categories.length);
   const busy = tableLoading || exporting;
+  const canDownloadPost = (row: PostRow) => (canExport && row.is_own) || (row.row_kind==="post" && canExportOthers && row.status==="published" && row.is_active && Boolean(row.published_at));
   async function exportPosts(row: PostRow) {
-    if (!canExport || busy || (!row.is_own && !canExportOthers)) return;
+    if (busy || !canDownloadPost(row)) return;
     setExporting(true); setExportError("");
     try {
       const response = await adminFetch(API_URL + "/staff/posts/export/", {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({ids:[row.id]})});
@@ -234,7 +235,7 @@ function Workspace({ accountId }: { accountId: string }) {
                       <Link href={previewHref("/staff/preview/" + row.row_kind + "/" + row.id,dashboardBack)} onClick={()=>rememberDashboardPosition(dashboardBack)}>Preview</Link>
                       {row.outdated && proposal ? <Link href={previewHref("/staff/preview/submission/"+row.id,dashboardBack)} onClick={()=>rememberDashboardPosition(dashboardBack)}>Compare</Link> : row.can_edit && <Link href={previewHref(proposal?(row.status==="pending_review"?"/staff/submissions?submission="+row.id+"&edit=1":"/staff/editor?submission="+row.id):"/staff/editor?target="+row.id,dashboardBack)} onClick={()=>rememberDashboardPosition(dashboardBack)}>Edit</Link>}
                       {!proposal && row.status === "published" && row.is_active && row.published_at && data.configured_permissions.includes("posts.statistics") && <Link href={"/staff/post-statistics/" + row.id}>Stats</Link>}
-                      {canExport && (row.is_own || (!proposal && canExportOthers && row.status==="published" && row.is_active && row.published_at)) && <button type="button" disabled={busy} onClick={() => void (proposal ? exportSubmission(row) : exportPosts(row))}>JSON</button>}
+                      {canDownloadPost(row) && <button type="button" title="Download post JSON" aria-label={"Download JSON for "+row.title_en} disabled={busy} onClick={() => void (proposal ? exportSubmission(row) : exportPosts(row))}>JSON</button>}
                       {row.can_delete && <button type="button" className="danger" disabled={busy} onClick={() => setDiscardTarget(row)}>Delete</button>}
                     </>,
                   };

@@ -1,6 +1,9 @@
+import Link from "next/link";
+import { auditCorrection, auditEditLink, type AuditTarget } from "./content-audit-actions";
 import "./ContentAuditEvidence.css";
 
 export type ContentAuditEvidenceRow = {
+  seo_review_checks?: string; seo_unverified_checks?: string; seo_score?: number | null; seo_coverage?: number;
   issues: string; words_en: number; words_mr: number; words_hi: number;
   source_links: number; invalid_links: number; government_domain_links?: number;
   structured_dates: number; structured_documents: number; repeated_passages: number;
@@ -9,8 +12,19 @@ export type ContentAuditEvidenceRow = {
 };
 function items(value: string) { return (value || "").split(" | ").map(text=>text.trim()).filter(Boolean); }
 
-export function ContentAuditEvidence({row,comparison=true}:{row:ContentAuditEvidenceRow;comparison?:boolean}) {
-  const issues=items(row.issues), seo=items(row.seo_failed_checks);
+export type AuditCorrectionProps = {onCorrect?:(target:AuditTarget)=>void;editHref?:string};
+function Corrections({findings,onCorrect,editHref}:{findings:string[]}&AuditCorrectionProps){
+  return <ul className="cae-correction-list">{findings.map((issue,i)=>{
+    const fix=auditCorrection(issue);
+    return <li key={i}><strong>{issue}</strong><small>Where: {fix.field}</small><p>{fix.action}</p>
+      {onCorrect?<button type="button" className="admin-secondary-button" onClick={()=>onCorrect(fix.target)}>Go to section</button>:editHref?<Link className="admin-secondary-button" href={auditEditLink(editHref,fix.target)}>Open editor section</Link>:null}
+    </li>;
+  })}</ul>;
+}
+
+export function ContentAuditEvidence({row,comparison=true,onCorrect,editHref}:{row:ContentAuditEvidenceRow;comparison?:boolean}&AuditCorrectionProps) {
+  const issues=items(row.issues), seo=items(row.seo_failed_checks), reviews=items(row.seo_review_checks??""), unverified=items(row.seo_unverified_checks??"");
+  const actionProps={onCorrect,editHref};
   const metrics=[
     ["Words · EN / MR / HI", [row.words_en,row.words_mr,row.words_hi].join(" / ")],
     ["Source links", row.source_links], ["Invalid link syntax",row.invalid_links],
@@ -25,10 +39,12 @@ export function ContentAuditEvidence({row,comparison=true}:{row:ContentAuditEvid
   return <div className="content-audit-evidence">
     <dl className="cae-metrics">{metrics.map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
     <div className="cae-findings">
-      <section className="cae-card"><h4>Editorial findings <span>{issues.length}</span></h4>{issues.length?<ul className="cae-issue-list">{issues.map((text,i)=><li key={i}>{text}</li>)}</ul>:<p className="cae-muted">No editorial flags reported.</p>}</section>
-      <section className="cae-card"><h4>SEO failed checks <span>{seo.length}</span></h4>{seo.length?<ul className="cae-issue-list">{seo.map((text,i)=><li key={i}>{text}</li>)}</ul>:<p className="cae-muted">No failed SEO checks reported.</p>}</section>
-      <section className="cae-card cae-tags"><h4>Tags</h4><div className="cae-tag-group"><small>Current tags</small>{items(row.current_tags).length?<div className="cae-tag-list">{items(row.current_tags).map((tag,i)=><span key={i}>{tag}</span>)}</div>:<p className="cae-muted">No tags.</p>}</div><div className="cae-tag-group"><small>Tag issues</small>{items(row.tag_issues).length?<ul className="cae-issue-list">{items(row.tag_issues).map((text,i)=><li key={i}>{text}</li>)}</ul>:<p className="cae-muted">No tag flags reported.</p>}</div>{row.suggested_existing_tags&&<div className="cae-tag-group"><small>Suggested existing tags</small><div className="cae-tag-list">{items(row.suggested_existing_tags).map((tag,i)=><span key={i}>{tag}</span>)}</div></div>}</section>
+      <section className="cae-card"><h4>Editorial findings <span>{issues.length}</span></h4>{issues.length?<Corrections findings={issues} {...actionProps}/>:<p className="cae-muted">No editorial flags reported.</p>}</section>
+      <section className="cae-card"><h4>SEO failed checks <span>{seo.length}</span></h4>{seo.length?<Corrections findings={seo} {...actionProps}/>:<p className="cae-muted">No failed SEO checks reported.</p>}</section>
+      <section className="cae-card cae-tags"><h4>Tags</h4><div className="cae-tag-group"><small>Current tags</small>{items(row.current_tags).length?<div className="cae-tag-list">{items(row.current_tags).map((tag,i)=><span key={i}>{tag}</span>)}</div>:<p className="cae-muted">No tags.</p>}</div><div className="cae-tag-group"><small>Tag issues</small>{items(row.tag_issues).length?<Corrections findings={items(row.tag_issues)} {...actionProps}/>:<p className="cae-muted">No tag flags reported.</p>}</div>{row.suggested_existing_tags&&<div className="cae-tag-group"><small>Suggested existing tags</small><div className="cae-tag-list">{items(row.suggested_existing_tags).map((tag,i)=><span key={i}>{tag}</span>)}</div></div>}</section>
     </div>
+    {reviews.length>0&&<section className="cae-card"><h4>SEO improvements <span>{reviews.length}</span></h4><Corrections findings={reviews} {...actionProps}/></section>}
+    <section className="cae-card cae-manual"><h4>Manual editorial verification</h4><p className="cae-muted">Not automatically verified — no score can certify these checks.</p><ul className="cae-issue-list">{["Original, useful explanation beyond the source notice","All official links and PDFs open and match the notice","Eligibility, vacancies, fees, deadlines and revisions match the authority","English, Marathi and Hindi preserve the same facts","The rendered page is complete, readable, accessible and has the intended canonical and indexing policy","Tools function as described; videos play and have useful supporting context"].map(item=><li key={item}>{item}</li>)}</ul>{unverified.length>0&&<details><summary>Unverified SEO checks ({unverified.length})</summary><Corrections findings={unverified} {...actionProps}/></details>}<p className="cae-muted">A no-flags report does not guarantee Google Search or AdSense approval.</p></section>
     {evidence.length>0&&<section className="cae-card"><h4>Additional evidence</h4><dl className="cae-extra">{evidence.map(([label,value])=><div key={label}><dt>{label}</dt><dd>{items(value).map((text,i)=><p key={i}>{text}</p>)}</dd></div>)}</dl></section>}
   </div>;
 }

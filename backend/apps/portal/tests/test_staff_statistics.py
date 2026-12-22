@@ -18,6 +18,8 @@ from apps.portal.models import (
     WebsiteVisitor,
 )
 
+from apps.portal.visitor_analytics import VisitorAnalytics, account_key, browser_key
+
 VERIFIED = {"roles": ["user"], "email_verified": True, "is_deletion_scheduled": False}
 NOW = datetime.fromisoformat("2026-12-17T17:00:00+05:30")
 
@@ -210,3 +212,31 @@ class StaffStatisticsTests(APITestCase):
             self.assertEqual(self.client.get(endpoint, {"period": "all"}).data["views"], 3)
             self.assertEqual(self.client.get(endpoint, {"period": "invalid"}).status_code, 400)
             self.assertEqual(self.client.get(endpoint, {"visitor_id": "test-visitor"}).status_code, 400)
+
+    def test_website_identity_resolution_matches_admin_across_levels(self):
+        browser = browser_key("same-browser")
+        guest = WebsiteVisitor.objects.create(visitor_id=browser)
+        account = WebsiteVisitor.objects.create(visitor_id=account_key("member"), auth_user_id="member")
+        other = WebsiteVisitor.objects.create(visitor_id=browser_key("other-browser"))
+        for visitor, key, auth, age in (
+            (guest, browser, "", 3),
+            (account, browser, "member", 2),
+            (other, other.visitor_id, "", 1),
+        ):
+            row = WebsiteView.objects.create(visitor=visitor, browser_key=key, auth_user_id=auth, path="/jobs")
+            WebsiteView.objects.filter(pk=row.pk).update(viewed_at=NOW - timedelta(hours=age))
+        expected = VisitorAnalytics(upper=NOW).event_identity_count(WebsiteView.objects.all())
+        self.assertEqual(expected, 2)
+        self.login()
+        for grant in ("statistics.website", "statistics.website.standard", "statistics.website.advanced"):
+            PortalStaff.objects.filter(pk="staff").update(permissions=[grant])
+            with patch("apps.portal.staff_statistics.timezone.now", return_value=NOW):
+                result = self.client.get(reverse("staff-website-statistics"), {"period": "today"})
+            self.assertEqual(result.status_code, 200, result.data)
+            self.assertEqual(result.data["views"], 3)
+            self.assertEqual(result.data["visitor_identities"], expected)
+            if grant.endswith(".advanced"):
+                self.assertEqual(result.data["advanced"]["registered_visitors"], 1)
+                self.assertEqual(result.data["advanced"]["anonymous_visitors"], 1)
+                self.assertEqual(result.data["advanced"]["windows"]["1"], 2)
+            self.assertNotIn(browser, str(result.data))

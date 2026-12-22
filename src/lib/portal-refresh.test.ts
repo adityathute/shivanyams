@@ -7,7 +7,7 @@
  */
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { applyViewCounts, createPortalRefreshCoordinator, createRevisionSnapshotCache, isCompletePortalPage, reuseUnchangedRows, shouldEmbedPublicPortalData, shouldLoadPublicPortalData, isPortalPreviewRoute } from "./portal-refresh";
+import { applyViewCounts, createPortalRefreshCoordinator, createRevisionSnapshotCache, mapWithConcurrency, isCompletePortalPage, reuseUnchangedRows, shouldEmbedPublicPortalData, shouldLoadPublicPortalData, isPortalPreviewRoute } from "./portal-refresh";
 
 function deferred() {
   let finish!: () => void;
@@ -111,6 +111,33 @@ test("a capped or paginated snapshot cannot suppress the complete browser load",
   assert.equal(isCompletePortalPage(20, 20, true), false);
   assert.equal(isCompletePortalPage(21, 20, false), false);
   assert.equal(isCompletePortalPage(0, 20, false), true);
+});
+
+test("catalogue concurrency limits active loads and preserves input order", async () => {
+  const gates = Array.from({ length: 4 }, () => deferred());
+  const started: number[] = [];
+  let active = 0;
+  let peak = 0;
+  const pending = mapWithConcurrency([0, 1, 2, 3], 2, async (item) => {
+    started.push(item);
+    active++;
+    peak = Math.max(peak, active);
+    await gates[item].promise;
+    active--;
+    return item * 10;
+  });
+  assert.deepEqual(started, [0, 1]);
+  gates[1].finish();
+  await Promise.resolve();
+  await Promise.resolve();
+  assert.deepEqual(started, [0, 1, 2]);
+  gates[0].finish();
+  gates[2].finish();
+  gates[3].finish();
+  assert.deepEqual(await pending, [0, 10, 20, 30]);
+  assert.equal(peak, 2);
+  assert.deepEqual(await mapWithConcurrency([], 2, async (item) => item), []);
+  await assert.rejects(mapWithConcurrency([1], 0, async (item) => item), RangeError);
 });
 
 test("server cache coalesces one revision, expires and reloads changed revisions", async () => {

@@ -2,11 +2,12 @@
 from collections import Counter
 from urllib.parse import urlsplit
 
-from django.db.models import Count, Q
+from django.db.models import Count
 from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.response import Response
 
-from .models import Post, WebsiteView
+from .models import WebsiteView
+from .analytics_privacy import public_routes, safe_dimensions
 from .statistics_records import pagination
 from .analytics_window import record_window
 from .statistics_scope import scoped
@@ -69,16 +70,11 @@ def source_report(request, *, staff_level=None):
         raise ValidationError({"limit": "Maximum 100 rows."})
     events = scoped(WebsiteView.objects.all(), lower, upper, "viewed_at")
     if staff_level is not None:
-        events = events.exclude(Q(path__in=("/admin", "/staff")) |
-                                Q(path__startswith="/admin/") | Q(path__startswith="/staff/"))
-        if group == "page" or "page" in params:
-            posts = Post.objects.filter(status=Post.Status.PUBLISHED, is_active=True,
-                                       published_at__isnull=False, category__is_active=True)
-            paths = {"/", "/jobs", "/schemes", "/exams", "/admit-cards", "/results", "/guides", "/videos", "/tools"}
-            paths.update("/" + category + "/" + slug for category, slug in
-                         posts.values_list("category__slug", "slug"))
-            events = events.filter(path__in=paths)
-    for name, field in FIELDS.items():
+        events = public_routes(events)
+    fields_map = FIELDS
+    if staff_level is not None:
+        events, fields_map = safe_dimensions(events, FIELDS)
+    for name, field in fields_map.items():
         if name in params:
             events = events.filter(**{field: params[name]})
     fields = ["referrer_url"]
@@ -86,7 +82,7 @@ def source_report(request, *, staff_level=None):
     if needs_utm:
         fields.append("attribution")
     if group in FIELDS:
-        fields.append(FIELDS[group])
+        fields.append(fields_map[group])
     counts = Counter()
     for row in events.order_by().values(*fields).annotate(total=Count("pk")).iterator(chunk_size=2000):
         name = provider(row["referrer_url"])
@@ -94,7 +90,7 @@ def source_report(request, *, staff_level=None):
             continue
         if any(campaign_value(row.get("attribution"), key) != params[key] for key in UTM if key in params):
             continue
-        bucket = name if group == "provider" else campaign_value(row.get("attribution"), group) if group in UTM else row[FIELDS[group]]
+        bucket = name if group == "provider" else campaign_value(row.get("attribution"), group) if group in UTM else row[fields_map[group]]
         counts[bucket] += row["total"]
     ranked = sorted(((key, count) for key, count in counts.items()
                      if staff_level is None or count >= 5), key=lambda item: (-item[1], item[0]))

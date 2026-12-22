@@ -129,6 +129,20 @@ test("server cache coalesces one revision, expires and reloads changed revisions
   assert.equal(await read("rev-b", load, () => true), 3);
 });
 
+test("in-flight-only SSR reads coalesce concurrent requests without caching completed results", async () => {
+  const read = createRevisionSnapshotCache<number | null>(0);
+  const gate = deferred();
+  let calls = 0;
+  const load = async () => { calls++; await gate.promise; return calls; };
+  const first = read("public", load, () => false);
+  assert.equal(read("public", load, () => false), first);
+  gate.finish();
+  assert.equal(await first, 1);
+  assert.equal(await read("public", load, () => false), 2);
+  assert.equal(await read("public", async () => null, () => false), null);
+  assert.equal(await read("public", load, () => false), 3);
+});
+
 test("failed or superseded server snapshots do not replace the active revision cache", async () => {
   const read = createRevisionSnapshotCache<string>(15_000);
   const oldGate = deferred();

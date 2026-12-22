@@ -10,6 +10,7 @@ from .staff_access import website_statistics_level
 from .staff_dashboard import PrivateStaffView, current_staff
 from .statistics_records import record_window, pagination
 from .statistics_scope import scoped
+from .visitor_analytics import VisitorAnalytics
 
 DIMENSIONS = {
     "website": {"category": "route_category", "page": "path", "device": "device", "browser": "browser",
@@ -24,6 +25,8 @@ PUBLIC_ROOTS = ("/", "/jobs", "/schemes", "/exams", "/admit-cards",
 def explorer_response(request, *, staff_level=None):
     params = request.query_params
     source = params.get("source", "website")
+    if source == "visitors":
+        return visitor_summary(request, staff_level=staff_level)
     dimensions = DIMENSIONS.get(source)
     if dimensions is None:
         raise ValidationError({"source": "Unsupported source."})
@@ -100,6 +103,44 @@ def explorer_response(request, *, staff_level=None):
         "next_offset": offset + limit if offset + limit < total else None,
         "results": result, "small_groups_suppressed": staff_level is not None,
         "definition": "Recorded events, not unique people or HTTP requests. Website and post sources overlap.",
+    })
+    response["Cache-Control"] = "private, no-store"
+    return response
+
+
+def visitor_summary(request, *, staff_level=None):
+    """Resolved website identities, not authentication-at-event counts."""
+    params = request.query_params
+    allowed = {"source", "group", "period", "as_of", "offset", "limit"}
+    if set(params) - allowed or any(len(params.getlist(key)) != 1 for key in params):
+        raise ValidationError({"filters": "Unsupported or repeated visitor filter."})
+    if params.get("group", "visitor_type") != "visitor_type":
+        raise ValidationError({"group": "Unsupported visitor grouping."})
+    period, lower, upper = record_window(params)
+    offset, limit = pagination({"offset": params.get("offset", "0"),
+                                "limit": params.get("limit", "25")})
+    if limit > 100:
+        raise ValidationError({"limit": "Maximum 100 rows."})
+    events = scoped(WebsiteView.objects.all(), lower, upper, "viewed_at")
+    if staff_level is not None:
+        events = events.exclude(Q(path__in=("/admin", "/staff")) |
+                                Q(path__startswith="/admin/") | Q(path__startswith="/staff/"))
+    identities = VisitorAnalytics(upper=upper)
+    keys = identities.event_identity_keys(events)
+    registered = sum(key.startswith("user:") for key in keys)
+    rows = [
+        {"key": "registered", "label": "Registered visitors", "views": registered},
+        {"key": "anonymous", "label": "Anonymous visitors", "views": len(keys) - registered},
+    ]
+    if staff_level is not None:
+        rows = [row for row in rows if row["views"] >= 5]
+    response = Response({
+        "source": "visitors", "group": "visitor_type", "period": period,
+        "start": lower, "end": upper, "filters": {}, "offset": offset, "limit": limit,
+        "total_groups": len(rows), "next_offset": offset + limit if offset + limit < len(rows) else None,
+        "results": rows[offset:offset + limit],
+        "small_groups_suppressed": staff_level is not None,
+        "definition": "Distinct resolved website identities in the selected period, not unique people or total registered accounts.",
     })
     response["Cache-Control"] = "private, no-store"
     return response

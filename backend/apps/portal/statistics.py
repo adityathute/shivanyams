@@ -231,6 +231,7 @@ def non_public_statistics(start, now):
     events = traffic_scope(ExcludedTrafficEvent.objects.all(), start, now)
     bots = events.filter(kind__in=("search_bot", "ai_bot", "other_bot"))
     admins = events.filter(kind="admin")
+    staff = events.filter(kind="staff", source="custom_staff")
     tz = timezone.get_current_timezone()
 
     def breakdown(query, *fields):
@@ -273,6 +274,12 @@ def non_public_statistics(start, now):
                 source: breakdown(admins.filter(source=source).exclude(path=""), "path")[:10]
                 for source in ("website", "post", "custom_admin", "admin_panel")
             },
+        },
+        "staff": {
+            "total_views": staff.count(),
+            "unique_staff_accounts": staff.exclude(identity_key="").order_by().values("identity_key").distinct().count(),
+            "daily": daily(staff),
+            "top_paths": breakdown(staff.exclude(path=""), "path")[:10],
         },
         "unknown_by_source": breakdown(events.filter(kind="unknown"), "source"),
         "crawler_feeds": feeds,

@@ -1,5 +1,6 @@
 """Manual, read-only editorial triage of saved published content. No HTTP calls."""
 import csv
+import json
 import re
 from collections import Counter, defaultdict
 from hashlib import sha256
@@ -10,7 +11,8 @@ from django.core.management.base import BaseCommand, CommandError
 from django.utils import timezone
 
 from apps.portal.content_quality_checks import (category_checks, duplicate_keys, fingerprint,
-                                               government_domain_hint, link_candidates, similarity_candidates)
+                                               government_domain_hint, link_candidates, similarity_candidates,
+                                               tag_audit, tag_catalog, tag_report, PLACEHOLDER_TEXT)
 
 from apps.portal.models import Post
 from apps.portal.post_table_metadata import DETAILS, audit_document, normalize, saved_post_payload
@@ -25,7 +27,8 @@ FIELDS = ("priority", "post_id", "category", "slug", "title", "public_path",
           "words_en", "words_mr", "words_hi", "source_links", "invalid_links",
           "repeated_passages", "repeated_with", "repeated_examples", "duplicate_metadata",
           "similar_posts", "seo_score", "seo_coverage", "seo_failed_checks", "government_domain_links",
-          "link_evidence", "structured_dates", "structured_documents", "issues")
+          "link_evidence", "structured_dates", "structured_documents", "tag_count", "current_tags",
+          "tag_issues", "suggested_existing_tags", "issues")
 
 
 def passages(value, language, field=""):
@@ -54,7 +57,8 @@ def valid_link(value):
         return False
 
 
-def audit_rows(records):
+def audit_rows(records, catalog=None):
+    catalog = catalog if catalog is not None else {}
     rows, occurrences = [], defaultdict(set)
     examples, fingerprints, metadata = {}, [], []
     today = timezone.localdate()
@@ -65,6 +69,10 @@ def audit_rows(records):
         row = {"post_id": post_id, "category": category, "slug": data.get("slug", ""),
                "title": data.get("title_en", ""), "issues": issues}
         row["public_path"] = "/" + category + "/" + row["slug"]
+        tags = data.get("meta_keywords") or []
+        row.update(tag_audit(category, tags, str(data.get("title_en") or ""), str(data.get("summary_en") or ""), catalog))
+        if row["tag_issues"]:
+            issues.append("Review portal tags; see tag_issues")
         for language in LANGUAGES:
             for field in ("title", "summary", "meta_title", "meta_description"):
                 value = data.get(field + "_" + language)
@@ -81,6 +89,9 @@ def audit_rows(records):
                 fingerprints.append((post_id, category, fingerprint(" ".join(sorted(parts)))))
             if category not in ("tools", "videos") and not parts:
                 issues.append("Missing substantive narrative (" + language + "); verify shared or structured content")
+            placeholders = sorted(parts & PLACEHOLDER_TEXT)
+            if placeholders:
+                issues.append("Placeholder narrative (" + language + "): " + ", ".join(placeholders))
             words = sum(len(part.split()) for part in parts)
             row["words_" + language] = words
             if category == "guides" and words < 100:
@@ -153,12 +164,21 @@ class Command(BaseCommand):
     help = "Read saved active published posts and produce a manual editorial review CSV; never edit posts or fetch links."
 
     def add_arguments(self, parser):
-        parser.add_argument("--output", required=True, help="New CSV path (will not overwrite existing files).")
+        parser.add_argument("--output", required=True, help="New report path (will not overwrite existing files).")
+        parser.add_argument("--post-id", type=int, action="append", default=[], help="Repeat to select multiple published IDs.")
+        parser.add_argument("--slug", action="append", default=[], help="Repeat to select multiple exact published slugs.")
+        parser.add_argument("--category", choices=sorted(DETAILS), action="append", default=[])
+        parser.add_argument("--priority", choices=("High", "Review", "No flags"), action="append", default=[])
+        parser.add_argument("--format", choices=("csv", "json"), default="csv")
+        parser.add_argument("--tags-output", help="Optional new CSV for site-wide published tag inventory.")
 
     def handle(self, *args, **options):
         output = Path(options["output"])
-        if output.exists():
+        tags_output = Path(options["tags_output"]) if options.get("tags_output") else None
+        if output.exists() or (tags_output and tags_output.exists()):
             raise CommandError("Output already exists; choose a new filename.")
+        if tags_output and tags_output.resolve() == output.resolve():
+            raise CommandError("Post and tag reports must have different output paths.")
         posts = Post.objects.filter(public_post_filter(), category__is_active=True).select_related(
             "category", *[item[0] for item in DETAILS.values()],
         ).prefetch_related(
@@ -181,15 +201,43 @@ class Command(BaseCommand):
                     data[field] = [item for item in data.get(field, []) if item.get("is_active", True)]
                 yield post.pk, post.category.slug, data
 
-        rows = audit_rows(documents())
+        catalog = tag_catalog(posts.values_list("pk", "category__slug", "meta_keywords").iterator(chunk_size=200))
+        # Always compare against the full published corpus, even for a one-post report.
+        rows = audit_rows(documents(), catalog)
+        total = len(rows)
+        ids, slugs, categories = set(options["post_id"]), set(options["slug"]), set(options["category"])
+        missing_ids = ids - {row["post_id"] for row in rows}
+        missing_slugs = slugs - {row["slug"] for row in rows}
+        if missing_ids or missing_slugs:
+            raise CommandError(f"Not found among active published posts: IDs {sorted(missing_ids)}, slugs {sorted(missing_slugs)}")
+        rows = [row for row in rows if
+                (not (ids or slugs) or row["post_id"] in ids or row["slug"] in slugs)
+                and (not categories or row["category"] in categories)
+                and (not options["priority"] or row["priority"] in options["priority"])]
         try:
-            with output.open("x", encoding="utf-8-sig", newline="") as stream:
-                writer = csv.DictWriter(stream, fieldnames=FIELDS)
-                writer.writeheader()
-                for row in rows:
-                    writer.writerow({key: csv_cell(row[key]) for key in FIELDS})
+            if options["format"] == "json":
+                with output.open("x", encoding="utf-8") as stream:
+                    json.dump({"compared_published_posts": total, "selected_posts": len(rows),
+                               "priorities": dict(Counter(row["priority"] for row in rows)),
+                               "limitations": "Manual editorial review; no live source verification or Google score.",
+                               "rows": rows}, stream, ensure_ascii=False, indent=2)
+            else:
+                with output.open("x", encoding="utf-8-sig", newline="") as stream:
+                    writer = csv.DictWriter(stream, fieldnames=FIELDS)
+                    writer.writeheader()
+                    for row in rows:
+                        writer.writerow({key: csv_cell(row[key]) for key in FIELDS})
+            if tags_output:
+                with tags_output.open("x", encoding="utf-8-sig", newline="") as stream:
+                    writer = csv.DictWriter(stream, fieldnames=("normalized_tag", "preferred_existing_label",
+                                            "variants", "published_posts", "categories", "post_ids", "review"))
+                    writer.writeheader()
+                    for row in tag_report(catalog):
+                        writer.writerow({key: csv_cell(value) for key, value in row.items()})
         except OSError as exc:
             raise CommandError("Cannot write audit CSV: " + str(exc)) from exc
-        self.stdout.write(f"Audited {len(rows)} saved published posts: {dict(Counter(row['priority'] for row in rows))}")
+        self.stdout.write(f"Compared {total} published posts; selected {len(rows)}: {dict(Counter(row['priority'] for row in rows))}")
+        if tags_output:
+            self.stdout.write(f"Site-wide tag inventory: {tags_output}")
         self.stdout.write(f"Report: {output}")
         self.stdout.write("Advisory flags only. Narrative counts are deduplicated estimates; similarity is same-category English only. Government-looking domains are not verified sources. Link syntax is not live verification. SEO score is the existing advisory checklist, not a Google score. No content changed.")

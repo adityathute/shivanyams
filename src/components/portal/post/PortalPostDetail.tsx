@@ -169,6 +169,14 @@ function formatDetailDate(value: string, language: string) {
   return formatPublicPostDate(value, language, "long");
 }
 
+function formatEditorialDate(value: string, language: string) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  return new Intl.DateTimeFormat(language === "mr" ? "mr-IN" : language === "hi" ? "hi-IN" : "en-IN", {
+    day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata",
+  }).format(date);
+}
+
 
 function formatTime(value: string | null | undefined, language: string) {
   if (!value) return "";
@@ -1619,7 +1627,7 @@ export function PortalPostDetail({ category, previewItem, initialItem, previewTo
 
   const attribution = currentItem?.editorial_attribution;
   const creatorName = attribution?.created_by || "";
-  const creatorDate = attribution?.created_at || post?.createdAt || post?.date || "";
+  const creatorDate = attribution?.created_at || post?.createdAt || "";
   const editorName = attribution?.updated_by || "";
   const editorDate = attribution?.updated_at || "";
   const sameAuthor = Boolean(attribution?.same_author && creatorName && editorName);
@@ -3400,7 +3408,7 @@ export function PortalPostDetail({ category, previewItem, initialItem, previewTo
                   <div className="portal-post-editorial-byline">
                     {editorialRows.map((row, index) => <div key={index} className="portal-post-editorial-line">
                       <span>{row.label}{row.name && <> <strong>{row.name}</strong></>}</span>
-                      <span className="portal-post-editorial-date"><span aria-hidden="true">·</span> <time dateTime={row.date}>{formatDetailDate(row.date, language)}</time></span>
+                      <span className="portal-post-editorial-date"><span aria-hidden="true">·</span> <time dateTime={row.date}>{formatEditorialDate(row.date, language)}</time></span>
                     </div>)}
                   </div>
                   {!previewItem && <PostEngagementActions key={post.postId} postId={post.postId} title={post.title} placement="report" />}

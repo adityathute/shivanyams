@@ -1140,6 +1140,19 @@ class PostSerializer(ContentVersionMixin, serializers.ModelSerializer):
         )
         read_only_fields = fields
 
+    def get_fields(self):
+        fields = super().get_fields()
+        if self.context.get("compact_public_listing", False):
+            # Keep all listing metadata, filters and related workflow fields.
+            # Full-text search continues to use the original full contract.
+            for key in (
+                "body_en", "body_mr", "body_hi", "faqs",
+                "required_documents", "photo_requirements",
+                "signature_requirements", "resources",
+            ):
+                fields.pop(key, None)
+        return fields
+
     def _get_detail(self, obj, related_name, serializer_class):
         try:
             detail = getattr(obj, related_name)
@@ -1155,7 +1168,35 @@ class PostSerializer(ContentVersionMixin, serializers.ModelSerializer):
             ToolDetails.DoesNotExist,
         ):
             return None
-        return serializer_class(detail, context=self.context).data
+        serializer = serializer_class(detail, context=self.context)
+        if self.context.get("compact_public_listing", False):
+            # Do not remove fields used by listing filters or link selection.
+            # Retain the job structure until browser search is decoupled.
+            omit = {
+                "article_guide_details": ("sections",),
+                "scheme_details": (
+                    "benefits", "eligibility", "residence_requirements",
+                    "exclusions", "required_documents", "application_process",
+                    "selection_process", "disbursement", "renewal_process",
+                    "instructions", "office_details", "benefit_rows",
+                ),
+                "examination_details": (
+                    "eligibility", "application_fees", "application_process",
+                    "examination_centres", "exam_pattern", "syllabus",
+                    "instructions", "groups", "fees",
+                ),
+                "admit_card_details": (
+                    "required_credentials", "download_instructions",
+                    "important_instructions",
+                ),
+                "result_details": (
+                    "required_credentials", "download_instructions", "instructions",
+                ),
+            }.get(related_name, ())
+            for key in omit:
+                for suffix in ("", "_en", "_mr", "_hi"):
+                    serializer.fields.pop(key + suffix, None)
+        return serializer.data
 
     def get_job_details(self, obj):
         data = self._get_detail(obj, "job_details", JobDetailsSerializer)

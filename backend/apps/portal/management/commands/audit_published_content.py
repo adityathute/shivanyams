@@ -160,6 +160,46 @@ def csv_cell(value):
     return "'" + value if isinstance(value, str) and value.lstrip().startswith(("=", "+", "-", "@", "\t", "\r", "\n")) else value
 
 
+class AuditCapacityError(Exception):
+    """Interactive audit limit; the unrestricted CLI remains available."""
+
+
+def build_published_audit(max_posts=None):
+    """Shared saved-content report for CLI and explicitly requested admin audits."""
+    posts = Post.objects.filter(public_post_filter(), category__is_active=True).select_related(
+        "category", *[item[0] for item in DETAILS.values()],
+    ).prefetch_related(
+        "important_links", "outgoing_relations", "faqs", "required_documents", "resources", "important_dates",
+        "job_details__vacancy_breakdowns", "job_details__posts__educations",
+        "job_details__posts__fees", "examination_details__groups__subjects",
+        "examination_details__fees",
+    ).order_by("pk")
+    from apps.portal.serializers import PostWriteSerializer
+
+    def documents():
+        for post in posts.iterator(chunk_size=50):
+            data = saved_post_payload(post)
+            extra = PostWriteSerializer(post)
+            for field in list(extra.fields):
+                if field not in ("faqs", "required_documents", "resources", "important_dates"):
+                    extra.fields.pop(field)
+            data.update(extra.data)
+            for field in ("faqs", "required_documents", "resources"):
+                data[field] = [item for item in data.get(field, []) if item.get("is_active", True)]
+            yield post.pk, post.category.slug, data
+
+    if max_posts is not None:
+        ids = list(posts.values_list("pk", flat=True)[:max_posts + 1])
+        if len(ids) > max_posts:
+            raise AuditCapacityError("Published catalogue exceeds interactive audit limit; use the management command.")
+        posts = posts.filter(pk__in=ids)
+
+    catalog = tag_catalog(posts.values_list("pk", "category__slug", "meta_keywords").iterator(chunk_size=200))
+    # Always compare against the full published corpus, even for a one-post report.
+    rows = audit_rows(documents(), catalog)
+    return rows, tag_report(catalog)
+
+
 class Command(BaseCommand):
     help = "Read saved active published posts and produce a manual editorial review CSV; never edit posts or fetch links."
 
@@ -179,31 +219,7 @@ class Command(BaseCommand):
             raise CommandError("Output already exists; choose a new filename.")
         if tags_output and tags_output.resolve() == output.resolve():
             raise CommandError("Post and tag reports must have different output paths.")
-        posts = Post.objects.filter(public_post_filter(), category__is_active=True).select_related(
-            "category", *[item[0] for item in DETAILS.values()],
-        ).prefetch_related(
-            "important_links", "outgoing_relations", "faqs", "required_documents", "resources", "important_dates",
-            "job_details__vacancy_breakdowns", "job_details__posts__educations",
-            "job_details__posts__fees", "examination_details__groups__subjects",
-            "examination_details__fees",
-        ).order_by("pk")
-        from apps.portal.serializers import PostWriteSerializer
-
-        def documents():
-            for post in posts.iterator(chunk_size=50):
-                data = saved_post_payload(post)
-                extra = PostWriteSerializer(post)
-                for field in list(extra.fields):
-                    if field not in ("faqs", "required_documents", "resources", "important_dates"):
-                        extra.fields.pop(field)
-                data.update(extra.data)
-                for field in ("faqs", "required_documents", "resources"):
-                    data[field] = [item for item in data.get(field, []) if item.get("is_active", True)]
-                yield post.pk, post.category.slug, data
-
-        catalog = tag_catalog(posts.values_list("pk", "category__slug", "meta_keywords").iterator(chunk_size=200))
-        # Always compare against the full published corpus, even for a one-post report.
-        rows = audit_rows(documents(), catalog)
+        rows, tags = build_published_audit()
         total = len(rows)
         ids, slugs, categories = set(options["post_id"]), set(options["slug"]), set(options["category"])
         missing_ids = ids - {row["post_id"] for row in rows}
@@ -232,7 +248,7 @@ class Command(BaseCommand):
                     writer = csv.DictWriter(stream, fieldnames=("normalized_tag", "preferred_existing_label",
                                             "variants", "published_posts", "categories", "post_ids", "review"))
                     writer.writeheader()
-                    for row in tag_report(catalog):
+                    for row in tags:
                         writer.writerow({key: csv_cell(value) for key, value in row.items()})
         except OSError as exc:
             raise CommandError("Cannot write audit CSV: " + str(exc)) from exc

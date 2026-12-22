@@ -1,5 +1,6 @@
 "use client";
 
+import { AnalyticsExplorer } from "../../../components/admin/AnalyticsExplorer";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -56,14 +57,15 @@ function WebsiteStatistics() {
   const navigationReport = report ?? result?.report;
   const extended=(navigationReport?.statistics_level??0)>=2;
   const advanced=(report?.statistics_level??0)>=3?report?.advanced:undefined;
-  const tabs = ["Overview","Traffic","Content","Audience","Engagement",...((navigationReport?.statistics_level??0)>=3?["Behaviour","Retention","Usage","Data Quality"]:[])];
+  const tabs = ["Overview","Explorer","Traffic","Content","Audience","Engagement",...((navigationReport?.statistics_level??0)>=3?["Behaviour","Retention","Usage","Data Quality"]:[])];
   const activeSection = tabs.includes(section) ? section : "Overview";
-  const show = (name:string) => !extended || activeSection === name;
+  const show = (name:string) => activeSection !== "Explorer" && (!extended || activeSection === name);
   return <main className="admin-page statistics-workspace staff-website-statistics"><div className="admin-shell statistics-dashboard">
     <header className="admin-topbar statistics-header"><div><span className="admin-eyebrow">SHIVANYAMS WEBSITE ANALYTICS</span><h1><StocksIcon size={24}/> Website Statistics</h1><p>Monitor aggregate public website traffic and content performance.</p></div><div className="statistics-controls"><Link href="/staff" className="admin-secondary-button management-back-button management-back-icon-desktop" aria-label="Back to Manage Site" title="Back to Manage Site"><ArrowLeftIcon size={16}/><span className="management-back-short">Back</span></Link><Select size="sm" aria-label="Reporting period" value={period} options={periods} onChange={event=>setPeriod(event.target.value)}/><button type="button" className="admin-refresh-button statistics-refresh" aria-label="Refresh statistics" title="Refresh statistics" disabled={!current} onClick={()=>refresh(value=>value+1)}><RefreshIcon size={16}/></button></div></header>
     <div className="statistics-period-status" role="status"><span>Reporting period · {report?(report.start?staffDate(report.start)+" – ":"All history through ")+staffDate(report.end)+" IST":"India Standard Time"}</span><small>{!current?"Updating…":report?"Calendar periods · IST · Public traffic only":""}</small></div>
-    {extended&&<nav className="statistics-nav" aria-label="Statistics sections">{tabs.map(name=><a key={name} href={"#stats-"+name.toLowerCase().replaceAll(" ","-")} aria-current={activeSection===name?"page":undefined} onClick={event=>{event.preventDefault();setSection(name);}}>{name}</a>)}</nav>}
+    {navigationReport&&<nav className="statistics-nav" aria-label="Statistics sections">{tabs.map(name=><a key={name} href={"#stats-"+name.toLowerCase().replaceAll(" ","-")} aria-current={activeSection===name?"page":undefined} onClick={event=>{event.preventDefault();setSection(name);}}>{name}</a>)}</nav>}
     {!current?<AdminLoadingSkeleton/>:current.error?<div className="statistics-error" role="alert">{current.error}<button type="button" className="admin-secondary-button" onClick={()=>refresh(value=>value+1)}>Retry</button></div>:report&&<div className="statistics-stack">
+      {activeSection==="Explorer"&&<AnalyticsExplorer key={report.statistics_level} staffLevel={report.statistics_level??1}/>}
       {show("Overview")&&<><h2 id="stats-overview">Main Statistics</h2><StatisticsCardGrid className="statistics-metric-grid" label="Website totals">
         {[["Recorded website views",report.views,"Selected reporting period"],["Recorded visitor identities",report.visitor_identities,"Resolved browser/account identities, not people"],["Currently published posts",report.published_posts,"Current public content"]].map(([label,value,note])=><article key={label} className={"statistics-metric statistics-metric-"+(label==="Currently published posts"?"posts":label==="Recorded visitor identities"?"users":"website")}><div className="statistics-metric-body"><span className="statistics-card-label">{label}</span><strong className="statistics-card-value">{value.toLocaleString("en-IN")}</strong><small className="statistics-card-note">{note}</small></div></article>)}
       </StatisticsCardGrid></>}

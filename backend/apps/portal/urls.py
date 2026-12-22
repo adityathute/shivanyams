@@ -26,6 +26,7 @@ from .geoip_language import VisitorLanguage
 from .notification_inbox import AdminContentNotifications, StaffContentNotifications
 from .notification_review import AdminNotificationReview
 from .post_export_manager import AdminPostExportManager, StaffPostExportManager
+from .adsense_readiness import AdsenseReadiness
 from .post_seo_audit import PostSeoAudit
 from .post_transfer import (
     PostTransferBulkExport,
@@ -232,6 +233,7 @@ urlpatterns = [
     path("seo/corrections/<int:correction_id>/review/", SeoCorrectionQueue.as_view(), name="seo-correction-review"),
     path("seo/audit/<str:kind>/<int:item_id>/", PostSeoAudit.as_view(), name="post-seo-audit"),
     path("admin/seo/metrics/<str:service>/", AdminSeoMetrics.as_view(), name="admin-seo-metrics"),
+    path("seo/adsense-readiness/", AdsenseReadiness.as_view(), name="adsense-readiness"),
     path("admin/seo/content-audit/", AdminContentAudit.as_view(), name="admin-content-audit"),
     path("seo/content-audit/post/<int:post_id>/", PublishedContentAuditDetail.as_view(), name="published-content-audit-detail"),
     path("seo/content-audit/document/", ContentDocumentAudit.as_view(), name="content-document-audit"),

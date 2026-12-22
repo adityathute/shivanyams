@@ -11,6 +11,7 @@ import "./content-audit.css";
 
 type Priority = "High" | "Review" | "No flags";
 type PostRow = {
+  seo_review_checks?: string; seo_unverified_checks?: string;
   priority: Priority; post_id: number; category: string; slug: string; title: string; public_path: string;
   words_en: number; words_mr: number; words_hi: number; source_links: number; invalid_links: number;
   repeated_passages: number; repeated_with: string; repeated_examples: string; duplicate_metadata: string;
@@ -27,7 +28,7 @@ const postColumns: (keyof PostRow)[] = ["priority", "post_id", "category", "slug
   "words_en", "words_mr", "words_hi", "source_links", "invalid_links", "repeated_passages", "repeated_with",
   "repeated_examples", "duplicate_metadata", "similar_posts", "seo_score", "seo_coverage", "seo_failed_checks",
   "government_domain_links", "link_evidence", "structured_dates", "structured_documents", "tag_count",
-  "current_tags", "tag_issues", "suggested_existing_tags", "issues"];
+  "current_tags", "tag_issues", "suggested_existing_tags", "issues", "seo_review_checks", "seo_unverified_checks"];
 const tagColumns: (keyof TagRow)[] = ["normalized_tag", "preferred_existing_label", "variants", "published_posts",
   "categories", "post_ids", "review"];
 const PAGE_SIZE = 15;
@@ -151,7 +152,7 @@ function ContentAudit() {
           <td><input type="checkbox" aria-label={"Select "+row.title} checked={selected.includes(row.post_id)} onChange={e=>toggle(row.post_id,e.target.checked)}/></td>
           <td className="audit-post-name"><Link href={row.public_path}>{row.title}</Link><small>#{row.post_id} · {row.slug}</small></td><td className="audit-category">{row.category}</td><td><span className="audit-priority" data-priority={row.priority}>{row.priority}</span></td><td><div className="audit-score"><strong>{row.seo_score??"—"}</strong><small>{row.seo_coverage}% coverage</small></div></td><td>{row.repeated_passages}</td><td>{row.tag_count}</td>
           <td><div className="audit-row-actions"><button type="button" className="admin-secondary-button" aria-expanded={expanded===row.post_id} onClick={()=>setExpanded(expanded===row.post_id?null:row.post_id)}>{expanded===row.post_id?"Hide":"Details"}</button> <Link className="admin-secondary-button" href={"/admin/edit-post/"+encodeURIComponent(row.category)+"/"+encodeURIComponent(row.slug)}>Edit post</Link></div></td>
-        </tr>{expanded===row.post_id&&<tr><td colSpan={8} className="audit-evidence-cell"><ContentAuditEvidence row={row}/></td></tr>}</Fragment>)}
+        </tr>{expanded===row.post_id&&<tr><td colSpan={8} className="audit-evidence-cell"><ContentAuditEvidence row={row} editHref={"/admin/edit-post/"+encodeURIComponent(row.category)+"/"+encodeURIComponent(row.slug)}/></td></tr>}</Fragment>)}
         {!visible.length&&<tr><td colSpan={8} className="audit-empty">No posts match this selection.</td></tr>}</tbody></table></div>
       </>:<>
         <div className="audit-export"><button type="button" className="admin-secondary-button" disabled={!tags.length} onClick={()=>download(csv(tags,tagColumns),"tag-audit-"+report.checked_at.slice(0,10)+".csv","text/csv;charset=utf-8")}>Export tags CSV ({tags.length})</button></div>

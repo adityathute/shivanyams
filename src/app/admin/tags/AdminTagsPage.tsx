@@ -193,10 +193,7 @@ export default function AdminTagsPage({ staff = false }: { staff?: boolean }) {
             <p>Rename or delete tags used across jobs, schemes, articles and other content.</p>
           </div>
           <div className="admin-top-actions admin-tags-header-actions">
-            <Link href={staff ? "/staff" : "/admin"} className="admin-secondary-button">
-              <ArrowLeftIcon size={16} />
-              <span>{staff ? "Manage Site" : "Back to dashboard"}</span>
-            </Link>
+            <Link href={staff ? "/staff" : "/admin"} className="admin-secondary-button management-back-button"><ArrowLeftIcon size={16} /><span className="management-back-full">{staff ? "Manage Site" : "Back to dashboard"}</span><span className="management-back-short">Back</span></Link>
             <button type="button" className="admin-secondary-button" onClick={() => void loadTags()} disabled={loadingTags}>
               <RefreshIcon size={16} />
               <span>Refresh</span>

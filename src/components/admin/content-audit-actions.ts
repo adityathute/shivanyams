@@ -1,14 +1,15 @@
-export type AuditTarget = "title"|"summary"|"body"|"details"|"jobs"|"fees"|"dates"|"links"|"documents"|"seo"|"tags"|"faqs"|"settings";
+export type AuditTarget = "title"|"summary"|"body"|"details"|"jobs"|"fees"|"dates"|"links"|"documents"|"seo"|"tags"|"faqs"|"settings"|"references"|`job:${string}`;
 export type AuditCorrection = {target:AuditTarget;field:string;action:string};
 
 export function auditCorrection(issue:string):AuditCorrection {
   const text=issue.toLowerCase();
   const language=issue.match(/\((en|mr|hi)\)/i)?.[1]?.toUpperCase();
   const lang=language?" ("+language+")":"";
-  const post=issue.match(/job post (.+?)(?:;|$)/i)?.[1];
-  if(/\bfee\b|\bfees\b/.test(text))return {target:"fees",field:post?"Job post "+post+" · Application fees":"Application Fee / Fee Note",action:"Verify the official category-wise fees. Enter a confirmed common fee or the applicable per-post fee rows. Use zero only if officially free; do not invent amounts."};
+  const post=issue.match(/job post (.+?)(?:;|$)/i)?.[1]?.trim();
+  const jobTarget:AuditTarget=post&&post.length<=40?`job:${post}`:"jobs";
+  if(/\bfee\b|\bfees\b/.test(text))return {target:post?jobTarget:"fees",field:post?"Job post "+post+" · Application fees":"Application Fee / Fee Note",action:"Verify the official category-wise fees. Enter a confirmed common fee or the applicable per-post fee rows. Use zero only if officially free; do not invent amounts."};
   if(/expired application|closing date|structured date|schedule|timetable|upload date/.test(text))return {target:"dates",field:"Important Dates / application status",action:"Compare original and extension notices. Correct the applicable date and time, and close applications if the verified deadline has passed. Do not change dates merely for freshness."};
-  if(/qualification|age eligibility|recruitment post|job post|vacancy total|designation|department/.test(text))return {target:"jobs",field:post?"Individual Recruitment Posts · "+post:"Category details / recruitment posts",action:"Check the exact official designation, vacancy totals, eligibility and age rules. Use the individual recruitment rows where applicable; leave genuinely unspecified optional facts unasserted."};
+  if(/qualification|age eligibility|recruitment post|job post|vacancy total|designation|department/.test(text))return {target:jobTarget,field:post?"Individual Recruitment Posts · "+post:"Category details / recruitment posts",action:"Check the exact official designation, vacancy totals, eligibility and age rules. Use the individual recruitment rows where applicable; leave genuinely unspecified optional facts unasserted."};
   if(/application url|application link|source\/link|source_url|notification reference|official guidelines|reference link|invalid link|link syntax/.test(text))return {target:"links",field:"Important Links / official source fields",action:"Add or correct the authoritative notice, PDF or action URL with a clear label. Open the destination and check it matches this specific notice, not just a homepage."};
   if(/source_name|advertisement number|conducting_authority|issuing_authority|examination_name|exam_name|scheme_name/.test(text))return {target:"details",field:"Category Details",action:"Identify the issuing authority and exact notice or programme from the official source. Record its name/reference only when confirmed."};
   if(/missing title|placeholder title|effective title/.test(text))return {target:"title",field:"Title"+lang,action:"Write a specific, accurate title identifying the notice, topic or service. Open the appropriate translation and remove placeholders."};
@@ -20,5 +21,5 @@ export function auditCorrection(issue:string):AuditCorrection {
   if(/narrative|passage|similar english|original value|content quality|readability|search intent/.test(text))return {target:"body",field:"Full Content"+lang+" / structured content",action:"Review the actual article against other posts and source material. Replace generic repetition with specific explanations, eligibility, next steps or useful context. Keep necessary official wording; do not pad text."};
   return {target:"details",field:"Post content and category details",action:"Inspect the reported finding against the official source and the rendered post. Correct the relevant field only when the facts are verified."};
 }
-export function auditAnchor(target:AuditTarget){return "audit-field-"+target;}
+export function auditAnchor(target:AuditTarget){return target.startsWith("job:")?"audit-job-"+encodeURIComponent(target.slice(4)):"audit-field-"+target;}
 export function auditEditLink(href:string,target:AuditTarget){return href.split("#")[0]+"#"+auditAnchor(target);}

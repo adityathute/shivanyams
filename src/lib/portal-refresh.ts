@@ -225,3 +225,45 @@ export function applyViewCounts<T extends { id: string; views_count?: number }>(
   });
   return changed ? next : rows;
 }
+
+
+/** Bounded process-local cache for anonymous public data only. No stale or
+ * negative results, no persistent disk storage, and bounded in-flight keys. */
+export function createBoundedPublicCache<T>(ttlMs: number, maxEntries: number, maxBytes: number, now = Date.now) {
+  const entries = new Map<string, { value: T; expires: number; bytes: number }>();
+  const pending = new Map<string, Promise<T>>();
+  let bytes = 0;
+  function remove(key: string) {
+    const entry = entries.get(key);
+    if (entry) { bytes -= entry.bytes; entries.delete(key); }
+  }
+  return function read(key: string, load: () => Promise<T>, valid: (value: T) => boolean): Promise<T> {
+    const entry = entries.get(key);
+    if (entry && now() < entry.expires) {
+      entries.delete(key); entries.set(key, entry);
+      return Promise.resolve(entry.value);
+    }
+    remove(key);
+    const active = pending.get(key);
+    if (active) return active;
+    // Do not accumulate unbounded tracking state for distinct crawler URLs.
+    if (pending.size >= maxEntries) return Promise.resolve().then(load);
+    const promise = Promise.resolve().then(load).then(value => {
+      if (!valid(value)) return value;
+      const serialized = JSON.stringify(value);
+      const size = new TextEncoder().encode(serialized).byteLength;
+      if (size > Math.min(maxBytes, 512 * 1024)) return value;
+      for (const [oldKey, old] of entries) if (now() >= old.expires) remove(oldKey);
+      while (entries.size >= maxEntries || bytes + size > maxBytes) {
+        const oldest = entries.keys().next().value;
+        if (oldest === undefined) break;
+        remove(oldest);
+      }
+      entries.set(key, { value, expires: now() + ttlMs, bytes: size });
+      bytes += size;
+      return value;
+    }).finally(() => { pending.delete(key); });
+    pending.set(key, promise);
+    return promise;
+  };
+}

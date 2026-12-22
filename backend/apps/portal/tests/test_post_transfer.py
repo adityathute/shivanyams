@@ -176,15 +176,22 @@ class PostTransferTests(APITestCase):
         url = reverse("post-transfer-bulk-export")
         single = self.client.post(url, {"ids": [posts[0].pk]}, format="json")
         self.assertEqual(single.status_code, 200)
-        self.assertEqual(single.data, self.client.get(reverse("post-transfer-export", args=["jobs", posts[0].slug])).data)
+        direct = self.client.get(reverse("post-transfer-export", args=["jobs", posts[0].slug])).data
+        self.assertEqual(single.data["post"], direct["post"])
+        for document in (single.data, direct):
+            self.assertTrue(document["_reports"]["seo"].pop("checked_at"))
+        self.assertEqual(single.data, direct)
         response = self.client.post(url, {"ids": [post.pk for post in posts]}, format="json")
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response["Content-Type"], "application/zip")
         with ZipFile(BytesIO(response.content)) as archive:
-            self.assertEqual(len(archive.namelist()), 2)
+            self.assertEqual(len(archive.namelist()), 9)
+            self.assertIn("AI-INSTRUCTIONS.md", archive.namelist())
+            self.assertEqual(json.loads(archive.read("reports/export-summary.json"))["total_posts"], 2)
             for post in posts:
                 payload = json.loads(archive.read(f"{post.category.slug}/{post.pk}-{post.slug}.json"))
                 self.assertEqual(payload["post"]["slug"], post.slug)
+                self.assertEqual(payload["_reports"], json.loads(archive.read(f"reports/individual/{post.pk}-report.json")))
         self.assertEqual(self.client.post(url, {"ids": []}, format="json").status_code, 400)
         self.client.force_authenticate(user=ExternalAuthUser("member", {"roles": ["user"]}))
         self.assertEqual(self.client.post(url, {"ids": [posts[0].pk]}, format="json").status_code, 403)
@@ -200,9 +207,9 @@ class PostTransferTests(APITestCase):
 
         # Exercise real endpoint selection and ZIP creation without 501 expensive
         # serializer calls. The existing small export test covers real payloads.
-        def payload(post, *, schema):
+        def payload(post, *, schema, reports):
             self.assertIsNotNone(schema)
-            return {"schema_version": "1.0", "category": post.category.slug, "post": {"slug": post.slug}}
+            return reports.attach(post, {"schema_version": "1.0", "category": post.category.slug, "post": {"slug": post.slug}})
 
         with (
             patch("apps.portal.post_transfer.export_post_payload", side_effect=payload) as export,
@@ -214,8 +221,10 @@ class PostTransferTests(APITestCase):
         self.assertEqual(export.call_count, 501)
         build_contract.assert_called_once_with("guides")
         with ZipFile(BytesIO(response.content)) as archive:
-            self.assertEqual(len(archive.namelist()), 501)
-            self.assertEqual({int(name.split("/")[1].split("-")[0]) for name in archive.namelist()}, set(ids))
+            names = [name for name in archive.namelist() if name.startswith("guides/")]
+            self.assertEqual(len(names), 501)
+            self.assertEqual({int(name.split("/")[1].split("-")[0]) for name in names}, set(ids))
+            self.assertEqual(json.loads(archive.read("reports/export-summary.json"))["total_posts"], 501)
 
     def test_bulk_export_rejects_excessive_or_invalid_selection(self):
         url = reverse("post-transfer-bulk-export")

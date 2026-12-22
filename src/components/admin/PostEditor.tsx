@@ -2577,8 +2577,9 @@ export default function PostEditor({
     }
     if(target==="fees")setExpandedApplicationFeeLanguages(true);
     requestAnimationFrame(() => requestAnimationFrame(() => {
-      const section=document.getElementById(auditAnchor(target))??document.getElementById("audit-field-details");
+      const section=document.getElementById(auditAnchor(target))??document.getElementById(target.startsWith("job:")?"audit-field-jobs":"audit-field-details")??document.getElementById("audit-field-details");
       if(!section)return;
+      if(section instanceof HTMLDetailsElement)section.open=true;
       for(let parent=section.parentElement;parent;parent=parent.parentElement){
         if(parent instanceof HTMLDetailsElement)parent.open=true;
       }
@@ -2588,8 +2589,11 @@ export default function PostEditor({
   },[]);
   useEffect(()=>{
     if(loading)return;
-    const target=window.location.hash.replace(/^#audit-field-/,"");
-    if(!["title","summary","body","details","jobs","fees","dates","links","documents","seo","tags","faqs","settings"].includes(target))return;
+    const hash=window.location.hash;
+    let target=hash.replace(/^#audit-field-/,"");
+    if(hash.startsWith("#audit-job-")){
+      try{target="job:"+decodeURIComponent(hash.slice("#audit-job-".length));}catch{return;}
+    }else if(!["title","summary","body","details","jobs","fees","dates","links","documents","seo","tags","faqs","settings","references"].includes(target))return;
     const frame=requestAnimationFrame(()=>focusAuditSection(target as AuditTarget));
     return()=>cancelAnimationFrame(frame);
   },[loading,kind.api,focusAuditSection]);
@@ -2858,7 +2862,7 @@ export default function PostEditor({
                     size="sm"
                   />
                 </div>
-                <details className="post-editor-repeat-card post-editor-collapsible">
+                <details id="audit-field-references" tabIndex={-1} className="post-editor-repeat-card post-editor-collapsible">
                   <summary className="post-editor-card-summary"><span><strong>Recruitment references and selection</strong><small>Optional official fields; use verified values only.</small></span></summary>
                   <div className="post-editor-grid post-editor-single-column">
                     {([["department","Recruiting department"],["designation","Common designation"],["apply_url","Official application URL"],["official_notification_url","Official notification / PDF URL"],["official_website","Official website"],["apply_email","Official application email"]] as const).map(([key,label])=><Input key={key} label={label} type={key.includes("url")||key==="official_website"?"url":key==="apply_email"?"email":"text"} value={String(details[key]??"")} onChange={event=>updateDetail(key,event.target.value)} fullWidth size="sm"/>)}
@@ -2969,7 +2973,7 @@ export default function PostEditor({
                 ) : null}
 
                 {(details.posts as JobPostInput[]).map((post, postIndex) => (
-                  <details className="post-editor-repeat-card post-editor-job-post-card post-editor-collapsible" key={postIndex}>
+                  <details id={auditAnchor(`job:${post.post_number.trim()||String(postIndex+1)}`)} tabIndex={-1} className="post-editor-repeat-card post-editor-job-post-card post-editor-collapsible" key={postIndex}>
                     <summary className="post-editor-card-summary">
                       <span><strong>{post.post_number ? `Post ${post.post_number}` : `Post ${postIndex + 1}`} · {post.post_name_en || "Untitled post"}</strong><small>{post.vacancies == null ? "Vacancies not specified" : `${post.vacancies} vacancies`} <span aria-hidden="true">·</span> {(post.educations || []).length} education <span aria-hidden="true">·</span> {(post.fees || []).length} fee categories</small></span>
                       

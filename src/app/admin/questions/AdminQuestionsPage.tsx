@@ -191,7 +191,7 @@ export default function AdminQuestionsPage({ staff = false }: { staff?: boolean 
             <p>Review questions submitted by visitors and publish official answers in the post FAQ.</p>
           </div>
           <div className="admin-top-actions admin-questions-header-actions">
-            <button type="button" className="admin-secondary-button" onClick={()=>{setStatusFilter("unanswered");setPage(1);}}>Awaiting answer <AdminNotificationCount count={loadingRows ? notificationCounts.questions : unansweredCount} label="pending items"/></button><Link href={staff ? "/staff" : "/admin"} className="admin-secondary-button"><ArrowLeftIcon size={16} /><span>{staff ? "Manage Site" : "Back to dashboard"}</span></Link>
+            <button type="button" className="admin-secondary-button" onClick={()=>{setStatusFilter("unanswered");setPage(1);}}>Awaiting answer <AdminNotificationCount count={loadingRows ? notificationCounts.questions : unansweredCount} label="pending items"/></button><Link href={staff ? "/staff" : "/admin"} className="admin-secondary-button management-back-button"><ArrowLeftIcon size={16} /><span className="management-back-full">{staff ? "Manage Site" : "Back to dashboard"}</span><span className="management-back-short">Back</span></Link>
             <button type="button" className="admin-secondary-button" onClick={() => void loadQuestions()} disabled={loadingRows}>
               <RefreshIcon size={16} /><span>Refresh</span>
             </button>

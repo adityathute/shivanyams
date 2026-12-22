@@ -142,3 +142,45 @@
   .content-quality-dialog .seo-audit-modal-footer { padding: 8px 12px max(8px,env(safe-area-inset-bottom)); flex-wrap: nowrap; }
   .content-quality-dialog .content-quality-footer-note { text-align: left; }
 }
+
+/* Actionable content audit: exact correction context stays beside the finding. */
+.content-audit-evidence .cae-correction-list { display:grid;gap:8px;margin:0;padding:0;list-style:none; }
+.content-audit-evidence .cae-correction-list > li { display:grid;gap:5px;min-width:0;padding:10px;border:1px solid var(--cae-border);border-radius:7px;background:var(--cae-soft); }
+.content-audit-evidence .cae-correction-list strong { font-size:12px;line-height:1.5;font-weight:650;color:var(--cae-text);overflow-wrap:anywhere; }
+.content-audit-evidence .cae-correction-list small { font-size:11px;line-height:1.45;color:var(--cae-muted);font-weight:600; }
+.content-audit-evidence .cae-correction-list p { margin:0;font-size:12px;line-height:1.55;color:var(--cae-text); }
+.content-audit-evidence .cae-correction-list :is(a,button) { justify-self:start;min-height:32px;padding:6px 9px;font-size:11px;white-space:normal;text-align:left; }
+.content-audit-evidence .cae-manual summary { font-size:12px;font-weight:650;cursor:pointer;color:var(--cae-text); }
+.content-audit-evidence .cae-manual details[open] > summary { margin-bottom:8px; }
+.post-editor-page .post-editor-quality-panel {
+  display:grid;gap:12px;min-width:0;box-sizing:border-box;margin:0 0 16px;padding:16px;
+  color:var(--shivanya-color-text,#132642);background:var(--shivanya-color-surface,#fff);
+  border:1px solid var(--shivanya-color-border,#e1e8f2);border-radius:10px;
+}
+.post-editor-quality-panel > header { display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;min-width:0; }
+.post-editor-quality-panel > header > div { flex:1 1 230px;min-width:0; }
+.post-editor-quality-panel > header h2 { font-size:16px;line-height:1.35;margin:0 0 4px; }
+.post-editor-quality-panel > header p,.post-editor-quality-panel > p { font-size:12px;line-height:1.5;margin:0;color:var(--shivanya-color-text-secondary,#64748b); }
+.post-editor-quality-panel > header button { min-height:36px;padding:7px 12px; }
+.post-editor-quality-panel .quality-stale-note { padding:9px 10px;border:1px solid var(--shivanya-color-border,#e1e8f2);border-radius:6px;font-weight:600; }
+.post-editor-quality-panel .quality-editor-disclosure { min-width:0;border:1px solid var(--shivanya-color-border,#e1e8f2);border-radius:8px; }
+.post-editor-quality-panel .quality-editor-disclosure > summary { display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;min-height:40px;padding:10px 12px;box-sizing:border-box;cursor:pointer;font-size:12px;list-style:none; }
+.post-editor-quality-panel .quality-editor-disclosure > summary::-webkit-details-marker { display:none; }
+.post-editor-quality-panel .quality-editor-disclosure > summary::after { content:"+";font-size:16px;margin-inline-start:2px; }
+.post-editor-quality-panel .quality-editor-disclosure[open] > summary::after { content:"−"; }
+.post-editor-quality-panel .quality-editor-disclosure > summary > strong { flex:1 1 auto; }
+.post-editor-quality-panel .quality-editor-disclosure > summary > span { color:var(--shivanya-color-text-secondary,#64748b); }
+.post-editor-quality-panel .quality-editor-disclosure > .content-quality-findings { border:0;border-top:1px solid var(--shivanya-color-border,#e1e8f2);border-radius:0;padding:12px; }
+.post-editor-quality-panel .quality-editor-disclosure > p { margin:0;padding:10px 12px;font-size:12px; }
+.post-editor-page [id^="audit-field-"],.post-editor-page [id^="audit-job-"] { scroll-margin-top:100px; }
+.post-editor-page [id^="audit-field-"]:focus,.post-editor-page [id^="audit-job-"]:focus { outline:2px solid var(--admin-accent,#075be8);outline-offset:4px; }
+.content-audit .staff-audit-row { display:grid;gap:10px;min-width:0;padding:12px;border:1px solid var(--audit-border,#e1e8f2);border-radius:8px; }
+.content-audit .staff-audit-row-head { display:flex;align-items:flex-start;justify-content:space-between;gap:10px; }
+.content-audit .staff-audit-row-head > div { display:grid;gap:4px;min-width:0;overflow-wrap:anywhere; }
+.content-audit .staff-audit-row-head small { color:var(--audit-muted,#64748b);font-size:11px; }
+@media(max-width:700px) {
+  .post-editor-page .post-editor-quality-panel { padding:12px;gap:10px; }
+  .post-editor-quality-panel .quality-editor-disclosure > .content-quality-findings { padding:8px; }
+  .post-editor-quality-panel > header button { width:100%; }
+  .content-audit-evidence .cae-correction-list > li { padding:8px; }
+}

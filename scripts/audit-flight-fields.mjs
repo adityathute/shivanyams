@@ -67,6 +67,21 @@ function expand(value, depth = 0) {
 function findCatalogue(value, depth = 0) {
   if (!value || typeof value !== "object" || depth > 40) return null;
   if (!Array.isArray(value)) {
+    if (value.catalogueEncoding === 1) {
+      const packed = expand(value);
+      function unpack(entry) {
+        if (!Array.isArray(entry)) return entry;
+        const tag = entry[0];
+        if (tag === -1) return entry.slice(1).map(unpack);
+        if (tag === -2) return packed.strings[entry[1]];
+        if (!Number.isInteger(tag) || !Array.isArray(packed.shapes[tag])) {
+          throw new Error("Unrecognized packed catalogue shape.");
+        }
+        return Object.fromEntries(packed.shapes[tag].map((key, index) => [key, unpack(entry[index + 1])]));
+      }
+      const decoded = unpack(packed.data);
+      if (Array.isArray(decoded?.items) && Array.isArray(decoded?.videos)) return { ...decoded, alreadyExpanded: true };
+    }
     const items = resolve(value.items);
     const videos = resolve(value.videos);
     if (Array.isArray(items) && Array.isArray(videos) && typeof value.loading === "boolean") {
@@ -89,7 +104,7 @@ const fields = new Map();
 const categories = new Map();
 const size = value => Buffer.byteLength(JSON.stringify(value) ?? "");
 for (const raw of catalogue.items) {
-  const item = expand(raw);
+  const item = catalogue.alreadyExpanded ? raw : expand(raw);
   if (!item || typeof item !== "object" || Array.isArray(item)) continue;
   for (const [key, value] of Object.entries(item)) {
     fields.set(key, (fields.get(key) || 0) + size(value) + size(key) + 2);

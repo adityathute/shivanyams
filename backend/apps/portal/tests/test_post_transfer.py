@@ -185,8 +185,9 @@ class PostTransferTests(APITestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response["Content-Type"], "application/zip")
         with ZipFile(BytesIO(response.content)) as archive:
-            self.assertEqual(len(archive.namelist()), 9)
+            self.assertEqual(len(archive.namelist()), 10)
             self.assertIn("AI-INSTRUCTIONS.md", archive.namelist())
+            self.assertIn("reports/combined-adsense-readiness.json", archive.namelist())
             self.assertEqual(json.loads(archive.read("reports/export-summary.json"))["total_posts"], 2)
             for post in posts:
                 payload = json.loads(archive.read(f"{post.category.slug}/{post.pk}-{post.slug}.json"))

@@ -13,7 +13,7 @@ import { notFound } from "next/navigation";
 import { cache } from "react";
 import { isPortalCategoryEnabled } from "../features/category-access";
 import { mapPost } from "./portal-content";
-import { applyViewCounts, createRevisionSnapshotCache, isCompletePortalPage, mapWithConcurrency, compactListingDetail, SCHEME_LISTING_DETAIL_FIELDS_TO_OMIT } from "./portal-refresh";
+import { applyViewCounts, createBoundedPublicCache, createRevisionSnapshotCache, isCompletePortalPage, mapWithConcurrency, compactListingDetail, SCHEME_LISTING_DETAIL_FIELDS_TO_OMIT } from "./portal-refresh";
 import type { ApiPost, Item, ItemType, PortalData, Video } from "../components/portal/data/portal-data";
 
 export const SITE_URL = (
@@ -183,14 +183,14 @@ export function getServerPortalApiBase(): string {
   return (process.env.PORTAL_API_URL?.trim() || process.env.NEXT_PUBLIC_PORTAL_API_URL?.trim() || process.env.NEXT_PUBLIC_API_URL?.trim() || (process.env.NODE_ENV === "development" ? "http://127.0.0.1:8001/api/v1/portal" : "")).replace(/\/+$/, "");
 }
 
-const fetchPublicPost = cache(async (kind: ContentKind, slug: string): Promise<ApiPost | null | undefined> => {
-  const apiBase = getServerPortalApiBase();
-  if (!apiBase) return undefined;
+type PublicPostResult = ApiPost | null | undefined;
+const publicArticleCache = createBoundedPublicCache<PublicPostResult>(60_000, 128, 16 * 1024 * 1024);
+
+async function loadPublicPost(apiBase: string, kind: ContentKind, slug: string): Promise<PublicPostResult> {
 
   try {
     const url = `${apiBase.replace(/\/+$/, "")}/content/${kind}/${encodeURIComponent(slug)}/`;
-    // Published post details must reflect linked content changes on the next request.
-    // React cache still deduplicates metadata and page reads within a request.
+    // Anonymous only: never forward viewer cookies or authorization.
     const response = await fetch(url, { cache: "no-store", credentials: "omit", signal: AbortSignal.timeout(15000) });
     if (response.status === 404) return null;
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
@@ -201,6 +201,20 @@ const fetchPublicPost = cache(async (kind: ContentKind, slug: string): Promise<A
     console.warn("[seo] Public post API unavailable:", kind, error);
     return undefined;
   }
+}
+
+const fetchPublicPost = cache(async (kind: ContentKind, slug: string): Promise<PublicPostResult> => {
+  const apiBase = getServerPortalApiBase();
+  if (!apiBase) return undefined;
+  const load = () => loadPublicPost(apiBase, kind, slug);
+  if (process.env.NODE_ENV === "development") return load();
+  const version = await readPublicRevision(apiBase);
+  // Do not serve old data when publication state cannot be checked.
+  if (!version) return load();
+  const post = await publicArticleCache(JSON.stringify([apiBase, version.revision, kind, slug]), load, value => Boolean(value));
+  if (!post) return post;
+  const count = version.view_counts[String(post.id)];
+  return Number.isSafeInteger(count) && count >= 0 ? { ...post, views_count: count } : post;
 });
 
 const itemTypes: Record<ContentKind, ItemType> = {
@@ -316,10 +330,10 @@ function omitNullishDetailProperties<T>(value: T): T {
 }
 
 type PublicPortalSnapshot = { data: PortalData; complete: boolean };
-const publicSnapshotCache = createRevisionSnapshotCache<PublicPortalSnapshot>(15_000);
-// Share concurrent anonymous SSR reads, but never retain a completed revision
-// check or unversioned fallback: the next request must see publication changes.
-const publicRevisionInFlight = createRevisionSnapshotCache<Awaited<ReturnType<typeof fetchPublicRevision>>>(0);
+const publicSnapshotCache = createRevisionSnapshotCache<PublicPortalSnapshot>(60_000);
+// Share successful anonymous revision checks for at most five seconds.
+// Never cache a failed revision or an unversioned fallback.
+const publicRevisionInFlight = createRevisionSnapshotCache<Awaited<ReturnType<typeof fetchPublicRevision>>>(5_000);
 const publicFallbackInFlight = createRevisionSnapshotCache<PublicPortalSnapshot>(0);
 
 async function fetchPublicRevision(apiBase: string): Promise<{ revision: string; view_counts: Record<string, number> } | null> {
@@ -335,6 +349,11 @@ async function fetchPublicRevision(apiBase: string): Promise<{ revision: string;
   } catch {
     return null;
   }
+}
+
+function readPublicRevision(apiBase: string) {
+  if (process.env.NODE_ENV === "development") return fetchPublicRevision(apiBase);
+  return publicRevisionInFlight(apiBase, () => fetchPublicRevision(apiBase), value => value !== null);
 }
 
 async function loadPublicPortalSnapshot(enabledKinds: typeof portalContentKinds): Promise<PublicPortalSnapshot> {
@@ -481,7 +500,7 @@ export async function getPublicPortalData(): Promise<PortalData | null> {
 
   // Read the revision before the lists. A concurrent publication is detected
   // by the next revision request; never label old data with a newer revision.
-  const version = await publicRevisionInFlight(apiBase, () => fetchPublicRevision(apiBase), () => false);
+  const version = await readPublicRevision(apiBase);
   const load = () => loadPublicPortalSnapshot(enabledKinds);
   const snapshot = version
     ? await publicSnapshotCache(JSON.stringify([apiBase, enabledKinds.map(({ kind }) => kind), version.revision]),

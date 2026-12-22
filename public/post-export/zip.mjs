@@ -31,7 +31,7 @@ export class JsonZip {
   }
   async add(name,document){
     if(this.finished||this.names.size>=MAX_FILES)throw new Error("Archive file limit reached.");
-    if(typeof name!=="string"||name.includes(String.fromCharCode(0))||!/^([a-z-]+)\/[1-9]\d*-[^/\\]+\.json$/u.test(name)&&!/^reports\/(?:individual\/[1-9]\d*-report|combined-seo-report|combined-audit-report|combined-issues|export-summary)\.json$/u.test(name)&&name!=="AI-INSTRUCTIONS.md"||this.names.has(name))throw new Error("Invalid or duplicate export filename.");
+    if(typeof name!=="string"||name.includes(String.fromCharCode(0))||!/^([a-z-]+)\/[1-9]\d*-[^/\\]+\.json$/u.test(name)&&!/^reports\/(?:individual\/[1-9]\d*-report|combined-seo-report|combined-audit-report|combined-adsense-readiness|combined-issues|export-summary)\.json$/u.test(name)&&name!=="AI-INSTRUCTIONS.md"||this.names.has(name))throw new Error("Invalid or duplicate export filename.");
     if(!document||(typeof document!=="object"&&!(name==="AI-INSTRUCTIONS.md"&&typeof document==="string"))||Array.isArray(document))throw new Error("Invalid export document.");
     const filename=encoder.encode(name);
     if(filename.length>65535)throw new Error("Export filename is too long.");

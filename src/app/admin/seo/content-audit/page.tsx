@@ -6,6 +6,7 @@ import { ArrowLeftIcon, RefreshIcon } from "shivanya-ui";
 import { API_URL } from "../../../../components/portal/category/CategoryGrid";
 import { adminFetch } from "../../admin-utils";
 import { StatisticsAccess } from "../../statistics/StatisticsAccess";
+import "./content-audit.css";
 
 type Priority = "High" | "Review" | "No flags";
 type PostRow = {
@@ -59,7 +60,7 @@ function Evidence({row}: {row: PostRow}) {
     ["Current tags", row.current_tags], ["Tag issues", row.tag_issues],
     ["Suggested existing tags", row.suggested_existing_tags], ["Editorial findings", row.issues],
   ];
-  return <dl>{fields.map(([label,value])=><div key={label}><dt><strong>{label}</strong></dt><dd style={{overflowWrap:"anywhere",whiteSpace:"pre-wrap"}}>{value === "" ? "—" : value}</dd></div>)}</dl>;
+  return <dl className="audit-evidence">{fields.map(([label,value])=><div key={label} data-wide={typeof value==="string"&&value.length>100}><dt><strong>{label}</strong></dt><dd>{typeof value==="string"&&value.includes(" | ")?<ul>{value.split(" | ").map((item,index)=><li key={index}>{item}</li>)}</ul>:value===""?"—":value}</dd></div>)}</dl>;
 }
 
 function ContentAudit() {
@@ -114,51 +115,51 @@ function ContentAudit() {
     const data=format==="csv"?csv(exportRows,postColumns):JSON.stringify({checked_at:report.checked_at,compared_published_posts:report.compared_published_posts,selected_posts:exportRows.length,rows:exportRows},null,2);
     download(data,"content-audit-"+stamp+"."+format,format==="csv"?"text/csv;charset=utf-8":"application/json");
   }
-  return <div className="seo-dashboard-layout">
+  return <div className="seo-dashboard-layout content-audit">
     <header className="admin-topbar"><div><span className="admin-eyebrow">SHIVANYAMS SEO MANAGEMENT</span><h1>Content Quality Audit</h1><p>Read-only published post and tag review.</p></div><div className="admin-top-actions"><Link href="/admin/seo" className="admin-secondary-button"><ArrowLeftIcon size={16} decorative/>Back to SEO</Link><button type="button" className="admin-primary-button" disabled={busy} onClick={()=>void run()}><RefreshIcon size={16} decorative/>{busy?"Auditing…":"Run content audit"}</button></div></header>
-    <section className="admin-post-panel seo-website-panel">
+    <section className="admin-post-panel audit-panel">
       <div className="admin-panel-heading"><div><h2>Content audit overview</h2><p>Manual full-catalogue comparison. Filter individual posts or select a batch after completion.</p></div></div>
       {error&&<p className="admin-error" role="alert">{error}{report?" Previous report retained.":""}</p>}
-      {busy&&<p role="status">Comparing saved published posts. Please avoid refreshing the page.</p>}
-      {!report&&!busy&&<p className="seo-audit-note">Run the audit to generate a report. No posts or tags will be changed.</p>}
-      {report&&<><div className="seo-website-facts">
-        <div><small>Published posts</small><strong>{report.compared_published_posts}</strong></div>
-        {(["High","Review","No flags"] as const).map(key=><div key={key}><small>{key}</small><strong>{report.priorities[key]??0}</strong></div>)}
-        <div><small>Normalized tags</small><strong>{report.tags.length}</strong></div>
-      </div><p className="seo-audit-note">Last checked: {new Date(report.checked_at).toLocaleString()} · Current session only</p></>}
-      <p className="seo-audit-note">Advisory findings, not Google or AdSense scores. No live link, factual or translation verification. Shared passages may be justified. Interactive audit supports up to 1,500 published posts and a bounded report; use the CLI for larger catalogues.</p>
+      {busy&&<p className="audit-status" role="status">Comparing saved published posts. Please avoid refreshing the page.</p>}
+      {!report&&!busy&&<p className="audit-status">Run the audit to generate a report. No posts or tags will be changed.</p>}
+      {report&&<><div className="audit-summary">
+        <div className="audit-stat"><small>Published posts</small><strong>{report.compared_published_posts}</strong></div>
+        {(["High","Review","No flags"] as const).map(key=><div className="audit-stat" key={key} data-priority={key}><small>{key}</small><strong>{report.priorities[key]??0}</strong></div>)}
+        <div className="audit-stat"><small>Normalized tags</small><strong>{report.tags.length}</strong></div>
+      </div><p className="audit-note">Last checked: {new Date(report.checked_at).toLocaleString()} · Current session only</p></>}
+      <p className="audit-note audit-limitations">Advisory findings, not Google or AdSense scores. No live link, factual or translation verification. Shared passages may be justified. Interactive audit supports up to 1,500 published posts and a bounded report; use the CLI for larger catalogues.</p>
     </section>
-    {report&&<section className="admin-post-panel seo-website-panel">
-      <div className="admin-top-actions">
-        <button type="button" className={tab==="posts"?"admin-primary-button":"admin-secondary-button"} aria-pressed={tab==="posts"} onClick={()=>{setTab("posts");setQuery("");setPage(0);}}>Post audit</button>
-        <button type="button" className={tab==="tags"?"admin-primary-button":"admin-secondary-button"} aria-pressed={tab==="tags"} onClick={()=>{setTab("tags");setQuery("");setPage(0);}}>Tag audit</button>
+    {report&&<section className="admin-post-panel audit-panel">
+      <div className="audit-tabs">
+        <button type="button" aria-pressed={tab==="posts"} onClick={()=>{setTab("posts");setQuery("");setPage(0);}}>Post audit</button>
+        <button type="button" aria-pressed={tab==="tags"} onClick={()=>{setTab("tags");setQuery("");setPage(0);}}>Tag audit</button>
       </div>
-      <div className="admin-top-actions">
+      <div className="audit-filters">
         <input aria-label={tab==="posts"?"Search posts":"Search tags"} placeholder={tab==="posts"?"Title, slug, ID or tag":"Search tags"} value={query} onChange={e=>{setQuery(e.target.value);setPage(0);}}/>
         {tab==="posts"&&<><select aria-label="Category" value={category} onChange={e=>{setCategory(e.target.value);setPage(0);}}><option value="">All categories</option>{[...new Set(report.rows.map(row=>row.category))].sort().map(key=><option key={key}>{key}</option>)}</select>
           <select aria-label="Priority" value={priority} onChange={e=>{setPriority(e.target.value);setPage(0);}}><option value="">All priorities</option>{["High","Review","No flags"].map(key=><option key={key}>{key}</option>)}</select>
-          <label><input type="checkbox" checked={onlySelected} onChange={e=>{setOnlySelected(e.target.checked);setPage(0);}}/> Selected only ({selected.length})</label>
+          <label className="audit-selected"><input type="checkbox" checked={onlySelected} onChange={e=>{setOnlySelected(e.target.checked);setPage(0);}}/> Selected only ({selected.length})</label>
           <button type="button" className="admin-secondary-button" onClick={()=>{setSelected([]);setOnlySelected(false);}}>Clear selection</button></>}
       </div>
       {tab==="posts"?<>
-        <div className="admin-top-actions"><button type="button" className="admin-secondary-button" disabled={!exportRows.length} onClick={()=>exportPosts("csv")}>Export CSV ({exportRows.length})</button><button type="button" className="admin-secondary-button" disabled={!exportRows.length} onClick={()=>exportPosts("json")}>Export JSON ({exportRows.length})</button><small>Exports selected posts if selected, otherwise filtered posts.</small></div>
-        <div className="statistics-table-scroll" role="region" aria-label="Published content audit" tabIndex={0}><table className="statistics-table"><thead><tr>
+        <div className="audit-export"><button type="button" className="admin-secondary-button" disabled={!exportRows.length} onClick={()=>exportPosts("csv")}>Export CSV ({exportRows.length})</button><button type="button" className="admin-secondary-button" disabled={!exportRows.length} onClick={()=>exportPosts("json")}>Export JSON ({exportRows.length})</button><small>Exports selected posts if selected, otherwise filtered posts.</small></div>
+        <div className="statistics-table-scroll audit-table-wrap" role="region" aria-label="Published content audit" tabIndex={0}><table className="statistics-table audit-table audit-post-table"><thead><tr>
           <th><input type="checkbox" aria-label="Select current page" checked={visible.length>0&&visible.every(row=>selected.includes(row.post_id))} disabled={!visible.length} onChange={e=>{const ids=visible.map(row=>row.post_id);setSelected(old=>e.target.checked?[...new Set([...old,...ids])]:old.filter(id=>!ids.includes(id)));}}/></th>
           <th>Post</th><th>Category</th><th>Priority</th><th>SEO / coverage</th><th>Repeated</th><th>Tags</th><th>Actions</th>
-        </tr></thead><tbody>{visible.map(row=><Fragment key={row.post_id}><tr>
+        </tr></thead><tbody>{visible.map(row=><Fragment key={row.post_id}><tr data-selected={selected.includes(row.post_id)}>
           <td><input type="checkbox" aria-label={"Select "+row.title} checked={selected.includes(row.post_id)} onChange={e=>toggle(row.post_id,e.target.checked)}/></td>
-          <td style={{overflowWrap:"anywhere"}}><Link href={row.public_path}>{row.title}</Link><br/><small>#{row.post_id} · {row.slug}</small></td><td>{row.category}</td><td>{row.priority}</td><td>{row.seo_score??"—"} / {row.seo_coverage}%</td><td>{row.repeated_passages}</td><td>{row.tag_count}</td>
-          <td><button type="button" className="admin-secondary-button" aria-expanded={expanded===row.post_id} onClick={()=>setExpanded(expanded===row.post_id?null:row.post_id)}>{expanded===row.post_id?"Hide":"Details"}</button> <Link className="admin-secondary-button" href={"/admin/edit-post/"+encodeURIComponent(row.category)+"/"+encodeURIComponent(row.slug)}>Edit post</Link></td>
-        </tr>{expanded===row.post_id&&<tr><td colSpan={8}><Evidence row={row}/></td></tr>}</Fragment>)}
-        {!visible.length&&<tr><td colSpan={8}>No posts match this selection.</td></tr>}</tbody></table></div>
+          <td className="audit-post-name"><Link href={row.public_path}>{row.title}</Link><small>#{row.post_id} · {row.slug}</small></td><td className="audit-category">{row.category}</td><td><span className="audit-priority" data-priority={row.priority}>{row.priority}</span></td><td><div className="audit-score"><strong>{row.seo_score??"—"}</strong><small>{row.seo_coverage}% coverage</small></div></td><td>{row.repeated_passages}</td><td>{row.tag_count}</td>
+          <td><div className="audit-row-actions"><button type="button" className="admin-secondary-button" aria-expanded={expanded===row.post_id} onClick={()=>setExpanded(expanded===row.post_id?null:row.post_id)}>{expanded===row.post_id?"Hide":"Details"}</button> <Link className="admin-secondary-button" href={"/admin/edit-post/"+encodeURIComponent(row.category)+"/"+encodeURIComponent(row.slug)}>Edit post</Link></div></td>
+        </tr>{expanded===row.post_id&&<tr><td colSpan={8} className="audit-evidence-cell"><Evidence row={row}/></td></tr>}</Fragment>)}
+        {!visible.length&&<tr><td colSpan={8} className="audit-empty">No posts match this selection.</td></tr>}</tbody></table></div>
       </>:<>
-        <div className="admin-top-actions"><button type="button" className="admin-secondary-button" disabled={!tags.length} onClick={()=>download(csv(tags,tagColumns),"tag-audit-"+report.checked_at.slice(0,10)+".csv","text/csv;charset=utf-8")}>Export tags CSV ({tags.length})</button></div>
-        <div className="statistics-table-scroll" role="region" aria-label="Tag inventory" tabIndex={0}><table className="statistics-table"><thead><tr><th>Tag</th><th>Variants</th><th>Posts</th><th>Categories</th><th>Review</th></tr></thead><tbody>
+        <div className="audit-export"><button type="button" className="admin-secondary-button" disabled={!tags.length} onClick={()=>download(csv(tags,tagColumns),"tag-audit-"+report.checked_at.slice(0,10)+".csv","text/csv;charset=utf-8")}>Export tags CSV ({tags.length})</button></div>
+        <div className="statistics-table-scroll audit-table-wrap" role="region" aria-label="Tag inventory" tabIndex={0}><table className="statistics-table audit-table audit-tag-table"><thead><tr><th>Tag</th><th>Variants</th><th>Posts</th><th>Categories</th><th>Review</th></tr></thead><tbody>
           {tags.slice(current*PAGE_SIZE,(current+1)*PAGE_SIZE).map(row=><tr key={row.normalized_tag}><td>{row.preferred_existing_label}</td><td>{row.variants}</td><td><details><summary>{row.published_posts} posts</summary><small style={{overflowWrap:"anywhere"}}>{row.post_ids}</small></details></td><td>{row.categories}</td><td>{row.review||"—"}</td></tr>)}
-          {!tags.length&&<tr><td colSpan={5}>No tags match this selection.</td></tr>}
+          {!tags.length&&<tr><td colSpan={5} className="audit-empty">No tags match this selection.</td></tr>}
         </tbody></table></div>
       </>}
-      <div className="admin-top-actions"><button type="button" className="admin-secondary-button" disabled={current===0} onClick={()=>setPage(current-1)}>Previous</button><small>{total} results · {current+1}/{pages}</small><button type="button" className="admin-secondary-button" disabled={current+1>=pages} onClick={()=>setPage(current+1)}>Next</button></div>
+      <div className="audit-pagination"><button type="button" className="admin-secondary-button" disabled={current===0} onClick={()=>setPage(current-1)}>Previous</button><small>{total} results · {current+1}/{pages}</small><button type="button" className="admin-secondary-button" disabled={current+1>=pages} onClick={()=>setPage(current+1)}>Next</button></div>
     </section>}
   </div>;
 }

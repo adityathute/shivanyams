@@ -4,7 +4,7 @@ from ipaddress import ip_address
 
 import maxminddb
 from django.conf import settings
-from django.db.models import Count
+from django.db.models import Count, Q
 from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.response import Response
 
@@ -87,6 +87,26 @@ def audience_report(request, *, staff_level=None):
     for name, field in fields_map.items():
         if name in params:
             events = events.filter(**{field: params[name]})
+    # Geographic filters select the bounded lookup set in SQL, rather than
+    # streaming all IP/dimension combinations to Python.
+    if needs_geo and any(key in params for key in GEO):
+        matching = [address for address, loc in mapping.items()
+                    if all(loc[key] == params[key] for key in GEO if key in params)]
+        unknown_matches = all(params[key] == "Unknown" for key in GEO if key in params)
+        condition = Q(ip_address__in=matching)
+        if unknown_matches:
+            condition |= Q(ip_address__isnull=True) | ~Q(ip_address__in=list(mapping))
+        events = events.filter(condition)
+    if not needs_geo or group not in GEO:
+        field = fields_map[group]
+        ranked = events.order_by().values(field).annotate(views=Count("pk"))
+        if staff_level is not None:
+            ranked = ranked.filter(views__gte=5)
+        ranked = ranked.order_by("-views", field)
+        total = ranked.count()
+        rows = [{"key": row[field], "views": row["views"]} for row in ranked[offset:offset + limit]]
+        return audience_response(rows, total, period, lower, upper, offset, limit, group, staff_level,
+                                 available if needs_geo else None)
     fields = (["ip_address"] if needs_geo else []) + ([fields_map[group]] if group in FIELDS else [])
     counts = Counter()
     unknown = dict.fromkeys(GEO, "Unknown")
@@ -98,13 +118,19 @@ def audience_report(request, *, staff_level=None):
         counts[bucket] += row["total"]
     ranked = sorted(((key, count) for key, count in counts.items()
                      if staff_level is None or count >= 5), key=lambda item: (-item[1], item[0]))
+    return audience_response([{"key": key, "views": count} for key, count in ranked[offset:offset + limit]],
+                             len(ranked), period, lower, upper, offset, limit, group, staff_level,
+                             available if needs_geo else None)
+
+
+def audience_response(rows, total, period, lower, upper, offset, limit, group, staff_level, geo_available):
     response = Response({
         "source": "audience", "group": group, "period": period,
         "start": lower, "end": upper, "offset": offset, "limit": limit,
-        "total_groups": len(ranked), "next_offset": offset + limit if offset + limit < len(ranked) else None,
-        "results": [{"key": key, "views": count} for key, count in ranked[offset:offset + limit]],
+        "total_groups": total, "next_offset": offset + limit if offset + limit < total else None,
+        "results": rows,
         "small_groups_suppressed": staff_level is not None,
-        "geo_available": available if needs_geo else None,
+        "geo_available": geo_available,
         "definition": "Approximate local GeoIP lookup of up to 2,000 frequent IPs; remaining views are Unknown. Device counts are recorded views, not people.",
     })
     response["Cache-Control"] = "private, no-store"

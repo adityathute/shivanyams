@@ -437,6 +437,8 @@ export type PortalData = {
   error: string;
   failedTypes?: ItemType[];
   jobsReady?: boolean;
+  /** True only after a complete searchable browser catalogue is available. */
+  searchReady?: boolean;
   /** Present only when all enabled public lists fit in the server snapshot. */
   snapshotRevision?: string;
 };
@@ -807,6 +809,7 @@ const emptyData: PortalData = {
   videos: [],
   loading: true,
   error: "",
+  searchReady: false,
   failedTypes: [],
 };
 
@@ -944,6 +947,7 @@ async function loadPortalData(signal: AbortSignal): Promise<PortalData> {
     error: errors.join("\n"),
     failedTypes,
     jobsReady: !failedTypes.includes("job"),
+    searchReady: failedTypes.length === 0,
   };
 }
 
@@ -1145,6 +1149,7 @@ export function PortalDataProvider({
           videos === current.videos &&
           !current.loading &&
           current.jobsReady === resolved.jobsReady &&
+          current.searchReady === resolved.searchReady &&
           current.error === nextData.error &&
           JSON.stringify(current.failedTypes || []) ===
             JSON.stringify(failedTypes)
@@ -1163,6 +1168,7 @@ export function PortalDataProvider({
       setData((current) => ({
         ...current,
         loading: false,
+        searchReady: false,
         error:
           error instanceof Error
             ? error.message
@@ -1187,6 +1193,7 @@ export function PortalDataProvider({
           items: cachedData.items,
           videos: cachedData.videos,
           loading: false,
+          searchReady: true,
           error: "",
         });
       }

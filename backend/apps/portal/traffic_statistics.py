@@ -74,6 +74,13 @@ def traffic_totals(identities=None, *, lower=None, upper=None):
         "total_views": custom.count(),
         "unique_admin_accounts": len(custom_keys),
     }
+    staff = traffic_scope(
+        ExcludedTrafficEvent.objects.filter(source="custom_staff", kind="staff"), lower, upper,
+    )
+    result["custom_staff"] = {
+        "total_views": staff.count(),
+        "unique_staff_accounts": staff.exclude(identity_key="").order_by().values("identity_key").distinct().count(),
+    }
     result["external_admin_unique_accounts"] = len(all_admin_keys | custom_keys)
     # Local Django accounts and external Auth accounts are separate namespaces.
     # Do not infer a person-level link between them.

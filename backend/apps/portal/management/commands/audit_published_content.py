@@ -14,6 +14,7 @@ from apps.portal.content_quality_checks import (category_checks, duplicate_keys,
                                                government_domain_hint, link_candidates, similarity_candidates,
                                                tag_audit, tag_catalog, tag_report, PLACEHOLDER_TEXT)
 
+from apps.portal.content_audit_score import content_audit_score
 from apps.portal.models import Post
 from apps.portal.post_table_metadata import DETAILS, audit_document, normalize, saved_post_payload
 from apps.portal.public_content import public_post_filter
@@ -26,7 +27,7 @@ TEXT_FIELDS = ("body", "text", "description", "instructions", "instruction", "ap
                "application_fee_note", "fee_note", "age_limit_note", "exclusions", "disbursement", "renewal_process",
                "residence_requirements", "income_limit", "required_credentials", "physical_test_details", "interview_details",
                "office_details", "application_fees", "age_limit", "post_details", "application_fee", "guideline")
-FIELDS = ("priority", "post_id", "category", "slug", "title", "public_path",
+FIELDS = ("priority", "audit_score", "post_id", "category", "slug", "title", "public_path",
           "words_en", "words_mr", "words_hi", "source_links", "invalid_links",
           "repeated_passages", "repeated_with", "repeated_examples", "duplicate_metadata",
           "similar_posts", "seo_score", "seo_coverage", "seo_failed_checks", "government_domain_links",
@@ -194,6 +195,7 @@ def audit_rows(records, catalog=None):
         row["priority"] = ("High" if row["invalid_links"] or any(
             issue.startswith(("Missing title", "Missing summary", "Placeholder title", "Placeholder summary", "Placeholder narrative", "Missing category", "No valid source", "Invalid structured date", "Invalid guide section", "Invalid interactive tool", "Duplicate job post", "Job vacancy total")) for issue in issues)
             else "Review" if issues else "No flags")
+        row["audit_score"] = content_audit_score(row)
         row["issues"] = " | ".join(issues)
     order = {"High": 0, "Review": 1, "No flags": 2}
     return sorted(rows, key=lambda row: (order[row["priority"]], -row["repeated_passages"], row["category"], row["post_id"]))
@@ -208,6 +210,20 @@ class AuditCapacityError(Exception):
     """Interactive audit limit; the unrestricted CLI remains available."""
 
 
+def audit_post_document(post):
+    from apps.portal.serializers import PostWriteSerializer
+
+    data = saved_post_payload(post)
+    extra = PostWriteSerializer(post)
+    for field in list(extra.fields):
+        if field not in ("faqs", "required_documents", "resources", "important_dates"):
+            extra.fields.pop(field)
+    data.update(extra.data)
+    for field in ("faqs", "required_documents", "resources"):
+        data[field] = [item for item in data.get(field, []) if item.get("is_active", True)]
+    return data
+
+
 def build_published_audit(max_posts=None):
     """Shared saved-content report for CLI and explicitly requested admin audits."""
     posts = Post.objects.filter(public_post_filter(), category__is_active=True).select_related(
@@ -218,19 +234,9 @@ def build_published_audit(max_posts=None):
         "job_details__posts__fees", "examination_details__groups__subjects",
         "examination_details__fees",
     ).order_by("pk")
-    from apps.portal.serializers import PostWriteSerializer
-
     def documents():
         for post in posts.iterator(chunk_size=50):
-            data = saved_post_payload(post)
-            extra = PostWriteSerializer(post)
-            for field in list(extra.fields):
-                if field not in ("faqs", "required_documents", "resources", "important_dates"):
-                    extra.fields.pop(field)
-            data.update(extra.data)
-            for field in ("faqs", "required_documents", "resources"):
-                data[field] = [item for item in data.get(field, []) if item.get("is_active", True)]
-            yield post.pk, post.category.slug, data
+            yield post.pk, post.category.slug, audit_post_document(post)
 
     if max_posts is not None:
         ids = list(posts.values_list("pk", flat=True)[:max_posts + 1])

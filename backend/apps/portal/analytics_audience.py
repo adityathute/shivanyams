@@ -10,7 +10,8 @@ from rest_framework.response import Response
 
 from .advanced_statistics import GEO_LIMIT
 from .models import Post, WebsiteView
-from .statistics_records import pagination, record_window
+from .statistics_records import pagination
+from .analytics_window import record_window
 from .statistics_scope import scoped
 
 FIELDS = {"device": "device", "browser": "browser", "os": "operating_system",

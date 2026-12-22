@@ -12,7 +12,7 @@ import "./content-audit.css";
 type Priority = "High" | "Review" | "No flags";
 type PostRow = {
   seo_review_checks?: string; seo_unverified_checks?: string;
-  priority: Priority; post_id: number; category: string; slug: string; title: string; public_path: string;
+  audit_score?: number | null; priority: Priority; post_id: number; category: string; slug: string; title: string; public_path: string;
   words_en: number; words_mr: number; words_hi: number; source_links: number; invalid_links: number;
   repeated_passages: number; repeated_with: string; repeated_examples: string; duplicate_metadata: string;
   similar_posts: string; seo_score: number | null; seo_coverage: number; seo_failed_checks: string;
@@ -24,7 +24,7 @@ type TagRow = { normalized_tag: string; preferred_existing_label: string; varian
 type Report = { audit_version?:number; checked_at: string; compared_published_posts: number; priorities: Partial<Record<Priority, number>>;
   rows: PostRow[]; tags: TagRow[] };
 
-const postColumns: (keyof PostRow)[] = ["priority", "post_id", "category", "slug", "title", "public_path",
+const postColumns: (keyof PostRow)[] = ["priority", "audit_score", "post_id", "category", "slug", "title", "public_path",
   "words_en", "words_mr", "words_hi", "source_links", "invalid_links", "repeated_passages", "repeated_with",
   "repeated_examples", "duplicate_metadata", "similar_posts", "seo_score", "seo_coverage", "seo_failed_checks",
   "government_domain_links", "link_evidence", "structured_dates", "structured_documents", "tag_count",

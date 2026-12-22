@@ -11,6 +11,7 @@ from .permissions import IsPortalAdmin
 from .staff_access import (
     IMPLEMENTED_STAFF_PERMISSIONS,
     ROLE_LABELS,
+    ROLE_CEILINGS,
     ROLE_PRESETS,
     STAFF_CATEGORIES,
     STAFF_PERMISSIONS,
@@ -93,7 +94,7 @@ class AdminStaffRegistry(PrivateAdminView):
         return Response({
             "phase": 6, "feature_access_enabled": False, "submission_workflow_enabled": True,
             "permissions": STAFF_PERMISSIONS, "implemented_permissions": IMPLEMENTED_STAFF_PERMISSIONS, "categories": STAFF_CATEGORIES,
-            "roles": [{"value": key, "label": ROLE_LABELS[key], "permissions": ROLE_PRESETS[key]} for key in ROLE_PRESETS],
+            "roles": [{"value": key, "label": ROLE_LABELS[key], "permissions": ROLE_PRESETS[key], "allowed_permissions": ROLE_CEILINGS[key]} for key in ROLE_PRESETS],
             "total": staff.count(), "configured_active": staff.filter(is_active=True).count(),
             "post_counts": Post.objects.filter(owner_auth_id__in=staff.values("auth_user_id")).aggregate(
                 total=Count("pk"),

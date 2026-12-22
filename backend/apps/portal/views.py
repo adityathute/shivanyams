@@ -597,6 +597,13 @@ class PublicContent(viewsets.ReadOnlyModelViewSet):
     def get_queryset(self):
         return public_posts_for_kind(self.kwargs["kind"])
 
+    def retrieve(self, request, *args, **kwargs):
+        from .public_attribution import public_attribution
+        instance = self.get_object()
+        data = self.get_serializer(instance).data
+        data["editorial_attribution"] = public_attribution(instance)
+        return Response(data)
+
     def finalize_response(self, request, response, *args, **kwargs):
         response = super().finalize_response(request, response, *args, **kwargs)
         # FAQ serialization may depend on the authenticated viewer.

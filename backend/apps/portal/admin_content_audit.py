@@ -51,6 +51,7 @@ class AdminContentAudit(PrivateStaffView):
                             return Response({"detail": "An audit is already running."}, status=409)
                 rows, tags = build_published_audit(max_posts=MAX_POSTS)
                 payload = {
+                    "audit_version": 4,
                     "checked_at": timezone.now().isoformat(),
                     "compared_published_posts": len(rows),
                     "priorities": dict(Counter(row["priority"] for row in rows)),
@@ -68,6 +69,35 @@ class AdminContentAudit(PrivateStaffView):
             local_lock.release()
 
 
+def staff_safe_row(row):
+    # Do not expose catalogue comparisons or tag suggestions that can disclose other categories.
+    return {**row, **{key: "" for key in ("repeated_with", "repeated_examples", "duplicate_metadata", "similar_posts", "suggested_existing_tags")}}
+
+
+class StaffContentAudit(PrivateStaffView):
+    """Saved published findings only, scoped to active staff category access."""
+    def get(self, request):
+        access = current_staff(request)
+        if access is None:
+            raise PermissionDenied("Active staff access required.")
+        staff, grants, categories = access
+        report = saved_report()
+        if not report:
+            return Response({"report": None})
+        current = {item["id"]: item for item in Post.objects.filter(public_post_filter(), category__is_active=True,
+                    category__slug__in=categories).values("id", "owner_auth_id", "slug", "category__slug")}
+        rows = []
+        for row in report.get("rows", []):
+            post = current.get(row["post_id"])
+            if post is None:
+                continue
+            permission = "posts.edit_own" if post["owner_auth_id"] == staff.auth_user_id else "posts.edit_others"
+            rows.append({**staff_safe_row(row), "category": post["category__slug"], "slug": post["slug"],
+                         "can_edit": permission in grants})
+        return Response({"report": {"checked_at": report.get("checked_at"), "audit_version": report.get("audit_version", 3),
+                         "priorities": dict(Counter(row["priority"] for row in rows)), "rows": rows}})
+
+
 class PublishedContentAuditDetail(PrivateStaffView):
     """Return only an authorized current post's last published audit evidence."""
     def get(self, request, post_id):
@@ -83,7 +113,7 @@ class PublishedContentAuditDetail(PrivateStaffView):
         row = next((row for row in (report or {}).get("rows", []) if row["post_id"] == post.pk), None)
         if row and not admin:
             # Cross-post evidence may mention posts outside the staff member's scope.
-            row = {**row, **{key: "" for key in ("repeated_with", "repeated_examples", "duplicate_metadata", "similar_posts")}}
+            row = staff_safe_row(row)
         return Response({"checked_at": (report or {}).get("checked_at"), "row": row,
                          "cross_post_details_restricted": not admin})
 

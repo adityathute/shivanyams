@@ -6,26 +6,26 @@ import { API_URL } from "../portal/category/CategoryGrid";
 import { authenticatedFetch } from "../../lib/authenticated-fetch";
 import "./AnalyticsExplorer.css";
 
-type Source = "website" | "post" | "visitors";
-type Dimension = "page" | "device" | "browser" | "os" | "language" | "category" | "post" | "view_type" | "visitor_type";
+type Source = "website" | "post" | "visitors" | "network";
+type Dimension = "page" | "device" | "browser" | "os" | "language" | "category" | "post" | "view_type" | "visitor_type" | "network";
 type Step = { dimension: Dimension; value: string; label: string };
 type Result = { key: string | number; views: number; label?: string };
 type Report = { results: Result[]; total_groups: number; next_offset: number | null; end: string; start: string | null; small_groups_suppressed: boolean };
-const labels: Record<Dimension, string> = { page: "Pages", device: "Devices", browser: "Browsers", os: "Operating systems", language: "Languages", category: "Categories", post: "Posts", view_type: "View types", visitor_type: "Visitor types" };
-const dimensions: Record<Source, Dimension[]> = { website: ["category", "page", "device", "browser", "os", "language"], post: ["category", "post", "device", "language", "view_type"], visitors: ["visitor_type"] };
+const labels: Record<Dimension, string> = { page: "Pages", device: "Devices", browser: "Browsers", os: "Operating systems", language: "Languages", category: "Categories", post: "Posts", view_type: "View types", visitor_type: "Visitor types", network: "Masked networks" };
+const dimensions: Record<Source, Dimension[]> = { website: ["category", "page", "device", "browser", "os", "language"], post: ["category", "post", "device", "language", "view_type"], visitors: ["visitor_type"], network: ["network", "page", "device", "browser", "os", "language"] };
 const periods = [["24h","Last 24 hours"],["7","Last 7 days"],["30","Last 30 days"],["180","Last 6 months"],["365","Last year"],["all","All time"]];
 
 export function AnalyticsExplorer({ staffLevel, initialPeriod = "30", initialSource = "website", initialCutoff = "" }: { staffLevel?: number; initialPeriod?: string; initialSource?: Source; initialCutoff?: string }) {
   const [source, setSource] = useState<Source>(initialSource);
   const [period, setPeriod] = useState(initialPeriod);
   const [trail, setTrail] = useState<Step[]>([]);
-  const [group, setGroup] = useState<Dimension>(initialSource === "visitors" ? "visitor_type" : "category");
+  const [group, setGroup] = useState<Dimension>(initialSource === "network" ? "network" : initialSource === "visitors" ? "visitor_type" : "category");
   const [offset, setOffset] = useState(0);
   const [cutoff, setCutoff] = useState(initialCutoff);
   const [revision, setRevision] = useState(0);
   const [state, setState] = useState<{ key: string; report?: Report; error?: string } | null>(null);
   const available = dimensions[source].filter(d => !(staffLevel === 1 && d === "page"));
-  const remaining = available.filter(d => !trail.some(step => step.dimension === d));
+  const remaining = available.filter(d => !trail.some(step => step.dimension === d) && (source !== "network" || trail.length > 0 || d === "network"));
   const params = new URLSearchParams({ source, period, group, offset: String(offset), limit: "25" });
   if (cutoff) params.set("as_of", cutoff);
   for (const step of trail) params.set(step.dimension, step.value);
@@ -54,7 +54,7 @@ export function AnalyticsExplorer({ staffLevel, initialPeriod = "30", initialSou
   function reset(nextSource: Source = source) {
     setSource(nextSource);
     setTrail([]);
-    setGroup(nextSource === "visitors" ? "visitor_type" : "category");
+    setGroup(nextSource === "network" ? "network" : nextSource === "visitors" ? "visitor_type" : "category");
     setOffset(0);
     setCutoff("");
   }
@@ -68,7 +68,7 @@ export function AnalyticsExplorer({ staffLevel, initialPeriod = "30", initialSou
     setOffset(0);
   }
   function drill(row: Result) {
-    if (remaining.length < 2 || row.key === "") return;
+    if ((remaining.length < 2 && group !== "network") || row.key === "") return;
     const next = [...trail, { dimension: group, value: String(row.key), label: row.label || String(row.key) }];
     const nextGroup = available.find(d => !next.some(step => step.dimension === d));
     if (!nextGroup) return;
@@ -83,7 +83,7 @@ export function AnalyticsExplorer({ staffLevel, initialPeriod = "30", initialSou
   const detailParams = new URLSearchParams({ period });
   if (report) detailParams.set("as_of", report.end);
   if (detailStep) detailParams.set(source === "website" ? "path" : "post_id", detailStep.value);
-  const canOpenRecords = staffLevel === undefined && source !== "visitors" && !!report && (
+  const canOpenRecords = staffLevel === undefined && source !== "visitors" && source !== "network" && !!report && (
     trail.length === 0 || (!!detailStep && trail.every(step => step === detailStep || step.dimension === "category"))
   );
   const max = Math.max(1, ...(report?.results.map(row => row.views) ?? []));
@@ -95,14 +95,14 @@ export function AnalyticsExplorer({ staffLevel, initialPeriod = "30", initialSou
         <button type="button" onClick={() => {setCutoff("");setOffset(0);setRevision(v => v+1);}}>Refresh</button>
       </div>
     </header>
-    <div className="analytics-explorer-sources" aria-label="Event source">{(["website","post","visitors"] as const).map(value => <button type="button" key={value} aria-pressed={source===value} onClick={()=>reset(value)}>{value==="website"?"Website views":value==="post"?"Post views":"Unique visitors"}</button>)}</div>
+    <div className="analytics-explorer-sources" aria-label="Event source">{(["website","post","visitors","network"] as const).filter(value=>value!=="network"||staffLevel===undefined).map(value => <button type="button" key={value} aria-pressed={source===value} onClick={()=>reset(value)}>{value==="website"?"Website views":value==="post"?"Post views":value==="visitors"?"Unique visitors":"Network analytics"}</button>)}</div>
     <nav className="analytics-explorer-trail" aria-label="Explorer breadcrumbs">
       <button type="button" onClick={()=>navigate(0)}>Overview</button>
       {trail.map((step,i)=><span key={step.dimension}> <span aria-hidden="true">›</span> <button type="button" onClick={()=>navigate(i+1)}>{labels[step.dimension]}: {step.label}</button></span>)}
     </nav>
     <div className="analytics-explorer-toolbar"><h3>{labels[group]}</h3><select aria-label="Group by" value={group} onChange={e=>{pinWindow();setGroup(e.target.value as Dimension);setOffset(0);}}>{remaining.map(d=><option key={d} value={d}>{labels[d]}</option>)}</select></div>
     <div aria-busy={!current} className="analytics-explorer-results">
-      {!current?<p role="status">Loading analytics…</p>:current.error?<p role="alert">{current.error} <button type="button" onClick={()=>setRevision(v=>v+1)}>Retry</button></p>:report?.results.length?report.results.map(row=>source==="visitors" && staffLevel===undefined ? <Link key={String(row.key)} className="analytics-explorer-row analytics-explorer-record-link" href={"/admin/statistics/records/" + (row.key==="registered"?"users":"website_visitors") + "?" + new URLSearchParams({period,as_of:report.end,...(row.key==="anonymous"?{visitor_scope:"anonymous"}:{})}).toString()}><span className="analytics-explorer-row-label">{row.label}</span><strong>{row.views.toLocaleString("en-IN")}</strong><span aria-hidden="true">›</span></Link>:<button key={String(row.key)} type="button" className="analytics-explorer-row" disabled={remaining.length<2 || row.key===""} onClick={()=>drill(row)}><span className="analytics-explorer-row-label">{row.label || String(row.key) || "Unknown"}<span className="analytics-explorer-bar" aria-hidden="true"><span style={{width:(100*row.views/max)+"%"}}/></span></span><strong>{row.views.toLocaleString("en-IN")}</strong>{remaining.length>=2&&<span aria-hidden="true">›</span>}</button>):<p>No recorded groups for this selection.</p>}
+      {!current?<p role="status">Loading analytics…</p>:current.error?<p role="alert">{current.error} <button type="button" onClick={()=>setRevision(v=>v+1)}>Retry</button></p>:report?.results.length?report.results.map(row=>source==="visitors" && staffLevel===undefined ? <Link key={String(row.key)} className="analytics-explorer-row analytics-explorer-record-link" href={"/admin/statistics/records/" + (row.key==="registered"?"users":"website_visitors") + "?" + new URLSearchParams({period,as_of:report.end,...(row.key==="anonymous"?{visitor_scope:"anonymous"}:{})}).toString()}><span className="analytics-explorer-row-label">{row.label}</span><strong>{row.views.toLocaleString("en-IN")}</strong><span aria-hidden="true">›</span></Link>:<button key={String(row.key)} type="button" className="analytics-explorer-row" disabled={(remaining.length<2 && group!=="network") || row.key===""} onClick={()=>drill(row)}><span className="analytics-explorer-row-label">{row.label || String(row.key) || "Unknown"}<span className="analytics-explorer-bar" aria-hidden="true"><span style={{width:(100*row.views/max)+"%"}}/></span></span><strong>{row.views.toLocaleString("en-IN")}</strong>{(remaining.length>=2||group==="network")&&<span aria-hidden="true">›</span>}</button>):<p>No recorded groups for this selection.</p>}
     </div>
     {canOpenRecords && <Link className="analytics-explorer-record-link" href={"/admin/statistics/records/" + (source === "website" ? "website_views" : "post_views") + "?" + detailParams.toString()}>View individual records →</Link>}
     <div className="analytics-explorer-footer">
@@ -111,6 +111,6 @@ export function AnalyticsExplorer({ staffLevel, initialPeriod = "30", initialSou
       <button type="button" disabled={!report||offset===0} onClick={()=>{pinWindow();setOffset(Math.max(0,offset-25));}}>Previous</button>
       <button type="button" disabled={report?.next_offset==null} onClick={()=>{if(report?.next_offset!=null){pinWindow();setOffset(report.next_offset);}}}>Next</button>
     </div>
-    <p className="analytics-explorer-note">{source==="visitors"?"Resolved browser/account identities, not unique people or total registered accounts.":"Website and post views are separate recorded events, not unique people."} {report?.small_groups_suppressed?"Small staff groups are suppressed.":""}{report?" Cutoff: "+new Date(report.end).toLocaleString("en-IN",{timeZone:"Asia/Kolkata"})+" IST.":""}</p>
+    <p className="analytics-explorer-note">{source==="network"?"Masked IPv4 /24 and IPv6 /48 networks. Counts represent website views, not unique people.":source==="visitors"?"Resolved browser/account identities, not unique people or total registered accounts.":"Website and post views are separate recorded events, not unique people."} {report?.small_groups_suppressed?"Small staff groups are suppressed.":""}{report?" Cutoff: "+new Date(report.end).toLocaleString("en-IN",{timeZone:"Asia/Kolkata"})+" IST.":""}</p>
   </section>;
 }

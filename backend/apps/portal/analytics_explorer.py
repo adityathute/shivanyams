@@ -11,6 +11,7 @@ from .analytics_classified import classified_report
 from .analytics_network import network_report
 from .analytics_sources import source_report
 from .analytics_usage import usage_report
+from .analytics_workspace import workspace_report
 from .models import Post, PostView, WebsiteView
 from .permissions import IsPortalAdmin
 from .staff_access import website_statistics_level
@@ -32,6 +33,13 @@ PUBLIC_ROOTS = ("/", "/jobs", "/schemes", "/exams", "/admit-cards",
 def explorer_response(request, *, staff_level=None):
     params = request.query_params
     source = params.get("source", "website")
+    if source == "workspace":
+        if staff_level is not None:
+            access = current_staff(request)
+            if access is None:
+                raise PermissionDenied("Active staff access is required.")
+            return workspace_report(request, access=access)
+        return workspace_report(request)
     if source == "usage":
         return usage_report(request, staff_level=staff_level)
     if source == "post_engagement":

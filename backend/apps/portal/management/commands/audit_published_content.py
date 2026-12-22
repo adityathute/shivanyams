@@ -7,19 +7,25 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from django.core.management.base import BaseCommand, CommandError
+from django.utils import timezone
+
+from apps.portal.content_quality_checks import (category_checks, duplicate_keys, fingerprint,
+                                               government_domain_hint, link_candidates, similarity_candidates)
 
 from apps.portal.models import Post
-from apps.portal.post_table_metadata import DETAILS, normalize, saved_post_payload
+from apps.portal.post_table_metadata import DETAILS, audit_document, normalize, saved_post_payload
 from apps.portal.public_content import public_post_filter
 
 LANGUAGES = ("en", "mr", "hi")
 TEXT_FIELDS = ("body", "text", "description", "instructions", "instruction", "application_process",
                "eligibility", "benefits", "selection_process", "educational_qualification",
                "exam_pattern", "syllabus", "download_instructions", "important_instructions",
-               "answer", "note", "value")
+               "answer", "note", "value", "name", "question", "required_documents", "beneficiaries")
 FIELDS = ("priority", "post_id", "category", "slug", "title", "public_path",
           "words_en", "words_mr", "words_hi", "source_links", "invalid_links",
-          "repeated_passages", "repeated_with", "issues")
+          "repeated_passages", "repeated_with", "repeated_examples", "duplicate_metadata",
+          "similar_posts", "seo_score", "seo_coverage", "seo_failed_checks", "government_domain_links",
+          "link_evidence", "structured_dates", "structured_documents", "issues")
 
 
 def passages(value, language, field=""):
@@ -31,7 +37,7 @@ def passages(value, language, field=""):
         for item in value:
             yield from passages(item, language, field)
     elif isinstance(value, str):
-        if field != language and not any(field == base + "_" + language for base in TEXT_FIELDS):
+        if field != language and not any(field == base + "_" + language or (language == "en" and field == base) for base in TEXT_FIELDS):
             return
         for paragraph in re.split(r"\n\s*\n|\n", value):
             text = normalize(re.sub(r"<[^>]+>", " ", paragraph))
@@ -50,6 +56,8 @@ def valid_link(value):
 
 def audit_rows(records):
     rows, occurrences = [], defaultdict(set)
+    examples, fingerprints, metadata = {}, [], []
+    today = timezone.localdate()
     for post_id, category, data in records:
         issues = []
         detail_key = DETAILS.get(category, ("", ""))[0]
@@ -58,11 +66,21 @@ def audit_rows(records):
                "title": data.get("title_en", ""), "issues": issues}
         row["public_path"] = "/" + category + "/" + row["slug"]
         for language in LANGUAGES:
+            for field in ("title", "summary", "meta_title", "meta_description"):
+                value = data.get(field + "_" + language)
+                if isinstance(value, str) and value.strip():
+                    metadata.append((post_id, field + "_" + language, value))
             for field in ("title", "summary"):
                 if not str(data.get(field + "_" + language) or "").strip():
                     issues.append("Missing " + field + " (" + language + ")")
             parts = set(passages({"body_" + language: data.get("body_" + language, ""),
-                                  "details": details}, language))
+                                  "details": details,
+                                  "faqs": data.get("faqs", []),
+                                  "documents": data.get("required_documents", [])}, language))
+            if language == "en":
+                fingerprints.append((post_id, category, fingerprint(" ".join(sorted(parts)))))
+            if category not in ("tools", "videos") and not parts:
+                issues.append("Missing substantive narrative (" + language + "); verify shared or structured content")
             words = sum(len(part.split()) for part in parts)
             row["words_" + language] = words
             if category == "guides" and words < 100:
@@ -71,15 +89,23 @@ def audit_rows(records):
                 if len(part.split()) >= 25:
                     key = (language, sha256(part.encode("utf-8")).hexdigest())
                     occurrences[key].add(post_id)
+                    examples.setdefault(key, part[:180])
         if not details:
             issues.append("Missing category-specific details")
-        links = [item.get("url") for item in (data.get("important_links") or [])
-                 if isinstance(item, dict) and item.get("is_active", True)]
-        if isinstance(details, dict):
-            links.extend(value for key, value in details.items()
-                         if key.endswith(("_url", "_website")) and value)
-        row["source_links"] = sum(valid_link(link) for link in links)
-        row["invalid_links"] = sum(not valid_link(link) for link in links)
+        candidates = list(link_candidates(data, details))
+        links = {link for _, link in candidates if isinstance(link, str) and valid_link(link)}
+        row["source_links"] = len(links)
+        row["government_domain_links"] = sum(government_domain_hint(link) for link in links)
+        row["invalid_links"] = sum(not valid_link(link) for _, link in candidates)
+        # Report invalid field locations without leaking credentials or query values.
+        row["link_evidence"] = " | ".join(f"{field}: {urlsplit(link).hostname}" if valid_link(link) else f"{field}: invalid URL" for field, link in candidates)
+        row["structured_dates"] = len(data.get("important_dates") or [])
+        row["structured_documents"] = len(data.get("required_documents") or [])
+        issues.extend(category_checks(category, data, details, today))
+        seo = audit_document(category, data)
+        row["seo_score"] = seo["score"]
+        row["seo_coverage"] = seo["coverage"]
+        row["seo_failed_checks"] = " | ".join(item["label"] for item in seo["rows"] if item["status"] == "failed")
         if row["invalid_links"]:
             issues.append("Invalid link syntax; verify destination")
         if category not in ("tools", "videos") and not row["source_links"]:
@@ -87,20 +113,31 @@ def audit_rows(records):
         rows.append(row)
     repeated = defaultdict(int)
     related = defaultdict(set)
-    for ids in occurrences.values():
+    evidence = defaultdict(list)
+    for key, ids in occurrences.items():
         if len(ids) > 1:
             for post_id in ids:
                 repeated[post_id] += 1
                 related[post_id].update(ids - {post_id})
+                evidence[post_id].append((key[0], examples[key], len(ids)))
+    duplicates = duplicate_keys(metadata)
+    similar = similarity_candidates(fingerprints)
     for row in rows:
         post_id = row["post_id"]
         row["repeated_passages"] = repeated[post_id]
         row["repeated_with"] = ", ".join(map(str, sorted(related[post_id])))
+        row["repeated_examples"] = " | ".join(f"{lang}: {sample} ({count} posts)" for lang, sample, count in sorted(evidence[post_id], key=lambda item: (-item[2], item[0], item[1]))[:5])
+        row["duplicate_metadata"] = " | ".join(duplicates.get(post_id, []))
+        row["similar_posts"] = " | ".join(f"{other}: {score:.0%}" for other, score in similar.get(post_id, []))
+        if row["duplicate_metadata"]:
+            row["issues"].append("Shared title, summary or SEO metadata; review distinct search intent")
+        if row["similar_posts"]:
+            row["issues"].append("Similar English narrative in same category; inspect matching posts")
         if repeated[post_id]:
             row["issues"].append("Identical substantial passage across posts; review for generic or justified shared text")
         issues = row["issues"]
         row["priority"] = ("High" if row["invalid_links"] or any(
-            issue.startswith(("Missing ", "No valid source")) for issue in issues)
+            issue.startswith(("Missing title", "Missing summary", "Missing category", "No valid source", "Invalid structured date", "Invalid guide section", "Invalid interactive tool", "Duplicate job post", "Job vacancy total")) for issue in issues)
             else "Review" if issues else "No flags")
         row["issues"] = " | ".join(issues)
     order = {"High": 0, "Review": 1, "No flags": 2}
@@ -125,13 +162,26 @@ class Command(BaseCommand):
         posts = Post.objects.filter(public_post_filter(), category__is_active=True).select_related(
             "category", *[item[0] for item in DETAILS.values()],
         ).prefetch_related(
-            "important_links", "outgoing_relations",
+            "important_links", "outgoing_relations", "faqs", "required_documents", "resources", "important_dates",
             "job_details__vacancy_breakdowns", "job_details__posts__educations",
             "job_details__posts__fees", "examination_details__groups__subjects",
             "examination_details__fees",
         ).order_by("pk")
-        rows = audit_rows((post.pk, post.category.slug, saved_post_payload(post))
-                          for post in posts.iterator(chunk_size=50))
+        from apps.portal.serializers import PostWriteSerializer
+
+        def documents():
+            for post in posts.iterator(chunk_size=50):
+                data = saved_post_payload(post)
+                extra = PostWriteSerializer(post)
+                for field in list(extra.fields):
+                    if field not in ("faqs", "required_documents", "resources", "important_dates"):
+                        extra.fields.pop(field)
+                data.update(extra.data)
+                for field in ("faqs", "required_documents", "resources"):
+                    data[field] = [item for item in data.get(field, []) if item.get("is_active", True)]
+                yield post.pk, post.category.slug, data
+
+        rows = audit_rows(documents())
         try:
             with output.open("x", encoding="utf-8-sig", newline="") as stream:
                 writer = csv.DictWriter(stream, fieldnames=FIELDS)
@@ -142,4 +192,4 @@ class Command(BaseCommand):
             raise CommandError("Cannot write audit CSV: " + str(exc)) from exc
         self.stdout.write(f"Audited {len(rows)} saved published posts: {dict(Counter(row['priority'] for row in rows))}")
         self.stdout.write(f"Report: {output}")
-        self.stdout.write("Advisory review flags only. Narrative counts exclude some structured fields. Link syntax is not live verification. No flags does not mean AdSense approval. No content changed.")
+        self.stdout.write("Advisory flags only. Narrative counts are deduplicated estimates; similarity is same-category English only. Government-looking domains are not verified sources. Link syntax is not live verification. SEO score is the existing advisory checklist, not a Google score. No content changed.")

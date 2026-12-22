@@ -31,6 +31,8 @@ const copy = {
     emptyDescription: "Try a related search below, use fewer words, or check the spelling.",
     related: "Related searches",
     all: "Search all posts",
+    loading: "Loading searchable posts…",
+    incomplete: "Some posts could not be loaded. Search results may be incomplete.",
   },
   mr: {
     eyebrow: "SHIVANYAMS • शोध",
@@ -42,6 +44,8 @@ const copy = {
     emptyDescription: "खालील संबंधित शोध वापरून पहा, कमी शब्द टाका किंवा स्पेलिंग तपासा.",
     related: "संबंधित शोध",
     all: "सर्व पोस्ट शोधा",
+    loading: "शोधासाठी पोस्ट लोड होत आहेत…",
+    incomplete: "काही पोस्ट लोड होऊ शकल्या नाहीत. शोध परिणाम अपूर्ण असू शकतात.",
   },
   hi: {
     eyebrow: "SHIVANYAMS • खोज",
@@ -53,6 +57,8 @@ const copy = {
     emptyDescription: "नीचे दिए गए संबंधित खोज आज़माएँ, कम शब्द लिखें या वर्तनी जाँचें।",
     related: "संबंधित खोजें",
     all: "सभी पोस्ट खोजें",
+    loading: "खोज के लिए पोस्ट लोड हो रही हैं…",
+    incomplete: "कुछ पोस्ट लोड नहीं हो सकीं। खोज परिणाम अधूरे हो सकते हैं।",
   },
 };
 
@@ -132,7 +138,9 @@ export function SearchPage() {
     () => query ? enabledItems.filter(createPostSearchMatcher(query)) : [],
     [enabledItems, query],
   );
-  const showNoResults = Boolean(query) && !data.loading && matchedItems.length === 0;
+  const searchPending = Boolean(query) && (data.loading || data.searchReady === false) && !data.error;
+  const searchIncomplete = Boolean(query) && data.searchReady === false && Boolean(data.error);
+  const showNoResults = Boolean(query) && !searchPending && !searchIncomplete && matchedItems.length === 0;
   const suggestions = useMemo(
     () => showNoResults ? getSuggestions(enabledItems, query) : [],
     [enabledItems, query, showNoResults],
@@ -158,7 +166,7 @@ export function SearchPage() {
           <span>{text.for}</span>
           <strong>“{query}”</strong>
           <span className="search-query-count">
-            {data.loading ? "…" : formatCompactCount(matchedItems.length)} {language === "mr" ? "पोस्ट" : language === "hi" ? "पोस्ट" : "posts"}
+            {searchPending || searchIncomplete ? "…" : formatCompactCount(matchedItems.length)} {language === "mr" ? "पोस्ट" : language === "hi" ? "पोस्ट" : "posts"}
           </span>
         </div>
       ) : (
@@ -166,6 +174,10 @@ export function SearchPage() {
           <strong>{text.all}</strong>
           <span>{text.description}</span>
         </div>
+      )}
+
+      {(searchPending || searchIncomplete) && (
+        <p role="status">{searchPending ? text.loading : text.incomplete}</p>
       )}
 
       {showNoResults && (
@@ -186,7 +198,7 @@ export function SearchPage() {
         </section>
       )}
 
-      {!showNoResults && <UpdatesSection
+      {!showNoResults && !searchPending && (!searchIncomplete || matchedItems.length > 0) && <UpdatesSection
         type={activeCategory}
         title={text.results}
         query={query}

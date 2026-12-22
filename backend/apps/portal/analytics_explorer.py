@@ -5,6 +5,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from .analytics_network import network_report
+from .analytics_sources import source_report
 from .models import Post, PostView, WebsiteView
 from .permissions import IsPortalAdmin
 from .staff_access import website_statistics_level
@@ -26,6 +27,8 @@ PUBLIC_ROOTS = ("/", "/jobs", "/schemes", "/exams", "/admit-cards",
 def explorer_response(request, *, staff_level=None):
     params = request.query_params
     source = params.get("source", "website")
+    if source == "sources":
+        return source_report(request, staff_level=staff_level)
     if source == "network":
         if staff_level is not None:
             raise PermissionDenied("Network analytics requires administrator access.")

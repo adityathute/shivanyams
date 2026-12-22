@@ -29,6 +29,41 @@ ROOTS = frozenset(("", "jobs", "schemes", "exams", "examination", "admit-cards",
                    "privacy", "terms", "disclaimer"))
 
 
+
+def browser_name(user_agent):
+    """Best-effort classification from explicit UA markers, not fingerprinting."""
+    ua = (user_agent or "").lower()
+    # Embedded apps and Chromium variants often also advertise Chrome/Safari.
+    for label, markers in (
+        ("Facebook in-app", ("fban/", "fbav/", "fb_iab", "fb4a")),
+        ("Instagram in-app", ("instagram",)),
+        ("Google app", ("gsa/",)),
+        ("Microsoft Edge", ("edg/", "edga/", "edgios/", "edge/")),
+        ("Opera", ("opr/", "opera", "opios/", "opt/")),
+        ("Samsung Internet", ("samsungbrowser/",)),
+        ("UC Browser", ("ucbrowser/", "ucweb/")),
+        ("Vivaldi", ("vivaldi/",)),
+        ("DuckDuckGo", ("duckduckgo/",)),
+        ("Yandex Browser", ("yabrowser/",)),
+        ("Brave", ("brave/",)),
+        ("Firefox", ("firefox/", "fxios/", "fennec/")),
+    ):
+        if any(marker in ua for marker in markers):
+            # Preserve the established Edge label in historical distributions.
+            return "Edge" if label == "Microsoft Edge" else label
+    if "android" in ua and ("; wv)" in ua or ("version/4.0" in ua and "chrome/" in ua)):
+        return "Android WebView"
+    if "chrome/" in ua or "crios/" in ua or "chromium/" in ua:
+        return "Chrome"
+    if "safari/" in ua and "version/" in ua:
+        return "Safari"
+    if any(marker in ua for marker in ("iphone", "ipad", "ipod")) and "applewebkit/" in ua:
+        return "iOS WebView" if "safari/" not in ua else "Safari"
+    if "trident/" in ua or "msie " in ua:
+        return "Internet Explorer"
+    return "Other" if ua.strip() else "Unknown"
+
+
 def operating_system(user_agent):
     ua = user_agent.lower()
     if any(key in ua for key in ("iphone", "ipad", "ipod")):

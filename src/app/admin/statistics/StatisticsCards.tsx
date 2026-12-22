@@ -158,8 +158,9 @@ export function StatisticsCards({ accountId, refreshKey = 0 }: {
   const loading = !selected && !failed;
   // Never open a record using a different period than the displayed card.
   const href = (key: RecordKey, visitorScope?: VisitorScope) => selected ? recordHref(key, period, selected.end, visitorScope) : undefined;
+  const explorerHref = (source: "website" | "post") => selected ? "/admin/statistics?" + new URLSearchParams({ section: "explorer", period, source, as_of: selected.end }).toString() : undefined;
   const mainCards: Card[] = [
-    { label: "Total Website Views", value: metrics?.website_views.value, note: "Public website tracking events", type: "website", href: href("website_views") },
+    { label: "Total Website Views", value: metrics?.website_views.value, note: "Public website tracking events", type: "website", href: explorerHref("website") },
     { label: "Unique Visitors", value: metrics?.website_visitors.value, note: "Resolved browser and account identities", type: "website", href: href("website_visitors") },
     { label: "Total Registered Users", value: dashboard ? dashboard.auth_accounts?.total_registered_users ?? null : undefined, note: dashboard?.auth_accounts?.available ? "Current authoritative Auth accounts" : dashboard?.auth_accounts?.reason ?? "Authoritative Auth account total", type: "users", href: dashboard?.auth_accounts?.available ? href("auth-accounts") : undefined },
     { label: "Registered Visitors", value: metrics?.users.value, note: "Selected period · resolved accounts", type: "users", href: href("users") },
@@ -169,7 +170,7 @@ export function StatisticsCards({ accountId, refreshKey = 0 }: {
     { label: "Active Visitors — Last 5 Min", value: dashboard?.active_last_5_minutes, note: "Recent recorded views, not live presence", type: "website", href: href("website_visitors", "active") },
   ];
   const cardFor = ([key, label, type]: typeof RECORD_METRICS[number]): Card => ({
-    label, type, value: metrics?.[key].value, note: comparison(metrics?.[key], displayedPeriod ?? period), href: href(key),
+    label, type, value: metrics?.[key].value, note: comparison(metrics?.[key], displayedPeriod ?? period), href: key === "post_views" ? explorerHref("post") : key === "website_views" ? explorerHref("website") : href(key),
   });
   const extraCards = RECORD_METRICS.filter(([key]) => !["website_views", "website_visitors", "users", "subscribers"].includes(key)).map(cardFor);
   const recordCards = RECORD_METRICS.map(cardFor);
@@ -202,7 +203,7 @@ export function StatisticsCards({ accountId, refreshKey = 0 }: {
         <MetricGrid label="Additional statistics" cards={extraCards} />
         <p className="admin-statistics-note">{dashboard?.data_quality.public_traffic}</p>
       </>}
-      {section === "explorer" && <AnalyticsExplorer key={period} initialPeriod={period} />}
+      {section === "explorer" && <AnalyticsExplorer key={period + ":" + (params.get("source") ?? "") + ":" + (params.get("as_of") ?? "")} initialPeriod={period} initialSource={params.get("source") === "post" ? "post" : "website"} initialCutoff={params.get("as_of") ?? ""} />}
       {section === "traffic" && <TrafficStatistics key={"traffic-" + displayedPeriod} dashboard={dashboard} />}
       {section === "behaviour" && <><VisitorBehaviour dashboard={dashboard} /><MeasuredBehaviour data={dashboard?.advanced} /></>}
       {section === "retention" && <RetentionStatistics data={dashboard?.advanced} />}

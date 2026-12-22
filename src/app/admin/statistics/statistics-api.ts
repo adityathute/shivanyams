@@ -139,6 +139,12 @@ export interface StatisticsV2 {
       daily: Views<"day" | "source" | "kind">[];
       top_paths_by_source: Record<string, Views<"path">[]>;
     };
+    staff?: {
+      total_views: number;
+      unique_staff_accounts: number;
+      daily: Views<"day" | "source" | "kind">[];
+      top_paths: Views<"path">[];
+    };
     unknown_by_source: Views<"source">[];
     crawler_feeds: { agent: string; fetched_at: string | null; network_count: number; status: "missing" | "stale" | "fresh" }[];
     definitions: Definitions;

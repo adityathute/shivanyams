@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { AdminLoadingSkeleton } from "./AdminLoadingSkeleton";
 import Link from "next/link";
 import { ArrowLeftIcon, RefreshIcon, DownloadIcon } from "shivanya-ui";
 import { authenticatedFetch } from "../../lib/authenticated-fetch";
@@ -15,24 +16,32 @@ const label=(value:string)=>labels[value]??value.replaceAll("_"," ");
 
 export function AdsenseReadinessPanel({staff=false}:{staff?:boolean}){
   const [report,setReport]=useState<Report|null>(null);
-  const [busy,setBusy]=useState(false);
+  const [busy,setBusy]=useState(true);
+  const [revision,setRevision]=useState(0);
   const [error,setError]=useState("");
   const [filter,setFilter]=useState("all");
   const [query,setQuery]=useState("");
   const [category,setCategory]=useState("");
   const [tab,setTab]=useState<"posts"|"website"|"policies">("posts");
   const [page,setPage]=useState(0);
-  async function load(){
+  useEffect(()=>{
+    const controller=new AbortController();
+    async function restore(){
+      try{
+        const response=await authenticatedFetch(getPortalApiUrl("seo/adsense-readiness/"),{cache:"no-store",signal:controller.signal});
+        if(!response.ok)throw new Error("Readiness report unavailable ("+response.status+").");
+        const result=await response.json() as Report;
+        if(!Array.isArray(result.posts)||!Array.isArray(result.website_checks))throw new Error("Invalid report.");
+        if(!controller.signal.aborted){setReport(result);setPage(0);}
+      }catch(err){if(!controller.signal.aborted){setReport(null);setError(err instanceof Error?err.message:"Report unavailable.");}}
+      finally{if(!controller.signal.aborted)setBusy(false);}
+    }
+    void restore();
+    return()=>controller.abort();
+  },[revision]);
+  function load(){
     if(busy)return;
-    setBusy(true);setError("");
-    try{
-      const response=await authenticatedFetch(getPortalApiUrl("seo/adsense-readiness/"),{cache:"no-store"});
-      if(!response.ok)throw new Error("Readiness report unavailable ("+response.status+").");
-      const result=await response.json() as Report;
-      if(!Array.isArray(result.posts)||!Array.isArray(result.website_checks))throw new Error("Invalid report.");
-      setReport(result);setPage(0);
-    }catch(err){setReport(null);setError(err instanceof Error?err.message:"Report unavailable.");}
-    finally{setBusy(false);}
+    setBusy(true);setError("");setRevision(value=>value+1);
   }
   function download(){
     if(!report)return;
@@ -44,11 +53,12 @@ export function AdsenseReadinessPanel({staff=false}:{staff?:boolean}){
   const pages=Math.max(1,Math.ceil(rows.length/15)),current=Math.min(page,pages-1);
   const high=report?.posts.filter(row=>row.findings.some(f=>f.priority==="high")).length??0;
   return <div className="seo-dashboard-layout content-audit adsense-readiness">
-    <header className="admin-topbar"><div><span className="admin-eyebrow">{staff?"SHIVANYAMS CONTENT MANAGEMENT":"SHIVANYAMS SEO MANAGEMENT"}</span><h1>AdSense Readiness Audit</h1><p>Publisher policy readiness and editorial evidence.</p></div><div className="admin-top-actions"><Link className="admin-secondary-button" href={staff?"/staff/seo/content-audit":"/admin/seo/content-audit"}><ArrowLeftIcon size={16} decorative/>Content Audit</Link><button type="button" className="admin-primary-button" disabled={busy} onClick={()=>void load()}><RefreshIcon size={16} decorative/>{busy?"Loading…":report?"Refresh report":"Load report"}</button><button type="button" className="admin-secondary-button" disabled={!report||busy} onClick={download}><DownloadIcon size={16}/>Full report JSON</button></div></header>
+    <header className="admin-topbar"><div><span className="admin-eyebrow">{staff?"SHIVANYAMS CONTENT MANAGEMENT":"SHIVANYAMS SEO MANAGEMENT"}</span><h1>AdSense Readiness Audit</h1><p>Publisher policy readiness and editorial evidence.</p></div><div className="admin-top-actions"><Link className="admin-secondary-button" href={staff?"/staff/seo/content-audit":"/admin/seo/content-audit"}><ArrowLeftIcon size={16} decorative/>Content Audit</Link><button type="button" className="admin-primary-button" disabled={busy} onClick={load}><RefreshIcon size={16} decorative/>{busy?"Loading…":report?"Refresh report":"Load report"}</button><button type="button" className="admin-secondary-button" disabled={!report||busy} onClick={download}><DownloadIcon size={16}/>Full report JSON</button></div></header>
     <section className="admin-post-panel audit-panel">
       <div className="admin-panel-heading"><div><h2>Readiness overview</h2><p>Saved content findings, not a Google approval score. No automatic audit.</p></div></div>
       {error&&<p className="admin-error" role="alert">{error}</p>}
-      {!report&&<p className="audit-status">{busy?"Loading saved evidence…":"Load the report to review published posts. Refresh the Content Quality Audit after editorial changes."}</p>}
+      {!report&&busy&&<AdminLoadingSkeleton/>}
+      {!report&&!busy&&<p className="audit-status">Unable to display the report. Retry using Load report. No new catalogue audit is triggered.</p>}
       {report&&<><div className="audit-summary">{[{name:"Total posts",n:report.posts.length,tone:""},{name:"High priority",n:high,tone:"High"},{name:"Review required",n:report.summary.review_required??0,tone:"Review"},{name:"Stale evidence",n:report.summary.stale??0,tone:"Review"},{name:"Not checked",n:report.summary.not_checked??0,tone:"Review"},{name:"Manual review",n:report.summary.manual_review_required??0,tone:""}].map(stat=><div className="audit-stat" data-priority={stat.tone} key={stat.name}><small>{stat.name}</small><strong>{stat.n}</strong></div>)}</div><p className="audit-note">Content audit: {report.checked_at?new Date(report.checked_at).toLocaleString():"Not checked"}. {report.limitations} High priority may overlap other statuses.</p></>}
     </section>
     {report&&<section className="admin-post-panel audit-panel">

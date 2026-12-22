@@ -193,3 +193,77 @@ def duplicate_keys(values):
             for post_id in ids:
                 result[post_id].append(field + ": " + ", ".join(map(str, sorted(ids - {post_id}))))
     return result
+
+# Portal tags are the existing Post.meta_keywords values, not a separate taxonomy.
+GENERIC_TAGS = frozenset(("jobs", "schemes", "guides", "results", "exams", "tools",
+                          "videos", "latest update", "latest updates", "government", "india",
+                          "maharashtra", "information", "online", "news"))
+PLACEHOLDER_TEXT = frozenset(("tbd", "todo", "lorem ipsum", "coming soon", "insert details here",
+                              "add information here", "sample text", "placeholder"))
+
+
+def tag_catalog(records):
+    groups = defaultdict(lambda: {"variants": defaultdict(set), "categories": defaultdict(set), "posts": set()})
+    for post_id, category, tags in records:
+        for raw in tags if isinstance(tags, list) else []:
+            if not isinstance(raw, str) or not normalize(raw):
+                continue
+            key = normalize(raw)
+            group = groups[key]
+            group["variants"][raw].add(post_id)
+            group["categories"][category].add(post_id)
+            group["posts"].add(post_id)
+    return groups
+
+
+def tag_audit(category, tags, title, summary, catalog):
+    values = tags if isinstance(tags, list) else []
+    normalized = set()
+    issues = []
+    for raw in values:
+        if not isinstance(raw, str) or not normalize(raw):
+            issues.append("Invalid or blank tag")
+            continue
+        key = normalize(raw)
+        if key in normalized:
+            issues.append("Duplicate normalized tag: " + raw)
+        normalized.add(key)
+        if len(raw) > 120 or raw != raw.strip():
+            issues.append("Review tag length or whitespace: " + raw[:120])
+    if not normalized:
+        issues.append("Review missing tags")
+    elif normalized <= GENERIC_TAGS:
+        issues.append("Review generic-only tags")
+    if len(values) > 30:
+        issues.append("Review more than 30 tags")
+    for key in sorted(normalized):
+        group = catalog.get(key)
+        if group and len(group["variants"]) > 1:
+            issues.append("Review tag spelling variants: " + " / ".join(sorted(group["variants"])))
+    # Match whole phrases in title/summary; never recommend tags merely by popularity.
+    context = " " + normalize(title + " " + summary) + " "
+    suggestions = []
+    for key, group in catalog.items():
+        if (key in normalized or key in GENERIC_TAGS or len(key) < 4
+                or category not in group["categories"] or (" " + key + " ") not in context):
+            continue
+        preferred = min(group["variants"], key=lambda raw: (-len(group["variants"][raw]), raw.casefold(), raw))
+        suggestions.append((len(key.split()), len(group["categories"][category]), preferred))
+    suggestions.sort(key=lambda item: (-item[0], -item[1], item[2].casefold()))
+    return {"tag_count": len(normalized), "current_tags": " | ".join(str(raw) for raw in values),
+            "tag_issues": " | ".join(dict.fromkeys(issues)),
+            "suggested_existing_tags": " | ".join(item[2] for item in suggestions[:8])}
+
+
+def tag_report(catalog):
+    rows = []
+    for key, group in sorted(catalog.items()):
+        variants = group["variants"]
+        preferred = min(variants, key=lambda raw: (-len(variants[raw]), raw.casefold(), raw))
+        rows.append({"normalized_tag": key, "preferred_existing_label": preferred,
+                     "variants": " | ".join(sorted(variants)), "published_posts": len(group["posts"]),
+                     "categories": " | ".join(sorted(group["categories"])),
+                     "post_ids": ", ".join(map(str, sorted(group["posts"]))),
+                     "review": "Review spelling variants" if len(variants) > 1 else
+                               "Review generic tag" if key in GENERIC_TAGS else ""})
+    return rows

@@ -6,6 +6,7 @@ import { ArrowLeftIcon, RefreshIcon } from "shivanya-ui";
 import { API_URL } from "../../../../components/portal/category/CategoryGrid";
 import { adminFetch } from "../../admin-utils";
 import { StatisticsAccess } from "../../statistics/StatisticsAccess";
+import { ContentAuditEvidence } from "../../../../components/admin/ContentAuditEvidence";
 import "./content-audit.css";
 
 type Priority = "High" | "Review" | "No flags";
@@ -48,21 +49,6 @@ function download(text: string, name: string, type: string) {
   anchor.remove();
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
-function Evidence({row}: {row: PostRow}) {
-  const fields: [string, string | number][] = [
-    ["Word estimates (EN / MR / HI)", [row.words_en, row.words_mr, row.words_hi].join(" / ")],
-    ["Source links / invalid syntax", row.source_links + " / " + row.invalid_links],
-    ["Government-domain candidates", row.government_domain_links], ["Link evidence", row.link_evidence],
-    ["Structured dates / documents", row.structured_dates + " / " + row.structured_documents],
-    ["Repeated passages", row.repeated_passages], ["Related post IDs", row.repeated_with],
-    ["Repeated text examples", row.repeated_examples], ["Duplicate metadata", row.duplicate_metadata],
-    ["Similar posts", row.similar_posts], ["SEO failed checks", row.seo_failed_checks],
-    ["Current tags", row.current_tags], ["Tag issues", row.tag_issues],
-    ["Suggested existing tags", row.suggested_existing_tags], ["Editorial findings", row.issues],
-  ];
-  return <dl className="audit-evidence">{fields.map(([label,value])=><div key={label} data-wide={typeof value==="string"&&value.length>100}><dt><strong>{label}</strong></dt><dd>{typeof value==="string"&&value.includes(" | ")?<ul>{value.split(" | ").map((item,index)=><li key={index}>{item}</li>)}</ul>:value===""?"—":value}</dd></div>)}</dl>;
-}
-
 function ContentAudit() {
   const [report,setReport]=useState<Report|null>(null);
   const [restoring,setRestoring]=useState(true);
@@ -165,7 +151,7 @@ function ContentAudit() {
           <td><input type="checkbox" aria-label={"Select "+row.title} checked={selected.includes(row.post_id)} onChange={e=>toggle(row.post_id,e.target.checked)}/></td>
           <td className="audit-post-name"><Link href={row.public_path}>{row.title}</Link><small>#{row.post_id} · {row.slug}</small></td><td className="audit-category">{row.category}</td><td><span className="audit-priority" data-priority={row.priority}>{row.priority}</span></td><td><div className="audit-score"><strong>{row.seo_score??"—"}</strong><small>{row.seo_coverage}% coverage</small></div></td><td>{row.repeated_passages}</td><td>{row.tag_count}</td>
           <td><div className="audit-row-actions"><button type="button" className="admin-secondary-button" aria-expanded={expanded===row.post_id} onClick={()=>setExpanded(expanded===row.post_id?null:row.post_id)}>{expanded===row.post_id?"Hide":"Details"}</button> <Link className="admin-secondary-button" href={"/admin/edit-post/"+encodeURIComponent(row.category)+"/"+encodeURIComponent(row.slug)}>Edit post</Link></div></td>
-        </tr>{expanded===row.post_id&&<tr><td colSpan={8} className="audit-evidence-cell"><Evidence row={row}/></td></tr>}</Fragment>)}
+        </tr>{expanded===row.post_id&&<tr><td colSpan={8} className="audit-evidence-cell"><ContentAuditEvidence row={row}/></td></tr>}</Fragment>)}
         {!visible.length&&<tr><td colSpan={8} className="audit-empty">No posts match this selection.</td></tr>}</tbody></table></div>
       </>:<>
         <div className="audit-export"><button type="button" className="admin-secondary-button" disabled={!tags.length} onClick={()=>download(csv(tags,tagColumns),"tag-audit-"+report.checked_at.slice(0,10)+".csv","text/csv;charset=utf-8")}>Export tags CSV ({tags.length})</button></div>

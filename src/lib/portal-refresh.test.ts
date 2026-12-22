@@ -7,7 +7,7 @@
  */
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { applyViewCounts, createPortalRefreshCoordinator, createRevisionSnapshotCache, mapWithConcurrency, isCompletePortalPage, compactListingDetail, SCHEME_LISTING_DETAIL_FIELDS_TO_OMIT, reuseUnchangedRows, shouldEmbedPublicPortalData, shouldLoadPublicPortalData, isPortalPreviewRoute } from "./portal-refresh";
+import { applyViewCounts, createPortalRefreshCoordinator, createRevisionSnapshotCache, mapWithConcurrency, isCompletePortalPage, compactListingDetail, SCHEME_LISTING_DETAIL_FIELDS_TO_OMIT, packCatalogue, unpackCatalogue, reuseUnchangedRows, shouldEmbedPublicPortalData, shouldLoadPublicPortalData, isPortalPreviewRoute } from "./portal-refresh";
 
 function deferred() {
   let finish!: () => void;
@@ -256,4 +256,31 @@ test("private previews skip public catalogue loading", () => {
     assert.equal(shouldEmbedPublicPortalData(path), false);
   }
   assert.equal(isPortalPreviewRoute("/staff"), false);
+});
+
+test("packed catalogue round trips multilingual data, nested arrays, missing fields and repeated strings", () => {
+  const data = {
+    items: [
+      { id: "1", title: "मराठी योजना माहिती", summary: "मराठी योजना माहिती", dates: [{ date: "2026-12-22", new_time: null }], count: 0, active: false, missing: undefined },
+      { id: "2", title: "हिंदी योजना जानकारी", summary: "", dates: [], count: 1, active: true },
+    ],
+    videos: [], loading: false, error: "", searchReady: false,
+  };
+  const packed = packCatalogue(data);
+  assert.deepEqual(unpackCatalogue<typeof data>(packed), data);
+  assert.deepEqual(unpackCatalogue(packCatalogue(null)), null);
+  assert.deepEqual(unpackCatalogue(packCatalogue([-1, -2, 0, "$abc", true])), [-1, -2, 0, "$abc", true]);
+});
+
+test("shared catalogue shapes reduce serialized size without dropping rows or fields", () => {
+  const items = Array.from({ length: 164 }, (_, i) => ({
+    id: String(i), title: "Post " + i, title_mr: "महाराष्ट्र शासन योजना",
+    title_hi: "महाराष्ट्र सरकारी योजना", date: "2026-12-22",
+    important_dates: [{ date_type: "application_end", date_format: "single", label_en: "Application deadline", date: "2027-01-01" }],
+    listingOnly: true, views_count: i,
+  }));
+  const data = { items, videos: [], loading: false, error: "" };
+  const packed = packCatalogue(data);
+  assert.deepEqual(unpackCatalogue(packed), data);
+  assert.ok(JSON.stringify(packed).length < JSON.stringify(data).length * 0.8);
 });

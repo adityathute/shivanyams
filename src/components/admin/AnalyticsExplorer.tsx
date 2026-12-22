@@ -6,20 +6,20 @@ import { API_URL } from "../portal/category/CategoryGrid";
 import { authenticatedFetch } from "../../lib/authenticated-fetch";
 import "./AnalyticsExplorer.css";
 
-type Source = "website" | "post" | "visitors" | "network" | "sources" | "classified" | "audience" | "behaviour";
-type Dimension = "page" | "device" | "browser" | "os" | "language" | "category" | "post" | "view_type" | "visitor_type" | "network" | "provider" | "utm_source" | "utm_medium" | "utm_campaign" | "utm_content" | "event_scope" | "traffic_kind" | "agent" | "verification" | "country" | "region" | "city" | "cohorts" | "sessions" | "entry" | "exit" | "retention" | "daily" | "engagement";
+type Source = "website" | "post" | "visitors" | "network" | "sources" | "classified" | "audience" | "behaviour" | "post_engagement";
+type Dimension = "page" | "device" | "browser" | "os" | "language" | "category" | "post" | "view_type" | "visitor_type" | "network" | "provider" | "utm_source" | "utm_medium" | "utm_campaign" | "utm_content" | "event_scope" | "traffic_kind" | "agent" | "verification" | "country" | "region" | "city" | "cohorts" | "sessions" | "entry" | "exit" | "retention" | "daily" | "engagement" | "interaction";
 type Step = { dimension: Dimension; value: string; label: string };
 type Result = { key: string | number; views: number | null; label?: string; unit?: string };
 type Report = { results: Result[]; total_groups: number; next_offset: number | null; end: string; start: string | null; small_groups_suppressed: boolean; geo_available?: boolean | null; definition?: string };
-const labels: Record<Dimension, string> = { page: "Pages", device: "Devices", browser: "Browsers", os: "Operating systems", language: "Languages", category: "Categories", post: "Posts", view_type: "View types", visitor_type: "Visitor types", network: "Masked networks", provider: "Referrer providers", utm_source: "UTM sources", utm_medium: "UTM media", utm_campaign: "Campaigns", utm_content: "Campaign content", event_scope: "Event scopes", traffic_kind: "Traffic classification", agent: "Crawler agents", verification: "Verification", country: "Countries", region: "States / regions", city: "Cities", cohorts: "New and returning", sessions: "Estimated sessions", entry: "Entry pages", exit: "Exit pages", retention: "Retention", daily: "Daily active visitors", engagement: "Measured engagement" };
-const dimensions: Record<Source, Dimension[]> = { website: ["category", "page", "device", "browser", "os", "language"], post: ["category", "post", "device", "language", "view_type"], visitors: ["visitor_type"], network: ["network", "page", "device", "browser", "os", "language"], sources: ["provider", "utm_source", "utm_medium", "utm_campaign", "utm_content", "page", "device", "language"], classified: ["event_scope", "traffic_kind", "agent", "verification", "page"], audience: ["device", "os", "browser", "country", "region", "city", "language", "page"], behaviour: ["cohorts", "sessions", "entry", "exit", "retention", "daily", "engagement"] };
+const labels: Record<Dimension, string> = { page: "Pages", device: "Devices", browser: "Browsers", os: "Operating systems", language: "Languages", category: "Categories", post: "Posts", view_type: "View types", visitor_type: "Visitor types", network: "Masked networks", provider: "Referrer providers", utm_source: "UTM sources", utm_medium: "UTM media", utm_campaign: "Campaigns", utm_content: "Campaign content", event_scope: "Event scopes", traffic_kind: "Traffic classification", agent: "Crawler agents", verification: "Verification", country: "Countries", region: "States / regions", city: "Cities", cohorts: "New and returning", sessions: "Estimated sessions", entry: "Entry pages", exit: "Exit pages", retention: "Retention", daily: "Daily active visitors", engagement: "Measured engagement", interaction: "Post interactions" };
+const dimensions: Record<Source, Dimension[]> = { website: ["category", "page", "device", "browser", "os", "language"], post: ["category", "post", "device", "language", "view_type"], visitors: ["visitor_type"], network: ["network", "page", "device", "browser", "os", "language"], sources: ["provider", "utm_source", "utm_medium", "utm_campaign", "utm_content", "page", "device", "language"], classified: ["event_scope", "traffic_kind", "agent", "verification", "page"], audience: ["device", "os", "browser", "country", "region", "city", "language", "page"], behaviour: ["cohorts", "sessions", "entry", "exit", "retention", "daily", "engagement"], post_engagement: ["interaction", "category", "post"] };
 const periods = [["24h","Last 24 hours"],["7","Last 7 days"],["30","Last 30 days"],["180","Last 6 months"],["365","Last year"],["all","All time"]];
 
 export function AnalyticsExplorer({ staffLevel, initialPeriod = "30", initialSource = "website", initialCutoff = "" }: { staffLevel?: number; initialPeriod?: string; initialSource?: Source; initialCutoff?: string }) {
   const [source, setSource] = useState<Source>(initialSource);
   const [period, setPeriod] = useState(initialPeriod);
   const [trail, setTrail] = useState<Step[]>([]);
-  const [group, setGroup] = useState<Dimension>(initialSource === "behaviour" ? "cohorts" : initialSource === "audience" ? "device" : initialSource === "classified" ? "event_scope" : initialSource === "sources" ? "provider" : initialSource === "network" ? "network" : initialSource === "visitors" ? "visitor_type" : "category");
+  const [group, setGroup] = useState<Dimension>(initialSource === "post_engagement" ? "interaction" : initialSource === "behaviour" ? "cohorts" : initialSource === "audience" ? "device" : initialSource === "classified" ? "event_scope" : initialSource === "sources" ? "provider" : initialSource === "network" ? "network" : initialSource === "visitors" ? "visitor_type" : "category");
   const [offset, setOffset] = useState(0);
   const [cutoff, setCutoff] = useState(initialCutoff);
   const [revision, setRevision] = useState(0);
@@ -27,7 +27,7 @@ export function AnalyticsExplorer({ staffLevel, initialPeriod = "30", initialSou
   const publicKind = source === "classified" && trail.some(step => step.dimension === "traffic_kind" && step.value === "public");
   const classifiedScope = trail.find(step => step.dimension === "event_scope")?.value;
   const available = dimensions[source].filter(d => !(source === "behaviour" && staffLevel !== undefined && d !== "cohorts" && d !== "engagement") && !(staffLevel === 1 && d === "page") && !(staffLevel !== undefined && (d.startsWith("utm_") || d === "city")) && !(source === "classified" && ((staffLevel !== undefined && (d === "agent" || d === "page")) || (publicKind && (d === "agent" || d === "verification")) || (classifiedScope !== "website" && d === "page"))));
-  const remaining = available.filter(d => !trail.some(step => step.dimension === d) && (source !== "network" || trail.length > 0 || d === "network") && (source !== "classified" || (trail.length === 0 ? d === "event_scope" : !trail.some(step => step.dimension === "traffic_kind") ? d === "traffic_kind" : true)));
+  const remaining = available.filter(d => !trail.some(step => step.dimension === d) && (source !== "post_engagement" || trail.length > 0 || d === "interaction") && (source !== "network" || trail.length > 0 || d === "network") && (source !== "classified" || (trail.length === 0 ? d === "event_scope" : !trail.some(step => step.dimension === "traffic_kind") ? d === "traffic_kind" : true)));
   const params = new URLSearchParams({ source, period, group, offset: String(offset), limit: "25" });
   if (cutoff) params.set("as_of", cutoff);
   for (const step of trail) params.set(step.dimension, step.value);
@@ -56,7 +56,7 @@ export function AnalyticsExplorer({ staffLevel, initialPeriod = "30", initialSou
   function reset(nextSource: Source = source) {
     setSource(nextSource);
     setTrail([]);
-    setGroup(nextSource === "behaviour" ? "cohorts" : nextSource === "audience" ? "device" : nextSource === "classified" ? "event_scope" : nextSource === "sources" ? "provider" : nextSource === "network" ? "network" : nextSource === "visitors" ? "visitor_type" : "category");
+    setGroup(nextSource === "post_engagement" ? "interaction" : nextSource === "behaviour" ? "cohorts" : nextSource === "audience" ? "device" : nextSource === "classified" ? "event_scope" : nextSource === "sources" ? "provider" : nextSource === "network" ? "network" : nextSource === "visitors" ? "visitor_type" : "category");
     setOffset(0);
     setCutoff("");
   }
@@ -71,6 +71,7 @@ export function AnalyticsExplorer({ staffLevel, initialPeriod = "30", initialSou
   }
   function canDrill(row: Result) {
     if (source === "behaviour" || row.key === "") return false;
+    if (source === "post_engagement" && group === "interaction") return true;
     if (source === "classified") {
       if (group === "event_scope") return true;
       if (group === "traffic_kind") return row.key !== "public" || (staffLevel === undefined && classifiedScope === "website");
@@ -93,7 +94,7 @@ export function AnalyticsExplorer({ staffLevel, initialPeriod = "30", initialSou
   const detailParams = new URLSearchParams({ period });
   if (report) detailParams.set("as_of", report.end);
   if (detailStep) detailParams.set(source === "website" ? "path" : "post_id", detailStep.value);
-  const canOpenRecords = staffLevel === undefined && source !== "visitors" && source !== "network" && source !== "sources" && source !== "classified" && source !== "audience" && source !== "behaviour" && !!report && (
+  const canOpenRecords = staffLevel === undefined && source !== "visitors" && source !== "network" && source !== "sources" && source !== "classified" && source !== "audience" && source !== "behaviour" && source !== "post_engagement" && !!report && (
     trail.length === 0 || (!!detailStep && trail.every(step => step === detailStep || step.dimension === "category"))
   );
   const max = Math.max(1, ...(report?.results.map(row => row.views ?? 0) ?? []));
@@ -105,7 +106,7 @@ export function AnalyticsExplorer({ staffLevel, initialPeriod = "30", initialSou
         <button type="button" onClick={() => {setCutoff("");setOffset(0);setRevision(v => v+1);}}>Refresh</button>
       </div>
     </header>
-    <div className="analytics-explorer-sources" aria-label="Event source">{(["website","post","visitors","network","sources","classified","audience","behaviour"] as const).filter(value=>(value!=="behaviour"||staffLevel===undefined||staffLevel>=3)&&(value!=="network"||staffLevel===undefined)&&((value!=="sources"&&value!=="classified"&&value!=="audience")||staffLevel===undefined||staffLevel>=2)).map(value => <button type="button" key={value} aria-pressed={source===value} onClick={()=>reset(value)}>{value==="website"?"Website views":value==="post"?"Post views":value==="visitors"?"Unique visitors":value==="network"?"Network analytics":value==="sources"?"Traffic sources":value==="classified"?"Bots & internal traffic":value==="audience"?"Audience & geography":"Visitor behaviour"}</button>)}</div>
+    <div className="analytics-explorer-sources" aria-label="Event source">{(["website","post","visitors","network","sources","classified","audience","behaviour","post_engagement"] as const).filter(value=>(value!=="behaviour"||staffLevel===undefined||staffLevel>=3)&&(value!=="network"||staffLevel===undefined)&&((value!=="sources"&&value!=="classified"&&value!=="audience"&&value!=="post_engagement")||staffLevel===undefined||staffLevel>=2)).map(value => <button type="button" key={value} aria-pressed={source===value} onClick={()=>reset(value)}>{value==="website"?"Website views":value==="post"?"Post views":value==="visitors"?"Unique visitors":value==="network"?"Network analytics":value==="sources"?"Traffic sources":value==="classified"?"Bots & internal traffic":value==="audience"?"Audience & geography":value==="behaviour"?"Visitor behaviour":"Post engagement"}</button>)}</div>
     <nav className="analytics-explorer-trail" aria-label="Explorer breadcrumbs">
       <button type="button" onClick={()=>navigate(0)}>Overview</button>
       {trail.map((step,i)=><span key={step.dimension}> <span aria-hidden="true">›</span> <button type="button" onClick={()=>navigate(i+1)}>{labels[step.dimension]}: {step.label}</button></span>)}
@@ -121,6 +122,6 @@ export function AnalyticsExplorer({ staffLevel, initialPeriod = "30", initialSou
       <button type="button" disabled={!report||offset===0} onClick={()=>{pinWindow();setOffset(Math.max(0,offset-25));}}>Previous</button>
       <button type="button" disabled={report?.next_offset==null} onClick={()=>{if(report?.next_offset!=null){pinWindow();setOffset(report.next_offset);}}}>Next</button>
     </div>
-    <p className="analytics-explorer-note">{source==="behaviour"?(report?.definition??"Recorded behaviour summaries."):source==="audience"?"Approximate local GeoIP geography; at most 2,000 frequent IPs are looked up. Remaining views are Unknown. "+(report?.geo_available===false?"GeoIP database unavailable.":""):source==="classified"?"Recorded tracking events, not all HTTP requests. Website and post counts overlap; range_match indicates an official crawler IP range match.":source==="sources"?"Recorded referrers and campaign tags, not GA4 sessions. No referrer does not prove direct traffic.":source==="network"?"Masked IPv4 /24 and IPv6 /48 networks. Counts represent website views, not unique people.":source==="visitors"?"Resolved browser/account identities, not unique people or total registered accounts.":"Website and post views are separate recorded events, not unique people."} {report?.small_groups_suppressed?"Small staff groups are suppressed.":""}{report?" Cutoff: "+new Date(report.end).toLocaleString("en-IN",{timeZone:"Asia/Kolkata"})+" IST.":""}</p>
+    <p className="analytics-explorer-note">{source==="post_engagement"?(report?.definition??"Post interaction rankings."):source==="behaviour"?(report?.definition??"Recorded behaviour summaries."):source==="audience"?"Approximate local GeoIP geography; at most 2,000 frequent IPs are looked up. Remaining views are Unknown. "+(report?.geo_available===false?"GeoIP database unavailable.":""):source==="classified"?"Recorded tracking events, not all HTTP requests. Website and post counts overlap; range_match indicates an official crawler IP range match.":source==="sources"?"Recorded referrers and campaign tags, not GA4 sessions. No referrer does not prove direct traffic.":source==="network"?"Masked IPv4 /24 and IPv6 /48 networks. Counts represent website views, not unique people.":source==="visitors"?"Resolved browser/account identities, not unique people or total registered accounts.":"Website and post views are separate recorded events, not unique people."} {report?.small_groups_suppressed?"Small staff groups are suppressed.":""}{report?" Cutoff: "+new Date(report.end).toLocaleString("en-IN",{timeZone:"Asia/Kolkata"})+" IST.":""}</p>
   </section>;
 }

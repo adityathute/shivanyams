@@ -6,6 +6,7 @@ from rest_framework.views import APIView
 
 from .analytics_audience import audience_report
 from .analytics_behaviour import behaviour_report
+from .analytics_engagement import engagement_report
 from .analytics_classified import classified_report
 from .analytics_network import network_report
 from .analytics_sources import source_report
@@ -30,6 +31,8 @@ PUBLIC_ROOTS = ("/", "/jobs", "/schemes", "/exams", "/admit-cards",
 def explorer_response(request, *, staff_level=None):
     params = request.query_params
     source = params.get("source", "website")
+    if source == "post_engagement":
+        return engagement_report(request, staff_level=staff_level)
     if source == "behaviour":
         return behaviour_report(request, staff_level=staff_level)
     if source == "audience":

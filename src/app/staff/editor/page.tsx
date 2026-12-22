@@ -53,7 +53,7 @@ function Editor() {
   },[loading,isAuthenticated,user,id,target,key]);
   if(!loading&&!isAuthenticated)return <p>Sign in to access the staff editor.</p>;
   if(result?.key!==key)return <PostEditorSkeleton/>;
-  if(!result.data)return <main className="post-editor-page"><div className="post-editor-shell"><p role="alert">{result.error}</p><Link href={safeDashboardReturn(params.get("back"),true,"/staff/submissions")}>Back to Manage Site / Submissions</Link></div></main>;
+  if(!result.data)return <main className="post-editor-page"><div className="post-editor-shell"><p role="alert">{result.error}</p><Link href={safeDashboardReturn(params.get("back"),true,"/staff/submissions")} className="management-back-button"><span aria-hidden="true">←</span><span className="management-back-full">Back to Manage Site / Submissions</span><span className="management-back-short">Back</span></Link></div></main>;
   return <PostEditor key={key} initialKind={result.data.kind} staffEditor={result.data.config} returnHref={params.get("back")} sidebarStatus={params.get("sidebar_status")??undefined} sidebarPage={Number(params.get("sidebar_page")||1)}/>;
 }
 export default function StaffEditorPage(){return <Suspense fallback={<PostEditorSkeleton/>}><Editor/></Suspense>;}

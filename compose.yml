@@ -32,7 +32,9 @@ services:
         read_only: true
         bind:
           create_host_path: false
-    command: [gunicorn, '--bind', '0.0.0.0:8000', '--workers', '1', '--threads', '2', '--timeout', '60', '--access-logfile', '-', 'config.wsgi:application']
+    # Tune using the Compose --env-file or shell environment after capacity testing.
+    # Defaults preserve the existing deployment; do not increase without checking DB and RAM.
+    command: [gunicorn, '--bind', '0.0.0.0:8000', '--workers', '${PORTAL_GUNICORN_WORKERS:-1}', '--threads', '${PORTAL_GUNICORN_THREADS:-2}', '--timeout', '60', '--access-logfile', '-', 'config.wsgi:application']
     healthcheck:
       test: [CMD, python, '-c', 'import urllib.request; urllib.request.urlopen(urllib.request.Request("http://127.0.0.1:8000/health/", headers={"X-Forwarded-Proto":"https"}), timeout=5).close()']
       interval: 15s

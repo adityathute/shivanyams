@@ -20,6 +20,7 @@ from .achievements import (
     AchievementSettings,
 )
 from .activity_tracking import TrackPortalActivity
+from .analytics_explorer import AdminAnalyticsExplorer, StaffAnalyticsExplorer
 from .admin_content_audit import (AdminContentAudit, ContentAuditScores, ContentDocumentAudit, ContentItemAudit, PublishedContentAuditDetail, StaffContentAudit)
 from .admin_notification_counts import AdminNotificationCounts, StaffNotificationCounts
 from .geoip_language import VisitorLanguage
@@ -241,6 +242,8 @@ urlpatterns = [
     path("seo/content-audit/item/<str:kind>/<int:item_id>/", ContentItemAudit.as_view(), name="content-item-audit"),
     path("staff/seo/content-audit/", StaffContentAudit.as_view(), name="staff-content-audit"),
     path("admin/statistics/records/", AdminStatisticsRecords.as_view(), name="admin-statistics-records"),
+    path("admin/statistics/explorer/", AdminAnalyticsExplorer.as_view(), name="admin-analytics-explorer"),
+    path("staff/website-statistics/explorer/", StaffAnalyticsExplorer.as_view(), name="staff-analytics-explorer"),
     path("admin/statistics/auth-accounts/", AdminAuthAccountRecords.as_view(), name="admin-statistics-auth-accounts"),
     path("admin/post-listing/", AdminPostListing.as_view(), name="admin-post-listing"),
     path("admin/preview-posts/", AdminPreviewPosts.as_view(), name="admin-preview-posts"),

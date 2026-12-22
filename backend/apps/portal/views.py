@@ -2543,7 +2543,26 @@ class TrackWebsiteView(APIView):
                     identity_key=account_key(str(request.user.id)), path=safe_path,
                 )
             return Response({"tracked": False})
-        if route in ("/api", "/staff") or route.startswith(("/api/", "/staff/")):
+        if route == "/staff" or route.startswith("/staff/"):
+            # The same verified access gate used by the staff workspace.
+            from .staff_dashboard import current_staff
+
+            if current_staff(request) is not None:
+                section = route.split("/")[2:3]
+                allowed = {
+                    "add-post", "edit-post", "submissions", "preview", "statistics",
+                    "website-statistics", "achievements", "contact", "tags",
+                    "comments", "questions", "reports", "seo", "content-hub",
+                }
+                safe_path = "/staff"
+                if section:
+                    safe_path += "/" + (section[0] if section[0] in allowed else "other")
+                ExcludedTrafficEvent.objects.create(
+                    kind="staff", source="custom_staff",
+                    identity_key=account_key(str(request.user.id)), path=safe_path,
+                )
+            return Response({"tracked": False})
+        if route == "/api" or route.startswith("/api/"):
             return Response({"tracked": False})
         skipped = skip_non_public_tracking(request, "website", path=path)
         if skipped is not None:

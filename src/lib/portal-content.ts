@@ -140,6 +140,7 @@ export function mapPost(post: ApiPost, type: ItemType, includeSearchIndex = true
       post.category?.name_hi ||
       "",
     updated_date: getDate(post.updated_at),
+    editorial_attribution: post.editorial_attribution,
     created_at: post.created_at || "",
     published_at: post.published_at || "",
     updated_at: post.updated_at || "",

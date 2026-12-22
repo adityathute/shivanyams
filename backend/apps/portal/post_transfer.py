@@ -617,12 +617,12 @@ class PostTransferBulkExport(APIView):
         posts = list(Post.objects.filter(pk__in=ids, category__slug__in=CATEGORIES).select_related("category").order_by("pk"))
         if len(posts) != len(ids):
             raise ValidationError({"detail": "Some selected posts no longer exist."})
+        from .export_reports import ExportReports, REPORT_INSTRUCTIONS, report_entries
         if len(posts) == 1:
             post = posts[0]
             response = Response(export_post_payload(post, reports=ExportReports()))
             response["Cache-Control"] = "private, no-store"
             return response
-        from .export_reports import ExportReports, report_entries, REPORT_INSTRUCTIONS
         reports = ExportReports()
         documents = []
         output = BytesIO()

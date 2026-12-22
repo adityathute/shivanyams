@@ -41,7 +41,8 @@ class PostExportManagerTests(APITestCase):
     def documents(self, response):
         self.assertEqual(response.status_code, 200, getattr(response, "data", None))
         with ZipFile(BytesIO(response.content)) as archive:
-            return [json.loads(archive.read(name)) for name in archive.namelist()]
+            return [json.loads(archive.read(name)) for name in archive.namelist()
+                    if name.endswith(".json") and not name.startswith("reports/")]
 
     def test_staff_published_and_owned_are_category_scoped(self):
         PostVersion.objects.create(post=self.other, version_number=101, is_published=False,
@@ -114,6 +115,8 @@ class PostExportManagerTests(APITestCase):
         self.assertEqual(row["name"], f"jobs/{self.other.pk}-public.json")
         self.assertEqual(row["document"]["post"]["title_en"], "Public")
         legacy = self.documents(self.part(self.plan().data["token"]))[0]
+        for document in (row["document"], legacy):
+            self.assertTrue(document["_reports"]["seo"].pop("checked_at"))
         self.assertEqual(row["document"], legacy)
         with patch("apps.portal.post_export_manager.MAX_BROWSER_BATCH_BYTES", 1):
             self.assertEqual(self.client.post(endpoint, request, format="json").status_code, 400)

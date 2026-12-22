@@ -18,7 +18,7 @@ import { RevisionConflict, type Conflict } from "./RevisionConflict";
 import { safeDashboardReturn, previewHref } from "../../lib/preview-navigation";
 
 const types: Record<CategorySlug, ItemType> = { jobs:"job",schemes:"scheme",exams:"examination","admit-cards":"admit",results:"result",guides:"guide",videos:"video",tools:"tool" };
-type PreviewActions = {can_edit?: boolean; can_submit?: boolean; can_approve?: boolean; can_approve_publish?: boolean; can_publish?: boolean; can_rebase?: boolean; revision?: number};
+type PreviewActions = {can_export?: boolean; can_edit?: boolean; can_submit?: boolean; can_approve?: boolean; can_approve_publish?: boolean; can_publish?: boolean; can_rebase?: boolean; revision?: number};
 type PreviewResult = {key:string;auditDocument?:ApiPost;category?:CategorySlug;item?:Item;status?:string;actions?:PreviewActions;error?:string;version?:string;liveVersion?:string|null;historical?:boolean;conflict?:Conflict|null;adminPending?:boolean;pendingAdminId?:number|null};
 
 export function SubmissionPreview({kind,id,admin=false}:{kind:string;id:string;admin?:boolean}) {
@@ -56,6 +56,20 @@ export function SubmissionPreview({kind,id,admin=false}:{kind:string;id:string;a
     void load(); return () => controller.abort();
   },[loading,permitted,kind,id,key,router,admin,dashboard,endpoint,eventId]);
   const current = result?.key === key ? result : null;
+  async function downloadPost() {
+    if(admin||kind!=="post"||busy||!current?.actions?.can_export)return;
+    setBusy(true);setActionError("");
+    try{
+      const response=await adminFetch(API_URL+"/staff/posts/export/",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({ids:[Number(id)]}),cache:"no-store"});
+      if(!response.ok)throw new Error("Unable to export post ("+response.status+").");
+      const result=await response.json();
+      if(!Array.isArray(result.documents)||result.documents.length!==1)throw new Error("Invalid export response.");
+      const url=URL.createObjectURL(new Blob([JSON.stringify(result.documents[0],null,2)],{type:"application/json"}));
+      const anchor=document.createElement("a");anchor.href=url;anchor.download=String(result.documents[0]?.post?.slug||"post-"+id)+".json";anchor.click();
+      window.setTimeout(()=>URL.revokeObjectURL(url),1000);
+    }catch(error){setActionError(error instanceof Error?error.message:"Export failed.");}
+    finally{setBusy(false);}
+  }
   async function act(action:"submit"|"approve"|"publish"|"approve_publish") {
     if (busy || current?.actions?.revision === undefined) return;
     setConfirmation(null);
@@ -101,6 +115,7 @@ export function SubmissionPreview({kind,id,admin=false}:{kind:string;id:string;a
         {actions.can_approve_publish && <button className="portal-preview-button primary" type="button" disabled={busy} onClick={()=>setConfirmation("approve_publish")}>Approve &amp; Publish</button>}
         {actions.can_publish && <button className="portal-preview-button primary" type="button" disabled={busy} onClick={()=>setConfirmation("publish")}>Publish</button>}
       </> : <>
+        {kind==="post"&&actions.can_export&&<button className="portal-preview-button" type="button" disabled={busy} onClick={()=>void downloadPost()}>Download JSON</button>}
         {actions.can_edit && <Link className="portal-preview-button" href={previewHref(editHref,back,searchParams.get("sidebar_status")??undefined,Number(searchParams.get("sidebar_page")||1))}>{current.status === "pending_review" ? "Withdraw & Edit" : "Edit Post"}</Link>}
         {actions.can_submit && <button className="portal-preview-button primary" type="button" disabled={busy} onClick={()=>setConfirmation("submit")}>Submit for Review</button>}
       </>}

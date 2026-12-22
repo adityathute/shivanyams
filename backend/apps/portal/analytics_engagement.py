@@ -70,10 +70,17 @@ def engagement_report(request, *, staff_level=None):
             counts[name] = events.count()
         else:
             field = "post__category__slug" if group == "category" else "post_id"
-            counts.update(dict(events.order_by().values_list(field).annotate(total=Count("pk"))))
-    ranked = sorted(((key, count) for key, count in counts.items()
-                     if staff_level is None or count >= 5), key=lambda item: (-item[1], item[0]))
-    rows = [{"key": key, "views": count} for key, count in ranked[offset:offset + limit]]
+            ranked = events.order_by().values(field).annotate(total=Count("pk"))
+            if staff_level is not None:
+                ranked = ranked.filter(total__gte=5)
+            ranked = ranked.order_by("-total", field)
+            total = ranked.count()
+            rows = [{"key": row[field], "views": row["total"]} for row in ranked[offset:offset + limit]]
+    if group == "interaction":
+        ranked = sorted(((key, count) for key, count in counts.items()
+                         if staff_level is None or count >= 5), key=lambda item: (-item[1], item[0]))
+        total = len(ranked)
+        rows = [{"key": key, "views": count} for key, count in ranked[offset:offset + limit]]
     if group == "interaction":
         for row in rows:
             row["label"] = METRICS[row["key"]][0]
@@ -83,8 +90,8 @@ def engagement_report(request, *, staff_level=None):
             row["label"] = titles.get(row["key"]) or str(row["key"])
     response = Response({
         "source": "post_engagement", "group": group, "period": period, "start": lower, "end": upper,
-        "offset": offset, "limit": limit, "total_groups": len(ranked),
-        "next_offset": offset + limit if offset + limit < len(ranked) else None,
+        "offset": offset, "limit": limit, "total_groups": total,
+        "next_offset": offset + limit if offset + limit < total else None,
         "results": rows, "small_groups_suppressed": staff_level is not None,
         "definition": "Post-level retained interactions created in the period. Reactions and saves can change. Comment counts include approved comments only; reports and likes are post-level, not comment reactions. Views include recorded quick-use events.",
     })

@@ -103,14 +103,14 @@
 .content-audit .audit-score small { color: var(--audit-muted); font-size: 10px; white-space: nowrap; }
 .content-audit .audit-row-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .content-audit .audit-row-actions .admin-secondary-button { min-height: 30px; padding: 5px 8px; font-size: 11px; }
-.content-audit .audit-table .audit-evidence-cell { padding: 12px; background: var(--audit-soft); }
-.content-audit .audit-evidence { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px; margin: 0; }
-.content-audit .audit-evidence > div { min-width: 0; padding: 10px; border: 1px solid var(--audit-border); border-radius: 7px; background: var(--audit-surface); }
-.content-audit .audit-evidence > div[data-wide="true"] { grid-column: 1 / -1; }
-.content-audit .audit-evidence dt { color: var(--audit-muted); font-size: 11px; margin-bottom: 5px; }
-.content-audit .audit-evidence dd { color: var(--audit-text); font-size: 12px; line-height: 1.6; margin: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
-.content-audit .audit-evidence dd ul { margin: 0; padding-inline-start: 16px; }
-.content-audit .audit-evidence dd li + li { margin-top: 4px; }
+.content-audit .audit-post-table td.audit-evidence-cell {
+  width: auto; padding: 12px; text-align: left; background: var(--audit-soft);
+}
+@media (max-width: 700px) {
+  .content-audit .audit-evidence-cell > .content-audit-evidence {
+    width: min(100%,calc(100vw - 76px)); min-width: 0;
+  }
+}
 .content-audit .audit-tag-table { min-width: 680px; }
 .content-audit .audit-tag-table th:nth-child(3) { width: 110px; }
 .content-audit .audit-tag-table details summary { cursor: pointer; color: var(--audit-accent); font-weight: 650; }

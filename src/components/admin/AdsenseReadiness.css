@@ -1,0 +1,24 @@
+/* Shared Admin and Staff readiness workspace. */
+.adsense-readiness .audit-summary{grid-template-columns:repeat(6,minmax(0,1fr))}
+.adsense-readiness .readiness-rows,.adsense-readiness .readiness-policy-grid{display:grid;gap:8px;min-width:0}
+.adsense-readiness .readiness-policy-grid{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+.adsense-readiness .readiness-row{min-width:0;border:1px solid var(--audit-border);border-radius:9px;background:var(--audit-surface);overflow-wrap:anywhere}
+.adsense-readiness .readiness-row summary{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px;cursor:pointer;font-size:13px;list-style:none}
+.adsense-readiness .readiness-row summary::-webkit-details-marker{display:none}
+.adsense-readiness .readiness-row summary::after{content:"+";color:var(--audit-muted);font-size:18px;flex:none}
+.adsense-readiness .readiness-row[open] summary::after{content:"−"}
+.adsense-readiness .readiness-row summary:hover{background:var(--audit-soft);border-radius:9px}
+.adsense-readiness .readiness-row summary>span:first-child{flex:1;min-width:0}
+.adsense-readiness .readiness-row small{display:block;color:var(--audit-muted);font-size:11px;margin-top:3px}
+.adsense-readiness .readiness-row-meta{text-align:right;flex:none}
+.adsense-readiness .readiness-evidence{padding:12px;border-top:1px solid var(--audit-border);font-size:13px;line-height:1.6}
+.adsense-readiness .readiness-evidence ul{margin:0 0 8px;padding-left:20px}
+.adsense-readiness .readiness-evidence p{margin:0}
+.adsense-readiness .readiness-evidence strong{color:var(--audit-tone,var(--audit-text))}
+.adsense-readiness .readiness-check{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--audit-border)}
+.adsense-readiness .readiness-check:last-child{border:0}
+.adsense-readiness .readiness-check small{flex:none}
+.adsense-readiness .readiness-policy-link{display:flex;justify-content:space-between;align-items:center;padding:12px;border:1px solid var(--audit-border);border-radius:8px;color:var(--audit-accent);text-transform:capitalize;text-decoration:none;font-size:13px}
+.adsense-readiness .readiness-policy-link:hover{background:var(--audit-soft)}
+@media(max-width:1100px){.adsense-readiness .audit-summary{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:650px){.adsense-readiness .audit-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.adsense-readiness .audit-summary>:last-child{grid-column:auto}.adsense-readiness .readiness-policy-grid{grid-template-columns:1fr}.adsense-readiness .audit-tabs{flex-wrap:wrap}.adsense-readiness .admin-topbar>.admin-top-actions>:last-child{grid-column:1/-1}.adsense-readiness .readiness-row summary{gap:8px;padding:10px}.adsense-readiness .readiness-row-meta{max-width:40%}.adsense-readiness .readiness-row-meta .audit-priority{white-space:normal}}

@@ -4,6 +4,7 @@ from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from .analytics_classified import classified_report
 from .analytics_network import network_report
 from .analytics_sources import source_report
 from .models import Post, PostView, WebsiteView
@@ -27,6 +28,8 @@ PUBLIC_ROOTS = ("/", "/jobs", "/schemes", "/exams", "/admit-cards",
 def explorer_response(request, *, staff_level=None):
     params = request.query_params
     source = params.get("source", "website")
+    if source == "classified":
+        return classified_report(request, staff_level=staff_level)
     if source == "sources":
         return source_report(request, staff_level=staff_level)
     if source == "network":

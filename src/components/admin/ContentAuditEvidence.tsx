@@ -3,6 +3,7 @@ import { auditCorrection, auditEditLink, type AuditTarget } from "./content-audi
 import "./ContentAuditEvidence.css";
 
 export type ContentAuditEvidenceRow = {
+  audit_score?: number | null;
   seo_review_checks?: string; seo_unverified_checks?: string; seo_score?: number | null; seo_coverage?: number;
   issues: string; words_en: number; words_mr: number; words_hi: number;
   source_links: number; invalid_links: number; government_domain_links?: number;
@@ -26,6 +27,7 @@ export function ContentAuditEvidence({row,comparison=true,onCorrect,editHref}:{r
   const issues=items(row.issues), seo=items(row.seo_failed_checks), reviews=items(row.seo_review_checks??""), unverified=items(row.seo_unverified_checks??"");
   const actionProps={onCorrect,editHref};
   const metrics=[
+    ...(typeof row.audit_score==="number"?[["Audit score",row.audit_score+" / 100"]]:[]),
     ["Words · EN / MR / HI", [row.words_en,row.words_mr,row.words_hi].join(" / ")],
     ["Source links", row.source_links], ["Invalid link syntax",row.invalid_links],
     ["Government domains",row.government_domain_links??"—"],
@@ -37,6 +39,7 @@ export function ContentAuditEvidence({row,comparison=true,onCorrect,editHref}:{r
     ...(comparison?[["Related post IDs",row.repeated_with],["Repeated text examples",row.repeated_examples],["Duplicate metadata",row.duplicate_metadata],["Similar posts",row.similar_posts]]:[]),
   ].filter(([,value])=>Boolean(value));
   return <div className="content-audit-evidence">
+    {typeof row.audit_score==="number"&&<p className="cae-muted">Internal advisory score: 5 points deducted per distinct finding; High priority capped at 59, Review at 95. A score of 100 means no automated flags, not verified facts or Google approval.</p>}
     <dl className="cae-metrics">{metrics.map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
     <div className="cae-findings">
       <section className="cae-card"><h4>Editorial findings <span>{issues.length}</span></h4>{issues.length?<Corrections findings={issues} {...actionProps}/>:<p className="cae-muted">No editorial flags reported.</p>}</section>

@@ -317,6 +317,10 @@ function omitNullishDetailProperties<T>(value: T): T {
 
 type PublicPortalSnapshot = { data: PortalData; complete: boolean };
 const publicSnapshotCache = createRevisionSnapshotCache<PublicPortalSnapshot>(15_000);
+// Share concurrent anonymous SSR reads, but never retain a completed revision
+// check or unversioned fallback: the next request must see publication changes.
+const publicRevisionInFlight = createRevisionSnapshotCache<Awaited<ReturnType<typeof fetchPublicRevision>>>(0);
+const publicFallbackInFlight = createRevisionSnapshotCache<PublicPortalSnapshot>(0);
 
 async function fetchPublicRevision(apiBase: string): Promise<{ revision: string; view_counts: Record<string, number> } | null> {
   try {
@@ -450,12 +454,12 @@ export async function getPublicPortalData(): Promise<PortalData | null> {
 
   // Read the revision before the lists. A concurrent publication is detected
   // by the next revision request; never label old data with a newer revision.
-  const version = await fetchPublicRevision(apiBase);
+  const version = await publicRevisionInFlight(apiBase, () => fetchPublicRevision(apiBase), () => false);
   const load = () => loadPublicPortalSnapshot(enabledKinds);
   const snapshot = version
     ? await publicSnapshotCache(JSON.stringify([apiBase, enabledKinds.map(({ kind }) => kind), version.revision]),
       load, (value) => !value.data.failedTypes?.length)
-    : await load();
+    : await publicFallbackInFlight(JSON.stringify([apiBase, enabledKinds.map(({ kind }) => kind)]), load, () => false);
 
   if (!version) return snapshot.data;
   return {

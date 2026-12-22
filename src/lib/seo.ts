@@ -191,7 +191,7 @@ const fetchPublicPost = cache(async (kind: ContentKind, slug: string): Promise<A
     const url = `${apiBase.replace(/\/+$/, "")}/content/${kind}/${encodeURIComponent(slug)}/`;
     // Published post details must reflect linked content changes on the next request.
     // React cache still deduplicates metadata and page reads within a request.
-    const response = await fetch(url, { cache: "no-store" });
+    const response = await fetch(url, { cache: "no-store", credentials: "omit", signal: AbortSignal.timeout(15000) });
     if (response.status === 404) return null;
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     const post = await response.json() as ApiPost;
@@ -514,9 +514,10 @@ export async function getPostPageMetadata(
   }
 
   const post = await fetchPublicPost(kind, slug);
+  if (post === undefined) throw new Error("Public post API unavailable");
   if (!post?.slug) {
     return {
-      title: post === null ? "Content not found" : kind === "tools" ? capitalizeTitleWords(slug.replace(/-/g, " ")) : slug.replace(/-/g, " ").replace(/^./u, char => char.toUpperCase()),
+      title: "Content not found",
       robots: { index: false, follow: false },
       alternates: { canonical: path },
     };

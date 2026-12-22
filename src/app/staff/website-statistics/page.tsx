@@ -54,10 +54,11 @@ function WebsiteStatistics() {
   const current = result?.key === key ? result : null;
   const report = current?.report;
   const [section,setSection]=useState("Overview");
+  const [explorerSource,setExplorerSource]=useState<"website"|"visitors">("website");
   const navigationReport = report ?? result?.report;
   const extended=(navigationReport?.statistics_level??0)>=2;
   const advanced=(report?.statistics_level??0)>=3?report?.advanced:undefined;
-  const tabs = ["Overview","Explorer","Traffic","Content","Audience","Engagement",...((navigationReport?.statistics_level??0)>=3?["Behaviour","Retention","Usage","Data Quality"]:[])];
+  const tabs = ["Overview","Explorer",...((navigationReport?.statistics_level??0)>=2?["Traffic","Content","Audience","Engagement"]:[]),...((navigationReport?.statistics_level??0)>=3?["Behaviour","Retention","Usage","Data Quality"]:[])];
   const activeSection = tabs.includes(section) ? section : "Overview";
   const show = (name:string) => activeSection !== "Explorer" && (!extended || activeSection === name);
   return <main className="admin-page statistics-workspace staff-website-statistics"><div className="admin-shell statistics-dashboard">
@@ -65,9 +66,9 @@ function WebsiteStatistics() {
     <div className="statistics-period-status" role="status"><span>Reporting period · {report?(report.start?staffDate(report.start)+" – ":"All history through ")+staffDate(report.end)+" IST":"India Standard Time"}</span><small>{!current?"Updating…":report?"Calendar periods · IST · Public traffic only":""}</small></div>
     {navigationReport&&<nav className="statistics-nav" aria-label="Statistics sections">{tabs.map(name=><a key={name} href={"#stats-"+name.toLowerCase().replaceAll(" ","-")} aria-current={activeSection===name?"page":undefined} onClick={event=>{event.preventDefault();setSection(name);}}>{name}</a>)}</nav>}
     {!current?<AdminLoadingSkeleton/>:current.error?<div className="statistics-error" role="alert">{current.error}<button type="button" className="admin-secondary-button" onClick={()=>refresh(value=>value+1)}>Retry</button></div>:report&&<div className="statistics-stack">
-      {activeSection==="Explorer"&&<AnalyticsExplorer key={report.statistics_level} staffLevel={report.statistics_level??1}/>}
+      {activeSection==="Explorer"&&<AnalyticsExplorer key={period+":"+report.statistics_level+":"+explorerSource} staffLevel={report.statistics_level??1} initialPeriod={period} initialCutoff={report.end} initialSource={explorerSource}/>}
       {show("Overview")&&<><h2 id="stats-overview">Main Statistics</h2><StatisticsCardGrid className="statistics-metric-grid" label="Website totals">
-        {[["Recorded website views",report.views,"Selected reporting period"],["Recorded visitor identities",report.visitor_identities,"Resolved browser/account identities, not people"],["Currently published posts",report.published_posts,"Current public content"]].map(([label,value,note])=><article key={label} className={"statistics-metric statistics-metric-"+(label==="Currently published posts"?"posts":label==="Recorded visitor identities"?"users":"website")}><div className="statistics-metric-body"><span className="statistics-card-label">{label}</span><strong className="statistics-card-value">{value.toLocaleString("en-IN")}</strong><small className="statistics-card-note">{note}</small></div></article>)}
+        {[["Recorded website views",report.views,"Selected reporting period"],["Recorded visitor identities",report.visitor_identities,"Resolved browser/account identities, not people"],["Currently published posts",report.published_posts,"Current public content"]].map(([label,value,note])=><article key={label} className={"statistics-metric statistics-metric-"+(label==="Currently published posts"?"posts":label==="Recorded visitor identities"?"users":"website")}><div className="statistics-metric-body"><span className="statistics-card-label">{label}</span><strong className="statistics-card-value">{value.toLocaleString("en-IN")}</strong><small className="statistics-card-note">{note}</small>{label!=="Currently published posts"&&<button type="button" className="admin-secondary-button" onClick={()=>{setExplorerSource(label==="Recorded visitor identities"?"visitors":"website");setSection("Explorer");}}>Explore details →</button>}</div></article>)}
       </StatisticsCardGrid></>}
       {show("Traffic")&&<div id="stats-traffic"><TrafficHistory key={period} report={report}/></div>}
       {(report.statistics_level??0)>=2&&report.standard&&<StandardAnalytics report={report} data={report.standard} section={activeSection}/>}

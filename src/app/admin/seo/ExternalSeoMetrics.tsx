@@ -5,8 +5,11 @@ import { AlertCircleIcon, ChevronDownIcon, ChevronUpIcon, RefreshIcon } from "sh
 import { API_URL } from "../../../components/portal/category/CategoryGrid";
 import { adminFetch } from "../admin-utils";
 
-type Service = "search-console" | "inspection" | "crux" | "pagespeed" | "pagespeed-desktop";
+type Service = "search-pages" | "search-console" | "inspection" | "crux" | "pagespeed" | "pagespeed-desktop";
+type PageMetrics = {clicks:number;impressions:number;ctr:number;position:number};
+type PageRow = {url:string;current:PageMetrics|null;previous:PageMetrics|null};
 type Payload = {
+  rows?: PageRow[]; previous_start?:string; previous_end?:string; limit_reached?:boolean; row_limit?:number;
   available: boolean; retrieved_at?: string; property?: string;
   start?: string; end?: string; origin?: string; url?: string;
   period?: {firstDate?: {year:number; month:number; day:number}; lastDate?: {year:number; month:number; day:number}};
@@ -46,6 +49,42 @@ function Report({service,value,previous}:{service:Service;value:Payload;previous
   if(service==="inspection"){const result=value.result??{};return <><strong className="seo-index-verdict" data-pass={result.verdict==="PASS"}>{result.coverageState||"Index status unavailable"}</strong><dl><div><dt>Indexing</dt><dd>{result.indexingState==="INDEXING_ALLOWED"?"Allowed":result.indexingState||"Unknown"}</dd></div><div><dt>Robots.txt</dt><dd>{result.robotsTxtState||"Unknown"}</dd></div><div><dt>Canonical</dt><dd>{result.googleCanonical&&result.userCanonical?result.googleCanonical===result.userCanonical?"Matching":"Different":"Unknown"}</dd></div><div><dt>Last crawl</dt><dd>{dateTime(result.lastCrawlTime)}</dd></div></dl><details className="seo-audit-disclosure"><summary><span>Technical details</span><span className="seo-disclosure-icons" aria-hidden="true"><ChevronDownIcon size={14} className="seo-disclosure-down"/><ChevronUpIcon size={14} className="seo-disclosure-up"/></span></summary><dl>{Object.entries(result).map(([key,val])=><div key={key}><dt>{key}</dt><dd>{val||"Not available"}</dd></div>)}</dl></details></>;}
   if(service==="crux")return <><div className="seo-metric-tiles"><Metric label="LCP" value={m?.lcp_ms} previous={p?.lcp_ms} suffix=" ms"/><Metric label="INP" value={m?.inp_ms} previous={p?.inp_ms} suffix=" ms"/><Metric label="CLS" value={m?.cls} previous={p?.cls}/><Metric label="TTFB" value={m?.ttfb_ms} previous={p?.ttfb_ms} suffix=" ms"/></div></>;
   return <><div className="seo-lighthouse-scores">{(["performance","accessibility","seo"] as const).map(key=><Score key={key} label={key==="seo"?"SEO":key[0].toUpperCase()+key.slice(1)} value={value.scores?.[key]} previous={previous?.scores?.[key]}/>)}</div><div className="seo-metric-tiles"><Metric label="Lab LCP" value={m?.lcp_ms==null?null:m.lcp_ms/1000} previous={p?.lcp_ms==null?null:p.lcp_ms/1000} suffix=" s"/><Metric label="Lab CLS" value={m?.cls} previous={p?.cls}/><Metric label="Total blocking time" value={m?.tbt_ms} previous={p?.tbt_ms} suffix=" ms"/><Metric label="Speed index" value={m?.speed_index_ms==null?null:m.speed_index_ms/1000} previous={p?.speed_index_ms==null?null:p.speed_index_ms/1000} suffix=" s"/></div></>;
+}
+function SearchPageReport({state,busy,error,refresh}:{state?:Measurement;busy:boolean;error?:string;refresh:()=>void}){
+  const [query,setQuery]=useState("");
+  const [sort,setSort]=useState<"clicks"|"impressions"|"position">("clicks");
+  const [page,setPage]=useState(0);
+  const report=state?.report;
+  const rows=(report?.rows??[]).filter(row=>row.url.toLowerCase().includes(query.trim().toLowerCase())).sort((a,b)=>{
+    const x=a.current?.[sort],y=b.current?.[sort];
+    if(x==null)return y==null?a.url.localeCompare(b.url):1;
+    if(y==null)return -1;
+    return (sort==="position"?x-y:y-x)||a.url.localeCompare(b.url);
+  });
+  const totalPages=Math.max(1,Math.ceil(rows.length/15));
+  const currentPage=Math.min(page,totalPages-1);
+  return <article className="admin-post-panel seo-website-panel">
+    <div className="admin-panel-heading"><div><h2>Google page rankings</h2><p>Finalized web-search metrics by canonical URL · manual refresh</p></div><button type="button" className="admin-secondary-button" disabled={busy||!state?.configured} onClick={refresh}><RefreshIcon size={15} decorative/>{busy?"Refreshing…":"Refresh rankings"}</button></div>
+    {error&&<p role="alert" className="admin-error">{error} {report?"Saved report retained.":""}</p>}
+    {state?.reason&&<p className="seo-metric-unavailable">{state.reason}</p>}
+    {!report&&<p role="status">{busy?"Collecting page rankings…":"No saved page ranking report yet."}</p>}
+    {report&&<>
+      <p>{report.start} – {report.end} vs {report.previous_start} – {report.previous_end} · Pacific time · Retrieved {dateTime(report.retrieved_at)}</p>
+      <div className="admin-top-actions">
+        <input aria-label="Search page URLs" placeholder="Search post URL or slug" value={query} onChange={event=>{setQuery(event.target.value);setPage(0);}}/>
+        <select aria-label="Sort page rankings" value={sort} onChange={event=>{setSort(event.target.value as typeof sort);setPage(0);}}><option value="clicks">Most clicks</option><option value="impressions">Most impressions</option><option value="position">Best average position</option></select>
+      </div>
+      <div className="statistics-table-scroll" role="region" aria-label="Google page rankings" tabIndex={0}><table className="statistics-table"><thead><tr><th scope="col">Page URL</th><th scope="col">Clicks</th><th scope="col">Impressions</th><th scope="col">CTR</th><th scope="col">Avg. position</th><th scope="col">Position change</th></tr></thead><tbody>
+      {rows.slice(currentPage*15,currentPage*15+15).map(row=>{
+        const delta=row.current&&row.previous?row.previous.position-row.current.position:null;
+        return <tr key={row.url}><td style={{overflowWrap:"anywhere"}}>{row.url}</td><td>{display(row.current?.clicks)}</td><td>{display(row.current?.impressions)}</td><td>{display(row.current?row.current.ctr*100:null,"%")}</td><td>{display(row.current?.position)}</td><td>{delta==null?"—":delta>0?display(delta)+" better":delta<0?display(-delta)+" worse":"Unchanged"}</td></tr>;
+      })}
+      {!rows.length&&<tr><td colSpan={6}>No returned page rows match this filter.</td></tr>}
+      </tbody></table></div>
+      <div className="admin-top-actions"><button type="button" className="admin-secondary-button" disabled={currentPage===0} onClick={()=>setPage(currentPage-1)}>Previous</button><small>{rows.length} URLs · {currentPage+1}/{totalPages}</small><button type="button" className="admin-secondary-button" disabled={currentPage+1>=totalPages} onClick={()=>setPage(currentPage+1)}>Next</button></div>
+      <p className="seo-metric-limitations">A dash means no returned measurement, not rank zero. Average position is not a live rank. Google may omit rows; at most {report.row_limit??1000} per period are requested.{report.limit_reached?" Row limit reached; report is incomplete.":""} Lower position is better. Page totals may differ from property totals.</p>
+    </>}
+  </article>;
 }
 export function ExternalSeoMetrics(){
   const [data,setData]=useState<Partial<Record<Service,Measurement>>>({});
@@ -99,6 +138,7 @@ export function ExternalSeoMetrics(){
         {state&&<footer className="seo-metric-footer"><small>{value?"Last retrieved: "+dateTime(value.retrieved_at):"Last attempt: "+dateTime(state.attempted_at)}</small>{state.next_refresh&&<small>Next eligible refresh: {dateTime(state.next_refresh)}</small>}<small>{value?"Persistent saved report · ":""}{busy[service.id]?"Refreshing":state.due?"Refresh due":"Daily refresh policy"}</small></footer>}
       </article>;
     })}</div>
+    <SearchPageReport state={data["search-pages"]} busy={!!busy["search-pages"]} error={errors["search-pages"]} refresh={()=>void load("search-pages",true)}/>
     <div className="seo-metric-links"><a className="admin-secondary-button" href="https://search.google.com/search-console" target="_blank" rel="noopener noreferrer">Open Google Search Console</a><a className="admin-secondary-button" href="https://pagespeed.web.dev/" target="_blank" rel="noopener noreferrer">Open PageSpeed Insights</a></div>
     <p className="seo-metric-limitations">Measurements are read-only. Lab scores are not real-user measurements or Google ranking scores. Sitewide indexing totals, backlinks and GA4 organic visitors require separate verified data sources.</p>
   </section>;

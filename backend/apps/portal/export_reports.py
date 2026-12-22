@@ -10,7 +10,7 @@ from .content_audit_score import content_audit_score
 from .post_table_metadata import audit_document
 
 
-REPORT_INSTRUCTIONS = """Read reports/combined-adsense-readiness.json and reports/combined-issues.json first; prioritize genuine original value and verify Google Publisher Policies. Never treat a score or absence of flags as approval. Then read then combined SEO and audit reports and each individual report. Review critical factual errors, low-value or repeated content, missing official sources, dates, eligibility, fees, SEO and all three languages. Reports are advisory, not official evidence. Verify facts independently. Stale or missing reports require review; never invent scores or facts. Preserve category and slug, valid structured fields and relationships. Return corrected post JSON only, excluding _reports and all reports/ and schemas/ files. Do not upload private drafts or unauthorized staff data. Run Validate File before import."""
+REPORT_INSTRUCTIONS = """Read reports/combined-adsense-readiness.json and reports/combined-issues.json first; prioritize genuine original value and verify Google Publisher Policies. Never treat a score or absence of flags as approval. Then read combined SEO and audit reports and each individual report. Review critical factual errors, low-value or repeated content, missing official sources, dates, eligibility, fees, SEO and all three languages. Reports are advisory, not official evidence. Verify facts independently. Stale or missing reports require review; never invent scores or facts. Preserve category and slug, valid structured fields and relationships. Return corrected post JSON only, excluding _reports and all reports/ and schemas/ files. Do not upload private drafts or unauthorized staff data. Run Validate File before import."""
 
 
 class ExportReports:
@@ -45,6 +45,8 @@ class ExportReports:
             },
         }
         payload["_reports"]["adsense_readiness"] = post_readiness(row, payload["_reports"]["content_audit"]["status"])
+        payload["_reports"]["adsense_readiness"]["checked_at"] = self.checked_at if row else None
+        payload["_reports"]["adsense_readiness"]["policies"] = POLICIES
         return payload
 
 
@@ -62,6 +64,8 @@ def report_entries(documents):
         for row in report["seo"].get("rows", []):
             if row.get("status") in ("warning", "failed"):
                 issues["SEO: " + str(row.get("id", ""))].append(identity)
+        for finding in report["adsense_readiness"]["findings"]:
+            issues["AdSense: " + finding["issue"]].append(identity)
         yield f"reports/individual/{report['post_id']}-report.json", report
     yield "reports/combined-seo-report.json", {"posts": seo}
     yield "reports/combined-audit-report.json", {"posts": audit}

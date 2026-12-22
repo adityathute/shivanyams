@@ -133,7 +133,10 @@ class StaffDashboard(PrivateStaffView):
         proposals = StaffSubmission.objects.filter(author_auth_id=staff.auth_user_id, category_slug__in=categories).exclude(status="published").exclude(events__action="discard")
         table_total = counts["total"] + proposals.count()
         posts = visible
-        if term:
+        if term.startswith("#") and term[1:].isascii() and term[1:].isdigit() and len(term) <= 19:
+            posts = posts.filter(pk=int(term[1:]))
+            proposals = proposals.none()
+        elif term:
             posts = posts.filter(Q(title_en__icontains=term) | Q(title_mr__icontains=term)
                                  | Q(title_hi__icontains=term) | Q(slug__icontains=term))
             proposals = proposals.filter(Q(title__icontains=term) | Q(slug__icontains=term)

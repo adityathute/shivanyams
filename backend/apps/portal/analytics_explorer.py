@@ -1,0 +1,109 @@
+"""Read-only drill-down aggregates; never expose staff visitor identities."""
+from django.db.models import Count, Q
+from rest_framework.exceptions import PermissionDenied, ValidationError
+from rest_framework.response import Response
+from rest_framework.views import APIView
+
+from .models import Post, PostView, WebsiteView
+from .permissions import IsPortalAdmin
+from .staff_access import website_statistics_level
+from .staff_dashboard import PrivateStaffView, current_staff
+from .statistics_records import record_window, pagination
+from .statistics_scope import scoped
+
+DIMENSIONS = {
+    "website": {"page": "path", "device": "device", "browser": "browser",
+                "os": "operating_system", "language": "language"},
+    "post": {"category": "post__category__slug", "post": "post_id",
+             "device": "device", "language": "language", "view_type": "view_type"},
+}
+PUBLIC_ROOTS = ("/", "/jobs", "/schemes", "/exams", "/admit-cards",
+                "/results", "/guides", "/videos", "/tools")
+
+
+def explorer_response(request, *, staff_level=None):
+    params = request.query_params
+    source = params.get("source", "website")
+    dimensions = DIMENSIONS.get(source)
+    if dimensions is None:
+        raise ValidationError({"source": "Unsupported source."})
+    group = params.get("group", "page" if source == "website" else "category")
+    if group not in dimensions:
+        raise ValidationError({"group": "Unsupported grouping."})
+    allowed = {"source", "group", "period", "as_of", "offset", "limit"}
+    allowed.update(dimensions)
+    if set(params) - allowed or any(len(params.getlist(key)) != 1 for key in params):
+        raise ValidationError({"filters": "Unsupported or repeated filter."})
+    period, lower, upper = record_window(params)
+    offset, limit = pagination({"offset": params.get("offset", "0"),
+                                "limit": params.get("limit", "25")})
+    if limit > 100:
+        raise ValidationError({"limit": "Maximum 100 rows."})
+    model = WebsiteView if source == "website" else PostView
+    events = scoped(model.objects.all(), lower, upper, "viewed_at")
+    if staff_level is not None:
+        public = Post.objects.filter(status=Post.Status.PUBLISHED, is_active=True,
+                                     published_at__isnull=False, category__is_active=True)
+        if source == "post":
+            events = events.filter(post_id__in=public.values("pk"))
+        else:
+            events = events.exclude(Q(path__in=("/admin", "/staff")) |
+                                    Q(path__startswith="/admin/") | Q(path__startswith="/staff/"))
+            if group == "page" or "page" in params:
+                if staff_level < 2:
+                    raise PermissionDenied("Level 2 website statistics required.")
+                paths = set(PUBLIC_ROOTS)
+                paths.update("/" + category + "/" + slug for category, slug in
+                             public.values_list("category__slug", "slug"))
+                events = events.filter(path__in=paths)
+    filters = {}
+    for name, field in dimensions.items():
+        if name not in params:
+            continue
+        value = params[name]
+        if not value or len(value) > (1000 if name == "page" else 100):
+            raise ValidationError({name: "Invalid filter."})
+        if name == "post":
+            try:
+                value = int(value)
+            except ValueError as exc:
+                raise ValidationError({name: "Invalid post ID."}) from exc
+            if not 1 <= value <= 9223372036854775807:
+                raise ValidationError({name: "Invalid post ID."})
+        filters[name] = value
+        events = events.filter(**{field: value})
+    field = dimensions[group]
+    rows = events.order_by().values(field).annotate(views=Count("pk"))
+    # Staff reports stay aggregate-only. Suppress narrow cross-filter buckets.
+    if staff_level is not None:
+        rows = rows.filter(views__gte=5)
+    rows = rows.order_by("-views", field)
+    total = rows.count()
+    result = [{"key": row[field], "views": row["views"]}
+              for row in rows[offset:offset + limit]]
+    response = Response({
+        "source": source, "group": group, "period": period,
+        "start": lower, "end": upper, "filters": filters,
+        "total_groups": total, "offset": offset, "limit": limit,
+        "next_offset": offset + limit if offset + limit < total else None,
+        "results": result, "small_groups_suppressed": staff_level is not None,
+        "definition": "Recorded events, not unique people or HTTP requests. Website and post sources overlap.",
+    })
+    response["Cache-Control"] = "private, no-store"
+    return response
+
+
+class AdminAnalyticsExplorer(APIView):
+    permission_classes = [IsPortalAdmin]  # noqa: RUF012
+
+    def get(self, request):
+        return explorer_response(request)
+
+
+class StaffAnalyticsExplorer(PrivateStaffView):
+    def get(self, request):
+        access = current_staff(request)
+        level = website_statistics_level(access[1]) if access else 0
+        if not level:
+            raise PermissionDenied("Website statistics permission is required.")
+        return explorer_response(request, staff_level=level)

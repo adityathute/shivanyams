@@ -10,7 +10,10 @@ import { isPublicVideoAvailable } from "../lib/video-availability";
 import { getPortalFeatureConfig } from "../features/category-access";
 import { SITE_URL, getServerPortalApiBase } from "../lib/seo";
 
-export const revalidate = 300;
+import { createRevisionSnapshotCache, mapWithConcurrency } from "../lib/portal-refresh";
+
+// Cache only a successful complete public sitemap, in the running server.
+const readSitemap = createRevisionSnapshotCache<MetadataRoute.Sitemap>(300_000);
 
 // Resolve the API at request time rather than during a production build.
 export const dynamic = "force-dynamic";
@@ -75,7 +78,7 @@ async function getPublishedPosts(kind: string): Promise<ApiPost[]> {
   return posts;
 }
 
-export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+async function buildSitemap(): Promise<MetadataRoute.Sitemap> {
   const entries: MetadataRoute.Sitemap = [
     { url: `${SITE_URL}/` },
     { url: `${SITE_URL}/about` },
@@ -93,7 +96,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const activeCategories = categories.filter((category) => enabled[category.feature]);
 
   const seen = new Set(entries.map(entry => entry.url));
-  const results = await Promise.allSettled(activeCategories.map(async category => ({ category, posts: await getPublishedPosts(category.kind) })));
+  const results = await mapWithConcurrency(activeCategories, 2, async category => {
+    try { return { status: "fulfilled" as const, value: { category, posts: await getPublishedPosts(category.kind) } }; }
+    catch (reason) { return { status: "rejected" as const, reason }; }
+  });
   const failures = results.filter(result => result.status === "rejected");
   if (failures.length) {
     console.warn(`[sitemap] ${failures.length} category requests failed. Verify the portal API is running.`, failures[0].reason);
@@ -128,4 +134,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   if (entries.length > 50000) throw new Error("[sitemap] Sitemap URL limit exceeded");
   return entries;
+}
+
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  // Keep development live; never cache a partial or failed production sitemap.
+  if (process.env.NODE_ENV === "development") return buildSitemap();
+  const key = JSON.stringify([SITE_URL, getServerPortalApiBase(), getPortalFeatureConfig()]);
+  return readSitemap(key, buildSitemap, () => true);
 }

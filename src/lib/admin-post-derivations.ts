@@ -5,6 +5,7 @@
  * Cleanup Info: Prepare admin filter inputs and count post statuses in one pass. UI/SDK/CSS: 0. Local verification pending.
  */
 type AdminFilterRow = {
+  id?: number;
   category: { slug: string };
   status: string;
   is_active?: boolean;
@@ -27,6 +28,7 @@ export function createAdminPostFilter<T extends AdminFilterRow>(
       const updatedAt = getUpdatedTimestamp(post);
       if (!(updatedAt > 0 && filters.now - updatedAt <= maxAge)) return false;
     }
+    if (/^#\d+$/.test(query)) return String(post.id) === query.slice(1);
     return !query || [post.title_en, post.title_mr, post.slug].some(value => value?.toLowerCase().includes(query));
   };
 }

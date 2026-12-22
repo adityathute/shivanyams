@@ -247,7 +247,7 @@ def tag_audit(category, tags, title, summary, catalog):
         if (key in normalized or key in GENERIC_TAGS or len(key) < 4
                 or category not in group["categories"] or (" " + key + " ") not in context):
             continue
-        preferred = min(group["variants"], key=lambda raw: (-len(group["variants"][raw]), raw.casefold(), raw))
+        preferred = min(group["variants"], key=lambda raw: (raw != raw.strip(), -len(group["variants"][raw]), raw.casefold(), raw))
         suggestions.append((len(key.split()), len(group["categories"][category]), preferred))
     suggestions.sort(key=lambda item: (-item[0], -item[1], item[2].casefold()))
     return {"tag_count": len(normalized), "current_tags": " | ".join(str(raw) for raw in values),
@@ -259,7 +259,7 @@ def tag_report(catalog):
     rows = []
     for key, group in sorted(catalog.items()):
         variants = group["variants"]
-        preferred = min(variants, key=lambda raw: (-len(variants[raw]), raw.casefold(), raw))
+        preferred = min(variants, key=lambda raw: (raw != raw.strip(), -len(variants[raw]), raw.casefold(), raw))
         rows.append({"normalized_tag": key, "preferred_existing_label": preferred,
                      "variants": " | ".join(sorted(variants)), "published_posts": len(group["posts"]),
                      "categories": " | ".join(sorted(group["categories"])),

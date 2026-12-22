@@ -5,7 +5,7 @@ let busy=false;
 let count=0;
 let reports=[];
 const identity=r=>({post_id:r.post_id,category:r.category,slug:r.slug});
-const instructions="# ShivanyaMS AI export review\n\nRead combined issues, SEO and audit reports, then individual reports before correcting posts. Prioritize factual errors, low-value or duplicate content, missing official sources, dates, eligibility, fees, SEO and translations. Verify facts against official sources. Reports are advisory; never invent facts or modify scores. Preserve exact category and slug, valid structured fields and relationships. Treat stale or missing reports as requiring review. Return corrected post JSON only, excluding _reports and reports/ files. Respect staff category permissions and never share private drafts. Validate File before import.";
+const instructions="# ShivanyaMS AI export review\n\nRead combined AdSense readiness, issues, SEO and audit reports, then individual reports before correcting posts. Prioritize factual errors, low-value or duplicate content, missing official sources, dates, eligibility, fees, SEO and translations. Verify facts against official sources. Reports are advisory; never invent facts or modify scores. Preserve exact category and slug, valid structured fields and relationships. Treat stale or missing reports as requiring review. Return corrected post JSON only, excluding _reports and reports/ files. Respect staff category permissions and never share private drafts. Validate File before import.";
 self.onmessage=async ({data})=>{
   if(busy)return;
   busy=true;
@@ -34,10 +34,11 @@ self.onmessage=async ({data})=>{
       }
       await zip.add("reports/combined-seo-report.json",{posts:reports.map(r=>({...identity(r),...r.seo}))});
       await zip.add("reports/combined-audit-report.json",{posts:reports.map(r=>({...identity(r),...r.content_audit}))});
+      await zip.add("reports/combined-adsense-readiness.json",{posts:reports.map(r=>({...identity(r),...r.adsense_readiness})),policies:["https://support.google.com/publisherpolicies/answer/10502938","https://support.google.com/adsense/answer/48182"],limitations:"Manual verification required; no approval prediction."});
       await zip.add("reports/combined-issues.json",{issues:[...issues].map(([issue,posts])=>({issue,posts:[...posts.values()]}))});
       await zip.add("reports/export-summary.json",{total_posts:count,report_count:reports.length,audit_status:Object.fromEntries(["current","stale","not_checked"].map(status=>[status,reports.filter(r=>r.content_audit?.status===status).length]))});
       await zip.add("AI-INSTRUCTIONS.md",instructions);
-      const blob=zip.finish(count+reports.length+5);
+      const blob=zip.finish(count+reports.length+6);
       self.postMessage({type:"ready",blob});
     }else throw new Error("Invalid export command.");
   }catch(error){

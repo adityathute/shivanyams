@@ -2,7 +2,6 @@
 from django.db.models import Case, CharField, Count, Q, Value, When
 from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.response import Response
-from rest_framework.views import APIView
 
 from .analytics_audience import audience_report
 from .analytics_behaviour import behaviour_report
@@ -13,7 +12,8 @@ from .analytics_sources import source_report
 from .analytics_usage import usage_report
 from .analytics_workspace import workspace_report
 from .models import Post, PostView, WebsiteView
-from .permissions import IsPortalAdmin
+from .analytics_privacy import public_routes, safe_dimensions
+from .staff_management import PrivateAdminView
 from .staff_access import website_statistics_level
 from .staff_dashboard import PrivateStaffView, current_staff
 from .statistics_records import pagination
@@ -82,15 +82,10 @@ def explorer_response(request, *, staff_level=None):
         if source == "post":
             events = events.filter(post_id__in=public.values("pk"))
         else:
-            events = events.exclude(Q(path__in=("/admin", "/staff")) |
-                                    Q(path__startswith="/admin/") | Q(path__startswith="/staff/"))
-            if group == "page" or "page" in params:
-                if staff_level < 2:
-                    raise PermissionDenied("Level 2 website statistics required.")
-                paths = set(PUBLIC_ROOTS)
-                paths.update("/" + category + "/" + slug for category, slug in
-                             public.values_list("category__slug", "slug"))
-                events = events.filter(path__in=paths)
+            if staff_level < 2 and (group == "page" or "page" in params):
+                raise PermissionDenied("Level 2 website statistics required.")
+            events = public_routes(events)
+        events, dimensions = safe_dimensions(events, dimensions)
     if source == "website" and (group == "category" or "category" in params):
         # Fixed route buckets; every recorded path belongs to exactly one.
         events = events.annotate(route_category=Case(
@@ -155,8 +150,7 @@ def visitor_summary(request, *, staff_level=None):
         raise ValidationError({"limit": "Maximum 100 rows."})
     events = scoped(WebsiteView.objects.all(), lower, upper, "viewed_at")
     if staff_level is not None:
-        events = events.exclude(Q(path__in=("/admin", "/staff")) |
-                                Q(path__startswith="/admin/") | Q(path__startswith="/staff/"))
+        events = public_routes(events)
     identities = VisitorAnalytics(upper=upper)
     keys = identities.event_identity_keys(events)
     registered = sum(key.startswith("user:") for key in keys)
@@ -178,8 +172,7 @@ def visitor_summary(request, *, staff_level=None):
     return response
 
 
-class AdminAnalyticsExplorer(APIView):
-    permission_classes = [IsPortalAdmin]  # noqa: RUF012
+class AdminAnalyticsExplorer(PrivateAdminView):
 
     def get(self, request):
         return explorer_response(request)

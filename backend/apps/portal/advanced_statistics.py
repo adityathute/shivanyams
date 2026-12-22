@@ -111,15 +111,26 @@ def geographic(web):
                     if not ip_address(address).is_global:
                         continue
                     record = reader.get(address) or {}
-                    country = (record.get("country") or {}).get("iso_code")
+                    country_record = record.get("country") or {}
+                    country = country_record.get("iso_code")
                     if not isinstance(country, str) or len(country) != 2:
                         continue
+                    # The local City database already includes translated place names.
+                    country_name = (country_record.get("names") or {}).get("en") or country
                     subdivisions = record.get("subdivisions") or []
-                    region = subdivisions[0].get("iso_code") if subdivisions else None
+                    subdivision = subdivisions[0] if subdivisions else {}
+                    region_code = subdivision.get("iso_code")
+                    region_name = (subdivision.get("names") or {}).get("en")
+                    if region_name:
+                        region_label = f"{region_name}, {country_name}"
+                    elif region_code:
+                        region_label = f"{country_name} ({region_code}; state name unavailable)"
+                    else:
+                        region_label = f"{country_name} (region unknown)"
                     count = row["views"]
                     located += count
-                    countries[country] += count
-                    regions[f"{country}-{region}" if region else f"{country} (region unknown)"] += count
+                    countries[country_name] += count
+                    regions[region_label] += count
                 except (ValueError, OSError, maxminddb.InvalidDatabaseError):
                     continue
     except (OSError, ValueError, maxminddb.InvalidDatabaseError):
@@ -130,7 +141,7 @@ def geographic(web):
         regions["Unknown"] = unknown
     return {"available": available, "located_views": located, "unknown_views": unknown,
             "countries": distributions(countries, "country"), "regions": distributions(regions, "region"),
-            "definition": "Approximate country/region from current local GeoIP database; at most 2,000 most frequent distinct IPs per report. Private, missing, unlocated and unprocessed addresses are Unknown. Counts are views, not people."}
+            "definition": "Approximate country/region names from current local GeoIP database (codes only when names are unavailable); at most 2,000 most frequent distinct IPs per report. Private, missing, unlocated and unprocessed addresses are Unknown. Counts are views, not people."}
 
 
 def effective_dates(row):

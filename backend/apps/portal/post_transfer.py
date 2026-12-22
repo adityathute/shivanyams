@@ -287,6 +287,7 @@ def prepare(request, data=None, mode="create", batch_ids=None, *, include_pendin
     if not isinstance(data, dict) or not isinstance(data.get("category"), str):
         raise ValidationError({"file": "Expected a SHIVANYAMS JSON object."})
     kind = data["category"]
+    data = {key: value for key, value in data.items() if key != "_reports"}
     inspect_value(data, contract(kind))
     category = get_object_or_404(Category, slug=kind, is_active=True)
     payload = dict(data["post"])
@@ -382,6 +383,7 @@ For post-specific age data, select age_criteria_type explicitly: age_range requi
 def import_instructions(kind):
     return (
         f"# SHIVANYAMS import kit — {kind}\n\n"
+        "Read combined and individual SEO/content audit reports when supplied. Verify issues independently and remove _reports from corrected import JSON. Never invent scores.\n\n"
         "## Compatibility\n"
         "Keep schema_version as 1.0. This kit is generated from the current server serializers. "
         "The template is a minimal starter, not verified content. Replace all placeholders; add relevant fields from the schema. For updates, start with the actual exported post rather than the starter. "
@@ -410,6 +412,8 @@ def import_instructions(kind):
 
 def universal_instructions():
     return """# ShivanyaMS universal AI content kit
+
+Read combined and individual SEO/content audit reports first when supplied. Prioritize factual errors, low-value content, missing sources and translations. Reports are advisory; verify facts independently. Never modify scores. Remove _reports and report files from corrected import JSON.
 
 Upload this entire resource ZIP and the latest authorized export ZIP of all active published posts across all eight categories to your AI assistant. Include official notices, PDFs, corrigenda and any publishing tracker. If the full published export is missing, ask the operator to supply it before claiming comprehensive duplicate or relationship checks. Staff must use only authorized exports; never share private drafts, account data or audit records.
 
@@ -447,7 +451,7 @@ def read_import_archive(upload):
         raise ValidationError({"file": "ZIP exceeds 40 MB."})
     try:
         with ZipFile(upload) as archive:
-            entries = [entry for entry in archive.infolist() if not entry.is_dir()]
+            entries = [entry for entry in archive.infolist() if not entry.is_dir() and not entry.filename.startswith(("reports/", "schemas/")) and entry.filename != "AI-INSTRUCTIONS.md"]
             if not entries or len(entries) > 100:
                 raise ValidationError({"file": "ZIP must contain 1 to 100 JSON files."})
             if sum(entry.file_size for entry in entries) > 20 * MAX_BYTES:
@@ -464,7 +468,7 @@ def read_import_archive(upload):
                     parsed = json.loads(content.decode("utf-8-sig"))
                 except (UnicodeError, ValueError) as exc:
                     raise ValidationError({"file": "Invalid JSON in " + entry.filename}) from exc
-                documents.extend(parsed if isinstance(parsed, list) else [parsed])
+                documents.extend({key: value for key, value in doc.items() if key != "_reports"} if isinstance(doc, dict) else doc for doc in (parsed if isinstance(parsed, list) else [parsed]))
                 if len(documents) > 100:
                     raise ValidationError({"file": "Maximum 100 posts per import."})
             return documents
@@ -567,7 +571,7 @@ class PostTransferImport(APIView):
         return Response({"valid": True, **result, "review_token": token}, status=status.HTTP_200_OK if validate_only else status.HTTP_201_CREATED)
 
 
-def export_post_payload(post, *, include_pending=True, schema=None):
+def export_post_payload(post, *, include_pending=True, schema=None, reports=None):
     kind = post.category.slug
     if schema is None:
         schema = contract(kind)
@@ -584,7 +588,8 @@ def export_post_payload(post, *, include_pending=True, schema=None):
     data["related_posts"] = relations
     clean = project(data, schema["properties"]["post"])
     clean = {key: value for key, value in clean.items() if key not in DETAIL_SERIALIZERS or value is not None}
-    return {"schema_version": VERSION, "category": kind, "post": clean}
+    payload = {"schema_version": VERSION, "category": kind, "post": clean}
+    return reports.attach(post, payload, pending=bool(include_pending and pending)) if reports else payload
 
 
 class PostTransferExport(APIView):
@@ -593,7 +598,8 @@ class PostTransferExport(APIView):
     def get(self, request, kind, slug):
         contract(kind)
         post = get_object_or_404(Post.objects.select_related("category"), category__slug=kind, slug=slug)
-        response = Response(export_post_payload(post))
+        from .export_reports import ExportReports
+        response = Response(export_post_payload(post, reports=ExportReports()))
         response["Cache-Control"] = "private, no-store"
         return response
 
@@ -613,9 +619,12 @@ class PostTransferBulkExport(APIView):
             raise ValidationError({"detail": "Some selected posts no longer exist."})
         if len(posts) == 1:
             post = posts[0]
-            response = Response(export_post_payload(post))
+            response = Response(export_post_payload(post, reports=ExportReports()))
             response["Cache-Control"] = "private, no-store"
             return response
+        from .export_reports import ExportReports, report_entries, REPORT_INSTRUCTIONS
+        reports = ExportReports()
+        documents = []
         output = BytesIO()
         schemas = {}
         with ZipFile(output, "w", compression=ZIP_DEFLATED) as archive:
@@ -623,11 +632,15 @@ class PostTransferBulkExport(APIView):
                 kind = post.category.slug
                 if kind not in schemas:
                     schemas[kind] = contract(kind)
-                payload = export_post_payload(post, schema=schemas[kind])
+                payload = export_post_payload(post, schema=schemas[kind], reports=reports)
+                documents.append(payload)
                 archive.writestr(
                     f"{post.category.slug}/{post.pk}-{post.slug}.json",
                     json.dumps(payload, cls=DjangoJSONEncoder, ensure_ascii=False, indent=2),
                 )
+            for name, document in report_entries(documents):
+                archive.writestr(name, json.dumps(document, cls=DjangoJSONEncoder, ensure_ascii=False))
+            archive.writestr("AI-INSTRUCTIONS.md", universal_instructions() + "\n" + REPORT_INSTRUCTIONS)
         response = HttpResponse(output.getvalue(), content_type="application/zip")
         response["Content-Disposition"] = 'attachment; filename="shivanyams-posts.zip"'
         response["Cache-Control"] = "private, no-store"

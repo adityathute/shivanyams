@@ -4,16 +4,18 @@ from collections import Counter
 from threading import Lock
 
 from django.db import connection, transaction
+from django.db.models import Q
 from django.utils import timezone
 from rest_framework.response import Response
 
 from .management.commands.audit_published_content import AuditCapacityError, build_published_audit
 from .permissions import IsPortalAdmin
-from .models import SeoMeasurement, Post
+from .models import SeoMeasurement, Post, StaffSubmission
+from .content_audit_score import content_audit_score, content_audit_summary
 from .public_content import public_post_filter
 from .post_table_metadata import DETAILS
 from .staff_dashboard import current_staff
-from .management.commands.audit_published_content import audit_rows
+from .management.commands.audit_published_content import audit_rows, audit_post_document
 from rest_framework.exceptions import PermissionDenied, ValidationError
 from django.shortcuts import get_object_or_404
 from .staff_dashboard import PrivateStaffView
@@ -56,6 +58,7 @@ class AdminContentAudit(PrivateStaffView):
                     "compared_published_posts": len(rows),
                     "priorities": dict(Counter(row["priority"] for row in rows)),
                     "rows": rows,
+                    "scores": {str(row["post_id"]): content_audit_summary(row) for row in rows},
                     "tags": tags,
                 }
                 if len(json.dumps(payload, ensure_ascii=False).encode("utf-8")) > MAX_REPORT_BYTES:
@@ -111,11 +114,74 @@ class PublishedContentAuditDetail(PrivateStaffView):
         post = get_object_or_404(posts, pk=post_id)
         report = saved_report()
         row = next((row for row in (report or {}).get("rows", []) if row["post_id"] == post.pk), None)
+        if row:
+            row = {**row, "audit_score": content_audit_score(row)}
         if row and not admin:
             # Cross-post evidence may mention posts outside the staff member's scope.
             row = staff_safe_row(row)
         return Response({"checked_at": (report or {}).get("checked_at"), "row": row,
                          "cross_post_details_restricted": not admin})
+
+
+class ContentAuditScores(PrivateStaffView):
+    """One compact request per visible table page; never run a catalogue audit."""
+    def get(self, request):
+        admin = IsPortalAdmin().has_permission(request, self)
+        access = None if admin else current_staff(request)
+        if not admin and access is None:
+            raise PermissionDenied("Administrator or active staff access required.")
+        if set(request.query_params) != {"ids"}:
+            raise ValidationError("Select post IDs.")
+        raw = request.query_params["ids"].split(",")
+        if not 1 <= len(raw) <= 50 or any(not value.isascii() or not value.isdigit() or len(value) > 18 or int(value) <= 0 for value in raw):
+            raise ValidationError("Select 1 to 50 valid post IDs.")
+        posts = Post.objects.filter(pk__in={int(value) for value in raw}, category__is_active=True).filter(public_post_filter())
+        if not admin:
+            posts = posts.filter(category__slug__in=access[2])
+        ids = {str(pk) for pk in posts.values_list("pk", flat=True)}
+        if not ids:
+            return Response({"scores": {}})
+        measurement = SeoMeasurement.objects.filter(origin=REPORT_ORIGIN, service=REPORT_SERVICE)
+        scores = measurement.values_list("latest__scores", flat=True).first()
+        if scores is None:
+            # Older snapshots did not have a compact index. Reuse their findings without re-auditing.
+            report = saved_report() or {}
+            scores = {str(row["post_id"]): content_audit_summary(row) for row in report.get("rows", []) if str(row["post_id"]) in ids}
+        return Response({"scores": {key: value for key, value in scores.items() if key in ids}})
+
+
+class ContentItemAudit(PrivateStaffView):
+    """Authorized on-demand saved-document audit for rows without a published snapshot."""
+    def get(self, request, kind, item_id):
+        admin = IsPortalAdmin().has_permission(request, self)
+        access = None if admin else current_staff(request)
+        if not admin and access is None:
+            raise PermissionDenied("Administrator or active staff access required.")
+        if kind == "post":
+            posts = Post.objects.select_related("category")
+            if not admin:
+                posts = posts.filter(category__slug__in=access[2], category__is_active=True).filter(
+                    Q(owner_auth_id=access[0].auth_user_id) | public_post_filter())
+            post = get_object_or_404(posts, pk=item_id)
+            if post.status == Post.Status.PUBLISHED and post.is_active and post.published_at and post.category.is_active:
+                report = saved_report() or {}
+                row = next((row for row in report.get("rows", []) if row["post_id"] == post.pk), None)
+                if row:
+                    row = {**row, "audit_score": content_audit_score(row)}
+                    return Response({"row": row if admin else staff_safe_row(row), "checked_at": report.get("checked_at"),
+                                     "snapshot": True, "cross_post_details_restricted": not admin})
+            category, data = post.category.slug, audit_post_document(post)
+        elif kind == "submission":
+            items = StaffSubmission.objects.all()
+            if not admin:
+                items = items.filter(author_auth_id=access[0].auth_user_id, category_slug__in=access[2]).exclude(events__action="discard")
+            item = get_object_or_404(items, pk=item_id)
+            category, data = item.category_slug, item.document.get("post", {})
+        else:
+            raise ValidationError("Invalid audit item type.")
+        row = audit_rows([(item_id, category, data)])[0]
+        return Response({"row": row, "checked_at": timezone.now().isoformat(), "snapshot": False,
+                         "limitations": "Saved document only; no cross-post comparison."})
 
 
 class ContentDocumentAudit(PrivateStaffView):

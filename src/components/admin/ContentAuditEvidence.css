@@ -82,3 +82,63 @@
   .content-audit-evidence .cae-card { padding: 10px; }
   .content-audit-evidence .cae-metrics dd { font-size: 15px; }
 }
+
+/* Individual audit dialog: fixed header and report switch; only active report scrolls. */
+.seo-audit-dialog.content-quality-dialog {
+  width: min(980px,calc(100vw - 32px));
+  max-width: calc(100vw - 32px);
+  max-height: min(88dvh,900px);
+  border-radius: 14px;
+  text-align: left;
+}
+.content-quality-dialog .seo-audit-modal-layout { max-height: min(88dvh,900px); }
+.content-quality-dialog .seo-audit-modal-header { padding: 14px 18px; }
+.content-quality-dialog .seo-audit-modal-header h2 { font-size: 20px; line-height: 1.3; }
+.content-quality-dialog .content-quality-toolbar {
+  display: grid; gap: 8px; flex-shrink: 0; min-width: 0; padding: 12px 16px;
+  border-bottom: 1px solid var(--admin-border,#e1e8f2);
+  background: var(--shivanya-color-surface,#fff);
+}
+.content-quality-dialog .content-quality-toolbar > p { margin: 0; font-size: 12px; line-height: 1.5; color: var(--shivanya-color-text-secondary,#64748b); }
+.content-quality-dialog .content-quality-tabs {
+  display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); width: min(100%,420px);
+  gap: 4px; padding: 4px; box-sizing: border-box; border: 1px solid var(--admin-border,#e1e8f2);
+  border-radius: 9px; background: var(--shivanya-color-surface-secondary,#f4f7fc);
+}
+.content-quality-dialog .content-quality-tabs > button {
+  min-height: 36px; min-width: 0; padding: 6px 10px; border: 1px solid transparent; border-radius: 6px;
+  color: var(--shivanya-color-text-secondary,#64748b); background: transparent;
+  font: inherit; font-size: 12px; font-weight: 650; line-height: 1.3; cursor: pointer;
+}
+.content-quality-dialog .content-quality-tabs > button[aria-pressed="true"] {
+  color: var(--stats-accent,var(--admin-accent,#075be8)); background: var(--shivanya-color-surface,#fff);
+  border-color: var(--admin-border,#e1e8f2);
+}
+[data-theme="dark"] .content-quality-dialog .content-quality-tabs > button[aria-pressed="true"] { color: #93c5fd; }
+.content-quality-dialog .content-quality-tabs > button:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
+.content-quality-dialog .seo-audit-modal-body { padding: 12px 16px; background: var(--shivanya-color-surface-secondary,#f4f7fc); }
+.content-quality-dialog .content-quality-report[hidden] { display: none; }
+.content-quality-dialog .content-quality-report > .content-quality-findings { padding: 0; border: 0; border-radius: 0; background: transparent; gap: 12px; }
+.content-quality-dialog .content-quality-findings > .seo-audit-check-head {
+  display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; gap: 8px;
+  border: 1px solid var(--admin-border,#e1e8f2); border-radius: 9px;
+  background: var(--shivanya-color-surface,#fff);
+}
+.content-quality-dialog .seo-audit-check-head small { font-size: 11px; color: var(--shivanya-color-text-secondary,#64748b); line-height: 1.5; }
+.content-quality-dialog .content-quality-state { margin: 0; padding: 12px; color: var(--shivanya-color-text-secondary,#64748b); font-size: 13px; }
+.content-quality-dialog .seo-audit-modal-footer { padding: 10px 16px; justify-content: space-between; }
+.content-quality-dialog .content-quality-footer-note { flex: 1 1 auto; min-width: 0; font-size: 11px; color: var(--shivanya-color-text-secondary,#64748b); }
+.content-quality-dialog .seo-audit-modal-footer > button { flex: 0 0 auto; min-width: 76px; min-height: 36px; padding: 7px 12px; }
+@media (max-width: 700px) {
+  .seo-audit-dialog.content-quality-dialog { width: calc(100vw - 16px); max-width: calc(100vw - 16px); max-height: calc(100dvh - 16px); border-radius: 12px; }
+  .content-quality-dialog .seo-audit-modal-layout { max-height: calc(100dvh - 18px); }
+  .content-quality-dialog .seo-audit-modal-header { padding: 10px 12px; }
+  .content-quality-dialog .seo-audit-modal-header h2 { font-size: 18px; }
+  .content-quality-dialog .content-quality-toolbar { padding: 10px 12px; gap: 6px; }
+  .content-quality-dialog .content-quality-tabs { width: 100%; }
+  .content-quality-dialog .content-quality-tabs > button { padding-inline: 5px; font-size: 11px; }
+  .content-quality-dialog .content-quality-toolbar > p { font-size: 11px; }
+  .content-quality-dialog .seo-audit-modal-body { padding: 10px; }
+  .content-quality-dialog .seo-audit-modal-footer { padding: 8px 12px max(8px,env(safe-area-inset-bottom)); flex-wrap: nowrap; }
+  .content-quality-dialog .content-quality-footer-note { text-align: left; }
+}

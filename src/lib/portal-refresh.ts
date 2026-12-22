@@ -83,6 +83,27 @@ export function isCompletePortalPage(count: number, remaining: number, hasNext: 
   return !hasNext && count <= remaining;
 }
 
+/** Limit concurrent catalogue loads while preserving input order. */
+export async function mapWithConcurrency<T, R>(
+  items: readonly T[],
+  limit: number,
+  map: (item: T, index: number) => Promise<R>,
+): Promise<R[]> {
+  if (!Number.isSafeInteger(limit) || limit < 1) {
+    throw new RangeError("Concurrency must be a positive integer.");
+  }
+  const results = new Array<R>(items.length);
+  let next = 0;
+  async function worker() {
+    while (next < items.length) {
+      const index = next++;
+      results[index] = await map(items[index], index);
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, () => worker()));
+  return results;
+}
+
 /** One bounded, revision-keyed anonymous server snapshot; no stale-on-error fallback. */
 export function createRevisionSnapshotCache<T>(maxAgeMs: number, now: () => number = Date.now) {
   let cached: { key: string; value: T; expiresAt: number } | null = null;

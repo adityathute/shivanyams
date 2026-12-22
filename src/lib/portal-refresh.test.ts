@@ -7,7 +7,7 @@
  */
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { applyViewCounts, createPortalRefreshCoordinator, createRevisionSnapshotCache, mapWithConcurrency, isCompletePortalPage, reuseUnchangedRows, shouldEmbedPublicPortalData, shouldLoadPublicPortalData, isPortalPreviewRoute } from "./portal-refresh";
+import { applyViewCounts, createPortalRefreshCoordinator, createRevisionSnapshotCache, mapWithConcurrency, isCompletePortalPage, compactListingDetail, SCHEME_LISTING_DETAIL_FIELDS_TO_OMIT, reuseUnchangedRows, shouldEmbedPublicPortalData, shouldLoadPublicPortalData, isPortalPreviewRoute } from "./portal-refresh";
 
 function deferred() {
   let finish!: () => void;
@@ -111,6 +111,34 @@ test("a capped or paginated snapshot cannot suppress the complete browser load",
   assert.equal(isCompletePortalPage(20, 20, true), false);
   assert.equal(isCompletePortalPage(21, 20, false), false);
   assert.equal(isCompletePortalPage(0, 20, false), true);
+});
+
+test("SSR listing projection keeps status, filters and official links without mutating full details", () => {
+  const full = {
+    government_level: "state",
+    scheme_category: "education",
+    scheme_type: "state",
+    scheme_status: "active",
+    application_url: "https://example.org/apply",
+    benefits: "English benefit",
+    benefits_mr: "Marathi benefit",
+    benefits_hi: "Hindi benefit",
+    benefit_rows: [{ name_en: "Amount" }],
+    eligibility: "Eligibility",
+  };
+  const compact = compactListingDetail(full, SCHEME_LISTING_DETAIL_FIELDS_TO_OMIT);
+  assert.deepEqual(compact, {
+    government_level: "state",
+    scheme_category: "education",
+    scheme_type: "state",
+    scheme_status: "active",
+    application_url: "https://example.org/apply",
+  });
+  assert.equal(full.benefits, "English benefit");
+  assert.equal(full.benefit_rows.length, 1);
+  const guide = { article_type: "guide", source_url: "https://example.org", sections: [{ title_en: "Instructions" }] };
+  assert.deepEqual(compactListingDetail(guide, ["sections"]), { article_type: "guide", source_url: "https://example.org" });
+  assert.equal(guide.sections.length, 1);
 });
 
 test("catalogue concurrency limits active loads and preserves input order", async () => {

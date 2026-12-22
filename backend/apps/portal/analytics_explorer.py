@@ -1,5 +1,5 @@
 """Read-only drill-down aggregates; never expose staff visitor identities."""
-from django.db.models import Count, Q
+from django.db.models import Case, CharField, Count, Q, Value, When
 from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -12,7 +12,7 @@ from .statistics_records import record_window, pagination
 from .statistics_scope import scoped
 
 DIMENSIONS = {
-    "website": {"page": "path", "device": "device", "browser": "browser",
+    "website": {"category": "route_category", "page": "path", "device": "device", "browser": "browser",
                 "os": "operating_system", "language": "language"},
     "post": {"category": "post__category__slug", "post": "post_id",
              "device": "device", "language": "language", "view_type": "view_type"},
@@ -27,7 +27,7 @@ def explorer_response(request, *, staff_level=None):
     dimensions = DIMENSIONS.get(source)
     if dimensions is None:
         raise ValidationError({"source": "Unsupported source."})
-    group = params.get("group", "page" if source == "website" else "category")
+    group = params.get("group", "category")
     if group not in dimensions:
         raise ValidationError({"group": "Unsupported grouping."})
     allowed = {"source", "group", "period", "as_of", "offset", "limit"}
@@ -56,6 +56,14 @@ def explorer_response(request, *, staff_level=None):
                 paths.update("/" + category + "/" + slug for category, slug in
                              public.values_list("category__slug", "slug"))
                 events = events.filter(path__in=paths)
+    if source == "website" and (group == "category" or "category" in params):
+        # Fixed route buckets; every recorded path belongs to exactly one.
+        events = events.annotate(route_category=Case(
+            When(path="/", then=Value("homepage")),
+            *[When(Q(path=root) | Q(path__startswith=root + "/"), then=Value(root[1:]))
+              for root in PUBLIC_ROOTS if root != "/"],
+            default=Value("other"), output_field=CharField(),
+        ))
     filters = {}
     for name, field in dimensions.items():
         if name not in params:
@@ -81,6 +89,10 @@ def explorer_response(request, *, staff_level=None):
     total = rows.count()
     result = [{"key": row[field], "views": row["views"]}
               for row in rows[offset:offset + limit]]
+    if source == "post" and group == "post":
+        titles = dict(Post.objects.filter(pk__in=[row["key"] for row in result]).values_list("pk", "title_en"))
+        for row in result:
+            row["label"] = titles.get(row["key"]) or str(row["key"])
     response = Response({
         "source": source, "group": group, "period": period,
         "start": lower, "end": upper, "filters": filters,

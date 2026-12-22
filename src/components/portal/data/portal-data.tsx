@@ -344,6 +344,7 @@ export type SchemeDetails = {
 };
 
 export type Item = {
+  editorial_attribution?: ApiPost["editorial_attribution"];
   id: string;
   title: string;
   title_en?: string;

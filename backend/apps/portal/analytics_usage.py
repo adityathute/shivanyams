@@ -2,11 +2,13 @@
 from collections import Counter
 from urllib.parse import urlsplit
 
-from django.db.models import Count, Q
+from django.db.models import Count
 from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.response import Response
 
-from .models import OutboundLinkClick, PortalActivity, Post, SearchHistory, WebsiteView
+from .models import OutboundLinkClick, PortalActivity, SearchHistory, WebsiteView
+from .analytics_privacy import public_routes
+from .activity_tracking import TOOL_KEYS
 from .statistics_records import pagination
 from .analytics_window import record_window
 from .statistics_scope import scoped
@@ -61,12 +63,9 @@ def usage_report(request, *, staff_level=None):
     outbound = scoped(OutboundLinkClick.objects.all(), lower, upper, "clicked_at")
     search = scoped(WebsiteView.objects.filter(path="/search"), lower, upper, "viewed_at")
     if staff_level is not None:
-        posts = Post.objects.filter(status=Post.Status.PUBLISHED, is_active=True,
-                                    published_at__isnull=False, category__is_active=True)
-        paths = {"/", "/search", "/jobs", "/schemes", "/exams", "/admit-cards", "/results", "/guides", "/videos", "/tools"}
-        paths.update("/" + category + "/" + slug for category, slug in posts.values_list("category__slug", "slug"))
-        samples = samples.filter(path__in=paths)
-        outbound = outbound.filter(source_path__in=paths)
+        tools = samples.filter(kind="tool", path="", tool_key__in=TOOL_KEYS)
+        samples = public_routes(samples.exclude(kind="tool")) | tools
+        outbound = public_routes(outbound, "source_path")
     counts = Counter()
     if group == "usage_kind":
         for kind in ((selected,) if selected else kinds):

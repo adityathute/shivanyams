@@ -403,6 +403,8 @@ export type Item = {
   photo_requirements?: PhotoRequirement[];
   signature_requirements?: SignatureRequirement[];
   extra?: Record<string, unknown>;
+  /** Compact SSR row, not a full article fallback. */
+  listingOnly?: true;
   /** Complete public API payload retained for exhaustive client-side search. */
   search_index?: string;
   job_details?: JobDetails;

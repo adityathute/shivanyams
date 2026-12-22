@@ -2674,9 +2674,9 @@ class AdminWebsiteAnalytics(AdminIdentityDisplayMixin, APIView):
                 return Response(traffic_totals(lower=lower, upper=now))
             source = request.query_params.get("source", "website")
             kind = request.query_params.get("kind", "admin")
-            if source not in ("website", "post", "admin_panel", "custom_admin"):
+            if source not in ("website", "post", "admin_panel", "custom_admin", "custom_staff"):
                 raise ValidationError({"source": "Invalid traffic source."})
-            if kind not in ("admin", "search_bot", "ai_bot", "other_bot", "unknown"):
+            if kind not in ("admin", "staff", "search_bot", "ai_bot", "other_bot", "unknown"):
                 raise ValidationError({"kind": "Invalid classified traffic kind."})
             try:
                 offset = int(request.query_params.get("offset", "0"))

@@ -11,6 +11,7 @@ export const PERIOD_OPTIONS: { value: StatisticsPeriod; label: string }[] = [
 
 export const STATISTICS_SECTIONS = [
   { value: "overview", label: "Overview" },
+  { value: "explorer", label: "Explorer" },
   { value: "traffic", label: "Traffic" },
   { value: "behaviour", label: "Visitor Behaviour" },
   { value: "retention", label: "Retention" },

@@ -55,6 +55,10 @@ ROOT_URLCONF = "config.urls"
 WSGI_APPLICATION = "config.wsgi.application"
 ASGI_APPLICATION = "config.asgi.application"
 
+PORTAL_DB_CONN_MAX_AGE = config("PORTAL_DB_CONN_MAX_AGE", default=0, cast=int)
+if not 0 <= PORTAL_DB_CONN_MAX_AGE <= 600:
+    raise ImproperlyConfigured("PORTAL_DB_CONN_MAX_AGE must be between 0 and 600 seconds.")
+
 DATABASES = {
     "default": {
         "ENGINE": "django.db.backends.postgresql",
@@ -63,6 +67,9 @@ DATABASES = {
         "PASSWORD": config("DB_PASSWORD"),
         "HOST": config("DB_HOST", default="localhost"),
         "PORT": config("DB_PORT", default=5432, cast=int),
+        # Opt-in persistent connections for the synchronous Gunicorn deployment.
+        "CONN_MAX_AGE": PORTAL_DB_CONN_MAX_AGE,
+        "CONN_HEALTH_CHECKS": PORTAL_DB_CONN_MAX_AGE > 0,
         # Avoid LLVM compilation overhead for latency-sensitive Portal queries.
         "OPTIONS": {
             "options": "-c jit=" + ("on" if config("PORTAL_DB_JIT_ENABLED", default=False, cast=bool) else "off"),

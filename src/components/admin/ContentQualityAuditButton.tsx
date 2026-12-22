@@ -7,12 +7,12 @@ import { ModalCloseButton } from "./ModalCloseButton";
 import { ContentAuditEvidence, type ContentAuditEvidenceRow, type AuditCorrectionProps } from "./ContentAuditEvidence";
 
 type AuditRow = ContentAuditEvidenceRow & {priority: string};
-type Result = { row: AuditRow | null; checked_at: string | null; cross_post_details_restricted?: boolean };
+type Result = { row: AuditRow | null; checked_at: string | null; cross_post_details_restricted?: boolean; snapshot?:boolean };
 function Findings({result, snapshot, onCorrect, editHref}: {result: Result; snapshot: boolean}&AuditCorrectionProps) {
   const row=result.row;
   if(!row)return <p className="seo-audit-note">No saved published audit for this post. An administrator can refresh the full Content Audit.</p>;
   return <section className="seo-audit-check content-quality-findings">
-    <div className="seo-audit-check-head"><div><h4>{snapshot?"Last published audit":"Checked working document"}</h4><small>{result.checked_at?new Date(result.checked_at).toLocaleString():""} · {snapshot?"Snapshot; may be outdated":"No cross-post comparison"}</small></div><strong className="seo-audit-status" data-status={row.priority==="High"?"failed":row.priority==="Review"?"warning":"passed"}>{row.priority}</strong></div>
+    <div className="seo-audit-check-head"><div><h4>{snapshot?"Last published audit":"Checked document"}</h4><small>{result.checked_at?new Date(result.checked_at).toLocaleString():""} · {snapshot?"Snapshot; may be outdated":"No cross-post comparison"}</small></div><strong className="seo-audit-status" data-status={row.priority==="High"?"failed":row.priority==="Review"?"warning":"passed"}>{row.priority}</strong></div>
     {result.cross_post_details_restricted&&<p className="seo-audit-note">Cross-post details are restricted for staff.</p>}
     <ContentAuditEvidence row={row} comparison={snapshot} onCorrect={onCorrect} editHref={editHref}/>
   </section>;
@@ -36,6 +36,24 @@ export function PublishedContentFindings({postId,onCorrect,editHref}:{postId:num
     void load();return()=>controller.abort();
   },[postId]);
   return <>{busy?<p role="status" className="seo-audit-note">Loading saved published findings…</p>:error?<p role="alert" className="admin-error">{error}</p>:result&&<Findings result={result} snapshot onCorrect={onCorrect} editHref={editHref}/>}</>;
+}
+
+export function ContentItemFindings({kind,id,editHref}:{kind:"post"|"submission";id:number;editHref?:string}){
+  const [result,setResult]=useState<Result|null>(null);
+  const [error,setError]=useState("");
+  useEffect(()=>{
+    const controller=new AbortController();
+    async function load(){
+      try{
+        const response=await authenticatedFetch(getPortalApiUrl("seo/content-audit/item/"+kind+"/"+id+"/"),{cache:"no-store",signal:controller.signal});
+        if(!response.ok)throw new Error("Content audit unavailable ("+response.status+").");
+        const value:Result=await response.json();
+        if(!controller.signal.aborted)setResult(value);
+      }catch(err){if(!controller.signal.aborted)setError(err instanceof Error?err.message:"Content audit unavailable.");}
+    }
+    void load();return()=>controller.abort();
+  },[kind,id]);
+  return error?<p role="alert" className="admin-error">{error}</p>:result?<Findings result={result} snapshot={result.snapshot===true} editHref={editHref}/>:<p role="status" className="seo-audit-note">Loading content audit…</p>;
 }
 
 type Props={category:string;document:object;postId?:number|null;className?:string;label?:string}&AuditCorrectionProps;

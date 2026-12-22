@@ -43,7 +43,7 @@ export function PostManagementTable({ rows }: { rows: TableRow[] }) {
   return <><table className="admin-post-table admin-post-table-stable admin-management-table" aria-label="Post management">
     <PostTableColumns/>
     <tbody>{rows.map(row => <tr key={row.key}>
-      <td><div className="admin-post-select-row">{row.selection}<div><strong>{row.title || row.slug}</strong><small>/{row.slug}{row.subtitle ? " · " + row.subtitle : ""}</small></div></div></td>
+      <td><div className="admin-post-select-row">{row.selection}<div><strong>{row.title || row.slug}</strong><small>{row.auditTarget ? (row.auditTarget.kind==="post"?"Post ID #":"Submission ID #")+row.auditTarget.id+" · " : ""}/{row.slug}{row.subtitle ? " · " + row.subtitle : ""}</small></div></div></td>
       <td className="admin-post-views">{typeof row.views === "number" ? row.views.toLocaleString("en-IN") : "—"}</td>
       <td>{row.category}</td><td className="admin-post-author" title={row.publisher ? "Published by: " + formatAuthorName(row.publisher) : undefined}>{formatAuthorName(row.author)}{row.revisionAuthor && row.revisionAuthor !== row.author && <small className="admin-post-revision-author">Revision: {formatAuthorName(row.revisionAuthor)}</small>}</td><td>{row.status}</td><td>{row.activity}</td>
       <td className="admin-management-date"><ManagementDate value={row.published}/></td><td className="admin-management-date"><ManagementDate value={row.updated}/></td><td><div className="admin-row-actions">{row.actions}</div></td>

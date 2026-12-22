@@ -8,19 +8,16 @@
  */
 // Cleanup Status: Cleanup Pending
 // Step 1: omit initial public catalogue on ordinary admin requests; preserve PortalLayout (one app-local component), native html/head/body/script/link, no direct SDK components or CSS changes. CSS imports: globals.css, shivanya-ui/styles, portal-base.css, organized/index.css. Browser/build pending.
-// Cleanup Information: Next Script loads the trusted scene bootstrap after hydration rather than rendering a beforeInteractive script element during client reconciliation. Existing metadata, theme, language, providers and styles retained. First-paint scene timing requires browser verification.
+// Lightweight homepage: no global scene bootstrap; existing metadata and providers retained.
 
 import type { ReactNode } from "react";
 import type { Metadata } from "next";
-import Script from "next/script";
 import { cookies, headers } from "next/headers";
 import type { Language } from "shivanya-i18n";
 import { PortalLayout } from "../components/portal/layout/PortalLayout";
 import { getPublicPortalData } from "../lib/seo";
 import { PORTAL_DATA_REQUEST_HEADER, packCatalogue } from "../lib/portal-refresh";
 import { CSS_MODE } from "../styles/css.config";
-import { SKY_PALETTE_BOOTSTRAP } from "../components/portal/home/hero-sky-palette";
-import { HOME_SCENE_BOOTSTRAP } from "../components/portal/home/hero-scene-config";
 import "./../styles/legacy/app/globals.css";
 import "shivanya-ui/styles";
 import "./../styles/legacy/app/portal-base.css";
@@ -104,20 +101,12 @@ export default async function RootLayout({
     <html
       lang={initialLanguage}
       data-theme={initialTheme}
-      data-home-scene="day"
       data-css-mode={CSS_MODE}
       data-scroll-behavior="smooth"
       style={{ colorScheme: initialTheme }}
       suppressHydrationWarning
     >
       <body>
-        <Script
-          strategy="afterInteractive"
-          id="shivanyams-home-scene-bootstrap"
-          dangerouslySetInnerHTML={{
-            __html: HOME_SCENE_BOOTSTRAP + SKY_PALETTE_BOOTSTRAP,
-          }}
-        />
         <PortalLayout
           initialLanguage={initialLanguage}
           initialData={initialPortalData ? packCatalogue(initialPortalData) : null}

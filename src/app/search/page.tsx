@@ -10,4 +10,4 @@ export default function Page() {
 }
 
 import { getStaticPageMetadata } from "../../lib/seo";
-export const metadata = { ...getStaticPageMetadata("Search", "Search public portal content.", "/search"), robots: { index: false, follow: true } };
+export const metadata = { ...getStaticPageMetadata("Search", "Search public portal content.", "/search"), robots: { index: false, follow: true, googleBot: { index: false, follow: true } } };

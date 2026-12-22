@@ -35,10 +35,6 @@ export default function Page() {
     ],
   };
   return <>
-    {/* Match HeroSection.css exactly; preload only the selected viewport artwork. */}
-    <link rel="preload" as="image" href="/images/hero/hero-960.webp" media="(width <= 640px)" fetchPriority="high" />
-    <link rel="preload" as="image" href="/images/hero/hero-1440.webp" media="(640px < width <= 1440px)" fetchPriority="high" />
-    <link rel="preload" as="image" href="/images/hero/hero-2048.webp" media="(width > 1440px)" fetchPriority="high" />
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema).replace(/</g, "\\u003c") }} />
     <HomePage />
   </>;

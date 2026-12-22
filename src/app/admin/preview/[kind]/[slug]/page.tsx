@@ -35,6 +35,7 @@ import {
   type CategorySlug,
 } from "../../../../../components/portal/post/PortalPostDetail";
 import { adminFetch } from "../../../admin-utils";
+import { ContentQualityAuditButton } from "../../../../../components/admin/ContentQualityAuditButton";
 import { PreviewStatusBadges } from "../../../../../components/admin/PreviewStatusBadges";
 import { RevisionHistory } from "../../../../../components/admin/RevisionHistory";
 import { PreviewOwnPosts } from "../../../../../components/admin/PreviewOwnPosts";
@@ -80,6 +81,7 @@ export default function AdminPostPreviewPage() {
   const { user, loading: authLoading } = useAuth();
   const isAdmin = user?.roles?.includes("admin") === true;
   const [previewItem, setPreviewItem] = useState<Item | null>(null);
+  const [auditDocument,setAuditDocument]=useState<ApiPost|null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [postInfo,setPostInfo] = useState<{id:number|string;status:string;pendingId?:number;unpublished:boolean;historical:boolean;version?:string;workingVersion?:string;liveVersion?:string}|null>(null);
@@ -113,6 +115,7 @@ export default function AdminPostPreviewPage() {
       setLoading(true);
       setError("");
       setPreviewItem(null);
+      setAuditDocument(null);
       setPostInfo(null);
     });
 
@@ -164,6 +167,7 @@ export default function AdminPostPreviewPage() {
         if (!controller.signal.aborted) {
           setPostInfo({id:post.id,status:previewState,pendingId,unpublished,historical:Boolean(versionId),version,workingVersion,liveVersion});
           setPreviewItem(mapPost(post, itemType));
+          setAuditDocument(post);
         }
       } catch (cause) {
         if (!controller.signal.aborted) {
@@ -214,6 +218,7 @@ export default function AdminPostPreviewPage() {
     <div className="portal-preview-actions">
       <Link className="portal-preview-button" href={back}><ArrowLeftIcon size={16}/><span>Back to Dashboard</span></Link>
       <Link className="portal-preview-button" href={previewHref("/admin/edit-post/" + editKind + "/" + encodeURIComponent(params.slug),back,searchParams.get("sidebar_status")??undefined,Number(searchParams.get("sidebar_page")||1))}>{versionId ? "Back to Editor" : "Edit Post"}</Link>
+      {auditDocument&&postInfo&&<ContentQualityAuditButton key={String(postInfo.id)+":"+String(versionId??postInfo.pendingId??"live")+":"+refresh} category={category} document={auditDocument} postId={Number(postInfo.id)} className="portal-preview-button"/>}
       {postInfo && <RevisionHistory endpoint={"/admin/content/"+postInfo.id+"/versions/"} adminPost previewHref={id=>"?"+new URLSearchParams({version:String(id),back})} onRestore={()=>{router.replace("/admin/preview/"+category+"/"+encodeURIComponent(params.slug)+"?"+new URLSearchParams({back}));setRefresh(value=>value+1);}}/>}
       {!versionId && !liveOnly && postInfo && (postInfo.pendingId || postInfo.status !== "published") && <button className="portal-preview-button primary" disabled={publishing} type="button" onClick={()=>setConfirmPublish(true)}>{postInfo.unpublished ? "Publish Changes" : "Publish"}</button>}
       {publishError && <span className="portal-preview-error" role="alert">{publishError}</span>}

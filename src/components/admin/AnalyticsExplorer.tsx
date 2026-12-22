@@ -13,11 +13,13 @@ type Result = { key: string | number; views: number | null; label?: string; unit
 type Report = { results: Result[]; total_groups: number; next_offset: number | null; end: string; start: string | null; small_groups_suppressed: boolean; geo_available?: boolean | null; definition?: string };
 const labels: Record<Dimension, string> = { page: "Pages", device: "Devices", browser: "Browsers", os: "Operating systems", language: "Languages", category: "Categories", post: "Posts", view_type: "View types", visitor_type: "Visitor types", network: "Masked networks", provider: "Referrer providers", utm_source: "UTM sources", utm_medium: "UTM media", utm_campaign: "Campaigns", utm_content: "Campaign content", event_scope: "Event scopes", traffic_kind: "Traffic classification", agent: "Crawler agents", verification: "Verification", country: "Countries", region: "States / regions", city: "Cities", cohorts: "New and returning", sessions: "Estimated sessions", entry: "Entry pages", exit: "Exit pages", retention: "Retention", daily: "Daily active visitors", engagement: "Measured engagement", interaction: "Post interactions", usage_kind: "Usage types", tool: "Tools", destination: "Destination domains", workflow_action: "Workflow actions", contributor: "Submission authors", submission: "Submissions" };
 const dimensions: Record<Source, Dimension[]> = { website: ["category", "page", "device", "browser", "os", "language"], post: ["category", "post", "device", "language", "view_type"], visitors: ["visitor_type"], network: ["network", "page", "device", "browser", "os", "language"], sources: ["provider", "utm_source", "utm_medium", "utm_campaign", "utm_content", "page", "device", "language"], classified: ["event_scope", "traffic_kind", "agent", "verification", "page"], audience: ["device", "os", "browser", "country", "region", "city", "language", "page"], behaviour: ["cohorts", "sessions", "entry", "exit", "retention", "daily", "engagement"], post_engagement: ["interaction", "category", "post"], usage: ["usage_kind", "page", "tool", "destination"], workspace: ["workflow_action", "contributor", "category", "submission"] };
+const calendarPeriods = [["today","Today"],["week","This week"],["month","This month"],["year","This year"],["all","All time"]];
 const periods = [["24h","Last 24 hours"],["7","Last 7 days"],["30","Last 30 days"],["180","Last 6 months"],["365","Last year"],["all","All time"]];
 
 export function AnalyticsExplorer({ staffLevel, initialPeriod = "30", initialSource = "website", initialCutoff = "" }: { staffLevel?: number; initialPeriod?: string; initialSource?: Source; initialCutoff?: string }) {
   const [source, setSource] = useState<Source>(initialSource);
   const [period, setPeriod] = useState(initialPeriod);
+  const [exportError, setExportError] = useState("");
   const [trail, setTrail] = useState<Step[]>([]);
   const [group, setGroup] = useState<Dimension>(initialSource === "workspace" ? "workflow_action" : initialSource === "usage" ? "usage_kind" : initialSource === "post_engagement" ? "interaction" : initialSource === "behaviour" ? "cohorts" : initialSource === "audience" ? "device" : initialSource === "classified" ? "event_scope" : initialSource === "sources" ? "provider" : initialSource === "network" ? "network" : initialSource === "visitors" ? "visitor_type" : "category");
   const [offset, setOffset] = useState(0);
@@ -60,6 +62,24 @@ export function AnalyticsExplorer({ staffLevel, initialPeriod = "30", initialSou
     setGroup(nextSource === "workspace" ? "workflow_action" : nextSource === "usage" ? "usage_kind" : nextSource === "post_engagement" ? "interaction" : nextSource === "behaviour" ? "cohorts" : nextSource === "audience" ? "device" : nextSource === "classified" ? "event_scope" : nextSource === "sources" ? "provider" : nextSource === "network" ? "network" : nextSource === "visitors" ? "visitor_type" : "category");
     setOffset(0);
     setCutoff("");
+  }
+  function downloadReport(format: "json" | "csv") {
+    if (!report) return;
+    setExportError("");
+    try {
+      const context = { source, group, period, filters: trail, start: report.start, end: report.end, offset, total_groups: report.total_groups, scope: "current_page", definition: report.definition, small_groups_suppressed: report.small_groups_suppressed };
+      const csvCell = (value: unknown) => { const raw = String(value ?? ""); const safe = /^[\\s]*[=+\\-@]|^[\\t\\r\\n]/.test(raw) ? "\u0027" + raw : raw; return "\"" + safe.replaceAll("\"", "\"\"") + "\""; };
+      const csvRows = [["Source","Group","Period","Start","End","Filters","Offset","Total groups","Definition","Key","Label","Value","Unit"], ...report.results.map(row => [source,group,period,report.start,report.end,JSON.stringify(trail),offset,report.total_groups,report.definition,row.key,row.label??row.key,row.views,row.unit??"count"])];
+      const content = format === "json" ? JSON.stringify({...context, results: report.results}, null, 2) : "\ufeff" + csvRows.map(row=>row.map(csvCell).join(",")).join("\r\n");
+      const url = URL.createObjectURL(new Blob([content], {type: format === "json" ? "application/json" : "text/csv;charset=utf-8"}));
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `shivanyams-${source}-${group}-${offset}.${format}`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(()=>URL.revokeObjectURL(url), 1000);
+    } catch { setExportError("Unable to export this report."); }
   }
   function pinWindow() { if (!cutoff && report) setCutoff(report.end); }
   function navigate(index: number) {
@@ -104,7 +124,7 @@ export function AnalyticsExplorer({ staffLevel, initialPeriod = "30", initialSou
     <header className="analytics-explorer-header">
       <div><h2>Analytics Explorer</h2><p>Explore recorded traffic by selecting a branch.</p></div>
       <div className="analytics-explorer-controls">
-        <select aria-label="Explorer reporting period" value={period} onChange={e => {setPeriod(e.target.value); reset();}}>{periods.map(([value,label]) => <option key={value} value={value}>{label}</option>)}</select>
+        <select aria-label="Explorer reporting period" value={period} onChange={e => {setPeriod(e.target.value); reset();}}>{(staffLevel === undefined ? periods : calendarPeriods).map(([value,label]) => <option key={value} value={value}>{label}</option>)}</select>
         <button type="button" onClick={() => {setCutoff("");setOffset(0);setRevision(v => v+1);}}>Refresh</button>
       </div>
     </header>
@@ -118,6 +138,8 @@ export function AnalyticsExplorer({ staffLevel, initialPeriod = "30", initialSou
       {!current?<p role="status">Loading analytics…</p>:current.error?<p role="alert">{current.error} <button type="button" onClick={()=>setRevision(v=>v+1)}>Retry</button></p>:report?.results.length?report.results.map(row=>source==="visitors" && staffLevel===undefined ? <Link key={String(row.key)} className="analytics-explorer-row analytics-explorer-record-link" href={"/admin/statistics/records/" + (row.key==="registered"?"users":"website_visitors") + "?" + new URLSearchParams({period,as_of:report.end,...(row.key==="anonymous"?{visitor_scope:"anonymous"}:{})}).toString()}><span className="analytics-explorer-row-label">{row.label}</span><strong>{row.views === null ? "N/A" : row.views.toLocaleString("en-IN")}</strong><span aria-hidden="true">›</span></Link>:<button key={String(row.key)} type="button" className="analytics-explorer-row" disabled={!canDrill(row)} onClick={()=>drill(row)}><span className="analytics-explorer-row-label">{row.label || String(row.key) || "Unknown"}<span className="analytics-explorer-bar" aria-hidden="true" hidden={source==="behaviour"}><span style={{width:(100*(row.views ?? 0)/max)+"%"}}/></span></span><strong>{row.views === null ? "N/A" : row.views.toLocaleString("en-IN") + (row.unit === "percent" ? "%" : row.unit === "seconds" ? " s" : "")}</strong>{canDrill(row)&&<span aria-hidden="true">›</span>}</button>):<p>No recorded groups for this selection.</p>}
     </div>
     {canOpenRecords && <Link className="analytics-explorer-record-link" href={"/admin/statistics/records/" + (source === "website" ? "website_views" : "post_views") + "?" + detailParams.toString()}>View individual records →</Link>}
+    <div className="analytics-explorer-controls"><button type="button" disabled={!report} onClick={()=>downloadReport("json")}>Export page JSON</button><button type="button" disabled={!report} onClick={()=>downloadReport("csv")}>Export page CSV</button></div>
+    {exportError&&<p role="alert">{exportError}</p>}
     <div className="analytics-explorer-footer">
       {trail.length>0&&<button type="button" onClick={()=>navigate(trail.length-1)}>← Back</button>}
       <span>{report ? (report.total_groups ? (offset+1)+"–"+Math.min(offset+25,report.total_groups)+" of "+report.total_groups : "0 groups") : ""}</span>

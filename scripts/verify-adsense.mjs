@@ -170,6 +170,20 @@ await check("Representative article initial HTML " + guide, async () => {
     "loaded public article not found");
   verifyNoAds(html);
 });
+for (const path of ["/tags", "/tags/audit-noindex-probe", "/search"]) {
+  await check("Discovery route robots and initial HTML " + path, async () => {
+    const html = await htmlAt(path, "en");
+    const meta = tags(markup(html), "meta");
+    for (const name of ["robots", "googlebot"]) {
+      const directives = meta.filter(tag => attr(tag, "name").toLowerCase() === name)
+        .map(tag => attr(tag, "content").toLowerCase().split(/[\s,]+/));
+      requireCheck(directives.length > 0 && directives.every(tokens =>
+        tokens.includes("noindex") && tokens.includes("follow") && !tokens.includes("index") && !tokens.includes("nofollow")),
+        name + " must explicitly permit following links but forbid indexing");
+    }
+    verifyNoAds(html);
+  });
+}
 console.log("\n=== Summary ===");
 console.log("PASS:", passed, "| FAIL:", failed);
 console.log("HTTP/source checks only. Browser network, real CMP, actual build flags and AdSense approval are not verified.");

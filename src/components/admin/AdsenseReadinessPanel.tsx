@@ -1,47 +1,64 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
+import { ArrowLeftIcon, RefreshIcon, DownloadIcon } from "shivanya-ui";
 import { authenticatedFetch } from "../../lib/authenticated-fetch";
 import { getPortalApiUrl } from "../portal/category/CategoryGrid";
+import "./AdsenseReadiness.css";
 
 type Finding={issue:string;priority:string;status:string};
 type PostRow={post_id:number;title:string;slug:string;category:string;status:string;findings:Finding[]};
 type Report={checked_at:string|null;policies:Record<string,string>;website_checks:{group:string;label:string;status:string;evidence:string}[];summary:Record<string,number>;posts:PostRow[];limitations:string};
+const labels:Record<string,string>={all:"All posts",high:"High priority",stale:"Stale evidence",not_checked:"Not checked",review_required:"Review required",manual_review_required:"Manual review required"};
+const label=(value:string)=>labels[value]??value.replaceAll("_"," ");
 
-export function AdsenseReadinessPanel(){
+export function AdsenseReadinessPanel({staff=false}:{staff?:boolean}){
   const [report,setReport]=useState<Report|null>(null);
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState("");
   const [filter,setFilter]=useState("all");
+  const [query,setQuery]=useState("");
+  const [category,setCategory]=useState("");
+  const [tab,setTab]=useState<"posts"|"website"|"policies">("posts");
   const [page,setPage]=useState(0);
   async function load(){
+    if(busy)return;
     setBusy(true);setError("");
     try{
       const response=await authenticatedFetch(getPortalApiUrl("seo/adsense-readiness/"),{cache:"no-store"});
       if(!response.ok)throw new Error("Readiness report unavailable ("+response.status+").");
-      setReport(await response.json() as Report);setPage(0);
-    }catch(err){setError(err instanceof Error?err.message:"Report unavailable.");}
+      const result=await response.json() as Report;
+      if(!Array.isArray(result.posts)||!Array.isArray(result.website_checks))throw new Error("Invalid report.");
+      setReport(result);setPage(0);
+    }catch(err){setReport(null);setError(err instanceof Error?err.message:"Report unavailable.");}
     finally{setBusy(false);}
   }
   function download(){
     if(!report)return;
     const url=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:"application/json"}));
-    const a=document.createElement("a");a.href=url;a.download="adsense-readiness.json";a.click();
+    const a=document.createElement("a");a.href=url;a.download="adsense-readiness-"+new Date().toISOString().slice(0,10)+".json";document.body.appendChild(a);a.click();a.remove();
     window.setTimeout(()=>URL.revokeObjectURL(url),1000);
   }
-  const rows=(report?.posts??[]).filter(row=>filter==="all"||(filter==="high"?row.findings.some(f=>f.priority==="high"):row.status===filter));
-  return <section className="admin-post-panel audit-panel">
-    <div className="admin-panel-heading"><div><h2>AdSense Readiness Audit</h2><p>Advisory policy review using saved findings. No approval prediction or automatic audit.</p></div></div>
-    <div className="admin-top-actions"><button type="button" className="admin-primary-button" disabled={busy} onClick={()=>void load()}>{busy?"Loading…":report?"Refresh readiness":"View readiness report"}</button>{report&&<button type="button" className="admin-secondary-button" onClick={download}>Download JSON</button>}</div>
-    {error&&<p className="admin-error" role="alert">{error}</p>}
-    {report&&<>
-      <p className="audit-note">Content audit: {report.checked_at?new Date(report.checked_at).toLocaleString():"Not checked"}. {report.limitations}</p>
-      <div className="audit-summary">{Object.entries(report.summary).map(([status,total])=><div className="audit-stat" key={status}><small>{status.replaceAll("_"," ")}</small><strong>{total}</strong></div>)}</div>
-      <p>{Object.entries(report.policies).map(([name,url])=><a key={name} href={url} target="_blank" rel="noreferrer">{name} policy · </a>)}</p>
-      {report.website_checks.length>0&&<details><summary>Website policy checklist ({report.website_checks.length} manual checks)</summary>{[...new Set(report.website_checks.map(c=>c.group))].map(group=><details key={group}><summary>{group}</summary><ul>{report.website_checks.filter(c=>c.group===group).map(c=><li key={c.label}>{c.label} — Not verified</li>)}</ul></details>)}</details>}
-      <div className="audit-filters"><select aria-label="Readiness priority" value={filter} onChange={e=>{setFilter(e.target.value);setPage(0);}}><option value="all">All posts</option><option value="high">High priority findings</option>{Object.keys(report.summary).map(s=><option value={s} key={s}>{s.replaceAll("_"," ")}</option>)}</select></div>
-      {rows.slice(page*15,(page+1)*15).map(row=><details className="staff-audit-row" key={row.post_id}><summary>{row.title||row.slug} · #{row.post_id} · {row.status.replaceAll("_"," ")}</summary><ul>{row.findings.map((f,i)=><li key={i}>{f.priority}: {f.issue}</li>)}</ul><p>Manual originality, accuracy, translation and policy review remains required.</p></details>)}
-      <div className="audit-pagination"><button className="admin-secondary-button" disabled={page===0} onClick={()=>setPage(p=>p-1)}>Previous</button><small>{rows.length} posts</small><button className="admin-secondary-button" disabled={(page+1)*15>=rows.length} onClick={()=>setPage(p=>p+1)}>Next</button></div>
-    </>}
-  </section>;
+  const rows=(report?.posts??[]).filter(row=>(filter==="all"||(filter==="high"?row.findings.some(f=>f.priority==="high"):row.status===filter))&&(!category||row.category===category)&&(!query.trim()||[row.title,row.slug,String(row.post_id)].some(s=>s.toLowerCase().includes(query.trim().toLowerCase().replace(/^#/,"")))));
+  const pages=Math.max(1,Math.ceil(rows.length/15)),current=Math.min(page,pages-1);
+  const high=report?.posts.filter(row=>row.findings.some(f=>f.priority==="high")).length??0;
+  return <div className="seo-dashboard-layout content-audit adsense-readiness">
+    <header className="admin-topbar"><div><span className="admin-eyebrow">{staff?"SHIVANYAMS CONTENT MANAGEMENT":"SHIVANYAMS SEO MANAGEMENT"}</span><h1>AdSense Readiness Audit</h1><p>Publisher policy readiness and editorial evidence.</p></div><div className="admin-top-actions"><Link className="admin-secondary-button" href={staff?"/staff/seo/content-audit":"/admin/seo/content-audit"}><ArrowLeftIcon size={16} decorative/>Content Audit</Link><button type="button" className="admin-primary-button" disabled={busy} onClick={()=>void load()}><RefreshIcon size={16} decorative/>{busy?"Loading…":report?"Refresh report":"Load report"}</button><button type="button" className="admin-secondary-button" disabled={!report||busy} onClick={download}><DownloadIcon size={16}/>Full report JSON</button></div></header>
+    <section className="admin-post-panel audit-panel">
+      <div className="admin-panel-heading"><div><h2>Readiness overview</h2><p>Saved content findings, not a Google approval score. No automatic audit.</p></div></div>
+      {error&&<p className="admin-error" role="alert">{error}</p>}
+      {!report&&<p className="audit-status">{busy?"Loading saved evidence…":"Load the report to review published posts. Refresh the Content Quality Audit after editorial changes."}</p>}
+      {report&&<><div className="audit-summary">{[{name:"Total posts",n:report.posts.length,tone:""},{name:"High priority",n:high,tone:"High"},{name:"Review required",n:report.summary.review_required??0,tone:"Review"},{name:"Stale evidence",n:report.summary.stale??0,tone:"Review"},{name:"Not checked",n:report.summary.not_checked??0,tone:"Review"},{name:"Manual review",n:report.summary.manual_review_required??0,tone:""}].map(stat=><div className="audit-stat" data-priority={stat.tone} key={stat.name}><small>{stat.name}</small><strong>{stat.n}</strong></div>)}</div><p className="audit-note">Content audit: {report.checked_at?new Date(report.checked_at).toLocaleString():"Not checked"}. {report.limitations} High priority may overlap other statuses.</p></>}
+    </section>
+    {report&&<section className="admin-post-panel audit-panel">
+      <div className="audit-tabs"><button type="button" aria-pressed={tab==="posts"} onClick={()=>setTab("posts")}>Post findings</button>{report.website_checks.length>0&&<button type="button" aria-pressed={tab==="website"} onClick={()=>setTab("website")}>Website checks</button>}<button type="button" aria-pressed={tab==="policies"} onClick={()=>setTab("policies")}>Policy references</button></div>
+      {tab==="posts"&&<><div className="audit-filters"><input aria-label="Search posts" placeholder="Title, slug or #ID" value={query} onChange={e=>{setQuery(e.target.value);setPage(0);}}/><select aria-label="Category" value={category} onChange={e=>{setCategory(e.target.value);setPage(0);}}><option value="">All categories</option>{[...new Set(report.posts.map(row=>row.category))].sort().map(c=><option key={c}>{c}</option>)}</select><select aria-label="Readiness priority" value={filter} onChange={e=>{setFilter(e.target.value);setPage(0);}}>{Object.keys(labels).map(s=><option value={s} key={s}>{label(s)}</option>)}</select></div>
+      <div className="readiness-rows">{rows.slice(current*15,(current+1)*15).map(row=><details className="readiness-row" key={row.post_id}><summary><span><strong>{row.title||row.slug}</strong><small>#{row.post_id} · {row.category}</small></span><span className="readiness-row-meta"><span className="audit-priority" data-priority={row.findings.some(f=>f.priority==="high")?"High":"Review"}>{row.findings.length} findings</span><small>{label(row.status)}</small></span></summary><div className="readiness-evidence">{row.findings.length?<ul>{row.findings.map((f,i)=><li key={i}><strong data-priority={f.priority==="high"?"High":"Review"}>{label(f.priority)}:</strong> {f.issue}</li>)}</ul>:<p>No saved findings for this post.</p>}<p className="audit-note">Manual originality, accuracy, translation and policy review remains required.</p></div></details>)}</div>
+      {!rows.length&&<p className="audit-status">No posts match the selected filters.</p>}
+      <div className="audit-pagination"><button type="button" className="admin-secondary-button" disabled={current===0} onClick={()=>setPage(current-1)}>Previous</button><small>{rows.length} posts · {current+1}/{pages}</small><button type="button" className="admin-secondary-button" disabled={current+1>=pages} onClick={()=>setPage(current+1)}>Next</button></div></>}
+      {tab==="website"&&<><p className="audit-note">{report.website_checks.length} checks require manual production evidence.</p><div className="readiness-policy-grid">{[...new Set(report.website_checks.map(c=>c.group))].map(group=><details className="readiness-row" key={group}><summary><strong>{group}</strong><small>{report.website_checks.filter(c=>c.group===group).length} checks</small></summary><div className="readiness-evidence">{report.website_checks.filter(c=>c.group===group).map(c=><div className="readiness-check" key={c.label}><span>{c.label}</span><small>{label(c.status)}</small></div>)}</div></details>)}</div></>}
+      {tab==="policies"&&<div className="readiness-policy-grid">{Object.entries(report.policies).map(([name,url])=><a className="readiness-policy-link" key={name} href={url} target="_blank" rel="noopener noreferrer">{name} policy <span aria-hidden="true">↗</span></a>)}</div>}
+    </section>}
+  </div>;
 }

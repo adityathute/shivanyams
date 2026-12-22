@@ -15,6 +15,7 @@ from django.db.models import Count, Max, Prefetch, Q, prefetch_related_objects
 from django.utils import timezone
 from rest_framework import serializers
 
+from .application_expiry import application_expired
 from .comment_moderation import validate_comment_content
 from .content_versions import label, post_label
 from .models import (
@@ -1157,7 +1158,11 @@ class PostSerializer(ContentVersionMixin, serializers.ModelSerializer):
         return serializer_class(detail, context=self.context).data
 
     def get_job_details(self, obj):
-        return self._get_detail(obj, "job_details", JobDetailsSerializer)
+        data = self._get_detail(obj, "job_details", JobDetailsSerializer)
+        if (data and data.get("applications_open") and obj.status == Post.Status.PUBLISHED
+                and obj.is_active and application_expired(obj)):
+            data["applications_open"] = False
+        return data
 
     def get_scheme_details(self, obj):
         return self._get_detail(obj, "scheme_details", SchemeDetailsSerializer)

@@ -178,6 +178,33 @@ class StaffDashboardTests(APITestCase):
         PortalStaff.objects.filter(pk="staff-1").update(is_active=False)
         self.assertEqual(self.client.get(reverse("staff-dashboard"), {"scope": "all"}).status_code, 403)
 
+    def test_export_other_public_post_requires_separate_grant(self):
+        from apps.portal.models import PostVersion
+
+        self.login()
+        public = Post.objects.create(category=self.jobs, owner_auth_id="other", title_en="Public",
+                                     slug="export-public", status=Post.Status.PUBLISHED, published_at=timezone.now())
+        PostVersion.objects.create(post=public, version_number=101, is_published=False,
+                                   payload={"title_en": "SECRET pending revision"})
+        endpoint = reverse("staff-own-post-export")
+        preview = reverse("staff-post-preview", args=[public.pk])
+        PortalStaff.objects.filter(pk="staff-1").update(permissions=["posts.export"])
+        self.assertEqual(self.client.post(endpoint, {"ids": [public.pk]}, format="json").status_code, 403)
+        self.assertFalse(self.client.get(preview).data["preview_actions"]["can_export"])
+        PortalStaff.objects.filter(pk="staff-1").update(permissions=["posts.export", "posts.export_others"])
+        result = self.client.post(endpoint, {"ids": [public.pk]}, format="json")
+        self.assertEqual(result.status_code, 200, result.data)
+        self.assertEqual(result.data["documents"][0]["post"]["title_en"], "Public")
+        self.assertTrue(self.client.get(preview).data["preview_actions"]["can_export"])
+        for slug in ("other-draft", "unpermitted-exam"):
+            denied = Post.objects.get(slug=slug)
+            self.assertEqual(self.client.post(endpoint, {"ids": [denied.pk]}, format="json").status_code, 403)
+        public.is_active = False
+        public.save(update_fields=["is_active"])
+        self.assertEqual(self.client.post(endpoint, {"ids": [public.pk]}, format="json").status_code, 403)
+        PortalStaff.objects.filter(pk="staff-1").update(permissions=["posts.export_others"])
+        self.assertEqual(self.client.post(endpoint, {"ids": [self.own.pk]}, format="json").status_code, 403)
+
     def test_private_submissions_in_same_table_and_preview_scope(self):
         item = StaffSubmission.objects.create(author_auth_id="staff-1", author_label="Staff One", category_slug="jobs",
                                               slug="proposal", title="Private proposal", status="pending_review", source="manual",

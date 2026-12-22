@@ -77,8 +77,17 @@ def source_report(request, *, staff_level=None):
     for name, field in fields_map.items():
         if name in params:
             events = events.filter(**{field: params[name]})
-    fields = ["referrer_url"]
     needs_utm = group in UTM or any(key in params for key in UTM)
+    if group in FIELDS and "provider" not in params and not needs_utm:
+        field = fields_map[group]
+        ranked = events.order_by().values(field).annotate(views=Count("pk"))
+        if staff_level is not None:
+            ranked = ranked.filter(views__gte=5)
+        ranked = ranked.order_by("-views", field)
+        total = ranked.count()
+        rows = [{"key": row[field], "views": row["views"]} for row in ranked[offset:offset + limit]]
+        return source_response(rows, total, group, period, lower, upper, offset, limit, staff_level)
+    fields = ["referrer_url"]
     if needs_utm:
         fields.append("attribution")
     if group in FIELDS:
@@ -94,11 +103,16 @@ def source_report(request, *, staff_level=None):
         counts[bucket] += row["total"]
     ranked = sorted(((key, count) for key, count in counts.items()
                      if staff_level is None or count >= 5), key=lambda item: (-item[1], item[0]))
+    return source_response([{"key": key, "views": count} for key, count in ranked[offset:offset + limit]],
+                           len(ranked), group, period, lower, upper, offset, limit, staff_level)
+
+
+def source_response(rows, total, group, period, lower, upper, offset, limit, staff_level):
     response = Response({
         "source": "sources", "group": group, "period": period,
         "start": lower, "end": upper, "offset": offset, "limit": limit,
-        "total_groups": len(ranked), "next_offset": offset + limit if offset + limit < len(ranked) else None,
-        "results": [{"key": key, "views": count} for key, count in ranked[offset:offset + limit]],
+        "total_groups": total, "next_offset": offset + limit if offset + limit < total else None,
+        "results": rows,
         "small_groups_suppressed": staff_level is not None,
         "definition": "Recorded website referrers and UTM values; no referrer does not establish direct traffic.",
     })

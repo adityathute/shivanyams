@@ -112,7 +112,7 @@ class AdminPostExportManager(APIView):
         rows = list(posts.filter(pk__in=ids).select_related("category").order_by("pk"))
         if len(rows) != len(ids):
             raise PermissionDenied("Export access or post availability changed. Start a new export.")
-        from .export_reports import ExportReports, REPORT_INSTRUCTIONS, report_entries
+        from .export_reports import ExportReports, REPORT_INSTRUCTIONS, report_entries, website_checks, POLICIES
         reports = ExportReports(staff=self.staff_mode)
         if data["action"] == "documents":
             if size != BROWSER_BATCH_SIZE:
@@ -131,7 +131,7 @@ class AdminPostExportManager(APIView):
                 if bytes_used > MAX_BROWSER_BATCH_BYTES:
                     raise ValidationError({"detail": "Export batch exceeds memory limit. Use the existing individual export for oversized posts."})
                 documents.append({"name": f"{kind}/{post.pk}-{post.slug}.json", "document": json.loads(encoded)})
-            return Response({"part": part, "documents": documents})
+            return Response({"part": part, "documents": documents, "adsense_policy": {"policies": POLICIES, "website_checks": [] if self.staff_mode else website_checks()}})
         if size not in PART_SIZES:
             raise ValidationError({"detail": "Browser plans require the documents action."})
         output = BytesIO()

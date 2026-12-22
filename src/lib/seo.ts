@@ -13,7 +13,7 @@ import { notFound } from "next/navigation";
 import { cache } from "react";
 import { isPortalCategoryEnabled } from "../features/category-access";
 import { mapPost } from "./portal-content";
-import { applyViewCounts, createRevisionSnapshotCache, isCompletePortalPage, mapWithConcurrency } from "./portal-refresh";
+import { applyViewCounts, createRevisionSnapshotCache, isCompletePortalPage, mapWithConcurrency, compactListingDetail, SCHEME_LISTING_DETAIL_FIELDS_TO_OMIT } from "./portal-refresh";
 import type { ApiPost, Item, ItemType, PortalData, Video } from "../components/portal/data/portal-data";
 
 export const SITE_URL = (
@@ -388,6 +388,15 @@ async function loadPublicPortalSnapshot(enabledKinds: typeof portalContentKinds)
           // Only nested null/undefined object properties are omitted.
           (item as Record<string, unknown>)[key] = omitNullishDetailProperties(item[key]);
         }
+      }
+      // Keep the complete search_index and listing status/filter metadata,
+      // but avoid sending long-form scheme text and guide sections twice.
+      // The dedicated article page retrieves the complete public detail.
+      if (item.scheme_details) {
+        item.scheme_details = compactListingDetail(item.scheme_details, SCHEME_LISTING_DETAIL_FIELDS_TO_OMIT);
+      }
+      if (item.article_guide_details) {
+        item.article_guide_details = compactListingDetail(item.article_guide_details, ["sections"]);
       }
       // Job vacancy rows, education/fee breakdowns and duplicate nested links
       // are only rendered by the dedicated post detail page. Keep the summary

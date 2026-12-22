@@ -28,7 +28,7 @@ FIELDS = ("priority", "post_id", "category", "slug", "title", "public_path",
           "repeated_passages", "repeated_with", "repeated_examples", "duplicate_metadata",
           "similar_posts", "seo_score", "seo_coverage", "seo_failed_checks", "government_domain_links",
           "link_evidence", "structured_dates", "structured_documents", "tag_count", "current_tags",
-          "tag_issues", "suggested_existing_tags", "issues")
+          "tag_issues", "suggested_existing_tags", "issues", "seo_review_checks", "seo_unverified_checks")
 
 
 def passages(value, language, field=""):
@@ -74,6 +74,14 @@ def audit_rows(records, catalog=None):
         if row["tag_issues"]:
             issues.append("Review portal tags; see tag_issues")
         for language in LANGUAGES:
+            for field in ("title", "summary"):
+                raw = data.get(field + "_" + language)
+                if isinstance(raw, str) and normalize(raw) in PLACEHOLDER_TEXT:
+                    issues.append("Placeholder " + field + " (" + language + ")")
+            title = normalize(str(data.get("title_" + language) or ""))
+            summary = normalize(str(data.get("summary_" + language) or ""))
+            if title and summary and title == summary:
+                issues.append("Review summary repeats title (" + language + "); add useful distinct facts")
             for field in ("title", "summary", "meta_title", "meta_description"):
                 value = data.get(field + "_" + language)
                 if isinstance(value, str) and value.strip():
@@ -101,6 +109,11 @@ def audit_rows(records, catalog=None):
                     key = (language, sha256(part.encode("utf-8")).hexdigest())
                     occurrences[key].add(post_id)
                     examples.setdefault(key, part[:180])
+        for field, first, second in (("summary", "mr", "hi"), ("summary", "en", "mr"), ("summary", "en", "hi")):
+            left = normalize(str(data.get(field + "_" + first) or ""))
+            right = normalize(str(data.get(field + "_" + second) or ""))
+            if len(left.split()) >= 8 and left == right:
+                issues.append("Review identical translations (" + first + "/" + second + "); confirm language accuracy")
         if not details:
             issues.append("Missing category-specific details")
         candidates = list(link_candidates(data, details))
@@ -117,6 +130,12 @@ def audit_rows(records, catalog=None):
         row["seo_score"] = seo["score"]
         row["seo_coverage"] = seo["coverage"]
         row["seo_failed_checks"] = " | ".join(item["label"] for item in seo["rows"] if item["status"] == "failed")
+        row["seo_review_checks"] = " | ".join(item["label"] + ": " + item["detail"] for item in seo["rows"] if item["status"] == "warning")
+        row["seo_unverified_checks"] = " | ".join(item["label"] + ": " + item["detail"] for item in seo["rows"] if item["status"] == "not verified")
+        if row["seo_failed_checks"]:
+            issues.append("Review failed SEO checks; see SEO findings")
+        if row["seo_review_checks"]:
+            issues.append("Review SEO guidance; see SEO findings")
         if row["invalid_links"]:
             issues.append("Invalid link syntax; verify destination")
         if category not in ("tools", "videos") and not row["source_links"]:
@@ -148,7 +167,7 @@ def audit_rows(records, catalog=None):
             row["issues"].append("Identical substantial passage across posts; review for generic or justified shared text")
         issues = row["issues"]
         row["priority"] = ("High" if row["invalid_links"] or any(
-            issue.startswith(("Missing title", "Missing summary", "Missing category", "No valid source", "Invalid structured date", "Invalid guide section", "Invalid interactive tool", "Duplicate job post", "Job vacancy total")) for issue in issues)
+            issue.startswith(("Missing title", "Missing summary", "Placeholder title", "Placeholder summary", "Placeholder narrative", "Missing category", "No valid source", "Invalid structured date", "Invalid guide section", "Invalid interactive tool", "Duplicate job post", "Job vacancy total")) for issue in issues)
             else "Review" if issues else "No flags")
         row["issues"] = " | ".join(issues)
     order = {"High": 0, "Review": 1, "No flags": 2}

@@ -26,5 +26,5 @@ import { getStaticPageMetadata } from "../../../lib/seo";
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const title = slug.replace(/-/g, " ").replace(/\b\w/g, char => char.toUpperCase());
-  return getStaticPageMetadata(title, `Browse published posts tagged ${title}.`, `/tags/${encodeURIComponent(slug)}`);
+  return { ...getStaticPageMetadata(title, `Browse published posts tagged ${title}.`, `/tags/${encodeURIComponent(slug)}`), robots: { index: false, follow: true, googleBot: { index: false, follow: true } } };
 }

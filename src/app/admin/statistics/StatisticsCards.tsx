@@ -1,5 +1,6 @@
 "use client";
 
+import { AnalyticsExplorer } from "../../../components/admin/AnalyticsExplorer";
 import { StatisticsCardGrid } from "./StatisticsCardGrid";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
@@ -201,6 +202,7 @@ export function StatisticsCards({ accountId, refreshKey = 0 }: {
         <MetricGrid label="Additional statistics" cards={extraCards} />
         <p className="admin-statistics-note">{dashboard?.data_quality.public_traffic}</p>
       </>}
+      {section === "explorer" && <AnalyticsExplorer key={period} initialPeriod={period} />}
       {section === "traffic" && <TrafficStatistics key={"traffic-" + displayedPeriod} dashboard={dashboard} />}
       {section === "behaviour" && <><VisitorBehaviour dashboard={dashboard} /><MeasuredBehaviour data={dashboard?.advanced} /></>}
       {section === "retention" && <RetentionStatistics data={dashboard?.advanced} />}

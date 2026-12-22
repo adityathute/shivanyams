@@ -166,6 +166,21 @@ class StaffManagementTests(APITestCase):
         self.assertEqual(self.client.get(self.registry).status_code, 403)
         self.assertEqual(self.client.patch(self.config, base, format="json").status_code, 403)
 
+    def test_export_permissions_are_visible_and_explicitly_assignable_without_custom_role(self):
+        self.add_staff()
+        registry = self.client.get(self.registry).data
+        grants = {"posts.export", "posts.export_others"}
+        self.assertTrue(grants.issubset(registry["implemented_permissions"]))
+        for role in registry["roles"]:
+            self.assertTrue(grants.issubset(role["allowed_permissions"]), role["value"])
+            if role["value"] != "administrator":
+                self.assertFalse(grants.intersection(role["permissions"]), role["value"])
+        with patch("apps.portal.staff_management.auth_account_page", return_value=DIRECTORY):
+            response = self.client.patch(self.config, {"is_active": True, "role": "family_member",
+                "permissions": ["posts.export_others"], "categories": ["jobs"], "auth_page": 1}, format="json")
+        self.assertEqual(response.status_code, 200, response.data)
+        self.assertEqual(configured_grants(PortalStaff.objects.get()), (["posts.export_others"], ["jobs"]))
+
     def test_custom_legacy_and_read_only_ceiling(self):
         self.add_staff()
         staff = PortalStaff.objects.get()

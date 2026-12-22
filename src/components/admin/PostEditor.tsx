@@ -11,7 +11,8 @@
 "use client";
 
 import { EMPTY, analyzePostSeo, seoTags, seoSiteUrl, type FormState, type ContentLanguage } from "./post-editor-seo";
-import { ContentQualityAuditButton } from "./ContentQualityAuditButton";
+import { ContentAuditEditorPanel } from "./ContentQualityAuditButton";
+import { auditAnchor, type AuditTarget } from "./content-audit-actions";
 import { PostEditorSeoAnalysis } from "./PostEditorSeoAnalysis";
 import { ImportPostButton, ExportPostButton } from "./PostTransfer";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentPropsWithoutRef, type Dispatch, type SetStateAction, type FormEvent } from "react";
@@ -2570,6 +2571,29 @@ export default function PostEditor({
     }
   }
 
+  const focusAuditSection = useCallback((target: AuditTarget) => {
+    if (target === "title" || target === "summary" || target === "body") {
+      setPostInfoLanguages(current => ({...current,[target]:["en","mr","hi"]}));
+    }
+    if(target==="fees")setExpandedApplicationFeeLanguages(true);
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      const section=document.getElementById(auditAnchor(target))??document.getElementById("audit-field-details");
+      if(!section)return;
+      for(let parent=section.parentElement;parent;parent=parent.parentElement){
+        if(parent instanceof HTMLDetailsElement)parent.open=true;
+      }
+      section.scrollIntoView({block:"start",behavior:"auto"});
+      section.focus({preventScroll:true});
+    }));
+  },[]);
+  useEffect(()=>{
+    if(loading)return;
+    const target=window.location.hash.replace(/^#audit-field-/,"");
+    if(!["title","summary","body","details","jobs","fees","dates","links","documents","seo","tags","faqs","settings"].includes(target))return;
+    const frame=requestAnimationFrame(()=>focusAuditSection(target as AuditTarget));
+    return()=>cancelAnimationFrame(frame);
+  },[loading,kind.api,focusAuditSection]);
+
   if (loading) return <PostEditorSkeleton isTools={isTools} />;
 
   const seoLanguage = kind.api === "guides" ? seoPreviewLanguage : "en";
@@ -2609,6 +2633,7 @@ export default function PostEditor({
         </header>
         {notice && <div className="post-editor-notice" role="status">{notice}</div>}
         {staffMode && staffReviewNote && <section className="post-editor-notice"><strong>Administrator feedback</strong><p>{staffReviewNote}</p></section>}
+        <ContentAuditEditorPanel key={kind.api} category={kind.api} document={payload} revision={currentSnapshot} postId={staffMode?staffEditor?.targetId:renderedPostId} onCorrect={focusAuditSection}/>
         <form className="post-editor-form" onSubmit={submit}>
           <fieldset disabled={staffMode && (saving || autosaveBusy)} className="post-editor-shared-fields">
           <section>
@@ -2675,7 +2700,7 @@ export default function PostEditor({
               )}
             </div>
 
-            <div className="post-editor-translation-group">
+            <div id="audit-field-title" tabIndex={-1} className="post-editor-translation-group">
               <div className="post-editor-translation-heading">
                 <span>Title</span>
                 <button
@@ -2728,7 +2753,7 @@ export default function PostEditor({
               )}
             </div>
 
-            <div className="post-editor-translation-group">
+            <div id="audit-field-summary" tabIndex={-1} className="post-editor-translation-group">
               <div className="post-editor-translation-heading">
                 <span>Short Description</span>
                 <button
@@ -2764,7 +2789,7 @@ export default function PostEditor({
             </div>
 
             {!isTools && (
-            <div className="post-editor-translation-group">
+            <div id="audit-field-body" tabIndex={-1} className="post-editor-translation-group">
               <div className="post-editor-translation-heading">
                 <span>Full Content</span>
                 <button
@@ -2811,7 +2836,7 @@ export default function PostEditor({
               />
             </div>
           </section>
-          <section>
+          <section id="audit-field-details" tabIndex={-1}>
             <h2>{kind.api === "guides" ? "Guide Details" : kind.label + " Details"}</h2>
  
             {kind.api === "jobs" && (
@@ -2833,7 +2858,14 @@ export default function PostEditor({
                     size="sm"
                   />
                 </div>
-                <div className="post-editor-job-posts">
+                <details className="post-editor-repeat-card post-editor-collapsible">
+                  <summary className="post-editor-card-summary"><span><strong>Recruitment references and selection</strong><small>Optional official fields; use verified values only.</small></span></summary>
+                  <div className="post-editor-grid post-editor-single-column">
+                    {([["department","Recruiting department"],["designation","Common designation"],["apply_url","Official application URL"],["official_notification_url","Official notification / PDF URL"],["official_website","Official website"],["apply_email","Official application email"]] as const).map(([key,label])=><Input key={key} label={label} type={key.includes("url")||key==="official_website"?"url":key==="apply_email"?"email":"text"} value={String(details[key]??"")} onChange={event=>updateDetail(key,event.target.value)} fullWidth size="sm"/>)}
+                    {([["selection_process","Selection process"],["post_details","Recruitment details"],["exam_pattern","Examination pattern"],["syllabus","Syllabus"],["physical_test_details","Physical test details"],["interview_details","Interview details"]] as const).map(([key,label])=><Textarea key={key} label={label} value={String(details[key]??"")} onChange={event=>updateDetail(key,event.target.value)} rows={3} fullWidth size="sm"/>)}
+                  </div>
+                </details>
+                <div id="audit-field-jobs" tabIndex={-1} className="post-editor-job-posts">
                   <div className="post-editor-section-heading post-editor-job-heading">
                     <h3>Individual Recruitment Posts</h3>
                     <div className="post-editor-job-heading-actions">
@@ -3280,7 +3312,7 @@ export default function PostEditor({
             )}
 
             {kind.api === "jobs" ? (
-              <section className="post-editor-post-detail-section post-editor-fees-section post-editor-common-application-fee">
+              <section id="audit-field-fees" tabIndex={-1} className="post-editor-post-detail-section post-editor-fees-section post-editor-common-application-fee">
                 <div className="post-editor-subsection-heading">
                   <div>
                     <h4>Application Fee</h4>
@@ -3745,7 +3777,7 @@ export default function PostEditor({
           </section>
           {kind.api === "guides" && <GuideSectionEditor sections={Array.isArray(details.sections) ? details.sections as GuideSection[] : []} language={form.default_language as ContentLanguage} onChange={sections => updateDetail("sections", sections)} />}
           {!isTools && (
-          <section className="post-editor-important-dates">
+          <section id="audit-field-dates" tabIndex={-1} className="post-editor-important-dates">
             <div className="post-editor-section-heading">
               <h2>Important Dates</h2>
               <div className="post-editor-date-type-toggle"><Checkbox label="Show all date types" size="sm" checked={showAllDateTypes} onChange={event=>setShowAllDateTypes(event.target.checked)}/></div>
@@ -4004,7 +4036,7 @@ export default function PostEditor({
           {!isTools && (
           <>
           <LinkedPostPicker kind="tool" options={availableTools.filter(item => item.id !== (staffMode?staffEditor?.targetId:renderedPostId))} selectedIds={selectedToolIds} setSelectedIds={setSelectedToolIds} error={toolLibraryError} loading={toolLibraryLoading} />
-          <section className="post-editor-important-links">
+          <section id="audit-field-links" tabIndex={-1} className="post-editor-important-links">
             <div className="post-editor-section-heading">
               <div>
                 <h2>Important Links</h2>
@@ -4171,7 +4203,7 @@ export default function PostEditor({
               </details>;
             })}
           </section>
-          <section className="post-editor-required-documents post-editor-faqs">
+          <section id="audit-field-documents" tabIndex={-1} className="post-editor-required-documents post-editor-faqs">
             <div className="post-editor-section-heading">
               <div><h2>Required Documents</h2><p className="post-editor-section-description">Add document names, descriptions, compulsory/optional status, original and photocopy requirements, copies and multilingual instructions. All fields are optional.</p></div>
               <button type="button" onClick={() => setRequiredDocuments((items) => [...items, createEmptyRequiredDocument(items.length)])}>＋ Add Required Document</button>
@@ -4207,7 +4239,7 @@ export default function PostEditor({
           </section>
           </>
           )}
-          <section className="post-editor-faqs">
+          <section id="audit-field-faqs" tabIndex={-1} className="post-editor-faqs">
             <div className="post-editor-section-heading"><div><h2>Frequently Asked Questions</h2><p className="post-editor-section-description">Add common questions and answers. Translate each question and answer independently.</p></div>
               <button type="button" onClick={() => setFaqs((items) => [...items, { question_en: "", question_mr: "", question_hi: "", answer_en: "", answer_mr: "", answer_hi: "", sort_order: items.length, is_active: true }])}>＋ Add FAQ</button>
             </div>
@@ -4232,7 +4264,7 @@ export default function PostEditor({
               </details>;
             })}
           </section>
-          <section>
+          <section id="audit-field-settings" tabIndex={-1}>
             <h2>Post Settings</h2>
             <div className="post-editor-settings-grid">
               {(
@@ -4254,7 +4286,7 @@ export default function PostEditor({
               ))}
             </div>
           </section>
-          <section className="post-editor-seo">
+          <section id="audit-field-seo" tabIndex={-1} className="post-editor-seo">
             <div className="post-editor-section-heading">
               <div>
                 <h2><SearchIcon size={20} decorative /> Search Engine Optimization</h2>
@@ -4289,7 +4321,7 @@ export default function PostEditor({
               <Input label="Focus Keyword" value={tags[0] || ""} placeholder="Main topic or search phrase" onChange={event => { const value = event.target.value; setTags(current => [value, ...current.slice(1)]); }} onBlur={() => setTags(current => seoTags(current))} fullWidth size="sm" />
               <small>The first related tag is the focus keyword. Editing it also updates that tag.</small>
             </div>
-            <div className="post-editor-tags-field">
+            <div id="audit-field-tags" tabIndex={-1} className="post-editor-tags-field">
               <label htmlFor="post-related-tags">Related Tags</label>
               <div className="post-editor-tags-input" onClick={() => document.getElementById("post-related-tags")?.focus()}>
                 {tags.map((tag, index) => tag.trim() ? (
@@ -4328,7 +4360,6 @@ export default function PostEditor({
             </div>
             </details>
             <PostEditorSeoAnalysis seo={seo}/>
-            <div className="admin-top-actions"><ContentQualityAuditButton category={kind.api} document={payload} postId={staffMode?staffEditor?.targetId:renderedPostId} label="Audit current content"/></div>
           </section>
           </fieldset>
           <div className="post-editor-actions post-editor-actions-draft">

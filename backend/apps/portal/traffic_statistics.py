@@ -59,11 +59,10 @@ def traffic_totals(identities=None, *, lower=None, upper=None):
     panel = traffic_scope(
         ExcludedTrafficEvent.objects.filter(source="admin_panel", kind="admin"), lower, upper,
     )
-    result["admin_panel"] = {
-        "total_views": panel.count(),
-        "unique_local_admin_accounts": panel.exclude(identity_key="").order_by()
-        .values("identity_key").distinct().count(),
-    }
+    result["admin_panel"] = panel.aggregate(
+        total_views=Count("pk"),
+        unique_local_admin_accounts=Count("identity_key", distinct=True, filter=~Q(identity_key="")),
+    )
     custom = traffic_scope(
         ExcludedTrafficEvent.objects.filter(source="custom_admin", kind="admin"), lower, upper,
     )
@@ -77,10 +76,10 @@ def traffic_totals(identities=None, *, lower=None, upper=None):
     staff = traffic_scope(
         ExcludedTrafficEvent.objects.filter(source="custom_staff", kind="staff"), lower, upper,
     )
-    result["custom_staff"] = {
-        "total_views": staff.count(),
-        "unique_staff_accounts": staff.exclude(identity_key="").order_by().values("identity_key").distinct().count(),
-    }
+    result["custom_staff"] = staff.aggregate(
+        total_views=Count("pk"),
+        unique_staff_accounts=Count("identity_key", distinct=True, filter=~Q(identity_key="")),
+    )
     result["external_admin_unique_accounts"] = len(all_admin_keys | custom_keys)
     # Local Django accounts and external Auth accounts are separate namespaces.
     # Do not infer a person-level link between them.

@@ -185,11 +185,12 @@ function Workspace({ accountId }: { accountId: string }) {
               {featureIcon(action.href)}<span>{action.href === "/staff/features/contact-messages" ? "Contact" : action.label}</span><AdminNotificationCount count={featureCount(action.href)} label="pending items"/>
             </Link>
           ))}
+          <Link href="/staff/seo/content-audit" className="admin-secondary-button admin-dashboard-desktop-action"><ClipboardIcon size={16}/><span>Content Audit</span></Link>
           <Dropdown className="admin-dashboard-mobile-actions" placement="bottom-end" closeOnOutsideClick closeOnEscape closeOnSelect>
             <DropdownTrigger className="admin-secondary-button">Dashboard Actions</DropdownTrigger>
             <DropdownContent>{mobileFeatures.map(action => (
               <DropdownItem key={action.href} icon={featureIcon(action.href)} onClick={() => router.push(action.href)}><span className="admin-notification-menu-label">{action.href === "/staff/features/contact-messages" ? "Contact" : action.label}<AdminNotificationCount count={featureCount(action.href)} label="pending items"/></span></DropdownItem>
-            ))}{canUseExportManager&&<DropdownItem icon={<DownloadIcon size={16}/>} onClick={()=>exportManagerRef.current?.open()}>Export Manager</DropdownItem>}</DropdownContent>
+            ))}<DropdownItem icon={<ClipboardIcon size={16}/>} onClick={()=>router.push("/staff/seo/content-audit")}>Content Audit</DropdownItem>{canUseExportManager&&<DropdownItem icon={<DownloadIcon size={16}/>} onClick={()=>exportManagerRef.current?.open()}>Export Manager</DropdownItem>}</DropdownContent>
           </Dropdown>
           <Link href={actions.statistics.href} className="admin-secondary-button admin-statistics-action staff-desktop-statistics"><StocksIcon size={16}/><span>Statistics</span></Link>
           <Link href="/staff/statistics" className="admin-secondary-button admin-statistics-action staff-mobile-statistics"><StocksIcon size={16}/><span>My Statistics</span></Link>

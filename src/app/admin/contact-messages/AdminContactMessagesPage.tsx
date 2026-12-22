@@ -184,7 +184,7 @@ export default function AdminContactMessagesPage({ staff = false }: { staff?: bo
             <p>Read website enquiries and feedback, then reply directly to the sender by email.</p>
           </div>
           <div className="admin-top-actions admin-comments-header-actions">
-            <button type="button" className="admin-secondary-button" onClick={()=>{setStatusFilter("new");setPage(1);}}>New messages <AdminNotificationCount count={staff ? (summary?.new ?? newCount) : notificationCounts.contact} label="pending items"/></button><Link href={staff ? "/staff" : "/admin"} className="admin-secondary-button"><ArrowLeftIcon size={16} /><span>{staff ? "Manage Site" : "Back to dashboard"}</span></Link>
+            <button type="button" className="admin-secondary-button" onClick={()=>{setStatusFilter("new");setPage(1);}}>New messages <AdminNotificationCount count={staff ? (summary?.new ?? newCount) : notificationCounts.contact} label="pending items"/></button><Link href={staff ? "/staff" : "/admin"} className="admin-secondary-button management-back-button"><ArrowLeftIcon size={16} /><span className="management-back-full">{staff ? "Manage Site" : "Back to dashboard"}</span><span className="management-back-short">Back</span></Link>
             <button type="button" className="admin-secondary-button" onClick={() => void loadMessages()} disabled={loadingRows}><RefreshIcon size={16} /><span>Refresh</span></button>
           </div>
         </header>

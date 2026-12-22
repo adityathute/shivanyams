@@ -3,7 +3,7 @@ const origin = new URL(process.argv[2] || "http://127.0.0.1:3000");
 if (origin.protocol !== "http:" || !["127.0.0.1", "localhost", "[::1]"].includes(origin.hostname)) {
   throw new Error("Use a local HTTP origin only.");
 }
-const response = await fetch(new URL("/", origin), { signal: AbortSignal.timeout(60000) });
+const response = await fetch(new URL("/", origin), { signal: AbortSignal.timeout(60000) }).catch(error => { throw new Error("Cannot reach local frontend; run npm run start in another terminal (" + (error.cause?.code || error.message) + ")."); });
 if (!response.ok) throw new Error("Homepage HTTP " + response.status);
 const html = await response.text();
 const pieces = [];
@@ -11,9 +11,10 @@ for (const match of html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)) {
   const push = match[1].match(/^\s*self\.__next_f\.push\((\[[\s\S]*\])\)\s*;?\s*$/);
   if (!push) continue;
   const entry = JSON.parse(push[1]);
-  if (entry[0] === 1 && typeof entry[1] === "string") pieces.push(entry[1]);
+  if (entry[0] === 1 && typeof entry[1] === "string") pieces.push(Buffer.from(entry[1], "utf8"));
+  if (entry[0] === 3 && typeof entry[1] === "string") pieces.push(Buffer.from(entry[1], "base64"));
 }
-const bytes = Buffer.from(pieces.join(""), "utf8");
+const bytes = Buffer.concat(pieces);
 if (!bytes.length) throw new Error("No inline Flight data found.");
 // Flight model rows are newline-delimited; large string rows use byte lengths.
 const rows = new Map();
@@ -23,22 +24,27 @@ while (offset < bytes.length) {
   const colon = bytes.indexOf(58, offset);
   if (colon < 0) break;
   const id = bytes.subarray(offset, colon).toString();
-  if (!/^[a-f0-9]+$/i.test(id)) throw new Error("Unrecognized Flight row at byte " + offset);
+  // React emits unnumbered hint/control rows such as :HL and :HP.
+  if (!/^[a-f0-9]*$/i.test(id)) throw new Error("Unrecognized Flight row at byte " + offset + " (invalid header length " + id.length + ").");
   const start = colon + 1;
-  if (bytes[start] === 84) {
+  const tag = String.fromCharCode(bytes[start]);
+  if ("TAOobUSsLlGgMmV".includes(tag)) {
     const comma = bytes.indexOf(44, start + 1);
-    const count = Number.parseInt(bytes.subarray(start + 1, comma).toString(), 16);
+    const length = comma < 0 ? "" : bytes.subarray(start + 1, comma).toString();
+    const count = /^[a-f0-9]+$/i.test(length) ? Number.parseInt(length, 16) : NaN;
     if (comma < 0 || !Number.isSafeInteger(count) || count < 0 || comma + 1 + count > bytes.length) {
       throw new Error("Invalid Flight string row.");
     }
-    rows.set(id, { text: bytes.subarray(comma + 1, comma + 1 + count).toString() });
+    if (tag === "T" && id) rows.set(id, { text: bytes.subarray(comma + 1, comma + 1 + count).toString() });
     offset = comma + 1 + count;
     continue;
   }
   const newline = bytes.indexOf(10, start);
   const end = newline < 0 ? bytes.length : newline;
   const body = bytes.subarray(start, end).toString();
-  try { rows.set(id, { model: JSON.parse(body) }); } catch { /* Non-model row. */ }
+  if (id) {
+    try { rows.set(id, { model: JSON.parse(body) }); } catch { /* Non-model row. */ }
+  }
   offset = end + 1;
 }
 function resolve(value) {

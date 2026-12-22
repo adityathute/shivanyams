@@ -87,6 +87,25 @@ export function isCompletePortalPage(count: number, remaining: number, hasNext: 
   return !hasNext && count <= remaining;
 }
 
+/** Remove long detail-only text from the initial listing snapshot, without
+ * changing the complete search index or the full detail/API response. */
+export function compactListingDetail<T extends object>(
+  detail: T,
+  fields: readonly string[],
+): T {
+  const result = { ...detail };
+  for (const key of fields) delete (result as Record<string, unknown>)[key];
+  return result;
+}
+
+export const SCHEME_LISTING_DETAIL_FIELDS_TO_OMIT = [
+  ...["benefits", "eligibility", "residence_requirements", "exclusions",
+    "required_documents", "application_process", "selection_process",
+    "disbursement", "renewal_process", "instructions", "office_details"]
+    .flatMap(key => [key, key + "_mr", key + "_hi"]),
+  "benefit_rows",
+] as const;
+
 /** Limit concurrent catalogue loads while preserving input order. */
 export async function mapWithConcurrency<T, R>(
   items: readonly T[],

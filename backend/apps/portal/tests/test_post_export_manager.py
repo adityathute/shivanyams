@@ -95,3 +95,49 @@ class PostExportManagerTests(APITestCase):
         self.assertEqual(len(second), 1)
         self.assertEqual(len({row["post"]["slug"] for row in first+second}), 101)
         self.assertNotIn("new", {row["post"]["slug"] for row in first+second})
+
+
+    def test_browser_document_batches_preserve_permissions_and_transfer_format(self):
+        endpoint = reverse("staff-post-export-manager")
+        PostVersion.objects.create(post=self.other, version_number=101, is_published=False,
+                                   payload={"title_en": "SECRET pending revision"})
+        plan = self.client.post(endpoint, {"action": "plan", "scope": "accessible", "category": "all",
+                                           "status": "published", "part_size": 20}, format="json")
+        self.assertEqual(plan.status_code, 200, plan.data)
+        self.assertEqual(plan.data["total"], 1)
+        request = {"action": "documents", "token": plan.data["token"], "part": 1}
+        response = self.client.post(endpoint, request, format="json")
+        self.assertEqual(response.status_code, 200, response.data)
+        self.assertEqual(response["Cache-Control"], "private, no-store")
+        self.assertEqual(response.data["part"], 1)
+        row = response.data["documents"][0]
+        self.assertEqual(row["name"], f"jobs/{self.other.pk}-public.json")
+        self.assertEqual(row["document"]["post"]["title_en"], "Public")
+        legacy = self.documents(self.part(self.plan().data["token"]))[0]
+        self.assertEqual(row["document"], legacy)
+        with patch("apps.portal.post_export_manager.MAX_BROWSER_BATCH_BYTES", 1):
+            self.assertEqual(self.client.post(endpoint, request, format="json").status_code, 400)
+        self.assertEqual(self.part(plan.data["token"]).status_code, 400)
+        self.assertEqual(self.client.post(endpoint, {**request, "part": 2}, format="json").status_code, 400)
+        self.staff.permissions = []
+        self.staff.save(update_fields=["permissions"])
+        self.assertEqual(self.client.post(endpoint, request, format="json").status_code, 403)
+
+    def test_browser_batches_cover_complete_selected_membership(self):
+        endpoint = reverse("staff-post-export-manager")
+        Post.objects.bulk_create([Post(category=self.jobs, slug=f"browser-{i}", title_en=f"Post {i}",
+                                        owner_auth_id="staff") for i in range(20)])
+        plan = self.client.post(endpoint, {"action": "plan", "scope": "mine", "category": "jobs",
+                                           "status": "all", "part_size": 20}, format="json")
+        self.assertEqual(plan.status_code, 200, plan.data)
+        self.assertEqual(plan.data["total"], 21)
+        self.assertEqual(plan.data["parts"], 2)
+        with patch("apps.portal.post_export_manager.export_post_payload",
+                   side_effect=lambda post, **kwargs: {"post": {"slug": post.slug}}):
+            batches = [self.client.post(endpoint, {"action": "documents", "token": plan.data["token"],
+                                                   "part": part}, format="json") for part in (1, 2)]
+        for batch in batches:
+            self.assertEqual(batch.status_code, 200, batch.data)
+        names = [row["name"] for batch in batches for row in batch.data["documents"]]
+        self.assertEqual(len(names), 21)
+        self.assertEqual(len(set(names)), 21)

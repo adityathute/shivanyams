@@ -105,7 +105,20 @@ export function AnalyticsConsent({ settings = false }: { settings?: boolean }) {
       aria-label={t("title")}
       aria-live={settings ? "polite" : undefined}
     >
-      {!settings && <strong>{t("title")}</strong>}
+      {!settings && (
+        <div className="analytics-consent-heading">
+          <strong>{t("title")}</strong>
+          <button
+            type="button"
+            className="analytics-consent-close"
+            aria-label={t("close")}
+            title={t("close")}
+            onClick={() => setConsent("rejected")}
+          >
+            <span aria-hidden="true">×</span>
+          </button>
+        </div>
+      )}
       <p>{t("description")}</p>
       {settings ? (
         <p className="analytics-consent-status">{t(preference)}</p>
@@ -113,16 +126,13 @@ export function AnalyticsConsent({ settings = false }: { settings?: boolean }) {
         <Link href="/privacy#analytics-settings">{t("privacy")}</Link>
       )}
       <div className="analytics-consent-actions">
-        <Button variant="secondary" size="md" onClick={() => setConsent("rejected")}>
+        <Button variant="secondary" size="sm" onClick={() => setConsent("rejected")}>
           {t("reject")}
         </Button>
-        <Button variant="primary" size="md" onClick={() => setConsent("accepted")}>
+        <Button variant="primary" size="sm" onClick={() => setConsent("accepted")}>
           {t("accept")}
         </Button>
       </div>
-      {settings && !analyticsConfigured && (
-        <p className="analytics-consent-status">{t("notConfigured")}</p>
-      )}
     </section>
   );
 }

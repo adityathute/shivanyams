@@ -1128,6 +1128,10 @@ export function PortalDataProvider({
         loadedRevisionRef.current = version?.revision ?? null;
         viewsRevisionRef.current = version?.views_revision ?? null;
         writePortalDataCache(nextData);
+      } else {
+        // A partial catalogue must not satisfy a later revision check.
+        loadedRevisionRef.current = null;
+        viewsRevisionRef.current = null;
       }
       setData((current) => {
         const resolved = nextData.failedTypes?.length
@@ -1165,6 +1169,8 @@ export function PortalDataProvider({
         };
       });
     } catch (error) {
+      loadedRevisionRef.current = null;
+      viewsRevisionRef.current = null;
       setData((current) => ({
         ...current,
         loading: false,

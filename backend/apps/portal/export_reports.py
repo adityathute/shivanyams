@@ -5,11 +5,12 @@ from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 
 from .admin_content_audit import saved_report, staff_safe_row
+from .adsense_readiness import post_readiness, website_checks, POLICIES
 from .content_audit_score import content_audit_score
 from .post_table_metadata import audit_document
 
 
-REPORT_INSTRUCTIONS = """Read reports/combined-issues.json first, then combined SEO and audit reports and each individual report. Review critical factual errors, low-value or repeated content, missing official sources, dates, eligibility, fees, SEO and all three languages. Reports are advisory, not official evidence. Verify facts independently. Stale or missing reports require review; never invent scores or facts. Preserve category and slug, valid structured fields and relationships. Return corrected post JSON only, excluding _reports and all reports/ and schemas/ files. Do not upload private drafts or unauthorized staff data. Run Validate File before import."""
+REPORT_INSTRUCTIONS = """Read reports/combined-adsense-readiness.json and reports/combined-issues.json first; prioritize genuine original value and verify Google Publisher Policies. Never treat a score or absence of flags as approval. Then read then combined SEO and audit reports and each individual report. Review critical factual errors, low-value or repeated content, missing official sources, dates, eligibility, fees, SEO and all three languages. Reports are advisory, not official evidence. Verify facts independently. Stale or missing reports require review; never invent scores or facts. Preserve category and slug, valid structured fields and relationships. Return corrected post JSON only, excluding _reports and all reports/ and schemas/ files. Do not upload private drafts or unauthorized staff data. Run Validate File before import."""
 
 
 class ExportReports:
@@ -43,6 +44,7 @@ class ExportReports:
                 "cross_post_details_restricted": self.staff,
             },
         }
+        payload["_reports"]["adsense_readiness"] = post_readiness(row, payload["_reports"]["content_audit"]["status"])
         return payload
 
 
@@ -63,5 +65,6 @@ def report_entries(documents):
         yield f"reports/individual/{report['post_id']}-report.json", report
     yield "reports/combined-seo-report.json", {"posts": seo}
     yield "reports/combined-audit-report.json", {"posts": audit}
+    yield "reports/combined-adsense-readiness.json", {"posts": [{**{key: r[key] for key in ("post_id", "category", "slug")}, **r["adsense_readiness"]} for r in reports if "adsense_readiness" in r], "policies": POLICIES, "website_checks": website_checks() if reports and not reports[0]["content_audit"]["cross_post_details_restricted"] else [], "limitations": "Manual verification required; no approval prediction."}
     yield "reports/combined-issues.json", {"issues": [{"issue": key, "posts": value} for key, value in sorted(issues.items())]}
     yield "reports/export-summary.json", {"total_posts": len(reports), "audit_status": {status: sum(r["content_audit"]["status"] == status for r in reports) for status in ("current", "stale", "not_checked")}}

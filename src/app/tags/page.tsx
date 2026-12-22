@@ -23,4 +23,4 @@ export default function Page() {
 }
 
 import { getStaticPageMetadata } from "../../lib/seo";
-export const metadata = { ...getStaticPageMetadata("All Tags", "Browse tags across published portal content.", "/tags") };
+export const metadata = { ...getStaticPageMetadata("All Tags", "Browse tags across published portal content.", "/tags"), robots: { index: false, follow: true, googleBot: { index: false, follow: true } } };

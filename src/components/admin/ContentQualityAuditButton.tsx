@@ -92,3 +92,40 @@ export function ContentQualityAuditButton({category,document,postId,className="a
   const [snapshot,setSnapshot]=useState<object|null>(null);
   return <><button type="button" className={className} onClick={()=>setSnapshot(document)}>{label}</button>{snapshot&&<AuditDialog category={category} document={snapshot} postId={postId} onClose={()=>setSnapshot(null)} editHref={editHref} onCorrect={onCorrect?target=>{setSnapshot(null);onCorrect(target);}:undefined}/>}</>;
 }
+
+
+/** One initial check per editor/category, manual recheck after edits. No per-keystroke requests. */
+export function ContentAuditEditorPanel({category,document,revision,postId,onCorrect}:{category:string;document:object;revision:string;postId?:number|null;onCorrect:NonNullable<AuditCorrectionProps["onCorrect"]>}){
+  const [snapshot,setSnapshot]=useState(()=>({document,revision}));
+  const [result,setResult]=useState<Result|null>(null);
+  const [busy,setBusy]=useState(true);
+  const [error,setError]=useState("");
+  const [published,setPublished]=useState(false);
+  const stale=revision!==snapshot.revision;
+  useEffect(()=>{
+    const controller=new AbortController();
+    async function check(){
+      try{
+        const response=await authenticatedFetch(getPortalApiUrl("seo/content-audit/document/"),{
+          method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({category,document:snapshot.document}),cache:"no-store",signal:controller.signal,
+        });
+        const data=await response.json().catch(()=>null);
+        if(!response.ok)throw new Error(typeof data?.detail==="string"?data.detail:"Audit unavailable ("+response.status+").");
+        if(!controller.signal.aborted)setResult(data as Result);
+      }catch(err){if(!controller.signal.aborted)setError(err instanceof Error?err.message:"Audit unavailable.");}
+      finally{if(!controller.signal.aborted)setBusy(false);}
+    }
+    void check();return()=>controller.abort();
+  },[category,snapshot]);
+  const count=result?.row?.issues?.split(" | ").filter(Boolean).length??0;
+  return <section className="post-editor-quality-panel" aria-label="Content quality audit">
+    <header><div><h2>Content Quality Audit</h2><p>Check the working document, then correct flagged fields before publishing or submitting.</p></div>
+      <button type="button" className="admin-secondary-button" disabled={busy} onClick={()=>{setError("");setBusy(true);setSnapshot({document,revision});}}>Recheck content</button></header>
+    {busy&&<p role="status" className="seo-audit-note">Checking working document…</p>}
+    {error&&<p role="alert" className="admin-error">{error}</p>}
+    {stale&&<p className="quality-stale-note" role="status">Content has changed since the last check. Recheck to see updated findings.</p>}
+    {result?.row&&<details className="quality-editor-disclosure"><summary><strong>Current document · {count} editorial flags</strong><span>{result.row.priority}</span></summary><Findings result={result} snapshot={false} onCorrect={onCorrect}/></details>}
+    {postId!=null&&<details className="quality-editor-disclosure" onToggle={event=>{if(event.currentTarget.open)setPublished(true);}}><summary><strong>Last published audit</strong><span>Saved snapshot</span></summary>{published&&<PublishedContentFindings key={postId} postId={postId} onCorrect={onCorrect}/>}</details>}
+    <p className="seo-audit-note">Automated checks are advisory. Complete the manual verification checklist in the report; this does not certify Google approval.</p>
+  </section>;
+}

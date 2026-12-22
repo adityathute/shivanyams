@@ -1,10 +1,10 @@
 """Behaviour summaries reuse established definitions, with explicit metric units."""
-from django.db.models import Q
 from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.response import Response
 
 from .advanced_statistics import measured_activity, retention
-from .models import PortalActivity, Post, WebsiteView
+from .models import PortalActivity, WebsiteView
+from .analytics_privacy import public_routes
 from .statistics import visitor_behaviour, visitor_cohorts
 from .statistics_records import pagination
 from .analytics_window import record_window
@@ -36,8 +36,7 @@ def behaviour_report(request, *, staff_level=None):
     if group == "cohorts":
         calendar = WebsiteView.objects.filter(viewed_at__lt=upper)
         if staff_level is not None:
-            calendar = calendar.exclude(Q(path__in=("/admin", "/staff")) |
-                                        Q(path__startswith="/admin/") | Q(path__startswith="/staff/"))
+            calendar = public_routes(calendar)
         data = visitor_cohorts(calendar, lower, identities)
         rows = [metric("new", "New visitors", data["new_visitors"]),
                 metric("returning", "Returning visitors", data["returning_visitors"])]
@@ -76,11 +75,7 @@ def behaviour_report(request, *, staff_level=None):
     else:
         samples = PortalActivity.objects.all()
         if staff_level is not None:
-            posts = Post.objects.filter(status=Post.Status.PUBLISHED, is_active=True,
-                                        published_at__isnull=False, category__is_active=True)
-            paths = {"/", "/jobs", "/schemes", "/exams", "/admit-cards", "/results", "/guides", "/videos", "/tools"}
-            paths.update("/" + category + "/" + slug for category, slug in posts.values_list("category__slug", "slug"))
-            samples = samples.filter(path__in=paths)
+            samples = public_routes(samples)
         data = measured_activity(lower, upper, samples)
         fields = (("measured_page_visits", "Measured page visits", "count"),
                   ("measured_sessions", "Measured sessions", "count"),

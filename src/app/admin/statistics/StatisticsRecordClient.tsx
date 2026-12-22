@@ -209,7 +209,7 @@ function RecordWorkspace({ metric, accountId }: { metric: RecordKey; accountId: 
   const title = nested.tag ? "Posts tagged “"+nested.tag+"”" : visitorScope === "anonymous" ? "Anonymous Visitors" : visitorScope === "active" ? (metric==="website_views"?"Recent visitor history":"Active Visitors — Last 5 Min") : recordTitle(metric);
   return <div className="statistics-dashboard">
     <div className="statistics-record-nav">
-      <Link className="statistics-back" href={statisticsHref("details", period)}>← Back to Statistics</Link>
+      <Link className="statistics-back management-back-button" href={statisticsHref("details", period)}><span aria-hidden="true">←</span><span className="management-back-full">Back to Statistics</span><span className="management-back-short">Back</span></Link>
       <Select size="sm" aria-label="Open another record page" value={metric} options={[...RECORD_METRICS.map(([value,label])=>({value,label})),{value:"auth-accounts",label:"Registered Auth accounts"},{value:"auth-registrations",label:"New registrations"}]} onChange={event=>{
         const next = event.target.value;
         if (isRecordKey(next)) router.push(recordHref(next,period,cutoff));

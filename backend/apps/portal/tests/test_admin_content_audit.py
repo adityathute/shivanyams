@@ -97,3 +97,30 @@ class AdminContentAuditTests(TestCase):
         self.assertEqual(result.data["row"]["title"], "Working title")
         self.assertEqual(self.client.post(document, {"category": "jobs", "document": working}, format="json").status_code, 403)
         self.assertEqual(before, list(Post.objects.order_by("pk").values()))
+    
+    def test_staff_audit_queue_is_scoped_and_edit_permission_is_separate(self):
+        self.admin()
+        jobs = Category.objects.create(name_en="Jobs", slug="jobs", is_active=True)
+        hidden = Post.objects.create(category=jobs, slug="hidden", title_en="Hidden",
+                                     status=Post.Status.PUBLISHED, published_at=timezone.now())
+        self.assertEqual(self.client.post(self.url, {"manual": True}, format="json").status_code, 200)
+        PortalStaff.objects.create(auth_user_id="audit-staff", display_name="Audit Staff", is_active=True,
+                                   permissions=["posts.edit_others"], categories=["guides"])
+        self.client.force_authenticate(user=ExternalAuthUser("audit-staff", {
+            "roles": ["user"], "email_verified": True, "is_deletion_scheduled": False,
+        }))
+        queue = reverse("staff-content-audit")
+        response = self.client.get(queue)
+        self.assertEqual(response.status_code, 200)
+        report = response.data["report"]
+        self.assertEqual(report["audit_version"], 4)
+        self.assertEqual([row["post_id"] for row in report["rows"]], [self.post.pk])
+        self.assertTrue(report["rows"][0]["can_edit"])
+        self.assertNotIn(hidden.pk, [row["post_id"] for row in report["rows"]])
+        self.assertEqual(report["rows"][0]["repeated_with"], "")
+        self.assertEqual(self.client.post(queue, {"manual": True}, format="json").status_code, 405)
+        PortalStaff.objects.filter(pk="audit-staff").update(permissions=["posts.create"])
+        self.assertFalse(self.client.get(queue).data["report"]["rows"][0]["can_edit"])
+        PortalStaff.objects.filter(pk="audit-staff").update(is_active=False)
+        self.assertEqual(self.client.get(queue).status_code, 403)
+

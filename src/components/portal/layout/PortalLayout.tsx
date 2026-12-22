@@ -13,7 +13,7 @@
 
 import "./../../../styles/legacy/components/portal/layout/PortalShell.css";
 
-import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { beginPortalProgress, clearPortalProgress, needsListingProgress, animatePortalProgress, setPortalProgressRoute } from "../../../lib/portal-progress";
 import { getDisabledFeatureForPath } from "../../../features/category-access";
@@ -425,6 +425,7 @@ export function PortalLayout({
   initialLanguage: Language;
   initialData?: PackedCatalogue | null;
 }) {
+  const decodedData = useMemo(() => initialData ? unpackCatalogue<PortalData>(initialData) : null, [initialData]);
   const authConfig = {
     baseUrl: process.env.NEXT_PUBLIC_AUTH_BASE_URL ?? "http://localhost:8000",
     mode: "cookie" as const,
@@ -434,7 +435,7 @@ export function PortalLayout({
   return (
     <AuthProvider config={authConfig}>
       <PortalAuthProvider>
-        <PortalDataProvider initialData={initialData ? unpackCatalogue<PortalData>(initialData) : null}>
+        <PortalDataProvider initialData={decodedData}>
           <PortalLanguageProvider initialLanguage={initialLanguage}>
             <PortalShell>{children}</PortalShell>
             <AnalyticsConsent />

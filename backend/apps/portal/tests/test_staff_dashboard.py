@@ -196,6 +196,15 @@ class StaffDashboardTests(APITestCase):
         self.assertEqual(result.status_code, 200, result.data)
         self.assertEqual(result.data["documents"][0]["post"]["title_en"], "Public")
         self.assertTrue(self.client.get(preview).data["preview_actions"]["can_export"])
+        PortalStaff.objects.filter(pk="staff-1").update(permissions=["posts.export_others"], role="family_member")
+        self.assertEqual(self.client.post(endpoint, {"ids": [public.pk]}, format="json").status_code, 200)
+        self.assertTrue(self.client.get(preview).data["preview_actions"]["can_export"])
+        self.assertEqual(self.client.post(endpoint, {"ids": [self.own.pk]}, format="json").status_code, 403)
+        manager = self.client.post(reverse("staff-post-export-manager"), {
+            "action": "plan", "scope": "accessible", "category": "all",
+            "status": "published", "part_size": 20,
+        }, format="json")
+        self.assertEqual(manager.status_code, 403)
         for slug in ("other-draft", "unpermitted-exam"):
             denied = Post.objects.get(slug=slug)
             self.assertEqual(self.client.post(endpoint, {"ids": [denied.pk]}, format="json").status_code, 403)

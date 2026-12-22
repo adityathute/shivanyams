@@ -246,7 +246,7 @@ async function fetchPublicPosts(
   const apiBase = getServerPortalApiBase();
   if (!apiBase) return null;
 
-  const firstUrl = `${apiBase.replace(/\/+$/, "")}/content/${kind}/`;
+  const firstUrl = `${apiBase.replace(/\/+$/, "")}/content/${kind}/?compact=1`;
   let origin: string;
   try {
     origin = new URL(firstUrl).origin;

@@ -17,7 +17,7 @@ import { cookies, headers } from "next/headers";
 import type { Language } from "shivanya-i18n";
 import { PortalLayout } from "../components/portal/layout/PortalLayout";
 import { getPublicPortalData } from "../lib/seo";
-import { PORTAL_DATA_REQUEST_HEADER } from "../lib/portal-refresh";
+import { PORTAL_DATA_REQUEST_HEADER, packCatalogue } from "../lib/portal-refresh";
 import { CSS_MODE } from "../styles/css.config";
 import { SKY_PALETTE_BOOTSTRAP } from "../components/portal/home/hero-sky-palette";
 import { HOME_SCENE_BOOTSTRAP } from "../components/portal/home/hero-scene-config";
@@ -120,7 +120,7 @@ export default async function RootLayout({
         />
         <PortalLayout
           initialLanguage={initialLanguage}
-          initialData={initialPortalData}
+          initialData={initialPortalData ? packCatalogue(initialPortalData) : null}
         >
           {children}
         </PortalLayout>

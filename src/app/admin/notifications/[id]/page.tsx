@@ -86,7 +86,7 @@ export default function NotificationReviewPage() {
   if (loading) return <AdminLoadingSkeleton fullPage />;
   if (!isAdmin) return null;
   return <main className="admin-page"><div className="admin-shell">
-    <header className="admin-topbar"><div><span className="admin-eyebrow">CONTENT AUTOMATION</span><h1>Review notification JSON</h1><p>{notice?.title}</p></div><Link className="admin-secondary-button" href="/admin/notifications"><ArrowLeftIcon size={16}/><span>Back to inbox</span></Link></header>
+    <header className="admin-topbar"><div><span className="admin-eyebrow">CONTENT AUTOMATION</span><h1>Review notification JSON</h1><p>{notice?.title}</p></div><Link className="admin-secondary-button management-back-button" href="/admin/notifications"><ArrowLeftIcon size={16}/><span className="management-back-full">Back to inbox</span><span className="management-back-short">Back</span></Link></header>
     {error && <div className="admin-error" role="alert">{error}</div>}
     {!notice && !error && <AdminLoadingSkeleton />}
     {notice && <section className="admin-post-panel" style={{ padding: "clamp(12px, 2vw, 24px)", display: "grid", gap: 16, minWidth: 0 }}>

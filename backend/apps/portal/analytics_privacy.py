@@ -27,7 +27,7 @@ def public_posts():
 def public_routes(query, field="path"):
     from django.db.models import Q
     paths = public_posts().annotate(public_route=Concat(Value("/"), F("category__slug"),
-                                                       Value("/"), F("slug"))).values("public_route")
+                                                       Value("/"), F("slug"), output_field=CharField())).values("public_route")
     return query.filter(Q(**{field + "__in": ROOTS}) | Q(**{field + "__in": paths}))
 
 

@@ -5,7 +5,8 @@ from rest_framework.response import Response
 
 from .models import PortalStaff, StaffSubmission, StaffSubmissionEvent
 from .staff_statistics import EVENT_ACTIONS
-from .statistics_records import pagination, record_window
+from .statistics_records import pagination
+from .analytics_window import record_window
 from .statistics_scope import scoped
 
 

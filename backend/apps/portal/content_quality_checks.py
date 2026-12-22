@@ -128,17 +128,23 @@ def category_checks(category, data, details, today):
                     "educations", "educational_qualification_en", "educational_qualification_mr", "educational_qualification_hi",
                 )):
                     issues.append("Review missing qualification for job post " + str(item.get("post_number", "")))
-        if details.get("fee_mode") == "per_post" and not common_fee_present(details):
+        if details.get("education_mode") == "common" and not localized_present(details, "educational_qualification") and not any(
+            isinstance(item, dict) and (item.get("educations") or localized_present(item, "educational_qualification"))
+            for item in posts
+        ):
+            issues.append("Review missing common educational qualification")
+        specific_fee_rows = any(isinstance(item, dict) and fee_rows_present(item.get("fees")) for item in posts)
+        if details.get("fee_mode") == "per_post" and (specific_fee_rows or not common_fee_present(details)):
             for item in posts:
                 if isinstance(item, dict) and not fee_rows_present(item.get("fees")):
-                    issues.append("Review missing fee evidence for job post " + str(item.get("post_number", "")))
+                    issues.append("Review missing fee evidence for job post " + str(item.get("post_number", "")) + ("; confirm whether common fee applies" if common_fee_present(details) else ""))
         elif not any(present(details.get(key)) for key in (
             "application_fee", "application_fee_note_en", "application_fee_note_mr", "application_fee_note_hi",
         )):
             # Some existing jobs store common fee rows inside a representative post.
             if not any(isinstance(item, dict) and fee_rows_present(item.get("fees")) for item in posts):
                 issues.append("Review missing common fee evidence; zero fee requires confirmation")
-        if not details.get("official_notification_url"):
+        if not details.get("official_notification_url") and not action_link_present(data, ("notification", "advertisement", "official notice", "जाहिरात", "अधिसूचना")):
             issues.append("Review official recruitment notification reference")
         if (details.get("applications_open") and details.get("application_mode") in ("online", "both")
                 and not details.get("apply_url") and not action_link_present(data, ("apply", "application form", "online application", "अर्ज करा", "ऑनलाइन अर्ज", "आवेदन करें"))):

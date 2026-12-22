@@ -161,7 +161,7 @@ export default function AdminCommentsPage({ staff = false }: { staff?: boolean }
         <header className="admin-topbar">
           <div><span className="admin-eyebrow">SHIVANYAMS COMMUNITY</span><h1>Comments & Replies</h1><p>Review community discussions and reply to community members.</p></div>
           <div className="admin-top-actions admin-comments-header-actions">
-            <button type="button" className="admin-secondary-button" onClick={()=>{setStatusFilter("pending");setPage(1);}}>Pending moderation <AdminNotificationCount count={loadingRows ? notificationCounts.comments : allComments.filter(row => row.status === "pending").length} label="pending items"/></button><Link href={staff ? "/staff" : "/admin"} className="admin-secondary-button"><ArrowLeftIcon size={16} /><span>{staff ? "Manage Site" : "Back to dashboard"}</span></Link>
+            <button type="button" className="admin-secondary-button" onClick={()=>{setStatusFilter("pending");setPage(1);}}>Pending moderation <AdminNotificationCount count={loadingRows ? notificationCounts.comments : allComments.filter(row => row.status === "pending").length} label="pending items"/></button><Link href={staff ? "/staff" : "/admin"} className="admin-secondary-button management-back-button"><ArrowLeftIcon size={16} /><span className="management-back-full">{staff ? "Manage Site" : "Back to dashboard"}</span><span className="management-back-short">Back</span></Link>
             <button type="button" className="admin-secondary-button" onClick={() => void loadComments()} disabled={loadingRows} aria-label="Refresh comments and replies"><RefreshIcon size={16} /><span>Refresh</span></button>
           </div>
         </header>

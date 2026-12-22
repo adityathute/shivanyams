@@ -314,25 +314,47 @@
 }
 
 
-/* The compact header keeps only the saved-state bookmark. */
-.portal-post-engagement-actions.is-header .portal-post-reaction-actions > button:not(.portal-action-bookmark),
-.portal-post-engagement-actions.is-header .portal-action-share-wrap,
-.portal-post-engagement-actions.is-header .portal-share-menu,
-.portal-post-engagement-actions.is-header .portal-engagement-message {
-  display: none;
-}
-
+/* Full compact engagement group at the top; report remains at the bottom. */
 .portal-post-engagement-actions.is-header {
   flex: 0 0 auto;
+  justify-content: flex-end;
 }
-
 .portal-post-engagement-actions.is-header .portal-post-reaction-actions {
-  gap: 0;
+  flex-wrap: nowrap;
+  justify-content: flex-end;
+  gap: 9px;
 }
-
-.portal-post-engagement-actions.is-header .portal-action-bookmark {
-  min-width: 30px;
-  min-height: 30px;
+.portal-post-engagement-actions.is-header .portal-post-reaction-actions > button,
+.portal-post-engagement-actions.is-header .portal-action-share-wrap > button {
+  min-width: 28px;
+  min-height: 32px;
+}
+.portal-post-engagement-actions.is-header .portal-share-menu {
+  left: auto;
+  right: -34px;
+  transform-origin: top right;
+}
+.portal-post-engagement-actions.is-header .portal-share-menu::before {
+  left: auto;
+  right: 42px;
+}
+.portal-post-engagement-actions.is-report {
+  flex: 0 0 auto;
+  width: auto;
+  margin: 0;
+  justify-content: flex-end;
+}
+@media(max-width:600px) {
+  .portal-post-engagement-actions.is-header .portal-post-reaction-actions { gap: 5px; }
+  .portal-post-engagement-actions.is-header .portal-post-reaction-actions > button,
+  .portal-post-engagement-actions.is-header .portal-action-share-wrap > button { min-width: 26px; min-height: 32px; }
+  .portal-post-engagement-actions.is-header .portal-share-menu {
+    right: 0;
+    left: auto;
+    width: min(270px,calc(100vw - 48px));
+    min-width: 0;
+  }
+  .portal-post-engagement-actions.is-header .portal-share-menu::before { right: 44px; left: auto; }
 }
 
 

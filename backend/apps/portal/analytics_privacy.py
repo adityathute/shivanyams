@@ -1,6 +1,6 @@
 """Strict public scope and fixed audience labels for staff analytics."""
 from django.db.models import Case, CharField, F, Value, When
-from django.db.models.functions import Concat
+from django.db.models.functions import Cast, Concat
 
 from .models import Post
 
@@ -26,8 +26,10 @@ def public_posts():
 
 def public_routes(query, field="path"):
     from django.db.models import Q
-    paths = public_posts().annotate(public_route=Concat(Value("/"), F("category__slug"),
-                                                       Value("/"), F("slug"), output_field=CharField())).values("public_route")
+    paths = public_posts().annotate(public_route=Concat(
+        Value("/"), Cast(F("category__slug"), CharField()),
+        Value("/"), Cast(F("slug"), CharField()), output_field=CharField(),
+    )).values("public_route")
     return query.filter(Q(**{field + "__in": ROOTS}) | Q(**{field + "__in": paths}))
 
 

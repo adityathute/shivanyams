@@ -68,7 +68,7 @@ export function AnalyticsExplorer({ staffLevel, initialPeriod = "30", initialSou
     setExportError("");
     try {
       const context = { source, group, period, filters: trail, start: report.start, end: report.end, offset, total_groups: report.total_groups, scope: "current_page", definition: report.definition, small_groups_suppressed: report.small_groups_suppressed };
-      const csvCell = (value: unknown) => { const raw = String(value ?? ""); const safe = /^[\\s]*[=+\\-@]|^[\\t\\r\\n]/.test(raw) ? "\u0027" + raw : raw; return "\"" + safe.replaceAll("\"", "\"\"") + "\""; };
+      const csvCell = (value: unknown) => { const raw = String(value ?? ""); const safe = /^\s*[=+@-]|^[\t\r\n]/.test(raw) ? "'" + raw : raw; return '"' + safe.replaceAll('"', '""') + '"'; };
       const csvRows = [["Source","Group","Period","Start","End","Filters","Offset","Total groups","Definition","Key","Label","Value","Unit"], ...report.results.map(row => [source,group,period,report.start,report.end,JSON.stringify(trail),offset,report.total_groups,report.definition,row.key,row.label??row.key,row.views,row.unit??"count"])];
       const content = format === "json" ? JSON.stringify({...context, results: report.results}, null, 2) : "\ufeff" + csvRows.map(row=>row.map(csvCell).join(",")).join("\r\n");
       const url = URL.createObjectURL(new Blob([content], {type: format === "json" ? "application/json" : "text/csv;charset=utf-8"}));

@@ -20,7 +20,7 @@ import { CategoryGrid, CategoryBadge, categoryConfig, getCategorySlugForType, ge
 import { UpdatesSection } from "./UpdatesSection";
 import { VideosSection } from "../../videos/VideosSection";
 import type { Item, ItemType } from "../data/portal-data";
-import { usePortalData, useRefreshPortalDataOnMount } from "../data/portal-data";
+import { usePortalData } from "../data/portal-data";
 import { PortalFooter } from "../layout/footer/PortalFooter";
 import { usePortalLanguage } from "../context/PortalLanguageContext";
 import { useImportantLinks } from "../utils/useImportantLinks";
@@ -232,7 +232,6 @@ const HomeUpdatesTicker = memo(function HomeUpdatesTicker({
 });
 
 export function HomePage() {
-  useRefreshPortalDataOnMount();
   const { language: selectedLanguage } = usePortalLanguage();
   const [active, setActive] = useState<ItemType | "all">("all");
   const [search, setSearch] = useState("");

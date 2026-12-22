@@ -4569,3 +4569,12 @@
 .preview-conflict-values pre { margin:10px 0 0; white-space:pre-wrap; overflow-wrap:anywhere; font:inherit; line-height:1.6; }
 .preview-conflict-failure { color:#b91c1c; }
 @media(max-width:600px) { .preview-conflict-dialog[open] { width:calc(100vw - 20px); max-height:90dvh; } .preview-conflict-values { grid-template-columns:1fr; gap:8px; } .preview-conflict-dialog header,.preview-conflict-dialog footer,.preview-conflict-body { padding:12px; } .preview-conflict-dialog footer { flex-wrap:wrap; } .preview-conflict-dialog footer > button { flex:1 1 100%; } }
+
+/* Private preview: concise back label on phones, same accessible destination. */
+.portal-preview-back .portal-preview-back-mobile { display: none; }
+.portal-preview-back .portal-preview-back-desktop { display: inline; }
+@media (max-width: 600px) {
+  .portal-preview-back .portal-preview-back-desktop { display: none; }
+  .portal-preview-back .portal-preview-back-mobile { display: inline; }
+  .portal-preview-actions .portal-preview-back { gap: 5px; padding: 7px 8px; white-space: nowrap; }
+}

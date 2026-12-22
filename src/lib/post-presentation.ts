@@ -41,7 +41,7 @@ export function formatPublicPostDate(
 
 // Resolve the selected post before transforming its display fields. A verified
 // detail response (including null/404) always outranks anonymous list data.
-export function selectPostDetailItem<T extends { updated_at?: string | null; published_at?: string | null }>(
+export function selectPostDetailItem<T extends { updated_at?: string | null; published_at?: string | null; listingOnly?: boolean }>(
   preview: T | null | undefined,
   verified: boolean,
   current: T | null | undefined,
@@ -49,6 +49,7 @@ export function selectPostDetailItem<T extends { updated_at?: string | null; pub
 ): T | null | undefined {
   if (preview) return preview;
   if (verified) return current;
+  if (listed?.listingOnly) return current;
   const updatedTime = (item: T | null | undefined) => Date.parse(item?.updated_at || item?.published_at || "") || 0;
   return current && listed && updatedTime(listed) > updatedTime(current) ? listed : current || listed;
 }

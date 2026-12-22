@@ -597,7 +597,9 @@ class StaffOwnPostExport(PrivateStaffView):
         ).filter(permitted).select_related("category").order_by("pk"))
         if len(posts) != len(set(ids)):
             raise PermissionDenied("One or more selected posts are not accessible.")
-        return Response({"documents": [export_post_payload(post, include_pending=False) for post in posts]})
+        from .export_reports import ExportReports
+        reports = ExportReports(staff=True)
+        return Response({"documents": [export_post_payload(post, include_pending=False, reports=reports) for post in posts]})
 
 
 class StaffSubmissionExport(PrivateStaffView):

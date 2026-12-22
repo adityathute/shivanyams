@@ -193,7 +193,7 @@ export default function AdminPostPreviewPage() {
     return (
       <main className="portal-post-detail">
         <div className="portal-post-detail-inner">
-          <div className="portal-post-loading">{error || "This post preview is unavailable."}<Link className="portal-preview-button" href={back}><ArrowLeftIcon size={16}/><span>Back to Dashboard</span></Link></div>
+          <div className="portal-post-loading">{error || "This post preview is unavailable."}<Link className="portal-preview-button portal-preview-back" href={back} aria-label="Back to Dashboard"><ArrowLeftIcon size={16} decorative/><span className="portal-preview-back-desktop">Back to Dashboard</span><span className="portal-preview-back-mobile">Back</span></Link></div>
         </div>
       </main>
     );
@@ -216,7 +216,7 @@ export default function AdminPostPreviewPage() {
   const editKind = category === "exams" ? "exams" : category;
   return <><PortalPostDetail category={category} previewItem={previewItem} previewSidebar={<PreviewOwnPosts admin currentKey={"post:"+postInfo?.id} back={back} initialStatus={searchParams.get("sidebar_status")} revision={refresh}/>} previewStatus={<PreviewStatusBadges status={postInfo?.unpublished?"draft":postInfo?.status} historical={postInfo?.historical} version={postInfo?.unpublished?postInfo?.workingVersion:postInfo?.version} liveVersion={postInfo?.liveVersion}/>} previewToolbar={
     <div className="portal-preview-actions">
-      <Link className="portal-preview-button" href={back}><ArrowLeftIcon size={16}/><span>Back to Dashboard</span></Link>
+      <Link className="portal-preview-button portal-preview-back" href={back} aria-label="Back to Dashboard"><ArrowLeftIcon size={16} decorative/><span className="portal-preview-back-desktop">Back to Dashboard</span><span className="portal-preview-back-mobile">Back</span></Link>
       <Link className="portal-preview-button" href={previewHref("/admin/edit-post/" + editKind + "/" + encodeURIComponent(params.slug),back,searchParams.get("sidebar_status")??undefined,Number(searchParams.get("sidebar_page")||1))}>{versionId ? "Back to Editor" : "Edit Post"}</Link>
       {auditDocument&&postInfo&&<ContentQualityAuditButton key={String(postInfo.id)+":"+String(versionId??postInfo.pendingId??"live")+":"+refresh} category={category} document={auditDocument} postId={Number(postInfo.id)} className="portal-preview-button"/>}
       {postInfo && <RevisionHistory endpoint={"/admin/content/"+postInfo.id+"/versions/"} adminPost previewHref={id=>"?"+new URLSearchParams({version:String(id),back})} onRestore={()=>{router.replace("/admin/preview/"+category+"/"+encodeURIComponent(params.slug)+"?"+new URLSearchParams({back}));setRefresh(value=>value+1);}}/>}

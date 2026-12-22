@@ -301,7 +301,9 @@ class RelatedPostSerializer(serializers.ModelSerializer):
         detail = getattr(obj, "examination_details", None)
         # Every date belongs to this published exam, including its notification
         # and application schedule. Never filter by the parent job's date types.
-        dates = obj.important_dates.order_by("sort_order", "id")
+        dates = getattr(obj, "workflow_dates", None)
+        if dates is None:
+            dates = obj.important_dates.order_by("sort_order", "id")
         targets = {}
         cache = self.context.setdefault("workflow_neighbour_cache", {})
         neighbours = PostSerializer._workflow_neighbours(obj, cache=cache)
@@ -1027,6 +1029,8 @@ class PostListSerializer(serializers.ListSerializer):
         posts = list(data.all() if hasattr(data, "all") else data)
         self.child.load_outgoing_relations(posts)
         self.child.load_listing_neighbours(posts)
+        if not self.child.context.get("include_unpublished_relations", False):
+            self.child.load_listing_workflow_metadata(posts)
         return super().to_representation(posts)
 
 
@@ -1318,6 +1322,60 @@ class PostSerializer(ContentVersionMixin, serializers.ModelSerializer):
         cache = self.context.setdefault("workflow_neighbour_cache", {})
         public = not self.context.get("include_unpublished_relations", False)
         self._load_workflow_neighbours(posts, public, cache)
+
+    def load_listing_workflow_metadata(self, posts):
+        """Batch public related summaries across the page, not once per exam."""
+        cache = self.context.setdefault("workflow_neighbour_cache", {})
+        outgoing = self.context.get("workflow_outgoing_cache", {})
+        related = []
+        admit_parents = []
+        for post in posts:
+            related.extend(relation.target_post for relation in outgoing.get(post.pk, ()))
+            neighbours = cache.get((post.pk, True), ())
+            related.extend(target for target, _, _ in neighbours)
+            if post.category.slug == "results":
+                admit_parents.extend(
+                    target for target, direction, _ in neighbours
+                    if direction == "parent" and target.category.slug == "admit-cards"
+                )
+        self._load_workflow_neighbours(admit_parents, True, cache)
+        for admit in admit_parents:
+            related.extend(
+                target for target, direction, _ in cache.get((admit.pk, True), ())
+                if direction == "parent" and target.category.slug == "exams"
+            )
+
+        # Keep all object instances: the same database row can appear through
+        # several edges. Django prefetch attaches metadata to each instance.
+        exams = [post for post in related if post.category.slug == "exams"
+                 and post.status == Post.Status.PUBLISHED and post.published_at
+                 and post.is_active and post.category.is_active]
+        self._load_workflow_neighbours(exams, True, cache)
+        admit_children = [
+            child for exam in exams
+            for child, direction, _ in cache.get((exam.pk, True), ())
+            if direction == "child" and child.category.slug == "admit-cards"
+        ]
+        # Root exam lists also expose result grandchildren in related_posts.
+        admit_children.extend(
+            child for post in posts if post.category.slug == "exams"
+            for child, direction, _ in cache.get((post.pk, True), ())
+            if direction == "child" and child.category.slug == "admit-cards"
+        )
+        self._load_workflow_neighbours(admit_children, True, cache)
+        related.extend(child for exam in exams
+                       for child, direction, _ in cache.get((exam.pk, True), ())
+                       if direction == "child")
+        related.extend(target for admit in admit_children
+                       for target, direction, _ in cache.get((admit.pk, True), ())
+                       if direction == "child" and target.category.slug == "results")
+
+        if exams:
+            prefetch_related_objects(exams, "examination_details")
+        updates = [post for post in related if post.category.slug in ("admit-cards", "results")
+                   and post.status == Post.Status.PUBLISHED and post.published_at
+                   and post.is_active and post.category.is_active]
+        RelatedPostSerializer._load_workflow_metadata(exams + updates)
 
     def _outgoing_relations(self, queryset):
         relations = queryset.select_related(

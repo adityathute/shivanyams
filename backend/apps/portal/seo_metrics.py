@@ -96,6 +96,8 @@ def search_console(service, origin):
         end = datetime.now(ZoneInfo("America/Los_Angeles")).date() - timedelta(days=3)
         start = end - timedelta(days=29)
         endpoint = "https://www.googleapis.com/webmasters/v3/sites/" + quote(property_id, safe="") + "/searchAnalytics/query"
+        if service == "search-pages":
+            return search_page_report(session, endpoint, origin, property_id, start, end)
         response = session.post(endpoint, json={
             "startDate": start.isoformat(), "endDate": end.isoformat(),
             "type": "web", "dataState": "final", "aggregationType": "byProperty",
@@ -111,6 +113,65 @@ def search_console(service, origin):
             "available": True, "property": property_id, "start": start.isoformat(),
             "end": end.isoformat(), "metrics": metrics,
         }
+
+
+
+def search_page_report(session, endpoint, origin, property_id, start, end):
+    """Bounded page-level report for two equal, non-overlapping finalized periods."""
+    previous_start = start - timedelta(days=30)
+    previous_end = start - timedelta(days=1)
+    limit = 1000
+
+    def fetch_period(lower, upper):
+        response = session.post(endpoint, json={
+            "startDate": lower.isoformat(), "endDate": upper.isoformat(),
+            "type": "web", "dataState": "final", "dimensions": ["page"],
+            "aggregationType": "auto", "rowLimit": limit,
+            "dimensionFilterGroups": [{"filters": [{
+                "dimension": "page", "operator": "contains", "expression": origin + "/",
+            }]}],
+        }, timeout=(4, 10), max_allowed_time=15)
+        failure = checked_response(response)
+        if failure:
+            return failure
+        rows = response.json().get("rows", [])
+        if not isinstance(rows, list) or len(rows) > limit:
+            return unavailable("Google returned an invalid page report.")
+        result = {}
+        for row in rows:
+            if not isinstance(row, dict):
+                return unavailable("Google returned an invalid page row.")
+            keys = row.get("keys")
+            if not isinstance(keys, list) or len(keys) != 1 or not isinstance(keys[0], str):
+                return unavailable("Google returned an invalid page dimension.")
+            url = keys[0]
+            if not url.startswith(origin + "/") or len(url) > 2000:
+                continue
+            if url in result:
+                return unavailable("Google returned duplicate page rows.")
+            metrics = {key: number(row.get(key)) for key in ("clicks", "impressions", "ctr", "position")}
+            if any(value is None for value in metrics.values()) or metrics["ctr"] > 1:
+                return unavailable("Google returned invalid page metrics.")
+            result[url] = metrics
+        return {"available": True, "rows": result, "limit_reached": len(rows) == limit}
+
+    current = fetch_period(start, end)
+    if not current["available"]:
+        return current
+    previous = fetch_period(previous_start, previous_end)
+    if not previous["available"]:
+        return previous
+    urls = set(current["rows"]) | set(previous["rows"])
+    rows = [{"url": url, "current": current["rows"].get(url), "previous": previous["rows"].get(url)}
+            for url in sorted(urls)]
+    rows.sort(key=lambda row: (-(row["current"] or {}).get("clicks", 0),
+                               -(row["current"] or {}).get("impressions", 0), row["url"]))
+    return {
+        "available": True, "property": property_id, "start": start.isoformat(), "end": end.isoformat(),
+        "previous_start": previous_start.isoformat(), "previous_end": previous_end.isoformat(),
+        "rows": rows, "row_limit": limit,
+        "limit_reached": current["limit_reached"] or previous["limit_reached"],
+    }
 
 
 def crux(origin):
@@ -178,6 +239,7 @@ def pagespeed(origin, strategy="mobile"):
 
 SERVICES = {
     "search-console": "GOOGLE_SEARCH_CONSOLE_ENABLED",
+    "search-pages": "GOOGLE_SEARCH_CONSOLE_ENABLED",
     "inspection": "GOOGLE_SEARCH_CONSOLE_ENABLED",
     "crux": "GOOGLE_CRUX_ENABLED",
     "pagespeed": "GOOGLE_PAGESPEED_ENABLED",
@@ -230,7 +292,7 @@ def refresh_measurement(origin, service, manual=False):
         if record.attempted_at and now - record.attempted_at < interval:
             return measurement_state(origin, service, record)
         try:
-            if service in ("search-console", "inspection"):
+            if service in ("search-console", "search-pages", "inspection"):
                 payload = search_console(service, origin)
             elif service == "crux":
                 payload = crux(origin)
@@ -274,6 +336,8 @@ class AdminSeoMetrics(APIView):
             return Response({"detail": "Unknown SEO metric."}, status=404)
         if not isinstance(request.data, dict) or set(request.data) - {"manual"} or not isinstance(request.data.get("manual", False), bool):
             return Response({"detail": "Invalid refresh request."}, status=400)
+        if service == "search-pages" and not request.data.get("manual", False):
+            return Response({"detail": "Page reports require explicit manual refresh."}, status=400)
         response = Response(refresh_measurement(safe_origin(), service, request.data.get("manual", False)))
         response["Cache-Control"] = "private, no-store"
         return response

@@ -210,6 +210,17 @@ test("detail pages omit the SSR catalogue without disabling client refresh", () 
   }
 });
 
+test("informational routes skip embedded catalogue but preserve browser refresh", () => {
+  for (const path of ["/about", "/contact", "/privacy", "/terms", "/disclaimer", "/feedback", "/unsubscribe"]) {
+    assert.equal(shouldEmbedPublicPortalData(path), false, path);
+    assert.equal(shouldEmbedPublicPortalData(path + "/"), false, path);
+    assert.equal(shouldLoadPublicPortalData(path), true, path);
+  }
+  for (const path of ["/", "/jobs", "/schemes", "/search", "/updates", "/tags"]) {
+    assert.equal(shouldEmbedPublicPortalData(path), true, path);
+  }
+});
+
 test("private previews skip public catalogue loading", () => {
   for (const path of ["/admin/preview/jobs/example", "/staff/preview/post/1", "/staff/preview/submission/2"]) {
     assert.equal(isPortalPreviewRoute(path), true);

@@ -36,7 +36,14 @@ ROLE_PRESETS = {
     "custom": (),
 }
 ROLE_LABELS = {"administrator":"Administrator","manager":"Manager","post_editor":"Post Editor","seo_manager":"SEO Manager","statistics":"Statistics","viewer":"Viewer","family_member":"Family Member","custom":"Custom"}
-ROLE_CEILINGS = {**ROLE_PRESETS, "custom": STAFF_PERMISSIONS}
+# Export permissions are explicitly assignable independently of the role preset.
+# Selecting a preset never automatically grants these optional capabilities.
+OPTIONAL_EXPORT_PERMISSIONS = ("posts.export", "posts.export_others")
+ROLE_CEILINGS = {
+    **{role: tuple(dict.fromkeys((*preset, *OPTIONAL_EXPORT_PERMISSIONS)))
+       for role, preset in ROLE_PRESETS.items()},
+    "custom": STAFF_PERMISSIONS,
+}
 
 
 def validate_role(value):

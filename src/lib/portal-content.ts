@@ -70,7 +70,7 @@ function sameForEveryPost<T>(posts: T[], getValue: (post: T) => unknown) {
   return posts.slice(1).every((post) => JSON.stringify(getValue(post)) === first);
 }
 
-export function mapPost(post: ApiPost, type: ItemType): Item {
+export function mapPost(post: ApiPost, type: ItemType, includeSearchIndex = true): Item {
   const job = post.job_details;
   const jobPosts = job?.posts || [];
   const educationIsCommon = sameForEveryPost(jobPosts, (entry) => {
@@ -123,7 +123,7 @@ export function mapPost(post: ApiPost, type: ItemType): Item {
   return {
     id: String(post.id),
     slug: post.slug,
-    search_index: createPostSearchIndex(post),
+    ...(includeSearchIndex ? { search_index: createPostSearchIndex(post) } : {}),
     related_posts: (post.related_posts || []).filter(relation => relation.relation_type !== "video" || (relation.post && isPublicVideoAvailable(relation.post))),
 
     // Preserve all database translations

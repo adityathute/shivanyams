@@ -65,6 +65,7 @@ function Evidence({row}: {row: PostRow}) {
 
 function ContentAudit() {
   const [report,setReport]=useState<Report|null>(null);
+  const [restoring,setRestoring]=useState(true);
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState("");
   const [tab,setTab]=useState<"posts"|"tags">("posts");
@@ -76,9 +77,22 @@ function ContentAudit() {
   const [onlySelected,setOnlySelected]=useState(false);
   const [expanded,setExpanded]=useState<number|null>(null);
   const controller=useRef<AbortController|null>(null);
-  useEffect(()=>()=>controller.current?.abort(),[]);
+  useEffect(()=>{
+    const current=new AbortController();
+    async function restore(){
+      try{
+        const response=await adminFetch(API_URL+"/admin/seo/content-audit/",{cache:"no-store",signal:current.signal});
+        if(!response.ok)throw new Error("Unable to load saved audit ("+response.status+").");
+        const data=await response.json() as {report:Report|null};
+        if(!current.signal.aborted)setReport(data.report);
+      }catch(err){if(!current.signal.aborted)setError(err instanceof Error?err.message:"Saved audit unavailable.");}
+      finally{if(!current.signal.aborted)setRestoring(false);}
+    }
+    void restore();
+    return()=>{current.abort();controller.current?.abort();};
+  },[]);
   async function run() {
-    if(controller.current)return;
+    if(controller.current||restoring)return;
     const current=new AbortController();
     controller.current=current;
     setBusy(true);setError("");
@@ -116,17 +130,18 @@ function ContentAudit() {
     download(data,"content-audit-"+stamp+"."+format,format==="csv"?"text/csv;charset=utf-8":"application/json");
   }
   return <div className="seo-dashboard-layout content-audit">
-    <header className="admin-topbar"><div><span className="admin-eyebrow">SHIVANYAMS SEO MANAGEMENT</span><h1>Content Quality Audit</h1><p>Read-only published post and tag review.</p></div><div className="admin-top-actions"><Link href="/admin/seo" className="admin-secondary-button"><ArrowLeftIcon size={16} decorative/>Back to SEO</Link><button type="button" className="admin-primary-button" disabled={busy} onClick={()=>void run()}><RefreshIcon size={16} decorative/>{busy?"Auditing…":"Run content audit"}</button></div></header>
+    <header className="admin-topbar"><div><span className="admin-eyebrow">SHIVANYAMS SEO MANAGEMENT</span><h1>Content Quality Audit</h1><p>Read-only published post and tag review.</p></div><div className="admin-top-actions"><Link href="/admin/seo" className="admin-secondary-button"><ArrowLeftIcon size={16} decorative/>Back to SEO</Link><button type="button" className="admin-primary-button" disabled={busy||restoring} onClick={()=>void run()}><RefreshIcon size={16} decorative/>{busy?"Auditing…":report?"Refresh content audit":"Run content audit"}</button></div></header>
     <section className="admin-post-panel audit-panel">
       <div className="admin-panel-heading"><div><h2>Content audit overview</h2><p>Manual full-catalogue comparison. Filter individual posts or select a batch after completion.</p></div></div>
       {error&&<p className="admin-error" role="alert">{error}{report?" Previous report retained.":""}</p>}
       {busy&&<p className="audit-status" role="status">Comparing saved published posts. Please avoid refreshing the page.</p>}
-      {!report&&!busy&&<p className="audit-status">Run the audit to generate a report. No posts or tags will be changed.</p>}
+      {restoring&&<p className="audit-status" role="status">Loading last saved audit…</p>}
+      {!report&&!busy&&!restoring&&<p className="audit-status">Run the audit to generate a report. No posts or tags will be changed.</p>}
       {report&&<><div className="audit-summary">
         <div className="audit-stat"><small>Published posts</small><strong>{report.compared_published_posts}</strong></div>
         {(["High","Review","No flags"] as const).map(key=><div className="audit-stat" key={key} data-priority={key}><small>{key}</small><strong>{report.priorities[key]??0}</strong></div>)}
         <div className="audit-stat"><small>Normalized tags</small><strong>{report.tags.length}</strong></div>
-      </div><p className="audit-note">Last checked: {new Date(report.checked_at).toLocaleString()} · Current session only</p></>}
+      </div><p className="audit-note">Last checked: {new Date(report.checked_at).toLocaleString()} · Saved report · Refresh after content changes</p></>}
       <p className="audit-note audit-limitations">Advisory findings, not Google or AdSense scores. No live link, factual or translation verification. Shared passages may be justified. Interactive audit supports up to 1,500 published posts and a bounded report; use the CLI for larger catalogues.</p>
     </section>
     {report&&<section className="admin-post-panel audit-panel">

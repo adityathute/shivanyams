@@ -74,3 +74,14 @@ test("post grouping retains original order, exact types and object references", 
   assert.equal(groups.get("missing"), undefined);
   assert.equal(groupPostRows([]).size, 0);
 });
+
+test("compact listing rows never replace full or verified post details", () => {
+  type Row = { updated_at: string; title: string; listingOnly?: boolean };
+  const detail: Row = { updated_at: "2026-12-01", title: "full" };
+  const compact: Row = { updated_at: "2026-12-08", title: "listing", listingOnly: true };
+  const full: Row = { updated_at: "2026-12-08", title: "full newer" };
+  assert.equal(selectPostDetailItem(null, false, detail, compact), detail);
+  assert.equal(selectPostDetailItem<Row>(null, false, undefined, compact), undefined);
+  assert.equal(selectPostDetailItem(null, true, null, compact), null);
+  assert.equal(selectPostDetailItem(null, false, detail, full), full);
+});

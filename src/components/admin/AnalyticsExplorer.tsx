@@ -1,26 +1,27 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { API_URL } from "../portal/category/CategoryGrid";
 import { authenticatedFetch } from "../../lib/authenticated-fetch";
 import "./AnalyticsExplorer.css";
 
 type Source = "website" | "post";
 type Dimension = "page" | "device" | "browser" | "os" | "language" | "category" | "post" | "view_type";
-type Step = { dimension: Dimension; value: string };
-type Result = { key: string | number; views: number };
+type Step = { dimension: Dimension; value: string; label: string };
+type Result = { key: string | number; views: number; label?: string };
 type Report = { results: Result[]; total_groups: number; next_offset: number | null; end: string; start: string | null; small_groups_suppressed: boolean };
 const labels: Record<Dimension, string> = { page: "Pages", device: "Devices", browser: "Browsers", os: "Operating systems", language: "Languages", category: "Categories", post: "Posts", view_type: "View types" };
-const dimensions: Record<Source, Dimension[]> = { website: ["page", "device", "browser", "os", "language"], post: ["category", "post", "device", "language", "view_type"] };
+const dimensions: Record<Source, Dimension[]> = { website: ["category", "page", "device", "browser", "os", "language"], post: ["category", "post", "device", "language", "view_type"] };
 const periods = [["24h","Last 24 hours"],["7","Last 7 days"],["30","Last 30 days"],["180","Last 6 months"],["365","Last year"],["all","All time"]];
 
-export function AnalyticsExplorer({ staffLevel, initialPeriod = "30" }: { staffLevel?: number; initialPeriod?: string }) {
-  const [source, setSource] = useState<Source>("website");
+export function AnalyticsExplorer({ staffLevel, initialPeriod = "30", initialSource = "website", initialCutoff = "" }: { staffLevel?: number; initialPeriod?: string; initialSource?: Source; initialCutoff?: string }) {
+  const [source, setSource] = useState<Source>(initialSource);
   const [period, setPeriod] = useState(initialPeriod);
   const [trail, setTrail] = useState<Step[]>([]);
-  const [group, setGroup] = useState<Dimension>(staffLevel === 1 ? "device" : "page");
+  const [group, setGroup] = useState<Dimension>("category");
   const [offset, setOffset] = useState(0);
-  const [cutoff, setCutoff] = useState("");
+  const [cutoff, setCutoff] = useState(initialCutoff);
   const [revision, setRevision] = useState(0);
   const [state, setState] = useState<{ key: string; report?: Report; error?: string } | null>(null);
   const available = dimensions[source].filter(d => !(staffLevel === 1 && d === "page"));
@@ -53,7 +54,7 @@ export function AnalyticsExplorer({ staffLevel, initialPeriod = "30" }: { staffL
   function reset(nextSource: Source = source) {
     setSource(nextSource);
     setTrail([]);
-    setGroup(nextSource === "post" ? "category" : staffLevel === 1 ? "device" : "page");
+    setGroup("category");
     setOffset(0);
     setCutoff("");
   }
@@ -68,7 +69,7 @@ export function AnalyticsExplorer({ staffLevel, initialPeriod = "30" }: { staffL
   }
   function drill(row: Result) {
     if (remaining.length < 2 || row.key === "") return;
-    const next = [...trail, { dimension: group, value: String(row.key) }];
+    const next = [...trail, { dimension: group, value: String(row.key), label: row.label || String(row.key) }];
     const nextGroup = available.find(d => !next.some(step => step.dimension === d));
     if (!nextGroup) return;
     pinWindow();
@@ -76,6 +77,15 @@ export function AnalyticsExplorer({ staffLevel, initialPeriod = "30" }: { staffL
     setGroup(nextGroup);
     setOffset(0);
   }
+  // Existing detail records accept exact page/post scopes, not arbitrary
+  // explorer dimensions. Never silently discard additional filters.
+  const detailStep = trail.find(step => step.dimension === (source === "website" ? "page" : "post"));
+  const detailParams = new URLSearchParams({ period });
+  if (report) detailParams.set("as_of", report.end);
+  if (detailStep) detailParams.set(source === "website" ? "path" : "post_id", detailStep.value);
+  const canOpenRecords = staffLevel === undefined && !!report && (
+    trail.length === 0 || (!!detailStep && trail.every(step => step === detailStep || step.dimension === "category"))
+  );
   const max = Math.max(1, ...(report?.results.map(row => row.views) ?? []));
   return <section className="analytics-explorer" aria-label="Analytics Explorer">
     <header className="analytics-explorer-header">
@@ -88,12 +98,13 @@ export function AnalyticsExplorer({ staffLevel, initialPeriod = "30" }: { staffL
     <div className="analytics-explorer-sources" aria-label="Event source">{(["website","post"] as const).map(value => <button type="button" key={value} aria-pressed={source===value} onClick={()=>reset(value)}>{value==="website"?"Website views":"Post views"}</button>)}</div>
     <nav className="analytics-explorer-trail" aria-label="Explorer breadcrumbs">
       <button type="button" onClick={()=>navigate(0)}>Overview</button>
-      {trail.map((step,i)=><span key={step.dimension}> <span aria-hidden="true">›</span> <button type="button" onClick={()=>navigate(i+1)}>{labels[step.dimension]}: {step.value}</button></span>)}
+      {trail.map((step,i)=><span key={step.dimension}> <span aria-hidden="true">›</span> <button type="button" onClick={()=>navigate(i+1)}>{labels[step.dimension]}: {step.label}</button></span>)}
     </nav>
     <div className="analytics-explorer-toolbar"><h3>{labels[group]}</h3><select aria-label="Group by" value={group} onChange={e=>{pinWindow();setGroup(e.target.value as Dimension);setOffset(0);}}>{remaining.map(d=><option key={d} value={d}>{labels[d]}</option>)}</select></div>
     <div aria-busy={!current} className="analytics-explorer-results">
-      {!current?<p role="status">Loading analytics…</p>:current.error?<p role="alert">{current.error} <button type="button" onClick={()=>setRevision(v=>v+1)}>Retry</button></p>:report?.results.length?report.results.map(row=><button key={String(row.key)} type="button" className="analytics-explorer-row" disabled={remaining.length<2 || row.key===""} onClick={()=>drill(row)}><span className="analytics-explorer-row-label">{String(row.key)||"Unknown"}<span className="analytics-explorer-bar" aria-hidden="true"><span style={{width:(100*row.views/max)+"%"}}/></span></span><strong>{row.views.toLocaleString("en-IN")}</strong>{remaining.length>=2&&<span aria-hidden="true">›</span>}</button>):<p>No recorded groups for this selection.</p>}
+      {!current?<p role="status">Loading analytics…</p>:current.error?<p role="alert">{current.error} <button type="button" onClick={()=>setRevision(v=>v+1)}>Retry</button></p>:report?.results.length?report.results.map(row=><button key={String(row.key)} type="button" className="analytics-explorer-row" disabled={remaining.length<2 || row.key===""} onClick={()=>drill(row)}><span className="analytics-explorer-row-label">{row.label || String(row.key) || "Unknown"}<span className="analytics-explorer-bar" aria-hidden="true"><span style={{width:(100*row.views/max)+"%"}}/></span></span><strong>{row.views.toLocaleString("en-IN")}</strong>{remaining.length>=2&&<span aria-hidden="true">›</span>}</button>):<p>No recorded groups for this selection.</p>}
     </div>
+    {canOpenRecords && <Link className="analytics-explorer-record-link" href={"/admin/statistics/records/" + (source === "website" ? "website_views" : "post_views") + "?" + detailParams.toString()}>View individual records →</Link>}
     <div className="analytics-explorer-footer">
       {trail.length>0&&<button type="button" onClick={()=>navigate(trail.length-1)}>← Back</button>}
       <span>{report ? (report.total_groups ? (offset+1)+"–"+Math.min(offset+25,report.total_groups)+" of "+report.total_groups : "0 groups") : ""}</span>

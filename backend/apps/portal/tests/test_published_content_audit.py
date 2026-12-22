@@ -80,6 +80,42 @@ class PublishedContentAuditTests(SimpleTestCase):
         issues = category_checks("guides", {}, {"sections": [{"id": "empty", "type": "text"}]}, date(2026, 12, 22))
         self.assertTrue(any(issue.startswith("Invalid guide section") for issue in issues))
 
+    def test_common_fee_and_named_application_link_avoid_false_per_post_flags(self):
+        details = {
+            "fee_mode": "per_post", "education_mode": "common",
+            "application_fee_note_en": "General 500; exempt categories as per notice",
+            "application_mode": "online", "applications_open": True,
+            "posts": [{"post_number": "01", "post_name_en": "Officer", "fees": []},
+                      {"post_number": "02", "post_name_en": "Manager", "fees": []}],
+            "official_notification_url": "https://example.gov.in/notice.pdf",
+        }
+        data = {"important_links": [{"name_en": "Apply Online", "url": "https://example.gov.in/apply"}]}
+        issues = category_checks("jobs", data, details, date(2026, 12, 22))
+        self.assertFalse(any("fee evidence" in item for item in issues))
+        self.assertNotIn("Review missing department / designation", issues)
+        self.assertNotIn("Review missing online application URL", issues)
+        self.assertIn("Review missing common educational qualification", issues)
+        details["application_fee_note_en"] = ""
+        details["posts"][0]["fees"] = [{"category_name_en": "All candidates", "fee_amount": "0.00"}]
+        issues = category_checks("jobs", data, details, date(2026, 12, 22))
+        self.assertFalse(any("fee evidence for job post 01" in item for item in issues))
+        self.assertTrue(any("fee evidence for job post 02" in item for item in issues))
+
+    def test_v4_reports_editorial_and_unverified_seo_checks(self):
+        body = " ".join("word" + str(index) for index in range(30))
+        document = self.document("sample", body + "\n" + body)
+        document["title_hi"] = "TBD"
+        document["faqs"] = [{"question_en": "What to bring?", "answer_en": ""}]
+        document["important_links"].append({"url": "invalid"})
+        row = audit_rows([(1, "guides", document)])[0]
+        self.assertIn("Repeated substantial passage within post (en)", row["issues"])
+        self.assertIn("Placeholder title (hi)", row["issues"])
+        self.assertIn("Review incomplete FAQ 1 (en)", row["issues"])
+        self.assertIn("Invalid link syntax at important_links.2", row["issues"])
+        self.assertIn("Factual accuracy", row["seo_unverified_checks"])
+        self.assertEqual(row["priority"], "High")
+        self.assertFalse(valid_link(123))
+
     def test_resource_links_and_government_domain_hint(self):
         document = self.document("sample", "Example", "https://example.gov.in")
         document["resources"] = [{"file_url": "https://example.gov.in/a.pdf"}, {"external_url": "https://example.gov.in.fake/path"}]

@@ -4,29 +4,17 @@ import { useEffect, useRef, useState } from "react";
 import { authenticatedFetch } from "../../lib/authenticated-fetch";
 import { getPortalApiUrl } from "../portal/category/CategoryGrid";
 import { ModalCloseButton } from "./ModalCloseButton";
+import { ContentAuditEvidence, type ContentAuditEvidenceRow } from "./ContentAuditEvidence";
 
-type AuditRow = {
-  priority: string; issues: string; words_en: number; words_mr: number; words_hi: number;
-  source_links: number; invalid_links: number; repeated_passages: number; repeated_with: string;
-  repeated_examples: string; duplicate_metadata: string; similar_posts: string;
-  seo_failed_checks: string; current_tags: string; tag_issues: string; suggested_existing_tags: string;
-  link_evidence: string; structured_dates: number; structured_documents: number;
-};
+type AuditRow = ContentAuditEvidenceRow & {priority: string};
 type Result = { row: AuditRow | null; checked_at: string | null; cross_post_details_restricted?: boolean };
 function Findings({result, snapshot}: {result: Result; snapshot: boolean}) {
   const row=result.row;
   if(!row)return <p className="seo-audit-note">No saved published audit for this post. An administrator can refresh the full Content Audit.</p>;
-  const fields: [string, string | number][] = [
-    ["Editorial findings",row.issues], ["Word estimates · EN / MR / HI",[row.words_en,row.words_mr,row.words_hi].join(" / ")],
-    ["Source links / invalid syntax",row.source_links+" / "+row.invalid_links],["Link evidence",row.link_evidence],
-    ["Structured dates / documents",row.structured_dates+" / "+row.structured_documents],["SEO checks",row.seo_failed_checks],
-    ["Current tags",row.current_tags],["Tag issues",row.tag_issues],["Suggested existing tags",row.suggested_existing_tags],
-    ...(snapshot ? [["Repeated passages",row.repeated_passages],["Related post IDs",row.repeated_with],["Repeated examples",row.repeated_examples],["Duplicate metadata",row.duplicate_metadata],["Similar posts",row.similar_posts]] as [string,string|number][] : []),
-  ];
-  return <section className="seo-audit-check">
+  return <section className="seo-audit-check content-quality-findings">
     <div className="seo-audit-check-head"><div><h4>{snapshot?"Last published audit":"Checked working document"}</h4><small>{result.checked_at?new Date(result.checked_at).toLocaleString():""} · {snapshot?"Snapshot; may be outdated":"No cross-post comparison"}</small></div><strong className="seo-audit-status" data-status={row.priority==="High"?"failed":row.priority==="Review"?"warning":"passed"}>{row.priority}</strong></div>
     {result.cross_post_details_restricted&&<p className="seo-audit-note">Cross-post details are restricted for staff.</p>}
-    {fields.filter(([,value])=>value!==""&&value!==undefined).map(([label,value])=><div key={label} className="seo-current-value"><small>{label}</small>{typeof value==="string"&&value.includes(" | ")?<ul>{value.split(" | ").map((item,i)=><li key={i}>{item}</li>)}</ul>:<p style={{overflowWrap:"anywhere"}}>{value}</p>}</div>)}
+    <ContentAuditEvidence row={row} comparison={snapshot}/>
   </section>;
 }
 export function PublishedContentFindings({postId}:{postId:number}) {

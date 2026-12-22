@@ -7,7 +7,7 @@
  */
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { applyViewCounts, createPortalRefreshCoordinator, createRevisionSnapshotCache, mapWithConcurrency, isCompletePortalPage, compactListingDetail, SCHEME_LISTING_DETAIL_FIELDS_TO_OMIT, packCatalogue, unpackCatalogue, reuseUnchangedRows, shouldEmbedPublicPortalData, shouldLoadPublicPortalData, isPortalPreviewRoute } from "./portal-refresh";
+import { createBoundedPublicCache, applyViewCounts, createPortalRefreshCoordinator, createRevisionSnapshotCache, mapWithConcurrency, isCompletePortalPage, compactListingDetail, SCHEME_LISTING_DETAIL_FIELDS_TO_OMIT, packCatalogue, unpackCatalogue, reuseUnchangedRows, shouldEmbedPublicPortalData, shouldLoadPublicPortalData, isPortalPreviewRoute } from "./portal-refresh";
 
 function deferred() {
   let finish!: () => void;
@@ -283,4 +283,36 @@ test("shared catalogue shapes reduce serialized size without dropping rows or fi
   const packed = packCatalogue(data);
   assert.deepEqual(unpackCatalogue(packed), data);
   assert.ok(JSON.stringify(packed).length < JSON.stringify(data).length * 0.8);
+});
+
+
+test("bounded public article cache coalesces requests and expires on time", async () => {
+  let now = 0, calls = 0;
+  const read = createBoundedPublicCache<number>(60, 2, 100, () => now);
+  const load = async () => ++calls;
+  const first = read("revision1:article", load, () => true);
+  assert.equal(read("revision1:article", load, () => true), first);
+  assert.equal(await first, 1);
+  assert.equal(await read("revision1:article", load, () => true), 1);
+  assert.equal(await read("revision2:article", load, () => true), 2);
+  now = 60;
+  assert.equal(await read("revision1:article", load, () => true), 3);
+});
+
+test("bounded public cache does not retain missing or failed results", async () => {
+  const read = createBoundedPublicCache<number | null>(60, 2, 100);
+  assert.equal(await read("missing", async () => null, Boolean), null);
+  assert.equal(await read("missing", async () => 1, Boolean), 1);
+  await assert.rejects(read("error", async () => { throw new Error("upstream"); }, Boolean));
+  assert.equal(await read("error", async () => 2, Boolean), 2);
+});
+
+test("bounded public cache evicts old entries and rejects oversized entries", async () => {
+  const read = createBoundedPublicCache<string>(60_000, 2, 20);
+  await read("a", async () => "first", Boolean);
+  await read("b", async () => "second", Boolean);
+  await read("c", async () => "third", Boolean);
+  assert.equal(await read("a", async () => "new", Boolean), "new");
+  await read("large", async () => "x".repeat(30), Boolean);
+  assert.equal(await read("large", async () => "small", Boolean), "small");
 });

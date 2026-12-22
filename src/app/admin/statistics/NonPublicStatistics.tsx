@@ -40,12 +40,13 @@ export function NonPublicStatistics({ dashboard }: { dashboard?: StatisticsV2 })
   const [source, setSource] = useState<Source>("website");
   const [page, setPage] = useState(0);
   const traffic = dashboard?.non_public;
-  if (!traffic) return <><h2>Admin &amp; Bot Statistics</h2><p className="admin-statistics-note">Report data not available yet.</p></>;
+  if (!traffic) return <><h2>Admin, Staff &amp; Bot Statistics</h2><p className="admin-statistics-note">Report data not available yet.</p></>;
   const excluded = traffic.excluded_by_source_and_kind;
   const count = (kind: string) => excluded.filter(row => row.kind === kind).reduce((total, row) => total + row.views, 0);
   const cards = [
     { title: "Excluded Events", value: excluded.reduce((total, row) => total + row.views, 0) },
     { title: "Admin Events", value: count("admin") },
+    { title: "Staff Events", value: count("staff") },
     { title: "Search Bot Events", value: count("search_bot") },
     { title: "AI Bot Events", value: count("ai_bot") },
     { title: "Other Bot Events", value: count("other_bot") },
@@ -61,7 +62,7 @@ export function NonPublicStatistics({ dashboard }: { dashboard?: StatisticsV2 })
   const end = daily.length - currentPage * 14;
   return (
     <>
-      <h2>Admin &amp; Bot Statistics</h2>
+      <h2>Admin, Staff &amp; Bot Statistics</h2>
       <p className="admin-statistics-note">Separate from public website traffic. Counts represent excluded tracking events, not unique visits or all HTTP requests.</p>
       <StatisticsCardGrid className="admin-stats" label="Excluded traffic summary">
         {cards.map(card => (
@@ -93,6 +94,18 @@ export function NonPublicStatistics({ dashboard }: { dashboard?: StatisticsV2 })
       </div>
       <Report title="Top Admin Paths" description={"Recorded admin events · " + label(source)} data={rows(traffic.admins.top_paths_by_source[source] ?? [], row => row.path, row => row.views)} />
       <p className="admin-statistics-note">{traffic.definitions.admins}</p>
+      <h2>Staff Activity</h2>
+      <p className="admin-statistics-note">Verified Staff Manage Site navigation only. Not included in public website views or Admin account counts.</p>
+      {traffic.staff ? <>
+        <StatisticsCardGrid className="admin-stats" label="Staff internal traffic summary">
+          <article className="admin-stat-card admin-stat-content"><span>Staff Views</span><strong>{traffic.staff.total_views.toLocaleString("en-IN")}</strong><small>Recorded workspace navigation</small></article>
+          <article className="admin-stat-card admin-stat-content"><span>Unique Staff Accounts</span><strong>{traffic.staff.unique_staff_accounts.toLocaleString("en-IN")}</strong><small>Distinct verified accounts in displayed period</small></article>
+        </StatisticsCardGrid>
+        <div className="statistics-chart-grid">
+          <Report title="Daily Staff Views" description="Latest 14 recorded days" data={rows(traffic.staff.daily.slice(-14), row => row.day, row => row.views)} />
+          <Report title="Top Staff Sections" description="Sanitized workspace sections; no private draft identifiers" data={rows(traffic.staff.top_paths, row => row.path, row => row.views)} />
+        </div>
+      </> : <p className="admin-statistics-note">Staff traffic report unavailable.</p>}
       <h2>Bot &amp; Crawler Activity</h2>
       <div className="statistics-chart-grid">
         <Report title="Bot Events by Source and Kind" description="Recorded classified bot events" data={rows(traffic.bots.events_by_source_and_kind, row => label(row.source) + " · " + label(row.kind), row => row.views)} />

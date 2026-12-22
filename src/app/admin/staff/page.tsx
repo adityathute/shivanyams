@@ -14,7 +14,7 @@ import "../../../styles/legacy/app/admin/admin.css";
 import "../../../styles/legacy/app/admin/staff/staff.css";
 
 type Grants = { is_active: boolean; permissions: string[]; categories: string[]; role: string };
-type RolePreset = { value: string; label: string; permissions: string[] };
+type RolePreset = { value: string; label: string; permissions: string[]; allowed_permissions?: string[] };
 type Staff = Grants & { auth_user_id: string; display_name: string; created_posts: number };
 type Page<T> = { page: number; page_size: number; total: number; rows: T[] };
 type Registry = Page<Staff> & { roles: RolePreset[]; configured_active: number; permissions: string[]; implemented_permissions: string[]; categories: string[]; post_counts: Record<string, number>; submission_counts: Record<string, number> };
@@ -37,7 +37,7 @@ const PERMISSION_LABELS: Record<string, string> = {
   "reports.view": "View Reports overview",
   "posts.create": "Add new posts", "posts.edit_own": "Edit own posts", "posts.edit_others": "Edit other staff posts",
   "posts.import": "Import JSON / ZIP", "posts.delete_own_drafts": "Delete own unpublished submissions", "posts.submit": "Submit for review",
-  "posts.export": "Export own posts", "posts.export_others": "Export other published posts", "posts.statistics": "View individual post statistics", "content_hub.access": "Access Content Hub",
+  "posts.export": "Export Manager & own JSON", "posts.export_others": "Download published posts (JSON)", "posts.statistics": "View individual post statistics", "content_hub.access": "Access Content Hub",
   "tags.manage": "Manage tags", "contact.manage": "Manage contact messages", "comments.manage": "Manage comments",
   "seo.correct": "Propose SEO metadata corrections", "questions.manage": "Manage questions", "reports.manage": "Manage reports", "statistics.website": "View website statistics",
 };
@@ -53,7 +53,7 @@ function identityLabel(name: string, id: string) { return name || (id ? "Account
 function errorMessage(error: unknown) { return error instanceof Error ? error.message : "Request failed."; }
 
 async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
-  const response = await adminFetch(API_URL + "/admin/" + path, options);
+  const response = await adminFetch(API_URL + "/admin/" + path, {cache:"no-store",...options});
   const data = await response.json().catch(() => null);
   if (!response.ok || !data) {
     const detail = data && typeof data === "object" ? Object.entries(data).map(([key, value]) => key + ": " + (Array.isArray(value) ? value.join(", ") : String(value))).join("; ") : "";
@@ -275,11 +275,12 @@ export default function StaffPage() {
                 <p className="staff-access-note">Role presets do not grant Auth administrator access. Select Custom for permissions outside a preset. SEO corrections require administrator approval.</p>
                 <h3 className="staff-grant-heading">Feature permissions <small>{draft.permissions.filter(value => data?.implemented_permissions.includes(value)).length} selected</small></h3>
                 {[
-                  { heading: "Content management", values: ["posts.create", "posts.edit_own", "posts.edit_others", "posts.import", "posts.delete_own_drafts", "posts.submit", "posts.export", "posts.export_others", "content_hub.access"] },
+                  { heading: "Content management", values: ["posts.create", "posts.edit_own", "posts.edit_others", "posts.import", "posts.delete_own_drafts", "posts.submit", "content_hub.access"] },
+                  { heading: "Export permissions", values: ["posts.export", "posts.export_others"] },
                   { heading: "Website management", values: ["tags.manage.delegated", "contact.manage.delegated", "comments.manage.delegated", "questions.manage.delegated", "reports.manage.delegated"] },
                   { heading: "Statistics and SEO", values: ["statistics.website", "posts.statistics", "seo.correct"] },
                   { heading: "Read-only access", values: ["tags.view", "contact.summary", "comments.view", "questions.view", "reports.view"] },
-                ].map(({ heading, values }) => <section key={heading}><h3>{heading}</h3><div className="staff-grant-grid">{values.filter(value => data?.implemented_permissions.includes(value)).map(value => <label key={value}><input type="checkbox" checked={draft.permissions.includes(value)} disabled={draft.role !== "custom" && !data?.roles.find(role => role.value === draft.role)?.permissions.includes(value) && !draft.permissions.includes(value)} onChange={() => setDraft(old => ({ ...old, permissions: toggleValue(old.permissions, value) }))} /><span>{PERMISSION_LABELS[value] || value}</span></label>)}</div></section>)}
+                ].map(({ heading, values }) => <section key={heading}><h3>{heading}</h3><div className="staff-grant-grid">{values.filter(value => data?.implemented_permissions.includes(value) || value==="posts.export" || value==="posts.export_others").map(value => <label key={value}><input type="checkbox" checked={draft.permissions.includes(value)} disabled={!data?.implemented_permissions.includes(value) || (draft.role !== "custom" && !(data?.roles.find(role => role.value === draft.role)?.allowed_permissions ?? data?.roles.find(role => role.value === draft.role)?.permissions ?? []).includes(value) && !draft.permissions.includes(value))} onChange={() => setDraft(old => ({ ...old, permissions: toggleValue(old.permissions, value) }))} /><span>{PERMISSION_LABELS[value] || value}{!data?.implemented_permissions.includes(value)&&<small>Backend update required.</small>}</span></label>)}</div></section>)}
                 {draft.permissions.some(value => !data?.implemented_permissions.includes(value)) && <p className="staff-grant-unavailable">Existing inactive legacy grants are preserved and do not provide access.</p>}
                 <h3 className="staff-grant-heading">Allowed categories <small>{draft.categories.length} selected</small></h3>
                 <div className="staff-grant-grid">{data?.categories.map(value => <label key={value}><input type="checkbox" checked={draft.categories.includes(value)} onChange={() => setDraft(old => ({ ...old, categories: toggleValue(old.categories, value) }))} />{label(value)}</label>)}</div>

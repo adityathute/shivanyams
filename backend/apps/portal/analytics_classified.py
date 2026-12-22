@@ -1,11 +1,12 @@
 """Recorded traffic classification, not a census of HTTP requests."""
 from collections import Counter
 
-from django.db.models import Count, Q
+from django.db.models import Count
 from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.response import Response
 
 from .models import ExcludedTrafficEvent, PostView, WebsiteView
+from .analytics_privacy import public_routes
 from .statistics_records import pagination
 from .analytics_window import record_window
 from .statistics_scope import scoped
@@ -57,7 +58,7 @@ def classified_report(request, *, staff_level=None):
         raise ValidationError({"limit": "Maximum 100 rows."})
     events = scoped(ExcludedTrafficEvent.objects.filter(source__in=scopes), lower, upper, "viewed_at")
     if staff_level is not None:
-        events = events.filter(kind__in=BOT_KINDS)
+        events = public_routes(events.filter(kind__in=BOT_KINDS))
     for name, field in FIELDS.items():
         if name in params:
             events = events.filter(**{field: params[name]})
@@ -73,8 +74,7 @@ def classified_report(request, *, staff_level=None):
                 continue
             public = scoped(model.objects.all(), lower, upper, "viewed_at")
             if staff_level is not None and name == "website":
-                public = public.exclude(Q(path__in=("/admin", "/staff")) |
-                                        Q(path__startswith="/admin/") | Q(path__startswith="/staff/"))
+                public = public_routes(public)
             if "page" in params or group == "page":
                 if name != "website":
                     continue

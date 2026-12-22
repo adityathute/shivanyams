@@ -502,13 +502,18 @@
 
 .home-intro {
   box-sizing: border-box;
-  padding: 20px 24px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(140px, 22%, 220px);
+  align-items: center;
+  gap: 24px;
+  padding: 20px 28px;
   margin: 0 0 16px;
   border: 1px solid #dce7f7;
   border-radius: 12px;
-  background: #f7faff;
+  background: linear-gradient(115deg, #f7faff, #edf5ff);
   color: #142c49;
 }
+.home-intro-copy { min-width: 0; }
 .home-intro-eyebrow { color: #075be8; font-size: 11px; font-weight: 700; }
 .home-intro h1 {
   margin: 6px 0;
@@ -518,14 +523,27 @@
   overflow-wrap: anywhere;
 }
 .home-intro p { margin: 0; font-size: 14px; line-height: 1.6; color: #526982; }
+.home-intro-art { display: block; width: 100%; height: auto; max-height: 180px; justify-self: center; }
 [data-theme="dark"] .home-intro {
-  background: #151b23;
+  background: linear-gradient(115deg, #151b23, #192a40);
   border-color: #293544;
   color: #e6edf3;
 }
 [data-theme="dark"] .home-intro-eyebrow { color: #8dbaff; }
 [data-theme="dark"] .home-intro p { color: #b8c5d5; }
+[data-theme="dark"] .home-intro-art-halo { fill: #263e60; }
 @media (max-width: 760px) {
-  .home-intro { padding: 14px 16px; margin-bottom: 12px; }
+  .home-intro {
+    grid-template-columns: minmax(0, 1fr) clamp(78px, 24%, 126px);
+    gap: 8px;
+    padding: 14px 16px;
+    margin-bottom: 12px;
+  }
+  .home-intro h1 { font-size: clamp(19px, 4.2vw, 25px); }
   .home-intro p { font-size: 13px; }
+  .home-intro-eyebrow { font-size: 10px; }
+}
+@media (max-width: 360px) {
+  .home-intro { padding: 12px; grid-template-columns: minmax(0, 1fr) 64px; gap: 6px; }
+  .home-intro h1 { font-size: 18px; }
 }

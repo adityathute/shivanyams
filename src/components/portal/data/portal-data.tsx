@@ -1078,6 +1078,7 @@ export function PortalDataProvider({
   );
   const viewsRevisionRef = useRef<string | null>(null);
   const hydratedRef = useRef(false);
+  const initialRefreshScheduled = useRef(false);
 
   const checkAndApply = useCallback(async (allowFallback: boolean) => {
     let version: PortalRevision | null = null;
@@ -1219,8 +1220,27 @@ export function PortalDataProvider({
   // Keep the provider mounted across navigation, but ordinary admin routes do
   // not consume the public catalogue. Returning to public routes revalidates it.
   useEffect(() => {
-    if (loadPublicData) void refresh();
-  }, [pathname, loadPublicData, refresh]);
+    if (!loadPublicData) return;
+    // Render the SSR catalogue first. A direct search or navigation still
+    // refreshes immediately; only the first homepage hydration is deferred.
+    if (initialRefreshScheduled.current || pathname !== "/" || !initialData?.items.length) {
+      initialRefreshScheduled.current = true;
+      void refresh();
+      return;
+    }
+    let timer: number | undefined;
+    const start = () => {
+      initialRefreshScheduled.current = true;
+      void refresh();
+    };
+    const afterLoad = () => { timer = window.setTimeout(start, 1500); };
+    if (document.readyState === "complete") afterLoad();
+    else window.addEventListener("load", afterLoad, { once: true });
+    return () => {
+      window.removeEventListener("load", afterLoad);
+      if (timer !== undefined) window.clearTimeout(timer);
+    };
+  }, [pathname, loadPublicData, refresh, initialData]);
   useEffect(() => {
     if (!loadPublicData || previewRoute) return;
     // Focus and visibilitychange frequently fire together, and tab switching

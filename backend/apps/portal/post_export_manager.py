@@ -19,6 +19,8 @@ from .staff_submissions import access
 
 MAX_EXPORT_POSTS = 10_000
 PART_SIZES = (100, 250, 500)
+BROWSER_BATCH_SIZE = 20
+MAX_BROWSER_BATCH_BYTES = 16 * 1024 * 1024
 PLAN_SALT = "portal.post-export-manager.v1"
 PLAN_AGE = 60 * 60 * 6
 
@@ -73,7 +75,7 @@ class AdminPostExportManager(APIView):
         if data.get("action") == "plan" and set(data) == {"action", "scope", "category", "status", "part_size"}:
             filters = {key: data[key] for key in ("scope", "category", "status")}
             part_size = data["part_size"]
-            if type(part_size) is not int or part_size not in PART_SIZES:
+            if type(part_size) is not int or part_size not in (*PART_SIZES, BROWSER_BATCH_SIZE):
                 raise ValidationError({"detail": "Invalid archive part size."})
             posts = self.permitted_posts(request, filters)
             ids = list(posts.order_by("pk").values_list("pk", flat=True)[:MAX_EXPORT_POSTS + 1])
@@ -85,7 +87,7 @@ class AdminPostExportManager(APIView):
             return Response({"token": signing.dumps(plan, salt=PLAN_SALT, compress=True),
                              "total": len(ids), "parts": (len(ids) + part_size - 1) // part_size,
                              "part_size": part_size})
-        if data.get("action") != "part" or set(data) != {"action", "token", "part"}:
+        if data.get("action") not in ("part", "documents") or set(data) != {"action", "token", "part"}:
             raise ValidationError({"detail": "Invalid export request."})
         token, part = data["token"], data["part"]
         if not isinstance(token, str) or len(token) > 200_000 or type(part) is not int or part < 1:
@@ -96,7 +98,7 @@ class AdminPostExportManager(APIView):
             raise ValidationError({"detail": "Export plan expired or invalid. Start a new export."}) from exc
         if plan["identity"] != identity or plan["staff"] != self.staff_mode:
             raise PermissionDenied("Export plan belongs to another account.")
-        if len(plan["ids"]) > MAX_EXPORT_POSTS or plan["size"] not in PART_SIZES:
+        if len(plan["ids"]) > MAX_EXPORT_POSTS or plan["size"] not in (*PART_SIZES, BROWSER_BATCH_SIZE):
             raise ValidationError({"detail": "Invalid export plan."})
         posts = self.permitted_posts(request, plan["filters"])
         size = plan["size"]
@@ -108,6 +110,26 @@ class AdminPostExportManager(APIView):
         rows = list(posts.filter(pk__in=ids).select_related("category").order_by("pk"))
         if len(rows) != len(ids):
             raise PermissionDenied("Export access or post availability changed. Start a new export.")
+        if data["action"] == "documents":
+            if size != BROWSER_BATCH_SIZE:
+                raise ValidationError({"detail": "Browser export requires a browser batch plan."})
+            documents = []
+            schemas = {}
+            bytes_used = 0
+            for post in rows:
+                kind = post.category.slug
+                if kind not in schemas:
+                    schemas[kind] = contract(kind)
+                payload = export_post_payload(post, include_pending=not self.staff_mode, schema=schemas[kind])
+                # Use the same transfer contract as legacy ZIP exports, without building any archive.
+                encoded = json.dumps(payload, cls=DjangoJSONEncoder, ensure_ascii=False, separators=(",", ":"))
+                bytes_used += len(encoded.encode("utf-8"))
+                if bytes_used > MAX_BROWSER_BATCH_BYTES:
+                    raise ValidationError({"detail": "Export batch exceeds memory limit. Use the existing individual export for oversized posts."})
+                documents.append({"name": f"{kind}/{post.pk}-{post.slug}.json", "document": json.loads(encoded)})
+            return Response({"part": part, "documents": documents})
+        if size not in PART_SIZES:
+            raise ValidationError({"detail": "Browser plans require the documents action."})
         output = BytesIO()
         schemas = {}
         with ZipFile(output, "w", compression=ZIP_DEFLATED) as archive:

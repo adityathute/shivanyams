@@ -37,7 +37,7 @@ const PERMISSION_LABELS: Record<string, string> = {
   "reports.view": "View Reports overview",
   "posts.create": "Add new posts", "posts.edit_own": "Edit own posts", "posts.edit_others": "Edit other staff posts",
   "posts.import": "Import JSON / ZIP", "posts.delete_own_drafts": "Delete own unpublished submissions", "posts.submit": "Submit for review",
-  "posts.export": "Export permitted posts", "posts.statistics": "View individual post statistics", "content_hub.access": "Access Content Hub",
+  "posts.export": "Export own posts", "posts.export_others": "Export other published posts", "posts.statistics": "View individual post statistics", "content_hub.access": "Access Content Hub",
   "tags.manage": "Manage tags", "contact.manage": "Manage contact messages", "comments.manage": "Manage comments",
   "seo.correct": "Propose SEO metadata corrections", "questions.manage": "Manage questions", "reports.manage": "Manage reports", "statistics.website": "View website statistics",
 };
@@ -275,7 +275,7 @@ export default function StaffPage() {
                 <p className="staff-access-note">Role presets do not grant Auth administrator access. Select Custom for permissions outside a preset. SEO corrections require administrator approval.</p>
                 <h3 className="staff-grant-heading">Feature permissions <small>{draft.permissions.filter(value => data?.implemented_permissions.includes(value)).length} selected</small></h3>
                 {[
-                  { heading: "Content management", values: ["posts.create", "posts.edit_own", "posts.edit_others", "posts.import", "posts.delete_own_drafts", "posts.submit", "posts.export", "content_hub.access"] },
+                  { heading: "Content management", values: ["posts.create", "posts.edit_own", "posts.edit_others", "posts.import", "posts.delete_own_drafts", "posts.submit", "posts.export", "posts.export_others", "content_hub.access"] },
                   { heading: "Website management", values: ["tags.manage.delegated", "contact.manage.delegated", "comments.manage.delegated", "questions.manage.delegated", "reports.manage.delegated"] },
                   { heading: "Statistics and SEO", values: ["statistics.website", "posts.statistics", "seo.correct"] },
                   { heading: "Read-only access", values: ["tags.view", "contact.summary", "comments.view", "questions.view", "reports.view"] },

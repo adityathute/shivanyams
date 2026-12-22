@@ -1,13 +1,15 @@
 import csv
+import json
 from datetime import date
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from django.core.management import call_command
+from django.core.management.base import CommandError
 from django.test import SimpleTestCase, TestCase
 from django.utils import timezone
 
-from apps.portal.content_quality_checks import category_checks, fingerprint, similarity_candidates
+from apps.portal.content_quality_checks import category_checks, fingerprint, similarity_candidates, tag_audit, tag_catalog, tag_report
 from apps.portal.models import Category, Post
 
 from apps.portal.management.commands.audit_published_content import audit_rows, csv_cell, valid_link
@@ -105,3 +107,46 @@ class PublishedContentAuditCommandTests(TestCase):
             self.assertIn("seo_coverage", rows[0])
             self.assertIn("Missing category-specific details", rows[0]["issues"])
         self.assertEqual(before, list(Post.objects.order_by("pk").values()))
+
+    def test_selected_reports_compare_against_full_published_corpus(self):
+        category = Category.objects.create(name_en="Guides", slug="guides", is_active=True)
+        body = " ".join("unique" + str(index) for index in range(35))
+        a = Post.objects.create(category=category, slug="aadhaar-one", title_en="Aadhaar Update",
+                                body_en=body, meta_keywords=["Aadhaar"], status=Post.Status.PUBLISHED,
+                                published_at=timezone.now())
+        b = Post.objects.create(category=category, slug="aadhaar-two", title_en="Aadhaar Update Steps",
+                                body_en=body, meta_keywords=["Aadhaar Update"], status=Post.Status.PUBLISHED,
+                                published_at=timezone.now())
+        with TemporaryDirectory() as directory:
+            output = Path(directory) / "single.json"
+            tags = Path(directory) / "tags.csv"
+            call_command("audit_published_content", "--post-id", str(a.pk), "--format", "json",
+                         output=str(output), tags_output=str(tags))
+            report = json.loads(output.read_text(encoding="utf-8"))
+            self.assertEqual(report["compared_published_posts"], 2)
+            self.assertEqual(report["selected_posts"], 1)
+            self.assertEqual(report["rows"][0]["repeated_with"], str(b.pk))
+            self.assertIn("Aadhaar Update", report["rows"][0]["suggested_existing_tags"])
+            with tags.open(encoding="utf-8-sig", newline="") as stream:
+                self.assertEqual(len(list(csv.DictReader(stream))), 2)
+            multi = Path(directory) / "multi.json"
+            call_command("audit_published_content", "--slug", a.slug, "--post-id", str(b.pk),
+                         "--category", "guides", "--format", "json", output=str(multi))
+            self.assertEqual(json.loads(multi.read_text(encoding="utf-8"))["selected_posts"], 2)
+            with self.assertRaises(CommandError):
+                call_command("audit_published_content", "--slug", "missing",
+                             output=str(Path(directory) / "missing.csv"))
+
+    def test_tag_suggestions_are_relevant_existing_same_category_phrases(self):
+        catalog = tag_catalog([
+            (1, "guides", ["Aadhaar Update", " aadhaar update ", "Jobs"]),
+            (2, "jobs", ["Recruitment"]),
+            (3, "guides", ["PAN Card"]),
+        ])
+        result = tag_audit("guides", ["Jobs", "jobs"], "Aadhaar Update Recruitment", "", catalog)
+        self.assertIn("Duplicate normalized tag", result["tag_issues"])
+        self.assertIn("generic-only", result["tag_issues"])
+        self.assertEqual(result["suggested_existing_tags"], "Aadhaar Update")
+        row = next(row for row in tag_report(catalog) if row["normalized_tag"] == "aadhaar update")
+        self.assertEqual(row["published_posts"], 1)
+        self.assertIn("spelling variants", row["review"])

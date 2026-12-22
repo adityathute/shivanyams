@@ -31,7 +31,7 @@ export class JsonZip {
   }
   async add(name,document){
     if(this.finished||this.names.size>=MAX_FILES)throw new Error("Archive file limit reached.");
-    if(typeof name!=="string"||!/^([a-z-]+)\/[1-9]\d*-[^/\\\x00]+\.json$/u.test(name)||this.names.has(name))throw new Error("Invalid or duplicate export filename.");
+    if(typeof name!=="string"||name.includes(String.fromCharCode(0))||!/^([a-z-]+)\/[1-9]\d*-[^/\\]+\.json$/u.test(name)||this.names.has(name))throw new Error("Invalid or duplicate export filename.");
     if(!document||typeof document!=="object"||Array.isArray(document))throw new Error("Invalid export document.");
     const filename=encoder.encode(name);
     if(filename.length>65535)throw new Error("Export filename is too long.");

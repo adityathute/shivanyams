@@ -467,7 +467,11 @@ class StaffPostPreview(PrivateStaffView):
         post = visible_staff_post(staff, categories, pk)
         can_edit = ("posts.edit_own" if post.owner_auth_id == staff.auth_user_id else "posts.edit_others") in grants
         can_edit = can_edit and post.status not in (Post.Status.APPROVED, Post.Status.REJECTED)
-        can_export = "posts.export" in grants and (post.owner_auth_id == staff.auth_user_id or "posts.export_others" in grants)
+        can_export = (
+            ("posts.export" in grants and post.owner_auth_id == staff.auth_user_id)
+            or ("posts.export_others" in grants and post.status == Post.Status.PUBLISHED
+                and post.is_active and post.published_at is not None)
+        )
         return Response({**PostSerializer(post).data, "preview_actions": {"can_edit": can_edit, "can_submit": False, "can_export": can_export}})
 
 
@@ -574,14 +578,18 @@ class StaffOwnPostExport(PrivateStaffView):
 
     @transaction.atomic
     def post(self, request):
-        staff, grants, categories = access(request, "posts.export")
+        staff, grants, categories = access(request)
+        if not {"posts.export", "posts.export_others"}.intersection(grants):
+            raise PermissionDenied("Post export permission is required.")
         data = request.data
         if not isinstance(data, dict) or set(data) != {"ids"}:
             raise ValidationError({"ids": "Select valid post IDs."})
         ids = data["ids"]
         if not isinstance(ids, list) or len(ids) != 1 or any(type(pk) is not int or pk <= 0 for pk in ids):
             raise ValidationError({"ids": "Select exactly one post."})
-        permitted = Q(owner_auth_id=staff.auth_user_id)
+        permitted = Q(pk__in=[])
+        if "posts.export" in grants:
+            permitted |= Q(owner_auth_id=staff.auth_user_id)
         if "posts.export_others" in grants:
             permitted |= public_post_filter()
         posts = list(Post.objects.filter(

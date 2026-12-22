@@ -251,10 +251,10 @@ export function PortalFooter() {
           <a href="/privacy">Privacy</a>
           <a href="/privacy#analytics-settings">
             {language === "mr"
-              ? "कुकी सेटिंग्ज"
+              ? "कुकी"
               : language === "hi"
-                ? "कुकी सेटिंग्स"
-                : "Cookie Settings"}
+                ? "कुकी"
+                : "Cookie"}
           </a>
           <a href="/terms">Terms</a>
           <a href="/feedback">Feedback</a>

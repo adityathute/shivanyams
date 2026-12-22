@@ -21,7 +21,7 @@ type PostRow = {
 };
 type TagRow = { normalized_tag: string; preferred_existing_label: string; variants: string; published_posts: number;
   categories: string; post_ids: string; review: string };
-type Report = { checked_at: string; compared_published_posts: number; priorities: Partial<Record<Priority, number>>;
+type Report = { audit_version?:number; checked_at: string; compared_published_posts: number; priorities: Partial<Record<Priority, number>>;
   rows: PostRow[]; tags: TagRow[] };
 
 const postColumns: (keyof PostRow)[] = ["priority", "post_id", "category", "slug", "title", "public_path",
@@ -124,6 +124,7 @@ function ContentAudit() {
       {busy&&<p className="audit-status" role="status">Comparing saved published posts. Please avoid refreshing the page.</p>}
       {restoring&&<p className="audit-status" role="status">Loading last saved audit…</p>}
       {!report&&!busy&&!restoring&&<p className="audit-status">Run the audit to generate a report. No posts or tags will be changed.</p>}
+      {report&&(report.audit_version??3)<4&&<p className="audit-status">Saved report uses older checks. Refresh content audit to generate the expanded V4 findings.</p>}
       {report&&<><div className="audit-summary">
         <div className="audit-stat"><small>Published posts</small><strong>{report.compared_published_posts}</strong></div>
         {(["High","Review","No flags"] as const).map(key=><div className="audit-stat" key={key} data-priority={key}><small>{key}</small><strong>{report.priorities[key]??0}</strong></div>)}

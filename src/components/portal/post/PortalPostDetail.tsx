@@ -1617,14 +1617,22 @@ export function PortalPostDetail({ category, previewItem, initialItem, previewTo
     };
   }, [post, language, previewItem]);
 
-  const hasPostBeenUpdated = Boolean(
-    post?.createdAt &&
-      post?.updatedAt &&
-      new Date(post.updatedAt).getTime() > new Date(post.createdAt).getTime(),
-  );
-  const updatedPostDate = hasPostBeenUpdated ? post?.updatedAt || "" : "";
-  const headerPostDate = updatedPostDate || post?.date || post?.createdAt || "";
-  const headerPostDateLabel = updatedPostDate ? "lastUpdated" : "posted";
+  const attribution = currentItem?.editorial_attribution;
+  const creatorName = attribution?.created_by || "";
+  const creatorDate = attribution?.created_at || post?.createdAt || post?.date || "";
+  const editorName = attribution?.updated_by || "";
+  const editorDate = attribution?.updated_at || "";
+  const sameAuthor = Boolean(attribution?.same_author && creatorName && editorName);
+  const editorialRows = [
+    ...(!sameAuthor && creatorDate ? [{
+      label: creatorName ? (language==="mr"?"निर्मिती":language==="hi"?"निर्माता":"Created by") : (language==="mr"?"निर्मिती दिनांक":language==="hi"?"निर्माण दिनांक":"Created"),
+      name: creatorName, date: creatorDate,
+    }] : []),
+    ...(editorDate ? [{
+      label: editorName ? (language==="mr"?"अद्ययावत केले":language==="hi"?"अपडेटकर्ता":"Updated by") : (language==="mr"?"अद्ययावत":language==="hi"?"अपडेट":"Updated"),
+      name: editorName, date: editorDate,
+    }] : []),
+  ];
 
   const trackedPostIdRef = useRef<number | null>(null);
 
@@ -2712,12 +2720,7 @@ export function PortalPostDetail({ category, previewItem, initialItem, previewTo
                       />
                     </div>
                     <div className="portal-post-header-meta-right">
-                      {headerPostDate ? (
-                        <div className="portal-post-header-updated">
-                          <span className="portal-post-date-label">{getDetailLabel(headerPostDateLabel, language)}</span>
-                          <time dateTime={headerPostDate}>{formatDetailDate(headerPostDate, language)}</time>
-                        </div>
-                      ) : null}
+                      {!previewItem && <PostEngagementActions key={post.postId} postId={post.postId} title={post.title} placement="header" />}
                     </div>
                   </div>
 
@@ -3393,11 +3396,15 @@ export function PortalPostDetail({ category, previewItem, initialItem, previewTo
                 {!previewItem && category === "guides" && <GuideCompletion key={slug} path={`/guides/${slug}`}
                   label={examLabel("Mark guide as read","मार्गदर्शिका वाचली असे नोंदवा","मार्गदर्शिका पढ़ी हुई चिह्नित करें")}
                   completedLabel={examLabel("Marked as read","वाचली असे नोंदवले","पढ़ी हुई चिह्नित")} />}
-                {!previewItem ? (
-                  <div className="portal-post-card-footer">
-                    <PostEngagementActions postId={post.postId} title={post.title} placement="footer" />
+                <div className="portal-post-card-footer">
+                  <div className="portal-post-editorial-byline">
+                    {editorialRows.map((row, index) => <div key={index} className="portal-post-editorial-line">
+                      <span>{row.label}{row.name && <> <strong>{row.name}</strong></>}</span>
+                      <span className="portal-post-editorial-date"><span aria-hidden="true">·</span> <time dateTime={row.date}>{formatDetailDate(row.date, language)}</time></span>
+                    </div>)}
                   </div>
-                ) : null}
+                  {!previewItem && <PostEngagementActions key={post.postId} postId={post.postId} title={post.title} placement="report" />}
+                </div>
                 </article>
                 {!previewItem && <AdSenseArticle key={`${category}/${slug}`} language={language} />}
                 <>

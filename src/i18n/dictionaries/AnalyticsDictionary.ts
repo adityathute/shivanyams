@@ -34,19 +34,19 @@ const analyticsDictionary = {
         hi: "गोपनीयता नीति",
     },
     accepted: {
-        en: "Analytics enabled",
-        mr: "विश्लेषण सुरू आहे",
-        hi: "एनालिटिक्स चालू है",
+        en: "Analytics consent accepted",
+        mr: "विश्लेषणासाठी संमती दिली आहे",
+        hi: "एनालिटिक्स की सहमति दी गई है",
     },
     rejected: {
         en: "Analytics disabled",
         mr: "विश्लेषण बंद आहे",
         hi: "एनालिटिक्स बंद है",
     },
-    notConfigured: {
-        en: "Google Analytics tracking is unavailable in this build.",
-        mr: "या बिल्डमध्ये Google Analytics ट्रॅकिंग उपलब्ध नाही.",
-        hi: "इस बिल्ड में Google Analytics ट्रैकिंग उपलब्ध नहीं है।",
+    close: {
+        en: "Close",
+        mr: "बंद करा",
+        hi: "बंद करें",
     },
     pending: {
         en: "No preference selected",

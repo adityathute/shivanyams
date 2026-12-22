@@ -32,7 +32,8 @@ interface ImportantLinksResponse {
 
 // Keep the last successful response in memory only. Every mount, navigation
 // and tab return revalidates; concurrent consumers share one request.
-const REFRESH_INTERVAL = 15000;
+// Directory links rarely change; preserve immediate mount, focus and outbound-click refresh.
+const REFRESH_INTERVAL = 60000;
 let memoryCache: ImportantLink[] | null = null;
 let requestInFlight: Promise<ImportantLink[]> | null = null;
 const listeners = new Set<(links: ImportantLink[]) => void>();

@@ -7,7 +7,8 @@ from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.response import Response
 
 from .models import OutboundLinkClick, PortalActivity, Post, SearchHistory, WebsiteView
-from .statistics_records import pagination, record_window
+from .statistics_records import pagination
+from .analytics_window import record_window
 from .statistics_scope import scoped
 
 ACTIVITY = {

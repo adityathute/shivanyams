@@ -215,6 +215,53 @@ class RemainingCategoryWorkflowTests(APITestCase):
             self.assertLess(len(repeated), len(first) * 2)
             self.assertEqual(len(serializer.context["workflow_exam_summary_cache"]), 1)
 
+    def test_listing_workflow_metadata_batches_distinct_exams_with_payload_parity(self):
+        category, _ = Category.objects.get_or_create(slug="jobs", defaults={"name_en": "Jobs"})
+        job_ids = []
+        for index in range(4):
+            job = Post.objects.create(
+                category=category, title_en=f"Job {index}", slug=f"metadata-job-{index}",
+                status=Post.Status.PUBLISHED, published_at=timezone.now(),
+            )
+            job_ids.append(job.pk)
+            exam = self.create_post("exams", "examination_details", {
+                "exam_type": "recruitment", "official_website": "https://example.com/exam",
+            }, f"metadata-exam-{index}")
+            admit = self.create_post("admit-cards", "admit_card_details", {
+                "release_date": "2027-01-10", "download_url": "https://example.com/admit",
+            }, f"metadata-admit-{index}")
+            result = self.create_post("results", "result_details", {
+                "result_type": "final", "result_date": "2027-02-10",
+                "result_url": "https://example.com/result",
+            }, f"metadata-result-{index}")
+            for post in (exam, admit, result):
+                self.review(post, Post.Status.PUBLISHED)
+            PostRelation.objects.create(source_post=exam, target_post=job, relation_type="job")
+            PostRelation.objects.create(source_post=admit, target_post=exam, relation_type="examination")
+            PostRelation.objects.create(source_post=result, target_post=admit, relation_type="admit_card")
+            PostLink.objects.create(post=exam, name_en="Official", name_mr="अधिकृत",
+                                    url="https://example.com/notice", sort_order=1)
+            PostLink.objects.create(post=exam, name_en="Hidden", url="https://example.com/hidden",
+                                    is_active=False)
+
+        posts = list(Post.objects.filter(pk__in=job_ids).select_related("category").order_by("pk"))
+        with CaptureQueriesContext(connection) as individual:
+            expected = [PostSerializer(context={}).get_related_posts(post) for post in posts]
+        serializer = PostSerializer(context={})
+        with CaptureQueriesContext(connection) as batched:
+            serializer.load_outgoing_relations(posts)
+            serializer.load_listing_neighbours(posts)
+            serializer.load_listing_workflow_metadata(posts)
+            actual = [serializer.get_related_posts(post) for post in posts]
+        self.assertEqual(actual, expected)
+        self.assertLess(len(batched), len(individual))
+        for rows in actual:
+            summary = next(row["post"]["examination_summary"] for row in rows
+                           if row["post"]["category"]["slug"] == "exams")
+            self.assertEqual(len(summary["updates"]), 2)
+            self.assertEqual(summary["important_links"][0]["name_mr"], "अधिकृत")
+            self.assertNotIn("https://example.com/hidden", [row["url"] for row in summary["important_links"]])
+
     def test_listing_neighbour_batch_matches_individual_visibility_and_order(self):
         exam = self.create_post("exams", "examination_details", {"exam_type": "recruitment"}, "adjacency-exam")
         self.review(exam, Post.Status.PUBLISHED)

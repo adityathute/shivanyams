@@ -1,0 +1,52 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { inflateRawSync } from "node:zlib";
+import { JsonZip, crc32 } from "../../../public/post-export/zip.mjs";
+
+test("browser export is a readable UTF-8 ZIP with valid CRC and offsets",async()=>{
+  const zip=new JsonZip();
+  const documents=[
+    ["jobs/1-first.json",{schema_version:"1.0",category:"jobs",post:{title_en:"Recruitment",title_mr:"भरती",title_hi:"भर्ती"}}],
+    ["guides/2-second.json",{schema_version:"1.0",category:"guides",post:{body_en:"Useful content ".repeat(1000)}}],
+  ];
+  for(const [name,document] of documents)await zip.add(name,document);
+  const blob=zip.finish(documents.length);
+  assert.equal(blob.type,"application/zip");
+  const bytes=Buffer.from(await blob.arrayBuffer());
+  const end=bytes.length-22;
+  assert.equal(bytes.readUInt32LE(end),0x06054b50);
+  assert.equal(bytes.readUInt16LE(end+10),documents.length);
+  let offset=bytes.readUInt32LE(end+16);
+  const centralStart=offset;
+  for(const [name,document] of documents){
+    assert.equal(bytes.readUInt32LE(offset),0x02014b50);
+    const method=bytes.readUInt16LE(offset+10);
+    assert.ok(method===0||method===8);
+    assert.equal(bytes.readUInt16LE(offset+8)&0x800,0x800);
+    const compressed=bytes.readUInt32LE(offset+20), raw=bytes.readUInt32LE(offset+24);
+    const nameLength=bytes.readUInt16LE(offset+28);
+    assert.equal(bytes.subarray(offset+46,offset+46+nameLength).toString("utf8"),name);
+    const local=bytes.readUInt32LE(offset+42);
+    assert.equal(bytes.readUInt32LE(local),0x04034b50);
+    const start=local+30+bytes.readUInt16LE(local+26)+bytes.readUInt16LE(local+28);
+    const packed=bytes.subarray(start,start+compressed);
+    const data=method===8?inflateRawSync(packed):packed;
+    assert.equal(data.length,raw);
+    assert.equal(crc32(data),bytes.readUInt32LE(offset+16));
+    assert.deepEqual(JSON.parse(data.toString("utf8")),document);
+    offset+=46+nameLength;
+  }
+  assert.equal(offset,end);
+  assert.equal(offset-centralStart,bytes.readUInt32LE(end+12));
+  assert.equal(crc32(Buffer.from("123456789")),0xcbf43926);
+});
+
+test("partial, duplicate and unsafe exports are rejected",async()=>{
+  const zip=new JsonZip();
+  await assert.rejects(zip.add("../unsafe.json",{}),/filename/);
+  await zip.add("jobs/1-first.json",{post:{}});
+  await assert.rejects(zip.add("jobs/1-first.json",{}),/duplicate/);
+  assert.throws(()=>zip.finish(2),/Incomplete/);
+  assert.ok(zip.finish(1).size>0);
+  assert.throws(()=>zip.finish(1),/Incomplete/);
+});

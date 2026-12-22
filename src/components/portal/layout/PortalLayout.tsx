@@ -180,6 +180,7 @@ function PortalShell({ children }: { children: ReactNode }) {
   const accountLanguage = user?.settings?.language;
   const lastTrackedPath = useRef<string | null>(null);
   const lastAdminPath = useRef<string | null>(null);
+  const lastStaffPath = useRef<string | null>(null);
 
   // Revalidate the shared cookie session when this application becomes active.
   // Avoid duplicate focus/visibility events and do not rotate tokens eagerly.
@@ -299,6 +300,29 @@ function PortalShell({ children }: { children: ReactNode }) {
         console.warn("Website view tracking failed:", error);
       });
   }, [pathname, loading]);
+
+  // Staff navigation is measured only after verified workspace access.
+  useEffect(() => {
+    const staffRoute = pathname === "/staff" || pathname?.startsWith("/staff/");
+    if (!staffRoute || !staffAccountId) {
+      lastStaffPath.current = null;
+      return;
+    }
+    if (loading || !pathname || staffGate !== "allowed") return;
+    const key = staffAccountId + ":" + pathname;
+    if (lastStaffPath.current === key) return;
+    const visitorId = getAnalyticsVisitorId();
+    if (!visitorId) return;
+    lastStaffPath.current = key;
+    void authenticatedFetch(getPortalApiUrl("website-views/"), {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ visitor_id: visitorId, path: pathname }),
+      keepalive: true,
+    }).catch(() => {
+      // Internal analytics must not interrupt navigation.
+    });
+  }, [pathname, loading, staffAccountId, staffGate]);
 
   // Admin navigation is separate from public traffic and never retries as a guest.
   useEffect(() => {

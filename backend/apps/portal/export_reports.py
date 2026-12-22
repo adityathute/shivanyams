@@ -1,0 +1,67 @@
+"""Read-only export evidence; never run a catalogue audit during downloads."""
+from collections import defaultdict
+
+from django.utils import timezone
+from django.utils.dateparse import parse_datetime
+
+from .admin_content_audit import saved_report, staff_safe_row
+from .content_audit_score import content_audit_score
+from .post_table_metadata import audit_document
+
+
+REPORT_INSTRUCTIONS = """Read reports/combined-issues.json first, then combined SEO and audit reports and each individual report. Review critical factual errors, low-value or repeated content, missing official sources, dates, eligibility, fees, SEO and all three languages. Reports are advisory, not official evidence. Verify facts independently. Stale or missing reports require review; never invent scores or facts. Preserve category and slug, valid structured fields and relationships. Return corrected post JSON only, excluding _reports and all reports/ and schemas/ files. Do not upload private drafts or unauthorized staff data. Run Validate File before import."""
+
+
+class ExportReports:
+    def __init__(self, staff=False):
+        self.staff = staff
+        snapshot = saved_report() or {}
+        self.checked_at = snapshot.get("checked_at")
+        self.rows = {row["post_id"]: row for row in snapshot.get("rows", [])}
+
+    def attach(self, post, payload, pending=False):
+        data = dict(payload["post"])
+        data["_saved_canonical"] = True
+        seo = audit_document(payload["category"], data)
+        row = self.rows.get(post.pk) if post.status == "published" and post.is_active else None
+        checked = parse_datetime(self.checked_at) if self.checked_at else None
+        stale = bool(row and (pending or not checked or post.updated_at > checked))
+        if row:
+            row = staff_safe_row(row) if self.staff else row
+        payload["_reports"] = {
+            "post_id": post.pk,
+            "category": payload["category"],
+            "slug": data.get("slug"),
+            "content_updated_at": post.updated_at.isoformat(),
+            "seo": {**seo, "status": "current", "checked_at": timezone.now().isoformat(),
+                    "source": "saved-document checks at export; no live URL inspection"},
+            "content_audit": {
+                "status": "stale" if stale else "current" if row else "not_checked",
+                "checked_at": self.checked_at if row else None,
+                "score": content_audit_score(row) if row else None,
+                "row": row,
+                "cross_post_details_restricted": self.staff,
+            },
+        }
+        return payload
+
+
+def report_entries(documents):
+    reports = [document["_reports"] for document in documents if "_reports" in document]
+    seo, audit, issues = [], [], defaultdict(list)
+    for report in reports:
+        identity = {key: report[key] for key in ("post_id", "category", "slug")}
+        seo.append({**identity, **report["seo"]})
+        audit.append({**identity, **report["content_audit"]})
+        flags = (report["content_audit"].get("row") or {}).get("issues", "")
+        for issue in set(flags.split(" | ") if isinstance(flags, str) else flags):
+            if issue:
+                issues["Audit: " + issue].append(identity)
+        for row in report["seo"].get("rows", []):
+            if row.get("status") in ("warning", "failed"):
+                issues["SEO: " + str(row.get("id", ""))].append(identity)
+        yield f"reports/individual/{report['post_id']}-report.json", report
+    yield "reports/combined-seo-report.json", {"posts": seo}
+    yield "reports/combined-audit-report.json", {"posts": audit}
+    yield "reports/combined-issues.json", {"issues": [{"issue": key, "posts": value} for key, value in sorted(issues.items())]}
+    yield "reports/export-summary.json", {"total_posts": len(reports), "audit_status": {status: sum(r["content_audit"]["status"] == status for r in reports) for status in ("current", "stale", "not_checked")}}

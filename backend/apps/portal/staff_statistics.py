@@ -38,6 +38,7 @@ from .staff_access import valid_identity, website_statistics_level
 from .staff_dashboard import PrivateStaffView, current_staff
 from .staff_management import PAGE_SIZE, PrivateAdminView, page_number
 from .staff_submissions import STATUSES
+from .visitor_analytics import VisitorAnalytics
 
 REPORT_TZ = ZoneInfo("Asia/Kolkata")
 PERIODS = ("today", "week", "month", "year", "all")
@@ -232,10 +233,12 @@ class StaffWebsiteStatistics(PrivateStaffView):
             raise ValidationError({"filters": "Unsupported website statistics filter."})
         period = request.query_params.get("period", "month")
         start, end = period_bounds(period, timezone.now())
-        views = WebsiteView.objects.filter(date_filter(start, end, "viewed_at")).exclude(
+        views = WebsiteView.objects.filter(date_filter(start, end, "viewed_at"), viewed_at__lt=end).exclude(
             Q(path__in=("/staff", "/admin")) | Q(path__startswith="/staff/") | Q(path__startswith="/admin/")
         )
-        traffic = views.aggregate(views=Count("pk"), visitor_identities=Count("visitor_id", distinct=True))
+        identities = VisitorAnalytics(upper=end)
+        selected_keys = identities.event_identity_keys(views)
+        traffic = {"views": views.count(), "visitor_identities": len(selected_keys)}
         public = Post.objects.filter(status=Post.Status.PUBLISHED, is_active=True,
                                      published_at__isnull=False, category__is_active=True)
         categories = list(public.order_by("category__slug").values("category__slug").annotate(total=Count("pk")))
@@ -280,7 +283,7 @@ class StaffWebsiteStatistics(PrivateStaffView):
                 previous_views = WebsiteView.objects.filter(
                     viewed_at__gte=start - (end - start), viewed_at__lt=start,
                 ).exclude(Q(path__in=("/staff", "/admin")) | Q(path__startswith="/staff/") | Q(path__startswith="/admin/"))
-                previous = previous_views.aggregate(views=Count("pk"), visitor_identities=Count("visitor_id", distinct=True))
+                previous = {"views": previous_views.count(), "visitor_identities": identities.event_identity_count(previous_views)}
             engagement = {}
             category_engagement = {}
             for name, model, extra in (
@@ -313,18 +316,28 @@ class StaffWebsiteStatistics(PrivateStaffView):
                         "popular_pages": list(pages), "detailed_sources": [{"source": name, "views": count} for name, count in providers.most_common()]}
         advanced = {}
         if level >= 3:
-            recent = WebsiteView.objects.exclude(Q(path__in=("/staff", "/admin")) | Q(path__startswith="/staff/") | Q(path__startswith="/admin/")).filter(viewed_at__lte=end)
-            windows = {str(days): recent.filter(viewed_at__gte=end-timedelta(days=days)).aggregate(total=Count("visitor_id", distinct=True))["total"] for days in (1, 7, 30)}
+            recent = WebsiteView.objects.exclude(Q(path__in=("/staff", "/admin")) | Q(path__startswith="/staff/") | Q(path__startswith="/admin/")).filter(viewed_at__lt=end)
+            windows = {str(days): identities.event_identity_count(recent.filter(viewed_at__gte=end-timedelta(days=days))) for days in (1, 7, 30)}
             activity = measured_activity(start, end, PortalActivity.objects.filter(path__in=public_paths))
             # Explicit allowlist: never expose activity paths, tool keys or identities.
             activity = {key: activity[key] for key in ("measured_page_visits", "measured_sessions", "foreground_seconds", "average_engagement_seconds", "average_observed_session_seconds", "ended_sample_sessions", "short_single_page_percent", "scroll_samples", "average_scroll_percent", "definition", "tool_runs", "guide_samples", "guide_completion_confirmations", "video_samples", "youtube_samples", "scheme_external_clicks")}
             today = end.astimezone(REPORT_TZ).replace(hour=0, minute=0, second=0, microsecond=0)
             cohort_start = today - timedelta(days=60)
-            first_seen = dict(recent.order_by().values("visitor_id").annotate(first=Min("viewed_at")).filter(first__gte=cohort_start, first__lt=today).values_list("visitor_id", "first"))
-            cohorts = {key: stamp.astimezone(REPORT_TZ).date() for key, stamp in first_seen.items()}
+            first_seen = {}
+            for stored, raw, auth, stamp in recent.order_by().values(
+                "browser_key", "visitor__visitor_id", "auth_user_id",
+            ).annotate(first=Min("viewed_at")).values_list(
+                "browser_key", "visitor__visitor_id", "auth_user_id", "first",
+            ).iterator(chunk_size=2000):
+                key, _ = identities.identity(identities.web_browser(stored, raw, auth), auth)
+                if key:
+                    first_seen[key] = min(first_seen.get(key, stamp), stamp)
+            cohorts = {key: stamp.astimezone(REPORT_TZ).date() for key, stamp in first_seen.items()
+                       if cohort_start <= stamp < today}
             offsets = (1, 7, 30)
             returned = {offset: set() for offset in offsets}
-            for key, day in recent.filter(viewed_at__gte=cohort_start, viewed_at__lt=today).annotate(day=TruncDate("viewed_at", tzinfo=REPORT_TZ)).order_by().values_list("visitor_id", "day").distinct().iterator(chunk_size=2000):
+            for stored, raw, auth, day in recent.filter(viewed_at__gte=cohort_start, viewed_at__lt=today).annotate(day=TruncDate("viewed_at", tzinfo=REPORT_TZ)).order_by().values_list("browser_key", "visitor__visitor_id", "auth_user_id", "day").distinct().iterator(chunk_size=2000):
+                key, _ = identities.identity(identities.web_browser(stored, raw, auth), auth)
                 if key in cohorts:
                     offset = (day - cohorts[key]).days
                     if offset in returned:
@@ -339,12 +352,12 @@ class StaffWebsiteStatistics(PrivateStaffView):
             yesterday = daily.get((today - timedelta(days=1)).date(), 0)
             alert = "Traffic spike" if baseline >= 10 and yesterday >= baseline * 3 else "Traffic drop" if baseline >= 10 and yesterday <= baseline * 0.25 else "No threshold alert"
             advanced = {"windows": windows, "activity": activity, "retention": retention,
-                        "anonymous_visitors": views.filter(auth_user_id="").aggregate(total=Count("visitor_id", distinct=True))["total"],
+                        "anonymous_visitors": sum(not key.startswith("user:") for key in selected_keys),
                         "quality": {"geolocated_views": geo["located_views"], "unknown_location_views": geo["unknown_views"], "recorded_views": traffic["views"]},
                         "anomaly": {"baseline": baseline, "yesterday": yesterday, "alert": alert},
                         "registered_users": None, "new_registrations": None, "newsletter_subscribers": None,
-                        "registered_visitors": views.exclude(auth_user_id__isnull=True).exclude(auth_user_id="").aggregate(total=Count("auth_user_id", distinct=True))["total"],
-                        "recent_visitors": recent.filter(viewed_at__gte=end-timedelta(minutes=5)).aggregate(total=Count("visitor_id", distinct=True))["total"]}
+                        "registered_visitors": sum(key.startswith("user:") for key in selected_keys),
+                        "recent_visitors": identities.event_identity_count(recent.filter(viewed_at__gte=end-timedelta(minutes=5)))}
         return Response({
             "period": period, "timezone": "Asia/Kolkata", "start": start, "end": end,
             **({"advanced": advanced} if level >= 3 else {}),

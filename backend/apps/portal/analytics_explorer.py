@@ -16,7 +16,8 @@ from .models import Post, PostView, WebsiteView
 from .permissions import IsPortalAdmin
 from .staff_access import website_statistics_level
 from .staff_dashboard import PrivateStaffView, current_staff
-from .statistics_records import record_window, pagination
+from .statistics_records import pagination
+from .analytics_window import record_window
 from .statistics_scope import scoped
 from .visitor_analytics import VisitorAnalytics
 

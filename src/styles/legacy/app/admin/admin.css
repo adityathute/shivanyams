@@ -4616,3 +4616,49 @@ dialog.admin-post-import-dialog .post-import-footer button {white-space:normal;}
 .management-route-content > .admin-page { flex:1; min-height:0; }
 .management-route-content .admin-footer { display:none; }
 .management-route > .admin-footer { height:52px; min-height:52px; max-height:52px; flex:0 0 52px; width:100%; box-sizing:border-box; padding:0 16px; }
+
+/* Shared mobile management rhythm. Keep desktop layout and nested table/dialog spacing intact. */
+.management-route .management-back-short { display: none; }
+.management-route .management-back-full { display: inline; }
+.management-route .management-back-button { align-items: center; gap: 6px; }
+.management-route .management-back-button > svg { flex-shrink: 0; }
+@media (max-width: 700px) {
+  .management-route .management-back-full { display: none; }
+  .management-route .management-back-short { display: inline; }
+  .management-route .management-back-button { white-space: nowrap; gap: 6px; }
+  .management-route .admin-shell > .admin-topbar {
+    margin-block: 0 16px;
+    gap: 12px;
+  }
+  .management-route .admin-shell > .admin-topbar:has(.admin-dashboard-header-actions) {
+    gap: 12px;
+  }
+  .management-route .admin-shell > .admin-topbar + :is(.admin-post-panel,.staff-stat-period,.admin-stats-stack) {
+    margin-top: 0;
+  }
+  .management-route .admin-shell:is(.statistics-dashboard,.achievements-workspace),
+  .management-route .admin-shell > :is(.statistics-dashboard,.achievements-workspace,.seo-dashboard-layout) {
+    gap: 16px;
+    align-content: start;
+  }
+  .management-route :is(.statistics-dashboard,.achievements-workspace,.seo-dashboard-layout) > .admin-topbar {
+    margin: 0;
+    gap: 12px;
+  }
+  .management-route .staff-statistics .admin-shell {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .management-route .staff-statistics .admin-shell > :is(.admin-topbar,.staff-stat-period,.admin-post-panel) {
+    margin: 0;
+  }
+  .management-route .staff-statistics .admin-topbar { gap: 12px; }
+  .management-route .staff-website-statistics .statistics-controls > .management-back-icon-desktop {
+    flex: 0 0 auto;
+    width: auto;
+    min-width: 64px;
+    padding-inline: 8px;
+    gap: 5px;
+  }
+}

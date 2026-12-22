@@ -1,7 +1,7 @@
 // ZIP32 writer for browser-only JSON exports. No filesystem, network or dependencies.
 const MAX_RAW = 256 * 1024 * 1024;
 const MAX_ZIP = 128 * 1024 * 1024;
-const MAX_FILES = 10000;
+const MAX_FILES = 20010;
 const encoder = new TextEncoder();
 const table = Uint32Array.from({length:256},(_,n)=>{
   for(let i=0;i<8;i++)n=(n>>>1)^((n&1)?0xedb88320:0);
@@ -31,11 +31,11 @@ export class JsonZip {
   }
   async add(name,document){
     if(this.finished||this.names.size>=MAX_FILES)throw new Error("Archive file limit reached.");
-    if(typeof name!=="string"||name.includes(String.fromCharCode(0))||!/^([a-z-]+)\/[1-9]\d*-[^/\\]+\.json$/u.test(name)||this.names.has(name))throw new Error("Invalid or duplicate export filename.");
-    if(!document||typeof document!=="object"||Array.isArray(document))throw new Error("Invalid export document.");
+    if(typeof name!=="string"||name.includes(String.fromCharCode(0))||!/^([a-z-]+)\/[1-9]\d*-[^/\\]+\.json$/u.test(name)&&!/^reports\/(?:individual\/[1-9]\d*-report|combined-seo-report|combined-audit-report|combined-issues|export-summary)\.json$/u.test(name)&&name!=="AI-INSTRUCTIONS.md"||this.names.has(name))throw new Error("Invalid or duplicate export filename.");
+    if(!document||(typeof document!=="object"&&!(name==="AI-INSTRUCTIONS.md"&&typeof document==="string"))||Array.isArray(document))throw new Error("Invalid export document.");
     const filename=encoder.encode(name);
     if(filename.length>65535)throw new Error("Export filename is too long.");
-    const data=encoder.encode(JSON.stringify(document,null,2));
+    const data=encoder.encode(name==="AI-INSTRUCTIONS.md"?document:JSON.stringify(document,null,2));
     if(this.raw+data.length>MAX_RAW)throw new Error("Export exceeds browser memory limit. Narrow category or status.");
     const crc=crc32(data);
     const {method,blob}=await compress(data);

@@ -6,7 +6,7 @@ from django.utils import timezone
 from rest_framework.test import APIClient
 
 from apps.portal.authentication import ExternalAuthUser
-from apps.portal.models import Category, Post
+from apps.portal.models import Category, Post, PortalStaff, SeoMeasurement
 
 
 class AdminContentAuditTests(TestCase):
@@ -30,7 +30,7 @@ class AdminContentAuditTests(TestCase):
             self.client.force_authenticate(user=ExternalAuthUser("member", {"roles": ["user"]}))
             self.assertEqual(self.client.post(self.url, {"manual": True}, format="json").status_code, 403)
             self.admin()
-            self.assertEqual(self.client.get(self.url).status_code, 405)
+            self.assertEqual(self.client.get(self.url).data, {"report": None})
             self.assertEqual(self.client.post(self.url, {"manual": False}, format="json").status_code, 400)
             self.assertEqual(self.client.post(self.url, {"manual": 1}, format="json").status_code, 400)
             builder.assert_not_called()
@@ -55,3 +55,45 @@ class AdminContentAuditTests(TestCase):
                 self.assertEqual(self.client.post(self.url, {"manual": True}, format="json").status_code, 409)
                 builder.assert_not_called()
         self.assertEqual(self.client.post(self.url, {"manual": True}, format="json").status_code, 200)
+
+    def test_saved_report_restores_without_rebuilding_and_retains_on_failure(self):
+        self.admin()
+        result = self.client.post(self.url, {"manual": True}, format="json")
+        self.assertEqual(result.status_code, 200)
+        with patch("apps.portal.admin_content_audit.build_published_audit") as builder:
+            restored = self.client.get(self.url)
+            self.assertEqual(restored.status_code, 200)
+            self.assertEqual(restored.data["report"], result.data)
+            builder.assert_not_called()
+        with patch("apps.portal.admin_content_audit.MAX_POSTS", 0):
+            self.assertEqual(self.client.post(self.url, {"manual": True}, format="json").status_code, 422)
+        self.assertEqual(self.client.get(self.url).data["report"], result.data)
+        self.assertEqual(SeoMeasurement.objects.filter(service="content-audit").count(), 1)
+
+    def test_individual_audits_authorize_current_staff_scope_and_never_change_posts(self):
+        self.admin()
+        self.assertEqual(self.client.post(self.url, {"manual": True}, format="json").status_code, 200)
+        detail = reverse("published-content-audit-detail", kwargs={"post_id": self.post.pk})
+        document = reverse("content-document-audit")
+        self.assertEqual(self.client.get(detail).data["row"]["post_id"], self.post.pk)
+        other_category = Category.objects.create(name_en="Jobs", slug="jobs", is_active=True)
+        other = Post.objects.create(category=other_category, slug="other", title_en="Other",
+                                    status=Post.Status.PUBLISHED, published_at=timezone.now())
+        PortalStaff.objects.create(auth_user_id="staff-1", display_name="Staff One", is_active=True,
+                                   permissions=["posts.create"], categories=["guides"])
+        self.client.force_authenticate(user=ExternalAuthUser("staff-1", {
+            "roles": ["user"], "email_verified": True, "is_deletion_scheduled": False,
+        }))
+        self.assertEqual(self.client.get(self.url).status_code, 403)
+        result = self.client.get(detail)
+        self.assertEqual(result.status_code, 200)
+        self.assertTrue(result.data["cross_post_details_restricted"])
+        self.assertEqual(result.data["row"]["repeated_with"], "")
+        self.assertEqual(self.client.get(reverse("published-content-audit-detail", kwargs={"post_id": other.pk})).status_code, 404)
+        before = list(Post.objects.order_by("pk").values())
+        working = {"slug": "draft", "title_en": "Working title", "summary_en": "Working summary", "body_en": "Working body"}
+        result = self.client.post(document, {"category": "guides", "document": working}, format="json")
+        self.assertEqual(result.status_code, 200)
+        self.assertEqual(result.data["row"]["title"], "Working title")
+        self.assertEqual(self.client.post(document, {"category": "jobs", "document": working}, format="json").status_code, 403)
+        self.assertEqual(before, list(Post.objects.order_by("pk").values()))

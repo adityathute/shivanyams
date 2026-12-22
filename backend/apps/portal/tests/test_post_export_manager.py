@@ -16,7 +16,7 @@ class PostExportManagerTests(APITestCase):
         self.jobs = Category.objects.create(slug="jobs", name_en="Jobs")
         self.guides = Category.objects.create(slug="guides", name_en="Guides")
         self.staff = PortalStaff.objects.create(auth_user_id="staff", is_active=True,
-                                                categories=["jobs"], permissions=["posts.export"])
+                                                categories=["jobs"], permissions=["posts.export", "posts.export_others"])
         self.other = Post.objects.create(category=self.jobs, title_en="Public", slug="public",
                                          owner_auth_id="other", status=Post.Status.PUBLISHED, published_at=timezone.now())
         self.private = Post.objects.create(category=self.jobs, title_en="Private", slug="private", owner_auth_id="other")
@@ -141,3 +141,15 @@ class PostExportManagerTests(APITestCase):
         names = [row["name"] for batch in batches for row in batch.data["documents"]]
         self.assertEqual(len(names), 21)
         self.assertEqual(len(set(names)), 21)
+
+
+    def test_explicit_other_post_export_grant_required_and_rechecked(self):
+        token = self.plan().data["token"]
+        self.staff.permissions = ["posts.export"]
+        self.staff.save(update_fields=["permissions"])
+        self.assertEqual(self.plan().status_code, 403)
+        self.assertEqual(self.part(token).status_code, 403)
+        self.assertEqual(self.plan(scope="mine", status="all").status_code, 200)
+        self.staff.permissions = ["posts.export_others"]
+        self.staff.save(update_fields=["permissions"])
+        self.assertEqual(self.plan().status_code, 403)

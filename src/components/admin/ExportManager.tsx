@@ -46,7 +46,7 @@ function workerRequest(worker:Worker, message:object, expected:"batch-done"|"rea
   });
 }
 
-export function ExportManagerButton({staff=false,allowedCategories,ref}:{staff?:boolean;allowedCategories?:string[];ref?:Ref<ExportManagerHandle>}={}){
+export function ExportManagerButton({staff=false,allowedCategories,canExportOthers=false,ref}:{staff?:boolean;allowedCategories?:string[];canExportOthers?:boolean;ref?:Ref<ExportManagerHandle>}={}){
   const titleId=useId();
   const dialog=useRef<HTMLDialogElement>(null);
   const controller=useRef<AbortController|null>(null);
@@ -63,7 +63,7 @@ export function ExportManagerButton({staff=false,allowedCategories,ref}:{staff?:
   const [error,setError]=useState("");
   const endpoint=API_URL+(staff?"/staff/posts/export-manager/":"/admin/post-export-manager/");
   const busy=stage==="planning"||stage==="json"||stage==="zip";
-  const validCategory=category==="all"||!staff||allowedCategories?.includes(category);
+  const validCategory=(category==="all"||!staff||allowedCategories?.includes(category))&&(!staff||scope!=="accessible"||canExportOthers);
   const percent=stage==="ready"?100:total?Math.min(99,Math.floor(processed/total*100)):0;
   const stageLabel=stage==="planning"?"Checking export scope…":stage==="json"?"Preparing JSON files…":stage==="zip"?"Finalizing ZIP…":stage==="ready"?"ZIP ready to download":"Ready to prepare";
 
@@ -78,7 +78,7 @@ export function ExportManagerButton({staff=false,allowedCategories,ref}:{staff?:
     workerRef.current?.terminate();workerRef.current=null;
     setStage("idle");setTotal(0);setProcessed(0);setReady(null);setSent(false);setError("");
   }
-  function open(){if(dialog.current?.open)return;reset();setCategory("all");dialog.current?.showModal();}
+  function open(){if(dialog.current?.open)return;reset();setCategory("all");if(staff&&!canExportOthers)setScope("mine");dialog.current?.showModal();}
   useImperativeHandle(ref,()=>({open}));
   function close(){reset();dialog.current?.close();}
   async function request(body:object,signal:AbortSignal){
@@ -144,7 +144,7 @@ export function ExportManagerButton({staff=false,allowedCategories,ref}:{staff?:
       <header className="admin-analytics-header"><div><h2 id={titleId}>Export Manager</h2><p>Prepare one JSON ZIP for the selected posts.</p></div><ModalCloseButton onClick={close}/></header>
       <div className="admin-export-manager-body">
         <div className="admin-export-manager-fields">
-          <Select label="Export scope" fullWidth value={scope} disabled={busy} options={staff?[{value:"mine",label:"My posts"},{value:"accessible",label:"Permitted published posts"}]:[{value:"all",label:"All website posts"},{value:"mine",label:"My posts"}]} onChange={e=>{reset();setScope(e.target.value);if(staff&&e.target.value==="accessible")setStatus("published");}}/>
+          <Select label="Export scope" fullWidth value={scope} disabled={busy} options={staff?[{value:"mine",label:"My posts"},...(canExportOthers?[{value:"accessible",label:"Permitted published posts"}]:[])]:[{value:"all",label:"All website posts"},{value:"mine",label:"My posts"}]} onChange={e=>{reset();setScope(e.target.value);if(staff&&e.target.value==="accessible")setStatus("published");}}/>
           <Select label="Category" fullWidth value={category} disabled={busy} options={[{value:"all",label:staff?"All permitted categories":"All categories"},...categories.filter(([value])=>!staff||allowedCategories?.includes(value)).map(([value,label])=>({value,label}))]} onChange={e=>{reset();setCategory(e.target.value);}}/>
           <Select label="Status" fullWidth value={status} disabled={busy||(staff&&scope==="accessible")} options={[{value:"published",label:"Published"},{value:"all",label:"All permitted statuses"}]} onChange={e=>{reset();setStatus(e.target.value);}}/>
         </div>

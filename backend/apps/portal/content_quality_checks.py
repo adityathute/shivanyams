@@ -32,9 +32,42 @@ def present(value):
     return value is not None and not isinstance(value, bool)
 
 
+def localized_present(details, field):
+    return any(present(details.get(key)) for key in (field, field + "_en", field + "_mr", field + "_hi"))
+
+
 def review_fields(category, details):
-    return ["Review missing " + " / ".join(group) for group in CATEGORY_FIELDS.get(category, ())
-            if not any(present(details.get(key)) for key in group)]
+    # Recruitment designations and department names may live on individual posts.
+    groups = CATEGORY_FIELDS.get(category, ())
+    if category == "jobs" and any(isinstance(item, dict) and localized_present(item, "post_name")
+                                  for item in details.get("posts") or []):
+        groups = tuple(group for group in groups if group != ("department", "designation"))
+    return ["Review missing " + " / ".join(group) for group in groups
+            if not any(localized_present(details, key) for key in group)]
+
+
+def common_fee_present(details):
+    return any(present(details.get(key)) for key in (
+        "application_fee", "application_fee_note_en", "application_fee_note_mr", "application_fee_note_hi",
+    ))
+
+
+def fee_rows_present(rows):
+    return any(isinstance(fee, dict) and localized_present(fee, "category_name") and (
+        fee.get("fee_amount") not in (None, "") or localized_present(fee, "fee_note")
+    ) for fee in rows or [])
+
+
+def action_link_present(data, words):
+    """A named application/download link is a candidate, never proof of authenticity."""
+    from .post_table_metadata import valid_url
+    for link in data.get("important_links") or []:
+        if not isinstance(link, dict) or not link.get("is_active", True) or not valid_url(link.get("url")):
+            continue
+        label = " " + normalize(" ".join(str(link.get(key) or "") for key in ("name_en", "name_mr", "name_hi", "action_text_en", "action_text_mr", "action_text_hi"))) + " "
+        if any(" " + normalize(word) + " " in label for word in words):
+            return True
+    return False
 
 
 def link_candidates(data, details):
@@ -95,19 +128,20 @@ def category_checks(category, data, details, today):
                     "educations", "educational_qualification_en", "educational_qualification_mr", "educational_qualification_hi",
                 )):
                     issues.append("Review missing qualification for job post " + str(item.get("post_number", "")))
-        if details.get("fee_mode") == "per_post":
+        if details.get("fee_mode") == "per_post" and not common_fee_present(details):
             for item in posts:
-                if isinstance(item, dict) and not item.get("fees"):
+                if isinstance(item, dict) and not fee_rows_present(item.get("fees")):
                     issues.append("Review missing fee evidence for job post " + str(item.get("post_number", "")))
         elif not any(present(details.get(key)) for key in (
             "application_fee", "application_fee_note_en", "application_fee_note_mr", "application_fee_note_hi",
         )):
             # Some existing jobs store common fee rows inside a representative post.
-            if not any(isinstance(item, dict) and item.get("fees") for item in posts):
+            if not any(isinstance(item, dict) and fee_rows_present(item.get("fees")) for item in posts):
                 issues.append("Review missing common fee evidence; zero fee requires confirmation")
         if not details.get("official_notification_url"):
             issues.append("Review official recruitment notification reference")
-        if details.get("application_mode") in ("online", "both") and not details.get("apply_url"):
+        if (details.get("applications_open") and details.get("application_mode") in ("online", "both")
+                and not details.get("apply_url") and not action_link_present(data, ("apply", "application form", "online application", "अर्ज करा", "ऑनलाइन अर्ज", "आवेदन करें"))):
             issues.append("Review missing online application URL")
         if details.get("applications_open") and not any(
             isinstance(item, dict) and item.get("date_type") == "application_end"
@@ -119,7 +153,32 @@ def category_checks(category, data, details, today):
         if vacancies and all(type(value) is int for value in vacancies) and type(total) is int:
             if sum(vacancies) != total:
                 issues.append("Job vacancy total differs from complete post-wise total")
+    if category == "jobs":
+        for index, item in enumerate(details.get("posts") or [], 1):
+            if not isinstance(item, dict):
+                continue
+            number = str(item.get("post_number") or index)
+            if not localized_present(item, "post_name"):
+                issues.append("Missing recruitment post name for job post " + number)
+            if not item.get("age_criteria_type") and not any(localized_present(item, key) for key in ("age_limit_note", "age_min", "age_max")):
+                if not details.get("age_criteria_type") and not localized_present(details, "age_limit_note"):
+                    issues.append("Review age eligibility for job post " + number + "; confirm if not specified")
+        if not posts:
+            issues.append("Review recruitment post rows; confirm vacancy and qualification structure")
+        if not details.get("advertisement_no"):
+            issues.append("Review recruitment advertisement number; confirm if issued")
+    if category == "schemes":
+        if details.get("scheme_status") == "open" and details.get("application_mode") in ("online", "both") and not details.get("application_url") and not action_link_present(data, ("apply", "application form", "ऑनलाइन अर्ज", "आवेदन करें")):
+            issues.append("Review scheme application link")
+        if not localized_present(details, "required_documents") and not data.get("required_documents"):
+            issues.append("Review scheme required documents; confirm whether required")
+        if not details.get("guidelines_url"):
+            issues.append("Review scheme official guidelines or government resolution")
+    if category == "exams" and details.get("exam_status") in ("scheduled", "rescheduled") and not data.get("important_dates"):
+        issues.append("Review examination schedule and official timetable")
     if category == "tools":
+        if not localized_present(details, "instructions") and not (details.get("configuration") or {}).get("instructions"):
+            issues.append("Review tool instructions, limitations and expected output")
         key = details.get("tool_key")
         if details.get("is_interactive") and (key not in TOOL_TYPES or TOOL_TYPES[key] != details.get("tool_type")):
             issues.append("Invalid interactive tool registration")

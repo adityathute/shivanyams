@@ -11,6 +11,7 @@
 "use client";
 
 import { EMPTY, analyzePostSeo, seoTags, seoSiteUrl, type FormState, type ContentLanguage } from "./post-editor-seo";
+import { ContentQualityAuditButton } from "./ContentQualityAuditButton";
 import { PostEditorSeoAnalysis } from "./PostEditorSeoAnalysis";
 import { ImportPostButton, ExportPostButton } from "./PostTransfer";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentPropsWithoutRef, type Dispatch, type SetStateAction, type FormEvent } from "react";
@@ -2584,6 +2585,8 @@ export default function PostEditor({
           <div>
             <span className="post-editor-eyebrow">CONTENT MANAGEMENT</span>
             <h1>{editing || postCreated ? "Edit Post" : "Add New Post"}</h1>
+            {(staffMode?staffEditor?.targetId:renderedPostId)!=null&&<small>Post ID #{staffMode?staffEditor?.targetId:renderedPostId}</small>}
+            {staffMode&&staffDraftId&&<small>Submission ID #{staffDraftId}</small>}
             <p>
               {staffMode ? (staffDraftId ? `Private draft #${staffDraftId} · reopen from My Submissions after leaving this editor.` : "Your private draft can be reopened from My Submissions after saving.") : "Manage multilingual content and category-specific information."}
             </p>
@@ -4325,6 +4328,7 @@ export default function PostEditor({
             </div>
             </details>
             <PostEditorSeoAnalysis seo={seo}/>
+            <div className="admin-top-actions"><ContentQualityAuditButton category={kind.api} document={payload} postId={staffMode?staffEditor?.targetId:renderedPostId} label="Audit current content"/></div>
           </section>
           </fieldset>
           <div className="post-editor-actions post-editor-actions-draft">

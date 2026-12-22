@@ -19,7 +19,9 @@ export type ExportManagerHandle = {open:()=>void};
 
 function workerRequest(worker:Worker, message:object, expected:"batch-done"|"ready", signal:AbortSignal, progress:(count:number)=>void):Promise<WorkerReply>{
   return new Promise((resolve,reject)=>{
+    const timeout=window.setTimeout(()=>{cleanup();reject(new Error("Browser ZIP processing timed out. Narrow the export or try again."));},120000);
     function cleanup(){
+      window.clearTimeout(timeout);
       worker.removeEventListener("message",receive);
       worker.removeEventListener("error",failed);
       worker.removeEventListener("messageerror",failed);
@@ -99,20 +101,20 @@ export function ExportManagerButton({staff=false,allowedCategories,ref}:{staff?:
       if(active.signal.aborted)return;
       if(!plan.token||!Number.isInteger(plan.total)||plan.total<1||plan.total>10000||plan.part_size!==BATCH_SIZE||plan.parts!==Math.ceil(plan.total/BATCH_SIZE))throw new Error("Invalid export plan.");
       setTotal(plan.total);setStage("json");
-      worker=new Worker("/post-export/worker.mjs",{type:"module"});
-      workerRef.current=worker;
       for(let part=1;part<=plan.parts;part++){
         const batchResponse=await request({action:"documents",token:plan.token,part},active.signal);
         const batch=await batchResponse.json() as DocumentBatch;
         if(active.signal.aborted)return;
         const expected=Math.min(BATCH_SIZE,plan.total-(part-1)*BATCH_SIZE);
         if(batch.part!==part||!Array.isArray(batch.documents)||batch.documents.length!==expected)throw new Error("Incomplete export batch.");
+        if(!worker){worker=new Worker("/post-export/worker.mjs",{type:"module"});workerRef.current=worker;}
         const reply=await workerRequest(worker,{type:"batch",documents:batch.documents},"batch-done",active.signal,count=>{
           if(!active.signal.aborted)setProcessed(count);
         });
         if(reply.type!=="batch-done"||reply.count!==Math.min(part*BATCH_SIZE,plan.total))throw new Error("Unexpected prepared file count.");
       }
       if(active.signal.aborted)return;
+      if(!worker)throw new Error("No export documents prepared.");
       setStage("zip");
       const result=await workerRequest(worker,{type:"finish",total:plan.total},"ready",active.signal,()=>{});
       if(active.signal.aborted)return;
@@ -154,7 +156,7 @@ export function ExportManagerButton({staff=false,allowedCategories,ref}:{staff?:
         </div>
         {ready&&<div className="admin-export-manager-ready"><DownloadIcon size={18}/><div><strong>{ready.filename}</strong><small>{total.toLocaleString()} JSON files · {(ready.blob.size/1024/1024).toFixed(2)} MB{sent?" · Download requested":""}</small></div></div>}
         {error&&<p className="admin-error" role="alert">{error}</p>}
-        <p className="admin-export-manager-note">{staff?"Assigned active categories only. Other contributors’ unpublished revisions and private submissions are excluded. ":"Exports latest saved content, including pending revisions where present. "}ZIP stays in browser memory. Keep this window open. Max 10,000 posts and 128 MiB ZIP; existing import limits still apply.</p>
+        <p className="admin-export-manager-note">{staff?"Assigned active categories only. Other contributors’ unpublished revisions and private submissions are excluded. ":"Exports latest saved content, including pending revisions where present. "}ZIP stays in browser memory. Keep this window open. Max 10,000 posts and 128 MiB ZIP; Import accepts up to 100 posts per ZIP; split large exports before re-importing.</p>
       </div>
       <footer className="admin-export-manager-footer">
         <button type="button" className="admin-secondary-button" onClick={busy?reset:close}>{busy?"Cancel":"Close"}</button>

@@ -366,7 +366,7 @@ function AdminPostsSkeleton({ pageSize }: { pageSize: number }) {
                       {Array.from({ length: 5 }, (_, column) => <td key={column}><span className="admin-post-placeholder admin-post-placeholder-badge" /></td>)}
                       {Array.from({ length: 2 }, (_, column) => <td key={column}><span className="admin-post-placeholder admin-post-placeholder-date" /></td>)}
                       <td><div className="admin-row-actions">{Array.from({ length: 5 }, (_, column) => <span key={column} className="admin-post-placeholder admin-post-placeholder-action" />)}</div></td>
-                      <td><span className="admin-post-placeholder admin-post-placeholder-badge" /></td>
+                      {Array.from({length:2},(_,column)=><td key={"score-"+column}><span className="admin-post-placeholder admin-post-placeholder-badge" /></td>)}
                     </tr>
                   ))}
                 </tbody>

@@ -39,7 +39,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from .activity_tracking import operating_system
+from .activity_tracking import browser_name, operating_system
 from .admin_identity import (
     AdminIdentityDisplayMixin,
     annotate_post_authors,
@@ -2592,20 +2592,7 @@ class TrackWebsiteView(APIView):
         # Resolve only explicitly trusted proxy headers.
         ip_address = get_client_ip(request)
         user_agent = request.META.get("HTTP_USER_AGENT", "").lower()
-        if "edg/" in user_agent:
-            browser = "Edge"
-        elif "opr/" in user_agent or "opera" in user_agent:
-            browser = "Opera"
-        elif "samsungbrowser" in user_agent:
-            browser = "Samsung Internet"
-        elif "firefox/" in user_agent:
-            browser = "Firefox"
-        elif "chrome/" in user_agent or "crios/" in user_agent:
-            browser = "Chrome"
-        elif "safari/" in user_agent:
-            browser = "Safari"
-        else:
-            browser = "Other"
+        browser = browser_name(user_agent)
 
         # Keep the original event identity and its browser association separately.
         client_key = browser_key(visitor_id)

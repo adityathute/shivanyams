@@ -51,6 +51,15 @@ class StaffDashboardTests(APITestCase):
         self.assertEqual(self.client.get(endpoint, {"owner_auth_id": "other"}).status_code, 400)
         self.assertEqual(self.client.get(endpoint, {"page": 0}).status_code, 400)
 
+    def test_exact_post_id_search_preserves_scope(self):
+        self.login()
+        endpoint = reverse("staff-dashboard")
+        own = self.client.get(endpoint, {"q": "#" + str(self.own.pk)})
+        self.assertEqual([row["id"] for row in own.data["rows"]], [self.own.pk])
+        for slug in ("other-draft", "unpermitted-exam"):
+            hidden = Post.objects.get(slug=slug)
+            self.assertEqual(self.client.get(endpoint, {"q": "#" + str(hidden.pk)}).data["total"], 0)
+
     def test_pagination_and_unfiltered_counts(self):
         self.login()
         for index in range(16):

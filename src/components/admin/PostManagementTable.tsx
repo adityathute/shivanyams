@@ -13,7 +13,7 @@ export function PostTableColumns() {
 }
 
 export function SeoScore({ score, onOpen }: { score?: number | null; onOpen?: () => void }) {
-  if (typeof score !== "number" || !Number.isFinite(score)) return <span aria-label="SEO score unavailable">—</span>;
+  if (typeof score !== "number" || !Number.isFinite(score)) return onOpen?<button type="button" className="seo-audit-score-button" aria-label="Open post audit" onClick={onOpen}>Audit</button>:<span aria-label="SEO score unavailable">—</span>;
   const value = Math.max(0, Math.min(100, score));
   const tone = value >= 70 ? "good" : value >= 40 ? "warning" : "poor";
   const ring = <span className="admin-table-seo" data-tone={tone} title={value + "/100 · saved English weighted SEO checklist · provisional"}>

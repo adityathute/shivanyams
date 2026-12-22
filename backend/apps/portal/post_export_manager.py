@@ -44,13 +44,15 @@ class AdminPostExportManager(APIView):
             raise ValidationError({"detail": "Invalid export status."})
         posts = Post.objects.filter(category__slug__in=CATEGORIES)
         if self.staff_mode:
-            staff, _, categories = access(request, "posts.export")
+            staff, grants, categories = access(request, "posts.export")
             if category != "all" and category not in categories:
                 raise PermissionDenied("Category access is required.")
             posts = posts.filter(category__slug__in=categories, category__is_active=True)
             if scope == "mine":
                 posts = posts.filter(owner_auth_id=staff.auth_user_id)
             elif scope == "accessible" and status == "published":
+                if "posts.export_others" not in grants:
+                    raise PermissionDenied("Export other published posts permission is required.")
                 posts = posts.filter(public_post_filter())
             else:
                 raise ValidationError({"detail": "Invalid staff export scope."})

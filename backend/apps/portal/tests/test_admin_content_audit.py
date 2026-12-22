@@ -124,3 +124,50 @@ class AdminContentAuditTests(TestCase):
         PortalStaff.objects.filter(pk="audit-staff").update(is_active=False)
         self.assertEqual(self.client.get(queue).status_code, 403)
 
+
+
+    def test_content_scores_are_scoped_and_match_saved_modal(self):
+        from apps.portal.content_audit_score import content_audit_score
+
+        self.assertEqual(content_audit_score({"priority": "No flags", "issues": ""}), 100)
+        self.assertEqual(content_audit_score({"priority": "Review", "issues": "A | A | B"}), 90)
+        self.assertEqual(content_audit_score({"priority": "High", "issues": "A"}), 59)
+        self.assertIsNone(content_audit_score(None))
+        jobs = Category.objects.create(name_en="Jobs", slug="jobs", is_active=True)
+        hidden = Post.objects.create(category=jobs, slug="hidden-score", title_en="Hidden",
+                                     status=Post.Status.PUBLISHED, published_at=timezone.now())
+        self.admin()
+        response = self.client.post(self.url, {"manual": True}, format="json")
+        self.assertEqual(response.status_code, 200)
+        scores = reverse("content-audit-scores")
+        detail = reverse("content-item-audit", args=["post", self.post.pk])
+        params = {"ids": f"{self.post.pk},{hidden.pk}"}
+        result = self.client.get(scores, params)
+        self.assertEqual(result.status_code, 200)
+        self.assertEqual(set(result.data["scores"]), {str(self.post.pk), str(hidden.pk)})
+        self.assertEqual(result.data["scores"][str(self.post.pk)]["score"],
+                         self.client.get(detail).data["row"]["audit_score"])
+        self.assertEqual(self.client.get(scores, {"ids": "invalid"}).status_code, 400)
+        # Previously saved reports without a score index still work.
+        measurement = SeoMeasurement.objects.get(service="content-audit")
+        payload = measurement.latest
+        payload.pop("scores")
+        measurement.latest = payload
+        measurement.save(update_fields=["latest"])
+        self.assertEqual(self.client.get(scores, params).data, result.data)
+        PortalStaff.objects.create(auth_user_id="score-staff", is_active=True,
+                                   permissions=[], categories=["guides"])
+        self.client.force_authenticate(user=ExternalAuthUser("score-staff", {
+            "roles": ["user"], "email_verified": True, "is_deletion_scheduled": False,
+        }))
+        self.assertEqual(set(self.client.get(scores, params).data["scores"]), {str(self.post.pk)})
+        self.assertEqual(self.client.get(reverse("content-item-audit", args=["post", hidden.pk])).status_code, 404)
+        draft = Post.objects.get(slug="private-draft")
+        self.assertEqual(self.client.get(reverse("content-item-audit", args=["post", draft.pk])).status_code, 404)
+        draft.owner_auth_id = "score-staff"
+        draft.save(update_fields=["owner_auth_id"])
+        result = self.client.get(reverse("content-item-audit", args=["post", draft.pk]))
+        self.assertEqual(result.status_code, 200)
+        self.assertFalse(result.data["snapshot"])
+        self.assertIsInstance(result.data["row"]["audit_score"], int)
+        self.assertEqual(self.client.get(scores, {"ids": str(draft.pk)}).data["scores"], {})

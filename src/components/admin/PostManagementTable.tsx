@@ -1,29 +1,31 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { authenticatedFetch } from "../../lib/authenticated-fetch";
+import { getPortalApiUrl } from "../portal/category/CategoryGrid";
 import { PostSeoAuditModal, type SeoAuditTarget } from "./PostSeoAuditModal";
 import type { ReactNode } from "react";
 import { formatAuthorName } from "../../lib/format-author-name";
 
-const HEADINGS = ["Post", "Views", "Category", "Author", "Status", "Activity", "Published", "Last Changed", "Actions", "SEO Score"];
-const WIDTHS = [20, 5, 8, 9, 12, 5, 10, 10, 15, 6];
+const HEADINGS = ["Post", "Views", "Category", "Author", "Status", "Activity", "Published", "Last Changed", "Actions", "SEO Score", "Audit Score"];
+const WIDTHS = [19, 5, 8, 8, 10, 5, 9, 9, 15, 6, 6];
 
 export function PostTableColumns() {
   return <><colgroup>{WIDTHS.map((width,index) => <col key={index} style={{width: width + "%"}}/>)}</colgroup>
     <thead><tr>{HEADINGS.map(label => <th key={label} scope="col">{label}</th>)}</tr></thead></>;
 }
 
-export function SeoScore({ score, onOpen }: { score?: number | null; onOpen?: () => void }) {
-  if (typeof score !== "number" || !Number.isFinite(score)) return onOpen?<button type="button" className="seo-audit-score-button" aria-label="Open post audit" onClick={onOpen}>Audit</button>:<span aria-label="SEO score unavailable">—</span>;
+export function SeoScore({ score, onOpen, label="SEO", priority }: { score?: number | null; onOpen?: () => void; label?: "SEO"|"Content audit"; priority?: string }) {
+  if (typeof score !== "number" || !Number.isFinite(score)) return onOpen?<button type="button" className="seo-audit-score-button" aria-label={"Open "+label+" audit"} onClick={onOpen}>Audit</button>:<span aria-label={label+" score unavailable"}>—</span>;
   const value = Math.max(0, Math.min(100, score));
-  const tone = value >= 70 ? "good" : value >= 40 ? "warning" : "poor";
-  const ring = <span className="admin-table-seo" data-tone={tone} title={value + "/100 · saved English weighted SEO checklist · provisional"}>
-    <svg viewBox="0 0 42 42" width="48" height="48" role="img" aria-label={"SEO score " + value + " out of 100"}>
+  const tone = priority==="High"?"poor":priority==="Review"?"warning":priority==="No flags"?"good":value >= 70 ? "good" : value >= 40 ? "warning" : "poor";
+  const ring = <span className="admin-table-seo" data-tone={tone} title={value + "/100 · "+(label==="SEO"?"saved English weighted SEO checklist · provisional":"last published content audit · "+(priority??"advisory")+" · may be outdated")}>
+    <svg viewBox="0 0 42 42" width="48" height="48" role="img" aria-label={label+" score " + value + " out of 100"}>
       <circle cx="21" cy="21" r="17" stroke="currentColor" className="admin-table-seo-track" strokeWidth="2.7" fill="none"/>
       <circle cx="21" cy="21" r="17" stroke="currentColor" strokeWidth="2.7" fill="none" pathLength="100" strokeDasharray={value + " 100"} strokeLinecap="round" transform="rotate(-90 21 21)"/>
       <text x="21" y="25.8" textAnchor="middle" fontSize="14" fontWeight="700" fill="currentColor">{value}</text>
     </svg>
   </span>;
-  return onOpen?<button type="button" className="seo-audit-score-button" aria-label={"View SEO audit, score "+value+" out of 100"} onClick={onOpen}>{ring}</button>:ring;
+  return onOpen?<button type="button" className="seo-audit-score-button" aria-label={"View "+label+", score "+value+" out of 100"} onClick={onOpen}>{ring}</button>:ring;
 }
 
 type TableRow = {
@@ -39,7 +41,28 @@ function ManagementDate({ value }: { value: ReactNode }) {
 }
 
 export function PostManagementTable({ rows }: { rows: TableRow[] }) {
-  const [audit,setAudit]=useState<SeoAuditTarget|null>(null);
+  const [audit,setAudit]=useState<{target:SeoAuditTarget;tab:"improve"|"content"}|null>(null);
+  const ids=Array.from(new Set(rows.flatMap(row=>row.auditTarget?.kind==="post"?[row.auditTarget.id]:[]))).sort((a,b)=>a-b).join(",");
+  const [scoreResult,setScoreResult]=useState<{ids:string;scores:Record<string,{score:number|null;priority:string}>}|null>(null);
+  const scores=scoreResult?.ids===ids?scoreResult.scores:{};
+  useEffect(()=>{
+    if(!ids)return;
+    const controller=new AbortController();
+    async function load(){
+      try{
+        const list=ids.split(",");
+        const result:Record<string,{score:number|null;priority:string}>={};
+        for(let start=0;start<list.length;start+=50){
+          const response=await authenticatedFetch(getPortalApiUrl("seo/content-audit/scores/?ids="+list.slice(start,start+50).join(",")),{signal:controller.signal,cache:"no-store"});
+          if(!response.ok)throw new Error("Content audit scores unavailable.");
+          const data=await response.json();
+          Object.assign(result,data.scores??{});
+        }
+        if(!controller.signal.aborted)setScoreResult({ids,scores:result});
+      }catch{if(!controller.signal.aborted)setScoreResult({ids,scores:{}});}
+    }
+    void load();return()=>controller.abort();
+  },[ids]);
   return <><table className="admin-post-table admin-post-table-stable admin-management-table" aria-label="Post management">
     <PostTableColumns/>
     <tbody>{rows.map(row => <tr key={row.key}>
@@ -47,7 +70,8 @@ export function PostManagementTable({ rows }: { rows: TableRow[] }) {
       <td className="admin-post-views">{typeof row.views === "number" ? row.views.toLocaleString("en-IN") : "—"}</td>
       <td>{row.category}</td><td className="admin-post-author" title={row.publisher ? "Published by: " + formatAuthorName(row.publisher) : undefined}>{formatAuthorName(row.author)}{row.revisionAuthor && row.revisionAuthor !== row.author && <small className="admin-post-revision-author">Revision: {formatAuthorName(row.revisionAuthor)}</small>}</td><td>{row.status}</td><td>{row.activity}</td>
       <td className="admin-management-date"><ManagementDate value={row.published}/></td><td className="admin-management-date"><ManagementDate value={row.updated}/></td><td><div className="admin-row-actions">{row.actions}</div></td>
-      <td><SeoScore score={row.seo} onOpen={row.auditTarget?()=>setAudit(row.auditTarget!):undefined}/></td>
+      <td><SeoScore score={row.seo} onOpen={row.auditTarget?()=>setAudit({target:row.auditTarget!,tab:"improve"}):undefined}/></td>
+      <td><SeoScore label="Content audit" score={row.auditTarget?.kind==="post"?scores[String(row.auditTarget.id)]?.score:null} priority={row.auditTarget?.kind==="post"?scores[String(row.auditTarget.id)]?.priority:undefined} onOpen={row.auditTarget?()=>setAudit({target:row.auditTarget!,tab:"content"}):undefined}/></td>
     </tr>)}</tbody>
-  </table>{audit&&<PostSeoAuditModal key={audit.kind+audit.id} target={audit} onClose={()=>setAudit(null)}/>}</>;
+  </table>{audit&&<PostSeoAuditModal key={audit.target.kind+audit.target.id+audit.tab} target={audit.target} initialTab={audit.tab} onClose={()=>setAudit(null)}/>}</>;
 }

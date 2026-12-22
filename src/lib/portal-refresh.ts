@@ -106,6 +106,74 @@ export const SCHEME_LISTING_DETAIL_FIELDS_TO_OMIT = [
   "benefit_rows",
 ] as const;
 
+/**
+ * Lossless wire representation for the anonymous SSR catalogue. Reuse object
+ * shapes instead of repeating property names on every post/date, and share
+ * repeated long string values. No content or row limits are changed.
+ * Only plain JSON-like data is supported (including undefined optional fields).
+ */
+type PackedCatalogueValue = string | number | boolean | null | undefined | PackedCatalogueValue[];
+
+export type PackedCatalogue = {
+  catalogueEncoding: 1;
+  shapes: string[][];
+  strings: string[];
+  data: PackedCatalogueValue;
+};
+
+export function packCatalogue(value: unknown): PackedCatalogue {
+  const counts = new Map<string, number>();
+  function count(entry: unknown): void {
+    if (typeof entry === "string") {
+      if (entry.length >= 16) counts.set(entry, (counts.get(entry) || 0) + 1);
+    } else if (Array.isArray(entry)) {
+      entry.forEach(count);
+    } else if (entry && typeof entry === "object") {
+      Object.values(entry).forEach(count);
+    }
+  }
+  count(value);
+  const strings = [...counts].filter(([, n]) => n >= 2).map(([entry]) => entry);
+  const stringIds = new Map(strings.map((entry, index) => [entry, index]));
+  const shapes: string[][] = [];
+  const shapeIds = new Map<string, number>();
+  function encode(entry: unknown): PackedCatalogueValue {
+    if (typeof entry === "string") {
+      const id = stringIds.get(entry);
+      return id === undefined ? entry : [-2, id];
+    }
+    if (entry == null || typeof entry === "number" || typeof entry === "boolean") {
+      return entry as number | boolean | null | undefined;
+    }
+    if (Array.isArray(entry)) return [-1, ...entry.map(encode)];
+    if (typeof entry !== "object" || Object.getPrototypeOf(entry) !== Object.prototype) {
+      throw new TypeError("Unsupported catalogue value");
+    }
+    const keys = Object.keys(entry);
+    const signature = JSON.stringify(keys);
+    let id = shapeIds.get(signature);
+    if (id === undefined) {
+      id = shapes.length;
+      shapes.push(keys);
+      shapeIds.set(signature, id);
+    }
+    return [id, ...Object.values(entry).map(encode)];
+  }
+  return { catalogueEncoding: 1, shapes, strings, data: encode(value) };
+}
+
+export function unpackCatalogue<T>(packed: PackedCatalogue): T {
+  function decode(entry: PackedCatalogueValue): unknown {
+    if (!Array.isArray(entry)) return entry;
+    const tag = entry[0];
+    if (tag === -1) return entry.slice(1).map(decode);
+    if (tag === -2) return packed.strings[entry[1] as number];
+    if (typeof tag !== "number" || !packed.shapes[tag]) throw new Error("Invalid catalogue shape");
+    return Object.fromEntries(packed.shapes[tag].map((key, index) => [key, decode(entry[index + 1])]));
+  }
+  return decode(packed.data) as T;
+}
+
 /** Limit concurrent catalogue loads while preserving input order. */
 export async function mapWithConcurrency<T, R>(
   items: readonly T[],

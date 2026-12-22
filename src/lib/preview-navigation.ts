@@ -20,8 +20,8 @@ export function readDashboardState(params:URLSearchParams, staff:boolean) {
 }
 export function safeDashboardReturn(raw:string|null, staff:boolean, fallback:string) {
   const path=staff?"/staff":"/admin";
-  if (staff && raw === "/staff/submissions") return raw;
-  if (!staff && raw === "/admin/staff/review") return raw;
+  if (staff && (raw === "/staff/submissions" || raw === "/staff/seo/content-audit")) return raw;
+  if (!staff && (raw === "/admin/staff/review" || raw === "/admin/seo/content-audit")) return raw;
   if (!raw || !(raw===path || raw.startsWith(path+"?"))) return fallback;
   const state=readDashboardState(new URLSearchParams(raw.split("?")[1]||""),staff);
   return path+"?"+new URLSearchParams(Object.entries(state).map(([key,value])=>[key,String(value)])).toString();

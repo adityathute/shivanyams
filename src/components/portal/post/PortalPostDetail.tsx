@@ -878,6 +878,10 @@ function formatApplicationFee(value: string | number | null | undefined) {
   return fee;
 }
 
+function formatEditorialName(value?: string | null): string {
+  return (value || "").replace(/(^|\s)(\p{L})/gu, (_, prefix: string, initial: string) => `${prefix}${initial.toUpperCase()}`);
+}
+
 function capitalizeFirst(value: string) {
   return String(value || "")
     .replaceAll("_", " ")
@@ -1626,9 +1630,9 @@ export function PortalPostDetail({ category, previewItem, initialItem, previewTo
   }, [post, language, previewItem]);
 
   const attribution = currentItem?.editorial_attribution;
-  const creatorName = attribution?.created_by || "";
+  const creatorName = formatEditorialName(attribution?.created_by);
   const creatorDate = attribution?.created_at || post?.createdAt || "";
-  const editorName = attribution?.updated_by || "";
+  const editorName = formatEditorialName(attribution?.updated_by);
   const editorDate = attribution?.updated_at || "";
   const sameAuthor = Boolean(attribution?.same_author && creatorName && editorName);
   const editorialRows = [

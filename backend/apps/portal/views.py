@@ -597,6 +597,17 @@ class PublicContent(viewsets.ReadOnlyModelViewSet):
     def get_queryset(self):
         return public_posts_for_kind(self.kwargs["kind"])
 
+    def get_serializer_context(self):
+        context = super().get_serializer_context()
+        # Opt-in for public listing consumers only. Detail and authenticated
+        # responses keep their existing contract.
+        context["compact_public_listing"] = (
+            self.action == "list"
+            and self.request.query_params.get("compact") == "1"
+            and not self.request.user.is_authenticated
+        )
+        return context
+
     def retrieve(self, request, *args, **kwargs):
         from .public_attribution import public_attribution
         instance = self.get_object()

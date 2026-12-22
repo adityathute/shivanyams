@@ -173,7 +173,20 @@
 .post-editor-quality-panel .quality-editor-disclosure > .content-quality-findings { border:0;border-top:1px solid var(--shivanya-color-border,#e1e8f2);border-radius:0;padding:12px; }
 .post-editor-quality-panel .quality-editor-disclosure > p { margin:0;padding:10px 12px;font-size:12px; }
 .post-editor-page [id^="audit-field-"],.post-editor-page [id^="audit-job-"] { scroll-margin-top:100px; }
-.post-editor-page [id^="audit-field-"]:focus,.post-editor-page [id^="audit-job-"]:focus { outline:2px solid var(--admin-accent,#075be8);outline-offset:4px; }
+/* Keep audit navigation visible without the heavy square outer focus ring. */
+.post-editor-page :is([id^="audit-field-"],[id^="audit-job-"]):focus {
+  border-radius: 8px;
+  outline: 1px solid var(--admin-accent,#075be8);
+  outline-offset: -1px;
+  box-shadow: 0 0 0 3px color-mix(in srgb,var(--admin-accent,#075be8) 10%,transparent);
+}
+@media (forced-colors: active) {
+  .post-editor-page :is([id^="audit-field-"],[id^="audit-job-"]):focus {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+    box-shadow: none;
+  }
+}
 .content-audit .staff-audit-row { display:grid;gap:10px;min-width:0;padding:12px;border:1px solid var(--audit-border,#e1e8f2);border-radius:8px; }
 .content-audit .staff-audit-row-head { display:flex;align-items:flex-start;justify-content:space-between;gap:10px; }
 .content-audit .staff-audit-row-head > div { display:grid;gap:4px;min-width:0;overflow-wrap:anywhere; }

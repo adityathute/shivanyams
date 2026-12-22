@@ -896,12 +896,12 @@ function getEnabledContentKinds() {
   );
 }
 
-async function loadPortalData(signal: AbortSignal): Promise<PortalData> {
+async function loadPortalData(signal: AbortSignal, fullSearch: boolean): Promise<PortalData> {
   const enabledContentKinds = getEnabledContentKinds();
 
   const responses = await Promise.allSettled(
     enabledContentKinds.map(({ endpoint }) =>
-      fetchList<ApiPost>(getPortalApiUrl(`content/${endpoint}/`), signal),
+      fetchList<ApiPost>(getPortalApiUrl(`content/${endpoint}/${fullSearch ? "" : "?compact=1"}`), signal),
     ),
   );
 
@@ -923,7 +923,8 @@ async function loadPortalData(signal: AbortSignal): Promise<PortalData> {
 
     response.value.forEach((post) => {
       if (type === "video" && !isPublicVideoAvailable(post)) return;
-      const item = mapPost(post, type);
+      const item = mapPost(post, type, fullSearch);
+      if (!fullSearch) item.listingOnly = true;
 
       if (type === "video") {
         videos.push({
@@ -957,7 +958,7 @@ async function loadPortalData(signal: AbortSignal): Promise<PortalData> {
     error: errors.join("\n"),
     failedTypes,
     jobsReady: !failedTypes.includes("job"),
-    searchReady: failedTypes.length === 0,
+    searchReady: fullSearch && failedTypes.length === 0,
   };
 }
 
@@ -969,7 +970,7 @@ type PortalDataContextValue = {
 
 const PortalDataContext = createContext<PortalDataContextValue | null>(null);
 
-const PORTAL_DATA_CACHE_VERSION = 5;
+const PORTAL_DATA_CACHE_VERSION = 6;
 const PORTAL_DATA_CACHE_MAX_AGE = 120000;
 
 type CachedPortalData = {
@@ -1079,8 +1080,11 @@ export function PortalDataProvider({
   const viewsRevisionRef = useRef<string | null>(null);
   const hydratedRef = useRef(false);
   const initialRefreshScheduled = useRef(false);
+  const fullSearchRef = useRef(pathname === "/search");
+  const loadedFullSearchRef = useRef(false);
 
   const checkAndApply = useCallback(async (allowFallback: boolean) => {
+    const fullSearch = fullSearchRef.current;
     let version: PortalRevision | null = null;
     try {
       const url = new URL(getPortalApiUrl("content-revision/"));
@@ -1109,7 +1113,7 @@ export function PortalDataProvider({
 
     if (version) {
       setRevision(version.revision);
-      if (loadedRevisionRef.current === version.revision) {
+      if (loadedRevisionRef.current === version.revision && (!fullSearch || loadedFullSearchRef.current)) {
         if (
           version.view_counts &&
           viewsRevisionRef.current !== version.views_revision
@@ -1134,9 +1138,11 @@ export function PortalDataProvider({
     // Global revision changes alone cannot prove the visible page is stale.
     // Keep existing usable content visible during catalogue revalidation.
     try {
-      const nextData = await loadPortalData(AbortSignal.timeout(30000));
+      const nextData = await loadPortalData(AbortSignal.timeout(30000), fullSearch);
+      if (fullSearchRef.current !== fullSearch) return;
       if (!nextData.error && !nextData.failedTypes?.length) {
         loadedRevisionRef.current = version?.revision ?? null;
+        loadedFullSearchRef.current = fullSearch;
         viewsRevisionRef.current = version?.views_revision ?? null;
         writePortalDataCache(nextData);
       } else {
@@ -1210,12 +1216,21 @@ export function PortalDataProvider({
           items: cachedData.items,
           videos: cachedData.videos,
           loading: false,
-          searchReady: true,
+          searchReady: false,
           error: "",
         });
       }
     }
   }, [initialData, loadPublicData]);
+
+  // Entering global search upgrades the catalogue even if its revision is unchanged.
+  // Invalidate an active compact request so a trailing full refresh cannot be lost.
+  useLayoutEffect(() => {
+    const fullSearch = pathname === "/search";
+    if (fullSearchRef.current === fullSearch) return;
+    fullSearchRef.current = fullSearch;
+    if (fullSearch) void invalidate();
+  }, [pathname, invalidate]);
 
   // Keep the provider mounted across navigation, but ordinary admin routes do
   // not consume the public catalogue. Returning to public routes revalidates it.

@@ -6,7 +6,8 @@ from rest_framework.response import Response
 from .advanced_statistics import measured_activity, retention
 from .models import PortalActivity, Post, WebsiteView
 from .statistics import visitor_behaviour, visitor_cohorts
-from .statistics_records import pagination, record_window
+from .statistics_records import pagination
+from .analytics_window import record_window
 from .visitor_analytics import VisitorAnalytics
 
 GROUPS = ("cohorts", "sessions", "entry", "exit", "retention", "daily", "engagement")

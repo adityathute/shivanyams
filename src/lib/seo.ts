@@ -360,9 +360,9 @@ async function loadPublicPortalSnapshot(enabledKinds: typeof portalContentKinds)
 
     page.posts.forEach((post) => {
       if (type === "video" && !isPublicVideoAvailable(post)) return;
-      // Keep list/search metadata while excluding large detail-only documents
-      // from the initial server catalogue. Post pages fetch their own details.
-      const item = { ...mapPost(post, type, false) };
+      // SSR listing rows are not complete article objects. Browser catalogue
+      // refresh restores the full fields and searchable content.
+      const item: Item = { ...mapPost(post, type, false), listingOnly: true };
       delete item.body;
       delete item.body_en;
       delete item.body_mr;
@@ -372,51 +372,68 @@ async function loadPublicPortalSnapshot(enabledKinds: typeof portalContentKinds)
       delete item.photo_requirements;
       delete item.signature_requirements;
       delete item.related_posts;
-      // The mapped list item contains optional detail keys for every content
-      // kind, even when Django supplied null. Omit only nullish values in the
-      // SSR catalogue; populated category details remain available to lists,
-      // filters and the sidebar, and post pages still fetch full documents.
-      for (const key of [
-        "job_details", "scheme_details", "examination_details",
-        "admit_card_details", "result_details", "article_guide_details",
-        "tool_details",
-      ] as const) {
-        if (item[key] == null) {
-          delete item[key];
-        } else {
-          // Preserve every populated field value and array position.
-          // Only nested null/undefined object properties are omitted.
-          (item as Record<string, unknown>)[key] = omitNullishDetailProperties(item[key]);
-        }
+      delete item.important_links;
+      delete item.job_details;
+      delete item.article_guide_details;
+      // Preserve date order and all actual date/time values for listing badges.
+      if (item.important_dates) {
+        item.important_dates = item.important_dates.map(row =>
+          omitNullishDetailProperties(compactListingDetail(row, [
+            "description_en", "description_mr", "description_hi",
+          ])),
+        );
       }
-      // Keep the complete search_index and listing status/filter metadata,
-      // but avoid sending long-form scheme text and guide sections twice.
-      // The dedicated article page retrieves the complete public detail.
+      // Retain category-specific filter, status and URL metadata. Remove
+      // detail-page prose and nested examination tables from the listing only.
+      const detailProse = (fields: string[]) =>
+        fields.flatMap(key => [key, key + "_mr", key + "_hi"]);
       if (item.scheme_details) {
-        item.scheme_details = compactListingDetail(item.scheme_details, SCHEME_LISTING_DETAIL_FIELDS_TO_OMIT);
+        item.scheme_details = omitNullishDetailProperties(
+          compactListingDetail(item.scheme_details, SCHEME_LISTING_DETAIL_FIELDS_TO_OMIT),
+        );
       }
-      if (item.article_guide_details) {
-        item.article_guide_details = compactListingDetail(item.article_guide_details, ["sections"]);
+      if (item.examination_details) {
+        item.examination_details = omitNullishDetailProperties(
+          compactListingDetail(item.examination_details, [
+            ...detailProse(["eligibility", "application_fees", "application_process",
+              "examination_centres", "exam_pattern", "syllabus", "instructions"]),
+            "groups", "fees",
+          ]),
+        );
       }
-      // Job vacancy rows, education/fee breakdowns and duplicate nested links
-      // are only rendered by the dedicated post detail page. Keep the summary
-      // fields for listing cards and filters, and keep top-level important_links.
-      // Detail pages fetch the complete job payload independently.
-      if (type === "job" && item.job_details) {
-        const { posts, important_links, ...listingJobDetails } = item.job_details;
-        void posts;
-        void important_links;
-        item.job_details = { ...listingJobDetails, important_links: [] };
+      if (item.admit_card_details) {
+        item.admit_card_details = omitNullishDetailProperties(
+          compactListingDetail(item.admit_card_details, detailProse([
+            "required_credentials", "download_instructions", "important_instructions",
+          ])),
+        );
       }
-      // Homepage, tool listings and quick-utility selection need the tool key,
-      // interactivity flag and configuration, but not the long-form translated
-      // instructions. Full post pages load their own complete API detail.
-      if (type === "tool" && item.tool_details) {
+      if (item.result_details) {
+        item.result_details = omitNullishDetailProperties(
+          compactListingDetail(item.result_details, detailProse([
+            "required_credentials", "download_instructions", "instructions",
+          ])),
+        );
+      }
+      if (item.tool_details) {
         const { instructions_en, instructions_mr, instructions_hi, ...listingToolDetails } = item.tool_details;
         void instructions_en;
         void instructions_mr;
         void instructions_hi;
-        item.tool_details = listingToolDetails;
+        // Quick Use still receives the original configuration except for
+        // multilingual instructional prose rendered only in the article.
+        item.tool_details = {
+          ...listingToolDetails,
+          ...(listingToolDetails.configuration ? {
+            configuration: compactListingDetail(listingToolDetails.configuration, ["instructions"]),
+          } : {}),
+        };
+      }
+      for (const key of [
+        "scheme_details", "examination_details", "admit_card_details",
+        "result_details", "tool_details",
+      ] as const) {
+        if (item[key] == null) delete item[key];
       }
       items.push(item);
 

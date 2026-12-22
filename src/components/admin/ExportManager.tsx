@@ -159,7 +159,7 @@ export function ExportManagerButton({staff=false,allowedCategories,ref}:{staff?:
         <p className="admin-export-manager-note">{staff?"Assigned active categories only. Other contributors’ unpublished revisions and private submissions are excluded. ":"Exports latest saved content, including pending revisions where present. "}ZIP stays in browser memory. Keep this window open. Max 10,000 posts and 128 MiB ZIP; Import accepts up to 100 posts per ZIP; split large exports before re-importing.</p>
       </div>
       <footer className="admin-export-manager-footer">
-        <button type="button" className="admin-secondary-button" onClick={busy?reset:close}>{busy?"Cancel":"Close"}</button>
+        {busy&&<button type="button" className="admin-secondary-button" onClick={reset}>Cancel</button>}
         <button type="button" className="admin-secondary-button" disabled={busy||!validCategory} onClick={()=>void prepare()}>{busy?"Preparing…":ready?"Prepare again":"Prepare ZIP"}</button>
         <button type="button" className="admin-primary-button" disabled={!ready||busy||!validCategory} onClick={download}><DownloadIcon size={16}/>Download ZIP</button>
       </footer>

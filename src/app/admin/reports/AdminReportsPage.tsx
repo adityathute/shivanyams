@@ -148,7 +148,7 @@ export default function AdminReportsPage({ staff = false }: { staff?: boolean })
         <header className="admin-topbar">
           <div><span className="admin-eyebrow">SHIVANYAMS COMMUNITY</span><h1>Reports</h1><p>Review and manage reports submitted against posts, comments, and replies.</p></div>
           <div className="admin-top-actions admin-reports-header-actions">
-            <button type="button" className="admin-secondary-button" onClick={()=>{setStatusFilter("open");setPage(1);}}>Open reports <AdminNotificationCount count={loadingRows ? notificationCounts.reports : reports.filter(row => row.status === "open").length} label="pending items"/></button><Link href={staff ? "/staff" : "/admin"} className="admin-secondary-button"><ArrowLeftIcon size={16} /><span>{staff ? "Manage Site" : "Back to dashboard"}</span></Link>
+            <button type="button" className="admin-secondary-button" onClick={()=>{setStatusFilter("open");setPage(1);}}>Open reports <AdminNotificationCount count={loadingRows ? notificationCounts.reports : reports.filter(row => row.status === "open").length} label="pending items"/></button><Link href={staff ? "/staff" : "/admin"} className="admin-secondary-button management-back-button"><ArrowLeftIcon size={16} /><span className="management-back-full">{staff ? "Manage Site" : "Back to dashboard"}</span><span className="management-back-short">Back</span></Link>
             <button type="button" className="admin-secondary-button" onClick={() => void loadReports()} disabled={loadingRows} aria-label="Refresh reports"><RefreshIcon size={16} /><span>Refresh</span></button>
           </div>
         </header>

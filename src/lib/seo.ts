@@ -13,7 +13,7 @@ import { notFound } from "next/navigation";
 import { cache } from "react";
 import { isPortalCategoryEnabled } from "../features/category-access";
 import { mapPost } from "./portal-content";
-import { applyViewCounts, createRevisionSnapshotCache, isCompletePortalPage } from "./portal-refresh";
+import { applyViewCounts, createRevisionSnapshotCache, isCompletePortalPage, mapWithConcurrency } from "./portal-refresh";
 import type { ApiPost, Item, ItemType, PortalData, Video } from "../components/portal/data/portal-data";
 
 export const SITE_URL = (
@@ -338,15 +338,15 @@ async function fetchPublicRevision(apiBase: string): Promise<{ revision: string;
 }
 
 async function loadPublicPortalSnapshot(enabledKinds: typeof portalContentKinds): Promise<PublicPortalSnapshot> {
-  const results = await Promise.all(
-    enabledKinds.map(async (entry) => ({
-      ...entry,
-      page: await fetchPublicPosts(
-        entry.kind,
-        entry.kind === "jobs" ? 100 : 20,
-      ),
-    })),
-  );
+  // Avoid a catalogue refresh occupying every API slot on small deployments.
+  // Limit only SSR category loads; pagination and response contents stay intact.
+  const results = await mapWithConcurrency(enabledKinds, 2, async (entry) => ({
+    ...entry,
+    page: await fetchPublicPosts(
+      entry.kind,
+      entry.kind === "jobs" ? 100 : 20,
+    ),
+  }));
 
   const items: Item[] = [];
   const videos: Video[] = [];

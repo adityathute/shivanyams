@@ -467,7 +467,8 @@ class StaffPostPreview(PrivateStaffView):
         post = visible_staff_post(staff, categories, pk)
         can_edit = ("posts.edit_own" if post.owner_auth_id == staff.auth_user_id else "posts.edit_others") in grants
         can_edit = can_edit and post.status not in (Post.Status.APPROVED, Post.Status.REJECTED)
-        return Response({**PostSerializer(post).data, "preview_actions": {"can_edit": can_edit, "can_submit": False}})
+        can_export = "posts.export" in grants and (post.owner_auth_id == staff.auth_user_id or "posts.export_others" in grants)
+        return Response({**PostSerializer(post).data, "preview_actions": {"can_edit": can_edit, "can_submit": False, "can_export": can_export}})
 
 
 def submission_preview_payload(item, category, request):
@@ -569,21 +570,23 @@ class StaffPostStatistics(PrivateStaffView):
 
 
 class StaffOwnPostExport(PrivateStaffView):
-    """Export only owned posts, not unpublished administrator versions."""
+    """Export one permitted post, never unpublished administrator versions."""
 
     @transaction.atomic
     def post(self, request):
-        staff, _, categories = access(request, "posts.export")
+        staff, grants, categories = access(request, "posts.export")
         data = request.data
         if not isinstance(data, dict) or set(data) != {"ids"}:
-            raise ValidationError({"ids": "Select valid own post IDs."})
+            raise ValidationError({"ids": "Select valid post IDs."})
         ids = data["ids"]
         if not isinstance(ids, list) or len(ids) != 1 or any(type(pk) is not int or pk <= 0 for pk in ids):
-            raise ValidationError({"ids": "Select exactly one own post."})
+            raise ValidationError({"ids": "Select exactly one post."})
+        permitted = Q(owner_auth_id=staff.auth_user_id)
+        if "posts.export_others" in grants:
+            permitted |= public_post_filter()
         posts = list(Post.objects.filter(
-            pk__in=ids, owner_auth_id=staff.auth_user_id,
-            category__slug__in=categories, category__is_active=True,
-        ).select_related("category").order_by("pk"))
+            pk__in=ids, category__slug__in=categories, category__is_active=True,
+        ).filter(permitted).select_related("category").order_by("pk"))
         if len(posts) != len(set(ids)):
             raise PermissionDenied("One or more selected posts are not accessible.")
         return Response({"documents": [export_post_payload(post, include_pending=False) for post in posts]})

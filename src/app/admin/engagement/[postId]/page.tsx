@@ -338,7 +338,7 @@ export default function AdminPostEngagementPage() {
             <p>Overall post and discussion engagement, with individual activity records.</p>
           </div>
           <div className="admin-top-actions admin-engagement-header-actions">
-            <Link href="/admin" className="admin-secondary-button"><ArrowLeftIcon size={16} /><span>Back to dashboard</span></Link>
+            <Link href="/admin" className="admin-secondary-button management-back-button"><ArrowLeftIcon size={16} /><span className="management-back-full">Back to dashboard</span><span className="management-back-short">Back</span></Link>
             <button
               type="button"
               className="admin-refresh-button"

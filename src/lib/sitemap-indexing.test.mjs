@@ -79,3 +79,10 @@ test("intentional noindex policies remain for private and utility routes", () =>
     assert.match(source, /robots:\s*\{\s*index:\s*false/, path);
   }
 });
+
+test("tag directory, tag detail and search explicitly override Googlebot indexing", () => {
+  for (const path of ["tags/layout.tsx", "tags/page.tsx", "tags/[slug]/page.tsx", "search/page.tsx"]) {
+    const source = readFileSync(new URL("../app/" + path, import.meta.url), "utf8");
+    assert.match(source, /robots:\s*\{\s*index:\s*false,\s*follow:\s*true,\s*googleBot:\s*\{\s*index:\s*false,\s*follow:\s*true\s*\}/, path);
+  }
+});

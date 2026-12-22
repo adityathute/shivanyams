@@ -589,6 +589,13 @@ type ApiJobPost = {
 };
 
 export type ApiPost = {
+  editorial_attribution?: {
+    created_by: string;
+    created_at: string;
+    updated_by: string;
+    updated_at: string | null;
+    same_author: boolean;
+  };
   id: number | string;
   title_en?: string;
   title_mr?: string;

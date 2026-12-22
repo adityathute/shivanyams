@@ -383,7 +383,7 @@ For post-specific age data, select age_criteria_type explicitly: age_range requi
 def import_instructions(kind):
     return (
         f"# SHIVANYAMS import kit — {kind}\n\n"
-        "Read combined and individual SEO/content audit reports when supplied. Verify issues independently and remove _reports from corrected import JSON. Never invent scores.\n\n"
+        "Read AdSense readiness and combined and individual SEO/content audit reports when supplied. Verify issues independently and remove _reports from corrected import JSON. Never invent scores.\n\n"
         "## Compatibility\n"
         "Keep schema_version as 1.0. This kit is generated from the current server serializers. "
         "The template is a minimal starter, not verified content. Replace all placeholders; add relevant fields from the schema. For updates, start with the actual exported post rather than the starter. "
@@ -413,7 +413,7 @@ def import_instructions(kind):
 def universal_instructions():
     return """# ShivanyaMS universal AI content kit
 
-Read combined and individual SEO/content audit reports first when supplied. Prioritize factual errors, low-value content, missing sources and translations. Reports are advisory; verify facts independently. Never modify scores. Remove _reports and report files from corrected import JSON.
+Read AdSense readiness and combined and individual SEO/content audit reports first when supplied. Prioritize factual errors, low-value content, missing sources and translations. Reports are advisory; verify facts independently. Never modify scores. Remove _reports and report files from corrected import JSON.
 
 Upload this entire resource ZIP and the latest authorized export ZIP of all active published posts across all eight categories to your AI assistant. Include official notices, PDFs, corrigenda and any publishing tracker. If the full published export is missing, ask the operator to supply it before claiming comprehensive duplicate or relationship checks. Staff must use only authorized exports; never share private drafts, account data or audit records.
 

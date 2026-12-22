@@ -22,7 +22,10 @@ LANGUAGES = ("en", "mr", "hi")
 TEXT_FIELDS = ("body", "text", "description", "instructions", "instruction", "application_process",
                "eligibility", "benefits", "selection_process", "educational_qualification",
                "exam_pattern", "syllabus", "download_instructions", "important_instructions",
-               "answer", "note", "value", "name", "question", "required_documents", "beneficiaries")
+               "answer", "note", "value", "name", "question", "required_documents", "beneficiaries",
+               "application_fee_note", "fee_note", "age_limit_note", "exclusions", "disbursement", "renewal_process",
+               "residence_requirements", "income_limit", "required_credentials", "physical_test_details", "interview_details",
+               "office_details", "application_fees", "age_limit", "post_details", "application_fee", "guideline")
 FIELDS = ("priority", "post_id", "category", "slug", "title", "public_path",
           "words_en", "words_mr", "words_hi", "source_links", "invalid_links",
           "repeated_passages", "repeated_with", "repeated_examples", "duplicate_metadata",
@@ -49,6 +52,8 @@ def passages(value, language, field=""):
 
 
 def valid_link(value):
+    if not isinstance(value, str):
+        return False
     try:
         parts = urlsplit(value)
         return (parts.scheme in ("https", "http") and bool(parts.hostname)
@@ -89,10 +94,13 @@ def audit_rows(records, catalog=None):
             for field in ("title", "summary"):
                 if not str(data.get(field + "_" + language) or "").strip():
                     issues.append("Missing " + field + " (" + language + ")")
-            parts = set(passages({"body_" + language: data.get("body_" + language, ""),
-                                  "details": details,
-                                  "faqs": data.get("faqs", []),
-                                  "documents": data.get("required_documents", [])}, language))
+            raw_parts = list(passages({"body_" + language: data.get("body_" + language, ""),
+                                       "details": details,
+                                       "faqs": data.get("faqs", []),
+                                       "documents": data.get("required_documents", [])}, language))
+            parts = set(raw_parts)
+            if any(count > 1 and len(part.split()) >= 25 for part, count in Counter(raw_parts).items()):
+                issues.append("Repeated substantial passage within post (" + language + "); inspect repeated sections")
             if language == "en":
                 fingerprints.append((post_id, category, fingerprint(" ".join(sorted(parts)))))
             if category not in ("tools", "videos") and not parts:
@@ -126,6 +134,22 @@ def audit_rows(records, catalog=None):
         row["structured_dates"] = len(data.get("important_dates") or [])
         row["structured_documents"] = len(data.get("required_documents") or [])
         issues.extend(category_checks(category, data, details, today))
+        faq_keys = set()
+        for index, faq in enumerate(data.get("faqs") or [], 1):
+            if not isinstance(faq, dict) or not faq.get("is_active", True):
+                continue
+            for language in LANGUAGES:
+                question = normalize(str(faq.get("question_" + language) or ""))
+                answer = normalize(str(faq.get("answer_" + language) or ""))
+                if bool(question) != bool(answer):
+                    issues.append(f"Review incomplete FAQ {index} ({language})")
+                if question:
+                    key = (language, question)
+                    if key in faq_keys:
+                        issues.append(f"Review duplicate FAQ question {index} ({language})")
+                    faq_keys.add(key)
+                if question and question == answer:
+                    issues.append(f"Review FAQ answer repeats question {index} ({language})")
         seo = audit_document(category, data)
         row["seo_score"] = seo["score"]
         row["seo_coverage"] = seo["coverage"]
@@ -138,6 +162,7 @@ def audit_rows(records, catalog=None):
             issues.append("Review SEO guidance; see SEO findings")
         if row["invalid_links"]:
             issues.append("Invalid link syntax; verify destination")
+            issues.extend("Invalid link syntax at " + field for field, link in candidates if not valid_link(link))
         if category not in ("tools", "videos") and not row["source_links"]:
             issues.append("No valid source/link candidate; verify official evidence")
         rows.append(row)

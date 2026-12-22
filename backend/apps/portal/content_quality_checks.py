@@ -89,6 +89,31 @@ def category_checks(category, data, details, today):
         numbers = [number for number in numbers if number]
         if len(numbers) != len(set(numbers)):
             issues.append("Duplicate job post numbers")
+        if details.get("education_mode") == "per_post":
+            for item in posts:
+                if isinstance(item, dict) and not any(present(item.get(key)) for key in (
+                    "educations", "educational_qualification_en", "educational_qualification_mr", "educational_qualification_hi",
+                )):
+                    issues.append("Review missing qualification for job post " + str(item.get("post_number", "")))
+        if details.get("fee_mode") == "per_post":
+            for item in posts:
+                if isinstance(item, dict) and not item.get("fees"):
+                    issues.append("Review missing fee evidence for job post " + str(item.get("post_number", "")))
+        elif not any(present(details.get(key)) for key in (
+            "application_fee", "application_fee_note_en", "application_fee_note_mr", "application_fee_note_hi",
+        )):
+            # Some existing jobs store common fee rows inside a representative post.
+            if not any(isinstance(item, dict) and item.get("fees") for item in posts):
+                issues.append("Review missing common fee evidence; zero fee requires confirmation")
+        if not details.get("official_notification_url"):
+            issues.append("Review official recruitment notification reference")
+        if details.get("application_mode") in ("online", "both") and not details.get("apply_url"):
+            issues.append("Review missing online application URL")
+        if details.get("applications_open") and not any(
+            isinstance(item, dict) and item.get("date_type") == "application_end"
+            for item in data.get("important_dates") or []
+        ):
+            issues.append("Review application closing date; may be open-ended")
         vacancies = [item.get("vacancies") for item in posts if isinstance(item, dict)]
         total = details.get("total_vacancies")
         if vacancies and all(type(value) is int for value in vacancies) and type(total) is int:
@@ -108,6 +133,20 @@ def category_checks(category, data, details, today):
         serializer = PostDateSerializer(data=item)
         if not serializer.is_valid():
             issues.append(f"Invalid structured date {index}: {serializer.errors}")
+    if category == "jobs" and details.get("applications_open"):
+        deadlines = []
+        for item in data.get("important_dates") or []:
+            if not isinstance(item, dict) or item.get("date_type") != "application_end":
+                continue
+            key = {"single": "date", "range": "end_date", "revised": "new_date",
+                   "revised_with_time": "new_date"}.get(item.get("date_format"))
+            if key and item.get(key):
+                try:
+                    deadlines.append(date.fromisoformat(str(item[key])))
+                except ValueError:
+                    pass  # The structured date validator already reports malformed dates.
+        if deadlines and max(deadlines) < today:
+            issues.append("Review expired application deadline while applications are marked open")
     return issues
 
 

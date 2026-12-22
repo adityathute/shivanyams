@@ -30,6 +30,7 @@ import StaffWelcome from "../../staff/StaffWelcome";
 import { staffRouteAccess } from "../../../lib/staff-route-access";
 import { getPortalNavigation } from "./sidebar/PortalSidebar";
 import { PortalDataProvider, usePortalData, type PortalData } from "../data/portal-data";
+import { unpackCatalogue, type PackedCatalogue } from "../../../lib/portal-refresh";
 import { getPortalApiUrl } from "../category/CategoryGrid";
 import {
   trackPublicView,
@@ -422,7 +423,7 @@ export function PortalLayout({
 }: {
   children: ReactNode;
   initialLanguage: Language;
-  initialData?: PortalData | null;
+  initialData?: PackedCatalogue | null;
 }) {
   const authConfig = {
     baseUrl: process.env.NEXT_PUBLIC_AUTH_BASE_URL ?? "http://localhost:8000",
@@ -433,7 +434,7 @@ export function PortalLayout({
   return (
     <AuthProvider config={authConfig}>
       <PortalAuthProvider>
-        <PortalDataProvider initialData={initialData}>
+        <PortalDataProvider initialData={initialData ? unpackCatalogue<PortalData>(initialData) : null}>
           <PortalLanguageProvider initialLanguage={initialLanguage}>
             <PortalShell>{children}</PortalShell>
             <AnalyticsConsent />

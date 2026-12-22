@@ -9,6 +9,7 @@ import { API_URL } from "../portal/category/CategoryGrid";
 import { mapPost, type ApiPost, type Item, type ItemType } from "../portal/data/portal-data";
 import { PortalPostDetail, type CategorySlug } from "../portal/post/PortalPostDetail";
 import { adminFetch } from "../../app/admin/admin-utils";
+import { ContentQualityAuditButton } from "./ContentQualityAuditButton";
 import { PreviewStatusBadges } from "./PreviewStatusBadges";
 import { RevisionHistory } from "./RevisionHistory";
 import { PreviewOwnPosts } from "./PreviewOwnPosts";
@@ -18,7 +19,7 @@ import { safeDashboardReturn, previewHref } from "../../lib/preview-navigation";
 
 const types: Record<CategorySlug, ItemType> = { jobs:"job",schemes:"scheme",exams:"examination","admit-cards":"admit",results:"result",guides:"guide",videos:"video",tools:"tool" };
 type PreviewActions = {can_edit?: boolean; can_submit?: boolean; can_approve?: boolean; can_approve_publish?: boolean; can_publish?: boolean; can_rebase?: boolean; revision?: number};
-type PreviewResult = {key:string;category?:CategorySlug;item?:Item;status?:string;actions?:PreviewActions;error?:string;version?:string;liveVersion?:string|null;historical?:boolean;conflict?:Conflict|null;adminPending?:boolean;pendingAdminId?:number|null};
+type PreviewResult = {key:string;auditDocument?:ApiPost;category?:CategorySlug;item?:Item;status?:string;actions?:PreviewActions;error?:string;version?:string;liveVersion?:string|null;historical?:boolean;conflict?:Conflict|null;adminPending?:boolean;pendingAdminId?:number|null};
 
 export function SubmissionPreview({kind,id,admin=false}:{kind:string;id:string;admin?:boolean}) {
   const {user,loading,isAuthenticated} = useAuth();
@@ -49,7 +50,7 @@ export function SubmissionPreview({kind,id,admin=false}:{kind:string;id:string;a
         const post:ApiPost & {status?:string;preview_actions?:PreviewActions;content_version?:string;live_version?:string|null;historical?:boolean;revision_conflict?:Conflict|null;admin_revision_pending?:boolean;pending_admin_version_id?:number|null} = await response.json();
         const category = post.category?.slug as CategorySlug;
         if (!Object.hasOwn(types,category)) throw new Error("Invalid preview category.");
-        if (!controller.signal.aborted) setResult({key,category,item:mapPost(post,types[category]),status:post.status,actions:post.preview_actions,version:post.content_version,liveVersion:post.live_version,historical:post.historical,conflict:post.revision_conflict,adminPending:post.admin_revision_pending,pendingAdminId:post.pending_admin_version_id});
+        if (!controller.signal.aborted) setResult({key,category,auditDocument:post,item:mapPost(post,types[category]),status:post.status,actions:post.preview_actions,version:post.content_version,liveVersion:post.live_version,historical:post.historical,conflict:post.revision_conflict,adminPending:post.admin_revision_pending,pendingAdminId:post.pending_admin_version_id});
       } catch(error) { if (!controller.signal.aborted) setResult({key,error:error instanceof Error ? error.message : "Preview failed."}); }
     }
     void load(); return () => controller.abort();
@@ -92,6 +93,7 @@ export function SubmissionPreview({kind,id,admin=false}:{kind:string;id:string;a
   return <><PortalPostDetail category={current.category} previewItem={current.item} previewSidebar={<PreviewOwnPosts admin={admin} currentKey={kind+":"+id} back={back} initialStatus={searchParams.get("sidebar_status")} revision={refresh}/>} previewStatus={<PreviewStatusBadges status={current.status} version={current.version} liveVersion={current.liveVersion} historical={current.historical}/>} previewNotice={current.conflict ? <RevisionConflict key={key} conflict={current.conflict} canUpdate={!!actions.can_rebase} busy={busy} onUpdate={rebase}/> : !current.historical && current.status==="approved" ? <p className="staff-version-status-note">{current.adminPending ? "Approved. Publishing will preserve the competing administrator draft in version history; it must be restored and compared before reuse." : "Approved by administrator. Awaiting publication."}</p> : undefined} previewToolbar={
     <div className="portal-preview-actions">
       <Link className="portal-preview-button" href={back}><ArrowLeftIcon size={16}/><span>Back to Dashboard</span></Link>
+      {current.auditDocument&&<ContentQualityAuditButton key={key} category={current.category} document={current.auditDocument} postId={kind==="post"?Number(id):undefined} className="portal-preview-button"/>}
       {kind==="submission" && <RevisionHistory endpoint={endpoint+"/"} previewHref={event=>"?"+new URLSearchParams({event:String(event),back})}/>}
       {admin ? <>
         {!current.historical && ["pending_review","approved"].includes(current.status ?? "") && <Link className="portal-preview-button" href={dashboard + "?submission=" + id}>Review Submission</Link>}

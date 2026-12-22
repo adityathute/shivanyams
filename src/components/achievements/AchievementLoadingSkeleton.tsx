@@ -59,9 +59,9 @@ export function AchievementLoadingSkeleton({ fullPage = false, admin = false }: 
               {Array.from({ length: admin ? 3 : 2 }, (_, i) => <Line key={i} size="control" />)}
             </div>
           </header>
-          <nav className="achievement-tabs admin-post-skeleton achievement-loading-tabs" aria-hidden="true">
+          {admin && <nav className="achievement-tabs admin-post-skeleton achievement-loading-tabs" aria-hidden="true">
             {Array.from({ length: 3 }, (_, i) => <Line key={i} size="control" />)}
-          </nav>
+          </nav>}
           {admin && <section className="admin-post-panel admin-post-skeleton" aria-hidden="true"><div className="admin-panel-heading"><div className="achievement-loading-lines"><Line size="title" /></div><div className="achievement-loading-month"><Line size="control" /></div></div></section>}
           {content}
         </div>

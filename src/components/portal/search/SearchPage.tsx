@@ -176,9 +176,27 @@ export function SearchPage() {
         </div>
       )}
 
-      {(searchPending || searchIncomplete) && (
-        <p role="status">{searchPending ? text.loading : text.incomplete}</p>
+      {searchPending && (
+        <section className="panelin search-loading-panel" role="status" aria-label={text.loading} aria-busy="true">
+          <div className="section-heading"><h2>{text.results}</h2></div>
+          <div className="update-skeleton-list" aria-hidden="true">
+            {Array.from({ length: 5 }, (_, index) => (
+              <div className="update-skeleton-row" key={index}>
+                <span className="update-skeleton-badge" />
+                <span className="update-skeleton-copy">
+                  <span className="update-skeleton-title" />
+                  <span className="update-skeleton-summary" />
+                </span>
+                <span className="search-loading-date">
+                  <span className="update-skeleton-date" />
+                  <span className="update-skeleton-pill" />
+                </span>
+              </div>
+            ))}
+          </div>
+        </section>
       )}
+      {searchIncomplete && <section className="search-related-panel" role="status"><p>{text.incomplete}</p></section>}
 
       {showNoResults && (
         <section className="search-related-panel" aria-label={text.related}>

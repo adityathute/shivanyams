@@ -8,7 +8,9 @@
  */
 import type { Metadata } from "next";
 import { isPublicVideoAvailable, getVideoThumbnail, validVideoUrl } from "./video-availability";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
+import { PUBLIC_LOCALE_HEADER, isPublicLocale } from "./public-locale";
+import { localizedPostText, localizedPreviewPolicy } from "./localized-post-seo";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 import { isPortalCategoryEnabled } from "../features/category-access";
@@ -140,7 +142,15 @@ export function getCategoryPageMetadata(kind: ContentKind): Metadata {
   };
 }
 
+async function requestPublicLocale() {
+  if (process.env.NEXT_PUBLIC_PORTAL_LOCALIZED_ROUTES !== "1") return null;
+  const locale = (await headers()).get(PUBLIC_LOCALE_HEADER);
+  return isPublicLocale(locale) ? locale : null;
+}
+
 async function guideLanguage() {
+  const routeLocale = await requestPublicLocale();
+  if (routeLocale) return routeLocale;
   const value = (await cookies()).get("shivanya-language")?.value;
   return value === "mr" || value === "hi" ? value : "en";
 }
@@ -581,8 +591,12 @@ export async function getPostPageMetadata(
     };
   }
 
-  const lang = kind === "guides" ? await guideLanguage() : null;
+  const routeLocale = await requestPublicLocale();
+  const lang = routeLocale ?? (kind === "guides" ? await guideLanguage() : null);
+  const localized = routeLocale ? localizedPostText(post, routeLocale) : null;
+  const previewPolicy = localizedPreviewPolicy(path, routeLocale);
   const title = getText(...[
+    localized?.title,
     lang ? post[`meta_title_${lang}`] : undefined,
     lang ? post[`title_${lang}`] : undefined,
     post.meta_title_en,
@@ -591,6 +605,7 @@ export async function getPostPageMetadata(
     post.title_hi,
   ].map(value => value?.trim().replace(/(?:^|\s*\|\s*)SHIVANYAMS\s*$/i, "").trim()), categoryDetails[kind].title);
   const description = getText(
+    localized?.description,
     lang ? post[`meta_description_${lang}`] : undefined,
     lang ? post[`summary_${lang}`] : undefined,
     post.meta_description_en,
@@ -615,7 +630,8 @@ export async function getPostPageMetadata(
     title: displayTitle,
     description,
     ...(keywords ? { keywords } : {}),
-    alternates: { canonical: path },
+    ...(previewPolicy.noindex ? { robots: { index: false, follow: true } } : {}),
+    alternates: { canonical: previewPolicy.canonical },
     openGraph: {
       type: "article",
       url: path,

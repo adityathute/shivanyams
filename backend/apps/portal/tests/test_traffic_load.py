@@ -89,8 +89,32 @@ class LargeTrafficTests(TestCase):
     def test_period_and_paginated_history(self):
         now = timezone.now()
         start = perf_counter()
-        data = traffic_totals(lower=now - timedelta(days=1), upper=now)
-        print(f"Analytics benchmark: 24h summary {perf_counter() - start:.3f}s")
+        timings = []
+
+        def profile(execute, sql, params, many, context):
+            began = perf_counter()
+            try:
+                return execute(sql, params, many, context)
+            finally:
+                timings.append((perf_counter() - began, sql, params))
+
+        with connection.execute_wrapper(profile):
+            data = traffic_totals(lower=now - timedelta(days=1), upper=now)
+        elapsed = perf_counter() - start
+        print(f"Analytics benchmark: 24h summary {elapsed:.3f}s")
+        print(f"Analytics benchmark: {len(timings)} SQL executions, {sum(row[0] for row in timings):.3f}s inside execute")
+        for number, (seconds, sql, params) in enumerate(timings, 1):
+            print(f"Analytics query {number:02d}: {seconds:.3f}s | {' '.join(sql.split())}")
+        if connection.vendor == "postgresql":
+            # Explain only slow SELECT statements, after the timed run.
+            # No ANALYZE here: avoid running a known slow query a second time.
+            with connection.cursor() as cursor:
+                for number, (seconds, sql, params) in enumerate(timings, 1):
+                    if seconds >= 0.5 and sql.lstrip().upper().startswith("SELECT"):
+                        cursor.execute("EXPLAIN (FORMAT TEXT) " + sql, params)
+                        print(f"Analytics query {number:02d} estimated plan:")
+                        for row in cursor.fetchall():
+                            print(row[0])
         self.assertEqual(data["website"]["total_views"], 105000)
         self.assertEqual(data["post"]["public_unique_visitors"], 10000)
         start = perf_counter()

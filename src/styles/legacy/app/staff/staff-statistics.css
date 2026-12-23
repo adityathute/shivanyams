@@ -148,3 +148,17 @@
  .staff-statistics .staff-stat-period-copy small {font-size:11px;}
  .staff-statistics .staff-stat-period-control .shivanya-select {height:36px;font-size:11px;padding-inline:8px 28px;}
 }
+
+
+/* Align contribution reports with shared compact analytics surfaces. */
+.staff-statistics .staff-stat-metrics > div { text-align:left; padding:12px; border-radius:10px; grid-template-rows:auto auto; align-content:start; min-width:0; }
+.staff-statistics .staff-stat-metrics strong { min-width:0; max-width:100%; line-height:1.2; }
+.staff-statistics .staff-stat-metrics span { font-size:12px; }
+.staff-statistics .admin-post-table tbody tr:hover { background:var(--shivanya-color-background-secondary,transparent); }
+.staff-statistics .staff-stat-period select:not(.shivanya-select) { background:var(--shivanya-color-background,#fff); color:var(--shivanya-color-text-primary,#132642); border-color:var(--shivanya-color-border,#e1e8f2); }
+.staff-statistics .staff-stat-period small,.staff-statistics .admin-post-table td small { color:var(--shivanya-color-text-secondary,#64748b); }
+@media(max-width:620px) {
+ .staff-statistics .staff-stat-metrics > div { padding:10px; }
+ .staff-statistics .staff-stat-metrics span { font-size:11px; }
+ .staff-statistics .staff-stat-period > * { min-width:0; }
+}

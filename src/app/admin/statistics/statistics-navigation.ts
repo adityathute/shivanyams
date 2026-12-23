@@ -70,14 +70,14 @@ export function periodLabel(period: StatisticsPeriod) {
 export function statisticsHref(section: StatisticsSection, period: StatisticsPeriod) {
   return "/admin/statistics?" + new URLSearchParams({ section, period }).toString();
 }
-export type NestedRecordScope = Partial<Record<"visitor_id" | "path" | "post_id" | "comment_id" | "tag", string>>;
+export type NestedRecordScope = Partial<Record<"visitor_id" | "path" | "post_id" | "comment_id" | "tag" | "device" | "language" | "category" | "view_type", string>>;
 
 export function recordHref(metric: RecordKey, period: StatisticsPeriod, asOf?: string, visitorScope?: VisitorScope, nested: NestedRecordScope = {}) {
   const params = new URLSearchParams({ period });
   if (asOf && metric !== "auth-accounts") params.set("as_of", asOf);
   if ((metric === "website_visitors" || (metric === "website_views" && visitorScope === "active")) && visitorScope) params.set("visitor_scope", visitorScope);
   if (metric !== "auth-accounts" && metric !== "auth-registrations") {
-    for (const key of ["visitor_id", "path", "post_id", "comment_id", "tag"] as const) {
+    for (const key of ["visitor_id", "path", "post_id", "comment_id", "tag", "device", "language", "category", "view_type"] as const) {
       if (nested[key]) params.set(key, nested[key]);
     }
   }

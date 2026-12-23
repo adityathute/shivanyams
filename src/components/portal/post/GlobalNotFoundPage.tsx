@@ -17,7 +17,7 @@ import { PortalContentNotFound } from "./PortalContentNotFound";
 import { NewsletterSubscribeButton } from "./NewsletterSubscribeButton";
 import { NOT_FOUND_RECOMMENDATIONS_LIMIT, getNotFoundRecommendationText } from "./not-found-recommendations-config";
 import { getPortalCategoryForType, isPortalCategoryEnabled } from "../../../features/category-access";
-import "../../../styles/legacy/components/portal/post/PortalPostDetail.css";
+import "../../../styles/legacy/components/portal/post/PortalPostLayout.css";
 import "../../../styles/legacy/components/portal/home/UpdatesSection.css";
 
 const titles = { en: "Most Viewed Posts", mr: "सर्वाधिक पाहिलेल्या पोस्ट", hi: "सबसे ज़्यादा देखी गई पोस्ट" };

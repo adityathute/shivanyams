@@ -399,6 +399,27 @@ export function createRevisionSnapshotCache<T>(maxAgeMs: number, now: () => numb
   };
 }
 
+/** Independent bounded scope slots; each keeps the existing revision and
+ * superseded-load semantics. Never reuse another scope's data. */
+export function createScopedRevisionSnapshotCache<T>(maxAgeMs: number, maxScopes: number, now: () => number = Date.now) {
+  if (!Number.isSafeInteger(maxScopes) || maxScopes < 1) throw new RangeError("Invalid snapshot scope limit");
+  const scopes = new Map<string, ReturnType<typeof createRevisionSnapshotCache<T>>>();
+  return function read(scope: string, revision: string, load: () => Promise<T>, shouldCache: (value: T) => boolean): Promise<T> {
+    let slot = scopes.get(scope);
+    if (!slot) {
+      slot = createRevisionSnapshotCache<T>(maxAgeMs, now);
+      if (scopes.size >= maxScopes) {
+        const oldest = scopes.keys().next().value;
+        if (oldest !== undefined) scopes.delete(oldest);
+      }
+    } else {
+      scopes.delete(scope);
+    }
+    scopes.set(scope, slot);
+    return slot(revision, load, shouldCache);
+  };
+}
+
 export function applyViewCounts<T extends { id: string; views_count?: number }>(rows: T[], counts: Record<string, number>): T[] {
   let changed = false;
   const next = rows.map((row) => {

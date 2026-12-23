@@ -25,6 +25,13 @@ function cell(row: StatisticsRow, column: Column): string {
   return "—";
 }
 
+function displayCell(row: StatisticsRow,column: Column) {
+  // IDs, dates and arbitrary numerical fields retain their exact representation.
+  const value=column.keys.map(key=>row[key]).find(value=>value!==undefined&&value!==null&&value!=="");
+  return typeof value==="number"&&["Views","Pages / posts","Posts using tag","Count","Total views","Total pages"].includes(column.label)
+    ? <ResponsiveNumber value={value}/> : cell(row,column);
+}
+
 function RecordModal({ row, metric, period, cutoff, nested, visitorScope, onDismiss }: {
   row: StatisticsRow; metric: RecordKey; period: StatisticsPeriod; cutoff?: string;
   nested: NestedRecordScope; visitorScope?: VisitorScope; onDismiss: () => void;
@@ -160,7 +167,7 @@ function RecordTable({ metric, period, initialCutoff, visitorScope, nested }: {
           <tbody>
             {rows.map((row,index)=>{
               const key=String(row.source??"")+":"+String(row.id??row.visitor_id??row.name??index);
-              return <tr key={key}>{columns.map(column=><td key={column.label}>{cell(row,column)}</td>)}<td className="statistics-action-cell"><button type="button" className="statistics-row-toggle" aria-haspopup="dialog" onClick={()=>setSelectedRow(row)}>View details →</button></td></tr>;
+              return <tr key={key}>{columns.map(column=><td key={column.label}>{displayCell(row,column)}</td>)}<td className="statistics-action-cell"><button type="button" className="statistics-row-toggle" aria-haspopup="dialog" onClick={()=>setSelectedRow(row)}>View details →</button></td></tr>;
             })}
             {loading && Array.from({length:Math.min(request.limit,10)},(_,index)=><tr key={"loading-"+index} className="statistics-record-skeleton" aria-hidden="true">{columns.map((column,i)=><td key={column.label}><span className="statistics-record-placeholder" style={{width:i===0?"85%":"60%"}}/></td>)}<td><span className="statistics-record-placeholder"/></td></tr>)}
             {!rows.length && !loading && <tr><td colSpan={columns.length+1} className="statistics-empty">{error || accounts?.available === false ? "Records unavailable." : "No records match this scope or filter."}</td></tr>}
@@ -174,7 +181,7 @@ function RecordTable({ metric, period, initialCutoff, visitorScope, nested }: {
           return <article className="statistics-mobile-record" key={key}>
             <div className="statistics-mobile-record-head"><div><small>{columns[0].label}</small><strong>{cell(row,columns[0])}</strong></div>
               <button type="button" className="statistics-row-toggle" aria-haspopup="dialog" onClick={()=>setSelectedRow(row)}>View details</button></div>
-            <dl>{preview.slice(1).map(column=><div key={column.label}><dt>{column.label}</dt><dd>{cell(row,column)}</dd></div>)}</dl>
+            <dl>{preview.slice(1).map(column=><div key={column.label}><dt>{column.label}</dt><dd>{displayCell(row,column)}</dd></div>)}</dl>
           </article>;
         })}
         {!rows.length && <p className="statistics-empty">{loading ? "Loading records…" : error || accounts?.available === false ? "Records unavailable." : "No records match this scope or filter."}</p>}

@@ -361,13 +361,14 @@ function readPublicRevision(apiBase: string) {
 async function loadPublicPortalSnapshot(enabledKinds: typeof portalContentKinds): Promise<PublicPortalSnapshot> {
   // Avoid a catalogue refresh occupying every API slot on small deployments.
   // Limit only SSR category loads; pagination and response contents stay intact.
-  const results = await mapWithConcurrency(enabledKinds, 2, async (entry) => ({
-    ...entry,
-    page: await fetchPublicPosts(
-      entry.kind,
-      entry.kind === "jobs" ? 100 : 20,
-    ),
-  }));
+  const results = await mapWithConcurrency(enabledKinds, 2, async (entry) => {
+    const started = performance.now();
+    const page = await fetchPublicPosts(entry.kind, entry.kind === "jobs" ? 100 : 20);
+    if (process.env.PORTAL_SSR_TIMING === "1") {
+      console.info(`[portal-ssr] ${entry.kind}: ${Math.round(performance.now() - started)} ms; rows=${page?.posts.length ?? 0}; success=${page !== null}`);
+    }
+    return { ...entry, page };
+  });
 
   const items: Item[] = [];
   const videos: Video[] = [];
@@ -502,13 +503,18 @@ export async function getPublicPortalData(): Promise<PortalData | null> {
 
   // Read the revision before the lists. A concurrent publication is detected
   // by the next revision request; never label old data with a newer revision.
+  const started = performance.now();
   const version = await readPublicRevision(apiBase);
+  const revisionMs = performance.now() - started;
   const load = () => loadPublicPortalSnapshot(enabledKinds);
   const snapshot = version
     ? await publicSnapshotCache(JSON.stringify([apiBase, enabledKinds.map(({ kind }) => kind), version.revision]),
       load, (value) => !value.data.failedTypes?.length)
     : await publicFallbackInFlight(JSON.stringify([apiBase, enabledKinds.map(({ kind }) => kind)]), load, () => false);
 
+  if (process.env.PORTAL_SSR_TIMING === "1") {
+    console.info(`[portal-ssr] revision=${Math.round(revisionMs)} ms; snapshot=${Math.round(performance.now() - started - revisionMs)} ms; total=${Math.round(performance.now() - started)} ms`);
+  }
   if (!version) return snapshot.data;
   return {
     ...snapshot.data,

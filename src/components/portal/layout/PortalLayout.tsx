@@ -26,7 +26,7 @@ import { GoogleAnalytics } from "../../analytics/GoogleAnalytics";
 import { PortalActivityTracker } from "../../analytics/PortalActivityTracker";
 import SiteMobileFooter from "./footer/SiteMobileFooter";
 import { PortalHeader } from "./header/PortalHeader";
-import StaffWelcome from "../../staff/StaffWelcome";
+import dynamic from "next/dynamic";
 import { staffRouteAccess } from "../../../lib/staff-route-access";
 import { getPortalNavigation } from "./sidebar/PortalSidebar";
 import { PortalDataProvider, usePortalData, type PortalData } from "../data/portal-data";
@@ -46,6 +46,9 @@ import {
   PortalLanguageProvider,
   usePortalLanguage,
 } from "../context/PortalLanguageContext";
+
+// The staff-only welcome is rendered only after a verified staff session.
+const StaffWelcome = dynamic(() => import("../../staff/StaffWelcome"), { ssr: false });
 
 // Keep navigation links crawlable and clickable; avoid speculative server work for every visible menu item.
 function PortalNavigationLink(props: ComponentProps<typeof Link>) {

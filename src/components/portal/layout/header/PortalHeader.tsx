@@ -13,7 +13,8 @@
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { usePathname } from "next/navigation";
-import { AccountModal, type AccountView } from "shivanya-auth";
+import dynamic from "next/dynamic";
+import type { AccountView } from "shivanya-auth";
 import { CloseIcon, SearchIcon, HistoryIcon, DeleteIcon } from "shivanya-ui";
 import { getPortalApiUrl } from "../../category/CategoryGrid";
 import { authenticatedFetch } from "../../../../lib/authenticated-fetch";
@@ -24,11 +25,14 @@ import { usePortalAuth } from "../../context/PortalAuthContext";
 import "../../../../styles/legacy/components/portal/layout/PortalShell.css";
 import { usePortalSearchNavigation } from "../../../../lib/use-portal-search-navigation";
 
+const AccountModal = dynamic(() => import("shivanya-auth").then(module => module.AccountModal), { ssr: false });
+
 export function PortalHeader() {
   const { navigateSearch } = usePortalSearchNavigation();
   const { openLogin, openRegister } = usePortalAuth();
   const pathname = usePathname();
   const [accountView, setAccountView] = useState<AccountView | null>(null);
+  const [accountModalRequested, setAccountModalRequested] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchDropdownOpen, setSearchDropdownOpen] = useState(false);
@@ -398,16 +402,21 @@ export function PortalHeader() {
         <PortalUserDropdown
           onLogin={() => openLogin()}
           onRegister={openRegister}
-          onNavigate={(view) => setAccountView(view)}
+          onNavigate={(view) => {
+            setAccountModalRequested(true);
+            setAccountView(view);
+          }}
         />
       </div>
 
-      <AccountModal
-        open={accountView !== null}
-        initialView={accountView ?? "overview"}
-        onClose={() => setAccountView(null)}
-        showAppearance={false}
-      />
+      {accountModalRequested && (
+        <AccountModal
+          open={accountView !== null}
+          initialView={accountView ?? "overview"}
+          onClose={() => setAccountView(null)}
+          showAppearance={false}
+        />
+      )}
     </>
   );
 }

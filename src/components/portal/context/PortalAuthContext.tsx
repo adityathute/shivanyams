@@ -29,7 +29,11 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { AuthModal, useAuth } from "shivanya-auth";
+import dynamic from "next/dynamic";
+import { useAuth } from "shivanya-auth";
+
+// Account UI is not needed for an anonymous public page until requested.
+const AuthModal = dynamic(() => import("shivanya-auth").then(module => module.AuthModal), { ssr: false });
 
 type PortalAuthContextValue = {
   openLogin: (afterLogin?: () => void) => void;
@@ -41,6 +45,7 @@ const PortalAuthContext = createContext<PortalAuthContextValue | null>(null);
 export function PortalAuthProvider({ children }: { children: ReactNode }) {
   const { user, loading } = useAuth();
   const [authView, setAuthView] = useState<"login" | "register" | null>(null);
+  const [authModalRequested, setAuthModalRequested] = useState(false);
   const pendingAction = useRef<(() => void) | null>(null);
   const previousUser = useRef<string | null>(null);
 
@@ -57,11 +62,13 @@ export function PortalAuthProvider({ children }: { children: ReactNode }) {
 
   const openLogin = useCallback((afterLogin?: () => void) => {
     pendingAction.current = afterLogin ?? null;
+    setAuthModalRequested(true);
     setAuthView("login");
   }, []);
 
   const openRegister = useCallback(() => {
     pendingAction.current = null;
+    setAuthModalRequested(true);
     setAuthView("register");
   }, []);
 
@@ -73,13 +80,15 @@ export function PortalAuthProvider({ children }: { children: ReactNode }) {
   return (
     <PortalAuthContext.Provider value={value}>
       {children}
-      <AuthModal
-        open={authView !== null}
-        initialView={authView ?? "login"}
-        features={["login", "register", "forgot", "reset", "verify", "google"]}
-        onAuthenticated={() => setAuthView(null)}
-        onClose={() => setAuthView(null)}
-      />
+      {authModalRequested && (
+        <AuthModal
+          open={authView !== null}
+          initialView={authView ?? "login"}
+          features={["login", "register", "forgot", "reset", "verify", "google"]}
+          onAuthenticated={() => setAuthView(null)}
+          onClose={() => setAuthView(null)}
+        />
+      )}
     </PortalAuthContext.Provider>
   );
 }

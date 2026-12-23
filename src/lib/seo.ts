@@ -542,25 +542,26 @@ async function loadPublicPortalSnapshot(enabledKinds: typeof portalContentKinds,
   };
 }
 
-export async function getPublicPortalData(includeAdmitSchedule = false): Promise<PortalData | null> {
+export async function getPublicPortalData(includeAdmitSchedule = false, scope?: string): Promise<PortalData | null> {
   const apiBase = getServerPortalApiBase();
   if (!apiBase) return null;
-  const enabledKinds = portalContentKinds.filter(({ kind }) => isPortalCategoryEnabled(kind));
+  const scoped = portalContentKinds.some(({ kind }) => kind === scope);
+  const enabledKinds = portalContentKinds.filter(({ kind }) => isPortalCategoryEnabled(kind) && (!scoped || kind === scope));
 
   // Read the revision before the lists. A concurrent publication is detected
   // by the next revision request; never label old data with a newer revision.
   const started = performance.now();
   const version = await readPublicRevision(apiBase);
   const revisionMs = performance.now() - started;
-  const load = () => loadPublicPortalSnapshot(enabledKinds);
+  const load = () => loadPublicPortalSnapshot(enabledKinds, scoped && includeAdmitSchedule);
   let snapshot = version
-    ? await publicSnapshotCache(JSON.stringify([apiBase, enabledKinds.map(({ kind }) => kind), version.revision]),
+    ? await publicSnapshotCache(JSON.stringify([apiBase, enabledKinds.map(({ kind }) => kind), scoped && includeAdmitSchedule, version.revision]),
       load, (value) => !value.data.failedTypes?.length)
-    : await publicFallbackInFlight(JSON.stringify([apiBase, enabledKinds.map(({ kind }) => kind)]), load, () => false);
+    : await publicFallbackInFlight(JSON.stringify([apiBase, enabledKinds.map(({ kind }) => kind), scoped && includeAdmitSchedule]), load, () => false);
 
   // Keep the shared homepage snapshot small. Only a direct admit-card listing
   // requests the larger, schedule-aware projection and caches it separately.
-  const admitKinds = includeAdmitSchedule ? enabledKinds.filter(({ kind }) => kind === "admit-cards") : [];
+  const admitKinds = includeAdmitSchedule && !scoped ? enabledKinds.filter(({ kind }) => kind === "admit-cards") : [];
   if (admitKinds.length && version) {
     const admitSnapshot = await admitScheduleSnapshotCache(
       JSON.stringify([apiBase, version.revision, "admit-schedule"]),

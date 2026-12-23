@@ -8,7 +8,7 @@ import { ResponsiveNumber } from "../../../components/admin/ResponsiveNumber";
 import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { RefreshIcon, Select } from "shivanya-ui";
+import { ArrowLeftIcon, RefreshIcon, Select } from "shivanya-ui";
 import { StatisticsAccess } from "./StatisticsAccess";
 import { fetchAuthAccountRecords, fetchStatisticRecords, isTimestamp, type AuthAccountRecords, type StatisticsRecords, type StatisticsPeriod, type StatisticsRow } from "./statistics-api";
 import { PERIOD_OPTIONS, parsePeriod, periodLabel, recordHref, recordTitle, statisticsHref, type RecordKey, type VisitorScope, type NestedRecordScope, RECORD_METRICS, isRecordKey } from "./statistics-navigation";
@@ -216,7 +216,7 @@ function RecordWorkspace({ metric, accountId }: { metric: RecordKey; accountId: 
   const title = nested.answered ? (nested.answered==="yes"?"Answered Questions":"Unanswered Questions") : nested.tag ? "Posts tagged “"+nested.tag+"”" : visitorScope === "anonymous" ? "Anonymous Visitors" : visitorScope === "active" ? (metric==="website_views"?"Recent visitor history":"Active Visitors — Last 5 Min") : recordTitle(metric);
   return <div className="statistics-dashboard">
     <div className="statistics-record-nav">
-      <Link className="statistics-back management-back-button" href={statisticsHref(params.get("from")==="engagement"?"engagement":params.get("from")==="traffic"?"traffic":"details", period)}><span aria-hidden="true">←</span><span className="management-back-full">Back to Statistics</span><span className="management-back-short">Back</span></Link>
+      <Link className="statistics-back management-back-button" href={statisticsHref(params.get("from")==="engagement"?"engagement":params.get("from")==="traffic"?"traffic":"details", period)}><ArrowLeftIcon size={16} aria-hidden="true"/><span>Back to Statistics</span></Link>
       <Select size="sm" aria-label="Open another record page" value={metric} options={[...RECORD_METRICS.map(([value,label])=>({value,label})),{value:"auth-accounts",label:"Registered Auth accounts"},{value:"auth-registrations",label:"New registrations"}]} onChange={event=>{
         const next = event.target.value;
         if (isRecordKey(next)) router.push(recordHref(next,period,cutoff));

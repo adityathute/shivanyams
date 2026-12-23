@@ -1,5 +1,6 @@
 "use client";
 
+import { statisticsLabel } from "../../../lib/statistics-labels";
 import { ResponsiveNumber } from "../../../components/admin/ResponsiveNumber";
 import { AnalyticsExplorer } from "../../../components/admin/AnalyticsExplorer";
 import { useEffect, useState } from "react";
@@ -87,7 +88,7 @@ function WebsiteStatistics() {
       <h2>Geographic Statistics</h2>
       <p className="admin-statistics-note">{report.geography.available?"Approximate country and region from local GeoIP data. Groups below five views are combined.":"Local GeoIP data is unavailable. Locations cannot be verified."}</p>
       <div className="statistics-chart-grid staff-website-charts">
-        <AggregateChart title="Countries" rows={report.geography.countries.map(row=>({id:row.country,label:row.country,value:row.views}))}/>
+        <AggregateChart title="Countries" rows={report.geography.countries.map(row=>({id:row.country,label:statisticsLabel(row.country,"country"),value:row.views}))}/>
         <AggregateChart title="States / regions" rows={report.geography.regions.map(row=>({id:row.region,label:row.region,value:row.views}))}/>
       </div>
       </>}

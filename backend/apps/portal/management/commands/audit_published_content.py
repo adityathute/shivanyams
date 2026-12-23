@@ -17,6 +17,7 @@ from apps.portal.duplicate_content import (AUDIT_VERSION, duplicate_evidence, na
                                            substantial_passage, title_signature)
 
 from apps.portal.content_audit_score import content_audit_score
+from apps.portal.translation_readiness import translation_notes
 from apps.portal.editorial_quality import draft_artifact, editorial_priority
 from apps.portal.asset_quality import asset_summary, image_candidates, valid_image_reference
 from apps.portal.models import Post
@@ -215,6 +216,7 @@ def audit_rows(records, catalog=None):
             issues.extend("Invalid link syntax at " + field for field, link in candidates if not valid_link(link))
         if category not in ("tools", "videos") and not row["source_links"]:
             issues.append("No valid source/link candidate; verify official evidence")
+        notes.extend(translation_notes(data))
         row["editorial_notes"] = notes
         row["quality_evidence"] = " | ".join(quality_evidence)
         rows.append(row)

@@ -467,12 +467,16 @@ def statistics_payload(period, now=None, *, include_v2=False):
     start, now = period_bounds(period, now)
     previous_start = start - (now - start) if start is not None else None
     identities = VisitorAnalytics(upper=now)
-    current = StatisticsScope(start, now, identities).counts()
-    previous = StatisticsScope(previous_start, start, identities).counts(include_snapshots=False) if start is not None else {}
+    current_keys = {post: identities.window_identity_keys(start, now, post=post) for post in (False, True)}
+    previous_keys = ({post: identities.window_identity_keys(previous_start, start, post=post)
+                      for post in (False, True)} if start is not None else None)
+    current = StatisticsScope(start, now, identities).counts(identity_keys=current_keys)
+    previous = (StatisticsScope(previous_start, start, identities).counts(include_snapshots=False, identity_keys=previous_keys)
+                if start is not None else {})
     payload = {
         "period": period, "start": start, "end": now, "previous_start": previous_start,
-        "traffic": traffic_totals(identities, lower=start, upper=now),
-        "previous_traffic": traffic_totals(identities, lower=previous_start, upper=start) if start else None,
+        "traffic": traffic_totals(identities, lower=start, upper=now, identity_keys=current_keys),
+        "previous_traffic": traffic_totals(identities, lower=previous_start, upper=start, identity_keys=previous_keys) if start else None,
         "metrics": {key: {"value": value, "previous": previous.get(key),
                           "snapshot": key in SNAPSHOTS}
                     for key, value in current.items()},

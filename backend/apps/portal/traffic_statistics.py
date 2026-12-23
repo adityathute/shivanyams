@@ -14,7 +14,7 @@ def traffic_scope(query, lower=None, upper=None):
     return query
 
 
-def traffic_totals(identities=None, *, lower=None, upper=None):
+def traffic_totals(identities=None, *, lower=None, upper=None, identity_keys=None):
     identities = identities if identities is not None else VisitorAnalytics(upper=upper)
     result = {}
     all_public_keys = set()
@@ -22,8 +22,8 @@ def traffic_totals(identities=None, *, lower=None, upper=None):
     for source, model in (("website", WebsiteView), ("post", PostView)):
         post = source == "post"
         events = traffic_scope(model.objects.all(), lower, upper)
-        keys = (identities.identity_keys(post=post) if lower is None and upper is None
-                else identities.event_identity_keys(events, post=post))
+        keys = (identity_keys[post] if identity_keys is not None
+                else identities.window_identity_keys(lower, upper, post=post))
         public = events.aggregate(
             registered=Count("pk", filter=~Q(auth_user_id="")),
             anonymous=Count("pk", filter=Q(auth_user_id="")),

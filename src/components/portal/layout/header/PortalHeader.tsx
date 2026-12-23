@@ -14,7 +14,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { usePathname } from "next/navigation";
 import dynamic from "next/dynamic";
-import type { AccountView } from "shivanya-auth";
+import { useAuth, type AccountView } from "shivanya-auth";
 import { CloseIcon, SearchIcon, HistoryIcon, DeleteIcon } from "shivanya-ui";
 import { getPortalApiUrl } from "../../category/CategoryGrid";
 import { authenticatedFetch } from "../../../../lib/authenticated-fetch";
@@ -31,14 +31,21 @@ export function PortalHeader() {
   const { navigateSearch } = usePortalSearchNavigation();
   const { openLogin, openRegister } = usePortalAuth();
   const pathname = usePathname();
+  const { user, loading: authLoading, isAuthenticated } = useAuth();
+  const historyAccount = !authLoading && isAuthenticated && user?.id != null ? String(user.id) : null;
   const [accountView, setAccountView] = useState<AccountView | null>(null);
   const [accountModalRequested, setAccountModalRequested] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchDropdownOpen, setSearchDropdownOpen] = useState(false);
-  const [searchHistory, setSearchHistory] = useState<
-    Array<{ id: number; query: string }>
-  >([]);
+  const [historyState, setHistoryState] = useState<{
+    account: string | null;
+    entries: Array<{ id: number; query: string }>;
+  }>({ account: historyAccount, entries: [] });
+  if (historyState.account !== historyAccount) {
+    setHistoryState({ account: historyAccount, entries: [] });
+  }
+  const searchHistory = historyAccount !== null && historyState.account === historyAccount ? historyState.entries : [];
   const [databaseSuggestions, setDatabaseSuggestions] = useState<string[]>([]);
   const [suggestionsLoading, setSuggestionsLoading] = useState(false);
   const desktopSearchRef = useRef<HTMLFormElement>(null);
@@ -48,31 +55,38 @@ export function PortalHeader() {
   const desktopSearchInputRef = useRef<HTMLInputElement>(null);
 
   const loadSearchHistory = async () => {
+    if (historyAccount === null) return;
+    const account = historyAccount;
+    const updateHistory = (entries: Array<{ id: number; query: string }>) => {
+      setHistoryState((current) => current.account === account ? { account, entries } : current);
+    };
     try {
       const response = await authenticatedFetch(
         getPortalApiUrl("search/history/"),
       );
       if (!response.ok) {
-        setSearchHistory([]);
+        updateHistory([]);
         return;
       }
       const payload = await response.json();
-      setSearchHistory(Array.isArray(payload) ? payload.slice(0, 5) : []);
+      updateHistory(Array.isArray(payload) ? payload.slice(0, 5) : []);
     } catch {
-      setSearchHistory([]);
+      updateHistory([]);
     }
   };
 
   const removeSearchHistory = async (id: number) => {
+    if (historyAccount === null) return;
+    const account = historyAccount;
     try {
       const response = await authenticatedFetch(
         getPortalApiUrl("search/history/?id=" + id),
         { method: "DELETE" },
       );
       if (response.ok || response.status === 204) {
-        setSearchHistory((current) =>
-          current.filter((entry) => entry.id !== id),
-        );
+        setHistoryState((current) => current.account === account
+          ? { account, entries: current.entries.filter((entry) => entry.id !== id) }
+          : current);
       }
     } catch {
       // Keep the row visible when the server cannot confirm deletion.

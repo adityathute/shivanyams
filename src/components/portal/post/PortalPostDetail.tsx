@@ -14,6 +14,7 @@
 import { qualificationLayout, requirementsByPost, splitRequirement, vacancyGroups } from "./vacancy-layout";
 import { beginPortalProgress } from "../../../lib/portal-progress";
 import { getPortalText } from "../../../i18n/dictionaries/portal-dictionary";
+import { ga4LinkPurpose } from "../../../lib/ga4-link-events";
 import { withOutboundUtm } from "../utils/outbound-utm";
 
 import { schemeGovernmentLabels, schemeCategoryLabels, schemeStatusLabels, schemeModeLabels, schemeGovernment, schemeCategory } from "../../scheme/scheme-copy";
@@ -334,7 +335,7 @@ function renderLinkedWorkflowTable(title: string, dates: ImportantDate[], links:
             <td>
               <div className="portal-important-link-actions">
                 {group.actions.map(action => (
-                  <a className="portal-important-link-action" href={withOutboundUtm(action.url, "post_important_links")} key={action.url} target="_blank" rel="noopener noreferrer">
+                  <a className="portal-important-link-action" data-ga4-purpose={ga4LinkPurpose(group.label_en)} href={withOutboundUtm(action.url, "post_important_links")} key={action.url} target="_blank" rel="noopener noreferrer">
                     {getLocalizedText(language, action.action_text_en, action.action_text_mr, action.action_text_hi) || fallback}
                     <span className="portal-important-link-arrow" aria-hidden="true"><ArrowRightIcon size={14} /></span>
                   </a>
@@ -3292,6 +3293,7 @@ export function PortalPostDetail({ category, previewItem, initialItem, previewTo
                                 <a
                                   className="portal-important-link-label"
                                   href={withOutboundUtm(singleAction.url, "post_important_links")}
+                                  data-ga4-purpose={ga4LinkPurpose(group.label_en)}
                                   target="_blank"
                                   rel="noopener noreferrer"
                                 >
@@ -3370,7 +3372,7 @@ export function PortalPostDetail({ category, previewItem, initialItem, previewTo
                       {scheme?.helpline_number && <p className="portal-exam-syllabus-text"><strong>{examLabel("Helpline", "हेल्पलाइन", "हेल्पलाइन")}:</strong> {scheme.helpline_number}</p>}
                       {scheme?.support_email && <p className="portal-exam-syllabus-text"><strong>{examLabel("Email", "ईमेल", "ईमेल")}:</strong> <a href={`mailto:${scheme.support_email}`}>{scheme.support_email}</a></p>}
                       {schemeText("office_details") && <p className="portal-exam-syllabus-text">{schemeText("office_details")}</p>}
-                      {scheme?.official_website && /^https?:\/\//i.test(scheme.official_website) && <p className="portal-exam-syllabus-text"><strong>{examLabel("Official Website", "अधिकृत संकेतस्थळ", "आधिकारिक वेबसाइट")}:</strong> <a href={withOutboundUtm(scheme.official_website, "scheme_website")} target="_blank" rel="noopener noreferrer">{scheme.official_website}</a></p>}
+                      {scheme?.official_website && /^https?:\/\//i.test(scheme.official_website) && <p className="portal-exam-syllabus-text"><strong>{examLabel("Official Website", "अधिकृत संकेतस्थळ", "आधिकारिक वेबसाइट")}:</strong> <a data-ga4-purpose="website" href={withOutboundUtm(scheme.official_website, "scheme_website")} target="_blank" rel="noopener noreferrer">{scheme.official_website}</a></p>}
                     </div></section>}
                     {(["schemes", "guides"] as const).map(kind => {
                       const related = ("guideRelations" in post ? post.guideRelations || [] : []).filter(item => item.href.startsWith("/" + kind + "/"));

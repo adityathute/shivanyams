@@ -4781,3 +4781,36 @@ dialog.admin-post-import-dialog .post-import-footer button {white-space:normal;}
 .admin-matched-table-skeleton .admin-skeleton-score { width: 48px; height: 48px; vertical-align: middle; }
 .admin-matched-table-skeleton .admin-skeleton-ring { box-sizing: border-box; width: 42px; height: 42px; border: 3px solid currentColor; background: transparent; border-radius: 50%; }
 .admin-matched-table-skeleton .admin-post-select-row { align-items: center; }
+
+/* Staff loading states use the same layout containers as their loaded pages. */
+.admin-page .staff-loading-placeholder {
+  display:block; flex-shrink:0; max-width:100%; height:12px; border-radius:5px;
+  background:currentColor; opacity:.12;
+  animation:admin-post-placeholder-pulse 1.4s ease-in-out infinite;
+}
+.admin-page .staff-loading-caption { width:140px; height:11px; }
+.admin-page .staff-loading-number { width:48px; height:25px; }
+.admin-page .staff-loading-control { width:100%; min-width:0; height:36px; border-radius:7px; }
+.admin-page .staff-loading-search { width:100%; min-width:0; height:36px; border-radius:7px; }
+.admin-page .staff-loading-icon { width:36px; height:36px; border-radius:7px; }
+.admin-top-actions > .staff-loading-control,.admin-pagination > .staff-loading-control,.submission-shortcuts > .staff-loading-control { width:88px; }
+.staff-post-scope > .staff-loading-control { width:160px; }
+.admin-posts-total > .staff-loading-number { margin-inline:auto; }
+.staff-report-loading { display:grid; gap:14px; min-width:0; align-content:start; }
+.staff-report-loading > h2 { margin:4px 0 0; font-size:17px; }
+.staff-report-loading .staff-stat-metrics > div { display:grid; gap:10px; align-content:center; }
+.staff-report-loading .staff-loading-overview { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; }
+.staff-loading-chart { display:grid; gap:14px; }
+.staff-loading-chart > div { display:grid; gap:7px; }
+.staff-loading-chart > div > span:last-child { height:16px; border-radius:999px; }
+.admin-matched-table-skeleton .staff-loading-cell { width:72%; height:11px; }
+.admin-matched-table-skeleton td > .staff-loading-placeholder + .staff-loading-placeholder { margin-top:6px; }
+.admin-matched-table-skeleton .admin-row-actions .staff-loading-caption { width:44px; }
+@media(max-width:760px) {
+ .staff-report-loading { gap:10px; }
+ .staff-report-loading .staff-loading-overview { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+ .staff-workspace-filters .staff-loading-search { min-width:0; }
+ .admin-page .staff-loading-caption { max-width:100%; }
+ .admin-pagination > .staff-loading-control { width:58px; height:32px; }
+}
+@media(prefers-reduced-motion:reduce) { .admin-page .staff-loading-placeholder { animation:none; } }

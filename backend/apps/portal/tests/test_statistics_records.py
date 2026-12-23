@@ -65,6 +65,46 @@ class StatisticsRecordTests(TestCase):
         self.assertEqual(response.status_code, 200, response.data)
         return response.data
 
+    def test_card_drilldowns_match_displayed_dashboard(self):
+        from datetime import datetime
+        from zoneinfo import ZoneInfo
+        self.end = datetime(2026, 12, 20, 12, tzinfo=ZoneInfo("Asia/Kolkata"))
+        for raw, hours in (("repeat", 48), ("repeat", 1), ("new", 2), ("yesterday", 18)):
+            self.website_event(raw, self.end - timedelta(hours=hours))
+        self.website_event("future", self.end)
+        for source, kind, hours in (("website", "admin", 18), ("website", "search_bot", 18),
+                                    ("post", "other_bot", 18), ("custom_staff", "staff", 1)):
+            event = ExcludedTrafficEvent.objects.create(source=source, kind=kind)
+            ExcludedTrafficEvent.objects.filter(pk=event.pk).update(viewed_at=self.end - timedelta(hours=hours))
+        url = reverse("admin-statistics-card-details")
+        for period in ("today", "yesterday", "24h", "all"):
+            payload = statistics_payload(period, now=self.end, include_v2=True)
+            dashboard = payload["dashboard_v2"]
+            anomaly = dashboard["advanced"]["anomalies"]
+            excluded = dashboard["non_public"]["excluded_by_source_and_kind"]
+            expected = {"today": dashboard["today_views"], "yesterday": dashboard["yesterday_views"],
+                        "new": dashboard["visitors"]["new_visitors"], "returning": dashboard["visitors"]["returning_visitors"],
+                        "growth": dashboard["growth"]["percentage"], "median": anomaly["baseline_daily_median"],
+                        "yesterday_bots": anomaly["yesterday_bot_events"], "yesterday_admin": anomaly["yesterday_admin_events"],
+                        "yesterday_unknown": anomaly["yesterday_unknown_events"],
+                        "excluded_all": sum(row["views"] for row in excluded)}
+            for kind in ("admin", "staff", "search_bot", "ai_bot", "other_bot", "unknown"):
+                expected["excluded_" + kind] = sum(row["views"] for row in excluded if row["kind"] == kind)
+            expected["peak_hour"] = dashboard["hours"][0]["views"] if dashboard["hours"] else 0
+            expected["peak_day"] = dashboard["weekdays"][0]["views"] if dashboard["weekdays"] else 0
+            for card, value in expected.items():
+                with self.subTest(period=period, card=card):
+                    response = self.client.get(url, {"card": card, "period": period, "as_of": payload["end"].isoformat(), "limit": 1})
+                    self.assertEqual(response.status_code, 200, response.data)
+                    self.assertEqual(response.data["value"], value)
+                    self.assertEqual(response["Cache-Control"], "private, no-store")
+                    if card not in ("growth", "median"):
+                        self.assertEqual(response.data["total"], value)
+                    self.assertEqual(len(response.data["results"]), min(1, response.data["total"]))
+        self.assertEqual(self.client.get(url, {"card": "invalid"}).status_code, 400)
+        self.client.force_authenticate(user=ExternalAuthUser("visitor", {"roles": []}))
+        self.assertEqual(self.client.get(url, {"card": "today"}).status_code, 403)
+
     def test_all_eighteen_metrics_match_same_window(self):
         lower = self.end - timedelta(days=1)
         self.website_event("browser", lower - timedelta(seconds=1))

@@ -1,12 +1,10 @@
-import { getStaticPageMetadata, getServerPortalApiBase, SITE_URL } from "../lib/seo";
+import { getHomePageMetadata, getServerPortalApiBase, SITE_URL } from "../lib/seo";
 import { createBoundedPublicCache } from "../lib/portal-refresh";
 import type { ImportantLink } from "../components/portal/utils/useImportantLinks";
 
-export const metadata = getStaticPageMetadata(
-  "Government Jobs, Schemes & Public Updates",
-  "Latest government job notifications, schemes, examination updates, results, admit cards and useful public-service guides.",
-  "/",
-);
+export function generateMetadata() {
+  return getHomePageMetadata();
+}
 
 /* File Location: shivanyams/src/app/page.tsx
  * Reference Repositories:

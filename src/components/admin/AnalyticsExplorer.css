@@ -47,3 +47,6 @@
 .analytics-explorer-result-item { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px; align-items:center; min-width:0; }
 .analytics-explorer .analytics-explorer-detail-action { min-height:36px; padding:7px 10px; color:var(--stats-accent); font-size:12px; font-weight:600; }
 @media(max-width:760px) { .analytics-explorer-result-item { gap:5px; } .analytics-explorer .analytics-explorer-detail-action { min-height:44px; padding:6px 8px; } }
+
+.analytics-explorer .analytics-explorer-metric-value { display:grid; gap:3px; min-width:0; justify-items:end; }
+.analytics-explorer-metric-value small { font-size:10px; font-weight:500; line-height:1.3; white-space:normal; color:var(--stats-muted); text-align:right; max-width:130px; }

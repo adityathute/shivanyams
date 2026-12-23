@@ -75,3 +75,29 @@ export function PostManagementTable({ rows }: { rows: TableRow[] }) {
     </tr>)}</tbody>
   </table>{audit&&<PostSeoAuditModal key={audit.target.kind+audit.target.id+audit.tab} target={audit.target} initialTab={audit.tab} onClose={()=>setAudit(null)}/>}</>;
 }
+
+type SkeletonColumn = "post" | "views" | "category" | "author" | "status" | "activity" | "date" | "actions" | "score";
+const managementSkeletonColumns: SkeletonColumn[] = ["post","views","category","author","status","activity","date","date","actions","score","score"];
+const skeletonHeadings: Record<SkeletonColumn,string> = {post:"Post",views:"Views",category:"Category",author:"Author",status:"Status",activity:"Activity",date:"Last Changed",actions:"Actions",score:"Score"};
+
+export function PostTableSkeleton({ pageSize = 15, selectable = false, actions = 5, variant = "management", staff = false }: {
+  pageSize?: number; selectable?: boolean; actions?: number; variant?: "management" | "submissions" | "revisions"; staff?: boolean;
+}) {
+  const columns: SkeletonColumn[] = variant === "management" ? managementSkeletonColumns : variant === "submissions" ? ["post","category","status","date","actions"] : ["post","category","actions"];
+  const tableClass = variant === "management" ? "admin-post-table admin-post-table-stable admin-management-table" :
+    variant === "submissions" && !staff ? "admin-post-table submission-table" : "admin-post-table admin-post-table-stable admin-management-table staff-compact-management-table";
+  const bar = (kind: string) => <span className={"admin-post-placeholder admin-skeleton-" + kind}/>;
+  return <div className={"admin-table-wrap" + (variant === "management" && staff ? " staff-workspace-table" : variant !== "management" ? " submission-table-wrap" : "")} role="status" aria-label="Loading posts" aria-busy="true">
+    <table className={tableClass + " admin-post-skeleton admin-matched-table-skeleton"} aria-hidden="true">
+      {variant === "management" ? <PostTableColumns/> : <thead><tr>{columns.map((column,index)=><th key={index} scope="col">{variant === "revisions" && column === "actions" ? "Action" : skeletonHeadings[column]}</th>)}</tr></thead>}
+      <tbody>{Array.from({length: Math.max(1,Math.min(pageSize,50))},(_,row)=><tr key={row}>
+        {columns.map((column,index)=><td key={index} className={column==="date"?"admin-management-date":column==="views"?"admin-post-views":undefined}>
+          {column==="post"?<div className="admin-post-select-row">{selectable&&bar("check")}<div className="admin-skeleton-post-copy">{bar("title")}{bar("title-short")}{bar("meta")}{bar("meta-short")}</div></div>:
+            column==="date"?<div className="admin-skeleton-date-stack">{bar("date")}{bar("time")}</div>:
+            column==="actions"?<div className="admin-row-actions">{Array.from({length:actions},(_,action)=><span key={action} className="admin-post-placeholder admin-skeleton-action"/>)}</div>:
+            column==="score"?<span className="admin-table-seo admin-skeleton-score">{bar("ring")}</span>:bar(column)}
+        </td>)}
+      </tr>)}</tbody>
+    </table>
+  </div>;
+}

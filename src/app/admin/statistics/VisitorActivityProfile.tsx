@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Select } from "shivanya-ui";
 import { API_URL } from "../../../components/portal/category/CategoryGrid";
 import { adminFetch } from "../admin-utils";
+import { StatisticsSkeleton } from "../../../components/admin/StatisticsSkeleton";
 import { ResponsiveNumber } from "../../../components/admin/ResponsiveNumber";
 import { statisticsLabel } from "../../../lib/statistics-labels";
 import type { StatisticsPeriod } from "./statistics-api";
@@ -52,9 +53,9 @@ export function VisitorActivityProfile({visitor,period,cutoff}:{visitor:string;p
   return <div className="statistics-breakdown">
     <div className="statistics-breakdown-header"><h3>Visitor activity</h3><Select size="sm" aria-label="Activity type" value={section} options={sections.map(([value,label])=>({value,label}))} onChange={event=>{setSection(event.target.value as Section);setOffset(0);}}/></div>
     <div className="statistics-record-summary"><div><small>{sections.find(([value])=>value===section)?.[1]}</small><strong>{report?.total!=null?<ResponsiveNumber value={report.total}/>:"—"}</strong></div><p>Selected reporting period · all associated pages</p></div>
-    <div className="statistics-table-scroll" role="region" aria-label="Visitor activity records" tabIndex={0}><table className="statistics-table"><thead><tr>{columns.map(([label,field])=><th scope="col" key={field}>{label}</th>)}</tr></thead><tbody>
+    <div className="statistics-table-scroll" role="region" aria-label="Visitor activity records" aria-busy={!current} tabIndex={0}><table className="statistics-table"><thead><tr>{columns.map(([label,field])=><th scope="col" key={field}>{label}</th>)}</tr></thead><tbody>
     {report?.results.map(row=><tr key={String(row.source??section)+":"+String(row.id)}>{columns.map(([,field])=><td key={field}>{value(row,field)}</td>)}</tr>)}
-    {!report?.results.length&&<tr><td colSpan={columns.length} className="statistics-empty">{!current?"Loading activity…":current.error??(report?.available===false?"Account-linked activity is unavailable for anonymous visitors.":"No recorded activity in this period.")}</td></tr>}
+    {!current?<tr><td colSpan={columns.length}><StatisticsSkeleton kind="rows" count={5}/></td></tr>:!report?.results.length&&<tr><td colSpan={columns.length} className="statistics-empty">{current.error??(report?.available===false?"Account-linked activity is unavailable for anonymous visitors.":"No recorded activity in this period.")}</td></tr>}
     </tbody></table></div>
     {current?.error&&<button type="button" className="admin-secondary-button" onClick={()=>setRetry(n=>n+1)}>Retry</button>}
     {report&&(offset>0||report.next_offset!=null)&&<div className="statistics-breakdown-pagination"><span>{offset+1}–{offset+report.results.length} of {report.total?.toLocaleString("en-IN")}</span><button type="button" disabled={!offset} onClick={()=>setOffset(n=>Math.max(0,n-15))}>Previous</button><button type="button" disabled={report.next_offset===null} onClick={()=>setOffset(report.next_offset??offset)}>Next</button></div>}

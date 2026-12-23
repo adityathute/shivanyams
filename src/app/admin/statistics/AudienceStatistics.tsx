@@ -1,5 +1,6 @@
 "use client";
 
+import { ResponsiveNumber } from "../../../components/admin/ResponsiveNumber";
 import { statisticsLabel } from "../../../lib/statistics-labels";
 import { DonutChart, PieChart } from "shivanya-ui";
 import type { StatisticsV2 } from "./statistics-api";
@@ -34,7 +35,7 @@ export function AudienceStatistics({ dashboard }: { dashboard?: Pick<StatisticsV
           return (
             <section key={title} className="admin-stat-card" aria-label={title}>
               <div className="admin-panel-heading">
-                <div><h2>{title}</h2><p>{dashboard ? total.toLocaleString("en-IN") + " recorded views" : "Data not available yet"}</p></div>
+                <div><h2>{title}</h2><p>{dashboard ? <><ResponsiveNumber value={total}/> recorded views</> : "Data not available yet"}</p></div>
               </div>
               <div className="statistics-chart-body">
                 {!dashboard ? <p className="admin-statistics-note">Waiting for statistics.</p> : data.length === 0 ? (
@@ -49,7 +50,7 @@ export function AudienceStatistics({ dashboard }: { dashboard?: Pick<StatisticsV
                     {data.map(row => (
                       <div key={row.id} style={{ display: "flex", justifyContent: "space-between", gap: 12 }}>
                         <span style={{ overflowWrap: "anywhere" }}>{row.label}</span>
-                        <small style={{ flexShrink: 0 }}>{row.value.toLocaleString("en-IN")} ({(100 * row.value / total).toFixed(1)}%)</small>
+                        <small style={{ minWidth: 0, display: "flex", alignItems: "baseline", gap: 4 }}><ResponsiveNumber value={row.value}/><span style={{flexShrink:0}}>({(100 * row.value / total).toFixed(1)}%)</span></small>
                       </div>
                     ))}
                   </div>

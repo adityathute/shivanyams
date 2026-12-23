@@ -131,10 +131,12 @@ class StatisticsScope:
             return sum(key.startswith("user:") for key in keys) if metric == "users" else len(keys)
         return sum(query.count() for _, query in self.sources(metric))
 
-    def counts(self, include_snapshots=True):
+    def counts(self, include_snapshots=True, *, identity_keys=None):
         # Reuse each source's distinct identities for both visitor cards.
-        web_keys = self.identities.event_identity_keys(self.views())
-        post_keys = self.identities.event_identity_keys(self.views(post=True), post=True)
+        if identity_keys is None:
+            identity_keys = {post: self.identities.window_identity_keys(self.lower, self.upper, post=post)
+                             for post in (False, True)}
+        web_keys, post_keys = identity_keys[False], identity_keys[True]
         result = {
             "users": sum(key.startswith("user:") for key in web_keys),
             "website_visitors": len(web_keys),

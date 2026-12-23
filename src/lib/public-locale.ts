@@ -39,5 +39,15 @@ export function localizedPublicHref(href: string, locale: PublicLocale): string 
   const suffix = index === -1 ? "" : href.slice(index);
   const base = splitPublicLocale(path)?.path ?? path;
   if (!isLocalizablePublicPath(base)) return href;
-  return "/" + locale + (base === "/" ? "" : base.replace(/\/$/, "")) + suffix;
+  const normalized = base === "/" ? "/" : base.replace(/\/$/, "");
+  if (locale === DEFAULT_PUBLIC_LOCALE) return normalized + suffix;
+  return "/" + locale + (normalized === "/" ? "" : normalized) + suffix;
+}
+
+/** Explicit prefixes are recognized, including a possible legacy /en alias.
+ * Unprefixed public pages have a stable English locale, not a cookie locale.
+ */
+export function publicRouteLocale(path: string): PublicLocale | null {
+  return splitPublicLocale(path)?.locale ??
+    (isLocalizablePublicPath(path) ? DEFAULT_PUBLIC_LOCALE : null);
 }

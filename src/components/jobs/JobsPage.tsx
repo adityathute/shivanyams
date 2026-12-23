@@ -107,7 +107,7 @@ export function JobsPage() {
                   aria-label="Popular job tags"
                 >
                   {popularTags.map((tag) => (
-                    <Link
+                    <Link prefetch={false}
                       className="portal-custom-tag"
                       href={`/tags/${createPostSlug(tag)}`}
                       key={tag}
@@ -183,7 +183,7 @@ export function JobsPage() {
                   const jobBadge = applicationDeadline ? getJobListingBadge(item, language) : null;
 
                   return (
-                    <Link
+                    <Link prefetch={false}
                       className={`update-row${applicationDeadline ? " update-row-has-deadline" : ""}`}
                       key={item.id}
                       href={`/jobs/${item.slug || createPostSlug(item.title)}`}

@@ -131,7 +131,7 @@ export function ToolsPage() {
               {popularTags.length > 0 ? (
                 <div className="tools-popular-tags portal-post-taxonomy" aria-label="Popular tool tags">
                   {popularTags.map((tag) => (
-                    <Link className="portal-custom-tag" href={`/tags/${createPostSlug(tag)}`} key={tag}>{tag}</Link>
+                    <Link prefetch={false} className="portal-custom-tag" href={`/tags/${createPostSlug(tag)}`} key={tag}>{tag}</Link>
                   ))}
                 </div>
               ) : null}
@@ -175,7 +175,7 @@ export function ToolsPage() {
                   const title = getLocalizedPostTitle(item, language);
                   return (
                     <div className="update-row tools-post-row" key={item.id}>
-                      <Link
+                      <Link prefetch={false}
                         className="tools-post-link"
                         href={`/tools/${item.slug || createPostSlug(item.title)}`}
                       >

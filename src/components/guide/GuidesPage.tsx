@@ -100,7 +100,7 @@ export function GuidesPage() {
                   aria-label={popularTagsLabel}
                 >
                   {popularTags.map((tag) => (
-                    <Link className="portal-custom-tag" href={`/tags/${createPostSlug(tag)}`} key={tag}>{tag}</Link>
+                    <Link prefetch={false} className="portal-custom-tag" href={`/tags/${createPostSlug(tag)}`} key={tag}>{tag}</Link>
                   ))}
                 </div>
               ) : null}
@@ -127,7 +127,7 @@ export function GuidesPage() {
                 <PortalEmptyState title={data.error || "Unable to load content right now."} icon={categoryConfig["guides"].icon} />
               ) : visiblePosts.length ? (
                 visiblePosts.map((item) => (
-                  <Link
+                  <Link prefetch={false}
                     className="update-row"
                     key={item.id}
                     href={`/guides/${item.slug || createPostSlug(item.title)}`}

@@ -95,7 +95,7 @@ export function ExaminationPage() {
                   aria-label="Popular examination tags"
                 >
                   {popularTags.map((tag) => (
-                    <Link className="portal-custom-tag" href={`/tags/${createPostSlug(tag)}`} key={tag}>
+                    <Link prefetch={false} className="portal-custom-tag" href={`/tags/${createPostSlug(tag)}`} key={tag}>
                       {tag}
                     </Link>
                   ))}
@@ -149,7 +149,7 @@ export function ExaminationPage() {
                 visiblePosts.map((item) => {
                   const workflowDate = priorityBadge(item, language, now);
                   return (
-                  <Link
+                  <Link prefetch={false}
                     className={`update-row${workflowDate ? " update-row-has-deadline update-row-workflow-date update-row-exam-application" : ""}`}
                     key={item.id}
                     href={`/exams/${item.slug || createPostSlug(item.title)}`}

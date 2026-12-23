@@ -86,7 +86,7 @@ export function AdmitCardsPage() {
               {popularTags.length > 0 ? (
                 <div className="admit-popular-tags portal-post-taxonomy" aria-label="Popular admit-card tags">
                   {popularTags.map((tag) => (
-                    <Link className="portal-custom-tag" href={`/tags/${createPostSlug(tag)}`} key={tag}>{tag}</Link>
+                    <Link prefetch={false} className="portal-custom-tag" href={`/tags/${createPostSlug(tag)}`} key={tag}>{tag}</Link>
                   ))}
                 </div>
               ) : null}
@@ -113,7 +113,7 @@ export function AdmitCardsPage() {
                 visiblePosts.map((item) => {
                   const workflowDate = getWorkflowListingDate(item, language, now);
                   return (
-                  <Link
+                  <Link prefetch={false}
                     className={`update-row${workflowDate ? " update-row-has-deadline update-row-workflow-date" : ""}`}
                     key={item.id}
                     href={`/admit-cards/${item.slug || createPostSlug(item.title)}`}

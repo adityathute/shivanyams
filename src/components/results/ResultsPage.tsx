@@ -89,7 +89,7 @@ export function ResultsPage() {
               {popularTags.length > 0 ? (
                 <div className="results-popular-tags portal-post-taxonomy" aria-label="Popular result tags">
                   {popularTags.map((tag) => (
-                    <Link className="portal-custom-tag" href={`/tags/${createPostSlug(tag)}`} key={tag}>{tag}</Link>
+                    <Link prefetch={false} className="portal-custom-tag" href={`/tags/${createPostSlug(tag)}`} key={tag}>{tag}</Link>
                   ))}
                 </div>
               ) : null}
@@ -116,7 +116,7 @@ export function ResultsPage() {
                 visiblePosts.map((item) => {
                   const workflowDate = priorityBadge(item, language, now);
                   return (
-                  <Link
+                  <Link prefetch={false}
                     className={`update-row${workflowDate ? " update-row-has-deadline update-row-workflow-date" : ""}`}
                     key={item.id}
                     href={`/results/${item.slug || createPostSlug(item.title)}`}

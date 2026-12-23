@@ -16,6 +16,34 @@ BRACKET_MARKER = re.compile(
     r"(?:official\s+)?(?:url|link|date|fee|amount|name|details|information)(?:\s+here)?\]",
     re.IGNORECASE,
 )
+
+# Deliberately narrow phrases addressed to the editor rather than the visitor.
+LOCAL_DRAFT_MARKERS = (
+    "येथे अधिकृत लिंक टाका", "येथे अर्जाची तारीख टाका",
+    "येथे माहिती भरा", "येथे तपशील भरा",
+    "यहाँ आधिकारिक लिंक डालें", "यहाँ आवेदन की तारीख डालें",
+    "यहाँ जानकारी भरें", "यहाँ विवरण जोड़ें",
+)
+# A standalone sentence like this may be legitimate, but contributes little
+# on its own. Do not match fragments inside factual instructions.
+GENERIC_SENTENCES = (
+    "This is a great opportunity for eligible candidates",
+    "This is an important update for all candidates",
+    "ही पात्र उमेदवारांसाठी एक उत्तम संधी आहे",
+    "ही सर्व उमेदवारांसाठी एक महत्त्वाची माहिती आहे",
+    "यह पात्र उम्मीदवारों के लिए एक सुनहरा अवसर है",
+    "यह सभी उम्मीदवारों के लिए एक महत्वपूर्ण सूचना है",
+)
+LOCAL_DRAFT_NORMALIZED = frozenset(map(normalize, LOCAL_DRAFT_MARKERS))
+GENERIC_NORMALIZED = frozenset(map(normalize, GENERIC_SENTENCES))
+
+
+def filler_observations(locations):
+    """Advisory evidence, not a measure of AI authorship or overall value."""
+    return [paths[0] for text, paths in sorted(locations.items())
+            if text in GENERIC_NORMALIZED and paths][:3]
+
+
 MANUAL_EDITORIAL_CHECKS = (
     "Original, useful explanation specific to this page and its visitor's task",
     "Official source, applicable dates, eligibility, fees and restrictions verified",
@@ -30,7 +58,8 @@ MANUAL_EDITORIAL_CHECKS = (
 def draft_artifact(text):
     if not isinstance(text, str):
         return False
-    return bool(DRAFT_MARKERS.match(normalize(text)) or BRACKET_MARKER.search(text))
+    return bool(DRAFT_MARKERS.match(normalize(text)) or BRACKET_MARKER.search(text)
+                or normalize(text) in LOCAL_DRAFT_NORMALIZED)
 
 
 def editorial_severity(issue):

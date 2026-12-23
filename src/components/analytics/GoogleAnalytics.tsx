@@ -75,7 +75,7 @@ function isPublicPath(path: string): boolean {
     PUBLIC_SECTIONS.some((prefix) => path === prefix || path.startsWith(`${prefix}/`));
 }
 
-export function GoogleAnalytics() {
+export function GoogleAnalytics({ accountEligible }: { accountEligible: boolean }) {
   const pathname = usePathname();
   const preference = useAnalyticsConsent();
   const lastTracked = useRef<string | null>(null);
@@ -84,7 +84,7 @@ export function GoogleAnalytics() {
     if (!analyticsConfigured || !pathname) return;
     const localized = process.env.NEXT_PUBLIC_PORTAL_LOCALIZED_ROUTES === "1";
     const basePath = publicDataPath(pathname, localized) ?? pathname;
-    const active = preference === "accepted" && isPublicPath(basePath);
+    const active = accountEligible && preference === "accepted" && isPublicPath(basePath);
     // Google code already injected cannot be unloaded on route transitions.
     (window as unknown as Record<string, boolean>)[`ga-disable-${measurementId}`] = !active;
     if (!active) {
@@ -145,7 +145,7 @@ export function GoogleAnalytics() {
       // An ad blocker or network failure should not affect portal navigation.
     });
     return () => { cancelled = true; observer?.disconnect(); if (timer !== undefined) window.clearTimeout(timer); };
-  }, [pathname, preference]);
+  }, [pathname, preference, accountEligible]);
 
   return null;
 }

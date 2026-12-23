@@ -53,7 +53,7 @@ function MetricCard({ card }: { card: Card }) {
     <strong className="statistics-card-value">{typeof card.value === "number" && Number.isFinite(card.value)
       ? <ResponsiveNumber value={card.value}/> : card.value === null ? "N/A" : "—"}</strong>
     <small className="statistics-card-note">{card.note}</small>
-    {card.href && <span className="statistics-card-action">View records <span aria-hidden="true">→</span></span>}
+    {card.href && <span className="statistics-card-action">{card.href.includes("section=explorer") ? card.label === "Unique Visitors" ? "Explore visitors" : card.label.toLowerCase().includes("post") ? "Explore posts" : "Explore traffic" : card.href.includes("/auth-accounts?") ? "View accounts" : "View records"} <span aria-hidden="true">→</span></span>}
   </>;
   return <article className={"statistics-metric statistics-metric-" + card.type}>
     {card.href ? <Link className="statistics-metric-body" href={card.href}>{body}</Link> : <div className="statistics-metric-body">{body}</div>}

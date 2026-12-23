@@ -34,7 +34,7 @@ export const RECORD_COLUMNS: Record<RecordKey, Column[]> = {
 
 const options = (values: string[]): Option[] => values.map(value => ({ value, label: value.replaceAll("_", " ").replaceAll("-", " ").replace(/\b\w/g, char => char.toUpperCase()) }));
 const device = { key: "device", label: "Device", options: options(["desktop", "mobile", "tablet", "unknown"]) };
-const language = { key: "language", label: "Language", options: [{value:"en",label:"English"},{value:"mr",label:"Marathi"},{value:"hi",label:"Hindi"}] };
+const language = { key: "language", label: "Language", options: [{value:"en",label:"English"},{value:"mr",label:"मराठी"},{value:"hi",label:"हिंदी"}] };
 const type = { key: "visitor_type", label: "Visitor type", options: [{value:"user",label:"Registered"},{value:"anonymous",label:"Anonymous"}] };
 const categoryFilter = { key: "category", label: "Category", options: options(["jobs", "schemes", "exams", "admit-cards", "results", "guides", "videos", "tools"]) };
 const target = { key: "target", label: "Target", options: options(["post", "comment"]) };

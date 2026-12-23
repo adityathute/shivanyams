@@ -39,6 +39,7 @@ import {
   shouldLoadPublicPortalData,
   isPortalPreviewRoute,
   getPortalRefreshScope,
+  shouldDeferInitialPortalRefresh,
   mergeScopedPortalData,
   type PortalRefreshScope,
 } from "../../../lib/portal-refresh";
@@ -1083,6 +1084,7 @@ export function PortalDataProvider({
   const viewsRevisionRef = useRef<string | null>(null);
   const hydratedRef = useRef(false);
   const initialRefreshScheduled = useRef(false);
+  const initialPathname = useRef(pathname);
   const scopeRef = useRef<PortalRefreshScope | null>(getPortalRefreshScope(pathname));
   const loadedScopeRef = useRef<PortalRefreshScope | null>(initialData?.snapshotRevision ? "all" : null);
 
@@ -1242,6 +1244,7 @@ export function PortalDataProvider({
     const scope = getPortalRefreshScope(pathname);
     if (scopeRef.current === scope) return;
     scopeRef.current = scope;
+    initialRefreshScheduled.current = true;
     if (scope) void invalidate();
   }, [pathname, invalidate]);
 
@@ -1249,23 +1252,31 @@ export function PortalDataProvider({
   // not consume the public catalogue. Returning to public routes revalidates it.
   useEffect(() => {
     if (!loadPublicData) return;
-    // Render the SSR catalogue first. A direct search or navigation still
-    // refreshes immediately; only the first homepage hydration is deferred.
-    if (initialRefreshScheduled.current || pathname !== "/" || !initialData?.items.length) {
+    // SSR already provides visible home/video content. Let the first paint
+    // settle before reconciling the background catalogue. Navigation and
+    // mutation invalidation still run immediately, and a slow asset cannot
+    // postpone the initial refresh indefinitely.
+    if (initialRefreshScheduled.current || !shouldDeferInitialPortalRefresh(pathname, initialPathname.current, initialData)) {
       initialRefreshScheduled.current = true;
       void refresh();
       return;
     }
     let timer: number | undefined;
     const start = () => {
+      if (initialRefreshScheduled.current) return;
       initialRefreshScheduled.current = true;
+      window.removeEventListener("load", afterLoad);
+      if (timer !== undefined) window.clearTimeout(timer);
+      window.clearTimeout(deadline);
       void refresh();
     };
     const afterLoad = () => { timer = window.setTimeout(start, 1500); };
+    const deadline = window.setTimeout(start, 2500);
     if (document.readyState === "complete") afterLoad();
     else window.addEventListener("load", afterLoad, { once: true });
     return () => {
       window.removeEventListener("load", afterLoad);
+      window.clearTimeout(deadline);
       if (timer !== undefined) window.clearTimeout(timer);
     };
   }, [pathname, loadPublicData, refresh, initialData]);

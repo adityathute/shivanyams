@@ -17,7 +17,7 @@ import type { Language } from "shivanya-i18n";
 import { Select } from "shivanya-ui";
 import { getVideoRecency } from "./VideosSection";
 import { VideosCharacters } from "./VideosCharacters";
-import { usePortalData, useRefreshPortalDataOnMount } from "../portal/data/portal-data";
+import { usePortalData } from "../portal/data/portal-data";
 import { usePortalLanguage } from "../portal/context/PortalLanguageContext";
 import { PortalFooter } from "../portal/layout/footer/PortalFooter";
 import { baseDictionary, getBaseText } from "../../i18n/dictionaries/base";
@@ -34,8 +34,8 @@ import "./../../styles/legacy/components/videos/VideosPage.css";
 type VideoSort = "latest" | "popular" | "oldest";
 
 export function VideosPage() {
-  useRefreshPortalDataOnMount();
-
+  // The shared provider handles initial and navigation revalidation. Do not
+  // start a second eager refresh that defeats the SSR-first hydration policy.
   const { data } = usePortalData();
   const { language } = usePortalLanguage();
 

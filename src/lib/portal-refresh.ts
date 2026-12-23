@@ -107,6 +107,19 @@ export function shouldLoadPublicPortalData(pathname: string | null): boolean {
   return !staff && !admin;
 }
 
+/** Only an initial document with usable SSR content can defer revalidation.
+ * Navigation, empty/error snapshots, search and detail routes stay immediate. */
+export function shouldDeferInitialPortalRefresh(pathname: string | null, initialPathname: string | null, data?: PortalData | null): boolean {
+  if (pathname !== initialPathname || !data || data.loading || data.error) return false;
+  if (pathname === "/") return data.items.length > 0 && !data.failedTypes?.length;
+  if (pathname === "/videos") return data.videos.length > 0 && !data.failedTypes?.includes("video");
+  return false;
+}
+
+// The revision is still checked independently before using a snapshot.
+// Keep one unchanged revision in memory longer to avoid needless API reloads.
+export const PORTAL_SNAPSHOT_MAX_AGE_MS = 5 * 60 * 1000;
+
 export type PortalRefreshScope = "all" | "search" | "jobs" | "schemes" | "exams" | "admit-cards" | "results" | "guides" | "videos" | "tools";
 
 /** Scope only exact category listings. Other public routes retain all their

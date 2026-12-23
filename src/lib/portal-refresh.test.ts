@@ -7,7 +7,7 @@
  */
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { getPortalRefreshScope, mergeScopedPortalData, compactAdmitListingRelations, createBoundedPublicCache, applyViewCounts, createPortalRefreshCoordinator, createRevisionSnapshotCache, mapWithConcurrency, isCompletePortalPage, compactListingDetail, SCHEME_LISTING_DETAIL_FIELDS_TO_OMIT, packCatalogue, unpackCatalogue, reuseUnchangedRows, shouldEmbedPublicPortalData, shouldLoadPublicPortalData, isPortalPreviewRoute } from "./portal-refresh";
+import { shouldDeferInitialPortalRefresh, PORTAL_SNAPSHOT_MAX_AGE_MS, getPortalRefreshScope, mergeScopedPortalData, compactAdmitListingRelations, createBoundedPublicCache, applyViewCounts, createPortalRefreshCoordinator, createRevisionSnapshotCache, mapWithConcurrency, isCompletePortalPage, compactListingDetail, SCHEME_LISTING_DETAIL_FIELDS_TO_OMIT, packCatalogue, unpackCatalogue, reuseUnchangedRows, shouldEmbedPublicPortalData, shouldLoadPublicPortalData, isPortalPreviewRoute } from "./portal-refresh";
 
 function deferred() {
   let finish!: () => void;
@@ -369,4 +369,34 @@ test("scoped refresh replaces only its category and never claims global search c
   assert.equal(failed.items, current.items);
   assert.deepEqual(failed.failedTypes, ["video"]);
   assert.equal(failed.searchReady, false);
+});
+
+
+test("only initial home and videos with usable SSR content defer revalidation", () => {
+  type Data = NonNullable<Parameters<typeof shouldDeferInitialPortalRefresh>[2]>;
+  const data: Data = { items: [{} as Data["items"][number]], videos: [{} as Data["videos"][number]], loading: false, error: "" };
+  assert.equal(shouldDeferInitialPortalRefresh("/", "/", data), true);
+  assert.equal(shouldDeferInitialPortalRefresh("/videos", "/videos", data), true);
+  assert.equal(shouldDeferInitialPortalRefresh("/videos", "/", data), false);
+  assert.equal(shouldDeferInitialPortalRefresh("/search", "/search", data), false);
+  assert.equal(shouldDeferInitialPortalRefresh("/videos/slug", "/videos/slug", data), false);
+  assert.equal(shouldDeferInitialPortalRefresh("/videos", "/videos", { ...data, videos: [] }), false);
+  assert.equal(shouldDeferInitialPortalRefresh("/videos", "/videos", { ...data, failedTypes: ["video"] }), false);
+  assert.equal(shouldDeferInitialPortalRefresh("/videos", "/videos", { ...data, error: "offline" }), false);
+  assert.equal(shouldDeferInitialPortalRefresh("/", "/", { ...data, loading: true }), false);
+  assert.equal(shouldDeferInitialPortalRefresh("/", "/", null), false);
+});
+
+test("unchanged revision snapshots survive the former one-minute expiry but still honor revisions and the five-minute bound", async () => {
+  let now = 0;
+  let loads = 0;
+  const cache = createRevisionSnapshotCache<number>(PORTAL_SNAPSHOT_MAX_AGE_MS, () => now);
+  const load = async () => ++loads;
+  const accept = () => true;
+  assert.equal(await cache("revision-a", load, accept), 1);
+  now = 61_000;
+  assert.equal(await cache("revision-a", load, accept), 1);
+  assert.equal(await cache("revision-b", load, accept), 2);
+  now += PORTAL_SNAPSHOT_MAX_AGE_MS;
+  assert.equal(await cache("revision-b", load, accept), 3);
 });

@@ -13,7 +13,7 @@ import { notFound } from "next/navigation";
 import { cache } from "react";
 import { isPortalCategoryEnabled } from "../features/category-access";
 import { mapPost } from "./portal-content";
-import { applyViewCounts, createBoundedPublicCache, createRevisionSnapshotCache, isCompletePortalPage, mapWithConcurrency, compactListingDetail, compactAdmitListingRelations, SCHEME_LISTING_DETAIL_FIELDS_TO_OMIT } from "./portal-refresh";
+import { PORTAL_SNAPSHOT_MAX_AGE_MS, applyViewCounts, createBoundedPublicCache, createRevisionSnapshotCache, isCompletePortalPage, mapWithConcurrency, compactListingDetail, compactAdmitListingRelations, SCHEME_LISTING_DETAIL_FIELDS_TO_OMIT } from "./portal-refresh";
 import type { ApiPost, Item, ItemType, PortalData, Video } from "../components/portal/data/portal-data";
 
 export const SITE_URL = (
@@ -333,8 +333,8 @@ function omitNullishDetailProperties<T>(value: T): T {
 }
 
 type PublicPortalSnapshot = { data: PortalData; complete: boolean };
-const publicSnapshotCache = createRevisionSnapshotCache<PublicPortalSnapshot>(60_000);
-const admitScheduleSnapshotCache = createRevisionSnapshotCache<PublicPortalSnapshot>(60_000);
+const publicSnapshotCache = createRevisionSnapshotCache<PublicPortalSnapshot>(PORTAL_SNAPSHOT_MAX_AGE_MS);
+const admitScheduleSnapshotCache = createRevisionSnapshotCache<PublicPortalSnapshot>(PORTAL_SNAPSHOT_MAX_AGE_MS);
 // Share successful anonymous revision checks for at most five seconds.
 // Never cache a failed revision or an unversioned fallback.
 const publicRevisionInFlight = createRevisionSnapshotCache<Awaited<ReturnType<typeof fetchPublicRevision>>>(5_000);

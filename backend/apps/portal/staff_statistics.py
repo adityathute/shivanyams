@@ -41,7 +41,7 @@ from .staff_submissions import STATUSES
 from .visitor_analytics import VisitorAnalytics
 
 REPORT_TZ = ZoneInfo("Asia/Kolkata")
-PERIODS = ("today", "week", "month", "year", "all")
+PERIODS = ("today", "yesterday", "24h", "week", "month", "year", "all")
 SOURCES = ("manual", "json", "zip")
 EVENT_ACTIONS = ("created", "save", "submit", "approve", "request_changes", "reject", "publish", "discard", "withdraw")
 
@@ -55,6 +55,11 @@ def period_bounds(period, now):
     if period not in PERIODS:
         raise ValidationError({"period": "Invalid reporting period."})
     day = now.astimezone(REPORT_TZ).date()
+    if period == "24h":
+        return now - timedelta(hours=24), now
+    if period == "yesterday":
+        midnight = datetime.combine(day, time.min, REPORT_TZ)
+        return midnight - timedelta(days=1), midnight
     first = {
         "today": day,
         "week": day - timedelta(days=day.weekday()),

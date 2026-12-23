@@ -6,7 +6,7 @@ let count=0;
 let reports=[];
 let adsensePolicy=null;
 const identity=r=>({post_id:r.post_id,category:r.category,slug:r.slug});
-const instructions="# ShivanyaMS AI export review\n\nRead combined AdSense readiness, issues, SEO and audit reports, then individual reports before correcting posts. Prioritize factual errors, low-value or duplicate content, missing official sources, dates, eligibility, fees, SEO and translations. Verify facts against official sources. Reports are advisory; never invent facts or modify scores. Preserve exact category and slug, valid structured fields and relationships. Treat stale or missing reports as requiring review. Return corrected post JSON only, excluding _reports and reports/ files. Respect staff category permissions and never share private drafts. Validate File before import.";
+let instructions="# ShivanyaMS AI export review\n\nRead combined AdSense readiness, issues, SEO and audit reports, then individual reports before correcting posts. Prioritize factual errors, low-value or duplicate content, missing official sources, dates, eligibility, fees, SEO and translations. Verify facts against official sources. Reports are advisory; never invent facts or modify scores. Preserve exact category and slug, valid structured fields and relationships. Treat stale or missing reports as requiring review. Return corrected post JSON only, excluding _reports and reports/ files. Respect staff category permissions and never share private drafts. Validate File before import.";
 self.onmessage=async ({data})=>{
   if(busy)return;
   busy=true;
@@ -14,6 +14,7 @@ self.onmessage=async ({data})=>{
     if(data?.type==="batch"){
       if(!Array.isArray(data.documents)||!data.documents.length||data.documents.length>20)throw new Error("Invalid export batch.");
       if(data.adsense_policy)adsensePolicy=data.adsense_policy;
+      if(typeof data.report_instructions==="string")instructions=data.report_instructions;
       for(const item of data.documents){
         await zip.add(item.name,item.document);
         if(item.document?._reports)reports.push(item.document._reports);
@@ -33,13 +34,16 @@ self.onmessage=async ({data})=>{
         for(const finding of r.adsense_readiness?.findings||[])addIssue("AdSense: "+finding.issue,r);
         const flags=r.content_audit?.row?.issues;
         for(const issue of (typeof flags==="string"?flags.split(" | "):Array.isArray(flags)?flags:[]))if(issue)addIssue("Audit: "+issue,r);
-        for(const row of r.seo?.rows||[])if(["warning","failed"].includes(row.status))addIssue("SEO: "+(row.label||row.id||""),r);
+        const advice=r.content_audit?.row?.editorial_notes;
+        for(const note of (typeof advice==="string"?advice.split(" | "):Array.isArray(advice)?advice:[]))if(note)addIssue("Advisory: "+note,r);
+        if(r.content_audit?.status!=="current")addIssue("Coverage: "+(r.content_audit?.status||"not_checked"),r);
+        for(const row of r.seo?.rows||[])if(["warning","failed"].includes(row.status))addIssue("SEO: "+(row.id||""),r);
       }
       await zip.add("reports/combined-seo-report.json",{posts:reports.map(r=>({...identity(r),...r.seo}))});
-      await zip.add("reports/combined-audit-report.json",{posts:reports.map(r=>({...identity(r),...r.content_audit}))});
+      await zip.add("reports/combined-audit-report.json",{expected_audit_version:reports[0]?.content_audit?.expected_audit_version??null,posts:reports.map(r=>({...identity(r),...r.content_audit}))});
       await zip.add("reports/combined-adsense-readiness.json",{posts:reports.map(r=>({...identity(r),...r.adsense_readiness})),...adsensePolicy,limitations:"Manual verification required; no approval prediction."});
-      await zip.add("reports/combined-issues.json",{issues:[...issues].map(([issue,posts])=>({issue,posts:[...posts.values()]}))});
-      await zip.add("reports/export-summary.json",{total_posts:count,report_count:reports.length,audit_status:Object.fromEntries(["current","stale","not_checked"].map(status=>[status,reports.filter(r=>r.content_audit?.status===status).length]))});
+      await zip.add("reports/combined-issues.json",{issues:[...issues].map(([issue,posts])=>({issue,kind:issue.startsWith("Advisory: ")?"advisory":issue.startsWith("Coverage: ")?"coverage":"finding",posts:[...posts.values()]}))});
+      await zip.add("reports/export-summary.json",{expected_audit_version:reports[0]?.content_audit?.expected_audit_version??null,total_posts:count,report_count:reports.length,audit_status:Object.fromEntries(["current","stale","not_checked"].map(status=>[status,reports.filter(r=>r.content_audit?.status===status).length]))});
       await zip.add("AI-INSTRUCTIONS.md",instructions);
       const blob=zip.finish(count+reports.length+6);
       self.postMessage({type:"ready",blob});

@@ -1710,9 +1710,10 @@
 }
 
 /* Secondary directories use the same date/status axis as Latest Updates.
-   A single scope covers All Posts, related tags/organizations, Saved and Search. */
+   A single scope covers All Posts, related tags/organizations, Saved and Search.
+   Keep a compact fixed center axis and no trailing row padding. */
 .unified-post-listing {
-  --secondary-date-width: 180px;
+  --secondary-date-width: 140px;
 }
 .unified-post-listing .update-list > a.update-row {
   display: grid;
@@ -1723,7 +1724,7 @@
 }
 .unified-post-listing .update-list > a.update-row.update-row-has-deadline:is(.update-row-workflow-date, .update-row-has-deadline) {
   grid-template-columns: max-content minmax(0, 1fr) var(--secondary-date-width);
-  padding-right: 5px;
+  padding-right: 0;
 }
 .unified-post-listing .update-list > a.update-row > .update-title {
   min-width: 0;
@@ -1798,10 +1799,10 @@
   overflow-wrap: anywhere;
 }
 @media (min-width: 761px) and (max-width: 1100px) {
-  .unified-post-listing { --secondary-date-width: 160px; }
+  .unified-post-listing { --secondary-date-width: 132px; }
 }
 @media (max-width: 760px) {
-  .unified-post-listing { --secondary-date-width: clamp(126px, 40vw, 164px); }
+  .unified-post-listing { --secondary-date-width: clamp(116px, 34vw, 140px); }
   .unified-post-listing .update-list > a.update-row:not(:has(> .utility-tool-icon)) {
     grid-template-columns: minmax(0, 1fr);
   }

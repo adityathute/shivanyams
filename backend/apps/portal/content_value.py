@@ -50,3 +50,27 @@ def value_notes(category, data, details, narrative_by_language):
             if narrative and narrative <= intro:
                 notes.append(f"Review guide narrative ({lang}): repeats title or summary without additional explanation")
     return notes
+
+# Advisory prompts for practical information not captured by the existing
+# mandatory-field checks. Narrative text may provide the missing explanation.
+def practical_value_notes(category, data, details):
+    notes = []
+
+    def has_text(*fields):
+        return any(usable(details.get(key)) for field in fields
+                   for key in (field, *(f"{field}_{lang}" for lang in LANGUAGES)))
+
+    if category == "jobs" and details.get("applications_open") is True:
+        if not has_text("application_process", "instructions", "application_instructions"):
+            notes.append("Review practical application steps; check narrative or official instructions")
+        if not usable(data.get("required_documents")) and not has_text("required_documents"):
+            notes.append("Review application document checklist; confirm which documents are actually required")
+    if category == "schemes" and details.get("scheme_status") == "open" and details.get("application_mode") != "not_required":
+        if not usable(data.get("required_documents")) and not has_text("required_documents"):
+            notes.append("Review practical scheme document checklist; verify applicable requirements")
+    if category in ("admit-cards", "results"):
+        if not has_text("required_credentials"):
+            notes.append("Review credentials needed to access the notice or individual record; may not be required for public lists")
+        if not has_text("important_instructions", "instructions", "download_instructions"):
+            notes.append("Review visitor next steps after download or result checking; include only applicable official instructions")
+    return notes

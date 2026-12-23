@@ -341,11 +341,12 @@ function retainEqual<T>(current: T, next: T): T {
 }
 
 function AdminSelectionSkeleton() {
-  return <div className="admin-toolbar-actions admin-bulk-activity admin-selection-toolbar admin-post-skeleton" aria-hidden="true">
-    <span className="admin-post-placeholder admin-selection-placeholder-control" />
-    <span className="admin-post-placeholder admin-selection-placeholder-count" />
+  return <div className="admin-toolbar-actions admin-bulk-activity admin-selection-toolbar admin-post-skeleton" data-has-selection="false" aria-hidden="true">
+    <div className="admin-mobile-selection"><div className="admin-mobile-selection-control"><span className="admin-post-placeholder admin-post-placeholder-check"/><span className="admin-post-placeholder admin-selection-placeholder-count"/><span className="admin-post-placeholder admin-skeleton-selection-arrow"/></div></div>
+    <div className="admin-selection-control admin-desktop-selection"><span className="admin-post-placeholder admin-post-placeholder-check"/><span className="admin-post-placeholder admin-skeleton-selection-arrow"/></div>
+    <span className="admin-desktop-selection-count"><span className="admin-post-placeholder admin-selection-placeholder-count"/></span>
     <div className="admin-selection-actions">
-      {Array.from({ length: 6 }, (_, index) => <span key={index} className="admin-post-placeholder admin-selection-placeholder-button" />)}
+      {["Export CSV","Export JSON","Activate","Deactivate","Publish selected","Delete selected"].map((label,index)=><button key={label} type="button" disabled tabIndex={-1} className="admin-refresh-button">{index<2&&<DownloadIcon size={16}/>} {label}</button>)}
     </div>
   </div>;
 }

@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useAuth } from "shivanya-auth";
 import { ArrowLeftIcon, RefreshIcon, Select, ChevronLeftIcon, ChevronRightIcon, StocksIcon, UsersIcon, HistoryIcon } from "shivanya-ui";
 import { API_URL } from "../portal/category/CategoryGrid";
-import { AdminLoadingSkeleton } from "./AdminLoadingSkeleton";
+import { AdminLoadingSkeleton, StaffReportSkeleton } from "./AdminLoadingSkeleton";
 import { adminFetch } from "../../app/admin/admin-utils";
 import "../../styles/legacy/app/admin/admin.css";
 import "../../styles/legacy/app/staff/staff-statistics.css";
@@ -93,7 +93,7 @@ function Workspace({ admin, identity }: { admin: boolean; identity?: string }) {
   return <main className="admin-page staff-statistics"><div className="admin-shell">
     <header className="admin-topbar"><div><span className="admin-eyebrow">SHIVANYAMS STAFF REPORTS</span><h1>{admin ? "Staff Statistics" : "My Statistics"}</h1><p>{admin ? identity !== undefined ? data?.display_name || "Account " + identity : "All registered and historical staff contributions" : "Your submissions in currently permitted categories"}</p></div><div className="admin-top-actions staff-stat-actions"><Link className="admin-secondary-button management-back-button" href={admin ? "/admin/staff" : "/staff"}><ArrowLeftIcon size={16}/><span className="management-back-full">{admin?"Back to Staff":"Back to Manage Site"}</span><span className="management-back-short">Back</span></Link><button className="admin-secondary-button" type="button" disabled={result?.key !== key} onClick={() => setRevision(value => value + 1)}><RefreshIcon size={16}/><span>Refresh</span></button>{admin && identity !== undefined && <Link className="admin-secondary-button" href="/admin/staff/statistics"><UsersIcon size={16}/><span>All staff</span></Link>}</div></header>
     <div className="staff-stat-period"><div className="staff-stat-period-copy"><label htmlFor="staff-reporting-period">Reporting period</label>{data && <small>{data.start ? format(data.start) + " – " : "All history through "}{format(data.end)} IST</small>}</div><div className="staff-stat-period-control"><Select id="staff-reporting-period" fullWidth value={period} options={PERIODS} onChange={event=>{setPeriod(event.target.value);setPage(1);setContributorsPage(1);}}/></div></div>
-    {!current ? <AdminLoadingSkeleton /> : current.error ? <div className="admin-error" role="alert">{current.error}</div> : data && t && review && <>
+    {!current ? <StaffReportSkeleton /> : current.error ? <div className="admin-error" role="alert">{current.error}</div> : data && t && review && <>
       <section className="admin-post-panel"><div className="admin-panel-heading"><div><h2><StocksIcon size={18}/><span>Contributions in selected period</span></h2><p>Creation counts refer to proposals; publications refer to completed actions in this period.</p></div></div>
         <Metrics values={[
           { title: "Drafts created", value: t.created }, { title: "New post proposals", value: t.new }, { title: "Revision proposals", value: t.revisions },

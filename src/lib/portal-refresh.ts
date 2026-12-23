@@ -253,9 +253,10 @@ export type PackedCatalogue = {
 
 export function packCatalogue(value: unknown): PackedCatalogue {
   const counts = new Map<string, number>();
+  const encoder = new TextEncoder();
   function count(entry: unknown): void {
     if (typeof entry === "string") {
-      if (entry.length >= 16) counts.set(entry, (counts.get(entry) || 0) + 1);
+      if (entry.length >= 4) counts.set(entry, (counts.get(entry) || 0) + 1);
     } else if (Array.isArray(entry)) {
       entry.forEach(count);
     } else if (entry && typeof entry === "object") {
@@ -263,7 +264,16 @@ export function packCatalogue(value: unknown): PackedCatalogue {
     }
   }
   count(value);
-  const strings = [...counts].filter(([, n]) => n >= 2).map(([entry]) => entry);
+  // Choose dictionary entries by their actual UTF-8 JSON size, including
+  // reference overhead. Repeated short dates and multilingual labels can
+  // save substantial space; unique strings remain literal.
+  const strings: string[] = [];
+  for (const [entry, n] of counts) {
+    if (n < 2) continue;
+    const literalBytes = encoder.encode(JSON.stringify(entry)).byteLength;
+    const referenceBytes = JSON.stringify([-2, strings.length]).length;
+    if (n * literalBytes > literalBytes + 1 + n * referenceBytes) strings.push(entry);
+  }
   const stringIds = new Map(strings.map((entry, index) => [entry, index]));
   const shapes: string[][] = [];
   const shapeIds = new Map<string, number>();

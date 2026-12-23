@@ -203,6 +203,13 @@ def public_posts_for_kind(kind, *, compact=False, ssr_listing=False):
             "job_details__posts__educations",
         )
     if compact:
+        # Legacy 0.01 labels depend on publication history. Resolve existence
+        # in the listing query, not twice per post during serialization.
+        queryset = queryset.annotate(
+            public_has_version_history=Exists(
+                PostVersion.objects.filter(post_id=OuterRef("pk"), published_at__isnull=False)
+            )
+        )
         # Compact PostSerializer omits these bodies and related collections.
         # Keep dates, links, job metadata and the public workflow graph intact.
         return queryset.defer("body_en", "body_mr", "body_hi")

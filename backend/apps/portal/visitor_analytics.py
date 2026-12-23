@@ -128,11 +128,13 @@ class VisitorAnalytics:
 
     def event_identity_keys(self, events, post=False):
         """Resolve distinct identities in an explicitly scoped event queryset."""
+        # A PostgreSQL server-side cursor can choose a first-row-oriented plan.
+        # These DISTINCT results are consumed in full; use the normal cursor path.
         if post:
             pairs = events.order_by().values_list("visitor__visitor_id", "auth_user_id").distinct()
-            return {self.identity(self._browser_key(raw), auth)[0] for raw, auth in pairs.iterator(chunk_size=2000)}
+            return {self.identity(self._browser_key(raw), auth)[0] for raw, auth in pairs}
         pairs = events.order_by().values_list("browser_key", "visitor__visitor_id", "auth_user_id").distinct()
-        return {self.identity(self.web_browser(stored, raw, auth), auth)[0] for stored, raw, auth in pairs.iterator(chunk_size=2000)}
+        return {self.identity(self.web_browser(stored, raw, auth), auth)[0] for stored, raw, auth in pairs}
 
     def event_identity_count(self, events, post=False):
         return len(self.event_identity_keys(events, post=post))

@@ -185,6 +185,28 @@ export function compactListingDetail<T extends object>(
   return result;
 }
 
+/** Homepage-only projection: retain listing dates in original order,
+ * including uncertain dates. Full detail and category data stay unchanged. */
+export function compactHomeListingItem(item: Item): Item {
+  const dateKinds = item.type === "job" || item.type === "examination" || item.type === "exam"
+    ? ["application_start", "application_end"]
+    : item.type === "admit" ? ["admit_card", "exam_date", "preliminary_exam", "main_exam", "other_exam"]
+    : item.type === "result" ? ["result", "answer_key"] : [];
+  const compact = { ...item };
+  if (item.important_dates) {
+    compact.important_dates = item.important_dates.filter(row => dateKinds.includes(row.date_type)).map(row => {
+      const date = { date_type: row.date_type, date_format: row.date_format, label_en: "",
+        date: row.date, time: row.time, start_date: row.start_date, end_date: row.end_date,
+        new_date: row.new_date, new_time: row.new_time };
+      return Object.fromEntries(Object.entries(date).filter(([, value]) => value != null)) as typeof row;
+    });
+  }
+  delete compact.editorial_attribution;
+  delete compact.scheme_details;
+  delete compact.examination_details;
+  return compact;
+}
+
 export const SCHEME_LISTING_DETAIL_FIELDS_TO_OMIT = [
   ...["benefits", "eligibility", "residence_requirements", "exclusions",
     "required_documents", "application_process", "selection_process",

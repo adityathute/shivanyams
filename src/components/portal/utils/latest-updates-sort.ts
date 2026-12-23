@@ -133,3 +133,27 @@ export function paginateLatestUpdates<T>(items: readonly T[], page: number, page
   const start = (Math.max(1, Math.floor(page)) - 1) * size;
   return items.slice(start, start + size);
 }
+
+export type UpdateSortMode = "published" | "updated" | "dates" | "popular";
+export const UPDATE_SORT_STORAGE_KEY = "shivanyams-updates-sort";
+export function isUpdateSortMode(value: unknown): value is UpdateSortMode {
+  return value === "published" || value === "updated" || value === "dates" || value === "popular";
+}
+function timestamp(value?: string | null): number {
+  const parsed = Date.parse(value || "");
+  return Number.isFinite(parsed) ? parsed : 0;
+}
+export function isNewlyPublished(item: Item, now = Date.now()): boolean {
+  const stamp = timestamp(item.published_at);
+  return stamp > 0 && now >= stamp && now - stamp < DAY;
+}
+export function sortUpdatesByMode(items: readonly Item[], mode: UpdateSortMode, all: boolean, now = Date.now()): Item[] {
+  if (mode === "dates") return sortLatestUpdates(items, all, now);
+  return [...items].sort((a, b) => {
+    const publication = timestamp(b.published_at) - timestamp(a.published_at);
+    const primary = mode === "updated"
+      ? (timestamp(b.updated_at) || timestamp(b.published_at)) - (timestamp(a.updated_at) || timestamp(a.published_at))
+      : mode === "popular" ? (Number(b.views_count) || 0) - (Number(a.views_count) || 0) : publication;
+    return primary || publication || a.id.localeCompare(b.id);
+  });
+}

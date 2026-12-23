@@ -52,3 +52,19 @@ test("localized preview sharing preserves the stable English permalink", async (
   assert.equal(publicShareHref(url,true),url);
   assert.equal(publicShareHref("https://www.shivanyams.com/jobs/example",false),"https://www.shivanyams.com/jobs/example");
 });
+
+test("localized catalogue routes share the base data scope only when enabled", async () => {
+  const { publicDataPath } = await import("./public-locale.ts");
+  assert.equal(publicDataPath("/mr/jobs",true),"/jobs");
+  assert.equal(publicDataPath("/hi",true),"/");
+  assert.equal(publicDataPath("/mr/jobs",false),"/mr/jobs");
+  assert.equal(publicDataPath("/staff/editor",true),"/staff/editor");
+  assert.equal(publicDataPath(null,true),null);
+});
+test("analytics language follows the public URL only when enabled", async () => {
+  const { publicAnalyticsLanguage } = await import("./public-locale.ts");
+  assert.equal(publicAnalyticsLanguage("/mr/jobs","en",true),"mr");
+  assert.equal(publicAnalyticsLanguage("/jobs","hi",true),"en");
+  assert.equal(publicAnalyticsLanguage("/jobs","hi",false),"hi");
+  assert.equal(publicAnalyticsLanguage("/admin","hi",true),"hi");
+});

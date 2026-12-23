@@ -1,5 +1,6 @@
 "use client";
 
+import { ResponsiveNumber } from "../../../components/admin/ResponsiveNumber";
 import { AnalyticsExplorer } from "../../../components/admin/AnalyticsExplorer";
 import { StatisticsCardGrid } from "./StatisticsCardGrid";
 import { useEffect, useRef, useState } from "react";
@@ -50,7 +51,7 @@ function MetricCard({ card }: { card: Card }) {
   const body = <>
     <span className="statistics-card-label">{card.label}</span>
     <strong className="statistics-card-value">{typeof card.value === "number" && Number.isFinite(card.value)
-      ? card.value.toLocaleString("en-IN") : card.value === null ? "N/A" : "—"}</strong>
+      ? <ResponsiveNumber value={card.value}/> : card.value === null ? "N/A" : "—"}</strong>
     <small className="statistics-card-note">{card.note}</small>
     {card.href && <span className="statistics-card-action">View records <span aria-hidden="true">→</span></span>}
   </>;

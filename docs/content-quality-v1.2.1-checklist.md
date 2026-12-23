@@ -29,7 +29,7 @@ Local imports may omit unavailable related links; production source verification
 ## Phase 3: image, source and Google Search Console checks
 - [x] V7 saved asset audit: explicit image references, URL support, accessible title presence, reused URLs (informational), PDF URL candidates, HTTP and local-only references.
 - [x] Admin/Staff evidence and CSV/JSON export fields; manual read-only asset inventory command with opt-in HTTPS probes (approved exact hosts; public DNS, pinned socket, no redirects or full downloads; up to 500 checks).
-- [ ] Run targeted V7 regression tests and regenerate local V7 audit.
+- [x] V7 targeted backend 17/17 tests passed; 631-post audit regenerated; 1,171 unique URLs inventoried, none live-probed (operator logs).
 - [ ] Check image relevance, copyright, actual broken images, rendered alt text and local/prod storage; no penalty for reuse.
 - [ ] Generate public asset inventory, verify official links/PDFs, inspect redirects and 404/410 candidates manually; no response is proof of source relevance or authenticity.
 - [ ] Test Search Console video uploadDate and indexing separately, preserve real provider dates and privacy.
@@ -37,8 +37,10 @@ Local imports may omit unavailable related links; production source verification
   - /videos/mahadbt-2-0-registration-2026
   - /videos/mahadbt-2-0-registration-status-check-2026
   - /videos/ayushman-vay-vandana-card-apply-online
-- [ ] Obtain the exact Search Console issue heading and inspect current rendered HTML and VideoObject.
-- [ ] Remove reliance on clicking the poster to discover the video, while preserving privacy/consent, no autoplay, performance, and playback analytics.
+- [x] Reported Search Console issues: missing uploadDate, missing timezone, invalid datetime. Existing code stored a day without time and emitted date-only schema.
+- [x] Implement lazy inline privacy-enhanced YouTube player in initial markup, without autoplay; optional first-party playback measurement remains consent-gated. Privacy disclosure updated for third-party contact before playback.
+- [x] Add optional verified original provider timestamp field (migration 0095); retain known day, never invent a time; omit VideoObject until verified timestamp is supplied.
+- [ ] Verify actual provider timestamp for each of the four video posts and enter it via editor (do not use portal post creation time). Run targeted frontend/backend tests, local playback, consent/CMP privacy review, and rendered HTML checks. Confirm production load/performance before release.
 - [ ] Verify stable thumbnails, original upload dates, embed URLs, canonicals and video indexing eligibility. Do not invent upload timestamps or media URLs.
 - [ ] Test all video detail pages locally and in production after deployment; request validation only after the reported issue is corrected.
 

@@ -148,9 +148,9 @@ analyticsSettings: {
     hi: "5. तृतीय-पक्ष सेवाएं",
   },
 section5Paragraph1: {
-  en: "Integrated services may include Google sign-in, Google Analytics, YouTube videos, hosting and email delivery. When you use an external service, its provider may receive technical or account information needed for that interaction under its own privacy policy.",
-  mr: "जोडलेल्या सेवांमध्ये Google लॉगिन, Google Analytics, YouTube व्हिडिओ, होस्टिंग आणि ईमेल वितरण यांचा समावेश असू शकतो. बाह्य सेवा वापरताना त्या संवादासाठी आवश्यक तांत्रिक किंवा खाते माहिती संबंधित प्रदात्याला त्याच्या गोपनीयता धोरणानुसार मिळू शकते.",
-  hi: "एकीकृत सेवाओं में Google साइन-इन, Google Analytics, YouTube वीडियो, होस्टिंग और ईमेल वितरण शामिल हो सकते हैं। बाहरी सेवा का उपयोग करने पर उसके प्रदाता को उस गतिविधि के लिए आवश्यक तकनीकी या खाता जानकारी उसकी गोपनीयता नीति के अनुसार मिल सकती है।",
+  en: "Integrated services may include Google sign-in, Google Analytics, YouTube videos, hosting and email delivery. When you use an external service, its provider may receive technical or account information needed for that interaction under its own privacy policy. Video detail pages load a privacy-enhanced YouTube player as it approaches the viewport; this can contact YouTube before playback. Optional portal playback measurement still requires your analytics consent.",
+  mr: "जोडलेल्या सेवांमध्ये Google लॉगिन, Google Analytics, YouTube व्हिडिओ, होस्टिंग आणि ईमेल वितरण यांचा समावेश असू शकतो. बाह्य सेवा वापरताना त्या संवादासाठी आवश्यक तांत्रिक किंवा खाते माहिती संबंधित प्रदात्याला त्याच्या गोपनीयता धोरणानुसार मिळू शकते. व्हिडिओ तपशीलाच्या पानावर प्लेअर स्क्रीनजवळ आल्यावर YouTube चा गोपनीयता-वर्धित प्लेअर लोड होतो; व्हिडिओ सुरू करण्यापूर्वीही YouTube शी संपर्क होऊ शकतो. पोर्टलचे ऐच्छिक व्हिडिओ मोजमाप तुमच्या विश्लेषण संमतीवर अवलंबून आहे.",
+  hi: "एकीकृत सेवाओं में Google साइन-इन, Google Analytics, YouTube वीडियो, होस्टिंग और ईमेल वितरण शामिल हो सकते हैं। बाहरी सेवा का उपयोग करने पर उसके प्रदाता को उस गतिविधि के लिए आवश्यक तकनीकी या खाता जानकारी उसकी गोपनीयता नीति के अनुसार मिल सकती है। वीडियो विवरण पृष्ठ पर स्क्रीन के पास आने पर गोपनीयता-वर्धित YouTube प्लेयर लोड होता है; प्लेबैक शुरू होने से पहले भी YouTube से संपर्क हो सकता है। पोर्टल के वैकल्पिक प्लेबैक मापन के लिए आपकी एनालिटिक्स सहमति आवश्यक है।",
 },
   section5Paragraph2: {
     en: "SHIVANYAMS does not control the privacy practices of third-party websites or services. Please review their privacy policies before using them.",

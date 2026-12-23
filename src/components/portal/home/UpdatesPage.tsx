@@ -42,7 +42,7 @@ export function UpdatesPage() {
   const text = copy[language];
 
   return (
-    <div className="saved-page related-saved-page updates-directory-page">
+    <div className="saved-page related-saved-page updates-directory-page unified-post-listing">
       <header className="portal-page-heading saved-page-heading">
         <span className="saved-eyebrow">{text.eyebrow}</span>
         <h1>{text.title}</h1>
@@ -56,6 +56,7 @@ export function UpdatesPage() {
         onTypeChange={setActiveCategory}
         showFilters
         hideEmptyCategories
+        showLoadingSkeleton
         showDateAndNewBadge={false}
         limit={null}
         showViewAll={false}

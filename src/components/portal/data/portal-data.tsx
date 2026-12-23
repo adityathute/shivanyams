@@ -446,7 +446,10 @@ export type PortalData = {
   loading: boolean;
   error: string;
   failedTypes?: ItemType[];
+  /** A usable jobs listing, even if the SSR snapshot is capped. */
   jobsReady?: boolean;
+  /** True only when all jobs in the requested catalogue were loaded. */
+  jobsComplete?: boolean;
   /** True only after a complete searchable browser catalogue is available. */
   searchReady?: boolean;
   /** Present only when all enabled public lists fit in the server snapshot. */
@@ -966,6 +969,7 @@ async function loadPortalData(signal: AbortSignal, fullSearch: boolean, endpoint
     error: errors.join("\n"),
     failedTypes,
     jobsReady: !failedTypes.includes("job"),
+    jobsComplete: !failedTypes.includes("job"),
     searchReady: fullSearch && failedTypes.length === 0,
   };
 }
@@ -1065,6 +1069,8 @@ function mergePartialPortalData(
     ...next,
     items,
     videos: failedTypes.has("video") ? current.videos : next.videos,
+    jobsReady: failedTypes.has("job") ? current.jobsReady : next.jobsReady,
+    jobsComplete: failedTypes.has("job") ? false : next.jobsComplete,
   };
 }
 
@@ -1189,6 +1195,7 @@ export function PortalDataProvider({
           videos === current.videos &&
           !current.loading &&
           current.jobsReady === resolved.jobsReady &&
+          current.jobsComplete === resolved.jobsComplete &&
           current.searchReady === resolved.searchReady &&
           current.error === nextData.error &&
           JSON.stringify(current.failedTypes || []) ===

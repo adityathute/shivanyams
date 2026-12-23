@@ -73,7 +73,7 @@ export function LanguageDropdown() {
         >
           <Dropdown.Trigger
             className="language-menu-trigger"
-            aria-label={`Language: ${selectedLanguage.label}`}
+            aria-label={`${selectedLanguage.short} — Language: ${selectedLanguage.label}`}
           >
             <span>{selectedLanguage.short}</span>
           </Dropdown.Trigger>

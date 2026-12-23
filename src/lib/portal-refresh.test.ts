@@ -485,3 +485,18 @@ test("homepage metadata projection retains workflow links, video keywords and to
   assert.deepEqual(compactHomeListingItem(tool).tool_details, { tool_key: "age-calculator" });
   assert.equal(tool.tool_details?.configuration?.unused, true);
 });
+
+
+test("catalogue dictionary shares repeated short strings only when they save UTF-8 bytes", () => {
+  const data = Array.from({ length: 218 }, (_, index) => ({
+    id: String(index), date: "2026-12-23", category: "jobs", label: "भरती",
+    unique: "unique-" + index, empty: "", active: false,
+  }));
+  const packed = packCatalogue(data);
+  assert.deepEqual(unpackCatalogue(packed), data);
+  assert.ok(packed.strings.includes("2026-12-23"));
+  assert.ok(packed.strings.includes("भरती"));
+  assert.ok(!packed.strings.includes("unique-0"));
+  assert.ok(!packed.strings.includes(""));
+  assert.deepEqual(unpackCatalogue(packCatalogue({ value: "$abc", missing: undefined })), { value: "$abc", missing: undefined });
+});

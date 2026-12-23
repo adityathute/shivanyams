@@ -9,8 +9,11 @@ import { PORTAL_DATA_REQUEST_HEADER, shouldEmbedPublicPortalData } from "./lib/p
 
 export function proxy(request: NextRequest) {
   const requestHeaders = new Headers(request.headers);
+  const path = request.nextUrl.pathname.replace(/\/+$/, "") || "/";
   requestHeaders.set(PORTAL_DATA_REQUEST_HEADER,
-    shouldEmbedPublicPortalData(request.nextUrl.pathname) ? "load" : "skip");
+    shouldEmbedPublicPortalData(path)
+      ? path === "/admit-cards" ? "load-admit-schedule" : "load"
+      : "skip");
   return NextResponse.next({ request: { headers: requestHeaders } });
 }
 

@@ -7,7 +7,7 @@
  */
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { createBoundedPublicCache, applyViewCounts, createPortalRefreshCoordinator, createRevisionSnapshotCache, mapWithConcurrency, isCompletePortalPage, compactListingDetail, SCHEME_LISTING_DETAIL_FIELDS_TO_OMIT, packCatalogue, unpackCatalogue, reuseUnchangedRows, shouldEmbedPublicPortalData, shouldLoadPublicPortalData, isPortalPreviewRoute } from "./portal-refresh";
+import { compactAdmitListingRelations, createBoundedPublicCache, applyViewCounts, createPortalRefreshCoordinator, createRevisionSnapshotCache, mapWithConcurrency, isCompletePortalPage, compactListingDetail, SCHEME_LISTING_DETAIL_FIELDS_TO_OMIT, packCatalogue, unpackCatalogue, reuseUnchangedRows, shouldEmbedPublicPortalData, shouldLoadPublicPortalData, isPortalPreviewRoute } from "./portal-refresh";
 
 function deferred() {
   let finish!: () => void;
@@ -315,4 +315,26 @@ test("bounded public cache evicts old entries and rejects oversized entries", as
   assert.equal(await read("a", async () => "new", Boolean), "new");
   await read("large", async () => "x".repeat(30), Boolean);
   assert.equal(await read("large", async () => "small", Boolean), "small");
+});
+
+
+test("admit listing retains only inherited examination schedule", () => {
+  const relations = [
+    { relation_type: "result", post: { id: 1, slug: "result", category: { slug: "results" } } },
+    { relation_type: "examination", sort_order: 2, post: {
+      id: 2, slug: "exam", title_en: "Exam title", category: { slug: "exams" },
+      examination_summary: { event_date: "2026-12-26", important_dates: [] },
+    } },
+    { relation_type: "examination", post: {
+      id: 3, slug: "second-exam", category: { slug: "exams" },
+      examination_summary: { event_date: "2026-12-28", important_dates: [] },
+    } },
+  ];
+  assert.deepEqual(compactAdmitListingRelations(relations), [{
+    relation_type: "examination", sort_order: 2,
+    post: { id: 2, slug: "exam", category: { slug: "exams" },
+      examination_summary: { event_date: "2026-12-26", important_dates: [] } },
+  }]);
+  assert.equal(compactAdmitListingRelations(relations.slice(0, 1)), undefined);
+  assert.equal(compactAdmitListingRelations(undefined), undefined);
 });

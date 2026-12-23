@@ -5,6 +5,30 @@
  * Step 1: revision-keyed bounded cache, admin-route policy, snapshot completeness and shared view-count overlay. UI/SDK/custom/CSS: 0; runtime verification pending.
  * Cleanup Info: Coalesce concurrent public-data refreshes and preserve one trailing mutation refresh per active pass. UI/SDK/CSS: 0. Local verification pending.
  */
+import type { Item } from "../components/portal/data/portal-data";
+
+/** Retain only the first linked examination schedule used by admit listing
+ * priority and badges. Other related-article data remains detail-only. */
+export function compactAdmitListingRelations(relations: Item["related_posts"]): Item["related_posts"] {
+  const exam = relations?.find(row => row.post.category?.slug === "exams" && row.post.examination_summary);
+  const summary = exam?.post.examination_summary;
+  if (!exam || !summary) return undefined;
+  return [{
+    relation_type: exam.relation_type,
+    sort_order: exam.sort_order,
+    post: {
+      id: exam.post.id,
+      slug: exam.post.slug,
+      category: { slug: "exams" },
+      examination_summary: {
+        event_date: summary.event_date,
+        important_dates: (summary.important_dates || []).map(row =>
+          compactListingDetail(row, ["description_en", "description_mr", "description_hi"])),
+      },
+    },
+  }];
+}
+
 export function createPortalRefreshCoordinator(check: (allowFallback: boolean) => Promise<void>) {
   let active: Promise<void> | null = null;
   let invalidated = false;

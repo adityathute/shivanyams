@@ -85,7 +85,7 @@ export default async function RootLayout({
   const initialPortalData =
     requestHeaders.get(PORTAL_DATA_REQUEST_HEADER) === "skip"
       ? null
-      : await getPublicPortalData();
+      : await getPublicPortalData(requestHeaders.get(PORTAL_DATA_REQUEST_HEADER) === "load-admit-schedule");
 
   const savedLanguage = cookieStore.get("shivanya-language")?.value;
 

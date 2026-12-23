@@ -13,7 +13,7 @@ import { notFound } from "next/navigation";
 import { cache } from "react";
 import { isPortalCategoryEnabled } from "../features/category-access";
 import { mapPost } from "./portal-content";
-import { applyViewCounts, createBoundedPublicCache, createRevisionSnapshotCache, isCompletePortalPage, mapWithConcurrency, compactListingDetail, SCHEME_LISTING_DETAIL_FIELDS_TO_OMIT } from "./portal-refresh";
+import { applyViewCounts, createBoundedPublicCache, createRevisionSnapshotCache, isCompletePortalPage, mapWithConcurrency, compactListingDetail, compactAdmitListingRelations, SCHEME_LISTING_DETAIL_FIELDS_TO_OMIT } from "./portal-refresh";
 import type { ApiPost, Item, ItemType, PortalData, Video } from "../components/portal/data/portal-data";
 
 export const SITE_URL = (
@@ -242,13 +242,14 @@ export async function getPublicPostItem(
 async function fetchPublicPosts(
   kind: ContentKind,
   limit: number,
+  includeAdmitSchedule = false,
 ): Promise<{ posts: ApiPost[]; complete: boolean } | null> {
   const apiBase = getServerPortalApiBase();
   if (!apiBase) return null;
 
   // Preserve the SSR row limit while avoiding five sequential job-list requests.
   // Older backends ignore page_size; existing pagination remains the fallback.
-  const firstUrl = `${apiBase.replace(/\/+$/, "")}/content/${kind}/?compact=1&ssr=1&page_size=${Math.min(limit, 50)}`;
+  const firstUrl = `${apiBase.replace(/\/+$/, "")}/content/${kind}/?compact=1${includeAdmitSchedule ? "" : "&ssr=1"}&page_size=${Math.min(limit, 50)}`;
   let origin: string;
   try {
     origin = new URL(firstUrl).origin;
@@ -333,6 +334,7 @@ function omitNullishDetailProperties<T>(value: T): T {
 
 type PublicPortalSnapshot = { data: PortalData; complete: boolean };
 const publicSnapshotCache = createRevisionSnapshotCache<PublicPortalSnapshot>(60_000);
+const admitScheduleSnapshotCache = createRevisionSnapshotCache<PublicPortalSnapshot>(60_000);
 // Share successful anonymous revision checks for at most five seconds.
 // Never cache a failed revision or an unversioned fallback.
 const publicRevisionInFlight = createRevisionSnapshotCache<Awaited<ReturnType<typeof fetchPublicRevision>>>(5_000);
@@ -358,12 +360,13 @@ function readPublicRevision(apiBase: string) {
   return publicRevisionInFlight(apiBase, () => fetchPublicRevision(apiBase), value => value !== null);
 }
 
-async function loadPublicPortalSnapshot(enabledKinds: typeof portalContentKinds): Promise<PublicPortalSnapshot> {
+async function loadPublicPortalSnapshot(enabledKinds: typeof portalContentKinds, includeAdmitSchedule = false): Promise<PublicPortalSnapshot> {
   // Avoid a catalogue refresh occupying every API slot on small deployments.
   // Limit only SSR category loads; pagination and response contents stay intact.
   const results = await mapWithConcurrency(enabledKinds, 2, async (entry) => {
     const started = performance.now();
-    const page = await fetchPublicPosts(entry.kind, entry.kind === "jobs" ? 100 : 20);
+    const admitSchedule = includeAdmitSchedule && entry.kind === "admit-cards";
+    const page = await fetchPublicPosts(entry.kind, admitSchedule ? 50 : entry.kind === "jobs" ? 100 : 20, admitSchedule);
     if (process.env.PORTAL_SSR_TIMING === "1") {
       console.info(`[portal-ssr] ${entry.kind}: ${Math.round(performance.now() - started)} ms; rows=${page?.posts.length ?? 0}; success=${page !== null}`);
     }
@@ -393,7 +396,10 @@ async function loadPublicPortalSnapshot(enabledKinds: typeof portalContentKinds)
       delete item.required_documents;
       delete item.photo_requirements;
       delete item.signature_requirements;
-      delete item.related_posts;
+      const admitRelations = includeAdmitSchedule && type === "admit"
+        ? compactAdmitListingRelations(item.related_posts) : undefined;
+      if (admitRelations) item.related_posts = admitRelations;
+      else delete item.related_posts;
       delete item.important_links;
       delete item.job_details;
       delete item.article_guide_details;
@@ -496,7 +502,7 @@ async function loadPublicPortalSnapshot(enabledKinds: typeof portalContentKinds)
   };
 }
 
-export async function getPublicPortalData(): Promise<PortalData | null> {
+export async function getPublicPortalData(includeAdmitSchedule = false): Promise<PortalData | null> {
   const apiBase = getServerPortalApiBase();
   if (!apiBase) return null;
   const enabledKinds = portalContentKinds.filter(({ kind }) => isPortalCategoryEnabled(kind));
@@ -507,10 +513,34 @@ export async function getPublicPortalData(): Promise<PortalData | null> {
   const version = await readPublicRevision(apiBase);
   const revisionMs = performance.now() - started;
   const load = () => loadPublicPortalSnapshot(enabledKinds);
-  const snapshot = version
+  let snapshot = version
     ? await publicSnapshotCache(JSON.stringify([apiBase, enabledKinds.map(({ kind }) => kind), version.revision]),
       load, (value) => !value.data.failedTypes?.length)
     : await publicFallbackInFlight(JSON.stringify([apiBase, enabledKinds.map(({ kind }) => kind)]), load, () => false);
+
+  // Keep the shared homepage snapshot small. Only a direct admit-card listing
+  // requests the larger, schedule-aware projection and caches it separately.
+  const admitKinds = includeAdmitSchedule ? enabledKinds.filter(({ kind }) => kind === "admit-cards") : [];
+  if (admitKinds.length && version) {
+    const admitSnapshot = await admitScheduleSnapshotCache(
+      JSON.stringify([apiBase, version.revision, "admit-schedule"]),
+      () => loadPublicPortalSnapshot(admitKinds, true),
+      value => !value.data.failedTypes?.length,
+    );
+    if (!admitSnapshot.data.failedTypes?.length) {
+      snapshot = {
+        ...snapshot,
+        data: {
+          ...snapshot.data,
+          items: [
+            ...snapshot.data.items.filter(item => item.type !== "admit"),
+            ...admitSnapshot.data.items,
+          ].sort((a, b) => b.date.localeCompare(a.date)),
+          failedTypes: snapshot.data.failedTypes?.filter(type => type !== "admit"),
+        },
+      };
+    }
+  }
 
   if (process.env.PORTAL_SSR_TIMING === "1") {
     console.info(`[portal-ssr] revision=${Math.round(revisionMs)} ms; snapshot=${Math.round(performance.now() - started - revisionMs)} ms; total=${Math.round(performance.now() - started)} ms`);

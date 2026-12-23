@@ -7,6 +7,10 @@ export function auditCorrection(issue:string):AuditCorrection {
   const lang=language?" ("+language+")":"";
   const post=issue.match(/job post (.+?)(?:;|$)/i)?.[1]?.trim();
   const jobTarget:AuditTarget=post&&post.length<=40?`job:${post}`:"jobs";
+  if(/possible draft artifact/.test(text)){
+    const target:AuditTarget=text.includes("in meta_")?"seo":text.includes("in title")?"title":text.includes("in summary")?"summary":"body";
+    return {target,field:"Published text / editorial fields"+lang,action:"Inspect the reported draft instruction or placeholder in context. Remove unintended generation notes and supply verified facts; retain legitimate quotations. This does not establish AI authorship."};
+  }
   if(/\bfee\b|\bfees\b/.test(text))return {target:post?jobTarget:"fees",field:post?"Job post "+post+" · Application fees":"Application Fee / Fee Note",action:"Verify the official category-wise fees. Enter a confirmed common fee or the applicable per-post fee rows. Use zero only if officially free; do not invent amounts."};
   if(/upload date/.test(text))return {target:"details",field:"Video Details · Upload Date",action:"Verify the original upload date against the video provider. Do not set a future or artificial publication date."};
   if(/expired application|closing date|structured date|schedule|timetable/.test(text))return {target:"dates",field:"Important Dates / application status",action:"Compare original and extension notices. Correct the applicable date and time, and close applications if the verified deadline has passed. Do not change dates merely for freshness."};

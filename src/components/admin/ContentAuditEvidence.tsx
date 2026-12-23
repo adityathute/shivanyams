@@ -4,6 +4,8 @@ import "./ContentAuditEvidence.css";
 
 export type ContentAuditEvidenceRow = {
   audit_score?: number | null;
+  editorial_notes?: string; quality_evidence?: string;
+  shared_narrative_pct_en?: number; shared_narrative_pct_mr?: number; shared_narrative_pct_hi?: number;
   seo_review_checks?: string; seo_unverified_checks?: string; seo_score?: number | null; seo_coverage?: number;
   issues: string; words_en: number; words_mr: number; words_hi: number;
   source_links: number; invalid_links: number; government_domain_links?: number;
@@ -33,9 +35,11 @@ export function ContentAuditEvidence({row,comparison=true,onCorrect,editHref}:{r
     ["Government domains",row.government_domain_links??"—"],
     ["Dates / Documents",row.structured_dates+" / "+row.structured_documents],
     ...(comparison?[["Repeated passages",row.repeated_passages]]:[]),
+    ...(comparison&&typeof row.shared_narrative_pct_en==="number"?[["Shared substantial text · EN / MR / HI", [row.shared_narrative_pct_en,row.shared_narrative_pct_mr,row.shared_narrative_pct_hi].map(n=>`${n??0}%`).join(" / ")]]:[]),
   ];
   const evidence=[
     ["Link evidence",row.link_evidence],
+    ["Repeated fields / draft artifacts",row.quality_evidence??""],
     ...(comparison?[["Related post IDs",row.repeated_with],["Repeated text examples",row.repeated_examples],["Duplicate metadata",row.duplicate_metadata],["Similar posts",row.similar_posts]]:[]),
   ].filter(([,value])=>Boolean(value));
   return <div className="content-audit-evidence">
@@ -46,8 +50,10 @@ export function ContentAuditEvidence({row,comparison=true,onCorrect,editHref}:{r
       <section className="cae-card"><h4>SEO failed checks <span>{seo.length}</span></h4>{seo.length?<Corrections findings={seo} {...actionProps}/>:<p className="cae-muted">No failed SEO checks reported.</p>}</section>
       <section className="cae-card cae-tags"><h4>Tags</h4><div className="cae-tag-group"><small>Current tags</small>{items(row.current_tags).length?<div className="cae-tag-list">{items(row.current_tags).map((tag,i)=><span key={i}>{tag}</span>)}</div>:<p className="cae-muted">No tags.</p>}</div><div className="cae-tag-group"><small>Tag issues</small>{items(row.tag_issues).length?<Corrections findings={items(row.tag_issues)} {...actionProps}/>:<p className="cae-muted">No tag flags reported.</p>}</div>{row.suggested_existing_tags&&<div className="cae-tag-group"><small>Suggested existing tags</small><div className="cae-tag-list">{items(row.suggested_existing_tags).map((tag,i)=><span key={i}>{tag}</span>)}</div></div>}</section>
     </div>
+    {row.editorial_notes&&<section className="cae-card"><h4>Non-scoring editorial and SEO advice</h4><p className="cae-muted">Optional improvements and title-only similarity candidates do not establish low value.</p><Corrections findings={items(row.editorial_notes)} {...actionProps}/></section>}
+    {comparison&&typeof row.shared_narrative_pct_en==="number"&&<p className="cae-muted">Shared text is the proportion of distinct substantial passage words found in at least three posts, not the percentage of AI-generated content or proof of copying.</p>}
     {reviews.length>0&&<section className="cae-card"><h4>SEO improvements <span>{reviews.length}</span></h4><Corrections findings={reviews} {...actionProps}/></section>}
-    <section className="cae-card cae-manual"><h4>Manual editorial verification</h4><p className="cae-muted">Not automatically verified — no score can certify these checks.</p><ul className="cae-issue-list">{["Original, useful explanation beyond the source notice","All official links and PDFs open and match the notice","Eligibility, vacancies, fees, deadlines and revisions match the authority","English, Marathi and Hindi preserve the same facts","The rendered page is complete, readable, accessible and has the intended canonical and indexing policy","Tools function as described; videos play and have useful supporting context"].map(item=><li key={item}>{item}</li>)}</ul>{unverified.length>0&&<details><summary>Unverified SEO checks ({unverified.length})</summary><Corrections findings={unverified} {...actionProps}/></details>}<p className="cae-muted">A no-flags report does not guarantee Google Search or AdSense approval.</p></section>
+    <section className="cae-card cae-manual"><h4>Manual editorial verification</h4><p className="cae-muted">Not automatically verified — no score can certify these checks.</p><ul className="cae-issue-list">{["Original, useful explanation beyond the source notice","All official links and PDFs open and match the notice","Eligibility, vacancies, fees, deadlines and revisions match the authority","English, Marathi and Hindi preserve the same facts","AI-assisted drafting was manually fact-checked; no invented experience, draft instructions or generic filler","Each page has a distinct practical purpose; retain necessary shared official facts","The rendered page is complete, readable, accessible and has the intended canonical and indexing policy","Tools function as described; videos play and have useful supporting context"].map(item=><li key={item}>{item}</li>)}</ul>{unverified.length>0&&<details><summary>Unverified SEO checks ({unverified.length})</summary><Corrections findings={unverified} {...actionProps}/></details>}<p className="cae-muted">A no-flags report does not guarantee Google Search or AdSense approval.</p></section>
     {evidence.length>0&&<section className="cae-card"><h4>Additional evidence</h4><dl className="cae-extra">{evidence.map(([label,value])=><div key={label}><dt>{label}</dt><dd>{items(value).map((text,i)=><p key={i}>{text}</p>)}</dd></div>)}</dl></section>}
   </div>;
 }

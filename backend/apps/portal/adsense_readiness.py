@@ -114,7 +114,7 @@ class AdsenseReadiness(PrivateStaffView):
             freshness = "stale" if row and (not checked or post["updated_at"] > checked) else "current"
             results.append({"post_id": post["id"], "slug": post["slug"], "title": post["title_en"],
                             "category": post["category__slug"], **post_readiness(row, freshness)})
-        return Response({"checked_at": snapshot.get("checked_at"), "policies": POLICIES,
+        return Response({"checked_at": snapshot.get("checked_at"), "audit_version": snapshot.get("audit_version"), "policies": POLICIES,
                          "website_checks": website_checks() if admin else [],
                          "summary": dict(Counter(row["status"] for row in results)),
                          "posts": results, "limitations": "Manual review only; no automatic audit or approval guarantee."})

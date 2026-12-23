@@ -37,7 +37,7 @@ async function request(endpoint) {
     } else if (!Array.isArray(data) && (!Array.isArray(data?.results) || !Number.isSafeInteger(data.count) || data.count < 0)) {
       throw new Error("Invalid list");
     }
-    return { endpoint: endpoint.name, status, bytes, ms: performance.now() - started, error, data };
+    return { endpoint: endpoint.name, status, bytes, ms: performance.now() - started, error };
   } catch (cause) {
     error = cause?.name === "TimeoutError" ? "Timeout (15s)" : String(cause.message);
     return { endpoint: endpoint.name, status, bytes, ms: performance.now() - started, error };
@@ -58,7 +58,7 @@ console.log("Warm-up and endpoint validation (not counted in throughput)");
 let preflightFailed = false;
 const warm = [];
 for (const endpoint of endpoints) {
-  const { data: _data, ...result } = await request(endpoint);
+  const result = await request(endpoint);
   warm.push(result);
   if (result.error) preflightFailed = true;
 }
@@ -78,7 +78,7 @@ if (preflightFailed) {
     await Promise.all(Array.from({ length: concurrency }, async () => {
       while (next < 64) {
         const index = next++;
-        const { data: _data, ...result } = await request(endpoints[index % endpoints.length]);
+        const result = await request(endpoints[index % endpoints.length]);
         results.push(result);
       }
     }));

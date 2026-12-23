@@ -51,9 +51,9 @@ function subscribe(callback: () => void) {
   };
 }
 
-export function useAnalyticsConsent(): AnalyticsConsentSnapshot {
-  // SSR cannot read localStorage. Keep consent UI hidden until hydration resolves it.
-  return useSyncExternalStore<AnalyticsConsentSnapshot>(subscribe, readConsent, () => "unresolved");
+export function useAnalyticsConsent(serverSnapshot: AnalyticsConsentSnapshot = "unresolved"): AnalyticsConsentSnapshot {
+  // Only the banner uses a server display hint. Tracking callers keep the unresolved default.
+  return useSyncExternalStore<AnalyticsConsentSnapshot>(subscribe, readConsent, () => serverSnapshot);
 }
 
 function removeAnalyticsCookies() {
@@ -74,6 +74,11 @@ function setConsent(value: "accepted" | "rejected") {
     // Keep the preference in memory when storage is unavailable.
   }
 
+  try {
+    // Essential UI preference only; never used to authorize analytics.
+    document.cookie = `shivanyams-consent-ui=${value}; Path=/; Max-Age=31536000; SameSite=Lax${location.protocol === "https:" ? "; Secure" : ""}`;
+  } catch { /* The existing local consent preference remains authoritative. */ }
+
   if (measurementId) {
     // Already-loaded Google scripts stay in the SPA; disable immediately.
     (window as unknown as Record<string, boolean>)[`ga-disable-${measurementId}`] = value !== "accepted";
@@ -89,10 +94,10 @@ function setConsent(value: "accepted" | "rejected") {
   window.dispatchEvent(new Event(CHANGE_EVENT));
 }
 
-export function AnalyticsConsent({ settings = false }: { settings?: boolean }) {
+export function AnalyticsConsent({ settings = false, initialConsent = "unresolved" }: { settings?: boolean; initialConsent?: AnalyticsConsentSnapshot }) {
   const pathname = usePathname();
   const { language } = usePortalLanguage();
-  const preference = useAnalyticsConsent();
+  const preference = useAnalyticsConsent(settings ? "unresolved" : initialConsent);
   const isAdmin = pathname === "/admin" || pathname?.startsWith("/admin/");
 
   // Allow consent preference testing in development, without loading GA requests.

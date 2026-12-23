@@ -444,9 +444,11 @@ export function PortalLayout({
   children,
   initialLanguage,
   initialData,
+  initialConsent,
 }: {
   children: ReactNode;
   initialLanguage: Language;
+  initialConsent?: "pending" | "accepted" | "rejected";
   initialData?: PackedCatalogue | null;
 }) {
   const decodedData = useMemo(() => initialData ? unpackCatalogue<PortalData>(initialData) : null, [initialData]);
@@ -462,7 +464,7 @@ export function PortalLayout({
         <PortalDataProvider initialData={decodedData}>
           <PortalLanguageProvider initialLanguage={initialLanguage}>
             <PortalShell>{children}</PortalShell>
-            <AnalyticsConsent />
+            <AnalyticsConsent initialConsent={initialConsent} />
             <GoogleAnalytics />
             <PortalActivityTracker />
           </PortalLanguageProvider>

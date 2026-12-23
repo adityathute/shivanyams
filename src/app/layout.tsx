@@ -95,6 +95,8 @@ export default async function RootLayout({
     ? (savedLanguage as Language)
     : "en";
 
+  const consentHint = cookieStore.get("shivanyams-consent-ui")?.value;
+  const initialConsent = consentHint === "accepted" || consentHint === "rejected" ? consentHint : "pending";
   const initialTheme = "light";
 
   return (
@@ -109,6 +111,7 @@ export default async function RootLayout({
       <body>
         <PortalLayout
           initialLanguage={initialLanguage}
+          initialConsent={initialConsent}
           initialData={initialPortalData ? packCatalogue(initialPortalData) : null}
         >
           {children}

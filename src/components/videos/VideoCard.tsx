@@ -172,8 +172,10 @@ export function VideoCard({ video, item, language, showKeywords = false, priorit
   const optimizedSource = priority && thumbnail ? getOptimizableYouTubeThumbnail(thumbnail) : null;
   const optimized = optimizedSource && failedOptimization !== optimizedSource
     ? getImageProps({
-        src: optimizedSource, alt: "", width: 480, height: 270,
-        sizes: "(max-width: 760px) calc(100vw - 52px), (max-width: 900px) 50vw, 300px",
+        // The provider JPEG is only 480px wide. Use one bounded optimizer
+        // variant (640px with the default Next image widths) for all devices,
+        // rather than cold-cache copies of the same original thumbnail.
+        src: optimizedSource, alt: "", width: 320, height: 180,
       }).props
     : null;
   const provider = getVideoProvider(video.url, video.embed_url);
@@ -209,8 +211,6 @@ export function VideoCard({ video, item, language, showKeywords = false, priorit
               <Image
                 className="video-library-card-image"
                 src={optimized?.src ?? thumbnail}
-                srcSet={optimized?.srcSet}
-                sizes={optimized?.sizes}
                 onError={optimized && optimizedSource ? () => setFailedOptimization(optimizedSource) : undefined}
                 alt=""
                 role="presentation"

@@ -480,6 +480,7 @@ async function loadPublicPortalSnapshot(enabledKinds: typeof portalContentKinds,
           views_count: item.views_count,
           date: item.date,
           published_at: post.published_at || "",
+          updated_at: post.updated_at || "",
         });
       }
     });

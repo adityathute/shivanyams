@@ -12,6 +12,7 @@
 
 import { EMPTY, analyzePostSeo, seoTags, seoSiteUrl, type FormState, type ContentLanguage } from "./post-editor-seo";
 import { ContentAuditEditorPanel } from "./ContentQualityAuditButton";
+import { ArticleImageUpload } from "./ArticleImageUpload";
 import { auditAnchor, type AuditTarget } from "./content-audit-actions";
 import { PostEditorSeoAnalysis } from "./PostEditorSeoAnalysis";
 import { ImportPostButton, ExportPostButton } from "./PostTransfer";
@@ -599,8 +600,8 @@ function newGuideSection(type: GuideSectionType, title = "", language: ContentLa
   };
 }
 
-function GuideSectionEditor({ sections, language, onChange }: {
-  sections: GuideSection[]; language: ContentLanguage; onChange: (sections: GuideSection[]) => void;
+function GuideSectionEditor({ sections, language, onChange, onImageBusy }: {
+  sections: GuideSection[]; language: ContentLanguage; onChange: (sections: GuideSection[]) => void; onImageBusy: (busy: boolean) => void;
 }) {
   const [sectionType, setSectionType] = useState<GuideSectionType>("text");
   const [template, setTemplate] = useState("how_to");
@@ -671,7 +672,7 @@ function GuideSectionEditor({ sections, language, onChange }: {
                   </div>
                   {textField(item, "title", section.type === "troubleshooting" ? "Problem" : section.type === "image" || section.type === "gallery" ? "Image Alt Text / Title" : itemLabel + " Title", value => changeItem(itemIndex, value))}
                   {textField(item, "body", section.type === "troubleshooting" ? "Solution" : itemLabel + " Description", value => changeItem(itemIndex, value), true)}
-                  {["steps", "image", "gallery"].includes(section.type) && <Input label={section.type === "steps" ? "Image URL (Optional, HTTPS)" : "Image URL (HTTPS)"} type="url" value={item.image_url || ""} onChange={event => changeItem(itemIndex, {image_url: event.target.value})} fullWidth size="sm" />}
+                  {["steps", "image", "gallery"].includes(section.type) && <ArticleImageUpload category="guides" label="Section Image (Optional)" value={item.image_url} onChange={image_url => changeItem(itemIndex, {image_url})} onBusy={onImageBusy} />}
                 </div>)}
               </>}
               {guideTableTypes.has(section.type) && <>
@@ -1269,6 +1270,7 @@ export default function PostEditor({
 
   const [loading, setLoading] = useState(editing);
   const [saving, setSaving] = useState(false);
+  const [imageUploading, setImageUploading] = useState(false);
   const [autosaveState, setAutosaveState] = useState<"idle" | "unsaved" | "saving" | "saved" | "error">("idle");
   const [autosaveBusy, setAutosaveBusy] = useState(false);
   const [autosaveRevision, setAutosaveRevision] = useState(0);
@@ -2638,8 +2640,8 @@ export default function PostEditor({
         {notice && <div className="post-editor-notice" role="status">{notice}</div>}
         {staffMode && staffReviewNote && <section className="post-editor-notice"><strong>Administrator feedback</strong><p>{staffReviewNote}</p></section>}
         <ContentAuditEditorPanel key={kind.api} category={kind.api} document={payload} revision={currentSnapshot} postId={staffMode?staffEditor?.targetId:renderedPostId} onCorrect={focusAuditSection}/>
-        <form className="post-editor-form" onSubmit={submit}>
-          <fieldset disabled={staffMode && (saving || autosaveBusy)} className="post-editor-shared-fields">
+        <form className="post-editor-form" onSubmit={event => { if (imageUploading) event.preventDefault(); else void submit(event); }}>
+          <fieldset disabled={imageUploading || (staffMode && (saving || autosaveBusy))} className="post-editor-shared-fields">
           <section>
             <div className="post-editor-section-title-row">
               <h2>Post Information</h2>
@@ -2828,14 +2830,9 @@ export default function PostEditor({
             </div>
 
             <div className="post-editor-grid post-editor-single-column">
-              <Input
-                type="url"
-                label="Featured Image URL"
-                value={form.featured_image_url}
-                onChange={(event) => update("featured_image_url", event.target.value)}
-                fullWidth
-                size="sm"
-              />
+              <ArticleImageUpload key={kind.api} category={kind.api} label="Featured Image (Optional)"
+                value={form.featured_image_url} onChange={value => update("featured_image_url", value)}
+                onBusy={setImageUploading} />
             </div>
           </section>
           <section id="audit-field-details" tabIndex={-1}>
@@ -3777,7 +3774,7 @@ export default function PostEditor({
             {kind.api === "exams" && <ExamStructuredFields details={details} language={form.default_language as ContentLanguage} update={updateDetail} />}
             {workflowTextFields(kind.api).map(([field, label, long]) => <ExamTranslatedField key={`${kind.api}-${field}`} field={field} label={label} row={details} language={form.default_language as ContentLanguage} onChange={updateDetail} long={long} legacyEnglish />)}
           </section>
-          {kind.api === "guides" && <GuideSectionEditor sections={Array.isArray(details.sections) ? details.sections as GuideSection[] : []} language={form.default_language as ContentLanguage} onChange={sections => updateDetail("sections", sections)} />}
+          {kind.api === "guides" && <GuideSectionEditor sections={Array.isArray(details.sections) ? details.sections as GuideSection[] : []} language={form.default_language as ContentLanguage} onChange={sections => updateDetail("sections", sections)} onImageBusy={setImageUploading} />}
           {!isTools && (
           <section id="audit-field-dates" tabIndex={-1} className="post-editor-important-dates">
             <div className="post-editor-section-heading">
@@ -4364,7 +4361,7 @@ export default function PostEditor({
             <PostEditorSeoAnalysis seo={seo}/>
           </section>
           </fieldset>
-          <div className="post-editor-actions post-editor-actions-draft">
+          <fieldset disabled={imageUploading} className="post-editor-actions post-editor-actions-draft" style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
             <div className="post-editor-transfer-actions">
               {staffEditor?.canImport && <ImportPostButton key={"staff-import-"+(staffDraftId??kind.api)} staff staffDraft={staffDraftId&&staffRevision!==undefined?{id:staffDraftId,revision:staffRevision,category:kind.api}:undefined} initialCategory={kind.api} singleCreate allowedCategories={staffEditor.categories} disabled={saving||autosaveBusy||hasUnsavedChanges||Boolean(staffEditor.targetId&&!staffDraftId)} />}
               {!staffMode && <ImportPostButton key={renderedPostId || kind.api} target={renderedPostId ? { id: renderedPostId, category: kind.api } : undefined} initialCategory={kind.api} singleCreate={!renderedPostId} disabled={Boolean((editing && !renderedPostId) || hasUnsavedChanges || autosaveBusy || autosaveState === "saving" || saving)} />}
@@ -4377,7 +4374,7 @@ export default function PostEditor({
               <button type="submit" disabled={saving || autosaveBusy || autosaveState === "saving" || !activeCategory || (staffMode ? !currentTitle || !form.slug : (!renderedPostId && !hasPendingActionChanges))}>{saving ? "Saving..." : "Save & Exit"}</button>
               {staffMode ? staffEditor?.canSubmit && <button type="button" className="post-editor-publish-button post-editor-submit-review" disabled={saving||autosaveBusy||!currentTitle||!form.slug} onClick={()=>void submitStaffReview()}>Submit for review</button> : <button type="button" className="post-editor-publish-button" disabled={saving || autosaveBusy || autosaveState === "saving" || !canPublish} onClick={() => void changePostStatus("published")}>Publish</button>}
             </div>
-          </div>
+          </fieldset>
         </form>
       </div>
     </main>

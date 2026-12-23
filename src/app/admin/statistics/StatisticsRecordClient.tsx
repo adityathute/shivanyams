@@ -1,5 +1,6 @@
 "use client";
 
+import { statisticsLabel } from "../../../lib/statistics-labels";
 import { StatisticsDetailDialog, type DetailField, type DetailSection } from "../../../components/admin/StatisticsDetailDialog";
 import { ResponsiveNumber } from "../../../components/admin/ResponsiveNumber";
 import { useEffect, useState, type FormEvent } from "react";
@@ -18,7 +19,7 @@ function cell(row: StatisticsRow, column: Column): string {
   if (column.format === "date" && isTimestamp(value)) return new Date(value).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" });
   if (typeof value === "boolean") return value ? "Yes" : "No";
   if (typeof value === "number") return value.toLocaleString("en-IN");
-  if (typeof value === "string") return value;
+  if (typeof value === "string") return statisticsLabel(value, ({Language:"language",Device:"device",Category:"category",Type:"visitor_type","View type":"view_type",Status:"status",Country:"country"} as Record<string,string>)[column.label] ?? "raw");
   if (Array.isArray(value)) return value.filter(item => typeof item === "string").join(", ") || "—";
   return "—";
 }

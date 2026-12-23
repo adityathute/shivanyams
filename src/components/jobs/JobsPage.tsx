@@ -218,7 +218,13 @@ export function JobsPage() {
               ) : !isLoading && !hasLoadError ? (
                 <PortalEmptyState
                   title={
-                    filter === "current-recruitment"
+                    filter === "current-recruitment" && data.jobsComplete === false
+                      ? {
+                          en: "No current recruitment in the available listings. Checking remaining jobs.",
+                          mr: "उपलब्ध यादीत चालू भरती नाही. उर्वरित नोकऱ्या तपासत आहोत.",
+                          hi: "उपलब्ध सूची में वर्तमान भर्ती नहीं है। शेष नौकरियां जांची जा रही हैं।",
+                        }[language]
+                      : filter === "current-recruitment"
                       ? {
                           en: "No current recruitment available.",
                           mr: "सध्या कोणतीही भरती सुरू नाही.",

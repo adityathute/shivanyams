@@ -1,5 +1,6 @@
 "use client";
 
+import { ResponsiveNumber } from "../../../components/admin/ResponsiveNumber";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -139,8 +140,8 @@ function RecordTable({ metric, period, initialCutoff, visitorScope, nested }: {
   const activeFilterCount = Object.keys(request.filters).filter(key=>key!=="sort" && request.filters[key]).length;
   return <div className="statistics-stack">
     <div className="statistics-record-summary">
-      <div><small>Matching records</small><strong>{total == null ? result && !loading ? "N/A" : "—" : total.toLocaleString("en-IN")}</strong></div>
-      <div><small>Total in this scope</small><strong>{!loading && (detail?.scope_total ?? accounts?.scope_total) != null ? (detail?.scope_total ?? accounts?.scope_total)?.toLocaleString("en-IN") : "—"}</strong></div>
+      <div><small>Matching records</small><strong>{total == null ? result && !loading ? "N/A" : "—" : <ResponsiveNumber value={total}/>}</strong></div>
+      <div><small>Total in this scope</small><strong>{!loading && (detail?.scope_total ?? accounts?.scope_total) != null ? <ResponsiveNumber value={detail?.scope_total ?? accounts?.scope_total}/> : "—"}</strong></div>
       <p>{(auth && !registrations) || detail?.snapshot ? "Current snapshot · all time" : (visitorScope === "active" ? "Last 5 minutes at the cutoff" : periodLabel(period) + (visitorScope === "anonymous" ? " · anonymous visitors" : "")) + " · " + ((detail?.end ?? accounts?.end) ? "cutoff " + new Date((detail?.end ?? accounts?.end)!).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" }) + " IST" : "selected event window")}</p>
       <button type="button" className="admin-refresh-button statistics-refresh" aria-label="Refresh records" title="Refresh records" disabled={loading} onClick={refresh}><RefreshIcon size={16} /></button>
     </div>

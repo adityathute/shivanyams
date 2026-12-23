@@ -40,7 +40,7 @@ import {
   getRouteAttribution,
   trackOutboundClick,
 } from "../../../lib/authenticated-fetch";
-import { publicRouteLocale, publicNavigationHref } from "../../../lib/public-locale";
+import { publicRouteLocale, publicNavigationHref, publicAnalyticsLanguage } from "../../../lib/public-locale";
 import { browserLanguage, detectVisitorLanguage, getRegistrationLanguage, isPortalLanguage, persistLanguage, readSavedLanguage } from "../../../lib/visitor-language";
 import { PortalAuthProvider } from "../context/PortalAuthContext";
 import {
@@ -301,7 +301,7 @@ function PortalShell({ children }: { children: ReactNode }) {
         visitor_id: visitorId,
         path: pathname,
         ...getRouteAttribution(),
-        language: document.documentElement.lang || "en",
+        language: publicAnalyticsLanguage(pathname, document.documentElement.lang || "en", process.env.NEXT_PUBLIC_PORTAL_LOCALIZED_ROUTES === "1"),
         device,
       }),
     })

@@ -23,8 +23,8 @@ export function getYouTubeThumbnail(url?: string | null): string | null {
   } catch { return null; }
 }
 
-/** Only canonical, standard JPEG thumbnails can use the same-origin optimizer. */
-export function getOptimizableYouTubeThumbnail(value: string): string | null {
+/** Normalize only standard YouTube thumbnail URLs to the direct image CDN. */
+export function getCanonicalYouTubeThumbnail(value: string): string | null {
   try {
     const url = new URL(value);
     if (url.protocol !== "https:" || url.port || url.username || url.password || url.search || url.hash
@@ -34,6 +34,13 @@ export function getOptimizableYouTubeThumbnail(value: string): string | null {
   } catch {
     return null;
   }
+}
+
+/** Preserve explicit custom thumbnails; never route external URLs through the
+ * Next image optimizer. The provider CDN serves its own standard JPEGs. */
+export function getVideoCardThumbnail(thumbnail?: string | null, url?: string | null, embed?: string | null): string | null {
+  const source = validVideoUrl(thumbnail) || getYouTubeThumbnail(url) || getYouTubeThumbnail(embed);
+  return source ? getCanonicalYouTubeThumbnail(source) || source : null;
 }
 
 export function getVideoThumbnail(post: VideoSource): string {

@@ -12,9 +12,9 @@
 "use client";
 
 import Link from "next/link";
-import { getImageProps } from "next/image";
+import { preconnect } from "react-dom";
 import { useLayoutEffect, useRef, useState } from "react";
-import { getOptimizableYouTubeThumbnail, getYouTubeThumbnail, validVideoUrl } from "../../lib/video-availability";
+import { getCanonicalYouTubeThumbnail, getVideoCardThumbnail, validVideoUrl } from "../../lib/video-availability";
 import type { Language } from "shivanya-i18n";
 import { Badge, Card, Image, VideoIcon } from "shivanya-ui";
 import { CategoryBadge, getLocalizedCategoryLabel } from "../portal/category/CategoryGrid";
@@ -165,19 +165,13 @@ function VideoCardKeywords({ tags }: { tags: string[] }) {
 export function VideoCard({ video, item, language, showKeywords = false, priority = false }: VideoCardProps) {
   const availableLanguages = getVideoLanguageLabels(video.language || "");
   const title = getLocalizedPostTitle(video, language);
-  const thumbnail = validVideoUrl(video.thumbnail) || getYouTubeThumbnail(video.url) || getYouTubeThumbnail(video.embed_url);
-  // Only the first library card uses the cached, same-origin optimized image.
-  // Keep custom thumbnail URLs and lower-priority cards on their original path.
-  const [failedOptimization, setFailedOptimization] = useState<string | null>(null);
-  const optimizedSource = priority && thumbnail ? getOptimizableYouTubeThumbnail(thumbnail) : null;
-  const optimized = optimizedSource && failedOptimization !== optimizedSource
-    ? getImageProps({
-        // The provider JPEG is only 480px wide. Use one bounded optimizer
-        // variant (640px with the default Next image widths) for all devices,
-        // rather than cold-cache copies of the same original thumbnail.
-        src: optimizedSource, alt: "", width: 320, height: 180,
-      }).props
-    : null;
+  const thumbnail = getVideoCardThumbnail(video.thumbnail, video.url, video.embed_url);
+  const [failedThumbnail, setFailedThumbnail] = useState<string | null>(null);
+  // The primary image is discoverable in SSR HTML. Connect directly to the
+  // provider CDN, avoiding unreliable remote optimizer requests and VPS work.
+  if (priority && thumbnail && getCanonicalYouTubeThumbnail(thumbnail)) {
+    preconnect("https://i.ytimg.com");
+  }
   const provider = getVideoProvider(video.url, video.embed_url);
   const slug = video.slug || createVideoPostSlug(video.title_en || video.title);
   const categoryLabel = item
@@ -207,11 +201,11 @@ export function VideoCard({ video, item, language, showKeywords = false, priorit
         hoverable
         media={
           <div className="video-library-card-thumbnail">
-            {thumbnail ? (
+            {thumbnail && failedThumbnail !== thumbnail ? (
               <Image
                 className="video-library-card-image"
-                src={optimized?.src ?? thumbnail}
-                onError={optimized && optimizedSource ? () => setFailedOptimization(optimizedSource) : undefined}
+                src={thumbnail}
+                onError={() => setFailedThumbnail(thumbnail)}
                 alt=""
                 role="presentation"
                 aria-hidden="true"

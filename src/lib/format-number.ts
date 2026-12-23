@@ -30,3 +30,10 @@ export function formatCompactNumber(value: number | null | undefined): string {
 export function formatAdminCompactNumber(value: number | null | undefined): string {
   return formatCompactValue(Number(value) || 0);
 }
+
+const adminFullNumberFormat = new Intl.NumberFormat("en-IN", { maximumFractionDigits: 2 });
+/** Exact Indian-grouped display for management counters and text. */
+export function formatAdminFullNumber(value: number | null | undefined): string {
+  const numeric = Number(value);
+  return adminFullNumberFormat.format(Number.isFinite(numeric) ? numeric : 0);
+}

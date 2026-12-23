@@ -139,7 +139,7 @@ function RecordTable({ metric, period, initialCutoff, visitorScope, nested }: {
     setDraft(filters);
     changeRequest({offset:0,page:1,filters});
   };
-  const filterControls = RECORD_FILTERS[metric].filter(filter => !(filter.key === "visitor_type" && visitorScope === "anonymous"));
+  const filterControls = RECORD_FILTERS[metric].filter(filter => !(filter.key === "visitor_type" && visitorScope === "anonymous") && !Object.hasOwn(nested,filter.key));
   const setValue = (key: string,value: string) => setDraft(current=>({...current,[key]:value}));
   const activeFilterCount = Object.keys(request.filters).filter(key=>key!=="sort" && request.filters[key]).length;
   return <div className="statistics-stack">
@@ -149,7 +149,7 @@ function RecordTable({ metric, period, initialCutoff, visitorScope, nested }: {
       <p>{(auth && !registrations) || detail?.snapshot ? "Current snapshot · all time" : (visitorScope === "active" ? "Last 5 minutes at the cutoff" : periodLabel(period) + (visitorScope === "anonymous" ? " · anonymous visitors" : "")) + " · " + ((detail?.end ?? accounts?.end) ? "cutoff " + new Date((detail?.end ?? accounts?.end)!).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" }) + " IST" : "selected event window")}</p>
       <button type="button" className="admin-refresh-button statistics-refresh" aria-label="Refresh records" title="Refresh records" disabled={loading} onClick={refresh}><RefreshIcon size={16} /></button>
     </div>
-    {Object.keys(nested).length > 0 && <div className="statistics-nested-scope"><span>Nested scope: {Object.entries(nested).map(([key,value])=>key.replaceAll("_"," ")+": "+value).join(" · ")}</span><Link href={recordHref(metric,period,request.asOf ?? detail?.end,visitorScope)}>Clear nested scope</Link></div>}
+    {Object.keys(nested).length > 0 && <div className="statistics-nested-scope"><span>Selected scope: {Object.entries(nested).map(([key,value])=>key.replaceAll("_"," ")+": "+statisticsLabel(value,key)).join(" · ")}</span><Link href={recordHref(metric,period,request.asOf ?? detail?.end,visitorScope)}>Clear nested scope</Link></div>}
     {<form className="statistics-record-filters" onSubmit={apply}>
       <label className="statistics-search-field"><span>Search records</span><input type="search" maxLength={200} value={draft.q ?? ""} onChange={event=>setValue("q",event.target.value)} placeholder={VISITOR_METRICS.has(metric)?"Name, email, identity or path":metric==="tags"&&!nested.tag?"Search tags":"Search record text or account"} /></label>
       {filterControls.map(filter=>filter.options ? <Select key={filter.key} size="sm" label={filter.label} value={draft[filter.key]??""} options={[{value:"",label:"All"},...filter.options]} onChange={event=>setValue(filter.key,event.target.value)} /> : <label key={filter.key}><span>{filter.label}</span><input type="text" maxLength={100} value={draft[filter.key]??""} onChange={event=>setValue(filter.key,event.target.value)} placeholder="All channels"/></label>)}

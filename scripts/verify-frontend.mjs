@@ -14,7 +14,13 @@ const root = fileURLToPath(new URL("../", import.meta.url));
 process.chdir(root);
 const tracked = execFileSync("git", ["ls-files", "-z"], { encoding: "utf8" }).split("\0").filter(Boolean);
 const sources = tracked.filter(path => /^src\//.test(path) && /\.[cm]?[jt]sx?$/.test(path) && !/\.test\.[cm]?[jt]sx?$/.test(path));
-const tests = tracked.filter(path => /^src\//.test(path) && /\.test\.[cm]?[jt]sx?$/.test(path));
+const allTests = tracked.filter(path => /^src\//.test(path) && /\.test\.[cm]?[jt]sx?$/.test(path));
+const requested = process.argv.slice(2);
+const targeted = requested.length > 0;
+const tests = targeted ? [...new Set(requested.map(path => path.replaceAll("\\", "/").replace(/^\.\//, "")))] : allTests;
+if (targeted && tests.some(path => !allTests.includes(path))) {
+  throw new Error("Pass exact tracked frontend test paths, e.g. src/lib/portal-refresh.test.ts");
+}
 const run = (args, label) => {
   console.log("\n=== " + label + " ===");
   const result = spawnSync(process.execPath, args, { cwd: root, stdio: "inherit" });
@@ -27,6 +33,7 @@ const parsed = ts.parseJsonConfigFileContent(config.config, ts.sys, root);
 if (parsed.errors.length) throw new Error(ts.formatDiagnosticsWithColorAndContext(parsed.errors, {
   getCanonicalFileName: name => name, getCurrentDirectory: () => root, getNewLine: () => "\n",
 }));
+if (!targeted) {
 const options = { ...parsed.options, noUnusedLocals: true, noUnusedParameters: true, incremental: false, noEmit: true };
 const files = parsed.fileNames.filter(file => !file.replaceAll("\\", "/").startsWith(root.replaceAll("\\", "/").replace(/\/$/, "") + "/.next/"));
 console.log("=== Strict TypeScript source audit ===");
@@ -84,6 +91,7 @@ console.log("Tracked frontend test files: " + tests.length);
 if (!tests.length) throw new Error("No frontend tests found");
 
 run([join(root, "node_modules/eslint/bin/eslint.js"), "--max-warnings=0"], "ESLint");
+}
 const temporary = mkdtempSync(join(root, ".frontend-regression-"));
 try {
   const testPaths = [];
@@ -110,10 +118,15 @@ try {
     testPaths.push(output);
   }
   writeFileSync(join(temporary, "package.json"), '{"type":"commonjs"}\n');
-  run(["--test", ...testPaths], "All tracked frontend regression tests");
+  run(["--test", ...testPaths], targeted ? "Selected frontend regression tests" : "All tracked frontend regression tests");
 } finally {
   rmSync(temporary, { recursive: true, force: true });
 }
+if (!targeted) {
 run([join(root, "scripts/prepare-pdf-assets.mjs")], "Prepare PDF assets");
 run([join(root, "node_modules/next/dist/bin/next"), "build"], "Next.js production build");
 console.log("\nFrontend automated regression passed. Browser, API and production runtime checks are separate.");
+
+} else {
+  console.log("Targeted regression passed; full source audit, ESLint and production build were not run.");
+}

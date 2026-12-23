@@ -20,6 +20,7 @@ from .achievements import (
     AchievementSettings,
 )
 from .activity_tracking import TrackPortalActivity
+from .article_images import ArticleImageFile, ArticleImageUpload
 from .analytics_explorer import AdminAnalyticsExplorer, StaffAnalyticsExplorer
 from .admin_content_audit import (AdminContentAudit, ContentAuditScores, ContentDocumentAudit, ContentItemAudit, PublishedContentAuditDetail, StaffContentAudit)
 from .admin_notification_counts import AdminNotificationCounts, StaffNotificationCounts
@@ -154,6 +155,8 @@ urlpatterns = [
     path("search/history/", SearchHistoryView.as_view(), name="search-history"),
     # Categories
     path("categories/", Categories.as_view(), name="categories"),
+    path("editor/article-images/<str:kind>/", ArticleImageUpload.as_view(), name="article-image-upload"),
+    path("article-images/<str:name>", ArticleImageFile.as_view(), name="article-image-file"),
     path("newsletter/subscribe/", NewsletterSubscribe.as_view(), name="newsletter-subscribe"),
     path("contact-messages/", PublicContactMessage.as_view(), name="contact-messages"),
     path("admin/contact-messages/", AdminContactMessages.as_view(), name="admin-contact-messages"),

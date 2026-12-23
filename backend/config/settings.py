@@ -96,6 +96,8 @@ EMAIL_HOST_PASSWORD = config("EMAIL_HOST_PASSWORD", default="")
 DEFAULT_FROM_EMAIL = config("DEFAULT_FROM_EMAIL", default=EMAIL_HOST_USER)
 STATIC_URL = "/static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
+# Outside the source tree; mount a persistent writable volume in production.
+PORTAL_ARTICLE_IMAGE_DIR = config("PORTAL_ARTICLE_IMAGE_DIR", default=str(Path.home() / ".local" / "share" / "shivanyams" / "article-images"))
 CORS_ALLOWED_ORIGINS = config("CORS_ALLOWED_ORIGINS", default="", cast=Csv())
 CORS_ALLOW_CREDENTIALS = True
 # Preserve optimistic revision checks and staff import validation across allowed origins.

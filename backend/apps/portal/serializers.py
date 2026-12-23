@@ -854,7 +854,13 @@ class GuideSectionItemSerializer(GuideSectionTextSerializer):
 
     def validate_image_url(self, value):
         if value and not value.lower().startswith("https://"):
-            raise serializers.ValidationError("Use an HTTPS image URL.")
+            # Local uploaded images can be previewed on the development API.
+            from urllib.parse import urlsplit
+            parsed = urlsplit(value)
+            if not (parsed.scheme == "http" and parsed.hostname in {"localhost", "127.0.0.1", "::1"}
+                    and not parsed.username and not parsed.password
+                    and parsed.path.startswith("/api/v1/portal/article-images/")):
+                raise serializers.ValidationError("Use an HTTPS image URL.")
         return value
 
 

@@ -390,7 +390,7 @@ export function HomePage() {
               <section className="panelin important-panel">
                 <div className="section-heading">
                   <h2>{t("usefulLinks")}</h2>
-                  <Link className="updates-view-all" href="/useful-links">{getPortalText("viewAll", selectedLanguage)}<ArrowRightIcon size={15} /></Link>
+                  <Link className="updates-view-all" href="/useful-links" prefetch={false}>{getPortalText("viewAll", selectedLanguage)}<ArrowRightIcon size={15} /></Link>
                 </div>
 
                 {links.slice(0, HOMEPAGE_USEFUL_LINKS_DISPLAY_LIMIT).map((link) => (
@@ -414,7 +414,7 @@ export function HomePage() {
               <section className={`panelin post-sidebar-category post-sidebar-category-${section.slug}`} key={section.slug}>
                 <div className="post-sidebar-category-heading">
                   <CategoryBadge category={section.slug} label={section.title} />
-                  <Link className="post-sidebar-category-count" href={`/${section.slug}`}>
+                  <Link className="post-sidebar-category-count" href={`/${section.slug}`} prefetch={false}>
                     {section.slug === "tools" ? getSidebarToolCountLabel(section.totalPosts, selectedLanguage) : `${section.totalPosts} ${selectedLanguage === "mr" ? "जागा" : selectedLanguage === "hi" ? "पोस्ट" : "Posts"}`}
                   </Link>
                 </div>

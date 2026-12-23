@@ -109,3 +109,27 @@ class AnalyticsAccuracyTests(TestCase):
         self.assertEqual(scope.counts(identity_keys=keys), scope.counts())
         self.assertEqual(traffic_totals(identities, upper=cutoff, identity_keys=keys),
                          traffic_totals(identities, upper=cutoff))
+
+
+    def test_request_local_identity_hashes_preserve_results(self):
+        identities = VisitorAnalytics()
+        other = VisitorAnalytics()
+        for raw in ("browser-a", "browser-b", "other"):
+            self.assertEqual(identities._browser_key(raw), browser_key(raw))
+        for auth in ("member", "another"):
+            self.assertEqual(identities._account_key(auth), account_key(auth))
+        before = identities._browser_key.cache_info().hits
+        identities._browser_key("browser-a")
+        self.assertEqual(identities._browser_key.cache_info().hits, before + 1)
+        self.assertIsNot(identities._browser_key, other._browser_key)
+        self.assertEqual(identities._browser_key.cache_info().maxsize, 8192)
+        self.assertEqual(identities._account_key.cache_info().maxsize, 8192)
+
+    def test_visitor_metadata_projection_preserves_rows(self):
+        identities = VisitorAnalytics()
+        for post in (False, True):
+            rows = identities.rows(post=post)
+            self.assertEqual(len(rows), identities.count(post=post))
+            for row in rows:
+                for field in ("ip_address", "device", "language", "browser", "full_name"):
+                    self.assertIn(field, row)

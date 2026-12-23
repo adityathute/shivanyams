@@ -5,6 +5,7 @@ import { DownloadIcon, Select } from "shivanya-ui";
 import { adminFetch } from "../../app/admin/admin-utils";
 import { API_URL } from "../portal/category/CategoryGrid";
 import { ModalCloseButton } from "./ModalCloseButton";
+import { postExportFilename } from "../../lib/post-export-filename";
 import "./export-manager.css";
 
 const categories = [["jobs","Jobs"],["schemes","Schemes"],["exams","Examination"],["admit-cards","Admit Cards"],["results","Results"],["guides","Guides"],["videos","Videos"],["tools","Tools"]];
@@ -13,7 +14,7 @@ type Plan = {token:string;total:number;parts:number;part_size:number};
 type DocumentBatch = {part:number;documents:{name:string;document:object}[];adsense_policy?:object};
 type WorkerReply = {type:"progress"|"batch-done";count:number}|{type:"ready";blob:Blob}|{type:"error";message:string};
 type Stage = "idle"|"planning"|"json"|"zip"|"ready";
-type Ready = {blob:Blob;filename:string};
+type Ready = {blob:Blob;filename:string; naming:Parameters<typeof postExportFilename>[0]};
 
 export type ExportManagerHandle = {open:()=>void};
 
@@ -101,12 +102,19 @@ export function ExportManagerButton({staff=false,allowedCategories,canExportOthe
       if(active.signal.aborted)return;
       if(!plan.token||!Number.isInteger(plan.total)||plan.total<1||plan.total>10000||plan.part_size!==BATCH_SIZE||plan.parts!==Math.ceil(plan.total/BATCH_SIZE))throw new Error("Invalid export plan.");
       setTotal(plan.total);setStage("json");
+      const exportedCategories = new Set<string>();
+      let singleSlug = "";
       for(let part=1;part<=plan.parts;part++){
         const batchResponse=await request({action:"documents",token:plan.token,part},active.signal);
         const batch=await batchResponse.json() as DocumentBatch;
         if(active.signal.aborted)return;
         const expected=Math.min(BATCH_SIZE,plan.total-(part-1)*BATCH_SIZE);
         if(batch.part!==part||!Array.isArray(batch.documents)||batch.documents.length!==expected)throw new Error("Incomplete export batch.");
+        for (const entry of batch.documents) {
+          const document = entry.document as {category?: string; post?: {slug?: string}};
+          if (typeof document.category === "string") exportedCategories.add(document.category);
+          if (plan.total === 1) singleSlug = document.post?.slug || "";
+        }
         if(!worker){worker=new Worker("/post-export/worker.mjs",{type:"module"});workerRef.current=worker;}
         const reply=await workerRequest(worker,{type:"batch",documents:batch.documents,adsense_policy:batch.adsense_policy},"batch-done",active.signal,count=>{
           if(!active.signal.aborted)setProcessed(count);
@@ -119,7 +127,8 @@ export function ExportManagerButton({staff=false,allowedCategories,canExportOthe
       const result=await workerRequest(worker,{type:"finish",total:plan.total},"ready",active.signal,()=>{});
       if(active.signal.aborted)return;
       if(result.type!=="ready"||!(result.blob instanceof Blob)||!result.blob.size)throw new Error("Invalid prepared ZIP.");
-      setReady({blob:result.blob,filename:"shivanyams-"+category+"-"+scope+"-"+status+"-"+new Date().toISOString().slice(0,10)+".zip"});
+      const naming = {categories:[...exportedCategories], count:plan.total, slug:singleSlug, scope, status:staff&&scope==="accessible"?"published":status, extension:"zip" as const};
+      setReady({blob:result.blob,filename:postExportFilename(naming),naming});
       setStage("ready");
     }catch(err){
       if(!active.signal.aborted){setStage("idle");setTotal(0);setProcessed(0);setReady(null);setError(err instanceof Error?err.message:"Export failed.");}
@@ -133,7 +142,9 @@ export function ExportManagerButton({staff=false,allowedCategories,canExportOthe
     if(!ready||busy)return;
     const url=URL.createObjectURL(ready.blob);
     downloadUrls.current.add(url);
-    const anchor=document.createElement("a");anchor.href=url;anchor.download=ready.filename;
+    const filename = sent ? postExportFilename(ready.naming) : ready.filename;
+    const anchor=document.createElement("a");anchor.href=url;anchor.download=filename;
+    if (sent) setReady({...ready,filename});
     document.body.appendChild(anchor);anchor.click();anchor.remove();
     window.setTimeout(()=>{URL.revokeObjectURL(url);downloadUrls.current.delete(url);},30000);
     setSent(true);

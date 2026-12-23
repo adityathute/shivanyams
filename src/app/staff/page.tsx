@@ -1,5 +1,7 @@
 "use client";
 
+import { postExportFilename } from "../../lib/post-export-filename";
+
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -151,7 +153,7 @@ function Workspace({ accountId }: { accountId: string }) {
       const payload = await response.json();
       const documents = payload.documents as unknown[];
       const url = URL.createObjectURL(new Blob([JSON.stringify(documents.length === 1 ? documents[0] : documents,null,2)],{type:"application/json"}));
-      const anchor = document.createElement("a"); anchor.href = url; anchor.download = row.slug + ".json"; anchor.click(); window.setTimeout(() => URL.revokeObjectURL(url),1000);
+      const anchor = document.createElement("a"); anchor.href = url; anchor.download = postExportFilename({categories:[row.category__slug],count:1,slug:row.slug,scope:row.row_kind==="submission"?"submission":"staff",extension:"json"}); anchor.click(); window.setTimeout(() => URL.revokeObjectURL(url),1000);
     } catch (error) { setExportError(error instanceof Error ? error.message : "Export failed."); }
     finally { setExporting(false); }
   }
@@ -172,7 +174,7 @@ function Workspace({ accountId }: { accountId: string }) {
       const response = await adminFetch(API_URL + "/staff/submissions/" + row.id + "/export/", {cache:"no-store"});
       if (!response.ok) throw new Error("Unable to export this submission.");
       const url = URL.createObjectURL(new Blob([JSON.stringify(await response.json(),null,2)],{type:"application/json"}));
-      const anchor = document.createElement("a"); anchor.href = url; anchor.download = row.slug + ".json"; anchor.click(); window.setTimeout(() => URL.revokeObjectURL(url),1000);
+      const anchor = document.createElement("a"); anchor.href = url; anchor.download = postExportFilename({categories:[row.category__slug],count:1,slug:row.slug,scope:row.row_kind==="submission"?"submission":"staff",extension:"json"}); anchor.click(); window.setTimeout(() => URL.revokeObjectURL(url),1000);
     } catch (error) { setExportError(error instanceof Error ? error.message : "Export failed."); }
     finally { setExporting(false); }
   }

@@ -1,5 +1,7 @@
 "use client";
 
+import { postExportFilename } from "../../lib/post-export-filename";
+
 import { ModalCloseButton } from "./ModalCloseButton";
 import { useEffect, useRef, useState } from "react";
 import { formatAuthorName } from "../../lib/format-author-name";
@@ -173,7 +175,7 @@ function Workspace({ admin }: { admin: boolean }) {
       const document = await request<unknown>(endpoint + selected.id + "/export/");
       const url = URL.createObjectURL(new Blob([JSON.stringify(document, null, 2)], { type: "application/json" }));
       const anchor = window.document.createElement("a");
-      anchor.href = url; anchor.download = selected.slug + ".json"; anchor.click();
+      anchor.href = url; anchor.download = postExportFilename({categories:[selected.category],count:1,slug:selected.slug,scope:"submission",extension:"json"}); anchor.click();
       window.setTimeout(() => URL.revokeObjectURL(url), 1000);
     } catch (failure) { setFormError(message(failure)); }
     finally { lock.current = false; setBusy(false); }

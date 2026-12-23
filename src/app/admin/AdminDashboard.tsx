@@ -17,6 +17,7 @@
 import { ModalCloseButton } from "../../components/admin/ModalCloseButton";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { postExportFilename } from "../../lib/post-export-filename";
 import { runBulkPostAction, selectBulkPostRows, type BulkPostAction, type BulkPostRow } from "../../lib/admin-bulk-post-actions";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -1639,7 +1640,7 @@ export default function AdminDashboard({ statisticsMode = false }: { statisticsM
       const safe = typeof value === "string" && /^[\\s]*[=+@-]/.test(raw) ? "'" + raw : raw;
       return '"' + safe.replaceAll('"', '""') + '"';
     }).join(",")).join("\r\n");
-    saveExport(new Blob(["\uFEFF", csv], { type: "text/csv;charset=utf-8;" }), "shivanyams-posts.csv");
+    saveExport(new Blob(["\uFEFF", csv], { type: "text/csv;charset=utf-8;" }), postExportFilename({categories:selected.map(post=>post.category.slug),count:selected.length,slug:selected.length===1?selected[0].slug:undefined,scope:"selected",extension:"csv"}));
   }
 
   async function exportJson(rows: AdminPost[]) {
@@ -1656,9 +1657,7 @@ export default function AdminDashboard({ statisticsMode = false }: { statisticsM
         const body = await response.json().catch(() => ({}));
         throw new Error(body.detail || `Export failed (${response.status}).`);
       }
-      const filename = rows.length === 1
-        ? `shivanyams-${rows[0].category.slug}-${rows[0].slug}.json`
-        : "shivanyams-posts.zip";
+      const filename = postExportFilename({categories:rows.map(post=>post.category.slug),count:rows.length,slug:rows.length===1?rows[0].slug:undefined,scope:"selected",extension:rows.length===1?"json":"zip"});
       saveExport(await response.blob(), filename);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Export failed.");

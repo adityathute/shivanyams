@@ -6,6 +6,8 @@
  */
 "use client";
 
+import { postExportFilename } from "../../lib/post-export-filename";
+
 import { ModalCloseButton } from "./ModalCloseButton";
 
 import { useEffect, useRef, useState } from "react";
@@ -304,7 +306,7 @@ export function ExportPostButton({ category, getSlug, disabled }: { category: st
   const [error, setError] = useState("");
   return <><button type="button" className="admin-secondary-button admin-post-export-trigger" disabled={busy || disabled} onClick={async () => {
     setBusy(true); setError("");
-    try { const slug = getSlug(); if (!slug) throw new Error("Save the post before exporting."); const data = await requestJson("export/" + encodeURIComponent(category) + "/" + encodeURIComponent(slug) + "/"); download("shivanyams-" + category + "-" + slug + ".json", data); }
+    try { const slug = getSlug(); if (!slug) throw new Error("Save the post before exporting."); const data = await requestJson("export/" + encodeURIComponent(category) + "/" + encodeURIComponent(slug) + "/"); download(postExportFilename({categories:[category],count:1,slug,extension:"json"}), data); }
     catch (err) { setError(err instanceof Error ? err.message : "Export failed."); }
     finally { setBusy(false); }
   }}><DownloadIcon size={16} aria-hidden="true" /> <span>{busy ? "Exporting…" : "Export Post"}</span></button>{error && <span role="alert">{error}</span>}</>;

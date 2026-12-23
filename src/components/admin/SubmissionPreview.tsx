@@ -1,5 +1,7 @@
 "use client";
 
+import { postExportFilename } from "../../lib/post-export-filename";
+
 import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
@@ -65,7 +67,7 @@ export function SubmissionPreview({kind,id,admin=false}:{kind:string;id:string;a
       const result=await response.json();
       if(!Array.isArray(result.documents)||result.documents.length!==1)throw new Error("Invalid export response.");
       const url=URL.createObjectURL(new Blob([JSON.stringify(result.documents[0],null,2)],{type:"application/json"}));
-      const anchor=document.createElement("a");anchor.href=url;anchor.download=String(result.documents[0]?.post?.slug||"post-"+id)+".json";anchor.click();
+      const anchor=document.createElement("a");anchor.href=url;anchor.download=postExportFilename({categories:[current.category || ""],count:1,slug:String(result.documents[0]?.post?.slug||"post-"+id),scope:"staff",extension:"json"});anchor.click();
       window.setTimeout(()=>URL.revokeObjectURL(url),1000);
     }catch(error){setActionError(error instanceof Error?error.message:"Export failed.");}
     finally{setBusy(false);}

@@ -1,5 +1,6 @@
 "use client";
 
+import { statisticsLabel } from "../../../lib/statistics-labels";
 import { StatisticsCardGrid } from "./StatisticsCardGrid";
 import { AdminBarChart } from "../../../components/admin/AdminBarChart";
 import type { AdvancedStatistics } from "./statistics-api";
@@ -90,10 +91,11 @@ export function AudienceExtensions({data}:Props) {
     ]}/>
     {!g.available&&<div className="statistics-error" role="status">Local GeoIP city database unavailable. Configure the existing GeoIP database path to enable approximate country and region reports.</div>}
     <div className="statistics-chart-grid">
-      <Chart label="Countries" note="Website events, not unique people" rows={g.countries.map(row=>({id:row.country,label:row.country,value:row.views}))}/>
+      <Chart label="Countries" note="Website events, not unique people" rows={g.countries.map(row=>({id:row.country,label:statisticsLabel(row.country,"country"),value:row.views}))}/>
       <Chart label="States / regions" note="Full geographic names where available" rows={g.regions.slice(0,20).map(row=>({id:row.region,label:row.region,value:row.views}))}/>
     </div>
     <Panel label="All recorded geographic regions" head={["Region","Views"]} rows={g.regions.map(row=>({key:row.region,cells:[row.region,number(row.views)]}))}/>
+    <Panel label="All recorded cities" head={["City / Region / Country","Website views"]} rows={(g.cities??[]).map(row=>({key:row.city,cells:[row.city,number(row.views)]}))}/>
     <Note>{g.definition}</Note>
   </>;
 }

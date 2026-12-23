@@ -74,6 +74,12 @@ function findCatalogue(value, depth = 0) {
         const tag = entry[0];
         if (tag === -1) return entry.slice(1).map(unpack);
         if (tag === -2) return packed.strings[entry[1]];
+        if (tag === -3) return entry[1].replace(/~~|~([0-9a-z]+);/g, (token, id) => {
+          if (token === "~~") return "~";
+          const word = packed.words?.[Number.parseInt(id, 36)];
+          if (word === undefined) throw new Error("Invalid catalogue word reference.");
+          return word;
+        });
         if (!Number.isInteger(tag) || !Array.isArray(packed.shapes[tag])) {
           throw new Error("Unrecognized packed catalogue shape.");
         }

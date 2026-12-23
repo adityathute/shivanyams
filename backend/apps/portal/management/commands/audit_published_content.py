@@ -17,6 +17,7 @@ from apps.portal.duplicate_content import (AUDIT_VERSION, duplicate_evidence, na
                                            substantial_passage, title_signature)
 
 from apps.portal.content_audit_score import content_audit_score
+from apps.portal.editorial_quality import draft_artifact, editorial_priority
 from apps.portal.models import Post
 from apps.portal.post_table_metadata import DETAILS, audit_document, normalize, saved_post_payload
 from apps.portal.public_content import public_post_filter
@@ -34,25 +35,35 @@ FIELDS = ("priority", "audit_score", "post_id", "category", "slug", "title", "pu
           "repeated_passages", "repeated_with", "repeated_examples", "duplicate_metadata",
           "similar_posts", "seo_score", "seo_coverage", "seo_failed_checks", "government_domain_links",
           "link_evidence", "structured_dates", "structured_documents", "tag_count", "current_tags",
-          "tag_issues", "suggested_existing_tags", "issues", "seo_review_checks", "seo_unverified_checks")
+          "tag_issues", "suggested_existing_tags", "issues", "seo_review_checks", "seo_unverified_checks",
+          "editorial_notes", "quality_evidence", "shared_narrative_pct_en", "shared_narrative_pct_mr", "shared_narrative_pct_hi")
 
 
-def passages(value, language, field=""):
-    """Collect language-specific substantive text, including structured sections."""
+def located_passages(value, language, field="", path=""):
+    """Collect substantive text with document-local field locations."""
     if isinstance(value, dict):
+        if value.get("is_active") is False:
+            return
         for key, item in value.items():
-            yield from passages(item, language, key)
+            # Field names only, not arbitrary values or URL parameters.
+            key_path = str(key)[:80]
+            child = f"{path}.{key_path}" if path else key_path
+            yield from located_passages(item, language, key, child)
     elif isinstance(value, list):
-        for item in value:
-            yield from passages(item, language, field)
+        for index, item in enumerate(value, 1):
+            yield from located_passages(item, language, field, f"{path}[{index}]")
     elif isinstance(value, str):
         if field != language and not any(field == base + "_" + language or (language == "en" and field == base) for base in TEXT_FIELDS):
             return
-        for paragraph in re.split(r"\n\s*\n|\n", value):
+        for number, paragraph in enumerate(re.split(r"\n\s*\n|\n", value), 1):
             text = normalize(re.sub(r"<[^>]+>", " ", paragraph))
             if text and not paragraph.strip().lower().startswith(("https://", "http://")):
-                yield text
+                yield text, f"{path} paragraph {number}", draft_artifact(paragraph)
 
+
+def passages(value, language, field=""):
+    for text, _, _ in located_passages(value, language, field, field):
+        yield text
 
 def valid_link(value):
     if not isinstance(value, str):
@@ -69,9 +80,11 @@ def audit_rows(records, catalog=None):
     catalog = catalog if catalog is not None else {}
     rows, occurrences = [], defaultdict(set)
     examples, fingerprints, metadata = {}, [], []
+    narrative_words = defaultdict(Counter)
+    passage_words = {}
     today = timezone.localdate()
     for post_id, category, data in records:
-        issues = []
+        issues, notes, quality_evidence = [], [], []
         detail_key = DETAILS.get(category, ("", ""))[0]
         details = data.get(detail_key) or {}
         row = {"post_id": post_id, "category": category, "slug": data.get("slug", ""),
@@ -80,10 +93,12 @@ def audit_rows(records, catalog=None):
         tags = data.get("meta_keywords") or []
         row.update(tag_audit(category, tags, str(data.get("title_en") or ""), str(data.get("summary_en") or ""), catalog))
         if row["tag_issues"]:
-            issues.append("Review portal tags; see tag_issues")
+            notes.append("Review portal tags; see tag_issues")
         for language in LANGUAGES:
-            for field in ("title", "summary"):
+            for field in ("title", "summary", "meta_title", "meta_description"):
                 raw = data.get(field + "_" + language)
+                if draft_artifact(raw):
+                    issues.append(f"Review possible draft artifact in {field} ({language}); inspect published text")
                 if isinstance(raw, str) and normalize(raw) in PLACEHOLDER_TEXT:
                     issues.append("Placeholder " + field + " (" + language + ")")
             title = normalize(str(data.get("title_" + language) or ""))
@@ -97,13 +112,25 @@ def audit_rows(records, catalog=None):
             for field in ("title", "summary"):
                 if not str(data.get(field + "_" + language) or "").strip():
                     issues.append("Missing " + field + " (" + language + ")")
-            raw_parts = list(passages({"body_" + language: data.get("body_" + language, ""),
-                                       "details": details,
+            locations = defaultdict(list)
+            artifacts = []
+            for text, path, artifact in located_passages({"body_" + language: data.get("body_" + language, ""),
+                                       detail_key or "details": details,
                                        "faqs": data.get("faqs", []),
-                                       "documents": data.get("required_documents", [])}, language))
-            parts = set(raw_parts)
-            if any(count > 1 and substantial_passage(part) for part, count in Counter(raw_parts).items()):
+                                       "required_documents": data.get("required_documents", [])}, language):
+                locations[text].append(path)
+                if artifact:
+                    artifacts.append(path)
+            parts = set(locations)
+            repeats = [(text, paths) for text, paths in locations.items()
+                       if len(paths) > 1 and substantial_passage(text)]
+            if repeats:
                 issues.append("Repeated substantial passage within post (" + language + "); inspect repeated sections")
+                for text, paths in sorted(repeats, key=lambda item: (-len(item[1]), -len(item[0]), item[0]))[:3]:
+                    quality_evidence.append(f"{language}: {', '.join(paths[:3])} — {text[:140]}")
+            if artifacts:
+                issues.append("Review possible draft artifact in narrative (" + language + "); inspect published text")
+                quality_evidence.append(f"{language}: possible draft artifact at {', '.join(artifacts[:3])}")
             exact, shingles = narrative_signature(parts)
             fingerprints.append((post_id, category, language, exact, shingles, title_signature(data.get("title_" + language))))
             if category not in ("tools", "videos") and not parts:
@@ -114,18 +141,24 @@ def audit_rows(records, catalog=None):
             words = sum(len(part.split()) for part in parts)
             row["words_" + language] = words
             if category == "guides" and words < 100:
-                issues.append("Short guide narrative (" + language + "); inspect structured content")
+                notes.append("Short guide narrative (" + language + "); assess usefulness, not a word-count target")
             for part in parts:
                 if substantial_passage(part):
                     key = (language, sha256(part.encode("utf-8")).hexdigest())
                     occurrences[key].add(post_id)
                     examples.setdefault(key, part[:180])
+                    passage_words[key] = len(part.split())
+                    narrative_words[post_id][language] += len(part.split())
         for field in ("summary", "body"):
             for first, second in (("mr", "hi"), ("en", "mr"), ("en", "hi")):
                 left = normalize(str(data.get(field + "_" + first) or ""))
                 right = normalize(str(data.get(field + "_" + second) or ""))
                 if len(left.split()) >= (8 if field == "summary" else 12) and left == right:
                     issues.append("Review identical translations (" + first + "/" + second + ", " + field + "); confirm language accuracy")
+        if category not in ("tools", "videos") and not any(row["words_" + lang] for lang in LANGUAGES):
+            issues.append("Missing substantive narrative in all languages; verify actual published information")
+        if category == "videos" and not any(row["words_" + lang] for lang in LANGUAGES):
+            issues.append("Review video supporting explanation; provide useful context beyond the player")
         if not details:
             issues.append("Missing category-specific details")
         candidates = list(link_candidates(data, details))
@@ -161,22 +194,27 @@ def audit_rows(records, catalog=None):
         row["seo_review_checks"] = " | ".join(item["label"] + ": " + item["detail"] for item in seo["rows"] if item["status"] == "warning")
         row["seo_unverified_checks"] = " | ".join(item["label"] + ": " + item["detail"] for item in seo["rows"] if item["status"] == "not verified")
         if row["seo_failed_checks"]:
-            issues.append("Review failed SEO checks; see SEO findings")
+            notes.append("Review failed SEO checks; see SEO findings")
         if row["seo_review_checks"]:
-            issues.append("Review SEO guidance; see SEO findings")
+            notes.append("Review SEO guidance; see SEO findings")
         if row["invalid_links"]:
             issues.append("Invalid link syntax; verify destination")
             issues.extend("Invalid link syntax at " + field for field, link in candidates if not valid_link(link))
         if category not in ("tools", "videos") and not row["source_links"]:
             issues.append("No valid source/link candidate; verify official evidence")
+        row["editorial_notes"] = notes
+        row["quality_evidence"] = " | ".join(quality_evidence)
         rows.append(row)
     repeated = defaultdict(int)
+    shared_words = defaultdict(Counter)
     related = defaultdict(set)
     evidence = defaultdict(list)
     for key, ids in occurrences.items():
         if len(ids) > 1:
             for post_id in ids:
                 repeated[post_id] += 1
+                if len(ids) >= 3:
+                    shared_words[post_id][key[0]] += passage_words[key]
                 related[post_id].update(ids - {post_id})
                 evidence[post_id].append((key[0], examples[key], len(ids)))
     duplicates = duplicate_keys(metadata)
@@ -190,22 +228,27 @@ def audit_rows(records, catalog=None):
         matches = similar.get(post_id, [])
         row["similar_posts"] = " | ".join(f"{other}: {score:.0%} ({language}; {kind}; {category})" for _, score, other, language, kind, category in matches)
         if row["duplicate_metadata"]:
-            row["issues"].append("Shared title, summary or SEO metadata; review distinct search intent")
+            row["editorial_notes"].append("Shared title, summary or SEO metadata; review distinct search intent")
         kinds = {match[4] for match in matches}
         if "exact narrative" in kinds:
             row["issues"].append("Exact normalized narrative across posts; verify distinct facts and purpose")
         if "near narrative" in kinds:
             row["issues"].append("Similar multilingual narrative across posts; inspect matching posts")
         if "similar topic" in kinds:
-            row["issues"].append("Similar topic titles; review distinct search intent before merging")
+            row["editorial_notes"].append("Similar topic titles; confirm distinct search intent; not a duplicate verdict")
         if repeated[post_id]:
             row["issues"].append("Identical substantial passage across posts; review for generic or justified shared text")
+        for lang in LANGUAGES:
+            denominator = narrative_words[post_id][lang]
+            numerator = shared_words[post_id][lang]
+            row["shared_narrative_pct_" + lang] = round(100 * numerator / denominator) if denominator else 0
+        if any(shared_words[post_id][lang] >= 90 and row["shared_narrative_pct_" + lang] >= 35 for lang in LANGUAGES):
+            row["issues"].append("Review concentrated shared narrative; distinguish reusable official facts from generic template filler")
         issues = row["issues"]
-        row["priority"] = ("High" if row["invalid_links"] or any(
-            issue.startswith(("Missing title", "Missing summary", "Placeholder title", "Placeholder summary", "Placeholder narrative", "Missing category", "No valid source", "Invalid structured date", "Invalid guide section", "Invalid interactive tool", "Duplicate job post", "Job vacancy total")) for issue in issues)
-            else "Review" if issues else "No flags")
+        row["priority"] = editorial_priority(issues)
         row["audit_score"] = content_audit_score(row)
         row["issues"] = " | ".join(issues)
+        row["editorial_notes"] = " | ".join(row["editorial_notes"])
     order = {"High": 0, "Review": 1, "No flags": 2}
     return sorted(rows, key=lambda row: (order[row["priority"]], -row["repeated_passages"], row["category"], row["post_id"]))
 
@@ -315,4 +358,4 @@ class Command(BaseCommand):
         if tags_output:
             self.stdout.write(f"Site-wide tag inventory: {tags_output}")
         self.stdout.write(f"Report: {output}")
-        self.stdout.write("Advisory flags only. Narrative counts are deduplicated estimates; similarity screens EN/MR/HI across categories using bounded lexical samples and title candidates; it is not semantic or plagiarism verification. Government-looking domains are not verified sources. Link syntax is not live verification. SEO score is the existing advisory checklist, not a Google score. No content changed.")
+        self.stdout.write("Advisory flags only. Optional SEO, tags and title similarity do not lower the V6 editorial score. Narrative counts are deduplicated estimates; similarity screens EN/MR/HI across categories using bounded lexical samples and title candidates; it is not semantic or plagiarism verification. Government-looking domains are not verified sources. Link syntax is not live verification. SEO score is the existing advisory checklist, not a Google score. No content changed.")

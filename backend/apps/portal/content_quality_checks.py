@@ -42,6 +42,8 @@ def review_fields(category, details):
     if category == "jobs" and any(isinstance(item, dict) and localized_present(item, "post_name")
                                   for item in details.get("posts") or []):
         groups = tuple(group for group in groups if group != ("department", "designation"))
+    if category == "schemes" and details.get("application_mode") == "not_required":
+        groups = tuple(group for group in groups if group != ("application_process",))
     return ["Review missing " + " / ".join(group) for group in groups
             if not any(localized_present(details, key) for key in group)]
 

@@ -5,7 +5,7 @@ from math import ceil
 
 from .post_table_metadata import normalize
 
-AUDIT_VERSION = 5
+AUDIT_VERSION = 6
 LANGUAGES = ("en", "mr", "hi")
 WORKFLOW = frozenset(("jobs", "exams", "admit-cards", "results"))
 MAX_SHINGLES = 512

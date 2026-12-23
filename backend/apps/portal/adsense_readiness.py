@@ -4,6 +4,7 @@ from collections import Counter
 from django.utils.dateparse import parse_datetime
 
 from .admin_content_audit import saved_report, staff_safe_row
+from .editorial_quality import editorial_severity, MANUAL_EDITORIAL_CHECKS
 from .models import Post
 from .permissions import IsPortalAdmin
 from .public_content import public_post_filter
@@ -80,20 +81,14 @@ def post_readiness(row, freshness):
     for flag in flags:
         if not flag:
             continue
-        text = flag.lower()
-        if text.startswith("review failed seo") or text.startswith("review seo guidance") or "portal tags" in text:
-            continue
-        findings.append({"issue": flag, "priority": "high" if any(
-            word in text for word in ("placeholder", "missing title", "missing summary",
-                                      "no valid source", "expired application", "invalid link",
-                                      "missing category", "missing substantive")
-        ) else "review", "status": "review_required"})
+        priority = editorial_severity(flag)
+        if priority is not None:
+            findings.append({"issue": flag, "priority": priority, "status": "review_required"})
     return {
         "status": "not_checked" if not row else "stale" if freshness == "stale"
                   else "review_required" if findings else "manual_review_required",
         "findings": findings,
-        "manual_checks": ["Original added value", "Factual accuracy", "Copyright and permissions",
-                          "Prohibited or restricted content", "Translation accuracy"],
+        "manual_checks": list(MANUAL_EDITORIAL_CHECKS),
         "limitations": "Advisory saved evidence only; no Google approval prediction.",
     }
 

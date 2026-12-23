@@ -21,7 +21,7 @@ from apps.portal.translation_readiness import translation_notes
 from apps.portal.proofreading_quality import proofreading_notes
 from apps.portal.fact_consistency import consistency_notes
 from apps.portal.keyword_quality import keyword_notes
-from apps.portal.content_value import value_notes
+from apps.portal.content_value import value_notes, practical_value_notes
 from apps.portal.source_quality import source_observations
 from apps.portal.template_quality import template_repeats
 from apps.portal.editorial_quality import draft_artifact, editorial_priority, filler_observations
@@ -239,6 +239,7 @@ def audit_rows(records, catalog=None):
         notes.extend(consistency_notes(data))
         notes.extend(keyword_notes(data))
         notes.extend(value_notes(category, data, details, narrative_by_language))
+        notes.extend(practical_value_notes(category, data, details))
         row["editorial_notes"] = notes
         row["quality_evidence"] = " | ".join(quality_evidence)
         rows.append(row)

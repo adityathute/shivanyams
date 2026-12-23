@@ -1,5 +1,6 @@
 "use client";
 
+import { ResponsiveNumber } from "../../../components/admin/ResponsiveNumber";
 import { StatisticsCardGrid } from "./StatisticsCardGrid";
 import { useState } from "react";
 import { Select } from "shivanya-ui";
@@ -67,7 +68,7 @@ export function NonPublicStatistics({ dashboard }: { dashboard?: StatisticsV2 })
       <StatisticsCardGrid className="admin-stats" label="Excluded traffic summary">
         {cards.map(card => (
           <article key={card.title} className="admin-stat-card admin-stat-content">
-            <span>{card.title}</span><strong>{card.value.toLocaleString("en-IN")}</strong><small>Recorded events in displayed period</small>
+            <span>{card.title}</span><strong><ResponsiveNumber value={card.value}/></strong><small>Recorded events in displayed period</small>
           </article>
         ))}
       </StatisticsCardGrid>
@@ -98,8 +99,8 @@ export function NonPublicStatistics({ dashboard }: { dashboard?: StatisticsV2 })
       <p className="admin-statistics-note">Verified Staff Manage Site navigation only. Not included in public website views or Admin account counts.</p>
       {traffic.staff ? <>
         <StatisticsCardGrid className="admin-stats" label="Staff internal traffic summary">
-          <article className="admin-stat-card admin-stat-content"><span>Staff Views</span><strong>{traffic.staff.total_views.toLocaleString("en-IN")}</strong><small>Recorded workspace navigation</small></article>
-          <article className="admin-stat-card admin-stat-content"><span>Unique Staff Accounts</span><strong>{traffic.staff.unique_staff_accounts.toLocaleString("en-IN")}</strong><small>Distinct verified accounts in displayed period</small></article>
+          <article className="admin-stat-card admin-stat-content"><span>Staff Views</span><strong><ResponsiveNumber value={traffic.staff.total_views}/></strong><small>Recorded workspace navigation</small></article>
+          <article className="admin-stat-card admin-stat-content"><span>Unique Staff Accounts</span><strong><ResponsiveNumber value={traffic.staff.unique_staff_accounts}/></strong><small>Distinct verified accounts in displayed period</small></article>
         </StatisticsCardGrid>
         <div className="statistics-chart-grid">
           <Report title="Daily Staff Views" description="Latest 14 recorded days" data={rows(traffic.staff.daily.slice(-14), row => row.day, row => row.views)} />

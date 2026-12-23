@@ -2519,7 +2519,7 @@ def skip_non_public_tracking(request, source, *, path="", post=None):
     traffic = classify_traffic(request)
     if traffic.public:
         return None
-    identity = account_key(str(request.user.id)) if traffic.kind == TrafficKind.ADMIN else ""
+    identity = account_key(str(request.user.id)) if traffic.kind in (TrafficKind.ADMIN, TrafficKind.STAFF) else ""
     ExcludedTrafficEvent.objects.create(
         kind=traffic.kind.value, agent=traffic.agent, source=source,
         verification=traffic.verification, identity_key=identity,

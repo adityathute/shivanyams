@@ -72,3 +72,13 @@ export function publicShareHref(href: string, indexingEnabled: boolean): string 
   url.pathname = localized.path;
   return url.toString();
 }
+
+/** Shared multilingual API payloads use the base route, not three cache keys. */
+export function publicDataPath(path: string | null, enabled: boolean): string | null {
+  return enabled && path ? splitPublicLocale(path)?.path ?? path : path;
+}
+
+/** Analytics preserves the visited URL while deriving language from the route. */
+export function publicAnalyticsLanguage(path: string, fallback: string, enabled: boolean): string {
+  return enabled ? publicRouteLocale(path) ?? fallback : fallback;
+}

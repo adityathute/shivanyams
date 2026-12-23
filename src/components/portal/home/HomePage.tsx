@@ -182,6 +182,7 @@ const HomeUpdatesTicker = memo(function HomeUpdatesTicker({
               <Link
                 key={item.id}
                 href={`/${categorySlug}/${item.slug || createPostSlug(item.title)}`}
+                prefetch={false}
                 className="ticker-item"
                 title={getHomePostTitle(item, selectedLanguage)}
                 style={width !== undefined ? { flexBasis: `${width}px` } : undefined}
@@ -420,6 +421,7 @@ export function HomePage() {
                 <div className="post-sidebar-category-list">
                   {section.posts.map((item) => (
                     <Link
+                      prefetch={false}
                       className="post-sidebar-category-link"
                       href={`/${section.slug}/${item.slug || createPostSlug(item.title)}`}
                       key={item.id}

@@ -178,6 +178,7 @@ export function VideoCard({ video, item, language, showKeywords = false }: Video
 
   return (
     <Link
+      prefetch={false}
       className="video-library-card-link"
       href={`/videos/${slug}`}
       aria-label={title}

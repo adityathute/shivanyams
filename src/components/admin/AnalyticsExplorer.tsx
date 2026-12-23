@@ -1,5 +1,6 @@
 "use client";
 
+import { statisticsLabel } from "../../lib/statistics-labels";
 import { StatisticsDetailDialog } from "./StatisticsDetailDialog";
 import { ResponsiveNumber } from "./ResponsiveNumber";
 import { useEffect, useState } from "react";
@@ -22,10 +23,7 @@ const periods = [["24h","Last 24 hours"],["7","Last 7 days"],["30","Last 30 days
 const interactionLabels: Record<string,string> = {views:"Post views",likes:"Post likes",dislikes:"Post dislikes",comments:"Approved comments",replies:"Approved replies",shares:"Shares",saved:"Saved posts",questions:"Active questions",reports:"Post reports"};
 const usageLabels: Record<string,string> = {tools:"Successful tool runs",guides:"Measured guide visits",guide_scroll:"Guide visits reaching 90% scroll",guide_complete:"Guide completion confirmations",videos:"Native video samples",youtube:"YouTube playback samples",scheme_click:"Scheme external link activations",search_views:"Search page views",search_history:"Retained account search entries",outbound:"Outbound link clicks"};
 function groupLabel(dimension: Dimension, value: string | number, label?: string) {
-  const key = String(value);
-  if (dimension==="language") return ({en:"English",mr:"Marathi",hi:"Hindi"} as Record<string,string>)[key] ?? (label || key || "Unknown");
-  if (dimension==="device") return ({desktop:"Desktop",mobile:"Mobile",tablet:"Tablet",unknown:"Unknown"} as Record<string,string>)[key] ?? (label || key || "Unknown");
-  return label || key || "Unknown";
+  return statisticsLabel(label || String(value),dimension);
 }
 function metricLabel(source: Source, group: Dimension, row: Result, trail: Step[]) {
   if(source==="behaviour") return row.label || String(row.key);
@@ -199,7 +197,7 @@ export function AnalyticsExplorer({ staffLevel, initialPeriod = "30", initialSou
         <div className="analytics-explorer-section-title"><h3>{sourceLabels[source]}</h3><span>{report ? report.total_groups.toLocaleString("en-IN")+" groups" : "Report"}</span></div>
     <nav className="analytics-explorer-trail" aria-label="Explorer breadcrumbs">
       <button type="button" onClick={()=>navigate(0)}>Overview</button>
-      {trail.map((step,i)=><span key={step.dimension}> <span aria-hidden="true">›</span> <button type="button" onClick={()=>navigate(i+1)}>{labels[step.dimension]}: {step.label}</button></span>)}
+      {trail.map((step,i)=><span key={step.dimension}> <span aria-hidden="true">›</span> <button type="button" onClick={()=>navigate(i+1)}>{labels[step.dimension]}: {groupLabel(step.dimension,step.value,step.label)}</button></span>)}
     </nav>
     <div className="analytics-explorer-toolbar"><h3>{labels[group]}</h3><select aria-label="Group by" value={group} onChange={e=>{pinWindow();setGroup(e.target.value as Dimension);setOffset(0);}}>{remaining.map(d=><option key={d} value={d}>{labels[d]}</option>)}</select></div>
     <div aria-busy={!current} className="analytics-explorer-results">

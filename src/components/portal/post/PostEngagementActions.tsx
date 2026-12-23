@@ -16,6 +16,8 @@ import { createPortal } from "react-dom";
 import { useAuth } from "shivanya-auth";
 import { BookmarkIcon, Button, CopyIcon, DislikeIcon, FacebookIcon, InstagramIcon, FavoriteIcon as LikeIcon, MailIcon, MoreVerticalIcon, ReportIcon, Select, ShareIcon, TelegramIcon, Textarea, ThreadsIcon, TwitterIcon, WhatsappIcon, LinkIcon as LinkedInIcon } from "shivanya-ui";
 import { authenticatedFetch } from "../../../lib/authenticated-fetch";
+import { publicShareHref } from "../../../lib/public-locale";
+import { localizedIndexingAllowed } from "../../../lib/translation-eligibility";
 import { formatCompactNumber } from "../../../lib/format-number";
 import { getPortalApiUrl } from "../category/CategoryGrid";
 import { usePortalAuth } from "../context/PortalAuthContext";
@@ -257,7 +259,8 @@ export function PostEngagementActions({ postId, title, placement = "footer" }: P
   }, [postId]);
 
   async function shareTo(channel: string) {
-    const url = window.location.href;
+    const url = process.env.NEXT_PUBLIC_PORTAL_LOCALIZED_ROUTES === "1"
+      ? publicShareHref(window.location.href, localizedIndexingAllowed()) : window.location.href;
 
     if (channel === "native") {
       showShareMessage("Opening share options...");

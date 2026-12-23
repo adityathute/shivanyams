@@ -8,6 +8,7 @@
 
 import hashlib
 from collections import defaultdict
+from functools import lru_cache
 
 from django.db.models import Count, Max, Min, Q
 
@@ -27,6 +28,9 @@ class VisitorAnalytics:
 
     def __init__(self, upper=None):
         self.upper = upper
+        # Bounded, request-local memoization; no visitor IDs shared across requests.
+        self._browser_key = lru_cache(maxsize=8192)(browser_key)
+        self._account_key = lru_cache(maxsize=8192)(account_key)
         self.owners = defaultdict(set)
         self.post_browsers = defaultdict(set)
         self.legacy_browsers = defaultdict(set)
@@ -43,7 +47,7 @@ class VisitorAnalytics:
             "browser_key", "visitor__visitor_id", "auth_user_id",
         ).distinct())
         for raw, auth in self.post_pairs:
-            key = browser_key(raw)
+            key = self._browser_key(raw)
             self.post_browsers[key].add(raw)
             self._register(key, auth)
         for stored, raw, auth in self.website_pairs:
@@ -52,34 +56,33 @@ class VisitorAnalytics:
                 self.legacy_browsers[key].add(raw)
             self._register(key, auth)
 
-    @staticmethod
-    def web_browser(stored, raw, auth):
+    def web_browser(self, stored, raw, auth):
         if stored:
             return stored
         if raw.startswith("anon-client:"):
             return raw
         # Older anonymous rows may have stored the original browser ID.
-        return browser_key(raw) if not auth else ""
+        return self._browser_key(raw) if not auth else ""
 
     def _register(self, key, auth):
         if auth:
-            self.account_ids[account_key(auth)] = auth
+            self.account_ids[self._account_key(auth)] = auth
             if key:
                 self.owners[key].add(auth)
 
     def identity(self, key, auth):
         if auth:
-            return account_key(auth), auth
+            return self._account_key(auth), auth
         owners = self.owners.get(key, set())
         if len(owners) == 1:
             owner = next(iter(owners))
-            return account_key(owner), owner
+            return self._account_key(owner), owner
         return key, ""
 
     def identity_keys(self, post=False):
         """Distinct resolved identities within a single event source."""
         if post:
-            return {self.identity(browser_key(raw), auth)[0] for raw, auth in self.post_pairs}
+            return {self.identity(self._browser_key(raw), auth)[0] for raw, auth in self.post_pairs}
         return {
             self.identity(self.web_browser(stored, raw, auth), auth)[0]
             for stored, raw, auth in self.website_pairs
@@ -99,7 +102,7 @@ class VisitorAnalytics:
             "post_id", "visitor__visitor_id", "auth_user_id",
         ).distinct()
         for post_id, raw, auth in pairs.iterator(chunk_size=2000):
-            grouped[post_id].add(self.identity(browser_key(raw), auth)[0])
+            grouped[post_id].add(self.identity(self._browser_key(raw), auth)[0])
         return {post_id: len(keys) for post_id, keys in grouped.items()}
 
     def website_page_identity_counts(self):
@@ -127,7 +130,7 @@ class VisitorAnalytics:
         """Resolve distinct identities in an explicitly scoped event queryset."""
         if post:
             pairs = events.order_by().values_list("visitor__visitor_id", "auth_user_id").distinct()
-            return {self.identity(browser_key(raw), auth)[0] for raw, auth in pairs.iterator(chunk_size=2000)}
+            return {self.identity(self._browser_key(raw), auth)[0] for raw, auth in pairs.iterator(chunk_size=2000)}
         pairs = events.order_by().values_list("browser_key", "visitor__visitor_id", "auth_user_id").distinct()
         return {self.identity(self.web_browser(stored, raw, auth), auth)[0] for stored, raw, auth in pairs.iterator(chunk_size=2000)}
 
@@ -142,7 +145,7 @@ class VisitorAnalytics:
         if not auth:
             # Compatibility for historical raw visitor IDs in admin actions.
             if not key.startswith(("anon-client:", "user:")):
-                key = browser_key(key)
+                key = self._browser_key(key)
             key, auth = self.identity(key, "")
         browsers = {browser for browser, owners in self.owners.items()
                     if auth and owners == {auth}} if auth else {key}
@@ -159,7 +162,7 @@ class VisitorAnalytics:
 
     def profiles(self, auth_ids):
         profiles = {}
-        for visitor in WebsiteVisitor.objects.filter(auth_user_id__in=auth_ids).order_by("-last_seen_at"):
+        for visitor in WebsiteVisitor.objects.filter(auth_user_id__in=auth_ids).only("auth_user_id", "full_name", "browser", "last_seen_at").order_by("-last_seen_at").iterator(chunk_size=2000):
             profiles.setdefault(visitor.auth_user_id, visitor)
         return profiles
 
@@ -178,7 +181,7 @@ class VisitorAnalytics:
         for entry in aggregates.iterator(chunk_size=2000):
             raw = entry["visitor__visitor_id"]
             auth = entry["auth_user_id"]
-            browser = browser_key(raw) if post else self.web_browser(entry["browser_key"], raw, auth)
+            browser = self._browser_key(raw) if post else self.web_browser(entry["browser_key"], raw, auth)
             key, owner = self.identity(browser, auth)
             row = grouped.setdefault(key, {
                 "visitor_id": key, "auth_user_id": owner,
@@ -199,7 +202,8 @@ class VisitorAnalytics:
             page["views"] += entry["total_views"]
             page["last_viewed"] = max(page["last_viewed"], entry["last_seen"])
         rows = sorted(grouped.values(), key=lambda row: (row["last_seen"], row["visitor_id"]), reverse=True)
-        latest = model.objects.in_bulk([row["latest_id"] for row in rows])
+        fields = ("pk", "ip_address", "device", "language") + (() if post else ("browser",))
+        latest = model.objects.only(*fields).in_bulk([row["latest_id"] for row in rows])
         profiles = self.profiles({row["auth_user_id"] for row in rows if row["auth_user_id"]})
         for row in rows:
             event = latest[row.pop("latest_id")]
@@ -217,7 +221,7 @@ class VisitorAnalytics:
 
     def event_row(self, event, post=False):
         raw = event.visitor.visitor_id
-        browser = browser_key(raw) if post else self.web_browser(event.browser_key, raw, event.auth_user_id)
+        browser = self._browser_key(raw) if post else self.web_browser(event.browser_key, raw, event.auth_user_id)
         key, auth = self.identity(browser, event.auth_user_id)
         return {
             "visitor_id": key, "auth_user_id": auth,

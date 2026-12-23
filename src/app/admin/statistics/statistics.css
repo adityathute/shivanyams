@@ -388,3 +388,12 @@ body:has(.statistics-record-modal[open]) { overflow: hidden; }
  .statistics-workspace .statistics-nav { flex-wrap:nowrap; overflow-x:auto; overscroll-behavior-x:contain; }
  .statistics-workspace .statistics-nav :is(a,button) { flex:0 0 auto; white-space:nowrap; }
 }
+
+/* Full-card keyboard-accessible drilldowns, preserving the existing card grid. */
+.statistics-card-drilldown { display:grid; gap:8px; align-content:start; text-align:left; width:100%; min-width:0; border:0; padding:0; background:transparent; color:inherit; font:inherit; text-decoration:none; cursor:pointer; }
+.statistics-card-drilldown > span:first-child { color:var(--stats-muted); font-size:13px; }
+.statistics-card-drilldown > strong { color:var(--stats-text); font-size:clamp(22px,2vw,30px); overflow-wrap:anywhere; }
+.statistics-card-drilldown > small { color:var(--stats-muted); font-size:11px; overflow-wrap:anywhere; }
+.statistics-card-drilldown:hover .statistics-card-action { text-decoration:underline; }
+.statistics-card-drilldown:focus-visible { outline:2px solid var(--stats-accent); outline-offset:4px; border-radius:5px; }
+.statistics-card-drilldown .statistics-card-action { color:var(--stats-accent); }

@@ -335,7 +335,7 @@ function renderLinkedWorkflowTable(title: string, dates: ImportantDate[], links:
             <td>
               <div className="portal-important-link-actions">
                 {group.actions.map(action => (
-                  <a className="portal-important-link-action" data-ga4-purpose={ga4LinkPurpose(group.label_en)} href={withOutboundUtm(action.url, "post_important_links")} key={action.url} target="_blank" rel="noopener noreferrer">
+                  <a className="portal-important-link-action" data-ga4-purpose={ga4LinkPurpose(action.name_en || group.label)} href={withOutboundUtm(action.url, "post_important_links")} key={action.url} target="_blank" rel="noopener noreferrer">
                     {getLocalizedText(language, action.action_text_en, action.action_text_mr, action.action_text_hi) || fallback}
                     <span className="portal-important-link-arrow" aria-hidden="true"><ArrowRightIcon size={14} /></span>
                   </a>
@@ -3293,7 +3293,7 @@ export function PortalPostDetail({ category, previewItem, initialItem, previewTo
                                 <a
                                   className="portal-important-link-label"
                                   href={withOutboundUtm(singleAction.url, "post_important_links")}
-                                  data-ga4-purpose={ga4LinkPurpose(group.label_en)}
+                                  data-ga4-purpose={ga4LinkPurpose(group.label_en || label)}
                                   target="_blank"
                                   rel="noopener noreferrer"
                                 >
@@ -3309,7 +3309,7 @@ export function PortalPostDetail({ category, previewItem, initialItem, previewTo
                               )}
                               <div className="portal-important-link-actions">
                                 {group.actions.map((action, actionIndex) => (
-                                  <a className="portal-important-link-action" href={withOutboundUtm(action.url, "post_important_links")} key={actionIndex} target="_blank" rel="noopener noreferrer">
+                                  <a className="portal-important-link-action" data-ga4-purpose={ga4LinkPurpose(group.label_en || label)} href={withOutboundUtm(action.url, "post_important_links")} key={actionIndex} target="_blank" rel="noopener noreferrer">
                                     {getLocalizedText(language, action.action_text_en || "Click Here", action.action_text_mr, action.action_text_hi) || "Click Here"}
                                     <span className="portal-important-link-arrow" aria-hidden="true">
                                       <ArrowRightIcon size={14} />

@@ -168,6 +168,11 @@ class PublishedContentAuditCommandTests(TestCase):
             self.assertIn("Aadhaar Update", report["rows"][0]["suggested_existing_tags"])
             with tags.open(encoding="utf-8-sig", newline="") as stream:
                 self.assertEqual(len(list(csv.DictReader(stream))), 2)
+            inferred = Path(directory) / "inferred.json"
+            call_command("audit_published_content", output=str(inferred))
+            self.assertEqual(json.loads(inferred.read_text(encoding="utf-8"))["audit_version"], 8)
+            with self.assertRaises(CommandError):
+                call_command("audit_published_content", "--format", "csv", output=str(Path(directory) / "wrong.json"))
             multi = Path(directory) / "multi.json"
             call_command("audit_published_content", "--slug", a.slug, "--post-id", str(b.pk),
                          "--category", "guides", "--format", "json", output=str(multi))

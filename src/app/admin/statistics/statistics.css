@@ -397,3 +397,32 @@ body:has(.statistics-record-modal[open]) { overflow: hidden; }
 .statistics-card-drilldown:hover .statistics-card-action { text-decoration:underline; }
 .statistics-card-drilldown:focus-visible { outline:2px solid var(--stats-accent); outline-offset:4px; border-radius:5px; }
 .statistics-card-drilldown .statistics-card-action { color:var(--stats-accent); }
+
+/* Keep report card actions independent of generic admin card typography. */
+.statistics-workspace .admin-stat-card > .statistics-card-drilldown {
+  display:flex; flex-direction:column; align-items:stretch; gap:7px;
+  height:100%; min-width:0; box-sizing:border-box; text-align:left;
+}
+.statistics-workspace .admin-stat-card > .statistics-card-drilldown > span:first-child {
+  font-size:13px; font-weight:600; line-height:1.35; color:var(--stats-muted);
+}
+.statistics-workspace .admin-stat-card > .statistics-card-drilldown > strong {
+  font-size:clamp(20px,1.8vw,28px); font-weight:700; line-height:1.2; color:var(--stats-text);
+}
+.statistics-workspace .admin-stat-card > .statistics-card-drilldown > small {
+  font-size:11px; font-weight:400; line-height:1.45; color:var(--stats-muted);
+}
+.statistics-workspace .admin-stat-card > .statistics-card-drilldown > span.statistics-card-action {
+  display:flex; align-items:center; justify-content:flex-start; gap:5px;
+  margin-top:auto; padding-top:5px; font-size:12px; font-weight:600; line-height:1.4;
+  color:var(--stats-accent); text-align:left; letter-spacing:normal;
+}
+.statistics-workspace .admin-stat-card > .statistics-card-drilldown > .statistics-card-action > span {
+  display:inline; width:auto; font-size:inherit; font-weight:inherit; line-height:inherit; color:inherit;
+}
+.statistics-workspace .admin-stat-card:has(> .statistics-card-drilldown):hover { border-color:var(--stats-accent); }
+@media(max-width:760px) {
+  .statistics-workspace .admin-stat-card > .statistics-card-drilldown { gap:5px; }
+  .statistics-workspace .admin-stat-card > .statistics-card-drilldown > strong { font-size:21px; }
+  .statistics-workspace .admin-stat-card > .statistics-card-drilldown > span.statistics-card-action { font-size:11px; }
+}

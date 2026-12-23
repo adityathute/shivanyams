@@ -20,7 +20,7 @@ from apps.portal.content_audit_score import content_audit_score
 from apps.portal.translation_readiness import translation_notes
 from apps.portal.content_value import value_notes
 from apps.portal.template_quality import template_repeats
-from apps.portal.editorial_quality import draft_artifact, editorial_priority
+from apps.portal.editorial_quality import draft_artifact, editorial_priority, filler_observations
 from apps.portal.asset_quality import asset_summary, image_candidates, valid_image_reference
 from apps.portal.models import Post
 from apps.portal.post_table_metadata import DETAILS, audit_document, normalize, saved_post_payload
@@ -130,6 +130,10 @@ def audit_rows(records, catalog=None):
                 locations[text].append(path)
                 if artifact:
                     artifacts.append(path)
+            filler_paths = filler_observations(locations)
+            if filler_paths:
+                notes.append(f"Review generic standalone narrative ({language}); add task-specific information where useful")
+                quality_evidence.append(f"{language}: generic sentence at {', '.join(filler_paths)}")
             parts = set(locations)
             narrative_by_language[language] = parts
             repeats = [(text, paths) for text, paths in locations.items()

@@ -280,7 +280,7 @@ export function UpdatesSection({
         ) : null}
 
         {showViewAll ? (
-          <Link className="updates-view-all" href={viewAllHref}>
+          <Link className="updates-view-all" href={viewAllHref} prefetch={false}>
             {getPortalText("viewAll", language)}
             <ArrowRightIcon size={15} />
           </Link>

@@ -7,7 +7,7 @@ import { StatisticsCardGrid } from "./StatisticsCardGrid";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { RefreshIcon, Select, StocksIcon } from "shivanya-ui";
+import { ArrowLeftIcon, RefreshIcon, Select, StocksIcon } from "shivanya-ui";
 import { fetchStatisticsV2, isStatisticsV2, isTimestamp, type StatisticsV2, type StatisticsPeriod, type StatisticsMetric } from "./statistics-api";
 import { PERIOD_OPTIONS, STATISTICS_SECTIONS, RECORD_METRICS, parsePeriod, parseSection, periodLabel, recordHref, statisticsHref, type MetricKey, type RecordKey, type VisitorScope } from "./statistics-navigation";
 import { TrafficStatistics } from "./TrafficStatistics";
@@ -183,6 +183,7 @@ export function StatisticsCards({ accountId, refreshKey = 0 }: {
         <p>Website performance, audience and content activity.</p>
       </div>
       <div className="statistics-controls">
+        <Link href="/admin" className="admin-secondary-button management-back-button" aria-label="Back to Admin Dashboard" title="Back to Admin Dashboard"><ArrowLeftIcon size={16}/> Back</Link>
         <Select size="sm" aria-label="Statistics period" value={period} options={PERIOD_OPTIONS} onChange={event => router.push(statisticsHref(section, parsePeriod(event.target.value)), { scroll: false })} />
         <button type="button" className="admin-refresh-button statistics-refresh" aria-label="Refresh statistics" title="Refresh statistics" disabled={refreshing} onClick={() => { if (!pending.current) setIntent(current => ({ sequence: current.sequence + 1, foreground: true })); }}><RefreshIcon size={16} /></button>
       </div>
@@ -205,15 +206,15 @@ export function StatisticsCards({ accountId, refreshKey = 0 }: {
         <p className="admin-statistics-note">{dashboard?.data_quality.public_traffic}</p>
       </>}
       {section === "explorer" && <AnalyticsExplorer key={period + ":" + (params.get("source") ?? "") + ":" + (params.get("as_of") ?? "")} initialPeriod={period} initialSource={params.get("source") === "post" ? "post" : params.get("source") === "visitors" ? "visitors" : "website"} initialCutoff={params.get("as_of") ?? ""} />}
-      {section === "traffic" && <TrafficStatistics key={"traffic-" + displayedPeriod} dashboard={dashboard} />}
+      {section === "traffic" && <TrafficStatistics key={"traffic-" + displayedPeriod} dashboard={dashboard} scope={selected?{period,cutoff:selected.end}:undefined} />}
       {section === "behaviour" && <><VisitorBehaviour dashboard={dashboard} /><MeasuredBehaviour data={dashboard?.advanced} /></>}
       {section === "retention" && <RetentionStatistics data={dashboard?.advanced} />}
       {section === "audience" && <><AudienceStatistics dashboard={dashboard} /><AudienceExtensions data={dashboard?.advanced} /></>}
       {section === "content" && <><ContentStatistics dashboard={dashboard} /><CategoryActivity data={dashboard?.advanced} /></>}
-      {section === "engagement" && <EngagementReports dashboard={dashboard} />}
+      {section === "engagement" && <EngagementReports dashboard={dashboard} scope={selected?{period,cutoff:selected.end}:undefined} />}
       {section === "usage" && <UsageStatistics data={dashboard?.advanced} />}
-      {section === "excluded" && <NonPublicStatistics key={"excluded-" + displayedPeriod} dashboard={dashboard} />}
-      {section === "alerts" && <AnomalyStatistics data={dashboard?.advanced} />}
+      {section === "excluded" && <NonPublicStatistics key={"excluded-" + displayedPeriod} dashboard={dashboard} scope={selected?{period,cutoff:selected.end}:undefined} />}
+      {section === "alerts" && <AnomalyStatistics data={dashboard?.advanced} scope={selected?{period,cutoff:selected.end}:undefined} />}
       {section === "details" && <>
         <h2>Detailed Records</h2>
         <p className="admin-statistics-note">Open any card to view its records using the same period and cutoff. Current snapshots use live inventory.</p>

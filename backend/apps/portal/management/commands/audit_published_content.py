@@ -10,9 +10,11 @@ from urllib.parse import urlsplit
 from django.core.management.base import BaseCommand, CommandError
 from django.utils import timezone
 
-from apps.portal.content_quality_checks import (category_checks, duplicate_keys, fingerprint,
-                                               government_domain_hint, link_candidates, similarity_candidates,
+from apps.portal.content_quality_checks import (category_checks, duplicate_keys,
+                                               government_domain_hint, link_candidates,
                                                tag_audit, tag_catalog, tag_report, PLACEHOLDER_TEXT)
+from apps.portal.duplicate_content import (AUDIT_VERSION, duplicate_evidence, narrative_signature,
+                                           substantial_passage, title_signature)
 
 from apps.portal.content_audit_score import content_audit_score
 from apps.portal.models import Post
@@ -100,10 +102,10 @@ def audit_rows(records, catalog=None):
                                        "faqs": data.get("faqs", []),
                                        "documents": data.get("required_documents", [])}, language))
             parts = set(raw_parts)
-            if any(count > 1 and len(part.split()) >= 25 for part, count in Counter(raw_parts).items()):
+            if any(count > 1 and substantial_passage(part) for part, count in Counter(raw_parts).items()):
                 issues.append("Repeated substantial passage within post (" + language + "); inspect repeated sections")
-            if language == "en":
-                fingerprints.append((post_id, category, fingerprint(" ".join(sorted(parts)))))
+            exact, shingles = narrative_signature(parts)
+            fingerprints.append((post_id, category, language, exact, shingles, title_signature(data.get("title_" + language))))
             if category not in ("tools", "videos") and not parts:
                 issues.append("Missing substantive narrative (" + language + "); verify shared or structured content")
             placeholders = sorted(parts & PLACEHOLDER_TEXT)
@@ -114,15 +116,16 @@ def audit_rows(records, catalog=None):
             if category == "guides" and words < 100:
                 issues.append("Short guide narrative (" + language + "); inspect structured content")
             for part in parts:
-                if len(part.split()) >= 25:
+                if substantial_passage(part):
                     key = (language, sha256(part.encode("utf-8")).hexdigest())
                     occurrences[key].add(post_id)
                     examples.setdefault(key, part[:180])
-        for field, first, second in (("summary", "mr", "hi"), ("summary", "en", "mr"), ("summary", "en", "hi")):
-            left = normalize(str(data.get(field + "_" + first) or ""))
-            right = normalize(str(data.get(field + "_" + second) or ""))
-            if len(left.split()) >= 8 and left == right:
-                issues.append("Review identical translations (" + first + "/" + second + "); confirm language accuracy")
+        for field in ("summary", "body"):
+            for first, second in (("mr", "hi"), ("en", "mr"), ("en", "hi")):
+                left = normalize(str(data.get(field + "_" + first) or ""))
+                right = normalize(str(data.get(field + "_" + second) or ""))
+                if len(left.split()) >= (8 if field == "summary" else 12) and left == right:
+                    issues.append("Review identical translations (" + first + "/" + second + ", " + field + "); confirm language accuracy")
         if not details:
             issues.append("Missing category-specific details")
         candidates = list(link_candidates(data, details))
@@ -177,18 +180,24 @@ def audit_rows(records, catalog=None):
                 related[post_id].update(ids - {post_id})
                 evidence[post_id].append((key[0], examples[key], len(ids)))
     duplicates = duplicate_keys(metadata)
-    similar = similarity_candidates(fingerprints)
+    similar = duplicate_evidence(fingerprints)
     for row in rows:
         post_id = row["post_id"]
         row["repeated_passages"] = repeated[post_id]
         row["repeated_with"] = ", ".join(map(str, sorted(related[post_id])))
         row["repeated_examples"] = " | ".join(f"{lang}: {sample} ({count} posts)" for lang, sample, count in sorted(evidence[post_id], key=lambda item: (-item[2], item[0], item[1]))[:5])
         row["duplicate_metadata"] = " | ".join(duplicates.get(post_id, []))
-        row["similar_posts"] = " | ".join(f"{other}: {score:.0%}" for other, score in similar.get(post_id, []))
+        matches = similar.get(post_id, [])
+        row["similar_posts"] = " | ".join(f"{other}: {score:.0%} ({language}; {kind}; {category})" for _, score, other, language, kind, category in matches)
         if row["duplicate_metadata"]:
             row["issues"].append("Shared title, summary or SEO metadata; review distinct search intent")
-        if row["similar_posts"]:
-            row["issues"].append("Similar English narrative in same category; inspect matching posts")
+        kinds = {match[4] for match in matches}
+        if "exact narrative" in kinds:
+            row["issues"].append("Exact normalized narrative across posts; verify distinct facts and purpose")
+        if "near narrative" in kinds:
+            row["issues"].append("Similar multilingual narrative across posts; inspect matching posts")
+        if "similar topic" in kinds:
+            row["issues"].append("Similar topic titles; review distinct search intent before merging")
         if repeated[post_id]:
             row["issues"].append("Identical substantial passage across posts; review for generic or justified shared text")
         issues = row["issues"]
@@ -283,7 +292,7 @@ class Command(BaseCommand):
         try:
             if options["format"] == "json":
                 with output.open("x", encoding="utf-8") as stream:
-                    json.dump({"compared_published_posts": total, "selected_posts": len(rows),
+                    json.dump({"audit_version": AUDIT_VERSION, "compared_published_posts": total, "selected_posts": len(rows),
                                "priorities": dict(Counter(row["priority"] for row in rows)),
                                "limitations": "Manual editorial review; no live source verification or Google score.",
                                "rows": rows}, stream, ensure_ascii=False, indent=2)
@@ -306,4 +315,4 @@ class Command(BaseCommand):
         if tags_output:
             self.stdout.write(f"Site-wide tag inventory: {tags_output}")
         self.stdout.write(f"Report: {output}")
-        self.stdout.write("Advisory flags only. Narrative counts are deduplicated estimates; similarity is same-category English only. Government-looking domains are not verified sources. Link syntax is not live verification. SEO score is the existing advisory checklist, not a Google score. No content changed.")
+        self.stdout.write("Advisory flags only. Narrative counts are deduplicated estimates; similarity screens EN/MR/HI across categories using bounded lexical samples and title candidates; it is not semantic or plagiarism verification. Government-looking domains are not verified sources. Link syntax is not live verification. SEO score is the existing advisory checklist, not a Google score. No content changed.")

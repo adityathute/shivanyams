@@ -124,13 +124,13 @@ function ContentAudit() {
       {busy&&<p className="audit-status" role="status">Comparing saved published posts. Please avoid refreshing the page.</p>}
       {restoring&&<p className="audit-status" role="status">Loading last saved audit…</p>}
       {!report&&!busy&&!restoring&&<p className="audit-status">Run the audit to generate a report. No posts or tags will be changed.</p>}
-      {report&&(report.audit_version??3)<4&&<p className="audit-status">Saved report uses older checks. Refresh content audit to generate the expanded V4 findings.</p>}
+      {report&&(report.audit_version??3)<5&&<p className="audit-status">Saved report uses older checks. Refresh content audit to generate the multilingual V5 findings.</p>}
       {report&&<><div className="audit-summary">
         <div className="audit-stat"><small>Published posts</small><strong>{report.compared_published_posts}</strong></div>
         {(["High","Review","No flags"] as const).map(key=><div className="audit-stat" key={key} data-priority={key}><small>{key}</small><strong>{report.priorities[key]??0}</strong></div>)}
         <div className="audit-stat"><small>Normalized tags</small><strong>{report.tags.length}</strong></div>
       </div><p className="audit-note">Last checked: {new Date(report.checked_at).toLocaleString()} · Saved report · Refresh after content changes</p></>}
-      <p className="audit-note audit-limitations">Advisory findings, not Google or AdSense scores. No live link, factual or translation verification. Shared passages may be justified. Interactive audit supports up to 1,500 published posts and a bounded report; use the CLI for larger catalogues.</p>
+      <p className="audit-note audit-limitations">Advisory findings, not Google or AdSense scores. No live link, factual or translation verification. EN/MR/HI lexical duplicate and topic candidates span categories; shared official passages may be justified. Bounded matching is advisory, not semantic verification. Interactive audit supports up to 1,500 published posts and a bounded report; use the CLI for larger catalogues.</p>
     </section>
     {report&&<section className="admin-post-panel audit-panel">
       <div className="audit-tabs">

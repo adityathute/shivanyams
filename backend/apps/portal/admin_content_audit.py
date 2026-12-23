@@ -10,6 +10,7 @@ from rest_framework.response import Response
 
 from .management.commands.audit_published_content import AuditCapacityError, build_published_audit
 from .permissions import IsPortalAdmin
+from .duplicate_content import AUDIT_VERSION
 from .models import SeoMeasurement, Post, StaffSubmission
 from .content_audit_score import content_audit_score, content_audit_summary
 from .public_content import public_post_filter
@@ -53,7 +54,7 @@ class AdminContentAudit(PrivateStaffView):
                             return Response({"detail": "An audit is already running."}, status=409)
                 rows, tags = build_published_audit(max_posts=MAX_POSTS)
                 payload = {
-                    "audit_version": 4,
+                    "audit_version": AUDIT_VERSION,
                     "checked_at": timezone.now().isoformat(),
                     "compared_published_posts": len(rows),
                     "priorities": dict(Counter(row["priority"] for row in rows)),

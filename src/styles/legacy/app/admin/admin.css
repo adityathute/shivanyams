@@ -4814,3 +4814,11 @@ dialog.admin-post-import-dialog .post-import-footer button {white-space:normal;}
  .admin-pagination > .staff-loading-control { width:58px; height:32px; }
 }
 @media(prefers-reduced-motion:reduce) { .admin-page .staff-loading-placeholder { animation:none; } }
+
+/* Center refresh glyphs without changing existing button dimensions. */
+.management-route .admin-page .admin-refresh-button {
+  display:inline-flex; align-items:center; justify-content:center; gap:6px;
+}
+.management-route .admin-page .admin-refresh-button > svg {
+  display:block; flex-shrink:0; align-self:center; margin-block:0; vertical-align:middle;
+}

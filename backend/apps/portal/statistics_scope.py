@@ -1,6 +1,7 @@
 """Shared definitions for dashboard metrics and their paginated records."""
 
 from datetime import timedelta
+from zoneinfo import ZoneInfo
 
 from django.db.models import OuterRef, Subquery
 from django.utils import timezone
@@ -22,7 +23,7 @@ from .models import (
 )
 from .visitor_analytics import VisitorAnalytics
 
-PERIODS = {"24h": 1, "7": 7, "30": 30, "180": 180, "365": 365, "all": None}
+PERIODS = {"today": None, "yesterday": None, "24h": 1, "7": 7, "30": 30, "180": 180, "365": 365, "all": None}
 SNAPSHOTS = frozenset({"edited", "drafts", "review", "tags", "subscribers"})
 METRICS = (
     "users", "website_views", "website_visitors", "questions",
@@ -34,6 +35,9 @@ METRICS = (
 
 def period_bounds(period, end=None):
     end = end or timezone.now()
+    if period in ("today", "yesterday"):
+        midnight = end.astimezone(ZoneInfo("Asia/Kolkata")).replace(hour=0, minute=0, second=0, microsecond=0)
+        return (midnight, end) if period == "today" else (midnight - timedelta(days=1), midnight)
     days = PERIODS[period]
     return (end - timedelta(days=days) if days else None), end
 

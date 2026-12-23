@@ -354,3 +354,37 @@ body:has(.statistics-record-modal[open]) { overflow: hidden; }
 .statistics-workspace .staff-stat-card-action { width:100%; border:0; padding:0; background:none; text-align:left; cursor:pointer; font:inherit; font-size:12px; font-weight:600; color:var(--stats-accent); }
 @media(max-width:760px){.statistics-workspace .staff-compact-overview.statistics-balanced-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;}}
 @media(max-width:340px){.statistics-workspace .staff-compact-overview.statistics-balanced-grid{grid-template-columns:minmax(0,1fr);}}
+
+
+/* Shared compact report layout: preserve report semantics and permission gates. */
+.statistics-workspace .statistics-dashboard,
+.statistics-workspace .statistics-stack { align-content:start; grid-auto-rows:max-content; gap:14px; }
+.statistics-workspace .statistics-stack > h2 { font-size:17px; margin-block:4px 0; }
+.statistics-workspace .statistics-metric-body { min-height:112px; padding:14px; gap:6px; }
+.statistics-workspace .statistics-card-value { font-variant-numeric:tabular-nums; line-height:1.2; min-width:0; max-width:100%; }
+.statistics-workspace .statistics-card-label { line-height:1.35; }
+.statistics-workspace .statistics-card-note { line-height:1.45; }
+.statistics-workspace .statistics-stack .admin-panel-heading { padding:14px 16px; gap:10px; flex-wrap:wrap; }
+.statistics-workspace .statistics-stack .admin-panel-heading > * { min-width:0; }
+.statistics-workspace .statistics-chart-body { min-width:0; max-width:100%; padding:12px 16px; }
+.statistics-workspace .statistics-table-scroll { max-width:100%; min-width:0; overflow-x:auto; overscroll-behavior-x:contain; }
+.statistics-workspace .statistics-table :is(th,td) { vertical-align:middle; padding:10px 12px; }
+.statistics-workspace .statistics-table th { font-size:12px; font-weight:650; }
+.statistics-workspace .statistics-table tbody tr:hover { background:var(--stats-hover); }
+.statistics-workspace .statistics-table td { font-variant-numeric:tabular-nums; }
+.statistics-workspace .statistics-controls { flex-wrap:wrap; max-width:100%; }
+.statistics-workspace .statistics-controls .shivanya-select-field { min-width:0; max-width:100%; }
+.statistics-workspace .statistics-record-filters > * { min-width:0; }
+.statistics-workspace .statistics-nav { gap:4px; }
+.statistics-workspace .statistics-nav :is(a,button) { min-height:36px; box-sizing:border-box; }
+.statistics-workspace .statistics-table-scroll:focus-visible { outline:2px solid var(--stats-focus); outline-offset:-2px; }
+@media(max-width:760px) {
+ .statistics-workspace .admin-shell { padding:10px; }
+ .statistics-workspace .statistics-dashboard,.statistics-workspace .statistics-stack { gap:10px; }
+ .statistics-workspace .statistics-metric-body { min-height:104px; padding:10px; gap:5px; }
+ .statistics-workspace .statistics-stack .admin-panel-heading { padding:11px 12px; }
+ .statistics-workspace .statistics-chart-body { padding:10px; }
+ .statistics-workspace .statistics-table :is(th,td) { padding:9px 8px; }
+ .statistics-workspace .statistics-nav { flex-wrap:nowrap; overflow-x:auto; overscroll-behavior-x:contain; }
+ .statistics-workspace .statistics-nav :is(a,button) { flex:0 0 auto; white-space:nowrap; }
+}

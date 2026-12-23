@@ -461,6 +461,10 @@ export function PortalLayout({
     baseUrl: process.env.NEXT_PUBLIC_AUTH_BASE_URL ?? "http://localhost:8000",
     mode: "cookie" as const,
     getRegistrationLanguage,
+    // Enable only after the matching Auth backend and SDK are available.
+    sessionProbePath: process.env.NEXT_PUBLIC_AUTH_SESSION_PROBE === "1"
+      ? "auth/session-availability/"
+      : undefined,
   };
 
   return (

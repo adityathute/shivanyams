@@ -87,6 +87,8 @@ export function readNestedScope(metric: RecordKey, params: {get(key: string): st
       if(viewType&&["page","quick_use"].includes(viewType))nested.view_type=viewType;
     }
   }
+  const answered = params.get("answered");
+  if(metric==="questions"&&(answered==="yes"||answered==="no"))nested.answered=answered;
   return nested;
 }
 

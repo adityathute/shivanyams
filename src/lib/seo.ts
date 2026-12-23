@@ -10,6 +10,7 @@ import type { Metadata } from "next";
 import { isPublicVideoAvailable, getVideoThumbnail, validVideoUrl } from "./video-availability";
 import { cookies, headers } from "next/headers";
 import { PUBLIC_LOCALE_HEADER, isPublicLocale } from "./public-locale";
+import { localizedListingText, type ListingMetadataKey } from "./localized-listing-seo";
 import { localizedPostText, localizedPreviewPolicy } from "./localized-post-seo";
 import { notFound } from "next/navigation";
 import { cache } from "react";
@@ -117,7 +118,7 @@ export function getStaticPageMetadata(
   };
 }
 
-export function getCategoryPageMetadata(kind: ContentKind): Metadata {
+function baseCategoryPageMetadata(kind: ContentKind): Metadata {
   const category = categoryDetails[kind];
   if (!isPortalCategoryEnabled(featureKey[kind])) {
     return metadataForDisabledCategory(category.path);
@@ -142,6 +143,31 @@ export function getCategoryPageMetadata(kind: ContentKind): Metadata {
   };
 }
 
+async function applyLocalizedListingMetadata(meta: Metadata, key: ListingMetadataKey): Promise<Metadata> {
+  const locale = await requestPublicLocale();
+  const translated = localizedListingText(key, locale);
+  if (!translated) return meta;
+  return {
+    ...meta, ...translated,
+    robots: { index: false, follow: true },
+    openGraph: { ...meta.openGraph, ...translated },
+    twitter: { ...meta.twitter, ...translated },
+  };
+}
+
+export async function getCategoryPageMetadata(kind: ContentKind): Promise<Metadata> {
+  const meta = baseCategoryPageMetadata(kind);
+  return isPortalCategoryEnabled(featureKey[kind]) ? applyLocalizedListingMetadata(meta, kind) : meta;
+}
+
+export function getHomePageMetadata(): Promise<Metadata> {
+  return applyLocalizedListingMetadata(getStaticPageMetadata(
+    "Government Jobs, Schemes & Public Updates",
+    "Latest government job notifications, schemes, examination updates, results, admit cards and useful public-service guides.",
+    "/",
+  ), "home");
+}
+
 async function requestPublicLocale() {
   if (process.env.NEXT_PUBLIC_PORTAL_LOCALIZED_ROUTES !== "1") return null;
   const locale = (await headers()).get(PUBLIC_LOCALE_HEADER);
@@ -156,7 +182,8 @@ async function guideLanguage() {
 }
 
 export async function getGuideListingMetadata(): Promise<Metadata> {
-  const meta = getCategoryPageMetadata("guides");
+  const meta = await getCategoryPageMetadata("guides");
+  if (await requestPublicLocale()) return meta;
   if (!isPortalCategoryEnabled("guides")) return meta;
   const language = await guideLanguage();
   const titles = {

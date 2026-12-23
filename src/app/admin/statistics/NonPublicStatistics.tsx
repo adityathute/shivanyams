@@ -1,5 +1,6 @@
 "use client";
 
+import { CardDetailButton, type CardScope } from "./StatisticsCardDetails";
 import { ResponsiveNumber } from "../../../components/admin/ResponsiveNumber";
 import { StatisticsCardGrid } from "./StatisticsCardGrid";
 import { useState } from "react";
@@ -37,7 +38,7 @@ function Report({ title, description, data }: { title: string; description: stri
   );
 }
 
-export function NonPublicStatistics({ dashboard }: { dashboard?: StatisticsV2 }) {
+export function NonPublicStatistics({ dashboard, scope }: { dashboard?: StatisticsV2; scope?:CardScope }) {
   const [source, setSource] = useState<Source>("website");
   const [page, setPage] = useState(0);
   const traffic = dashboard?.non_public;
@@ -45,13 +46,13 @@ export function NonPublicStatistics({ dashboard }: { dashboard?: StatisticsV2 })
   const excluded = traffic.excluded_by_source_and_kind;
   const count = (kind: string) => excluded.filter(row => row.kind === kind).reduce((total, row) => total + row.views, 0);
   const cards = [
-    { title: "Excluded Events", value: excluded.reduce((total, row) => total + row.views, 0) },
-    { title: "Admin Events", value: count("admin") },
-    { title: "Staff Events", value: count("staff") },
-    { title: "Search Bot Events", value: count("search_bot") },
-    { title: "AI Bot Events", value: count("ai_bot") },
-    { title: "Other Bot Events", value: count("other_bot") },
-    { title: "Unknown Events", value: count("unknown") },
+    { card:"excluded_all", title: "Excluded Events", value: excluded.reduce((total, row) => total + row.views, 0) },
+    { card:"excluded_admin", title: "Admin Events", value: count("admin") },
+    { card:"excluded_staff", title: "Staff Events", value: count("staff") },
+    { card:"excluded_search_bot", title: "Search Bot Events", value: count("search_bot") },
+    { card:"excluded_ai_bot", title: "AI Bot Events", value: count("ai_bot") },
+    { card:"excluded_other_bot", title: "Other Bot Events", value: count("other_bot") },
+    { card:"excluded_unknown", title: "Unknown Events", value: count("unknown") },
   ];
   const dailyCounts = new Map<string, number>();
   for (const row of traffic.daily_excluded_traffic) {
@@ -68,7 +69,7 @@ export function NonPublicStatistics({ dashboard }: { dashboard?: StatisticsV2 })
       <StatisticsCardGrid className="admin-stats" label="Excluded traffic summary">
         {cards.map(card => (
           <article key={card.title} className="admin-stat-card admin-stat-content">
-            <span>{card.title}</span><strong><ResponsiveNumber value={card.value}/></strong><small>Recorded events in displayed period</small>
+            <CardDetailButton card={card.card} scope={scope} label={card.title}><span>{card.title}</span><strong><ResponsiveNumber value={card.value}/></strong><small>Recorded events in displayed period</small></CardDetailButton>
           </article>
         ))}
       </StatisticsCardGrid>

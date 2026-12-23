@@ -19,6 +19,7 @@ from apps.portal.duplicate_content import (AUDIT_VERSION, duplicate_evidence, na
 from apps.portal.content_audit_score import content_audit_score
 from apps.portal.translation_readiness import translation_notes
 from apps.portal.content_value import value_notes
+from apps.portal.template_quality import template_repeats
 from apps.portal.editorial_quality import draft_artifact, editorial_priority
 from apps.portal.asset_quality import asset_summary, image_candidates, valid_image_reference
 from apps.portal.models import Post
@@ -137,6 +138,11 @@ def audit_rows(records, catalog=None):
                 issues.append("Repeated substantial passage within post (" + language + "); inspect repeated sections")
                 for text, paths in sorted(repeats, key=lambda item: (-len(item[1]), -len(item[0]), item[0]))[:3]:
                     quality_evidence.append(f"{language}: {', '.join(paths[:3])} — {text[:140]}")
+            near_repeats = template_repeats(locations)
+            if near_repeats:
+                notes.append(f"Review near-repeated narrative ({language}); distinguish useful shared facts from template filler")
+                for score, left, right, sample_a, sample_b in near_repeats:
+                    quality_evidence.append(f"{language}: near-repeat {score:.0%} lexical overlap at {left} / {right} — {sample_a} / {sample_b}")
             if artifacts:
                 issues.append("Review possible draft artifact in narrative (" + language + "); inspect published text")
                 quality_evidence.append(f"{language}: possible draft artifact at {', '.join(artifacts[:3])}")

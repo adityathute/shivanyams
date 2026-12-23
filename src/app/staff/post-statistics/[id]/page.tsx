@@ -1,5 +1,6 @@
 "use client";
 
+import { ResponsiveNumber } from "../../../../components/admin/ResponsiveNumber";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
@@ -26,5 +27,5 @@ export default function PostStatisticsPage() {
   const current = result?.id === id ? result : null;
   const stats = current?.stats;
   const metrics = stats ? [["Total views",stats.views],["Recorded view events",stats.recorded_views],["Recorded visitor identities",stats.visitor_identities],["Likes",stats.likes],["Dislikes",stats.dislikes],["Comments",stats.comments],["Shares",stats.shares],["Saves",stats.saves]] as const : [];
-  return <main className="admin-page"><div className="admin-shell"><header className="admin-topbar"><div><h1>Post Statistics</h1><p>{stats?.title}</p></div><Link className="admin-secondary-button" href="/staff">Back</Link></header>{!stats ? <p role="status">{current?.error || "Loading statistics..."}</p> : <section className="admin-stats">{metrics.map(([label,value]) => <article className="admin-stat-card admin-stat-content" key={label}><span>{label}</span><strong>{value.toLocaleString("en-IN")}</strong></article>)}</section>}<p>Aggregate statistics only. Visitor identities are recorded identifiers, not distinct people.</p></div></main>;
+  return <main className="admin-page"><div className="admin-shell"><header className="admin-topbar"><div><h1>Post Statistics</h1><p>{stats?.title}</p></div><Link className="admin-secondary-button" href="/staff">Back</Link></header>{!stats ? <p role="status">{current?.error || "Loading statistics..."}</p> : <section className="admin-stats">{metrics.map(([label,value]) => <article className="admin-stat-card admin-stat-content" key={label}><span>{label}</span><strong><ResponsiveNumber value={value}/></strong></article>)}</section>}<p>Aggregate statistics only. Visitor identities are recorded identifiers, not distinct people.</p></div></main>;
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { StatisticsSkeleton } from "../../../components/admin/StatisticsSkeleton";
 import { ResponsiveNumber } from "../../../components/admin/ResponsiveNumber";
 import { AnalyticsExplorer } from "../../../components/admin/AnalyticsExplorer";
 import { StatisticsCardGrid } from "./StatisticsCardGrid";
@@ -195,6 +196,7 @@ export function StatisticsCards({ accountId, refreshKey = 0 }: {
     </div>
     {failed && <div className="statistics-error" role="alert">{failure.message}<button type="button" className="admin-secondary-button" onClick={() => setIntent(current => ({ sequence: current.sequence + 1, foreground: true }))}>Retry</button></div>}
     <div className="statistics-stack" aria-busy={loading || refreshState === "foreground"}>
+      {loading && section !== "explorer" ? <StatisticsSkeleton count={section==="overview"?12:6}/> : <>
       {section === "overview" && <>
         <h2>Main Statistics</h2>
         <MetricGrid label="Main statistics" cards={mainCards} />
@@ -262,6 +264,7 @@ export function StatisticsCards({ accountId, refreshKey = 0 }: {
           <div><dt>Site-wide bounce rate</dt><dd>Not measured for every visitor. The Behaviour section reports the short single-page rate among completed consented samples separately.</dd></div>
           {Object.entries(dashboard.unavailable).filter(([key]) => !["new_registrations","bounce_rate","average_session_duration","average_engagement_time"].includes(key) && (key !== "total_registered_users" || !dashboard.auth_accounts?.available)).map(([key, value]) => <div key={key}><dt>{key.replaceAll("_", " ")}</dt><dd>{value}</dd></div>)}
         </dl></section>}
+      </>}
       </>}
     </div>
   </div>;

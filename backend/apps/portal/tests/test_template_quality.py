@@ -32,4 +32,15 @@ class TemplateQualityTests(SimpleTestCase):
     def test_unicode_multilingual_matching(self):
         a = "अर्ज करण्यापूर्वी उमेदवारांनी अधिकृत सूचना काळजीपूर्वक वाचून आवश्यक कागदपत्रे तयार ठेवावीत आणि संकेतस्थळावर नोंदणी पूर्ण करून अर्जाची पावती पुढील संदर्भासाठी जतन करावी"
         b = a.replace("पावती", "प्रत")
+        # 17 shared trigrams out of 23 is below the 75% review threshold.
+        self.assertEqual(template_repeats({a: ["a"], b: ["b"]}), [])
+        a += " तसेच अर्जाची स्थिती नियमितपणे तपासून संबंधित अधिकृत सूचनांचे पालन करावे"
+        b = a.replace("पावती", "प्रत")
+        matches = template_repeats({a: ["a"], b: ["b"]})
+        self.assertEqual(len(matches), 1)
+        self.assertAlmostEqual(matches[0][0], 27 / 33)
+
+    def test_hindi_multilingual_matching(self):
+        a = "आवेदन करने से पहले उम्मीदवार आधिकारिक सूचना ध्यान से पढ़ें और सभी आवश्यक दस्तावेज तैयार रखें फिर वेबसाइट पर पंजीकरण पूरा करके आवेदन की रसीद भविष्य के संदर्भ के लिए सुरक्षित रखें"
+        b = a.replace("रसीद", "प्रति")
         self.assertEqual(len(template_repeats({a: ["a"], b: ["b"]})), 1)

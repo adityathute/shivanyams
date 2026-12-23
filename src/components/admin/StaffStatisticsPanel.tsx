@@ -1,5 +1,6 @@
 "use client";
 
+import { ResponsiveNumber } from "./ResponsiveNumber";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useAuth } from "shivanya-auth";
@@ -36,7 +37,7 @@ function Pagination<T>({ data, onPage }: { data: Page<T>; onPage: (page: number)
   </div></div>;
 }
 function Metrics({ values }: { values: { title: string; value: number | string }[] }) {
-  return <div className="staff-stat-metrics">{values.map(item => <div key={item.title}><span>{item.title}</span><strong>{typeof item.value === "number" ? item.value.toLocaleString("en-IN") : item.value}</strong></div>)}</div>;
+  return <div className="staff-stat-metrics">{values.map(item => <div key={item.title}><span>{item.title}</span><strong>{typeof item.value === "number" ? <ResponsiveNumber value={item.value}/> : item.value}</strong></div>)}</div>;
 }
 function Timeline({ data }: { data: Report["timeline"] }) {
   const max = Math.max(1, ...data.rows.flatMap(row => [row.created, row.submitted, row.published]));

@@ -6,6 +6,8 @@
 
 from unittest.mock import patch
 
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django.utils import timezone
 from rest_framework.test import APITestCase
@@ -224,6 +226,39 @@ class PublicLaunchAPITests(APITestCase):
                 row["id"] for row in second.data["results"]
             )
         )
+
+    def test_compact_public_listing_skips_unused_queries_without_changing_response(self):
+        from apps.portal.views import public_posts_for_kind
+
+        for kind in ("jobs", "videos"):
+            with self.subTest(kind=kind):
+                url = self.list_url(kind)
+                params = {"compact": 1, "page_size": 50}
+                # Compare with the previous full-prefetch queryset while using
+                # exactly the same compact serializer, filters and pagination.
+                with patch(
+                    "apps.portal.views.public_posts_for_kind",
+                    side_effect=lambda kind, **kwargs: public_posts_for_kind(kind),
+                ), CaptureQueriesContext(connection) as baseline_queries:
+                    baseline = self.client.get(url, params)
+                with CaptureQueriesContext(connection) as optimized_queries:
+                    optimized = self.client.get(url, params)
+                self.assertEqual(baseline.status_code, 200)
+                self.assertEqual(optimized.status_code, 200)
+                self.assertEqual(baseline.json(), optimized.json())
+                self.assertLess(len(optimized_queries), len(baseline_queries))
+                self.assertIn("no-store", optimized["Cache-Control"])
+                row = optimized.data["results"][0]
+                self.assertNotIn("body_en", row)
+                self.assertNotIn("faqs", row)
+                self.assertIn("important_dates", row)
+                self.assertIn("related_posts", row)
+
+        # A compact parameter must never truncate an ordinary detail response.
+        detail = self.client.get(self.detail_url("jobs", "jobs-public"), {"compact": 1})
+        self.assertEqual(detail.status_code, 200)
+        self.assertIn("body_en", detail.data)
+        self.assertIn("faqs", detail.data)
 
     def test_compact_public_page_size_is_opt_in_and_bounded(self):
         for i in range(54):

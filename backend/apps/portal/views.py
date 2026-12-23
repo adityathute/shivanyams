@@ -158,13 +158,13 @@ def get_content_category(kind):
 
 
 
-def public_posts_for_kind(kind):
+def public_posts_for_kind(kind, *, compact=False):
     category = get_content_category(kind)
 
     posts = Post.objects.filter(public_post_filter(), category=category)
     if category.slug == "videos":
         posts = posts.filter(public_video_filter())
-    return (
+    queryset = (
         posts.select_related(
             "category",
             "job_details",
@@ -178,22 +178,10 @@ def public_posts_for_kind(kind):
         )
         .prefetch_related(
             "important_links",
-            "required_documents",
-            "photo_requirements",
-            "signature_requirements",
-            "examination_details__groups__subjects",
-            "examination_details__fees",
-            Prefetch("faqs", queryset=PostFAQ.objects.filter(is_active=True).order_by("sort_order", "id")),
-            Prefetch(
-                "questions",
-                queryset=PostQuestion.objects.filter(status=PostQuestion.Status.ACTIVE)
-                .annotate(serialized_helpful_count=Count("helpful_votes")).order_by("answered_at", "id"),
-            ),
             Prefetch(
                 "important_dates",
                 queryset=PostDate.objects.order_by("sort_order", "id"),
             ),
-            "resources",
             "job_details__vacancy_breakdowns",
             Prefetch(
                 "job_details__posts",
@@ -206,6 +194,25 @@ def public_posts_for_kind(kind):
             ),
             "job_details__posts__educations",
         )
+    )
+    if compact:
+        # Compact PostSerializer omits these bodies and related collections.
+        # Keep dates, links, job metadata and the public workflow graph intact.
+        return queryset.defer("body_en", "body_mr", "body_hi")
+
+    return queryset.prefetch_related(
+        "required_documents",
+        "photo_requirements",
+        "signature_requirements",
+        "examination_details__groups__subjects",
+        "examination_details__fees",
+        Prefetch("faqs", queryset=PostFAQ.objects.filter(is_active=True).order_by("sort_order", "id")),
+        Prefetch(
+            "questions",
+            queryset=PostQuestion.objects.filter(status=PostQuestion.Status.ACTIVE)
+            .annotate(serialized_helpful_count=Count("helpful_votes")).order_by("answered_at", "id"),
+        ),
+        "resources",
     )
 
 
@@ -607,18 +614,22 @@ class PublicContent(viewsets.ReadOnlyModelViewSet):
     lookup_field = "slug"
     lookup_url_kwarg = "slug"
 
-    def get_queryset(self):
-        return public_posts_for_kind(self.kwargs["kind"])
-
-    def get_serializer_context(self):
-        context = super().get_serializer_context()
-        # Opt-in for public listing consumers only. Detail and authenticated
-        # responses keep their existing contract.
-        context["compact_public_listing"] = (
+    def _is_compact_public_listing(self):
+        return (
             self.action == "list"
             and self.request.query_params.get("compact") == "1"
             and not self.request.user.is_authenticated
         )
+
+    def get_queryset(self):
+        return public_posts_for_kind(
+            self.kwargs["kind"], compact=self._is_compact_public_listing(),
+        )
+
+    def get_serializer_context(self):
+        context = super().get_serializer_context()
+        # Use the same predicate for query loading and response projection.
+        context["compact_public_listing"] = self._is_compact_public_listing()
         return context
 
     def retrieve(self, request, *args, **kwargs):

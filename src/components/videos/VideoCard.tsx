@@ -12,7 +12,8 @@
 "use client";
 
 import Link from "next/link";
-import { preconnect } from "react-dom";
+import { preconnect, preload } from "react-dom";
+import { registerVideoKeywordFit } from "../../lib/video-keyword-fit";
 import { useLayoutEffect, useRef, useState } from "react";
 import { getCanonicalYouTubeThumbnail, getVideoCardThumbnail, validVideoUrl } from "../../lib/video-availability";
 import type { Language } from "shivanya-i18n";
@@ -90,69 +91,20 @@ export function getVideoLanguageLabels(languages: string | readonly string[]): s
 }
 
 function VideoCardKeywords({ tags }: { tags: string[] }) {
-  const ref = useRef<HTMLDivElement>(null);
-
-  useLayoutEffect(() => {
-    const container = ref.current;
-    if (!container) return;
-
-    const mobile = window.matchMedia("(max-width: 760px)");
-    let active = true;
-    const fit = () => {
-      if (!active) return;
-      const badges = Array.from(container.children) as HTMLElement[];
-      const width = container.clientWidth;
-      const gap = Number.parseFloat(getComputedStyle(container).columnGap) || 0;
-      const maxRows = mobile.matches ? 2 : 1;
-
-      // Measure every complete badge at its natural width, including hidden badges.
-      badges.forEach((badge) => { badge.hidden = false; });
-      const widths = badges.map((badge) => badge.getBoundingClientRect().width);
-      let row = 1;
-      let used = 0;
-
-      badges.forEach((badge, index) => {
-        const badgeWidth = widths[index];
-        if (badgeWidth > width) {
-          badge.hidden = true;
-          return;
-        }
-        const required = badgeWidth + (used ? gap : 0);
-        if (used + required > width) {
-          if (row === maxRows) {
-            badge.hidden = true;
-            return;
-          }
-          row += 1;
-          used = 0;
-        }
-        used += badgeWidth + (used ? gap : 0);
-      });
-
-      container.dataset.fitted = "true";
-    };
-
-    fit();
-    const observer = new ResizeObserver(fit);
-    observer.observe(container);
-    mobile.addEventListener("change", fit);
-    document.fonts?.ready.then(fit);
-    document.fonts?.addEventListener("loadingdone", fit);
-
-    return () => {
-      active = false;
-      observer.disconnect();
-      mobile.removeEventListener("change", fit);
-      document.fonts?.removeEventListener("loadingdone", fit);
-    };
-  }, [tags]);
-
   const labels = [...new Set(tags.map((tag) => tag.trim()).filter(Boolean).map((tag) =>
     tag.startsWith("#") ? tag : `#${tag}`,
   ))];
+  const ref = useRef<HTMLDivElement>(null);
+  // A stable value prevents catalogue refreshes with equivalent tag arrays
+  // from tearing down the observer and measuring unchanged badges.
+  const labelsKey = JSON.stringify(labels);
+  useLayoutEffect(() => {
+    const container = ref.current;
+    if (!container) return;
+    return registerVideoKeywordFit(container);
+  }, [labelsKey]);
 
   if (!labels.length) return null;
-
   return (
     <div className="video-library-card-keywords" ref={ref}>
       {labels.map((tag) => (
@@ -169,12 +121,13 @@ export function VideoCard({ video, item, language, showKeywords = false, priorit
   const [failedThumbnail, setFailedThumbnail] = useState<string | null>(null);
   const canonical = thumbnail ? getCanonicalYouTubeThumbnail(thumbnail) : null;
   const [failedCache, setFailedCache] = useState<string | null>(null);
-  // Opt-in after the maintenance command has populated the cache. Use it only
-  // for the priority thumbnail, leaving custom and lower-priority sources alone.
-  const cacheSource = priority && canonical && process.env.NEXT_PUBLIC_VIDEO_THUMBNAIL_CACHE === "1"
+  // Use prewarmed cache for library cards; keep other shared card consumers
+  // and custom image sources on their existing delivery path.
+  const cacheSource = (priority || showKeywords) && canonical && process.env.NEXT_PUBLIC_VIDEO_THUMBNAIL_CACHE === "1"
     ? "/video-thumbnails/" + new URL(canonical).pathname.split("/")[2] + ".jpg" : null;
   const source = cacheSource && failedCache !== cacheSource ? cacheSource : thumbnail;
   if (priority && canonical && source === thumbnail) preconnect("https://i.ytimg.com");
+  if (priority && source && failedThumbnail !== thumbnail) preload(source, { as: "image", fetchPriority: "high" });
   const provider = getVideoProvider(video.url, video.embed_url);
   const slug = video.slug || createVideoPostSlug(video.title_en || video.title);
   const categoryLabel = item

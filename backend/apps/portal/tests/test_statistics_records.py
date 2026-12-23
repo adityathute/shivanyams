@@ -101,7 +101,7 @@ class StatisticsRecordTests(TestCase):
             self.website_event("audit-browser", self.end - timedelta(minutes=index + 1))
         report = audit_statistics(tuple(PERIODS), now=self.end)
         self.assertTrue(report["read_only"])
-        self.assertEqual(report["record_checks"], 120)
+        self.assertEqual(report["record_checks"], 160)
         self.assertEqual(report["review_count"], 0)
         self.assertEqual(len(report["periods"]), 8)
         for period in report["periods"]:

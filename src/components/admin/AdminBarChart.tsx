@@ -25,7 +25,7 @@ export function AdminBarChart({ data = [], ...props }: Props) {
     const label = row.label ?? row.name ?? "";
     const letters = Array.from(label);
     if (letters.length <= chars) return row;
-    return { ...row, label: letters.slice(0, chars - 1).join("") + "…" };
+    return { ...row, tooltipLabel: row.tooltipLabel ?? label, label: letters.slice(0, chars - 1).join("") + "…" };
   });
   return <div ref={container} className="admin-sdk-chart">
     <div className="admin-sdk-chart-scroll">

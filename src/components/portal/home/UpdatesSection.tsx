@@ -13,7 +13,7 @@
 
 import "./../../../styles/legacy/components/portal/home/UpdatesSection.css";
 import Link from "next/link";
-import { ArrowRightIcon } from "shivanya-ui";
+import { ArrowRightIcon, Select } from "shivanya-ui";
 
 import { useEffect, useMemo, useState } from "react";
 
@@ -301,15 +301,16 @@ export function UpdatesSection({
           </span>
         ) : null}
 
-        {showSort && <select className="updates-sort-select" aria-label={sortLabels.label} value={sortMode} onChange={event => {
-          const value = event.target.value;
-          if (!isUpdateSortMode(value)) return;
-          setSortMode(value);
-          setPage(1);
-          try { window.localStorage.setItem(UPDATE_SORT_STORAGE_KEY, value); } catch { /* Storage is optional. */ }
-        }}>
-          {(["published", "updated", "dates", "popular"] as const).map(mode => <option key={mode} value={mode}>{sortLabels[mode]}</option>)}
-        </select>}
+        {showSort && <Select className="updates-sort-select" size="sm" aria-label={sortLabels.label} value={sortMode}
+          options={(["published", "dates", "updated", "popular"] as const).map(mode => ({ value: mode, label: sortLabels[mode] }))}
+          onChange={event => {
+            const value = event.target.value;
+            if (!isUpdateSortMode(value)) return;
+            setSortMode(value);
+            setPage(1);
+            try { window.localStorage.setItem(UPDATE_SORT_STORAGE_KEY, value); } catch { /* Storage is optional. */ }
+          }}
+        />}
         {showViewAll ? (
           <Link className="updates-view-all" href={viewAllHref} prefetch={false}>
             {getPortalText("viewAll", language)}

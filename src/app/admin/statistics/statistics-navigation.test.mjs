@@ -130,3 +130,12 @@ test("calendar day filters preserve the selected cutoff", () => {
     assert.equal(url.searchParams.get("as_of"), "2026-12-22T18:30:00Z");
   }
 });
+
+ test("question drilldown preserves only supported answer status", () => {
+  for (const answered of ["yes","no"]) {
+    const url = new URL(recordHref("questions","today","2026-12-20T06:30:00Z",undefined,{answered}),"https://example.invalid");
+    assert.deepEqual(readNestedScope("questions",url.searchParams),{answered});
+    assert.deepEqual(readNestedScope("likes",url.searchParams),{});
+  }
+  assert.deepEqual(readNestedScope("questions",new URLSearchParams({answered:"invalid"})),{});
+});

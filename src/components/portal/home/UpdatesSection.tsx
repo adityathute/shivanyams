@@ -294,7 +294,7 @@ export function UpdatesSection({
             className={activeType === "all" ? "selected" : ""}
             onClick={() => onTypeChange?.("all")}
           >
-            {(homePagination || searchAllFields) && <span className="update-filter-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><rect x="3" y="3" width="7" height="7" rx="1" /><rect x="14" y="3" width="7" height="7" rx="1" /><rect x="3" y="14" width="7" height="7" rx="1" /><rect x="14" y="14" width="7" height="7" rx="1" /></svg></span>}
+            {(homePagination || paginate || searchAllFields) && <span className="update-filter-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><rect x="3" y="3" width="7" height="7" rx="1" /><rect x="14" y="3" width="7" height="7" rx="1" /><rect x="3" y="14" width="7" height="7" rx="1" /><rect x="14" y="14" width="7" height="7" rx="1" /></svg></span>}
             {getPortalText("all", language)}
             {searchAllFields && <span className="update-filter-count">{formatCompactCount(filterCounts.all)}</span>}
           </button>
@@ -312,7 +312,7 @@ export function UpdatesSection({
                 className={activeType === config.type ? "selected" : ""}
                 onClick={() => onTypeChange?.(config.type)}
               >
-                {(homePagination || searchAllFields) && <span className="update-filter-icon" aria-hidden="true">{config.icon}</span>}
+                {(homePagination || paginate || searchAllFields) && <span className="update-filter-icon" aria-hidden="true">{config.icon}</span>}
                 {getCategoryTitle(category, language)}
                 {searchAllFields && <span className="update-filter-count">{formatCompactCount(filterCounts.byType.get(config.type) ?? 0)}</span>}
               </button>
@@ -359,7 +359,7 @@ export function UpdatesSection({
             return (
               <Link
                 prefetch={false}
-                className={`update-row${paginate && !searchAllFields ? " related-job-row" : ""}${applicationDeadline || workflowDate ? " update-row-has-deadline" : ""}${workflowDate ? " update-row-workflow-date" : ""}${workflowDate && (item.type === "examination" || item.type === "exam") ? " update-row-exam-application" : ""}${workflowDate && item.type === "admit" ? " update-row-admit-schedule" : ""}${showDateAndNewBadge && item.type !== "job" && !workflowDate ? " update-row-no-published-date" : ""}`}
+                className={`update-row${applicationDeadline || workflowDate ? " update-row-has-deadline" : ""}${workflowDate ? " update-row-workflow-date" : ""}${workflowDate && (item.type === "examination" || item.type === "exam") ? " update-row-exam-application" : ""}${workflowDate && item.type === "admit" ? " update-row-admit-schedule" : ""}${showDateAndNewBadge && item.type !== "job" && !workflowDate ? " update-row-no-published-date" : ""}`}
                 key={item.id}
                 href={getPublicPostHref(item, "updates")}
               >

@@ -28,6 +28,7 @@ import { PortalActivityTracker } from "../../analytics/PortalActivityTracker";
 import SiteMobileFooter from "./footer/SiteMobileFooter";
 import { PortalHeader } from "./header/PortalHeader";
 import dynamic from "next/dynamic";
+import { StaffAccessLoading } from "../../admin/StaffAccessLoading";
 import { staffRouteAccess, allowPublicAccountAnalytics } from "../../../lib/staff-route-access";
 import { getPortalNavigation } from "./sidebar/PortalSidebar";
 import { PortalDataProvider, usePortalData, type PortalData } from "../data/portal-data";
@@ -438,6 +439,7 @@ function PortalShell({ children }: { children: ReactNode }) {
       contentPadding={0}
     >
       {!disabledFeature && (staffGate === "public" || staffGate === "allowed") ? children : null}
+      {!disabledFeature && (staffGate === "checking" || staffGate === "redirect") && <StaffAccessLoading pathname={pathname} redirecting={staffGate === "redirect"}/>}
       {verifiedStaff?.welcomePending && !disabledFeature && (staffGate === "public" || staffGate === "allowed") && (
         <StaffWelcome
           key={verifiedStaff.accountId}

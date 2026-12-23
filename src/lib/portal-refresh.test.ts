@@ -457,3 +457,31 @@ test("home projection preserves relevant dates and multilingual text without mut
   assert.equal(compactHomeListingItem(admit).important_dates?.[0].start_date, "2026-12-25");
   assert.equal(compactHomeListingItem(admit).important_dates?.[1].date_format, "tentative");
 });
+
+
+test("homepage metadata projection retains workflow links, video keywords and tool icons", () => {
+  type Item = Parameters<typeof compactHomeListingItem>[0];
+  const base = { id: "1", title: "Post", category: "Results", description: "Summary", link: "https://example.org", date: "2026-12-21", tags: ["exam"], type: "result", created_at: "2026-12-20", published_at: "2026-12-21", updated_at: "2026-12-22", listingOnly: true } as Item;
+  const result: Item = { ...base, result_details: { result_type: "answer_key", result_date: "2026-12-21", result_url: "https://example.org/result", scorecard_url: "https://example.org/score", examination_name: "Exam" } };
+  const projected = compactHomeListingItem(result);
+  assert.deepEqual(projected.tags, []);
+  assert.equal(projected.result_details?.result_type, "answer_key");
+  assert.equal(projected.result_details?.result_url, result.result_details?.result_url);
+  assert.equal(projected.result_details?.scorecard_url, result.result_details?.scorecard_url);
+  assert.equal(projected.result_details?.examination_name, undefined);
+  assert.equal(projected.created_at, undefined);
+  assert.equal(projected.published_at, base.published_at);
+  assert.equal(projected.updated_at, base.updated_at);
+  assert.deepEqual(result.tags, ["exam"]);
+  assert.equal(result.result_details?.examination_name, "Exam");
+  const admit: Item = { ...base, type: "admit", admit_card_details: { examination_date: "2026-12-29", release_date: "2026-12-21", login_url: "https://example.org/login", exam_name: "Exam" } };
+  const compactAdmit = compactHomeListingItem(admit);
+  assert.equal(compactAdmit.admit_card_details?.examination_date, "2026-12-29");
+  assert.equal(compactAdmit.admit_card_details?.release_date, "2026-12-21");
+  assert.equal(compactAdmit.admit_card_details?.login_url, admit.admit_card_details?.login_url);
+  assert.equal(compactAdmit.admit_card_details?.exam_name, undefined);
+  assert.deepEqual(compactHomeListingItem({ ...base, type: "video" }).tags, base.tags);
+  const tool: Item = { ...base, type: "tool", tool_details: { tool_key: "age-calculator", configuration: { unused: true } } };
+  assert.deepEqual(compactHomeListingItem(tool).tool_details, { tool_key: "age-calculator" });
+  assert.equal(tool.tool_details?.configuration?.unused, true);
+});

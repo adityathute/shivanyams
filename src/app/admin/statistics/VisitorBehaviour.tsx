@@ -1,5 +1,6 @@
 "use client";
 
+import { ResponsiveNumber } from "../../../components/admin/ResponsiveNumber";
 import { StatisticsCardGrid } from "./StatisticsCardGrid";
 import { AdminBarChart } from "../../../components/admin/AdminBarChart";
 import type { StatisticsV2 } from "./statistics-api";
@@ -24,7 +25,7 @@ export function VisitorBehaviour({ dashboard }: { dashboard?: StatisticsV2 }) {
     { label: "Average Observed Session Duration", value: durationLabel(measured?.average_observed_session_seconds), note: "Consented session samples" },
     { label: "Average Measured Engagement Time", value: durationLabel(measured?.average_engagement_seconds), note: "Foreground active time per measured page" },
     { label: "Views per Visitor", value: numberLabel(behaviour?.views_per_visitor), note: "Recorded views per resolved identity" },
-    { label: "Estimated Sessions", value: numberLabel(behaviour?.estimated_sessions), note: "30-minute inactivity rule" },
+    { label: "Estimated Sessions", value: typeof behaviour?.estimated_sessions === "number" ? <ResponsiveNumber value={behaviour.estimated_sessions}/> : numberLabel(behaviour?.estimated_sessions), note: "30-minute inactivity rule" },
     { label: "Estimated Single-view Rate", value: numberLabel(behaviour?.estimated_single_view_session_rate, "%"), note: "Not actual bounce rate" },
     { label: "Mean Observed Session Span", value: durationLabel(behaviour?.estimated_mean_observed_span_seconds), note: "Multi-view sessions only" },
     { label: "Estimated Views per Session", value: numberLabel(behaviour?.estimated_views_per_session), note: "Recorded views with browser identity" },

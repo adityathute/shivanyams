@@ -159,7 +159,8 @@ function RecordTable({ metric, period, initialCutoff, visitorScope, nested }: {
               const key=String(row.source??"")+":"+String(row.id??row.visitor_id??row.name??index);
               return <tr key={key}>{columns.map(column=><td key={column.label}>{cell(row,column)}</td>)}<td className="statistics-action-cell"><button type="button" className="statistics-row-toggle" aria-haspopup="dialog" onClick={()=>setSelectedRow(row)}>View details →</button></td></tr>;
             })}
-            {loading && Array.from({length:Math.min(request.limit,10)},(_,index)=><tr key={"loading-"+index} className="statistics-record-skeleton" aria-hidden="true">{columns.map((column,i)=><td key={column.label}><span className="statistics-record-placeholder" style={{width:i===0?"85%":"60%"}}/></td>)}<td><span className="statistics-record-placeholder"/></td></tr>)}\n            {!rows.length && !loading && <tr><td colSpan={columns.length+1} className="statistics-empty">{error || accounts?.available === false ? "Records unavailable." : "No records match this scope or filter."}</td></tr>}
+            {loading && Array.from({length:Math.min(request.limit,10)},(_,index)=><tr key={"loading-"+index} className="statistics-record-skeleton" aria-hidden="true">{columns.map((column,i)=><td key={column.label}><span className="statistics-record-placeholder" style={{width:i===0?"85%":"60%"}}/></td>)}<td><span className="statistics-record-placeholder"/></td></tr>)}
+            {!rows.length && !loading && <tr><td colSpan={columns.length+1} className="statistics-empty">{error || accounts?.available === false ? "Records unavailable." : "No records match this scope or filter."}</td></tr>}
           </tbody>
         </table>
       </div>

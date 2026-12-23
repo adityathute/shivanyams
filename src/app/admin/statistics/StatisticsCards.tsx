@@ -15,7 +15,6 @@ import { ContentStatistics } from "./ContentStatistics";
 import { EngagementReports } from "./EngagementReports";
 import { NonPublicStatistics } from "./NonPublicStatistics";
 import { RetentionStatistics, MeasuredBehaviour, AudienceExtensions, CategoryActivity, UsageStatistics, AnomalyStatistics } from "./AdvancedStatistics";
-import { subscribePortalDataChanges } from "../../../lib/authenticated-fetch";
 import { beginPortalProgress } from "../../../lib/portal-progress";
 import { statisticsRequestIsForeground, type RefreshIntent, type StartedStatisticsRequest } from "./statistics-refresh";
 
@@ -94,23 +93,22 @@ export function StatisticsCards({ accountId, refreshKey = 0 }: {
   const lastRequest = useRef(0);
 
   useEffect(() => {
+    if (period !== "24h") return;
     const refreshVisible = () => {
-      if (document.visibilityState !== "visible" || pending.current || Date.now() - lastRequest.current < 4000) return;
+      if (document.visibilityState !== "visible" || pending.current || Date.now() - lastRequest.current < 60000) return;
       setIntent(current => ({ sequence: current.sequence + 1, foreground: false }));
     };
     const timer = window.setInterval(refreshVisible, 60000);
-    const unsubscribe = subscribePortalDataChanges(refreshVisible);
     window.addEventListener("pageshow", refreshVisible);
     window.addEventListener("focus", refreshVisible);
     document.addEventListener("visibilitychange", refreshVisible);
     return () => {
       window.clearInterval(timer);
-      unsubscribe();
       window.removeEventListener("pageshow", refreshVisible);
       window.removeEventListener("focus", refreshVisible);
       document.removeEventListener("visibilitychange", refreshVisible);
     };
-  }, []);
+  }, [period]);
   useEffect(() => {
     try { sessionStorage.setItem(cacheKey, JSON.stringify(cache)); } catch { /* Optional aggregate cache. */ }
   }, [cache, cacheKey]);
@@ -191,7 +189,7 @@ export function StatisticsCards({ accountId, refreshKey = 0 }: {
       {STATISTICS_SECTIONS.map(item => <Link key={item.value} href={statisticsHref(item.value, period)} scroll={false} aria-current={section === item.value ? "page" : undefined}>{item.label}</Link>)}
     </nav>
     <div className="statistics-period-status" role="status">
-      <span>{displayedPeriod && displayedPeriod !== period ? "Showing " + periodLabel(displayedPeriod) + " until the selected period is available. Record links are temporarily disabled." : periodLabel(period) + " · current snapshots are labelled separately."}</span>
+      <span>{displayedPeriod && displayedPeriod !== period ? "Showing " + periodLabel(displayedPeriod) + " until the selected period is available. Record links are temporarily disabled." : periodLabel(period) + (period === "24h" ? " · Auto-refresh every 60 seconds while visible" : " · Manual refresh") + " · current snapshots are labelled separately."}</span>
       <small>{refreshing ? "Updating…" : entry ? "Updated " + new Date(entry.end).toLocaleString("en-IN", { timeZone: dashboard?.timezone }) : ""}</small>
     </div>
     {failed && <div className="statistics-error" role="alert">{failure.message}<button type="button" className="admin-secondary-button" onClick={() => setIntent(current => ({ sequence: current.sequence + 1, foreground: true }))}>Retry</button></div>}

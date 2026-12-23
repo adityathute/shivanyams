@@ -208,3 +208,20 @@
   .search-directory-page .admin-pagination button,
   .search-directory-page .admin-pagination select { padding: 7px; }
 }
+
+/* Loading follows the same date column as the result rows. */
+.search-loading-panel .update-skeleton-row {
+  grid-template-columns: max-content minmax(0, 1fr) var(--secondary-date-width);
+}
+.search-loading-date {
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+}
+.search-loading-date > .update-skeleton-date,
+.search-loading-date > .update-skeleton-pill { justify-self: center; }
+@media (max-width: 760px) {
+  .search-loading-panel .update-skeleton-row { grid-template-columns: minmax(0, 1fr) var(--secondary-date-width); }
+  .search-loading-panel .update-skeleton-badge,
+  .search-loading-panel .update-skeleton-summary { display: none; }
+}

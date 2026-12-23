@@ -42,7 +42,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from .activity_tracking import browser_name, operating_system
+from .activity_tracking import browser_name, device_type, operating_system
 from .admin_identity import (
     AdminIdentityDisplayMixin,
     annotate_post_authors,
@@ -2567,6 +2567,7 @@ class TrackPostView(APIView):
         allowed_devices = {choice[0] for choice in PostView.DeviceType.choices}
         if device not in allowed_devices:
             device = PostView.DeviceType.UNKNOWN
+        device = device_type(request.META.get("HTTP_USER_AGENT", ""), device)
 
         referrer_url = request.data.get("referrer_url", "")
         if not isinstance(referrer_url, str):
@@ -2693,6 +2694,7 @@ class TrackWebsiteView(APIView):
         device = request.data.get("device", "unknown")
         if device not in {"desktop", "mobile", "tablet", "unknown"}:
             device = "unknown"
+        device = device_type(request.META.get("HTTP_USER_AGENT", ""), device)
         referrer_url = request.data.get("referrer_url", "")
         if not isinstance(referrer_url, str):
             referrer_url = ""

@@ -1,6 +1,5 @@
 """Approximate audience geography using the local database, never raw IP output."""
 from collections import Counter
-from ipaddress import ip_address
 
 import maxminddb
 from django.conf import settings
@@ -9,6 +8,7 @@ from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.response import Response
 
 from .advanced_statistics import GEO_LIMIT
+from .geography_labels import GEO, location
 from .models import WebsiteView
 from .analytics_privacy import public_routes, safe_dimensions
 from .statistics_records import pagination
@@ -17,32 +17,6 @@ from .statistics_scope import scoped
 
 FIELDS = {"device": "device", "browser": "browser", "os": "operating_system",
           "language": "language", "page": "path"}
-GEO = ("country", "region", "city")
-
-
-def location(reader, address):
-    unknown = dict.fromkeys(GEO, "Unknown")
-    if reader is None or not address:
-        return unknown
-    try:
-        if not ip_address(address).is_global:
-            return unknown
-        record = reader.get(str(address)) or {}
-        country = record.get("country") or {}
-        code = country.get("iso_code")
-        if not isinstance(code, str) or len(code) != 2:
-            return unknown
-        name = (country.get("names") or {}).get("en") or code
-        subdivisions = record.get("subdivisions") or []
-        region = subdivisions[0] if subdivisions else {}
-        region_name = (region.get("names") or {}).get("en") or region.get("iso_code")
-        city = ((record.get("city") or {}).get("names") or {}).get("en")
-        region_label = f"{region_name}, {name}" if region_name else f"Unknown region, {name}"
-        return {"country": name, "region": region_label,
-                "city": f"{city}, {region_label}" if city else f"Unknown city, {region_label}"}
-    except (ValueError, OSError, maxminddb.InvalidDatabaseError):
-        return unknown
-
 
 def audience_report(request, *, staff_level=None):
     params = request.query_params

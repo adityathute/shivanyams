@@ -16,7 +16,7 @@ import { notFound } from "next/navigation";
 import { cache } from "react";
 import { isPortalCategoryEnabled } from "../features/category-access";
 import { mapPost } from "./portal-content";
-import { compactHomeListingItem, PORTAL_SNAPSHOT_MAX_AGE_MS, applyViewCounts, createBoundedPublicCache, createRevisionSnapshotCache, isCompletePortalPage, mapWithConcurrency, compactListingDetail, compactAdmitListingRelations, SCHEME_LISTING_DETAIL_FIELDS_TO_OMIT } from "./portal-refresh";
+import { compactHomeListingItem, PORTAL_SNAPSHOT_MAX_AGE_MS, applyViewCounts, createBoundedPublicCache, createRevisionSnapshotCache, createScopedRevisionSnapshotCache, isCompletePortalPage, mapWithConcurrency, compactListingDetail, compactAdmitListingRelations, SCHEME_LISTING_DETAIL_FIELDS_TO_OMIT } from "./portal-refresh";
 import type { ApiPost, Item, ItemType, PortalData, Video } from "../components/portal/data/portal-data";
 
 export const SITE_URL = (
@@ -370,12 +370,12 @@ function omitNullishDetailProperties<T>(value: T): T {
 }
 
 type PublicPortalSnapshot = { data: PortalData; complete: boolean };
-const publicSnapshotCache = createRevisionSnapshotCache<PublicPortalSnapshot>(PORTAL_SNAPSHOT_MAX_AGE_MS);
+const publicSnapshotCache = createScopedRevisionSnapshotCache<PublicPortalSnapshot>(PORTAL_SNAPSHOT_MAX_AGE_MS, 10);
 const admitScheduleSnapshotCache = createRevisionSnapshotCache<PublicPortalSnapshot>(PORTAL_SNAPSHOT_MAX_AGE_MS);
 // Share successful anonymous revision checks for at most five seconds.
 // Never cache a failed revision or an unversioned fallback.
 const publicRevisionInFlight = createRevisionSnapshotCache<Awaited<ReturnType<typeof fetchPublicRevision>>>(5_000);
-const publicFallbackInFlight = createRevisionSnapshotCache<PublicPortalSnapshot>(0);
+const publicFallbackInFlight = createScopedRevisionSnapshotCache<PublicPortalSnapshot>(0, 10);
 
 async function fetchPublicRevision(apiBase: string): Promise<{ revision: string; view_counts: Record<string, number> } | null> {
   try {
@@ -554,10 +554,10 @@ export async function getPublicPortalData(includeAdmitSchedule = false, scope?: 
   const version = await readPublicRevision(apiBase);
   const revisionMs = performance.now() - started;
   const load = () => loadPublicPortalSnapshot(enabledKinds, scoped && includeAdmitSchedule);
+  const snapshotScope = JSON.stringify([apiBase, enabledKinds.map(({ kind }) => kind), scoped && includeAdmitSchedule]);
   let snapshot = version
-    ? await publicSnapshotCache(JSON.stringify([apiBase, enabledKinds.map(({ kind }) => kind), scoped && includeAdmitSchedule, version.revision]),
-      load, (value) => !value.data.failedTypes?.length)
-    : await publicFallbackInFlight(JSON.stringify([apiBase, enabledKinds.map(({ kind }) => kind), scoped && includeAdmitSchedule]), load, () => false);
+    ? await publicSnapshotCache(snapshotScope, version.revision, load, (value) => !value.data.failedTypes?.length)
+    : await publicFallbackInFlight(snapshotScope, "unversioned", load, () => false);
 
   // Keep the shared homepage snapshot small. Only a direct admit-card listing
   // requests the larger, schedule-aware projection and caches it separately.

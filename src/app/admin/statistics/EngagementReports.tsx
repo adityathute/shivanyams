@@ -1,5 +1,6 @@
 "use client";
 
+import { ResponsiveNumber } from "../../../components/admin/ResponsiveNumber";
 import { StatisticsCardGrid } from "./StatisticsCardGrid";
 import { useState } from "react";
 import { Select } from "shivanya-ui";
@@ -44,7 +45,7 @@ function ReportCards({ title, cards }: { title: string; cards: { label: string; 
       {cards.map(card => (
         <article key={card.label} className="admin-stat-card admin-stat-content">
           <span>{card.label}</span>
-          <strong>{typeof card.value === "number" && Number.isFinite(card.value) ? card.value.toLocaleString("en-IN") : "—"}</strong>
+          <strong>{typeof card.value === "number" && Number.isFinite(card.value) ? <ResponsiveNumber value={card.value}/> : "—"}</strong>
           <small>{card.note}</small>
         </article>
       ))}

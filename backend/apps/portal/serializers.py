@@ -1173,7 +1173,14 @@ class PostSerializer(ContentVersionMixin, serializers.ModelSerializer):
             ToolDetails.DoesNotExist,
         ):
             return None
-        serializer = serializer_class(detail, context=self.context)
+        # All rows of one SSR listing share the same read-only projection.
+        # Reuse bound field definitions, not serialized values or model instances.
+        ssr = self.context.get("ssr_public_listing", False)
+        if ssr:
+            cache = self.__dict__.setdefault("_ssr_detail_serializers", {})
+            if related_name in cache:
+                return cache[related_name].to_representation(detail)
+        serializer = serializer_class(None if ssr else detail, context=self.context)
         if self.context.get("compact_public_listing", False):
             # Do not remove fields used by listing filters or link selection.
             # Retain the job structure until browser search is decoupled.
@@ -1201,6 +1208,9 @@ class PostSerializer(ContentVersionMixin, serializers.ModelSerializer):
             for key in omit:
                 for suffix in ("", "_en", "_mr", "_hi"):
                     serializer.fields.pop(key + suffix, None)
+        if ssr:
+            cache[related_name] = serializer
+            return serializer.to_representation(detail)
         return serializer.data
 
     def get_job_details(self, obj):

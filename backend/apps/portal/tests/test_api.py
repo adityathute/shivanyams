@@ -262,6 +262,48 @@ class PublicLaunchAPITests(APITestCase):
         self.assertIn("body_en", detail.data)
         self.assertIn("faqs", detail.data)
 
+    def test_ssr_detail_serializer_reuses_fields_not_row_values(self):
+        from apps.portal.serializers import VideoDetailsSerializer
+
+        second = Post.objects.create(
+            category=self.videos, owner_auth_id="test-owner",
+            title_en="Second public video", slug="videos-second",
+            status=Post.Status.PUBLISHED, published_at=timezone.now(),
+        )
+        VideoDetails.objects.create(
+            post=second, video_url="https://example.com/second",
+            available_languages=["mr"],
+        )
+        url = self.list_url("videos")
+        ordinary = self.client.get(url, {"compact": 1})
+        with patch(
+            "apps.portal.serializers.VideoDetailsSerializer",
+            wraps=VideoDetailsSerializer,
+        ) as serializer_factory:
+            ssr = self.client.get(url, {"compact": 1, "ssr": 1})
+            self.assertEqual(serializer_factory.call_count, 1)
+        self.assertEqual(ordinary.status_code, 200)
+        self.assertEqual(ssr.status_code, 200)
+        self.assertEqual(ssr.data["count"], 2)
+        expected = {}
+        for row in ordinary.data["results"]:
+            projected = dict(row)
+            projected.pop("related_posts")
+            projected.pop("workflow_connections")
+            expected[row["slug"]] = projected
+        self.assertEqual(
+            {row["slug"]: row for row in ssr.data["results"]},
+            expected,
+        )
+        self.assertEqual(
+            {row["video_details"]["video_url"] for row in ssr.data["results"]},
+            {"https://example.com/video", "https://example.com/second"},
+        )
+        self.assertEqual(
+            {row["slug"]: row["video_details"]["available_languages"] for row in ssr.data["results"]},
+            {"videos-public": ["en", "mr", "hi"], "videos-second": ["mr"]},
+        )
+
     def test_ssr_projection_preserves_listing_metadata_and_avoids_unused_graphs(self):
         job = Post.objects.get(slug="jobs-public")
         details = job.job_details

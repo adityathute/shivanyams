@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { staffRouteAccess } from "./staff-route-access";
+import { staffRouteAccess, allowPublicAccountAnalytics } from "./staff-route-access";
 
 const access = { accountId: "staff-1", checkKey: "/staff:0", available: true };
 
@@ -38,4 +38,22 @@ test("direct feature routes require effective grants", () => {
     assert.equal(staffRouteAccess(path,false,"staff-1",key,checked),"redirect");
     assert.equal(staffRouteAccess(path,false,"staff-1",key,{...checked,permissions:[permission]}),"allowed");
   }
+});
+
+
+test("GA4 eligibility waits for authentication and excludes administrators and verified staff", () => {
+  const check = { ...access, verified: true };
+  assert.equal(allowPublicAccountAnalytics(true, false, false, null, "", null), false);
+  assert.equal(allowPublicAccountAnalytics(false, false, false, null, "", null), true);
+  assert.equal(allowPublicAccountAnalytics(false, true, true, null, "", null), false);
+  assert.equal(allowPublicAccountAnalytics(false, true, false, "staff-1", check.checkKey, check), false);
+  assert.equal(allowPublicAccountAnalytics(false, true, false, "staff-1", check.checkKey, { ...check, available: false }), true);
+});
+
+test("GA4 eligibility fails closed on failed, pending or mismatched staff checks", () => {
+  const check = { ...access, available: false, verified: true };
+  for (const result of [null, { ...check, verified: false }, { ...check, verified: undefined }, { ...check, accountId: "other" }, { ...check, checkKey: "old" }]) {
+    assert.equal(allowPublicAccountAnalytics(false, true, false, "staff-1", check.checkKey, result), false);
+  }
+  assert.equal(allowPublicAccountAnalytics(false, true, false, null, "", null), false);
 });

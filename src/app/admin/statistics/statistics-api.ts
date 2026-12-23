@@ -1,7 +1,7 @@
 import { API_URL } from "../../../components/portal/category/CategoryGrid";
 import { adminFetch } from "../admin-utils";
 
-export type StatisticsPeriod = "24h" | "7" | "30" | "180" | "365" | "all";
+export type StatisticsPeriod = "today" | "yesterday" | "24h" | "7" | "30" | "180" | "365" | "all";
 type Views<K extends string, V = string> = Record<K, V> & { views: number };
 type Totals<K extends string> = Record<K, string> & { total: number };
 type Definitions = Record<string, string>;

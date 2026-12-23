@@ -14,6 +14,7 @@
 
 "use client";
 
+import { ResponsiveNumber } from "../../components/admin/ResponsiveNumber";
 import { ModalCloseButton } from "../../components/admin/ModalCloseButton";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -369,7 +370,7 @@ function AdminInitialSkeleton() {
 }
 
 function DashboardNumber({ value }: { value: number }) {
-  return <>{formatCompactNumber(value)}</>;
+  return <ResponsiveNumber value={value}/>;
 }
 
 export default function AdminDashboard({ statisticsMode = false }: { statisticsMode?: boolean }) {
@@ -2331,10 +2332,10 @@ export default function AdminDashboard({ statisticsMode = false }: { statisticsM
             ) : selectedSharePost ? (
               <div className="admin-share-post-detail">
                 <div className="admin-shares-summary admin-share-post-metrics">
-                  <article><span>Total shares</span><strong>{formatCompactNumber(selectedSharePostStats.total)}</strong><small>All recorded actions</small></article>
-                  <article><span>Unique visitors</span><strong>{formatCompactNumber(selectedSharePostStats.uniqueVisitors)}</strong><small>Distinct browsers and users</small></article>
-                  <article><span>Useful actions</span><strong>{formatCompactNumber(selectedSharePostStats.useful)}</strong><small>Share actions excluding closed menus</small></article>
-                  <article><span>Closed menus</span><strong>{formatCompactNumber(selectedSharePostStats.closed)}</strong><small>Share menu dismissed</small></article>
+                  <article><span>Total shares</span><strong><ResponsiveNumber value={selectedSharePostStats.total}/></strong><small>All recorded actions</small></article>
+                  <article><span>Unique visitors</span><strong><ResponsiveNumber value={selectedSharePostStats.uniqueVisitors}/></strong><small>Distinct browsers and users</small></article>
+                  <article><span>Useful actions</span><strong><ResponsiveNumber value={selectedSharePostStats.useful}/></strong><small>Share actions excluding closed menus</small></article>
+                  <article><span>Closed menus</span><strong><ResponsiveNumber value={selectedSharePostStats.closed}/></strong><small>Share menu dismissed</small></article>
                 </div>
                 <section className="admin-share-post-chart-section">
                   <h3>Sharing methods</h3>
@@ -2409,11 +2410,11 @@ export default function AdminDashboard({ statisticsMode = false }: { statisticsM
                   <>
                     <div className="admin-shares-summary">
                       <button type="button" className={`admin-shares-summary-card${shareAnalyticsView === "events" ? " is-active" : ""}`} onClick={() => { setShareAnalyticsView("events"); setShareAnalyticsPage(1); setShowAllShareAnalytics(false); }} aria-pressed={shareAnalyticsView === "events"}>
-                        <span>Total shares</span><strong>{formatCompactNumber(shareAnalytics.total)}</strong><small>All recorded share actions</small>
+                        <span>Total shares</span><strong><ResponsiveNumber value={shareAnalytics.total}/></strong><small>All recorded share actions</small>
                       </button>
-                      <article><span>Unique visitors</span><strong>{formatCompactNumber(shareAnalytics.unique_visitors)}</strong><small>Users and anonymous visitors</small></article>
+                      <article><span>Unique visitors</span><strong><ResponsiveNumber value={shareAnalytics.unique_visitors}/></strong><small>Users and anonymous visitors</small></article>
                       <button type="button" className={`admin-shares-summary-card${shareAnalyticsView === "posts" ? " is-active" : ""}`} onClick={() => { setShareAnalyticsView("posts"); setShareAnalyticsPage(1); setShowAllShareAnalytics(false); }} aria-pressed={shareAnalyticsView === "posts"}>
-                        <span>Posts shared</span><strong>{formatCompactNumber(shareAnalytics.posts_shared)}</strong><small>Posts with at least one share</small>
+                        <span>Posts shared</span><strong><ResponsiveNumber value={shareAnalytics.posts_shared}/></strong><small>Posts with at least one share</small>
                       </button>
                     </div>
                     {showAllShareAnalytics ? (
@@ -2455,9 +2456,9 @@ export default function AdminDashboard({ statisticsMode = false }: { statisticsM
                             <tbody>{sharePostRows.slice((shareAnalyticsPage - 1) * analyticsPageSize, shareAnalyticsPage * analyticsPageSize).map((item) => (
                               <tr key={item.post_id}>
                                 <td><button type="button" className="admin-analytics-link admin-likes-post-link" title={item.title} onClick={() => { setSelectedSharePost({ post_id: item.post_id, title: item.title, slug: item.slug }); setSelectedSharePostPage(1); }}>{item.title}</button></td>
-                                <td>{formatCompactNumber(item.closed)}</td>
-                                <td>{formatCompactNumber(item.useful)}</td>
-                                <td><strong>{formatCompactNumber(item.total)}</strong></td>
+                                <td><ResponsiveNumber value={item.closed}/></td>
+                                <td><ResponsiveNumber value={item.useful}/></td>
+                                <td><strong><ResponsiveNumber value={item.total}/></strong></td>
                               </tr>
                             ))}</tbody>
                           </table>
@@ -2502,9 +2503,9 @@ export default function AdminDashboard({ statisticsMode = false }: { statisticsM
                 savedPostRows.length === 0 ? <div className="admin-empty">No saved posts recorded yet.</div> : (
                   <>
                     <div className="admin-saved-posts-summary">
-                      <article><span>Total posts</span><strong>{formatCompactNumber(savedPostTotals.posts)}</strong></article>
-                      <article><span>Total saved</span><strong>{formatCompactNumber(savedPostTotals.saves)}</strong></article>
-                      <article><span>Total users</span><strong>{formatCompactNumber(savedPostTotals.users)}</strong></article>
+                      <article><span>Total posts</span><strong><ResponsiveNumber value={savedPostTotals.posts}/></strong></article>
+                      <article><span>Total saved</span><strong><ResponsiveNumber value={savedPostTotals.saves}/></strong></article>
+                      <article><span>Total users</span><strong><ResponsiveNumber value={savedPostTotals.users}/></strong></article>
                     </div>
                     <div className="admin-analytics-table-wrap">
                       <table className="admin-analytics-table admin-likes-analytics-table admin-saved-posts-table">
@@ -2512,7 +2513,7 @@ export default function AdminDashboard({ statisticsMode = false }: { statisticsM
                         <tbody>{savedPostRows.slice((savedPostsPage - 1) * analyticsPageSize, savedPostsPage * analyticsPageSize).map((item) => (
                           <tr key={item.post_id}>
                             <td><button type="button" className="admin-analytics-link admin-likes-post-link" title={item.post_title} onClick={() => void openPostEvents({ id: item.post_id, title: item.post_title, slug: item.post_slug, views: 0, unique_visitors: 0, last_viewed: null })}>{item.post_title}</button></td>
-                            <td>{formatCompactNumber(item.saves)}</td><td>{formatCompactNumber(item.users)}</td>
+                            <td><ResponsiveNumber value={item.saves}/></td><td><ResponsiveNumber value={item.users}/></td>
                           </tr>
                         ))}</tbody>
                       </table>
@@ -2563,11 +2564,11 @@ export default function AdminDashboard({ statisticsMode = false }: { statisticsM
                 ) : (
                   <>
                     <div className="admin-subscribers-summary">
-                      <button type="button" className={subscriberView === "active" ? "is-active" : ""} aria-pressed={subscriberView === "active"} onClick={() => loadSubscriberView("active")}><span>Active subscribers</span><strong>{formatCompactNumber(subscriberTotals.total)}</strong></button>
-                      <button type="button" className={subscriberView === "registered" ? "is-active" : ""} aria-pressed={subscriberView === "registered"} onClick={() => loadSubscriberView("registered")}><span>Registered users</span><strong>{formatCompactNumber(subscriberTotals.registered)}</strong></button>
-                      <button type="button" className={subscriberView === "subscriptions" ? "is-active" : ""} aria-pressed={subscriberView === "subscriptions"} onClick={() => loadSubscriberView("subscriptions")}><span>Total subscriptions</span><strong>{formatCompactNumber(subscriberTotals.subscriptions)}</strong></button>
-                      <button type="button" className={subscriberView === "resubscriptions" ? "is-active" : ""} aria-pressed={subscriberView === "resubscriptions"} onClick={() => loadSubscriberView("resubscriptions")}><span>Resubscriptions</span><strong>{formatCompactNumber(subscriberTotals.resubscriptions)}</strong></button>
-                      <button type="button" className={subscriberView === "unsubscriptions" ? "is-active" : ""} aria-pressed={subscriberView === "unsubscriptions"} onClick={() => loadSubscriberView("unsubscriptions")}><span>Unsubscriptions</span><strong>{formatCompactNumber(subscriberTotals.unsubscriptions)}</strong></button>
+                      <button type="button" className={subscriberView === "active" ? "is-active" : ""} aria-pressed={subscriberView === "active"} onClick={() => loadSubscriberView("active")}><span>Active subscribers</span><strong><ResponsiveNumber value={subscriberTotals.total}/></strong></button>
+                      <button type="button" className={subscriberView === "registered" ? "is-active" : ""} aria-pressed={subscriberView === "registered"} onClick={() => loadSubscriberView("registered")}><span>Registered users</span><strong><ResponsiveNumber value={subscriberTotals.registered}/></strong></button>
+                      <button type="button" className={subscriberView === "subscriptions" ? "is-active" : ""} aria-pressed={subscriberView === "subscriptions"} onClick={() => loadSubscriberView("subscriptions")}><span>Total subscriptions</span><strong><ResponsiveNumber value={subscriberTotals.subscriptions}/></strong></button>
+                      <button type="button" className={subscriberView === "resubscriptions" ? "is-active" : ""} aria-pressed={subscriberView === "resubscriptions"} onClick={() => loadSubscriberView("resubscriptions")}><span>Resubscriptions</span><strong><ResponsiveNumber value={subscriberTotals.resubscriptions}/></strong></button>
+                      <button type="button" className={subscriberView === "unsubscriptions" ? "is-active" : ""} aria-pressed={subscriberView === "unsubscriptions"} onClick={() => loadSubscriberView("unsubscriptions")}><span>Unsubscriptions</span><strong><ResponsiveNumber value={subscriberTotals.unsubscriptions}/></strong></button>
                     </div>
                     {subscriberRows.length === 0 ? (
                       <div className="admin-empty">No {subscriberView === "active" ? "active subscribers" : subscriberView === "registered" ? "registered subscribers" : subscriberView} found.</div>
@@ -2612,7 +2613,7 @@ export default function AdminDashboard({ statisticsMode = false }: { statisticsM
                           <tbody>{visibleReportPostRows.map((post) => (
                             <tr key={post.id}>
                               <td><button type="button" className="admin-analytics-link" title={post.title} onClick={() => void openPostEvents({ id: post.id, title: post.title, slug: post.slug, views: post.views, unique_visitors: 0, last_viewed: null })}>{post.title}</button></td>
-                              <td>{formatCompactNumber(post.views)}</td>
+                              <td><ResponsiveNumber value={post.views}/></td>
                               <td><DashboardNumber value={post.postReports} /></td>
                               <td><DashboardNumber value={post.commentReports} /></td>
                               <td><DashboardNumber value={post.replyReports} /></td>
@@ -2672,9 +2673,9 @@ export default function AdminDashboard({ statisticsMode = false }: { statisticsM
                            {visibleCommentPostRows.map((post) => (
                              <tr key={post.id}>
                                <td><button type="button" className="admin-analytics-link" title={post.title} onClick={() => void openPostEvents({ id: post.id, title: post.title, slug: post.slug, views: post.views, unique_visitors: 0, last_viewed: null })}>{post.title}</button></td>
-                               <td>{formatCompactNumber(post.views)}</td>
-                               <td>{formatCompactNumber(post.comments)}</td>
-                               <td>{formatCompactNumber(post.replies)}</td>
+                               <td><ResponsiveNumber value={post.views}/></td>
+                               <td><ResponsiveNumber value={post.comments}/></td>
+                               <td><ResponsiveNumber value={post.replies}/></td>
                              </tr>
                            ))}
                          </tbody>
@@ -2761,8 +2762,8 @@ export default function AdminDashboard({ statisticsMode = false }: { statisticsM
                                   {post.title}
                                 </button>
                               </td>
-                              <td>{formatCompactNumber(post.views)}</td>
-                              <td>{formatCompactNumber(post.reactions)}</td>
+                              <td><ResponsiveNumber value={post.views}/></td>
+                              <td><ResponsiveNumber value={post.reactions}/></td>
                             </tr>
                           ))}
                         </tbody>
@@ -2938,7 +2939,7 @@ export default function AdminDashboard({ statisticsMode = false }: { statisticsM
                               {item.path}
                             </button>
                           </td>
-                          <td>{formatCompactNumber(item.views)}</td>
+                          <td><ResponsiveNumber value={item.views}/></td>
                           <td>
                             {item.last_viewed
                               ? formatAdminDateTime(item.last_viewed)
@@ -3099,7 +3100,7 @@ export default function AdminDashboard({ statisticsMode = false }: { statisticsM
                         {postAnalyticsPages.slice((analyticsPagesPage - 1) * analyticsPageSize, analyticsPagesPage * analyticsPageSize).map((item) => (
                           <tr key={item.id}>
                             <td><button type="button" className="admin-analytics-link" title={item.title} aria-label={"View details for " + item.title} onClick={() => void openPostEvents(item)}>{item.title}</button></td>
-                            <td>{formatCompactNumber(item.views)}</td><td>{formatCompactNumber(item.unique_visitors)}</td>
+                            <td><ResponsiveNumber value={item.views}/></td><td><ResponsiveNumber value={item.unique_visitors}/></td>
                             <td>{item.last_viewed ? formatAdminDateTime(item.last_viewed) : "—"}</td>
                           </tr>
                         ))}
@@ -3141,7 +3142,7 @@ export default function AdminDashboard({ statisticsMode = false }: { statisticsM
                                 {item.path}
                               </button>
                             </td>
-                            <td>{formatCompactNumber(item.views)}</td>
+                            <td><ResponsiveNumber value={item.views}/></td>
                             <td>
                               {formatCompactNumber(item.unique_visitors)}
                             </td>
@@ -3197,7 +3198,7 @@ export default function AdminDashboard({ statisticsMode = false }: { statisticsM
                       .then(payload => setOutboundDetails(payload.events ?? []))
                       .catch(error => setError(error instanceof Error ? error.message : "Unable to load click details."))
                       .finally(() => setOutboundDetailLoading(false));
-                  }}>{item.target_url}</button></td><td>{formatCompactNumber(item.clicks)}</td><td>{formatAdminDateTime(item.last_clicked)}</td></tr>)}</tbody>
+                  }}>{item.target_url}</button></td><td><ResponsiveNumber value={item.clicks}/></td><td>{formatAdminDateTime(item.last_clicked)}</td></tr>)}</tbody>
                 </table>
               </div>
               <AnalyticsPagination total={outboundClicks.length} page={outboundPage} pageSize={analyticsPageSize} onPageChange={setOutboundPage} onPageSizeChange={size => { setAnalyticsPageSize(size); setOutboundPage(1); setAnalyticsPagesPage(1); }} />
@@ -3240,8 +3241,8 @@ export default function AdminDashboard({ statisticsMode = false }: { statisticsM
                         <td>{visitor.ip_address || "—"}</td>
                         <td>{visitor.browser || "Unknown"}</td>
                         <td>{visitor.device}</td>
-                        <td>{formatCompactNumber(visitor.total_pages)}</td>
-                        <td>{formatCompactNumber(visitor.total_views)}</td>
+                        <td><ResponsiveNumber value={visitor.total_pages}/></td>
+                        <td><ResponsiveNumber value={visitor.total_views}/></td>
                         <td>{visitor.language || "—"}</td>
                         <td>{formatAdminDateTime(visitor.first_seen)}</td>
                         <td>{formatAdminDateTime(visitor.last_seen)}</td>

@@ -18,6 +18,7 @@ from apps.portal.duplicate_content import (AUDIT_VERSION, duplicate_evidence, na
 
 from apps.portal.content_audit_score import content_audit_score
 from apps.portal.translation_readiness import translation_notes
+from apps.portal.content_value import value_notes
 from apps.portal.editorial_quality import draft_artifact, editorial_priority
 from apps.portal.asset_quality import asset_summary, image_candidates, valid_image_reference
 from apps.portal.models import Post
@@ -100,6 +101,7 @@ def audit_rows(records, catalog=None):
         row.update(tag_audit(category, tags, str(data.get("title_en") or ""), str(data.get("summary_en") or ""), catalog))
         if row["tag_issues"]:
             notes.append("Review portal tags; see tag_issues")
+        narrative_by_language = {}
         for language in LANGUAGES:
             for field in ("title", "summary", "meta_title", "meta_description"):
                 raw = data.get(field + "_" + language)
@@ -128,6 +130,7 @@ def audit_rows(records, catalog=None):
                 if artifact:
                     artifacts.append(path)
             parts = set(locations)
+            narrative_by_language[language] = parts
             repeats = [(text, paths) for text, paths in locations.items()
                        if len(paths) > 1 and substantial_passage(text)]
             if repeats:
@@ -217,6 +220,7 @@ def audit_rows(records, catalog=None):
         if category not in ("tools", "videos") and not row["source_links"]:
             issues.append("No valid source/link candidate; verify official evidence")
         notes.extend(translation_notes(data))
+        notes.extend(value_notes(category, data, details, narrative_by_language))
         row["editorial_notes"] = notes
         row["quality_evidence"] = " | ".join(quality_evidence)
         rows.append(row)

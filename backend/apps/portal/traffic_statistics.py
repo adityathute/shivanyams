@@ -29,7 +29,7 @@ def traffic_totals(identities=None, *, lower=None, upper=None, identity_keys=Non
             anonymous=Count("pk", filter=Q(auth_user_id="")),
         )
         excluded = traffic_scope(ExcludedTrafficEvent.objects.filter(source=source), lower, upper)
-        breakdown = {kind: 0 for kind in ("admin", "search_bot", "ai_bot", "other_bot", "unknown")}
+        breakdown = {kind: 0 for kind in ("admin", "staff", "search_bot", "ai_bot", "other_bot", "unknown")}
         unidentified = 0
         for row in excluded.order_by().values("kind").annotate(
             views=Count("pk"), unidentified=Count("pk", filter=Q(identity_key="")),
@@ -52,7 +52,7 @@ def traffic_totals(identities=None, *, lower=None, upper=None, identity_keys=Non
             "total_measurable_identities": len(keys | admin_keys),
             "unidentified_non_public_views": unidentified,
             "views_by_kind": {**public, **breakdown},
-            "bot_verification": list(excluded.exclude(kind="admin").exclude(kind="unknown")
+            "bot_verification": list(excluded.filter(kind__in=("search_bot", "ai_bot", "other_bot"))
                                      .order_by().values("kind", "agent", "verification")
                                      .annotate(views=Count("pk"))),
         }

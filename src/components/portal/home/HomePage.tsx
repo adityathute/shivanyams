@@ -38,7 +38,7 @@ import { SidebarListingBadge } from "../utils/SidebarListingBadge";
 import { selectSmartSidebarPosts } from "../utils/sidebar-smart-sort";
 import "./../../../styles/legacy/components/portal/post/PortalPostSidebar.css";
 
-const HOME_UPDATE_EXCLUDED_TYPES: readonly ItemType[] = ["tool", "video", "guide"];
+const HOME_UPDATE_EXCLUDED_TYPES: readonly ItemType[] = ["tool", "video"];
 
 function layoutTicker(natural: number[], available: number, limit: number) {
   const minimumPosts = Math.min(limit, natural.length, available < 300 ? 1 : available >= 650 ? 3 : 2);
@@ -372,6 +372,7 @@ export function HomePage({ initialLinks }: { initialLinks?: ImportantLink[] } = 
               onTypeChange={setActive}
               showDateAndNewBadge={false}
               homePagination
+              showSort
               excludedTypes={HOME_UPDATE_EXCLUDED_TYPES}
               limit={null}
             />

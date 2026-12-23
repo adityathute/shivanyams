@@ -17,6 +17,7 @@ import type { Language } from "shivanya-i18n";
 import { PortalLayout } from "../components/portal/layout/PortalLayout";
 import { getPublicPortalData } from "../lib/seo";
 import { PORTAL_DATA_REQUEST_HEADER, packCatalogue } from "../lib/portal-refresh";
+import { PUBLIC_LOCALE_HEADER, isPublicLocale } from "../lib/public-locale";
 import { CSS_MODE } from "../styles/css.config";
 import "./../styles/legacy/app/globals.css";
 import "shivanya-ui/styles";
@@ -89,7 +90,8 @@ export default async function RootLayout({
 
   const savedLanguage = cookieStore.get("shivanya-language")?.value;
 
-  const initialLanguage: Language = supportedLanguages.includes(
+  const routeLocale = requestHeaders.get(PUBLIC_LOCALE_HEADER);
+  const initialLanguage: Language = isPublicLocale(routeLocale) ? routeLocale : supportedLanguages.includes(
     savedLanguage as Language,
   )
     ? (savedLanguage as Language)

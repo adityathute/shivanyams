@@ -3,6 +3,7 @@
 import { VisitorActivityProfile } from "./VisitorActivityProfile";
 import { statisticsLabel } from "../../../lib/statistics-labels";
 import { StatisticsDetailDialog, type DetailField, type DetailSection } from "../../../components/admin/StatisticsDetailDialog";
+import { StatisticsSkeleton } from "../../../components/admin/StatisticsSkeleton";
 import { ResponsiveNumber } from "../../../components/admin/ResponsiveNumber";
 import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
@@ -184,7 +185,7 @@ function RecordTable({ metric, period, initialCutoff, visitorScope, nested }: {
             <dl>{preview.slice(1).map(column=><div key={column.label}><dt>{column.label}</dt><dd>{displayCell(row,column)}</dd></div>)}</dl>
           </article>;
         })}
-        {!rows.length && <p className="statistics-empty">{loading ? "Loading records…" : error || accounts?.available === false ? "Records unavailable." : "No records match this scope or filter."}</p>}
+        {loading ? <StatisticsSkeleton kind="rows" count={Math.min(request.limit,10)}/> : !rows.length && <p className="statistics-empty">{error || accounts?.available === false ? "Records unavailable." : "No records match this scope or filter."}</p>}
       </div>
       <div className="admin-table-footer statistics-pagination">
         <span>{loading ? "Loading page…" : auth ? total == null ? "Accounts unavailable" : total.toLocaleString("en-IN") + " total accounts" : total == null ? "—" : rows.length === 0 ? "0 records on this page · " + total.toLocaleString("en-IN") + " total" : "Showing " + (request.offset + 1).toLocaleString("en-IN") + "–" + (request.offset + rows.length).toLocaleString("en-IN") + " of " + total.toLocaleString("en-IN")}</span>

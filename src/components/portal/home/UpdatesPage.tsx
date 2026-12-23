@@ -61,6 +61,7 @@ export function UpdatesPage() {
         limit={null}
         showViewAll={false}
         paginate
+        showSort
       />
     </div>
   );

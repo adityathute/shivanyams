@@ -1,5 +1,6 @@
 "use client";
 
+import { statisticsLabel } from "../../../lib/statistics-labels";
 import { DonutChart, PieChart } from "shivanya-ui";
 import type { StatisticsV2 } from "./statistics-api";
 
@@ -18,9 +19,9 @@ function distribution<T extends { views: number }>(rows: T[], label: (row: T) =>
 
 export function AudienceStatistics({ dashboard }: { dashboard?: Pick<StatisticsV2, "devices" | "browsers" | "languages"> }) {
   const groups = [
-    { title: "Device Statistics", data: distribution(dashboard?.devices ?? [], row => row.device ? row.device[0].toUpperCase()+row.device.slice(1) : "Unknown"), chart: "donut" },
+    { title: "Device Statistics", data: distribution(dashboard?.devices ?? [], row => statisticsLabel(row.device,"device")), chart: "donut" },
     { title: "Browser Statistics", data: distribution(dashboard?.browsers ?? [], row => row.browser), chart: "donut" },
-    { title: "Language Statistics", data: distribution(dashboard?.languages ?? [], row => ({en:"English",mr:"Marathi",hi:"Hindi"} as Record<string,string>)[row.language] ?? row.language), chart: "pie" },
+    { title: "Language Statistics", data: distribution(dashboard?.languages ?? [], row => statisticsLabel(row.language,"language")), chart: "pie" },
   ];
 
   return (

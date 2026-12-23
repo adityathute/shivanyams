@@ -141,6 +141,7 @@ class PublishedContentAuditCommandTests(TestCase):
                 rows = list(csv.DictReader(stream))
             self.assertEqual([int(row["post_id"]) for row in rows], [published.pk])
             self.assertIn("seo_coverage", rows[0])
+            self.assertEqual(rows[0]["audit_version"], "8")
             self.assertIn("Missing category-specific details", rows[0]["issues"])
         self.assertEqual(before, list(Post.objects.order_by("pk").values()))
 
@@ -159,6 +160,8 @@ class PublishedContentAuditCommandTests(TestCase):
             call_command("audit_published_content", "--post-id", str(a.pk), "--format", "json",
                          output=str(output), tags_output=str(tags))
             report = json.loads(output.read_text(encoding="utf-8"))
+            self.assertEqual(report["audit_version"], 8)
+            self.assertEqual(report["rows"][0]["audit_version"], 8)
             self.assertEqual(report["compared_published_posts"], 2)
             self.assertEqual(report["selected_posts"], 1)
             self.assertEqual(report["rows"][0]["repeated_with"], str(b.pk))

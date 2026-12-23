@@ -39,7 +39,7 @@ TEXT_FIELDS = ("body", "text", "description", "instructions", "instruction", "ap
                "application_fee_note", "fee_note", "age_limit_note", "exclusions", "disbursement", "renewal_process",
                "residence_requirements", "income_limit", "required_credentials", "physical_test_details", "interview_details",
                "office_details", "application_fees", "age_limit", "post_details", "application_fee", "guideline")
-FIELDS = ("priority", "audit_score", "post_id", "category", "slug", "title", "public_path",
+FIELDS = ("audit_version", "priority", "audit_score", "post_id", "category", "slug", "title", "public_path",
           "words_en", "words_mr", "words_hi", "source_links", "invalid_links",
           "repeated_passages", "repeated_with", "repeated_examples", "duplicate_metadata",
           "similar_posts", "seo_score", "seo_coverage", "seo_failed_checks", "government_domain_links",
@@ -100,7 +100,7 @@ def audit_rows(records, catalog=None):
         issues, notes, quality_evidence = [], [], []
         detail_key = DETAILS.get(category, ("", ""))[0]
         details = data.get(detail_key) or {}
-        row = {"post_id": post_id, "category": category, "slug": data.get("slug", ""),
+        row = {"audit_version": AUDIT_VERSION, "post_id": post_id, "category": category, "slug": data.get("slug", ""),
                "title": data.get("title_en", ""), "issues": issues}
         row["public_path"] = "/" + category + "/" + row["slug"]
         tags = data.get("meta_keywords") or []
@@ -405,4 +405,4 @@ class Command(BaseCommand):
         if tags_output:
             self.stdout.write(f"Site-wide tag inventory: {tags_output}")
         self.stdout.write(f"Report: {output}")
-        self.stdout.write("Advisory flags only. Optional SEO, tags, title similarity and image reuse do not lower the V7 editorial score. Asset references are not live health checks. Narrative counts are deduplicated estimates; similarity screens EN/MR/HI across categories using bounded lexical samples and title candidates; it is not semantic or plagiarism verification. Government-looking domains are not verified sources. Link syntax is not live verification. SEO score is the existing advisory checklist, not a Google score. No content changed.")
+        self.stdout.write("Advisory flags only. V8 retains the existing editorial scoring formula; non-scoring advice includes source, language, keyword and readability observations. Optional SEO, tags, title similarity and image reuse do not lower the editorial score. Asset references are not live health checks. Narrative counts are deduplicated estimates; similarity screens EN/MR/HI across categories using bounded lexical samples and title candidates; it is not semantic or plagiarism verification. Government-looking domains are not verified sources. Link syntax is not live verification. SEO score is the existing advisory checklist, not a Google score. No content changed.")

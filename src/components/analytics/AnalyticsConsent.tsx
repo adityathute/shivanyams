@@ -128,7 +128,7 @@ export function AnalyticsConsent({ settings = false, initialConsent = "unresolve
       {settings ? (
         <p className="analytics-consent-status">{t(preference)}</p>
       ) : (
-        <Link href="/privacy#analytics-settings">{t("privacy")}</Link>
+        <Link href="/privacy#analytics-settings" prefetch={false}>{t("privacy")}</Link>
       )}
       <div className="analytics-consent-actions">
         <Button variant="secondary" size="sm" onClick={() => setConsent("rejected")}>

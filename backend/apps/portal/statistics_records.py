@@ -39,6 +39,12 @@ def record_window(params):
     else:
         end = now
     try:
+        # Yesterday dashboard links carry the exclusive midnight cutoff.
+        if raw is not None and period == "yesterday":
+            from zoneinfo import ZoneInfo
+            local = end.astimezone(ZoneInfo("Asia/Kolkata"))
+            if local.hour == local.minute == local.second == local.microsecond == 0:
+                return period, end - timedelta(days=1), end
         lower, upper = period_bounds(period, end)
     except OverflowError as exc:
         raise ValidationError({"as_of": "Timestamp outside supported range."}) from exc

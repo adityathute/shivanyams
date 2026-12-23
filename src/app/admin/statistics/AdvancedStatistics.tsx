@@ -1,5 +1,6 @@
 "use client";
 
+import { CardDetailButton, type CardScope } from "./StatisticsCardDetails";
 import { statisticsLabel } from "../../../lib/statistics-labels";
 import type { ReactNode } from "react";
 import { ResponsiveNumber } from "../../../components/admin/ResponsiveNumber";
@@ -8,7 +9,7 @@ import { AdminBarChart } from "../../../components/admin/AdminBarChart";
 import type { AdvancedStatistics } from "./statistics-api";
 
 type Props = {data?: AdvancedStatistics};
-type Card = {label:string;value:number|null|undefined;note:string;suffix?:string};
+type Card = {label:string;value:number|null|undefined;note:string;suffix?:string;card?:string};
 const title = (value:string) => value.replaceAll("_"," ").replaceAll("-"," ").replace(/\b\w/g,char=>char.toUpperCase());
 const number = (value:number|null|undefined,suffix="") => value === undefined ? "—" : value === null ? "N/A" : value.toLocaleString("en-IN",{maximumFractionDigits:2})+suffix;
 
@@ -16,11 +17,11 @@ function count(value:number|null|undefined) {
   return typeof value==="number"&&Number.isFinite(value)?<ResponsiveNumber value={value}/>:number(value);
 }
 
-function Cards({label,cards}:{label:string;cards:Card[]}) {
+function Cards({label,cards,scope}:{label:string;cards:Card[];scope?:CardScope}) {
   return <StatisticsCardGrid className="statistics-metric-grid" label={label}>
     {cards.map(card=><article className="statistics-metric statistics-metric-website" key={card.label}>
-      <div className="statistics-metric-body"><span className="statistics-card-label">{card.label}</span>
-      <strong className="statistics-card-value">{card.suffix?number(card.value,card.suffix):count(card.value)}</strong><small className="statistics-card-note">{card.note}</small></div>
+      <div className="statistics-metric-body"><CardDetailButton card={card.card} scope={scope} label={card.label}><span className="statistics-card-label">{card.label}</span>
+      <strong className="statistics-card-value">{card.suffix?number(card.value,card.suffix):count(card.value)}</strong><small className="statistics-card-note">{card.note}</small></CardDetailButton></div>
     </article>)}
   </StatisticsCardGrid>;
 }
@@ -164,18 +165,18 @@ export function UsageStatistics({data}:Props) {
   </>;
 }
 
-export function AnomalyStatistics({data}:Props) {
+export function AnomalyStatistics({data,scope}:Props & {scope?:CardScope}) {
   const a=data?.anomalies;
   if(!a)return <><h2>Alerts &amp; Anomalies</h2><Missing/></>;
   return <>
     <h2>Traffic Alerts &amp; Anomalies</h2>
-    <Cards label="Anomaly baseline" cards={[
-      {label:"Today's Public Views",value:a.today_views,note:"Current partial local calendar day"},
-      {label:"Yesterday's Public Views",value:a.yesterday_views,note:"Last complete local calendar day"},
-      {label:"Previous Seven-day Median",value:a.baseline_daily_median,note:"Seven complete days before yesterday"},
-      {label:"Yesterday's Bot Events",value:a.yesterday_bot_events,note:"Excluded website tracking"},
-      {label:"Yesterday's Admin Events",value:a.yesterday_admin_events,note:"Excluded website tracking"},
-      {label:"Yesterday's Unknown Events",value:a.yesterday_unknown_events,note:"Excluded website tracking"},
+    <Cards label="Anomaly baseline" scope={scope} cards={[
+      {card:"today",label:"Today's Public Views",value:a.today_views,note:"Current partial local calendar day"},
+      {card:"yesterday",label:"Yesterday's Public Views",value:a.yesterday_views,note:"Last complete local calendar day"},
+      {card:"median",label:"Previous Seven-day Median",value:a.baseline_daily_median,note:"Seven complete days before yesterday"},
+      {card:"yesterday_bots",label:"Yesterday's Bot Events",value:a.yesterday_bot_events,note:"Excluded website tracking"},
+      {card:"yesterday_admin",label:"Yesterday's Admin Events",value:a.yesterday_admin_events,note:"Excluded website tracking"},
+      {card:"yesterday_unknown",label:"Yesterday's Unknown Events",value:a.yesterday_unknown_events,note:"Excluded website tracking"},
     ]}/>
     <section className="statistics-definition-panel" aria-label="Current anomaly alerts">
       <dl>{a.alerts.length?a.alerts.map(alert=><div key={alert.code}><dt>{title(alert.code)} · {alert.severity==="info"?"Information":"Review"}</dt><dd>{alert.message}</dd></div>):<div><dt>{a.baseline_daily_median < 10 ? "Limited traffic baseline" : "No configured alerts triggered"}</dt><dd>{a.baseline_daily_median < 10 ? "The seven-day median is below 10 views. Spike/drop rules require more recorded traffic." : "The recorded traffic did not meet the configured alert thresholds."}</dd></div>}

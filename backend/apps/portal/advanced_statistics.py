@@ -7,7 +7,7 @@ from statistics import median
 
 import maxminddb
 from django.conf import settings
-from django.db.models import Avg, Count, Min, Q
+from django.db.models import Avg, Count, Max, Min, Q
 from django.db.models.functions import TruncDate
 from django.utils import timezone
 
@@ -39,16 +39,20 @@ def retention(now, identities):
     recent = WebsiteView.objects.filter(viewed_at__gte=now - timedelta(days=30), viewed_at__lt=now)
     windows = [set(), set(), set()]
     days = defaultdict(set)
-    for stored, raw, auth, stamp in recent.order_by().values_list(
-        "browser_key", "visitor__visitor_id", "auth_user_id", "viewed_at",
+    cutoffs = tuple(now - timedelta(days=n) for n in (1, 7, 30))
+    daily = recent.annotate(day=TruncDate("viewed_at", tzinfo=timezone.get_current_timezone())).order_by().values(
+        "browser_key", "visitor__visitor_id", "auth_user_id", "day",
+    ).annotate(latest=Max("viewed_at"))
+    for stored, raw, auth, day, stamp in daily.values_list(
+        "browser_key", "visitor__visitor_id", "auth_user_id", "day", "latest",
     ).iterator(chunk_size=2000):
         key, _ = identities.identity(identities.web_browser(stored, raw, auth), auth)
         if not key:
             continue
-        for days_back, bucket in zip((1, 7, 30), windows, strict=True):
-            if stamp >= now - timedelta(days=days_back):
+        for cutoff, bucket in zip(cutoffs, windows, strict=True):
+            if stamp >= cutoff:
                 bucket.add(key)
-        days[timezone.localtime(stamp).date()].add(key)
+        days[day].add(key)
     dau, wau, mau = map(len, windows)
     # Repeat-day activity is not cohort retention: do not label it as D7 return rate.
     repeats = Counter(key for keys in days.values() for key in keys)

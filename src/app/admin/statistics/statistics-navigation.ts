@@ -1,6 +1,8 @@
 import type { StatisticsPeriod } from "./statistics-api";
 
 export const PERIOD_OPTIONS: { value: StatisticsPeriod; label: string }[] = [
+  { value: "today", label: "Today" },
+  { value: "yesterday", label: "Yesterday" },
   { value: "24h", label: "Last 24 Hours" },
   { value: "7", label: "Last 7 Days" },
   { value: "30", label: "Last 30 Days" },

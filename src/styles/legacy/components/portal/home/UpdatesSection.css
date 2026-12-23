@@ -1882,3 +1882,13 @@
     font-size: 9px;
   }
 }
+
+/* Accessible light-theme listing metadata; retain existing dark palette. */
+html:not([data-theme="dark"]) .category-listing-copy > span {
+  color: #59677b;
+}
+html:not([data-theme="dark"]) .update-row .update-workflow-badge-secondary,
+html:not([data-theme="dark"]) .update-row .update-workflow-date.update-workflow-tone-secondary > .update-deadline-extended,
+html:not([data-theme="dark"]) .update-row .update-job-badge-closed {
+  color: #526175;
+}

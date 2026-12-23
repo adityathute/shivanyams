@@ -862,3 +862,5 @@ a.videos-card {
     min-height: 40px;
   }
 }
+
+html:not([data-theme="dark"]) .videos-panel-heading > span { color: #59677b; }

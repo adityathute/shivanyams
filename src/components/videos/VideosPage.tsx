@@ -119,7 +119,7 @@ export function VideosPage() {
             {popularTags.length > 0 ? (
               <div className="videos-popular-tags portal-post-taxonomy" aria-label="Popular video tags">
                 {popularTags.map((tag) => (
-                  <Link className="portal-custom-tag" href={`/tags/${createVideoPostSlug(tag)}`} key={tag}>{tag}</Link>
+                  <Link prefetch={false} className="portal-custom-tag" href={`/tags/${createVideoPostSlug(tag)}`} key={tag}>{tag}</Link>
                 ))}
               </div>
             ) : null}
@@ -172,7 +172,7 @@ export function VideosPage() {
 
           {videos.length > 0 && (
             <div className="videos-grid">
-              {pageVideos.map((video) => {
+              {pageVideos.map((video, index) => {
                 const videoItem = data.items.find((item) => item.id === video.id);
                 return (
                   <VideoCard
@@ -181,6 +181,7 @@ export function VideosPage() {
                     item={videoItem}
                     language={language}
                     showKeywords
+                    priority={index === 0}
                   />
                 );
               })}

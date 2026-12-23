@@ -475,3 +475,6 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* Maintain the green accent with accessible small-text contrast. */
+html:not([data-theme="dark"]) .schemes-eyebrow { color: #167344; }

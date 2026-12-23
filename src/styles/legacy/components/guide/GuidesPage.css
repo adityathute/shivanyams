@@ -423,3 +423,6 @@
 }
 
 .guides-updates .update-title { min-width: 0; overflow-wrap: anywhere; }
+
+html:not([data-theme="dark"]) .guides-eyebrow,
+html:not([data-theme="dark"]) .guides-hero h1 span { color: #b45309; }

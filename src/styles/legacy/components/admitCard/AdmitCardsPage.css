@@ -358,3 +358,5 @@
   border-color: rgba(8, 145, 178, 0.12);
   box-shadow: none;
 }
+
+html:not([data-theme="dark"]) .admit-eyebrow { color: #0e7490; }

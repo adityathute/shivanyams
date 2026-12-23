@@ -29,6 +29,7 @@ type VideoCardProps = {
   item?: Item;
   language: Language;
   showKeywords?: boolean;
+  priority?: boolean;
 };
 
 export function getAvailableVideos(videos: Video[]) {
@@ -160,7 +161,7 @@ function VideoCardKeywords({ tags }: { tags: string[] }) {
   );
 }
 
-export function VideoCard({ video, item, language, showKeywords = false }: VideoCardProps) {
+export function VideoCard({ video, item, language, showKeywords = false, priority = false }: VideoCardProps) {
   const availableLanguages = getVideoLanguageLabels(video.language || "");
   const title = getLocalizedPostTitle(video, language);
   const thumbnail = validVideoUrl(video.thumbnail) || getYouTubeThumbnail(video.url) || getYouTubeThumbnail(video.embed_url);
@@ -181,7 +182,6 @@ export function VideoCard({ video, item, language, showKeywords = false }: Video
       prefetch={false}
       className="video-library-card-link"
       href={`/videos/${slug}`}
-      aria-label={title}
       title={title}
     >
       <Card
@@ -198,11 +198,12 @@ export function VideoCard({ video, item, language, showKeywords = false }: Video
               <Image
                 className="video-library-card-image"
                 src={thumbnail}
-                alt={title}
+                alt=""
                 width={480}
                 height={270}
                 fit="cover"
-                loading="lazy"
+                loading={priority ? "eager" : "lazy"}
+                fetchPriority={priority ? "high" : undefined}
                 decoding="async"
               />
             ) : (

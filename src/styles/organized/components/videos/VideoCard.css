@@ -295,3 +295,11 @@ html[data-css-mode="organized"] .video-library-card-tags .portal-post-category-b
   line-height: 1.5;
   overflow: visible;
 }
+
+html:not([data-theme="dark"]) .video-library-card-language,
+html:not([data-theme="dark"]) .video-library-card-keywords > .shivanya-badge {
+  color: #526175;
+}
+html[data-theme="dark"] .video-library-card-keywords > .shivanya-badge {
+  color: var(--text-secondary, #c0c8d4);
+}

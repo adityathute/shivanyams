@@ -156,3 +156,13 @@ class PostExportManagerTests(APITestCase):
         self.staff.permissions = ["posts.export_others"]
         self.staff.save(update_fields=["permissions"])
         self.assertEqual(self.plan().status_code, 403)
+
+    def test_admin_published_export_excludes_pending_revision(self):
+        PostVersion.objects.create(post=self.other, version_number=101, is_published=False,
+                                   payload={"title_en": "Pending title"})
+        self.client.force_authenticate(user=ExternalAuthUser("admin", {"roles": ["admin"]}))
+        plan = self.plan(scope="all", category="jobs", status="published", admin=True)
+        docs = self.documents(self.part(plan.data["token"], admin=True))
+        self.assertEqual(docs[0]["post"]["title_en"], "Public")
+        self.assertFalse(docs[0]["_reports"]["content_audit"]["export_contains_pending_revision"])
+        self.assertEqual(docs[0]["_reports"]["content_audit"]["expected_audit_version"], 8)

@@ -87,6 +87,7 @@ from .staff_submissions import (
 )
 from .statistics_auth import AdminAuthAccountRecords
 from .statistics_records import AdminStatisticsRecords
+from .visitor_profile import AdminVisitorProfile
 from .views import (
     AdminBulkPostActivity,
     AdminSelectedPostDelete,
@@ -245,6 +246,7 @@ urlpatterns = [
     path("seo/content-audit/scores/", ContentAuditScores.as_view(), name="content-audit-scores"),
     path("seo/content-audit/item/<str:kind>/<int:item_id>/", ContentItemAudit.as_view(), name="content-item-audit"),
     path("staff/seo/content-audit/", StaffContentAudit.as_view(), name="staff-content-audit"),
+    path("admin/statistics/visitor-profile/", AdminVisitorProfile.as_view(), name="admin-visitor-profile"),
     path("admin/statistics/records/", AdminStatisticsRecords.as_view(), name="admin-statistics-records"),
     path("admin/statistics/explorer/", AdminAnalyticsExplorer.as_view(), name="admin-analytics-explorer"),
     path("staff/website-statistics/explorer/", StaffAnalyticsExplorer.as_view(), name="staff-analytics-explorer"),

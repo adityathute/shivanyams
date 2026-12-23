@@ -1598,6 +1598,7 @@ export function PortalPostDetail({ category, previewItem, initialItem, previewTo
     const chips = Array.from(taxonomy.querySelectorAll<HTMLAnchorElement>(":scope > a"));
     let active = true;
     let lastWidth = -1;
+    let frame = 0;
 
     const fitTags = () => {
       if (!active || taxonomy.clientWidth === 0) return;
@@ -1623,18 +1624,28 @@ export function PortalPostDetail({ category, previewItem, initialItem, previewTo
       chips.slice(firstHidden).forEach(chip => { chip.style.display = "none"; });
     };
 
+    // Coalesce resize, font and breakpoint notifications into one layout pass.
+    const scheduleFit = () => {
+      if (!active || frame) return;
+      frame = window.requestAnimationFrame(() => {
+        frame = 0;
+        fitTags();
+      });
+    };
+
     fitTags();
     const observer = new ResizeObserver(() => {
-      if (taxonomy.clientWidth !== lastWidth) fitTags();
+      if (taxonomy.clientWidth !== lastWidth) scheduleFit();
     });
     observer.observe(taxonomy);
-    media.addEventListener("change", fitTags);
-    void document.fonts?.ready.then(fitTags);
+    media.addEventListener("change", scheduleFit);
+    void document.fonts?.ready.then(scheduleFit);
 
     return () => {
       active = false;
+      if (frame) window.cancelAnimationFrame(frame);
       observer.disconnect();
-      media.removeEventListener("change", fitTags);
+      media.removeEventListener("change", scheduleFit);
       chips.forEach(chip => { chip.style.removeProperty("display"); });
     };
   }, [post, language, previewItem]);

@@ -83,10 +83,10 @@ export default async function RootLayout({
     cookies(),
     headers(),
   ]);
-  const initialPortalData =
-    requestHeaders.get(PORTAL_DATA_REQUEST_HEADER) === "skip"
+  const snapshotScope = requestHeaders.get(PORTAL_DATA_REQUEST_HEADER);
+  const initialPortalData = snapshotScope === "skip"
       ? null
-      : await getPublicPortalData(requestHeaders.get(PORTAL_DATA_REQUEST_HEADER) === "load-admit-schedule");
+      : await getPublicPortalData(snapshotScope === "admit-cards", snapshotScope ?? undefined);
 
   const savedLanguage = cookieStore.get("shivanya-language")?.value;
 

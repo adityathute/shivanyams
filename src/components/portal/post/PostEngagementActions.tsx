@@ -16,6 +16,7 @@ import { createPortal } from "react-dom";
 import { useAuth } from "shivanya-auth";
 import { BookmarkIcon, Button, CopyIcon, DislikeIcon, FacebookIcon, InstagramIcon, FavoriteIcon as LikeIcon, MailIcon, MoreVerticalIcon, ReportIcon, Select, ShareIcon, TelegramIcon, Textarea, ThreadsIcon, TwitterIcon, WhatsappIcon, LinkIcon as LinkedInIcon } from "shivanya-ui";
 import { authenticatedFetch } from "../../../lib/authenticated-fetch";
+import { sendPublicGa4Event } from "../../analytics/GoogleAnalytics";
 import { publicShareHref } from "../../../lib/public-locale";
 import { localizedIndexingAllowed } from "../../../lib/translation-eligibility";
 import { formatCompactNumber } from "../../../lib/format-number";
@@ -245,6 +246,7 @@ export function PostEngagementActions({ postId, title, placement = "footer" }: P
   }, [reportOpen, closeReport]);
 
   const recordShare = useCallback(async (channel: string) => {
+    if (channel !== "dismissed") sendPublicGa4Event("portal_share_intent", { method: channel });
     let visitorId = "";
     try {
       visitorId = window.localStorage.getItem("shivanyams-visitor-id") || "";

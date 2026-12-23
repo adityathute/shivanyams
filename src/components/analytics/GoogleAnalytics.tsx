@@ -8,6 +8,7 @@
 
 import { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
+import { publicDataPath, publicAnalyticsLanguage } from "../../lib/public-locale";
 import { analyticsConfigured, useAnalyticsConsent } from "./AnalyticsConsent";
 
 const measurementId = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID?.trim() ?? "";
@@ -81,7 +82,9 @@ export function GoogleAnalytics() {
 
   useEffect(() => {
     if (!analyticsConfigured || !pathname) return;
-    const active = preference === "accepted" && isPublicPath(pathname);
+    const localized = process.env.NEXT_PUBLIC_PORTAL_LOCALIZED_ROUTES === "1";
+    const basePath = publicDataPath(pathname, localized) ?? pathname;
+    const active = preference === "accepted" && isPublicPath(basePath);
     // Google code already injected cannot be unloaded on route transitions.
     (window as unknown as Record<string, boolean>)[`ga-disable-${measurementId}`] = !active;
     if (!active) {
@@ -105,6 +108,7 @@ export function GoogleAnalytics() {
         page_location: `${window.location.origin}${pathname}`,
         page_path: pathname,
         page_title: "SHIVANYAMS",
+        ...(localized ? { content_language: publicAnalyticsLanguage(pathname, document.documentElement.lang || "en", true) } : {}),
       });
     }).catch(() => {
       // An ad blocker or network failure should not affect portal navigation.

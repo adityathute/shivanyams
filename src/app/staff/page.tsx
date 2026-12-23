@@ -15,7 +15,7 @@ import { previewHref, readDashboardState, rememberDashboardPosition, restoreDash
 import { staffDashboardActions, staffGreeting } from "../../lib/staff-dashboard-actions";
 import { StaffCategoryBadge, StaffStatusBadge, staffDate, staffLabel as label } from "../../components/staff/StaffPostBadges";
 import { AdminNotificationCount, useAdminNotificationCounts, type AdminNotificationCounts } from "../../components/admin/AdminNotificationCount";
-import { AdminLoadingSkeleton } from "../../components/admin/AdminLoadingSkeleton";
+import { StaffDashboardSkeleton } from "../../components/admin/AdminLoadingSkeleton";
 import { ModalCloseButton } from "../../components/admin/ModalCloseButton";
 import { PostManagementTable, PostTableSkeleton } from "../../components/admin/PostManagementTable";
 import { API_URL } from "../../components/portal/category/CategoryGrid";
@@ -32,7 +32,7 @@ const STATUS_OPTIONS = ["all", "draft", "pending_review", "changes_requested", "
 export default function StaffDashboardPage() {
   const { user, loading, isAuthenticated } = useAuth();
   const identity = !loading && isAuthenticated && user?.id != null ? String(user.id) : null;
-  if (loading) return <AdminLoadingSkeleton fullPage />;
+  if (loading) return <StaffDashboardSkeleton fullPage />;
   if (!identity) return null;
   return <Workspace key={identity} accountId={identity} />;
 }
@@ -205,7 +205,7 @@ function Workspace({ accountId }: { accountId: string }) {
           {actions.create && <Link href={previewHref("/staff/editor",dashboardBack)} onClick={()=>rememberDashboardPosition(dashboardBack)} className="admin-primary-button admin-dashboard-add-post"><PlusIcon size={16}/><span>Add New Post</span></Link>}
         </div>}
       </header>
-      {!data ? current?.error ? <div className="admin-error" role="alert">{current.error} <button type="button" className="admin-secondary-button" onClick={reset}>Reset and retry</button></div> : <AdminLoadingSkeleton/> : <>
+      {!data ? current?.error ? <div className="admin-error" role="alert">{current.error} <button type="button" className="admin-secondary-button" onClick={reset}>Reset and retry</button></div> : <StaffDashboardSkeleton pageSize={pageSize}/> : <>
           <section className="admin-post-panel staff-workspace-posts">
             <div className="admin-panel-heading admin-dashboard-posts-heading"><div className="admin-dashboard-posts-heading-copy"><div className="staff-post-scope"><Select aria-label="Post scope" fullWidth value={scope} disabled={busy} options={[{value:"mine",label:"My Posts"},{value:"all",label:"All Posts"}]} onChange={event=>switchScope(event.target.value)}/></div><p>{scope === "mine" ? "View, search and manage your posts." : "View posts in your allowed categories."}</p></div><div className="admin-toolbar-actions"><div className="admin-posts-total" aria-live="polite"><strong>{data.scope === scope ? <ResponsiveNumber value={data.published_total}/> : "—"}</strong><span>Published posts</span></div><div className="admin-posts-total" aria-live="polite"><strong>{data.scope === scope ? <ResponsiveNumber value={data.table_total ?? 0}/> : "—"}</strong><span>Total posts</span></div><button type="button" className="admin-refresh-button admin-toolbar-action admin-toolbar-icon-button" aria-label="Refresh posts" title="Refresh posts" disabled={busy} onClick={() => { setRevision(value => value + 1);}}><RefreshIcon size={16}/></button></div></div>
             <div className="admin-filters admin-dashboard-post-filters staff-workspace-filters">

@@ -205,6 +205,26 @@ export function compactHomeListingItem(item: Item): Item {
   delete compact.editorial_attribution;
   delete compact.scheme_details;
   delete compact.examination_details;
+  // Video keywords are visibly rendered on home. Other tags are restored
+  // by browser catalogue revalidation for category filters and global search.
+  if (item.type !== "video") compact.tags = [];
+  delete compact.created_at;
+  delete compact.updated_date;
+  delete compact.comments_enabled;
+  delete compact.organization;
+  delete compact.organization_type;
+  delete compact.location;
+  delete compact.state;
+  delete compact.country;
+  if (item.result_details) {
+    const { result_type, result_date, result_url, merit_list_url, scorecard_url, cut_off_url } = item.result_details;
+    compact.result_details = { result_type, result_date, result_url, merit_list_url, scorecard_url, cut_off_url };
+  }
+  if (item.admit_card_details) {
+    const { examination_date, release_date, download_url, login_url } = item.admit_card_details;
+    compact.admit_card_details = { examination_date, release_date, download_url, login_url };
+  }
+  if (item.tool_details) compact.tool_details = { tool_key: item.tool_details.tool_key };
   return compact;
 }
 

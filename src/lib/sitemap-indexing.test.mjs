@@ -4,6 +4,7 @@ import test from "node:test";
 import ts from "typescript";
 import vm from "node:vm";
 import { isPublicVideoAvailable } from "./video-availability.ts";
+import { createRevisionSnapshotCache, mapWithConcurrency } from "./portal-refresh.ts";
 
 const site = "https://www.shivanyams.com";
 const api = "http://api:8000/api/v1/portal";
@@ -20,6 +21,7 @@ function loadSitemap(respond, active = ["jobs", "videos"]) {
     process: { env: { NODE_ENV: "production" } },
     require(name) {
       if (name === "../lib/video-availability") return { isPublicVideoAvailable };
+      if (name === "../lib/portal-refresh") return { createRevisionSnapshotCache, mapWithConcurrency };
       if (name === "../lib/seo") return { SITE_URL: site, getServerPortalApiBase: () => api };
       if (name === "../features/category-access") return {
         getPortalFeatureConfig: () => Object.fromEntries(kinds.map(key => [key, active.includes(key)])),
@@ -71,6 +73,29 @@ test("sitemap supports empty categories and does not invent post dates", async (
   const row = (await run()).find(entry => entry.url.endsWith("/no-date"));
   assert.ok(row);
   assert.equal(Object.hasOwn(row, "lastModified"), false);
+});
+
+test("production sitemap coalesces concurrent reads and caches complete results", async () => {
+  const { run, calls } = loadSitemap(() => [{ slug: "first" }], ["jobs"]);
+  const [first, second] = await Promise.all([run(), run()]);
+  assert.deepEqual(first, second);
+  assert.ok(first.some(row => row.url === site + "/jobs/first"));
+  assert.equal(calls.length, 1);
+  assert.deepEqual(await run(), first);
+  assert.equal(calls.length, 1);
+});
+
+test("failed sitemap generation is retried rather than cached", async () => {
+  let fail = true;
+  const { run, calls } = loadSitemap(() => {
+    if (fail) throw new Error("API unavailable");
+    return [{ slug: "recovered" }];
+  }, ["jobs"]);
+  await assert.rejects(run(), /sitemap generation failed/);
+  fail = false;
+  const entries = await run();
+  assert.ok(entries.some(row => row.url === site + "/jobs/recovered"));
+  assert.equal(calls.length, 2);
 });
 
 test("intentional noindex policies remain for private and utility routes", () => {

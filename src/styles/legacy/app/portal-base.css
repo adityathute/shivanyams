@@ -11,7 +11,7 @@
  */
 @font-face {
   font-family: "Hind";
-  src: url("/fonts/Hind-Regular.ttf") format("truetype");
+  src: url("/fonts/Hind-Regular.woff2") format("woff2"), url("/fonts/Hind-Regular.ttf") format("truetype");
   font-style: normal;
   font-weight: 400;
   font-display: swap;
@@ -19,7 +19,7 @@
 
 @font-face {
   font-family: "Hind";
-  src: url("/fonts/Hind-Medium.ttf") format("truetype");
+  src: url("/fonts/Hind-Medium.woff2") format("woff2"), url("/fonts/Hind-Medium.ttf") format("truetype");
   font-style: normal;
   font-weight: 500;
   font-display: swap;
@@ -27,7 +27,7 @@
 
 @font-face {
   font-family: "Hind";
-  src: url("/fonts/Hind-SemiBold.ttf") format("truetype");
+  src: url("/fonts/Hind-SemiBold.woff2") format("woff2"), url("/fonts/Hind-SemiBold.ttf") format("truetype");
   font-style: normal;
   font-weight: 600;
   font-display: swap;
@@ -35,7 +35,7 @@
 
 @font-face {
   font-family: "Hind";
-  src: url("/fonts/Hind-Bold.ttf") format("truetype");
+  src: url("/fonts/Hind-Bold.woff2") format("woff2"), url("/fonts/Hind-Bold.ttf") format("truetype");
   font-style: normal;
   font-weight: 700;
   font-display: swap;

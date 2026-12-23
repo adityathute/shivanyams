@@ -4758,3 +4758,26 @@ dialog.admin-post-import-dialog .post-import-footer button {white-space:normal;}
   .admin-bulk-notice-icon { flex-basis: 26px; width: 26px; height: 26px; }
   .admin-bulk-notice-close { flex-basis: 36px; min-width: 36px; min-height: 36px; }
 }
+
+/* Match loading cells to the actual management table, not generic pills. */
+.admin-matched-table-skeleton td { vertical-align: middle; }
+.admin-matched-table-skeleton td > .admin-post-placeholder { margin-inline: auto; max-width: 100%; }
+.admin-matched-table-skeleton .admin-skeleton-post-copy { display: grid; gap: 5px; flex: 1 1 0; min-width: 0; }
+.admin-matched-table-skeleton .admin-skeleton-check { flex: 0 0 16px; width: 16px; height: 16px; border-radius: 4px; }
+.admin-matched-table-skeleton .admin-skeleton-title { width: 92%; height: 12px; }
+.admin-matched-table-skeleton .admin-skeleton-title-short { width: 68%; height: 12px; }
+.admin-matched-table-skeleton .admin-skeleton-meta { width: 90%; height: 9px; margin-top: 2px; }
+.admin-matched-table-skeleton .admin-skeleton-meta-short { width: 58%; height: 9px; }
+.admin-matched-table-skeleton .admin-skeleton-views { width: 20px; height: 12px; }
+.admin-matched-table-skeleton .admin-skeleton-category { width: 48px; height: 12px; }
+.admin-matched-table-skeleton .admin-skeleton-author { width: 82px; height: 12px; }
+.admin-matched-table-skeleton .admin-skeleton-status { width: 112px; height: 23px; border-radius: 999px; }
+.admin-matched-table-skeleton .admin-skeleton-activity { width: 42px; height: 12px; }
+.admin-matched-table-skeleton .admin-skeleton-date-stack { display: grid; justify-items: center; gap: 5px; }
+.admin-matched-table-skeleton .admin-skeleton-date { width: 74px; max-width: 100%; height: 11px; }
+.admin-matched-table-skeleton .admin-skeleton-time { width: 66px; max-width: 100%; height: 10px; }
+.admin-matched-table-skeleton .admin-row-actions .admin-skeleton-action { width: 25px; height: 11px; border-radius: 4px; }
+.admin-matched-table-skeleton .admin-row-actions .admin-skeleton-action:first-child { width: 40px; }
+.admin-matched-table-skeleton .admin-skeleton-score { width: 48px; height: 48px; vertical-align: middle; }
+.admin-matched-table-skeleton .admin-skeleton-ring { box-sizing: border-box; width: 42px; height: 42px; border: 3px solid currentColor; background: transparent; border-radius: 50%; }
+.admin-matched-table-skeleton .admin-post-select-row { align-items: center; }

@@ -3,7 +3,7 @@ import { auditCorrection, auditEditLink, type AuditTarget } from "./content-audi
 import "./ContentAuditEvidence.css";
 
 export type ContentAuditEvidenceRow = {
-  audit_score?: number | null;
+  audit_version?: number; audit_score?: number | null;
   editorial_notes?: string; quality_evidence?: string;
   image_references?:number; invalid_image_references?:number; missing_image_titles?:number; pdf_reference_candidates?:number; http_asset_references?:number; local_asset_references?:number; reused_image_references?:number; asset_evidence?:string;
   shared_narrative_pct_en?: number; shared_narrative_pct_mr?: number; shared_narrative_pct_hi?: number;
@@ -42,11 +42,12 @@ export function ContentAuditEvidence({row,comparison=true,onCorrect,editHref}:{r
   const evidence=[
     ["Link evidence",row.link_evidence],
     ["Image and source asset evidence",row.asset_evidence??""],
-    ["Repeated fields / draft artifacts",row.quality_evidence??""],
+    ["Text quality evidence",row.quality_evidence??""],
     ...(comparison?[["Related post IDs",row.repeated_with],["Repeated text examples",row.repeated_examples],["Duplicate metadata",row.duplicate_metadata],["Similar posts",row.similar_posts]]:[]),
   ].filter(([,value])=>Boolean(value));
   return <div className="content-audit-evidence">
-    {typeof row.audit_score==="number"&&<p className="cae-muted">Internal advisory score: 5 points deducted per distinct finding; High priority capped at 59, Review at 95. A score of 100 means no automated flags, not verified facts or Google approval.</p>}
+    {typeof row.audit_score==="number"&&<p className="cae-muted">Internal advisory score: 5 points deducted per distinct finding; High priority capped at 59, Review at 95. A score of 100 means no scoring flags, not verified facts or Google approval. Non-scoring observations may still require review.</p>}
+    {typeof row.audit_version==="number"?<p className="cae-muted">Audit evidence version V{row.audit_version}</p>:<p className="cae-muted">Saved evidence has no row version; refresh for current checks.</p>}
     <dl className="cae-metrics">{metrics.map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
     {typeof row.image_references==="number"&&<p className="cae-muted">Asset evidence checks saved fields only. Image absence or reuse is not a duplicate-content defect. PDF candidates are URL hints, not verified files; check links, relevance, rights and actual rendered accessibility separately.</p>}
     <div className="cae-findings">
@@ -54,7 +55,7 @@ export function ContentAuditEvidence({row,comparison=true,onCorrect,editHref}:{r
       <section className="cae-card"><h4>SEO failed checks <span>{seo.length}</span></h4>{seo.length?<Corrections findings={seo} {...actionProps}/>:<p className="cae-muted">No failed SEO checks reported.</p>}</section>
       <section className="cae-card cae-tags"><h4>Tags</h4><div className="cae-tag-group"><small>Current tags</small>{items(row.current_tags).length?<div className="cae-tag-list">{items(row.current_tags).map((tag,i)=><span key={i}>{tag}</span>)}</div>:<p className="cae-muted">No tags.</p>}</div><div className="cae-tag-group"><small>Tag issues</small>{items(row.tag_issues).length?<Corrections findings={items(row.tag_issues)} {...actionProps}/>:<p className="cae-muted">No tag flags reported.</p>}</div>{row.suggested_existing_tags&&<div className="cae-tag-group"><small>Suggested existing tags</small><div className="cae-tag-list">{items(row.suggested_existing_tags).map((tag,i)=><span key={i}>{tag}</span>)}</div></div>}</section>
     </div>
-    {row.editorial_notes&&<section className="cae-card"><h4>Non-scoring editorial and SEO advice</h4><p className="cae-muted">Optional improvements and title-only similarity candidates do not establish low value.</p><Corrections findings={items(row.editorial_notes)} {...actionProps}/></section>}
+    {row.editorial_notes&&<section className="cae-card"><h4>Non-scoring editorial and SEO advice</h4><p className="cae-muted">Review these observations separately from the score. They are not proof of low value, incorrect facts, AI authorship or policy violations.</p><Corrections findings={items(row.editorial_notes)} {...actionProps}/></section>}
     {comparison&&typeof row.shared_narrative_pct_en==="number"&&<p className="cae-muted">Shared text is the proportion of distinct substantial passage words found in at least three posts, not the percentage of AI-generated content or proof of copying.</p>}
     {reviews.length>0&&<section className="cae-card"><h4>SEO improvements <span>{reviews.length}</span></h4><Corrections findings={reviews} {...actionProps}/></section>}
     <section className="cae-card cae-manual"><h4>Manual editorial verification</h4><p className="cae-muted">Not automatically verified — no score can certify these checks.</p><ul className="cae-issue-list">{["Original, useful explanation beyond the source notice","All official links and PDFs open and match the notice","Eligibility, vacancies, fees, deadlines and revisions match the authority","English, Marathi and Hindi preserve the same facts","AI-assisted drafting was manually fact-checked; no invented experience, draft instructions or generic filler","Each page has a distinct practical purpose; retain necessary shared official facts","The rendered page is complete, readable, accessible and has the intended canonical and indexing policy","Tools function as described; videos play and have useful supporting context"].map(item=><li key={item}>{item}</li>)}</ul>{unverified.length>0&&<details><summary>Unverified SEO checks ({unverified.length})</summary><Corrections findings={unverified} {...actionProps}/></details>}<p className="cae-muted">A no-flags report does not guarantee Google Search or AdSense approval.</p></section>

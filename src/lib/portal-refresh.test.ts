@@ -500,3 +500,16 @@ test("catalogue dictionary shares repeated short strings only when they save UTF
   assert.ok(!packed.strings.includes(""));
   assert.deepEqual(unpackCatalogue(packCatalogue({ value: "$abc", missing: undefined })), { value: "$abc", missing: undefined });
 });
+
+
+test("Unicode word compaction is lossless for unique summaries and literal marker text", () => {
+  const data = Array.from({ length: 100 }, (_, index) => ({
+    id: index, summary_mr: "महाराष्ट्र शासन विद्यार्थ्यांसाठी आवश्यक कागदपत्रे आणि अर्ज प्रक्रिया " + index + " ~abc; ~~ ~0;",
+    summary_hi: "महाराष्ट्र सरकार विद्यार्थियों के लिए आवश्यक दस्तावेज और आवेदन प्रक्रिया " + index,
+    summary_en: "Unique application information " + index, other: undefined,
+  }));
+  const packed = packCatalogue(data);
+  assert.ok(packed.words?.length);
+  assert.deepEqual(unpackCatalogue(packed), data);
+  assert.ok(new TextEncoder().encode(JSON.stringify(packed)).byteLength < new TextEncoder().encode(JSON.stringify(data)).byteLength);
+});

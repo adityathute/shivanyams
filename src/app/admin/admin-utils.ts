@@ -19,4 +19,4 @@ export { slugify } from "../../lib/slugify";
 
 export { authenticatedFetch as adminFetch } from "../../lib/authenticated-fetch";
 
-export { formatAdminCompactNumber as formatCompactNumber } from "../../lib/format-number";
+export { formatAdminFullNumber as formatCompactNumber } from "../../lib/format-number";

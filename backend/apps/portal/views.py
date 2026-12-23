@@ -234,13 +234,14 @@ class SearchSuggestions(APIView):
     """Return search suggestions derived directly from published database content."""
 
     permission_classes = [permissions.AllowAny]  # noqa: RUF012 - DRF class policy
+    authentication_classes = []  # noqa: RUF012 - Public, account-independent suggestions
 
     def get(self, request):
         query = str(request.query_params.get("q", "")).strip()[:100]
         if len(query) < 2:
             return Response({"suggestions": []})
 
-        matching_posts = (
+        public_posts = (
             Post.objects.filter(
                 public_post_filter(),
                 category__is_active=True,
@@ -248,7 +249,10 @@ class SearchSuggestions(APIView):
             )
             .filter(~Q(category__slug="videos") | public_video_filter())
             .annotate(meta_keywords_text=Cast("meta_keywords", output_field=TextField()))
-            .filter(
+        )
+        # Independent EXISTS predicates avoid multiplying unrelated child rows
+        # (FAQs × dates × documents × links × vacancy rows) before DISTINCT.
+        matches = (
                 Q(title_en__icontains=query)
                 | Q(title_mr__icontains=query)
                 | Q(title_hi__icontains=query)
@@ -274,51 +278,6 @@ class SearchSuggestions(APIView):
                 | Q(job_details__department__icontains=query)
                 | Q(job_details__designation__icontains=query)
                 | Q(job_details__post_details__icontains=query)
-                | Q(job_details__posts__post_name_en__icontains=query)
-                | Q(job_details__posts__post_name_mr__icontains=query)
-                | Q(job_details__posts__post_name_hi__icontains=query)
-                | Q(job_details__posts__department_en__icontains=query)
-                | Q(job_details__posts__department_mr__icontains=query)
-                | Q(job_details__posts__department_hi__icontains=query)
-                | Q(job_details__posts__educational_qualification_en__icontains=query)
-                | Q(job_details__posts__educational_qualification_mr__icontains=query)
-                | Q(job_details__posts__educational_qualification_hi__icontains=query)
-                | Q(faqs__question_en__icontains=query)
-                | Q(faqs__question_mr__icontains=query)
-                | Q(faqs__question_hi__icontains=query)
-                | Q(faqs__answer_en__icontains=query)
-                | Q(faqs__answer_mr__icontains=query)
-                | Q(faqs__answer_hi__icontains=query)
-                | Q(important_dates__label_en__icontains=query)
-                | Q(important_dates__label_mr__icontains=query)
-                | Q(important_dates__label_hi__icontains=query)
-                | Q(required_documents__name_en__icontains=query)
-                | Q(required_documents__name_mr__icontains=query)
-                | Q(required_documents__name_hi__icontains=query)
-                | Q(required_documents__description_en__icontains=query)
-                | Q(required_documents__description_mr__icontains=query)
-                | Q(required_documents__description_hi__icontains=query)
-                | Q(required_documents__instructions_en__icontains=query)
-                | Q(required_documents__instructions_mr__icontains=query)
-                | Q(required_documents__instructions_hi__icontains=query)
-                | Q(photo_requirements__photo_size__icontains=query)
-                | Q(photo_requirements__photo_background__icontains=query)
-                | Q(photo_requirements__other_specifications__icontains=query)
-                | Q(photo_requirements__instructions_en__icontains=query)
-                | Q(photo_requirements__instructions_mr__icontains=query)
-                | Q(photo_requirements__instructions_hi__icontains=query)
-                | Q(signature_requirements__signature_format__icontains=query)
-                | Q(signature_requirements__signature_size__icontains=query)
-                | Q(signature_requirements__other_specifications__icontains=query)
-                | Q(signature_requirements__instructions_en__icontains=query)
-                | Q(signature_requirements__instructions_mr__icontains=query)
-                | Q(signature_requirements__instructions_hi__icontains=query)
-                | Q(important_links__name_en__icontains=query)
-                | Q(important_links__name_mr__icontains=query)
-                | Q(important_links__name_hi__icontains=query)
-                | Q(important_links__action_text_en__icontains=query)
-                | Q(important_links__action_text_mr__icontains=query)
-                | Q(important_links__action_text_hi__icontains=query)
                 | Q(job_details__advertisement_no__icontains=query)
                 | Q(job_details__educational_qualification__icontains=query)
                 | Q(job_details__age_limit_note_en__icontains=query)
@@ -350,10 +309,72 @@ class SearchSuggestions(APIView):
                 | Q(tool_details__instructions_en__icontains=query)
                 | Q(tool_details__instructions_mr__icontains=query)
                 | Q(tool_details__instructions_hi__icontains=query)
-            )
+        )
+        matches |= Q(Exists(Post.objects.filter(pk=OuterRef("pk")).filter(
+                Q(job_details__posts__post_name_en__icontains=query)
+                | Q(job_details__posts__post_name_mr__icontains=query)
+                | Q(job_details__posts__post_name_hi__icontains=query)
+                | Q(job_details__posts__department_en__icontains=query)
+                | Q(job_details__posts__department_mr__icontains=query)
+                | Q(job_details__posts__department_hi__icontains=query)
+                | Q(job_details__posts__educational_qualification_en__icontains=query)
+                | Q(job_details__posts__educational_qualification_mr__icontains=query)
+                | Q(job_details__posts__educational_qualification_hi__icontains=query)
+        )))
+        matches |= Q(Exists(Post.objects.filter(pk=OuterRef("pk")).filter(
+                Q(faqs__question_en__icontains=query)
+                | Q(faqs__question_mr__icontains=query)
+                | Q(faqs__question_hi__icontains=query)
+                | Q(faqs__answer_en__icontains=query)
+                | Q(faqs__answer_mr__icontains=query)
+                | Q(faqs__answer_hi__icontains=query)
+        )))
+        matches |= Q(Exists(Post.objects.filter(pk=OuterRef("pk")).filter(
+                Q(important_dates__label_en__icontains=query)
+                | Q(important_dates__label_mr__icontains=query)
+                | Q(important_dates__label_hi__icontains=query)
+        )))
+        matches |= Q(Exists(Post.objects.filter(pk=OuterRef("pk")).filter(
+                Q(required_documents__name_en__icontains=query)
+                | Q(required_documents__name_mr__icontains=query)
+                | Q(required_documents__name_hi__icontains=query)
+                | Q(required_documents__description_en__icontains=query)
+                | Q(required_documents__description_mr__icontains=query)
+                | Q(required_documents__description_hi__icontains=query)
+                | Q(required_documents__instructions_en__icontains=query)
+                | Q(required_documents__instructions_mr__icontains=query)
+                | Q(required_documents__instructions_hi__icontains=query)
+        )))
+        matches |= Q(Exists(Post.objects.filter(pk=OuterRef("pk")).filter(
+                Q(photo_requirements__photo_size__icontains=query)
+                | Q(photo_requirements__photo_background__icontains=query)
+                | Q(photo_requirements__other_specifications__icontains=query)
+                | Q(photo_requirements__instructions_en__icontains=query)
+                | Q(photo_requirements__instructions_mr__icontains=query)
+                | Q(photo_requirements__instructions_hi__icontains=query)
+        )))
+        matches |= Q(Exists(Post.objects.filter(pk=OuterRef("pk")).filter(
+                Q(signature_requirements__signature_format__icontains=query)
+                | Q(signature_requirements__signature_size__icontains=query)
+                | Q(signature_requirements__other_specifications__icontains=query)
+                | Q(signature_requirements__instructions_en__icontains=query)
+                | Q(signature_requirements__instructions_mr__icontains=query)
+                | Q(signature_requirements__instructions_hi__icontains=query)
+        )))
+        matches |= Q(Exists(Post.objects.filter(pk=OuterRef("pk")).filter(
+                Q(important_links__name_en__icontains=query)
+                | Q(important_links__name_mr__icontains=query)
+                | Q(important_links__name_hi__icontains=query)
+                | Q(important_links__action_text_en__icontains=query)
+                | Q(important_links__action_text_mr__icontains=query)
+                | Q(important_links__action_text_hi__icontains=query)
+        )))
+        matching_posts = (
+            public_posts.filter(matches)
             .select_related("category", "job_details")
-            .order_by("-published_at", "-id")
-            .distinct()[:60]
+            .only("title_en", "title_mr", "title_hi", "meta_keywords", "category__name_en",
+                  "job_details__department", "job_details__designation", "published_at")
+            .order_by("-published_at", "-id")[:60]
         )
 
         normalized = query.casefold()

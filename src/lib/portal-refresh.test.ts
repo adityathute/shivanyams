@@ -7,7 +7,7 @@
  */
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { compactAdmitListingRelations, createBoundedPublicCache, applyViewCounts, createPortalRefreshCoordinator, createRevisionSnapshotCache, mapWithConcurrency, isCompletePortalPage, compactListingDetail, SCHEME_LISTING_DETAIL_FIELDS_TO_OMIT, packCatalogue, unpackCatalogue, reuseUnchangedRows, shouldEmbedPublicPortalData, shouldLoadPublicPortalData, isPortalPreviewRoute } from "./portal-refresh";
+import { getPortalRefreshScope, mergeScopedPortalData, compactAdmitListingRelations, createBoundedPublicCache, applyViewCounts, createPortalRefreshCoordinator, createRevisionSnapshotCache, mapWithConcurrency, isCompletePortalPage, compactListingDetail, SCHEME_LISTING_DETAIL_FIELDS_TO_OMIT, packCatalogue, unpackCatalogue, reuseUnchangedRows, shouldEmbedPublicPortalData, shouldLoadPublicPortalData, isPortalPreviewRoute } from "./portal-refresh";
 
 function deferred() {
   let finish!: () => void;
@@ -337,4 +337,36 @@ test("admit listing retains only inherited examination schedule", () => {
   }]);
   assert.equal(compactAdmitListingRelations(relations.slice(0, 1)), undefined);
   assert.equal(compactAdmitListingRelations(undefined), undefined);
+});
+
+
+test("only exact category pages narrow browser refresh scope", () => {
+  for (const kind of ["jobs", "schemes", "exams", "admit-cards", "results", "guides", "videos", "tools"]) {
+    assert.equal(getPortalRefreshScope("/" + kind), kind);
+    assert.equal(getPortalRefreshScope("/" + kind + "/"), kind);
+    assert.equal(getPortalRefreshScope("/" + kind + "/post-slug"), "all");
+  }
+  assert.equal(getPortalRefreshScope("/search"), "search");
+  assert.equal(getPortalRefreshScope("/search/"), "search");
+  assert.equal(getPortalRefreshScope("/"), "all");
+  assert.equal(getPortalRefreshScope("/tags/topic"), "all");
+  assert.equal(getPortalRefreshScope("/admin/posts"), null);
+  assert.equal(getPortalRefreshScope("/staff"), null);
+});
+
+test("scoped refresh replaces only its category and never claims global search completeness", () => {
+  type Data = Parameters<typeof mergeScopedPortalData>[0];
+  const oldJob = { id: "1", type: "job", date: "2026-12-21" } as Data["items"][number];
+  const oldVideo = { id: "2", type: "video", date: "2026-12-22" } as Data["items"][number];
+  const oldGuide = { id: "3", type: "guide", date: "2026-12-20" } as Data["items"][number];
+  const current: Data = { items: [oldVideo, oldJob, oldGuide], videos: [], loading: false, error: "", jobsReady: true, searchReady: true };
+  const next: Data = { items: [], videos: [], loading: false, error: "", failedTypes: [], jobsReady: true, searchReady: false };
+  const removed = mergeScopedPortalData(current, next, "video");
+  assert.deepEqual(removed.items, [oldJob, oldGuide]);
+  assert.equal(removed.jobsReady, true);
+  assert.equal(removed.searchReady, false);
+  const failed = mergeScopedPortalData(current, { ...next, failedTypes: ["video"], error: "offline" }, "video");
+  assert.equal(failed.items, current.items);
+  assert.deepEqual(failed.failedTypes, ["video"]);
+  assert.equal(failed.searchReady, false);
 });

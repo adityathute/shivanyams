@@ -5,7 +5,7 @@
  * Step 1: revision-keyed bounded cache, admin-route policy, snapshot completeness and shared view-count overlay. UI/SDK/custom/CSS: 0; runtime verification pending.
  * Cleanup Info: Coalesce concurrent public-data refreshes and preserve one trailing mutation refresh per active pass. UI/SDK/CSS: 0. Local verification pending.
  */
-import type { Item } from "../components/portal/data/portal-data";
+import type { Item, ItemType, PortalData } from "../components/portal/data/portal-data";
 
 /** Retain only the first linked examination schedule used by admit listing
  * priority and badges. Other related-article data remains detail-only. */
@@ -105,6 +105,49 @@ export function shouldLoadPublicPortalData(pathname: string | null): boolean {
 
   const staff = path === "/staff" || path.startsWith("/staff/");
   return !staff && !admin;
+}
+
+export type PortalRefreshScope = "all" | "search" | "jobs" | "schemes" | "exams" | "admit-cards" | "results" | "guides" | "videos" | "tools";
+
+/** Scope only exact category listings. Other public routes retain all their
+ * existing catalogue dependencies, including global search and related posts. */
+export function getPortalRefreshScope(pathname: string | null): PortalRefreshScope | null {
+  if (!shouldLoadPublicPortalData(pathname)) return null;
+  const path = (pathname || "/").replace(/\/+$/, "");
+  if (path === "/search") return "search";
+  switch (path) {
+    case "/jobs": return "jobs";
+    case "/schemes": return "schemes";
+    case "/exams": return "exams";
+    case "/admit-cards": return "admit-cards";
+    case "/results": return "results";
+    case "/guides": return "guides";
+    case "/videos": return "videos";
+    case "/tools": return "tools";
+    default: return "all";
+  }
+}
+
+/** Replace only the requested type, including deletions, and preserve all
+ * other rows. A failed scoped request keeps its previous usable rows. */
+export function mergeScopedPortalData(current: PortalData, next: PortalData, type: ItemType): PortalData {
+  const failed = Boolean(next.failedTypes?.includes(type));
+  const items = failed ? current.items : [
+    ...current.items.filter(item => item.type !== type),
+    ...next.items.filter(item => item.type === type),
+  ].sort((a, b) => b.date.localeCompare(a.date));
+  return {
+    ...next,
+    items,
+    videos: type === "video" && !failed ? next.videos : current.videos,
+    jobsReady: type === "job" ? next.jobsReady : current.jobsReady,
+    searchReady: false,
+    snapshotRevision: undefined,
+    failedTypes: [...new Set([
+      ...(current.failedTypes || []).filter(previous => previous !== type),
+      ...(next.failedTypes || []),
+    ])],
+  };
 }
 
 export function isCompletePortalPage(count: number, remaining: number, hasNext: boolean): boolean {

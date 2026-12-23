@@ -38,6 +38,9 @@ import {
   reuseUnchangedRows,
   shouldLoadPublicPortalData,
   isPortalPreviewRoute,
+  getPortalRefreshScope,
+  mergeScopedPortalData,
+  type PortalRefreshScope,
 } from "../../../lib/portal-refresh";
 export { mapPost };
 import {
@@ -896,8 +899,8 @@ function getEnabledContentKinds() {
   );
 }
 
-async function loadPortalData(signal: AbortSignal, fullSearch: boolean): Promise<PortalData> {
-  const enabledContentKinds = getEnabledContentKinds();
+async function loadPortalData(signal: AbortSignal, fullSearch: boolean, endpoint?: string): Promise<PortalData> {
+  const enabledContentKinds = getEnabledContentKinds().filter(kind => !endpoint || kind.endpoint === endpoint);
 
   const responses = await Promise.allSettled(
     enabledContentKinds.map(({ endpoint }) =>
@@ -1080,11 +1083,14 @@ export function PortalDataProvider({
   const viewsRevisionRef = useRef<string | null>(null);
   const hydratedRef = useRef(false);
   const initialRefreshScheduled = useRef(false);
-  const fullSearchRef = useRef(pathname === "/search");
-  const loadedFullSearchRef = useRef(false);
+  const scopeRef = useRef<PortalRefreshScope | null>(getPortalRefreshScope(pathname));
+  const loadedScopeRef = useRef<PortalRefreshScope | null>(initialData?.snapshotRevision ? "all" : null);
 
   const checkAndApply = useCallback(async (allowFallback: boolean) => {
-    const fullSearch = fullSearchRef.current;
+    const scope = scopeRef.current;
+    if (!scope) return;
+    const fullSearch = scope === "search";
+    const scopedKind = contentKinds.find(kind => kind.endpoint === scope);
     let version: PortalRevision | null = null;
     try {
       const url = new URL(getPortalApiUrl("content-revision/"));
@@ -1111,9 +1117,10 @@ export function PortalDataProvider({
       // An older API or a transient outage must not erase the existing UI.
     }
 
+    if (scopeRef.current !== scope) return;
     if (version) {
       setRevision(version.revision);
-      if (loadedRevisionRef.current === version.revision && (!fullSearch || loadedFullSearchRef.current)) {
+      if (loadedRevisionRef.current === version.revision && loadedScopeRef.current === scope) {
         if (
           version.view_counts &&
           viewsRevisionRef.current !== version.views_revision
@@ -1130,7 +1137,7 @@ export function PortalDataProvider({
         viewsRevisionRef.current = version.views_revision;
         return;
       }
-    } else if (!allowFallback && loadedRevisionRef.current !== null) {
+    } else if (!allowFallback && loadedRevisionRef.current !== null && loadedScopeRef.current === scope) {
       // Avoid repeatedly fetching every list when a background revision check fails.
       return;
     }
@@ -1138,22 +1145,27 @@ export function PortalDataProvider({
     // Global revision changes alone cannot prove the visible page is stale.
     // Keep existing usable content visible during catalogue revalidation.
     try {
-      const nextData = await loadPortalData(AbortSignal.timeout(30000), fullSearch);
-      if (fullSearchRef.current !== fullSearch) return;
+      const nextData = await loadPortalData(AbortSignal.timeout(30000), fullSearch, scopedKind?.endpoint);
+      if (scopeRef.current !== scope) return;
       if (!nextData.error && !nextData.failedTypes?.length) {
         loadedRevisionRef.current = version?.revision ?? null;
-        loadedFullSearchRef.current = fullSearch;
+        loadedScopeRef.current = scope;
         viewsRevisionRef.current = version?.views_revision ?? null;
-        writePortalDataCache(nextData);
+        // A category-only response is not a complete session fallback.
+        if (!scopedKind) writePortalDataCache(nextData);
       } else {
         // A partial catalogue must not satisfy a later revision check.
         loadedRevisionRef.current = null;
         viewsRevisionRef.current = null;
       }
       setData((current) => {
-        const resolved = nextData.failedTypes?.length
-          ? mergePartialPortalData(current, nextData)
-          : nextData;
+        let resolved = scopedKind
+          ? mergeScopedPortalData(current, nextData, scopedKind.type)
+          : nextData.failedTypes?.length ? mergePartialPortalData(current, nextData) : nextData;
+        if (version?.view_counts) {
+          resolved = { ...resolved, items: applyViewCounts(resolved.items, version.view_counts),
+            videos: applyViewCounts(resolved.videos, version.view_counts) };
+        }
         const items = reuseUnchangedRows(
           current.items,
           resolved.items,
@@ -1164,7 +1176,7 @@ export function PortalDataProvider({
           resolved.videos,
           (video) => video.id,
         );
-        const failedTypes = nextData.failedTypes || [];
+        const failedTypes = resolved.failedTypes || [];
         if (
           items === current.items &&
           videos === current.videos &&
@@ -1186,6 +1198,7 @@ export function PortalDataProvider({
         };
       });
     } catch (error) {
+      if (scopeRef.current !== scope) return;
       loadedRevisionRef.current = null;
       viewsRevisionRef.current = null;
       setData((current) => ({
@@ -1196,7 +1209,7 @@ export function PortalDataProvider({
           error instanceof Error
             ? error.message
             : "Unable to load portal content.",
-        failedTypes: getEnabledContentKinds().map(({ type }) => type),
+        failedTypes: scopedKind ? [...new Set([...(current.failedTypes || []), scopedKind.type])] : getEnabledContentKinds().map(({ type }) => type),
       }));
     }
   }, []);
@@ -1223,13 +1236,13 @@ export function PortalDataProvider({
     }
   }, [initialData, loadPublicData]);
 
-  // Entering global search upgrades the catalogue even if its revision is unchanged.
-  // Invalidate an active compact request so a trailing full refresh cannot be lost.
+  // A route change during an active request must queue the new scope, even
+  // when the global revision is unchanged. Never apply a stale route response.
   useLayoutEffect(() => {
-    const fullSearch = pathname === "/search";
-    if (fullSearchRef.current === fullSearch) return;
-    fullSearchRef.current = fullSearch;
-    if (fullSearch) void invalidate();
+    const scope = getPortalRefreshScope(pathname);
+    if (scopeRef.current === scope) return;
+    scopeRef.current = scope;
+    if (scope) void invalidate();
   }, [pathname, invalidate]);
 
   // Keep the provider mounted across navigation, but ordinary admin routes do

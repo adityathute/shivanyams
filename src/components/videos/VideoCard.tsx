@@ -198,8 +198,11 @@ export function VideoCard({ video, item, language, showKeywords = false }: Video
                 className="video-library-card-image"
                 src={thumbnail}
                 alt={title}
+                width={480}
+                height={270}
                 fit="cover"
                 loading="lazy"
+                decoding="async"
               />
             ) : (
               <span className="video-library-card-thumbnail-fallback" aria-hidden="true" />

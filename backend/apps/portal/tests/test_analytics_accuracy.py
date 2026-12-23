@@ -86,3 +86,26 @@ class AnalyticsAccuracyTests(TestCase):
         self.assertEqual(identities.count(), len(identities.rows()))
         self.assertEqual(identities.count(post=True), len(identities.rows(post=True)))
         self.assertEqual(identities.combined_count(), 2)
+
+
+    def test_window_identity_reuse_respects_cutoff(self):
+        from datetime import timedelta
+        cutoff = timezone.now()
+        identities = VisitorAnalytics(upper=cutoff)
+        for post, model in ((False, WebsiteView), (True, PostView)):
+            expected = identities.event_identity_keys(model.objects.filter(viewed_at__lt=cutoff), post=post)
+            with self.assertNumQueries(0):
+                self.assertEqual(identities.window_identity_keys(None, cutoff, post=post), expected)
+            lower = cutoff - timedelta(days=1)
+            expected = identities.event_identity_keys(model.objects.filter(viewed_at__gte=lower, viewed_at__lt=cutoff), post=post)
+            self.assertEqual(identities.window_identity_keys(lower, cutoff, post=post), expected)
+
+    def test_shared_identity_sets_preserve_summary_counts(self):
+        from apps.portal.statistics_scope import StatisticsScope
+        cutoff = timezone.now()
+        identities = VisitorAnalytics(upper=cutoff)
+        keys = {post: identities.window_identity_keys(None, cutoff, post=post) for post in (False, True)}
+        scope = StatisticsScope(None, cutoff, identities)
+        self.assertEqual(scope.counts(identity_keys=keys), scope.counts())
+        self.assertEqual(traffic_totals(identities, upper=cutoff, identity_keys=keys),
+                         traffic_totals(identities, upper=cutoff))

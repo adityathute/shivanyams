@@ -13,7 +13,7 @@
 
 
 
-import Image from "next/image";
+import { ResponsiveCategoryHeroImage } from "../portal/category/ResponsiveCategoryHeroImage";
 import {
   AdmitCardIcon,
 } from "shivanya-ui";
@@ -25,14 +25,11 @@ export function AdmitCardsCharacters() {
     <div className="admit-characters">
       <div className="admit-character-circle" />
 
-      <Image
+      <ResponsiveCategoryHeroImage
         src="/images/admit-cards/admit-cards-960.webp"
         alt="Students preparing for examinations"
-        width={960}
-        height={480}
-        sizes="(max-width: 600px) 480px, (max-width: 900px) 640px, 960px"
-        priority
-                        className="admit-characters-image"
+        sizes="(max-width: 900px) 300px, (max-width: 1100px) 360px, 445px"
+        className="admit-characters-image"
       />
 
       <div className="admit-character-badge admit-badge-card">

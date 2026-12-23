@@ -13,7 +13,7 @@
 
 
 
-import Image from "next/image";
+import { ResponsiveCategoryHeroImage } from "../portal/category/ResponsiveCategoryHeroImage";
 import { GuideIcon } from "shivanya-ui";
 
 import "./../../styles/legacy/components/guide/GuidesCharacters.css";
@@ -23,14 +23,11 @@ export function GuidesCharacters() {
     <div className="guides-characters">
       <div className="guides-character-circle" />
 
-      <Image
+      <ResponsiveCategoryHeroImage
         src="/images/guides/guides-960.webp"
         alt="Students learning through educational guides"
-        width={960}
-        height={480}
-        sizes="(max-width: 600px) 480px, (max-width: 900px) 640px, 960px"
-        priority
-                        className="guides-characters-image"
+        sizes="(max-width: 900px) 380px, 445px"
+        className="guides-characters-image"
       />
 
       <div className="guides-character-badge guides-badge-guide">

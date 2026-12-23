@@ -11,7 +11,7 @@
  */
 "use client";
 
-import Image from "next/image";
+import { ResponsiveCategoryHeroImage } from "../portal/category/ResponsiveCategoryHeroImage";
 import { VideoIcon } from "shivanya-ui";
 import "./../../styles/legacy/components/videos/VideosCharacters.css";
 
@@ -20,13 +20,10 @@ export function VideosCharacters() {
     <div className="videos-characters">
       <div className="videos-character-circle" />
 
-      <Image
+      <ResponsiveCategoryHeroImage
         src="/images/videos/videos-960.webp"
         alt="Students watching educational videos"
-        width={960}
-        height={480}
-        sizes="(max-width: 600px) 480px, (max-width: 900px) 640px, 960px"
-        priority
+        sizes="(max-width: 900px) 170px, 445px"
         className="videos-characters-image"
       />
 

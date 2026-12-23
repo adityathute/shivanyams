@@ -40,7 +40,7 @@ import { PortalEmptyState } from "../category/PortalEmptyState";
 import { getJobApplicationDeadline, getJobDeadlineStatus, formatJobApplicationDeadline, isJobDeadlineRevised, getJobListingBadge, getWorkflowListingDate } from "../utils/job-deadline";
 import { WorkflowListingDateBadge } from "../utils/WorkflowListingDate";
 import { formatCompactCount, createPostSearchMatcher, sortPostsByDate } from "../search/search-utils";
-import { paginateLatestUpdates, sortLatestUpdates } from "../utils/latest-updates-sort";
+import { paginateLatestUpdates, sortLatestUpdates, sortUpdatesByMode, isUpdateSortMode, isNewlyPublished, UPDATE_SORT_STORAGE_KEY, type UpdateSortMode } from "../utils/latest-updates-sort";
 import { isPortalCategoryEnabled } from "../../../../src/features/category-access";
 
 type Props = {
@@ -58,6 +58,7 @@ type Props = {
   viewAllHref?: string;
   paginate?: boolean;
   homePagination?: boolean;
+  showSort?: boolean;
   excludedTypes?: readonly ItemType[];
   hideEmptyCategories?: boolean;
   searchAllFields?: boolean;
@@ -109,6 +110,7 @@ export function UpdatesSection({
   viewAllHref = "/updates",
   paginate = false,
   homePagination = false,
+  showSort = false,
   excludedTypes,
   hideEmptyCategories = false,
   searchAllFields = false,
@@ -122,6 +124,26 @@ export function UpdatesSection({
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(homePagination ? 50 : 15);
 
+  const [sortMode, setSortMode] = useState<UpdateSortMode>("published");
+  const [publicationNow, setPublicationNow] = useState(0);
+  useEffect(() => {
+    if (!showSort) return;
+    const refreshTime = () => setPublicationNow(Date.now());
+    const initial = window.setTimeout(() => {
+      try {
+        const saved = window.localStorage.getItem(UPDATE_SORT_STORAGE_KEY);
+        if (isUpdateSortMode(saved)) setSortMode(saved);
+      } catch { /* Storage is optional. */ }
+      refreshTime();
+    }, 0);
+    const interval = window.setInterval(refreshTime, 60_000);
+    return () => { window.clearTimeout(initial); window.clearInterval(interval); };
+  }, [showSort]);
+  const sortLabels = {
+    en: { published: "Latest Published", updated: "Recently Updated", dates: "Important Dates", popular: "Most Viewed", label: "Sort updates" },
+    mr: { published: "नवीन प्रकाशित", updated: "नुकतेच अद्ययावत", dates: "महत्त्वाच्या तारखा", popular: "सर्वाधिक पाहिलेले", label: "अपडेट क्रम" },
+    hi: { published: "नवीन प्रकाशित", updated: "हाल ही में अपडेट", dates: "महत्वपूर्ण तिथियां", popular: "सबसे ज्यादा देखे गए", label: "अपडेट क्रम" },
+  }[language];
   const sectionTitle = title ?? getPortalText("updatesTitle", language);
   const isSearching = searchAllFields || query.trim().length > 0;
 
@@ -194,7 +216,7 @@ export function UpdatesSection({
       if (excludedTypes?.includes(item.type)) return false;
       // Homepage only: hide closed applications and completed exam schedules.
       // Match existing badge semantics without excluding result statuses.
-      if (homePagination) {
+      if (homePagination && (!showSort || sortMode === "dates")) {
         if (item.type === "job" && getJobListingBadge(item, language)?.kind === "closed") return false;
         if ((item.type === "exam" || item.type === "examination" || item.type === "admit") &&
             getWorkflowListingDate(item, language)?.status === "expired") return false;
@@ -206,7 +228,7 @@ export function UpdatesSection({
       return [getItemTitle(item, language), getItemDescription(item, language), getItemCategory(item, language)]
         .some((value) => value.toLocaleLowerCase().includes(term));
     });
-  }, [data.items, query, language, searchAllFields, excludedTypes, homePagination]);
+  }, [data.items, query, language, searchAllFields, excludedTypes, homePagination, showSort, sortMode]);
 
   const filterCounts = useMemo(() => {
     const byType = new Map<ItemType, number>();
@@ -233,9 +255,9 @@ export function UpdatesSection({
 
   const filtered = useMemo(() => {
     const selected = matchingItems.filter(item => activeType === "all" || item.type === activeType);
-    const sorted = homePagination ? sortLatestUpdates(selected, activeType === "all") : sortPostsByDate(selected);
+    const sorted = showSort ? sortUpdatesByMode(selected, sortMode, activeType === "all") : homePagination ? sortLatestUpdates(selected, activeType === "all") : sortPostsByDate(selected);
     return limit == null ? sorted : sorted.slice(0, limit);
-  }, [matchingItems, activeType, limit, homePagination]);
+  }, [matchingItems, activeType, limit, homePagination, showSort, sortMode]);
 
   const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize));
   const visibleItems = (paginate || homePagination)
@@ -269,7 +291,7 @@ export function UpdatesSection({
     language === "en" ? "en-IN" : language === "hi" ? "hi-IN" : "mr-IN";
 
   return (
-    <section className={`updates-panel updates-panel-language-${language}${showDateAndNewBadge || paginate ? "" : " updates-panel-home"}${homePagination && visibleItems.length >= pageSize ? " updates-panel-home-full" : ""}${paginate ? " jobs-updates" : ""}${searchAllFields ? " updates-panel-search-results" : ""}${paginationFlowsAfterPosts ? " updates-panel-pagination-flow" : ""} panelin`} id="updates">
+    <section className={`updates-panel updates-panel-language-${language}${showDateAndNewBadge || paginate ? "" : " updates-panel-home"}${homePagination && visibleItems.length >= pageSize ? " updates-panel-home-full" : ""}${paginate ? " jobs-updates" : ""}${searchAllFields ? " updates-panel-search-results" : ""}${paginationFlowsAfterPosts ? " updates-panel-pagination-flow" : ""}${showSort ? " updates-panel-sortable" : ""} panelin`} id="updates">
       <div className="section-heading">
         <h2>{sectionTitle}</h2>
 
@@ -279,6 +301,15 @@ export function UpdatesSection({
           </span>
         ) : null}
 
+        {showSort && <select className="updates-sort-select" aria-label={sortLabels.label} value={sortMode} onChange={event => {
+          const value = event.target.value;
+          if (!isUpdateSortMode(value)) return;
+          setSortMode(value);
+          setPage(1);
+          try { window.localStorage.setItem(UPDATE_SORT_STORAGE_KEY, value); } catch { /* Storage is optional. */ }
+        }}>
+          {(["published", "updated", "dates", "popular"] as const).map(mode => <option key={mode} value={mode}>{sortLabels[mode]}</option>)}
+        </select>}
         {showViewAll ? (
           <Link className="updates-view-all" href={viewAllHref} prefetch={false}>
             {getPortalText("viewAll", language)}
@@ -369,6 +400,7 @@ export function UpdatesSection({
                   {searchAllFields && query
                     ? renderSearchHighlight(itemTitle, query)
                     : itemTitle}
+                  {showSort && showNewBadge && isNewlyPublished(item, publicationNow) && <span className="updates-fresh-badge">{getPortalText("new", language)}</span>}
                   {itemDescription && (
                     <small>
                       {searchAllFields && query

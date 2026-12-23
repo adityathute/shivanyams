@@ -61,3 +61,20 @@ class TrafficClassificationTests(APITestCase):
         self.assertEqual(PostView.objects.count(), 0)
         self.post.refresh_from_db()
         self.assertEqual(self.post.views_count, 0)
+
+
+    def test_explicit_http_clients_do_not_inflate_public_views(self):
+        for ua in ("node", "undici", "node-fetch/1.0", "axios/1.0",
+                   "python-httpx/0.28", "aiohttp/3.0", "Go-http-client/1.1",
+                   "PostmanRuntime/7.0", "okhttp/4.0"):
+            with self.subTest(ua=ua):
+                self.track(ua, False)
+        self.assertEqual(ExcludedTrafficEvent.objects.filter(kind="other_bot", agent="generic").count(), 18)
+        self.assertEqual(WebsiteView.objects.count(), 0)
+        self.assertEqual(PostView.objects.count(), 0)
+        self.post.refresh_from_db()
+        self.assertEqual(self.post.views_count, 0)
+        # Ordinary browser identifiers must not be excluded by client rules.
+        self.track("Mozilla/5.0 Chrome/130.0 Safari/537.36", True)
+        self.assertEqual(WebsiteView.objects.count(), 1)
+        self.assertEqual(PostView.objects.count(), 1)

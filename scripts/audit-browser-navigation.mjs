@@ -69,24 +69,30 @@ try {
     try {
       const page = await context.newPage();
       attach(page, profile.name);
-      const home = await inspect(page, profile.name, "/", "direct");
+      await inspect(page, profile.name, "/", "direct");
       for (const category of categories) await inspect(page, profile.name, "/" + category, "direct", category);
       // Exercise a real Next Link click from the homepage, then history back.
       await inspect(page, profile.name, "/", "direct");
-      const target = home.find(path => path.startsWith("/jobs/"));
-      if (target) {
-        try {
-          const candidates = page.locator('a[href="' + target + '"]:visible');
-          await candidates.first().click({ timeout: 10000 });
-          await page.waitForURL(url => url.pathname === target, { timeout: 20000 });
-          await inspect(page, profile.name, target, "click");
-          await page.goBack({ waitUntil: "domcontentloaded", timeout: 30000 });
-          await page.waitForURL(url => url.pathname === "/", { timeout: 20000 });
-          await inspect(page, profile.name, "/", "back");
-        } catch (error) {
-          rows.push({ profile: profile.name, mode: "click/back", path: target, result: "FAIL", reason: String(error.message).split("\n")[0] });
-        }
-      } else rows.push({ profile: profile.name, mode: "click/back", path: "/", result: "FAIL", reason: "No job link found" });
+      // A ticker anchor may have a layout box yet be clipped or aria-hidden.
+      // Test a stable, visible article in the actual updates list instead.
+      const candidates = page.locator('.update-list a.update-row[href^="/jobs/"]:visible:not([aria-hidden="true"])');
+      let target;
+      try {
+        await candidates.first().waitFor({ state: "visible", timeout: 10000 });
+        const href = await candidates.first().getAttribute("href");
+        if (!href) throw new Error("Visible job row has no href");
+        target = new URL(href, origin).pathname;
+        const article = page.locator('.update-list a.update-row[href="' + href + '"]:visible').first();
+        await article.click({ timeout: 10000 });
+        await page.waitForURL(url => url.pathname === target, { timeout: 20000 });
+        await inspect(page, profile.name, target, "click");
+        await page.goBack({ waitUntil: "domcontentloaded", timeout: 30000 });
+        await page.waitForURL(url => url.pathname === "/", { timeout: 20000 });
+        await inspect(page, profile.name, "/", "back");
+      } catch (error) {
+        rows.push({ profile: profile.name, mode: "click/back", path: target || "/", result: "FAIL", reason: String(error.message).split("\n")[0] });
+        console.error("Navigation diagnostic:", profile.name, error.message);
+      }
       await inspect(page, profile.name, "/search", "direct");
     } finally { await context.close(); }
   }

@@ -13,6 +13,7 @@ import type { Language } from "shivanya-i18n";
 import { useAuth } from "shivanya-auth";
 import { Dropdown, Select } from "shivanya-ui";
 
+import { localizedPublicHref, publicRouteLocale } from "../../../lib/public-locale";
 import { persistLanguage } from "../../../lib/visitor-language";
 import { usePortalLanguage } from "../context/PortalLanguageContext";
 import "./../../../styles/legacy/components/portal/language/LanguageDropdown.css";
@@ -34,7 +35,10 @@ export function LanguageDropdown() {
   const { isAuthenticated, loading, updateSettings } = useAuth();
 
   async function handleChange(nextLanguage: Language) {
-    setLanguage(nextLanguage);
+    const location = window.location;
+    const target = process.env.NEXT_PUBLIC_PORTAL_LOCALIZED_ROUTES === "1" && publicRouteLocale(location.pathname)
+      ? localizedPublicHref(location.pathname + location.search + location.hash, nextLanguage) : null;
+    if (!target) setLanguage(nextLanguage);
     persistLanguage(nextLanguage);
 
     if (!loading && isAuthenticated) {
@@ -44,6 +48,8 @@ export function LanguageDropdown() {
         console.error("Failed to save account language preference:", error);
       }
     }
+    // Full document navigation keeps server metadata and rewritten route language aligned.
+    if (target && target !== location.pathname + location.search + location.hash) location.assign(target);
   }
 
   const handleSelect = (event: React.ChangeEvent<HTMLSelectElement>) =>

@@ -76,6 +76,17 @@ export function readNestedScope(metric: RecordKey, params: {get(key: string): st
   if (isPostMetric && validId(postId)) nested.post_id = postId;
   if (["replies","likes","dislikes","reports"].includes(metric) && validId(commentId)) nested.comment_id = commentId;
   if (metric === "tags" && tag?.trim() && tag.length <= 100) nested.tag = tag;
+  // Explorer scopes remain fixed until explicitly cleared.
+  if (metric === "website_views" || metric === "post_views") {
+    const device=params.get("device"),language=params.get("language");
+    if(device&&["desktop","mobile","tablet","unknown"].includes(device))nested.device=device;
+    if(language&&["en","mr","hi"].includes(language))nested.language=language;
+    if(metric==="post_views"){
+      const category=params.get("category"),viewType=params.get("view_type");
+      if(category&&category.length<=100)nested.category=category;
+      if(viewType&&["page","quick_use"].includes(viewType))nested.view_type=viewType;
+    }
+  }
   return nested;
 }
 

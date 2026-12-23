@@ -3,6 +3,9 @@
 from time import perf_counter
 
 from django.utils import timezone
+from django.db.models import Count
+from .analytics_privacy import public_routes
+from .models import Post
 
 from .statistics import statistics_payload
 from .statistics_records import metric_records
@@ -48,6 +51,30 @@ def audit_statistics(periods, now=None):
             checks.append({"metric": label, "dashboard": expected, "records": total,
                            "scope_total": scope_total, "status": "match" if matched else "review",
                            "duration_ms": round((perf_counter() - started) * 1000, 1)})
+        # Compare exact supported record filters with independent Explorer-style
+        # groupings. Only aggregate counts leave the audit.
+        explorer_checks = []
+        for metric, dimensions in (
+            ("website_views", {"device": "device", "language": "language"}),
+            ("post_views", {"device": "device", "language": "language", "category": "post__category__slug", "view_type": "view_type"}),
+        ):
+            query = scope.views(post=metric == "post_views")
+            for name, field in dimensions.items():
+                groups = query.order_by().values(field).annotate(count=Count("pk")).order_by("-count", field)[:10]
+                for group in groups:
+                    value = group[field]
+                    if not value or (name == "device" and value not in ("desktop", "mobile", "tablet", "unknown")) or (name == "language" and value not in ("en", "mr", "hi")) or (name == "view_type" and value not in ("page", "quick_use")):
+                        continue
+                    total, _, _ = metric_records(scope, metric, 0, 1, {name: value})
+                    explorer_checks.append({"metric": metric, "dimension": name, "expected": group["count"],
+                                            "actual": total, "status": "match" if total == group["count"] else "review"})
+        staff_web = public_routes(scope.views())
+        staff_post = scope.views(post=True).filter(post_id__in=Post.objects.filter(
+            status=Post.Status.PUBLISHED, is_active=True, published_at__isnull=False,
+            category__is_active=True).values("pk"))
+        staff_scope = {"public_route_views": staff_web.count(), "published_post_views": staff_post.count(),
+                       "website_views_outside_staff_scope": payload["metrics"]["website_views"]["value"] - staff_web.count(),
+                       "post_views_outside_staff_scope": payload["metrics"]["post_views"]["value"] - staff_post.count()}
         quality = dashboard["quality_report"]
         activity = dashboard["advanced"]["activity"]
         geography = dashboard["advanced"]["geography"]
@@ -55,11 +82,15 @@ def audit_statistics(periods, now=None):
         reports.append({
             "period": period, "dashboard_ms": dashboard_ms, "record_checks": checks,
             "aggregate_checks": len(quality["checks"]),
+            "explorer_checks": explorer_checks, "staff_scope": staff_scope,
+            "explorer_review": sum(row["status"] == "review" for row in explorer_checks),
             "aggregate_review": [row["code"] for row in quality["checks"] if row["status"] == "review"],
             "record_review": [row["metric"] for row in checks if row["status"] == "review"],
             "coverage": {
                 "activity_samples": activity["page_samples_received"],
                 "duration_samples": activity["measured_page_visits"],
+                "known_os_views": quality["coverage"]["known_os_views"],
+                "unknown_os_views": quality["coverage"]["unknown_os_views"],
                 "geoip_available": geography["available"],
                 "located_views": geography["located_views"],
                 "anonymous_database_available": networks["available"],
@@ -69,7 +100,8 @@ def audit_statistics(periods, now=None):
     return {
         "read_only": True, "as_of": now.isoformat(), "periods": reports,
         "record_checks": sum(len(row["record_checks"]) for row in reports),
-        "review_count": sum(len(row["record_review"]) + len(row["aggregate_review"]) for row in reports),
+        "explorer_checks": sum(len(row["explorer_checks"]) for row in reports),
+        "review_count": sum(len(row["record_review"]) + len(row["aggregate_review"]) + row["explorer_review"] for row in reports),
         "limitations": [
             "Samples the first two pages; does not exhaustively read all records.",
             "Auth service, browser interactions and production proxy configuration need separate live verification.",

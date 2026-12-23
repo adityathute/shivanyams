@@ -1,0 +1,352 @@
+/* Shared public article and 404 layout, extracted from PortalPostDetail.css. */
+.portal-post-detail {
+  flex: 1 0 auto;
+  box-sizing: border-box;
+  padding: 16px;
+  padding-bottom: 0;
+}
+
+.portal-post-detail-inner {
+  width: 100%;
+  margin: 0 auto;
+}
+
+/* Post columns use direction-aware offsets within their shared grid row. */
+.portal-post-detail .content-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.95fr) minmax(270px, 0.85fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.portal-post-detail .right-column {
+  display: grid;
+  gap: 12px;
+}
+
+@media (max-width: 1100px) {
+  .portal-post-detail .content-layout {
+    grid-template-columns: minmax(0, 1.7fr) minmax(250px, 0.8fr);
+  }
+}
+
+@media (max-width: 760px) {
+  .portal-post-detail .content-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+
+}
+
+@media (max-width: 600px) {
+  .portal-post-detail {
+    padding: 12px;
+  }
+
+}
+
+.portal-post-category-grid {
+  min-width: 0;
+  margin-top: 12px;
+  padding: 0;
+}
+
+/* The wrapper must not leave an empty margin when the single category is
+   intentionally hidden on desktop, or when no categories are enabled. */
+.portal-post-category-grid:empty {
+  display: none;
+}
+
+@media (min-width: 761px) {
+  .portal-post-category-grid:has(.category-grid-single) {
+    display: none;
+  }
+}
+
+.portal-post-category-grid .category-grid {
+  margin: 0;
+}
+
+.portal-post-detail .content-layout.no-sidebar .post-detail-main {
+  width: 100%;
+  max-width: none;
+}
+
+@media (max-width: 600px) {
+  .portal-post-category-grid {
+    padding: 0;
+  }
+}
+
+/* Bottom spacing only when post exists */
+.portal-post-detail:has(.content-layout.has-sidebar) {
+  padding-bottom: 0;
+}
+
+/* No extra bottom spacing when post is not found */
+.portal-post-detail:has(.content-layout.no-sidebar) {
+  padding-bottom: 0;
+}
+
+/* Mobile: Right sidebar below the post */
+@media (max-width: 760px) {
+  .portal-post-detail .post-detail-main,
+  .portal-post-detail .right-column {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .portal-post-detail .post-detail-main,
+  .portal-post-detail .right-column {
+    position: static;
+  }
+
+  .portal-post-detail .right-column {
+    margin-top: 8px;
+  }
+}
+
+/* Category recommendations shown beside missing post pages. */
+.portal-post-detail .not-found-recommendations {
+  padding: 12px;
+  min-width: 0;
+}
+.portal-post-detail .not-found-post-list {
+  display: grid;
+  gap: 2px;
+}
+.portal-post-detail .not-found-post-link {
+  display: grid;
+  grid-template-columns: 25px minmax(0, 1fr) 14px;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 2px;
+  border-bottom: 1px solid var(--border-color, #e5e7eb);
+  color: var(--text-primary, #172033);
+  text-decoration: none;
+  transition: background 0.2s ease;
+}
+.portal-post-detail .not-found-post-link:last-child:not(:only-child) {
+  border-bottom: 0;
+}
+.portal-post-detail .not-found-post-link:hover {
+  color: var(--primary, #007bff);
+}
+.portal-post-detail .not-found-post-rank {
+  width: 25px;
+  height: 25px;
+  display: grid;
+  place-items: center;
+  border-radius: 7px;
+  background: rgba(139, 92, 246, 0.12);
+  color: #8b5cf6;
+  font-size: 11px;
+  font-weight: 800;
+}
+.portal-post-detail .not-found-post-copy {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+}
+.portal-post-detail .not-found-post-copy strong {
+  overflow-wrap: anywhere;
+  color: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.5;
+}
+.portal-post-detail .not-found-post-copy small {
+  color: var(--text-secondary, #64748b);
+  font-size: 10px;
+}
+.portal-post-detail .not-found-post-link > b {
+  color: var(--text-secondary, #64748b);
+  font-size: 18px;
+  font-weight: 500;
+}
+
+/* A 404 without recommendations must span the complete content area. */
+.portal-post-detail .content-layout.no-sidebar {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.portal-post-detail .content-layout.no-sidebar > .post-detail-main {
+  grid-column: 1 / -1;
+  width: 100%;
+  max-width: none;
+}
+
+/* Purple ranking theme for category recommendations. */
+.portal-post-detail .not-found-post-rank {
+  background: rgba(141, 61, 224, 0.12);
+  color: #8d3de0;
+}
+.portal-post-detail .not-found-post-link:hover .not-found-post-rank {
+  background: #8d3de0;
+  color: #fff;
+}
+
+/* Match the 404 illustration card without clipping or scrolling recommendations. */
+.portal-post-detail .not-found-fit-layout .not-found-post-link[hidden] { display: none !important; }
+@media (min-width: 761px) {
+  .portal-post-detail .content-layout.not-found-fit-layout > .post-detail-main,
+  .portal-post-detail .content-layout.not-found-fit-layout > .right-column {
+    position: static !important;
+    top: auto !important;
+  }
+  .portal-post-detail .not-found-fit-layout .not-found-recommendations {
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+  .portal-post-detail .not-found-fit-layout .not-found-recommendations > .section-heading { flex-shrink: 0; }
+  .portal-post-detail .not-found-fit-layout .not-found-post-list { flex: 1 1 auto; min-height: 0; grid-auto-rows: auto; }
+  .portal-post-detail .not-found-fit-layout > .right-column > .not-found-subscribe-panel { margin: 0; }
+}
+
+/* Compact recommendations leave room for all five ranked posts. */
+.portal-post-detail .not-found-recommendations .not-found-post-link {
+  padding: 7px 2px;
+}
+.portal-post-detail .not-found-recommendations .not-found-post-copy { gap: 0; }
+@media (min-width: 761px) {
+  .portal-post-detail .not-found-fit-layout .not-found-post-copy strong {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+  }
+  .portal-post-detail .not-found-fit-layout .not-found-post-link { padding: 6px 2px; }
+}
+
+/* Balance the 404 recommendations heading vertically and retain a single-row divider. */
+.portal-post-detail .not-found-recommendations > .section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-block: 0 12px;
+  margin-top: 0;
+}
+.portal-post-detail .not-found-recommendations > .section-heading h2 {
+  margin: 0;
+}
+.portal-post-detail .not-found-recommendations .not-found-post-link:only-child {
+  border-bottom: 1px solid var(--border-color, #e5e7eb);
+}
+
+/* Both 404 routes share one sizing policy. The SDK main owns scrolling. */
+.shivanya-dashboard-shell:has(.portal-post-detail .portal-not-found) {
+  height: 100dvh !important;
+  min-height: 0 !important;
+}
+.shivanya-dashboard-shell:has(.portal-post-detail .portal-not-found) .shivanya-shell-main {
+  display: flex !important;
+  flex-direction: column;
+  min-height: 0 !important;
+  overflow-y: auto !important;
+}
+.portal-post-detail:has(.portal-not-found) {
+  display: flex !important;
+  flex-direction: column;
+  flex: 1 0 auto !important;
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  overflow: visible !important;
+}
+.portal-post-detail:has(.portal-not-found) .portal-post-detail-inner,
+.portal-post-detail .content-layout:has(.portal-not-found) {
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  overflow: visible;
+}
+.portal-post-detail .content-layout:has(.portal-not-found) > .post-detail-main,
+.portal-post-detail .content-layout:has(.portal-not-found) > .right-column {
+  position: static !important;
+  inset: auto !important;
+  transform: none !important;
+  height: auto !important;
+  min-height: 0;
+  min-width: 0 !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  box-sizing: border-box;
+  max-height: none;
+}
+.portal-post-detail:has(.portal-not-found) + .portal-footer-area {
+  position: static !important;
+  flex: 0 0 auto !important;
+  height: auto !important;
+  margin-top: auto;
+  transform: none !important;
+}
+@media (min-width: 761px) {
+  .portal-post-detail:has(.portal-not-found) .portal-post-detail-inner {
+    display: flex;
+    flex-direction: column;
+    flex: 1 0 auto;
+  }
+  .portal-post-detail .content-layout:has(.portal-not-found) {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-template-rows: minmax(min-content, 1fr);
+    flex: 1 0 auto;
+    align-items: stretch;
+  }
+  .portal-post-detail .content-layout.has-sidebar:has(.portal-not-found) {
+    grid-template-columns: minmax(0, 1.95fr) minmax(0, 0.85fr) !important;
+  }
+  .portal-post-detail .content-layout:has(.portal-not-found) > .post-detail-main {
+    display: flex;
+    flex-direction: column;
+    align-self: stretch;
+  }
+  .portal-post-detail .portal-not-found {
+    flex: 1 1 0%;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+    min-height: 0 !important;
+    padding-block: 16px;
+  }
+  .portal-post-detail .portal-not-found-visual {
+    min-width: 0;
+    flex: 0 1 48%;
+    max-width: 48%;
+  }
+  .portal-post-detail .portal-not-found-image {
+    max-height: 240px;
+    object-fit: contain;
+  }
+}
+@media (min-width: 761px) and (max-width: 1100px) {
+  .portal-post-detail .content-layout.has-sidebar:has(.portal-not-found) {
+    grid-template-columns: minmax(0, 1.7fr) minmax(250px, 0.8fr) !important;
+  }
+}
+@media (max-width: 760px) {
+  .portal-post-detail:has(.portal-not-found) {
+    flex: 0 0 auto !important;
+  }
+  .portal-post-detail:has(.portal-not-found) + .portal-footer-area {
+    margin-top: 0;
+  }
+  .portal-post-detail .content-layout:has(.portal-not-found) {
+    display: flex !important;
+    flex-direction: column;
+  }
+  .portal-post-detail .content-layout:has(.portal-not-found) > .post-detail-main,
+  .portal-post-detail .content-layout:has(.portal-not-found) > .right-column {
+    flex: 0 0 auto;
+    width: 100%;
+  }
+  .portal-post-detail .not-found-recommendations {
+    height: auto !important;
+    max-height: none;
+  }
+}
+
+

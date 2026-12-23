@@ -4,6 +4,7 @@ from collections import Counter
 from django.utils.dateparse import parse_datetime
 
 from .admin_content_audit import saved_report, staff_safe_row
+from .duplicate_content import AUDIT_VERSION
 from .editorial_quality import editorial_severity, MANUAL_EDITORIAL_CHECKS
 from .models import Post
 from .permissions import IsPortalAdmin
@@ -84,7 +85,10 @@ def post_readiness(row, freshness):
         priority = editorial_severity(flag)
         if priority is not None:
             findings.append({"issue": flag, "priority": priority, "status": "review_required"})
+    advice = (row or {}).get("editorial_notes") or ""
+    advice = advice.split(" | ") if isinstance(advice, str) else advice
     return {
+        "advisory_observations": [note for note in advice if note],
         "status": "not_checked" if not row else "stale" if freshness == "stale"
                   else "review_required" if findings else "manual_review_required",
         "findings": findings,
@@ -111,7 +115,7 @@ class AdsenseReadiness(PrivateStaffView):
             row = rows.get(post["id"])
             if row and not admin:
                 row = staff_safe_row(row)
-            freshness = "stale" if row and (not checked or post["updated_at"] > checked) else "current"
+            freshness = "stale" if row and (not checked or post["updated_at"] > checked or snapshot.get("audit_version") != AUDIT_VERSION) else "current"
             results.append({"post_id": post["id"], "slug": post["slug"], "title": post["title_en"],
                             "category": post["category__slug"], **post_readiness(row, freshness)})
         return Response({"checked_at": snapshot.get("checked_at"), "audit_version": snapshot.get("audit_version"), "policies": POLICIES,

@@ -354,6 +354,46 @@ class PublicLaunchAPITests(APITestCase):
             self.assertIn("related_posts", row)
             self.assertTrue(row["job_details"]["posts"])
 
+    def test_compact_legacy_version_labels_do_not_query_history_per_post(self):
+        legacy = Post.objects.get(slug="jobs-public")
+        Post.objects.filter(pk=legacy.pk).update(content_major=0, content_minor=1)
+        for index in range(5):
+            post = Post.objects.create(
+                category=self.jobs, owner_auth_id="test-owner",
+                title_en=f"Version fixture {index}", slug=f"version-fixture-{index}",
+                status=Post.Status.PUBLISHED, published_at=timezone.now(),
+                content_major=0, content_minor=1,
+            )
+            if index in (0, 1):
+                PostVersion.objects.create(
+                    post=post, version_number=1, payload={}, created_by_auth_id="test-owner",
+                    published_at=timezone.now() if index == 0 else None,
+                    is_published=False,
+                )
+        modern = Post.objects.get(slug="version-fixture-4")
+        Post.objects.filter(pk=modern.pk).update(content_major=2, content_minor=3)
+        expected = {
+            "jobs-public": "1.00",
+            "version-fixture-0": "0.01",  # formerly published history counts
+            "version-fixture-1": "1.00",  # draft-only history does not count
+            "version-fixture-2": "1.00",
+            "version-fixture-3": "1.00",
+            "version-fixture-4": "2.03",
+        }
+        for params in ({"compact": 1}, {"compact": 1, "ssr": 1}):
+            with self.subTest(params=params):
+                with CaptureQueriesContext(connection) as queries:
+                    response = self.client.get(self.list_url("jobs"), params)
+                self.assertEqual(response.status_code, 200)
+                rows = response.data["results"]
+                self.assertEqual({row["slug"]: row["content_version"] for row in rows}, expected)
+                self.assertEqual({row["slug"]: row["working_version"] for row in rows}, expected)
+                history_table = PostVersion._meta.db_table
+                history_queries = [query["sql"] for query in queries.captured_queries
+                                   if history_table in query["sql"]]
+                self.assertEqual(len(history_queries), 1, history_queries)
+                self.assertIn("EXISTS", history_queries[0].upper())
+
     def test_compact_public_wire_compression_is_lossless_and_opt_in(self):
         url = self.list_url("jobs")
         params = {"compact": 1, "page_size": 50, "wire": "gzip"}

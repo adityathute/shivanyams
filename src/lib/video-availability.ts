@@ -23,6 +23,19 @@ export function getYouTubeThumbnail(url?: string | null): string | null {
   } catch { return null; }
 }
 
+/** Only canonical, standard JPEG thumbnails can use the same-origin optimizer. */
+export function getOptimizableYouTubeThumbnail(value: string): string | null {
+  try {
+    const url = new URL(value);
+    if (url.protocol !== "https:" || url.port || url.username || url.password || url.search || url.hash
+      || !["i.ytimg.com", "img.youtube.com"].includes(url.hostname)
+      || !/^\/vi\/[A-Za-z0-9_-]{11}\/hqdefault\.jpg$/.test(url.pathname)) return null;
+    return `https://i.ytimg.com${url.pathname}`;
+  } catch {
+    return null;
+  }
+}
+
 export function getVideoThumbnail(post: VideoSource): string {
   return validVideoUrl(post.video_details?.thumbnail_url) || validVideoUrl(post.featured_image_url) || validVideoUrl(post.video_thumbnail_url) || getYouTubeThumbnail(post.video_details?.video_url) || getYouTubeThumbnail(post.video_details?.embed_url) || "";
 }

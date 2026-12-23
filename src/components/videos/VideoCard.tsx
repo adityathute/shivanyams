@@ -12,8 +12,9 @@
 "use client";
 
 import Link from "next/link";
-import { useLayoutEffect, useRef } from "react";
-import { getYouTubeThumbnail, validVideoUrl } from "../../lib/video-availability";
+import { getImageProps } from "next/image";
+import { useLayoutEffect, useRef, useState } from "react";
+import { getOptimizableYouTubeThumbnail, getYouTubeThumbnail, validVideoUrl } from "../../lib/video-availability";
 import type { Language } from "shivanya-i18n";
 import { Badge, Card, Image, VideoIcon } from "shivanya-ui";
 import { CategoryBadge, getLocalizedCategoryLabel } from "../portal/category/CategoryGrid";
@@ -165,6 +166,16 @@ export function VideoCard({ video, item, language, showKeywords = false, priorit
   const availableLanguages = getVideoLanguageLabels(video.language || "");
   const title = getLocalizedPostTitle(video, language);
   const thumbnail = validVideoUrl(video.thumbnail) || getYouTubeThumbnail(video.url) || getYouTubeThumbnail(video.embed_url);
+  // Only the first library card uses the cached, same-origin optimized image.
+  // Keep custom thumbnail URLs and lower-priority cards on their original path.
+  const [failedOptimization, setFailedOptimization] = useState<string | null>(null);
+  const optimizedSource = priority && thumbnail ? getOptimizableYouTubeThumbnail(thumbnail) : null;
+  const optimized = optimizedSource && failedOptimization !== optimizedSource
+    ? getImageProps({
+        src: optimizedSource, alt: "", width: 480, height: 270,
+        sizes: "(max-width: 760px) calc(100vw - 52px), (max-width: 900px) 50vw, 300px",
+      }).props
+    : null;
   const provider = getVideoProvider(video.url, video.embed_url);
   const slug = video.slug || createVideoPostSlug(video.title_en || video.title);
   const categoryLabel = item
@@ -197,7 +208,10 @@ export function VideoCard({ video, item, language, showKeywords = false, priorit
             {thumbnail ? (
               <Image
                 className="video-library-card-image"
-                src={thumbnail}
+                src={optimized?.src ?? thumbnail}
+                srcSet={optimized?.srcSet}
+                sizes={optimized?.sizes}
+                onError={optimized && optimizedSource ? () => setFailedOptimization(optimizedSource) : undefined}
                 alt=""
                 role="presentation"
                 aria-hidden="true"

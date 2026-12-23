@@ -75,6 +75,18 @@ function isPublicPath(path: string): boolean {
     PUBLIC_SECTIONS.some((prefix) => path === prefix || path.startsWith(`${prefix}/`));
 }
 
+let eligiblePath: string | null = null;
+
+export function sendPublicGa4Event(name: string, params: Record<string, string> = {}) {
+  if (!analyticsConfigured || !hasActivityConsent() || eligiblePath !== window.location.pathname ||
+      (window as unknown as Record<string, boolean>)[`ga-disable-${measurementId}`]) return;
+  window.gtag?.("event", name, {
+    ...params, send_to: measurementId,
+    page_location: window.location.origin + window.location.pathname,
+    page_path: window.location.pathname,
+  });
+}
+
 export function GoogleAnalytics({ accountEligible }: { accountEligible: boolean }) {
   const pathname = usePathname();
   const preference = useAnalyticsConsent();
@@ -87,6 +99,7 @@ export function GoogleAnalytics({ accountEligible }: { accountEligible: boolean 
     const active = accountEligible && preference === "accepted" && isPublicPath(basePath);
     // Google code already injected cannot be unloaded on route transitions.
     (window as unknown as Record<string, boolean>)[`ga-disable-${measurementId}`] = !active;
+    eligiblePath = null;
     if (!active) {
       lastTracked.current = null;
       return;
@@ -103,6 +116,7 @@ export function GoogleAnalytics({ accountEligible }: { accountEligible: boolean 
         observer?.disconnect();
         if (timer !== undefined) window.clearTimeout(timer);
         lastTracked.current = pathname;
+        eligiblePath = pathname;
         window.gtag?.("consent", "update", {
         analytics_storage: "granted",
         ad_storage: "denied",
@@ -144,7 +158,7 @@ export function GoogleAnalytics({ accountEligible }: { accountEligible: boolean 
     }).catch(() => {
       // An ad blocker or network failure should not affect portal navigation.
     });
-    return () => { cancelled = true; observer?.disconnect(); if (timer !== undefined) window.clearTimeout(timer); };
+    return () => { cancelled = true; eligiblePath = null; observer?.disconnect(); if (timer !== undefined) window.clearTimeout(timer); };
   }, [pathname, preference, accountEligible]);
 
   return null;

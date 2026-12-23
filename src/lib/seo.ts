@@ -370,8 +370,14 @@ function omitNullishDetailProperties<T>(value: T): T {
 }
 
 type PublicPortalSnapshot = { data: PortalData; complete: boolean };
-const publicSnapshotCache = createScopedRevisionSnapshotCache<PublicPortalSnapshot>(PORTAL_SNAPSHOT_MAX_AGE_MS, 10);
-const admitScheduleSnapshotCache = createRevisionSnapshotCache<PublicPortalSnapshot>(PORTAL_SNAPSHOT_MAX_AGE_MS);
+// A failed list refresh may reuse a previously successful snapshot only if
+// the revision check succeeded and still matches. Never extend its lifetime
+// on failure, and never use this path for unversioned reads.
+const SAME_REVISION_RECOVERY_MS = 60_000;
+const publicSnapshotCache = createScopedRevisionSnapshotCache<PublicPortalSnapshot>(
+  PORTAL_SNAPSHOT_MAX_AGE_MS, 10, Date.now, SAME_REVISION_RECOVERY_MS,
+);
+const admitScheduleSnapshotCache = createRevisionSnapshotCache<PublicPortalSnapshot>(PORTAL_SNAPSHOT_MAX_AGE_MS, Date.now, SAME_REVISION_RECOVERY_MS);
 // Share successful anonymous revision checks for at most five seconds.
 // Never cache a failed revision or an unversioned fallback.
 const publicRevisionInFlight = createRevisionSnapshotCache<Awaited<ReturnType<typeof fetchPublicRevision>>>(5_000);

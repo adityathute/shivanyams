@@ -26,3 +26,20 @@ export function staffRouteAccess(
   if (route === "/staff/features/reports" && !grants.includes("reports.view") && !grants.includes("reports.manage.delegated")) return "redirect";
   return "allowed";
 }
+
+
+/** GA4 is opt-in only after identity and portal-local staff access are resolved.
+ * An unsuccessful staff lookup must not be mistaken for a non-staff account. */
+export function allowPublicAccountAnalytics(
+  loading: boolean,
+  authenticated: boolean,
+  admin: boolean,
+  accountId: string | null,
+  checkKey: string,
+  access: { accountId: string; checkKey: string; available: boolean; verified?: boolean } | null,
+): boolean {
+  if (loading || admin) return false;
+  if (!authenticated) return accountId === null;
+  return accountId !== null && access?.accountId === accountId &&
+    access.checkKey === checkKey && access.verified === true && !access.available;
+}

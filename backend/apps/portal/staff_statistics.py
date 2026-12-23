@@ -21,6 +21,7 @@ from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.response import Response
 
 from .advanced_statistics import geographic, measured_activity
+from .analytics_privacy import public_routes, safe_dimensions
 from .models import (
     Comment,
     PortalActivity,
@@ -234,13 +235,11 @@ class StaffWebsiteStatistics(PrivateStaffView):
         access = current_staff(request)
         if access is None or not website_statistics_level(access[1]):
             raise PermissionDenied("Website statistics permission is required.")
-        if set(request.query_params) - {"period"}:
-            raise ValidationError({"filters": "Unsupported website statistics filter."})
+        if set(request.query_params) - {"period"} or any(len(request.query_params.getlist(key)) != 1 for key in request.query_params):
+            raise ValidationError({"filters": "Unsupported or repeated website statistics filter."})
         period = request.query_params.get("period", "month")
         start, end = period_bounds(period, timezone.now())
-        views = WebsiteView.objects.filter(date_filter(start, end, "viewed_at"), viewed_at__lt=end).exclude(
-            Q(path__in=("/staff", "/admin")) | Q(path__startswith="/staff/") | Q(path__startswith="/admin/")
-        )
+        views = public_routes(WebsiteView.objects.filter(date_filter(start, end, "viewed_at"), viewed_at__lt=end))
         identities = VisitorAnalytics(upper=end)
         selected_keys = identities.event_identity_keys(views)
         traffic = {"views": views.count(), "visitor_identities": len(selected_keys)}
@@ -253,6 +252,11 @@ class StaffWebsiteStatistics(PrivateStaffView):
         )
         def grouped(query, field):
             return list(query.order_by().values(field).annotate(views=Count("pk")).order_by("-views", field))
+
+        def safe_audience(field):
+            safe, mapping = safe_dimensions(views, {field: field})
+            return [{field: row[mapping[field]], "views": row["views"]}
+                    for row in grouped(safe, mapping[field])]
 
         # Fixed source buckets, never disclose URLs, query parameters or domains.
         sources = Counter()
@@ -285,9 +289,9 @@ class StaffWebsiteStatistics(PrivateStaffView):
         if level >= 2:
             previous = None
             if start is not None:
-                previous_views = WebsiteView.objects.filter(
+                previous_views = public_routes(WebsiteView.objects.filter(
                     viewed_at__gte=start - (end - start), viewed_at__lt=start,
-                ).exclude(Q(path__in=("/staff", "/admin")) | Q(path__startswith="/staff/") | Q(path__startswith="/admin/"))
+                ))
                 previous = {"views": previous_views.count(), "visitor_identities": identities.event_identity_count(previous_views)}
             engagement = {}
             category_engagement = {}
@@ -304,7 +308,7 @@ class StaffWebsiteStatistics(PrivateStaffView):
                     category_engagement.setdefault(row["post__category__slug"], {})[name] = row["total"]
             public_paths = {"/" + category + "/" + slug for category, slug in public.values_list("category__slug", "slug")}
             public_paths.update({"/", "/jobs", "/schemes", "/exams", "/admit-cards", "/results", "/guides", "/videos", "/tools"})
-            pages = views.filter(path__in=public_paths).order_by().values("path").annotate(views=Count("pk")).order_by("-views", "path")[:50]
+            pages = views.filter(path__in=public_paths).order_by().values("path").annotate(views=Count("pk")).filter(views__gte=5).order_by("-views", "path")[:50]
             providers = Counter()
             for url, count in views.order_by().values("referrer_url").annotate(total=Count("pk")).values_list("referrer_url", "total").iterator(chunk_size=2000):
                 try:
@@ -321,7 +325,7 @@ class StaffWebsiteStatistics(PrivateStaffView):
                         "popular_pages": list(pages), "detailed_sources": [{"source": name, "views": count} for name, count in providers.most_common()]}
         advanced = {}
         if level >= 3:
-            recent = WebsiteView.objects.exclude(Q(path__in=("/staff", "/admin")) | Q(path__startswith="/staff/") | Q(path__startswith="/admin/")).filter(viewed_at__lt=end)
+            recent = public_routes(WebsiteView.objects.filter(viewed_at__lt=end))
             windows = {str(days): identities.event_identity_count(recent.filter(viewed_at__gte=end-timedelta(days=days))) for days in (1, 7, 30)}
             activity = measured_activity(start, end, PortalActivity.objects.filter(path__in=public_paths))
             # Explicit allowlist: never expose activity paths, tool keys or identities.
@@ -374,10 +378,10 @@ class StaffWebsiteStatistics(PrivateStaffView):
             "most_viewed_posts": list(post_views.order_by().values(
                 "post_id", "post__title_en", "post__category__slug",
             ).annotate(views=Count("pk")).order_by("-views", "post_id")[:50 if level >= 2 else 10]),
-            "devices": grouped(views, "device"),
-            "browsers": grouped(views, "browser"),
-            "languages": grouped(views, "language"),
-            "operating_systems": grouped(views, "operating_system"),
+            "devices": safe_audience("device"),
+            "browsers": safe_audience("browser"),
+            "languages": safe_audience("language"),
+            "operating_systems": safe_audience("operating_system"),
             "sources": [{"source": name, "views": count} for name, count in sorted(sources.items())],
             "geography": {"available": geo["available"],
                           "countries": safe_locations(geo["countries"], "country"),

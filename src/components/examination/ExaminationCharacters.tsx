@@ -13,7 +13,7 @@
 
 
 
-import Image from "next/image";
+import { ResponsiveCategoryHeroImage } from "../portal/category/ResponsiveCategoryHeroImage";
 import {
   ExaminationIcon,
 } from "shivanya-ui";
@@ -24,14 +24,11 @@ export function ExaminationCharacters() {
     <div className="examination-characters">
       <div className="examination-character-circle" />
 
-      <Image
+      <ResponsiveCategoryHeroImage
         src="/images/exams/exams-960.webp"
         alt="Students preparing for examinations"
-        width={960}
-        height={480}
-        sizes="(max-width: 600px) 480px, (max-width: 900px) 640px, 960px"
-        priority
-                        className="examination-characters-image"
+        sizes="(max-width: 1100px) 40vw, 445px"
+        className="examination-characters-image"
       />
 
       <div className="examination-character-badge examination-badge-job">

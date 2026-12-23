@@ -16,7 +16,7 @@
 
 
 
-import Image from "next/image";
+import { ResponsiveCategoryHeroImage } from "../portal/category/ResponsiveCategoryHeroImage";
 import {
   ResultIcon,
 } from "shivanya-ui";
@@ -28,14 +28,11 @@ export function ResultsCharacters() {
     <div className="results-characters">
       <div className="results-character-circle" />
 
-      <Image
+      <ResponsiveCategoryHeroImage
         src="/images/results/results-960.webp"
         alt="Students celebrating examination results"
-        width={960}
-        height={480}
-        sizes="(max-width: 600px) 480px, (max-width: 900px) 640px, 960px"
-        priority
-                        className="results-characters-image"
+        sizes="445px"
+        className="results-characters-image"
       />
 
       <div className="results-character-badge results-badge-job">

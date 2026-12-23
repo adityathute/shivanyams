@@ -11,7 +11,7 @@
  */
 "use client";
 
-import Image from "next/image";
+import { ResponsiveCategoryHeroImage } from "../portal/category/ResponsiveCategoryHeroImage";
 import "./../../styles/legacy/components/tools/ToolsCharacters.css";
 
 export function ToolsCharacters() {
@@ -19,13 +19,10 @@ export function ToolsCharacters() {
     <div className="tools-characters">
       <div className="tools-character-circle" />
 
-      <Image
+      <ResponsiveCategoryHeroImage
         src="/images/tools/tools-960.webp"
         alt="Students exploring useful online tools and calculators"
-        width={960}
-        height={480}
-        sizes="(max-width: 600px) 480px, (max-width: 900px) 640px, 960px"
-        priority
+        sizes="445px"
         className="tools-characters-image"
       />
 

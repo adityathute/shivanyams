@@ -11,7 +11,7 @@
  */
 "use client";
 
-import Image from "next/image";
+import { ResponsiveCategoryHeroImage } from "../portal/category/ResponsiveCategoryHeroImage";
 import {
   GovernmentSchemeIcon,
 } from "shivanya-ui";
@@ -22,13 +22,10 @@ export function SchemesCharacters() {
     <div className="schemes-characters">
       <div className="schemes-character-circle" />
 
-      <Image
+      <ResponsiveCategoryHeroImage
         src="/images/schemes/schemes-960.webp"
         alt="Students exploring government schemes and benefits"
-        width={960}
-        height={480}
-        sizes="(max-width: 600px) 480px, (max-width: 900px) 640px, 960px"
-        priority
+        sizes="445px"
         className="schemes-characters-image"
       />
 

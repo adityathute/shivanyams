@@ -12,7 +12,7 @@
 
 "use client";
 
-import Image from "next/image";
+import { ResponsiveCategoryHeroImage } from "../portal/category/ResponsiveCategoryHeroImage";
 import {
   GovernmentJobIcon,
 } from "shivanya-ui";
@@ -23,14 +23,11 @@ export function JobsCharacters() {
     <div className="jobs-characters">
       <div className="jobs-character-circle" />
 
-      <Image
+      <ResponsiveCategoryHeroImage
         src="/images/jobs/jobs-960.webp"
         alt="Students exploring government job opportunities"
-        width={960}
-        height={480}
-        sizes="(max-width: 600px) 480px, (max-width: 900px) 640px, 960px"
-        priority
-                        className="jobs-characters-image"
+        sizes="(max-width: 1100px) 40vw, 445px"
+        className="jobs-characters-image"
       />
 
       <div className="jobs-character-badge jobs-badge-job">

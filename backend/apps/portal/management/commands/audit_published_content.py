@@ -358,11 +358,14 @@ class Command(BaseCommand):
         parser.add_argument("--slug", action="append", default=[], help="Repeat to select multiple exact published slugs.")
         parser.add_argument("--category", choices=sorted(DETAILS), action="append", default=[])
         parser.add_argument("--priority", choices=("High", "Review", "No flags"), action="append", default=[])
-        parser.add_argument("--format", choices=("csv", "json"), default="csv")
+        parser.add_argument("--format", choices=("csv", "json"), default=None)
         parser.add_argument("--tags-output", help="Optional new CSV for site-wide published tag inventory.")
 
     def handle(self, *args, **options):
         output = Path(options["output"])
+        report_format = options["format"] or ("json" if output.suffix.lower() == ".json" else "csv")
+        if output.suffix.lower() in (".json", ".csv") and output.suffix.lower() != "." + report_format:
+            raise CommandError("Output extension does not match requested format.")
         tags_output = Path(options["tags_output"]) if options.get("tags_output") else None
         if output.exists() or (tags_output and tags_output.exists()):
             raise CommandError("Output already exists; choose a new filename.")
@@ -380,7 +383,7 @@ class Command(BaseCommand):
                 and (not categories or row["category"] in categories)
                 and (not options["priority"] or row["priority"] in options["priority"])]
         try:
-            if options["format"] == "json":
+            if report_format == "json":
                 with output.open("x", encoding="utf-8") as stream:
                     json.dump({"audit_version": AUDIT_VERSION, "compared_published_posts": total, "selected_posts": len(rows),
                                "priorities": dict(Counter(row["priority"] for row in rows)),
@@ -400,7 +403,7 @@ class Command(BaseCommand):
                     for row in tags:
                         writer.writerow({key: csv_cell(value) for key, value in row.items()})
         except OSError as exc:
-            raise CommandError("Cannot write audit CSV: " + str(exc)) from exc
+            raise CommandError("Cannot write audit report: " + str(exc)) from exc
         self.stdout.write(f"Compared {total} published posts; selected {len(rows)}: {dict(Counter(row['priority'] for row in rows))}")
         if tags_output:
             self.stdout.write(f"Site-wide tag inventory: {tags_output}")

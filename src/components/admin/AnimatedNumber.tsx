@@ -7,7 +7,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { formatAdminCompactNumber as formatCompactNumber } from "../../lib/format-number";
+import { ResponsiveNumber } from "./ResponsiveNumber";
 
 export function AnimatedNumber({ value, replayKey = 0, fromCurrent = false }: { value: number; replayKey?: number; fromCurrent?: boolean }) {
   return fromCurrent ? <ContinuousNumber value={value} /> : <ReplayNumber value={value} replayKey={replayKey} />;
@@ -37,7 +37,7 @@ function ReplayNumber({ value, replayKey }: { value: number; replayKey: number }
     return () => window.cancelAnimationFrame(frame);
   }, [value, replayKey]);
 
-  return <>{formatCompactNumber(displayValue)}</>;
+  return <ResponsiveNumber value={displayValue} />;
 }
 
 // Opt-in mode for live statistics: initialize at real data and animate only changes.
@@ -62,5 +62,5 @@ function ContinuousNumber({ value }: { value: number }) {
     frame = window.requestAnimationFrame(animate);
     return () => window.cancelAnimationFrame(frame);
   }, [target]);
-  return <>{formatCompactNumber(displayValue)}</>;
+  return <ResponsiveNumber value={displayValue} />;
 }

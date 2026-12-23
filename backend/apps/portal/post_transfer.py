@@ -385,6 +385,7 @@ For post-specific age data, select age_criteria_type explicitly: age_range requi
 
 
 def import_instructions(kind):
+    from .ai_content_instructions import QUALITY_INSTRUCTIONS
     return (
         f"# SHIVANYAMS import kit — {kind}\n\n"
         "Read AdSense readiness and combined and individual SEO/content audit reports when supplied. Verify issues independently and remove _reports from corrected import JSON. Never invent scores.\n\n"
@@ -411,10 +412,11 @@ def import_instructions(kind):
         "## Final checklist\n"
         "Check official sources, duplicates, translations, length limits, numeric types, dates, nested rows and relationships. "
         "Return valid JSON only, without Markdown fences or explanatory text. Run Validate File before importing.\n"
-    )
+    ) + "\n\n" + QUALITY_INSTRUCTIONS
 
 
 def universal_instructions():
+    from .ai_content_instructions import QUALITY_INSTRUCTIONS
     return """# ShivanyaMS universal AI content kit
 
 Read AdSense readiness and combined and individual SEO/content audit reports first when supplied. Prioritize factual errors, low-value content, missing sources and translations. Reports are advisory; verify facts independently. Never modify scores. Remove _reports and report files from corrected import JSON.
@@ -427,7 +429,7 @@ Read the category-specific AI-INSTRUCTIONS.md, json-schema.json and category-tem
 Inventory all supplied published posts by category and exact slug, authority, advertisement number, examination name, year and stage. Verify official sources and amendments. Decide NEW, UPDATE, UNCHANGED or NEEDS REVIEW. For updates start with the exported original and preserve unaffected fields and relationships. Never create duplicates across batches.
 For an examination, find its matching existing recruitment or examination notice; for an admit card or result, find the matching recruitment/examination and other relevant stages. Match the authority, advertisement number, year and stage, not just similar titles. Use only verified active published targets with exact category and slug, the schema's relation_type and integer sort_order. Preserve valid existing relationships, allow at most eight suggested posts and one workflow parent. Do not invent targets or link unrelated jobs. If the parent is missing or ambiguous, report it separately and omit the unverified relation.
 Write complete English, Marathi and Hindi content. Keep facts consistent, use structured fields rather than duplicated prose, and verify all dates, fees, eligibility and URLs. Generate one JSON document per post, or an upload ZIP of JSON documents only when requested. Do not include the resource kit in the import archive. Run Validate File before import; never claim server validation succeeded without its result. Category permissions and review workflow remain unchanged.
-"""
+""" + "\n\n" + QUALITY_INSTRUCTIONS
 
 
 def import_contract_response(request, kind):

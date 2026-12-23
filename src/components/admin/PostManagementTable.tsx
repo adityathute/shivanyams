@@ -1,4 +1,5 @@
 "use client";
+import { ResponsiveNumber } from "./ResponsiveNumber";
 import { useEffect, useState } from "react";
 import { authenticatedFetch } from "../../lib/authenticated-fetch";
 import { getPortalApiUrl } from "../portal/category/CategoryGrid";
@@ -67,7 +68,7 @@ export function PostManagementTable({ rows }: { rows: TableRow[] }) {
     <PostTableColumns/>
     <tbody>{rows.map(row => <tr key={row.key}>
       <td><div className="admin-post-select-row">{row.selection}<div><strong>{row.title || row.slug}</strong><small>{row.auditTarget ? (row.auditTarget.kind==="post"?"Post ID #":"Submission ID #")+row.auditTarget.id+" · " : ""}/{row.slug}{row.subtitle ? " · " + row.subtitle : ""}</small></div></div></td>
-      <td className="admin-post-views">{typeof row.views === "number" ? row.views.toLocaleString("en-IN") : "—"}</td>
+      <td className="admin-post-views">{typeof row.views === "number" ? <ResponsiveNumber value={row.views}/> : "—"}</td>
       <td>{row.category}</td><td className="admin-post-author" title={row.publisher ? "Published by: " + formatAuthorName(row.publisher) : undefined}>{formatAuthorName(row.author)}{row.revisionAuthor && row.revisionAuthor !== row.author && <small className="admin-post-revision-author">Revision: {formatAuthorName(row.revisionAuthor)}</small>}</td><td>{row.status}</td><td>{row.activity}</td>
       <td className="admin-management-date"><ManagementDate value={row.published}/></td><td className="admin-management-date"><ManagementDate value={row.updated}/></td><td><div className="admin-row-actions">{row.actions}</div></td>
       <td><SeoScore score={row.seo} onOpen={row.auditTarget?()=>setAudit({target:row.auditTarget!,tab:"improve"}):undefined}/></td>

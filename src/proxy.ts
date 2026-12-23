@@ -24,7 +24,10 @@ export function proxy(request: NextRequest) {
   if (localized && localized.locale !== "en") {
     const target = request.nextUrl.clone();
     target.pathname = path;
-    return NextResponse.rewrite(target, { request: { headers: requestHeaders } });
+    const response = NextResponse.rewrite(target, { request: { headers: requestHeaders } });
+    // Keep all localized routes out of search until the translation and SEO rollout is approved.
+    response.headers.set("X-Robots-Tag", "noindex, follow");
+    return response;
   }
   return NextResponse.next({ request: { headers: requestHeaders } });
 }

@@ -57,7 +57,7 @@ export function PortalFooter() {
       <footer className="portal-footer" id="contact">
         <div className="footer-main">
           <div className="footer-brand">
-            <Link className="brand" href="/">
+            <Link prefetch={false} className="brand" href="/">
               <Image
                 src="/images/logo/logo-128.webp"
                 alt="SHIVANYAMS Logo"
@@ -173,7 +173,7 @@ export function PortalFooter() {
               const config = categoryConfig[category.slug];
 
               return (
-                <Link
+                <Link prefetch={false}
                   key={category.slug}
                   href={config.href}
                   className="footer-category-link"
@@ -206,7 +206,7 @@ export function PortalFooter() {
               </a>
             ))}
             {links.length > 0 && (
-              <Link href="/useful-links" className="footer-useful-link">
+              <Link prefetch={false} href="/useful-links" className="footer-useful-link">
                 <ArrowRightIcon size={16} />
                 <span>
                   {language === "mr"

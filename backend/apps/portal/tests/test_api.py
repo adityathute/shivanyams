@@ -4,6 +4,8 @@
 # Cleanup Status: Cleanup Pending
 # Cleanup Info: Public/admin revision, draft isolation, metrics and no-store API regression tests. UI/CSS: 0. Tests not yet executed. E: contact reply failure and retry regression; no real SMTP. UI/SDK/CSS: 0. Runtime pending. F: Apply owner-provided Ruff multiline import formatting; test behavior unchanged. UI/SDK/custom/CSS: 0. Local verification pending. C: Extend existing video visibility test to cover listing, detail, revision and IndexNow path parity. UI/SDK/custom/CSS: 0. New regression execution pending. Security: four search visibility, private history and contact validation regression tests; runtime pending.
 
+import gzip
+import json
 from unittest.mock import patch
 
 from django.db import connection
@@ -351,6 +353,27 @@ class PublicLaunchAPITests(APITestCase):
             self.assertIn("body_en", row)
             self.assertIn("related_posts", row)
             self.assertTrue(row["job_details"]["posts"])
+
+    def test_compact_public_wire_compression_is_lossless_and_opt_in(self):
+        url = self.list_url("jobs")
+        params = {"compact": 1, "page_size": 50, "wire": "gzip"}
+        plain = self.client.get(url, params, HTTP_ACCEPT_ENCODING="identity")
+        compressed = self.client.get(url, params, HTTP_ACCEPT_ENCODING="gzip")
+        self.assertEqual(plain.status_code, 200)
+        self.assertEqual(compressed.status_code, 200)
+        self.assertEqual(compressed["Content-Encoding"], "gzip")
+        self.assertIn("accept-encoding", compressed["Vary"].lower())
+        self.assertIn("no-store", compressed["Cache-Control"])
+        self.assertEqual(json.loads(gzip.decompress(compressed.content)), plain.json())
+        self.assertLess(len(compressed.content), len(plain.content))
+        self.assertFalse(plain.has_header("Content-Encoding"))
+        ordinary = self.client.get(url, {"compact": 1}, HTTP_ACCEPT_ENCODING="gzip")
+        self.assertFalse(ordinary.has_header("Content-Encoding"))
+        ssr = self.client.get(url, {**params, "ssr": 1}, HTTP_ACCEPT_ENCODING="gzip")
+        self.assertFalse(ssr.has_header("Content-Encoding"))
+        detail = self.client.get(self.detail_url("jobs", "jobs-public"), params, HTTP_ACCEPT_ENCODING="gzip")
+        self.assertEqual(detail.status_code, 200)
+        self.assertFalse(detail.has_header("Content-Encoding"))
 
     def test_compact_public_page_size_is_opt_in_and_bounded(self):
         for i in range(54):

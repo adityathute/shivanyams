@@ -901,7 +901,7 @@ async function loadPortalData(signal: AbortSignal, fullSearch: boolean): Promise
 
   const responses = await Promise.allSettled(
     enabledContentKinds.map(({ endpoint }) =>
-      fetchList<ApiPost>(getPortalApiUrl(`content/${endpoint}/${fullSearch ? "" : "?compact=1"}`), signal),
+      fetchList<ApiPost>(getPortalApiUrl(`content/${endpoint}/${fullSearch ? "" : "?compact=1&page_size=50&wire=gzip"}`), signal),
     ),
   );
 

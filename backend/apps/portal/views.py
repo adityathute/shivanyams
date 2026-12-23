@@ -32,7 +32,9 @@ from django.db.models import (
 from django.db.models.functions import Cast, Coalesce, Greatest
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
+from django.utils.decorators import method_decorator
 from django.utils.text import slugify
+from django.views.decorators.gzip import gzip_page
 from rest_framework import generics, permissions, status, viewsets
 from rest_framework.exceptions import NotFound, ValidationError
 from rest_framework.pagination import PageNumberPagination
@@ -628,6 +630,21 @@ class PublicContent(viewsets.ReadOnlyModelViewSet):
 
     def _is_ssr_public_listing(self):
         return self._is_compact_public_listing() and self.request.query_params.get("ssr") == "1"
+
+    def list(self, request, *args, **kwargs):
+        # Negotiate compression only for explicitly opted-in anonymous compact
+        # listings; preserve ordinary, authenticated and SSR response paths.
+        if (
+            self._is_compact_public_listing()
+            and not self._is_ssr_public_listing()
+            and request.query_params.get("wire") == "gzip"
+        ):
+            return self._compressed_list(request, *args, **kwargs)
+        return super().list(request, *args, **kwargs)
+
+    @method_decorator(gzip_page)
+    def _compressed_list(self, request, *args, **kwargs):
+        return super().list(request, *args, **kwargs)
 
     def get_queryset(self):
         return public_posts_for_kind(

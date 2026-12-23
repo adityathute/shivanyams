@@ -5,7 +5,7 @@
  * Cleanup Info: Request-only public-data marker; no redirects, auth changes or network calls. UI/SDK/custom/CSS: 0. Browser/build pending.
  */
 import { NextResponse, type NextRequest } from "next/server";
-import { PORTAL_DATA_REQUEST_HEADER, shouldEmbedPublicPortalData } from "./lib/portal-refresh";
+import { PORTAL_DATA_REQUEST_HEADER, shouldEmbedPublicPortalData, publicSnapshotCategory } from "./lib/portal-refresh";
 
 import { splitPublicLocale, publicRouteLocale, PUBLIC_LOCALE_HEADER } from "./lib/public-locale";
 
@@ -19,7 +19,7 @@ export function proxy(request: NextRequest) {
   const path = localized && localized.locale !== "en" ? localized.path : originalPath;
   requestHeaders.set(PORTAL_DATA_REQUEST_HEADER,
     shouldEmbedPublicPortalData(path)
-      ? path === "/admit-cards" ? "load-admit-schedule" : "load"
+      ? publicSnapshotCategory(path) ?? "load"
       : "skip");
   if (localized && localized.locale !== "en") {
     const target = request.nextUrl.clone();

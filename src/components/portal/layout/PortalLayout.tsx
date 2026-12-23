@@ -27,7 +27,7 @@ import { PortalActivityTracker } from "../../analytics/PortalActivityTracker";
 import SiteMobileFooter from "./footer/SiteMobileFooter";
 import { PortalHeader } from "./header/PortalHeader";
 import dynamic from "next/dynamic";
-import { staffRouteAccess } from "../../../lib/staff-route-access";
+import { staffRouteAccess, allowPublicAccountAnalytics } from "../../../lib/staff-route-access";
 import { getPortalNavigation } from "./sidebar/PortalSidebar";
 import { PortalDataProvider, usePortalData, type PortalData } from "../data/portal-data";
 import { unpackCatalogue, type PackedCatalogue } from "../../../lib/portal-refresh";
@@ -64,7 +64,7 @@ function PortalShell({ children }: { children: ReactNode }) {
   const router = useRouter();
   const { user, loading, isAuthenticated, refreshUser, client } = useAuth();
   const staffAccountId = !loading && isAuthenticated && user?.id != null && user.roles?.includes("admin") !== true ? String(user.id) : null;
-  const [staffAccess, setStaffAccess] = useState<{ accountId: string; checkKey: string; available: boolean; welcomePending: boolean; name: string; permissions?: string[] } | null>(null);
+  const [staffAccess, setStaffAccess] = useState<{ accountId: string; checkKey: string; available: boolean; verified?: boolean; welcomePending: boolean; name: string; permissions?: string[] } | null>(null);
   const [staffAccessRevision, setStaffAccessRevision] = useState(0);
   const staffCheckKey = (pathname ?? "") + ":" + staffAccessRevision;
   const staffGate = staffRouteAccess(pathname, loading, staffAccountId, staffCheckKey, staffAccess);
@@ -89,6 +89,7 @@ function PortalShell({ children }: { children: ReactNode }) {
             accountId: staffAccountId,
             checkKey: staffCheckKey,
             available: result?.available === true,
+            verified: typeof result?.available === "boolean",
             permissions: Array.isArray(result?.permissions) ? result.permissions.filter((value: unknown): value is string => typeof value === "string") : [],
             welcomePending: result?.available === true && result?.welcome_pending === true && !completedWelcomes.current.has(staffAccountId),
             name: typeof result?.display_name === "string" ? result.display_name : "",
@@ -415,7 +416,11 @@ function PortalShell({ children }: { children: ReactNode }) {
   const verifiedStaff = staffAccountId !== null && staffAccess?.accountId === staffAccountId && staffAccess.available ? staffAccess : null;
   const navigation = getPortalNavigation(language, loading ? null : user, verifiedStaff !== null);
 
+  const allowGa4 = allowPublicAccountAnalytics(loading, isAuthenticated, user?.roles?.includes("admin") === true, staffAccountId, staffCheckKey, staffAccess);
+
   return (
+    <>
+    <GoogleAnalytics accountEligible={allowGa4} />
     <DashboardShell
       className={progressActive ? "portal-content-progress-active" : undefined}
       branding={{
@@ -450,6 +455,7 @@ function PortalShell({ children }: { children: ReactNode }) {
         />
       )}
     </DashboardShell>
+    </>
   );
 }
 
@@ -482,7 +488,6 @@ export function PortalLayout({
           <PortalLanguageProvider initialLanguage={initialLanguage}>
             <PortalShell>{children}</PortalShell>
             <AnalyticsConsent initialConsent={initialConsent} />
-            <GoogleAnalytics />
             <PortalActivityTracker />
           </PortalLanguageProvider>
         </PortalDataProvider>

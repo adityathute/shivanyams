@@ -5,6 +5,7 @@ import "./ContentAuditEvidence.css";
 export type ContentAuditEvidenceRow = {
   audit_score?: number | null;
   editorial_notes?: string; quality_evidence?: string;
+  image_references?:number; invalid_image_references?:number; missing_image_titles?:number; pdf_reference_candidates?:number; http_asset_references?:number; local_asset_references?:number; reused_image_references?:number; asset_evidence?:string;
   shared_narrative_pct_en?: number; shared_narrative_pct_mr?: number; shared_narrative_pct_hi?: number;
   seo_review_checks?: string; seo_unverified_checks?: string; seo_score?: number | null; seo_coverage?: number;
   issues: string; words_en: number; words_mr: number; words_hi: number;
@@ -34,17 +35,20 @@ export function ContentAuditEvidence({row,comparison=true,onCorrect,editHref}:{r
     ["Source links", row.source_links], ["Invalid link syntax",row.invalid_links],
     ["Government domains",row.government_domain_links??"—"],
     ["Dates / Documents",row.structured_dates+" / "+row.structured_documents],
+    ...(typeof row.image_references==="number"?[["Saved image references",row.image_references],["Invalid image URLs",row.invalid_image_references??0],["Missing image titles",row.missing_image_titles??0],["PDF URL candidates",row.pdf_reference_candidates??0],["HTTP / local references",`${row.http_asset_references??0} / ${row.local_asset_references??0}`],...(comparison?[["Reused image URLs (informational)",row.reused_image_references??0]]:[])]:[]),
     ...(comparison?[["Repeated passages",row.repeated_passages]]:[]),
     ...(comparison&&typeof row.shared_narrative_pct_en==="number"?[["Shared substantial text · EN / MR / HI", [row.shared_narrative_pct_en,row.shared_narrative_pct_mr,row.shared_narrative_pct_hi].map(n=>`${n??0}%`).join(" / ")]]:[]),
   ];
   const evidence=[
     ["Link evidence",row.link_evidence],
+    ["Image and source asset evidence",row.asset_evidence??""],
     ["Repeated fields / draft artifacts",row.quality_evidence??""],
     ...(comparison?[["Related post IDs",row.repeated_with],["Repeated text examples",row.repeated_examples],["Duplicate metadata",row.duplicate_metadata],["Similar posts",row.similar_posts]]:[]),
   ].filter(([,value])=>Boolean(value));
   return <div className="content-audit-evidence">
     {typeof row.audit_score==="number"&&<p className="cae-muted">Internal advisory score: 5 points deducted per distinct finding; High priority capped at 59, Review at 95. A score of 100 means no automated flags, not verified facts or Google approval.</p>}
     <dl className="cae-metrics">{metrics.map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+    {typeof row.image_references==="number"&&<p className="cae-muted">Asset evidence checks saved fields only. Image absence or reuse is not a duplicate-content defect. PDF candidates are URL hints, not verified files; check links, relevance, rights and actual rendered accessibility separately.</p>}
     <div className="cae-findings">
       <section className="cae-card"><h4>Editorial findings <span>{issues.length}</span></h4>{issues.length?<Corrections findings={issues} {...actionProps}/>:<p className="cae-muted">No editorial flags reported.</p>}</section>
       <section className="cae-card"><h4>SEO failed checks <span>{seo.length}</span></h4>{seo.length?<Corrections findings={seo} {...actionProps}/>:<p className="cae-muted">No failed SEO checks reported.</p>}</section>

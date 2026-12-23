@@ -18,16 +18,21 @@ Local imports may omit unavailable related links; production source verification
 - [x] V6 evidence: repeated field/paragraph locations, concentration of shared substantial text, narrow draft-artifact checks, aligned AdSense priorities and manual editorial review checklist.
 - [x] Expired-open recruitment dates promoted to high-priority review; no-application schemes avoid a missing-process flag.
 - [x] Export guidance requires human review of AI-assisted output, verified facts, distinct practical purpose, no filler or invented experience.
-- [ ] Run V6 regression tests, refresh reports and assess findings across all 631 local posts.
+- [x] V6 backend 33/33 and frontend 247/247 tests and build passed; CLI audit of 631 local posts: 23 High, 421 Review, 187 No flags (operator logs).
+- [ ] Refresh the saved Admin report and review individual findings; no flags is not manual verification.
 - [ ] Editorial review of AI-assisted articles: verify facts from authoritative notices, preserve accurate translations, rewrite generic filler with service-specific value, retain necessary official wording and distinct search intents.
 - [ ] Record genuine editorial verification before publication; no AI detector score or automatic approval.
 - [ ] Category completeness, practical original information, factual and translation verification.
-- [ ] Reconcile separate SEO scoring for optional images and other nonmandatory suggestions; do not confuse SEO advice with content quality.
+- [x] V7 removes the missing-optional-image penalty from separate article SEO scoring; tool/video functionality remains category-specific. Verify the regression tests.
 - [ ] Compare saved body with public server-rendered content; avoid filler and unnecessary word-count targets.
 
 ## Phase 3: image, source and Google Search Console checks
-- [ ] Check image relevance, copyright, broken files, descriptive alt text; image reuse alone is not a duplicate-text penalty.
-- [ ] Check live official links, PDFs, amendments and dates.
+- [x] V7 saved asset audit: explicit image references, URL support, accessible title presence, reused URLs (informational), PDF URL candidates, HTTP and local-only references.
+- [x] Admin/Staff evidence and CSV/JSON export fields; manual read-only asset inventory command with opt-in HTTPS probes (approved exact hosts; public DNS, pinned socket, no redirects or full downloads; up to 500 checks).
+- [ ] Run targeted V7 regression tests and regenerate local V7 audit.
+- [ ] Check image relevance, copyright, actual broken images, rendered alt text and local/prod storage; no penalty for reuse.
+- [ ] Generate public asset inventory, verify official links/PDFs, inspect redirects and 404/410 candidates manually; no response is proof of source relevance or authenticity.
+- [ ] Test Search Console video uploadDate and indexing separately, preserve real provider dates and privacy.
 - [ ] Investigate Search Console validation failure for:
   - /videos/mahadbt-2-0-registration-2026
   - /videos/mahadbt-2-0-registration-status-check-2026
@@ -47,3 +52,9 @@ Local imports may omit unavailable related links; production source verification
 - [ ] Deploy only with approval, then verify production and request AdSense review.
 
 All automated flags are advisory. A score cannot establish originality, factual accuracy, Google indexing or AdSense approval.
+
+### Asset inventory (local operator only)
+
+`python manage.py audit_public_assets --output public-assets.json` performs no network requests. To check a limited set of known public HTTPS destinations, repeat `--check-host HOST` and use `--max-checks 100` (1–500). Hosts must be explicitly approved, redirects are not followed, only the first 1024 response bytes are read, and query values are omitted from output. A 403, 429, timeout or TLS error is inconclusive. 404/410 are candidates requiring manual confirmation; no automatic content changes. PDF signature hints are not complete file validation. DNS/connection timing varies; run on local development, not the production web worker. Do not treat a successful response as verification of copyright, official authority or the notice's facts.
+
+Testing policy: targeted backend tests for backend changes, targeted frontend checks/typecheck for frontend logic, full frontend/backend regression and production build before approved release.

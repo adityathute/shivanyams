@@ -59,7 +59,7 @@ export function AdsenseReadinessPanel({staff=false}:{staff?:boolean}){
       {error&&<p className="admin-error" role="alert">{error}</p>}
       {!report&&busy&&<AdminLoadingSkeleton/>}
       {!report&&!busy&&<p className="audit-status">Unable to display the report. Retry using Load report. No new catalogue audit is triggered.</p>}
-      {report&&report.checked_at&&(report.audit_version??0)<6&&<p className="audit-status">Saved content audit uses older checks. {staff?"Ask an administrator to refresh Content Quality Audit.":"Refresh Content Quality Audit, then reload this report."}</p>}
+      {report&&report.checked_at&&(report.audit_version??0)<7&&<p className="audit-status">Saved content audit uses older checks. {staff?"Ask an administrator to refresh Content Quality Audit.":"Refresh Content Quality Audit, then reload this report."}</p>}
       {report&&<><div className="audit-summary">{[{name:"Total posts",n:report.posts.length,tone:""},{name:"High priority",n:high,tone:"High"},{name:"Review required",n:report.summary.review_required??0,tone:"Review"},{name:"Stale evidence",n:report.summary.stale??0,tone:"Review"},{name:"Not checked",n:report.summary.not_checked??0,tone:"Review"},{name:"Manual review",n:report.summary.manual_review_required??0,tone:""}].map(stat=><div className="audit-stat" data-priority={stat.tone} key={stat.name}><small>{stat.name}</small><strong>{stat.n}</strong></div>)}</div><p className="audit-note">Content audit: {report.checked_at?new Date(report.checked_at).toLocaleString():"Not checked"}. {report.limitations} High priority may overlap other statuses.</p></>}
     </section>
     {report&&<section className="admin-post-panel audit-panel">

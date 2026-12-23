@@ -16,7 +16,7 @@ class PostTableMetadataTests(SimpleTestCase):
             "important_links": [{"name_en": "Official application", "url": "https://example.com", "is_active": True}],
         }
         self.assertEqual(score_document("guides", document), 87)
-        self.assertEqual(score_document("guides", {"title_en": "Short", "slug": "short"}), 15)
+        self.assertEqual(score_document("guides", {"title_en": "Short", "slug": "short"}), 16)
 
     def test_video_and_tool_category_specific_checks(self):
         video = {"slug": "video", "summary_en": "Helpful tutorial", "video_details": {"video_url": "https://youtu.be/dQw4w9WgXcQ"}}

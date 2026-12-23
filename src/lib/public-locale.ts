@@ -51,3 +51,6 @@ export function publicRouteLocale(path: string): PublicLocale | null {
   return splitPublicLocale(path)?.locale ??
     (isLocalizablePublicPath(path) ? DEFAULT_PUBLIC_LOCALE : null);
 }
+
+/** Internal request header overwritten by proxy, never trusted from clients. */
+export const PUBLIC_LOCALE_HEADER = "x-shivanya-public-locale";

@@ -379,8 +379,8 @@ export async function mapWithConcurrency<T, R>(
   return results;
 }
 
-/** One bounded, revision-keyed anonymous server snapshot; no stale-on-error fallback. */
-export function createRevisionSnapshotCache<T>(maxAgeMs: number, now: () => number = Date.now) {
+/** One bounded revision-keyed snapshot; optional bounded same-revision recovery for failed values. */
+export function createRevisionSnapshotCache<T>(maxAgeMs: number, now: () => number = Date.now, sameRevisionRecoveryMs = 0) {
   let cached: { key: string; value: T; expiresAt: number } | null = null;
   let pending: { key: string; promise: Promise<T> } | null = null;
   return function read(key: string, load: () => Promise<T>, shouldCache: (value: T) => boolean): Promise<T> {
@@ -389,7 +389,10 @@ export function createRevisionSnapshotCache<T>(maxAgeMs: number, now: () => numb
     const promise: Promise<T> = Promise.resolve().then(load).then((value) => {
       if (pending?.promise === promise && shouldCache(value)) {
         cached = { key, value, expiresAt: now() + maxAgeMs };
+        return value;
       }
+      if (pending?.promise === promise && sameRevisionRecoveryMs > 0 && cached?.key === key
+          && now() < cached.expiresAt + sameRevisionRecoveryMs) return cached.value;
       return value;
     }).finally(() => {
       if (pending?.promise === promise) pending = null;
@@ -401,13 +404,13 @@ export function createRevisionSnapshotCache<T>(maxAgeMs: number, now: () => numb
 
 /** Independent bounded scope slots; each keeps the existing revision and
  * superseded-load semantics. Never reuse another scope's data. */
-export function createScopedRevisionSnapshotCache<T>(maxAgeMs: number, maxScopes: number, now: () => number = Date.now) {
+export function createScopedRevisionSnapshotCache<T>(maxAgeMs: number, maxScopes: number, now: () => number = Date.now, sameRevisionRecoveryMs = 0) {
   if (!Number.isSafeInteger(maxScopes) || maxScopes < 1) throw new RangeError("Invalid snapshot scope limit");
   const scopes = new Map<string, ReturnType<typeof createRevisionSnapshotCache<T>>>();
   return function read(scope: string, revision: string, load: () => Promise<T>, shouldCache: (value: T) => boolean): Promise<T> {
     let slot = scopes.get(scope);
     if (!slot) {
-      slot = createRevisionSnapshotCache<T>(maxAgeMs, now);
+      slot = createRevisionSnapshotCache<T>(maxAgeMs, now, sameRevisionRecoveryMs);
       if (scopes.size >= maxScopes) {
         const oldest = scopes.keys().next().value;
         if (oldest !== undefined) scopes.delete(oldest);

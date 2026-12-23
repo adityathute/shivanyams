@@ -19,6 +19,7 @@ from apps.portal.duplicate_content import (AUDIT_VERSION, duplicate_evidence, na
 from apps.portal.content_audit_score import content_audit_score
 from apps.portal.translation_readiness import translation_notes
 from apps.portal.content_value import value_notes
+from apps.portal.source_quality import source_observations
 from apps.portal.template_quality import template_repeats
 from apps.portal.editorial_quality import draft_artifact, editorial_priority, filler_observations
 from apps.portal.asset_quality import asset_summary, image_candidates, valid_image_reference
@@ -182,6 +183,7 @@ def audit_rows(records, catalog=None):
             issues.append("Missing category-specific details")
         candidates = list(link_candidates(data, details))
         links = {link for _, link in candidates if isinstance(link, str) and valid_link(link)}
+        notes.extend(source_observations(category, links))
         row["source_links"] = len(links)
         row["government_domain_links"] = sum(government_domain_hint(link) for link in links)
         row["invalid_links"] = sum(not valid_link(link) for _, link in candidates)

@@ -13,7 +13,7 @@
 
 import "./../../../styles/legacy/components/portal/layout/PortalShell.css";
 
-import { type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { type ComponentProps, type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { beginPortalProgress, clearPortalProgress, needsListingProgress, animatePortalProgress, setPortalProgressRoute } from "../../../lib/portal-progress";
 import { getDisabledFeatureForPath } from "../../../features/category-access";
@@ -46,6 +46,11 @@ import {
   PortalLanguageProvider,
   usePortalLanguage,
 } from "../context/PortalLanguageContext";
+
+// Keep navigation links crawlable and clickable; avoid speculative server work for every visible menu item.
+function PortalNavigationLink(props: ComponentProps<typeof Link>) {
+  return <Link {...props} prefetch={false} />;
+}
 
 function PortalShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
@@ -414,7 +419,7 @@ function PortalShell({ children }: { children: ReactNode }) {
       }}
       navigation={navigation}
       pathname={pathname}
-      linkComponent={Link}
+      linkComponent={PortalNavigationLink}
       headerEnd={<PortalHeader />}
       sidebarFooter={<SiteMobileFooter />}
       sidebarWidth={245}

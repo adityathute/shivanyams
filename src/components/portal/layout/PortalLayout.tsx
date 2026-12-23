@@ -40,7 +40,7 @@ import {
   getRouteAttribution,
   trackOutboundClick,
 } from "../../../lib/authenticated-fetch";
-import { publicRouteLocale } from "../../../lib/public-locale";
+import { publicRouteLocale, publicNavigationHref } from "../../../lib/public-locale";
 import { browserLanguage, detectVisitorLanguage, getRegistrationLanguage, isPortalLanguage, persistLanguage, readSavedLanguage } from "../../../lib/visitor-language";
 import { PortalAuthProvider } from "../context/PortalAuthContext";
 import {
@@ -53,7 +53,10 @@ const StaffWelcome = dynamic(() => import("../../staff/StaffWelcome"), { ssr: fa
 
 // Keep navigation links crawlable and clickable; avoid speculative server work for every visible menu item.
 function PortalNavigationLink(props: ComponentProps<typeof Link>) {
-  return <Link {...props} prefetch={false} />;
+  const pathname = usePathname();
+  const locale = pathname ? publicRouteLocale(pathname) : null;
+  const href = typeof props.href === "string" ? publicNavigationHref(props.href, locale, process.env.NEXT_PUBLIC_PORTAL_LOCALIZED_ROUTES === "1") : props.href;
+  return <Link {...props} href={href} prefetch={false} />;
 }
 
 function PortalShell({ children }: { children: ReactNode }) {

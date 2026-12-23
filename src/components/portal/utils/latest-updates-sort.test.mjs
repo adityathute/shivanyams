@@ -95,3 +95,20 @@ test("50-post pages cover 1000 posts exactly once and preserve stable ties", () 
   assert.equal(paginateLatestUpdates(sorted, 21, 50).length, 0);
   assert.deepEqual(ids(sortLatestUpdates(posts, true, now)), ids(sorted));
 });
+
+test("publication sorting uses actual publication timestamps, not deadlines or edits", () => {
+  const posts = [
+    item("older", "job", "2026-12-09", { updated_at: "2026-12-09T05:00:00Z", views_count: 90 }),
+    item("fresh", "guide", null, { published_at: "2026-12-09T04:00:00Z", updated_at: "2026-12-09T04:00:00Z", views_count: 2 }),
+    item("unknown", "scheme", null, { published_at: "", views_count: 0 }),
+  ];
+  assert.deepEqual(ids(exports.sortUpdatesByMode(posts, "published", true, now)), ["fresh", "older", "unknown"]);
+  assert.deepEqual(ids(exports.sortUpdatesByMode(posts, "updated", true, now)), ["older", "fresh", "unknown"]);
+  assert.deepEqual(ids(exports.sortUpdatesByMode(posts, "popular", true, now)), ["older", "fresh", "unknown"]);
+  assert.deepEqual(ids(exports.sortUpdatesByMode(posts, "dates", true, now)), ids(sortLatestUpdates(posts, true, now)));
+  assert.equal(exports.isNewlyPublished(posts[0], now), false);
+  assert.equal(exports.isNewlyPublished(posts[1], now), true);
+  assert.equal(exports.isNewlyPublished(posts[2], now), false);
+  assert.equal(exports.isNewlyPublished(item("future", "guide", null, { published_at: "2026-12-10T00:00:00Z" }), now), false);
+  assert.equal(exports.isUpdateSortMode("invalid"), false);
+});

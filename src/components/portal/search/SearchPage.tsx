@@ -8,6 +8,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
+import { useAuth } from "shivanya-auth";
 import { UpdatesSection } from "../home/UpdatesSection";
 import type { Item, ItemType } from "../data/portal-data";
 import { usePortalData } from "../data/portal-data";
@@ -114,21 +115,23 @@ export function SearchPage() {
   const query = searchParams.get("q")?.trim() || "";
   const { language } = usePortalLanguage();
   const { data } = usePortalData();
+  const { user, loading: authLoading, isAuthenticated } = useAuth();
+  const accountId = user?.id;
   const [activeCategory, setActiveCategory] = useState<ItemType | "all">("all");
   const text = copy[language];
 
-  // Record every executed search, including related-search clicks and direct
-  // visits to a search URL. The API scopes records to the verified account.
+  // Search history belongs to a signed-in account, not anonymous visitors.
+  // Wait for session initialization before recording the current search.
   useEffect(() => {
-    if (!query) return;
+    if (!query || authLoading || !isAuthenticated || accountId == null) return;
     void authenticatedFetch(getPortalApiUrl("search/history/"), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ query }),
     }).catch(() => {
-      // Public search remains available if the visitor is signed out.
+      // A failed history write must not interrupt public search.
     });
-  }, [query]);
+  }, [query, authLoading, isAuthenticated, accountId]);
 
   const enabledItems = useMemo(
     () => data.items.filter((item) => isPortalCategoryEnabled(getPortalCategoryForType(item.type))),

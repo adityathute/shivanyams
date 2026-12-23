@@ -213,10 +213,10 @@ function RecordWorkspace({ metric, accountId }: { metric: RecordKey; accountId: 
   const requestedScope = params.get("visitor_scope");
   const visitorScope = (metric === "website_visitors" && requestedScope === "anonymous") || (["website_visitors","website_views"].includes(metric) && requestedScope === "active") ? requestedScope : undefined;
   const nested = readNestedScope(metric, params);
-  const title = nested.tag ? "Posts tagged “"+nested.tag+"”" : visitorScope === "anonymous" ? "Anonymous Visitors" : visitorScope === "active" ? (metric==="website_views"?"Recent visitor history":"Active Visitors — Last 5 Min") : recordTitle(metric);
+  const title = nested.answered ? (nested.answered==="yes"?"Answered Questions":"Unanswered Questions") : nested.tag ? "Posts tagged “"+nested.tag+"”" : visitorScope === "anonymous" ? "Anonymous Visitors" : visitorScope === "active" ? (metric==="website_views"?"Recent visitor history":"Active Visitors — Last 5 Min") : recordTitle(metric);
   return <div className="statistics-dashboard">
     <div className="statistics-record-nav">
-      <Link className="statistics-back management-back-button" href={statisticsHref("details", period)}><span aria-hidden="true">←</span><span className="management-back-full">Back to Statistics</span><span className="management-back-short">Back</span></Link>
+      <Link className="statistics-back management-back-button" href={statisticsHref(params.get("from")==="engagement"?"engagement":params.get("from")==="traffic"?"traffic":"details", period)}><span aria-hidden="true">←</span><span className="management-back-full">Back to Statistics</span><span className="management-back-short">Back</span></Link>
       <Select size="sm" aria-label="Open another record page" value={metric} options={[...RECORD_METRICS.map(([value,label])=>({value,label})),{value:"auth-accounts",label:"Registered Auth accounts"},{value:"auth-registrations",label:"New registrations"}]} onChange={event=>{
         const next = event.target.value;
         if (isRecordKey(next)) router.push(recordHref(next,period,cutoff));

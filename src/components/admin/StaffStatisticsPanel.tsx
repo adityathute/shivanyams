@@ -23,7 +23,7 @@ type Report = {
   categories: Category[]; timeline: { granularity: string; recent_only: boolean; rows: Bucket[] };
   activity: Page<Event>; contributors?: Page<Contributor>;
 };
-const PERIODS = [{ value: "today", label: "Today" }, { value: "week", label: "This week" }, { value: "month", label: "This month" }, { value: "year", label: "This year" }, { value: "all", label: "All time" }];
+const PERIODS = [{ value: "today", label: "Today" }, { value: "yesterday", label: "Yesterday" }, { value: "24h", label: "Last 24 Hours" }, { value: "week", label: "This week" }, { value: "month", label: "This month" }, { value: "year", label: "This year" }, { value: "all", label: "All time" }];
 const STATUS = [["draft", "Drafts"], ["pending_review", "Under review"], ["approved", "Approved"], ["changes_requested", "Changes requested"], ["rejected", "Rejected / discarded"], ["published", "Published"]];
 const name = (value: string) => value.replaceAll("_", " ").replaceAll("-", " ");
 const format = (value: string) => new Date(value).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "short" });

@@ -153,7 +153,8 @@ export function mergeScopedPortalData(current: PortalData, next: PortalData, typ
     ...next,
     items,
     videos: type === "video" && !failed ? next.videos : current.videos,
-    jobsReady: type === "job" ? next.jobsReady : current.jobsReady,
+    jobsReady: type === "job" && !failed ? next.jobsReady : current.jobsReady,
+    jobsComplete: type === "job" ? !failed && next.jobsComplete : current.jobsComplete,
     searchReady: false,
     snapshotRevision: undefined,
     failedTypes: [...new Set([

@@ -44,3 +44,34 @@
 .statistics-breakdown-pagination button { border:1px solid var(--stats-border); border-radius:7px; background:var(--stats-surface); color:var(--stats-text); padding:7px 10px; cursor:pointer; }
 .statistics-breakdown-pagination button:disabled { opacity:.45; cursor:default; }
 @media(max-width:600px) { .statistics-profile-dialog .statistics-profile-metrics > div { flex-direction:column; align-items:flex-start; gap:5px; padding:10px; } .statistics-profile-dialog .statistics-profile-metrics:has(>div:only-child) { grid-template-columns:minmax(0,1fr); } .statistics-profile-dialog .statistics-modal-header { padding:12px; } .statistics-profile-dialog .statistics-profile-metrics dd { font-size:22px; } }
+
+
+/* Stable dialog geometry and a single scrolling content area. */
+.statistics-profile-dialog.statistics-record-modal { height:min(680px,86dvh); max-height:86dvh; }
+.statistics-profile-dialog .statistics-modal-inner { height:100%; min-height:0; max-height:none; }
+.statistics-profile-dialog .statistics-modal-body { flex:1 1 0; min-height:0; overflow:auto; scrollbar-gutter:stable; }
+.statistics-profile-dialog .statistics-modal-header { flex:0 0 auto; }
+.statistics-profile-dialog .statistics-profile-heading h2 { font-size:clamp(16px,2.3vw,20px); line-height:1.3; }
+.statistics-profile-dialog .statistics-profile-heading > div { min-width:0; }
+.statistics-profile-dialog .statistics-profile-metrics dd { min-width:0; max-width:100%; font-variant-numeric:tabular-nums; }
+.statistics-profile-dialog .statistics-breakdown-header { gap:8px; }
+.statistics-profile-dialog .statistics-breakdown-header .shivanya-select-field { flex:0 1 240px; max-width:100%; min-width:0; }
+.statistics-profile-dialog .statistics-breakdown-header .shivanya-select { min-height:36px; width:100%; }
+.statistics-profile-dialog .statistics-breakdown-pagination { gap:8px; }
+.statistics-profile-dialog .statistics-breakdown-pagination button { min-height:36px; }
+.statistics-profile-dialog .statistics-table-scroll { min-width:0; max-width:100%; overflow-x:auto; overscroll-behavior-x:contain; }
+.statistics-profile-dialog .statistics-table :is(th,td) { padding:10px 12px; }
+.statistics-profile-dialog .statistics-profile-fields > div { padding-block:10px; }
+.statistics-profile-dialog .statistics-record-summary { min-width:0; }
+@media(max-width:600px) {
+ .statistics-profile-dialog.statistics-record-modal { height:88dvh; max-height:88dvh; }
+ .statistics-profile-dialog .statistics-modal-body { padding:12px; }
+ .statistics-profile-dialog .statistics-profile-tabs { padding-top:4px; }
+ .statistics-profile-dialog .statistics-breakdown-header .shivanya-select-field { flex:1 1 160px; }
+ .statistics-profile-dialog .statistics-table :is(th,td) { padding:9px 8px; }
+ .statistics-profile-dialog .statistics-profile-metrics dd { font-size:20px; }
+}
+@media(max-height:460px) {
+ .statistics-profile-dialog .statistics-modal-inner { overflow-y:auto; }
+ .statistics-profile-dialog .statistics-modal-body { flex:1 0 auto; overflow:visible; }
+}

@@ -34,7 +34,8 @@ from .models import (
     StaffSubmissionEvent,
 )
 from .post_transfer import (
-    MAX_BYTES,
+    MAX_IMPORT_BATCH_BYTES,
+    MAX_STAFF_IMPORT_POSTS,
     contract,
     duplicate_matches,
     export_post_payload,
@@ -311,10 +312,10 @@ class StaffSubmissionImport(PrivateStaffView):
         staff, _, categories = access(request, "posts.import")
         upload = request.FILES.get("archive")
         validate_only = request.headers.get("X-Validate-Import") == "1"
-        data = read_import_archive(upload) if upload is not None else request.data
+        data = read_import_archive(upload, max_posts=MAX_STAFF_IMPORT_POSTS) if upload is not None else request.data
         documents = data if isinstance(data, list) else [data]
-        if (not documents or len(documents) > 100
-                or len(json.dumps(documents, ensure_ascii=False).encode()) > 20 * MAX_BYTES):
+        if (not documents or len(documents) > MAX_STAFF_IMPORT_POSTS
+                or len(json.dumps(documents, ensure_ascii=False).encode()) > MAX_IMPORT_BATCH_BYTES):
             raise ValidationError({"file": "Provide 1–100 posts, up to 40 MB."})
         rows = []
         seen = set()

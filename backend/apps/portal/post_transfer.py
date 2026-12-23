@@ -32,6 +32,9 @@ CATEGORIES = dict(zip(
     DETAIL_SERIALIZERS,
 ))
 MAX_BYTES = 2 * 1024 * 1024
+MAX_ADMIN_IMPORT_POSTS = 1000
+MAX_STAFF_IMPORT_POSTS = 100
+MAX_IMPORT_BATCH_BYTES = 20 * MAX_BYTES
 MAX_ROWS = 500
 # Separate export ceiling; do not relax nested import/schema validation.
 MAX_BULK_EXPORT_POSTS = 2000
@@ -400,7 +403,7 @@ def import_instructions(kind):
         "- Use meta_keywords as an array of strings, focus keyword first; avoid duplicate keywords, document rows, fee categories and links.\n"
         "- Related posts use category, slug, relation_type and sort_order. Use verified active published targets, no self-links or duplicate relationships, at most eight suggested posts and one workflow parent.\n"
         "- Omitted fields retain existing values on an update where supported; explicit empty lists can remove saved rows. Review removals before confirming.\n"
-        "- Inside the editor upload one JSON object (2 MB maximum); outside the editor upload JSON or ZIP containing at most 100 JSON posts (40 MB maximum). The resource kit itself is not an uploadable post archive.\n"
+        "- Inside the editor upload one JSON object (2 MB maximum); outside the editor administrators can import up to 1,000 JSON posts in JSON files or one ZIP (40 MiB total maximum); staff can import up to 100 posts under the same size limit. The resource kit itself is not an uploadable post archive.\n"
         "- Import saves drafts only. Staff must have assigned category access and appropriate permissions; administrator approval is required for staff publication.\n\n"
         f"## Category-specific rules\n{CATEGORY_INSTRUCTIONS[kind]}\n\n"
         "## AI handoff: read all supplied files before generating content\n\nThe operator may attach this kit, a full-project CSV or publishing tracker, a ZIP of existing post JSON exports, official notices/PDFs, and correction requests. Read the entire relevant set before selecting a post. Do not assume files exist when they are not attached. If an archive cannot be opened, report that limitation and do not claim duplicate checking is complete.\n\n| Input | How to use |\n| --- | --- |\n| AI-INSTRUCTIONS.md | Workflow, editorial standards and cross-field rules |\n| category-template.json | Minimal new-post starter, never factual evidence |\n| json-schema.json | Exact category, permitted fields, types and limits |\n| CSV / tracker | Inventory of existing posts, statuses, deadlines, URLs and review state when present |\n| Existing posts ZIP | Full saved content and related-post references; use the exact existing document for updates |\n| Official notifications / official website | Factual authority; verify issue date, corrigenda and current status |\n\nCSV and JSON exports are snapshots, not proof that an item is currently live or accurate. Reconcile rows by exact category + slug and, when available, ID. Check every category for the same event; an exam, admit card and result may be separate legitimate linked posts. Never include CSV-only IDs, status, analytics, account details or private workflow fields in import JSON. Do not expose private drafts or personal information to another operator. If a staff export is scoped or incomplete, acknowledge that duplicate checking is limited. Never request administrator access to bypass it.\n\n## Editorial decision workflow\n\n1. Inventory existing records across all supplied categories; compare category, slug, normalized titles in all languages, advertisement/notice number, authority, event/stage, academic year and official URLs. Check prior generated output in this batch too.\n2. Verify official sources first, including amendments, extensions, cancellations, revised dates and result notices. Distinguish publication date from event date. Prefer official PDFs and official application portals over aggregators. If an official source is unavailable, mark the item for review; do not fabricate a ready-to-publish document.\n3. Classify as NEW, UPDATE, UNCHANGED, or NEEDS REVIEW. For UPDATE, use the existing category and exact slug and preserve unaffected content and relationships. Do not create a second post just because dates changed. For UNCHANGED, produce no import document. For NEEDS REVIEW, explain the missing evidence separately.\n4. Prepare one complete post at a time unless a batch is explicitly requested. Work only in requested/assigned categories. Do not generate Tools or Videos unless explicitly requested. For multiple posts, provide a separate JSON per post inside one upload ZIP, not a ZIP of schema or instruction files. Preserve stable guide section IDs on updates.\n5. Validate the complete output against the downloaded category schema and semantic rules. Never hide validation errors by dropping required factual data, making up values, or changing permissions. If the user shares errors, fix the named paths, retain correct existing information, and revalidate the entire document.\n\n## Existing post updates and versions\n\nUse the exported existing post as the base, not a blank template. Preserve slug, category, translated fields, official links, dates, documents, related posts, and nested rows that are still correct. Explicitly replace changed lists in full: a list is not a patch to individual items. Do not use empty arrays or empty strings as placeholders in an update. Preserve values not contradicted by current evidence. When merging, ensure no obsolete deadline survives in a summary, body, SEO description, date row or link label in any language. Do not assign version numbers, workflow status, publication dates or authorship. The application handles drafts, revisions and approvals. Staff may only work within their grants; approval and publication remain administrator operations.\n\n## Structured dates: exact payload rules\n\n- single / tentative: date required; optional time; omit range, month and revised fields.\n- range: start_date and end_date required, chronological order; omit unrelated date fields.\n- month_year: use month_years as nonempty array of objects with integer month 1–12 and year 1–9999 (legacy month + year also supported). Never invent an exact day.\n- revised: old_date and new_date required, no old_time/new_time.\n- revised_with_time: old_date and new_date required; include old_time and new_time only when officially confirmed. Never invent times.\n- announced_later: no dates, times, month/year or month_years values. Describe unknown schedule in translated descriptions.\n- Each row requires label_en; translate label_mr, label_hi and descriptions. Use a valid date_type. Keep sort_order integer. Use null only for nullable fields, and omit unused optional fields.\n\n## Content and SEO quality\n\nTranslate facts faithfully into English, Marathi and Hindi, without changing numbers, dates or eligibility. Preserve official names and acronyms when translation would be misleading. Use concise distinct meta titles and descriptions within the schema limits, relevant keywords with the main topic first, and a stable readable slug. Avoid clickbait, unsupported claims, keyword stuffing, duplicate text, excessive emojis and copied notification prose. Separate required documents, application steps, dates, fees and official links into their intended structured fields. Do not repeat the same document in narrative and structured lists unless needed for explanation. Verify that every related-post slug exists in the supplied inventory and is an active published target; if status is unknown, leave the relation out pending confirmation.\n\n## Final response to the operator\n\nIf requested to deliver a JSON post, provide valid JSON only in the file, without Markdown fences or report fields. Keep any separate review summary outside the import document: category, NEW/UPDATE/UNCHANGED/NEEDS REVIEW, existing slug if applicable, verified official sources, changes made, and checks actually performed. Never claim server validation passed unless the application's Validate File action actually succeeded. The resource ZIP is not the import ZIP. Do not include AI-INSTRUCTIONS.md, schema or template in a post-upload archive.\n\n"
@@ -446,15 +449,15 @@ def import_contract_response(request, kind):
     return response
 
 
-def read_import_archive(upload):
-    if upload.size > 20 * MAX_BYTES:
+def read_import_archive(upload, *, max_posts=MAX_ADMIN_IMPORT_POSTS):
+    if upload.size > MAX_IMPORT_BATCH_BYTES:
         raise ValidationError({"file": "ZIP exceeds 40 MB."})
     try:
         with ZipFile(upload) as archive:
             entries = [entry for entry in archive.infolist() if not entry.is_dir() and not entry.filename.startswith(("reports/", "schemas/")) and entry.filename != "AI-INSTRUCTIONS.md"]
-            if not entries or len(entries) > 100:
-                raise ValidationError({"file": "ZIP must contain 1 to 100 JSON files."})
-            if sum(entry.file_size for entry in entries) > 20 * MAX_BYTES:
+            if not entries or len(entries) > max_posts:
+                raise ValidationError({"file": f"ZIP must contain 1 to {max_posts:,} JSON files."})
+            if sum(entry.file_size for entry in entries) > MAX_IMPORT_BATCH_BYTES:
                 raise ValidationError({"file": "Extracted ZIP exceeds 40 MB."})
             documents = []
             for entry in entries:
@@ -469,8 +472,8 @@ def read_import_archive(upload):
                 except (UnicodeError, ValueError) as exc:
                     raise ValidationError({"file": "Invalid JSON in " + entry.filename}) from exc
                 documents.extend({key: value for key, value in doc.items() if key != "_reports"} if isinstance(doc, dict) else doc for doc in (parsed if isinstance(parsed, list) else [parsed]))
-                if len(documents) > 100:
-                    raise ValidationError({"file": "Maximum 100 posts per import."})
+                if len(documents) > max_posts:
+                    raise ValidationError({"file": f"Maximum {max_posts:,} posts per import."})
             return documents
     except (BadZipFile, OSError, RuntimeError, NotImplementedError) as exc:
         raise ValidationError({"file": "Invalid or unsupported ZIP archive."}) from exc
@@ -523,9 +526,9 @@ class PostTransferImport(APIView):
         data = read_import_archive(upload) if upload is not None else request.data
         batch = isinstance(data, list)
         documents = data if batch else [data]
-        if not documents or len(documents) > 100 or any(not isinstance(row, dict) for row in documents):
-            raise ValidationError({"file": "Provide one post or an array of up to 100 posts."})
-        if len(json.dumps(data, ensure_ascii=False).encode("utf-8")) > 20 * MAX_BYTES:
+        if not documents or len(documents) > MAX_ADMIN_IMPORT_POSTS or any(not isinstance(row, dict) for row in documents):
+            raise ValidationError({"file": f"Provide one post or an array of up to {MAX_ADMIN_IMPORT_POSTS:,} posts."})
+        if len(json.dumps(data, ensure_ascii=False).encode("utf-8")) > MAX_IMPORT_BATCH_BYTES:
             raise ValidationError({"file": "Batch exceeds 40 MB."})
         if request.query_params.get("target_id") and (batch or len(documents) != 1):
             raise ValidationError({"file": "Import exactly one JSON post when editing an existing post."})

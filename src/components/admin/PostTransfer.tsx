@@ -123,6 +123,8 @@ export function ImportPostButton({ target, initialCategory = "jobs", disabled = 
   const [category, setCategory] = useState(staffDraft?.category || target?.category || initialCategory);
   const selectedCategory=staffDraft?.category || target?.category || (singleCreate ? initialCategory : category);
   const inside=Boolean(target || singleCreate || staffDraft);
+  const maxPosts = inside ? 1 : staff ? 100 : 1000;
+  const maxBatchBytes = 40 * 1024 * 1024;
   const [files, setFiles] = useState<File[]>([]);
   const defaultMode = target || staffDraft ? "update" : singleCreate || staff ? "create" : "upsert";
   const [mode, setMode] = useState(defaultMode);
@@ -172,6 +174,7 @@ export function ImportPostButton({ target, initialCategory = "jobs", disabled = 
         else{
           const docs:unknown[]=[];
           for(const file of files){const value=JSON.parse(await file.text());if(inside&&Array.isArray(value))throw new Error("Choose one JSON object.");docs.push(...(Array.isArray(value)?value:[value]));}
+          if (!docs.length || docs.length > maxPosts) throw new Error("Select between 1 and " + maxPosts.toLocaleString("en-IN") + " posts.");
           if(inside&&(docs.length!==1||(docs[0] as {category?:string})?.category!==selectedCategory))throw new Error("Choose one JSON file for the current category.");
           body=staffDraft?{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({revision:staffDraft.revision,action:action==="validate"?"validate_import":"import",document:docs[0]})}:importBody(JSON.stringify(docs.length===1?docs[0]:docs));
         }
@@ -207,8 +210,9 @@ export function ImportPostButton({ target, initialCategory = "jobs", disabled = 
           docs.push(...(Array.isArray(parsed) ? parsed : [parsed]));
         }
         if ((inside) && (docs.length !== 1 || Array.isArray(docs[0]) || (docs[0] as { category?: string })?.category !== (target?.category || initialCategory))) throw new Error("Choose one JSON file for the current post category.");
-        if (!docs.length || docs.length > 100) throw new Error("Select between 1 and 100 posts.");
+        if (!docs.length || docs.length > maxPosts) throw new Error("Select between 1 and " + maxPosts.toLocaleString("en-IN") + " posts.");
         const content = JSON.stringify(docs.length === 1 ? docs[0] : docs);
+        if (new Blob([content]).size > maxBatchBytes) throw new Error("Total JSON batch exceeds 40 MiB. Split the files into smaller imports.");
         const result = await requestJson("import/?validate=1&mode=" + importMode, { method: "POST", headers: { "Content-Type": "application/json" }, body: content });
         setRaw(content);
         setReviewToken(result.review_token || "");
@@ -244,10 +248,10 @@ export function ImportPostButton({ target, initialCategory = "jobs", disabled = 
     if ((inside) && (next.length > 1 || next.some(file => !file.name.toLowerCase().endsWith(".json")))) {
       setFiles([]); setUploadKey(key => key + 1); setError("Choose one JSON file for this post."); return;
     }
-    if (next.length > 100 || (next.some(file => file.name.toLowerCase().endsWith(".zip")) ? next.length !== 1 || next[0].size > 40 * 1024 * 1024 : next.some(file => !file.name.toLowerCase().endsWith(".json") || file.size > 2 * 1024 * 1024))) {
+    if (next.length > maxPosts || next.reduce((sum, file) => sum + file.size, 0) > maxBatchBytes || (next.some(file => file.name.toLowerCase().endsWith(".zip")) ? next.length !== 1 || next[0].size > 40 * 1024 * 1024 : next.some(file => !file.name.toLowerCase().endsWith(".json") || file.size > 2 * 1024 * 1024))) {
       setFiles([]);
       setUploadKey(key => key + 1);
-      setError("Choose one ZIP up to 40 MB or up to 100 JSON files (2 MB each).");
+      setError("Choose one ZIP or up to " + maxPosts.toLocaleString("en-IN") + " JSON files (2 MiB each, 40 MiB total).");
       return;
     }
     setFiles(next);
@@ -278,11 +282,12 @@ export function ImportPostButton({ target, initialCategory = "jobs", disabled = 
         </section>
         <section className="post-import-upload" aria-label="Upload JSON">
           <h3>Upload Post File</h3>
-          <FileUpload key={uploadKey} files={files} accept={inside ? ".json,application/json" : ".json,.zip,application/json,application/zip,application/x-zip-compressed"} multiple={!inside} maxFiles={inside ? 1 : 100} maxFileSize={(inside ? 2 : 40) * 1024 * 1024} disabled={busy} removable={!busy} onChange={chooseFile} onError={message => { setFiles([]); setCompleted(false); setValidated(null); setRaw(""); setUploadKey(key => key + 1); setError(message); }}>
+          <FileUpload key={uploadKey} files={files} accept={inside ? ".json,application/json" : ".json,.zip,application/json,application/zip,application/x-zip-compressed"} multiple={!inside} maxFiles={maxPosts} maxFileSize={(inside ? 2 : 40) * 1024 * 1024} disabled={busy} removable={!busy} onChange={chooseFile} onError={message => { setFiles([]); setCompleted(false); setValidated(null); setRaw(""); setUploadKey(key => key + 1); setError(message); }}>
             <span className="post-import-upload-icon"><UploadIcon size={24} /></span>
             <strong>{files.length ? zipFile ? zipFile.name : `${files.length} JSON file(s) selected` : "Click to upload or drag and drop"}</strong>
-            <span>{inside ? "One JSON file · maximum 2 MB" : "One ZIP or up to 100 JSON files · 2 MB per JSON · mixed categories allowed"}</span>
+            <span>{inside ? "One JSON file · maximum 2 MB" : "One ZIP or up to " + maxPosts.toLocaleString("en-IN") + " JSON posts · 2 MiB per JSON · 40 MiB total · mixed categories allowed"}</span>
           </FileUpload>
+          {!inside && !staff && <p className="post-import-help">For large imports, validate first. The 1,000-post limit is not a performance guarantee; use smaller batches on a busy server.</p>}
         </section>
         {error && <Alert color="danger" title="Unable to complete action"><pre className="post-import-error">{error}</pre>{errorMatches.length > 0 && <DuplicateMatches matches={errorMatches} />}</Alert>}
         {validated && <Alert color="success" icon={<CheckCircleIcon size={18} />} title={completed ? "Import completed" : "Validation successful"}><p>{validated.length} posts · {validated.filter(row => row.action === "update").length} updates · {validated.filter(row => row.action === "create").length} new posts</p><ul>{validated.map(row => <li key={row.slug}>{completed && !staff ? <a href={`/admin/edit-post/${encodeURIComponent(row.category)}/${encodeURIComponent(row.slug)}`}>{row.title}</a> : row.title} · {row.category} · {row.action}</li>)}</ul></Alert>}

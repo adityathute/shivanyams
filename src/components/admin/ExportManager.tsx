@@ -167,7 +167,7 @@ export function ExportManagerButton({staff=false,allowedCategories,canExportOthe
         </div>
         {ready&&<div className="admin-export-manager-ready"><DownloadIcon size={18}/><div><strong>{ready.filename}</strong><small>{total.toLocaleString()} JSON files · {(ready.blob.size/1024/1024).toFixed(2)} MB{sent?" · Download requested":""}</small></div></div>}
         {error&&<p className="admin-error" role="alert">{error}</p>}
-        <p className="admin-export-manager-note">{staff?"Assigned active categories only. Other contributors’ unpublished revisions and private submissions are excluded. ":"Exports latest saved content, including pending revisions where present. "}ZIP stays in browser memory. Keep this window open. Max 10,000 posts and 128 MiB ZIP; Import accepts up to 100 posts per ZIP; split large exports before re-importing.</p>
+        <p className="admin-export-manager-note">{staff?"Assigned active categories only. Other contributors’ unpublished revisions and private submissions are excluded. ":"Exports latest saved content, including pending revisions where present. "}ZIP stays in browser memory. Keep this window open. Max 10,000 posts and 128 MiB ZIP; Import accepts up to {staff ? "100" : "1,000"} posts and 40 MiB total per batch; split larger exports before re-importing.</p>
       </div>
       <footer className="admin-export-manager-footer">
         {busy&&<button type="button" className="admin-secondary-button" onClick={reset}>Cancel</button>}

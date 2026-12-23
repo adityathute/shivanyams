@@ -232,3 +232,44 @@ class PostTransferTests(APITestCase):
         for ids in (list(range(1, MAX_BULK_EXPORT_POSTS + 2)), [], [True], [0], ["1"], [999999999]):
             with self.subTest(count=len(ids)):
                 self.assertEqual(self.client.post(url, {"ids": ids}, format="json").status_code, 400)
+
+
+    def test_admin_archive_accepts_1000_posts_and_keeps_staff_limit(self):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        from rest_framework.exceptions import ValidationError
+        from apps.portal.post_transfer import read_import_archive, MAX_STAFF_IMPORT_POSTS
+
+        def archive(count, array=False):
+            data = BytesIO()
+            with ZipFile(data, "w") as zipped:
+                if array:
+                    zipped.writestr("posts.json", json.dumps([{"post": {"slug": str(i)}} for i in range(count)]))
+                else:
+                    for i in range(count):
+                        zipped.writestr(f"jobs/{i}.json", json.dumps({"post": {"slug": str(i)}}))
+                zipped.writestr("reports/export-summary.json", "{}")
+            return SimpleUploadedFile("posts.zip", data.getvalue(), content_type="application/zip")
+
+        self.assertEqual(len(read_import_archive(archive(1000))), 1000)
+        self.assertEqual(len(read_import_archive(archive(1000, array=True))), 1000)
+        for array in (False, True):
+            with self.assertRaises(ValidationError):
+                read_import_archive(archive(1001, array=array))
+        with self.assertRaises(ValidationError):
+            read_import_archive(archive(101), max_posts=MAX_STAFF_IMPORT_POSTS)
+
+    def test_admin_json_batch_limit_allows_more_than_100_but_rejects_1001(self):
+        from rest_framework.exceptions import ValidationError
+        url = reverse("post-transfer-import") + "?validate=1"
+        # Stop before expensive database writes; confirm that count validation
+        # passes for 1,000 documents and rejects larger batches before preparation.
+        with patch("apps.portal.post_transfer.prepare", side_effect=ValidationError({"detail": "Reached document validation"})) as prepare:
+            accepted = self.client.post(url, [self.payload("jobs")] * 1000, format="json")
+            self.assertEqual(accepted.status_code, 400)
+            self.assertEqual(str(accepted.data["detail"]), "Reached document validation")
+            prepare.assert_called_once()
+            prepare.reset_mock()
+            rejected = self.client.post(url, [self.payload("jobs")] * 1001, format="json")
+            self.assertEqual(rejected.status_code, 400)
+            self.assertIn("1,000", str(rejected.data["file"]))
+            prepare.assert_not_called()

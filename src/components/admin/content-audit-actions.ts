@@ -7,6 +7,14 @@ export function auditCorrection(issue:string):AuditCorrection {
   const lang=language?" ("+language+")":"";
   const post=issue.match(/job post (.+?)(?:;|$)/i)?.[1]?.trim();
   const jobTarget:AuditTarget=post&&post.length<=40?`job:${post}`:"jobs";
+  if(/keyword repetition|possible spelling error|possible repeated word|across languages|excessive repeated punctuation|replacement character|matches english|lacks devanagari|missing translated/.test(text)){
+    const target:AuditTarget=/meta_title|meta_description/.test(text)?"seo":/\btitle\b/.test(text)?"title":/\bsummary\b/.test(text)?"summary":"body";
+    return {target,field:"Reported language and text field",action:"Review the exact wording and all relevant translations. Verify numbers and facts against the official source; correct only genuine errors. Do not alter accurate technical terms."};
+  }
+  if(/primary source evidence|indirect source|http source|issuing authority/.test(text))return {target:"links",field:"Official references",action:"Verify the original authority and exact source destination; use the direct official notice when available. Do not invent links."};
+  if(/document checklist/.test(text))return {target:"documents",field:"Required documents",action:"Confirm applicable documents and exceptions from the official instructions; do not invent requirements."};
+  if(/practical application steps|visitor next steps|required credentials|credentials needed/.test(text))return {target:"details",field:"Category-specific instructions",action:"Check existing narrative and structured instructions, then add verified next steps only where needed."};
+  if(/unbroken body|empty markdown heading|internal spacing/.test(text))return {target:"body",field:"Full content / formatting",action:"Inspect rendered content and split long text at useful topic boundaries. Preserve factual meaning and tables."};
   if(/possible draft artifact/.test(text)){
     const target:AuditTarget=text.includes("in meta_")?"seo":text.includes("in title")?"title":text.includes("in summary")?"summary":"body";
     return {target,field:"Published text / editorial fields"+lang,action:"Inspect the reported draft instruction or placeholder in context. Remove unintended generation notes and supply verified facts; retain legitimate quotations. This does not establish AI authorship."};

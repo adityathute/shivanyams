@@ -13,7 +13,7 @@ const source = await readFile(new URL("./format-number.ts", import.meta.url), "u
 const { outputText } = ts.transpileModule(source, {
   compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
 });
-const { formatCompactNumber, formatAdminCompactNumber } = await import(
+const { formatCompactNumber, formatAdminCompactNumber, formatAdminFullNumber } = await import(
   "data:text/javascript;base64," + Buffer.from(outputText).toString("base64")
 );
 
@@ -40,7 +40,7 @@ test("portal and admin preserve distinct validation policies", () => {
   }
 });
 
-test("admin utility retains its existing public formatter export", async () => {
+test("admin utility retains its public formatter name with full Indian grouping", async () => {
   const adminSource = await readFile(new URL("../app/admin/admin-utils.ts", import.meta.url), "utf8");
   const ast = ts.createSourceFile("admin-utils.ts", adminSource, ts.ScriptTarget.Latest, true);
   assert.ok(ast.statements.some(node =>
@@ -48,8 +48,15 @@ test("admin utility retains its existing public formatter export", async () => {
     node.moduleSpecifier?.text === "../../lib/format-number" &&
     node.exportClause && ts.isNamedExports(node.exportClause) &&
     node.exportClause.elements.some(element =>
-      element.propertyName?.text === "formatAdminCompactNumber" &&
+      element.propertyName?.text === "formatAdminFullNumber" &&
       element.name.text === "formatCompactNumber"
     )
   ));
+});
+
+ test("admin full formatter preserves Indian grouping while compact fallback remains available", () => {
+  for (const [value, expected] of [[0,"0"],[999,"999"],[1000,"1,000"],[450000,"4,50,000"],[1000000,"10,00,000"],[-450000,"-4,50,000"],[null,"0"],[undefined,"0"],[NaN,"0"],[Infinity,"0"]]) {
+    assert.equal(formatAdminFullNumber(value),expected);
+  }
+  assert.equal(formatAdminCompactNumber(450000),"450k");
 });

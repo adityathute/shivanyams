@@ -4680,3 +4680,81 @@ dialog.admin-post-import-dialog .post-import-footer button {white-space:normal;}
   min-height: 0;
   margin: 0;
 }
+
+
+/* Admin bulk-action feedback, aligned with the existing selection toolbar. */
+.admin-bulk-notice {
+  --bulk-notice-bg: #effaf3;
+  --bulk-notice-border: #bde4cc;
+  --bulk-notice-text: #185b36;
+  --bulk-notice-icon: #d6f0df;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  margin: 12px 16px 0;
+  padding: 9px 12px;
+  border: 1px solid var(--bulk-notice-border);
+  border-radius: 8px;
+  background: var(--bulk-notice-bg);
+  color: var(--bulk-notice-text);
+}
+.admin-bulk-notice[data-tone="warning"] {
+  --bulk-notice-bg: #fff8e8;
+  --bulk-notice-border: #ead5a0;
+  --bulk-notice-text: #79500d;
+  --bulk-notice-icon: #f7e9c4;
+}
+.admin-bulk-notice-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 30px;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--bulk-notice-icon);
+  font-weight: 700;
+}
+.admin-bulk-notice-copy {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  gap: 2px;
+  font-size: 12px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.admin-bulk-notice-copy strong { font-size: 12px; font-weight: 700; }
+.admin-bulk-notice-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 32px;
+  min-width: 32px;
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.admin-bulk-notice-close:hover { background: var(--bulk-notice-icon); }
+.admin-bulk-notice-close:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+[data-theme="dark"] .admin-bulk-notice {
+  --bulk-notice-bg: #142c22;
+  --bulk-notice-border: #30583e;
+  --bulk-notice-text: #b3ebc4;
+  --bulk-notice-icon: #234a33;
+}
+[data-theme="dark"] .admin-bulk-notice[data-tone="warning"] {
+  --bulk-notice-bg: #342b17;
+  --bulk-notice-border: #65512c;
+  --bulk-notice-text: #f4d997;
+  --bulk-notice-icon: #50401f;
+}
+@media (max-width: 767px) {
+  .admin-bulk-notice { margin: 10px 13px 0; padding: 8px 10px; gap: 8px; }
+  .admin-bulk-notice-icon { flex-basis: 26px; width: 26px; height: 26px; }
+  .admin-bulk-notice-close { flex-basis: 36px; min-width: 36px; min-height: 36px; }
+}

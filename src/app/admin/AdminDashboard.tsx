@@ -496,7 +496,7 @@ export default function AdminDashboard({ statisticsMode = false }: { statisticsM
   const [bulkProgress, setBulkProgress] = useState(0);
   const bulkLifecycleController = useRef<AbortController | null>(null);
   useEffect(() => () => { bulkLifecycleController.current?.abort(); }, []);
-  const [bulkNotice, setBulkNotice] = useState("");
+  const [bulkNotice, setBulkNotice] = useState<{ message: string; partial?: boolean } | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<AdminPost | null>(null);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(15);
@@ -926,7 +926,7 @@ export default function AdminDashboard({ statisticsMode = false }: { statisticsM
     setBulkProgress(0);
     setBulkLifecycleTarget({ action, rows });
     setError("");
-    setBulkNotice("");
+    setBulkNotice(null);
   }
 
   async function confirmBulkLifecycle() {
@@ -936,7 +936,7 @@ export default function AdminDashboard({ statisticsMode = false }: { statisticsM
     bulkLifecycleController.current = controller;
     setBulkBusy(true);
     setError("");
-    setBulkNotice("");
+    setBulkNotice(null);
     try {
       const result = await runBulkPostAction(target.rows, target.action, async (_row, request) => {
         const response = await adminFetch(API_URL + request.path, { ...request.init, signal: controller.signal });
@@ -950,7 +950,7 @@ export default function AdminDashboard({ statisticsMode = false }: { statisticsM
       if (target.action === "delete") setPosts(current => current.filter(post => !done.has(post.id)));
       setSelectedIds(current => new Set([...current].filter(id => !done.has(id))));
       setPage(1);
-      setBulkNotice(result.completed.length + " of " + target.rows.length + " selected posts " + (target.action === "delete" ? "deleted." : "published or already published."));
+      setBulkNotice({ message: result.completed.length + " of " + target.rows.length + " selected posts " + (target.action === "delete" ? "deleted." : "published or already published."), partial: Boolean(result.failed) });
       if (result.failed) setError("Stopped at post #" + result.failed.id + ": " + result.failed.message + " Refresh and check its current status before retrying. Remaining posts were not processed.");
     } catch (error) {
       if (!controller.signal.aborted) setError(error instanceof Error ? error.message : "Unable to process selection.");
@@ -969,7 +969,7 @@ export default function AdminDashboard({ statisticsMode = false }: { statisticsM
     if (!bulkTarget || bulkBusy) return;
     setBulkBusy(true);
     setError("");
-    setBulkNotice("");
+    setBulkNotice(null);
     try {
       const response = await adminFetch(`${API_URL}/admin/content/bulk-activity/`, {
         method: "POST",
@@ -982,7 +982,7 @@ export default function AdminDashboard({ statisticsMode = false }: { statisticsM
       setPosts((current) => current.map((post) => ids.has(post.id) ? { ...post, is_active: bulkTarget.active } : post));
       setSelectedIds(new Set());
       setPage(1);
-      setBulkNotice(`${payload.updated} posts ${bulkTarget.active ? "activated" : "deactivated"}.`);
+      setBulkNotice({ message: `${payload.updated} posts ${bulkTarget.active ? "activated" : "deactivated"}.` });
       setBulkTarget(null);
       adminRevisionRef.current = null;
       setRefreshKey((value) => value + 1);
@@ -1980,7 +1980,14 @@ export default function AdminDashboard({ statisticsMode = false }: { statisticsM
           </dialog>
 
           {error && <div className="admin-error">{error}</div>}
-          {bulkNotice && <p role="status">{bulkNotice}</p>}
+          {bulkNotice && <div className="admin-bulk-notice" data-tone={bulkNotice.partial ? "warning" : "success"}>
+            <div className="admin-bulk-notice-icon" aria-hidden="true">{bulkNotice.partial ? <span>!</span> : <CheckIcon size={16} />}</div>
+            <div className="admin-bulk-notice-copy" role="status">
+              <strong>{bulkNotice.partial ? "Action partially completed" : "Action completed"}</strong>
+              <span>{bulkNotice.message}</span>
+            </div>
+            <button type="button" className="admin-bulk-notice-close" aria-label="Dismiss bulk action message" onClick={() => setBulkNotice(null)}><CloseIcon size={16} /></button>
+          </div>}
           {postsLoading ? <AdminSelectionSkeleton /> : (
             <div className="admin-toolbar-actions admin-bulk-activity admin-selection-toolbar" data-has-selection={selectedMatching.length > 0}>
               <div className="admin-mobile-selection" onKeyDown={event => {

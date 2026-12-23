@@ -8,6 +8,8 @@ from .admin_content_audit import saved_report, staff_safe_row
 from .adsense_readiness import post_readiness, website_checks, POLICIES
 from .content_audit_score import content_audit_score
 from .post_table_metadata import audit_document
+from .duplicate_content import AUDIT_VERSION
+from .editorial_quality import MANUAL_EDITORIAL_CHECKS
 
 
 REPORT_INSTRUCTIONS = """Read reports/combined-adsense-readiness.json and reports/combined-issues.json first; prioritize genuine original value and verify Google Publisher Policies. Never treat a score or absence of flags as approval. Then read combined SEO and audit reports and each individual report. Review critical factual errors, low-value or repeated content, missing official sources, dates, eligibility, fees, SEO and all three languages. Reports are advisory, not official evidence. Verify facts independently. For AI-assisted content, remove actual draft artifacts and generic filler; add useful, verified page-specific guidance, never invented experience or facts. Optional SEO advice and title-only similarities are not proof of low value. Keep legitimate separate services and recruitment stages. Stale or missing reports require review; never invent scores or facts. Preserve category and slug, valid structured fields and relationships. Return corrected post JSON only, excluding _reports and all reports/ and schemas/ files. Do not upload private drafts or unauthorized staff data. Run Validate File before import."""
@@ -18,6 +20,7 @@ class ExportReports:
         self.staff = staff
         snapshot = saved_report() or {}
         self.checked_at = snapshot.get("checked_at")
+        self.audit_version = snapshot.get("audit_version")
         self.rows = {row["post_id"]: row for row in snapshot.get("rows", [])}
 
     def attach(self, post, payload, pending=False):
@@ -26,7 +29,7 @@ class ExportReports:
         seo = audit_document(payload["category"], data)
         row = self.rows.get(post.pk) if post.status == "published" and post.is_active else None
         checked = parse_datetime(self.checked_at) if self.checked_at else None
-        stale = bool(row and (pending or not checked or post.updated_at > checked))
+        stale = bool(row and (pending or not checked or post.updated_at > checked or self.audit_version != AUDIT_VERSION))
         if row:
             row = staff_safe_row(row) if self.staff else row
         payload["_reports"] = {
@@ -39,6 +42,12 @@ class ExportReports:
             "content_audit": {
                 "status": "stale" if stale else "current" if row else "not_checked",
                 "checked_at": self.checked_at if row else None,
+                "audit_version": self.audit_version if row else None,
+                "expected_audit_version": AUDIT_VERSION,
+                "scope": "saved published catalogue snapshot" if row else "no saved catalogue evidence",
+                "export_contains_pending_revision": bool(pending),
+                "manual_checks": [{"label": label, "status": "not_verified"} for label in MANUAL_EDITORIAL_CHECKS],
+                "limitations": "Non-scoring observations are not confirmed defects. No live source, factual, grammar or rendered-page verification.",
                 "score": content_audit_score(row) if row else None,
                 "row": row,
                 "cross_post_details_restricted": self.staff,
@@ -61,6 +70,12 @@ def report_entries(documents):
         for issue in set(flags.split(" | ") if isinstance(flags, str) else flags):
             if issue:
                 issues["Audit: " + issue].append(identity)
+        advice = (report["content_audit"].get("row") or {}).get("editorial_notes", "") or ""
+        for note in set(advice.split(" | ") if isinstance(advice, str) else advice):
+            if note:
+                issues["Advisory: " + note].append(identity)
+        if report["content_audit"]["status"] != "current":
+            issues["Coverage: " + report["content_audit"]["status"]].append(identity)
         for row in report["seo"].get("rows", []):
             if row.get("status") in ("warning", "failed"):
                 issues["SEO: " + str(row.get("id", ""))].append(identity)
@@ -68,7 +83,7 @@ def report_entries(documents):
             issues["AdSense: " + finding["issue"]].append(identity)
         yield f"reports/individual/{report['post_id']}-report.json", report
     yield "reports/combined-seo-report.json", {"posts": seo}
-    yield "reports/combined-audit-report.json", {"posts": audit}
+    yield "reports/combined-audit-report.json", {"expected_audit_version": AUDIT_VERSION, "posts": audit}
     yield "reports/combined-adsense-readiness.json", {"posts": [{**{key: r[key] for key in ("post_id", "category", "slug")}, **r["adsense_readiness"]} for r in reports if "adsense_readiness" in r], "policies": POLICIES, "website_checks": website_checks() if reports and not reports[0]["content_audit"]["cross_post_details_restricted"] else [], "limitations": "Manual verification required; no approval prediction."}
-    yield "reports/combined-issues.json", {"issues": [{"issue": key, "posts": value} for key, value in sorted(issues.items())]}
-    yield "reports/export-summary.json", {"total_posts": len(reports), "audit_status": {status: sum(r["content_audit"]["status"] == status for r in reports) for status in ("current", "stale", "not_checked")}}
+    yield "reports/combined-issues.json", {"issues": [{"issue": key, "kind": "advisory" if key.startswith("Advisory: ") else "coverage" if key.startswith("Coverage: ") else "finding", "posts": value} for key, value in sorted(issues.items())]}
+    yield "reports/export-summary.json", {"expected_audit_version": AUDIT_VERSION, "total_posts": len(reports), "audit_status": {status: sum(r["content_audit"]["status"] == status for r in reports) for status in ("current", "stale", "not_checked")}}

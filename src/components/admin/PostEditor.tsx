@@ -944,6 +944,7 @@ function detailTemplate(api: string): Record<string, unknown> {
       embed_url: "",
       thumbnail_url: "",
       upload_date: null,
+      upload_datetime: "",
       duration_seconds: null,
       available_languages: ["en"],
     };
@@ -1793,7 +1794,16 @@ export default function PostEditor({
 
   function updateDetail(key: string, value: unknown) {
     if (kind.api === "videos" && ["video_url", "embed_url", "provider"].includes(key)) {
-      setDetails((current) => ({ ...current, [key]: value, ...(current[key] !== value ? { upload_date: null } : {}) }));
+      setDetails((current) => ({ ...current, [key]: value, ...(current[key] !== value ? { upload_date: null, upload_datetime: "" } : {}) }));
+      return;
+    }
+    if (kind.api === "videos" && key === "upload_date") {
+      setDetails(current => ({ ...current, upload_date: value, ...(current.upload_date !== value ? {upload_datetime: ""} : {}) }));
+      return;
+    }
+    if (kind.api === "videos" && key === "upload_datetime") {
+      const stamp = String(value ?? "").trim();
+      setDetails(current => ({ ...current, upload_datetime: stamp, ...(/^\d{4}-\d{2}-\d{2}T/.test(stamp) ? {upload_date: stamp.slice(0,10)} : {}) }));
       return;
     }
     if (key === "age_criteria_type") {
@@ -2005,6 +2015,7 @@ export default function PostEditor({
   function detailLabel(key: string) {
     const customLabels: Record<string, string> = {
       upload_date: "Original Video Publication Date (optional)",
+      upload_datetime: "Verified Original Video Timestamp (optional)",
       age_limit_note_en: "Age Limit Note (English)",
       age_limit_note_mr: "Age Limit Note (Marathi)",
       age_limit_note_hi: "Age Limit Note (Hindi)",
@@ -3661,6 +3672,12 @@ export default function PostEditor({
                   /details|description|qualification|eligibility|benefits|documents|instructions|syllabus|pattern|process|credentials|relaxation|beneficiaries|configuration|age_limit_note|application_fee_note|application_fees|examination_centres/i.test(
                     key,
                   );
+                if (kind.api === "videos" && key === "upload_datetime") {
+                  return <div key={key}>
+                    <Input label={label} type="text" value={String(value ?? "")} onChange={event => updateDetail(key, event.target.value)} fullWidth size="sm" placeholder="2020-02-29T12:30:00Z" />
+                    <small>Copy the exact original provider timestamp with its timezone. Leave blank if only the date is known. Required for VideoObject eligibility in this portal; do not guess a time.</small>
+                  </div>;
+                }
                 if (kind.api === "videos" && key === "upload_date") {
                   return (
                     <div key={key}>

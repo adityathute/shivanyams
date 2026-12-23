@@ -80,7 +80,7 @@ import { GuideCompletion } from "../../analytics/GuideCompletion";
 import { AdSenseArticle } from "../../advertising/AdSenseArticle";
 import { MeasuredYouTube } from "../../analytics/MeasuredYouTube";
 import { VideosSection } from "../../videos/VideosSection";
-import { buildVideoStructuredData, getVideoPublicationDate, getYouTubeThumbnail, isPublicVideoAvailable, validVideoUrl } from "../../../lib/video-availability";
+import { buildVideoStructuredData, getVideoPublicationDate, getVideoPublicationTimestamp, getYouTubeThumbnail, isPublicVideoAvailable, validVideoUrl } from "../../../lib/video-availability";
 import { POST_PAGE_USEFUL_LINKS_DISPLAY_LIMIT } from "../utils/important-links-config";
 import {
   NOT_FOUND_RECOMMENDATIONS_LIMIT,
@@ -1286,7 +1286,6 @@ export function PortalPostDetail({ category, previewItem, initialItem, previewTo
   }, [category, slug, previewItem]);
   const jobInfoGridRef = useRef<HTMLDivElement | null>(null);
   const jobAgeFeeGridRef = useRef<HTMLDivElement | null>(null);
-  const [videoStarted, setVideoStarted] = useState(false);
   const [educationHighlight, setEducationHighlight] = useState<{ category: CategorySlug; slug: string; targetId: string } | null>(null);
   const [jobShortcutSelection, setJobShortcutSelection] = useState<{ slug: string; key: JobShortcutKey } | null>(null);
 
@@ -2676,7 +2675,7 @@ export function PortalPostDetail({ category, previewItem, initialItem, previewTo
         name: post.title,
         description: post.description,
         thumbnailUrl: structuredImage,
-        uploadDate: videoPublicationDate,
+        uploadDate: getVideoPublicationTimestamp(category, videoPublicationDate, selectedItem.videoUploadTimestamp),
         embedUrl: youtubeEmbed || (!directVideo ? validVideoUrl(post.embedUrl) : ""),
         contentUrl: directVideo,
         pageUrl: canonicalPostUrl,
@@ -2750,37 +2749,8 @@ export function PortalPostDetail({ category, previewItem, initialItem, previewTo
 
                   {category === "videos" && (post.embedUrl || post.link) ? (
                     <section className={`portal-post-detail-video${videoPublicationDate ? " portal-post-detail-video-with-date" : ""}`} id={getShortcutTargetId("watchVideo")} data-job-shortcut-target aria-label={post.title}>
-                      {(getYouTubeEmbedUrl(post.embedUrl) || getYouTubeEmbedUrl(post.link)) ? (
-                        videoStarted ? (
-                          <MeasuredYouTube src={`${(getYouTubeEmbedUrl(post.embedUrl) || getYouTubeEmbedUrl(post.link))}&autoplay=1&mute=1`} title={post.title} path={`/videos/${slug}`} />
-                        ) : (
-                          <button
-                            type="button"
-                            className="portal-post-detail-video-poster"
-                            onClick={() => setVideoStarted(true)}
-                            aria-label={getDetailLabel("watchVideo", language)}
-                          >
-                            {post.image ? (
-                              <Image
-                                src={post.image}
-                                width={1280}
-                                height={720}
-                                unoptimized
-                                loading="eager"
-                                alt=""
-                                onError={(event) => {
-                                  const image = event.currentTarget;
-                                  if (image.src.includes("maxresdefault.jpg")) {
-                                    image.src = image.src.replace("maxresdefault.jpg", "hqdefault.jpg");
-                                  }
-                                }}
-                              />
-                            ) : (
-                              <span className="portal-post-detail-video-fallback" aria-hidden="true">Video</span>
-                            )}
-                            <span className="portal-post-detail-video-play" aria-hidden="true">▶</span>
-                          </button>
-                        )
+                      {youtubeEmbed ? (
+                        <MeasuredYouTube key={youtubeEmbed} src={youtubeEmbed} title={post.title} path={`/videos/${slug}`} origin={new URL(siteUrl).origin} />
                       ) : isDirectVideoUrl(post.link) ? (
                         <video controls playsInline preload="metadata" poster={post.image || undefined}>
                           <source src={post.link} />

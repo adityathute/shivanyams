@@ -5,6 +5,7 @@ import { useAuth } from "shivanya-auth";
 import { hasActivityConsent } from "./AnalyticsConsent";
 import { activityId, sendActivity } from "../../lib/portal-activity";
 import { addObservedPlayback, observedPlaybackPercent, type MediaRange } from "../../lib/activity-math";
+import { getInlineYouTubePlayerUrl } from "../../lib/video-availability";
 
 type Player = { getPlayerState():number; getCurrentTime():number; getDuration():number; getPlaybackRate():number; destroy():void };
 type YouTubeWindow = Window & {YT?:{Player:new (frame:HTMLIFrameElement)=>Player}};
@@ -31,37 +32,33 @@ function youtubeAPI() {
 }
 
 /** Keep the existing visual embed; sample only consented foreground playing intervals. */
-export function MeasuredYouTube({src,title,path}:{src:string;title:string;path:string}) {
-  const host=useRef<HTMLDivElement>(null);
+export function MeasuredYouTube({src,title,path,origin}:{src:string;title:string;path:string;origin?:string}) {
+  const frameRef=useRef<HTMLIFrameElement>(null);
+  const playerRef=useRef<Player|undefined>(undefined);
   const {user,loading}=useAuth();
   const admin=user?.roles?.includes("admin")===true;
   const account=user?.id??"";
   const eligibility=useRef(false);
-  useEffect(()=>{eligibility.current=!admin&&!loading;},[admin,loading,account]);
+  const accountRef=useRef(account);
+  useEffect(()=>{eligibility.current=!admin&&!loading;accountRef.current=account;},[admin,loading,account]);
+  const playerSrc=getInlineYouTubePlayerUrl(src,origin);
   useEffect(()=>{
-    const node=host.current;
-    if(!node) return;
-    const frame=document.createElement("iframe");
-    const url=new URL(src);
-    url.searchParams.set("enablejsapi","1");
-    url.searchParams.set("origin",window.location.origin);
-    frame.src=url.toString();
-    frame.title=title;
-    frame.allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";
-    frame.referrerPolicy="strict-origin-when-cross-origin";
-    frame.allowFullscreen=true;
-    node.appendChild(frame);
-    let stopped=false, requested=false, player:Player|undefined;
+    const frame=frameRef.current;
+    if(!frame) return;
+    let stopped=false, requested=false;
+    let previousAccount=accountRef.current;
     let ranges:MediaRange[]=[], previous:number|null=null, stamp=0, lastSent=-1;
     let id:string|null=null, lastSendTime=0;
     const reset=()=>{previous=null;stamp=0;ranges=[];id=null;lastSent=-1;lastSendTime=0;};
     const poll=()=>{
       if(stopped) return;
+      if(previousAccount!==accountRef.current){reset();previousAccount=accountRef.current;}
       if(!eligibility.current || !hasActivityConsent()){reset();return;}
+      const player=playerRef.current;
       if(!player){
         if(!requested){
           requested=true;
-          void youtubeAPI().then(api=>{if(!stopped && eligibility.current && hasActivityConsent()) player=new api.Player(frame);else requested=false;}).catch(()=>{/* Optional measurement must not interrupt playback. */});
+          void youtubeAPI().then(api=>{if(!stopped && eligibility.current && hasActivityConsent() && !playerRef.current) playerRef.current=new api.Player(frame);else requested=false;}).catch(()=>{/* Optional measurement must not interrupt playback. */});
         }
         return;
       }
@@ -78,7 +75,7 @@ export function MeasuredYouTube({src,title,path}:{src:string;title:string;path:s
       }catch{/* Player not ready or unsupported. */}
     };
     const timer=window.setInterval(poll,1000);
-    return ()=>{stopped=true;window.clearInterval(timer);try{player?.destroy();}catch{/* Already removed. */}node.replaceChildren();};
-  },[src,title,path,account]);
-  return <div className="portal-measured-youtube" ref={host}/>;
+    return ()=>{stopped=true;window.clearInterval(timer);queueMicrotask(()=>{if(!frame.isConnected){try{playerRef.current?.destroy();}catch{/* Already removed. */}playerRef.current=undefined;}});};
+  },[playerSrc,path]);
+  return <div className="portal-measured-youtube"><iframe ref={frameRef} src={playerSrc} title={title} loading="lazy" allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen /></div>;
 }

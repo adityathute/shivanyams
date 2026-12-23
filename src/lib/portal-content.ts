@@ -159,7 +159,7 @@ export function mapPost(post: ApiPost, type: ItemType, includeSearchIndex = true
 
     description: getPostSummary(post),
     link: type === "video" ? validVideoUrl(post.video_details?.video_url) || validVideoUrl(post.video_details?.embed_url) : getPostLink(post),
-    ...(type === "video" ? { embedUrl: validVideoUrl(post.video_details?.embed_url), videoUploadDate: post.video_details?.upload_date ?? null } : {}),
+    ...(type === "video" ? { embedUrl: validVideoUrl(post.video_details?.embed_url), videoUploadDate: post.video_details?.upload_date ?? null, videoUploadTimestamp: post.video_details?.upload_datetime ?? null } : {}),
     type,
     article_guide_details: post.article_guide_details,
     scheme_details: post.scheme_details,

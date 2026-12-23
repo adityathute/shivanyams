@@ -26,6 +26,7 @@ class VisitorAnalytics:
     """Resolve browser ownership from verified event identities, never IP alone."""
 
     def __init__(self, upper=None):
+        self.upper = upper
         self.owners = defaultdict(set)
         self.post_browsers = defaultdict(set)
         self.legacy_browsers = defaultdict(set)
@@ -111,13 +112,24 @@ class VisitorAnalytics:
             grouped[path].add(self.identity(self.web_browser(stored, raw, auth), auth)[0])
         return {path: len(keys) for path, keys in grouped.items()}
 
+    def window_identity_keys(self, lower, upper, post=False):
+        """Reuse ownership-snapshot pairs for the exact unrestricted time window."""
+        if lower is None and upper == self.upper:
+            return self.identity_keys(post=post)
+        events = (PostView if post else WebsiteView).objects.all()
+        if lower is not None:
+            events = events.filter(viewed_at__gte=lower)
+        if upper is not None:
+            events = events.filter(viewed_at__lt=upper)
+        return self.event_identity_keys(events, post=post)
+
     def event_identity_keys(self, events, post=False):
         """Resolve distinct identities in an explicitly scoped event queryset."""
         if post:
             pairs = events.order_by().values_list("visitor__visitor_id", "auth_user_id").distinct()
-            return {self.identity(browser_key(raw), auth)[0] for raw, auth in pairs}
+            return {self.identity(browser_key(raw), auth)[0] for raw, auth in pairs.iterator(chunk_size=2000)}
         pairs = events.order_by().values_list("browser_key", "visitor__visitor_id", "auth_user_id").distinct()
-        return {self.identity(self.web_browser(stored, raw, auth), auth)[0] for stored, raw, auth in pairs}
+        return {self.identity(self.web_browser(stored, raw, auth), auth)[0] for stored, raw, auth in pairs.iterator(chunk_size=2000)}
 
     def event_identity_count(self, events, post=False):
         return len(self.event_identity_keys(events, post=post))

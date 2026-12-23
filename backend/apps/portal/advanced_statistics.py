@@ -2,7 +2,6 @@
 
 from collections import Counter, defaultdict
 from datetime import timedelta
-from ipaddress import ip_address
 from statistics import median
 
 import maxminddb
@@ -97,12 +96,13 @@ def cohort_retention(now, identities):
 
 
 def geographic(web):
-    """Approximate current database country/region lookup of existing IP snapshots."""
-    countries, regions = Counter(), Counter()
+    """Approximate locations from the same bounded lookup as Explorer."""
+    from .geography_labels import GEO, location
+
+    counts = {field: Counter() for field in GEO}
     total = web.count()
     located = 0
     available = False
-    # Bound expensive lookups; all remaining events are explicitly Unknown.
     groups = web.exclude(ip_address__isnull=True).order_by().values("ip_address").annotate(
         views=Count("pk"),
     ).order_by("-views", "ip_address")[:GEO_LIMIT]
@@ -110,42 +110,23 @@ def geographic(web):
         with maxminddb.open_database(settings.PORTAL_GEOIP_CITY_PATH) as reader:
             available = True
             for row in groups:
-                try:
-                    address = str(row["ip_address"])
-                    if not ip_address(address).is_global:
-                        continue
-                    record = reader.get(address) or {}
-                    country_record = record.get("country") or {}
-                    country = country_record.get("iso_code")
-                    if not isinstance(country, str) or len(country) != 2:
-                        continue
-                    # The local City database already includes translated place names.
-                    country_name = (country_record.get("names") or {}).get("en") or country
-                    subdivisions = record.get("subdivisions") or []
-                    subdivision = subdivisions[0] if subdivisions else {}
-                    region_code = subdivision.get("iso_code")
-                    region_name = (subdivision.get("names") or {}).get("en")
-                    if region_name:
-                        region_label = f"{region_name}, {country_name}"
-                    elif region_code:
-                        region_label = f"{country_name} ({region_code}; state name unavailable)"
-                    else:
-                        region_label = f"{country_name} (region unknown)"
-                    count = row["views"]
-                    located += count
-                    countries[country_name] += count
-                    regions[region_label] += count
-                except (ValueError, OSError, maxminddb.InvalidDatabaseError):
+                labels = location(reader, row["ip_address"])
+                if labels["country"] == "Unknown":
                     continue
+                located += row["views"]
+                for field in GEO:
+                    counts[field][labels[field]] += row["views"]
     except (OSError, ValueError, maxminddb.InvalidDatabaseError):
         pass
     unknown = total - located
     if unknown:
-        countries["Unknown"] = unknown
-        regions["Unknown"] = unknown
+        for field in GEO:
+            counts[field]["Unknown"] += unknown
     return {"available": available, "located_views": located, "unknown_views": unknown,
-            "countries": distributions(countries, "country"), "regions": distributions(regions, "region"),
-            "definition": "Approximate country/region names from current local GeoIP database (codes only when names are unavailable); at most 2,000 most frequent distinct IPs per report. Private, missing, unlocated and unprocessed addresses are Unknown. Counts are views, not people."}
+            "countries": distributions(counts["country"], "country"),
+            "regions": distributions(counts["region"], "region"),
+            "cities": distributions(counts["city"], "city"),
+            "definition": "Approximate locations from the current local GeoIP database; at most 2,000 frequent distinct IPs per report. Missing location names remain unknown. Counts are views, not people."}
 
 
 def effective_dates(row):

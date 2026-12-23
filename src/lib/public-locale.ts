@@ -54,3 +54,21 @@ export function publicRouteLocale(path: string): PublicLocale | null {
 
 /** Internal request header overwritten by proxy, never trusted from clients. */
 export const PUBLIC_LOCALE_HEADER = "x-shivanya-public-locale";
+
+/** Preserve existing links exactly when routing is inactive. */
+export function publicNavigationHref(href: string, locale: PublicLocale | null, enabled: boolean): string {
+  return enabled && locale ? localizedPublicHref(href, locale) : href;
+}
+
+/** Never distribute preview-only localized URLs as permanent social links.
+ * Until localized indexing is approved, share the stable English URL.
+ */
+export function publicShareHref(href: string, indexingEnabled: boolean): string {
+  if (indexingEnabled) return href;
+  const url = new URL(href);
+  if (!["http:", "https:"].includes(url.protocol)) return href;
+  const localized = splitPublicLocale(url.pathname);
+  if (!localized) return href;
+  url.pathname = localized.path;
+  return url.toString();
+}

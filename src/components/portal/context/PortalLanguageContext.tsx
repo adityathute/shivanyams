@@ -19,6 +19,8 @@ import {
   useMemo,
   type ReactNode,
 } from "react";
+import { usePathname } from "next/navigation";
+import { publicRouteLocale } from "../../../lib/public-locale";
 import type { Language } from "shivanya-i18n";
 
 type PortalLanguageContextValue = {
@@ -36,7 +38,11 @@ export function PortalLanguageProvider({
   children: ReactNode;
   initialLanguage: Language;
 }) {
-  const [language, setLanguage] = useState<Language>(initialLanguage);
+  const pathname = usePathname();
+  const [preferredLanguage, setLanguage] = useState<Language>(initialLanguage);
+  const routeLocale = process.env.NEXT_PUBLIC_PORTAL_LOCALIZED_ROUTES === "1" && pathname
+    ? publicRouteLocale(pathname) : null;
+  const language = routeLocale ?? preferredLanguage;
 
   useEffect(() => {
     document.documentElement.lang = language;

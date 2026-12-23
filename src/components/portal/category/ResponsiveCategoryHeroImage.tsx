@@ -15,7 +15,6 @@ export function ResponsiveCategoryHeroImage({ src, alt, className, sizes }: {
   return (
     <picture style={{ display: "contents" }}>
       <source media="(max-width: 760px)" srcSet={hiddenMobileSource} />
-      {/* eslint-disable-next-line @next/next/no-img-element -- checked-in WebP variants require no runtime resize. */}
       <img src={src} srcSet={variants} sizes={variants ? sizes : undefined}
         alt={alt} className={className} width={960} height={480}
         loading="eager" fetchPriority="high" decoding="async" />

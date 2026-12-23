@@ -95,11 +95,11 @@ function setConsent(value: "accepted" | "rejected") {
   window.dispatchEvent(new Event(CHANGE_EVENT));
 }
 
-export function AnalyticsConsent({ settings = false, initialConsent = "unresolved" }: { settings?: boolean; initialConsent?: AnalyticsConsentSnapshot }) {
+export function AnalyticsConsent({ settings = false }: { settings?: boolean; initialConsent?: AnalyticsConsentSnapshot }) {
   const pathname = usePathname();
   const { language } = usePortalLanguage();
-  const preference = useAnalyticsConsent(settings ? "unresolved" : initialConsent);
-  const isAdmin = pathname === "/admin" || pathname?.startsWith("/admin/");
+  const preference = useAnalyticsConsent("unresolved");
+  const isAdmin = pathname === "/admin" || pathname?.startsWith("/admin/") || pathname === "/staff" || pathname?.startsWith("/staff/");
 
   // Allow consent preference testing in development, without loading GA requests.
   if (!pathname || isAdmin || preference === "unresolved" || (!settings && preference !== "pending")) return null;

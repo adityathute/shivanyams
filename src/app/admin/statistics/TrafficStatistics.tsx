@@ -1,5 +1,6 @@
 "use client";
 
+import { CardDetailButton, type CardScope } from "./StatisticsCardDetails";
 import { StatisticsCardGrid } from "./StatisticsCardGrid";
 import { useState } from "react";
 import { Select } from "shivanya-ui";
@@ -27,19 +28,19 @@ function bucketLabel(value: string, interval: Interval) {
   return value.slice(0, 10);
 }
 
-export function TrafficStatistics({ dashboard }: { dashboard?: StatisticsV2 }) {
+export function TrafficStatistics({ dashboard, scope }: { dashboard?: StatisticsV2; scope?:CardScope }) {
   const [interval, setInterval] = useState<Interval>("daily");
   const peakHour = dashboard?.hours[0];
   const peakDay = dashboard?.weekdays[0];
   const growth = dashboard?.growth.percentage;
   const cards = [
-    { label: "Today's Views", value: dashboard?.today_views, note: "Current calendar day" },
-    { label: "Yesterday's Views", value: dashboard?.yesterday_views, note: "Previous calendar day" },
-    { label: "Traffic Growth", value: typeof growth === "number" ? `${growth > 0 ? "+" : ""}${growth.toFixed(2)}%` : dashboard ? "N/A" : undefined, note: "Compared to previous period" },
-    { label: "New Visitors", value: dashboard?.visitors.new_visitors, note: "First recorded in period" },
-    { label: "Returning Visitors", value: dashboard?.visitors.returning_visitors, note: "Recorded before period" },
-    { label: "Peak Traffic Hour", value: peakHour ? hourLabel(peakHour.hour) : dashboard ? "N/A" : undefined, note: peakHour ? `${peakHour.views} recorded views` : "No recorded peak" },
-    { label: "Peak Traffic Day", value: peakDay ? WEEKDAYS[peakDay.weekday - 1] : dashboard ? "N/A" : undefined, note: peakDay ? `${peakDay.views} recorded views` : "No recorded peak" },
+    { card:"today", label: "Today's Views", value: dashboard?.today_views, note: "Current calendar day" },
+    { card:"yesterday", label: "Yesterday's Views", value: dashboard?.yesterday_views, note: "Previous calendar day" },
+    { card:"growth", label: "Traffic Growth", value: typeof growth === "number" ? `${growth > 0 ? "+" : ""}${growth.toFixed(2)}%` : dashboard ? "N/A" : undefined, note: "Compared to previous period" },
+    { card:"new", label: "New Visitors", value: dashboard?.visitors.new_visitors, note: "First recorded in period" },
+    { card:"returning", label: "Returning Visitors", value: dashboard?.visitors.returning_visitors, note: "Recorded before period" },
+    { card:"peak_hour", label: "Peak Traffic Hour", value: peakHour ? hourLabel(peakHour.hour) : dashboard ? "N/A" : undefined, note: peakHour ? `${peakHour.views} recorded views` : "No recorded peak" },
+    { card:"peak_day", label: "Peak Traffic Day", value: peakDay ? WEEKDAYS[peakDay.weekday - 1] : dashboard ? "N/A" : undefined, note: peakDay ? `${peakDay.views} recorded views` : "No recorded peak" },
   ];
   const series = (dashboard?.[interval] ?? []).map(row => ({
     id: "day" in row ? row.day : row.bucket,
@@ -57,11 +58,11 @@ export function TrafficStatistics({ dashboard }: { dashboard?: StatisticsV2 }) {
     <>
       <h2>Traffic Statistics</h2>
       <StatisticsCardGrid className="admin-stats" label="Traffic statistics">
-        {cards.map(({ label, value, note }) => (
+        {cards.map(({ card, label, value, note }) => (
           <article key={label} className="admin-stat-card admin-stat-website">
-            <span>{label}</span>
+            <CardDetailButton card={card} scope={scope} label={label}><span>{label}</span>
             <strong>{typeof value === "number" ? <AnimatedNumber value={value} fromCurrent /> : value ?? "—"}</strong>
-            <small>{note}</small>
+            <small>{note}</small></CardDetailButton>
           </article>
         ))}
       </StatisticsCardGrid>

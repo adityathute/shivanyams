@@ -22,7 +22,8 @@ import { AnalyticsConsent } from "../../analytics/AnalyticsConsent";
 import { DashboardShell } from "shivanya-shell";
 import { AuthProvider, useAuth } from "shivanya-auth";
 import type { Language } from "shivanya-i18n";
-import { GoogleAnalytics } from "../../analytics/GoogleAnalytics";
+import { GoogleAnalytics, sendPublicGa4Event } from "../../analytics/GoogleAnalytics";
+import { ga4LinkEvent } from "../../../lib/ga4-link-events";
 import { PortalActivityTracker } from "../../analytics/PortalActivityTracker";
 import SiteMobileFooter from "./footer/SiteMobileFooter";
 import { PortalHeader } from "./header/PortalHeader";
@@ -371,12 +372,10 @@ function PortalShell({ children }: { children: ReactNode }) {
         event.target instanceof Element
           ? event.target.closest("a[href]")
           : null;
-      if (
-        !(anchor instanceof HTMLAnchorElement) ||
-        anchor.hasAttribute("download")
-      )
-        return;
-      trackOutboundClick(getPortalApiUrl("outbound-clicks/"), anchor);
+      if (!(anchor instanceof HTMLAnchorElement)) return;
+      const gaEvent = ga4LinkEvent(anchor.href, window.location.origin, anchor.dataset.ga4Purpose, anchor.hasAttribute("download"));
+      if (gaEvent) sendPublicGa4Event(gaEvent);
+      if (!anchor.hasAttribute("download")) trackOutboundClick(getPortalApiUrl("outbound-clicks/"), anchor);
     };
     document.addEventListener("click", onOutbound);
     document.addEventListener("auxclick", onOutbound);

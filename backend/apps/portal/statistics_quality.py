@@ -69,11 +69,19 @@ def quality_report(payload):
     equal("inventory_status", "Post inventory by status", inventory["total_posts"], total(inventory["posts_by_status"], "total"))
     equal("inventory_category", "Post inventory by category", inventory["total_posts"], total(inventory["posts_by_category"], "total"))
     equal("geography", "Located and unknown website views", web, geography["located_views"] + geography["unknown_views"])
+    for field in ("countries", "regions", "cities"):
+        equal("geo_" + field, "Geographic " + field + " breakdown", web, total(geography[field]))
     equal("network", "Checked and unclassified website views", web, networks["checked_views"] + networks["unclassified_views"])
     equal("sample_duration", "Activity samples with and without duration", activity["page_samples_received"],
           activity["measured_page_visits"] + activity["page_samples_without_duration"])
     excluded = data["non_public"]["excluded_by_source_and_kind"]
+    for source in ("website", "post"):
+        equal(source + "_excluded", source.title() + " excluded events",
+              traffic[source]["total_views"] - traffic[source]["public_views"],
+              sum(row["views"] for row in excluded if row["source"] == source))
     feeds = data["non_public"]["crawler_feeds"]
+    unknown_os = sum(row["views"] for row in advanced["operating_systems"]
+                     if not str(row["operating_system"] or "").strip() or str(row["operating_system"]).lower() == "unknown")
     return {
         "checks": checks,
         "matched_checks": sum(row["status"] == "match" for row in checks),
@@ -82,6 +90,9 @@ def quality_report(payload):
             "public_website_views": web, "public_post_views": post,
             "excluded_website_events": sum(row["views"] for row in excluded if row["source"] == "website"),
             "excluded_post_events": sum(row["views"] for row in excluded if row["source"] == "post"),
+            "known_os_views": web - unknown_os,
+            "unknown_os_views": unknown_os,
+            "excluded_staff_events": sum(row["views"] for row in excluded if row["kind"] == "staff"),
             "excluded_admin_events": sum(row["views"] for row in excluded if row["kind"] == "admin"),
             "excluded_bot_events": sum(row["views"] for row in excluded if row["kind"] in ("search_bot", "ai_bot", "other_bot")),
             "excluded_unknown_events": sum(row["views"] for row in excluded if row["kind"] == "unknown"),

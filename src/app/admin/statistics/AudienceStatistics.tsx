@@ -18,9 +18,9 @@ function distribution<T extends { views: number }>(rows: T[], label: (row: T) =>
 
 export function AudienceStatistics({ dashboard }: { dashboard?: Pick<StatisticsV2, "devices" | "browsers" | "languages"> }) {
   const groups = [
-    { title: "Device Statistics", data: distribution(dashboard?.devices ?? [], row => row.device), chart: "donut" },
+    { title: "Device Statistics", data: distribution(dashboard?.devices ?? [], row => row.device ? row.device[0].toUpperCase()+row.device.slice(1) : "Unknown"), chart: "donut" },
     { title: "Browser Statistics", data: distribution(dashboard?.browsers ?? [], row => row.browser), chart: "donut" },
-    { title: "Language Statistics", data: distribution(dashboard?.languages ?? [], row => row.language), chart: "pie" },
+    { title: "Language Statistics", data: distribution(dashboard?.languages ?? [], row => ({en:"English",mr:"Marathi",hi:"Hindi"} as Record<string,string>)[row.language] ?? row.language), chart: "pie" },
   ];
 
   return (
@@ -39,9 +39,9 @@ export function AudienceStatistics({ dashboard }: { dashboard?: Pick<StatisticsV
                 {!dashboard ? <p className="admin-statistics-note">Waiting for statistics.</p> : data.length === 0 ? (
                   <p className="admin-statistics-note">No recorded views in this period.</p>
                 ) : chart === "pie" && data.length > 1 ? (
-                  <PieChart data={data} size="sm" showLabels={false} showLegend legendPosition="bottom" aria-label={title} valueFormatter={value => Number(value).toLocaleString("en-IN")} />
+                  <PieChart data={data} size="sm" showLabels={false} showLegend={false} aria-label={title} valueFormatter={value => Number(value).toLocaleString("en-IN")} />
                 ) : (
-                  <DonutChart data={data} size="sm" showLegend legendPosition="bottom" showCenterValue showCenterLabel centerLabel="Views" animate={false} aria-label={title} valueFormatter={value => Number(value).toLocaleString("en-IN")} />
+                  <DonutChart data={data} size="sm" showLegend={false} showCenterValue showCenterLabel centerLabel="Views" animate={false} aria-label={title} valueFormatter={value => Number(value).toLocaleString("en-IN")} />
                 )}
                 {dashboard && data.length > 0 && (
                   <div style={{ display: "grid", gap: 6, marginTop: 12 }}>

@@ -400,3 +400,24 @@ test("unchanged revision snapshots survive the former one-minute expiry but stil
   now += PORTAL_SNAPSHOT_MAX_AGE_MS;
   assert.equal(await cache("revision-b", load, accept), 3);
 });
+
+
+test("partial jobs snapshots stay visible without claiming completeness", () => {
+  type Data = Parameters<typeof mergeScopedPortalData>[0];
+  const job = { id: "1", type: "job", date: "2026-12-21" } as Data["items"][number];
+  const current: Data = { items: [job], videos: [], loading: false, error: "", jobsReady: true, jobsComplete: false, searchReady: false };
+  const decoded = unpackCatalogue<Data>(packCatalogue(current));
+  assert.equal(decoded.jobsReady, true);
+  assert.equal(decoded.jobsComplete, false);
+  assert.equal(decoded.searchReady, false);
+  const failed = mergeScopedPortalData(current, { items: [], videos: [], loading: false, error: "offline", failedTypes: ["job"], jobsReady: false, jobsComplete: false }, "job");
+  assert.deepEqual(failed.items, [job]);
+  assert.equal(failed.jobsReady, true);
+  assert.equal(failed.jobsComplete, false);
+  const complete = mergeScopedPortalData(current, { ...current, items: [job], jobsComplete: true }, "job");
+  assert.equal(complete.jobsReady, true);
+  assert.equal(complete.jobsComplete, true);
+  assert.equal(complete.searchReady, false);
+  const other = mergeScopedPortalData(current, { ...current, items: [], jobsComplete: true }, "guide");
+  assert.equal(other.jobsComplete, false);
+});

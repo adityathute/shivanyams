@@ -40,10 +40,13 @@ class ImportKitContractTests(APITestCase):
         self.assertEqual(response.status_code, 200)
         with ZipFile(BytesIO(response.content)) as archive:
             self.assertEqual(set(json.loads(archive.read("FIELD-REFERENCE.json"))), set(CATEGORIES))
+            from apps.portal.ai_content_instructions import QUALITY_INSTRUCTIONS
+            self.assertIn(QUALITY_INSTRUCTIONS, archive.read("AI-INSTRUCTIONS.md").decode())
             for kind in CATEGORIES:
                 self.assertEqual(json.loads(archive.read(f"{kind}/json-schema.json")), contract(kind))
                 self.assertEqual(json.loads(archive.read(f"{kind}/category-template.json")), template(kind))
                 self.assertIn(f"{kind}/AI-INSTRUCTIONS.md", archive.namelist())
+                self.assertIn(QUALITY_INSTRUCTIONS, archive.read(f"{kind}/AI-INSTRUCTIONS.md").decode())
 
     def test_starter_templates_validate_without_creating_posts(self):
         self.client.force_authenticate(user=ExternalAuthUser("admin", {"roles": ["admin"]}))

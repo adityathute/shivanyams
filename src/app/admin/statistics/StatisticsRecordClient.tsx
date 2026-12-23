@@ -1,5 +1,6 @@
 "use client";
 
+import { VisitorActivityProfile } from "./VisitorActivityProfile";
 import { statisticsLabel } from "../../../lib/statistics-labels";
 import { StatisticsDetailDialog, type DetailField, type DetailSection } from "../../../components/admin/StatisticsDetailDialog";
 import { ResponsiveNumber } from "../../../components/admin/ResponsiveNumber";
@@ -77,6 +78,7 @@ function RecordModal({ row, metric, period, cutoff, nested, visitorScope, onDism
     if(fields.length || (group.label==="Activity"&&links.length)) sections.push({label:group.label,fields,
       ...(group.label==="Activity"&&links.length?{extra:<div className="statistics-related-links" aria-label="Related records">{links.map(link=><Link key={link.label} href={link.href}>{link.label} →</Link>)}</div>}: {})});
   }
+  if (visitor && cutoff) sections.splice(1,0,{label:"Activity history",fields:[],extra:<VisitorActivityProfile visitor={visitor} period={period} cutoff={cutoff}/>});
   return <StatisticsDetailDialog title={title} subtitle={recordTitle(metric)} initials={title.split(/\s+/).slice(0,2).map(word=>word[0]).join("").toUpperCase()} metrics={metrics} sections={sections} onDismiss={onDismiss}/>;
 }
 

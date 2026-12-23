@@ -195,10 +195,11 @@ export function compactHomeListingItem(item: Item): Item {
   const compact = { ...item };
   if (item.important_dates) {
     compact.important_dates = item.important_dates.filter(row => dateKinds.includes(row.date_type)).map(row => {
-      const date = { date_type: row.date_type, date_format: row.date_format, label_en: "",
-        date: row.date, time: row.time, start_date: row.start_date, end_date: row.end_date,
-        new_date: row.new_date, new_time: row.new_time };
-      return Object.fromEntries(Object.entries(date).filter(([, value]) => value != null)) as typeof row;
+      const date: typeof row = { date_type: row.date_type, date_format: row.date_format, label_en: "" };
+      for (const key of ["date", "time", "start_date", "end_date", "new_date", "new_time"] as const) {
+        if (row[key] != null) date[key] = row[key];
+      }
+      return date;
     });
   }
   delete compact.editorial_attribution;

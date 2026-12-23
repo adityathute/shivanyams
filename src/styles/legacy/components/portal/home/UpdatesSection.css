@@ -1832,7 +1832,7 @@ html:not([data-theme="dark"]) .update-row .update-job-badge-closed {
 }
 
 /* Compact sorting in the header; category tabs stay in one scrollable line. */
-.updates-panel-sortable > .section-heading { gap: 8px; flex-wrap: nowrap; }
+.updates-panel-sortable > .section-heading { gap: 10px; flex-wrap: nowrap; padding-inline-end: 16px; }
 .updates-panel-sortable > .section-heading h2 { flex: 1 1 auto; min-width: 0; }
 .updates-panel-sortable > .section-heading > .updates-total-count { flex: 0 0 auto; white-space: nowrap; }
 .updates-panel-sortable > .section-heading > .updates-view-all { flex: 0 0 auto; }
@@ -1840,10 +1840,10 @@ html:not([data-theme="dark"]) .update-row .update-job-badge-closed {
   flex: 0 1 156px; width: 156px; min-width: 0; max-width: 46%;
 }
 .updates-panel-sortable > .section-heading .updates-sort-select {
-  height: 32px; font-size: 12px; padding-inline: 8px 22px;
+  height: 32px; font-size: 12px; padding-inline: 10px 30px;
 }
 .updates-panel-sortable > .section-heading .updates-sort-select + .shivanya-select-arrow {
-  right: 7px;
+  right: 12px;
 }
 .updates-panel-sortable > .filter-row { flex-wrap: nowrap; overflow-x: auto; touch-action: auto; }
 .updates-panel-sortable > .filter-row > button { flex: 0 0 auto; }
@@ -1854,11 +1854,11 @@ html:not([data-theme="dark"]) .update-row .update-job-badge-closed {
 }
 [data-theme="dark"] .updates-fresh-badge { background: #14532d; color: #bbf7d0; }
 @media (max-width: 760px) {
-  .updates-panel-sortable > .section-heading { padding-inline: 10px; gap: 6px; }
+  .updates-panel-sortable > .section-heading { padding-inline: 10px 12px; gap: 8px; }
   .updates-panel-sortable > .section-heading h2 { font-size: 15px; overflow-wrap: anywhere; }
   .updates-panel-sortable > .section-heading > .shivanya-select-field { flex-basis: 132px; max-width: 44%; }
-  .updates-panel-sortable > .section-heading .updates-sort-select { height: 29px; font-size: 10px; padding-inline: 6px 20px; }
-  .updates-panel-sortable > .section-heading .updates-sort-select + .shivanya-select-arrow { right: 6px; }
+  .updates-panel-sortable > .section-heading .updates-sort-select { height: 29px; font-size: 10px; padding-inline: 7px 26px; }
+  .updates-panel-sortable > .section-heading .updates-sort-select + .shivanya-select-arrow { right: 10px; }
   .updates-panel-sortable > .section-heading > .updates-view-all { font-size: 10px; gap: 2px; }
   .updates-panel-sortable > .section-heading > .updates-view-all svg { width: 12px; }
   .updates-panel-sortable > .section-heading > .updates-total-count { font-size: 10px; }

@@ -7,7 +7,7 @@
  */
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { compactHomeListingItem, publicSnapshotCategory, shouldDeferInitialPortalRefresh, PORTAL_SNAPSHOT_MAX_AGE_MS, getPortalRefreshScope, mergeScopedPortalData, compactAdmitListingRelations, createBoundedPublicCache, applyViewCounts, createPortalRefreshCoordinator, createRevisionSnapshotCache, mapWithConcurrency, isCompletePortalPage, compactListingDetail, SCHEME_LISTING_DETAIL_FIELDS_TO_OMIT, packCatalogue, unpackCatalogue, reuseUnchangedRows, shouldEmbedPublicPortalData, shouldLoadPublicPortalData, isPortalPreviewRoute } from "./portal-refresh";
+import { compactHomeListingItem, publicSnapshotCategory, shouldDeferInitialPortalRefresh, PORTAL_SNAPSHOT_MAX_AGE_MS, getPortalRefreshScope, mergeScopedPortalData, compactAdmitListingRelations, createBoundedPublicCache, applyViewCounts, createPortalRefreshCoordinator, createRevisionSnapshotCache, createScopedRevisionSnapshotCache, mapWithConcurrency, isCompletePortalPage, compactListingDetail, SCHEME_LISTING_DETAIL_FIELDS_TO_OMIT, packCatalogue, unpackCatalogue, reuseUnchangedRows, shouldEmbedPublicPortalData, shouldLoadPublicPortalData, isPortalPreviewRoute } from "./portal-refresh";
 
 function deferred() {
   let finish!: () => void;
@@ -512,4 +512,48 @@ test("Unicode word compaction is lossless for unique summaries and literal marke
   assert.ok(packed.words?.length);
   assert.deepEqual(unpackCatalogue(packed), data);
   assert.ok(new TextEncoder().encode(JSON.stringify(packed)).byteLength < new TextEncoder().encode(JSON.stringify(data)).byteLength);
+});
+
+
+test("scoped revision snapshots retain independent categories and coalesce concurrent loads", async () => {
+  let now = 0;
+  const read = createScopedRevisionSnapshotCache<string>(100, 3, () => now);
+  const gate = deferred();
+  let calls = 0;
+  const load = async () => { calls++; await gate.promise; return "jobs"; };
+  const jobs = read("jobs", "r1", load, () => true);
+  const schemes = read("schemes", "r1", async () => "schemes", () => true);
+  assert.equal(read("jobs", "r1", load, () => true), jobs);
+  assert.equal(await schemes, "schemes");
+  gate.finish();
+  assert.equal(await jobs, "jobs");
+  assert.equal(await read("jobs", "r1", load, () => true), "jobs");
+  assert.equal(calls, 1);
+  assert.equal(await read("schemes", "r1", async () => "unexpected", () => true), "schemes");
+  now = 101;
+  assert.equal(await read("jobs", "r1", async () => "expired", () => true), "expired");
+});
+
+test("scoped cache bounds retained scopes and isolates revisions and failed loads", async () => {
+  const read = createScopedRevisionSnapshotCache<string>(100, 2, () => 0);
+  const valid = (value: string) => value !== "failed";
+  await read("jobs", "r1", async () => "old", valid);
+  await read("schemes", "r1", async () => "schemes", valid);
+  assert.equal(await read("jobs", "r2", async () => "failed", valid), "failed");
+  assert.equal(await read("jobs", "r2", async () => "new", valid), "new");
+  await read("guides", "r2", async () => "guides", valid);
+  assert.equal(await read("schemes", "r2", async () => "reloaded", valid), "reloaded");
+  assert.equal(await read("jobs", "r2", async () => "evicted", valid), "evicted");
+});
+
+test("unversioned scope reads coalesce in flight but never retain completed results", async () => {
+  const read = createScopedRevisionSnapshotCache<string>(0, 2, () => 0);
+  const gate = deferred();
+  const jobs = read("jobs", "unversioned", async () => { await gate.promise; return "first"; }, () => false);
+  const schemes = read("schemes", "unversioned", async () => "schemes", () => false);
+  assert.equal(read("jobs", "unversioned", async () => "wrong", () => false), jobs);
+  assert.equal(await schemes, "schemes");
+  gate.finish();
+  assert.equal(await jobs, "first");
+  assert.equal(await read("jobs", "unversioned", async () => "fresh", () => false), "fresh");
 });

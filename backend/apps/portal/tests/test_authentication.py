@@ -150,6 +150,7 @@ class SecurityConfigurationTests(SimpleTestCase):
             "DB_NAME": "test",
             "DB_USER": "test",
             "DB_PASSWORD": "test",
+            "PORTAL_ARTICLE_IMAGE_DIR": str(Path(settings.BASE_DIR).parent / "test-article-images"),
             **overrides,
         }
         source = Path(settings.BASE_DIR) / "config" / "settings.py"
@@ -201,3 +202,10 @@ class SecurityConfigurationTests(SimpleTestCase):
             DJANGO_SECURE_HSTS_PRELOAD=True,
         )
         self.assertTrue(config["SECURE_HSTS_PRELOAD"])
+
+    def test_explicit_image_storage_does_not_require_home_directory(self):
+        directory = str(Path(settings.BASE_DIR).parent / "test-article-images")
+        with patch("pathlib.Path.home", side_effect=RuntimeError("No home directory")):
+            self.assertEqual(self.load_settings(PORTAL_ARTICLE_IMAGE_DIR=directory)["PORTAL_ARTICLE_IMAGE_DIR"], directory)
+            with self.assertRaisesMessage(ImproperlyConfigured, "Set PORTAL_ARTICLE_IMAGE_DIR"):
+                self.load_settings(PORTAL_ARTICLE_IMAGE_DIR="")

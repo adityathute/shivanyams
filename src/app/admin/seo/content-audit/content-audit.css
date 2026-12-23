@@ -138,3 +138,12 @@
   .content-audit .audit-pagination .admin-secondary-button { padding-inline: 10px; }
   .content-audit .audit-table :is(th,td) { padding: 8px; }
 }
+
+/* Shared staff audit rows must not rely on unscoped admin table styles. */
+.content-audit .staff-audit-row{display:grid;gap:10px;min-width:0;padding:12px;border:1px solid var(--audit-border);border-radius:10px;background:var(--audit-surface)}
+.content-audit .staff-audit-row-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;min-width:0}
+.content-audit .staff-audit-row-head>div{min-width:0;overflow-wrap:anywhere}
+.content-audit .staff-audit-row-head strong{display:block;font-size:13px;color:var(--audit-text)}
+.content-audit .staff-audit-row-head small{display:block;margin-top:4px;font-size:11px;color:var(--audit-muted)}
+.content-audit .staff-audit-row>.content-audit-evidence{padding-top:10px;border-top:1px solid var(--audit-border)}
+@media(max-width:650px){.content-audit .staff-audit-row{padding:10px}.content-audit .staff-audit-row .audit-row-actions>*{flex:1 1 auto;justify-content:center}}

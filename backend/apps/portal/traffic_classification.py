@@ -12,6 +12,7 @@ class TrafficKind(StrEnum):
     ANONYMOUS = "anonymous"
     REGISTERED = "registered"
     ADMIN = "admin"
+    STAFF = "staff"
     SEARCH_BOT = "search_bot"
     AI_BOT = "ai_bot"
     OTHER_BOT = "other_bot"
@@ -52,6 +53,12 @@ def classify_traffic(request):
         or IsPortalAdmin().has_permission(request, None)
     ):
         return Traffic(TrafficKind.ADMIN)
+
+    if authenticated:
+        from .staff_dashboard import current_staff
+
+        if current_staff(request) is not None:
+            return Traffic(TrafficKind.STAFF)
 
     ua = request.META.get("HTTP_USER_AGENT", "").lower()
     for kind, names in AGENTS:

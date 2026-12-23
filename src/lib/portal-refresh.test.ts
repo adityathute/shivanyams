@@ -7,7 +7,7 @@
  */
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { shouldDeferInitialPortalRefresh, PORTAL_SNAPSHOT_MAX_AGE_MS, getPortalRefreshScope, mergeScopedPortalData, compactAdmitListingRelations, createBoundedPublicCache, applyViewCounts, createPortalRefreshCoordinator, createRevisionSnapshotCache, mapWithConcurrency, isCompletePortalPage, compactListingDetail, SCHEME_LISTING_DETAIL_FIELDS_TO_OMIT, packCatalogue, unpackCatalogue, reuseUnchangedRows, shouldEmbedPublicPortalData, shouldLoadPublicPortalData, isPortalPreviewRoute } from "./portal-refresh";
+import { publicSnapshotCategory, shouldDeferInitialPortalRefresh, PORTAL_SNAPSHOT_MAX_AGE_MS, getPortalRefreshScope, mergeScopedPortalData, compactAdmitListingRelations, createBoundedPublicCache, applyViewCounts, createPortalRefreshCoordinator, createRevisionSnapshotCache, mapWithConcurrency, isCompletePortalPage, compactListingDetail, SCHEME_LISTING_DETAIL_FIELDS_TO_OMIT, packCatalogue, unpackCatalogue, reuseUnchangedRows, shouldEmbedPublicPortalData, shouldLoadPublicPortalData, isPortalPreviewRoute } from "./portal-refresh";
 
 function deferred() {
   let finish!: () => void;
@@ -420,4 +420,14 @@ test("partial jobs snapshots stay visible without claiming completeness", () => 
   assert.equal(complete.searchReady, false);
   const other = mergeScopedPortalData(current, { ...current, items: [], jobsComplete: true }, "guide");
   assert.equal(other.jobsComplete, false);
+});
+
+
+test("SSR category scope excludes unrelated routes and preserves global home and search", () => {
+  for (const category of ["jobs", "schemes", "exams", "admit-cards", "results", "guides", "videos", "tools"]) {
+    assert.equal(publicSnapshotCategory("/" + category), category);
+    assert.equal(publicSnapshotCategory("/" + category + "/"), category);
+    assert.equal(publicSnapshotCategory("/" + category + "/example"), undefined);
+  }
+  for (const path of ["/", "/search", "/updates", "/admin", "/staff", "/about", null]) assert.equal(publicSnapshotCategory(path), undefined);
 });
